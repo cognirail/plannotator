@@ -137,3 +137,14 @@ describe('buildSyncNumbering', () => {
     });
   });
 });
+
+describe('buildSyncNumbering tags', () => {
+  test("ships an annotation's tags with its number, and omits the key when it has none", () => {
+    const tagged = { ...htmlComment('ann-t', 100, 'tagged passage'), tags: ['📌'] } as Annotation;
+    const plain = htmlComment('ann-p', 200, '📌 plain text is not a tag');
+    expect(buildSyncNumbering([tagged, plain])).toEqual([
+      { id: 'ann-t', number: 1, tags: ['📌'] },
+      { id: 'ann-p', number: 2 },
+    ]);
+  });
+});

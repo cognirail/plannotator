@@ -147,6 +147,8 @@ interface PlanAnnotation {
   createdA: number;
   author?: string;
   source?: string;
+  /** Short category labels shown on the comment's page marker. */
+  tags?: string[];
   /** A comment on a rendered diagram part (see `diagram-anchor.ts`). The
    *  diagram blocks resolve it against their render; a row that resolves in
    *  no diagram lists as unanchored. */
@@ -157,6 +159,28 @@ interface PlanAnnotation {
 }
 
 const VALID_PLAN_TYPES = ['DELETION', 'COMMENT', 'GLOBAL_COMMENT'];
+export const MAX_ANNOTATION_TAGS = 4;
+export const MAX_ANNOTATION_TAG_LENGTH = 16;
+
+/** `tags`: absent, or 1–4 non-empty strings of at most 16 characters. */
+function parseTags(value: unknown): string[] | undefined | null {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_ANNOTATION_TAGS) {
+    return null;
+  }
+  for (const tag of value) {
+    if (
+      typeof tag !== 'string' ||
+      tag.trim().length === 0 ||
+      tag.length > MAX_ANNOTATION_TAG_LENGTH
+    ) {
+      return null;
+    }
+  }
+  return value.map((tag: string) => tag.trim());
+}
 
 export function transformPlanInput(body: unknown): { annotations: PlanAnnotation[] } | ParseError {
   const items = unwrapBody(body);
@@ -207,6 +231,13 @@ export function transformPlanInput(body: unknown): { annotations: PlanAnnotation
       };
     }
 
+    const tags = parseTags(obj.tags);
+    if (tags === null) {
+      return {
+        error: `annotations[${i}] invalid "tags" (expected 1-${MAX_ANNOTATION_TAGS} non-empty strings of at most ${MAX_ANNOTATION_TAG_LENGTH} characters)`,
+      };
+    }
+
     // A diagram anchor is validated by the same fail-closed parser the ui
     // codec and the feedback archive run; a malformed one is refused rather
     // than stored as an anchor nothing can restore.
@@ -245,6 +276,7 @@ export function transformPlanInput(body: unknown): { annotations: PlanAnnotation
       createdA: Date.now(),
       author: typeof obj.author === 'string' ? obj.author : undefined,
       source,
+      ...(tags !== undefined && { tags }),
       ...(diagramAnchor !== undefined && { diagramAnchor }),
       ...(imageRegion !== undefined && { imageRegion }),
     });

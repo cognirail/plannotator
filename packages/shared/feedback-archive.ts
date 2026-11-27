@@ -222,6 +222,8 @@ export interface FeedbackAnnotationRecord {
   /** The label's tip, the instruction the agent got with it (the
    *  annotation's `quickLabelTip`). Absent when the label has none. */
   quickLabelTip?: string;
+  /** The annotation's category labels (`tags`, e.g. 📌 / ❓ / 🚫). */
+  tags?: string[];
   images?: number;
 }
 
@@ -459,6 +461,14 @@ function normalizeAnnotation(raw: unknown): FeedbackAnnotationRecord {
     const quickLabelTip = asString(a.quickLabelTip);
     if (quickLabelTip) {
       record.quickLabelTip = quickLabelTip;
+    }
+  }
+  if (Array.isArray(a.tags)) {
+    const tags = a.tags.filter(
+      (tag: unknown): tag is string => typeof tag === 'string' && tag.length > 0,
+    );
+    if (tags.length > 0) {
+      record.tags = tags;
     }
   }
   return record;

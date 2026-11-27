@@ -1334,8 +1334,13 @@ export const elementIdentityForAskAI = (
  * A comment's words as the export quotes them. A comment that is only a
  * picture has none: no empty `> ` line, its pictures follow the heading.
  */
-const commentQuoteLine = (text: unknown): string =>
-  typeof text === 'string' && text.trim() !== '' ? `> ${text}\n` : '';
+// A tagged comment keeps its quote line even with blank text, so the tags still reach the agent.
+const commentQuoteLine = (text: unknown, prefix = ''): string =>
+  typeof text === 'string' && (prefix !== '' || text.trim() !== '') ? `> ${prefix}${text}\n` : '';
+
+/** `[📌 P0] ` before a comment's text when it carries tags; empty otherwise. */
+const tagPrefix = (ann: any): string =>
+  Array.isArray(ann?.tags) && ann.tags.length > 0 ? `[${ann.tags.join(' ')}] ` : '';
 
 /**
  * One annotation rendered as a standalone feedback entry (no number, no
@@ -1372,7 +1377,7 @@ export const exportAnnotationEntry = (
         }
         output += quickLabelTipLine(ann);
       } else {
-        output += `${commentHeadingLine(ann)}\n${diagramLocationExportLine(ann)}${commentQuoteLine(ann?.text)}`;
+        output += `${commentHeadingLine(ann)}\n${diagramLocationExportLine(ann)}${commentQuoteLine(ann?.text, tagPrefix(ann))}`;
       }
   }
   const resolvedOpts: ElementContextExportOptions = {
@@ -1787,7 +1792,7 @@ const renderAnnotationEntries = (
         } else {
           output += `${commentHeadingLine(ann)}\n`;
           output += diagramLocationExportLine(ann);
-          output += commentQuoteLine(ann.text);
+          output += commentQuoteLine(ann.text, tagPrefix(ann));
         }
         break;
 
