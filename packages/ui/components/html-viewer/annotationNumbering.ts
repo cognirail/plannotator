@@ -28,10 +28,10 @@ export const MAX_SYNC_ANNOTATIONS = 512;
  */
 export function buildSyncNumbering(
   annotations: readonly Annotation[],
-): Array<{ id: string; number: number }> {
+): Array<{ id: string; number: number; tags?: string[] }> {
   return annotations
     .map((ann, index) => ({ ann, number: index + 1 }))
     .filter(({ ann }) => ann.type !== AnnotationType.GLOBAL_COMMENT)
     .slice(0, MAX_SYNC_ANNOTATIONS)
-    .map(({ ann, number }) => ({ id: ann.id, number }));
+    .map(({ ann, number }) => (ann.tags?.length ? { id: ann.id, number, tags: ann.tags } : { id: ann.id, number }));
 }

@@ -364,6 +364,11 @@ const AnnotationCardView = forwardRef<HTMLDivElement, AnnotationCardProps>(funct
             </span>
           </HostTitle>
         )}
+        {annotation.tags?.map((tag) => (
+          <span key={tag} data-annotation-tag={tag} className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground">
+            {tag}
+          </span>
+        ))}
         {unanchored && (
           <HostTitle title="This comment no longer matches a location in the document">
             <span data-annotation-unanchored="true" className="text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground">

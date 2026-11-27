@@ -100,6 +100,7 @@ export interface Annotation {
   mentions?: readonly string[]; // opaque host ids named with `@` in the comment body, set ONLY when a host supplied a `mentionSource` to the composer and at least one token survived; the key is absent otherwise. Host data: the package never renders, exports, shares or archives it.
   isQuickLabel?: boolean; // true if created via quick label chip
   quickLabelTip?: string; // optional instruction tip from the label definition
+  tags?: string[]; // short category labels (e.g. 📌 / ❓ / 🚫) shown on the comment's page marker; set by the external annotations API
   diffContext?: 'added' | 'removed' | 'modified'; // set when annotation created in plan diff view
   artifact?: ArtifactAnnotationMeta; // code-review artifact viewer anchor + source context
   mathTargets?: Array<{
