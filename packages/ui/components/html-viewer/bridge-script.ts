@@ -980,6 +980,7 @@ ${SANDBOX_SHIM_SCRIPT}
     else if (type === PREFIX + 'clear-marks') {
       annRecords = [];
       annNumbers = null; // stale synced numbers must not leak onto future records
+      annTags = null;
       focusedAnnotationId = null;
       restoreFailedIds.clear();
       renderAnnotationOverlay();
@@ -992,6 +993,7 @@ ${SANDBOX_SHIM_SCRIPT}
       var syncList = e.data.annotations;
       if (syncList && typeof syncList.length === 'number') {
         var nextNumbers = new Map();
+        var nextTags = new Map();
         var syncCount = Math.min(syncList.length, MAX_SYNC_ANNOTATIONS);
         for (var syncIndex = 0; syncIndex < syncCount; syncIndex++) {
           var syncEntry = syncList[syncIndex];
@@ -1005,8 +1007,18 @@ ${SANDBOX_SHIM_SCRIPT}
             || Math.floor(syncNumber) !== syncNumber
           ) continue;
           nextNumbers.set(syncEntry.id, syncNumber);
+          var syncTags = syncEntry.tags;
+          if (syncTags && typeof syncTags.length === 'number' && syncTags.length > 0 && syncTags.length <= MAX_ANNOTATION_TAGS) {
+            var tagText = '';
+            for (var tagIndex = 0; tagIndex < syncTags.length; tagIndex++) {
+              var oneTag = syncTags[tagIndex];
+              if (typeof oneTag === 'string' && oneTag.length > 0 && oneTag.length <= MAX_ANNOTATION_TAG_LENGTH) tagText += oneTag;
+            }
+            if (tagText) nextTags.set(syncEntry.id, tagText);
+          }
         }
         annNumbers = nextNumbers;
+        annTags = nextTags;
         renderAnnotationOverlay();
       }
     }
@@ -1821,6 +1833,8 @@ ${SANDBOX_SHIM_SCRIPT}
   var markersAbove = false;
   var MAX_HIGHLIGHT_RECTS = 48;    // highlight rects drawn per range target
   var MAX_SYNC_ANNOTATIONS = 512;  // parent-synced numbering entries
+  var MAX_ANNOTATION_TAGS = 4;  // mirrors packages/core/external-annotation.ts
+  var MAX_ANNOTATION_TAG_LENGTH = 16;
 
   // Style isolation only (not a security boundary): the shadow root keeps the
   // page's CSS off the overlay and the overlay's CSS off the page.
@@ -1836,6 +1850,8 @@ ${SANDBOX_SHIM_SCRIPT}
     '.pn-marker[data-selected="true"] { transform: translate(-50%, -50%) scale(1.08); }',
     '.pn-marker-icon { pointer-events: none; display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0,0,0,.3)); }',
     '.pn-marker-icon path { fill: var(--pn-accent, #d97757); stroke: #fff; stroke-width: 1.65; }',
+    '.pn-marker-tag { pointer-events: none; position: absolute; top: -9px; right: -11px; font: 12px/1 system-ui, -apple-system, sans-serif; user-select: none; }',
+    '.pn-marker-tag:empty { display: none; }',
     '.pn-marker-num { pointer-events: none; position: relative; transform: translate(-0.5px, -1.5px); color: #fff; font: 700 10px/1 system-ui, -apple-system, sans-serif; user-select: none; }',
     '@keyframes pn-marker-in { from { opacity: 0; } to { opacity: 1; } }',
     '@media (prefers-reduced-motion: reduce) { .pn-marker { animation: none; } }',
@@ -1987,6 +2003,7 @@ ${SANDBOX_SHIM_SCRIPT}
   // its params are the durable data they re-resolve from after mutations.
   var annRecords = []; // { id, annType, params: { originalText, anchor, additionalAnchors }, targets }
   var annNumbers = null; // Map(id -> display number) synced from the parent's ordered collection
+  var annTags = null; // Map(id -> the comment's tags joined), synced alongside numbers
   var focusedAnnotationId = null;
   var focusFlashTimer = 0;
   var markerButtons = new Map(); // "id::targetIndex" -> <button>
@@ -2903,7 +2920,7 @@ ${SANDBOX_SHIM_SCRIPT}
     btn.className = 'pn-marker';
     btn.setAttribute('data-plannotator-marker', '');
     btn.setAttribute('data-annotation-id', annId);
-    btn.innerHTML = MARKER_SVG + '<span class="pn-marker-num"></span>';
+    btn.innerHTML = MARKER_SVG + '<span class="pn-marker-num"></span><span class="pn-marker-tag"></span>';
     btn.addEventListener('click', function(clickEvent) {
       clickEvent.preventDefault();
       clickEvent.stopPropagation();
@@ -2960,9 +2977,12 @@ ${SANDBOX_SHIM_SCRIPT}
       btn.style.left = marker.x + 'px';
       btn.style.top = marker.y + 'px';
       btn.setAttribute('data-selected', focusedAnnotationId === marker.id ? 'true' : 'false');
-      btn.setAttribute('aria-label', 'Comment ' + marker.number);
+      var tag = annTags && annTags.get(marker.id);
+      btn.setAttribute('aria-label', (tag ? tag + ' ' : '') + 'Comment ' + marker.number);
       var num = btn.querySelector('.pn-marker-num');
       if (num) num.textContent = String(marker.number);
+      var tagEl = btn.querySelector('.pn-marker-tag');
+      if (tagEl) tagEl.textContent = tag || '';
     }
     markerButtons.forEach(function(btn, key) {
       if (usedKeys[key]) return;

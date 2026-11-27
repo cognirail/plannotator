@@ -139,6 +139,10 @@ export function useResizablePanel({
       movedRef.current = false;
       draggingRef.current = true;
       setIsDragging(true);
+      // Capture so the release still reaches us when the pointer is over an
+      // iframe (the html viewer): without it the parent never sees pointerup
+      // and the panel keeps resizing on plain hover.
+      (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
 
       // Native window listeners — fire for EVERY pointer move anywhere on screen,
       // including past the window edge and faster than the cursor. This is the
@@ -146,6 +150,11 @@ export function useResizablePanel({
       // moves once the pointer leaves it).
       const onMove = (ev: PointerEvent) => {
         if (!draggingRef.current) {
+          return;
+        }
+        // Button already released (the up event was lost): end the drag here.
+        if (ev.pointerType === 'mouse' && (ev.buttons & 1) === 0) {
+          onUp(ev);
           return;
         }
         latestXRef.current = axis === 'y' ? ev.clientY : ev.clientX;
