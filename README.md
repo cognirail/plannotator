@@ -1,3 +1,13 @@
+> **cognirail fork 分支结构**
+>
+> - `main`：只做 sync fork，不放我们的提交。
+> - fix 分支：只从 `main` 拉，向上游提 PR；提完立即进 `justin-main-fmt`。
+> - `justin-main-fmt`：`main` + fix + 三个提交：格式化工具（`tools/justin-lint/`）、读源码文本的测试适配、全仓格式化。最后一个只由 `tools/justin-lint/format.sh` 生成，不手改。
+> - `justin-main`：压在 `justin-main-fmt` 上做二开。
+> - `main` 同步上游后，在检出 `justin-main-fmt` 的 worktree 里跑 `tools/justin-lint/sync.sh`：`justin-main-fmt` 去掉旧格式化提交 rebase 到新 `main` 并重新格式化，`justin-main` 的提交逐个放上去并格式化改到的文件；类型检查和测试通过后按它打印的命令强推。
+>
+> 目的：保住 `main` 的 sync fork 能力，同时支持二开。
+
 <p align="center">
   <img src=".github/assets/banner.webp" alt="Plannotator" width="640" />
 </p>
