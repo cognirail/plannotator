@@ -97,7 +97,7 @@ export const KNOWN_TOP = [
   'apps', 'packages', 'scripts', 'tests', 'build', 'docs', 'adr', 'spec', 'bin', 'patches', 'vendor', '.github', '.agents',
   '.claude-plugin', '.factory-plugin', '.product', '.adr-dir', '.gitignore', '.gitattributes', '.gitleaks.toml', '.semgrep.yml', '.semgrepignore',
   'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'README.md', 'SECURITY.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'bun.lock', 'bunfig.toml',
-  'openpackage.yml', 'package.json',
+  'openpackage.yml', 'mise.toml', 'tools', 'package.json',
 ];
 
 /** File kinds the graph handles: code, or data a test reaches by an import, a path string or its name. Any other kind runs everything. */

@@ -1,0 +1,4 @@
+# bun 与上游 CI（.github/workflows 的 bun-version）保持一致；node 24 是 tools/justin-lint 的 eslint-config 要求
+[tools]
+bun = "1.4.4"
+node = "24"

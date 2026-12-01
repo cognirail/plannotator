@@ -1,0 +1,17 @@
+# 不格式化、不 lint 的路径（gitignore 语法）。eslint.config.mjs 与 format.sh 的 Prettier 共用这一份。
+# Prettier 把含 / 的模式锚定在本文件所在目录，所以仓内路径一律写成 **/ 开头。
+**/vendor/
+**/packages/vendor-*/
+**/tests/test-fixtures/
+**/fixtures/
+**/tools/justin-lint/node_modules/
+# JSX 文本里故意写的双空格是测试输入，Prettier 会压成单空格
+**/packages/ui/components/frame/card/card.dom.test.tsx
+# 生成文件：测试要求与生成器输出逐字一致（bun run recipes）
+**/packages/system/src/recipe/text.ts
+
+# Inbox：不使用，保持关闭（新机器默认关），代码留在仓里但不格式化、不 lint
+**/*[Ii]nbox*
+**/apps/mobile/
+**/apps/relay/
+**/scripts/mobile/

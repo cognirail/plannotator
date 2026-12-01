@@ -78,17 +78,17 @@ cp -R ../../packages/shared/call-flow-runtime/packs generated/call-flow-runtime/
 for f in agent-review-message codex-review claude-review review-findings marker-review path-utils review-skill-loader; do
   src="../../packages/server/$f.ts"
   printf '// @generated — DO NOT EDIT. Source: packages/server/%s.ts\n' "$f" | cat - "$src" \
-    | sed 's|from "./vcs"|from "./review-core.ts"|' \
-    | sed 's|from "./pr"|from "./pr-provider.ts"|' \
-    | sed 's|from "./path-utils"|from "./path-utils.ts"|' \
-    | sed 's|from "./review-skill-loader"|from "./review-skill-loader.ts"|' \
-    | sed 's|from "@plannotator/shared/review-workspace"|from "./review-workspace.ts"|' \
-    | sed 's|from "@plannotator/shared/review-profiles"|from "./review-profiles.ts"|' \
-    | sed 's|from "@plannotator/shared/agent-program"|from "./agent-program.ts"|' \
-    | sed 's|from "@plannotator/shared/external-annotation"|from "./external-annotation.ts"|' \
-    | sed 's|from "@plannotator/shared/data-dir"|from "./data-dir.ts"|' \
-    | sed 's|from "@plannotator/shared/review-prompt"|from "./review-prompt.ts"|' \
-    | sed 's|from "@plannotator/ai/providers/ask-ai-env"|from "./ai/providers/ask-ai-env.ts"|' \
+    | sed "s|from ['\"]\./vcs['\"]|from './review-core.ts'|" \
+    | sed "s|from ['\"]\./pr['\"]|from './pr-provider.ts'|" \
+    | sed "s|from ['\"]\./path-utils['\"]|from './path-utils.ts'|" \
+    | sed "s|from ['\"]\./review-skill-loader['\"]|from './review-skill-loader.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/review-workspace['\"]|from './review-workspace.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/review-profiles['\"]|from './review-profiles.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/agent-program['\"]|from './agent-program.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/external-annotation['\"]|from './external-annotation.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/data-dir['\"]|from './data-dir.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/review-prompt['\"]|from './review-prompt.ts'|" \
+    | sed "s|from ['\"]@plannotator/ai/providers/ask-ai-env['\"]|from './ai/providers/ask-ai-env.ts'|" \
     > "generated/$f.ts"
 done
 
@@ -99,17 +99,17 @@ done
 for f in guide-review; do
   src="../../packages/server/guide/$f.ts"
   printf '// @generated — DO NOT EDIT. Source: packages/server/guide/%s.ts\n' "$f" | cat - "$src" \
-    | sed 's|from "\.\./vcs"|from "./review-core.ts"|' \
-    | sed 's|from "\.\./pr"|from "./pr-provider.ts"|' \
-    | sed 's|from "\.\./agent-review-message"|from "./agent-review-message.ts"|' \
-    | sed 's|from "\.\./marker-review"|from "./marker-review.ts"|' \
-    | sed 's|from "\.\./claude-review"|from "./claude-review.ts"|' \
-    | sed 's|from "\.\./config"|from "./config.ts"|' \
-    | sed 's|from "@plannotator/shared/guide"|from "./guide.ts"|' \
-    | sed 's|from "@plannotator/shared/guide-format"|from "./guide-format.ts"|' \
-    | sed 's|from "@plannotator/shared/data-dir"|from "./data-dir.ts"|' \
-    | sed 's|from "@plannotator/shared/guide-prompt"|from "./guide-prompt.ts"|' \
-    | sed 's|from "@plannotator/ai/providers/ask-ai-env"|from "./ai/providers/ask-ai-env.ts"|' \
+    | sed "s|from ['\"]\.\./vcs['\"]|from './review-core.ts'|" \
+    | sed "s|from ['\"]\.\./pr['\"]|from './pr-provider.ts'|" \
+    | sed "s|from ['\"]\.\./agent-review-message['\"]|from './agent-review-message.ts'|" \
+    | sed "s|from ['\"]\.\./marker-review['\"]|from './marker-review.ts'|" \
+    | sed "s|from ['\"]\.\./claude-review['\"]|from './claude-review.ts'|" \
+    | sed "s|from ['\"]\.\./config['\"]|from './config.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/guide['\"]|from './guide.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/guide-format['\"]|from './guide-format.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/data-dir['\"]|from './data-dir.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/guide-prompt['\"]|from './guide-prompt.ts'|" \
+    | sed "s|from ['\"]@plannotator/ai/providers/ask-ai-env['\"]|from './ai/providers/ask-ai-env.ts'|" \
     > "generated/$f.ts"
 done
 
@@ -120,9 +120,9 @@ done
 for f in guide-share; do
   src="../../packages/server/guide/$f.ts"
   printf '// @generated — DO NOT EDIT. Source: packages/server/guide/%s.ts\n' "$f" | cat - "$src" \
-    | sed 's|from "@plannotator/shared/compress"|from "./compress.ts"|' \
-    | sed 's|from "@plannotator/shared/crypto"|from "./crypto.ts"|' \
-    | sed 's|from "@plannotator/shared/guide-format"|from "./guide-format.ts"|' \
+    | sed "s|from ['\"]@plannotator/shared/compress['\"]|from './compress.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/crypto['\"]|from './crypto.ts'|" \
+    | sed "s|from ['\"]@plannotator/shared/guide-format['\"]|from './guide-format.ts'|" \
     > "generated/$f.ts"
 done
 
