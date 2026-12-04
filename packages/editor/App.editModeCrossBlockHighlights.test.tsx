@@ -17,19 +17,19 @@
  * Requires DOM (happy-dom) — runs under DOM_TESTS=1.
  */
 
-import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import React, { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import {
   resetStorageBackend,
   setStorageBackend,
   type StorageBackend,
-} from "@plannotator/ui/utils/storage";
+} from '@plannotator/ui/utils/storage';
 
-const hasDom = typeof document !== "undefined";
+const hasDom = typeof document !== 'undefined';
 
-const appModule = hasDom ? await import("./App") : null;
-const App = appModule?.default as typeof import("./App")["default"];
+const appModule = hasDom ? await import('./App') : null;
+const App = appModule?.default as (typeof import('./App'))['default'];
 
 const originalFetch = globalThis.fetch;
 const originalEventSource = globalThis.EventSource;
@@ -42,11 +42,11 @@ const memoryBackend: StorageBackend = {
 };
 
 function seedAnnouncementsSeen(): void {
-  memory.set("plannotator-look-feel-announcement-seen", "2");
-  memory.set("plannotator-announce-tui-herdr-seen", "1");
-  memory.set("plannotator-announce-inbox-seen", "1");
-  memory.set("plannotator-vim-mode-announcement-seen", "2");
-  memory.set("plannotator-plan-ai-announcement-seen", "1");
+  memory.set('plannotator-look-feel-announcement-seen', '2');
+  memory.set('plannotator-announce-tui-herdr-seen', '1');
+  memory.set('plannotator-announce-inbox-seen', '1');
+  memory.set('plannotator-vim-mode-announcement-seen', '2');
+  memory.set('plannotator-plan-ai-announcement-seen', '1');
 }
 
 class SilentEventSource {
@@ -70,23 +70,25 @@ class SilentEventSource {
 
   addEventListener(): void {}
   close(): void {}
-  dispatchEvent(): boolean { return true; }
+  dispatchEvent(): boolean {
+    return true;
+  }
   removeEventListener(): void {}
 }
 
 const PLAN = [
-  "# Edit mode target",
-  "",
-  "Alpha paragraph one ends at ALPHAEND.",
-  "",
-  "Beta paragraph two opens at BETASTART.",
-  "",
-  "- First list item about logging behaviour",
-  "- Second list item about retry",
-].join("\n");
+  '# Edit mode target',
+  '',
+  'Alpha paragraph one ends at ALPHAEND.',
+  '',
+  'Beta paragraph two opens at BETASTART.',
+  '',
+  '- First list item about logging behaviour',
+  '- Second list item about retry',
+].join('\n');
 
 const CROSS_BLOCK_QUOTE =
-  "Alpha paragraph one ends at ALPHAEND.\n\nBeta paragraph two opens at BETASTART.";
+  'Alpha paragraph one ends at ALPHAEND.\n\nBeta paragraph two opens at BETASTART.';
 
 /** A recovered draft holding one comment that spans the two paragraphs. The
  *  positions are absent on purpose: that is the state an edit-mode commit
@@ -95,12 +97,12 @@ const CROSS_BLOCK_QUOTE =
 const DRAFT = {
   annotations: [
     {
-      id: "annCrossBlock",
-      blockId: "",
+      id: 'annCrossBlock',
+      blockId: '',
       startOffset: 0,
       endOffset: CROSS_BLOCK_QUOTE.length,
-      type: "COMMENT",
-      text: "these two paragraphs disagree",
+      type: 'COMMENT',
+      text: 'these two paragraphs disagree',
       originalText: CROSS_BLOCK_QUOTE,
       createdA: 1,
     },
@@ -112,14 +114,17 @@ const DRAFT = {
 function fetchForPlan(plan: Record<string, unknown>): typeof fetch {
   return async (input, init) => {
     const rawUrl = input instanceof Request ? input.url : String(input);
-    if (rawUrl.startsWith("https://api.github.com/")) return new Response(null, { status: 404 });
-    const url = new URL(rawUrl, "http://localhost");
-    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-    if (url.pathname === "/api/plan") return Response.json(plan);
-    if (url.pathname === "/api/archive/plans") return Response.json({ plans: [] });
-    if (url.pathname === "/api/ai/capabilities") return Response.json({ available: false, providers: [] });
-    if (url.pathname === "/api/draft") {
-      if (method === "GET") return Response.json(DRAFT);
+    if (rawUrl.startsWith('https://api.github.com/')) return new Response(null, { status: 404 });
+    const url = new URL(rawUrl, 'http://localhost');
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : 'GET')
+    ).toUpperCase();
+    if (url.pathname === '/api/plan') return Response.json(plan);
+    if (url.pathname === '/api/archive/plans') return Response.json({ plans: [] });
+    if (url.pathname === '/api/ai/capabilities')
+      return Response.json({ available: false, providers: [] });
+    if (url.pathname === '/api/draft') {
+      if (method === 'GET') return Response.json(DRAFT);
       return Response.json({ ok: true });
     }
     return Response.json({});
@@ -147,43 +152,50 @@ async function mount(plan: Record<string, unknown>): Promise<void> {
   globalThis.fetch = fetchForPlan(plan);
   // SAFETY: the App only uses EventSource's constructor, handlers, and close.
   globalThis.EventSource = SilentEventSource as unknown as typeof EventSource;
-  host = document.createElement("div");
+  host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => { root?.render(<App />); });
+  await act(async () => {
+    root?.render(<App />);
+  });
   for (let attempt = 0; attempt < 20; attempt += 1) await settle();
 }
 
 const findButton = (label: string): HTMLButtonElement | undefined =>
-  Array.from(document.querySelectorAll("button"))
-    .find((button) => button.textContent?.trim() === label);
+  Array.from(document.querySelectorAll('button')).find(
+    (button) => button.textContent?.trim() === label,
+  );
 
 /** Everything painted for one annotation, in document order. */
 const paintedText = (id: string): string =>
-  Array.from(document.querySelectorAll<HTMLElement>(
-    `[data-bind-id="${id}"], [data-highlight-id="${id}"]`,
-  )).map((el) => el.textContent ?? "").join("");
+  Array.from(
+    document.querySelectorAll<HTMLElement>(`[data-bind-id="${id}"], [data-highlight-id="${id}"]`),
+  )
+    .map((el) => el.textContent ?? '')
+    .join('');
 
 function pressModE(target: EventTarget): void {
-  target.dispatchEvent(new KeyboardEvent("keydown", {
-    key: "e",
-    metaKey: true,
-    bubbles: true,
-    cancelable: true,
-  }));
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'e',
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
 }
 
 /** CodeMirror's EditorView, via the DOM back-reference EditorView.findFromDOM
  *  reads (@codemirror/view is not a dependency of this package). */
 function editorView(): { state: { doc: { toString(): string } }; dispatch(spec: unknown): void } {
-  const content = document.querySelector<HTMLElement>(".cm-editor .cm-content");
-  if (!content) throw new Error("CodeMirror content DOM did not render");
+  const content = document.querySelector<HTMLElement>('.cm-editor .cm-content');
+  if (!content) throw new Error('CodeMirror content DOM did not render');
   const backRef = content as unknown as {
     cmTile?: { view?: { state: { doc: { toString(): string } }; dispatch(spec: unknown): void } };
     cmView?: { view?: { state: { doc: { toString(): string } }; dispatch(spec: unknown): void } };
   };
   const view = backRef.cmTile?.view ?? backRef.cmView?.view;
-  if (!view) throw new Error("EditorView not found from CodeMirror DOM back-reference");
+  if (!view) throw new Error('EditorView not found from CodeMirror DOM back-reference');
   return view;
 }
 
@@ -203,44 +215,50 @@ afterAll(() => {
   resetStorageBackend();
 });
 
-describe.if(hasDom)("edit mode and cross-block highlights", () => {
-  test("a word edited outside every annotated span keeps them painted", async () => {
+describe.if(hasDom)('edit mode and cross-block highlights', () => {
+  test('a word edited outside every annotated span keeps them painted', async () => {
     await mount({
       plan: PLAN,
-      origin: "claude-code",
-      mode: "annotate",
-      filePath: "/tmp/edit-cross-block.md",
+      origin: 'claude-code',
+      mode: 'annotate',
+      filePath: '/tmp/edit-cross-block.md',
       sharingEnabled: false,
       serverConfig: {},
     });
 
-    const restore = findButton("Restore");
-    if (!restore) throw new Error("Draft recovery dialog did not offer Restore");
-    await act(async () => { restore.click(); });
+    const restore = findButton('Restore');
+    if (!restore) throw new Error('Draft recovery dialog did not offer Restore');
+    await act(async () => {
+      restore.click();
+    });
     await settleRepaint();
 
-    expect(paintedText("annCrossBlock")).toContain("ALPHAEND");
-    expect(paintedText("annCrossBlock")).toContain("BETASTART");
+    expect(paintedText('annCrossBlock')).toContain('ALPHAEND');
+    expect(paintedText('annCrossBlock')).toContain('BETASTART');
 
-    await act(async () => { pressModE(document.body); });
+    await act(async () => {
+      pressModE(document.body);
+    });
     const view = editorView();
     const source = view.state.doc.toString();
-    const at = source.indexOf("logging");
+    const at = source.indexOf('logging');
     expect(at).toBeGreaterThan(-1);
     await act(async () => {
-      view.dispatch({ changes: { from: at, to: at + "logging".length, insert: "tracing" } });
+      view.dispatch({ changes: { from: at, to: at + 'logging'.length, insert: 'tracing' } });
     });
     for (let attempt = 0; attempt < 10; attempt += 1) await settle();
 
-    const content = document.querySelector<HTMLElement>(".cm-editor .cm-content");
-    if (!content) throw new Error("CodeMirror content DOM went away mid-session");
-    await act(async () => { pressModE(content); });
+    const content = document.querySelector<HTMLElement>('.cm-editor .cm-content');
+    if (!content) throw new Error('CodeMirror content DOM went away mid-session');
+    await act(async () => {
+      pressModE(content);
+    });
     await settleRepaint();
 
     // The edit landed, and the untouched comment is still painted over both
     // paragraphs rather than listed in the panel with no highlight.
-    expect(document.body.textContent).toContain("tracing behaviour");
-    expect(paintedText("annCrossBlock")).toContain("ALPHAEND");
-    expect(paintedText("annCrossBlock")).toContain("BETASTART");
+    expect(document.body.textContent).toContain('tracing behaviour');
+    expect(paintedText('annCrossBlock')).toContain('ALPHAEND');
+    expect(paintedText('annCrossBlock')).toContain('BETASTART');
   });
 });

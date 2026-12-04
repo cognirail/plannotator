@@ -13,23 +13,43 @@ export function isTextCut(
   partSelector?: string,
   axis: 'both' | 'horizontal' = 'both',
 ): boolean {
-  if (typeof HTMLElement === 'undefined' || !(el instanceof HTMLElement)) return false;
+  if (typeof HTMLElement === 'undefined' || !(el instanceof HTMLElement)) {
+    return false;
+  }
   const part = partSelector ? el.querySelector<HTMLElement>(partSelector) : null;
-  if (part && overflows(part, axis)) return true;
+  if (part && overflows(part, axis)) {
+    return true;
+  }
   return overflows(el, axis);
 }
 
 function overflows(el: HTMLElement, axis: 'both' | 'horizontal'): boolean {
-  if (el.scrollWidth > el.clientWidth || (axis === 'both' && el.scrollHeight > el.clientHeight + 1)) return true;
-  if (el.clientWidth === 0 || typeof document.createRange !== 'function') return false;
+  if (
+    el.scrollWidth > el.clientWidth ||
+    (axis === 'both' && el.scrollHeight > el.clientHeight + 1)
+  ) {
+    return true;
+  }
+  if (el.clientWidth === 0 || typeof document.createRange !== 'function') {
+    return false;
+  }
   const range = document.createRange();
   range.selectNodeContents(el);
   const text = range.getBoundingClientRect?.().width ?? 0;
-  if (!(text > 0)) return false;
+  if (!(text > 0)) {
+    return false;
+  }
   const style = getComputedStyle(el);
-  if (style.overflowX === 'visible') return false;
+  if (style.overflowX === 'visible') {
+    return false;
+  }
   const box = el.getBoundingClientRect().width;
-  const inner = box - num(style.paddingLeft) - num(style.paddingRight) - num(style.borderLeftWidth) - num(style.borderRightWidth);
+  const inner =
+    box -
+    num(style.paddingLeft) -
+    num(style.paddingRight) -
+    num(style.borderLeftWidth) -
+    num(style.borderRightWidth);
   // Chrome draws the ellipsis for any overflow (a chip lost 0.06 px): a hundredth of a pixel counts.
   return text > inner + 0.01;
 }
@@ -41,5 +61,9 @@ function num(value: string): number {
 
 /** No hover on this device (a touch screen): a hover there is a first tap, so a tooltip should not open. */
 export function noHover(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: none)').matches
+  );
 }

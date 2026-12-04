@@ -6,14 +6,23 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { configStore, ConfigStoreForTest } from '../config/configStore';
 import { resetStorageBackend, setStorageBackend } from './storage';
-import { getPlanMaxWidth, getUIPreferences, PLAN_WIDTH_OPTIONS, saveUIPreferences } from './uiPreferences';
+import {
+  getPlanMaxWidth,
+  getUIPreferences,
+  PLAN_WIDTH_OPTIONS,
+  saveUIPreferences,
+} from './uiPreferences';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
   return {
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value); },
-    removeItem: (key: string) => { values.delete(key); },
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
   };
 }
 

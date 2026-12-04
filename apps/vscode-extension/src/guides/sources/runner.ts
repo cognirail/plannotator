@@ -4,8 +4,8 @@
  * or the GitHub CLI.
  */
 
-import { spawn } from "node:child_process";
-import { augmentedPath, findExecutable } from "@plannotator/acp-client/which";
+import { spawn } from 'node:child_process';
+import { augmentedPath, findExecutable } from '@plannotator/acp-client/which';
 
 export interface RunResult {
   code: number;
@@ -22,7 +22,11 @@ export interface RunOptions {
   maxOutputBytes?: number;
 }
 
-export type Runner = (command: string, args: string[], options?: RunOptions) => Promise<RunResult & { truncated?: boolean }>;
+export type Runner = (
+  command: string,
+  args: string[],
+  options?: RunOptions,
+) => Promise<RunResult & { truncated?: boolean }>;
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_OUTPUT = 256 * 1024 * 1024;
@@ -39,11 +43,11 @@ export const defaultRunner: Runner = (command, args, options = {}) =>
       child = spawn(resolved, args, {
         cwd: options.cwd,
         env: { ...process.env, PATH: augmentedPath(), ...options.env },
-        stdio: ["pipe", "pipe", "pipe"],
+        stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,
       });
     } catch (err) {
-      resolve({ code: 127, stdout: "", stderr: err instanceof Error ? err.message : String(err) });
+      resolve({ code: 127, stdout: '', stderr: err instanceof Error ? err.message : String(err) });
       return;
     }
     const max = options.maxOutputBytes ?? DEFAULT_MAX_OUTPUT;
@@ -53,32 +57,50 @@ export const defaultRunner: Runner = (command, args, options = {}) =>
     let truncated = false;
     let settled = false;
     const finish = (result: RunResult & { truncated?: boolean }) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       clearTimeout(timer);
       resolve(result);
     };
     const timer = setTimeout(() => {
-      child.kill("SIGKILL");
-      finish({ code: 124, stdout: Buffer.concat(out).toString("utf8"), stderr: `${Buffer.concat(errOut).toString("utf8")}\n(timed out)` });
+      child.kill('SIGKILL');
+      finish({
+        code: 124,
+        stdout: Buffer.concat(out).toString('utf8'),
+        stderr: `${Buffer.concat(errOut).toString('utf8')}\n(timed out)`,
+      });
     }, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-    child.stdout.on("data", (chunk: Buffer) => {
-      if (truncated) return;
+    child.stdout.on('data', (chunk: Buffer) => {
+      if (truncated) {
+        return;
+      }
       outBytes += chunk.length;
       if (outBytes > max) {
         truncated = true;
-        child.kill("SIGKILL");
+        child.kill('SIGKILL');
         return;
       }
       out.push(chunk);
     });
-    child.stderr.on("data", (chunk: Buffer) => {
-      if (errOut.reduce((n, b) => n + b.length, 0) < 1024 * 1024) errOut.push(chunk);
+    child.stderr.on('data', (chunk: Buffer) => {
+      if (errOut.reduce((n, b) => n + b.length, 0) < 1024 * 1024) {
+        errOut.push(chunk);
+      }
     });
-    child.on("error", (err) => finish({ code: 127, stdout: "", stderr: err.message }));
-    child.on("close", (code) =>
-      finish({ code: code ?? 1, stdout: Buffer.concat(out).toString("utf8"), stderr: Buffer.concat(errOut).toString("utf8"), ...(truncated && { truncated }) }),
+    child.on('error', (err) => finish({ code: 127, stdout: '', stderr: err.message }));
+    child.on('close', (code) =>
+      finish({
+        code: code ?? 1,
+        stdout: Buffer.concat(out).toString('utf8'),
+        stderr: Buffer.concat(errOut).toString('utf8'),
+        ...(truncated && { truncated }),
+      }),
     );
-    if (options.stdin !== undefined) child.stdin.end(options.stdin);
-    else child.stdin.end();
+    if (options.stdin !== undefined) {
+      child.stdin.end(options.stdin);
+    } else {
+      child.stdin.end();
+    }
   });

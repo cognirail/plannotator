@@ -23,7 +23,8 @@ import page from './index.html';
 const pkg = join(import.meta.dir, '..');
 const dir = join(pkg, 'test', 'fixtures', 'plannotator');
 const port = Number(process.env.PORT || 5893);
-const fontDir = (name: string) => dirname(Bun.resolveSync(`@fontsource-variable/${name}/index.css`, pkg));
+const fontDir = (name: string) =>
+  dirname(Bun.resolveSync(`@fontsource-variable/${name}/index.css`, pkg));
 
 /** The folders the page's stylesheets come from, by URL prefix. */
 const ROOTS: Record<string, string> = {
@@ -39,7 +40,9 @@ const ROOTS: Record<string, string> = {
 const files: Record<string, () => Response> = {};
 for (const [prefix, root] of Object.entries(ROOTS)) {
   for (const rel of readdirSync(root, { recursive: true }) as string[]) {
-    if (!/\.(css|woff2)$/.test(rel) || rel.split(sep).includes('node_modules')) continue;
+    if (!/\.(css|woff2)$/.test(rel) || rel.split(sep).includes('node_modules')) {
+      continue;
+    }
     const abs = join(root, rel);
     files[prefix + rel.split(sep).join('/')] = () => new Response(Bun.file(abs));
   }
@@ -55,7 +58,14 @@ const server = Bun.serve({
     // the change fixtures: each PR's real files and counts, PR 2563 as it was while open, a plan
     '/change.json': async () => {
       const files = (await readFiles(dir)).files;
-      return Response.json({ prs: { 2543: prFiles(2543), 2563: prFiles(2563) }, before2563: before2563(files), open2563: OPEN_2563, plan: PLAN, removes: REMOVES, touches: TOUCHES });
+      return Response.json({
+        prs: { 2543: prFiles(2543), 2563: prFiles(2563) },
+        before2563: before2563(files),
+        open2563: OPEN_2563,
+        plan: PLAN,
+        removes: REMOVES,
+        touches: TOUCHES,
+      });
     },
     ...files,
   },

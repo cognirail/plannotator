@@ -16,4 +16,4 @@ export {
   listArchivedPlans,
   readArchivedPlan,
   type ArchivedPlan,
-} from "@plannotator/shared/storage";
+} from '@plannotator/shared/storage';

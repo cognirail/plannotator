@@ -39,12 +39,16 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   lastFileProps = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 afterAll(() => {
@@ -59,7 +63,9 @@ async function mount() {
   document.body.appendChild(host);
   await act(async () => {
     root = createRoot(host!);
-    root.render(<CodeFileView filepath="src/a.ts" contents={CONTENTS} onAddAnnotation={() => {}} />);
+    root.render(
+      <CodeFileView filepath='src/a.ts' contents={CONTENTS} onAddAnnotation={() => {}} />,
+    );
   });
 }
 
@@ -67,11 +73,17 @@ async function chooseLines(start: number, end: number): Promise<HTMLTextAreaElem
   // The pointer over the file is where the composer opens (the file area remembers it).
   const area = host!.firstElementChild as HTMLElement;
   await act(async () => {
-    area.dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 40 * start, bubbles: true }));
+    area.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 100, clientY: 40 * start, bubbles: true }),
+    );
   });
-  await act(async () => { lastFileProps!.options.onLineSelectionEnd!({ start, end }); });
+  await act(async () => {
+    lastFileProps!.options.onLineSelectionEnd!({ start, end });
+  });
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('composer textarea missing');
+  if (!el) {
+    throw new Error('composer textarea missing');
+  }
   return el;
 }
 
@@ -79,9 +91,18 @@ async function chooseLines(start: number, end: number): Promise<HTMLTextAreaElem
 function copyAt(target: EventTarget) {
   const data = new Map<string, string>();
   const event = new Event('copy', { bubbles: true, cancelable: true }) as ClipboardEvent;
-  Object.defineProperty(event, 'clipboardData', { value: { setData: (k: string, v: string) => data.set(k, v), getData: (k: string) => data.get(k) ?? '' } });
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      setData: (k: string, v: string) => data.set(k, v),
+      getData: (k: string) => data.get(k) ?? '',
+    },
+  });
   target.dispatchEvent(event);
-  return { prevented: event.defaultPrevented, plain: data.get('text/plain'), html: data.get('text/html') };
+  return {
+    prevented: event.defaultPrevented,
+    plain: data.get('text/plain'),
+    html: data.get('text/html'),
+  };
 }
 
 describe.if(hasDom)('CodeFileView: Ctrl+C with the line composer open', () => {
@@ -89,14 +110,21 @@ describe.if(hasDom)('CodeFileView: Ctrl+C with the line composer open', () => {
     await mount();
     const area = await chooseLines(2, 3);
     area.focus();
-    expect(copyAt(area)).toEqual({ prevented: true, plain: 'const b = 2;\nconst c = 3;', html: undefined });
+    expect(copyAt(area)).toEqual({
+      prevented: true,
+      plain: 'const b = 2;\nconst c = 3;',
+      html: undefined,
+    });
   });
 
   test('text typed and selected in the composer copies natively', async () => {
     await mount();
     const area = await chooseLines(2, 2);
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, 'rename b');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        area,
+        'rename b',
+      );
       area.dispatchEvent(new Event('input', { bubbles: true }));
     });
     area.focus();
@@ -104,11 +132,13 @@ describe.if(hasDom)('CodeFileView: Ctrl+C with the line composer open', () => {
     expect(copyAt(area)).toMatchObject({ prevented: false, plain: undefined });
   });
 
-  test('once the composer closes, Ctrl+C is the browser\'s own again', async () => {
+  test("once the composer closes, Ctrl+C is the browser's own again", async () => {
     await mount();
     const area = await chooseLines(1, 1);
     await act(async () => {
-      area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      area.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
     });
     expect(document.querySelector('[data-comment-popover]')).toBeNull();
     expect(copyAt(document.body)).toMatchObject({ prevented: false, plain: undefined });

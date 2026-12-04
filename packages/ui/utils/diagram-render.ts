@@ -51,11 +51,37 @@ import { diagramEngineFor, diagramEngineMode } from './diagram-engine';
 import { getGraphvizRetryDelayMs, loadGraphvizRuntime, type GraphvizRuntime } from './graphviz';
 import { loadMathRenderer } from './math';
 import { getDiagramRemoteLoads } from './diagramRemoteLoadsPolicy';
-import { getMermaidRetryDelayMs, loadMermaidRuntime, MERMAID_LABEL_FORBIDDEN_ATTRS, MERMAID_NO_REMOTE_LABEL_MARK } from './mermaid';
+import {
+  getMermaidRetryDelayMs,
+  loadMermaidRuntime,
+  MERMAID_LABEL_FORBIDDEN_ATTRS,
+  MERMAID_NO_REMOTE_LABEL_MARK,
+} from './mermaid';
 import { hasMermaidMath } from './mermaid-math-slot';
-import { applyMermaidTheme, mermaidThemeKey, type MermaidThemeMode, type RemoteLoadsMode } from './mermaidTheme';
-import { loadPeleRuntime, PELE_IN_BUILD, PELE_OUTPUT_LIMIT, PELE_SOURCE_LIMIT, peleFonts, peleSvgId, renderPeleSource } from './pele';
-import { finishPeleLabels, needsPeleLabels, pageMathTypesetter, peleLabelMeasurer, preparePeleLabels, restorePeleLabelMessage, type PreparedPeleLabels } from './pele-labels';
+import {
+  applyMermaidTheme,
+  mermaidThemeKey,
+  type MermaidThemeMode,
+  type RemoteLoadsMode,
+} from './mermaidTheme';
+import {
+  loadPeleRuntime,
+  PELE_IN_BUILD,
+  PELE_OUTPUT_LIMIT,
+  PELE_SOURCE_LIMIT,
+  peleFonts,
+  peleSvgId,
+  renderPeleSource,
+} from './pele';
+import {
+  finishPeleLabels,
+  needsPeleLabels,
+  pageMathTypesetter,
+  peleLabelMeasurer,
+  preparePeleLabels,
+  restorePeleLabelMessage,
+  type PreparedPeleLabels,
+} from './pele-labels';
 import { peleAuthorColors } from './peleAuthorTheme';
 import { clampPeleStyles } from './peleStyleClamp';
 import { spaceWrappedRows } from './peleRowSpaces';
@@ -124,7 +150,12 @@ export type DiagramRenderResult =
   | DiagramRenderError;
 
 interface DiagramRenderer {
-  render(renderId: string, source: string, theme: DiagramTheme, options?: DiagramRenderOptions): Promise<DiagramRenderResult>;
+  render(
+    renderId: string,
+    source: string,
+    theme: DiagramTheme,
+    options?: DiagramRenderOptions,
+  ): Promise<DiagramRenderResult>;
   readonly finder: DiagramFinder;
 }
 
@@ -133,7 +164,8 @@ interface DiagramRenderer {
  * depend on which profile a later config edit turns on. The MathML ones:
  * `mglyph` loads an image, `maction` is a link or status action, and
  * `annotation-xml` can hold html; a KaTeX label needs none of them. */
-const FORBIDDEN_ELEMENTS = 'script, iframe, object, embed, link, meta, mglyph, maction, annotation-xml';
+const FORBIDDEN_ELEMENTS =
+  'script, iframe, object, embed, link, meta, mglyph, maction, annotation-xml';
 
 /**
  * The belt over the engine's output (see the header). DOMPurify parses the
@@ -151,7 +183,9 @@ const FORBIDDEN_ELEMENTS = 'script, iframe, object, embed, link, meta, mglyph, m
  */
 export function sanitizeDiagramSvg(svg: string): SVGSVGElement | null {
   const root = parseSvg(svg);
-  if (root === null) return null;
+  if (root === null) {
+    return null;
+  }
   scrubDiagramSvg(root);
   return root;
 }
@@ -165,7 +199,9 @@ export function sanitizeDiagramSvg(svg: string): SVGSVGElement | null {
  */
 export function parseDiagramSvg(svg: string): SVGSVGElement | null {
   const root = parseDiagramSvgDetached(svg);
-  if (root === null) return null;
+  if (root === null) {
+    return null;
+  }
   try {
     return document.adoptNode(root) as SVGSVGElement;
   } catch {
@@ -175,7 +211,9 @@ export function parseDiagramSvg(svg: string): SVGSVGElement | null {
 
 /** The parse alone: the svg root still in DOMPurify's inert document, not adopted into the page. */
 function parseDiagramSvgDetached(svg: string): SVGSVGElement | null {
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') {
+    return null;
+  }
   const fragment = DOMPurify.sanitize(svg, {
     // `mathMl`: a `$$...$$` label is KaTeX MathML inside the html label;
     // without the profile DOMPurify drops the `<math>` with its content and
@@ -196,12 +234,19 @@ const REFUSED = 'refused' as const;
  * `sanitizeDiagramSvg` with a host's `accept` asked first, on the parsed root before it is adopted into the page.
  * (A test's stand-in parser adopts as it parses; happy-dom loads nothing.)
  */
-function sanitizeAcceptedDiagramSvg(svg: string, accept: (svg: SVGSVGElement) => boolean): SVGSVGElement | null | typeof REFUSED {
+function sanitizeAcceptedDiagramSvg(
+  svg: string,
+  accept: (svg: SVGSVGElement) => boolean,
+): SVGSVGElement | null | typeof REFUSED {
   let root: SVGSVGElement | null;
   if (parseSvg === parseDiagramSvg) {
     const detached = parseDiagramSvgDetached(svg);
-    if (detached === null) return null;
-    if (!accept(detached)) return REFUSED;
+    if (detached === null) {
+      return null;
+    }
+    if (!accept(detached)) {
+      return REFUSED;
+    }
     try {
       root = document.adoptNode(detached) as SVGSVGElement;
     } catch {
@@ -209,18 +254,33 @@ function sanitizeAcceptedDiagramSvg(svg: string, accept: (svg: SVGSVGElement) =>
     }
   } else {
     root = parseSvg(svg);
-    if (root === null) return null;
-    if (!accept(root)) return REFUSED;
+    if (root === null) {
+      return null;
+    }
+    if (!accept(root)) {
+      return REFUSED;
+    }
   }
   scrubDiagramSvg(root);
   return root;
 }
 
-const REFUSED_RESULT: DiagramRenderError = { ok: false, message: 'The diagram is shown as its source.', line: null, runtimeUnavailable: false, refused: true };
+const REFUSED_RESULT: DiagramRenderError = {
+  ok: false,
+  message: 'The diagram is shown as its source.',
+  line: null,
+  runtimeUnavailable: false,
+  refused: true,
+};
 
 /** The sanitized root, through `accept` when the host gave one. */
-function sanitizeFor(svg: string, options: DiagramRenderOptions | undefined): SVGSVGElement | null | typeof REFUSED {
-  return options?.accept ? sanitizeAcceptedDiagramSvg(svg, options.accept) : sanitizeDiagramSvg(svg);
+function sanitizeFor(
+  svg: string,
+  options: DiagramRenderOptions | undefined,
+): SVGSVGElement | null | typeof REFUSED {
+  return options?.accept
+    ? sanitizeAcceptedDiagramSvg(svg, options.accept)
+    : sanitizeDiagramSvg(svg);
 }
 
 /**
@@ -254,9 +314,15 @@ const NAVIGATING_ATTRIBUTES = new Set(MERMAID_LABEL_FORBIDDEN_ATTRS);
  */
 export function scrubDiagramSvg(root: SVGSVGElement): void {
   const remoteLoads = getDiagramRemoteLoads();
-  for (const el of Array.from(root.querySelectorAll(FORBIDDEN_ELEMENTS))) el.remove();
-  for (const el of Array.from(root.querySelectorAll(NAVIGATING_ELEMENTS))) el.remove();
-  for (const el of Array.from(root.querySelectorAll(UNWRAPPED_ELEMENTS)).reverse()) el.replaceWith(...Array.from(el.childNodes));
+  for (const el of Array.from(root.querySelectorAll(FORBIDDEN_ELEMENTS))) {
+    el.remove();
+  }
+  for (const el of Array.from(root.querySelectorAll(NAVIGATING_ELEMENTS))) {
+    el.remove();
+  }
+  for (const el of Array.from(root.querySelectorAll(UNWRAPPED_ELEMENTS)).reverse()) {
+    el.replaceWith(...Array.from(el.childNodes));
+  }
   // A `<style>` inside the svg is a page stylesheet once mounted: it can
   // restyle elements OUTSIDE the diagram and fetch (`@import`, `url(`).
   // Mermaid needs its own scoped sheet, so style elements are not dropped
@@ -264,8 +330,11 @@ export function scrubDiagramSvg(root: SVGSVGElement): void {
   const rootId = root.getAttribute('id') ?? '';
   for (const style of Array.from(root.querySelectorAll('style'))) {
     const kept = scopeDiagramCss(style.textContent ?? '', rootId, { remoteLoads });
-    if (kept === '') style.remove();
-    else style.textContent = kept;
+    if (kept === '') {
+      style.remove();
+    } else {
+      style.textContent = kept;
+    }
   }
   for (const anchor of Array.from(root.querySelectorAll('a'))) {
     anchor.removeAttribute('href');
@@ -281,14 +350,19 @@ export function scrubDiagramSvg(root: SVGSVGElement): void {
 const MATHML_NS = 'http://www.w3.org/1998/Math/MathML';
 
 function scrubAttributes(el: Element, remoteLoads: boolean): void {
-  if (!remoteLoads) keepLocalAttributes(el);
+  if (!remoteLoads) {
+    keepLocalAttributes(el);
+  }
   // A math label (KaTeX MathML) carries no link and loads nothing; an `href`
   // on a MathML element is a link in Firefox, so a MathML element keeps none.
   const isMath = el.namespaceURI === MATHML_NS;
   for (const attribute of Array.from(el.attributes)) {
     const name = attribute.name.toLowerCase();
     const value = attribute.value.trim().toLowerCase();
-    if (name.startsWith('on') || (isMath && (name === 'href' || name === 'xlink:href' || name === 'src'))) {
+    if (
+      name.startsWith('on') ||
+      (isMath && (name === 'href' || name === 'xlink:href' || name === 'src'))
+    ) {
       el.removeAttribute(attribute.name);
       continue;
     }
@@ -312,8 +386,11 @@ function scrubAttributes(el: Element, remoteLoads: boolean): void {
     }
     if (name === 'style') {
       const kept = keepContainedDeclarations(attribute.value);
-      if (kept === null) el.removeAttribute(attribute.name);
-      else if (kept !== attribute.value) el.setAttribute(attribute.name, kept);
+      if (kept === null) {
+        el.removeAttribute(attribute.name);
+      } else if (kept !== attribute.value) {
+        el.setAttribute(attribute.name, kept);
+      }
     }
   }
 }
@@ -323,7 +400,15 @@ function scrubAttributes(el: Element, remoteLoads: boolean): void {
 // ---------------------------------------------------------------------------
 
 /** Attributes whose value is a reference the browser loads (or follows). */
-const REFERENCE_ATTRIBUTES = new Set(['src', 'href', 'xlink:href', 'poster', 'background', 'lowsrc', 'dynsrc']);
+const REFERENCE_ATTRIBUTES = new Set([
+  'src',
+  'href',
+  'xlink:href',
+  'poster',
+  'background',
+  'lowsrc',
+  'dynsrc',
+]);
 /** Lists of references: never kept when nothing may load from another host. */
 const REFERENCE_LIST_ATTRIBUTES = new Set(['srcset', 'imagesrcset']);
 /** Attributes that are words, never read as CSS or a reference. */
@@ -339,12 +424,16 @@ const LOCAL_PICTURE = /^data:image\/(?:png|jpeg|gif|webp|avif)[;,]/u;
  */
 export function isLocalReference(value: string): boolean {
   // eslint-disable-next-line no-control-regex
-  const url = value.replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/gu, '').replace(/[\t\n\r]/gu, '').toLowerCase();
+  const url = value
+    .replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/gu, '')
+    .replace(/[\t\n\r]/gu, '')
+    .toLowerCase();
   return url.startsWith('#') || LOCAL_PICTURE.test(url);
 }
 
 /** CSS functions that load, with or without a vendor prefix. */
-const CSS_LOADERS = /(?:^|[^a-z0-9_-])(?:-[a-z]+-)?(?:image-set|image|cross-fade|src|element|paint)\(/u;
+const CSS_LOADERS =
+  /(?:^|[^a-z0-9_-])(?:-[a-z]+-)?(?:image-set|image|cross-fade|src|element|paint)\(/u;
 
 /**
  * Whether CSS text loads anything: a `url(` that is not a `#fragment` (a
@@ -356,10 +445,17 @@ const CSS_LOADERS = /(?:^|[^a-z0-9_-])(?:-[a-z]+-)?(?:image-set|image|cross-fade
 export function cssLoads(text: string): boolean {
   // Comments are left in: a `url(` inside one is counted too (never a miss), and `/*` inside a string is no comment.
   const css = decodeCssEscapes(text).toLowerCase();
-  if (css.includes('@import') || CSS_LOADERS.test(css) || /(?:^|[;{\s])src\s*:/u.test(css)) return true;
+  if (css.includes('@import') || CSS_LOADERS.test(css) || /(?:^|[;{\s])src\s*:/u.test(css)) {
+    return true;
+  }
   for (let at = css.indexOf('url('); at !== -1; at = css.indexOf('url(', at + 4)) {
-    const arg = css.slice(at + 4).replace(/^[\s\u0000-\u001f]+/u, '').replace(/^["']/u, '');
-    if (!arg.startsWith('#')) return true;
+    const arg = css
+      .slice(at + 4)
+      .replace(/^[\s\u0000-\u001f]+/u, '')
+      .replace(/^["']/u, '');
+    if (!arg.startsWith('#')) {
+      return true;
+    }
   }
   return false;
 }
@@ -373,13 +469,25 @@ export function cssLoads(text: string): boolean {
 function keepLocalAttributes(el: Element): void {
   for (const attribute of Array.from(el.attributes)) {
     const name = attribute.name.toLowerCase();
-    if (REFERENCE_LIST_ATTRIBUTES.has(name) || (REFERENCE_ATTRIBUTES.has(name) && !isLocalReference(attribute.value))) {
+    if (
+      REFERENCE_LIST_ATTRIBUTES.has(name) ||
+      (REFERENCE_ATTRIBUTES.has(name) && !isLocalReference(attribute.value))
+    ) {
       el.removeAttribute(attribute.name);
     } else if (name === 'style') {
       const kept = keepDeclarations(attribute.value, cssLoads);
-      if (kept === null) el.removeAttribute(attribute.name);
-      else if (kept !== attribute.value) el.setAttribute(attribute.name, kept);
-    } else if (!TEXT_ATTRIBUTES.has(name) && !name.startsWith('data-') && !name.startsWith('aria-') && !REFERENCE_ATTRIBUTES.has(name) && cssLoads(attribute.value)) {
+      if (kept === null) {
+        el.removeAttribute(attribute.name);
+      } else if (kept !== attribute.value) {
+        el.setAttribute(attribute.name, kept);
+      }
+    } else if (
+      !TEXT_ATTRIBUTES.has(name) &&
+      !name.startsWith('data-') &&
+      !name.startsWith('aria-') &&
+      !REFERENCE_ATTRIBUTES.has(name) &&
+      cssLoads(attribute.value)
+    ) {
       el.removeAttribute(attribute.name);
     }
   }
@@ -395,17 +503,34 @@ let labelHookSeen = false;
  * rules to each attribute of a label before Mermaid puts it in the live page.
  * Any other sanitize call (no mark) is left alone.
  */
-const noRemoteLabelHook = (_node: Element, data: { attrName: string; attrValue: string; keepAttr: boolean }, config: unknown): void => {
-  if ((config as Record<string, unknown> | undefined)?.[MERMAID_NO_REMOTE_LABEL_MARK] !== true) return;
+const noRemoteLabelHook = (
+  _node: Element,
+  data: { attrName: string; attrValue: string; keepAttr: boolean },
+  config: unknown,
+): void => {
+  if ((config as Record<string, unknown> | undefined)?.[MERMAID_NO_REMOTE_LABEL_MARK] !== true) {
+    return;
+  }
   labelHookSeen = true;
   const name = data.attrName;
-  if (REFERENCE_LIST_ATTRIBUTES.has(name) || (REFERENCE_ATTRIBUTES.has(name) && !isLocalReference(data.attrValue))) {
+  if (
+    REFERENCE_LIST_ATTRIBUTES.has(name) ||
+    (REFERENCE_ATTRIBUTES.has(name) && !isLocalReference(data.attrValue))
+  ) {
     data.keepAttr = false;
   } else if (name === 'style') {
     const kept = keepDeclarations(data.attrValue, cssLoads);
-    if (kept === null) data.keepAttr = false;
-    else data.attrValue = kept;
-  } else if (!TEXT_ATTRIBUTES.has(name) && !name.startsWith('data-') && !name.startsWith('aria-') && cssLoads(data.attrValue)) {
+    if (kept === null) {
+      data.keepAttr = false;
+    } else {
+      data.attrValue = kept;
+    }
+  } else if (
+    !TEXT_ATTRIBUTES.has(name) &&
+    !name.startsWith('data-') &&
+    !name.startsWith('aria-') &&
+    cssLoads(data.attrValue)
+  ) {
     data.keepAttr = false;
   }
 };
@@ -456,7 +581,9 @@ async function probeLabelHook(runtime: Mermaid, themeKey: string): Promise<boole
  * to reach it (`'local'`), else its fallback (`'local-fallback'`).
  */
 async function remoteLoadsMode(runtime: Mermaid, themeKey: string): Promise<RemoteLoadsMode> {
-  if (!installNoRemoteLabelHook()) labelHookReach = new WeakMap();
+  if (!installNoRemoteLabelHook()) {
+    labelHookReach = new WeakMap();
+  }
   let reach = labelHookReach.get(runtime);
   if (reach === undefined) {
     reach = probeLabelHook(runtime, themeKey);
@@ -488,7 +615,9 @@ function splitDeclarations(text: string): string[] {
         i += 1;
         continue;
       }
-      if (ch === quote || ch === '\n' || ch === '\r' || ch === '\f') quote = '';
+      if (ch === quote || ch === '\n' || ch === '\r' || ch === '\f') {
+        quote = '';
+      }
       current += ch;
       continue;
     }
@@ -503,10 +632,13 @@ function splitDeclarations(text: string): string[] {
       i += 1;
       continue;
     }
-    if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === '(' || ch === '[' || ch === '{') depth += 1;
-    else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
-    else if (ch === ';' && depth === 0) {
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '(' || ch === '[' || ch === '{') {
+      depth += 1;
+    } else if (ch === ')' || ch === ']' || ch === '}') {
+      depth = Math.max(0, depth - 1);
+    } else if (ch === ';' && depth === 0) {
       out.push(current);
       current = '';
       continue;
@@ -524,11 +656,22 @@ function splitDeclarations(text: string): string[] {
  * refused), or a nested block (a nested rule in a sheet).
  */
 function declarationEscapes(declaration: string): boolean {
-  if (/[{}]/u.test(declaration.replace(/"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'/gu, '""'))) return true;
+  if (
+    /[{}]/u.test(declaration.replace(/"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'/gu, '""'))
+  ) {
+    return true;
+  }
   const colon = declaration.indexOf(':');
-  if (colon === -1) return false;
-  if (decodeCssEscapes(declaration.slice(0, colon)).trim().toLowerCase() !== 'position') return false;
-  const value = decodeCssEscapes(declaration.slice(colon + 1)).replace(/!\s*important\s*$/iu, '').trim().toLowerCase();
+  if (colon === -1) {
+    return false;
+  }
+  if (decodeCssEscapes(declaration.slice(0, colon)).trim().toLowerCase() !== 'position') {
+    return false;
+  }
+  const value = decodeCssEscapes(declaration.slice(colon + 1))
+    .replace(/!\s*important\s*$/iu, '')
+    .trim()
+    .toLowerCase();
   return !CONTAINED_POSITIONS.has(value);
 }
 
@@ -548,7 +691,9 @@ export function keepContainedDeclarations(text: string): string | null {
  */
 function keepDeclarations(text: string, refused: (declaration: string) => boolean): string | null {
   const declarations = splitDeclarations(text);
-  if (!declarations.some(refused)) return text;
+  if (!declarations.some(refused)) {
+    return text;
+  }
   const kept = declarations
     .filter((declaration) => !refused(declaration))
     .map((declaration) => declaration.trim())
@@ -607,7 +752,9 @@ function transformToRoot(el: Element, root: Element): string {
   const parts: string[] = [];
   for (let node: Element | null = el; node !== null && node !== root; node = node.parentElement) {
     const transform = node.getAttribute('transform');
-    if (transform !== null && transform.trim() !== '') parts.unshift(transform.trim());
+    if (transform !== null && transform.trim() !== '') {
+      parts.unshift(transform.trim());
+    }
   }
   return parts.join(' ');
 }
@@ -631,18 +778,27 @@ export function widenEdgeHitAreas(svg: SVGSVGElement): void {
   const doc = svg.ownerDocument;
   svg.querySelector(`:scope > [${DIAGRAM_HIT_LAYER_ATTR}]`)?.remove();
   const edges = Array.from(new Set(Array.from(svg.querySelectorAll(EDGE_SELECTOR))));
-  if (edges.length === 0) return;
+  if (edges.length === 0) {
+    return;
+  }
   const layer = doc.createElementNS('http://www.w3.org/2000/svg', 'g');
   layer.setAttribute(DIAGRAM_HIT_LAYER_ATTR, '');
   layer.setAttribute('aria-hidden', 'true');
   edges.forEach((edge, index) => {
-    const hit = doc.createElementNS('http://www.w3.org/2000/svg', edge.tagName.toLowerCase()) as SVGElement;
+    const hit = doc.createElementNS(
+      'http://www.w3.org/2000/svg',
+      edge.tagName.toLowerCase(),
+    ) as SVGElement;
     for (const name of HIT_GEOMETRY_ATTRS) {
       const value = edge.getAttribute(name);
-      if (value !== null) hit.setAttribute(name, value);
+      if (value !== null) {
+        hit.setAttribute(name, value);
+      }
     }
     const transform = transformToRoot(edge, svg);
-    if (transform !== '') hit.setAttribute('transform', transform);
+    if (transform !== '') {
+      hit.setAttribute('transform', transform);
+    }
     hit.setAttribute(DIAGRAM_HIT_ATTR, String(index));
     hit.setAttribute('fill', 'none');
     hit.setAttribute('stroke', 'transparent');
@@ -670,18 +826,31 @@ const CSS_FETCHERS = /(?:^|[^a-z-])(?:image-set|image|src|cross-fade|paint|eleme
 /** Resolve CSS escapes (`u\72l(` IS `url(` to a browser) so the checks
  * below read what the engine would. */
 function decodeCssEscapes(css: string): string {
-  return css.replace(/\\([0-9a-f]{1,6})\s?|\\(.)/giu, (_m, hex: string | undefined, ch: string | undefined) =>
-    hex !== undefined ? String.fromCodePoint(Math.min(Number.parseInt(hex, 16) || 0xfffd, 0x10ffff)) : (ch ?? ''),
+  return css.replace(
+    /\\([0-9a-f]{1,6})\s?|\\(.)/giu,
+    (_m, hex: string | undefined, ch: string | undefined) =>
+      hex !== undefined
+        ? String.fromCodePoint(Math.min(Number.parseInt(hex, 16) || 0xff_fd, 0x10_ff_ff))
+        : (ch ?? ''),
   );
 }
 
 function cssFetches(block: string): boolean {
   const decoded = decodeCssEscapes(block).toLowerCase();
-  if (decoded.includes('@import')) return true;
-  if (CSS_FETCHERS.test(decoded)) return true;
+  if (decoded.includes('@import')) {
+    return true;
+  }
+  if (CSS_FETCHERS.test(decoded)) {
+    return true;
+  }
   for (let at = decoded.indexOf('url('); at !== -1; at = decoded.indexOf('url(', at + 4)) {
-    const arg = decoded.slice(at + 4).trimStart().replace(/^["']/u, '');
-    if (!arg.startsWith('#')) return true;
+    const arg = decoded
+      .slice(at + 4)
+      .trimStart()
+      .replace(/^["']/u, '');
+    if (!arg.startsWith('#')) {
+      return true;
+    }
   }
   return false;
 }
@@ -694,18 +863,25 @@ function splitSelectors(list: string): string[] {
   let current = '';
   for (const ch of list) {
     if (quote !== '') {
-      if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === '(' || ch === '[') depth += 1;
-    else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
-    else if (ch === ',' && depth === 0) {
+      if (ch === quote) {
+        quote = '';
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '(' || ch === '[') {
+      depth += 1;
+    } else if (ch === ')' || ch === ']') {
+      depth = Math.max(0, depth - 1);
+    } else if (ch === ',' && depth === 0) {
       out.push(current.trim());
       current = '';
       continue;
     }
     current += ch;
   }
-  if (current.trim() !== '') out.push(current.trim());
+  if (current.trim() !== '') {
+    out.push(current.trim());
+  }
   return out;
 }
 
@@ -719,13 +895,21 @@ function splitSelectors(list: string): string[] {
  * and the grouping rules, which are filtered recursively. A brace-matching
  * pass over the text: a detached `<style>` has no CSSOM to ask.
  */
-export function scopeDiagramCss(css: string, rootId: string, options: { remoteLoads?: boolean } = {}): string {
+export function scopeDiagramCss(
+  css: string,
+  rootId: string,
+  options: { remoteLoads?: boolean } = {},
+): string {
   const remoteLoads = options.remoteLoads ?? true;
   const text = css.replace(/\/\*[\s\S]*?\*\//gu, '');
   const scoped = (selector: string): boolean => {
-    if (rootId === '') return false;
+    if (rootId === '') {
+      return false;
+    }
     const decoded = decodeCssEscapes(selector).trim();
-    if (!decoded.startsWith(`#${rootId}`)) return false;
+    if (!decoded.startsWith(`#${rootId}`)) {
+      return false;
+    }
     const next = decoded[rootId.length + 1];
     return next === undefined || !/[\w-]/u.test(next);
   };
@@ -738,14 +922,22 @@ export function scopeDiagramCss(css: string, rootId: string, options: { remoteLo
     while (j < text.length) {
       const ch = text[j] as string;
       if (quote !== '') {
-        if (ch === '\\') j += 1;
-        else if (ch === quote) quote = '';
-      } else if (ch === '"' || ch === "'") quote = ch;
-      else if (ch === '{' || ch === ';') break;
+        if (ch === '\\') {
+          j += 1;
+        } else if (ch === quote) {
+          quote = '';
+        }
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '{' || ch === ';') {
+        break;
+      }
       j += 1;
     }
     const prelude = text.slice(i, j).trim();
-    if (j >= text.length) break;
+    if (j >= text.length) {
+      break;
+    }
     if (text[j] === ';') {
       // A statement at-rule (`@import …;`, `@charset`, `@namespace`): dropped.
       i = j + 1;
@@ -758,34 +950,69 @@ export function scopeDiagramCss(css: string, rootId: string, options: { remoteLo
     for (; k < text.length; k += 1) {
       const ch = text[k] as string;
       if (quote !== '') {
-        if (ch === '\\') k += 1;
-        else if (ch === quote) quote = '';
-      } else if (ch === '"' || ch === "'") quote = ch;
-      else if (ch === '{') depth += 1;
-      else if (ch === '}') {
+        if (ch === '\\') {
+          k += 1;
+        } else if (ch === quote) {
+          quote = '';
+        }
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '{') {
+        depth += 1;
+      } else if (ch === '}') {
         depth -= 1;
-        if (depth === 0) break;
+        if (depth === 0) {
+          break;
+        }
       }
     }
     const body = text.slice(j + 1, k);
     i = k + 1;
-    if (prelude === '') continue;
+    if (prelude === '') {
+      continue;
+    }
     if (prelude.startsWith('@')) {
       const name = /^@([\w-]+)/u.exec(prelude)?.[1]?.toLowerCase() ?? '';
       if (/^(?:-\w+-)?keyframes$/u.test(name)) {
-        if (!cssFetches(prelude) && !cssFetches(body) && (remoteLoads || (!cssLoads(prelude) && !cssLoads(body)))) out += `${prelude}{${body}}`;
-      } else if (name === 'media' || name === 'supports' || name === 'container' || name === 'layer') {
-        if (cssFetches(prelude) || (!remoteLoads && cssLoads(prelude))) continue;
+        if (
+          !cssFetches(prelude) &&
+          !cssFetches(body) &&
+          (remoteLoads || (!cssLoads(prelude) && !cssLoads(body)))
+        ) {
+          out += `${prelude}{${body}}`;
+        }
+      } else if (
+        name === 'media' ||
+        name === 'supports' ||
+        name === 'container' ||
+        name === 'layer'
+      ) {
+        if (cssFetches(prelude) || (!remoteLoads && cssLoads(prelude))) {
+          continue;
+        }
         const inner = scopeDiagramCss(body, rootId, options);
-        if (inner !== '') out += `${prelude}{${inner}}`;
+        if (inner !== '') {
+          out += `${prelude}{${inner}}`;
+        }
       }
       continue;
     }
-    if (cssFetches(body)) continue;
+    if (cssFetches(body)) {
+      continue;
+    }
     const selectors = splitSelectors(prelude);
-    if (selectors.length === 0 || !selectors.every(scoped)) continue;
-    const kept = remoteLoads ? keepContainedDeclarations(body) : keepDeclarations(body, (declaration) => declarationEscapes(declaration) || cssLoads(declaration));
-    if (kept !== null) out += `${prelude}{${kept}}`;
+    if (selectors.length === 0 || !selectors.every(scoped)) {
+      continue;
+    }
+    const kept = remoteLoads
+      ? keepContainedDeclarations(body)
+      : keepDeclarations(
+          body,
+          (declaration) => declarationEscapes(declaration) || cssLoads(declaration),
+        );
+    if (kept !== null) {
+      out += `${prelude}{${kept}}`;
+    }
   }
   return out;
 }
@@ -800,7 +1027,9 @@ let parseSvg: (svg: string) => SVGSVGElement | null = parseDiagramSvg;
  * parse through an inert `<template>` instead; `scrubDiagramSvg` still runs
  * on every test render. The real parse is proven in a browser.
  */
-export function __setDiagramSvgParserForTests(next: ((svg: string) => SVGSVGElement | null) | undefined): void {
+export function __setDiagramSvgParserForTests(
+  next: ((svg: string) => SVGSVGElement | null) | undefined,
+): void {
   parseSvg = next ?? parseDiagramSvg;
 }
 
@@ -811,7 +1040,9 @@ function errorLine(error: unknown): number | null {
   if (typeof error === 'object' && error !== null) {
     const hash = (error as { hash?: { line?: unknown; loc?: { first_line?: unknown } } }).hash;
     const line = hash?.line ?? hash?.loc?.first_line;
-    if (typeof line === 'number' && Number.isFinite(line)) return line + 1;
+    if (typeof line === 'number' && Number.isFinite(line)) {
+      return line + 1;
+    }
   }
   const message = error instanceof Error ? error.message : String(error);
   const m = /line (\d+)/iu.exec(message);
@@ -868,11 +1099,18 @@ function isChunkLoadFailure(error: unknown): boolean {
  * modulepreload link started (Vite adds one) for the life of the page, so
  * only a reload fetches it again.
  */
-async function renderMermaid(runtime: Mermaid, renderId: string, source: string, options?: DiagramRenderOptions): Promise<DiagramRenderResult> {
+async function renderMermaid(
+  runtime: Mermaid,
+  renderId: string,
+  source: string,
+  options?: DiagramRenderOptions,
+): Promise<DiagramRenderResult> {
   try {
     return await renderMermaidOnce(runtime, renderId, source, options);
   } catch (error) {
-    if (!isChunkLoadFailure(error)) return mermaidFailure(error, false);
+    if (!isChunkLoadFailure(error)) {
+      return mermaidFailure(error, false);
+    }
   }
   await wait(getMermaidRetryDelayMs());
   try {
@@ -904,13 +1142,20 @@ function mermaidFailure(error: unknown, chunkFailed: boolean): DiagramRenderResu
  * temporary nodes go after every failed render.
  */
 function removeMermaidLeftovers(renderId: string): void {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined') {
+    return;
+  }
   document.getElementById(`d${renderId}`)?.remove();
   document.getElementById(`i${renderId}`)?.remove();
 }
 
 /** One render; a throw (a parse error, a chunk that did not load) is the caller's. */
-async function renderMermaidOnce(runtime: Mermaid, renderId: string, source: string, options?: DiagramRenderOptions): Promise<DiagramRenderResult> {
+async function renderMermaidOnce(
+  runtime: Mermaid,
+  renderId: string,
+  source: string,
+  options?: DiagramRenderOptions,
+): Promise<DiagramRenderResult> {
   let svg: string;
   try {
     ({ svg } = await runtime.render(renderId, source));
@@ -919,9 +1164,16 @@ async function renderMermaidOnce(runtime: Mermaid, renderId: string, source: str
     throw error;
   }
   const svgNode = sanitizeFor(svg, options);
-  if (svgNode === REFUSED) return REFUSED_RESULT;
+  if (svgNode === REFUSED) {
+    return REFUSED_RESULT;
+  }
   if (svgNode === null) {
-    return { ok: false, message: 'The diagram could not be rendered.', line: null, runtimeUnavailable: false };
+    return {
+      ok: false,
+      message: 'The diagram could not be rendered.',
+      line: null,
+      runtimeUnavailable: false,
+    };
   }
   widenEdgeHitAreas(svgNode);
   keepMathLabelsInPlace(svgNode);
@@ -981,7 +1233,12 @@ const mermaidRenderer: DiagramRenderer = {
     // at each render, the runtime is initialized with the no-remote label
     // pass (`remoteLoadsMode`); otherwise exactly as before.
     const themeKey = mermaidThemeKey(theme.colorTheme, theme.mode, theme.shadowAmount);
-    applyMermaidTheme(runtime, themeKey, undefined, getDiagramRemoteLoads() ? 'remote' : await remoteLoadsMode(runtime, themeKey));
+    applyMermaidTheme(
+      runtime,
+      themeKey,
+      undefined,
+      getDiagramRemoteLoads() ? 'remote' : await remoteLoadsMode(runtime, themeKey),
+    );
     return renderMermaid(runtime, renderId, source, options);
   },
 };
@@ -990,7 +1247,9 @@ const mermaidRenderer: DiagramRenderer = {
  * hex spelling. An author's hex spelling of the same default is
  * indistinguishable from the default and is themed with it. */
 function isGraphvizDefault(value: string | null, ...names: string[]): boolean {
-  if (value === null) return false;
+  if (value === null) {
+    return false;
+  }
   const bare = value.trim().toLowerCase();
   return names.includes(bare.startsWith('#') ? bare.slice(1) : bare);
 }
@@ -1026,7 +1285,9 @@ export function themeGraphvizSvg(svg: SVGSVGElement): void {
   const shapes = 'polygon, ellipse, circle, path, polyline, rect';
   for (const group of Array.from(svg.querySelectorAll('g.node, g.cluster'))) {
     const cluster = group.classList.contains('cluster');
-    for (const shape of Array.from(group.querySelectorAll(`:scope > ${shapes.replaceAll(', ', ', :scope > ')}`))) {
+    for (const shape of Array.from(
+      group.querySelectorAll(`:scope > ${shapes.replaceAll(', ', ', :scope > ')}`),
+    )) {
       const fill = shape.getAttribute('fill');
       if (isGraphvizDefault(fill, 'none', 'transparent')) {
         shape.setAttribute('fill', 'var(--card)');
@@ -1038,7 +1299,9 @@ export function themeGraphvizSvg(svg: SVGSVGElement): void {
       }
     }
   }
-  for (const part of Array.from(svg.querySelectorAll('g.edge > path, g.edge > polygon, g.edge > ellipse'))) {
+  for (const part of Array.from(
+    svg.querySelectorAll('g.edge > path, g.edge > polygon, g.edge > ellipse'),
+  )) {
     if (isGraphvizDefault(part.getAttribute('stroke'), ...BLACK)) {
       part.setAttribute('stroke', 'var(--foreground)');
     }
@@ -1088,9 +1351,16 @@ const graphvizRenderer: DiagramRenderer = {
         return { ok: false, message, line: errorLine(message), runtimeUnavailable: false };
       }
       const svgNode = sanitizeFor(result.output, options);
-      if (svgNode === REFUSED) return REFUSED_RESULT;
+      if (svgNode === REFUSED) {
+        return REFUSED_RESULT;
+      }
       if (svgNode === null) {
-        return { ok: false, message: 'The graph could not be rendered.', line: null, runtimeUnavailable: false };
+        return {
+          ok: false,
+          message: 'The graph could not be rendered.',
+          line: null,
+          runtimeUnavailable: false,
+        };
       }
       themeGraphvizSvg(svgNode);
       widenEdgeHitAreas(svgNode);
@@ -1113,15 +1383,30 @@ const graphvizRenderer: DiagramRenderer = {
  * (links and images are off), and its own sheet is inline `style`
  * attributes, so the scoped-`<style>` pass has nothing to keep.
  */
-async function renderPele(renderId: string, source: string, theme: DiagramTheme, options?: DiagramRenderOptions): Promise<DiagramRenderResult> {
+async function renderPele(
+  renderId: string,
+  source: string,
+  theme: DiagramTheme,
+  options?: DiagramRenderOptions,
+): Promise<DiagramRenderResult> {
   let runtime: Awaited<ReturnType<typeof loadPeleRuntime>>;
   try {
     runtime = await loadWithRetry(loadPeleRuntime, getMermaidRetryDelayMs());
   } catch (error) {
-    return { ok: false, message: errorMessage(error, 'The Pele engine could not be loaded.'), line: null, runtimeUnavailable: true };
+    return {
+      ok: false,
+      message: errorMessage(error, 'The Pele engine could not be loaded.'),
+      line: null,
+      runtimeUnavailable: true,
+    };
   }
   if (source.length > PELE_SOURCE_LIMIT) {
-    return { ok: false, message: `Diagram source exceeds the ${PELE_SOURCE_LIMIT.toLocaleString()} character limit.`, line: null, runtimeUnavailable: false };
+    return {
+      ok: false,
+      message: `Diagram source exceeds the ${PELE_SOURCE_LIMIT.toLocaleString()} character limit.`,
+      line: null,
+      runtimeUnavailable: false,
+    };
   }
   let supported = false;
   try {
@@ -1130,7 +1415,13 @@ async function renderPele(renderId: string, source: string, theme: DiagramTheme,
     supported = false;
   }
   if (!supported) {
-    return { ok: false, message: 'Pele does not draw this diagram type.', line: null, runtimeUnavailable: false, unsupported: true };
+    return {
+      ok: false,
+      message: 'Pele does not draw this diagram type.',
+      line: null,
+      runtimeUnavailable: false,
+      unsupported: true,
+    };
   }
   // Math and styled text in labels (`pele-labels.ts`): the source Pele draws, then its svg finished. Inside the
   // try: a step that throws is this fence's error (so 'pele-where-safe' falls back), never a rejected render.
@@ -1145,16 +1436,41 @@ async function renderPele(renderId: string, source: string, theme: DiagramTheme,
     }
     const prepared = labels;
     let measurer: TextMeasurer | undefined;
-    const result = await renderPeleSource(runtime, prepared?.text ?? drawn, renderId, fonts, prepared === null ? undefined : (base) => (measurer = peleLabelMeasurer(base, prepared)));
-    const markup = result.svg.length > PELE_OUTPUT_LIMIT || prepared === null ? result.svg : finishPeleLabels(result.svg, prepared, measurer ?? peleLabelMeasurer(undefined, prepared));
+    const result = await renderPeleSource(
+      runtime,
+      prepared?.text ?? drawn,
+      renderId,
+      fonts,
+      prepared === null ? undefined : (base) => (measurer = peleLabelMeasurer(base, prepared)),
+    );
+    const markup =
+      result.svg.length > PELE_OUTPUT_LIMIT || prepared === null
+        ? result.svg
+        : finishPeleLabels(
+            result.svg,
+            prepared,
+            measurer ?? peleLabelMeasurer(undefined, prepared),
+          );
     // Again after the formulas are in: their MathML is not part of what Pele measured.
     if (markup.length > PELE_OUTPUT_LIMIT) {
-      return { ok: false, message: `Rendered diagram exceeds the ${PELE_OUTPUT_LIMIT.toLocaleString()} character limit.`, line: null, runtimeUnavailable: false };
+      return {
+        ok: false,
+        message: `Rendered diagram exceeds the ${PELE_OUTPUT_LIMIT.toLocaleString()} character limit.`,
+        line: null,
+        runtimeUnavailable: false,
+      };
     }
     const svgNode = sanitizeFor(markup, options);
-    if (svgNode === REFUSED) return REFUSED_RESULT;
+    if (svgNode === REFUSED) {
+      return REFUSED_RESULT;
+    }
     if (svgNode === null) {
-      return { ok: false, message: 'The diagram could not be rendered.', line: null, runtimeUnavailable: false };
+      return {
+        ok: false,
+        message: 'The diagram could not be rendered.',
+        line: null,
+        runtimeUnavailable: false,
+      };
     }
     svgNode.id = peleSvgId(renderId);
     scrubFetchingStyles(svgNode);
@@ -1168,20 +1484,32 @@ async function renderPele(renderId: string, source: string, theme: DiagramTheme,
     applyPeleThemeVariables(svgNode, author?.vars ?? personColors);
     if (author !== null && author.rules.length > 0) {
       const sheet = svgNode.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'style');
-      sheet.textContent = scopeDiagramCss(author.rules.map((r) => `#${svgNode.id} ${r.selector}{${r.property}:${r.value}}`).join(' '), svgNode.id);
-      if (sheet.textContent !== '') svgNode.prepend(sheet);
+      sheet.textContent = scopeDiagramCss(
+        author.rules.map((r) => `#${svgNode.id} ${r.selector}{${r.property}:${r.value}}`).join(' '),
+        svgNode.id,
+      );
+      if (sheet.textContent !== '') {
+        svgNode.prepend(sheet);
+      }
     }
     // The Diagram Shadow setting: one rule scoped under this svg (built here, after the sanitizer, from numbers only).
     const shadow = peleShadowCss(svgNode, theme.mode, theme.shadowAmount);
     if (shadow !== null) {
       const sheet = svgNode.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'style');
       sheet.textContent = scopeDiagramCss(shadow, svgNode.id);
-      if (sheet.textContent !== '') svgNode.prepend(sheet);
+      if (sheet.textContent !== '') {
+        svgNode.prepend(sheet);
+      }
     }
     widenEdgeHitAreas(svgNode);
     return { ok: true, svgNode, findTarget: PELE_FINDER.findTarget };
   } catch (error) {
-    return { ok: false, message: restorePeleLabelMessage(errorMessage(error, 'Failed to render diagram'), labels), line: peleErrorLine(error), runtimeUnavailable: false };
+    return {
+      ok: false,
+      message: restorePeleLabelMessage(errorMessage(error, 'Failed to render diagram'), labels),
+      line: peleErrorLine(error),
+      runtimeUnavailable: false,
+    };
   }
 }
 
@@ -1190,13 +1518,16 @@ async function renderPele(renderId: string, source: string, theme: DiagramTheme,
 function scrubFetchingStyles(root: SVGSVGElement): void {
   for (const el of [root, ...Array.from(root.querySelectorAll('[style]'))]) {
     const style = el.getAttribute('style');
-    if (style !== null && cssFetches(style)) el.removeAttribute('style');
+    if (style !== null && cssFetches(style)) {
+      el.removeAttribute('style');
+    }
   }
 }
 
 /** Pele's errors carry a one-based `line` (0 when it has none). */
 function peleErrorLine(error: unknown): number | null {
-  const line = typeof error === 'object' && error !== null ? (error as { line?: unknown }).line : undefined;
+  const line =
+    typeof error === 'object' && error !== null ? (error as { line?: unknown }).line : undefined;
   return typeof line === 'number' && Number.isFinite(line) && line > 0 ? line : null;
 }
 
@@ -1211,9 +1542,13 @@ const engineSwitchRenderer: DiagramRenderer = {
   finder: PELE_COMPAT_FINDER,
   async render(renderId, source, theme, options) {
     const mode = diagramEngineMode();
-    if (diagramEngineFor(source, { mode }).engine === 'mermaid') return mermaidRenderer.render(renderId, source, theme, options);
+    if (diagramEngineFor(source, { mode }).engine === 'mermaid') {
+      return mermaidRenderer.render(renderId, source, theme, options);
+    }
     const result = await renderPele(renderId, source, theme, options);
-    if (result.ok === true || result.refused === true || mode !== 'pele-where-safe') return result;
+    if (result.ok === true || result.refused === true || mode !== 'pele-where-safe') {
+      return result;
+    }
     return mermaidRenderer.render(renderId, source, theme, options);
   },
 };
@@ -1237,8 +1572,12 @@ export function __setPeleInBuildForTests(on: boolean | undefined): void {
 /** The renderer for a kind. With the switch on `'mermaid'` a Mermaid fence
  * gets exactly the Mermaid entry above; otherwise the engine switch. */
 function rendererFor(kind: DiagramKind): DiagramRenderer {
-  if (kind === 'graphviz') return graphvizRenderer;
-  return engineSwitch === undefined || diagramEngineMode() === 'mermaid' ? mermaidRenderer : engineSwitch;
+  if (kind === 'graphviz') {
+    return graphvizRenderer;
+  }
+  return engineSwitch === undefined || diagramEngineMode() === 'mermaid'
+    ? mermaidRenderer
+    : engineSwitch;
 }
 
 /** The finder for a kind, synchronously: the viewer wires the pointer and

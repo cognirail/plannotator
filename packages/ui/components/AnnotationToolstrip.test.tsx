@@ -11,17 +11,24 @@ let host: HTMLElement | null = null;
 let root: Root | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 function buttonFor(label: string): HTMLButtonElement | null {
-  return Array.from(host?.querySelectorAll<HTMLButtonElement>('button') ?? []).find((button) =>
-    button.querySelector<HTMLSpanElement>('span:not([aria-hidden])')?.textContent === label,
-  ) ?? null;
+  return (
+    Array.from(host?.querySelectorAll<HTMLButtonElement>('button') ?? []).find(
+      (button) =>
+        button.querySelector<HTMLSpanElement>('span:not([aria-hidden])')?.textContent === label,
+    ) ?? null
+  );
 }
 
 function ControlledToolstrip({ hideQuickLabel = false }: { hideQuickLabel?: boolean }) {
@@ -51,7 +58,9 @@ async function mount(hideQuickLabel?: boolean): Promise<void> {
 
 async function press(label: string): Promise<void> {
   const button = buttonFor(label);
-  if (!button) throw new Error(`Expected ${label} button to render`);
+  if (!button) {
+    throw new Error(`Expected ${label} button to render`);
+  }
   await act(async () => button.click());
   expect(buttonFor(label)?.getAttribute('aria-pressed')).toBe('true');
 }
@@ -61,14 +70,18 @@ describe.if(hasDom)('AnnotationToolstrip Quick Label seam', () => {
     await mount();
 
     expect(buttonFor('Label')).not.toBeNull();
-    for (const label of remainingLabels) expect(buttonFor(label)).not.toBeNull();
+    for (const label of remainingLabels) {
+      expect(buttonFor(label)).not.toBeNull();
+    }
   });
 
   test('omits only Label while every remaining control stays operative', async () => {
     await mount(true);
 
     expect(buttonFor('Label')).toBeNull();
-    for (const label of remainingLabels) expect(buttonFor(label)).not.toBeNull();
+    for (const label of remainingLabels) {
+      expect(buttonFor(label)).not.toBeNull();
+    }
 
     await press('Pinpoint');
     expect(buttonFor('Select')?.getAttribute('aria-pressed')).toBe('false');

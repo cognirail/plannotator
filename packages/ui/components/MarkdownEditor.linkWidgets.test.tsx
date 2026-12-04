@@ -42,7 +42,13 @@ describe('MarkdownEditor module: linkWidgets re-export', () => {
   test('the spec and link types round-trip through the ui surface', () => {
     // Compile-time assertions: these fail typecheck (not just this test) if
     // the re-exported types drift from the engine's contracts.
-    const link: LinkWidgetLink = { url: 'doc:01XYZ', text: 'Roadmap', title: 'Q3', from: 0, to: 22 };
+    const link: LinkWidgetLink = {
+      url: 'doc:01XYZ',
+      text: 'Roadmap',
+      title: 'Q3',
+      from: 0,
+      to: 22,
+    };
     const spec: LinkWidgetSpec = {
       match: (l) => (l.url.startsWith('doc:') ? new ChipWidget(l.url) : null),
     };

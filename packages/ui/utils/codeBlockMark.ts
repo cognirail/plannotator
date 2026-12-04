@@ -28,15 +28,15 @@ export function codeBlockMarkClassName(type: AnnotationType): string {
  * annotation on the same block replaces the first (what has always happened)
  * instead of nesting inside it.
  */
-export function paintCodeBlockMark(
-  codeEl: Element,
-  id: string,
-  type: AnnotationType,
-): HTMLElement {
+export function paintCodeBlockMark(codeEl: Element, id: string, type: AnnotationType): HTMLElement {
   codeEl.querySelectorAll('mark[data-bind-id]').forEach((existing) => {
     const parent = existing.parentNode;
-    if (!parent) return;
-    while (existing.firstChild) parent.insertBefore(existing.firstChild, existing);
+    if (!parent) {
+      return;
+    }
+    while (existing.firstChild) {
+      parent.insertBefore(existing.firstChild, existing);
+    }
     existing.remove();
   });
 
@@ -44,7 +44,9 @@ export function paintCodeBlockMark(
   const wrapper = doc.createElement('mark');
   wrapper.className = codeBlockMarkClassName(type);
   wrapper.dataset.bindId = id;
-  while (codeEl.firstChild) wrapper.appendChild(codeEl.firstChild);
+  while (codeEl.firstChild) {
+    wrapper.appendChild(codeEl.firstChild);
+  }
   codeEl.replaceChildren(wrapper);
   return wrapper;
 }

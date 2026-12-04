@@ -8,14 +8,22 @@ import {
   type ReviewImageSide,
 } from '../../utils/reviewImage';
 import type { DiffFileStatus } from '../../types';
-import { MAX_REVIEW_IMAGE_PREVIEW_BYTES, oversizedReviewStubBytes } from '@plannotator/core/diff-paths';
+import {
+  MAX_REVIEW_IMAGE_PREVIEW_BYTES,
+  oversizedReviewStubBytes,
+} from '@plannotator/core/diff-paths';
 
-export function knownTooLarge(patch: string | undefined, knownBytes?: Partial<Record<ReviewImageSide, number>>): Partial<Record<ReviewImageSide, number>> {
+export function knownTooLarge(
+  patch: string | undefined,
+  knownBytes?: Partial<Record<ReviewImageSide, number>>,
+): Partial<Record<ReviewImageSide, number>> {
   const sizes = patch ? oversizedReviewStubBytes(patch) : null;
   const out: Partial<Record<ReviewImageSide, number>> = {};
   for (const side of ['old', 'new'] as const) {
     const bytes = sizes?.[side] ?? knownBytes?.[side];
-    if (typeof bytes === 'number' && bytes > MAX_REVIEW_IMAGE_PREVIEW_BYTES) out[side] = bytes;
+    if (typeof bytes === 'number' && bytes > MAX_REVIEW_IMAGE_PREVIEW_BYTES) {
+      out[side] = bytes;
+    }
   }
   return out;
 }
@@ -28,8 +36,15 @@ export type SideState =
 export const sidesFor = (status: DiffFileStatus): ReviewImageSide[] =>
   status === 'added' ? ['new'] : status === 'deleted' ? ['old'] : ['old', 'new'];
 
-function initialState(snapshotId: string | undefined, path: string, side: ReviewImageSide, tooLarge?: number): SideState {
-  if (tooLarge !== undefined) return { state: 'error', error: { status: 413, reason: 'too-large', bytes: tooLarge } };
+function initialState(
+  snapshotId: string | undefined,
+  path: string,
+  side: ReviewImageSide,
+  tooLarge?: number,
+): SideState {
+  if (tooLarge !== undefined) {
+    return { state: 'error', error: { status: 413, reason: 'too-large', bytes: tooLarge } };
+  }
   const cached = snapshotId ? peekReviewImage(snapshotId, path, side) : undefined;
   return cached ? { state: 'ok', image: cached } : { state: 'loading' };
 }
@@ -39,7 +54,9 @@ export function useNearViewport(): [React.RefObject<HTMLDivElement | null>, bool
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
   useEffect(() => {
     const el = ref.current;
-    if (visible || !el || typeof IntersectionObserver === 'undefined') return;
+    if (visible || !el || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -55,7 +72,15 @@ export function useNearViewport(): [React.RefObject<HTMLDivElement | null>, bool
   return [ref, visible];
 }
 
-export function useImageSides(options: { snapshotId?: string; filePath: string; status: DiffFileStatus; visible: boolean; patch?: string; knownBytes?: Partial<Record<ReviewImageSide, number>>; fetchImpl?: typeof fetch }) {
+export function useImageSides(options: {
+  snapshotId?: string;
+  filePath: string;
+  status: DiffFileStatus;
+  visible: boolean;
+  patch?: string;
+  knownBytes?: Partial<Record<ReviewImageSide, number>>;
+  fetchImpl?: typeof fetch;
+}) {
   const { snapshotId, filePath, status, visible, fetchImpl } = options;
   const tooLarge = knownTooLarge(options.patch, options.knownBytes);
   const [states, setStates] = useState<Record<ReviewImageSide, SideState>>(() => ({
@@ -68,21 +93,36 @@ export function useImageSides(options: { snapshotId?: string; filePath: string; 
   useEffect(() => (oldUrl ? retainReviewImageUrl(oldUrl) : undefined), [oldUrl]);
   useEffect(() => (newUrl ? retainReviewImageUrl(newUrl) : undefined), [newUrl]);
 
-  const sidesKey = sidesFor(status).filter((side) => tooLarge[side] === undefined).join(',');
+  const sidesKey = sidesFor(status)
+    .filter((side) => tooLarge[side] === undefined)
+    .join(',');
   useEffect(() => {
-    if (!snapshotId || !visible || !sidesKey) return;
+    if (!snapshotId || !visible || !sidesKey) {
+      return;
+    }
     const controller = new AbortController();
     for (const side of sidesKey.split(',') as ReviewImageSide[]) {
       const cached = peekReviewImage(snapshotId, filePath, side);
       if (cached) {
-        setStates((prev) => (prev[side].state === 'ok' && prev[side].image.url === cached.url ? prev : { ...prev, [side]: { state: 'ok', image: cached } }));
+        setStates((prev) =>
+          prev[side].state === 'ok' && prev[side].image.url === cached.url
+            ? prev
+            : { ...prev, [side]: { state: 'ok', image: cached } },
+        );
         continue;
       }
       setStates((prev) => ({ ...prev, [side]: { state: 'loading' } }));
       fetchReviewImage(snapshotId, filePath, side, controller.signal, fetchImpl)
         .then((result) => {
-          if (controller.signal.aborted) return;
-          setStates((prev) => ({ ...prev, [side]: result.ok ? { state: 'ok', image: result.image } : { state: 'error', error: result.error } }));
+          if (controller.signal.aborted) {
+            return;
+          }
+          setStates((prev) => ({
+            ...prev,
+            [side]: result.ok
+              ? { state: 'ok', image: result.image }
+              : { state: 'error', error: result.error },
+          }));
         })
         .catch(() => undefined);
     }
@@ -90,7 +130,10 @@ export function useImageSides(options: { snapshotId?: string; filePath: string; 
   }, [snapshotId, filePath, sidesKey, visible, fetchImpl]);
 
   const markDecodeError = (side: ReviewImageSide) =>
-    setStates((prev) => ({ ...prev, [side]: { state: 'error', error: { status: 200, reason: 'decode' } } }));
+    setStates((prev) => ({
+      ...prev,
+      [side]: { state: 'error', error: { status: 200, reason: 'decode' } },
+    }));
 
   return { states, markDecodeError };
 }

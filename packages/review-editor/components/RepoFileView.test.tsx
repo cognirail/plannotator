@@ -24,7 +24,13 @@ let root: Root | null = null;
 const realFetch = globalThis.fetch;
 
 function answer(body: unknown, status = 200) {
-  globalThis.fetch = mock(async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })) as unknown as typeof fetch;
+  globalThis.fetch = mock(
+    async () =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  ) as unknown as typeof fetch;
 }
 
 async function mount(element: React.ReactElement) {
@@ -39,7 +45,9 @@ async function mount(element: React.ReactElement) {
 beforeEach(() => __clearRepoFileTextCache());
 afterEach(async () => {
   globalThis.fetch = realFetch;
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   host?.remove();
   host = null;
   root = null;
@@ -47,8 +55,8 @@ afterEach(async () => {
 
 const view = (props: Partial<React.ComponentProps<typeof RepoFileView>> = {}) => (
   <RepoFileView
-    filePath="packages/ui/utils/diffFileTree.ts"
-    snapshotId="snap-1"
+    filePath='packages/ui/utils/diffFileTree.ts'
+    snapshotId='snap-1'
     preview
     annotations={[]}
     selectedAnnotationId={null}
@@ -62,16 +70,24 @@ const view = (props: Partial<React.ComponentProps<typeof RepoFileView>> = {}) =>
 
 describe.skipIf(!hasDom)('RepoFileView: a file the review does not change', () => {
   test('says it is not in the review and at which revision; reads it once per snapshot and path', async () => {
-    answer({ path: 'packages/ui/utils/diffFileTree.ts', revision: { kind: 'commit', label: 'a1b2c3d' }, content: 'export const x = 1;\n' });
+    answer({
+      path: 'packages/ui/utils/diffFileTree.ts',
+      revision: { kind: 'commit', label: 'a1b2c3d' },
+      content: 'export const x = 1;\n',
+    });
     const el = await mount(view());
     expect(el.querySelector('[data-not-in-review]')?.textContent).toBe('Not in this review');
     expect(el.querySelector('[data-repo-file-revision]')?.textContent).toBe('at a1b2c3d');
     expect(el.textContent).toContain('packages/ui/utils/');
     expect(el.textContent).toContain('diffFileTree.ts');
-    expect(el.querySelector('[data-preview-hint]')?.textContent).toBe('Double-click the tab to keep it');
+    expect(el.querySelector('[data-preview-hint]')?.textContent).toBe(
+      'Double-click the tab to keep it',
+    );
     const fetchMock = globalThis.fetch as unknown as { mock: { calls: unknown[][] } };
     expect(fetchMock.mock.calls).toHaveLength(1);
-    expect(String(fetchMock.mock.calls[0][0])).toBe('/api/repo-file?snapshot=snap-1&path=packages%2Fui%2Futils%2FdiffFileTree.ts');
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      '/api/repo-file?snapshot=snap-1&path=packages%2Fui%2Futils%2FdiffFileTree.ts',
+    );
   });
 
   test('a kept tab has no preview hint', async () => {
@@ -82,27 +98,47 @@ describe.skipIf(!hasDom)('RepoFileView: a file the review does not change', () =
   });
 
   test('says why a file has no text', async () => {
-    answer({ path: 'big.bin', revision: { kind: 'worktree', label: 'working tree' }, content: null, reason: 'too-large', size: 7 * 1024 * 1024 });
+    answer({
+      path: 'big.bin',
+      revision: { kind: 'worktree', label: 'working tree' },
+      content: null,
+      reason: 'too-large',
+      size: 7 * 1024 * 1024,
+    });
     const el = await mount(view({ filePath: 'big.bin' }));
-    expect(el.querySelector('[data-repo-file-state]')?.textContent).toBe('Too large to show (7.0 MB; the limit is 5 MB).');
+    expect(el.querySelector('[data-repo-file-state]')?.textContent).toBe(
+      'Too large to show (7.0 MB; the limit is 5 MB).',
+    );
   });
 
   test('a binary file', async () => {
-    answer({ path: 'logo.png', revision: { kind: 'worktree', label: 'working tree' }, content: null, reason: 'binary' });
+    answer({
+      path: 'logo.png',
+      revision: { kind: 'worktree', label: 'working tree' },
+      content: null,
+      reason: 'binary',
+    });
     const el = await mount(view({ filePath: 'logo.png' }));
-    expect(el.querySelector('[data-repo-file-state]')?.textContent).toBe('A binary file: nothing to show as text.');
+    expect(el.querySelector('[data-repo-file-state]')?.textContent).toBe(
+      'A binary file: nothing to show as text.',
+    );
   });
 
   test('a snapshot that moved on asks for Refresh', async () => {
     answer({ error: 'stale', reason: 'stale' }, 409);
     const el = await mount(view({ filePath: 'old.ts' }));
-    expect(el.querySelector('[data-repo-file-state]')?.textContent).toBe('The diff changed since this tab opened. Refresh to read the file again.');
+    expect(el.querySelector('[data-repo-file-state]')?.textContent).toBe(
+      'The diff changed since this tab opened. Refresh to read the file again.',
+    );
   });
 });
 
 describe.skipIf(!hasDom)('RepoFileView: moving to the next file', () => {
   test('keeps the previous file on screen, dimmed, until the next one arrives: no empty flash', async () => {
-    answer({ content: 'export const first = 1;\n', revision: { kind: 'worktree', label: 'working tree' } });
+    answer({
+      content: 'export const first = 1;\n',
+      revision: { kind: 'worktree', label: 'working tree' },
+    });
     const el = await mount(view({ filePath: 'a.ts' }));
     expect(el.querySelector('[data-stale-file]')).toBeNull();
     globalThis.fetch = mock(() => new Promise<Response>(() => {})) as unknown as typeof fetch;
@@ -115,17 +151,35 @@ describe.skipIf(!hasDom)('RepoFileView: moving to the next file', () => {
 describe.skipIf(!hasDom)('FileViewSwitch', () => {
   test('Changes | Whole file, and Whole file disabled with the reason where there is none', async () => {
     const onSelect = mock((_view: string) => {});
-    const el = await mount(<FileViewSwitch view="changes" onSelect={onSelect} />);
+    const el = await mount(<FileViewSwitch view='changes' onSelect={onSelect} />);
     const whole = el.querySelector<HTMLButtonElement>('[data-file-view="whole"]')!;
-    expect(el.querySelector('[data-file-view="changes"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('[data-file-view="changes"]')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
     await act(async () => whole.click());
     expect(onSelect).toHaveBeenCalledWith('whole');
 
-    await act(async () => root?.render(<FileViewSwitch view="changes" onSelect={onSelect} wholeUnavailableReason="The diff deletes this file" />));
+    await act(async () =>
+      root?.render(
+        <FileViewSwitch
+          view='changes'
+          onSelect={onSelect}
+          wholeUnavailableReason='The diff deletes this file'
+        />,
+      ),
+    );
     const disabled = el.querySelector<HTMLButtonElement>('[data-file-view="whole"]')!;
     expect(disabled.disabled).toBe(true);
     expect(disabled.title).toBe('The diff deletes this file');
-    await act(async () => root?.render(<FileViewSwitch view="changes" onSelect={onSelect} originalUnavailableReason="The diff adds this file: it has no original" />));
+    await act(async () =>
+      root?.render(
+        <FileViewSwitch
+          view='changes'
+          onSelect={onSelect}
+          originalUnavailableReason='The diff adds this file: it has no original'
+        />,
+      ),
+    );
     expect(el.querySelector<HTMLButtonElement>('[data-file-view="original"]')!.disabled).toBe(true);
   });
 });

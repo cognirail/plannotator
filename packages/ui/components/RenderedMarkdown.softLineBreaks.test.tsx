@@ -13,7 +13,11 @@ import { RenderedMarkdown } from './RenderedMarkdown';
 
 const hasDom = typeof document !== 'undefined';
 
-const THREE = ['**Summary**: first line', '**Background**: second line', '**Goal**: third line'].join('\n');
+const THREE = [
+  '**Summary**: first line',
+  '**Background**: second line',
+  '**Goal**: third line',
+].join('\n');
 
 describe.if(hasDom)('RenderedMarkdown softLineBreaks (DOM)', () => {
   let roots: Root[] = [];
@@ -33,8 +37,12 @@ describe.if(hasDom)('RenderedMarkdown softLineBreaks (DOM)', () => {
   }
 
   afterEach(async () => {
-    for (const root of roots) await act(async () => root.unmount());
-    for (const host of hosts) host.remove();
+    for (const root of roots) {
+      await act(async () => root.unmount());
+    }
+    for (const host of hosts) {
+      host.remove();
+    }
     roots = [];
     hosts = [];
   });

@@ -19,14 +19,18 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   originalFetch = globalThis.fetch;
   originalUrl = window.location.href;
   window.history.replaceState({}, '', '/');
 });
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   act(() => root?.unmount());
   root = null;
   host?.remove();
@@ -41,17 +45,19 @@ function Harness({ onResult }: { onResult: (result: SharingResult) => void }) {
   const [markdown, setMarkdown] = useState('# Plan');
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [attachments, setAttachments] = useState<ImageAttachment[]>([]);
-  onResult(useSharing(
-    markdown,
-    annotations,
-    attachments,
-    setMarkdown,
-    setAnnotations,
-    setAttachments,
-    undefined,
-    'https://share.example.test',
-    'https://paste.example.test',
-  ));
+  onResult(
+    useSharing(
+      markdown,
+      annotations,
+      attachments,
+      setMarkdown,
+      setAnnotations,
+      setAttachments,
+      undefined,
+      'https://share.example.test',
+      'https://paste.example.test',
+    ),
+  );
   return null;
 }
 
@@ -61,7 +67,13 @@ async function mount(): Promise<{ current: SharingResult | null }> {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
-    root!.render(<Harness onResult={(result) => { capture.current = result; }} />);
+    root!.render(
+      <Harness
+        onResult={(result) => {
+          capture.current = result;
+        }}
+      />,
+    );
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   return capture;
@@ -80,7 +92,9 @@ describe.if(hasDom)('importing a pasted share link that ends with punctuation', 
     for (const tail of [').', '.', ',']) {
       let imported: Awaited<ReturnType<SharingResult['importFromShareUrl']>> | undefined;
       await act(async () => {
-        imported = await capture.current!.importFromShareUrl(`https://share.example.test/#${hash}${tail}`);
+        imported = await capture.current!.importFromShareUrl(
+          `https://share.example.test/#${hash}${tail}`,
+        );
       });
       expect([tail, imported?.success, imported?.planTitle]).toEqual([tail, true, 'Plan']);
     }
@@ -109,6 +123,9 @@ describe.if(hasDom)('importing a pasted share link that ends with punctuation', 
       });
       expect([link, imported?.success, imported?.planTitle]).toEqual([link, true, 'Plan']);
     }
-    expect(fetched).toEqual(['https://paste.example.test/api/paste/Local001', 'https://paste2.example.test/api/paste/Local001']);
+    expect(fetched).toEqual([
+      'https://paste.example.test/api/paste/Local001',
+      'https://paste2.example.test/api/paste/Local001',
+    ]);
   });
 });

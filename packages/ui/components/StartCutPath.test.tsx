@@ -28,7 +28,11 @@ async function parts(path: string): Promise<{ folders: string | null; last: stri
 }
 
 afterEach(async () => {
-  if (root) await act(async () => { root!.unmount(); });
+  if (root) {
+    await act(async () => {
+      root!.unmount();
+    });
+  }
   host?.remove();
   root = null;
   host = null;
@@ -36,7 +40,10 @@ afterEach(async () => {
 
 describe.skipIf(!hasDom)('StartCutPath', () => {
   test('a Windows path: the folders up to the last backslash, then the name', async () => {
-    expect(await parts('C:\\repo\\docs\\proposal.md')).toEqual({ folders: 'C:\\repo\\docs\\', last: 'proposal.md' });
+    expect(await parts('C:\\repo\\docs\\proposal.md')).toEqual({
+      folders: 'C:\\repo\\docs\\',
+      last: 'proposal.md',
+    });
   });
 
   test('a POSIX folder given with a trailing separator keeps its name', async () => {

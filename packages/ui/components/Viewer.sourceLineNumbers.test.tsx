@@ -42,7 +42,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -53,9 +55,14 @@ afterEach(async () => {
   }
 });
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
-async function mount(onAddAnnotation: (annotation: Annotation) => void = () => {}): Promise<HTMLElement> {
+async function mount(
+  onAddAnnotation: (annotation: Annotation) => void = () => {},
+): Promise<HTMLElement> {
   const Viewer = viewerModule!.Viewer;
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -69,7 +76,7 @@ async function mount(onAddAnnotation: (annotation: Annotation) => void = () => {
         onAddAnnotation={onAddAnnotation}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="redline"
+        mode='redline'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -78,13 +85,19 @@ async function mount(onAddAnnotation: (annotation: Annotation) => void = () => {
   });
   await settle();
   const article = host.querySelector<HTMLElement>('article[data-print-region="article"]');
-  if (!article) throw new Error('Viewer did not render its annotation container');
+  if (!article) {
+    throw new Error('Viewer did not render its annotation container');
+  }
   return article;
 }
 
 /** The label a block carries (drawn by theme.css as the block's ::before). */
 function labelOf(scope: ParentNode, blockId: string): string | null {
-  return scope.querySelector<HTMLElement>(`[data-block-id="${blockId}"]`)?.getAttribute('data-doc-source-line') ?? null;
+  return (
+    scope
+      .querySelector<HTMLElement>(`[data-block-id="${blockId}"]`)
+      ?.getAttribute('data-doc-source-line') ?? null
+  );
 }
 
 async function selectPhrase(scope: HTMLElement, phrase: string): Promise<string> {
@@ -96,7 +109,9 @@ async function selectPhrase(scope: HTMLElement, phrase: string): Promise<string>
       break;
     }
   }
-  if (!node) throw new Error(`phrase "${phrase}" not found`);
+  if (!node) {
+    throw new Error(`phrase "${phrase}" not found`);
+  }
   const at = node.textContent!.indexOf(phrase);
   const range = document.createRange();
   range.setStart(node, at);
@@ -119,7 +134,9 @@ describe.if(hasDom)('Viewer source line numbers', () => {
     const article = await mount();
     const labelled = [...article.querySelectorAll<HTMLElement>('[data-doc-source-line]')];
     expect(labelled.length).toBeGreaterThan(0);
-    for (const el of labelled) expect(el.hasAttribute('data-block-id')).toBe(true);
+    for (const el of labelled) {
+      expect(el.hasAttribute('data-block-id')).toBe(true);
+    }
     const single = parseMarkdownToBlocks(DOC).find((b) => b.content === 'One line.')!;
     const para = article.querySelector<HTMLElement>(`[data-block-id="${single.id}"]`)!;
     expect(para.textContent).toBe('One line.');
@@ -137,22 +154,18 @@ describe.if(hasDom)('Viewer source line numbers', () => {
     const table = blocks.find((b) => b.type === 'table')!;
     const items = blocks.filter((b) => b.type === 'list-item');
 
-    expect(labelOf(article, heading.id)).toBe(
-      formatBlockSourceLineLabel(heading),
-    );
+    expect(labelOf(article, heading.id)).toBe(formatBlockSourceLineLabel(heading));
     expect(formatBlockSourceLineLabel(multi)).toMatch(/^\d+–\d+$/);
-    expect(labelOf(article, multi.id)).toBe(
-      formatBlockSourceLineLabel(multi),
-    );
+    expect(labelOf(article, multi.id)).toBe(formatBlockSourceLineLabel(multi));
     expect(formatBlockSourceLineLabel(single)).toMatch(/^\d+$/);
-    expect(labelOf(article, single.id)).toBe(
-      formatBlockSourceLineLabel(single),
-    );
+    expect(labelOf(article, single.id)).toBe(formatBlockSourceLineLabel(single));
 
     expect(items.length).toBe(2);
     for (const block of [code, table, ...items]) {
       expect(labelOf(article, block.id)).toBe(formatBlockSourceLineLabel(block));
-      expect(article.querySelectorAll(`[data-block-id="${block.id}"] [data-doc-source-line]`)).toHaveLength(0);
+      expect(
+        article.querySelectorAll(`[data-block-id="${block.id}"] [data-doc-source-line]`),
+      ).toHaveLength(0);
     }
   });
 

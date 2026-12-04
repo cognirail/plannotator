@@ -10,10 +10,16 @@
  * a failure here never fails Cline's run.
  */
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { type ClineInboxSession, type ClinePluginApi, type ClineRunContext, type ClineSetupContext, setupClineInbox } from "./inbox";
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  type ClineInboxSession,
+  type ClinePluginApi,
+  type ClineRunContext,
+  type ClineSetupContext,
+  setupClineInbox,
+} from './inbox';
 
 /** This package's version: package.json beside the source, or one level up from the built `dist/index.js`. */
 function readPluginVersion(): string | null {
@@ -23,10 +29,15 @@ function readPluginVersion(): string | null {
   } catch {
     return null;
   }
-  for (const candidate of [join(here, "package.json"), join(here, "..", "package.json")]) {
+  for (const candidate of [join(here, 'package.json'), join(here, '..', 'package.json')]) {
     try {
-      const pkg = JSON.parse(readFileSync(candidate, "utf8")) as { name?: unknown; version?: unknown };
-      if (pkg.name === "@plannotator/cline" && typeof pkg.version === "string" && pkg.version) return pkg.version;
+      const pkg = JSON.parse(readFileSync(candidate, 'utf8')) as {
+        name?: unknown;
+        version?: unknown;
+      };
+      if (pkg.name === '@plannotator/cline' && typeof pkg.version === 'string' && pkg.version) {
+        return pkg.version;
+      }
     } catch {
       // Next.
     }
@@ -38,8 +49,8 @@ function readPluginVersion(): string | null {
 let session: ClineInboxSession | null = null;
 
 export const plugin = {
-  name: "plannotator",
-  manifest: { capabilities: ["tools", "hooks"] },
+  name: 'plannotator',
+  manifest: { capabilities: ['tools', 'hooks'] },
   async setup(api: ClinePluginApi, ctx: ClineSetupContext): Promise<void> {
     try {
       session?.dispose();
@@ -47,7 +58,9 @@ export const plugin = {
     } catch (error) {
       session = null;
       try {
-        ctx.logger?.warn?.(`plannotator: the Inbox connection did not start (${error instanceof Error ? error.message : String(error)})`);
+        ctx.logger?.warn?.(
+          `plannotator: the Inbox connection did not start (${error instanceof Error ? error.message : String(error)})`,
+        );
       } catch {
         // Logging is best-effort.
       }

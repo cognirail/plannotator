@@ -19,11 +19,18 @@ import { join } from 'node:path';
 import { classifyReviewOutcome } from './review-outcome.ts';
 import { startReviewServer } from './server/serverReview.ts';
 
-const ENV_KEYS = ['PLANNOTATOR_AI', 'PLANNOTATOR_DATA_DIR', 'PLANNOTATOR_PORT', 'PLANNOTATOR_REMOTE', 'PLANNOTATOR_BROWSER'] as const;
+const ENV_KEYS = [
+  'PLANNOTATOR_AI',
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_REMOTE',
+  'PLANNOTATOR_BROWSER',
+] as const;
 const saved: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> = {};
 const tempDirs: string[] = [];
 
-const PATCH = 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n';
+const PATCH =
+  'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n';
 
 function sandbox(): void {
   for (const key of ENV_KEYS) saved[key] = process.env[key];
@@ -83,7 +90,10 @@ describe('Pi review delivery', () => {
       platform: true,
     });
     expect(decision.platform).toBe(true);
-    expect(classifyReviewOutcome(decision)).toEqual({ kind: 'feedback', appendDeniedSuffix: false });
+    expect(classifyReviewOutcome(decision)).toEqual({
+      kind: 'feedback',
+      appendDeniedSuffix: false,
+    });
   });
 
   test('an empty submit stays a quiet close', async () => {

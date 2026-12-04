@@ -35,7 +35,7 @@ export function useFilteredRepoFiles({
   });
 
   const job = useMemo<WorkerJob | null>(
-    () => filter && paths ? { paths, filter, snapshotId } : null,
+    () => (filter && paths ? { paths, filter, snapshotId } : null),
     [filter, paths, snapshotId],
   );
   const [result, setResult] = useState<{ job: WorkerJob; paths: string[] }>();
@@ -47,22 +47,28 @@ export function useFilteredRepoFiles({
   const requestId = useRef(0);
 
   useEffect(() => {
-    if (!enabled || !job) return;
+    if (!enabled || !job) {
+      return;
+    }
 
     const id = ++requestId.current;
     let cancelled = false;
 
     async function requestIndex(job: WorkerJob) {
       try {
-        const instance = worker.current ?? await startRepoFileFilterWorker();
+        const instance = worker.current ?? (await startRepoFileFilterWorker());
         if (cancelled) {
-          if (instance !== worker.current) instance.terminate();
+          if (instance !== worker.current) {
+            instance.terminate();
+          }
           return;
         }
         worker.current = instance;
 
         instance.onerror = () => {
-          if (!cancelled) setFailedJob(job);
+          if (!cancelled) {
+            setFailedJob(job);
+          }
         };
         instance.onmessage = ({ data }: MessageEvent<RepoFileFilterResponse>) => {
           if (!cancelled && data.id === id) {
@@ -72,12 +78,16 @@ export function useFilteredRepoFiles({
 
         const { filter, paths } = job;
         const request: RepoFileFilterRequest = { id, filter };
-        if (workerPaths.current !== paths) request.paths = paths;
+        if (workerPaths.current !== paths) {
+          request.paths = paths;
+        }
 
         instance.postMessage(request);
         workerPaths.current = paths;
       } catch {
-        if (!cancelled) setFailedJob(job);
+        if (!cancelled) {
+          setFailedJob(job);
+        }
       }
     }
 
@@ -87,20 +97,27 @@ export function useFilteredRepoFiles({
     };
   }, [enabled, job, attempt]);
 
-  useEffect(() => () => {
-    worker.current?.terminate();
-    worker.current = null;
-    workerPaths.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      worker.current?.terminate();
+      worker.current = null;
+      workerPaths.current = null;
+    },
+    [],
+  );
 
-  if (!enabled || !filter || !ready) return repo;
+  if (!enabled || !filter || !ready) {
+    return repo;
+  }
   if (lazy) {
     // Until the first filtered folder arrives, keep the original tree visible.
     return folders.state.status === 'loading' || folders.state.status === 'idle'
       ? { ...folders, state: ready }
       : folders;
   }
-  if (!job) return repo;
+  if (!job) {
+    return repo;
+  }
 
   const failed = failedJob === job;
   return {

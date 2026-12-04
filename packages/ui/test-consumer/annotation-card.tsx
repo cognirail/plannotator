@@ -25,13 +25,21 @@ export function PublishedAnnotationCardConsumer({
   onHeight: (id: string, height: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const onSelect = useCallback(() => onSelectThread(annotation.id), [annotation.id, onSelectThread]);
-  const header = useMemo(() => <button type="button">Edit</button>, []);
+  const onSelect = useCallback(
+    () => onSelectThread(annotation.id),
+    [annotation.id, onSelectThread],
+  );
+  const header = useMemo(() => <button type='button'>Edit</button>, []);
   const body = useMemo(() => <p>{annotation.text}</p>, [annotation.text]);
-  const footer = useMemo(() => <button type="button">Reply</button>, []);
-  const rootAria = useMemo(() => ({ 'aria-label': `Comment by ${annotation.author ?? 'someone'}` }), [annotation.author]);
+  const footer = useMemo(() => <button type='button'>Reply</button>, []);
+  const rootAria = useMemo(
+    () => ({ 'aria-label': `Comment by ${annotation.author ?? 'someone'}` }),
+    [annotation.author],
+  );
   useLayoutEffect(() => {
-    if (ref.current) onHeight(annotation.id, ref.current.offsetHeight);
+    if (ref.current) {
+      onHeight(annotation.id, ref.current.offsetHeight);
+    }
   });
   const props: AnnotationCardProps = {
     annotation,

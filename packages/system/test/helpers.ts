@@ -19,8 +19,23 @@ export function tempDir(): { dir: string; done: () => void } {
 export function git(root: string, ...args: string[]): string {
   return execFileSync(
     'git',
-    ['-C', root, '-c', 'user.name=Maya Chen', '-c', 'user.email=maya@example.com', '-c', 'commit.gpgsign=false', '-c', 'init.defaultBranch=main', ...args],
-    { env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' }, encoding: 'utf8' },
+    [
+      '-C',
+      root,
+      '-c',
+      'user.name=Maya Chen',
+      '-c',
+      'user.email=maya@example.com',
+      '-c',
+      'commit.gpgsign=false',
+      '-c',
+      'init.defaultBranch=main',
+      ...args,
+    ],
+    {
+      env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+      encoding: 'utf8',
+    },
   );
 }
 
@@ -34,8 +49,11 @@ export function isolateGitConfig(): void {
   });
   afterAll(() =>
     keys.forEach((k, i) => {
-      if (before[i] === undefined) delete process.env[k];
-      else process.env[k] = before[i];
+      if (before[i] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = before[i];
+      }
     }),
   );
 }
@@ -67,8 +85,10 @@ export function smallDrawing(): SystemFiles {
       '  use: { from: person, to: app, says: uses it, lands: api, code: { to: src/api/index.ts } }',
       '',
     ].join('\n'),
-    'sheets/C-001.yaml': 'sheet: C-001\nscope: root\nkind: conceptual\ntitle: Small\nbands:\n  - { id: all, row: [person, app] }\nshow: [use]\n',
-    'sheets/L-101.yaml': 'sheet: L-101\nscope: app\nkind: logical\ntitle: The app\nbands:\n  - { id: inside, row: [api] }\n',
+    'sheets/C-001.yaml':
+      'sheet: C-001\nscope: root\nkind: conceptual\ntitle: Small\nbands:\n  - { id: all, row: [person, app] }\nshow: [use]\n',
+    'sheets/L-101.yaml':
+      'sheet: L-101\nscope: app\nkind: logical\ntitle: The app\nbands:\n  - { id: inside, row: [api] }\n',
   };
 }
 

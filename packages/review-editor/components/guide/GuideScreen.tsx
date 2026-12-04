@@ -17,8 +17,15 @@ import { ReviewGuideHost } from './ReviewGuideHost';
 import { GuideGlobalCommentPopover } from './GuideGlobalCommentPopover';
 import type { GuideGlobalComments } from '@plannotator/guide-viewer/host';
 import { GuideExportButton } from './GuideExportButton';
-import { GuideDiffControls, nextGuideCollapseAll, type GuideCollapseAll } from './GuideDiffControls';
-import { filesViewedByTickingSection, sectionsWithAllFilesViewed } from '../../utils/guideReviewedViewed';
+import {
+  GuideDiffControls,
+  nextGuideCollapseAll,
+  type GuideCollapseAll,
+} from './GuideDiffControls';
+import {
+  filesViewedByTickingSection,
+  sectionsWithAllFilesViewed,
+} from '../../utils/guideReviewedViewed';
 import { resumeFile } from '../../utils/guidesListModel';
 
 interface GuideScreenProps {
@@ -111,14 +118,19 @@ export const GuideScreen: React.FC<GuideScreenProps> = ({
   // current context first — a running guide job for a different PR/context
   // must not steal the takeover.
   const runningJob =
-    [...jobs].reverse().find((j) => j.provider === 'guide' && matchesContext(j) && !isTerminalStatus(j.status)) ?? null;
+    [...jobs]
+      .reverse()
+      .find((j) => j.provider === 'guide' && matchesContext(j) && !isTerminalStatus(j.status)) ??
+    null;
 
   if (runningJob) {
     return (
       <GuideGenerating
         job={runningJob}
         onCancel={async () => {
-          if (cancelling) return;
+          if (cancelling) {
+            return;
+          }
           setCancelling(true);
           try {
             await killJob(runningJob.id);
@@ -158,7 +170,9 @@ export const GuideScreen: React.FC<GuideScreenProps> = ({
   // existed but nothing selected it, since activeGuideJobId still pointed at A.
   const newestDoneGuideJob = [...guideJobs].reverse().find((j) => j.status === 'done') ?? null;
   const displayGuideJobId =
-    activeGuideJobId && activeGuideMatchesContext ? activeGuideJobId : newestDoneGuideJob?.id ?? null;
+    activeGuideJobId && activeGuideMatchesContext
+      ? activeGuideJobId
+      : (newestDoneGuideJob?.id ?? null);
 
   if (displayGuideJobId) {
     // A guide can already be showing (activeGuideJobId) while a LATER launch
@@ -205,7 +219,9 @@ export const GuideScreen: React.FC<GuideScreenProps> = ({
   // that instead of a plain "start a guide?" landing page, so the failure
   // isn't invisible.
   const failedGuideJob =
-    latestGuideJob && latestGuideJob.id !== activeGuideJobId && (latestGuideJob.status === 'failed' || latestGuideJob.status === 'killed')
+    latestGuideJob &&
+    latestGuideJob.id !== activeGuideJobId &&
+    (latestGuideJob.status === 'failed' || latestGuideJob.status === 'killed')
       ? latestGuideJob
       : null;
 
@@ -230,7 +246,15 @@ export const GuideScreen: React.FC<GuideScreenProps> = ({
     );
   }
 
-  return <GuideEmptyState capabilities={capabilities} launchJob={launchJob} onBack={onClose} onOpenSavedGuide={onOpenSavedGuide} launchOff={launchOff} />;
+  return (
+    <GuideEmptyState
+      capabilities={capabilities}
+      launchJob={launchJob}
+      onBack={onClose}
+      onOpenSavedGuide={onOpenSavedGuide}
+      launchOff={launchOff}
+    />
+  );
 };
 
 function ActiveGuide({
@@ -263,7 +287,8 @@ function ActiveGuide({
   onShowGlobalComment?: (id: string) => void;
   barSlot?: HTMLElement | null;
 }) {
-  const { guide, loading, error, reviewed, toggleReviewed, markReviewed, retry } = useGuideData(jobId);
+  const { guide, loading, error, reviewed, toggleReviewed, markReviewed, retry } =
+    useGuideData(jobId);
   const [focusedFile, setFocusedFile] = useState<string | null>(null);
   // The top bar's Collapse all: every file card of this guide, not remembered.
   const [collapseAll, setCollapseAll] = useState<GuideCollapseAll | null>(null);
@@ -271,7 +296,10 @@ function ActiveGuide({
   // Global comments: the review's `scope: 'general'` comments, the same ones
   // the sidebar lists under "Global comments" and the export sends first.
   const [globalAnchor, setGlobalAnchor] = useState<HTMLElement | null>(null);
-  const generalAnnotations = useMemo(() => state.allAnnotations.filter((a) => a.scope === 'general'), [state.allAnnotations]);
+  const generalAnnotations = useMemo(
+    () => state.allAnnotations.filter((a) => a.scope === 'general'),
+    [state.allAnnotations],
+  );
   const globalComments = useMemo<GuideGlobalComments>(
     () => ({
       comments: generalAnnotations.map((a) => ({ id: a.id, text: a.text ?? '' })),
@@ -289,27 +317,38 @@ function ActiveGuide({
     (index: number) => {
       if (guide && onMarkFilesViewed) {
         const paths = filesViewedByTickingSection(guide.sections, reviewed, index, filesInDiff);
-        if (paths.length > 0) onMarkFilesViewed(paths);
+        if (paths.length > 0) {
+          onMarkFilesViewed(paths);
+        }
       }
       toggleReviewed(index);
     },
     [guide, reviewed, filesInDiff, onMarkFilesViewed, toggleReviewed],
   );
   const fullyViewed = useMemo(
-    () => guide && viewedReady ? sectionsWithAllFilesViewed(guide.sections, filesInDiff, state.viewedFiles) : null,
+    () =>
+      guide && viewedReady
+        ? sectionsWithAllFilesViewed(guide.sections, filesInDiff, state.viewedFiles)
+        : null,
     [guide, viewedReady, filesInDiff, state.viewedFiles],
   );
   // Only a new completion can re-tick a manually un-ticked section.
   const previouslyFullyViewed = useRef<ReadonlySet<number>>(new Set());
   useEffect(() => {
-    if (!fullyViewed) return;
+    if (!fullyViewed) {
+      return;
+    }
     const newlyComplete = new Set<number>();
     for (const index of fullyViewed) {
-      if (!reviewed[index] && !previouslyFullyViewed.current.has(index)) newlyComplete.add(index);
+      if (!reviewed[index] && !previouslyFullyViewed.current.has(index)) {
+        newlyComplete.add(index);
+      }
     }
     previouslyFullyViewed.current = fullyViewed;
     // Don't go through the click handler: this never changes file marks.
-    if (newlyComplete.size > 0) markReviewed(newlyComplete);
+    if (newlyComplete.size > 0) {
+      markReviewed(newlyComplete);
+    }
   }, [fullyViewed, markReviewed, reviewed]);
   // Shared guide-launch defaults, for the outdated-saved-guide "Regenerate"
   // hint (#1112) — same params GuideEmptyState's Generate button would send.
@@ -318,7 +357,9 @@ function ActiveGuide({
   const guideLaunch = useGuideLaunch(capabilities, { loadModels: !!guide?.moved });
   const [regenerating, setRegenerating] = useState(false);
   const handleRegenerate = async () => {
-    if (!guideLaunch.canLaunch || regenerating) return;
+    if (!guideLaunch.canLaunch || regenerating) {
+      return;
+    }
     setRegenerating(true);
     try {
       await launchJob(guideLaunch.buildParams());
@@ -354,26 +395,36 @@ function ActiveGuide({
   // the summary and annotation toolbar meaningful for keyboard-only users too.
   // Guide refs can go stale when the diff changes after generation.
   useEffect(() => {
-    if (focusedFile !== null || !guide) return;
+    if (focusedFile !== null || !guide) {
+      return;
+    }
     const allRefs = guide.sections
       .flatMap((s) => s.diffs)
       .concat((guide.unplacedFiles ?? []).map((file) => ({ file })));
     const firstResolvable = allRefs.find((ref) => filesInDiff.has(ref.file));
-    if (firstResolvable) setFocusedFile(firstResolvable.file);
+    if (firstResolvable) {
+      setFocusedFile(firstResolvable.file);
+    }
   }, [guide, focusedFile, filesInDiff]);
 
   const resumedRef = useRef(false);
   useEffect(() => {
-    if (resumedRef.current || !guide || reviewed.length === 0) return;
+    if (resumedRef.current || !guide || reviewed.length === 0) {
+      return;
+    }
     resumedRef.current = true;
     const file = resumeFile(guide.sections, reviewed, filesInDiff);
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     setFocusedFile(file);
     state.onGuideRevealFile?.(file);
   }, [guide, reviewed, filesInDiff, state.onGuideRevealFile]);
 
   const handleFixOutput = async () => {
-    if (!failedJob || repairing) return;
+    if (!failedJob || repairing) {
+      return;
+    }
     setRepairing(true);
     setRepairError(null);
     try {
@@ -412,43 +463,49 @@ function ActiveGuide({
   }
 
   const showStrip = !!failedJob && !dismissedRef.current.has(failedJob.id);
-  const failureStrip = showStrip && failedJob ? (
-    <div className="flex items-center gap-3 border-b border-destructive/20 bg-destructive/10 px-4 py-1.5 text-xs text-destructive">
-      <span className="min-w-0 flex-1 truncate">{(failedJob.error ?? 'Guide generation failed.').split('\n')[0]}</span>
-      {repairError && <span className="shrink-0 truncate text-destructive/70">{repairError}</span>}
-      <button
-        type="button"
-        onClick={handleFixOutput}
-        disabled={repairing}
-        className="shrink-0 font-medium underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {repairing ? 'Starting repair…' : 'Fix output'}
-      </button>
-      <button type="button" onClick={() => setShowRecovery(true)} className="shrink-0 text-destructive/80 underline-offset-2 hover:underline">
-        Details
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          dismissedRef.current.add(failedJob.id);
-          bumpDismissTick((t) => t + 1);
-        }}
-        aria-label="Dismiss guide failure notice"
-        className="shrink-0 text-destructive/60 hover:text-destructive"
-      >
-        ×
-      </button>
-    </div>
-  ) : null;
+  const failureStrip =
+    showStrip && failedJob ? (
+      <div className='flex items-center gap-3 border-b border-destructive/20 bg-destructive/10 px-4 py-1.5 text-xs text-destructive'>
+        <span className='min-w-0 flex-1 truncate'>
+          {(failedJob.error ?? 'Guide generation failed.').split('\n')[0]}
+        </span>
+        {repairError && (
+          <span className='shrink-0 truncate text-destructive/70'>{repairError}</span>
+        )}
+        <button
+          type='button'
+          onClick={handleFixOutput}
+          disabled={repairing}
+          className='shrink-0 font-medium underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50'>
+          {repairing ? 'Starting repair…' : 'Fix output'}
+        </button>
+        <button
+          type='button'
+          onClick={() => setShowRecovery(true)}
+          className='shrink-0 text-destructive/80 underline-offset-2 hover:underline'>
+          Details
+        </button>
+        <button
+          type='button'
+          onClick={() => {
+            dismissedRef.current.add(failedJob.id);
+            bumpDismissTick((t) => t + 1);
+          }}
+          aria-label='Dismiss guide failure notice'
+          className='shrink-0 text-destructive/60 hover:text-destructive'>
+          ×
+        </button>
+      </div>
+    ) : null;
 
   if (loading) {
     return (
-      <div className="w-full">
+      <div className='w-full'>
         {failureStrip}
-        <div className="px-10 py-8">
-          <div className="h-7 w-80 animate-pulse rounded bg-muted/30" />
-          <div className="mt-3 h-4 w-full max-w-md animate-pulse rounded bg-muted/20" />
-          <div className="mt-2 h-3 w-48 animate-pulse rounded bg-muted/20" />
+        <div className='px-10 py-8'>
+          <div className='h-7 w-80 animate-pulse rounded bg-muted/30' />
+          <div className='mt-3 h-4 w-full max-w-md animate-pulse rounded bg-muted/20' />
+          <div className='mt-2 h-3 w-48 animate-pulse rounded bg-muted/20' />
           <GuideSectionSkeleton />
         </div>
       </div>
@@ -457,11 +514,13 @@ function ActiveGuide({
 
   if (error || !guide) {
     return (
-      <div className="w-full">
+      <div className='w-full'>
         {failureStrip}
-        <div className="px-10 py-16 text-center">
-          <p className="text-sm text-muted-foreground">{error ?? 'Guide not found'}</p>
-          <button onClick={retry} className="mt-3 text-xs text-primary hover:text-primary/80 transition-colors">
+        <div className='px-10 py-16 text-center'>
+          <p className='text-sm text-muted-foreground'>{error ?? 'Guide not found'}</p>
+          <button
+            onClick={retry}
+            className='mt-3 text-xs text-primary hover:text-primary/80 transition-colors'>
             Retry
           </button>
         </div>
@@ -473,15 +532,26 @@ function ActiveGuide({
   const model = jobs.find((j) => j.id === jobId)?.model;
 
   return (
-    <div className="w-full">
+    <div className='w-full'>
       {failureStrip}
-      {barSlot && createPortal(<GuideDiffControls collapseAll={collapseAll} onCollapseAll={() => setCollapseAll(nextGuideCollapseAll)} />, barSlot)}
+      {barSlot &&
+        createPortal(
+          <GuideDiffControls
+            collapseAll={collapseAll}
+            onCollapseAll={() => setCollapseAll(nextGuideCollapseAll)}
+          />,
+          barSlot,
+        )}
       <ReviewGuideHost globalComments={globalComments} collapseAll={collapseAll ?? undefined}>
         <GuideView
           guide={guide}
           reviewed={reviewed}
           onToggleReviewed={handleToggleReviewed}
-          engineLabel={engine ? `${REVIEW_ENGINE_LABEL[engine as ReviewEngine] ?? engine}${model ? ` · ${model}` : ''}` : undefined}
+          engineLabel={
+            engine
+              ? `${REVIEW_ENGINE_LABEL[engine as ReviewEngine] ?? engine}${model ? ` · ${model}` : ''}`
+              : undefined
+          }
           focusedFile={focusedFile}
           onFocusFile={setFocusedFile}
           onRegenerate={guideLaunch.canLaunch && !regenerating ? handleRegenerate : undefined}

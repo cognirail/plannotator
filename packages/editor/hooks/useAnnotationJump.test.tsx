@@ -54,12 +54,16 @@ async function mount(commitTimeoutMs?: number): Promise<void> {
 }
 
 async function tick(ms = 5): Promise<void> {
-  await act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
 }
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();

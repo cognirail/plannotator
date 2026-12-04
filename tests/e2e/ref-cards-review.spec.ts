@@ -39,14 +39,18 @@ import { fakeForge, type FakeForge } from './fake-forge';
 const repo = resolve(__dirname, '../..');
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repo, '.local/plannotator'));
 const shots = process.env.PLANNOTATOR_REF_CARD_REVIEW_SHOTS ?? '';
-const proofDir = join(resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')), 'ref-card-click');
+const proofDir = join(
+  resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')),
+  'ref-card-click',
+);
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 const person = (login: string) => ({ login, avatarUrl: null });
 
 const LONG_BODY = Array.from(
   { length: 6 },
-  (_, i) => `Paragraph ${i + 1}. On a cold load the widget list renders, then jumps by one row height, then settles. It takes about a second and happens on every reload after the browser was closed.`,
+  (_, i) =>
+    `Paragraph ${i + 1}. On a cold load the widget list renders, then jumps by one row height, then settles. It takes about a second and happens on every reload after the browser was closed.`,
 ).join('\n\n');
 
 function seed(forge: FakeForge) {
@@ -90,9 +94,23 @@ function seed(forge: FakeForge) {
           closedAt: null,
           body: 'Every Tuesday the widget list jitters for a second after load. Seen on Chrome and Safari.',
           author: person('sam'),
-          labels: { nodes: [{ name: 'bug', color: 'd73a4a' }, { name: 'ui', color: '1d76db' }] },
+          labels: {
+            nodes: [
+              { name: 'bug', color: 'd73a4a' },
+              { name: 'ui', color: '1d76db' },
+            ],
+          },
           assignees: { nodes: [person('ada')] },
-          comments: { totalCount: 3, nodes: [{ author: person('ada'), createdAt: hoursAgo(2), body: 'The cache reload is the cause; fix in #14.' }] },
+          comments: {
+            totalCount: 3,
+            nodes: [
+              {
+                author: person('ada'),
+                createdAt: hoursAgo(2),
+                body: 'The cache reload is the cause; fix in #14.',
+              },
+            ],
+          },
           closedByPullRequestsReferences: { nodes: [] },
         },
       },
@@ -117,18 +135,44 @@ function seed(forge: FakeForge) {
           author: person('ada'),
           labels: { nodes: [{ name: 'fix', color: '0e8a16' }] },
           assignees: { nodes: [] },
-          comments: { totalCount: 1, nodes: [{ author: person('lin'), createdAt: hoursAgo(1), body: 'Looks right to me.' }] },
+          comments: {
+            totalCount: 1,
+            nodes: [{ author: person('lin'), createdAt: hoursAgo(1), body: 'Looks right to me.' }],
+          },
           baseRefName: 'main',
           headRefName: 'fix/one-cache',
           additions: 120,
           deletions: 14,
           changedFiles: 6,
           reviewDecision: 'APPROVED',
-          closingIssuesReferences: { nodes: [{ number: 12, title: 'Widgets wobble on Tuesdays', url: 'https://github.com/acme/widgets/issues/12', state: 'OPEN' }] },
-          commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS', contexts: { totalCount: 2, nodes: [
-            { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' },
-            { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' },
-          ] } } } }] },
+          closingIssuesReferences: {
+            nodes: [
+              {
+                number: 12,
+                title: 'Widgets wobble on Tuesdays',
+                url: 'https://github.com/acme/widgets/issues/12',
+                state: 'OPEN',
+              },
+            ],
+          },
+          commits: {
+            nodes: [
+              {
+                commit: {
+                  statusCheckRollup: {
+                    state: 'SUCCESS',
+                    contexts: {
+                      totalCount: 2,
+                      nodes: [
+                        { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' },
+                        { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' },
+                      ],
+                    },
+                  },
+                },
+              },
+            ],
+          },
         },
       },
     },
@@ -220,8 +264,12 @@ async function start(kind: 'plan' | 'annotate' | 'review'): Promise<Session> {
       }),
     );
   }
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   /** Resolves when the child has exited, or after `ms`. */
   const exited = (ms: number) =>
     new Promise<void>((done) => {
@@ -244,8 +292,17 @@ async function start(kind: 'plan' | 'annotate' | 'review'): Promise<Session> {
   return { url, forge, close };
 }
 
-async function open(browser: Browser, url: string, scheme: 'light' | 'dark', extra: [string, string][] = [], height = 900): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width: 1440, height }, colorScheme: scheme });
+async function open(
+  browser: Browser,
+  url: string,
+  scheme: 'light' | 'dark',
+  extra: [string, string][] = [],
+  height = 900,
+): Promise<Page> {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height },
+    colorScheme: scheme,
+  });
   const seen: [string, string][] = [
     ['plannotator-theme', scheme],
     ['plannotator-plan-look-choice-resolved', 'true'],
@@ -355,8 +412,13 @@ test('code review: a PR link in a changed Markdown file shows its card', async (
   for (const scheme of ['light', 'dark'] as const) {
     const session = await start('review');
     try {
-      const page = await open(browser, session.url, scheme, [['plannotator-markdown-view', 'read']]);
-      await page.locator('[data-review-sidebar] [data-item-type="file"][title$="doc.md"]').first().click();
+      const page = await open(browser, session.url, scheme, [
+        ['plannotator-markdown-view', 'read'],
+      ]);
+      await page
+        .locator('[data-review-sidebar] [data-item-type="file"][title$="doc.md"]')
+        .first()
+        .click();
       const link = page.locator('a[href="https://github.com/acme/widgets/pull/14"]').first();
       await expect(link).toBeVisible();
       await page.waitForTimeout(600);
@@ -375,7 +437,8 @@ test('code review: a PR link in a changed Markdown file shows its card', async (
 });
 
 const ISSUE_12 = 'https://github.com/acme/widgets/issues/12';
-const focusedHref = (page: Page) => page.evaluate(() => (document.activeElement as HTMLAnchorElement | null)?.href ?? null);
+const focusedHref = (page: Page) =>
+  page.evaluate(() => (document.activeElement as HTMLAnchorElement | null)?.href ?? null);
 
 test('plan review: the keyboard opens the card on focus, Tab moves into it, Escape closes it and returns to the link', async () => {
   const session = await start('plan');
@@ -395,7 +458,9 @@ test('plan review: the keyboard opens the card on focus, Tab moves into it, Esca
 
     // Tab goes into the card, not past it.
     await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => !!document.activeElement?.closest('[data-ref-card]'))).toBe(true);
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[data-ref-card]'))).toBe(
+      true,
+    );
 
     // Escape closes the card, gives the focus back to the link, and the app's own Escape does not also run.
     await page.evaluate(() => {
@@ -421,7 +486,9 @@ test('plan review: a click on #12 pins its card and opens no tab; a ref with no 
     const page = await open(browser, session.url, 'light');
     const context = page.context();
     // The tab a click opens never reaches the real GitHub.
-    await context.route('https://github.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
+    await context.route('https://github.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }),
+    );
     const popups: string[] = [];
     context.on('page', (p) => popups.push(p.url()));
     const issue = page.locator(`a[href="${ISSUE_12}"]`).first();
@@ -478,9 +545,16 @@ test('plan review: a click on #12 pins its card and opens no tab; a ref with no 
 test('plan review on a touch screen: a tap shows the card as the sheet and opens no tab', async () => {
   const session = await start('plan');
   try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'light' });
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      colorScheme: 'light',
+    });
     // Nothing the tap could open reaches the real GitHub.
-    await context.route('https://github.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
+    await context.route('https://github.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }),
+    );
     const seen: [string, string][] = [
       ['plannotator-theme', 'light'],
       ['plannotator-plan-look-choice-resolved', 'true'],
@@ -522,13 +596,19 @@ test('code review: a long description shows about eight lines before it scrolls'
   const session = await start('review');
   try {
     const page = await open(browser, session.url, 'light', [['plannotator-markdown-view', 'read']]);
-    await page.locator('[data-review-sidebar] [data-item-type="file"][title$="doc.md"]').first().click();
+    await page
+      .locator('[data-review-sidebar] [data-item-type="file"][title$="doc.md"]')
+      .first()
+      .click();
     await page.locator('a[href="https://github.com/acme/widgets/issues/21"]').first().hover();
     const card = page.locator('[data-ref-card]');
     await expect(card).toContainText('Widget list jitters after a cold load');
     // Room enough below the link: the description is the one scroller.
     const body = card.locator('[data-ref-card-scroll]');
-    const box = await body.evaluate((el) => ({ height: el.getBoundingClientRect().height, scrolls: el.scrollHeight > el.clientHeight }));
+    const box = await body.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      scrolls: el.scrollHeight > el.clientHeight,
+    }));
     // Capped (it scrolls), at 216 px: 132 px (about five lines) before.
     expect(box.scrolls).toBe(true);
     expect(box.height).toBeGreaterThanOrEqual(212);
@@ -545,8 +625,17 @@ test('code review in a short window: the header scrolls with the description and
   try {
     // 480: the card kept its footer but squeezed the description to a line. 400: the footer was cut off.
     for (const height of [480, 400]) {
-      const page = await open(browser, session.url, 'light', [['plannotator-markdown-view', 'read']], height);
-      await page.locator('[data-review-sidebar] [data-item-type="file"][title$="doc.md"]').first().click();
+      const page = await open(
+        browser,
+        session.url,
+        'light',
+        [['plannotator-markdown-view', 'read']],
+        height,
+      );
+      await page
+        .locator('[data-review-sidebar] [data-item-type="file"][title$="doc.md"]')
+        .first()
+        .click();
       const link = page.locator('a[href="https://github.com/acme/widgets/pull/14"]').first();
       await link.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(300);
@@ -565,7 +654,10 @@ test('code review in a short window: the header scrolls with the description and
       // One scroller holds the title and the description, with all the room the footer leaves (not a line of it).
       const scroller = card.locator('[data-ref-card-scroll]');
       await expect(scroller.locator('[data-ref-card-title]')).toHaveCount(1);
-      const room = await scroller.evaluate((el) => ({ height: el.clientHeight, scrolls: el.scrollHeight > el.clientHeight }));
+      const room = await scroller.evaluate((el) => ({
+        height: el.clientHeight,
+        scrolls: el.scrollHeight > el.clientHeight,
+      }));
       expect(room.scrolls).toBe(true);
       expect(room.height).toBeGreaterThanOrEqual(c.height - (openBox.height + 24));
       // Scrolling it brings the description's end and the comment into view, above the footer.

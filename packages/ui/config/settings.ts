@@ -14,7 +14,11 @@ import {
   type AnnotateAgentTerminalSide,
 } from '@plannotator/core/agent-terminal';
 import type { DiffLineBgIntensity, ReviewDefaults } from '@plannotator/core/config-types';
-import { DEFAULT_FAVICON_STYLE, isFaviconStyle, type FaviconStyle } from '@plannotator/core/favicon-style';
+import {
+  DEFAULT_FAVICON_STYLE,
+  isFaviconStyle,
+  type FaviconStyle,
+} from '@plannotator/core/favicon-style';
 import {
   agentSwitchConfigValue,
   isAgentSwitchName,
@@ -99,9 +103,14 @@ export function readThemePairCookies(keys?: ThemePairLegacyKeys): ThemePair | un
   const light = storage.getItem(LIGHT_THEME_COOKIE);
   const dark = storage.getItem(DARK_THEME_COOKIE);
   const legacy = storage.getItem(keys?.colorTheme ?? COLOR_THEME_COOKIE);
-  if (!mode && !light && !dark && !legacy) return undefined;
+  if (!mode && !light && !dark && !legacy) {
+    return undefined;
+  }
   const seeded = seedThemePair(legacy, parseThemeMode(mode, getDefaultThemePair().mode));
-  return normalizeThemePair({ mode, light: light ?? seeded.light, dark: dark ?? seeded.dark }, seeded);
+  return normalizeThemePair(
+    { mode, light: light ?? seeded.light, dark: dark ?? seeded.dark },
+    seeded,
+  );
 }
 
 /** Pre-registry cookie keys of the agent switch, kept so an upgrade keeps the choice. */
@@ -110,19 +119,27 @@ const AGENT_SWITCH_CUSTOM_COOKIE = 'plannotator-agent-custom';
 
 function readAgentSwitchCookies(): AgentSwitchChoice | undefined {
   const choice = parseAgentSwitchConfig(storage.getItem(AGENT_SWITCH_COOKIE));
-  if (!choice) return undefined;
+  if (!choice) {
+    return undefined;
+  }
   const customName = storage.getItem(AGENT_SWITCH_CUSTOM_COOKIE);
   return isAgentSwitchName(customName) ? { switchTo: choice.switchTo, customName } : choice;
 }
 
 function writeAgentSwitchCookies(choice: AgentSwitchChoice | null): void {
   // null = never chosen: write nothing, so the surface default keeps applying.
-  if (!choice) return;
+  if (!choice) {
+    return;
+  }
   storage.setItem(AGENT_SWITCH_COOKIE, choice.switchTo);
-  if (choice.customName) storage.setItem(AGENT_SWITCH_CUSTOM_COOKIE, choice.customName);
+  if (choice.customName) {
+    storage.setItem(AGENT_SWITCH_CUSTOM_COOKIE, choice.customName);
+  }
   // Custom with its name cleared: drop the old name, or the next read would
   // pair it with "custom" and switch to that old agent again.
-  else if (choice.switchTo === 'custom') storage.removeItem(AGENT_SWITCH_CUSTOM_COOKIE);
+  else if (choice.switchTo === 'custom') {
+    storage.removeItem(AGENT_SWITCH_CUSTOM_COOKIE);
+  }
 }
 
 /**
@@ -132,7 +149,9 @@ function writeAgentSwitchCookies(choice: AgentSwitchChoice | null): void {
  */
 function displayOption(sc: Record<string, unknown>, key: string): unknown {
   const options = sc.displayOptions;
-  if (!options || typeof options !== 'object' || Array.isArray(options)) return undefined;
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    return undefined;
+  }
   return (options as Record<string, unknown>)[key];
 }
 
@@ -147,7 +166,9 @@ function parsePlanWidth(v: unknown): PlanWidth | undefined {
 
 /** `word` was a third method for a short while; its click is part of Select now (see utils/inputMethod). */
 function parseMarkdownInputMethod(v: unknown): InputMethod | undefined {
-  if (v === 'word') return 'drag';
+  if (v === 'word') {
+    return 'drag';
+  }
   return v === 'drag' || v === 'pinpoint' ? v : undefined;
 }
 
@@ -163,10 +184,19 @@ function isDiffLineBgIntensity(v: unknown): v is DiffLineBgIntensity {
 }
 
 function parseReviewDefaults(value: unknown): ReviewDefaults | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
   const defaults: ReviewDefaults = {};
   for (const [providerId, providerValue] of Object.entries(value)) {
-    if (!providerId || !providerValue || typeof providerValue !== 'object' || Array.isArray(providerValue)) continue;
+    if (
+      !providerId ||
+      !providerValue ||
+      typeof providerValue !== 'object' ||
+      Array.isArray(providerValue)
+    ) {
+      continue;
+    }
     const defaultDiffType = (providerValue as Record<string, unknown>).defaultDiffType;
     if (typeof defaultDiffType === 'string' && defaultDiffType) {
       defaults[providerId] = { defaultDiffType };
@@ -219,8 +249,12 @@ export const SETTINGS = {
     serverKey: 'theme',
     fromServer: (sc: Record<string, unknown>) => {
       const theme = sc.theme as Record<string, unknown> | undefined;
-      if (!theme || typeof theme !== 'object') return undefined;
-      if (theme.mode === undefined && theme.light === undefined && theme.dark === undefined) return undefined;
+      if (!theme || typeof theme !== 'object') {
+        return undefined;
+      }
+      if (theme.mode === undefined && theme.light === undefined && theme.dark === undefined) {
+        return undefined;
+      }
       return normalizeThemePair(theme, getDefaultThemePair());
     },
     toServer: (v: ThemePair) => ({ theme: { mode: v.mode, light: v.light, dark: v.dark } }),
@@ -252,7 +286,9 @@ export const SETTINGS = {
       // resolved the Grid/Clean choice under the Clean default (the v2 marker;
       // a v1 marker with Grid stored is moved to Clean once, see
       // utils/lookAndFeelAnnouncement); until then they get Clean.
-      if (!isLookChoiceResolved()) return undefined;
+      if (!isLookChoiceResolved()) {
+        return undefined;
+      }
       const v = storage.getItem('plannotator-grid-enabled');
       return v === 'true' ? true : v === 'false' ? false : undefined;
     },
@@ -281,7 +317,9 @@ export const SETTINGS = {
       // (unlike the token-hover steps), so an absent cookie must be rejected
       // before the guard sees it — otherwise no cookie reads as "no shadow".
       const raw = storage.getItem('plannotator-diagram-shadow');
-      if (raw === null || raw.trim() === '') return undefined;
+      if (raw === null || raw.trim() === '') {
+        return undefined;
+      }
       const parsed = Number(raw);
       return isDiagramShadow(parsed) ? parsed : undefined;
     },
@@ -303,7 +341,9 @@ export const SETTINGS = {
     defaultValue: DEFAULT_DOCUMENT_TEXT_SIZE as DocumentTextSize,
     fromCookie: () => {
       const raw = storage.getItem('plannotator-document-text-size');
-      if (raw === null || raw.trim() === '') return undefined;
+      if (raw === null || raw.trim() === '') {
+        return undefined;
+      }
       const parsed = Number(raw);
       return isDocumentTextSize(parsed) ? parsed : undefined;
     },
@@ -326,7 +366,8 @@ export const SETTINGS = {
   documentFontFamily: {
     defaultValue: '' as string,
     fromCookie: () =>
-      normalizeFontFamilyName(storage.getItem('plannotator-document-font-family') ?? '') || undefined,
+      normalizeFontFamilyName(storage.getItem('plannotator-document-font-family') ?? '') ||
+      undefined,
     toCookie: (value: string) => storage.setItem('plannotator-document-font-family', value),
     serverKey: 'displayOptions',
     // An empty string is a value here (the theme's font), so config.json can
@@ -418,7 +459,9 @@ export const SETTINGS = {
     },
     toCookie: (value: boolean) =>
       storage.setItem('plannotator-document-source-line-numbers', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   /**
@@ -433,9 +476,10 @@ export const SETTINGS = {
       const value = storage.getItem('plannotator-enter-saves-comment');
       return value === 'true' ? true : value === 'false' ? false : undefined;
     },
-    toCookie: (value: boolean) =>
-      storage.setItem('plannotator-enter-saves-comment', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    toCookie: (value: boolean) => storage.setItem('plannotator-enter-saves-comment', String(value)),
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   /**
@@ -451,9 +495,10 @@ export const SETTINGS = {
       const value = storage.getItem('plannotator-hide-repo-owner');
       return value === 'true' ? true : value === 'false' ? false : undefined;
     },
-    toCookie: (value: boolean) =>
-      storage.setItem('plannotator-hide-repo-owner', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    toCookie: (value: boolean) => storage.setItem('plannotator-hide-repo-owner', String(value)),
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   vimModeEnabled: {
@@ -465,9 +510,10 @@ export const SETTINGS = {
       const value = storage.getItem('plannotator-vim-mode-enabled');
       return value === 'true' ? true : value === 'false' ? false : undefined;
     },
-    toCookie: (value: boolean) =>
-      storage.setItem('plannotator-vim-mode-enabled', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    toCookie: (value: boolean) => storage.setItem('plannotator-vim-mode-enabled', String(value)),
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   vimHudEnabled: {
@@ -478,9 +524,10 @@ export const SETTINGS = {
       const value = storage.getItem('plannotator-vim-hud-enabled');
       return value === 'true' ? true : value === 'false' ? false : undefined;
     },
-    toCookie: (value: boolean) =>
-      storage.setItem('plannotator-vim-hud-enabled', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    toCookie: (value: boolean) => storage.setItem('plannotator-vim-hud-enabled', String(value)),
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   vimHudKeyPanelEnabled: {
@@ -493,7 +540,9 @@ export const SETTINGS = {
     },
     toCookie: (value: boolean) =>
       storage.setItem('plannotator-vim-hud-key-panel-enabled', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   // --- Diff display options (namespaced under diffOptions in config.json) ---
@@ -520,7 +569,9 @@ export const SETTINGS = {
       return v === 'tree' || v === 'sections' ? v : undefined;
     },
     toCookie: (v: string) => storage.setItem('plannotator-review-panel-view', v),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   // The view the user last SELECTED via the in-review header toggle. Layered
@@ -543,7 +594,9 @@ export const SETTINGS = {
         storage.setItem('plannotator-review-panel-view-last-used', v);
       }
     },
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   // Compact left-panel preferences. These are deliberately cookie-only: they
@@ -557,7 +610,9 @@ export const SETTINGS = {
     },
     toCookie: (value: boolean) =>
       storage.setItem('plannotator-review-show-viewed-controls', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   // Mark a file viewed when the reviewer scrolls past it or moves on to
@@ -570,9 +625,10 @@ export const SETTINGS = {
       const value = storage.getItem('plannotator-review-auto-viewed');
       return value === 'true' ? true : value === 'false' ? false : undefined;
     },
-    toCookie: (value: boolean) =>
-      storage.setItem('plannotator-review-auto-viewed', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    toCookie: (value: boolean) => storage.setItem('plannotator-review-auto-viewed', String(value)),
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   // Hovering a token in a code-review diff opens a card with what the search
@@ -590,13 +646,16 @@ export const SETTINGS = {
   // resolveStoredTokenHoverTrigger.
   tokenHoverTrigger: {
     defaultValue: 'hover' as TokenHoverTrigger,
-    fromCookie: () => resolveStoredTokenHoverTrigger(
-      storage.getItem('plannotator-token-hover-trigger'),
-      storage.getItem('plannotator-token-hover-cards'),
-    ),
+    fromCookie: () =>
+      resolveStoredTokenHoverTrigger(
+        storage.getItem('plannotator-token-hover-trigger'),
+        storage.getItem('plannotator-token-hover-cards'),
+      ),
     toCookie: (value: TokenHoverTrigger) =>
       storage.setItem('plannotator-token-hover-trigger', value),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   // How long the pointer rests on a symbol before a card is requested. Three
@@ -610,7 +669,9 @@ export const SETTINGS = {
     },
     toCookie: (value: TokenHoverDelay) =>
       storage.setItem('plannotator-token-hover-delay', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   reviewShowStageControls: {
@@ -621,14 +682,18 @@ export const SETTINGS = {
     },
     toCookie: (value: boolean) =>
       storage.setItem('plannotator-review-show-stage-controls', String(value)),
-    serverKey: undefined, fromServer: undefined, toServer: undefined,
+    serverKey: undefined,
+    fromServer: undefined,
+    toServer: undefined,
   },
 
   reviewDefaults: {
     defaultValue: {} as ReviewDefaults,
     fromCookie: () => {
       const value = storage.getItem('plannotator-review-defaults');
-      if (!value) return undefined;
+      if (!value) {
+        return undefined;
+      }
       try {
         return parseReviewDefaults(JSON.parse(value));
       } catch {
@@ -644,18 +709,45 @@ export const SETTINGS = {
   },
 
   defaultDiffType: {
-    defaultValue: 'since-base' as 'since-base' | 'local-vs-remote' | 'uncommitted' | 'unstaged' | 'staged' | 'merge-base' | 'all',
+    defaultValue: 'since-base' as
+      | 'since-base'
+      | 'local-vs-remote'
+      | 'uncommitted'
+      | 'unstaged'
+      | 'staged'
+      | 'merge-base'
+      | 'all',
     fromCookie: () => {
       const v = storage.getItem('plannotator-default-diff-type');
-      if (v === 'branch') return 'merge-base' as const;
-      return v === 'since-base' || v === 'local-vs-remote' || v === 'uncommitted' || v === 'unstaged' || v === 'staged' || v === 'merge-base' || v === 'all' ? v : undefined;
+      if (v === 'branch') {
+        return 'merge-base' as const;
+      }
+      return v === 'since-base' ||
+        v === 'local-vs-remote' ||
+        v === 'uncommitted' ||
+        v === 'unstaged' ||
+        v === 'staged' ||
+        v === 'merge-base' ||
+        v === 'all'
+        ? v
+        : undefined;
     },
     toCookie: (v: string) => storage.setItem('plannotator-default-diff-type', v),
     serverKey: 'diffOptions',
     fromServer: (sc: Record<string, unknown>) => {
       const v = (sc.diffOptions as Record<string, unknown> | undefined)?.defaultDiffType;
-      if (v === 'branch') return 'merge-base' as const;
-      return v === 'since-base' || v === 'local-vs-remote' || v === 'uncommitted' || v === 'unstaged' || v === 'staged' || v === 'merge-base' || v === 'all' ? v : undefined;
+      if (v === 'branch') {
+        return 'merge-base' as const;
+      }
+      return v === 'since-base' ||
+        v === 'local-vs-remote' ||
+        v === 'uncommitted' ||
+        v === 'unstaged' ||
+        v === 'staged' ||
+        v === 'merge-base' ||
+        v === 'all'
+        ? v
+        : undefined;
     },
     toServer: (v: string) => ({ diffOptions: { defaultDiffType: v } }),
   },
@@ -869,8 +961,7 @@ export const SETTINGS = {
       const v = storage.getItem('plannotator-diff-line-bg-intensity');
       return isDiffLineBgIntensity(v) ? v : undefined;
     },
-    toCookie: (v: DiffLineBgIntensity) =>
-      storage.setItem('plannotator-diff-line-bg-intensity', v),
+    toCookie: (v: DiffLineBgIntensity) => storage.setItem('plannotator-diff-line-bg-intensity', v),
     serverKey: 'diffOptions',
     fromServer: (sc: Record<string, unknown>) => {
       const v = (sc.diffOptions as Record<string, unknown> | undefined)?.lineBgIntensity;
@@ -918,7 +1009,8 @@ export const SETTINGS = {
       storage.setItem('plannotator-semantic-diff-enabled', String(value)),
     serverKey: 'reviewAnalysis',
     fromServer: (serverConfig: Record<string, unknown>) => {
-      const value = (serverConfig.reviewAnalysis as Record<string, unknown> | undefined)?.semanticDiff;
+      const value = (serverConfig.reviewAnalysis as Record<string, unknown> | undefined)
+        ?.semanticDiff;
       return typeof value === 'boolean' ? value : undefined;
     },
     toServer: (value: boolean) => ({ reviewAnalysis: { semanticDiff: value } }),
@@ -929,8 +1021,7 @@ export const SETTINGS = {
       const value = storage.getItem('plannotator-call-flow-enabled');
       return value === 'true' ? true : value === 'false' ? false : undefined;
     },
-    toCookie: (value: boolean) =>
-      storage.setItem('plannotator-call-flow-enabled', String(value)),
+    toCookie: (value: boolean) => storage.setItem('plannotator-call-flow-enabled', String(value)),
     serverKey: 'reviewAnalysis',
     fromServer: (serverConfig: Record<string, unknown>) => {
       const value = (serverConfig.reviewAnalysis as Record<string, unknown> | undefined)?.callFlow;
@@ -975,18 +1066,27 @@ export const SETTINGS = {
     defaultValue: null as string | null,
     fromCookie: () => storage.getItem('plannotator-cc-labels') || undefined,
     toCookie: (v: string | null) => {
-      if (v) storage.setItem('plannotator-cc-labels', v);
-      else storage.removeItem('plannotator-cc-labels');
+      if (v) {
+        storage.setItem('plannotator-cc-labels', v);
+      } else {
+        storage.removeItem('plannotator-cc-labels');
+      }
     },
     serverKey: 'conventionalLabels',
     fromServer: (sc: Record<string, unknown>) => {
       const v = sc.conventionalLabels;
-      if (v === null) return null;
-      if (Array.isArray(v)) return JSON.stringify(v);
+      if (v === null) {
+        return null;
+      }
+      if (Array.isArray(v)) {
+        return JSON.stringify(v);
+      }
       return undefined;
     },
     toServer: (v: string | null) => {
-      if (v === null) return { conventionalLabels: null };
+      if (v === null) {
+        return { conventionalLabels: null };
+      }
       try {
         return { conventionalLabels: JSON.parse(v) };
       } catch {
@@ -1012,7 +1112,9 @@ export const SETTINGS = {
     fromServer: (sc: Record<string, unknown>) => {
       const choice = parseAgentSwitchConfig(sc.agentSwitch);
       // Custom with no name means no switch: never pair it with an old name.
-      if (!choice || choice.customName || choice.switchTo === 'custom') return choice;
+      if (!choice || choice.customName || choice.switchTo === 'custom') {
+        return choice;
+      }
       // A plain choice keeps the name typed in the Custom field earlier, so
       // picking Custom again shows it (the cookie is the only place it lives).
       const customName = storage.getItem(AGENT_SWITCH_CUSTOM_COOKIE);
@@ -1073,11 +1175,13 @@ export const SETTINGS = {
    */
   agentTerminalDefaultAgent: {
     defaultValue: '' as string,
-    fromCookie: () =>
-      storage.getItem('plannotator-annotate-agent-terminal-default') || undefined,
+    fromCookie: () => storage.getItem('plannotator-annotate-agent-terminal-default') || undefined,
     toCookie: (v: string) => {
-      if (v) storage.setItem('plannotator-annotate-agent-terminal-default', v);
-      else storage.removeItem('plannotator-annotate-agent-terminal-default');
+      if (v) {
+        storage.setItem('plannotator-annotate-agent-terminal-default', v);
+      } else {
+        storage.removeItem('plannotator-annotate-agent-terminal-default');
+      }
     },
     serverKey: 'agentTerminalDefaultAgent',
     fromServer: (sc: Record<string, unknown>) =>

@@ -41,7 +41,11 @@ describe('undo history', () => {
     const deleted: CollectionMutation<TestItem> = { kind: 'delete', item: reply, index: 1 };
     const withoutReply = applyCollectionMutation([parent, reply, sibling], deleted, 'redo', getId);
     expect(withoutReply.map(getId)).toEqual(['parent', 'sibling']);
-    expect(applyCollectionMutation(withoutReply, deleted, 'undo', getId)).toEqual([parent, reply, sibling]);
+    expect(applyCollectionMutation(withoutReply, deleted, 'undo', getId)).toEqual([
+      parent,
+      reply,
+      sibling,
+    ]);
 
     const edited: CollectionMutation<TestItem> = {
       kind: 'edit',
@@ -49,11 +53,20 @@ describe('undo history', () => {
       after: { ...parent, text: 'Edited' },
     };
     expect(applyCollectionMutation([parent], edited, 'redo', getId)[0]?.text).toBe('Edited');
-    expect(applyCollectionMutation([{ ...parent, text: 'Edited' }], edited, 'undo', getId)).toEqual([parent]);
+    expect(applyCollectionMutation([{ ...parent, text: 'Edited' }], edited, 'undo', getId)).toEqual(
+      [parent],
+    );
 
     const added: CollectionMutation<TestItem> = { kind: 'add', item: reply, index: 1 };
-    expect(applyCollectionMutation([parent, sibling], added, 'redo', getId)).toEqual([parent, reply, sibling]);
-    expect(applyCollectionMutation([parent, reply, sibling], added, 'undo', getId)).toEqual([parent, sibling]);
+    expect(applyCollectionMutation([parent, sibling], added, 'redo', getId)).toEqual([
+      parent,
+      reply,
+      sibling,
+    ]);
+    expect(applyCollectionMutation([parent, reply, sibling], added, 'undo', getId)).toEqual([
+      parent,
+      sibling,
+    ]);
   });
 
   it('inverts compound additions without changing reply relationships', () => {

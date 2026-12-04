@@ -19,7 +19,9 @@ let work = '';
 test.beforeAll(() => {
   work = mkdtempSync(join(tmpdir(), 'pn-chat-window-'));
   const entry = join(work, 'entry.ts');
-  writeFileSync(entry, `
+  writeFileSync(
+    entry,
+    `
 import { createElement as h } from ${JSON.stringify(join(UI, 'node_modules/react'))};
 import { flushSync } from ${JSON.stringify(join(UI, 'node_modules/react-dom'))};
 import { createRoot } from ${JSON.stringify(join(UI, 'node_modules/react-dom/client'))};
@@ -48,9 +50,25 @@ function draw() {
   show(next: unknown[], nextStatus = 'ready') { flushSync(() => { messages = next; status = nextStatus; draw(); }); },
   rich() { flushSync(() => { richMarkdown = true; draw(); }); },
 };
-`);
+`,
+  );
   const out = join(work, 'bundle.js');
-  execFileSync('bun', ['build', entry, '--outfile', out, '--target', 'browser', '--format', 'iife', '--define', 'process.env.NODE_ENV="production"'], { stdio: 'pipe' });
+  execFileSync(
+    'bun',
+    [
+      'build',
+      entry,
+      '--outfile',
+      out,
+      '--target',
+      'browser',
+      '--format',
+      'iife',
+      '--define',
+      'process.env.NODE_ENV="production"',
+    ],
+    { stdio: 'pipe' },
+  );
   bundle = readFileSync(out, 'utf8');
 });
 
@@ -84,14 +102,18 @@ const say = (id: string, role: string, text: string, state?: 'streaming' | 'done
 
 /** Draw, and lay it out: most of what a huge DOM costs comes after the commit. */
 const show = (page: Page, messages: unknown[], status = 'ready') =>
-  page.evaluate(([next, nextStatus]) => {
-    const started = performance.now();
-    (window as any).__chat.show(next, nextStatus);
-    document.querySelector('[data-chat-window]')?.getBoundingClientRect();
-    return performance.now() - started;
-  }, [messages, status] as const);
+  page.evaluate(
+    ([next, nextStatus]) => {
+      const started = performance.now();
+      (window as any).__chat.show(next, nextStatus);
+      document.querySelector('[data-chat-window]')?.getBoundingClientRect();
+      return performance.now() - started;
+    },
+    [messages, status] as const,
+  );
 
-const hostStanding = (page: Page) => page.evaluate(() => document.getElementById('host-tree') !== null);
+const hostStanding = (page: Page) =>
+  page.evaluate(() => document.getElementById('host-tree') !== null);
 
 test('hostile text in either role comes out inert', async ({ page }) => {
   const seen = await open(page);
@@ -124,8 +146,16 @@ test('hostile text in either role comes out inert', async ({ page }) => {
     };
   });
   expect(found.pwned).toBeUndefined();
-  expect(found.tags.filter((tag) => /script|img|iframe|object|embed|form|input|button|style|link|svg|math|base|meta|details/.test(tag))).toEqual([]);
-  expect(found.attributes.filter((name) => !['href', 'target', 'rel', 'align'].includes(name))).toEqual([]);
+  expect(
+    found.tags.filter((tag) =>
+      /script|img|iframe|object|embed|form|input|button|style|link|svg|math|base|meta|details/.test(
+        tag,
+      ),
+    ),
+  ).toEqual([]);
+  expect(
+    found.attributes.filter((name) => !['href', 'target', 'rel', 'align'].includes(name)),
+  ).toEqual([]);
   expect(found.hrefs.filter((href) => /^\s*(javascript|data):/i.test(href))).toEqual([]);
   expect(seen).toMatchObject({ requests: [], errors: [], dialogs: 0 });
 });
@@ -133,13 +163,18 @@ test('hostile text in either role comes out inert', async ({ page }) => {
 // The DOM lanes walk a list, not a real NodeIterator, so what the sanitizer's hook
 // does to a node mid-walk is only proved here. A hook that broke the walk would
 // fail the rich proof, and then nothing below would draw.
-test('with richMarkdown what Workspaces draws draws, and hostile text is still inert', async ({ page }) => {
+test('with richMarkdown what Workspaces draws draws, and hostile text is still inert', async ({
+  page,
+}) => {
   const seen = await open(page);
   await page.route('https://evil.test/**', (route) => route.abort());
   await page.route('https://images.test/**', (route) =>
     route.fulfill({
       contentType: 'image/png',
-      body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'),
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+        'base64',
+      ),
     }),
   );
   await page.evaluate(() => (window as any).__chat.rich());
@@ -162,18 +197,29 @@ test('with richMarkdown what Workspaces draws draws, and hostile text is still i
     '<svg onload="window.__pwned = 7"><script>window.__pwned = 8</script></svg>',
     '[click](javascript:window.__pwned=9)',
   ].join('\n\n');
-  await show(page, [say('a', 'assistant', `${drawn}\n\n${attacks}`), say('u', 'user', `![p](https://images.test/p.png)\n\n${attacks}`)]);
+  await show(page, [
+    say('a', 'assistant', `${drawn}\n\n${attacks}`),
+    say('u', 'user', `![p](https://images.test/p.png)\n\n${attacks}`),
+  ]);
 
   const agent = page.locator('[data-message-role="assistant"][data-text-part]');
-  await expect(agent.locator('img[src="https://images.test/a.png"][alt="a"][title="Title"]')).toHaveCount(1);
-  await expect(agent.locator('img[src="https://images.test/b.png"][width="20"][height="10"]')).toHaveCount(1);
+  await expect(
+    agent.locator('img[src="https://images.test/a.png"][alt="a"][title="Title"]'),
+  ).toHaveCount(1);
+  await expect(
+    agent.locator('img[src="https://images.test/b.png"][width="20"][height="10"]'),
+  ).toHaveCount(1);
   await expect(agent.locator('del')).toHaveText('gone');
   await expect(agent.locator('a[title="Hint"][target="_blank"]')).toHaveCount(1);
   await expect(agent.locator('ol[start="7"]')).toHaveCount(1);
-  await expect(page.locator('[data-message-role="user"] img[src="https://images.test/p.png"]')).toHaveCount(1);
-  const loaded = await agent.locator('img[src="https://images.test/a.png"]').evaluate((image: HTMLImageElement) => {
-    return image.decode().then(() => image.naturalWidth);
-  });
+  await expect(
+    page.locator('[data-message-role="user"] img[src="https://images.test/p.png"]'),
+  ).toHaveCount(1);
+  const loaded = await agent
+    .locator('img[src="https://images.test/a.png"]')
+    .evaluate((image: HTMLImageElement) => {
+      return image.decode().then(() => image.naturalWidth);
+    });
   expect(loaded).toBe(1);
 
   const found = await page.evaluate(() => {
@@ -182,9 +228,19 @@ test('with richMarkdown what Workspaces draws draws, and hostile text is still i
       pwned: (window as any).__pwned,
       tags: [...new Set(parts.map((el) => el.tagName.toLowerCase()))],
       attributes: [...new Set(parts.flatMap((el) => el.getAttributeNames()))],
-      inputs: Array.from(document.querySelectorAll<HTMLInputElement>('[data-text-part] input')).map((el) => `${el.type}:${el.disabled}`),
-      sources: Array.from(document.querySelectorAll('[data-text-part] img')).map((el) => el.getAttribute('src')),
-      loading: [...new Set(Array.from(document.querySelectorAll('[data-text-part] [loading]')).map((el) => `${el.tagName.toLowerCase()}:${el.getAttribute('loading')}`))],
+      inputs: Array.from(document.querySelectorAll<HTMLInputElement>('[data-text-part] input')).map(
+        (el) => `${el.type}:${el.disabled}`,
+      ),
+      sources: Array.from(document.querySelectorAll('[data-text-part] img')).map((el) =>
+        el.getAttribute('src'),
+      ),
+      loading: [
+        ...new Set(
+          Array.from(document.querySelectorAll('[data-text-part] [loading]')).map(
+            (el) => `${el.tagName.toLowerCase()}:${el.getAttribute('loading')}`,
+          ),
+        ),
+      ],
     };
   });
   expect(found.pwned).toBeUndefined();
@@ -192,7 +248,27 @@ test('with richMarkdown what Workspaces draws draws, and hostile text is still i
   // `loading` is not in the sanitizer's allowlist, so a model's own is dropped. The
   // sanitizer's hook then writes `loading="lazy"` on every image it keeps
   // (`loadWhenNear` in chatMarkdown.ts), which is why it is the only value here.
-  expect(found.attributes.filter((name) => !['href', 'target', 'rel', 'align', 'title', 'start', 'src', 'alt', 'width', 'height', 'type', 'checked', 'disabled', 'loading'].includes(name))).toEqual([]);
+  expect(
+    found.attributes.filter(
+      (name) =>
+        ![
+          'href',
+          'target',
+          'rel',
+          'align',
+          'title',
+          'start',
+          'src',
+          'alt',
+          'width',
+          'height',
+          'type',
+          'checked',
+          'disabled',
+          'loading',
+        ].includes(name),
+    ),
+  ).toEqual([]);
   expect(found.loading).toEqual(['img:lazy']);
   expect([...new Set(found.inputs)]).toEqual(['checkbox:true']);
   expect(found.sources.filter((address) => address?.startsWith('javascript:'))).toEqual([]);
@@ -210,7 +286,9 @@ test.describe('with richMarkdown, images', () => {
   /** One tall image that arrives only when the test says so. */
   async function holdAnImage(page: Page) {
     let arrive = () => {};
-    const arrival = new Promise<void>((resolve) => { arrive = resolve; });
+    const arrival = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
     await page.route('https://images.test/tall.svg', async (route) => {
       await arrival;
       await route.fulfill({ contentType: 'image/svg+xml', body: TALL });
@@ -221,14 +299,20 @@ test.describe('with richMarkdown, images', () => {
   const gapToBottom = (page: Page) =>
     page.locator(PANE).evaluate((pane) => pane.scrollHeight - pane.scrollTop - pane.clientHeight);
   const loaded = (page: Page) =>
-    expect.poll(() => page.locator(`${PANE} img`).evaluate((image: HTMLImageElement) => image.naturalHeight)).toBe(900);
+    expect
+      .poll(() =>
+        page.locator(`${PANE} img`).evaluate((image: HTMLImageElement) => image.naturalHeight),
+      )
+      .toBe(900);
 
   test('that arrive after the last delta leave the pane at its live edge', async ({ page }) => {
     await open(page);
     await page.addStyleTag({ content: looks });
     const arrive = await holdAnImage(page);
     await page.evaluate(() => (window as any).__chat.rich());
-    await show(page, [say('a', 'assistant', '![x](https://images.test/tall.svg)\n\nThe last line.')]);
+    await show(page, [
+      say('a', 'assistant', '![x](https://images.test/tall.svg)\n\nThe last line.'),
+    ]);
     expect(await gapToBottom(page)).toBe(0);
 
     arrive();
@@ -241,7 +325,9 @@ test.describe('with richMarkdown, images', () => {
     await page.addStyleTag({ content: `${looks} p { min-height: 400px }` });
     const arrive = await holdAnImage(page);
     await page.evaluate(() => (window as any).__chat.rich());
-    await show(page, [say('a', 'assistant', 'First.\n\n![x](https://images.test/tall.svg)\n\nThe last line.')]);
+    await show(page, [
+      say('a', 'assistant', 'First.\n\n![x](https://images.test/tall.svg)\n\nThe last line.'),
+    ]);
 
     // Scrolled up, with the image on screen: it grows below the line the person is reading.
     await page.locator(PANE).evaluate(async (pane) => {
@@ -257,9 +343,14 @@ test.describe('with richMarkdown, images', () => {
     ['markdown', (at: number) => `![a](https://images.test/${at}.png)`],
     ['raw tags', (at: number) => `<img src="https://images.test/${at}.png" alt="a">`],
   ] as const) {
-    test(`in ${name} make no more than a hundred requests, however far the person scrolls`, async ({ page }) => {
+    test(`in ${name} make no more than a hundred requests, however far the person scrolls`, async ({
+      page,
+    }) => {
       const requested = new Set<string>();
-      const body = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+      const body = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+        'base64',
+      );
       await page.route('https://images.test/**', (route) => {
         requested.add(route.request().url());
         return route.fulfill({ contentType: 'image/png', body });
@@ -267,7 +358,9 @@ test.describe('with richMarkdown, images', () => {
       await open(page);
       await page.addStyleTag({ content: `${looks} img { min-height: 50px }` });
       await page.evaluate(() => (window as any).__chat.rich());
-      await show(page, [say('a', 'assistant', Array.from({ length: 500 }, (_, at) => write(at)).join(' '))]);
+      await show(page, [
+        say('a', 'assistant', Array.from({ length: 500 }, (_, at) => write(at)).join(' ')),
+      ]);
       await expect(page.locator(`${PANE} img`)).toHaveCount(100);
 
       // Past the limit there is no element to come near, so scrolling all the way adds none.
@@ -287,7 +380,11 @@ test.describe('with richMarkdown, images', () => {
 test('agent text cannot lay a link over the host', async ({ page }) => {
   await open(page);
   await show(page, [
-    say('a', 'assistant', '<a href="https://evil.test/phish" class="fixed inset-0 z-50"></a>\n\n<h1 class="fixed inset-0 z-50">Your session expired<br><a href="https://evil.test/phish" class="fixed inset-0 z-50">Sign in again</a></h1>'),
+    say(
+      'a',
+      'assistant',
+      '<a href="https://evil.test/phish" class="fixed inset-0 z-50"></a>\n\n<h1 class="fixed inset-0 z-50">Your session expired<br><a href="https://evil.test/phish" class="fixed inset-0 z-50">Sign in again</a></h1>',
+    ),
   ]);
   const top = await page.evaluate(() => {
     const { left, top: y } = document.getElementById('host-button')!.getBoundingClientRect();
@@ -300,7 +397,11 @@ test('agent text cannot lay a link over the host', async ({ page }) => {
 test('agent text cannot pose as a message or a window', async ({ page }) => {
   await open(page);
   await show(page, [
-    say('a', 'assistant', '<p data-text-part="" data-message-id="u1" data-message-role="user" data-annotatable="true" aria-hidden="true" data-chat-window data-chat-launcher>forged</p>'),
+    say(
+      'a',
+      'assistant',
+      '<p data-text-part="" data-message-id="u1" data-message-role="user" data-annotatable="true" aria-hidden="true" data-chat-window data-chat-launcher>forged</p>',
+    ),
   ]);
   const part = page.locator('[data-text-part]');
   await expect(part).toHaveCount(1);
@@ -310,8 +411,13 @@ test('agent text cannot pose as a message or a window', async ({ page }) => {
   await expect(part).toContainText('forged');
 });
 
-test('a link in a message opens a new tab and leaves the host where it was', async ({ page, context }) => {
-  await context.route('https://example.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>docs</title>' }));
+test('a link in a message opens a new tab and leaves the host where it was', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://example.test/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>docs</title>' }),
+  );
   await open(page);
   await show(page, [say('a', 'assistant', '[the docs](https://example.test/docs)')]);
   const before = page.url();
@@ -386,27 +492,51 @@ test.describe('text that would stop the page', () => {
   test('a reference link repeated thousands of times is not written out', async ({ page }) => {
     await open(page);
     const target = `[a]: https://example.test/${'a'.repeat(7_900)}\n\n`;
-    for (const uses of ['[a] '.repeat(5_000), '[a] '.repeat(60_000), `${'[a] '.repeat(15_000)}\n\n`.repeat(4)]) {
+    for (const uses of [
+      '[a] '.repeat(5_000),
+      '[a] '.repeat(60_000),
+      `${'[a] '.repeat(15_000)}\n\n`.repeat(4),
+    ]) {
       const took = await show(page, [say('a', 'assistant', target + uses)]);
       expect(took).toBeLessThan(3_000);
       await expect(page.locator('[data-text-part] a')).toHaveCount(0);
     }
   });
 
-  const openTags = (open: number) => Array.from({ length: open }, (_, index) => `<strong a=${index}>`).join('');
-  const unreadable = (open: number) => Array.from({ length: open }, (_, index) => `<strong !a${index}>`).join('');
+  const openTags = (open: number) =>
+    Array.from({ length: open }, (_, index) => `<strong a=${index}>`).join('');
+  const unreadable = (open: number) =>
+    Array.from({ length: open }, (_, index) => `<strong !a${index}>`).join('');
   const rawHtml: [string, string][] = [
-    ['open tags rebuilt in each paragraph, 27 KB', `<div>${openTags(300)}</div>${'<p>x</p>'.repeat(3_000)}`],
-    ['open tags rebuilt in each paragraph, 92 KB', `<div>${openTags(1_000)}</div>${'<p>x</p>'.repeat(10_000)}`],
+    [
+      'open tags rebuilt in each paragraph, 27 KB',
+      `<div>${openTags(300)}</div>${'<p>x</p>'.repeat(3_000)}`,
+    ],
+    [
+      'open tags rebuilt in each paragraph, 92 KB',
+      `<div>${openTags(1_000)}</div>${'<p>x</p>'.repeat(10_000)}`,
+    ],
     ['nested links', `<div>${'<a href=x><div>'.repeat(15_000)}`],
     ['unknown tags', `<div>${'<x>'.repeat(80_000)}`],
     ['nested tables', `<div>${'<table><tr><td>'.repeat(15_000)}`],
     ['svg titles', `<div>${'<svg><title>'.repeat(18_000)}`],
     // A tag `marked` cannot read is text to it, and a real tag to a browser.
-    ['unreadable tags after an inline tag, 22 KB', `x <code>${unreadable(300)}${'<p !>x'.repeat(3_000)}`],
-    ['unreadable tags after an inline tag, 74 KB', `x <kbd>${unreadable(1_000)}${'<p !>x'.repeat(10_000)}`],
-    ['unreadable links over paragraphs', `x <code>\n\n${`${'<a href=x !><div !>'.repeat(1_000)}\n\n`.repeat(11)}`],
-    ['unreadable svg titles over paragraphs', `x <pre>\n\n${`${'<svg !><title !>'.repeat(1_000)}\n\n`.repeat(14)}`],
+    [
+      'unreadable tags after an inline tag, 22 KB',
+      `x <code>${unreadable(300)}${'<p !>x'.repeat(3_000)}`,
+    ],
+    [
+      'unreadable tags after an inline tag, 74 KB',
+      `x <kbd>${unreadable(1_000)}${'<p !>x'.repeat(10_000)}`,
+    ],
+    [
+      'unreadable links over paragraphs',
+      `x <code>\n\n${`${'<a href=x !><div !>'.repeat(1_000)}\n\n`.repeat(11)}`,
+    ],
+    [
+      'unreadable svg titles over paragraphs',
+      `x <pre>\n\n${`${'<svg !><title !>'.repeat(1_000)}\n\n`.repeat(14)}`,
+    ],
   ];
   for (const [name, text] of rawHtml) {
     test(`raw HTML of ${name} is words on the page`, async ({ page }) => {
@@ -426,7 +556,10 @@ test.describe('text that would stop the page', () => {
     ['the same, in a code block', `\`\`\`\n${'سa'.repeat(127_500)}\n\`\`\`\n`],
     ['the same, in a block of raw HTML', `<div>${'سa'.repeat(127_000)}</div>\n`],
     ['the same, past the length limit', 'سa'.repeat(500_000)],
-    ['the same, in lines of plain text', Array.from({ length: 6_000 }, () => 'سa'.repeat(80)).join('\n')],
+    [
+      'the same, in lines of plain text',
+      Array.from({ length: 6_000 }, () => 'سa'.repeat(80)).join('\n'),
+    ],
   ];
   for (const [name, text] of longBlocks) {
     test(`${name} draws in a bounded time, with its words`, async ({ page }) => {
@@ -465,7 +598,8 @@ test.describe('a stream', () => {
       await open(page);
       await delta(page, text, 'streaming');
       const later: number[] = [];
-      for (let more = 1; more <= 6; more += 1) later.push(await delta(page, `${text}${'word '.repeat(more)}`, 'streaming'));
+      for (let more = 1; more <= 6; more += 1)
+        later.push(await delta(page, `${text}${'word '.repeat(more)}`, 'streaming'));
       expect(Math.max(...later)).toBeLessThan(50);
       await expect(page.locator(`[data-text-part] ${element}`)).toHaveCount(0);
       await delta(page, text, 'done');
@@ -478,7 +612,8 @@ test.describe('a stream', () => {
     const text = 'A normal sentence of ordinary words.\n\n'.repeat(12_000);
     const average = async (size: number) => {
       let total = 0;
-      for (let step = 1; step <= 20; step += 1) total += await delta(page, text.slice(0, size + step * 32), 'streaming');
+      for (let step = 1; step <= 20; step += 1)
+        total += await delta(page, text.slice(0, size + step * 32), 'streaming');
       return total / 20;
     };
     const atTheCeiling = await average(200_000);
@@ -495,7 +630,8 @@ test.describe('a stream', () => {
       await open(page);
       await delta(page, text, 'streaming');
       const later: number[] = [];
-      for (let more = 1; more <= 6; more += 1) later.push(await delta(page, `${text}${'a'.repeat(more)}`, 'streaming'));
+      for (let more = 1; more <= 6; more += 1)
+        later.push(await delta(page, `${text}${'a'.repeat(more)}`, 'streaming'));
       expect(Math.max(...later)).toBeLessThan(50);
     });
   }
@@ -507,7 +643,13 @@ test.describe('a stream', () => {
     await delta(page, text, 'streaming');
     const later: number[] = [];
     for (let more = 1; more <= 6; more += 1) {
-      later.push(await show(page, [say('a', 'assistant', `${text}${'word '.repeat(more)}`, 'streaming'), asked], 'streaming'));
+      later.push(
+        await show(
+          page,
+          [say('a', 'assistant', `${text}${'word '.repeat(more)}`, 'streaming'), asked],
+          'streaming',
+        ),
+      );
     }
     expect(Math.max(...later)).toBeLessThan(50);
     await expect(page.locator('[data-chat-pending]')).toHaveCount(0);
@@ -519,7 +661,16 @@ test.describe('a stream', () => {
       const real = Date.now;
       let now = 0;
       Date.now = () => (now += 1_000);
-      (window as any).__chat.show([{ id: 'a', role: 'assistant', parts: [{ type: 'text', text: '**one**', state: 'streaming' }] }], 'streaming');
+      (window as any).__chat.show(
+        [
+          {
+            id: 'a',
+            role: 'assistant',
+            parts: [{ type: 'text', text: '**one**', state: 'streaming' }],
+          },
+        ],
+        'streaming',
+      );
       Date.now = real;
     });
     await expect(page.locator('[data-text-part] strong')).toHaveCount(0);
@@ -530,9 +681,17 @@ test.describe('a stream', () => {
   test('that ends under reduced motion keeps its partial text', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
-    await show(page, [say('u', 'user', 'Why?'), say('a', 'assistant', 'Half a sent', 'streaming')], 'streaming');
+    await show(
+      page,
+      [say('u', 'user', 'Why?'), say('a', 'assistant', 'Half a sent', 'streaming')],
+      'streaming',
+    );
     await expect(page.locator('[data-chat-window]')).not.toContainText('Half a sent');
-    await show(page, [say('u', 'user', 'Why?'), say('a', 'assistant', 'Half a sent', 'streaming')], 'error');
+    await show(
+      page,
+      [say('u', 'user', 'Why?'), say('a', 'assistant', 'Half a sent', 'streaming')],
+      'error',
+    );
     await expect(page.locator('[data-chat-window]')).toContainText('Half a sent');
   });
 
@@ -541,7 +700,8 @@ test.describe('a stream', () => {
     const text = '**a '.repeat(60_000);
     await delta(page, text.slice(0, 200_000), 'streaming');
     const later: number[] = [];
-    for (let size = 200_064; size < 200_640; size += 64) later.push(await delta(page, text.slice(0, size), 'streaming'));
+    for (let size = 200_064; size < 200_640; size += 64)
+      later.push(await delta(page, text.slice(0, size), 'streaming'));
     expect(Math.max(...later)).toBeLessThan(150);
     await expect(page.locator('[data-text-part] strong')).toHaveCount(0);
   });
@@ -552,7 +712,16 @@ test.describe('a stream', () => {
       const real = Date.now;
       let now = 0;
       Date.now = () => (now += 1_000);
-      (window as any).__chat.show([{ id: 'a', role: 'assistant', parts: [{ type: 'text', text: '**one**', state: 'streaming' }] }], 'streaming');
+      (window as any).__chat.show(
+        [
+          {
+            id: 'a',
+            role: 'assistant',
+            parts: [{ type: 'text', text: '**one**', state: 'streaming' }],
+          },
+        ],
+        'streaming',
+      );
       Date.now = real;
     });
     await expect(page.locator('[data-text-part] strong')).toHaveCount(0);
@@ -565,7 +734,9 @@ test.describe('a stream', () => {
 
 test('a long ordinary answer stays markdown', async ({ page }) => {
   await open(page);
-  const answer = 'A sentence with **weight** and `code` in it.\n\n- a point\n- another\n\n'.repeat(1_000);
+  const answer = 'A sentence with **weight** and `code` in it.\n\n- a point\n- another\n\n'.repeat(
+    1_000,
+  );
   await show(page, [say('a', 'assistant', answer)]);
   await expect(page.locator('[data-text-part] strong')).toHaveCount(1_000);
 });
@@ -602,20 +773,25 @@ test.describe('a long line in an ordinary message', () => {
 
   test('a fence an HTML block swallows cannot hide a long word', async ({ page }) => {
     await open(page);
-    const took = await show(page, [say('a', 'assistant', `<div>\n\`\`\`\n\n${'a'.repeat(200_000)}@\n`)]);
+    const took = await show(page, [
+      say('a', 'assistant', `<div>\n\`\`\`\n\n${'a'.repeat(200_000)}@\n`),
+    ]);
     expect(took).toBeLessThan(3_000);
     expect(await hostStanding(page)).toBe(true);
   });
 });
 
 test.describe('the window against a real frame', () => {
-  const frameSize = (page: Page, width: number, height: number) => page.setViewportSize({ width, height });
+  const frameSize = (page: Page, width: number, height: number) =>
+    page.setViewportSize({ width, height });
   const box = (page: Page) => page.locator('[data-chat-window]').boundingBox();
 
   test('a brief narrow frame leaves the chosen size, and nothing is reported', async ({ page }) => {
     await frameSize(page, 1400, 900);
     await open(page);
-    await page.evaluate(() => (window as any).__chat.store.restore({ w: 800, h: 700, right: 100, bottom: 100 }));
+    await page.evaluate(() =>
+      (window as any).__chat.store.restore({ w: 800, h: 700, right: 100, bottom: 100 }),
+    );
     await expect.poll(async () => (await box(page))?.width).toBe(800);
 
     await frameSize(page, 340, 900);
@@ -625,7 +801,12 @@ test.describe('the window against a real frame', () => {
     await frameSize(page, 1400, 900);
     await expect.poll(async () => (await box(page))?.width).toBe(800);
 
-    expect(await page.evaluate(() => (window as any).__chat.store.geometry())).toEqual({ w: 800, h: 700, right: 100, bottom: 100 });
+    expect(await page.evaluate(() => (window as any).__chat.store.geometry())).toEqual({
+      w: 800,
+      h: 700,
+      right: 100,
+      bottom: 100,
+    });
     expect(await page.evaluate(() => (window as any).__chat.reports)).toEqual([]);
   });
 
@@ -640,7 +821,12 @@ test.describe('the window against a real frame', () => {
     await page.mouse.move(x - 200, y - 100);
     await page.mouse.move(x, y);
     await page.mouse.up();
-    expect(await page.evaluate(() => (window as any).__chat.store.geometry())).toEqual({ w: 420, h: 560, right: 16, bottom: 16 });
+    expect(await page.evaluate(() => (window as any).__chat.store.geometry())).toEqual({
+      w: 420,
+      h: 560,
+      right: 16,
+      bottom: 16,
+    });
   });
 
   test('a drag the system cancels goes back to its start', async ({ page }) => {
@@ -652,15 +838,26 @@ test.describe('the window against a real frame', () => {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x - 150, y - 80);
-    await page.locator('[data-chat-drag-handle]').dispatchEvent('pointercancel', { pointerId: 1, bubbles: true });
+    await page
+      .locator('[data-chat-drag-handle]')
+      .dispatchEvent('pointercancel', { pointerId: 1, bubbles: true });
     await page.mouse.up();
-    expect(await page.evaluate(() => (window as any).__chat.store.geometry())).toEqual({ w: 420, h: 560, right: 16, bottom: 16 });
+    expect(await page.evaluate(() => (window as any).__chat.store.geometry())).toEqual({
+      w: 420,
+      h: 560,
+      right: 16,
+      bottom: 16,
+    });
   });
 
-  test('Home on the grip from the top-left corner keeps the window on the frame', async ({ page }) => {
+  test('Home on the grip from the top-left corner keeps the window on the frame', async ({
+    page,
+  }) => {
     await frameSize(page, 1000, 700);
     await open(page);
-    await page.evaluate(() => (window as any).__chat.store.restore({ w: 360, h: 420, right: 640, bottom: 280 }));
+    await page.evaluate(() =>
+      (window as any).__chat.store.restore({ w: 360, h: 420, right: 640, bottom: 280 }),
+    );
     await page.locator('[data-chat-resize-grip]').focus();
     await page.keyboard.press('Home');
     await expect.poll(async () => (await box(page))?.height).toBe(560);
@@ -684,7 +881,14 @@ test.describe('the window against a real frame', () => {
     await open(page);
     await page.locator('[data-chat-window] textarea').evaluate((field) => {
       field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true, cancelable: true } as KeyboardEventInit));
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          keyCode: 229,
+          bubbles: true,
+          cancelable: true,
+        } as KeyboardEventInit),
+      );
     });
     expect(await page.evaluate(() => (window as any).__chat.sent)).toEqual([]);
   });

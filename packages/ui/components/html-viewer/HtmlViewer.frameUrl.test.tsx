@@ -19,19 +19,25 @@ const hasDom = typeof document !== 'undefined';
 const htmlViewerModule = hasDom ? await import('./HtmlViewer') : null;
 const bridgeModule = hasDom ? await import('./bridge-script') : null;
 
-const mountedRoots: Array<{ unmount: () => void }> = [];
+const mountedRoots: { unmount: () => void }[] = [];
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => {
-    for (const root of mountedRoots.splice(0)) root.unmount();
+    for (const root of mountedRoots.splice(0)) {
+      root.unmount();
+    }
   });
   document.body.replaceChildren();
 });
 
 const PAGE = '<html><head><title>t</title></head><body><p id="target">Target</p></body></html>';
 
-async function frameFor(frameUrl?: (document: string) => Promise<string | null>): Promise<HTMLIFrameElement> {
+async function frameFor(
+  frameUrl?: (document: string) => Promise<string | null>,
+): Promise<HTMLIFrameElement> {
   const HtmlViewer = htmlViewerModule!.HtmlViewer;
   const host = document.createElement('div');
   document.body.appendChild(host);
@@ -45,8 +51,8 @@ async function frameFor(frameUrl?: (document: string) => Promise<string | null>)
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
-        inputMethod="pinpoint"
+        mode='selection'
+        inputMethod='pinpoint'
         frameUrl={frameUrl}
       />,
     );
@@ -101,7 +107,12 @@ describe.if(hasDom)('HtmlViewer frameUrl', () => {
     expect(asked).toBe(1);
     const gone = async () => {
       await act(async () => {
-        window.dispatchEvent(new MessageEvent('message', { data: { type: SERVED_FRAME_GONE }, source: frame.contentWindow }));
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type: SERVED_FRAME_GONE },
+            source: frame.contentWindow,
+          }),
+        );
       });
       await settle();
     };
@@ -127,7 +138,10 @@ describe.if(hasDom)('HtmlViewer frameUrl', () => {
       });
       await settle();
     };
-    const ready = { type: 'plannotator-bridge-ready', protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION };
+    const ready = {
+      type: 'plannotator-bridge-ready',
+      protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION,
+    };
     await post({ type: SERVED_FRAME_GONE });
     await post(ready);
     await post({ type: SERVED_FRAME_GONE });

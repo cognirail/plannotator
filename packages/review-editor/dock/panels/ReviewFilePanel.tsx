@@ -36,9 +36,13 @@ export const ReviewFilePanel: React.FC<IDockviewPanelProps<ReviewFilePanelParams
   const filePath = params?.filePath ?? null;
   const preview = isReviewFilePreviewParams(params);
   const keep = () => {
-    if (preview && filePath) state.onKeepFileTab?.(props.api.id);
+    if (preview && filePath) {
+      state.onKeepFileTab?.(props.api.id);
+    }
   };
-  if (!filePath) return null;
+  if (!filePath) {
+    return null;
+  }
   const changed = state.files.some((file) => file.path === filePath);
   if (changed) {
     const panes = usesPaneLayout();
@@ -47,7 +51,11 @@ export const ReviewFilePanel: React.FC<IDockviewPanelProps<ReviewFilePanelParams
         filePath={filePath}
         onKeep={keep}
         view={panes ? paneFileView(params as PaneFileViewParams | undefined, filePath) : undefined}
-        onViewChange={panes ? (next) => props.api.updateParameters({ ...params, view: next, viewPath: filePath }) : undefined}
+        onViewChange={
+          panes
+            ? (next) => props.api.updateParameters({ ...params, view: next, viewPath: filePath })
+            : undefined
+        }
       />
     );
   }
@@ -58,10 +66,14 @@ export const ReviewFilePanel: React.FC<IDockviewPanelProps<ReviewFilePanelParams
       preview={preview}
       annotations={state.allAnnotations}
       selectedAnnotationId={state.selectedAnnotationId}
-      onAddAnnotation={state.onAddWholeFileAnnotation ? (input) => {
-        keep();
-        state.onAddWholeFileAnnotation!(input, { inDiff: false });
-      } : undefined}
+      onAddAnnotation={
+        state.onAddWholeFileAnnotation
+          ? (input) => {
+              keep();
+              state.onAddWholeFileAnnotation!(input, { inDiff: false });
+            }
+          : undefined
+      }
       onEditAnnotation={(id, text) => state.onEditAnnotation(id, text)}
       onDeleteAnnotation={state.onDeleteAnnotation}
       onSelectAnnotation={state.onSelectAnnotation}

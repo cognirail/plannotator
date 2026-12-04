@@ -5,10 +5,10 @@
  * never share a kept draft. Not a security hash.
  */
 export function hashDraftScope(text: string): string {
-  let hash = 0x811c9dc5;
+  let hash = 0x81_1c_9d_c5;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
+    hash = Math.imul(hash, 0x01_00_01_93);
   }
   return `${(hash >>> 0).toString(36)}.${text.length.toString(36)}`;
 }

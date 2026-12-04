@@ -68,12 +68,10 @@ type UploadAnchor = {
 };
 
 type UploadState =
-  | { readonly _tag: 'idle' }
-  | { readonly _tag: 'uploading'; readonly anchor: UploadAnchor | null };
+  { readonly _tag: 'idle' } | { readonly _tag: 'uploading'; readonly anchor: UploadAnchor | null };
 
 type UploadStateEffect =
-  | { readonly _tag: 'start'; readonly anchor: UploadAnchor }
-  | { readonly _tag: 'finish' };
+  { readonly _tag: 'start'; readonly anchor: UploadAnchor } | { readonly _tag: 'finish' };
 
 type UploadStateEffectType = StateEffectType<UploadStateEffect>;
 
@@ -141,7 +139,9 @@ export function embedPicker(config: EmbedPickerConfig): Extension {
       }
 
       for (const effect of transaction.effects) {
-        if (!effect.is(uploadStateEffect)) continue;
+        if (!effect.is(uploadStateEffect)) {
+          continue;
+        }
         next =
           effect.value._tag === 'start'
             ? { _tag: 'uploading', anchor: effect.value.anchor }
@@ -162,12 +162,16 @@ function createEmbedPickerSource(
 ): CompletionSource {
   return (context) => {
     const match = context.matchBefore(/\/embed +[^\n]*$/);
-    if (match === null) return null;
+    if (match === null) {
+      return null;
+    }
 
     // Like the package slash source, the trigger must open its line. An embed
     // is a block insertion and belongs in its own paragraph.
     const line = context.state.doc.lineAt(match.from);
-    if (!/^\s*$/.test(line.text.slice(0, match.from - line.from))) return null;
+    if (!/^\s*$/.test(line.text.slice(0, match.from - line.from))) {
+      return null;
+    }
 
     const query = match.text.replace(/^\/embed +/, '');
     const targets = config.getTargets().filter((target) => target.kind === HTML_KIND);
@@ -188,8 +192,8 @@ function createEmbedPickerSource(
       options.push({
         label:
           targets.length === 0
-            ? config.labels?.empty ?? 'No HTML files in this workspace'
-            : config.labels?.noMatch?.(query.trim()) ?? `No HTML files match “${query.trim()}”`,
+            ? (config.labels?.empty ?? 'No HTML files in this workspace')
+            : (config.labels?.noMatch?.(query.trim()) ?? `No HTML files match “${query.trim()}”`),
         apply: (view, completion, _from, to) => {
           view.dispatch({
             changes: { from: line.from, to, insert: '' },
@@ -253,7 +257,9 @@ function createEmbedPickerSource(
 
 function filterTargets(targets: readonly EmbedTarget[], query: string): readonly EmbedTarget[] {
   const needle = query.trim().toLowerCase();
-  if (needle === '') return targets;
+  if (needle === '') {
+    return targets;
+  }
   return targets.filter((target) => {
     const title = (target.title ?? '').toLowerCase();
     return title.includes(needle) || target.path.toLowerCase().includes(needle);
@@ -294,7 +300,9 @@ function startUpload(
   uploadStateEffect: UploadStateEffectType,
 ): void {
   const uploadState = view.state.field(uploadStateField, false);
-  if (uploadState?._tag === 'uploading') return;
+  if (uploadState?._tag === 'uploading') {
+    return;
+  }
 
   const anchor: UploadAnchor = {
     from,
@@ -325,7 +333,9 @@ function finishUpload(
   uploadStateEffect: UploadStateEffectType,
 ): void {
   const uploadState = view.state.field(uploadStateField, false);
-  if (uploadState?._tag !== 'uploading') return;
+  if (uploadState?._tag !== 'uploading') {
+    return;
+  }
 
   const anchor = uploadState.anchor;
   if (target === null || anchor === null || !isLiveAnchor(view, anchor)) {
@@ -345,8 +355,12 @@ function finishUpload(
 }
 
 function isLiveAnchor(view: EditorView, anchor: UploadAnchor): boolean {
-  if (anchor.from > anchor.to || anchor.to > view.state.doc.length) return false;
-  if (view.state.doc.sliceString(anchor.from, anchor.to) !== anchor.text) return false;
+  if (anchor.from > anchor.to || anchor.to > view.state.doc.length) {
+    return false;
+  }
+  if (view.state.doc.sliceString(anchor.from, anchor.to) !== anchor.text) {
+    return false;
+  }
   const line = view.state.doc.lineAt(anchor.from);
   return /^\s*$/.test(line.text.slice(0, anchor.from - line.from));
 }
@@ -357,6 +371,8 @@ function clearUpload(
   uploadStateEffect: UploadStateEffectType,
 ): void {
   const uploadState = view.state.field(uploadStateField, false);
-  if (uploadState?._tag !== 'uploading') return;
+  if (uploadState?._tag !== 'uploading') {
+    return;
+  }
   view.dispatch({ effects: uploadStateEffect.of({ _tag: 'finish' }) });
 }

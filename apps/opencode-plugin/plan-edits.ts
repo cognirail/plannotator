@@ -1,6 +1,6 @@
-import path from "node:path";
-import { createHash } from "node:crypto";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
 
 export interface PlanEdit {
   start: number;
@@ -15,8 +15,10 @@ export interface PlanEdit {
  * the agent never sees or touches this file directly.
  */
 export function getPlanBackingPath(project: string, directory: string, sessionId: string): string {
-  const key = createHash("sha256").update(JSON.stringify([path.resolve(directory), sessionId])).digest("hex");
-  return path.join(getPlannotatorDataDir(), "active", project, `${key}.md`);
+  const key = createHash('sha256')
+    .update(JSON.stringify([path.resolve(directory), sessionId]))
+    .digest('hex');
+  return path.join(getPlannotatorDataDir(), 'active', project, `${key}.md`);
 }
 
 /**
@@ -37,11 +39,9 @@ export function applyEdits(existingLines: string[], edits: PlanEdit[]): string[]
 
   for (const edit of sorted) {
     const start = edit.start - 1 + offset;
-    const end = edit.end != null
-      ? edit.end + offset
-      : lines.length;
+    const end = edit.end != null ? edit.end + offset : lines.length;
 
-    const newLines = edit.content ? edit.content.split("\n") : [];
+    const newLines = edit.content ? edit.content.split('\n') : [];
     const removedCount = end - start;
     lines.splice(start, removedCount, ...newLines);
     offset += newLines.length - removedCount;
@@ -85,7 +85,7 @@ export function validateEdits(existingLines: string[], edits: PlanEdit[]): strin
     if (prev.start > lineCount) continue;
     const prevEnd = prev.end ?? lineCount;
     if (curr.start <= prevEnd) {
-      return `edits overlap: [${prev.start},${prevEnd}] and [${curr.start},${curr.end ?? "end"}]`;
+      return `edits overlap: [${prev.start},${prevEnd}] and [${curr.start},${curr.end ?? 'end'}]`;
     }
   }
 
@@ -97,9 +97,7 @@ export function validateEdits(existingLines: string[], edits: PlanEdit[]): strin
  * Returned in the tool response so the agent can track line positions.
  */
 export function formatWithLineNumbers(content: string): string {
-  const lines = content.split("\n");
+  const lines = content.split('\n');
   const width = String(lines.length).length;
-  return lines
-    .map((line, i) => `${String(i + 1).padStart(width)}| ${line}`)
-    .join("\n");
+  return lines.map((line, i) => `${String(i + 1).padStart(width)}| ${line}`).join('\n');
 }

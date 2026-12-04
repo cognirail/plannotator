@@ -16,7 +16,15 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 let renders = 0;
 
-function Harness({ viewed, hide, out }: { viewed: Set<string>; hide: boolean; out: { current: Api | null } }) {
+function Harness({
+  viewed,
+  hide,
+  out,
+}: {
+  viewed: Set<string>;
+  hide: boolean;
+  out: { current: Api | null };
+}) {
   renders++;
   out.current = useHiddenViewedFiles(viewed, hide);
   return null;
@@ -46,32 +54,38 @@ afterEach(async () => {
 });
 
 describe('useHiddenViewedFiles', () => {
-  test.skipIf(!hasDom)('the file you leave keeps its row while the pointer is in the panel, and goes when it leaves', async () => {
-    const s = await mount(new Set(['a.ts']), true);
-    expect(s.hidden()).toEqual(['a.ts']);
-    await s.pointer('onPointerEnter');
-    // Clicking b.ts auto-marks the file you left (c.ts) as viewed.
-    await s.rerender(new Set(['a.ts', 'c.ts']));
-    expect(s.hidden()).toEqual(['a.ts']);
-    await s.pointer('onPointerLeave');
-    expect(s.hidden()).toEqual(['a.ts', 'c.ts']);
-  });
+  test.skipIf(!hasDom)(
+    'the file you leave keeps its row while the pointer is in the panel, and goes when it leaves',
+    async () => {
+      const s = await mount(new Set(['a.ts']), true);
+      expect(s.hidden()).toEqual(['a.ts']);
+      await s.pointer('onPointerEnter');
+      // Clicking b.ts auto-marks the file you left (c.ts) as viewed.
+      await s.rerender(new Set(['a.ts', 'c.ts']));
+      expect(s.hidden()).toEqual(['a.ts']);
+      await s.pointer('onPointerLeave');
+      expect(s.hidden()).toEqual(['a.ts', 'c.ts']);
+    },
+  );
 
-  test.skipIf(!hasDom)('a key press in the panel releases the hold; the next pointer move holds again', async () => {
-    const s = await mount(new Set<string>(), true);
-    await s.pointer('onPointerEnter');
-    await s.rerender(new Set(['a.ts']));
-    expect(s.hidden()).toEqual([]);
-    // j/k with the mouse resting over the panel: viewed files go at once.
-    await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' })));
-    expect(s.hidden()).toEqual(['a.ts']);
-    await s.rerender(new Set(['a.ts', 'b.ts']));
-    expect(s.hidden()).toEqual(['a.ts', 'b.ts']);
-    // The mouse aims again: what becomes viewed now keeps its row.
-    await s.pointer('onPointerMove');
-    await s.rerender(new Set(['a.ts', 'b.ts', 'c.ts']));
-    expect(s.hidden()).toEqual(['a.ts', 'b.ts']);
-  });
+  test.skipIf(!hasDom)(
+    'a key press in the panel releases the hold; the next pointer move holds again',
+    async () => {
+      const s = await mount(new Set<string>(), true);
+      await s.pointer('onPointerEnter');
+      await s.rerender(new Set(['a.ts']));
+      expect(s.hidden()).toEqual([]);
+      // j/k with the mouse resting over the panel: viewed files go at once.
+      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' })));
+      expect(s.hidden()).toEqual(['a.ts']);
+      await s.rerender(new Set(['a.ts', 'b.ts']));
+      expect(s.hidden()).toEqual(['a.ts', 'b.ts']);
+      // The mouse aims again: what becomes viewed now keeps its row.
+      await s.pointer('onPointerMove');
+      await s.rerender(new Set(['a.ts', 'b.ts', 'c.ts']));
+      expect(s.hidden()).toEqual(['a.ts', 'b.ts']);
+    },
+  );
 
   test.skipIf(!hasDom)('turning Hide viewed on in the panel hides everything viewed', async () => {
     const s = await mount(new Set(['a.ts']), false);
@@ -81,14 +95,17 @@ describe('useHiddenViewedFiles', () => {
     expect(s.hidden()).toEqual(['a.ts', 'b.ts']);
   });
 
-  test.skipIf(!hasDom)('with Hide viewed off, crossing the panel edge redraws nothing', async () => {
-    const viewed = new Set(['a.ts']);
-    const s = await mount(viewed, false);
-    const before = renders;
-    await s.pointer('onPointerEnter');
-    await s.pointer('onPointerMove');
-    await s.pointer('onPointerLeave');
-    expect(renders).toBe(before);
-    expect(s.out.current!.hiddenFiles).toBe(viewed);
-  });
+  test.skipIf(!hasDom)(
+    'with Hide viewed off, crossing the panel edge redraws nothing',
+    async () => {
+      const viewed = new Set(['a.ts']);
+      const s = await mount(viewed, false);
+      const before = renders;
+      await s.pointer('onPointerEnter');
+      await s.pointer('onPointerMove');
+      await s.pointer('onPointerLeave');
+      expect(renders).toBe(before);
+      expect(s.out.current!.hiddenFiles).toBe(viewed);
+    },
+  );
 });

@@ -7,25 +7,25 @@
  * unrelated blocking dialog in front of annotate and archive reviewers.
  */
 
-import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import React, { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import {
   resetStorageBackend,
   setStorageBackend,
   type StorageBackend,
-} from "@plannotator/ui/utils/storage";
+} from '@plannotator/ui/utils/storage';
 
-const hasDom = typeof document !== "undefined";
+const hasDom = typeof document !== 'undefined';
 
-const appModule = hasDom ? await import("./App") : null;
-const App = appModule?.default as typeof import("./App")["default"];
+const appModule = hasDom ? await import('./App') : null;
+const App = appModule?.default as (typeof import('./App'))['default'];
 
 const originalFetch = globalThis.fetch;
 const originalEventSource = globalThis.EventSource;
 
 // Deliberate copy pin: the dialog's own heading is how this test identifies it.
-const DIALOG_HEADING = "New: Permission Mode Preservation";
+const DIALOG_HEADING = 'New: Permission Mode Preservation';
 
 const memory = new Map<string, string>();
 const memoryBackend: StorageBackend = {
@@ -35,11 +35,11 @@ const memoryBackend: StorageBackend = {
 };
 
 function seedAnnouncementsSeen(): void {
-  memory.set("plannotator-look-feel-announcement-seen", "2");
-  memory.set("plannotator-announce-tui-herdr-seen", "1");
-  memory.set("plannotator-announce-inbox-seen", "1");
-  memory.set("plannotator-vim-mode-announcement-seen", "2");
-  memory.set("plannotator-plan-ai-announcement-seen", "1");
+  memory.set('plannotator-look-feel-announcement-seen', '2');
+  memory.set('plannotator-announce-tui-herdr-seen', '1');
+  memory.set('plannotator-announce-inbox-seen', '1');
+  memory.set('plannotator-vim-mode-announcement-seen', '2');
+  memory.set('plannotator-plan-ai-announcement-seen', '1');
 }
 
 class SilentEventSource {
@@ -63,19 +63,23 @@ class SilentEventSource {
 
   addEventListener(): void {}
   close(): void {}
-  dispatchEvent(): boolean { return true; }
+  dispatchEvent(): boolean {
+    return true;
+  }
   removeEventListener(): void {}
 }
 
 function fetchForPlan(plan: Record<string, unknown>): typeof fetch {
   return async (input) => {
     const rawUrl = input instanceof Request ? input.url : String(input);
-    if (rawUrl.startsWith("https://api.github.com/")) return new Response(null, { status: 404 });
-    const url = new URL(rawUrl, "http://localhost");
-    if (url.pathname === "/api/plan") return Response.json(plan);
-    if (url.pathname === "/api/archive/plans") return Response.json({ plans: [] });
-    if (url.pathname === "/api/ai/capabilities") return Response.json({ available: false, providers: [] });
-    if (url.pathname === "/api/draft") return Response.json({ error: "Not found" }, { status: 404 });
+    if (rawUrl.startsWith('https://api.github.com/')) return new Response(null, { status: 404 });
+    const url = new URL(rawUrl, 'http://localhost');
+    if (url.pathname === '/api/plan') return Response.json(plan);
+    if (url.pathname === '/api/archive/plans') return Response.json({ plans: [] });
+    if (url.pathname === '/api/ai/capabilities')
+      return Response.json({ available: false, providers: [] });
+    if (url.pathname === '/api/draft')
+      return Response.json({ error: 'Not found' }, { status: 404 });
     return Response.json({});
   };
 }
@@ -95,10 +99,12 @@ async function mount(plan: Record<string, unknown>): Promise<void> {
   globalThis.fetch = fetchForPlan(plan);
   // SAFETY: the App only uses EventSource's constructor, handlers, and close.
   globalThis.EventSource = SilentEventSource as unknown as typeof EventSource;
-  host = document.createElement("div");
+  host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => { root?.render(<App />); });
+  await act(async () => {
+    root?.render(<App />);
+  });
   for (let attempt = 0; attempt < 10; attempt += 1) await settle();
 }
 
@@ -118,19 +124,24 @@ afterAll(() => {
   resetStorageBackend();
 });
 
-describe.if(hasDom)("permission mode first-run chooser", () => {
-  test("an unconfigured Claude Code plan review still offers it", async () => {
-    await mount({ plan: "# Plan\n\nBody.\n", origin: "claude-code", sharingEnabled: false, serverConfig: {} });
+describe.if(hasDom)('permission mode first-run chooser', () => {
+  test('an unconfigured Claude Code plan review still offers it', async () => {
+    await mount({
+      plan: '# Plan\n\nBody.\n',
+      origin: 'claude-code',
+      sharingEnabled: false,
+      serverConfig: {},
+    });
 
     expect(document.body.textContent).toContain(DIALOG_HEADING);
   });
 
-  test("an annotate session never offers it", async () => {
+  test('an annotate session never offers it', async () => {
     await mount({
-      plan: "# Notes\n\nBody.\n",
-      origin: "claude-code",
-      mode: "annotate",
-      filePath: "/tmp/notes.md",
+      plan: '# Notes\n\nBody.\n',
+      origin: 'claude-code',
+      mode: 'annotate',
+      filePath: '/tmp/notes.md',
       sharingEnabled: false,
       serverConfig: {},
     });
@@ -138,11 +149,11 @@ describe.if(hasDom)("permission mode first-run chooser", () => {
     expect(document.body.textContent).not.toContain(DIALOG_HEADING);
   });
 
-  test("an archive session never offers it", async () => {
+  test('an archive session never offers it', async () => {
     await mount({
-      plan: "",
-      origin: "claude-code",
-      mode: "archive",
+      plan: '',
+      origin: 'claude-code',
+      mode: 'archive',
       archivePlans: [],
       sharingEnabled: false,
       serverConfig: {},

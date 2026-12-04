@@ -8,15 +8,27 @@ import {
 } from './editableDocuments';
 import type { SourceDocumentSnapshotResult } from './sourceDocumentClient';
 
-export type OpenSourceDocumentRecord = EditableDocumentRecord & { sourceSave: EnabledSourceSaveCapability };
+export type OpenSourceDocumentRecord = EditableDocumentRecord & {
+  sourceSave: EnabledSourceSaveCapability;
+};
 
 export type SourceDocumentReconcileEvent =
   | {
       type: 'file-missing';
-      result: { record: EditableDocumentRecord; clearedSavedChange: boolean; alreadyMissing: boolean };
+      result: {
+        record: EditableDocumentRecord;
+        clearedSavedChange: boolean;
+        alreadyMissing: boolean;
+      };
     }
-  | { type: 'clean-updated'; result: Extract<DiskSnapshotReconcileResult, { type: 'clean-updated' }> }
-  | { type: 'status-updated'; result: Extract<DiskSnapshotReconcileResult, { type: 'status-updated' }> }
+  | {
+      type: 'clean-updated';
+      result: Extract<DiskSnapshotReconcileResult, { type: 'clean-updated' }>;
+    }
+  | {
+      type: 'status-updated';
+      result: Extract<DiskSnapshotReconcileResult, { type: 'status-updated' }>;
+    }
   | { type: 'conflict'; result: Extract<DiskSnapshotReconcileResult, { type: 'conflict' }> };
 
 interface ReconcileSourceDocumentsOptions {
@@ -25,7 +37,13 @@ interface ReconcileSourceDocumentsOptions {
   sequenceByKey: Map<string, number>;
   getDocument: (key: string) => EditableDocumentRecord | null;
   fetchSnapshot: (path: string) => Promise<SourceDocumentSnapshotResult>;
-  markFileMissing: (key: string) => { record: EditableDocumentRecord; clearedSavedChange: boolean; alreadyMissing: boolean } | null;
+  markFileMissing: (
+    key: string,
+  ) => {
+    record: EditableDocumentRecord;
+    clearedSavedChange: boolean;
+    alreadyMissing: boolean;
+  } | null;
   reconcileDiskSnapshot: (input: {
     key: string;
     text: string;
@@ -44,7 +62,9 @@ export async function reconcileSourceDocuments({
   reconcileDiskSnapshot,
   onEvent,
 }: ReconcileSourceDocumentsOptions): Promise<boolean> {
-  const docs = documents.filter((doc) => !changedDir || pathIsInsideDir(doc.sourceSave.path, changedDir));
+  const docs = documents.filter(
+    (doc) => !changedDir || pathIsInsideDir(doc.sourceSave.path, changedDir),
+  );
   let changed = false;
 
   for (const doc of docs) {

@@ -1,5 +1,5 @@
-import { childEnv } from "@plannotator/shared/child-env";
-import { readCappedBytes } from "./git";
+import { childEnv } from '@plannotator/shared/child-env';
+import { readCappedBytes } from './git';
 import {
   type DiffResult,
   type DiffType,
@@ -7,7 +7,7 @@ import {
   type GitCommandResult,
   type GitContext,
   type GitDiffOptions,
-} from "@plannotator/shared/review-core";
+} from '@plannotator/shared/review-core';
 import {
   JJ_COLOR_FREE_ARGS,
   type ReviewJjRuntime,
@@ -15,7 +15,7 @@ import {
   getJjContext as getJjContextCore,
   getJjFileContentsForDiff as getJjFileContentsForDiffCore,
   runJjDiff as runJjDiffCore,
-} from "@plannotator/shared/jj-core";
+} from '@plannotator/shared/jj-core';
 
 export {
   JJ_TRUNK_REVSET,
@@ -26,7 +26,7 @@ export {
   parseJjRemoteBookmarkList,
   parseRemoteBookmark,
   selectDefaultJjCompareTarget,
-} from "@plannotator/shared/jj-core";
+} from '@plannotator/shared/jj-core';
 
 /**
  * Read stdout with a byte ceiling, killing the command the moment it is passed.
@@ -42,14 +42,16 @@ async function readCappedStdout(
 ): Promise<{ stdout: string; truncated: boolean }> {
   const reader = stream.getReader();
   const decoder = new TextDecoder();
-  let stdout = "";
+  let stdout = '';
   let bytes = 0;
   let truncated = false;
 
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        break;
+      }
       bytes += value.byteLength;
       if (maxOutputBytes !== undefined && bytes > maxOutputBytes) {
         truncated = true;
@@ -73,11 +75,11 @@ async function runJj(
   options?: { cwd?: string; timeoutMs?: number; maxOutputBytes?: number },
 ): Promise<GitCommandResult> {
   try {
-    const proc = Bun.spawn(["jj", ...JJ_COLOR_FREE_ARGS, ...args], {
+    const proc = Bun.spawn(['jj', ...JJ_COLOR_FREE_ARGS, ...args], {
       cwd: options?.cwd,
       env: childEnv(),
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
       windowsHide: true,
     });
 
@@ -96,13 +98,15 @@ async function runJj(
       proc.exited,
     ]);
 
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
 
     return captured.truncated
       ? { stdout: captured.stdout, stderr, exitCode, truncated: true }
       : { stdout: captured.stdout, stderr, exitCode };
   } catch {
-    return { stdout: "", stderr: "jj not found", exitCode: 1 };
+    return { stdout: '', stderr: 'jj not found', exitCode: 1 };
   }
 }
 
@@ -111,26 +115,34 @@ async function runJjBytes(
   options?: { cwd?: string; timeoutMs?: number; maxOutputBytes?: number },
 ): Promise<GitBytesCommandResult> {
   try {
-    const proc = Bun.spawn(["jj", ...JJ_COLOR_FREE_ARGS, ...args], {
+    const proc = Bun.spawn(['jj', ...JJ_COLOR_FREE_ARGS, ...args], {
       cwd: options?.cwd,
       env: childEnv(),
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
       windowsHide: true,
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
-    if (options?.timeoutMs) timer = setTimeout(() => proc.kill(), options.timeoutMs);
+    if (options?.timeoutMs) {
+      timer = setTimeout(() => proc.kill(), options.timeoutMs);
+    }
     const [captured, stderr, exitCode] = await Promise.all([
-      readCappedBytes(proc.stdout as ReadableStream<Uint8Array>, () => proc.kill(), options?.maxOutputBytes),
+      readCappedBytes(
+        proc.stdout as ReadableStream<Uint8Array>,
+        () => proc.kill(),
+        options?.maxOutputBytes,
+      ),
       new Response(proc.stderr).text(),
       proc.exited,
     ]);
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
     return captured.truncated
       ? { stdout: captured.bytes, stderr, exitCode, truncated: true }
       : { stdout: captured.bytes, stderr, exitCode };
   } catch {
-    return { stdout: new Uint8Array(0), stderr: "jj not found", exitCode: 1 };
+    return { stdout: new Uint8Array(0), stderr: 'jj not found', exitCode: 1 };
   }
 }
 

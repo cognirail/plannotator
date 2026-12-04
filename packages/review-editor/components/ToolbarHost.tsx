@@ -1,5 +1,12 @@
 import { LineFeedbackToolsContext } from './LineFeedbackTools';
-import React, { useContext, forwardRef, useCallback, useEffect, useImperativeHandle, useMemo } from 'react';
+import React, {
+  useContext,
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+} from 'react';
 import type {
   CodeAnnotation,
   CodeAnnotationType,
@@ -98,12 +105,16 @@ export const ToolbarHost = forwardRef<ToolbarHostHandle, ToolbarHostProps>(funct
   // textarea takes the focus, so the browser's copy has nothing: Ctrl+C copies
   // the selected lines' code (the clicked token's text) as plain text. Text
   // selected in the textarea, or anywhere in the page, still copies natively.
-  const selectedCode = toolbar.toolbarState?.tokenSelection?.fullText || toolbar.selectedOriginalCode;
+  const selectedCode =
+    toolbar.toolbarState?.tokenSelection?.fullText || toolbar.selectedOriginalCode;
   useHighlightCopy(toolbar.toolbarState ? selectedCode : null);
 
   const conventionalCommentsEnabled = useConfigValue('conventionalComments');
   const conventionalLabelsJson = useConfigValue('conventionalLabels');
-  const enabledLabels = useMemo(() => getEnabledLabels(conventionalLabelsJson), [conventionalLabelsJson]);
+  const enabledLabels = useMemo(
+    () => getEnabledLabels(conventionalLabelsJson),
+    [conventionalLabelsJson],
+  );
 
   // Replaces the parent's `onMouseMove={toolbar.handleMouseMove}` on its scroll
   // container — the hook only stashes clientX/Y for toolbar placement, so a
@@ -122,10 +133,18 @@ export const ToolbarHost = forwardRef<ToolbarHostHandle, ToolbarHostProps>(funct
       handleTokenClick: toolbar.handleTokenClick,
       startEdit: toolbar.startEdit,
     }),
-    [toolbar.handleLineSelectionEnd, toolbar.openLineAnnotation, toolbar.handleTokenClick, toolbar.startEdit],
+    [
+      toolbar.handleLineSelectionEnd,
+      toolbar.openLineAnnotation,
+      toolbar.handleTokenClick,
+      toolbar.startEdit,
+    ],
   );
 
-  const handleCloseCodeModal = useCallback(() => toolbar.setShowCodeModal(false), [toolbar.setShowCodeModal]);
+  const handleCloseCodeModal = useCallback(
+    () => toolbar.setShowCodeModal(false),
+    [toolbar.setShowCodeModal],
+  );
   const handleCollapseCommentModal = useCallback(() => {
     if (toolbar.expandedComposerRequired) {
       toolbar.handleDismiss();
@@ -150,32 +169,69 @@ export const ToolbarHost = forwardRef<ToolbarHostHandle, ToolbarHostProps>(funct
     toolbar.setSuggestedCode,
     toolbar.suggestedCode,
   ]);
-  const handleExpandedAskAI = useCallback((question: string) => {
-    if (!onAskAI) return;
-    onAskAI(question);
-    toolbar.setCommentText('');
-    toolbar.setAskAIMode(true);
-    toolbar.setShowCommentModal(false);
-  }, [onAskAI, toolbar.setAskAIMode, toolbar.setCommentText, toolbar.setShowCommentModal]);
+  const handleExpandedAskAI = useCallback(
+    (question: string) => {
+      if (!onAskAI) {
+        return;
+      }
+      onAskAI(question);
+      toolbar.setCommentText('');
+      toolbar.setAskAIMode(true);
+      toolbar.setShowCommentModal(false);
+    },
+    [onAskAI, toolbar.setAskAIMode, toolbar.setCommentText, toolbar.setShowCommentModal],
+  );
 
   const expandedCommentTitle = useMemo(() => {
     const toolbarState = toolbar.toolbarState;
-    if (!toolbarState) return 'Comment';
-    if (toolbar.editingAnnotationId) return 'Edit annotation';
-    if (toolbarState.tokenSelection) return formatTokenContext(toolbarState.tokenSelection);
+    if (!toolbarState) {
+      return 'Comment';
+    }
+    if (toolbar.editingAnnotationId) {
+      return 'Edit annotation';
+    }
+    if (toolbarState.tokenSelection) {
+      return formatTokenContext(toolbarState.tokenSelection);
+    }
     return formatLineRange(toolbarState.range.start, toolbarState.range.end);
   }, [toolbar.editingAnnotationId, toolbar.toolbarState]);
 
   const feedbackTools = useContext(LineFeedbackToolsContext);
   const target = toolbar.toolbarState?.range;
-  const fieldKey = feedbackTools && target ? JSON.stringify([filePath, target.side, target.start, target.end, toolbar.editingAnnotationId]) : undefined;
-  const canSubmitAnnotation = toolbar.commentText.trim().length > 0 || toolbar.suggestedCode.trim().length > 0;
+  const fieldKey =
+    feedbackTools && target
+      ? JSON.stringify([
+          filePath,
+          target.side,
+          target.start,
+          target.end,
+          toolbar.editingAnnotationId,
+        ])
+      : undefined;
+  const canSubmitAnnotation =
+    toolbar.commentText.trim().length > 0 || toolbar.suggestedCode.trim().length > 0;
 
   const takeSelection = useCallback(
-    (act: ((selection: { filePath: string; lineStart: number; lineEnd: number; side: 'old' | 'new' }) => void) | undefined) => {
+    (
+      act:
+        | ((selection: {
+            filePath: string;
+            lineStart: number;
+            lineEnd: number;
+            side: 'old' | 'new';
+          }) => void)
+        | undefined,
+    ) => {
       const range = toolbar.toolbarState?.range;
-      if (!range || !act) return;
-      act({ filePath, lineStart: Math.min(range.start, range.end), lineEnd: Math.max(range.start, range.end), side: range.side === 'deletions' ? 'old' : 'new' });
+      if (!range || !act) {
+        return;
+      }
+      act({
+        filePath,
+        lineStart: Math.min(range.start, range.end),
+        lineEnd: Math.max(range.start, range.end),
+        side: range.side === 'deletions' ? 'old' : 'new',
+      });
       toolbar.handleHide();
     },
     [filePath, toolbar.toolbarState, toolbar.handleHide],

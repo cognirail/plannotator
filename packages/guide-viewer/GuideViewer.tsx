@@ -2,7 +2,12 @@ import React, { useCallback, useMemo, useState } from 'react';
 import type { GuideSnapshot } from '@plannotator/core/guide-format';
 import { GUIDE_ENGINE_LABEL, type CodeGuideData } from '@plannotator/core/guide';
 import { parseDiffToFiles } from './diffParser';
-import { GuideHostProvider, type GuideDiffRendererContext, type GuideDiffRendererProps, type GuideHostValue } from './host';
+import {
+  GuideHostProvider,
+  type GuideDiffRendererContext,
+  type GuideDiffRendererProps,
+  type GuideHostValue,
+} from './host';
 import { GuideView } from './GuideView';
 import type { DiffFile } from './types';
 
@@ -53,14 +58,34 @@ const AUTHORED_ENGINE_LABEL: Record<string, string> = {
  * producer knew it (self-reported by the agent from its harness, or the model
  * a Plannotator job was launched with).
  */
-export function engineLabel(engine: string | undefined, model: string | undefined): string | undefined {
-  if (!engine) return model || undefined;
-  const label = (GUIDE_ENGINE_LABEL as Record<string, string>)[engine] ?? AUTHORED_ENGINE_LABEL[engine] ?? engine;
+export function engineLabel(
+  engine: string | undefined,
+  model: string | undefined,
+): string | undefined {
+  if (!engine) {
+    return model || undefined;
+  }
+  const label =
+    (GUIDE_ENGINE_LABEL as Record<string, string>)[engine] ??
+    AUTHORED_ENGINE_LABEL[engine] ??
+    engine;
   return model ? `${label} · ${model}` : label;
 }
 
-export function GuideViewer<P extends object>({ snapshot, DiffRenderer, getDiffRendererProps, sourceLine, headerActions, renderOverviewDiagram, renderChapterDiagram, className }: GuideViewerProps<P>) {
-  const files = useMemo<DiffFile[]>(() => parseDiffToFiles(snapshot.review.rawPatch), [snapshot.review.rawPatch]);
+export function GuideViewer<P extends object>({
+  snapshot,
+  DiffRenderer,
+  getDiffRendererProps,
+  sourceLine,
+  headerActions,
+  renderOverviewDiagram,
+  renderChapterDiagram,
+  className,
+}: GuideViewerProps<P>) {
+  const files = useMemo<DiffFile[]>(
+    () => parseDiffToFiles(snapshot.review.rawPatch),
+    [snapshot.review.rawPatch],
+  );
   const guide = useMemo<CodeGuideData>(
     () => ({
       title: snapshot.guide.title,
@@ -79,7 +104,13 @@ export function GuideViewer<P extends object>({ snapshot, DiffRenderer, getDiffR
   }, []);
 
   const host = useMemo(
-    () => ({ files, DiffRenderer, getDiffRendererProps, renderOverviewDiagram, renderChapterDiagram }),
+    () => ({
+      files,
+      DiffRenderer,
+      getDiffRendererProps,
+      renderOverviewDiagram,
+      renderChapterDiagram,
+    }),
     [files, DiffRenderer, getDiffRendererProps, renderOverviewDiagram, renderChapterDiagram],
   );
 

@@ -1,16 +1,33 @@
-import React, { useRef, useEffect, useContext } from "react";
-import { isCodeFilePath } from "@plannotator/core/code-file";
-import type { Block } from "../../types";
-import { sanitizeBlockHtml, sanitizedHtmlDrawsNothing } from "../../utils/sanitizeHtml";
-import { holdsDroppedHtmlTag, opensDroppedHtmlTag } from "../../utils/inlineHtmlTags";
-import { SourceLikeInlineContext } from "../InlineMarkdown";
-import { paintAuthorColors } from "../../utils/authorColorContrast";
-import { parseSrcset, serializeSrcset, type SrcsetCandidate } from "../../utils/srcset";
-import { getImageSrc, usesDefaultImageSrcResolver } from "../ImageThumbnail";
-import { UNAVAILABLE_IMAGE_CLASS, PreserveResolvedVideosContext, ResolvedResponsiveImagesContext, useImageResolver, type ImageResolver } from "../ImageResolverContext";
-import { isLocalLinkTarget, isNewTabClick, useLocalLinkMatch, useLocalLinkResolver, type LocalLinkResolver } from "../LocalLinkContext";
-import { sourceLineAttrs } from "../../utils/sourceLineAttrs";
-import { htmlBlockPlayer, htmlBlockPlayersIn, keepHtmlBlockPlayers, wireHtmlBlockPlayers } from "./htmlBlockMedia";
+import React, { useRef, useEffect, useContext } from 'react';
+import { isCodeFilePath } from '@plannotator/core/code-file';
+import type { Block } from '../../types';
+import { sanitizeBlockHtml, sanitizedHtmlDrawsNothing } from '../../utils/sanitizeHtml';
+import { holdsDroppedHtmlTag, opensDroppedHtmlTag } from '../../utils/inlineHtmlTags';
+import { SourceLikeInlineContext } from '../InlineMarkdown';
+import { paintAuthorColors } from '../../utils/authorColorContrast';
+import { parseSrcset, serializeSrcset, type SrcsetCandidate } from '../../utils/srcset';
+import { getImageSrc, usesDefaultImageSrcResolver } from '../ImageThumbnail';
+import {
+  UNAVAILABLE_IMAGE_CLASS,
+  PreserveResolvedVideosContext,
+  ResolvedResponsiveImagesContext,
+  useImageResolver,
+  type ImageResolver,
+} from '../ImageResolverContext';
+import {
+  isLocalLinkTarget,
+  isNewTabClick,
+  useLocalLinkMatch,
+  useLocalLinkResolver,
+  type LocalLinkResolver,
+} from '../LocalLinkContext';
+import { sourceLineAttrs } from '../../utils/sourceLineAttrs';
+import {
+  htmlBlockPlayer,
+  htmlBlockPlayersIn,
+  keepHtmlBlockPlayers,
+  wireHtmlBlockPlayers,
+} from './htmlBlockMedia';
 
 interface HtmlBlockProps {
   block: Block;
@@ -50,9 +67,11 @@ function resolveHostMedia(
   preserveVideos: boolean,
   responsiveImages = false,
 ): void {
-  if (!preserveVideos) root.querySelectorAll('video').forEach((video) => {
-    video.replaceWith(unavailableMedia(doc, 'Video', 'Videos are not shown here'));
-  });
+  if (!preserveVideos) {
+    root.querySelectorAll('video').forEach((video) => {
+      video.replaceWith(unavailableMedia(doc, 'Video', 'Videos are not shown here'));
+    });
+  }
   if (responsiveImages) {
     root.querySelectorAll('img[srcset], picture source[srcset]').forEach((element) => {
       const srcset = resolveSrcset(element.getAttribute('srcset') ?? '', resolveImage);
@@ -86,13 +105,17 @@ function resolveHostMedia(
       return;
     }
     if (resolved?.kind === 'src' && resolved.media) {
-      img.replaceWith(htmlBlockPlayer(doc, resolved.src, img.getAttribute('alt') ?? '', src, resolved.media));
+      img.replaceWith(
+        htmlBlockPlayer(doc, resolved.src, img.getAttribute('alt') ?? '', src, resolved.media),
+      );
       return;
     }
     if (resolved?.kind === 'src') {
       img.setAttribute('src', resolved.src);
       // A smaller copy of the picture: laid out at the original's width, unless the HTML sized it itself.
-      if (resolved.width && !img.hasAttribute('width') && !img.hasAttribute('height')) img.setAttribute('width', String(resolved.width));
+      if (resolved.width && !img.hasAttribute('width') && !img.hasAttribute('height')) {
+        img.setAttribute('width', String(resolved.width));
+      }
     } else if (!/^(https?:|data:|blob:)/i.test(src)) {
       img.setAttribute('src', getImageSrc(src));
     }
@@ -112,10 +135,15 @@ function resolveSrcset(srcset: string, resolveImage: ImageResolver): string | nu
   const candidates: SrcsetCandidate[] = [];
   for (const { url, descriptors } of parseSrcset(srcset)) {
     const resolved = resolveImage(url);
-    if (resolved?.kind === 'unavailable') return null;
-    const src = resolved?.kind === 'src'
-      ? resolved.src
-      : /^(https?:|data:|blob:)/i.test(url) ? url : getImageSrc(url);
+    if (resolved?.kind === 'unavailable') {
+      return null;
+    }
+    const src =
+      resolved?.kind === 'src'
+        ? resolved.src
+        : /^(https?:|data:|blob:)/i.test(url)
+          ? url
+          : getImageSrc(url);
     candidates.push({ url: src, descriptors });
   }
   return candidates.length > 0 ? serializeSrcset(candidates) : null;
@@ -131,8 +159,12 @@ const IMAGE_NOT_FOUND_TITLE = 'Image could not be loaded';
 function rewriteLocalMediaUrls(root: ParentNode, imageBaseDir?: string): void {
   root.querySelectorAll('img').forEach((img) => {
     const src = img.getAttribute('src');
-    if (!src) return;
-    if (/^(https?:|data:|blob:)/i.test(src)) return;
+    if (!src) {
+      return;
+    }
+    if (/^(https?:|data:|blob:)/i.test(src)) {
+      return;
+    }
     img.setAttribute('src', getImageSrc(src, imageBaseDir));
   });
   // A local video beside the document plays through the annotate and plan
@@ -141,18 +173,27 @@ function rewriteLocalMediaUrls(root: ParentNode, imageBaseDir?: string): void {
   if (imageBaseDir && !/^https?:\/\//i.test(imageBaseDir) && usesDefaultImageSrcResolver()) {
     root.querySelectorAll('video[src], video source[src]').forEach((media) => {
       const src = media.getAttribute('src');
-      if (!src || /^(?:[a-z][a-z\d+.-]*:|\/)/i.test(src)) return;
+      if (!src || /^(?:[a-z][a-z\d+.-]*:|\/)/i.test(src)) {
+        return;
+      }
       // `clip.mp4#t=5` keeps its media fragment on the new URL; a query is dropped.
       const hash = src.indexOf('#');
       const fragment = hash >= 0 ? src.slice(hash) : '';
       const file = src.slice(0, hash >= 0 ? hash : undefined).split('?')[0]!;
-      if (!file) return;
-      media.setAttribute('src', `/api/annotate-media?path=${encodeURIComponent(file)}&base=${encodeURIComponent(imageBaseDir)}${fragment}`);
+      if (!file) {
+        return;
+      }
+      media.setAttribute(
+        'src',
+        `/api/annotate-media?path=${encodeURIComponent(file)}&base=${encodeURIComponent(imageBaseDir)}${fragment}`,
+      );
     });
   }
   root.querySelectorAll('video[poster]').forEach((video) => {
     const poster = video.getAttribute('poster');
-    if (!poster || /^(https?:|data:|blob:)/i.test(poster)) return;
+    if (!poster || /^(https?:|data:|blob:)/i.test(poster)) {
+      return;
+    }
     video.setAttribute('poster', getImageSrc(poster, imageBaseDir));
   });
 }
@@ -170,7 +211,7 @@ function rewriteRelativeRefs(
   resolveLocalLink?: LocalLinkResolver | null,
   resolveImage?: ImageResolver | null,
   matchLocalLink: (href: string) => boolean = isLocalLinkTarget,
-): (() => void) {
+): () => void {
   const cleanups: (() => void)[] = [];
 
   if (resolveImage) {
@@ -180,7 +221,11 @@ function rewriteRelativeRefs(
       // The raw HTML is not React's: replacing the <img> here cannot trip React's insertBefore.
       // The placeholder's alt text is never quoted by a text comment (annotation-exclude).
       const onError = () => {
-        const placeholder = unavailableMedia(img.ownerDocument, img.getAttribute('alt') || 'Image', IMAGE_NOT_FOUND_TITLE);
+        const placeholder = unavailableMedia(
+          img.ownerDocument,
+          img.getAttribute('alt') || 'Image',
+          IMAGE_NOT_FOUND_TITLE,
+        );
         placeholder.classList.add('annotation-exclude');
         img.replaceWith(placeholder);
       };
@@ -191,7 +236,9 @@ function rewriteRelativeRefs(
 
   root.querySelectorAll('a').forEach((a) => {
     const href = a.getAttribute('href');
-    if (!href) return;
+    if (!href) {
+      return;
+    }
     // External http(s) links: open in a new tab and close the tab-nabbing
     // vector (opener reference back to the plannotator tab). Matches the
     // markdown renderer's behavior for [label](https://...).
@@ -201,11 +248,15 @@ function rewriteRelativeRefs(
       return;
     }
     // A host's wider link test (`LocalLinkMatchContext`) may claim these too; by default they are left as written.
-    if (/^(mailto:|tel:)/i.test(href) && !(resolveLocalLink && matchLocalLink(href))) return;
+    if (/^(mailto:|tel:)/i.test(href) && !(resolveLocalLink && matchLocalLink(href))) {
+      return;
+    }
     // In-page anchor: native browser jump doesn't target the scroll viewport,
     // so route through onNavigateAnchor to match InlineMarkdown's behavior.
     if (href.startsWith('#')) {
-      if (!onNavigateAnchor) return;
+      if (!onNavigateAnchor) {
+        return;
+      }
       const handler = (e: Event) => {
         e.preventDefault();
         onNavigateAnchor(href);
@@ -222,7 +273,9 @@ function rewriteRelativeRefs(
       const hostHref = localLink.href;
       const handler = (e: Event) => {
         // With the host's own address, a new-tab click goes there.
-        if (hostHref && e instanceof MouseEvent && isNewTabClick(e)) return;
+        if (hostHref && e instanceof MouseEvent && isNewTabClick(e)) {
+          return;
+        }
         e.preventDefault();
         e.stopPropagation();
         openLink();
@@ -231,11 +284,15 @@ function rewriteRelativeRefs(
         a.setAttribute('href', hostHref);
         a.removeAttribute('target');
       }
-      if (localLink.title) a.setAttribute('title', localLink.title);
+      if (localLink.title) {
+        a.setAttribute('title', localLink.title);
+      }
       a.setAttribute('data-local-link', 'open');
       // Without it, a middle click would open the path on the host's own origin.
       const aux = (e: Event) => {
-        if (!hostHref) e.preventDefault();
+        if (!hostHref) {
+          e.preventDefault();
+        }
       };
       a.addEventListener('click', handler);
       a.addEventListener('auxclick', aux);
@@ -281,19 +338,27 @@ function rewriteRelativeRefs(
 // re-set on every parent re-render would collapse any open <details> the
 // user just opened. Paired with React.memo below so the component itself
 // stops re-rendering unless the block content actually changes.
-const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({ block, imageBaseDir, onOpenLinkedDoc, onOpenCodeFile, onNavigateAnchor }) => {
+const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({
+  block,
+  imageBaseDir,
+  onOpenLinkedDoc,
+  onOpenCodeFile,
+  onNavigateAnchor,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const resolveLocalLink = useLocalLinkResolver();
   const matchLocalLink = useLocalLinkMatch();
   /** The HTML this block last wrote, and where (the no-resolver path). */
-  const written = useRef<{ element: HTMLDivElement; html: string; resolveLocalLink: LocalLinkResolver | null; matchLocalLink: (href: string) => boolean } | null>(null);
+  const written = useRef<{
+    element: HTMLDivElement;
+    html: string;
+    resolveLocalLink: LocalLinkResolver | null;
+    matchLocalLink: (href: string) => boolean;
+  } | null>(null);
   const resolveImage = useImageResolver();
   const preserveVideos = useContext(PreserveResolvedVideosContext);
   const responsiveImages = useContext(ResolvedResponsiveImagesContext);
-  const sanitized = React.useMemo(
-    () => sanitizeBlockHtml(block.content),
-    [block.content],
-  );
+  const sanitized = React.useMemo(() => sanitizeBlockHtml(block.content), [block.content]);
   // Hidden only when the sanitizer emptied it by dropping such a tag (`<iframe>`, `<div><script>…</div>`); a
   // spacer (`<p>&nbsp;</p>`, `<br>`) or an empty `<div></div>` draws as it always did.
   // In a view of the source (the rendered diff) nothing is hidden: the block draws as it did before.
@@ -309,13 +374,21 @@ const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({ block, imageBaseDir, onOpenLi
   // these are marked: a block that was HTML before (`<div>…</div>`) moved nothing.
   const opensDropped = React.useMemo(() => opensDroppedHtmlTag(block.content), [block.content]);
   useEffect(() => {
-    if (!ref.current || drawsNothing) return;
+    if (!ref.current || drawsNothing) {
+      return;
+    }
     if (resolveImage) {
       // Decide every media URL on an inert template first (nothing loads
       // there), then insert the result.
       const template = ref.current.ownerDocument.createElement('template');
       template.innerHTML = sanitized;
-      resolveHostMedia(template.content, ref.current.ownerDocument, resolveImage, preserveVideos, responsiveImages);
+      resolveHostMedia(
+        template.content,
+        ref.current.ownerDocument,
+        resolveImage,
+        preserveVideos,
+        responsiveImages,
+      );
       const earlier = htmlBlockPlayersIn(ref.current);
       ref.current.replaceChildren(template.content);
       keepHtmlBlockPlayers(ref.current, earlier);
@@ -329,12 +402,25 @@ const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({ block, imageBaseDir, onOpenLi
       // an open <details> stays open and a video keeps playing. A new link
       // resolver rebuilds: the link wiring rewrites some hrefs in place.
       const last = written.current;
-      if (last?.element !== ref.current || last.html !== html || last.resolveLocalLink !== resolveLocalLink || last.matchLocalLink !== matchLocalLink) {
+      if (
+        last?.element !== ref.current ||
+        last.html !== html ||
+        last.resolveLocalLink !== resolveLocalLink ||
+        last.matchLocalLink !== matchLocalLink
+      ) {
         ref.current.innerHTML = html;
         written.current = { element: ref.current, html, resolveLocalLink, matchLocalLink };
       }
     }
-    const cleanup = rewriteRelativeRefs(ref.current, onOpenLinkedDoc, onOpenCodeFile, onNavigateAnchor, resolveLocalLink, resolveImage, matchLocalLink);
+    const cleanup = rewriteRelativeRefs(
+      ref.current,
+      onOpenLinkedDoc,
+      onOpenCodeFile,
+      onNavigateAnchor,
+      resolveLocalLink,
+      resolveImage,
+      matchLocalLink,
+    );
     const stopColors = paintAuthorColors(ref.current);
     const stopPlayers = wireHtmlBlockPlayers(ref.current);
     return () => {
@@ -342,21 +428,41 @@ const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({ block, imageBaseDir, onOpenLi
       stopPlayers();
       stopColors();
     };
-  }, [sanitized, drawsNothing, imageBaseDir, onOpenLinkedDoc, onOpenCodeFile, onNavigateAnchor, resolveLocalLink, resolveImage, matchLocalLink, preserveVideos, responsiveImages]);
+  }, [
+    sanitized,
+    drawsNothing,
+    imageBaseDir,
+    onOpenLinkedDoc,
+    onOpenCodeFile,
+    onNavigateAnchor,
+    resolveLocalLink,
+    resolveImage,
+    matchLocalLink,
+    preserveVideos,
+    responsiveImages,
+  ]);
   if (drawsNothing) {
     // Nothing the sanitizer kept is drawn (an embed, a script, a form with no
     // words): no gap in the page. The block keeps its id, so the document's
     // block order is the same.
-    return <div hidden data-block-id={block.id} data-block-type="html" data-html-dropped={opensDropped ? "" : undefined} {...sourceLineAttrs(block)} />;
+    return (
+      <div
+        hidden
+        data-block-id={block.id}
+        data-block-type='html'
+        data-html-dropped={opensDropped ? '' : undefined}
+        {...sourceLineAttrs(block)}
+      />
+    );
   }
   return (
-    <div className="relative my-4" {...sourceLineAttrs(block)}>
+    <div className='relative my-4' {...sourceLineAttrs(block)}>
       <div
         ref={ref}
         data-block-id={block.id}
-        data-block-type="html"
-        data-html-dropped={opensDropped ? "" : undefined}
-        className="html-block text-[15px] leading-relaxed text-foreground/90"
+        data-block-type='html'
+        data-html-dropped={opensDropped ? '' : undefined}
+        className='html-block text-[15px] leading-relaxed text-foreground/90'
       />
     </div>
   );

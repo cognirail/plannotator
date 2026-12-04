@@ -25,7 +25,7 @@ export interface CallFlowRawSection {
 }
 
 interface IndexedRawSection extends CallFlowRawSection {
-  readonly lines: ReadonlyArray<{ readonly line: CallFlowRawLine; readonly lineIndex: number }>;
+  readonly lines: readonly { readonly line: CallFlowRawLine; readonly lineIndex: number }[];
 }
 
 /** Searchable, annotatable raw CallDiff output shared by the Dock and file Lens. */
@@ -61,10 +61,7 @@ export function CallFlowRawView({
     () => indexedSections.flatMap((section) => section.lines.map(({ line }) => line)),
     [indexedSections],
   );
-  const annotationTargets = useMemo(
-    () => lines.map(annotationTargetForCallFlowRawLine),
-    [lines],
-  );
+  const annotationTargets = useMemo(() => lines.map(annotationTargetForCallFlowRawLine), [lines]);
   const copyValue = useMemo(() => sections.map((section) => section.raw).join('\n\n'), [sections]);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -90,7 +87,7 @@ export function CallFlowRawView({
     : undefined;
   const matches = useMemo(() => findCallFlowRawMatches(lines, query), [lines, query]);
   const matchesByLine = useMemo(() => {
-    const byLine = new Map<number, Array<(typeof matches)[number] & { index: number }>>();
+    const byLine = new Map<number, ((typeof matches)[number] & { index: number })[]>();
     matches.forEach((match, index) => {
       const lineMatches = byLine.get(match.lineIndex) ?? [];
       lineMatches.push({ ...match, index });
@@ -99,9 +96,14 @@ export function CallFlowRawView({
     return byLine;
   }, [matches]);
 
-  useEffect(() => () => {
-    if (copyResetTimer.current) clearTimeout(copyResetTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (copyResetTimer.current) {
+        clearTimeout(copyResetTimer.current);
+      }
+    },
+    [],
+  );
 
   const openSearchFromShortcut = useCallback(() => {
     selectSearchInputRef.current = true;
@@ -136,8 +138,12 @@ export function CallFlowRawView({
   }, [searchOpen]);
 
   useEffect(() => {
-    if (matches.length === 0) return;
-    const match = rawPreRef.current?.querySelector<HTMLElement>(`[data-raw-match="${currentMatchIndex}"]`);
+    if (matches.length === 0) {
+      return;
+    }
+    const match = rawPreRef.current?.querySelector<HTMLElement>(
+      `[data-raw-match="${currentMatchIndex}"]`,
+    );
     match?.scrollIntoView?.({ block: 'nearest' });
   }, [currentMatchIndex, matches]);
 
@@ -149,7 +155,9 @@ export function CallFlowRawView({
     const wasActive = draftTargets.length > 0;
     const active = next.length > 0;
     setDraftTargets(next);
-    if (wasActive !== active) onAnnotationDraftChange?.(active);
+    if (wasActive !== active) {
+      onAnnotationDraftChange?.(active);
+    }
   };
   const closeSearch = () => {
     setSearchOpen(false);
@@ -157,7 +165,9 @@ export function CallFlowRawView({
     setCurrentMatchIndex(0);
   };
   const moveMatch = (direction: 1 | -1) => {
-    if (matches.length === 0) return;
+    if (matches.length === 0) {
+      return;
+    }
     setCurrentMatchIndex((index) => (index + direction + matches.length) % matches.length);
   };
   const updateQuery = (value: string) => {
@@ -167,7 +177,9 @@ export function CallFlowRawView({
   const copyRaw = async () => {
     const copied = await copyTextToClipboard(copyValue);
     setCopyState(copied ? 'copied' : 'error');
-    if (copyResetTimer.current) clearTimeout(copyResetTimer.current);
+    if (copyResetTimer.current) {
+      clearTimeout(copyResetTimer.current);
+    }
     copyResetTimer.current = window.setTimeout(() => setCopyState('idle'), 1500);
   };
   const selectTarget = (
@@ -180,25 +192,37 @@ export function CallFlowRawView({
       replaceDraft([target]);
       return;
     }
-    const existingIndex = draftTargets.findIndex((candidate) => candidate.treePath === target.treePath);
-    replaceDraft(existingIndex === -1
-      ? [...draftTargets, target]
-      : draftTargets.filter((_, index) => index !== existingIndex));
+    const existingIndex = draftTargets.findIndex(
+      (candidate) => candidate.treePath === target.treePath,
+    );
+    replaceDraft(
+      existingIndex === -1
+        ? [...draftTargets, target]
+        : draftTargets.filter((_, index) => index !== existingIndex),
+    );
     setRefocusToken((token) => token + 1);
   };
   const removeTarget = (chipKey: string) => {
-    replaceDraft(draftTargets.filter((target) => `${rawInstanceId}:${target.treePath}` !== chipKey));
+    replaceDraft(
+      draftTargets.filter((target) => `${rawInstanceId}:${target.treePath}` !== chipKey),
+    );
     setRefocusToken((token) => token + 1);
   };
-  const targetChips = useMemo<CommentTargetChip[]>(() => draftTargets.map((target) => ({
-    key: `${rawInstanceId}:${target.treePath}`,
-    label: `Line ${target.rawLine}`,
-    excerpt: target.label,
-  })), [draftTargets, rawInstanceId]);
+  const targetChips = useMemo<CommentTargetChip[]>(
+    () =>
+      draftTargets.map((target) => ({
+        key: `${rawInstanceId}:${target.treePath}`,
+        label: `Line ${target.rawLine}`,
+        excerpt: target.label,
+      })),
+    [draftTargets, rawInstanceId],
+  );
   const moveLineFocus = (lineIndex: number) => {
     const boundedIndex = Math.max(0, Math.min(lineIndex, annotationTargets.length - 1));
     const target = annotationTargets[boundedIndex];
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     setActiveLineIndex(boundedIndex);
     targetElements.current.get(target.treePath)?.focus();
   };
@@ -214,10 +238,11 @@ export function CallFlowRawView({
         content.push(line.content.slice(cursor, match.start));
         content.push(
           <mark
-            className={match.index === currentMatchIndex ? 'call-flow-raw-match-current' : undefined}
+            className={
+              match.index === currentMatchIndex ? 'call-flow-raw-match-current' : undefined
+            }
             data-raw-match={match.index}
-            key={`${match.start}:${match.end}`}
-          >
+            key={`${match.start}:${match.end}`}>
             {line.content.slice(match.start, match.end)}
           </mark>,
         );
@@ -226,50 +251,63 @@ export function CallFlowRawView({
       content.push(line.content.slice(cursor));
     }
     const target = annotationTargets[lineIndex];
-    if (!target) return null;
+    if (!target) {
+      return null;
+    }
     return (
       <button
-        type="button"
+        type='button'
         className={`call-flow-raw-line call-flow-raw-line-${line.kind}`}
         key={target.treePath}
         ref={(element) => {
-          if (element) targetElements.current.set(target.treePath, element);
-          else targetElements.current.delete(target.treePath);
+          if (element) {
+            targetElements.current.set(target.treePath, element);
+          } else {
+            targetElements.current.delete(target.treePath);
+          }
         }}
         aria-label={`Raw line ${target.rawLine}, ${line.kind}: ${target.label}`}
         aria-pressed={selectedTargetKeys.has(target.treePath)}
         tabIndex={activeLineIndex === lineIndex ? 0 : -1}
         onFocus={() => setActiveLineIndex(lineIndex)}
         onKeyDown={(event) => {
-          const nextIndex = event.key === 'ArrowDown'
-            ? lineIndex + 1
-            : event.key === 'ArrowUp'
-              ? lineIndex - 1
-              : event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? annotationTargets.length - 1
-                  : undefined;
-          if (nextIndex === undefined) return;
+          const nextIndex =
+            event.key === 'ArrowDown'
+              ? lineIndex + 1
+              : event.key === 'ArrowUp'
+                ? lineIndex - 1
+                : event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? annotationTargets.length - 1
+                    : undefined;
+          if (nextIndex === undefined) {
+            return;
+          }
           event.preventDefault();
           moveLineFocus(nextIndex);
         }}
-        onClick={(event) => selectTarget(target, event.currentTarget, event.shiftKey)}
-      >
+        onClick={(event) => selectTarget(target, event.currentTarget, event.shiftKey)}>
         {content}
       </button>
     );
   };
 
   return (
-    <section className={`call-flow-raw${compact ? ' call-flow-raw-compact' : ''}`} aria-label="Raw call diff">
-      <div className="call-flow-raw-toolbar">
-        {!compact && <span className="call-flow-raw-hint">Click a line to comment · Shift-click adds lines</span>}
+    <section
+      className={`call-flow-raw${compact ? ' call-flow-raw-compact' : ''}`}
+      aria-label='Raw call diff'>
+      <div className='call-flow-raw-toolbar'>
+        {!compact && (
+          <span className='call-flow-raw-hint'>
+            Click a line to comment · Shift-click adds lines
+          </span>
+        )}
         {searchOpen ? (
           <CallFlowSearchControls
             inputRef={searchInputRef}
-            label="Search raw call diff"
-            placeholder="Find in raw output"
+            label='Search raw call diff'
+            placeholder='Find in raw output'
             query={query}
             currentMatchIndex={currentMatchIndex}
             matchCount={matches.length}
@@ -280,25 +318,31 @@ export function CallFlowRawView({
         ) : (
           <button
             ref={searchTriggerRef}
-            type="button"
-            className="call-flow-icon-button"
+            type='button'
+            className='call-flow-icon-button'
             onClick={() => setSearchOpen(true)}
-            aria-label="Search raw call diff"
-            title="Search raw output"
-          >
-            <Search aria-hidden="true" size={14} />
+            aria-label='Search raw call diff'
+            title='Search raw output'>
+            <Search aria-hidden='true' size={14} />
           </button>
         )}
-        <button type="button" onClick={() => void copyRaw()} aria-label="Copy raw call diff">
-          {copyState === 'copied' ? <Check aria-hidden="true" size={14} /> : <Copy aria-hidden="true" size={14} />}
-          {!compact && (copyState === 'copied' ? 'Copied' : copyState === 'error' ? 'Copy failed' : 'Copy')}
+        <button type='button' onClick={() => void copyRaw()} aria-label='Copy raw call diff'>
+          {copyState === 'copied' ? (
+            <Check aria-hidden='true' size={14} />
+          ) : (
+            <Copy aria-hidden='true' size={14} />
+          )}
+          {!compact &&
+            (copyState === 'copied' ? 'Copied' : copyState === 'error' ? 'Copy failed' : 'Copy')}
         </button>
       </div>
-      <div ref={rawPreRef} className="call-flow-raw-sections">
+      <div ref={rawPreRef} className='call-flow-raw-sections'>
         {indexedSections.map((section) => (
-          <section className="call-flow-raw-section" key={section.key}>
-            {section.label && <div className="call-flow-raw-section-title">{section.label}</div>}
-            <pre><code>{section.lines.map(({ line, lineIndex }) => renderLine(line, lineIndex))}</code></pre>
+          <section className='call-flow-raw-section' key={section.key}>
+            {section.label && <div className='call-flow-raw-section-title'>{section.label}</div>}
+            <pre>
+              <code>{section.lines.map(({ line, lineIndex }) => renderLine(line, lineIndex))}</code>
+            </pre>
           </section>
         ))}
       </div>
@@ -313,12 +357,14 @@ export function CallFlowRawView({
           refocusToken={refocusToken}
           captureStrayKeys
           onSubmit={(text) => {
-            if (onAnnotateTargets(draftTargets, text)) replaceDraft([]);
+            if (onAnnotateTargets(draftTargets, text)) {
+              replaceDraft([]);
+            }
           }}
           onClose={() => replaceDraft([])}
         />
       )}
-      <span className="sr-only" aria-live="polite">
+      <span className='sr-only' aria-live='polite'>
         {draftTargets.length > 0
           ? `${draftTargets.length} raw CallDiff ${draftTargets.length === 1 ? 'line' : 'lines'} selected.`
           : ''}

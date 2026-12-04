@@ -25,7 +25,13 @@ let seen: CommentsViewState | null = null;
 let root: Root | null = null;
 let paneAsks: boolean[] = [];
 
-function Probe(props: { pageKey: string; arrivalId?: string; listFirst?: boolean; inPage?: boolean; restoreList?: boolean }) {
+function Probe(props: {
+  pageKey: string;
+  arrivalId?: string;
+  listFirst?: boolean;
+  inPage?: boolean;
+  restoreList?: boolean;
+}) {
   const [listOpen, setListOpen] = useState(props.listFirst === true);
   seen = viewModule!.useCommentsView({
     store,
@@ -57,8 +63,12 @@ afterEach(async () => {
   seen = null;
   kept = null;
   paneAsks = [];
-  if (finished !== null) await act(async () => finished.unmount());
-  if (hasDom) document.body.innerHTML = '';
+  if (finished !== null) {
+    await act(async () => finished.unmount());
+  }
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 describe.skipIf(!hasDom)('what the comments view remembers during one visit to a page', () => {
@@ -135,7 +145,12 @@ describe.skipIf(!hasDom)('which page draws List itself', () => {
   });
 
   test('an address with the pane open and a comment named, on a page that draws the list itself, leaves the link for the cards to act on', async () => {
-    await show({ pageKey: 'fern-api/plan.md', inPage: true, listFirst: true, arrivalId: 'c-retry' });
+    await show({
+      pageKey: 'fern-api/plan.md',
+      inPage: true,
+      listFirst: true,
+      arrivalId: 'c-retry',
+    });
     expect(seen!.arrival).toBe('c-retry');
   });
 

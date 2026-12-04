@@ -1,18 +1,18 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface FakeOpenCodeLaunchState {
   version?: string;
-  plugin?: { version: string; status?: "active" | "failed"; error?: string } | null;
+  plugin?: { version: string; status?: 'active' | 'failed'; error?: string } | null;
   models?: { providerID: string; id: string; variants: string[] }[];
   /** The model OpenCode starts on (`GET /api/model/default`); absent, the first model. */
   defaultModel?: { providerID: string; id: string };
   /** `exit`: the server ends with an error when the model list is asked, as a broken config does. */
-  listFails?: "exit";
+  listFails?: 'exit';
   /** How long after it starts a server lists its plugins, models, agents and default (before: none), as a real one. */
   loadMs?: number;
   /** OpenCode's own agents (`GET /api/agent`); absent, that read fails, as an OpenCode that can't list them. */
-  agents?: { id: string; mode: "primary" | "subagent" | "all"; hidden: boolean }[];
+  agents?: { id: string; mode: 'primary' | 'subagent' | 'all'; hidden: boolean }[];
   failTurn?: string | null;
   turnMs?: number;
   /** How long making a session takes (`POST /api/session`). */
@@ -25,19 +25,19 @@ export interface FakeOpenCodeLaunchState {
 }
 
 export type FakeOpenCodeLaunchCall =
-  | { event: "start"; pid: number; argv: string[]; cwd: string; env: Record<string, string> }
-  | { event: "http"; pid: number; method: string; path: string; body: any }
-  | { event: "turn"; pid: number; session: string; text: string }
-  | { event: "stop"; pid: number; why: string }
-  | { event: "cli"; pid: number; argv: string[] };
+  | { event: 'start'; pid: number; argv: string[]; cwd: string; env: Record<string, string> }
+  | { event: 'http'; pid: number; method: string; path: string; body: any }
+  | { event: 'turn'; pid: number; session: string; text: string }
+  | { event: 'stop'; pid: number; why: string }
+  | { event: 'cli'; pid: number; argv: string[] };
 
 export interface FakeOpenCodeLaunch {
   bin: string;
   set(state: FakeOpenCodeLaunchState): void;
   calls(): FakeOpenCodeLaunchCall[];
-  starts(): Extract<FakeOpenCodeLaunchCall, { event: "start" }>[];
-  http(method?: string, path?: RegExp): Extract<FakeOpenCodeLaunchCall, { event: "http" }>[];
-  turns(): Extract<FakeOpenCodeLaunchCall, { event: "turn" }>[];
+  starts(): Extract<FakeOpenCodeLaunchCall, { event: 'start' }>[];
+  http(method?: string, path?: RegExp): Extract<FakeOpenCodeLaunchCall, { event: 'http' }>[];
+  turns(): Extract<FakeOpenCodeLaunchCall, { event: 'turn' }>[];
   alive(pid: number): boolean;
 }
 
@@ -202,19 +202,26 @@ const resumed = process.env.PLANNOTATOR_INBOX_LAUNCHED_SESSION;
 if (resumed) { sessions.set(resumed, { busy: false }); void watch(resumed); }
 `;
 
-export function installFakeOpenCodeLaunch(root: string, state: FakeOpenCodeLaunchState = {}): FakeOpenCodeLaunch {
-  const bin = join(root, "bin");
+export function installFakeOpenCodeLaunch(
+  root: string,
+  state: FakeOpenCodeLaunchState = {},
+): FakeOpenCodeLaunch {
+  const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
   const file = (name: string) => join(bin, name);
-  const set = (next: FakeOpenCodeLaunchState) => writeFileSync(file("state.json"), JSON.stringify(next));
+  const set = (next: FakeOpenCodeLaunchState) =>
+    writeFileSync(file('state.json'), JSON.stringify(next));
   set(state);
-  writeFileSync(file("fake-opencode-launch.cjs"), SCRIPT);
-  writeFileSync(file("opencode2"), `#!/bin/sh\nexec "${process.execPath}" "${file("fake-opencode-launch.cjs")}" "$@"\n`);
-  chmodSync(file("opencode2"), 0o755);
+  writeFileSync(file('fake-opencode-launch.cjs'), SCRIPT);
+  writeFileSync(
+    file('opencode2'),
+    `#!/bin/sh\nexec "${process.execPath}" "${file('fake-opencode-launch.cjs')}" "$@"\n`,
+  );
+  chmodSync(file('opencode2'), 0o755);
   const calls = (): FakeOpenCodeLaunchCall[] =>
-    existsSync(file("calls.jsonl"))
-      ? readFileSync(file("calls.jsonl"), "utf8")
-          .split("\n")
+    existsSync(file('calls.jsonl'))
+      ? readFileSync(file('calls.jsonl'), 'utf8')
+          .split('\n')
           // A line is whole only once its newline is written: the last piece is "" or a line still being appended.
           .slice(0, -1)
           .filter(Boolean)
@@ -224,9 +231,22 @@ export function installFakeOpenCodeLaunch(root: string, state: FakeOpenCodeLaunc
     bin,
     set,
     calls,
-    starts: () => calls().filter((call): call is Extract<FakeOpenCodeLaunchCall, { event: "start" }> => call.event === "start"),
-    http: (method, path) => calls().filter((call): call is Extract<FakeOpenCodeLaunchCall, { event: "http" }> => call.event === "http" && (!method || call.method === method) && (!path || path.test(call.path))),
-    turns: () => calls().filter((call): call is Extract<FakeOpenCodeLaunchCall, { event: "turn" }> => call.event === "turn"),
+    starts: () =>
+      calls().filter(
+        (call): call is Extract<FakeOpenCodeLaunchCall, { event: 'start' }> =>
+          call.event === 'start',
+      ),
+    http: (method, path) =>
+      calls().filter(
+        (call): call is Extract<FakeOpenCodeLaunchCall, { event: 'http' }> =>
+          call.event === 'http' &&
+          (!method || call.method === method) &&
+          (!path || path.test(call.path)),
+      ),
+    turns: () =>
+      calls().filter(
+        (call): call is Extract<FakeOpenCodeLaunchCall, { event: 'turn' }> => call.event === 'turn',
+      ),
     alive: (pid) => {
       try {
         process.kill(pid, 0);

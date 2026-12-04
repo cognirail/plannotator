@@ -15,7 +15,12 @@ function Harness({ onAdd, jobId }: { onAdd: (text: string) => boolean | void; jo
     <>
       <button ref={anchor} data-reopen onClick={() => setOpen(true)} />
       {open && anchor.current && (
-        <GuideGlobalCommentPopover anchorEl={anchor.current} jobId={jobId} onAdd={onAdd} onClose={() => setOpen(false)} />
+        <GuideGlobalCommentPopover
+          anchorEl={anchor.current}
+          jobId={jobId}
+          onAdd={onAdd}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );
@@ -42,16 +47,27 @@ async function type(text: string) {
 
 async function submit() {
   await act(async () => {
-    box()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true }));
+    box()!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe.if(hasDom)('guide global comment popover', () => {

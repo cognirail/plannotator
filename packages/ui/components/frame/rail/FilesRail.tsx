@@ -1,16 +1,22 @@
-import { cloneElement, type HTMLAttributes, type ReactElement, type ReactNode, type Ref } from "react";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import {
+  cloneElement,
+  type HTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 
-import { Skeleton } from "../primitives/skeleton";
-import { EYEBROW, FOCUS_RING, HOVER_QUIET } from "../lib/recipes";
-import { cn } from "../lib/utils";
-import type { FileGlyph } from "./fileIcons";
-import { ROW, pad } from "./rowStyle";
+import { Skeleton } from '../primitives/skeleton';
+import { EYEBROW, FOCUS_RING, HOVER_QUIET } from '../lib/recipes';
+import { cn } from '../lib/utils';
+import type { FileGlyph } from './fileIcons';
+import { ROW, pad } from './rowStyle';
 
 export function FilesRailHeading({
-  label = "Pages",
+  label = 'Pages',
   count,
-  countTitle = (n) => `${n} page${n === 1 ? "" : "s"}`,
+  countTitle = (n) => `${n} page${n === 1 ? '' : 's'}`,
   filterVisible = false,
   onToggleFilter,
   actions,
@@ -27,34 +33,32 @@ export function FilesRailHeading({
   menu?: ReactNode;
 }) {
   return (
-    <div className="mt-1 flex items-center justify-between px-2 pb-1">
-      <span className="flex items-baseline gap-1.5">
+    <div className='mt-1 flex items-center justify-between px-2 pb-1'>
+      <span className='flex items-baseline gap-1.5'>
         <span className={EYEBROW}>{label}</span>
         {count !== null && (
           <span
-            className="text-frame-2xs tabular-nums text-frame-tertiary"
-            title={countTitle(count)}
-          >
+            className='text-frame-2xs tabular-nums text-frame-tertiary'
+            title={countTitle(count)}>
             {count}
           </span>
         )}
       </span>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className='flex shrink-0 items-center gap-1'>
         {onToggleFilter !== undefined && (
           <button
-            type="button"
-            aria-label="Filter files"
+            type='button'
+            aria-label='Filter files'
             aria-expanded={filterVisible}
-            title="Filter files"
+            title='Filter files'
             onClick={onToggleFilter}
             className={cn(
-              "inline-flex size-7 items-center justify-center rounded-frame-control text-frame-tertiary transition-colors hover:text-foreground",
+              'inline-flex size-7 items-center justify-center rounded-frame-control text-frame-tertiary transition-colors hover:text-foreground',
               HOVER_QUIET,
               FOCUS_RING,
-              filterVisible === true && "bg-muted text-foreground",
-            )}
-          >
-            <Search className="size-3.5" />
+              filterVisible === true && 'bg-muted text-foreground',
+            )}>
+            <Search className='size-3.5' />
           </button>
         )}
         {actions}
@@ -65,40 +69,40 @@ export function FilesRailHeading({
 }
 
 export const RAIL_ICON_BUTTON = cn(
-  "inline-flex size-7 items-center justify-center rounded-frame-control text-frame-tertiary transition-colors hover:text-foreground data-popup-open:bg-muted data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-50",
+  'inline-flex size-7 items-center justify-center rounded-frame-control text-frame-tertiary transition-colors hover:text-foreground data-popup-open:bg-muted data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-50',
   HOVER_QUIET,
   FOCUS_RING,
 );
 
 export function FilesRailFilter({ children }: { children: ReactNode }) {
-  return <div className="mx-2 mb-1">{children}</div>;
+  return <div className='mx-2 mb-1'>{children}</div>;
 }
 
 export function FilesRailLoading() {
   return (
-    <div className="flex flex-col gap-1.5 px-2 py-1">
-      <Skeleton className="h-frame-row w-3/4" />
-      <Skeleton className="h-frame-row w-1/2" />
-      <Skeleton className="h-frame-row w-2/3" />
+    <div className='flex flex-col gap-1.5 px-2 py-1'>
+      <Skeleton className='h-frame-row w-3/4' />
+      <Skeleton className='h-frame-row w-1/2' />
+      <Skeleton className='h-frame-row w-2/3' />
     </div>
   );
 }
 
 export function FilesRailError({ message, detail }: { message: string; detail?: string }) {
   return (
-    <div className="px-3 py-2 text-frame-2xs text-destructive/80" title={detail}>
+    <div className='px-3 py-2 text-frame-2xs text-destructive/80' title={detail}>
       {message}
     </div>
   );
 }
 
 export function FilesRailEmpty({ children }: { children: ReactNode }) {
-  return <div className="mx-2 mt-1 px-2 py-3 text-frame-2xs text-frame-tertiary">{children}</div>;
+  return <div className='mx-2 mt-1 px-2 py-3 text-frame-2xs text-frame-tertiary'>{children}</div>;
 }
 
 export function FilesRailNoMatch({ children }: { children: ReactNode }) {
   return (
-    <p aria-live="polite" className="mx-2 px-1 py-2 text-frame-xs text-frame-tertiary">
+    <p aria-live='polite' className='mx-2 px-1 py-2 text-frame-xs text-frame-tertiary'>
       {children}
     </p>
   );
@@ -112,7 +116,7 @@ export function FilesRailRows({
   children: ReactNode;
 }) {
   return (
-    <div ref={rowsRef} className="px-2">
+    <div ref={rowsRef} className='px-2'>
       {children}
     </div>
   );
@@ -150,7 +154,7 @@ export function FileRow({
   openCommentCount?: number;
   error?: string | null;
   busy?: boolean;
-  dragProps?: Pick<HTMLAttributes<HTMLDivElement>, "draggable" | "onDragStart" | "onDragEnd">;
+  dragProps?: Pick<HTMLAttributes<HTMLDivElement>, 'draggable' | 'onDragStart' | 'onDragEnd'>;
   renderActions?: (row: ReactElement) => ReactNode;
   onOpen?: () => void;
 }) {
@@ -167,32 +171,31 @@ export function FileRow({
     style: pad(depth),
     className: cn(
       ROW,
-      "pr-6",
-      active && "bg-frame-selected text-frame-selected-fg hover:bg-frame-selected",
+      'pr-6',
+      active && 'bg-frame-selected text-frame-selected-fg hover:bg-frame-selected',
     ),
     title,
-    "data-file-row-link": "",
+    'data-file-row-link': '',
     children: (
       <>
-        <Icon className="size-3.5 shrink-0 text-frame-tertiary" />
-        <span className="min-w-0 truncate transition-none">{name}</span>
+        <Icon className='size-3.5 shrink-0 text-frame-tertiary' />
+        <span className='min-w-0 truncate transition-none'>{name}</span>
         {presence}
-        <span className="min-w-0 flex-1" />
+        <span className='min-w-0 flex-1' />
         {moving ? (
-          <span role="status" className="shrink-0 text-frame-2xs text-frame-tertiary">
+          <span role='status' className='shrink-0 text-frame-2xs text-frame-tertiary'>
             Moving…
           </span>
         ) : openCommentCount > 0 ? (
           <span
-            className="shrink-0 text-frame-2xs tabular-nums text-frame-tertiary"
-            data-page-comment-count=""
-            aria-label={`${openCommentCount} open ${openCommentCount === 1 ? "comment" : "comments"}`}
-          >
+            className='shrink-0 text-frame-2xs tabular-nums text-frame-tertiary'
+            data-page-comment-count=''
+            aria-label={`${openCommentCount} open ${openCommentCount === 1 ? 'comment' : 'comments'}`}>
             {openCommentCount}
           </span>
         ) : null}
         {trailing !== undefined && trailing !== null && (
-          <span data-file-row-trailing="" className="flex shrink-0 items-center">
+          <span data-file-row-trailing='' className='flex shrink-0 items-center'>
             {trailing}
           </span>
         )}
@@ -200,10 +203,10 @@ export function FileRow({
     ),
   } as Record<string, unknown>);
   return (
-    <div className="group/row relative" data-file-id={id} aria-busy={busy} {...dragProps}>
+    <div className='group/row relative' data-file-id={id} aria-busy={busy} {...dragProps}>
       {renderActions === undefined ? row : renderActions(row)}
       {error === null ? null : (
-        <p role="alert" style={pad(depth)} className="py-1 pr-2 text-frame-xs text-destructive">
+        <p role='alert' style={pad(depth)} className='py-1 pr-2 text-frame-xs text-destructive'>
           {error}
         </p>
       )}
@@ -236,7 +239,7 @@ export function FolderRow({
   presence?: ReactNode;
   dropProps?: Pick<
     HTMLAttributes<HTMLDivElement>,
-    "onDragEnter" | "onDragOver" | "onDragLeave" | "onDrop"
+    'onDragEnter' | 'onDragOver' | 'onDragLeave' | 'onDrop'
   >;
 }) {
   const Chevron = collapsed ? ChevronRight : ChevronDown;
@@ -245,39 +248,38 @@ export function FolderRow({
       style={pad(depth)}
       className={cn(
         ROW,
-        "relative text-foreground/75",
-        selected && "bg-frame-selected/50",
-        hot && "bg-primary/10 ring-1 ring-primary",
+        'relative text-foreground/75',
+        selected && 'bg-frame-selected/50',
+        hot && 'bg-primary/10 ring-1 ring-primary',
       )}
       data-drop-folder={path}
-      data-drop-folder-hot={hot ? "" : undefined}
-      {...dropProps}
-    >
+      data-drop-folder-hot={hot ? '' : undefined}
+      {...dropProps}>
       <button
-        type="button"
-        aria-label={(collapsed ? "Expand " : "Collapse ") + path}
+        type='button'
+        aria-label={(collapsed ? 'Expand ' : 'Collapse ') + path}
         aria-expanded={!collapsed}
         disabled={toggleDisabled}
         onClick={onToggle}
         className={cn(
-          "relative inline-flex size-5 shrink-0 items-center justify-center rounded-frame-structure",
-          "[[data-mobile=true]_&]:after:absolute [[data-mobile=true]_&]:after:-inset-x-1.5 [[data-mobile=true]_&]:after:-inset-y-3",
+          'relative inline-flex size-5 shrink-0 items-center justify-center rounded-frame-structure',
+          '[[data-mobile=true]_&]:after:absolute [[data-mobile=true]_&]:after:-inset-x-1.5 [[data-mobile=true]_&]:after:-inset-y-3',
           FOCUS_RING,
-        )}
-      >
-        <Chevron className="size-3.5 text-frame-tertiary" />
+        )}>
+        <Chevron className='size-3.5 text-frame-tertiary' />
       </button>
       <button
-        type="button"
-        title={path + "/"}
+        type='button'
+        title={path + '/'}
         disabled={toggleDisabled}
         aria-pressed={selected}
         onClick={() => {
           onSelect();
-          if (collapsed) onToggle();
+          if (collapsed) {
+            onToggle();
+          }
         }}
-        className={cn("min-w-0 flex-1 truncate text-left transition-none", FOCUS_RING)}
-      >
+        className={cn('min-w-0 flex-1 truncate text-left transition-none', FOCUS_RING)}>
         {name}/
       </button>
       {presence}

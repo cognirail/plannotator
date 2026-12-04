@@ -8,8 +8,12 @@ function installStorage(seed: Record<string, string> = {}) {
   const values = new Map<string, string>(Object.entries(seed));
   setStorageBackend({
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
   });
   return values;
 }
@@ -93,11 +97,17 @@ describe('theme pair setting', () => {
   test('round-trips through the ~/.plannotator/config.json theme key', () => {
     installStorage();
 
-    expect(SETTINGS.themePair.toServer({ mode: 'system', light: 'rose-pine', dark: 'vesper' })).toEqual({
+    expect(
+      SETTINGS.themePair.toServer({ mode: 'system', light: 'rose-pine', dark: 'vesper' }),
+    ).toEqual({
       theme: { mode: 'system', light: 'rose-pine', dark: 'vesper' },
     });
 
-    expect(SETTINGS.themePair.fromServer({ theme: { mode: 'system', light: 'rose-pine', dark: 'vesper' } })).toEqual({
+    expect(
+      SETTINGS.themePair.fromServer({
+        theme: { mode: 'system', light: 'rose-pine', dark: 'vesper' },
+      }),
+    ).toEqual({
       mode: 'system',
       light: 'rose-pine',
       dark: 'vesper',
@@ -113,7 +123,9 @@ describe('theme pair setting', () => {
     // Nothing to say about the theme leaves the cookie/default alone.
     expect(SETTINGS.themePair.fromServer({})).toBeUndefined();
     expect(SETTINGS.themePair.fromServer({ theme: {} })).toBeUndefined();
-    expect(SETTINGS.themePair.fromServer({ diffOptions: { diffStyle: 'unified' } })).toBeUndefined();
+    expect(
+      SETTINGS.themePair.fromServer({ diffOptions: { diffStyle: 'unified' } }),
+    ).toBeUndefined();
   });
 });
 
@@ -122,10 +134,12 @@ describe('config store seeding', () => {
     const values = installStorage();
     const store = new ConfigStoreForTest();
     const synced: Record<string, unknown>[] = [];
-    store.setServerSync(payload => { synced.push(payload); });
+    store.setServerSync((payload) => {
+      synced.push(payload);
+    });
 
     store.seed('themePair', { mode: 'system', light: 'rose-pine', dark: 'vesper' });
-    await new Promise<void>(resolve => setTimeout(resolve, 350));
+    await new Promise<void>((resolve) => setTimeout(resolve, 350));
 
     expect(store.get('themePair')).toEqual({ mode: 'system', light: 'rose-pine', dark: 'vesper' });
     expect(values.get('plannotator-dark-theme')).toBe('vesper');
@@ -137,9 +151,17 @@ describe('config store seeding', () => {
     const store = new ConfigStoreForTest();
 
     store.init({ theme: { mode: 'light', light: 'kanagawa-lotus', dark: 'nord' } });
-    store.seed('themePair', { mode: 'dark', light: DEFAULT_COLOR_THEME, dark: DEFAULT_COLOR_THEME });
+    store.seed('themePair', {
+      mode: 'dark',
+      light: DEFAULT_COLOR_THEME,
+      dark: DEFAULT_COLOR_THEME,
+    });
 
-    expect(store.get('themePair')).toEqual({ mode: 'light', light: 'kanagawa-lotus', dark: 'nord' });
+    expect(store.get('themePair')).toEqual({
+      mode: 'light',
+      light: 'kanagawa-lotus',
+      dark: 'nord',
+    });
   });
 
   // A write queued before the server config arrives would otherwise flush
@@ -148,12 +170,14 @@ describe('config store seeding', () => {
     installStorage();
     const store = new ConfigStoreForTest();
     const synced: Record<string, unknown>[] = [];
-    store.setServerSync(payload => { synced.push(payload); });
+    store.setServerSync((payload) => {
+      synced.push(payload);
+    });
 
     store.set('themePair', { mode: 'dark', light: DEFAULT_COLOR_THEME, dark: DEFAULT_COLOR_THEME });
     store.set('diffStyle', 'unified');
     store.init({ theme: { mode: 'system', light: 'rose-pine', dark: 'vesper' } });
-    await new Promise<void>(resolve => setTimeout(resolve, 350));
+    await new Promise<void>((resolve) => setTimeout(resolve, 350));
 
     // The theme write is gone; the untouched setting still syncs.
     const merged = Object.assign({}, ...synced) as Record<string, unknown>;

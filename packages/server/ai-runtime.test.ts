@@ -1,16 +1,9 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { fakeQwenCli, fakeQwenRuns } from "../../tests/test-fixtures/fake-qwen-cli.ts";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { fakeQwenCli, fakeQwenRuns } from '../../tests/test-fixtures/fake-qwen-cli.ts';
 
 const tempDirs: string[] = [];
 
@@ -20,20 +13,22 @@ afterEach(() => {
   }
 });
 
-describe("createAIRuntime Codex discovery", () => {
-  test("capabilities does not execute Codex and session activation does", async () => {
-    if (process.platform === "win32") return;
+describe('createAIRuntime Codex discovery', () => {
+  test('capabilities does not execute Codex and session activation does', async () => {
+    if (process.platform === 'win32') return;
 
-    const dir = mkdtempSync(join(tmpdir(), "plannotator-lazy-codex-"));
+    const dir = mkdtempSync(join(tmpdir(), 'plannotator-lazy-codex-'));
     tempDirs.push(dir);
-    const marker = join(dir, "codex-ran");
-    const codex = join(dir, "codex");
+    const marker = join(dir, 'codex-ran');
+    const codex = join(dir, 'codex');
     writeFileSync(codex, `#!/bin/sh\necho ran > '${marker}'\nexit 1\n`);
     chmodSync(codex, 0o755);
 
-    const runner = join(dir, "runner.ts");
-    const runtimeUrl = pathToFileURL(join(import.meta.dir, "ai-runtime.ts")).href;
-    writeFileSync(runner, `
+    const runner = join(dir, 'runner.ts');
+    const runtimeUrl = pathToFileURL(join(import.meta.dir, 'ai-runtime.ts')).href;
+    writeFileSync(
+      runner,
+      `
       import { existsSync } from "node:fs";
       import { createAIRuntime } from ${JSON.stringify(runtimeUrl)};
       const runtime = await createAIRuntime({ cwd: ${JSON.stringify(dir)} });
@@ -59,13 +54,14 @@ describe("createAIRuntime Codex discovery", () => {
         afterSession: existsSync(${JSON.stringify(marker)}),
       }));
       runtime.dispose();
-    `);
+    `,
+    );
 
     const proc = Bun.spawn([process.execPath, runner], {
       cwd: import.meta.dir,
       env: { ...process.env, PATH: `${dir}:/usr/bin:/bin` },
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
     const [stdout, stderr, exitCode] = await Promise.all([
       new Response(proc.stdout).text(),
@@ -81,19 +77,21 @@ describe("createAIRuntime Codex discovery", () => {
     });
   }, 15_000);
 
-  test("capabilities?activate= runs discovery once and shares it with the session path", async () => {
-    if (process.platform === "win32") return;
+  test('capabilities?activate= runs discovery once and shares it with the session path', async () => {
+    if (process.platform === 'win32') return;
 
-    const dir = mkdtempSync(join(tmpdir(), "plannotator-activate-codex-"));
+    const dir = mkdtempSync(join(tmpdir(), 'plannotator-activate-codex-'));
     tempDirs.push(dir);
-    const marker = join(dir, "codex-ran");
-    const codex = join(dir, "codex");
+    const marker = join(dir, 'codex-ran');
+    const codex = join(dir, 'codex');
     writeFileSync(codex, `#!/bin/sh\necho ran >> '${marker}'\nexit 1\n`);
     chmodSync(codex, 0o755);
 
-    const runner = join(dir, "runner.ts");
-    const runtimeUrl = pathToFileURL(join(import.meta.dir, "ai-runtime.ts")).href;
-    writeFileSync(runner, `
+    const runner = join(dir, 'runner.ts');
+    const runtimeUrl = pathToFileURL(join(import.meta.dir, 'ai-runtime.ts')).href;
+    writeFileSync(
+      runner,
+      `
       import { existsSync, readFileSync } from "node:fs";
       import { createAIRuntime } from ${JSON.stringify(runtimeUrl)};
       const runs = () => existsSync(${JSON.stringify(marker)})
@@ -127,13 +125,14 @@ describe("createAIRuntime Codex discovery", () => {
         runsAfterSession: runs(),
       }));
       runtime.dispose();
-    `);
+    `,
+    );
 
     const proc = Bun.spawn([process.execPath, runner], {
       cwd: import.meta.dir,
       env: { ...process.env, PATH: `${dir}:/usr/bin:/bin` },
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
     const [stdout, stderr, exitCode] = await Promise.all([
       new Response(proc.stdout).text(),
@@ -152,23 +151,25 @@ describe("createAIRuntime Codex discovery", () => {
   }, 15_000);
 });
 
-describe("createAIRuntime Pi discovery", () => {
+describe('createAIRuntime Pi discovery', () => {
   // Pi's model discovery spawns `pi` and waits up to 10s for its answer. It
   // used to run at startup and hold every plain capabilities answer until it
   // finished; it now waits for ?activate= (or a session) like Codex.
-  test("plain capabilities answers at once without spawning a slow pi; ?activate= spawns it", async () => {
-    if (process.platform === "win32") return;
+  test('plain capabilities answers at once without spawning a slow pi; ?activate= spawns it', async () => {
+    if (process.platform === 'win32') return;
 
-    const dir = mkdtempSync(join(tmpdir(), "plannotator-lazy-pi-"));
+    const dir = mkdtempSync(join(tmpdir(), 'plannotator-lazy-pi-'));
     tempDirs.push(dir);
-    const marker = join(dir, "pi-ran");
-    const pi = join(dir, "pi");
+    const marker = join(dir, 'pi-ran');
+    const pi = join(dir, 'pi');
     writeFileSync(pi, `#!/bin/sh\necho ran >> '${marker}'\nsleep 5\n`);
     chmodSync(pi, 0o755);
 
-    const runner = join(dir, "runner.ts");
-    const runtimeUrl = pathToFileURL(join(import.meta.dir, "ai-runtime.ts")).href;
-    writeFileSync(runner, `
+    const runner = join(dir, 'runner.ts');
+    const runtimeUrl = pathToFileURL(join(import.meta.dir, 'ai-runtime.ts')).href;
+    writeFileSync(
+      runner,
+      `
       import { existsSync } from "node:fs";
       import { createAIRuntime } from ${JSON.stringify(runtimeUrl)};
       const runtime = await createAIRuntime({ cwd: ${JSON.stringify(dir)} });
@@ -194,13 +195,14 @@ describe("createAIRuntime Pi discovery", () => {
         afterActivate,
       }));
       process.exit(0);
-    `);
+    `,
+    );
 
     const proc = Bun.spawn([process.execPath, runner], {
       cwd: import.meta.dir,
       env: { ...process.env, PATH: `${dir}:/usr/bin:/bin` },
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
     const [stdout, stderr, exitCode] = await Promise.all([
       new Response(proc.stdout).text(),
@@ -217,26 +219,31 @@ describe("createAIRuntime Pi discovery", () => {
   }, 15_000);
 });
 
-describe("createAIRuntime Qwen Code", () => {
+describe('createAIRuntime Qwen Code', () => {
   // `qwen` on PATH registers the qwen-sdk provider. Its models come from
   // $QWEN_HOME/settings.json (no qwen runs for that), and a question is
   // answered by one qwen run (tests/test-fixtures/fake-qwen-cli.ts).
-  test("registers qwen-sdk, lists the settings models without running qwen, and answers a question", async () => {
-    if (process.platform === "win32") return;
+  test('registers qwen-sdk, lists the settings models without running qwen, and answers a question', async () => {
+    if (process.platform === 'win32') return;
 
-    const dir = mkdtempSync(join(tmpdir(), "plannotator-qwen-runtime-"));
+    const dir = mkdtempSync(join(tmpdir(), 'plannotator-qwen-runtime-'));
     tempDirs.push(dir);
     const fake = fakeQwenCli(dir);
-    const qwenHome = join(dir, "qwen-home");
+    const qwenHome = join(dir, 'qwen-home');
     mkdirSync(qwenHome);
     writeFileSync(
-      join(qwenHome, "settings.json"),
-      JSON.stringify({ model: { name: "qwen-a" }, modelProviders: { openai: [{ id: "qwen-a" }, { id: "qwen-b", name: "Qwen B" }] } }),
+      join(qwenHome, 'settings.json'),
+      JSON.stringify({
+        model: { name: 'qwen-a' },
+        modelProviders: { openai: [{ id: 'qwen-a' }, { id: 'qwen-b', name: 'Qwen B' }] },
+      }),
     );
 
-    const runner = join(dir, "runner.ts");
-    const runtimeUrl = pathToFileURL(join(import.meta.dir, "ai-runtime.ts")).href;
-    writeFileSync(runner, `
+    const runner = join(dir, 'runner.ts');
+    const runtimeUrl = pathToFileURL(join(import.meta.dir, 'ai-runtime.ts')).href;
+    writeFileSync(
+      runner,
+      `
       import { existsSync } from "node:fs";
       import { createAIRuntime } from ${JSON.stringify(runtimeUrl)};
       const runtime = await createAIRuntime({ cwd: ${JSON.stringify(dir)} });
@@ -263,13 +270,14 @@ describe("createAIRuntime Qwen Code", () => {
         result: events.find((e) => e.type === "result")?.success,
       }));
       runtime.dispose();
-    `);
+    `,
+    );
 
     const proc = Bun.spawn([process.execPath, runner], {
       cwd: import.meta.dir,
       env: { ...process.env, PATH: `${dir}:/usr/bin:/bin`, HOME: dir, QWEN_HOME: qwenHome },
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
     const [stdout, stderr, exitCode] = await Promise.all([
       new Response(proc.stdout).text(),
@@ -280,16 +288,16 @@ describe("createAIRuntime Qwen Code", () => {
     expect(JSON.parse(stdout.trim())).toEqual({
       listed: true,
       models: [
-        { id: "qwen-a", label: "qwen-a", default: true },
-        { id: "qwen-b", label: "Qwen B" },
+        { id: 'qwen-a', label: 'qwen-a', default: true },
+        { id: 'qwen-b', label: 'Qwen B' },
       ],
       ranBeforeSession: false,
-      answer: "pong",
+      answer: 'pong',
       result: true,
     });
     const runs = fakeQwenRuns(fake.log);
     expect(runs).toHaveLength(1);
-    expect(runs[0]!.args.join(" ")).toContain("--model qwen-b");
+    expect(runs[0]!.args.join(' ')).toContain('--model qwen-b');
     expect(runs[0]!.cwd).toBe(realpathSync(dir));
   }, 15_000);
 });

@@ -17,16 +17,24 @@ let host: HTMLElement | null = null;
 let anchor: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   anchor?.remove();
   anchor = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
-async function mount(props: { commentOnly?: boolean; withQuickLabels?: boolean; positionMode?: 'center-above' | 'top-right' }) {
+async function mount(props: {
+  commentOnly?: boolean;
+  withQuickLabels?: boolean;
+  positionMode?: 'center-above' | 'top-right';
+}) {
   anchor = document.createElement('p');
   anchor.textContent = 'annotated paragraph';
   document.body.appendChild(anchor);
@@ -47,7 +55,9 @@ async function mount(props: { commentOnly?: boolean; withQuickLabels?: boolean; 
     );
   });
   const toolbar = document.querySelector<HTMLElement>('.annotation-toolbar');
-  if (!toolbar) throw new Error('annotation toolbar did not render');
+  if (!toolbar) {
+    throw new Error('annotation toolbar did not render');
+  }
   return Array.from(toolbar.querySelectorAll<HTMLButtonElement>('button')).map((b) => b.title);
 }
 
@@ -56,7 +66,9 @@ describe.if(hasDom)('AnnotationToolbar commentOnly seam', () => {
     await mount({});
     const toolbar = document.querySelector<HTMLElement>('.annotation-toolbar')!;
     expect(toolbar.dataset.pnAnnotationToolbarCentered).toBe('true');
-    expect(toolbar.style.getPropertyValue('--pn-annotation-toolbar-anchor-x')).toBe(toolbar.style.left);
+    expect(toolbar.style.getPropertyValue('--pn-annotation-toolbar-anchor-x')).toBe(
+      toolbar.style.left,
+    );
     expect(toolbar.style.transform).toBe('translateX(-50%)');
     expect(toolbar.style.animation).toBe('annotation-toolbar-in 0.15s ease-out');
   });

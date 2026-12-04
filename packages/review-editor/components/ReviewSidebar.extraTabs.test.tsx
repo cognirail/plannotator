@@ -12,7 +12,7 @@ const CHANGES: ReviewSidebarExtraTab = {
   label: 'Live',
   title: 'Live review threads',
   count: 4,
-  render: () => <div data-test-changes-body="">live threads</div>,
+  render: () => <div data-test-changes-body=''>live threads</div>,
 };
 
 async function render(activeTab: string, onSelectTab = (_tab: string) => {}): Promise<HTMLElement> {
@@ -40,7 +40,9 @@ async function render(activeTab: string, onSelectTab = (_tab: string) => {}): Pr
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -50,7 +52,9 @@ describe.skipIf(!hasDom)('a feature adds its own tab to the right panel', () => 
   test('the tab sits after the built-in ones with its count, and choosing it reaches the app', async () => {
     const onSelectTab = mock((_tab: string) => {});
     const el = await render('annotations', onSelectTab);
-    const tabs = [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].map((tab) => tab.dataset.reviewSidebarTab);
+    const tabs = [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].map(
+      (tab) => tab.dataset.reviewSidebarTab,
+    );
     expect(tabs).toEqual(['annotations', 'changes']);
     const changes = el.querySelector<HTMLButtonElement>('[data-review-sidebar-tab="changes"]')!;
     expect(changes.textContent).toBe('Live4');
@@ -64,6 +68,8 @@ describe.skipIf(!hasDom)('a feature adds its own tab to the right panel', () => 
   test('when its tab is the active one, its body is the panel', async () => {
     const el = await render('changes');
     expect(el.querySelector('[data-test-changes-body]')?.textContent).toBe('live threads');
-    expect(el.querySelector('[data-review-sidebar-tab="changes"]')?.getAttribute('aria-selected')).toBe('true');
+    expect(
+      el.querySelector('[data-review-sidebar-tab="changes"]')?.getAttribute('aria-selected'),
+    ).toBe('true');
   });
 });

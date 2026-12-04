@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect } from 'react';
 
 export function useDismissOnOutsideAndEscape({
   enabled,
@@ -10,7 +10,9 @@ export function useDismissOnOutsideAndEscape({
   onDismiss: () => void;
 }) {
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
 
     const handleMouseDown = (event: MouseEvent) => {
       // Don't dismiss on multi-click (double-click, triple-click). These
@@ -23,10 +25,14 @@ export function useDismissOnOutsideAndEscape({
       // Note: we use mousedown (not pointerdown) because MouseEvent.detail
       // is spec-guaranteed to carry the click count, whereas the Pointer
       // Events spec says PointerEvent.detail SHOULD be 0.
-      if (event.detail >= 2) return;
+      if (event.detail >= 2) {
+        return;
+      }
 
       const target = event.target as Node | null;
-      if (!target) return;
+      if (!target) {
+        return;
+      }
       if (ref.current && ref.current.contains(target)) {
         return;
       }
@@ -34,17 +40,17 @@ export function useDismissOnOutsideAndEscape({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         onDismiss();
       }
     };
 
-    document.addEventListener("mousedown", handleMouseDown, true);
-    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener('mousedown', handleMouseDown, true);
+    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.removeEventListener("mousedown", handleMouseDown, true);
-      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener('mousedown', handleMouseDown, true);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [enabled, ref, onDismiss]);
 }

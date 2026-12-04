@@ -25,11 +25,15 @@ export function useCodeNav() {
         body: JSON.stringify(request),
         signal: controller.signal,
       });
-      if (!res.ok) throw new Error('Failed');
+      if (!res.ok) {
+        throw new Error('Failed');
+      }
       const data: CodeNavResponse = await res.json();
       setResult(data);
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
       setResult(null);
     } finally {
       if (abortRef.current === controller) {

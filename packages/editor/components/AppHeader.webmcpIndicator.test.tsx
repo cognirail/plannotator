@@ -14,20 +14,67 @@ const headerModule = hasDom ? await import('./AppHeader') : null;
 
 const noop = () => {};
 
-function baseProps(): React.ComponentProps<typeof headerModule extends null ? never : NonNullable<typeof headerModule>['AppHeader']> {
+function baseProps(): React.ComponentProps<
+  typeof headerModule extends null ? never : NonNullable<typeof headerModule>['AppHeader']
+> {
   return {
-    isApiMode: true, annotateMode: false, archiveMode: false, goalSetupMode: false, goalSetupCanSubmit: false, goalSetupIsSubmitting: false,
-    goalSetupSubmitLabel: 'Submit', isSharedSession: false, origin: null,
-    isSubmitting: false, isExiting: false, isPanelOpen: false, aiAvailable: false, isAIChatOpen: false, aiHasMessages: false,
-    annotationCount: 0, linkedDocIsActive: false, callbackShareUrlReady: false, canShareCurrentSession: false,
-    agentName: 'Claude', availableAgents: [], showAnnotationsWarning: false,
-    callbackConfig: null, taterMode: false, mobileSettingsOpen: false, gitUser: undefined, agentTerminalAvailable: false,
-    onCallbackFeedback: noop, onCallbackApprove: noop, onAnnotateExit: noop, onGoalSetupExit: noop, onGoalSetupSubmit: noop,
-    onFeedback: noop, onApprove: noop, onAnnotationPanelToggle: noop, onAIChatToggle: noop,
-    onArchiveCopy: noop, onArchiveDone: noop, onTaterModeChange: noop, onIdentityChange: noop, onUIPreferencesChange: noop,
-    onOpenSettings: noop, onCloseSettings: noop, onOpenExport: noop, onCopyAgentInstructions: noop, onDownloadAnnotations: noop, onPrint: noop,
-    onCopyShareLink: noop, onOpenImport: noop, onSaveToObsidian: noop, onSaveToBear: noop, onSaveToOctarine: noop,
-    appVersion: '0.0.0', agentInstructionsEnabled: false, obsidianConfigured: false, bearConfigured: false, octarineConfigured: false,
+    isApiMode: true,
+    annotateMode: false,
+    archiveMode: false,
+    goalSetupMode: false,
+    goalSetupCanSubmit: false,
+    goalSetupIsSubmitting: false,
+    goalSetupSubmitLabel: 'Submit',
+    isSharedSession: false,
+    origin: null,
+    isSubmitting: false,
+    isExiting: false,
+    isPanelOpen: false,
+    aiAvailable: false,
+    isAIChatOpen: false,
+    aiHasMessages: false,
+    annotationCount: 0,
+    linkedDocIsActive: false,
+    callbackShareUrlReady: false,
+    canShareCurrentSession: false,
+    agentName: 'Claude',
+    availableAgents: [],
+    showAnnotationsWarning: false,
+    callbackConfig: null,
+    taterMode: false,
+    mobileSettingsOpen: false,
+    gitUser: undefined,
+    agentTerminalAvailable: false,
+    onCallbackFeedback: noop,
+    onCallbackApprove: noop,
+    onAnnotateExit: noop,
+    onGoalSetupExit: noop,
+    onGoalSetupSubmit: noop,
+    onFeedback: noop,
+    onApprove: noop,
+    onAnnotationPanelToggle: noop,
+    onAIChatToggle: noop,
+    onArchiveCopy: noop,
+    onArchiveDone: noop,
+    onTaterModeChange: noop,
+    onIdentityChange: noop,
+    onUIPreferencesChange: noop,
+    onOpenSettings: noop,
+    onCloseSettings: noop,
+    onOpenExport: noop,
+    onCopyAgentInstructions: noop,
+    onDownloadAnnotations: noop,
+    onPrint: noop,
+    onCopyShareLink: noop,
+    onOpenImport: noop,
+    onSaveToObsidian: noop,
+    onSaveToBear: noop,
+    onSaveToOctarine: noop,
+    appVersion: '0.0.0',
+    agentInstructionsEnabled: false,
+    obsidianConfigured: false,
+    bearConfigured: false,
+    octarineConfigured: false,
   };
 }
 
@@ -48,7 +95,10 @@ async function render(extra: { webmcpAvailable?: boolean; agentConnected?: boole
 }
 
 afterEach(async () => {
-  if (root) await act(async () => { root!.unmount(); });
+  if (root)
+    await act(async () => {
+      root!.unmount();
+    });
   host?.remove();
   root = null;
   host = null;

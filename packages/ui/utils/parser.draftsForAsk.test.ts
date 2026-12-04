@@ -10,26 +10,74 @@ import { AnnotationType, type Annotation, type CodeAnnotation } from '../types';
 const BLOCKS = parseMarkdownToBlocks('# Plan\n\nStep one.\n\nStep two.\n');
 
 function ann(id: string, fields: Partial<Annotation>): Annotation {
-  return { id, blockId: 'block-1', startOffset: 0, endOffset: 0, type: AnnotationType.COMMENT, originalText: '', createdA: 1, ...fields } as Annotation;
+  return {
+    id,
+    blockId: 'block-1',
+    startOffset: 0,
+    endOffset: 0,
+    type: AnnotationType.COMMENT,
+    originalText: '',
+    createdA: 1,
+    ...fields,
+  } as Annotation;
 }
 
 describe('formatDraftAnnotationsForAsk', () => {
   test('one line per draft across the document, other documents and code files', () => {
     const list = formatDraftAnnotationsForAsk({
       annotations: [
-        ann('g', { type: AnnotationType.GLOBAL_COMMENT, blockId: '', text: 'Overall:\n  too long' }),
-        ann('c', { blockId: 'block-2', originalText: 'Step two.', text: 'why?', images: [{ path: '/tmp/a.png', name: 'mock' }] }),
-        ann('r', { blockId: 'block-2', originalText: 'Step two.', text: 'never mind', inReplyTo: 'c' } as Partial<Annotation>),
-        ann('q', { blockId: 'block-1', originalText: 'Step one.', text: 'Looks good', isQuickLabel: true } as Partial<Annotation>),
-        ann('x', { blockId: 'block-1', originalText: 'Step one.', text: 'unused import', source: 'eslint' }),
+        ann('g', {
+          type: AnnotationType.GLOBAL_COMMENT,
+          blockId: '',
+          text: 'Overall:\n  too long',
+        }),
+        ann('c', {
+          blockId: 'block-2',
+          originalText: 'Step two.',
+          text: 'why?',
+          images: [{ path: '/tmp/a.png', name: 'mock' }],
+        }),
+        ann('r', {
+          blockId: 'block-2',
+          originalText: 'Step two.',
+          text: 'never mind',
+          inReplyTo: 'c',
+        } as Partial<Annotation>),
+        ann('q', {
+          blockId: 'block-1',
+          originalText: 'Step one.',
+          text: 'Looks good',
+          isQuickLabel: true,
+        } as Partial<Annotation>),
+        ann('x', {
+          blockId: 'block-1',
+          originalText: 'Step one.',
+          text: 'unused import',
+          source: 'eslint',
+        }),
       ],
       blocks: BLOCKS,
       globalAttachments: [{ path: '/tmp/ref.png', name: 'ref' }],
       documents: new Map([
-        ['/repo/notes.md', { annotations: [ann('d', { text: 'stale', originalText: 'Old' })], globalAttachments: [] }],
+        [
+          '/repo/notes.md',
+          {
+            annotations: [ann('d', { text: 'stale', originalText: 'Old' })],
+            globalAttachments: [],
+          },
+        ],
       ]),
       codeAnnotations: [
-        { id: 'k', type: 'comment', filePath: 'src/a.ts', lineStart: 3, lineEnd: 4, side: 'new', text: 'rename', originalCode: 'let x = 1;' } as CodeAnnotation,
+        {
+          id: 'k',
+          type: 'comment',
+          filePath: 'src/a.ts',
+          lineStart: 3,
+          lineEnd: 4,
+          side: 'new',
+          text: 'rename',
+          originalCode: 'let x = 1;',
+        } as CodeAnnotation,
       ],
     });
 
@@ -48,10 +96,17 @@ describe('formatDraftAnnotationsForAsk', () => {
   });
 
   test("a label carries its tip, the label's instruction to the agent (#2626)", () => {
-    const tip = 'This seems like an assumption. Verify by reading the actual code before proceeding.';
+    const tip =
+      'This seems like an assumption. Verify by reading the actual code before proceeding.';
     const list = formatDraftAnnotationsForAsk({
       annotations: [
-        ann('q', { blockId: 'block-1', originalText: 'Step one.', text: '🔍 Verify this', isQuickLabel: true, quickLabelTip: tip }),
+        ann('q', {
+          blockId: 'block-1',
+          originalText: 'Step one.',
+          text: '🔍 Verify this',
+          isQuickLabel: true,
+          quickLabelTip: tip,
+        }),
       ],
       blocks: BLOCKS,
     });

@@ -43,7 +43,7 @@ export interface NudgeSnapshot {
   /** Set by the response builder when text was windowed: the continuation call's arguments. */
   truncated?: { nextOffset: number; args: Record<string, unknown> };
   /** `inReplyTo` per live annotation id, for `replies_new`. */
-  annotations: ReadonlyArray<{ id: string; inReplyTo?: string; source?: string }>;
+  annotations: readonly { id: string; inReplyTo?: string; source?: string }[];
   otherDocuments: OtherDocumentActivity[];
   /** Watermark the novelty checks run against. */
   since: number;
@@ -59,7 +59,9 @@ function plural(count: number, noun: string): string {
 
 /** The first MAX_NUDGE_IDS ids plus a suffix for the message when some are left out. */
 function capIds(ids: string[]): { ids: string[]; suffix: string } {
-  if (ids.length <= MAX_NUDGE_IDS) return { ids, suffix: '' };
+  if (ids.length <= MAX_NUDGE_IDS) {
+    return { ids, suffix: '' };
+  }
   const more = ids.length - MAX_NUDGE_IDS;
   return {
     ids: ids.slice(0, MAX_NUDGE_IDS),
@@ -74,7 +76,9 @@ export function buildNudges(
 ): Nudge[] {
   const nudges: Nudge[] = [];
   const since = snapshot.since;
-  const agentIds = new Set(snapshot.annotations.filter((a) => a.source === 'browser-agent').map((a) => a.id));
+  const agentIds = new Set(
+    snapshot.annotations.filter((a) => a.source === 'browser-agent').map((a) => a.id),
+  );
 
   const fresh = tracker.newSince(since);
   const replies = fresh.filter((id) => {
@@ -105,9 +109,11 @@ export function buildNudges(
     const capped = capIds(removed.map((t) => t.id));
     nudges.push({
       code: 'annotations_removed',
-      message: (own.length > 0
-        ? `The human removed ${own.length} of your comments; treat that as resolved and do not re-add them.`
-        : `${plural(removed.length, 'comment')} you had seen ${removed.length === 1 ? 'was' : 'were'} removed.`) + capped.suffix,
+      message:
+        (own.length > 0
+          ? `The human removed ${own.length} of your comments; treat that as resolved and do not re-add them.`
+          : `${plural(removed.length, 'comment')} you had seen ${removed.length === 1 ? 'was' : 'were'} removed.`) +
+        capped.suffix,
       ids: capped.ids,
     });
   }
@@ -115,7 +121,8 @@ export function buildNudges(
   if (snapshot.composer.open) {
     nudges.push({
       code: 'composer_open',
-      message: 'The human is typing a comment right now; wait before commenting on the same passage.',
+      message:
+        'The human is typing a comment right now; wait before commenting on the same passage.',
       ...(snapshot.composer.section ? { section: snapshot.composer.section } : {}),
     });
   }
@@ -123,28 +130,37 @@ export function buildNudges(
   if (snapshot.sourceStale) {
     nudges.push({
       code: 'source_stale',
-      message: 'The annotated file changed on disk since it was loaded; the text you read may be behind the file.',
+      message:
+        'The annotated file changed on disk since it was loaded; the text you read may be behind the file.',
     });
   }
 
   if (snapshot.documentEdited) {
     nudges.push({
       code: 'document_edited',
-      message: 'The human is editing the document text; the text reflects their buffer and quote anchors may drift.',
+      message:
+        'The human is editing the document text; the text reflects their buffer and quote anchors may drift.',
     });
   }
 
   if (snapshot.firstResponse && snapshot.surface !== 'markdown') {
     nudges.push({
       code: 'comment_only_surface',
-      message: 'This surface is comment-only: comments anchor on an exact text quote or on the whole document, and nothing can be marked for deletion.',
+      message:
+        'This surface is comment-only: comments anchor on an exact text quote or on the whole document, and nothing can be marked for deletion.',
     });
   }
 
-  if (snapshot.surface === 'live-app' && snapshot.lastPageUrl !== null && snapshot.pageUrl !== null && snapshot.pageUrl !== snapshot.lastPageUrl) {
+  if (
+    snapshot.surface === 'live-app' &&
+    snapshot.lastPageUrl !== null &&
+    snapshot.pageUrl !== null &&
+    snapshot.pageUrl !== snapshot.lastPageUrl
+  ) {
     nudges.push({
       code: 'page_changed',
-      message: 'The human navigated to another page of the app since your last read; annotations are listed for the current page.',
+      message:
+        'The human navigated to another page of the app since your last read; annotations are listed for the current page.',
       path: snapshot.pageUrl,
     });
   }
@@ -155,11 +171,12 @@ export function buildNudges(
   for (const doc of activeDocs) {
     nudges.push({
       code: 'other_document_active',
-      message: doc.newSinceLastRead > 0
-        ? `The human is also annotating another document (${plural(doc.newSinceLastRead, 'new comment')}); read it by path.`
-        : doc.composerOpen
-          ? 'The human is typing a comment in another document; read it by path.'
-          : 'The human opened another document since your last read; read it by path.',
+      message:
+        doc.newSinceLastRead > 0
+          ? `The human is also annotating another document (${plural(doc.newSinceLastRead, 'new comment')}); read it by path.`
+          : doc.composerOpen
+            ? 'The human is typing a comment in another document; read it by path.'
+            : 'The human opened another document since your last read; read it by path.',
       path: doc.path,
       action: { tool: toolName('read_document'), args: { path: doc.path } },
     });
@@ -168,15 +185,20 @@ export function buildNudges(
   if (snapshot.truncated) {
     nudges.push({
       code: 'truncated',
-      message: 'The text was windowed at a block boundary; continue from nextOffset to read the rest.',
-      action: { tool: toolName('read_document'), args: { ...snapshot.truncated.args, offset: snapshot.truncated.nextOffset } },
+      message:
+        'The text was windowed at a block boundary; continue from nextOffset to read the rest.',
+      action: {
+        tool: toolName('read_document'),
+        args: { ...snapshot.truncated.args, offset: snapshot.truncated.nextOffset },
+      },
     });
   }
 
   if (snapshot.decided) {
     nudges.push({
       code: 'session_decided',
-      message: 'The human has already decided this session; comment tools are no longer registered and nothing more can be added.',
+      message:
+        'The human has already decided this session; comment tools are no longer registered and nothing more can be added.',
     });
   } else if (snapshot.annotationCount > 0) {
     nudges.push({

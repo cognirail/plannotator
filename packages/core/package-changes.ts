@@ -11,20 +11,20 @@
  * readers, spec classification, version order). npm is the only one today;
  * Cargo, Go and Python slot in as further entries of `PACKAGE_ECOSYSTEMS`.
  */
-import { npmEcosystem } from "./package-changes-npm";
+import { npmEcosystem } from './package-changes-npm';
 
-export type PackageEcosystemId = "npm";
-export type PackageFileRole = "manifest" | "lockfile";
+export type PackageEcosystemId = 'npm';
+export type PackageFileRole = 'manifest' | 'lockfile';
 
 /** Where a spec points: the registry, or somewhere a lookup must never go. */
 export type PackageSpecSource =
-  | "registry" // a version or range on the registry
-  | "tag" // a dist-tag or `*`: on the registry, no version
-  | "alias" // on the registry under another name (`npm:real@1`)
-  | "workspace"
-  | "local" // a path: `file:`, `link:`, `portal:`
-  | "git"
-  | "url";
+  | 'registry' // a version or range on the registry
+  | 'tag' // a dist-tag or `*`: on the registry, no version
+  | 'alias' // on the registry under another name (`npm:real@1`)
+  | 'workspace'
+  | 'local' // a path: `file:`, `link:`, `portal:`
+  | 'git'
+  | 'url';
 
 export interface PackageSpecInfo {
   source: PackageSpecSource;
@@ -83,7 +83,8 @@ export interface PackageEcosystem {
 
 export const PACKAGE_ECOSYSTEMS: readonly PackageEcosystem[] = [npmEcosystem];
 
-export type PackageChangeKind = "added" | "removed" | "upgraded" | "downgraded" | "changed" | "moved";
+export type PackageChangeKind =
+  'added' | 'removed' | 'upgraded' | 'downgraded' | 'changed' | 'moved';
 
 export interface PackageChange {
   /** The dependency key as written. */
@@ -126,7 +127,7 @@ export interface PackageChangeCard {
   changes: PackageChange[];
   indirect: IndirectPackageChange[];
   /** The manifest could not be read on this side. */
-  error?: { side: "old" | "new"; reason: string };
+  error?: { side: 'old' | 'new'; reason: string };
 }
 
 /** A side the server could not read (too large, a failed platform call): never taken for an absent file. */
@@ -138,7 +139,7 @@ export interface PackageUnreadable {
 export type PackageFileSide = string | null | PackageUnreadable;
 
 export function isUnreadable(side: PackageFileSide | undefined): side is PackageUnreadable {
-  return typeof side === "object" && side !== null;
+  return typeof side === 'object' && side !== null;
 }
 
 export interface PackageSourceFile {
@@ -152,24 +153,36 @@ export interface PackageSourceFile {
 const MAX_FILE_CHARS = 32 * 1024 * 1024;
 
 function splitPath(path: string): { dir: string; base: string } {
-  const i = path.lastIndexOf("/");
-  return i < 0 ? { dir: "", base: path } : { dir: path.slice(0, i), base: path.slice(i + 1) };
+  const i = path.lastIndexOf('/');
+  return i < 0 ? { dir: '', base: path } : { dir: path.slice(0, i), base: path.slice(i + 1) };
 }
 
 function joinPath(dir: string, rel: string): string {
-  if (!dir) return rel;
-  if (!rel) return dir;
+  if (!dir) {
+    return rel;
+  }
+  if (!rel) {
+    return dir;
+  }
   return `${dir}/${rel}`;
 }
 
 /** The ecosystem and role of a path, or null for any other file. */
-export function packageFileKind(path: string): { ecosystem: PackageEcosystem; role: PackageFileRole } | null {
-  const parts = path.split("/");
+export function packageFileKind(
+  path: string,
+): { ecosystem: PackageEcosystem; role: PackageFileRole } | null {
+  const parts = path.split('/');
   const base = parts[parts.length - 1];
   for (const ecosystem of PACKAGE_ECOSYSTEMS) {
-    if (parts.some((p) => ecosystem.ignoredDirs.includes(p))) continue;
-    if (ecosystem.manifestNames.includes(base)) return { ecosystem, role: "manifest" };
-    if (ecosystem.lockfileNames.includes(base)) return { ecosystem, role: "lockfile" };
+    if (parts.some((p) => ecosystem.ignoredDirs.includes(p))) {
+      continue;
+    }
+    if (ecosystem.manifestNames.includes(base)) {
+      return { ecosystem, role: 'manifest' };
+    }
+    if (ecosystem.lockfileNames.includes(base)) {
+      return { ecosystem, role: 'lockfile' };
+    }
   }
   return null;
 }
@@ -185,21 +198,29 @@ export function isPackageChangePath(path: string): boolean {
  * unchanged (yarn.lock lists no importers, so its direct dependencies come
  * from there).
  */
-export function packageChangeReads(diffPaths: readonly string[]): { path: string; inDiff: boolean }[] {
+export function packageChangeReads(
+  diffPaths: readonly string[],
+): { path: string; inDiff: boolean }[] {
   const out: { path: string; inDiff: boolean }[] = [];
   const seen = new Set<string>();
   for (const path of diffPaths) {
-    if (seen.has(path) || !isPackageChangePath(path)) continue;
+    if (seen.has(path) || !isPackageChangePath(path)) {
+      continue;
+    }
     seen.add(path);
     out.push({ path, inDiff: true });
   }
   for (const path of [...seen]) {
     const kind = packageFileKind(path);
-    if (kind?.role !== "lockfile") continue;
+    if (kind?.role !== 'lockfile') {
+      continue;
+    }
     const { dir } = splitPath(path);
     for (const name of kind.ecosystem.manifestNames) {
       const companion = joinPath(dir, name);
-      if (seen.has(companion)) continue;
+      if (seen.has(companion)) {
+        continue;
+      }
       seen.add(companion);
       out.push({ path: companion, inDiff: false });
     }
@@ -208,7 +229,7 @@ export function packageChangeReads(diffPaths: readonly string[]): { path: string
 }
 
 function isRegistrySource(source: PackageSpecSource): boolean {
-  return source === "registry" || source === "alias";
+  return source === 'registry' || source === 'alias';
 }
 
 function changeOf(
@@ -228,14 +249,24 @@ function changeOf(
   const afterVersion = after ? versionOf(after, afterInfo) : null;
   let kind: PackageChangeKind;
   let major = false;
-  if (!before) kind = "added";
-  else if (!after) kind = "removed";
-  else if (beforeVersion && afterVersion && isVersionLike(beforeVersion) && isVersionLike(afterVersion)
-    && eco.compareVersions(beforeVersion, afterVersion) !== 0) {
-    kind = eco.compareVersions(beforeVersion, afterVersion) < 0 ? "upgraded" : "downgraded";
+  if (!before) {
+    kind = 'added';
+  } else if (!after) {
+    kind = 'removed';
+  } else if (
+    beforeVersion &&
+    afterVersion &&
+    isVersionLike(beforeVersion) &&
+    isVersionLike(afterVersion) &&
+    eco.compareVersions(beforeVersion, afterVersion) !== 0
+  ) {
+    kind = eco.compareVersions(beforeVersion, afterVersion) < 0 ? 'upgraded' : 'downgraded';
     major = eco.isBreakingStep(beforeVersion, afterVersion);
-  } else if (previousSection) kind = "moved";
-  else kind = "changed";
+  } else if (previousSection) {
+    kind = 'moved';
+  } else {
+    kind = 'changed';
+  }
   return {
     name,
     registryName: info?.registryName ?? null,
@@ -247,7 +278,7 @@ function changeOf(
     beforeVersion,
     afterVersion,
     major,
-    source: info?.source ?? "registry",
+    source: info?.source ?? 'registry',
   };
 }
 
@@ -260,7 +291,11 @@ function sameEntry(a: PackageDepEntry, b: PackageDepEntry): boolean {
 }
 
 /** Every dependency entry that differs between two tables. */
-export function diffDepTables(eco: PackageEcosystem, oldSide: PackageDepTable, newSide: PackageDepTable): PackageChange[] {
+export function diffDepTables(
+  eco: PackageEcosystem,
+  oldSide: PackageDepTable,
+  newSide: PackageDepTable,
+): PackageChange[] {
   const changes: PackageChange[] = [];
   const names = new Set([...oldSide.keys(), ...newSide.keys()]);
   for (const name of names) {
@@ -273,49 +308,83 @@ export function diffDepTables(eco: PackageEcosystem, oldSide: PackageDepTable, n
       const b = was.get(section);
       const a = now.get(section);
       if (b && a) {
-        if (!sameEntry(b, a)) changes.push(changeOf(eco, name, section, b, a));
-      } else if (b) gone.push(section);
-      else if (a) came.push(section);
+        if (!sameEntry(b, a)) {
+          changes.push(changeOf(eco, name, section, b, a));
+        }
+      } else if (b) {
+        gone.push(section);
+      } else if (a) {
+        came.push(section);
+      }
     }
     // One section left and one appeared: the entry moved.
     if (gone.length === 1 && came.length === 1) {
       changes.push(changeOf(eco, name, came[0], was.get(gone[0])!, now.get(came[0])!, gone[0]));
       continue;
     }
-    for (const section of gone) changes.push(changeOf(eco, name, section, was.get(section)!, null));
-    for (const section of came) changes.push(changeOf(eco, name, section, null, now.get(section)!));
+    for (const section of gone) {
+      changes.push(changeOf(eco, name, section, was.get(section)!, null));
+    }
+    for (const section of came) {
+      changes.push(changeOf(eco, name, section, null, now.get(section)!));
+    }
   }
   return changes;
 }
 
-export type PackageChangeSort = "change" | "name";
+export type PackageChangeSort = 'change' | 'name';
 
 const KIND_ORDER: Record<PackageChangeKind, number> = {
-  added: 1, removed: 2, upgraded: 3, downgraded: 4, changed: 5, moved: 6,
+  added: 1,
+  removed: 2,
+  upgraded: 3,
+  downgraded: 4,
+  changed: 5,
+  moved: 6,
 };
 
 /** Breaking steps first, then added, removed, upgraded, downgraded, other; by name inside. */
-export function sortPackageChanges(changes: readonly PackageChange[], by: PackageChangeSort): PackageChange[] {
+export function sortPackageChanges(
+  changes: readonly PackageChange[],
+  by: PackageChangeSort,
+): PackageChange[] {
   return [...changes].sort((a, b) => {
-    if (by === "change") {
-      if (a.major !== b.major) return a.major ? -1 : 1;
+    if (by === 'change') {
+      if (a.major !== b.major) {
+        return a.major ? -1 : 1;
+      }
       const k = KIND_ORDER[a.kind] - KIND_ORDER[b.kind];
-      if (k !== 0) return k;
+      if (k !== 0) {
+        return k;
+      }
     }
-    return a.name.localeCompare(b.name)
-      || (a.workspace ?? "").localeCompare(b.workspace ?? "")
-      || a.section.localeCompare(b.section);
+    return (
+      a.name.localeCompare(b.name) ||
+      (a.workspace ?? '').localeCompare(b.workspace ?? '') ||
+      a.section.localeCompare(b.section)
+    );
   });
 }
 
-interface ParsedSides<T> { old: T | string | null; new: T | string | null }
+interface ParsedSides<T> {
+  old: T | string | null;
+  new: T | string | null;
+}
 
 function readSides<T>(file: PackageSourceFile, read: (text: string) => T | string): ParsedSides<T> {
   const one = (text: PackageFileSide): T | string | null => {
-    if (text == null) return null;
-    if (isUnreadable(text)) return text.unreadable;
-    if (text.length > MAX_FILE_CHARS) return "larger than 32 MB";
-    if (text.trim() === "") return null;
+    if (text == null) {
+      return null;
+    }
+    if (isUnreadable(text)) {
+      return text.unreadable;
+    }
+    if (text.length > MAX_FILE_CHARS) {
+      return 'larger than 32 MB';
+    }
+    if (text.trim() === '') {
+      return null;
+    }
     return read(text);
   };
   return { old: one(file.old), new: one(file.new) };
@@ -331,22 +400,42 @@ interface LockState {
   new: PackageLockIndex;
 }
 
-function resolveIn(lock: PackageLockIndex, importer: string, name: string, spec: string | null): string | null {
+function resolveIn(
+  lock: PackageLockIndex,
+  importer: string,
+  name: string,
+  spec: string | null,
+): string | null {
   const table = lock.importers.get(importer)?.get(name);
   if (table) {
-    for (const entry of table.values()) if (entry.version) return entry.version;
+    for (const entry of table.values()) {
+      if (entry.version) {
+        return entry.version;
+      }
+    }
   }
-  if (lock.resolve && spec != null) return lock.resolve(name, spec);
+  if (lock.resolve && spec != null) {
+    return lock.resolve(name, spec);
+  }
   return null;
 }
 
-function withVersions(table: PackageDepTable, lock: PackageLockIndex | null, importer: string): PackageDepTable {
-  if (!lock) return table;
+function withVersions(
+  table: PackageDepTable,
+  lock: PackageLockIndex | null,
+  importer: string,
+): PackageDepTable {
+  if (!lock) {
+    return table;
+  }
   const out: PackageDepTable = new Map();
   for (const [name, sections] of table) {
     const next = new Map<string, PackageDepEntry>();
     for (const [section, entry] of sections) {
-      next.set(section, { spec: entry.spec, version: resolveIn(lock, importer, name, entry.spec) ?? entry.version });
+      next.set(section, {
+        spec: entry.spec,
+        version: resolveIn(lock, importer, name, entry.spec) ?? entry.version,
+      });
     }
     out.set(name, next);
   }
@@ -361,17 +450,27 @@ function withVersions(table: PackageDepTable, lock: PackageLockIndex | null, imp
 function markLocal(changes: PackageChange[], lock: LockState): PackageChange[] {
   const local = new Set([...(lock.old.localNames ?? []), ...(lock.new.localNames ?? [])]);
   const hosted = new Set([...(lock.old.privateNames ?? []), ...(lock.new.privateNames ?? [])]);
-  if (local.size === 0 && hosted.size === 0) return changes;
+  if (local.size === 0 && hosted.size === 0) {
+    return changes;
+  }
   return changes.map((c) => {
-    if (local.has(c.name)) return { ...c, registryName: null, source: "workspace" as const };
-    if (hosted.has(c.name) || (c.registryName && hosted.has(c.registryName))) return { ...c, privateSource: true as const };
+    if (local.has(c.name)) {
+      return { ...c, registryName: null, source: 'workspace' as const };
+    }
+    if (hosted.has(c.name) || (c.registryName && hosted.has(c.registryName))) {
+      return { ...c, privateSource: true as const };
+    }
     return c;
   });
 }
 
 function relativeDir(from: string, to: string): string | null {
-  if (from === to) return "";
-  if (from === "") return to;
+  if (from === to) {
+    return '';
+  }
+  if (from === '') {
+    return to;
+  }
   return to.startsWith(`${from}/`) ? to.slice(from.length + 1) : null;
 }
 
@@ -389,49 +488,102 @@ export function analyzePackageChanges(files: readonly PackageSourceFile[]): Pack
   const byPath = new Map(files.map((f) => [f.path, f]));
   const locks: LockState[] = [];
   const cards: PackageChangeCard[] = [];
-  const errorCard = (file: PackageSourceFile, role: PackageFileRole, eco: PackageEcosystem, side: "old" | "new", reason: string): PackageChangeCard => ({
-    path: file.path, ecosystem: eco.id, role, lockfile: role === "lockfile" ? file.path : null, changes: [], indirect: [], error: { side, reason },
+  const errorCard = (
+    file: PackageSourceFile,
+    role: PackageFileRole,
+    eco: PackageEcosystem,
+    side: 'old' | 'new',
+    reason: string,
+  ): PackageChangeCard => ({
+    path: file.path,
+    ecosystem: eco.id,
+    role,
+    lockfile: role === 'lockfile' ? file.path : null,
+    changes: [],
+    indirect: [],
+    error: { side, reason },
   });
   for (const file of files) {
     const kind = packageFileKind(file.path);
-    if (!file.inDiff || kind?.role !== "lockfile") continue;
+    if (!file.inDiff || kind?.role !== 'lockfile') {
+      continue;
+    }
     const { dir, base } = splitPath(file.path);
     const sides = readSides(file, (text) => kind.ecosystem.readLockfile(base, text));
     // A side that does not read or parse makes the lockfile unusable: the
     // manifests fall back to their ranges, and the lockfile says so.
-    if (typeof sides.old === "string" || typeof sides.new === "string") {
-      const side = typeof sides.old === "string" ? "old" : "new";
-      cards.push(errorCard(file, "lockfile", kind.ecosystem, side, (side === "old" ? sides.old : sides.new) as string));
+    if (typeof sides.old === 'string' || typeof sides.new === 'string') {
+      const side = typeof sides.old === 'string' ? 'old' : 'new';
+      cards.push(
+        errorCard(
+          file,
+          'lockfile',
+          kind.ecosystem,
+          side,
+          (side === 'old' ? sides.old : sides.new) as string,
+        ),
+      );
       continue;
     }
-    locks.push({ file, eco: kind.ecosystem, dir, old: sides.old ?? EMPTY_LOCK, new: sides.new ?? EMPTY_LOCK });
+    locks.push({
+      file,
+      eco: kind.ecosystem,
+      dir,
+      old: sides.old ?? EMPTY_LOCK,
+      new: sides.new ?? EMPTY_LOCK,
+    });
   }
 
-  const governing = (eco: PackageEcosystem, dir: string): { lock: LockState; importer: string } | null => {
+  const governing = (
+    eco: PackageEcosystem,
+    dir: string,
+  ): { lock: LockState; importer: string } | null => {
     let best: { lock: LockState; importer: string } | null = null;
     for (const lock of locks) {
-      if (lock.eco !== eco) continue;
+      if (lock.eco !== eco) {
+        continue;
+      }
       const importer = relativeDir(lock.dir, dir);
-      if (importer === null) continue;
-      const better = !best
-        || lock.dir.length > best.lock.dir.length
-        || (lock.dir === best.lock.dir
-          && eco.lockfileNames.indexOf(splitPath(lock.file.path).base) < eco.lockfileNames.indexOf(splitPath(best.lock.file.path).base));
-      if (better) best = { lock, importer };
+      if (importer === null) {
+        continue;
+      }
+      const better =
+        !best ||
+        lock.dir.length > best.lock.dir.length ||
+        (lock.dir === best.lock.dir &&
+          eco.lockfileNames.indexOf(splitPath(lock.file.path).base) <
+            eco.lockfileNames.indexOf(splitPath(best.lock.file.path).base));
+      if (better) {
+        best = { lock, importer };
+      }
     }
     return best;
   };
 
-  const claimed = new Map<LockState, { card: PackageChangeCard; importer: string; tables: PackageDepTable[] }[]>();
+  const claimed = new Map<
+    LockState,
+    { card: PackageChangeCard; importer: string; tables: PackageDepTable[] }[]
+  >();
   for (const file of files) {
     const kind = packageFileKind(file.path);
-    if (!file.inDiff || kind?.role !== "manifest") continue;
+    if (!file.inDiff || kind?.role !== 'manifest') {
+      continue;
+    }
     const eco = kind.ecosystem;
     const sides = readSides(file, (text) => eco.readManifest(text));
-    const card: PackageChangeCard = { path: file.path, ecosystem: eco.id, role: "manifest", lockfile: null, changes: [], indirect: [] };
-    if (typeof sides.old === "string" || typeof sides.new === "string") {
-      const side = typeof sides.old === "string" ? "old" : "new";
-      cards.push(errorCard(file, "manifest", eco, side, (side === "old" ? sides.old : sides.new) as string));
+    const card: PackageChangeCard = {
+      path: file.path,
+      ecosystem: eco.id,
+      role: 'manifest',
+      lockfile: null,
+      changes: [],
+      indirect: [],
+    };
+    if (typeof sides.old === 'string' || typeof sides.new === 'string') {
+      const side = typeof sides.old === 'string' ? 'old' : 'new';
+      cards.push(
+        errorCard(file, 'manifest', eco, side, (side === 'old' ? sides.old : sides.new) as string),
+      );
       continue;
     }
     const oldTable = sides.old ?? new Map();
@@ -440,8 +592,8 @@ export function analyzePackageChanges(files: readonly PackageSourceFile[]): Pack
     card.lockfile = gov ? gov.lock.file.path : null;
     card.changes = diffDepTables(
       eco,
-      withVersions(oldTable, gov?.lock.old ?? null, gov?.importer ?? ""),
-      withVersions(newTable, gov?.lock.new ?? null, gov?.importer ?? ""),
+      withVersions(oldTable, gov?.lock.old ?? null, gov?.importer ?? ''),
+      withVersions(newTable, gov?.lock.new ?? null, gov?.importer ?? ''),
     );
     if (gov) {
       card.changes = markLocal(card.changes, gov.lock);
@@ -457,54 +609,85 @@ export function analyzePackageChanges(files: readonly PackageSourceFile[]): Pack
     const mine = claimed.get(lock) ?? [];
     const claimedImporters = new Set(mine.map((m) => m.importer));
     const direct = new Set<string>();
-    for (const m of mine) for (const t of m.tables) for (const name of t.keys()) direct.add(name);
+    for (const m of mine) {
+      for (const t of m.tables) {
+        for (const name of t.keys()) {
+          direct.add(name);
+        }
+      }
+    }
 
     // Importer tables: the lockfile's own, or (yarn, package-lock v1) the manifest beside it.
     const importerDirs = new Set([...lock.old.importers.keys(), ...lock.new.importers.keys()]);
     const tables = new Map<string, [PackageDepTable, PackageDepTable]>();
     for (const dir of importerDirs) {
-      tables.set(dir, [lock.old.importers.get(dir) ?? new Map(), lock.new.importers.get(dir) ?? new Map()]);
+      tables.set(dir, [
+        lock.old.importers.get(dir) ?? new Map(),
+        lock.new.importers.get(dir) ?? new Map(),
+      ]);
     }
     if (importerDirs.size === 0 && (lock.old.packages.size > 0 || lock.new.packages.size > 0)) {
       // The direct dependencies come from the manifest beside the lockfile.
       // Without it every package would read as indirect: say so instead.
-      const companion = eco.manifestNames.map((n) => byPath.get(joinPath(lock.dir, n))).find((f) => f && (f.old != null || f.new != null));
+      const companion = eco.manifestNames
+        .map((n) => byPath.get(joinPath(lock.dir, n)))
+        .find((f) => f && (f.old != null || f.new != null));
       const sides = companion ? readSides(companion, (text) => eco.readManifest(text)) : null;
-      const bad = !sides ? "no manifest beside it" : typeof sides.old === "string" ? sides.old : typeof sides.new === "string" ? sides.new : null;
+      const bad = !sides
+        ? 'no manifest beside it'
+        : typeof sides.old === 'string'
+          ? sides.old
+          : typeof sides.new === 'string'
+            ? sides.new
+            : null;
       if (bad !== null || !sides) {
-        if (mine.length === 0) cards.push(errorCard(lock.file, "lockfile", eco, "new", bad ?? "no manifest beside it"));
+        if (mine.length === 0) {
+          cards.push(errorCard(lock.file, 'lockfile', eco, 'new', bad ?? 'no manifest beside it'));
+        }
         continue;
       }
       const o = (sides.old ?? new Map()) as PackageDepTable;
       const n = (sides.new ?? new Map()) as PackageDepTable;
-      tables.set("", [withVersions(o, lock.old, ""), withVersions(n, lock.new, "")]);
+      tables.set('', [withVersions(o, lock.old, ''), withVersions(n, lock.new, '')]);
     }
     for (const [o, n] of tables.values()) {
-      for (const name of o.keys()) direct.add(name);
-      for (const name of n.keys()) direct.add(name);
+      for (const name of o.keys()) {
+        direct.add(name);
+      }
+      for (const name of n.keys()) {
+        direct.add(name);
+      }
     }
 
     const unclaimed: PackageChange[] = [];
     for (const [dir, [o, n]] of tables) {
-      if (claimedImporters.has(dir)) continue;
+      if (claimedImporters.has(dir)) {
+        continue;
+      }
       for (const change of markLocal(diffDepTables(eco, o, n), lock)) {
         const where = joinPath(lock.dir, dir);
-        unclaimed.push(dir === "" ? change : { ...change, workspace: where });
+        unclaimed.push(dir === '' ? change : { ...change, workspace: where });
       }
     }
 
     const indirect: IndirectPackageChange[] = [];
     const names = new Set([...lock.old.packages.keys(), ...lock.new.packages.keys()]);
     for (const name of names) {
-      if (direct.has(name)) continue;
+      if (direct.has(name)) {
+        continue;
+      }
       const before = versionsOf(lock.old, name);
       const after = versionsOf(lock.new, name);
-      if (before.join("\n") !== after.join("\n")) indirect.push({ name, before, after });
+      if (before.join('\n') !== after.join('\n')) {
+        indirect.push({ name, before, after });
+      }
     }
     indirect.sort((a, b) => a.name.localeCompare(b.name));
 
     // The card closest to the lockfile carries what no other card shows.
-    const primary = [...mine].sort((a, b) => a.card.path.length - b.card.path.length || a.card.path.localeCompare(b.card.path))[0]?.card;
+    const primary = [...mine].sort(
+      (a, b) => a.card.path.length - b.card.path.length || a.card.path.localeCompare(b.card.path),
+    )[0]?.card;
     if (primary) {
       primary.changes.push(...unclaimed);
       primary.indirect = indirect;
@@ -512,7 +695,7 @@ export function analyzePackageChanges(files: readonly PackageSourceFile[]): Pack
       cards.push({
         path: lock.file.path,
         ecosystem: eco.id,
-        role: "lockfile",
+        role: 'lockfile',
         lockfile: lock.file.path,
         changes: unclaimed,
         indirect,
@@ -522,7 +705,7 @@ export function analyzePackageChanges(files: readonly PackageSourceFile[]): Pack
 
   return cards
     .filter((c) => c.error || c.changes.length > 0 || c.indirect.length > 0)
-    .map((c) => ({ ...c, changes: sortPackageChanges(c.changes, "change") }))
+    .map((c) => ({ ...c, changes: sortPackageChanges(c.changes, 'change') }))
     .sort((a, b) => a.path.localeCompare(b.path));
 }
 
@@ -530,7 +713,7 @@ export function analyzePackageChanges(files: readonly PackageSourceFile[]): Pack
 export interface PackageMetadata {
   name: string;
   version: string | null;
-  status: "ok" | "not-found" | "private" | "error";
+  status: 'ok' | 'not-found' | 'private' | 'error';
   license?: string | null;
   /** When `version` was published (ISO). */
   publishedAt?: string | null;

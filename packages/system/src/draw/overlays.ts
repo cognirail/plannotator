@@ -22,13 +22,22 @@ export type Overlay = {
   label?: string;
   ink?: string;
   says?: (f: Flow, line: LineClass | null, model: SystemModel, id: string) => string | null;
-  line?: (line: LineClass | null, model: SystemModel, id: string) => { w?: number; ink?: string } | null;
-  part?: (p: Part, model: SystemModel, id: string) => { tint?: number | true; mark?: string } | null;
+  line?: (
+    line: LineClass | null,
+    model: SystemModel,
+    id: string,
+  ) => { w?: number; ink?: string } | null;
+  part?: (
+    p: Part,
+    model: SystemModel,
+    id: string,
+  ) => { tint?: number | true; mark?: string } | null;
 };
 
 /** The overlays a drawing may turn on. Empty: the mechanism ships, no overlay does. */
 export const OVERLAYS: Overlay[] = [];
-export const pickOverlays = (ids: string[] | undefined, list: Overlay[] = OVERLAYS) => list.filter((o) => (ids ?? []).includes(o.id));
+export const pickOverlays = (ids: string[] | undefined, list: Overlay[] = OVERLAYS) =>
+  list.filter((o) => (ids ?? []).includes(o.id));
 
 /** The middle dot that starts an overlay's words. */
 export const OV_SEP = ' · ';
@@ -39,11 +48,20 @@ export type OverlaidLine = { says: string; line: LineClass | null; tails: Tail[]
 export type PartOverlay = { tint: string | null; marks: { text: string; ink: string }[] };
 
 /** A line with the overlays applied: its words gain each overlay's words, its pen the last overlay's colouring. */
-export function overlayLine(e: { says: string; line: LineClass | null }, f: Flow | undefined, model: SystemModel, id: string, list: Overlay[]): OverlaidLine {
-  let says = e.says, line = e.line;
+export function overlayLine(
+  e: { says: string; line: LineClass | null },
+  f: Flow | undefined,
+  model: SystemModel,
+  id: string,
+  list: Overlay[],
+): OverlaidLine {
+  let says = e.says,
+    line = e.line;
   const tails: Tail[] = [];
   for (const o of list) {
-    if (!e.line) continue;
+    if (!e.line) {
+      continue;
+    }
     const add = o.says && f ? o.says(f, e.line, model, id) : null;
     // the label wraps on single spaces, so the text is kept in that form and
     // the offset of the overlays' words holds across the wrapped lines
@@ -53,19 +71,30 @@ export function overlayLine(e: { says: string; line: LineClass | null }, f: Flow
       says = says + OV_SEP + String(add).replace(/\s+/g, ' ').trim();
     }
     const c = o.line ? o.line(e.line, model, id) : null;
-    if (c && line) line = { ...line, ...(c.w != null ? { w: c.w } : {}), ink: c.ink || inkOf(o) };
+    if (c && line) {
+      line = { ...line, ...(c.w != null ? { w: c.w } : {}), ink: c.ink || inkOf(o) };
+    }
   }
   return { says, line, tails: tails.length ? tails : null };
 }
 
 /** A part's tint and marks from the overlays (the last tint wins; every mark is kept). */
-export function overlayPart(p: Part, model: SystemModel, id: string, list: Overlay[]): PartOverlay | null {
+export function overlayPart(
+  p: Part,
+  model: SystemModel,
+  id: string,
+  list: Overlay[],
+): PartOverlay | null {
   let tint: string | null = null;
   const marks: { text: string; ink: string }[] = [];
   for (const o of list) {
     const c = o.part ? o.part(p, model, id) : null;
-    if (c?.tint) tint = `color-mix(in oklab, ${inkOf(o)} ${Math.round(Math.max(0, Math.min(1, c.tint === true ? 0.12 : c.tint)) * 100)}%, transparent)`;
-    if (c?.mark) marks.push({ text: String(c.mark), ink: inkOf(o) });
+    if (c?.tint) {
+      tint = `color-mix(in oklab, ${inkOf(o)} ${Math.round(Math.max(0, Math.min(1, c.tint === true ? 0.12 : c.tint)) * 100)}%, transparent)`;
+    }
+    if (c?.mark) {
+      marks.push({ text: String(c.mark), ink: inkOf(o) });
+    }
   }
   return tint || marks.length ? { tint, marks } : null;
 }

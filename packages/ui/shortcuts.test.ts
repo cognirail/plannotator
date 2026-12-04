@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { annotateSettingsShortcutRegistry, planEditorShortcuts, planReviewSettingsShortcutRegistry } from '../editor/shortcuts';
+import {
+  annotateSettingsShortcutRegistry,
+  planEditorShortcuts,
+  planReviewSettingsShortcutRegistry,
+} from '../editor/shortcuts';
 import { reviewSettingsShortcutRegistry } from '../review-editor/shortcuts';
 import {
   annotationModeShortcuts,
@@ -63,7 +67,7 @@ describe('shortcuts', () => {
     const errors = validateShortcutRegistry([duplicateScope, duplicateScope, badScope]);
 
     expect(errors).toContain('Duplicate shortcut scope id: dup');
-    expect(errors.some(error => error.includes('Cmd'))).toBe(true);
+    expect(errors.some((error) => error.includes('Cmd'))).toBe(true);
     expect(errors).toContain('Shortcut bad.missingCopy is missing a section.');
     expect(errors).toContain('Shortcut bad.missingCopy is missing a description.');
     expect(() => createShortcutRegistry([duplicateScope, duplicateScope])).toThrow();
@@ -74,7 +78,7 @@ describe('shortcuts', () => {
     const annotateSections = listRegistryShortcutSections(annotateSettingsShortcutRegistry);
     const reviewSections = listRegistryShortcutSections(reviewSettingsShortcutRegistry);
 
-    expect(planReviewSections.map(section => section.title)).toEqual([
+    expect(planReviewSections.map((section) => section.title)).toEqual([
       'Actions',
       'View',
       'Input Method',
@@ -86,7 +90,7 @@ describe('shortcuts', () => {
       'History',
     ]);
 
-    expect(annotateSections.map(section => section.title)).toEqual([
+    expect(annotateSections.map((section) => section.title)).toEqual([
       'Actions',
       'Sidebar',
       'View',
@@ -99,15 +103,32 @@ describe('shortcuts', () => {
       'History',
     ]);
 
-    expect(getShortcut(planReviewSettingsShortcutRegistry, 'plan-review-editor-settings', 'submitPlan')?.description).toBe('Approve / Send feedback');
-    expect(getShortcut(planReviewSettingsShortcutRegistry, 'plan-review-editor-settings', 'submitAnnotations')).toBeUndefined();
+    expect(
+      getShortcut(planReviewSettingsShortcutRegistry, 'plan-review-editor-settings', 'submitPlan')
+        ?.description,
+    ).toBe('Approve / Send feedback');
+    expect(
+      getShortcut(
+        planReviewSettingsShortcutRegistry,
+        'plan-review-editor-settings',
+        'submitAnnotations',
+      ),
+    ).toBeUndefined();
     // Fact-guard, not a prose pin: the annotate registry's submit action must
     // describe the adaptive Done/Send primary (distinct from plan review's).
-    expect(getShortcut(annotateSettingsShortcutRegistry, 'annotate-editor-settings', 'submitAnnotations')?.description).toContain('Done / Send feedback');
-    expect(getShortcut(annotateSettingsShortcutRegistry, 'annotate-editor-settings', 'submitPlan')).toBeUndefined();
-    expect(getShortcut(annotateSettingsShortcutRegistry, 'annotate-sidebar', 'toggleContents')?.description).toBe('Toggle Contents sidebar');
+    expect(
+      getShortcut(annotateSettingsShortcutRegistry, 'annotate-editor-settings', 'submitAnnotations')
+        ?.description,
+    ).toContain('Done / Send feedback');
+    expect(
+      getShortcut(annotateSettingsShortcutRegistry, 'annotate-editor-settings', 'submitPlan'),
+    ).toBeUndefined();
+    expect(
+      getShortcut(annotateSettingsShortcutRegistry, 'annotate-sidebar', 'toggleContents')
+        ?.description,
+    ).toBe('Toggle Contents sidebar');
 
-    expect(reviewSections.map(section => section.title)).toEqual([
+    expect(reviewSections.map((section) => section.title)).toEqual([
       'Actions',
       'Search',
       'Layout',
@@ -131,11 +152,13 @@ describe('shortcuts', () => {
   // since the dispatcher has no cross-scope arbitration.
   it('binds focus mode once on every plan surface', () => {
     for (const registry of [planReviewSettingsShortcutRegistry, annotateSettingsShortcutRegistry]) {
-      expect(getShortcut(registry, 'document-view', 'toggleFocusMode')?.bindings).toEqual(['Mod+.']);
+      expect(getShortcut(registry, 'document-view', 'toggleFocusMode')?.bindings).toEqual([
+        'Mod+.',
+      ]);
 
       const claimants = listRegistryShortcuts(registry)
-        .filter(entry => entry.bindings.includes('Mod+.'))
-        .map(entry => `${entry.scopeId}.${entry.actionId}`);
+        .filter((entry) => entry.bindings.includes('Mod+.'))
+        .map((entry) => `${entry.scopeId}.${entry.actionId}`);
       expect(claimants).toEqual(['document-view.toggleFocusMode']);
     }
   });
@@ -144,11 +167,16 @@ describe('shortcuts', () => {
   // Markdown view key, so previous-change must never be P; and with no
   // cross-scope arbitration a second claimant on either key would double-fire.
   it('binds next / previous change once, to N and Shift+N, clear of the Markdown P', () => {
-    expect(getShortcut(reviewSettingsShortcutRegistry, 'review-editor', 'nextChange')?.bindings).toEqual(['N']);
-    expect(getShortcut(reviewSettingsShortcutRegistry, 'review-editor', 'prevChange')?.bindings).toEqual(['Shift+N']);
-    const claimants = (binding: string) => listRegistryShortcuts(reviewSettingsShortcutRegistry)
-      .filter(entry => entry.bindings.includes(binding))
-      .map(entry => `${entry.scopeId}.${entry.actionId}`);
+    expect(
+      getShortcut(reviewSettingsShortcutRegistry, 'review-editor', 'nextChange')?.bindings,
+    ).toEqual(['N']);
+    expect(
+      getShortcut(reviewSettingsShortcutRegistry, 'review-editor', 'prevChange')?.bindings,
+    ).toEqual(['Shift+N']);
+    const claimants = (binding: string) =>
+      listRegistryShortcuts(reviewSettingsShortcutRegistry)
+        .filter((entry) => entry.bindings.includes(binding))
+        .map((entry) => `${entry.scopeId}.${entry.actionId}`);
     expect(claimants('N')).toEqual(['review-editor.nextChange']);
     expect(claimants('Shift+N')).toEqual(['review-editor.prevChange']);
     expect(claimants('P')).toEqual(['review-markdown-preview.cycleMarkdownView']);
@@ -171,8 +199,8 @@ describe('shortcuts', () => {
         expect(getShortcut(registry, 'html-annotate', actionId)?.bindings).toEqual([binding]);
 
         const claimants = listRegistryShortcuts(registry)
-          .filter(entry => entry.bindings.includes(binding))
-          .map(entry => `${entry.scopeId}.${entry.actionId}`);
+          .filter((entry) => entry.bindings.includes(binding))
+          .map((entry) => `${entry.scopeId}.${entry.actionId}`);
         expect(claimants).toEqual([`html-annotate.${actionId}`]);
       }
     }
@@ -194,8 +222,8 @@ describe('shortcuts', () => {
         expect(getShortcut(registry, 'annotation-mode', actionId)?.bindings).toEqual(bindings);
 
         const claimants = listRegistryShortcuts(registry)
-          .filter(entry => entry.bindings.includes(bindings[0]))
-          .map(entry => `${entry.scopeId}.${entry.actionId}`);
+          .filter((entry) => entry.bindings.includes(bindings[0]))
+          .map((entry) => `${entry.scopeId}.${entry.actionId}`);
         expect(claimants).toEqual([`annotation-mode.${actionId}`]);
       }
     }
@@ -205,7 +233,12 @@ describe('shortcuts', () => {
   // keystroke to the mode switcher instead of firing both.
   it('does not fire the bare-digit label picker while Shift is held', () => {
     const shiftedDigit = {
-      key: '!', code: 'Digit1', ctrlKey: false, metaKey: false, shiftKey: true, altKey: false,
+      key: '!',
+      code: 'Digit1',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: true,
+      altKey: false,
     } as KeyboardEvent;
 
     expect(matchesShortcutBinding(shiftedDigit, '1-0')).toBe(false);
@@ -213,12 +246,54 @@ describe('shortcuts', () => {
   });
 
   it('matches normalized runtime bindings', () => {
-    const submitEvent = { key: 'Enter', ctrlKey: true, metaKey: false, shiftKey: false, altKey: false, code: 'Enter' } as KeyboardEvent;
-    const reverseSearchEvent = { key: 'F3', ctrlKey: false, metaKey: false, shiftKey: true, altKey: false, code: 'F3' } as KeyboardEvent;
-    const typeEvent = { key: 'A', ctrlKey: false, metaKey: false, shiftKey: true, altKey: false, code: 'KeyA' } as KeyboardEvent;
-    const quickLabelEvent = { key: '3', ctrlKey: false, metaKey: false, shiftKey: false, altKey: true, code: 'Digit3' } as KeyboardEvent;
-    const macOptionQuickLabelEvent = { key: '£', ctrlKey: false, metaKey: false, shiftKey: false, altKey: true, code: 'Digit3' } as KeyboardEvent;
-    const wrongEvent = { key: 'Enter', ctrlKey: false, metaKey: false, shiftKey: false, altKey: true, code: 'Enter' } as KeyboardEvent;
+    const submitEvent = {
+      key: 'Enter',
+      ctrlKey: true,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+      code: 'Enter',
+    } as KeyboardEvent;
+    const reverseSearchEvent = {
+      key: 'F3',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: true,
+      altKey: false,
+      code: 'F3',
+    } as KeyboardEvent;
+    const typeEvent = {
+      key: 'A',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: true,
+      altKey: false,
+      code: 'KeyA',
+    } as KeyboardEvent;
+    const quickLabelEvent = {
+      key: '3',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: true,
+      code: 'Digit3',
+    } as KeyboardEvent;
+    const macOptionQuickLabelEvent = {
+      key: '£',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: true,
+      code: 'Digit3',
+    } as KeyboardEvent;
+    const wrongEvent = {
+      key: 'Enter',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: true,
+      code: 'Enter',
+    } as KeyboardEvent;
     const spaceEvent = {
       key: ' ',
       ctrlKey: false,
@@ -247,8 +322,15 @@ describe('shortcuts', () => {
   });
 
   it('fires no shortcut on a key an input method holds, in either shape, and fires on the plain key', () => {
-    const scope = defineShortcutScope({ id: 'ime', title: 'IME', shortcuts: { close: { description: 'Close', bindings: ['Escape'], section: 'S' }, send: { description: 'Send', bindings: ['Mod+Enter'], section: 'S' } } });
-    const cases: Array<[string, Partial<KeyboardEvent>, boolean]> = [
+    const scope = defineShortcutScope({
+      id: 'ime',
+      title: 'IME',
+      shortcuts: {
+        close: { description: 'Close', bindings: ['Escape'], section: 'S' },
+        send: { description: 'Send', bindings: ['Mod+Enter'], section: 'S' },
+      },
+    });
+    const cases: [string, Partial<KeyboardEvent>, boolean][] = [
       ['Escape', { isComposing: true }, false],
       ['Escape', { keyCode: 229 }, false],
       ['Escape', { keyCode: 27 }, true],
@@ -258,20 +340,57 @@ describe('shortcuts', () => {
     ];
     for (const [key, shape, fires] of cases) {
       const calls: string[] = [];
-      const event = { key, code: key, ctrlKey: key === 'Enter', metaKey: false, shiftKey: false, altKey: false, isComposing: false, keyCode: 0, ...shape, preventDefault: () => {} } as unknown as KeyboardEvent;
-      expect({ key, shape, fired: dispatchShortcutEvent(scope, { close: () => calls.push('close'), send: () => calls.push('send') }, event) }).toEqual({ key, shape, fired: fires });
+      const event = {
+        key,
+        code: key,
+        ctrlKey: key === 'Enter',
+        metaKey: false,
+        shiftKey: false,
+        altKey: false,
+        isComposing: false,
+        keyCode: 0,
+        ...shape,
+        preventDefault: () => {},
+      } as unknown as KeyboardEvent;
+      expect({
+        key,
+        shape,
+        fired: dispatchShortcutEvent(
+          scope,
+          { close: () => calls.push('close'), send: () => calls.push('send') },
+          event,
+        ),
+      }).toEqual({ key, shape, fired: fires });
       expect(calls.length).toBe(fires ? 1 : 0);
     }
   });
 
   it('matches a letter by its physical key only in a scope that opts in (lettersByCode)', () => {
     // Russian layout: the E key types у. Off by default, so plan review and code review match as before.
-    const cyrillicE = { key: 'у', code: 'KeyE', ctrlKey: false, metaKey: false, shiftKey: false, altKey: false } as KeyboardEvent;
-    const plain = defineShortcutScope({ id: 'plain', title: 'Plain', shortcuts: { act: { description: 'Act', bindings: ['E'], section: 'S' } } });
-    const optedIn = defineShortcutScope({ id: 'opted', title: 'Opted', lettersByCode: true, shortcuts: { act: { description: 'Act', bindings: ['E'], section: 'S' } } });
+    const cyrillicE = {
+      key: 'у',
+      code: 'KeyE',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+    } as KeyboardEvent;
+    const plain = defineShortcutScope({
+      id: 'plain',
+      title: 'Plain',
+      shortcuts: { act: { description: 'Act', bindings: ['E'], section: 'S' } },
+    });
+    const optedIn = defineShortcutScope({
+      id: 'opted',
+      title: 'Opted',
+      lettersByCode: true,
+      shortcuts: { act: { description: 'Act', bindings: ['E'], section: 'S' } },
+    });
     const calls: string[] = [];
     expect(dispatchShortcutEvent(plain, { act: () => calls.push('plain') }, cyrillicE)).toBe(false);
-    expect(dispatchShortcutEvent(optedIn, { act: () => calls.push('opted') }, cyrillicE)).toBe(true);
+    expect(dispatchShortcutEvent(optedIn, { act: () => calls.push('opted') }, cyrillicE)).toBe(
+      true,
+    );
     expect(calls).toEqual(['opted']);
     // A Latin character on another key is that character, opted in or not (AZERTY's A on KeyQ is never Q).
     const azertyA = { ...cyrillicE, key: 'a', code: 'KeyQ' } as KeyboardEvent;
@@ -281,7 +400,8 @@ describe('shortcuts', () => {
 
   it('lettersByCode never turns punctuation, a dead key or an unidentified key into a letter', () => {
     const on = { lettersByCode: true };
-    const key = (k: string, code: string, shiftKey = false) => ({ key: k, code, ctrlKey: false, metaKey: false, shiftKey, altKey: false }) as KeyboardEvent;
+    const key = (k: string, code: string, shiftKey = false) =>
+      ({ key: k, code, ctrlKey: false, metaKey: false, shiftKey, altKey: false }) as KeyboardEvent;
     // US Dvorak: `.` on KeyE, `>` (Shift) on KeyE, `;` on KeyZ, `'` on KeyQ.
     expect(matchesShortcutBinding(key('.', 'KeyE'), 'E', on)).toBe(false);
     expect(matchesShortcutBinding(key('>', 'KeyE', true), 'Shift+E', on)).toBe(false);
@@ -304,12 +424,22 @@ describe('shortcuts', () => {
 
   it('dispatches matching registry actions', () => {
     const calls: string[] = [];
-    const event = { key: 'Enter', ctrlKey: true, metaKey: false, shiftKey: false, altKey: false } as KeyboardEvent;
+    const event = {
+      key: 'Enter',
+      ctrlKey: true,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+    } as KeyboardEvent;
 
-    const handled = dispatchShortcutEvent(planReviewSettingsShortcutRegistry[0], {
-      submitPlan: () => calls.push('submitPlan'),
-      quickSave: () => calls.push('quickSave'),
-    }, event);
+    const handled = dispatchShortcutEvent(
+      planReviewSettingsShortcutRegistry[0],
+      {
+        submitPlan: () => calls.push('submitPlan'),
+        quickSave: () => calls.push('quickSave'),
+      },
+      event,
+    );
 
     expect(handled).toBe(true);
     expect(calls).toEqual(['submitPlan']);
@@ -326,19 +456,23 @@ describe('shortcuts', () => {
       preventDefault: () => calls.push('preventDefault'),
     } as unknown as KeyboardEvent;
 
-    const handled = dispatchShortcutEvent(planEditorShortcuts, {
-      submitPlan: {
-        when: () => false,
-        handle: () => calls.push('submitPlan'),
-      },
-      submitAnnotations: {
-        when: () => true,
-        handle: () => {
-          event.preventDefault();
-          calls.push('submitAnnotations');
+    const handled = dispatchShortcutEvent(
+      planEditorShortcuts,
+      {
+        submitPlan: {
+          when: () => false,
+          handle: () => calls.push('submitPlan'),
+        },
+        submitAnnotations: {
+          when: () => true,
+          handle: () => {
+            event.preventDefault();
+            calls.push('submitAnnotations');
+          },
         },
       },
-    }, event);
+      event,
+    );
 
     expect(handled).toBe(true);
     expect(calls).toEqual(['preventDefault', 'submitAnnotations']);
@@ -374,16 +508,20 @@ describe('shortcuts', () => {
       preventDefault: () => calls.push('preventDefault'),
     } as unknown as KeyboardEvent;
 
-    const handled = dispatchShortcutEvent(guardedScope, {
-      primary: {
-        when: () => false,
-        handle: () => calls.push('primary'),
+    const handled = dispatchShortcutEvent(
+      guardedScope,
+      {
+        primary: {
+          when: () => false,
+          handle: () => calls.push('primary'),
+        },
+        fallback: {
+          when: () => true,
+          handle: () => calls.push('fallback'),
+        },
       },
-      fallback: {
-        when: () => true,
-        handle: () => calls.push('fallback'),
-      },
-    }, event);
+      event,
+    );
 
     expect(handled).toBe(true);
     expect(calls).toEqual(['preventDefault', 'fallback']);
@@ -437,23 +575,28 @@ describe('shortcuts', () => {
       },
     } as unknown as KeyboardEvent;
 
-    const handled = dispatchShortcutEvent(guardedScope, {
-      save: {
-        when: () => false,
-        handle: () => {
-          throw new Error('should not run');
+    const handled = dispatchShortcutEvent(
+      guardedScope,
+      {
+        save: {
+          when: () => false,
+          handle: () => {
+            throw new Error('should not run');
+          },
         },
       },
-    }, event);
+      event,
+    );
 
     expect(handled).toBe(false);
     expect(preventDefaultCalls).toBe(0);
   });
 
   it('assigns review history, copy, and collapse chords to their real registry owners', () => {
-    const claimants = (binding: string) => listRegistryShortcuts(reviewSettingsShortcutRegistry)
-      .filter((entry) => entry.bindings.includes(binding))
-      .map((entry) => `${entry.scopeId}.${entry.actionId}`);
+    const claimants = (binding: string) =>
+      listRegistryShortcuts(reviewSettingsShortcutRegistry)
+        .filter((entry) => entry.bindings.includes(binding))
+        .map((entry) => `${entry.scopeId}.${entry.actionId}`);
 
     expect(claimants('Mod+Z')).toEqual(['history.undo']);
     expect(claimants('Mod+Shift+Z')).toEqual(['history.redo']);
@@ -478,12 +621,24 @@ describe('shortcuts', () => {
 
     // Shift+2 reports '@' on a US layout, so matching has to fall back to event.code.
     const shiftedDigit = {
-      key: '@', code: 'Digit2', ctrlKey: false, metaKey: false, shiftKey: true, altKey: false, preventDefault,
+      key: '@',
+      code: 'Digit2',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: true,
+      altKey: false,
+      preventDefault,
     } as unknown as KeyboardEvent;
     expect(dispatchShortcutEvent(annotationModeShortcuts, handlers, shiftedDigit)).toBe(true);
 
     const plainDigit = {
-      key: '3', code: 'Digit3', ctrlKey: false, metaKey: false, shiftKey: true, altKey: false, preventDefault,
+      key: '3',
+      code: 'Digit3',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: true,
+      altKey: false,
+      preventDefault,
     } as unknown as KeyboardEvent;
     expect(dispatchShortcutEvent(annotationModeShortcuts, handlers, plainDigit)).toBe(true);
 
@@ -498,8 +653,12 @@ describe('shortcuts', () => {
   // only surface as a throw at app startup otherwise.
   it('decision-control scope is registered for annotate and review', () => {
     expect(decisionControlShortcuts.id).toBe('decision-control');
-    expect([...annotateSettingsShortcutRegistry].some((scope) => scope.id === 'decision-control')).toBe(true);
-    expect([...reviewSettingsShortcutRegistry].some((scope) => scope.id === 'decision-control')).toBe(true);
+    expect(
+      [...annotateSettingsShortcutRegistry].some((scope) => scope.id === 'decision-control'),
+    ).toBe(true);
+    expect(
+      [...reviewSettingsShortcutRegistry].some((scope) => scope.id === 'decision-control'),
+    ).toBe(true);
     expect(validateShortcutRegistry([...annotateSettingsShortcutRegistry])).toEqual([]);
     expect(validateShortcutRegistry([...reviewSettingsShortcutRegistry])).toEqual([]);
   });
@@ -507,17 +666,26 @@ describe('shortcuts', () => {
   it('leaves annotation mode alone when Alt is held', () => {
     // AltGr sends Ctrl+Alt; the binding declares no Alt, so it must not fire.
     const altGrEvent = {
-      key: '1', code: 'Digit1', ctrlKey: false, metaKey: false, shiftKey: true, altKey: true,
+      key: '1',
+      code: 'Digit1',
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: true,
+      altKey: true,
       preventDefault: () => {
         throw new Error('should not run');
       },
     } as unknown as KeyboardEvent;
 
-    const handled = dispatchShortcutEvent(annotationModeShortcuts, {
-      selectMarkupMode: () => {
-        throw new Error('should not run');
+    const handled = dispatchShortcutEvent(
+      annotationModeShortcuts,
+      {
+        selectMarkupMode: () => {
+          throw new Error('should not run');
+        },
       },
-    }, altGrEvent);
+      altGrEvent,
+    );
 
     expect(handled).toBe(false);
   });
@@ -532,8 +700,22 @@ describe('shortcuts', () => {
       annotateSettingsShortcutRegistry,
       reviewSettingsShortcutRegistry,
     ];
-    const altC = { key: 'c', code: 'KeyC', ctrlKey: true, metaKey: false, shiftKey: false, altKey: true } as KeyboardEvent;
-    const macAltC = { key: 'ç', code: 'KeyC', ctrlKey: false, metaKey: true, shiftKey: false, altKey: true } as KeyboardEvent;
+    const altC = {
+      key: 'c',
+      code: 'KeyC',
+      ctrlKey: true,
+      metaKey: false,
+      shiftKey: false,
+      altKey: true,
+    } as KeyboardEvent;
+    const macAltC = {
+      key: 'ç',
+      code: 'KeyC',
+      ctrlKey: false,
+      metaKey: true,
+      shiftKey: false,
+      altKey: true,
+    } as KeyboardEvent;
     for (const registry of registries) {
       for (const entry of listRegistryShortcuts(registry)) {
         expect(entry.description.toLowerCase()).not.toContain('rich');

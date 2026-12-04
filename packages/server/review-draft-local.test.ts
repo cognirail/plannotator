@@ -19,20 +19,28 @@ let cwd: string;
 let restoreEnv: () => void;
 const servers: Array<{ stop(): void }> = [];
 function git(...args: string[]) {
-  const result = spawnSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
+  const result = spawnSync('git', ['-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
   if (result.status !== 0) throw new Error(result.stderr);
   return result.stdout.trim();
 }
 beforeEach(() => {
   const env = { ...process.env };
   const settings = {
-    PLANNOTATOR_DATA_DIR: '', PLANNOTATOR_AI: 'disabled', PLANNOTATOR_REMOTE: '0',
-    PLANNOTATOR_PORT: '', PLANNOTATOR_REVIEW_PROGRESS: '0', PLANNOTATOR_GIT_REMOTE_CHECK: '0',
+    PLANNOTATOR_DATA_DIR: '',
+    PLANNOTATOR_AI: 'disabled',
+    PLANNOTATOR_REMOTE: '0',
+    PLANNOTATOR_PORT: '',
+    PLANNOTATOR_REVIEW_PROGRESS: '0',
+    PLANNOTATOR_GIT_REMOTE_CHECK: '0',
     PATH: process.env.PATH,
   };
   restoreEnv = () => {
     for (const key of Object.keys(settings)) {
-      if (env[key] === undefined) delete process.env[key]; else process.env[key] = env[key];
+      if (env[key] === undefined) delete process.env[key];
+      else process.env[key] = env[key];
     }
   };
   root = mkdtempSync(join(tmpdir(), 'review-draft-local-'));
@@ -55,20 +63,41 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const post = (url: string, body: unknown, method = 'POST') => fetch(url, {
-  method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-});
+const post = (url: string, body: unknown, method = 'POST') =>
+  fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 const note: CodeAnnotation = {
-  id: 'note', filePath: 'a.txt', type: 'comment', side: 'new', lineStart: 1, lineEnd: 1,
-  text: 'Please explain this change', createdAt: 1,
+  id: 'note',
+  filePath: 'a.txt',
+  type: 'comment',
+  side: 'new',
+  lineStart: 1,
+  lineEnd: 1,
+  text: 'Please explain this change',
+  createdAt: 1,
 };
-for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
+for (const [runtime, start] of [
+  ['Bun', startBun],
+  ['Pi', startPi],
+] as const) {
   describe(`${runtime} local review draft recovery`, () => {
-    async function open(diffType: DiffType = 'since-base', base = 'main', initialBaseExplicit = false) {
+    async function open(
+      diffType: DiffType = 'since-base',
+      base = 'main',
+      initialBaseExplicit = false,
+    ) {
       const gitContext = await getGitContext(gitRuntime, cwd);
       const diff = await runGitDiff(gitRuntime, diffType, base, cwd);
       const server = await start({
-        rawPatch: diff.patch, gitRef: diff.label, diffType, initialBase: base, initialBaseExplicit, gitContext,
+        rawPatch: diff.patch,
+        gitRef: diff.label,
+        diffType,
+        initialBase: base,
+        initialBaseExplicit,
+        gitContext,
         htmlContent: '<!doctype html><title>Review</title>',
       });
       servers.push(server);
@@ -79,9 +108,16 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
     }
     function body(view: any, draftGeneration = 3) {
       return {
-        codeAnnotations: [{ ...note, ...captureAnchor(note, parseDiffToFiles(view.rawPatch)),
-          anchorSnapshot: view.snapshotId, localReviewTarget: view.localDraftTarget }],
-        draftGeneration, ts: Date.now(),
+        codeAnnotations: [
+          {
+            ...note,
+            ...captureAnchor(note, parseDiffToFiles(view.rawPatch)),
+            anchorSnapshot: view.snapshotId,
+            localReviewTarget: view.localDraftTarget,
+          },
+        ],
+        draftGeneration,
+        ts: Date.now(),
       };
     }
 
@@ -96,16 +132,29 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
       const second = await open();
       const draft = await (await fetch(second.endpoint)).json();
       expect(draft.patchChanged).toBe(true);
-      const check = (view: any) => reanchorCodeAnnotations(draft.codeAnnotations, parseDiffToFiles(view.rawPatch), {
-        currentSnapshot: view.snapshotId, patchChanged: true,
+      const check = (view: any) =>
+        reanchorCodeAnnotations(draft.codeAnnotations, parseDiffToFiles(view.rawPatch), {
+          currentSnapshot: view.snapshotId,
+          patchChanged: true,
+        });
+      expect(check(second.view)[0]).toMatchObject({
+        text: note.text,
+        anchorText: 'after',
+        anchorSnapshot: second.view.snapshotId,
       });
-      expect(check(second.view)[0]).toMatchObject({ text: note.text, anchorText: 'after', anchorSnapshot: second.view.snapshotId });
       expect(check(second.view)[0].outdated).toBeUndefined();
       writeFileSync(join(cwd, 'a.txt'), 'revised\n');
-      const changed = await (await post(`${second.server.url}/api/diff/switch`, { diffType: 'since-base', base: 'main' })).json();
+      const changed = await (
+        await post(`${second.server.url}/api/diff/switch`, { diffType: 'since-base', base: 'main' })
+      ).json();
       expect(changed.localDraftTarget).toBe(first.view.localDraftTarget);
       expect(changed.draftState.found).toBe(true);
-      expect(check(changed)[0]).toMatchObject({ outdated: true, anchorText: 'after', text: note.text, lineStart: 1 });
+      expect(check(changed)[0]).toMatchObject({
+        outdated: true,
+        anchorText: 'after',
+        text: note.text,
+        lineStart: 1,
+      });
       writeFileSync(join(cwd, 'a.txt'), 'before\n');
       const missing = await open();
       expect(check(missing.view)[0].outdated).toBe(true);
@@ -115,7 +164,10 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
       const first = await open();
       await post(first.endpoint, {
         ...body(first.view),
-        codeAnnotations: [...body(first.view).codeAnnotations, { ...note, id: 'external', source: 'agent' }],
+        codeAnnotations: [
+          ...body(first.view).codeAnnotations,
+          { ...note, id: 'external', source: 'agent' },
+        ],
       });
       // A changed patch still has one human comment, even before accepting restore.
       writeFileSync(join(cwd, 'b.txt'), 'unrelated edit\n');
@@ -131,7 +183,9 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
       expect(reopened.server.hostControl.status().unsentAnnotations).toBe(2);
       expect(reopened.server.hostControl.close!()).toEqual({ closed: true, unsentAnnotations: 2 });
       expect(reopened.server.hostControl.status().decided).toBe(true);
-      expect((await (await fetch((await open('staged')).endpoint)).json()).codeAnnotations).toHaveLength(2);
+      expect(
+        (await (await fetch((await open('staged')).endpoint)).json()).codeAnnotations,
+      ).toHaveLength(2);
       expect((await (await fetch((await open()).endpoint)).json()).codeAnnotations).toHaveLength(2);
     });
 
@@ -142,9 +196,14 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
       const b = await open();
       expect(b.view.rawPatch).toBe(a.view.rawPatch);
       expect((await fetch(b.endpoint)).status).toBe(204);
-      await post(b.endpoint, { ...body(b.view, 40), codeAnnotations: [{ ...note, id: 'other-note' }] });
+      await post(b.endpoint, {
+        ...body(b.view, 40),
+        codeAnnotations: [{ ...note, id: 'other-note' }],
+      });
       git('switch', 'feature');
-      expect((await (await fetch((await open()).endpoint)).json()).codeAnnotations[0].id).toBe('note');
+      expect((await (await fetch((await open()).endpoint)).json()).codeAnnotations[0].id).toBe(
+        'note',
+      );
       const comparison = await open('uncommitted');
       expect((await fetch(comparison.endpoint)).status).toBe(204);
       git('branch', 'baseline', 'main');
@@ -165,9 +224,13 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
         writeFileSync(join(cwd, 'b.txt'), 'edit\n');
         const b = await open();
         expect((await fetch(b.endpoint)).status).toBe(200);
-        const response = decision === 'discard'
-          ? await fetch(`${b.endpoint}&generation=4`, { method: 'DELETE' })
-          : await post(`${b.server.url}/api/${decision}?draftGeneration=4`, { feedback: 'notes', draftGeneration: 4 });
+        const response =
+          decision === 'discard'
+            ? await fetch(`${b.endpoint}&generation=4`, { method: 'DELETE' })
+            : await post(`${b.server.url}/api/${decision}?draftGeneration=4`, {
+                feedback: 'notes',
+                draftGeneration: 4,
+              });
         expect(response.status).toBe(200);
         expect((await post(a.endpoint, body(a.view, 4))).status).toBe(409);
         expect((await fetch(a.endpoint)).status).toBe(204);
@@ -180,17 +243,35 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
       await post(staged.endpoint, body(staged.view, 39));
       const a = await open();
       await post(a.endpoint, body(a.view));
-      const switched = await (await post(`${a.server.url}/api/diff/switch`, { diffType: 'staged' })).json();
+      const switched = await (
+        await post(`${a.server.url}/api/diff/switch`, { diffType: 'staged' })
+      ).json();
       expect(switched.draftState).toEqual({ found: true, draftGeneration: 39 });
       expect((await post(a.endpoint, body(a.view, 40))).status).toBe(409);
       const staleLoad = await fetch(a.endpoint);
       expect(staleLoad.status).toBe(409);
       expect(await staleLoad.json()).toMatchObject({ code: 'draft_target_changed' });
       const endpoint = `${a.server.url}/api/draft?target=${switched.localDraftTarget}&client=page-1`;
-      const stagedNote = { ...note, id: 'staged-note', localReviewTarget: switched.localDraftTarget };
-      await post(endpoint, { codeAnnotations: [...body(a.view).codeAnnotations, stagedNote], draftGeneration: 40 });
-      expect((await (await fetch(endpoint)).json()).codeAnnotations.map((a: CodeAnnotation) => a.id)).toEqual(['staged-note']);
-      expect((await post(`${a.server.url}/api/feedback?client=page-1`, { feedback: 'all notes', draftGeneration: 41 })).status).toBe(200);
+      const stagedNote = {
+        ...note,
+        id: 'staged-note',
+        localReviewTarget: switched.localDraftTarget,
+      };
+      await post(endpoint, {
+        codeAnnotations: [...body(a.view).codeAnnotations, stagedNote],
+        draftGeneration: 40,
+      });
+      expect(
+        (await (await fetch(endpoint)).json()).codeAnnotations.map((a: CodeAnnotation) => a.id),
+      ).toEqual(['staged-note']);
+      expect(
+        (
+          await post(`${a.server.url}/api/feedback?client=page-1`, {
+            feedback: 'all notes',
+            draftGeneration: 41,
+          })
+        ).status,
+      ).toBe(200);
       expect((await fetch((await open()).endpoint)).status).toBe(204);
       expect((await fetch((await open('staged')).endpoint)).status).toBe(204);
     });
@@ -199,24 +280,37 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
       test(`reloading on B preserves A through autosave and ${cleanup}`, async () => {
         const a = await open();
         await post(a.endpoint, body(a.view));
-        const b = await (await post(`${a.server.url}/api/diff/switch`, { diffType: 'unstaged' })).json();
+        const b = await (
+          await post(`${a.server.url}/api/diff/switch`, { diffType: 'unstaged' })
+        ).json();
         const endpoint = `${a.server.url}/api/draft?target=${b.localDraftTarget}`;
         const onB = { ...note, id: 'on-b', localReviewTarget: b.localDraftTarget };
         await post(`${endpoint}&client=page-1`, {
-          codeAnnotations: [...body(a.view).codeAnnotations, onB], draftGeneration: 4,
+          codeAnnotations: [...body(a.view).codeAnnotations, onB],
+          draftGeneration: 4,
         });
         // A reload (or a different tab) knows only B. Missing A isn't a deletion.
         const restored = await (await fetch(`${endpoint}&client=page-2`)).json();
         expect(restored.codeAnnotations.map((a: CodeAnnotation) => a.id)).toEqual(['on-b']);
-        expect((await post(`${endpoint}&client=page-2`, { ...restored, draftGeneration: 5 })).status).toBe(200);
+        expect(
+          (await post(`${endpoint}&client=page-2`, { ...restored, draftGeneration: 5 })).status,
+        ).toBe(200);
         const reopenedA = await open();
-        expect(await (await fetch(reopenedA.endpoint)).json()).toMatchObject({ codeAnnotations: [{ id: note.id }] });
-        const response = cleanup === 'discard'
-          ? await fetch(`${endpoint}&client=page-2&generation=6`, { method: 'DELETE' })
-          : await post(`${a.server.url}/api/${cleanup}?client=page-2&draftGeneration=6`, { feedback: 'B only', draftGeneration: 6 });
+        expect(await (await fetch(reopenedA.endpoint)).json()).toMatchObject({
+          codeAnnotations: [{ id: note.id }],
+        });
+        const response =
+          cleanup === 'discard'
+            ? await fetch(`${endpoint}&client=page-2&generation=6`, { method: 'DELETE' })
+            : await post(`${a.server.url}/api/${cleanup}?client=page-2&draftGeneration=6`, {
+                feedback: 'B only',
+                draftGeneration: 6,
+              });
         expect(response.status).toBe(200);
         expect((await fetch(endpoint)).status).toBe(204);
-        expect(await (await fetch(reopenedA.endpoint)).json()).toMatchObject({ codeAnnotations: [{ id: note.id }] });
+        expect(await (await fetch(reopenedA.endpoint)).json()).toMatchObject({
+          codeAnnotations: [{ id: note.id }],
+        });
       });
     }
 
@@ -237,7 +331,11 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
       const bin = join(root, 'bin');
       const gate = join(root, 'release-probe');
       mkdirSync(bin);
-      writeFileSync(join(bin, 'git'), `#!/bin/sh\nfor arg in "$@"; do\n  if [ "$arg" = ls-remote ]; then\n    while [ ! -e ${JSON.stringify(gate)} ]; do sleep 0.01; done\n  fi\ndone\nexec ${JSON.stringify(realGit)} "$@"\n`, { mode: 0o755 });
+      writeFileSync(
+        join(bin, 'git'),
+        `#!/bin/sh\nfor arg in "$@"; do\n  if [ "$arg" = ls-remote ]; then\n    while [ ! -e ${JSON.stringify(gate)} ]; do sleep 0.01; done\n  fi\ndone\nexec ${JSON.stringify(realGit)} "$@"\n`,
+        { mode: 0o755 },
+      );
       process.env.PATH = `${bin}:${process.env.PATH}`;
       process.env.PLANNOTATOR_GIT_REMOTE_CHECK = '1';
       try {
@@ -257,17 +355,27 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
         expect(draft).toMatchObject({ patchChanged: true, codeAnnotations: [{ id: note.id }] });
         expect((await post(early.endpoint, body(early.view, 4))).status).toBe(200);
         const restarted = await open('since-base', 'origin/main');
-        expect((await (await fetch(restarted.endpoint)).json()).codeAnnotations[0].id).toBe(note.id);
+        expect((await (await fetch(restarted.endpoint)).json()).codeAnnotations[0].id).toBe(
+          note.id,
+        );
         const explicit = await open('since-base', 'main', true);
         expect(explicit.view.localDraftTarget).not.toBe(upgraded.localDraftTarget);
         expect((await fetch(explicit.endpoint)).status).toBe(204);
-        const picked = await (await post(`${early.server.url}/api/diff/switch`, { diffType: 'since-base', base: 'main', explicitBase: true })).json();
+        const picked = await (
+          await post(`${early.server.url}/api/diff/switch`, {
+            diffType: 'since-base',
+            base: 'main',
+            explicitBase: true,
+          })
+        ).json();
         expect(picked.localDraftTarget).toBe(explicit.view.localDraftTarget);
         process.env.PLANNOTATOR_GIT_REMOTE_CHECK = '0';
         const offline = await open();
         expect(offline.view.base).toBe('main');
         expect(offline.view.localDraftTarget).toBe(explicit.view.localDraftTarget);
-      } finally { writeFileSync(gate, 'go'); }
+      } finally {
+        writeFileSync(gate, 'go');
+      }
     }, 15000);
 
     test('an unchanged legacy draft migrates without resurfacing after discard', async () => {
@@ -281,13 +389,16 @@ for (const [runtime, start] of [['Bun', startBun], ['Pi', startPi]] as const) {
 
     test('a switch never auto-merges an old unscoped draft; only the restore banner offers it', async () => {
       const a = await open();
-      const switchTo = async (diffType: string) => (await post(`${a.server.url}/api/diff/switch`, { diffType, base: 'main' })).json();
+      const switchTo = async (diffType: string) =>
+        (await post(`${a.server.url}/api/diff/switch`, { diffType, base: 'main' })).json();
       const uncommitted = await switchTo('uncommitted');
       await switchTo('since-base');
       saveDraft(contentHash(uncommitted.rawPatch), { codeAnnotations: [note], draftGeneration: 7 });
       const back = await switchTo('uncommitted');
       expect(back.draftState).toEqual({ found: false, draftGeneration: null });
-      const banner = await fetch(`${a.server.url}/api/draft?target=${back.localDraftTarget}&client=page-2`);
+      const banner = await fetch(
+        `${a.server.url}/api/draft?target=${back.localDraftTarget}&client=page-2`,
+      );
       expect((await banner.json()).codeAnnotations[0].id).toBe('note');
     });
 

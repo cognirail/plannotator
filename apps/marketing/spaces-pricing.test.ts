@@ -14,7 +14,12 @@ import {
 // the Yearly switch, the first answer). These guard that they never disagree.
 describe('Spaces pricing facts', () => {
   test('four cards: $0, $29, $59 and $119 a month, and $0, $319, $649 and $1,309 a year', () => {
-    expect(PLAN_CARDS.map((card) => card.name)).toEqual(['Free', 'Team 5', 'Team 10', 'Team Unlimited']);
+    expect(PLAN_CARDS.map((card) => card.name)).toEqual([
+      'Free',
+      'Team 5',
+      'Team 10',
+      'Team Unlimited',
+    ]);
     expect(PLAN_CARDS.map((card) => card.price('month'))).toEqual([
       { amount: '$0', per: null },
       { amount: '$29', per: 'a month' },
@@ -32,19 +37,27 @@ describe('Spaces pricing facts', () => {
   test('every paid plan saves what the Yearly switch and the first answer promise', () => {
     for (const plan of PRICED_PLAN_ORDER) {
       const cents = PRICED_PLANS[plan].cents;
-      if (cents === null) continue;
+      if (cents === null) {
+        continue;
+      }
       const monthsPaid = cents.year / cents.month;
       const percentOff = Math.floor((1 - monthsPaid / 12) * 100);
       expect(YEARLY_PERCENT_OFF, plan).toBe(`${percentOff} percent off`);
-      expect(YEARLY_SAVING, plan).toBe(`${12 - monthsPaid === 1 ? 'one month' : `${12 - monthsPaid} months`} free, ${percentOff} percent off`);
+      expect(YEARLY_SAVING, plan).toBe(
+        `${12 - monthsPaid === 1 ? 'one month' : `${12 - monthsPaid} months`} free, ${percentOff} percent off`,
+      );
     }
   });
 
   test('the first answer names every paid plan with the prices its card shows', () => {
     const answer = QUESTIONS[0]?.answer ?? '';
     for (const plan of PRICED_PLAN_ORDER) {
-      if (PRICED_PLANS[plan].cents === null) continue;
-      expect(answer).toContain(`${PRICED_PLANS[plan].name} is ${planPriceWords(plan, 'month')} or ${planPriceWords(plan, 'year')}.`);
+      if (PRICED_PLANS[plan].cents === null) {
+        continue;
+      }
+      expect(answer).toContain(
+        `${PRICED_PLANS[plan].name} is ${planPriceWords(plan, 'month')} or ${planPriceWords(plan, 'year')}.`,
+      );
     }
   });
 
@@ -79,15 +92,23 @@ describe('Spaces pricing facts', () => {
     const full = QUESTIONS.find((item) => item.question === 'What happens when a plan is full?');
     expect(full).toBeDefined();
     for (const card of PLAN_CARDS) {
-      const limit = card.includes.map((row) => /^Up to (\d+) members$/.exec(row)?.[1]).find(Boolean);
-      if (card.id === 'free' || limit === undefined) continue;
+      const limit = card.includes
+        .map((row) => /^Up to (\d+) members$/.exec(row)?.[1])
+        .find(Boolean);
+      if (card.id === 'free' || limit === undefined) {
+        continue;
+      }
       expect(full?.answer, card.id).toMatch(new RegExp(`${card.name} (holds )?up to ${limit}\\b`));
     }
   });
 
   test('no plan is called plain "Team" and no retired price is stated', () => {
     const words = [
-      ...PLAN_CARDS.flatMap((card) => [card.name, ...card.includes, ...(['month', 'year'] as const).map((at) => card.price(at).amount)]),
+      ...PLAN_CARDS.flatMap((card) => [
+        card.name,
+        ...card.includes,
+        ...(['month', 'year'] as const).map((at) => card.price(at).amount),
+      ]),
       ...QUESTIONS.flatMap((item) => [item.question, item.answer, item.small ?? '']),
     ].join('\n');
     expect(words).not.toMatch(/\bTeam\b(?! (?:5|10|Unlimited)\b)(?=[ .,])/);

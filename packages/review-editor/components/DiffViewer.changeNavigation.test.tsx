@@ -22,7 +22,8 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -47,9 +48,15 @@ const hasDom = typeof document !== 'undefined';
 
 const OLD_LINES = Array.from({ length: 40 }, (_, i) => `const line${i + 1} = ${i + 1};`);
 const NEW_LINES = OLD_LINES.flatMap((line, i) => {
-  if (i + 1 === 5) return ['const line5 = 500;'];
-  if (i + 1 === 12) return ['const line12 = 1200;', 'const line12b = 12;'];
-  if (i + 1 === 31) return [];
+  if (i + 1 === 5) {
+    return ['const line5 = 500;'];
+  }
+  if (i + 1 === 12) {
+    return ['const line12 = 1200;', 'const line12b = 12;'];
+  }
+  if (i + 1 === 31) {
+    return [];
+  }
   return [line];
 });
 const OLD_CONTENTS = `${OLD_LINES.join('\n')}\n`;
@@ -125,11 +132,34 @@ describe.if(hasDom)('DiffViewer change navigation (DOM, real Pierre)', () => {
       const index = this.getAttribute('data-line-index');
       if (index != null) {
         const top = Number.parseInt(index, 10) * ROW - scrollTop;
-        return { top, bottom: top + ROW, height: ROW, left: 0, right: 800, width: 800, x: 0, y: top, toJSON() {} } as DOMRect;
+        return {
+          top,
+          bottom: top + ROW,
+          height: ROW,
+          left: 0,
+          right: 800,
+          width: 800,
+          x: 0,
+          y: top,
+          toJSON() {},
+        } as DOMRect;
       }
-      return { top: 0, bottom: viewHeight, height: viewHeight, left: 0, right: 800, width: 800, x: 0, y: 0, toJSON() {} } as DOMRect;
+      return {
+        top: 0,
+        bottom: viewHeight,
+        height: viewHeight,
+        left: 0,
+        right: 800,
+        width: 800,
+        x: 0,
+        y: 0,
+        toJSON() {},
+      } as DOMRect;
     };
-    HTMLElement.prototype.scrollTo = function (this: HTMLElement, options?: ScrollToOptions | number) {
+    HTMLElement.prototype.scrollTo = function (
+      this: HTMLElement,
+      options?: ScrollToOptions | number,
+    ) {
       if (typeof options === 'object' && options && typeof options.top === 'number') {
         scrolls.push(options.top);
         scrollTop = options.top;
@@ -141,8 +171,14 @@ describe.if(hasDom)('DiffViewer change navigation (DOM, real Pierre)', () => {
       set: () => {},
     });
     // The diff is far taller than the view: 40 lines of ROW px.
-    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => 40 * ROW + viewHeight });
-    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => viewHeight });
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+      configurable: true,
+      get: () => 40 * ROW + viewHeight,
+    });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+      configurable: true,
+      get: () => viewHeight,
+    });
   });
 
   afterEach(async () => {
@@ -160,13 +196,22 @@ describe.if(hasDom)('DiffViewer change navigation (DOM, real Pierre)', () => {
     delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
   });
 
-  async function mount({ fullContents, changeNavigation = true }: { fullContents: boolean; changeNavigation?: boolean }) {
+  async function mount({
+    fullContents,
+    changeNavigation = true,
+  }: {
+    fullContents: boolean;
+    changeNavigation?: boolean;
+  }) {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
-      const body = url.startsWith('/api/file-content') && fullContents
-        ? { oldContent: OLD_CONTENTS, newContent: NEW_CONTENTS }
-        : { oldContent: null, newContent: null };
-      return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+      const body =
+        url.startsWith('/api/file-content') && fullContents
+          ? { oldContent: OLD_CONTENTS, newContent: NEW_CONTENTS }
+          : { oldContent: null, newContent: null };
+      return new Response(JSON.stringify(body), {
+        headers: { 'content-type': 'application/json' },
+      });
     }) as typeof fetch;
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -175,8 +220,8 @@ describe.if(hasDom)('DiffViewer change navigation (DOM, real Pierre)', () => {
       root!.render(
         <DiffViewer
           patch={PATCH}
-          filePath="calc.ts"
-          diffStyle="unified"
+          filePath='calc.ts'
+          diffStyle='unified'
           annotations={[]}
           selectedAnnotationId={null}
           scrollTargetAnnotation={null}
@@ -195,7 +240,9 @@ describe.if(hasDom)('DiffViewer change navigation (DOM, real Pierre)', () => {
     // Rows of the last change painted (and, with contents, the expanded diff).
     for (let turn = 0; turn < 400; turn += 1) {
       const rows = findRows(host);
-      if (rows.has(THIRD) && (!fullContents || hasExpandButtons(host))) break;
+      if (rows.has(THIRD) && (!fullContents || hasExpandButtons(host))) {
+        break;
+      }
       await act(async () => {
         await sleep(25);
       });
@@ -215,7 +262,9 @@ describe.if(hasDom)('DiffViewer change navigation (DOM, real Pierre)', () => {
           rows.add(Number.parseInt(index, 10));
         }
         const shadow = (el as HTMLElement).shadowRoot;
-        if (shadow) visit(shadow);
+        if (shadow) {
+          visit(shadow);
+        }
       }
     };
     visit(container);
@@ -225,17 +274,25 @@ describe.if(hasDom)('DiffViewer change navigation (DOM, real Pierre)', () => {
   function hasExpandButtons(container: HTMLElement): boolean {
     let found = false;
     const visit = (node: ParentNode) => {
-      if (node.querySelector('[data-expand-button]')) found = true;
+      if (node.querySelector('[data-expand-button]')) {
+        found = true;
+      }
       for (const el of node.querySelectorAll('*')) {
         const shadow = (el as HTMLElement).shadowRoot;
-        if (shadow) visit(shadow);
+        if (shadow) {
+          visit(shadow);
+        }
       }
     };
     visit(container);
     return found;
   }
 
-  function press(key: string, init: KeyboardEventInit = {}, target: EventTarget = window): KeyboardEvent {
+  function press(
+    key: string,
+    init: KeyboardEventInit = {},
+    target: EventTarget = window,
+  ): KeyboardEvent {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
     act(() => {
       target.dispatchEvent(event);
@@ -248,8 +305,11 @@ describe.if(hasDom)('DiffViewer change navigation (DOM, real Pierre)', () => {
       await mount({ fullContents });
       // The changes Pierre painted are the ones the jump targets: two inside
       // the first hunk, one in the second.
-      expect([...findRows(host!)].filter((u) => u === FIRST || u === SECOND || u === THIRD).sort((a, b) => a - b))
-        .toEqual([FIRST, SECOND, THIRD]);
+      expect(
+        [...findRows(host!)]
+          .filter((u) => u === FIRST || u === SECOND || u === THIRD)
+          .sort((a, b) => a - b),
+      ).toEqual([FIRST, SECOND, THIRD]);
 
       expect(press('n').defaultPrevented).toBe(true);
       press('n');

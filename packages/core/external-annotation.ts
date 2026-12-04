@@ -12,21 +12,21 @@
 
 // Reply-threading validation for PATCH ingest, re-exported so both HTTP
 // adapters import it from the module they already use.
-export { validateReplyTarget } from "./annotation-threads";
+export { validateReplyTarget } from './annotation-threads';
 
 import {
   parseDiagramAdditionalTargets,
   DIAGRAM_ANCHOR_EXPECTATION,
   parseDiagramAnchor,
   type DiagramAnchor,
-} from "./diagram-anchor";
-import { parseImageRegion, type ImageRegion } from "./image-region";
+} from './diagram-anchor';
+import { parseImageRegion, type ImageRegion } from './image-region';
 import {
   MAX_PAGE_URL_LENGTH,
   parseHtmlAdditionalTargets,
   parseHtmlElementAnchor,
   parseHtmlElementContext,
-} from "./html-anchor";
+} from './html-anchor';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -36,11 +36,11 @@ import {
 export type StorableAnnotation = { id: string; source?: string };
 
 export type ExternalAnnotationEvent<T = unknown> =
-  | { type: "snapshot"; annotations: T[] }
-  | { type: "add"; annotations: T[] }
-  | { type: "remove"; ids: string[] }
-  | { type: "clear"; source?: string }
-  | { type: "update"; id: string; annotation: T }
+  | { type: 'snapshot'; annotations: T[] }
+  | { type: 'add'; annotations: T[] }
+  | { type: 'remove'; ids: string[] }
+  | { type: 'clear'; source?: string }
+  | { type: 'update'; id: string; annotation: T }
   /**
    * Not an annotation change: the agent session that opened this review
    * closed it (`POST /api/host/close`, packages/shared/host-control.ts). The
@@ -48,7 +48,7 @@ export type ExternalAnnotationEvent<T = unknown> =
    * "agent" when the agent asked to close it, "session" when plan mode or the
    * agent session itself ended (Pi's plan review).
    */
-  | { type: "session-closed"; by: "agent" | "session"; unsentAnnotations: number }
+  | { type: 'session-closed'; by: 'agent' | 'session'; unsentAnnotations: number }
   /**
    * Not an annotation change: whether the agent that asked for this code
    * review is gone, so nothing can receive its decision
@@ -56,14 +56,14 @@ export type ExternalAnnotationEvent<T = unknown> =
    * host has set it, to every stream that opens. The review stays open: the tab keeps
    * every comment and its draft, and says so.
    */
-  | { type: "agent-gone"; gone: boolean };
+  | { type: 'agent-gone'; gone: boolean };
 
 // ---------------------------------------------------------------------------
 // SSE helpers
 // ---------------------------------------------------------------------------
 
 /** Heartbeat comment to keep SSE connections alive (sent every 30s). */
-export const HEARTBEAT_COMMENT = ":\n\n";
+export const HEARTBEAT_COMMENT = ':\n\n';
 
 /** Interval in ms between heartbeat comments. */
 export const HEARTBEAT_INTERVAL_MS = 30_000;
@@ -89,8 +89,8 @@ export interface ParseError {
  *   - A batch wrapper: `{ annotations: [{ source: "...", ... }, ...] }`
  */
 function unwrapBody(body: unknown): Record<string, unknown>[] | ParseError {
-  if (!body || typeof body !== "object") {
-    return { error: "Request body must be a JSON object" };
+  if (!body || typeof body !== 'object') {
+    return { error: 'Request body must be a JSON object' };
   }
 
   const obj = body as Record<string, unknown>;
@@ -98,12 +98,12 @@ function unwrapBody(body: unknown): Record<string, unknown>[] | ParseError {
   // Batch format: { annotations: [...] }
   if (Array.isArray(obj.annotations)) {
     if (obj.annotations.length === 0) {
-      return { error: "annotations array must not be empty" };
+      return { error: 'annotations array must not be empty' };
     }
     const items: Record<string, unknown>[] = [];
     for (let i = 0; i < obj.annotations.length; i++) {
       const item = obj.annotations[i];
-      if (!item || typeof item !== "object") {
+      if (!item || typeof item !== 'object') {
         return { error: `annotations[${i}] must be an object` };
       }
       items.push(item as Record<string, unknown>);
@@ -112,16 +112,20 @@ function unwrapBody(body: unknown): Record<string, unknown>[] | ParseError {
   }
 
   // Single format: { source: "...", ... }
-  if (typeof obj.source === "string") {
+  if (typeof obj.source === 'string') {
     return [obj as Record<string, unknown>];
   }
 
   return { error: 'Missing required "source" field or "annotations" array' };
 }
 
-function requireString(obj: Record<string, unknown>, field: string, index: number): string | ParseError {
+function requireString(
+  obj: Record<string, unknown>,
+  field: string,
+  index: number,
+): string | ParseError {
   const val = obj[field];
-  if (typeof val !== "string" || val.length === 0) {
+  if (typeof val !== 'string' || val.length === 0) {
     return { error: `annotations[${index}] missing required "${field}" field` };
   }
   return val;
@@ -152,36 +156,41 @@ interface PlanAnnotation {
   imageRegion?: ImageRegion;
 }
 
-const VALID_PLAN_TYPES = ["DELETION", "COMMENT", "GLOBAL_COMMENT"];
+const VALID_PLAN_TYPES = ['DELETION', 'COMMENT', 'GLOBAL_COMMENT'];
 
-export function transformPlanInput(
-  body: unknown,
-): { annotations: PlanAnnotation[] } | ParseError {
+export function transformPlanInput(body: unknown): { annotations: PlanAnnotation[] } | ParseError {
   const items = unwrapBody(body);
-  if ("error" in items) return items;
+  if ('error' in items) {
+    return items;
+  }
 
   const annotations: PlanAnnotation[] = [];
   for (let i = 0; i < items.length; i++) {
     const obj = items[i];
 
-    const source = requireString(obj, "source", i);
-    if (typeof source !== "string") return source;
+    const source = requireString(obj, 'source', i);
+    if (typeof source !== 'string') {
+      return source;
+    }
 
     // Must have text content
-    if (typeof obj.text !== "string" || obj.text.length === 0) {
+    if (typeof obj.text !== 'string' || obj.text.length === 0) {
       return { error: `annotations[${i}] missing required "text" field` };
     }
 
     // Validate type if provided, default to GLOBAL_COMMENT
-    const type = typeof obj.type === "string" ? obj.type : "GLOBAL_COMMENT";
+    const type = typeof obj.type === 'string' ? obj.type : 'GLOBAL_COMMENT';
     if (!VALID_PLAN_TYPES.includes(type)) {
       return {
-        error: `annotations[${i}] invalid type "${type}". Must be one of: ${VALID_PLAN_TYPES.join(", ")}`,
+        error: `annotations[${i}] invalid type "${type}". Must be one of: ${VALID_PLAN_TYPES.join(', ')}`,
       };
     }
 
     // DELETION requires originalText (the text to remove)
-    if (type === "DELETION" && (typeof obj.originalText !== "string" || obj.originalText.length === 0)) {
+    if (
+      type === 'DELETION' &&
+      (typeof obj.originalText !== 'string' || obj.originalText.length === 0)
+    ) {
       return { error: `annotations[${i}] DELETION type requires non-empty "originalText" field` };
     }
 
@@ -189,7 +198,10 @@ export function transformPlanInput(
     // External agents that want sidebar-only feedback should use GLOBAL_COMMENT
     // instead — without a phrase to anchor to, a COMMENT renders as an empty
     // quote bubble in the sidebar and exports as `Feedback on: ""`.
-    if (type === "COMMENT" && (typeof obj.originalText !== "string" || obj.originalText.length === 0)) {
+    if (
+      type === 'COMMENT' &&
+      (typeof obj.originalText !== 'string' || obj.originalText.length === 0)
+    ) {
       return {
         error: `annotations[${i}] COMMENT requires non-empty "originalText" field. Use GLOBAL_COMMENT for sidebar-only feedback.`,
       };
@@ -202,7 +214,9 @@ export function transformPlanInput(
     if (obj.diagramAnchor !== undefined) {
       const parsed = parseDiagramAnchor(obj.diagramAnchor);
       if (parsed === null) {
-        return { error: `annotations[${i}] invalid "diagramAnchor" (${DIAGRAM_ANCHOR_EXPECTATION})` };
+        return {
+          error: `annotations[${i}] invalid "diagramAnchor" (${DIAGRAM_ANCHOR_EXPECTATION})`,
+        };
       }
       diagramAnchor = parsed;
     }
@@ -213,21 +227,23 @@ export function transformPlanInput(
     if (obj.imageRegion !== undefined) {
       const parsed = parseImageRegion(obj.imageRegion);
       if (parsed === null) {
-        return { error: `annotations[${i}] invalid "imageRegion" (expected { v: 1, src, sourceLine, box: { x, y, w, h }, naturalWidth, naturalHeight } with the box inside the image)` };
+        return {
+          error: `annotations[${i}] invalid "imageRegion" (expected { v: 1, src, sourceLine, box: { x, y, w, h }, naturalWidth, naturalHeight } with the box inside the image)`,
+        };
       }
       imageRegion = parsed;
     }
 
     annotations.push({
       id: crypto.randomUUID(),
-      blockId: "external",
+      blockId: 'external',
       startOffset: 0,
       endOffset: 0,
       type,
       text: String(obj.text),
-      originalText: typeof obj.originalText === "string" ? obj.originalText : "",
+      originalText: typeof obj.originalText === 'string' ? obj.originalText : '',
       createdA: Date.now(),
-      author: typeof obj.author === "string" ? obj.author : undefined,
+      author: typeof obj.author === 'string' ? obj.author : undefined,
       source,
       ...(diagramAnchor !== undefined && { diagramAnchor }),
       ...(imageRegion !== undefined && { imageRegion }),
@@ -264,7 +280,7 @@ interface ReviewAnnotation {
   prNumber?: number;
   prTitle?: string;
   prRepo?: string;
-  diffScope?: "layer" | "full-stack";
+  diffScope?: 'layer' | 'full-stack';
   commitSha?: string;
   commitSubject?: string;
   gitButlerDiffType?: string;
@@ -273,13 +289,13 @@ interface ReviewAnnotation {
   gitButlerSnapshotId?: string;
 }
 
-const VALID_REVIEW_TYPES = ["comment", "suggestion", "concern"];
-const VALID_SIDES = ["old", "new"];
-const VALID_SCOPES = ["line", "file", "general"];
+const VALID_REVIEW_TYPES = ['comment', 'suggestion', 'concern'];
+const VALID_SIDES = ['old', 'new'];
+const VALID_SCOPES = ['line', 'file', 'general'];
 
 /** A review finding's placement, derived from what it carries. */
 export type FindingPlacement = {
-  scope: "line" | "file" | "general";
+  scope: 'line' | 'file' | 'general';
   filePath: string;
   lineStart: number;
   lineEnd: number;
@@ -300,39 +316,43 @@ export function classifyFindingPlacement(
   lineEnd: number | null | undefined,
 ): FindingPlacement {
   const hasFile = filePath.length > 0;
-  const hasLine = typeof lineStart === "number";
+  const hasLine = typeof lineStart === 'number';
   if (hasFile && hasLine) {
     return {
-      scope: "line",
+      scope: 'line',
       filePath,
       lineStart,
-      lineEnd: typeof lineEnd === "number" ? lineEnd : lineStart,
+      lineEnd: typeof lineEnd === 'number' ? lineEnd : lineStart,
     };
   }
   if (hasFile) {
-    return { scope: "file", filePath, lineStart: 0, lineEnd: 0 };
+    return { scope: 'file', filePath, lineStart: 0, lineEnd: 0 };
   }
-  return { scope: "general", filePath: "", lineStart: 0, lineEnd: 0 };
+  return { scope: 'general', filePath: '', lineStart: 0, lineEnd: 0 };
 }
 
 export function transformReviewInput(
   body: unknown,
 ): { annotations: ReviewAnnotation[] } | ParseError {
   const items = unwrapBody(body);
-  if ("error" in items) return items;
+  if ('error' in items) {
+    return items;
+  }
 
   const annotations: ReviewAnnotation[] = [];
   for (let i = 0; i < items.length; i++) {
     const obj = items[i];
 
-    const source = requireString(obj, "source", i);
-    if (typeof source !== "string") return source;
+    const source = requireString(obj, 'source', i);
+    if (typeof source !== 'string') {
+      return source;
+    }
 
     // scope: optional, defaults to "line"
-    const scope = typeof obj.scope === "string" ? obj.scope : "line";
+    const scope = typeof obj.scope === 'string' ? obj.scope : 'line';
     if (!VALID_SCOPES.includes(scope)) {
       return {
-        error: `annotations[${i}] invalid scope "${scope}". Must be one of: ${VALID_SCOPES.join(", ")}`,
+        error: `annotations[${i}] invalid scope "${scope}". Must be one of: ${VALID_SCOPES.join(', ')}`,
       };
     }
 
@@ -342,46 +362,48 @@ export function transformReviewInput(
     //             rather than quietly passing as a vaguer comment.
     //   file    → filePath required; line ignored (defaults to 0).
     //   general → no file, no line (review-level; defaults to "" / 0).
-    let filePath = "";
+    let filePath = '';
     let lineStart = 0;
     let lineEnd = 0;
-    if (scope !== "general") {
-      const fp = requireString(obj, "filePath", i);
-      if (typeof fp !== "string") return fp;
+    if (scope !== 'general') {
+      const fp = requireString(obj, 'filePath', i);
+      if (typeof fp !== 'string') {
+        return fp;
+      }
       filePath = fp;
-      if (scope === "line") {
-        if (typeof obj.lineStart !== "number") {
+      if (scope === 'line') {
+        if (typeof obj.lineStart !== 'number') {
           return { error: `annotations[${i}] missing required "lineStart" field` };
         }
-        if (typeof obj.lineEnd !== "number") {
+        if (typeof obj.lineEnd !== 'number') {
           return { error: `annotations[${i}] missing required "lineEnd" field` };
         }
         lineStart = obj.lineStart;
         lineEnd = obj.lineEnd;
       } else {
-        lineStart = typeof obj.lineStart === "number" ? obj.lineStart : 0;
-        lineEnd = typeof obj.lineEnd === "number" ? obj.lineEnd : 0;
+        lineStart = typeof obj.lineStart === 'number' ? obj.lineStart : 0;
+        lineEnd = typeof obj.lineEnd === 'number' ? obj.lineEnd : 0;
       }
     }
 
     // side: optional, defaults to "new"
-    const side = typeof obj.side === "string" ? obj.side : "new";
+    const side = typeof obj.side === 'string' ? obj.side : 'new';
     if (!VALID_SIDES.includes(side)) {
       return {
-        error: `annotations[${i}] invalid side "${side}". Must be one of: ${VALID_SIDES.join(", ")}`,
+        error: `annotations[${i}] invalid side "${side}". Must be one of: ${VALID_SIDES.join(', ')}`,
       };
     }
 
     // type: optional, defaults to "comment"
-    const type = typeof obj.type === "string" ? obj.type : "comment";
+    const type = typeof obj.type === 'string' ? obj.type : 'comment';
     if (!VALID_REVIEW_TYPES.includes(type)) {
       return {
-        error: `annotations[${i}] invalid type "${type}". Must be one of: ${VALID_REVIEW_TYPES.join(", ")}`,
+        error: `annotations[${i}] invalid type "${type}". Must be one of: ${VALID_REVIEW_TYPES.join(', ')}`,
       };
     }
 
     // Must have at least text or suggestedCode
-    if (typeof obj.text !== "string" && typeof obj.suggestedCode !== "string") {
+    if (typeof obj.text !== 'string' && typeof obj.suggestedCode !== 'string') {
       return {
         error: `annotations[${i}] must have at least one of: text, suggestedCode`,
       };
@@ -389,14 +411,14 @@ export function transformReviewInput(
 
     if (
       obj.prNumber !== undefined &&
-      (typeof obj.prNumber !== "number" || !Number.isSafeInteger(obj.prNumber) || obj.prNumber <= 0)
+      (typeof obj.prNumber !== 'number' || !Number.isSafeInteger(obj.prNumber) || obj.prNumber <= 0)
     ) {
       return { error: `annotations[${i}] invalid prNumber. Must be a positive integer` };
     }
     if (
       obj.diffScope !== undefined &&
-      obj.diffScope !== "layer" &&
-      obj.diffScope !== "full-stack"
+      obj.diffScope !== 'layer' &&
+      obj.diffScope !== 'full-stack'
     ) {
       return { error: `annotations[${i}] invalid diffScope. Must be one of: layer, full-stack` };
     }
@@ -409,27 +431,37 @@ export function transformReviewInput(
       lineStart,
       lineEnd,
       side,
-      text: typeof obj.text === "string" ? obj.text : undefined,
-      suggestedCode: typeof obj.suggestedCode === "string" ? obj.suggestedCode : undefined,
-      originalCode: typeof obj.originalCode === "string" ? obj.originalCode : undefined,
+      text: typeof obj.text === 'string' ? obj.text : undefined,
+      suggestedCode: typeof obj.suggestedCode === 'string' ? obj.suggestedCode : undefined,
+      originalCode: typeof obj.originalCode === 'string' ? obj.originalCode : undefined,
       createdAt: Date.now(),
-      author: typeof obj.author === "string" ? obj.author : undefined,
+      author: typeof obj.author === 'string' ? obj.author : undefined,
       source,
       // Agent review metadata (optional — only set by agent review findings)
-      ...(typeof obj.severity === "string" && { severity: obj.severity }),
-      ...(typeof obj.reasoning === "string" && { reasoning: obj.reasoning }),
-      ...(typeof obj.reviewProfileLabel === "string" && { reviewProfileLabel: obj.reviewProfileLabel }),
-      ...(typeof obj.prUrl === "string" && { prUrl: obj.prUrl }),
-      ...(typeof obj.prNumber === "number" && { prNumber: obj.prNumber }),
-      ...(typeof obj.prTitle === "string" && { prTitle: obj.prTitle }),
-      ...(typeof obj.prRepo === "string" && { prRepo: obj.prRepo }),
-      ...((obj.diffScope === "layer" || obj.diffScope === "full-stack") && { diffScope: obj.diffScope }),
-      ...(typeof obj.commitSha === "string" && { commitSha: obj.commitSha }),
-      ...(typeof obj.commitSubject === "string" && { commitSubject: obj.commitSubject }),
-      ...(typeof obj.gitButlerDiffType === "string" && { gitButlerDiffType: obj.gitButlerDiffType }),
-      ...(typeof obj.gitButlerDiffLabel === "string" && { gitButlerDiffLabel: obj.gitButlerDiffLabel }),
-      ...(typeof obj.gitButlerBase === "string" && { gitButlerBase: obj.gitButlerBase }),
-      ...(typeof obj.gitButlerSnapshotId === "string" && { gitButlerSnapshotId: obj.gitButlerSnapshotId }),
+      ...(typeof obj.severity === 'string' && { severity: obj.severity }),
+      ...(typeof obj.reasoning === 'string' && { reasoning: obj.reasoning }),
+      ...(typeof obj.reviewProfileLabel === 'string' && {
+        reviewProfileLabel: obj.reviewProfileLabel,
+      }),
+      ...(typeof obj.prUrl === 'string' && { prUrl: obj.prUrl }),
+      ...(typeof obj.prNumber === 'number' && { prNumber: obj.prNumber }),
+      ...(typeof obj.prTitle === 'string' && { prTitle: obj.prTitle }),
+      ...(typeof obj.prRepo === 'string' && { prRepo: obj.prRepo }),
+      ...((obj.diffScope === 'layer' || obj.diffScope === 'full-stack') && {
+        diffScope: obj.diffScope,
+      }),
+      ...(typeof obj.commitSha === 'string' && { commitSha: obj.commitSha }),
+      ...(typeof obj.commitSubject === 'string' && { commitSubject: obj.commitSubject }),
+      ...(typeof obj.gitButlerDiffType === 'string' && {
+        gitButlerDiffType: obj.gitButlerDiffType,
+      }),
+      ...(typeof obj.gitButlerDiffLabel === 'string' && {
+        gitButlerDiffLabel: obj.gitButlerDiffLabel,
+      }),
+      ...(typeof obj.gitButlerBase === 'string' && { gitButlerBase: obj.gitButlerBase }),
+      ...(typeof obj.gitButlerSnapshotId === 'string' && {
+        gitButlerSnapshotId: obj.gitButlerSnapshotId,
+      }),
     });
   }
 
@@ -495,23 +527,27 @@ export function createAnnotationStore<T extends StorableAnnotation>(): Annotatio
           annotations.push(item);
         }
         version++;
-        emit({ type: "add", annotations: items });
+        emit({ type: 'add', annotations: items });
       }
       return items;
     },
 
     remove(id) {
       const idx = annotations.findIndex((a) => a.id === id);
-      if (idx === -1) return false;
+      if (idx === -1) {
+        return false;
+      }
       annotations.splice(idx, 1);
       version++;
-      emit({ type: "remove", ids: [id] });
+      emit({ type: 'remove', ids: [id] });
       return true;
     },
 
     update(id, fields) {
       const idx = annotations.findIndex((a) => a.id === id);
-      if (idx === -1) return null;
+      if (idx === -1) {
+        return null;
+      }
       // Identity fields are pinned and can never be set, cleared, or changed
       // by an update: `id` addresses the annotation, and `source` is the
       // security marker the feedback exporters key on — a tool-submitted
@@ -525,7 +561,7 @@ export function createAnnotationStore<T extends StorableAnnotation>(): Annotatio
       const merged = { ...annotations[idx], ...(patch as Partial<T>) } as T;
       annotations[idx] = merged;
       version++;
-      emit({ type: "update", id, annotation: merged });
+      emit({ type: 'update', id, annotation: merged });
       return merged;
     },
 
@@ -539,7 +575,7 @@ export function createAnnotationStore<T extends StorableAnnotation>(): Annotatio
       const removed = before - annotations.length;
       if (removed > 0) {
         version++;
-        emit({ type: "clear", source });
+        emit({ type: 'clear', source });
       }
       return removed;
     },
@@ -549,7 +585,7 @@ export function createAnnotationStore<T extends StorableAnnotation>(): Annotatio
       if (count > 0) {
         annotations.length = 0;
         version++;
-        emit({ type: "clear" });
+        emit({ type: 'clear' });
       }
       return count;
     },
@@ -594,7 +630,7 @@ export function createAnnotationStore<T extends StorableAnnotation>(): Annotatio
  * is normalized to `undefined` so the stored row never holds a nullish value
  * a consumer could read a property off; a required field refuses it.
  */
-export type AnnotationPatchMode = "plan" | "review";
+export type AnnotationPatchMode = 'plan' | 'review';
 
 type FieldValidator = (value: unknown) => { value: unknown } | ParseError;
 
@@ -606,51 +642,53 @@ const MAX_PATCH_IMAGE_STRING = 4096;
 const ok = (value: unknown): { value: unknown } => ({ value });
 
 const str: FieldValidator = (value) =>
-  typeof value === "string" ? ok(value) : { error: "must be a string" };
+  typeof value === 'string' ? ok(value) : { error: 'must be a string' };
 
 const bool: FieldValidator = (value) =>
-  typeof value === "boolean" ? ok(value) : { error: "must be a boolean" };
+  typeof value === 'boolean' ? ok(value) : { error: 'must be a boolean' };
 
 const finiteNumber: FieldValidator = (value) =>
-  typeof value === "number" && Number.isFinite(value)
+  typeof value === 'number' && Number.isFinite(value)
     ? ok(value)
-    : { error: "must be a finite number" };
+    : { error: 'must be a finite number' };
 
 const positiveInt: FieldValidator = (value) =>
-  typeof value === "number" && Number.isSafeInteger(value) && value > 0
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0
     ? ok(value)
-    : { error: "must be a positive integer" };
+    : { error: 'must be a positive integer' };
 
 const oneOf =
   (values: readonly string[]): FieldValidator =>
   (value) =>
-    typeof value === "string" && values.includes(value)
+    typeof value === 'string' && values.includes(value)
       ? ok(value)
-      : { error: `must be one of: ${values.join(", ")}` };
+      : { error: `must be one of: ${values.join(', ')}` };
 
 const cappedStr =
   (max: number): FieldValidator =>
   (value) =>
-    typeof value === "string" && value.length <= max
+    typeof value === 'string' && value.length <= max
       ? ok(value)
       : { error: `must be a string of at most ${max} characters` };
 
 /** Attached images: `{ path, name }` pairs. */
 const imageList: FieldValidator = (value) => {
-  if (!Array.isArray(value)) return { error: "must be an array" };
+  if (!Array.isArray(value)) {
+    return { error: 'must be an array' };
+  }
   if (value.length > MAX_PATCH_IMAGES) {
     return { error: `must have at most ${MAX_PATCH_IMAGES} entries` };
   }
-  const out: Array<{ path: string; name: string }> = [];
+  const out: { path: string; name: string }[] = [];
   for (const entry of value) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      return { error: "entries must be { path, name } objects" };
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      return { error: 'entries must be { path, name } objects' };
     }
     const { path, name } = entry as Record<string, unknown>;
-    if (typeof path !== "string" || path.length === 0 || path.length > MAX_PATCH_IMAGE_STRING) {
+    if (typeof path !== 'string' || path.length === 0 || path.length > MAX_PATCH_IMAGE_STRING) {
       return { error: 'entries need a non-empty string "path"' };
     }
-    if (typeof name !== "string" || name.length > MAX_PATCH_IMAGE_STRING) {
+    if (typeof name !== 'string' || name.length > MAX_PATCH_IMAGE_STRING) {
       return { error: 'entries need a string "name"' };
     }
     out.push({ path, name });
@@ -664,7 +702,9 @@ const viaParser =
   <T>(parse: (value: unknown) => T | null | undefined, hint: string): FieldValidator =>
   (value) => {
     const parsed = parse(value);
-    if (parsed === null || parsed === undefined) return { error: hint };
+    if (parsed === null || parsed === undefined) {
+      return { error: hint };
+    }
     return ok(parsed);
   };
 
@@ -673,7 +713,7 @@ const viaParser =
 const viaArrayParser =
   <T>(parse: (value: unknown) => T[]): FieldValidator =>
   (value) =>
-    Array.isArray(value) ? ok(parse(value)) : { error: "must be an array" };
+    Array.isArray(value) ? ok(parse(value)) : { error: 'must be an array' };
 
 const PLAN_PATCH_FIELDS: Record<string, FieldValidator> = {
   type: oneOf(VALID_PLAN_TYPES),
@@ -683,17 +723,14 @@ const PLAN_PATCH_FIELDS: Record<string, FieldValidator> = {
   images: imageList,
   isQuickLabel: bool,
   quickLabelTip: str,
-  diffContext: oneOf(["added", "removed", "modified"]),
+  diffContext: oneOf(['added', 'removed', 'modified']),
   pageUrl: cappedStr(MAX_PAGE_URL_LENGTH),
   prUrl: str,
   inReplyTo: str,
   blockId: str,
   startOffset: finiteNumber,
   endOffset: finiteNumber,
-  diagramAnchor: viaParser(
-    parseDiagramAnchor,
-    DIAGRAM_ANCHOR_EXPECTATION,
-  ),
+  diagramAnchor: viaParser(parseDiagramAnchor, DIAGRAM_ANCHOR_EXPECTATION),
   diagramAdditionalTargets: viaArrayParser((value) =>
     parseDiagramAdditionalTargets(value, MAX_DIAGRAM_ADDITIONAL_TARGETS),
   ),
@@ -701,10 +738,7 @@ const PLAN_PATCH_FIELDS: Record<string, FieldValidator> = {
     parseImageRegion,
     'expected { v: 1, src, sourceLine, box: { x, y, w, h }, naturalWidth, naturalHeight } with the box inside the image',
   ),
-  htmlAnchor: viaParser(
-    parseHtmlElementAnchor,
-    'expected { selector, tagName, text?, point? }',
-  ),
+  htmlAnchor: viaParser(parseHtmlElementAnchor, 'expected { selector, tagName, text?, point? }'),
   htmlAdditionalTargets: viaArrayParser((value) => parseHtmlAdditionalTargets(value)),
   elementContext: viaParser(
     parseHtmlElementContext,
@@ -729,16 +763,18 @@ const REVIEW_PATCH_FIELDS: Record<string, FieldValidator> = {
   originalCode: str,
   images: imageList,
   author: str,
-  severity: oneOf(["important", "nit", "pre_existing"]),
+  severity: oneOf(['important', 'nit', 'pre_existing']),
   reasoning: str,
   reviewProfileLabel: str,
   conventionalLabel: str,
   decorations: (value) => {
-    if (!Array.isArray(value)) return { error: "must be an array" };
-    const allowed = ["blocking", "non-blocking", "if-minor"];
+    if (!Array.isArray(value)) {
+      return { error: 'must be an array' };
+    }
+    const allowed = ['blocking', 'non-blocking', 'if-minor'];
     for (const entry of value) {
-      if (typeof entry !== "string" || !allowed.includes(entry)) {
-        return { error: `entries must be one of: ${allowed.join(", ")}` };
+      if (typeof entry !== 'string' || !allowed.includes(entry)) {
+        return { error: `entries must be one of: ${allowed.join(', ')}` };
       }
     }
     return ok([...value]);
@@ -748,7 +784,7 @@ const REVIEW_PATCH_FIELDS: Record<string, FieldValidator> = {
   prNumber: positiveInt,
   prTitle: str,
   prRepo: str,
-  diffScope: oneOf(["layer", "full-stack"]),
+  diffScope: oneOf(['layer', 'full-stack']),
   commitSha: str,
   commitSubject: str,
   gitButlerDiffType: str,
@@ -765,22 +801,22 @@ const REVIEW_PATCH_FIELDS: Record<string, FieldValidator> = {
  * the caller error it looks like (400), not a silent un-anchoring.
  */
 const NON_CLEARABLE_FIELDS = new Set([
-  "type",
-  "originalText",
-  "blockId",
-  "startOffset",
-  "endOffset",
-  "scope",
-  "side",
-  "filePath",
-  "lineStart",
-  "lineEnd",
-  "diagramAnchor",
-  "diagramAdditionalTargets",
-  "imageRegion",
-  "htmlAnchor",
-  "htmlAdditionalTargets",
-  "elementContext",
+  'type',
+  'originalText',
+  'blockId',
+  'startOffset',
+  'endOffset',
+  'scope',
+  'side',
+  'filePath',
+  'lineStart',
+  'lineEnd',
+  'diagramAnchor',
+  'diagramAdditionalTargets',
+  'imageRegion',
+  'htmlAnchor',
+  'htmlAdditionalTargets',
+  'elementContext',
 ]);
 
 /**
@@ -792,20 +828,26 @@ export function validateAnnotationPatch(
   mode: AnnotationPatchMode,
   body: unknown,
 ): { fields: Record<string, unknown> } | ParseError {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return { error: "Request body must be a JSON object" };
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Request body must be a JSON object' };
   }
-  const fieldsByName = mode === "plan" ? PLAN_PATCH_FIELDS : REVIEW_PATCH_FIELDS;
+  const fieldsByName = mode === 'plan' ? PLAN_PATCH_FIELDS : REVIEW_PATCH_FIELDS;
   const fields: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
     // Identity fields are pinned (the store deletes them too).
-    if (key === "id" || key === "source" || key === "__proto__") continue;
+    if (key === 'id' || key === 'source' || key === '__proto__') {
+      continue;
+    }
     const validator = fieldsByName[key];
     // Unknown key: dropped, not fatal — the wire shape is additive.
-    if (!validator) continue;
+    if (!validator) {
+      continue;
+    }
     // `undefined` never survives JSON, but a host calling the validator
     // directly may pass it: treat it as "not provided".
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     if (value === null) {
       if (NON_CLEARABLE_FIELDS.has(key)) {
         return { error: `invalid "${key}": must not be null` };
@@ -814,7 +856,9 @@ export function validateAnnotationPatch(
       continue;
     }
     const result = validator(value);
-    if ("error" in result) return { error: `invalid "${key}": ${result.error}` };
+    if ('error' in result) {
+      return { error: `invalid "${key}": ${result.error}` };
+    }
     fields[key] = result.value;
   }
   return { fields };

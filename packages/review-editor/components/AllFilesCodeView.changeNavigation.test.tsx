@@ -24,7 +24,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { DiffFile } from '../types';
 
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 const ROW = 30;
 const FILE = 3000;
@@ -34,7 +35,7 @@ let VIEW = 200;
 let LEAD = 200;
 
 let scrollTop = 0;
-let lineScrolls: Array<{ id: string; lineNumber: number; side: string }> = [];
+let lineScrolls: { id: string; lineNumber: number; side: string }[] = [];
 /** Item ids the stand-in leaves out of its rendered window. */
 let notRendered = new Set<string>();
 let collapsedIds = new Set<string>();
@@ -60,7 +61,11 @@ interface StandInItem {
 mock.module('@pierre/diffs/react', () => ({
   ...realPierreDiffsReact,
   CodeView: React.forwardRef(function StandInCodeView(
-    props: { initialItems?: StandInItem[]; className?: string; containerRef?: React.Ref<HTMLDivElement> },
+    props: {
+      initialItems?: StandInItem[];
+      className?: string;
+      containerRef?: React.Ref<HTMLDivElement>;
+    },
     ref: React.ForwardedRef<unknown>,
   ) {
     const items = props.initialItems ?? [];
@@ -73,7 +78,9 @@ mock.module('@pierre/diffs/react', () => ({
       },
       updateItem: () => true,
       scrollTo: (target: { type: string; id: string; lineNumber: number; side: string }) => {
-        if (target.type !== 'line') return;
+        if (target.type !== 'line') {
+          return;
+        }
         lineScrolls.push({ id: target.id, lineNumber: target.lineNumber, side: target.side });
         const index = items.findIndex((item) => item.id === target.id);
         const row = findRow(wrappers.current.get(target.id), target.lineNumber, target.side);
@@ -85,11 +92,23 @@ mock.module('@pierre/diffs/react', () => ({
       clearSelectedLines: () => {},
       getInstance: () => ({
         getContainerElement: () => container.current,
-        getRenderedItems: () => items
-          .filter((item) => !notRendered.has(item.id) && wrappers.current.has(item.id))
-          .map((item) => ({ id: item.id, type: 'diff', item, element: wrappers.current.get(item.id)! })),
+        getRenderedItems: () =>
+          items
+            .filter((item) => !notRendered.has(item.id) && wrappers.current.has(item.id))
+            .map((item) => ({
+              id: item.id,
+              type: 'diff',
+              item,
+              element: wrappers.current.get(item.id)!,
+            })),
         getScrollTop: () => scrollTop,
-        getTopForItem: (id: string) => LEAD + Math.max(0, items.findIndex((item) => item.id === id)) * FILE,
+        getTopForItem: (id: string) =>
+          LEAD +
+          Math.max(
+            0,
+            items.findIndex((item) => item.id === id),
+          ) *
+            FILE,
         getScrollHeight: () => LEAD + items.length * FILE,
         getHeight: () => VIEW,
         scrollTo: () => {},
@@ -97,21 +116,28 @@ mock.module('@pierre/diffs/react', () => ({
     }));
     const setContainer = (el: HTMLDivElement | null) => {
       container.current = el;
-      if (typeof props.containerRef === 'function') props.containerRef(el);
-      else if (props.containerRef) (props.containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+      if (typeof props.containerRef === 'function') {
+        props.containerRef(el);
+      } else if (props.containerRef) {
+        (props.containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+      }
     };
     return (
-      <div ref={setContainer} className={props.className} data-standin-view="">
+      <div ref={setContainer} className={props.className} data-standin-view=''>
         {items.map((item, index) => (
           <div
             key={item.id}
             data-file-offset={LEAD + index * FILE}
             ref={(el) => {
-              if (el) wrappers.current.set(item.id, el);
-            }}
-          >
+              if (el) {
+                wrappers.current.set(item.id, el);
+              }
+            }}>
             {item.fileDiff ? (
-              <realPierreDiffsReact.FileDiff fileDiff={item.fileDiff} options={{ diffStyle: 'unified' }} />
+              <realPierreDiffsReact.FileDiff
+                fileDiff={item.fileDiff}
+                options={{ diffStyle: 'unified' }}
+              />
             ) : null}
           </div>
         ))}
@@ -141,16 +167,22 @@ mock.module('./ToolbarHost', () => ({
 const { AllFilesCodeView } = await import('./AllFilesCodeView');
 
 function findRow(root: ParentNode | undefined, lineNumber: number, side: string): Element | null {
-  if (!root) return null;
+  if (!root) {
+    return null;
+  }
   const type = side === 'deletions' ? 'change-deletion' : 'change-addition';
   const visit = (node: ParentNode): Element | null => {
     const hit = node.querySelector(`[data-line="${lineNumber}"][data-line-type="${type}"]`);
-    if (hit) return hit;
+    if (hit) {
+      return hit;
+    }
     for (const el of node.querySelectorAll('*')) {
       const shadow = (el as HTMLElement).shadowRoot;
       if (shadow) {
         const found = visit(shadow);
-        if (found) return found;
+        if (found) {
+          return found;
+        }
       }
     }
     return null;
@@ -166,8 +198,10 @@ function fileOffsetOf(el: Element): number | null {
       return Number(node.getAttribute('data-file-offset'));
     }
     const parent: Node | null = node.parentNode;
-    node = parent ?? ((node.getRootNode() as ShadowRoot).host ?? null);
-    if (node === el) break;
+    node = parent ?? (node.getRootNode() as ShadowRoot).host ?? null;
+    if (node === el) {
+      break;
+    }
   }
   return null;
 }
@@ -179,7 +213,18 @@ const patch = (path: string, body: string[]) =>
 const FILES: DiffFile[] = [
   {
     path: 'a.ts',
-    patch: patch('a.ts', ['@@ -1,3 +1,3 @@', ' a1', '-a2', '+A2', ' a3', '@@ -20,3 +20,3 @@', ' a20', '-a21', '+A21', ' a22']),
+    patch: patch('a.ts', [
+      '@@ -1,3 +1,3 @@',
+      ' a1',
+      '-a2',
+      '+A2',
+      ' a3',
+      '@@ -20,3 +20,3 @@',
+      ' a20',
+      '-a21',
+      '+A21',
+      ' a22',
+    ]),
     additions: 2,
     deletions: 2,
     status: 'modified',
@@ -217,17 +262,33 @@ describe.if(hasDom)('AllFilesCodeView change navigation (DOM, real Pierre rows)'
     collapsedIds = new Set();
     HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
       const rect = (top: number, height: number) =>
-        ({ top, bottom: top + height, height, left: 0, right: 800, width: 800, x: 0, y: top, toJSON() {} }) as DOMRect;
+        ({
+          top,
+          bottom: top + height,
+          height,
+          left: 0,
+          right: 800,
+          width: 800,
+          x: 0,
+          y: top,
+          toJSON() {},
+        }) as DOMRect;
       const index = this.getAttribute('data-line-index');
       const offset = fileOffsetOf(this);
-      if (index != null && offset != null) return rect(offset + Number.parseInt(index, 10) * ROW - scrollTop, ROW);
-      if (this.hasAttribute('data-file-offset')) return rect(Number(this.getAttribute('data-file-offset')) - scrollTop, FILE);
+      if (index != null && offset != null) {
+        return rect(offset + Number.parseInt(index, 10) * ROW - scrollTop, ROW);
+      }
+      if (this.hasAttribute('data-file-offset')) {
+        return rect(Number(this.getAttribute('data-file-offset')) - scrollTop, FILE);
+      }
       return rect(0, VIEW);
     };
   });
 
   afterEach(async () => {
-    if (root) await act(async () => root!.unmount());
+    if (root) {
+      await act(async () => root!.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
@@ -246,7 +307,7 @@ describe.if(hasDom)('AllFilesCodeView change navigation (DOM, real Pierre rows)'
       root!.render(
         <AllFilesCodeView
           files={FILES}
-          diffStyle="unified"
+          diffStyle='unified'
           annotations={[]}
           selectedAnnotationId={null}
           scrollTargetAnnotation={null}
@@ -273,16 +334,29 @@ describe.if(hasDom)('AllFilesCodeView change navigation (DOM, real Pierre rows)'
     let count = 0;
     const visit = (node: ParentNode) => {
       for (const el of node.querySelectorAll('*')) {
-        if (el.getAttribute('data-line-type')?.startsWith('change-') && el.closest('[data-gutter]') == null) count += 1;
+        if (
+          el.getAttribute('data-line-type')?.startsWith('change-') &&
+          el.closest('[data-gutter]') == null
+        ) {
+          count += 1;
+        }
         const shadow = (el as HTMLElement).shadowRoot;
-        if (shadow) visit(shadow);
+        if (shadow) {
+          visit(shadow);
+        }
       }
     };
-    if (host) visit(host);
+    if (host) {
+      visit(host);
+    }
     return count;
   }
 
-  function press(key: string, init: KeyboardEventInit = {}, target: EventTarget = window): KeyboardEvent {
+  function press(
+    key: string,
+    init: KeyboardEventInit = {},
+    target: EventTarget = window,
+  ): KeyboardEvent {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
     act(() => {
       target.dispatchEvent(event);
@@ -290,7 +364,11 @@ describe.if(hasDom)('AllFilesCodeView change navigation (DOM, real Pierre rows)'
     return event;
   }
 
-  const ids = () => lineScrolls.map((scroll) => `${scroll.id.includes('b.ts') ? 'b' : scroll.id.includes('c.ts') ? 'c' : 'a'}:${scroll.side[0]}${scroll.lineNumber}`);
+  const ids = () =>
+    lineScrolls.map(
+      (scroll) =>
+        `${scroll.id.includes('b.ts') ? 'b' : scroll.id.includes('c.ts') ? 'c' : 'a'}:${scroll.side[0]}${scroll.lineNumber}`,
+    );
 
   test('N walks the changes of every file in order, Shift+N walks back', async () => {
     await mount();

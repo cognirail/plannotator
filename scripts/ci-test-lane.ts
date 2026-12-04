@@ -33,7 +33,11 @@ export const repoRoot = resolve(import.meta.dir, '..');
 
 /** Files that run on their own, one lane per entry, one process per file. */
 export const HEAVY_LANES: Readonly<Record<string, readonly string[]>> = {
-  'heavy-mod': ['apps/hook/hooks/mod/inbox.test.ts', 'packages/server/inbox-take-back-released.test.ts', 'packages/server/inbox-live-review-released.test.ts'],
+  'heavy-mod': [
+    'apps/hook/hooks/mod/inbox.test.ts',
+    'packages/server/inbox-take-back-released.test.ts',
+    'packages/server/inbox-live-review-released.test.ts',
+  ],
   'heavy-agents': ['apps/opencode-plugin/inbox-v2-wake.test.ts', 'apps/pi-extension/inbox.test.ts'],
 };
 /**
@@ -93,7 +97,15 @@ const writeThrough: NonNullable<WatchOptions['write']> = (stream, chunk) => {
  * behind still holds the pipes open.
  */
 export async function runWatched(cmd: string[], options: WatchOptions): Promise<WatchedRun> {
-  const { cwd, env, maxLines, deadline, label, graceMs = PIPE_GRACE_MS, write = writeThrough } = options;
+  const {
+    cwd,
+    env,
+    maxLines,
+    deadline,
+    label,
+    graceMs = PIPE_GRACE_MS,
+    write = writeThrough,
+  } = options;
   const child = Bun.spawn(cmd, { cwd, env, stdin: 'inherit', stdout: 'pipe', stderr: 'pipe' });
   let lines = 0;
   let file: string | undefined;
@@ -105,9 +117,15 @@ export async function runWatched(cmd: string[], options: WatchOptions): Promise<
     child.kill('SIGTERM');
     setTimeout(() => child.kill('SIGKILL'), 10_000).unref();
   };
-  const timer = setTimeout(() => stop("it reached the lane's time limit"), Math.max(0, deadline - Date.now()));
+  const timer = setTimeout(
+    () => stop("it reached the lane's time limit"),
+    Math.max(0, deadline - Date.now()),
+  );
   const readers = [child.stdout.getReader(), child.stderr.getReader()] as const;
-  const pump = async (reader: ReadableStreamDefaultReader<Uint8Array>, stream: 'stdout' | 'stderr') => {
+  const pump = async (
+    reader: ReadableStreamDefaultReader<Uint8Array>,
+    stream: 'stdout' | 'stderr',
+  ) => {
     const decoder = new TextDecoder();
     let partial = '';
     for (;;) {
@@ -122,15 +140,21 @@ export async function runWatched(cmd: string[], options: WatchOptions): Promise<
         const heading = FILE_HEADING.exec(line.replace(/\x1b\[[0-9;]*m/g, ''));
         if (heading) file = heading[1];
       }
-      if (lines > maxLines) stop(`it printed more than ${maxLines} lines (a failing expect printing a whole object?)`);
+      if (lines > maxLines)
+        stop(`it printed more than ${maxLines} lines (a failing expect printing a whole object?)`);
       else write(stream, value);
     }
   };
-  const drained = Promise.all([pump(readers[0], 'stdout'), pump(readers[1], 'stderr')]).catch(() => {});
+  const drained = Promise.all([pump(readers[0], 'stdout'), pump(readers[1], 'stderr')]).catch(
+    () => {},
+  );
   await child.exited;
   clearTimeout(timer);
   let grace: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([drained, new Promise<void>((resolve) => (grace = setTimeout(resolve, graceMs)))]);
+  await Promise.race([
+    drained,
+    new Promise<void>((resolve) => (grace = setTimeout(resolve, graceMs))),
+  ]);
   clearTimeout(grace);
   await Promise.all(readers.map((reader) => reader.cancel().catch(() => {})));
   return { exitCode: stopped ? 1 : (child.exitCode ?? 1), stopped };
@@ -174,7 +198,9 @@ export interface LaneRun {
 }
 
 /** The plan job's pick for this lane's kind, or null for a full lane (unset, empty or unreadable: fail safe). */
-export function affectedFromEnv(env: Record<string, string | undefined> = process.env): { files: string[]; shards: number } | null {
+export function affectedFromEnv(
+  env: Record<string, string | undefined> = process.env,
+): { files: string[]; shards: number } | null {
   const raw = (env.CI_AFFECTED_TESTS ?? '').trim();
   const shards = Number(env.CI_AFFECTED_SHARDS);
   if (!raw) return null;
@@ -188,7 +214,10 @@ export function affectedFromEnv(env: Record<string, string | undefined> = proces
 }
 
 /** The `bun test` runs that make up one lane, run one after another. With `affected`, only the lane's part of those files. */
-export function laneRuns(lane: string, affected: { files: string[]; shards: number } | null = null): LaneRun[] {
+export function laneRuns(
+  lane: string,
+  affected: { files: string[]; shards: number } | null = null,
+): LaneRun[] {
   if (affected) return affectedRuns(lane, affected);
   const heavy = HEAVY_LANES[lane];
   if (heavy) return heavy.map((file) => ({ args: ['test', `./${file}`], env: {} }));
@@ -196,46 +225,71 @@ export function laneRuns(lane: string, affected: { files: string[]; shards: numb
   const unit = /^unit-(\d+)$/.exec(lane);
   if (unit && Number(unit[1]) >= 1 && Number(unit[1]) <= UNIT_SHARDS) {
     const ignore = [...bunfigIgnorePatterns(), ...heavyFiles()];
-    return [{
-      args: ['test', `--shard=${unit[1]}/${UNIT_SHARDS}`, ...ignore.map((p) => `--path-ignore-patterns=${p}`)],
-      env: {},
-    }];
+    return [
+      {
+        args: [
+          'test',
+          `--shard=${unit[1]}/${UNIT_SHARDS}`,
+          ...ignore.map((p) => `--path-ignore-patterns=${p}`),
+        ],
+        env: {},
+      },
+    ];
   }
 
   const dom = /^dom-(\d+)$/.exec(lane);
   if (dom && Number(dom[1]) >= 1 && Number(dom[1]) <= DOM_SHARDS) {
-    return [{
-      args: ['test', '--isolate', `--shard=${dom[1]}/${DOM_SHARDS}`, ...domList()],
-      env: { DOM_TESTS: '1' },
-    }];
+    return [
+      {
+        args: ['test', '--isolate', `--shard=${dom[1]}/${DOM_SHARDS}`, ...domList()],
+        env: { DOM_TESTS: '1' },
+      },
+    ];
   }
 
   throw new Error(`unknown lane "${lane}"; lanes: ${laneNames().join(', ')}`);
 }
 
-function affectedRuns(lane: string, { files, shards }: { files: string[]; shards: number }): LaneRun[] {
+function affectedRuns(
+  lane: string,
+  { files, shards }: { files: string[]; shards: number },
+): LaneRun[] {
   const heavy = HEAVY_LANES[lane];
-  if (heavy) return heavy.filter((file) => files.includes(file)).map((file) => ({ args: ['test', `./${file}`], env: {} }));
+  if (heavy)
+    return heavy
+      .filter((file) => files.includes(file))
+      .map((file) => ({ args: ['test', `./${file}`], env: {} }));
   const m = /^(unit|dom)-(\d+)$/.exec(lane);
   const k = m ? Number(m[2]) : 0;
-  if (!m || k < 1 || k > (m[1] === 'unit' ? UNIT_SHARDS : DOM_SHARDS)) throw new Error(`unknown lane "${lane}"; lanes: ${laneNames().join(', ')}`);
+  if (!m || k < 1 || k > (m[1] === 'unit' ? UNIT_SHARDS : DOM_SHARDS))
+    throw new Error(`unknown lane "${lane}"; lanes: ${laneNames().join(', ')}`);
   const own = m[1] === 'unit' ? files.filter((f) => !heavyFiles().includes(f)) : files;
   if (k > shards || own.length === 0) return [];
   const paths = own.map((f) => `./${f}`);
   return m[1] === 'unit'
     ? [{ args: ['test', `--shard=${k}/${shards}`, ...paths], env: {} }]
-    : [{ args: ['test', '--isolate', `--shard=${k}/${shards}`, ...paths], env: { DOM_TESTS: '1' } }];
+    : [
+        {
+          args: ['test', '--isolate', `--shard=${k}/${shards}`, ...paths],
+          env: { DOM_TESTS: '1' },
+        },
+      ];
 }
 
 if (import.meta.main) {
   const lane = process.argv[2];
   if (!lane) {
-    console.error(`usage: bun run scripts/ci-test-lane.ts <lane>\nlanes: ${laneNames().join(', ')}`);
+    console.error(
+      `usage: bun run scripts/ci-test-lane.ts <lane>\nlanes: ${laneNames().join(', ')}`,
+    );
     process.exit(2);
   }
   const affected = affectedFromEnv();
   const runs = laneRuns(lane, affected);
-  if (affected) console.log(`lane ${lane}: the PR's affected tests only (${affected.files.length} files for this kind of lane, ${affected.shards} shard(s)); ${runs.length ? '' : 'none for this lane'}`);
+  if (affected)
+    console.log(
+      `lane ${lane}: the PR's affected tests only (${affected.files.length} files for this kind of lane, ${affected.shards} shard(s)); ${runs.length ? '' : 'none for this lane'}`,
+    );
   for (const file of affected?.files ?? []) {
     if (!existsSync(join(repoRoot, file))) {
       console.error(`${file}: picked for lane ${lane} but not found`);
@@ -244,7 +298,7 @@ if (import.meta.main) {
   }
   // A missing file would make `bun test` treat the path as a filter that
   // matches nothing; refuse it here so a renamed file fails loudly.
-  for (const file of lane.startsWith('dom-') ? domList() : HEAVY_LANES[lane] ?? []) {
+  for (const file of lane.startsWith('dom-') ? domList() : (HEAVY_LANES[lane] ?? [])) {
     if (!existsSync(join(repoRoot, file))) {
       console.error(`${file}: listed for lane ${lane} but not found`);
       process.exit(1);
@@ -253,7 +307,9 @@ if (import.meta.main) {
   let failed = false;
   const deadline = Date.now() + LANE_TIME_LIMIT_MS;
   for (const run of runs) {
-    console.log(`lane ${lane}: bun ${run.args.slice(0, 3).join(' ')}${run.args.length > 3 ? ` (+${run.args.length - 3} args)` : ''}`);
+    console.log(
+      `lane ${lane}: bun ${run.args.slice(0, 3).join(' ')}${run.args.length > 3 ? ` (+${run.args.length - 3} args)` : ''}`,
+    );
     const result = await runWatched([process.execPath, ...run.args], {
       cwd: repoRoot,
       env: { ...process.env, ...run.env },

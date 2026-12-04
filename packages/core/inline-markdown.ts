@@ -28,6 +28,9 @@ export function stripInlineMarkup(text: string, options: { keepTags?: boolean } 
   const out = text
     .replace(IMAGE_RE, '')
     .replace(LINK_RE, '$1')
-    .replace(/\[\[([^\][|]*)(?:\|([^\][]*))?\]\]/g, (_m, target: string, label?: string) => label ?? target);
+    .replace(
+      /\[\[([^\][|]*)(?:\|([^\][]*))?\]\]/g,
+      (_m, target: string, label?: string) => label ?? target,
+    );
   return options.keepTags ? out : out.replace(/<\/?[A-Za-z][^<>]*>/g, '');
 }

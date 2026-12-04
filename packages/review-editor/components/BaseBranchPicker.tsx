@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@base-ui/react/popover';
-import type { AvailableBranches, CompareTargetPickerCopy, RecentCommit } from '@plannotator/shared/types';
+import type {
+  AvailableBranches,
+  CompareTargetPickerCopy,
+  RecentCommit,
+} from '@plannotator/shared/types';
 
 interface BaseBranchPickerProps {
   availableBranches: AvailableBranches;
@@ -70,7 +74,9 @@ export const BaseBranchPicker: React.FC<BaseBranchPickerProps> = ({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return { local, remote, commits };
+    if (!q) {
+      return { local, remote, commits };
+    }
     return {
       local: local.filter((b) => b.toLowerCase().includes(q)),
       remote: remote.filter((b) => b.toLowerCase().includes(q)),
@@ -121,7 +127,7 @@ export const BaseBranchPicker: React.FC<BaseBranchPickerProps> = ({
   const branchesContent = (
     <>
       {filtered.local.length === 0 && filtered.remote.length === 0 ? (
-        <div className="px-3 py-2 text-xs text-muted-foreground">{copy.emptyText}</div>
+        <div className='px-3 py-2 text-xs text-muted-foreground'>{copy.emptyText}</div>
       ) : (
         <>
           {filtered.local.length > 0 && (
@@ -150,9 +156,13 @@ export const BaseBranchPicker: React.FC<BaseBranchPickerProps> = ({
   const commitsContent = (
     <>
       {filtered.commits.length === 0 ? (
-        <div className="px-3 py-2 text-xs text-muted-foreground">No matching commits.</div>
+        <div className='px-3 py-2 text-xs text-muted-foreground'>No matching commits.</div>
       ) : (
-        <CommitList commits={filtered.commits} selectedBase={selectedBase} onSelect={handleSelect} />
+        <CommitList
+          commits={filtered.commits}
+          selectedBase={selectedBase}
+          onSelect={handleSelect}
+        />
       )}
     </>
   );
@@ -166,27 +176,25 @@ export const BaseBranchPicker: React.FC<BaseBranchPickerProps> = ({
           setQuery('');
           setTab('branches');
         }
-      }}
-    >
+      }}>
       {trigger ? (
         <Popover.Trigger
           render={
             <button
-              type="button"
+              type='button'
               disabled={disabled}
               title={`${copy.triggerTitlePrefix}: ${selectedBase}`}
               aria-label={trigger.ariaLabel}
               className={trigger.className}
             />
-          }
-        >
+          }>
           {trigger.content}
         </Popover.Trigger>
       ) : (
         <Popover.Trigger
           render={
             <button
-              type="button"
+              type='button'
               disabled={disabled}
               title={`${copy.triggerTitlePrefix}: ${selectedBase}`}
               className={`w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-50 disabled:cursor-not-allowed ${
@@ -195,87 +203,82 @@ export const BaseBranchPicker: React.FC<BaseBranchPickerProps> = ({
                   : 'bg-muted border border-transparent text-foreground'
               }`}
             />
-          }
-        >
-            <span className="text-xs opacity-60 flex-shrink-0">
-              {copy.triggerLabel}
-            </span>
-            <span className="truncate flex-1 text-left">{chipLabel(selectedBase)}</span>
-            <svg
-              className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
+          }>
+          <span className='text-xs opacity-60 flex-shrink-0'>{copy.triggerLabel}</span>
+          <span className='truncate flex-1 text-left'>{chipLabel(selectedBase)}</span>
+          <svg
+            className='w-3.5 h-3.5 text-muted-foreground flex-shrink-0'
+            fill='none'
+            viewBox='0 0 24 24'
+            stroke='currentColor'
+            strokeWidth={2}>
+            <path strokeLinecap='round' strokeLinejoin='round' d='M19 9l-7 7-7-7' />
+          </svg>
         </Popover.Trigger>
       )}
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align={align} sideOffset={4} className="z-50">
+        <Popover.Positioner side='bottom' align={align} sideOffset={4} className='z-50'>
           <Popover.Popup
-            className="w-80 max-w-[calc(100vw-16px)] bg-popover text-popover-foreground border border-border rounded shadow-lg overflow-hidden origin-[var(--transform-origin)] transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0"
-            initialFocus={() => searchRef.current}
-          >
-          <div className="p-2 border-b border-border/50">
-            <input
-              ref={searchRef}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={hasCommits ? `${copy.searchPlaceholder} or SHA / HEAD~N` : copy.searchPlaceholder}
-              onKeyDown={(e) => {
-                // Enter on a SHA-like query commits the manual entry —
-                // matches the "Use … as base" affordance below.
-                if (e.key === 'Enter' && showUseAsBase) {
-                  e.preventDefault();
-                  handleSelect(trimmedQuery);
+            className='w-80 max-w-[calc(100vw-16px)] bg-popover text-popover-foreground border border-border rounded shadow-lg overflow-hidden origin-[var(--transform-origin)] transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0'
+            initialFocus={() => searchRef.current}>
+            <div className='p-2 border-b border-border/50'>
+              <input
+                ref={searchRef}
+                type='text'
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  hasCommits ? `${copy.searchPlaceholder} or SHA / HEAD~N` : copy.searchPlaceholder
                 }
-              }}
-              className="w-full px-2 py-1.5 bg-muted rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
-            />
-          </div>
-          {showUseAsBase && (
-            <div className="border-b border-border/50">
-              <button
-                type="button"
-                onClick={() => handleSelect(trimmedQuery)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-muted focus:outline-none focus:bg-muted text-foreground"
-              >
-                <span className="flex-1 truncate">
-                  Use <span className="font-mono">{trimmedQuery}</span> as base
-                </span>
-                <span className="text-xs text-muted-foreground px-1 py-0.5 rounded bg-muted">
-                  commit
-                </span>
-              </button>
+                onKeyDown={(e) => {
+                  // Enter on a SHA-like query commits the manual entry —
+                  // matches the "Use … as base" affordance below.
+                  if (e.key === 'Enter' && showUseAsBase) {
+                    e.preventDefault();
+                    handleSelect(trimmedQuery);
+                  }
+                }}
+                className='w-full px-2 py-1.5 bg-muted rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50'
+              />
             </div>
-          )}
-          {hasCommits && (
-            <div className="flex border-b border-border/50 bg-muted/30">
-              <TabButton active={tab === 'branches'} onClick={() => setTab('branches')}>
-                Branches
-              </TabButton>
-              <TabButton active={tab === 'commits'} onClick={() => setTab('commits')}>
-                Commits
-              </TabButton>
+            {showUseAsBase && (
+              <div className='border-b border-border/50'>
+                <button
+                  type='button'
+                  onClick={() => handleSelect(trimmedQuery)}
+                  className='w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-muted focus:outline-none focus:bg-muted text-foreground'>
+                  <span className='flex-1 truncate'>
+                    Use <span className='font-mono'>{trimmedQuery}</span> as base
+                  </span>
+                  <span className='text-xs text-muted-foreground px-1 py-0.5 rounded bg-muted'>
+                    commit
+                  </span>
+                </button>
+              </div>
+            )}
+            {hasCommits && (
+              <div className='flex border-b border-border/50 bg-muted/30'>
+                <TabButton active={tab === 'branches'} onClick={() => setTab('branches')}>
+                  Branches
+                </TabButton>
+                <TabButton active={tab === 'commits'} onClick={() => setTab('commits')}>
+                  Commits
+                </TabButton>
+              </div>
+            )}
+            <div className='max-h-72 overflow-y-auto py-1'>
+              {hasCommits && tab === 'commits' ? commitsContent : branchesContent}
             </div>
-          )}
-          <div className="max-h-72 overflow-y-auto py-1">
-            {hasCommits && tab === 'commits' ? commitsContent : branchesContent}
-          </div>
-          {isCustom && (
-            <div className="border-t border-border/50 p-1">
-              <button
-                type="button"
-                onClick={handleReset}
-                className="w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted rounded"
-              >
-                Reset to detected ({detectedBase})
-              </button>
-            </div>
-          )}
+            {isCustom && (
+              <div className='border-t border-border/50 p-1'>
+                <button
+                  type='button'
+                  onClick={handleReset}
+                  className='w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted rounded'>
+                  Reset to detected ({detectedBase})
+                </button>
+              </div>
+            )}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -291,14 +294,13 @@ interface TabButtonProps {
 
 const TabButton: React.FC<TabButtonProps> = ({ active, onClick, children }) => (
   <button
-    type="button"
+    type='button'
     onClick={onClick}
     className={`flex-1 px-3 py-1.5 text-xs transition-colors focus:outline-none ${
       active
         ? 'bg-popover text-foreground font-medium border-b-2 border-primary -mb-px'
         : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-    }`}
-  >
+    }`}>
     {children}
   </button>
 );
@@ -318,32 +320,34 @@ const BranchGroup: React.FC<BranchGroupProps> = ({
   detectedBase,
   onSelect,
 }) => (
-  <div className="py-1">
-    <div className="px-3 pb-1 text-xs text-muted-foreground">
-      {title}
-    </div>
+  <div className='py-1'>
+    <div className='px-3 pb-1 text-xs text-muted-foreground'>{title}</div>
     {branches.map((branch) => {
       const isSelected = branch === selectedBase;
       const isDetected = branch === detectedBase;
       return (
         <button
           key={branch}
-          type="button"
+          type='button'
           onClick={() => onSelect(branch)}
           className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-muted focus:outline-none focus:bg-muted ${
             isSelected ? 'text-foreground font-medium' : 'text-foreground/80'
-          }`}
-        >
-          <span className="w-3 flex-shrink-0">
+          }`}>
+          <span className='w-3 flex-shrink-0'>
             {isSelected && (
-              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              <svg
+                className='w-3 h-3'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={3}>
+                <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
               </svg>
             )}
           </span>
-          <span className="truncate flex-1">{branch}</span>
+          <span className='truncate flex-1'>{branch}</span>
           {isDetected && (
-            <span className="text-xs text-muted-foreground px-1 py-0.5 rounded bg-muted">
+            <span className='text-xs text-muted-foreground px-1 py-0.5 rounded bg-muted'>
               detected
             </span>
           )}
@@ -360,29 +364,33 @@ interface CommitListProps {
 }
 
 const CommitList: React.FC<CommitListProps> = ({ commits, selectedBase, onSelect }) => (
-  <div className="py-1">
+  <div className='py-1'>
     {commits.map((c) => {
       const isSelected = c.sha === selectedBase || c.shortSha === selectedBase;
       return (
         <button
           key={c.sha}
-          type="button"
+          type='button'
           onClick={() => onSelect(c.sha)}
           title={`${c.sha}\n${c.subject}\n${c.relativeDate} · ${c.author}`}
           className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-muted focus:outline-none focus:bg-muted ${
             isSelected ? 'text-foreground font-medium' : 'text-foreground/80'
-          }`}
-        >
-          <span className="w-3 flex-shrink-0">
+          }`}>
+          <span className='w-3 flex-shrink-0'>
             {isSelected && (
-              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              <svg
+                className='w-3 h-3'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={3}>
+                <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
               </svg>
             )}
           </span>
-          <span className="font-mono text-muted-foreground flex-shrink-0">{c.shortSha}</span>
-          <span className="truncate flex-1">{c.subject}</span>
-          <span className="text-xs text-muted-foreground flex-shrink-0">{c.relativeDate}</span>
+          <span className='font-mono text-muted-foreground flex-shrink-0'>{c.shortSha}</span>
+          <span className='truncate flex-1'>{c.subject}</span>
+          <span className='text-xs text-muted-foreground flex-shrink-0'>{c.relativeDate}</span>
         </button>
       );
     })}

@@ -18,18 +18,20 @@
  * - A font installed mid-session is picked up on the next call (no event).
  */
 
-import { quoteFontFamily } from "./cssFontFamily";
+import { quoteFontFamily } from './cssFontFamily';
 
-const SAMPLE = "mmmmmmmmmmlli0O1Il@#WQ";
-const SIZE = "72px";
-const GENERICS = ["monospace", "serif", "sans-serif"] as const;
+const SAMPLE = 'mmmmmmmmmmlli0O1Il@#WQ';
+const SIZE = '72px';
+const GENERICS = ['monospace', 'serif', 'sans-serif'] as const;
 
 let ctx: CanvasRenderingContext2D | null | undefined;
 
 function getContext(): CanvasRenderingContext2D | null {
-  if (ctx !== undefined) return ctx;
+  if (ctx !== undefined) {
+    return ctx;
+  }
   try {
-    ctx = document.createElement("canvas").getContext("2d");
+    ctx = document.createElement('canvas').getContext('2d');
   } catch {
     ctx = null;
   }
@@ -45,19 +47,25 @@ function getContext(): CanvasRenderingContext2D | null {
  */
 export function isFontInstalled(
   family: string,
-  context: Pick<CanvasRenderingContext2D, "font" | "measureText"> | null = getContext(),
+  context: Pick<CanvasRenderingContext2D, 'font' | 'measureText'> | null = getContext(),
 ): boolean | null {
   const quoted = quoteFontFamily(family);
-  if (!quoted) return false;
+  if (!quoted) {
+    return false;
+  }
 
   const c = context;
-  if (!c) return null;
+  if (!c) {
+    return null;
+  }
 
   for (const generic of GENERICS) {
     c.font = `${SIZE} ${generic}`;
     const base = c.measureText(SAMPLE).width;
     c.font = `${SIZE} ${quoted}, ${generic}`;
-    if (c.measureText(SAMPLE).width !== base) return true;
+    if (c.measureText(SAMPLE).width !== base) {
+      return true;
+    }
   }
   return false;
 }

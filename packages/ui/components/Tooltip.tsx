@@ -39,9 +39,14 @@ export const TooltipProvider: React.FC<TooltipProviderProps> = ({
   children,
 }) => {
   // One object per setting, so tooltips behind a memo boundary don't re-render with the provider.
-  const value = React.useMemo(() => ({ disableHoverablePopup: disableHoverableContent }), [disableHoverableContent]);
+  const value = React.useMemo(
+    () => ({ disableHoverablePopup: disableHoverableContent }),
+    [disableHoverableContent],
+  );
   return (
-    <BaseTooltip.Provider delay={delayDuration ?? TOOLTIP_DELAY_MS} timeout={skipDelayDuration ?? TOOLTIP_SKIP_DELAY_MS}>
+    <BaseTooltip.Provider
+      delay={delayDuration ?? TOOLTIP_DELAY_MS}
+      timeout={skipDelayDuration ?? TOOLTIP_SKIP_DELAY_MS}>
       <TooltipProviderContext.Provider value={value}>{children}</TooltipProviderContext.Provider>
     </BaseTooltip.Provider>
   );
@@ -105,7 +110,9 @@ export const TooltipArmed = React.createContext(true);
 
 export const Tooltip: React.FC<TooltipProps> = (props) => {
   const armed = React.useContext(TooltipArmed);
-  if (!armed && !props.forceOpen) return props.children;
+  if (!armed && !props.forceOpen) {
+    return props.children;
+  }
   return <ArmedTooltip {...props} />;
 };
 
@@ -144,7 +151,9 @@ const ArmedTooltip: React.FC<TooltipProps> = ({
                 details.cancel();
                 return;
               }
-              if (!controlledMode) return;
+              if (!controlledMode) {
+                return;
+              }
               if (escapePassesThrough && !open && details.reason === 'escape-key') {
                 details.cancel();
                 details.allowPropagation();
@@ -152,23 +161,25 @@ const ArmedTooltip: React.FC<TooltipProps> = ({
               setControlledOpen(open);
             }
           : undefined
-      }
-    >
+      }>
       <BaseTooltip.Trigger render={children} delay={triggerDelay} />
       <BaseTooltip.Portal container={container ?? undefined}>
         {/* Above the annotation toolbar (z-[100]), so a tooltip that flips toward it is never tucked under it. */}
-        <BaseTooltip.Positioner side={side} align={align} sideOffset={sideOffset} className="isolate z-[110]">
+        <BaseTooltip.Positioner
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          className='isolate z-[110]'>
           {/* A borderless float (owner's design-system ruling q4): the shadow (--float-shadow, theme.css) separates
               it from the page. The 1px border stays, transparent, so forced colors (Windows High Contrast), which
               drop shadows and paint borders in the system colour, still draw its edge. */}
           <BaseTooltip.Popup
-            data-pn-tooltip=""
+            data-pn-tooltip=''
             className={`z-[110] px-2 py-1 text-xs bg-popover text-popover-foreground border border-transparent rounded shadow-[var(--float-shadow)] origin-[var(--transform-origin)] transition-[opacity,scale] duration-150 ease-out data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 ${
               wide
                 ? 'max-w-[min(260px,calc(100vw-1rem))] leading-snug whitespace-normal [overflow-wrap:anywhere]'
                 : 'whitespace-nowrap'
-            }`}
-          >
+            }`}>
             {content}
           </BaseTooltip.Popup>
         </BaseTooltip.Positioner>

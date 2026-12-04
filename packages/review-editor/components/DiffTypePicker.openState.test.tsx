@@ -48,10 +48,10 @@ describe.if(hasDom)('DiffTypePicker since-base label (DOM)', () => {
     const el = await mount(
       <DiffTypePicker
         options={OPTIONS}
-        activeDiffType="since-base"
+        activeDiffType='since-base'
         onSelect={() => {}}
         hasBasePicker
-        activeBase="feature/part-1"
+        activeBase='feature/part-1'
       />,
     );
     expect(el.textContent).toContain('All changes since feature/part-1');
@@ -62,10 +62,10 @@ describe.if(hasDom)('DiffTypePicker since-base label (DOM)', () => {
     const el = await mount(
       <DiffTypePicker
         options={OPTIONS}
-        activeDiffType="since-base"
+        activeDiffType='since-base'
         onSelect={() => {}}
         hasBasePicker
-        activeBase="4f2a9c1d4f2a9c1d4f2a9c1d4f2a9c1d4f2a9c1d"
+        activeBase='4f2a9c1d4f2a9c1d4f2a9c1d4f2a9c1d4f2a9c1d'
       />,
     );
     expect(el.textContent).toContain('All changes since 4f2a9c1');
@@ -77,7 +77,7 @@ describe.if(hasDom)('DiffTypePicker since-base label (DOM)', () => {
     const el = await mount(
       <DiffTypePicker
         options={OPTIONS}
-        activeDiffType="since-base"
+        activeDiffType='since-base'
         onSelect={() => {}}
         hasBasePicker={false}
       />,

@@ -21,14 +21,19 @@ export function buildExplainFindingPrompt(annotation: CodeAnnotation): string {
     EXPLAIN_FINDING_PROMPT,
     finding ? fenceData('Finding', finding) : '',
     reasoning ? fenceData('Agent reasoning', reasoning) : '',
-  ].filter(Boolean).join('\n\n');
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 /** What the chat shows for the question: the finding, not the instructions. */
 export function explainFindingDisplayPrompt(annotation: CodeAnnotation): string {
   const finding = (annotation.text ?? '').replace(/\s+/g, ' ').trim();
-  if (!finding) return 'Explain this finding';
-  const cut = finding.length > DISPLAY_MAX ? `${finding.slice(0, DISPLAY_MAX - 1).trimEnd()}…` : finding;
+  if (!finding) {
+    return 'Explain this finding';
+  }
+  const cut =
+    finding.length > DISPLAY_MAX ? `${finding.slice(0, DISPLAY_MAX - 1).trimEnd()}…` : finding;
   return `Explain this finding: ${cut}`;
 }
 
@@ -52,8 +57,12 @@ export function buildExplainFindingRequest(
   const prompt = buildExplainFindingPrompt(annotation);
   const displayPrompt = explainFindingDisplayPrompt(annotation);
   const scope = annotationScope(annotation);
-  if (scope === 'general') return { prompt, displayPrompt };
-  if (scope === 'file') return { prompt, displayPrompt, filePath: annotation.filePath };
+  if (scope === 'general') {
+    return { prompt, displayPrompt };
+  }
+  if (scope === 'file') {
+    return { prompt, displayPrompt, filePath: annotation.filePath };
+  }
 
   const fileOnly = (note: string): AskAIParams => ({
     prompt: `${prompt}\n\nNote: ${note}`,
@@ -61,15 +70,24 @@ export function buildExplainFindingRequest(
     filePath: annotation.filePath,
   });
 
-  if ((annotation.commitSha || context.activeCommitSha) && annotation.commitSha !== context.activeCommitSha) {
-    return fileOnly('the finding was made on a different diff, so its line numbers may not match the code now.');
+  if (
+    (annotation.commitSha || context.activeCommitSha) &&
+    annotation.commitSha !== context.activeCommitSha
+  ) {
+    return fileOnly(
+      'the finding was made on a different diff, so its line numbers may not match the code now.',
+    );
   }
 
   const lineStart = Math.min(annotation.lineStart, annotation.lineEnd);
   const lineEnd = Math.max(annotation.lineStart, annotation.lineEnd);
-  const selectedCode = patch ? extractLinesFromPatch(patch, lineStart, lineEnd, annotation.side) : '';
+  const selectedCode = patch
+    ? extractLinesFromPatch(patch, lineStart, lineEnd, annotation.side)
+    : '';
   if (!selectedCode) {
-    return fileOnly("the finding's lines are not in the diff on screen, so check the file as it is now.");
+    return fileOnly(
+      "the finding's lines are not in the diff on screen, so check the file as it is now.",
+    );
   }
 
   return {

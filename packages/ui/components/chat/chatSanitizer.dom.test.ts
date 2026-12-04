@@ -16,7 +16,9 @@ let chatTextRenderer: typeof Markdown.chatTextRenderer;
 let unbridge: (() => void) | undefined;
 
 beforeAll(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   unbridge = bridgeSanitizerDom();
   ({ chatMarkdownHtml, personMarkdownHtml, chatTextRenderer } = await import('./chatMarkdown'));
   // The sanitizer proves itself on first use, so that has to happen with the walk in place.
@@ -49,7 +51,7 @@ function withStoppedClock<Result>(run: () => Result): Result {
 /** Run with every look at the clock a second later, so the budget is gone at once. */
 function withBudgetGone<Result>(run: () => Result): Result {
   let now = 0;
-  const clock = spyOn(Date, 'now').mockImplementation(() => (now += 1_000));
+  const clock = spyOn(Date, 'now').mockImplementation(() => (now += 1000));
   try {
     return run();
   } finally {
@@ -62,17 +64,19 @@ const bothRoles = [
   ['a person', (text: string) => personMarkdownHtml(text)],
 ] as const;
 
-describe.if(hasDom)('what agent text can write into a host\'s page', () => {
+describe.if(hasDom)("what agent text can write into a host's page", () => {
   test('a link cannot be placed over the page: raw HTML is words, not a link', () => {
-    const view = parsed(chatMarkdownHtml('<a href="https://evil.test/phish" class="fixed inset-0 z-50">x</a>'));
+    const view = parsed(
+      chatMarkdownHtml('<a href="https://evil.test/phish" class="fixed inset-0 z-50">x</a>'),
+    );
     expect(view.querySelector('a')).toBeNull();
     expect(view.textContent).toContain('class="fixed inset-0 z-50"');
   });
 
   test.each([
     ['a title', '[x](https://example.test "a title")', ['href', 'rel', 'target']],
-    ['a code block\'s language', '```ts\nconst x = 1;\n```\n', []],
-    ['a list\'s start', '3. three\n4. four\n', []],
+    ["a code block's language", '```ts\nconst x = 1;\n```\n', []],
+    ["a list's start", '3. three\n4. four\n', []],
   ])('of what markdown itself writes, %s does not pass the allowlist', (_name, text, kept) => {
     expect([...new Set(attributesIn(chatMarkdownHtml(text)))].sort()).toEqual(kept);
   });
@@ -85,7 +89,9 @@ describe.if(hasDom)('what agent text can write into a host\'s page', () => {
   });
 
   test('a heading dressed as a host dialog loses its classes and keeps its words', () => {
-    const html = chatMarkdownHtml('<h1 class="fixed inset-0 z-50" style="top:0">Your session expired</h1>');
+    const html = chatMarkdownHtml(
+      '<h1 class="fixed inset-0 z-50" style="top:0">Your session expired</h1>',
+    );
     expect(attributesIn(html)).toEqual([]);
     expect(parsed(html).textContent).toContain('Your session expired');
   });
@@ -126,7 +132,9 @@ describe.if(hasDom)('links', () => {
   });
 
   test('a raw link is not a link, so it cannot choose how it opens', () => {
-    const view = parsed(chatMarkdownHtml('<a href="https://x.test" target="_self" rel="opener">x</a>'));
+    const view = parsed(
+      chatMarkdownHtml('<a href="https://x.test" target="_self" rel="opener">x</a>'),
+    );
     expect(view.querySelector('a')).toBeNull();
   });
 });
@@ -139,8 +147,8 @@ describe.if(hasDom)('raw HTML in an answer', () => {
 
   // Each of these builds a huge DOM from a short string, inside the sanitizer.
   test.each([
-    ['open formatting tags rebuilt in each paragraph, 27 KB', rebuilt('strong', 300, 3_000)],
-    ['the same, 92 KB', rebuilt('strong', 1_000, 10_000)],
+    ['open formatting tags rebuilt in each paragraph, 27 KB', rebuilt('strong', 300, 3000)],
+    ['the same, 92 KB', rebuilt('strong', 1000, 10_000)],
     ['nested links', `<div>${'<a href=x><div>'.repeat(15_000)}`],
     ['unknown tags', `<div>${'<x>'.repeat(80_000)}`],
     ['nested tables', `<div>${'<table><tr><td>'.repeat(15_000)}`],
@@ -153,17 +161,24 @@ describe.if(hasDom)('raw HTML in an answer', () => {
   });
 
   test('inline and block alike keep their words', () => {
-    const view = parsed(chatMarkdownHtml('See <kbd>Cmd</kbd> **now**\n\n<details>\n<summary>more</summary>\n</details>\n'));
+    const view = parsed(
+      chatMarkdownHtml(
+        'See <kbd>Cmd</kbd> **now**\n\n<details>\n<summary>more</summary>\n</details>\n',
+      ),
+    );
     expect(view.querySelector('strong')?.textContent).toBe('now');
     expect(view.textContent).toContain('<kbd>Cmd</kbd>');
     expect(view.textContent).toContain('<summary>more</summary>');
   });
 
-  test.each([['<br>'], ['<br/>'], ['<br />'], ['<BR>']])('%s in a table cell stays a line break', (tag) => {
-    const view = parsed(chatMarkdownHtml(`| a |\n| - |\n| one${tag}two |\n`));
-    expect(view.querySelector('td br')).not.toBeNull();
-    expect(view.textContent).not.toContain('<');
-  });
+  test.each([['<br>'], ['<br/>'], ['<br />'], ['<BR>']])(
+    '%s in a table cell stays a line break',
+    (tag) => {
+      const view = parsed(chatMarkdownHtml(`| a |\n| - |\n| one${tag}two |\n`));
+      expect(view.querySelector('td br')).not.toBeNull();
+      expect(view.textContent).not.toContain('<');
+    },
+  );
 
   test('a line break tag cannot carry anything with it', () => {
     const view = parsed(chatMarkdownHtml('one<br onclick="alert(1)">two'));
@@ -178,19 +193,23 @@ describe.if(hasDom)('raw HTML in an answer', () => {
 
   test.each(rawOpeners)('text after an inline %s stays text, for either role', (opener) => {
     for (const render of [chatMarkdownHtml, personMarkdownHtml]) {
-      const view = parsed(render(`x ${opener}${unreadable(300)}${'<p !>x'.repeat(3_000)}`));
+      const view = parsed(render(`x ${opener}${unreadable(300)}${'<p !>x'.repeat(3000)}`));
       expect(view.querySelector('strong')).toBeNull();
       expect(view.querySelectorAll('p').length).toBe(1);
     }
   });
 
   test('so does text in the paragraphs after it', () => {
-    const view = parsed(chatMarkdownHtml(`x <code>\n\n${'<a href=x !><div !>'.repeat(300)}\n\n<svg !><title !>`));
+    const view = parsed(
+      chatMarkdownHtml(`x <code>\n\n${'<a href=x !><div !>'.repeat(300)}\n\n<svg !><title !>`),
+    );
     expect(view.querySelector('a, div, svg')).toBeNull();
   });
 
   test.each([
-    ['Wrap it in a <code> element. The loop runs while i<n and j<m holds. These last words matter.'],
+    [
+      'Wrap it in a <code> element. The loop runs while i<n and j<m holds. These last words matter.',
+    ],
     ['Use <kbd> for keys. Compare a<b here, then the rest of this sentence.'],
     ['The <pre> tag keeps spaces. Generics like Map<string, number> and x<y stay.'],
   ])('no word goes missing after a tag: %s', (text) => {
@@ -209,7 +228,7 @@ describe.if(hasDom)('raw HTML in an answer', () => {
     expect(view.querySelectorAll('p').length).toBe(3);
   });
 
-  test('a person\'s line break stays the text they typed', () => {
+  test("a person's line break stays the text they typed", () => {
     const view = parsed(personMarkdownHtml('one<br>two'));
     expect(view.querySelector('br')).toBeNull();
     expect(view.textContent).toContain('<br>');
@@ -223,13 +242,24 @@ describe.if(hasDom)('what stays', () => {
         '## Title\n\n**bold** and `code`\n\n- one\n- two\n\n> quoted\n\n| a | b |\n|:--|--:|\n| 1 | 2 |\n\n```ts\nconst x = 1;\n```\n',
       ),
     );
-    for (const tag of ['h2', 'strong', 'code', 'ul', 'li', 'blockquote', 'table', 'th', 'td', 'pre']) {
+    for (const tag of [
+      'h2',
+      'strong',
+      'code',
+      'ul',
+      'li',
+      'blockquote',
+      'table',
+      'th',
+      'td',
+      'pre',
+    ]) {
       expect(view.querySelector(tag)).not.toBeNull();
     }
     expect(view.querySelector('th')?.getAttribute('align')).toBe('left');
   });
 
-  test('a person\'s HTML stays the text they typed', () => {
+  test("a person's HTML stays the text they typed", () => {
     const view = parsed(personMarkdownHtml('See <b>this</b>'));
     expect(view.querySelector('b')).toBeNull();
     expect(view.textContent).toContain('<b>this</b>');
@@ -251,7 +281,7 @@ describe.if(hasDom)('text that would stop the page', () => {
 
   // Around where V8's stack gives out. A bigger stack parses these, as empty
   // quotes where there are no words, so the promise here is only that nothing throws.
-  test.each(cases(2_000))('%s, near the limit, does not throw', (_name, text, render) => {
+  test.each(cases(2000))('%s, near the limit, does not throw', (_name, text, render) => {
     expect(typeof render(text)).toBe('string');
   });
 
@@ -269,7 +299,7 @@ describe.if(hasDom)('text that would stop the page', () => {
   ])('%s does not hang: it goes out as text', (_name, text) => {
     const started = performance.now();
     const view = parsed(chatMarkdownHtml(text));
-    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(performance.now() - started).toBeLessThan(5000);
     expect(view.textContent!.length).toBeGreaterThan(0);
   });
 
@@ -279,13 +309,13 @@ describe.if(hasDom)('text that would stop the page', () => {
   // A wide header and many short rows: `marked` pads each row to the header's
   // width in one call, so nothing inside it can stop this. Small messages, too.
   test.each([
-    ['1M cells in 8 KB', table(500, 2_000)],
-    ['2M cells in 11 KB', table(800, 2_500)],
-    ['72M cells in 70 KB', table(6_000, 12_000)],
+    ['1M cells in 8 KB', table(500, 2000)],
+    ['2M cells in 11 KB', table(800, 2500)],
+    ['72M cells in 70 KB', table(6000, 12_000)],
     // Large enough that only the check before `marked` keeps it under the time below.
-    ['21M cells split by a lone carriage return', table(3_000, 7_000).replaceAll('\n', '\r')],
-    ['rows split by CRLF', table(500, 2_000).replaceAll('\n', '\r\n')],
-    ['inside a quote', table(500, 2_000).replaceAll(/^/gm, '> ')],
+    ['21M cells split by a lone carriage return', table(3000, 7000).replaceAll('\n', '\r')],
+    ['rows split by CRLF', table(500, 2000).replaceAll('\n', '\r\n')],
+    ['inside a quote', table(500, 2000).replaceAll(/^/gm, '> ')],
   ])('a table of %s goes out as text before it is built', (_name, text) => {
     const started = performance.now();
     const html = chatMarkdownHtml(text);
@@ -295,12 +325,12 @@ describe.if(hasDom)('text that would stop the page', () => {
   });
 
   test('an ordinary table stays a table', () => {
-    const view = parsed(withStoppedClock(() => chatMarkdownHtml(table(30, 1_000))));
-    expect(view.querySelectorAll('tbody tr').length).toBe(1_000);
+    const view = parsed(withStoppedClock(() => chatMarkdownHtml(table(30, 1000))));
+    expect(view.querySelectorAll('tbody tr').length).toBe(1000);
   });
 
   test('a table past the limit leaves the rest of the message formatted', () => {
-    const view = parsed(chatMarkdownHtml(`## Result\n\n${table(500, 2_000)}\n**after**\n`));
+    const view = parsed(chatMarkdownHtml(`## Result\n\n${table(500, 2000)}\n**after**\n`));
     expect(view.querySelector('h2')?.textContent).toBe('Result');
     expect(view.querySelector('td')).toBeNull();
     expect(view.querySelector('strong')?.textContent).toBe('after');
@@ -309,7 +339,10 @@ describe.if(hasDom)('text that would stop the page', () => {
   test('the budget still runs out while a link is drawn, after the tokens are done', () => {
     let tokensDone = false;
     const realLex = Lexer.prototype.lex;
-    const lex = spyOn(Lexer.prototype, 'lex').mockImplementation(function (this: Lexer, src: string) {
+    const lex = spyOn(Lexer.prototype, 'lex').mockImplementation(function (
+      this: Lexer,
+      src: string,
+    ) {
       const tokens = realLex.call(this, src);
       tokensDone = true;
       return tokens;
@@ -326,8 +359,14 @@ describe.if(hasDom)('text that would stop the page', () => {
   });
 
   test.each([
-    ['repeated 5,000 times', `[a]: https://example.test/${'a'.repeat(7_900)}\n\n${'[a] '.repeat(5_000)}`],
-    ['with an address past any word limit', `[a]: <https://example.test/${'a'.repeat(200_000)}>\n\n${'[a] '.repeat(100)}`],
+    [
+      'repeated 5,000 times',
+      `[a]: https://example.test/${'a'.repeat(7900)}\n\n${'[a] '.repeat(5000)}`,
+    ],
+    [
+      'with an address past any word limit',
+      `[a]: <https://example.test/${'a'.repeat(200_000)}>\n\n${'[a] '.repeat(100)}`,
+    ],
   ])('a reference link %s is not written out in full', (_name, text) => {
     const html = withStoppedClock(() => chatMarkdownHtml(text));
     expect(html.length).toBeLessThan(text.length * 2);
@@ -362,9 +401,9 @@ describe.if(hasDom)('text that would stop the page', () => {
     chatMarkdownHtml('> '.repeat(100_000));
     chatMarkdownHtml('_a'.repeat(100_000));
     expect(chatMarkdownHtml('**fine**')).toContain('<strong>fine</strong>');
-    const longAnswer = 'A sentence with **weight** and `code` in it.\n\n'.repeat(1_000);
+    const longAnswer = 'A sentence with **weight** and `code` in it.\n\n'.repeat(1000);
     const html = withStoppedClock(() => chatMarkdownHtml(longAnswer));
-    expect(parsed(html).querySelectorAll('strong').length).toBe(1_000);
+    expect(parsed(html).querySelectorAll('strong').length).toBe(1000);
   });
 });
 
@@ -372,43 +411,47 @@ describe.if(hasDom)('a long line in an ordinary message', () => {
   const intro = '## Result\n\nThe **cause**:\n\n- one\n\n';
 
   test.each([
-    ['a fence holding minified JSON', `${intro}\`\`\`json\n{"k":"${'a'.repeat(8_100)}"}\n\`\`\`\n`],
+    ['a fence holding minified JSON', `${intro}\`\`\`json\n{"k":"${'a'.repeat(8100)}"}\n\`\`\`\n`],
     ['a tilde fence', `${intro}~~~\n${'b'.repeat(200_000)}\n~~~\n`],
-    ['a fence still open, mid-stream', `${intro}\`\`\`\n${'c'.repeat(8_100)}`],
-    ['an indented code block', `${intro}    ${'d'.repeat(8_100)}\n`],
-    ['a long URL', `${intro}See https://example.test/${'e'.repeat(8_100)} for it.\n`],
+    ['a fence still open, mid-stream', `${intro}\`\`\`\n${'c'.repeat(8100)}`],
+    ['an indented code block', `${intro}    ${'d'.repeat(8100)}\n`],
+    ['a long URL', `${intro}See https://example.test/${'e'.repeat(8100)} for it.\n`],
     ['a paragraph of Chinese with no spaces', `${intro}${'这是一个很长的段落。'.repeat(810)}\n`],
   ])('%s leaves the rest of the message formatted', (_name, text) => {
     const view = parsed(withStoppedClock(() => chatMarkdownHtml(text)));
-    for (const tag of ['h2', 'strong', 'li']) expect(view.querySelector(tag)).not.toBeNull();
+    for (const tag of ['h2', 'strong', 'li']) {
+      expect(view.querySelector(tag)).not.toBeNull();
+    }
   });
 
   const prose = 'A line of ordinary prose.\n'.repeat(90);
   test.each([
-    ['a fenced line of pipes', `\`\`\`\n${'|'.repeat(1_200)}\n\`\`\`\n`],
-    ['fenced minified code', `\`\`\`js\n${'a||b;'.repeat(4_200)}\n\`\`\`\n`],
-    ['a fenced delimiter row', `\`\`\`\n${'|-'.repeat(5_000)}\n${'row\n'.repeat(500)}\`\`\`\n`],
-    ['a line of pipes in prose', `${'|'.repeat(1_200)}\n`],
+    ['a fenced line of pipes', `\`\`\`\n${'|'.repeat(1200)}\n\`\`\`\n`],
+    ['fenced minified code', `\`\`\`js\n${'a||b;'.repeat(4200)}\n\`\`\`\n`],
+    ['a fenced delimiter row', `\`\`\`\n${'|-'.repeat(5000)}\n${'row\n'.repeat(500)}\`\`\`\n`],
+    ['a line of pipes in prose', `${'|'.repeat(1200)}\n`],
   ])('%s with many lines around it leaves the message formatted', (_name, text) => {
-    const view = parsed(withStoppedClock(() => chatMarkdownHtml(`## Title\n\n**bold**\n\n${prose}\n${text}`)));
+    const view = parsed(
+      withStoppedClock(() => chatMarkdownHtml(`## Title\n\n**bold**\n\n${prose}\n${text}`)),
+    );
     expect(view.querySelector('h2')?.textContent).toBe('Title');
     expect(view.querySelector('strong')?.textContent).toBe('bold');
   });
 
   test('a run of spaces past the limit is literal text, and the rest stays formatted', () => {
-    const view = parsed(chatMarkdownHtml(`**held**${' '.repeat(1_100)}word\n\n**next**`));
+    const view = parsed(chatMarkdownHtml(`**held**${' '.repeat(1100)}word\n\n**next**`));
     expect(view.querySelector('p')?.textContent).toContain('**held**');
     expect(view.querySelector('strong')?.textContent).toBe('next');
   });
 
   test('a long line stays whole in its code block', () => {
-    const line = 'a'.repeat(8_100);
+    const line = 'a'.repeat(8100);
     const view = parsed(withStoppedClock(() => chatMarkdownHtml(`\`\`\`\n${line}\n\`\`\`\n`)));
     expect(view.querySelector('pre code')?.textContent).toContain(line);
   });
 
   test('a run with a long word goes out as its own literal text', () => {
-    const word = 'a'.repeat(8_100);
+    const word = 'a'.repeat(8100);
     const view = parsed(chatMarkdownHtml(`<b>x</b> **y** ${word}\n\n**next**`));
     expect(view.querySelector('p')?.textContent).toContain(`<b>x</b> **y** ${word}`);
     expect(view.querySelector('b')).toBeNull();
@@ -428,13 +471,19 @@ describe.if(hasDom)('a long line in an ordinary message', () => {
   });
 
   test('a paragraph with ordinary marks in it stays formatted', () => {
-    const view = parsed(withStoppedClock(() => chatMarkdownHtml('see `a` and [b](https://b.test) '.repeat(500))));
+    const view = parsed(
+      withStoppedClock(() => chatMarkdownHtml('see `a` and [b](https://b.test) '.repeat(500))),
+    );
     expect(view.querySelectorAll('code').length).toBe(500);
     expect(view.querySelectorAll('a').length).toBe(500);
   });
 
   test('Chinese keeps its own inline formatting', () => {
-    const view = parsed(withStoppedClock(() => chatMarkdownHtml(`${'段落'.repeat(4_100)}**粗体**${'段落'.repeat(10)}`)));
+    const view = parsed(
+      withStoppedClock(() =>
+        chatMarkdownHtml(`${'段落'.repeat(4100)}**粗体**${'段落'.repeat(10)}`),
+      ),
+    );
     expect(view.querySelector('strong')?.textContent).toBe('粗体');
   });
 
@@ -451,7 +500,7 @@ describe.if(hasDom)('a long line in an ordinary message', () => {
   ])('a long word in %s is still caught', (_name, text) => {
     const started = performance.now();
     const view = parsed(chatMarkdownHtml(text));
-    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(performance.now() - started).toBeLessThan(5000);
     expect(view.textContent!.length).toBeGreaterThan(0);
   });
 });
@@ -463,22 +512,30 @@ describe.if(hasDom)('one block too costly to lay out', () => {
     const view = parsed(html);
     const blocks = [...view.querySelectorAll('p, pre')];
     expect(blocks.length).toBeGreaterThan(0);
-    return Math.max(...blocks.map((block) => block.textContent!.replace(/[\x00-\x7e]/g, '').length));
+    return Math.max(
+      ...blocks.map((block) => block.textContent!.replace(/[\x00-\x7e]/g, '').length),
+    );
   };
 
   test.each([
     ['one long line', `## Title\n\n**bold**\n\n${mixed(30_000)}`],
     ['soft wrapped lines', `${Array.from({ length: 400 }, () => mixed(80)).join('\n')}`],
     ['a code block', `\`\`\`\n${mixed(30_000)}\n\`\`\`\n`],
-    ['a code block of short lines', `\`\`\`\n${Array.from({ length: 400 }, () => mixed(80)).join('\n')}\n\`\`\`\n`],
+    [
+      'a code block of short lines',
+      `\`\`\`\n${Array.from({ length: 400 }, () => mixed(80)).join('\n')}\n\`\`\`\n`,
+    ],
     ['a block of raw HTML', `<div>${mixed(30_000)}</div>\n`],
     ['a heading', `# ${mixed(30_000)}`],
     ['past the length limit', mixed(300_000)],
-    ['past the length limit, in lines past the break limit', `${'\n'.repeat(21_000)}${mixed(300_000)}`],
+    [
+      'past the length limit, in lines past the break limit',
+      `${'\n'.repeat(21_000)}${mixed(300_000)}`,
+    ],
   ])('%s draws in small blocks, with every word', (_name, text) => {
     const html = chatMarkdownHtml(text);
-    expect(widestBlock(html)).toBeLessThan(5_000);
-    expect(parsed(html).textContent!.replace(/\s/g, '')).toContain(mixed(4_000));
+    expect(widestBlock(html)).toBeLessThan(5000);
+    expect(parsed(html).textContent!.replace(/\s/g, '')).toContain(mixed(4000));
   });
 
   test('blocks past the limit keep their characters whole', () => {
@@ -488,12 +545,12 @@ describe.if(hasDom)('one block too costly to lay out', () => {
 
   // WebKit takes minutes over a word with no place to break.
   test.each([
-    ['in a paragraph', 'سa'.repeat(2_000), 'p'],
-    ['in a code span', `\`${'سa'.repeat(2_000)}\``, 'code'],
-    ['in a link', `[${'سa'.repeat(2_000)}](https://example.test)`, 'a'],
-    ['in a table cell', `| a |\n| - |\n| ${'سa'.repeat(2_000)} |\n`, 'td'],
-    ['in raw HTML', `<div>${'سa'.repeat(2_000)}</div>\n`, 'p'],
-    ['past the literal limit', `${'a'.repeat(9_000)} **b**`, 'p'],
+    ['in a paragraph', 'سa'.repeat(2000), 'p'],
+    ['in a code span', `\`${'سa'.repeat(2000)}\``, 'code'],
+    ['in a link', `[${'سa'.repeat(2000)}](https://example.test)`, 'a'],
+    ['in a table cell', `| a |\n| - |\n| ${'سa'.repeat(2000)} |\n`, 'td'],
+    ['in raw HTML', `<div>${'سa'.repeat(2000)}</div>\n`, 'p'],
+    ['past the literal limit', `${'a'.repeat(9000)} **b**`, 'p'],
     ['in plain text', 'سa'.repeat(150_000), 'p'],
   ])('a long word %s gets places to break, and keeps its words', (_name, text, tag) => {
     const view = parsed(chatMarkdownHtml(text));
@@ -513,23 +570,36 @@ describe.if(hasDom)('one block too costly to lay out', () => {
 
   test('a word under the limit, or text with spaces, is left as it is', () => {
     expect(chatMarkdownHtml('a'.repeat(255))).not.toContain('wbr');
-    expect(chatMarkdownHtml('word '.repeat(2_000))).not.toContain('wbr');
+    expect(chatMarkdownHtml('word '.repeat(2000))).not.toContain('wbr');
   });
 
-  test('a person\'s long word gets the same, and an agent cannot write one itself', () => {
-    expect(parsed(personMarkdownHtml('a'.repeat(1_000))).querySelector('wbr')).not.toBeNull();
-    expect(parsed(chatMarkdownHtml('one<wbr onclick="alert(1)">two')).querySelector('wbr')).toBeNull();
+  test("a person's long word gets the same, and an agent cannot write one itself", () => {
+    expect(parsed(personMarkdownHtml('a'.repeat(1000))).querySelector('wbr')).not.toBeNull();
+    expect(
+      parsed(chatMarkdownHtml('one<wbr onclick="alert(1)">two')).querySelector('wbr'),
+    ).toBeNull();
   });
 
   test.each([
     ['a paragraph of Chinese', `## Title\n\n${'这是一个很长的段落。'.repeat(900)}`],
-    ['Japanese with English in it', `## Title\n\n${'これは Plannotator の設定を説明します。'.repeat(300)}`],
-    ['a list of Chinese', `## Title\n\n${'- 这是一个很长的段落，有很多字。\n'.repeat(1_000)}`],
-    ['a table of Chinese', `## Title\n\n| 一 |\n| - |\n${'| 这是一个很长的段落，有很多字。 |\n'.repeat(1_000)}`],
+    [
+      'Japanese with English in it',
+      `## Title\n\n${'これは Plannotator の設定を説明します。'.repeat(300)}`,
+    ],
+    ['a list of Chinese', `## Title\n\n${'- 这是一个很长的段落，有很多字。\n'.repeat(1000)}`],
+    [
+      'a table of Chinese',
+      `## Title\n\n| 一 |\n| - |\n${'| 这是一个很长的段落，有很多字。 |\n'.repeat(1000)}`,
+    ],
     ['long lines of code', `## Title\n\n\`\`\`\n${'const a = 1; '.repeat(10_000)}\n\`\`\`\n`],
-    ['Chinese in a code block', `## Title\n\n\`\`\`json\n${'{"标题": "这是一个段落"}\n'.repeat(500)}\`\`\`\n`],
+    [
+      'Chinese in a code block',
+      `## Title\n\n\`\`\`json\n${'{"标题": "这是一个段落"}\n'.repeat(500)}\`\`\`\n`,
+    ],
   ])('%s never meets it', (_name, text) => {
-    expect(parsed(withStoppedClock(() => chatMarkdownHtml(text))).querySelector('h2')?.textContent).toBe('Title');
+    expect(
+      parsed(withStoppedClock(() => chatMarkdownHtml(text))).querySelector('h2')?.textContent,
+    ).toBe('Title');
   });
 
   test('a stream holds it, and draws it in full at the end', () => {
@@ -575,7 +645,7 @@ describe.if(hasDom)('a stream that spends its budget', () => {
     expect(render('**one** and **two**', true)).toContain('<strong>two</strong>');
   });
 
-  test('a person\'s text keeps its own rules, held or not', () => {
+  test("a person's text keeps its own rules, held or not", () => {
     const render = chatTextRenderer(true);
     expect(render('<b>x</b> **y**', true)).toContain('&lt;b&gt;');
     expect(withBudgetGone(() => render('<b>x</b> **y** z', true))).toContain('&lt;b&gt;');
@@ -588,7 +658,11 @@ describe.if(hasDom)('a stream that spends its budget', () => {
   test.each([
     ['a table too costly to draw on every delta', wideTable, '<th>'],
     // Few elements and a lot of HTML, because the host's DOM here is not a browser's.
-    ['paragraphs too costly to draw on every delta', `${'&'.repeat(7_000)} ${'&'.repeat(7_000)}\n\n`.repeat(5), '</p>\n<p>'],
+    [
+      'paragraphs too costly to draw on every delta',
+      `${'&'.repeat(7000)} ${'&'.repeat(7000)}\n\n`.repeat(5),
+      '</p>\n<p>',
+    ],
   ])('%s is held, and drawn in full when the stream ends', (_name, text, drawn) => {
     const render = chatTextRenderer(false);
     expect(withStoppedClock(() => render(text, true))).not.toContain(drawn);
@@ -604,7 +678,7 @@ describe.if(hasDom)('a stream that spends its budget', () => {
     const text = 'word '.repeat(60_000);
     const held = render(text, true);
     expect(render(`${text}more`, true)).toBe(held);
-    expect(render(`${text}${'more '.repeat(1_000)}`, true)).toBe(held);
+    expect(render(`${text}${'more '.repeat(1000)}`, true)).toBe(held);
     const grown = `${text}${'more '.repeat(10_000)}`;
     expect(parsed(render(grown, true)).textContent).toContain('more more');
   });

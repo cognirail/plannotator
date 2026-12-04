@@ -21,15 +21,21 @@ import { createRoot, type Root } from 'react-dom/client';
 import { indexQuestionBlocks, type QuestionAnswer } from '@plannotator/core/question-block';
 import type { Annotation } from '../../types';
 import { parseMarkdownToBlocks } from '../../utils/parser';
-import { collectQuestionAnswers, upsertQuestionAnswerAnnotation } from '../../utils/questionAnswers';
+import {
+  collectQuestionAnswers,
+  upsertQuestionAnswerAnnotation,
+} from '../../utils/questionAnswers';
 import { BlockRenderer } from '../BlockRenderer';
 import type { QuestionAcceptBehavior } from './QuestionBlock';
 
 const hasDom = typeof document !== 'undefined';
 
-const PICK_ONE = ':::question\nWhere should losing versions be kept?\n\n- [ ] Local only — cheap\n- [ ] Server-side per user\n\nRecommended: Local only\n:::\n';
-const PICK_ANY = ':::question-multi\nWhich checks run before the tag?\n\n- [ ] Unit tests\n- [ ] Canary deploy\n- [ ] Load test\n- [ ] Rollback drill\n\nRecommended: Canary deploy, Rollback drill\n:::\n';
-const TEXT = ':::question-text\nDescribe the manual test.\n\nRecommended: Two phones, one offline.\n:::\n';
+const PICK_ONE =
+  ':::question\nWhere should losing versions be kept?\n\n- [ ] Local only — cheap\n- [ ] Server-side per user\n\nRecommended: Local only\n:::\n';
+const PICK_ANY =
+  ':::question-multi\nWhich checks run before the tag?\n\n- [ ] Unit tests\n- [ ] Canary deploy\n- [ ] Load test\n- [ ] Rollback drill\n\nRecommended: Canary deploy, Rollback drill\n:::\n';
+const TEXT =
+  ':::question-text\nDescribe the manual test.\n\nRecommended: Two phones, one offline.\n:::\n';
 
 let latest: Annotation[] = [];
 let undos: (() => void)[] = [];
@@ -84,7 +90,9 @@ async function mount(node: React.ReactElement) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
@@ -96,10 +104,15 @@ afterEach(async () => {
 const NOTE = 'textarea[placeholder="Context for the agent…"]';
 const OTHER = 'textarea[aria-label^="Other answer"]';
 const card = () => host!.querySelector<HTMLFieldSetElement>('fieldset[data-question-key]')!;
-const answer = (): QuestionAnswer | undefined => latest.find((a) => a.questionAnswer)?.questionAnswer;
-const button = (label: string) => Array.from(card().querySelectorAll('button')).find((b) => b.textContent === label);
+const answer = (): QuestionAnswer | undefined =>
+  latest.find((a) => a.questionAnswer)?.questionAnswer;
+const button = (label: string) =>
+  Array.from(card().querySelectorAll('button')).find((b) => b.textContent === label);
 const accept = () => button('Accept recommended');
-const row = (label: string) => Array.from(card().querySelectorAll('label')).find((l) => l.textContent?.includes(label))!.querySelector('span')!;
+const row = (label: string) =>
+  Array.from(card().querySelectorAll('label'))
+    .find((l) => l.textContent?.includes(label))!
+    .querySelector('span')!;
 
 async function click(el: Element) {
   await act(async () => (el as HTMLElement).click());
@@ -123,84 +136,115 @@ async function openNote() {
 }
 
 describe('QuestionBlock acceptBehavior', () => {
-  test.skipIf(!hasDom)('Accept recommended steps aside while the note, Other… or a text answer has focus, and is back after', async () => {
-    for (const [markdown, field] of [
-      [PICK_ONE, 'note'],
-      [PICK_ANY, 'other'],
-      [TEXT, 'answer'],
-    ] as const) {
-      await mount(<Harness markdown={markdown} behavior={ON} />);
-      expect(accept()).toBeDefined();
-      const el =
-        field === 'note' ? await openNote() : field === 'other' ? card().querySelector<HTMLTextAreaElement>(OTHER)! : card().querySelector<HTMLTextAreaElement>('textarea')!;
-      await focus(el);
-      expect(accept()).toBeUndefined();
-      // Moving from one field of the card to another is still typing.
-      if (field === 'note') {
-        await focus(card().querySelector<HTMLTextAreaElement>(OTHER)!);
-        expect(accept()).toBeUndefined();
-      }
-      await blur(document.activeElement as HTMLElement);
-      expect(accept()).toBeDefined();
-      // A choice's own control is not a field: focus on it keeps the button.
-      if (field !== 'answer') {
-        await focus(card().querySelector<HTMLInputElement>('input[type="radio"], input[type="checkbox"]')!);
+  test.skipIf(!hasDom)(
+    'Accept recommended steps aside while the note, Other… or a text answer has focus, and is back after',
+    async () => {
+      for (const [markdown, field] of [
+        [PICK_ONE, 'note'],
+        [PICK_ANY, 'other'],
+        [TEXT, 'answer'],
+      ] as const) {
+        await mount(<Harness markdown={markdown} behavior={ON} />);
         expect(accept()).toBeDefined();
+        const el =
+          field === 'note'
+            ? await openNote()
+            : field === 'other'
+              ? card().querySelector<HTMLTextAreaElement>(OTHER)!
+              : card().querySelector<HTMLTextAreaElement>('textarea')!;
+        await focus(el);
+        expect(accept()).toBeUndefined();
+        // Moving from one field of the card to another is still typing.
+        if (field === 'note') {
+          await focus(card().querySelector<HTMLTextAreaElement>(OTHER)!);
+          expect(accept()).toBeUndefined();
+        }
+        await blur(document.activeElement as HTMLElement);
+        expect(accept()).toBeDefined();
+        // A choice's own control is not a field: focus on it keeps the button.
+        if (field !== 'answer') {
+          await focus(
+            card().querySelector<HTMLInputElement>('input[type="radio"], input[type="checkbox"]')!,
+          );
+          expect(accept()).toBeDefined();
+        }
+        await act(async () => root!.unmount());
+        host!.remove();
+        root = null;
       }
-      await act(async () => root!.unmount());
-      host!.remove();
-      root = null;
-    }
-  });
+    },
+  );
 
-  test.skipIf(!hasDom)('a host that does not opt in keeps the button while the note is typed in', async () => {
-    await mount(<Harness markdown={PICK_ONE} />);
-    await focus(await openNote());
-    expect(accept()).toBeDefined();
-  });
-
-  test.skipIf(!hasDom)('pick any: Accept keeps the Other… words beside the recommended ticks, and Undo puts the ticks back', async () => {
-    await mount(<Harness markdown={PICK_ANY} behavior={ON} />);
-    await click(row('Load test'));
-    const note = await openNote();
-    await type(note, 'only if staging is free');
-    await type(card().querySelector<HTMLTextAreaElement>(OTHER)!, 'A smoke test on prod');
-    await blur(document.activeElement as HTMLElement);
-    await click(accept()!);
-    expect(answer()).toMatchObject({ selected: ['Canary deploy', 'Rollback drill'], other: 'A smoke test on prod', note: 'only if staging is free' });
-    expect(card().querySelector<HTMLTextAreaElement>(OTHER)!.value).toBe('A smoke test on prod');
-    // The ticks are the recommended ones: no button, as before.
-    expect(accept()).toBeUndefined();
-    expect(undos).toHaveLength(1);
-    // The host is told which question and what the tap set, to tell when its Undo is no longer current.
-    expect(accepted[0]!.key).toBe(card().dataset.questionKey!);
-    expect(accepted[0]!.answer).toMatchObject({ selected: ['Canary deploy', 'Rollback drill'], other: 'A smoke test on prod' });
-    await act(async () => undos[0]!());
-    expect(answer()).toMatchObject({ selected: ['Load test'], other: 'A smoke test on prod', note: 'only if staging is free' });
-    expect(accept()).toBeDefined();
-  });
-
-  test.skipIf(!hasDom)('pick one and text: Undo takes the accepted answer away and keeps the note', async () => {
-    for (const markdown of [PICK_ONE, TEXT]) {
-      await mount(<Harness markdown={markdown} behavior={ON} />);
-      const note = await openNote();
-      await type(note, 'from my phone');
-      await blur(note);
-      await click(accept()!);
-      expect(answer()?.selected.length || answer()?.text).toBeTruthy();
-      await act(async () => undos.at(-1)!());
-      const back = answer()!;
-      expect(back.selected).toEqual([]);
-      expect(back.text).toBeUndefined();
-      expect(back.note).toBe('from my phone');
-      // A text question's Accept leaves focus in its answer field (today's focus rule): typing there still hides it.
-      if (document.activeElement instanceof HTMLElement) await blur(document.activeElement);
+  test.skipIf(!hasDom)(
+    'a host that does not opt in keeps the button while the note is typed in',
+    async () => {
+      await mount(<Harness markdown={PICK_ONE} />);
+      await focus(await openNote());
       expect(accept()).toBeDefined();
-      await act(async () => root!.unmount());
-      host!.remove();
-      root = null;
-    }
-  });
+    },
+  );
+
+  test.skipIf(!hasDom)(
+    'pick any: Accept keeps the Other… words beside the recommended ticks, and Undo puts the ticks back',
+    async () => {
+      await mount(<Harness markdown={PICK_ANY} behavior={ON} />);
+      await click(row('Load test'));
+      const note = await openNote();
+      await type(note, 'only if staging is free');
+      await type(card().querySelector<HTMLTextAreaElement>(OTHER)!, 'A smoke test on prod');
+      await blur(document.activeElement as HTMLElement);
+      await click(accept()!);
+      expect(answer()).toMatchObject({
+        selected: ['Canary deploy', 'Rollback drill'],
+        other: 'A smoke test on prod',
+        note: 'only if staging is free',
+      });
+      expect(card().querySelector<HTMLTextAreaElement>(OTHER)!.value).toBe('A smoke test on prod');
+      // The ticks are the recommended ones: no button, as before.
+      expect(accept()).toBeUndefined();
+      expect(undos).toHaveLength(1);
+      // The host is told which question and what the tap set, to tell when its Undo is no longer current.
+      expect(accepted[0]!.key).toBe(card().dataset.questionKey!);
+      expect(accepted[0]!.answer).toMatchObject({
+        selected: ['Canary deploy', 'Rollback drill'],
+        other: 'A smoke test on prod',
+      });
+      await act(async () => undos[0]!());
+      expect(answer()).toMatchObject({
+        selected: ['Load test'],
+        other: 'A smoke test on prod',
+        note: 'only if staging is free',
+      });
+      expect(accept()).toBeDefined();
+    },
+  );
+
+  test.skipIf(!hasDom)(
+    'pick one and text: Undo takes the accepted answer away and keeps the note',
+    async () => {
+      for (const markdown of [PICK_ONE, TEXT]) {
+        await mount(<Harness markdown={markdown} behavior={ON} />);
+        const note = await openNote();
+        await type(note, 'from my phone');
+        await blur(note);
+        await click(accept()!);
+        expect(answer()?.selected.length || answer()?.text).toBeTruthy();
+        await act(async () => undos.at(-1)!());
+        const back = answer()!;
+        expect(back.selected).toEqual([]);
+        expect(back.text).toBeUndefined();
+        expect(back.note).toBe('from my phone');
+        // A text question's Accept leaves focus in its answer field (today's focus rule): typing there still hides it.
+        if (document.activeElement instanceof HTMLElement) {
+          await blur(document.activeElement);
+        }
+        expect(accept()).toBeDefined();
+        await act(async () => root!.unmount());
+        host!.remove();
+        root = null;
+      }
+    },
+  );
 
   test.skipIf(!hasDom)('Undo after the answer changed again does nothing', async () => {
     await mount(<Harness markdown={PICK_ONE} behavior={ON} />);
@@ -210,15 +254,18 @@ describe('QuestionBlock acceptBehavior', () => {
     expect(answer()?.selected).toEqual(['Server-side per user']);
   });
 
-  test.skipIf(!hasDom)('pick any, outside typing: the button stays until the ticks are exactly the recommended ones (#1913)', async () => {
-    await mount(<Harness markdown={PICK_ANY} behavior={ON} />);
-    await click(row('Load test'));
-    expect(accept()).toBeDefined();
-    await click(row('Canary deploy'));
-    expect(accept()).toBeDefined();
-    await click(row('Load test'));
-    await click(row('Rollback drill'));
-    expect(answer()?.selected).toEqual(['Canary deploy', 'Rollback drill']);
-    expect(accept()).toBeUndefined();
-  });
+  test.skipIf(!hasDom)(
+    'pick any, outside typing: the button stays until the ticks are exactly the recommended ones (#1913)',
+    async () => {
+      await mount(<Harness markdown={PICK_ANY} behavior={ON} />);
+      await click(row('Load test'));
+      expect(accept()).toBeDefined();
+      await click(row('Canary deploy'));
+      expect(accept()).toBeDefined();
+      await click(row('Load test'));
+      await click(row('Rollback drill'));
+      expect(answer()?.selected).toEqual(['Canary deploy', 'Rollback drill']);
+      expect(accept()).toBeUndefined();
+    },
+  );
 });

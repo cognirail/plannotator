@@ -30,7 +30,10 @@ describe('back and forward', () => {
     const back = navigateBack(pushNavJump(EMPTY_NAV_HISTORY, { path: 'a.ts' }), { path: 'b.ts' })!;
     expect(back.history.forward).toHaveLength(1);
     expect(pushNavJump(back.history, { path: null }).forward).toEqual([]);
-    const twice = pushNavJump(pushNavJump(EMPTY_NAV_HISTORY, { path: 'a.ts', line: 2 }), { path: 'a.ts', line: 2 });
+    const twice = pushNavJump(pushNavJump(EMPTY_NAV_HISTORY, { path: 'a.ts', line: 2 }), {
+      path: 'a.ts',
+      line: 2,
+    });
     expect(twice.back).toHaveLength(1);
     expect(navigateBack(EMPTY_NAV_HISTORY, { path: 'x' })).toBeNull();
     expect(navigateForward(EMPTY_NAV_HISTORY, { path: 'x' })).toBeNull();
@@ -43,7 +46,14 @@ describe('back and forward', () => {
 });
 
 describe('findSymbolLine', () => {
-  const content = ['import x', '', 'function other() {}', 'export function build() {', '  rebuild();', '}'].join('\n');
+  const content = [
+    'import x',
+    '',
+    'function other() {}',
+    'export function build() {',
+    '  rebuild();',
+    '}',
+  ].join('\n');
   test('the line itself, else the nearest whole-word match, else null', () => {
     expect(findSymbolLine(content, 'build', 4)).toBe(4);
     expect(findSymbolLine(content, 'build', 6)).toBe(4);

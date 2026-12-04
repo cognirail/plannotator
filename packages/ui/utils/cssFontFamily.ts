@@ -26,7 +26,9 @@ export function normalizeFontFamilyName(name: string): string {
  */
 export function quoteFontFamily(name: string): string {
   const clean = normalizeFontFamilyName(name);
-  if (!clean) return '';
+  if (!clean) {
+    return '';
+  }
   return `"${clean.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
@@ -55,9 +57,13 @@ const FONT_SIZE_RANGE: Record<'px' | 'pt' | 'rem' | 'em', readonly [number, numb
  * is never put into CSS unchecked.
  */
 export function normalizeCssFontSize(size: string | undefined): string {
-  if (!size) return '';
+  if (!size) {
+    return '';
+  }
   const match = /^(\d{1,3}(?:\.\d{1,3})?)(px|pt|rem|em)$/i.exec(size.trim());
-  if (!match) return '';
+  if (!match) {
+    return '';
+  }
   const value = Number(match[1]);
   const unit = match[2].toLowerCase() as keyof typeof FONT_SIZE_RANGE;
   const [min, max] = FONT_SIZE_RANGE[unit];

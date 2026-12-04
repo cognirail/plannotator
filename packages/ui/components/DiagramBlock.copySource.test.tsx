@@ -8,7 +8,8 @@ import { MermaidBlock } from './MermaidBlock';
 
 const hasDom = typeof document !== 'undefined';
 const SOURCE = 'flowchart LR\n  A[Start] --> B[End]';
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><rect width="120" height="40"/></svg>';
+const SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><rect width="120" height="40"/></svg>';
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
@@ -17,22 +18,30 @@ let copied: string[] = [];
 let savedClipboard: PropertyDescriptor | undefined;
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser = installInertDiagramSvgParser();
   setMermaidRuntime(
-    { initialize() {}, render: () => Promise.resolve({ svg: SVG }) } as unknown as Parameters<typeof setMermaidRuntime>[0],
+    { initialize() {}, render: () => Promise.resolve({ svg: SVG }) } as unknown as Parameters<
+      typeof setMermaidRuntime
+    >[0],
     'host',
   );
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   __setMermaidRuntimeLoaderForTests(undefined);
   restoreParser?.();
 });
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   copied = [];
   savedClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   Object.defineProperty(navigator, 'clipboard', {
@@ -42,9 +51,14 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (!hasDom) return;
-  if (savedClipboard) Object.defineProperty(navigator, 'clipboard', savedClipboard);
-  else delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+  if (!hasDom) {
+    return;
+  }
+  if (savedClipboard) {
+    Object.defineProperty(navigator, 'clipboard', savedClipboard);
+  } else {
+    delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+  }
   if (root !== null) {
     const finished = root;
     await act(async () => finished.unmount());
@@ -61,18 +75,26 @@ async function settle(): Promise<void> {
 }
 
 async function mountDiagram(): Promise<void> {
-  const block = parseMarkdownToBlocks(['```mermaid', SOURCE, '```'].join('\n')).find((b) => b.type === 'code');
-  if (block === undefined) throw new Error('no fence');
+  const block = parseMarkdownToBlocks(['```mermaid', SOURCE, '```'].join('\n')).find(
+    (b) => b.type === 'code',
+  );
+  if (block === undefined) {
+    throw new Error('no fence');
+  }
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => root!.render(<MermaidBlock block={block} />));
-  for (let i = 0; i < 20 && host.querySelector('svg') === null; i += 1) await settle();
+  for (let i = 0; i < 20 && host.querySelector('svg') === null; i += 1) {
+    await settle();
+  }
 }
 
 async function press(label: string): Promise<void> {
   const button = host!.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`);
-  if (button === null) throw new Error(`no ${label} button`);
+  if (button === null) {
+    throw new Error(`no ${label} button`);
+  }
   await act(async () => button.click());
   await settle();
 }

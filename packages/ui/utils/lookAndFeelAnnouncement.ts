@@ -33,8 +33,10 @@ const GRID_KEY = 'plannotator-grid-enabled';
 export type PlanLookPrompt = 'first-run' | 'moved' | null;
 
 function hasV1Marker(): boolean {
-  return storage.getItem(CHOICE_RESOLVED_KEY) === 'true'
-    || storage.getItem(LEGACY_ANNOUNCEMENT_KEY) === '2';
+  return (
+    storage.getItem(CHOICE_RESOLVED_KEY) === 'true' ||
+    storage.getItem(LEGACY_ANNOUNCEMENT_KEY) === '2'
+  );
 }
 
 /**
@@ -43,8 +45,12 @@ function hasV1Marker(): boolean {
  * or when there is no marker at all (a first run).
  */
 export function migratePlanLookChoice(): void {
-  if (storage.getItem(V2_KEY) !== null) return;
-  if (!hasV1Marker()) return;
+  if (storage.getItem(V2_KEY) !== null) {
+    return;
+  }
+  if (!hasV1Marker()) {
+    return;
+  }
   if (storage.getItem(GRID_KEY) === 'true') {
     storage.setItem(GRID_KEY, 'false');
     storage.setItem(V2_KEY, 'notice');
@@ -62,7 +68,9 @@ export function migratePlanLookChoice(): void {
 function readV2(): string | null {
   migratePlanLookChoice();
   const v2 = storage.getItem(V2_KEY);
-  if (v2 === 'resolved') storage.setItem(V2_KEY, 'resolved');
+  if (v2 === 'resolved') {
+    storage.setItem(V2_KEY, 'resolved');
+  }
   return v2;
 }
 
@@ -73,7 +81,9 @@ export function isLookChoiceResolved(): boolean {
 
 export function planLookPrompt(): PlanLookPrompt {
   const v2 = readV2();
-  if (v2 === 'resolved') return null;
+  if (v2 === 'resolved') {
+    return null;
+  }
   return v2 === 'notice' ? 'moved' : 'first-run';
 }
 
@@ -84,7 +94,9 @@ export function planLookPrompt(): PlanLookPrompt {
  * Grid picked in the first tab.
  */
 export function planLookAnsweredElsewhere(): boolean | null {
-  if (storage.getItem(V2_KEY) !== 'resolved') return null;
+  if (storage.getItem(V2_KEY) !== 'resolved') {
+    return null;
+  }
   return storage.getItem(GRID_KEY) === 'true';
 }
 

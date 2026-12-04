@@ -12,7 +12,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 test('the fallback pin is still v0.28.36’s published viewer', () => {
-  const pin = JSON.parse(readFileSync(path.join(import.meta.dirname, 'fallback-viewer-pin.json'), 'utf8'));
+  const pin = JSON.parse(
+    readFileSync(path.join(import.meta.dirname, 'fallback-viewer-pin.json'), 'utf8'),
+  );
   expect(pin).toEqual({
     release: 'v0.28.36',
     js: 'viewer.C4IxWdQK.js',

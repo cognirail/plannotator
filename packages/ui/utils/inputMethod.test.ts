@@ -25,7 +25,9 @@ const memoryBackend: StorageBackend = {
 };
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   memory.clear();
   setStorageBackend(memoryBackend);
 });
@@ -57,7 +59,9 @@ describe.if(hasDom)('resolveInputMethod (pure)', () => {
 
   test('an explicit recent HTML-session choice wins over the HTML default', () => {
     expect(inputMethodModule!.resolveInputMethod('html', null, fresh('drag'), NOW)).toBe('drag');
-    expect(inputMethodModule!.resolveInputMethod('html', 'pinpoint', fresh('drag'), NOW)).toBe('drag');
+    expect(inputMethodModule!.resolveInputMethod('html', 'pinpoint', fresh('drag'), NOW)).toBe(
+      'drag',
+    );
   });
 
   test('an HTML choice older than the TTL expires back to pinpoint', () => {
@@ -73,18 +77,33 @@ describe.if(hasDom)('resolveInputMethod (pure)', () => {
   });
 
   test('HTML choice never leaks into markdown resolution', () => {
-    expect(inputMethodModule!.resolveInputMethod('markdown', null, fresh('pinpoint'), NOW)).toBe('drag');
-    expect(inputMethodModule!.resolveInputMethod('markdown', 'pinpoint', fresh('drag'), NOW)).toBe('pinpoint');
+    expect(inputMethodModule!.resolveInputMethod('markdown', null, fresh('pinpoint'), NOW)).toBe(
+      'drag',
+    );
+    expect(inputMethodModule!.resolveInputMethod('markdown', 'pinpoint', fresh('drag'), NOW)).toBe(
+      'pinpoint',
+    );
   });
 
   test('the markdown preference deliberately has no TTL', () => {
-    expect(inputMethodModule!.resolveInputMethod('markdown', 'pinpoint', null, NOW)).toBe('pinpoint');
+    expect(inputMethodModule!.resolveInputMethod('markdown', 'pinpoint', null, NOW)).toBe(
+      'pinpoint',
+    );
   });
 
   test('garbage saved values fall back to the surface default', () => {
     expect(inputMethodModule!.resolveInputMethod('html', 'bogus', 'bogus', NOW)).toBe('pinpoint');
-    expect(inputMethodModule!.resolveInputMethod('html', null, '{"m":"bogus","savedAt":' + NOW + '}', NOW)).toBe('pinpoint');
-    expect(inputMethodModule!.resolveInputMethod('html', null, '{"m":"drag","savedAt":"soon"}', NOW)).toBe('pinpoint');
+    expect(
+      inputMethodModule!.resolveInputMethod(
+        'html',
+        null,
+        '{"m":"bogus","savedAt":' + NOW + '}',
+        NOW,
+      ),
+    ).toBe('pinpoint');
+    expect(
+      inputMethodModule!.resolveInputMethod('html', null, '{"m":"drag","savedAt":"soon"}', NOW),
+    ).toBe('pinpoint');
     expect(inputMethodModule!.resolveInputMethod('markdown', 'bogus', 'bogus', NOW)).toBe('drag');
   });
 });

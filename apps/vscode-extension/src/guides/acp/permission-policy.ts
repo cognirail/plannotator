@@ -15,12 +15,20 @@
  * package (packages/acp-client/permission-policy.ts).
  */
 
-import type { RequestPermissionRequest } from "@agentclientprotocol/sdk";
-import { isOwnToolCall, ownToolAutoAllow, type OwnTools } from "@plannotator/acp-client/permission-policy";
-import { GUIDE_BUILDER_TOOL_NAMES } from "../core/adapter";
+import type { RequestPermissionRequest } from '@agentclientprotocol/sdk';
+import {
+  isOwnToolCall,
+  ownToolAutoAllow,
+  type OwnTools,
+} from '@plannotator/acp-client/permission-policy';
+import { GUIDE_BUILDER_TOOL_NAMES } from '../core/adapter';
 
 /** The builder's tools on `plannotator-guide`, matched bare too (agents name them either way). */
-const BUILDER: OwnTools = { server: "plannotator-guide", names: new Set<string>([...(GUIDE_BUILDER_TOOL_NAMES as readonly string[]), "show_answer"]), bare: true };
+const BUILDER: OwnTools = {
+  server: 'plannotator-guide',
+  names: new Set<string>([...(GUIDE_BUILDER_TOOL_NAMES as readonly string[]), 'show_answer']),
+  bare: true,
+};
 
 /**
  * Whether a tool call is one of the builder's own MCP tools: its programmatic
@@ -29,7 +37,10 @@ const BUILDER: OwnTools = { server: "plannotator-guide", names: new Set<string>(
  * `plannotator-guide.guide_finish`, `plannotator-guide/guide_finish`,
  * `plannotator-guide_guide_finish`, `plannotator-guide: guide_finish`).
  */
-export function isBuilderToolCall(toolCall: { name?: string | null; title?: string | null }): boolean {
+export function isBuilderToolCall(toolCall: {
+  name?: string | null;
+  title?: string | null;
+}): boolean {
   return isOwnToolCall(toolCall, BUILDER);
 }
 

@@ -39,11 +39,14 @@ const MAX_DETAIL_CHARS = 160;
  */
 export function diffLoadDetailLine(body: string): string {
   const text = body.trim();
-  if (!text) return '';
+  if (!text) {
+    return '';
+  }
   let line = '';
   try {
     const parsed: unknown = JSON.parse(text);
-    const error = parsed && typeof parsed === 'object' ? (parsed as { error?: unknown }).error : undefined;
+    const error =
+      parsed && typeof parsed === 'object' ? (parsed as { error?: unknown }).error : undefined;
     line = typeof error === 'string' ? error : '';
   } catch {
     line = text
@@ -57,8 +60,14 @@ export function diffLoadDetailLine(body: string): string {
       .replace(/&#39;/g, "'")
       .replace(/&amp;/g, '&');
   }
-  const first = line.split('\n').map((part) => part.replace(/\s+/g, ' ').trim()).find(Boolean) ?? '';
-  return first.length > MAX_DETAIL_CHARS ? `${first.slice(0, MAX_DETAIL_CHARS - 1).trimEnd()}…` : first;
+  const first =
+    line
+      .split('\n')
+      .map((part) => part.replace(/\s+/g, ' ').trim())
+      .find(Boolean) ?? '';
+  return first.length > MAX_DETAIL_CHARS
+    ? `${first.slice(0, MAX_DETAIL_CHARS - 1).trimEnd()}…`
+    : first;
 }
 
 /** The failure for a `/api/diff` answer that was not ok. */
@@ -69,7 +78,9 @@ export async function diffLoadFailureFromResponse(res: Response): Promise<DiffLo
   } catch {
     // The body could not be read; the status still says something.
   }
-  if (!detail) detail = res.statusText.trim();
+  if (!detail) {
+    detail = res.statusText.trim();
+  }
   const serverError = res.status >= 500;
   return new DiffLoadFailure({
     summary: serverError
@@ -95,7 +106,9 @@ export function diffLoadUnreachable(): DiffLoadFailure {
  * page's code ("e.includes is not a function"), not anything the person can act on. The console keeps it.
  */
 export function diffLoadFailureInfo(error: unknown): DiffLoadFailureInfo {
-  if (error instanceof DiffLoadFailure) return error.info;
+  if (error instanceof DiffLoadFailure) {
+    return error.info;
+  }
   return {
     summary: 'The changes for this review arrived but could not be shown.',
     detail: null,

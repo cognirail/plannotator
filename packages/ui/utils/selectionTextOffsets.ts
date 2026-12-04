@@ -26,7 +26,9 @@ export interface SavedSelection {
 
 /** Characters of text in `root` before (node, offset); null when the point is outside `root`. */
 export function textOffsetIn(root: Node, node: Node, offset: number): number | null {
-  if (node !== root && !root.contains(node)) return null;
+  if (node !== root && !root.contains(node)) {
+    return null;
+  }
   const doc = root.ownerDocument ?? (root as Document);
   const before = doc.createRange();
   try {
@@ -44,7 +46,11 @@ export function textOffsetIn(root: Node, node: Node, offset: number): number | n
  * and its END to the close of the earlier one (`backward`): both then sit
  * inside the marks that cover the selected words.
  */
-export function textPointAt(root: Node, offset: number, bias: 'forward' | 'backward'): [Text, number] | null {
+export function textPointAt(
+  root: Node,
+  offset: number,
+  bias: 'forward' | 'backward',
+): [Text, number] | null {
   const doc = root.ownerDocument ?? (root as Document);
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let total = 0;
@@ -52,7 +58,9 @@ export function textPointAt(root: Node, offset: number, bias: 'forward' | 'backw
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node as Text;
     const length = text.data.length;
-    if (length === 0) continue;
+    if (length === 0) {
+      continue;
+    }
     if (bias === 'forward' ? offset < total + length : offset <= total + length) {
       return [text, Math.max(0, offset - total)];
     }
@@ -66,9 +74,18 @@ export function textPointAt(root: Node, offset: number, bias: 'forward' | 'backw
 /** The live selection's two ends, read so they survive a re-wrap inside `root`. */
 export function saveSelection(root: Node, selection: Selection): SavedSelection | null {
   const { anchorNode, focusNode } = selection;
-  if (!anchorNode || !focusNode || selection.rangeCount === 0) return null;
-  const end = (node: Node, nodeOffset: number): SavedSelectionEnd => ({ offset: textOffsetIn(root, node, nodeOffset), node, nodeOffset });
-  return { anchor: end(anchorNode, selection.anchorOffset), focus: end(focusNode, selection.focusOffset) };
+  if (!anchorNode || !focusNode || selection.rangeCount === 0) {
+    return null;
+  }
+  const end = (node: Node, nodeOffset: number): SavedSelectionEnd => ({
+    offset: textOffsetIn(root, node, nodeOffset),
+    node,
+    nodeOffset,
+  });
+  return {
+    anchor: end(anchorNode, selection.anchorOffset),
+    focus: end(focusNode, selection.focusOffset),
+  };
 }
 
 /**
@@ -79,19 +96,27 @@ export function saveSelection(root: Node, selection: Selection): SavedSelection 
 export function restoreSelection(root: Node, selection: Selection, saved: SavedSelection): boolean {
   const { anchor, focus } = saved;
   // Which end is the start decides which side of a node boundary each end takes.
-  const before = (outside: Node) => (root.compareDocumentPosition(outside) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
-  const inOrder = anchor.offset !== null && focus.offset !== null
-    ? anchor.offset <= focus.offset
-    : anchor.offset === null && focus.offset === null
-      ? true // both ends outside: put back as they were, either way
-      : anchor.offset === null ? before(anchor.node) : !before(focus.node);
+  const before = (outside: Node) =>
+    (root.compareDocumentPosition(outside) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+  const inOrder =
+    anchor.offset !== null && focus.offset !== null
+      ? anchor.offset <= focus.offset
+      : anchor.offset === null && focus.offset === null
+        ? true // both ends outside: put back as they were, either way
+        : anchor.offset === null
+          ? before(anchor.node)
+          : !before(focus.node);
   const place = (end: SavedSelectionEnd, isStart: boolean): [Node, number] | null => {
-    if (end.offset === null) return end.node.isConnected ? [end.node, end.nodeOffset] : null;
+    if (end.offset === null) {
+      return end.node.isConnected ? [end.node, end.nodeOffset] : null;
+    }
     return textPointAt(root, end.offset, isStart ? 'forward' : 'backward');
   };
   const a = place(anchor, inOrder);
   const f = place(focus, !inOrder);
-  if (!a || !f) return false;
+  if (!a || !f) {
+    return false;
+  }
   try {
     selection.setBaseAndExtent(a[0], a[1], f[0], f[1]);
   } catch {
@@ -103,10 +128,15 @@ export function restoreSelection(root: Node, selection: Selection, saved: SavedS
 /** Whether the live selection covers the same characters as a saved one (its ends, in either direction). */
 export function sameSelection(root: Node, selection: Selection, saved: SavedSelection): boolean {
   const now = saveSelection(root, selection);
-  if (!now) return false;
-  const same = (x: SavedSelectionEnd, y: SavedSelectionEnd) => x.offset !== null && y.offset !== null
-    ? x.offset === y.offset
-    : x.offset === y.offset && x.node === y.node && x.nodeOffset === y.nodeOffset;
-  return (same(now.anchor, saved.anchor) && same(now.focus, saved.focus))
-    || (same(now.anchor, saved.focus) && same(now.focus, saved.anchor));
+  if (!now) {
+    return false;
+  }
+  const same = (x: SavedSelectionEnd, y: SavedSelectionEnd) =>
+    x.offset !== null && y.offset !== null
+      ? x.offset === y.offset
+      : x.offset === y.offset && x.node === y.node && x.nodeOffset === y.nodeOffset;
+  return (
+    (same(now.anchor, saved.anchor) && same(now.focus, saved.focus)) ||
+    (same(now.anchor, saved.focus) && same(now.focus, saved.anchor))
+  );
 }

@@ -20,7 +20,9 @@ function pngSize(file: string): { width: number; height: number } {
 // A retaken picture with a new pixel size, left with the old width and height in the
 // markup, is drawn stretched. Its markup size must keep its proportions, to within the
 // rounding of a whole CSS pixel.
-const pictures = [...markup.matchAll(/<img\b[^>]*\bsrc="(\/assets\/spaces\/r8\/[^"?]+\.png)"[^>]*>/g)].map(([tag, src]) => ({
+const pictures = [
+  ...markup.matchAll(/<img\b[^>]*\bsrc="(\/assets\/spaces\/r8\/[^"?]+\.png)"[^>]*>/g),
+].map(([tag, src]) => ({
   src,
   width: Number(/\bwidth="(\d+)"/.exec(tag)?.[1]),
   height: Number(/\bheight="(\d+)"/.exec(tag)?.[1]),
@@ -29,27 +31,40 @@ const pictures = [...markup.matchAll(/<img\b[^>]*\bsrc="(\/assets\/spaces\/r8\/[
 describe('the Spaces front page pictures', () => {
   test('the page has app pictures to check, among them the pull request capture', () => {
     expect(pictures.length).toBeGreaterThan(0);
-    expect(pictures.map((picture) => picture.src)).toContain(`${R8}pictures/pull-request-capture-dark-tokafor.png`);
+    expect(pictures.map((picture) => picture.src)).toContain(
+      `${R8}pictures/pull-request-capture-dark-tokafor.png`,
+    );
   });
 
   for (const picture of pictures) {
     test(`${picture.src}: the markup width and height keep the picture's proportions`, () => {
       const pixels = pngSize(join(here, 'public', picture.src));
       const height = (picture.width * pixels.height) / pixels.width;
-      expect(Math.abs(picture.height - height), `${picture.width}x${picture.height} for ${pixels.width}x${pixels.height}`).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(picture.height - height),
+        `${picture.width}x${picture.height} for ${pixels.width}x${pixels.height}`,
+      ).toBeLessThanOrEqual(1);
     });
   }
 
   test('every file the markup, stylesheet and script ask for is in public/', () => {
     const asked = new Set(
-      [markup, css, script].flatMap((text) => [...text.matchAll(/\/assets\/spaces\/r8\/[A-Za-z0-9._\/-]+\.[a-z0-9]+/g)].map(([path]) => path)),
+      [markup, css, script].flatMap((text) =>
+        [...text.matchAll(/\/assets\/spaces\/r8\/[A-Za-z0-9._\/-]+\.[a-z0-9]+/g)].map(
+          ([path]) => path,
+        ),
+      ),
     );
     expect(asked.size).toBeGreaterThan(0);
-    for (const path of asked) expect(existsSync(join(here, 'public', path)), path).toBe(true);
+    for (const path of asked) {
+      expect(existsSync(join(here, 'public', path)), path).toBe(true);
+    }
   });
 
   test('the Anthropic symbol is the approved file', () => {
-    const bytes = readFileSync(join(here, 'public/assets/spaces/r8/marks/anthropic-symbol-ivory.svg'));
+    const bytes = readFileSync(
+      join(here, 'public/assets/spaces/r8/marks/anthropic-symbol-ivory.svg'),
+    );
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(
       '38fc06d8e9390654cc4e96aa53691e2e78d929667c0034805b6d1b3891ba22dd',
     );
@@ -62,10 +77,12 @@ describe('the Spaces front page markup', () => {
     expect(markup).not.toContain('/auth/login');
   });
 
-  test("asks nothing of another host: only visible links leave the site", () => {
+  test('asks nothing of another host: only visible links leave the site', () => {
     // The stylesheet and script make no request of their own.
     for (const text of [css, script]) {
-      expect(text).not.toMatch(/https?:\/\/|\/\/cdn|@import|XMLHttpRequest|sendBeacon|WebSocket|\bfetch\(|\beval\(|new Function|document\.write/);
+      expect(text).not.toMatch(
+        /https?:\/\/|\/\/cdn|@import|XMLHttpRequest|sendBeacon|WebSocket|\bfetch\(|\beval\(|new Function|document\.write/,
+      );
     }
     // The markup loads nothing from elsewhere: no script, frame or stylesheet, and every
     // picture, source and CSS url() is a path on this site.
@@ -73,7 +90,9 @@ describe('the Spaces front page markup', () => {
     expect(markup).not.toMatch(/\s(?:src|srcset|poster|data)="\s*(?:https?:)?\/\//i);
     expect(markup).not.toMatch(/url\(\s*['"]?(?:https?:)?\/\//i);
     // The waitlist controls are buttons the dialog script opens, not links or forms.
-    const joins = [...markup.matchAll(/<[a-z]+\b[^>]*\sdata-signup(?=[\s>])[^>]*>/g)].map(([tag]) => tag);
+    const joins = [...markup.matchAll(/<[a-z]+\b[^>]*\sdata-signup(?=[\s>])[^>]*>/g)].map(
+      ([tag]) => tag,
+    );
     expect(joins.length).toBeGreaterThanOrEqual(2);
     for (const tag of joins) {
       expect(tag).toStartWith('<button type="button"');

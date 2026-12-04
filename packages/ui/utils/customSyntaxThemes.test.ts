@@ -10,13 +10,32 @@
  */
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import * as pierre from '@pierre/diffs';
-import { __resetCodeHighlightCacheForTests, ensureHighlight, highlightToHtml } from './codeHighlight';
-import { __setCustomSyntaxFetchForTests, connectCustomSyntaxThemes, customSyntaxThemeName, type CustomSyntaxPierre } from './customSyntaxThemes';
+import {
+  __resetCodeHighlightCacheForTests,
+  ensureHighlight,
+  highlightToHtml,
+} from './codeHighlight';
+import {
+  __setCustomSyntaxFetchForTests,
+  connectCustomSyntaxThemes,
+  customSyntaxThemeName,
+  type CustomSyntaxPierre,
+} from './customSyntaxThemes';
 import { resolveFenceTheme, resolveSyntaxTheme } from './syntaxTheme';
 import { setCustomThemes } from './themeRegistry';
 
-const swatch = { primary: '#66d9ef', secondary: '#a1efe4', accent: '#ae81ff', background: '#272822', foreground: '#f8f8f2' };
-const entry = (id: string, modeSupport: 'both' | 'dark-only' | 'light-only', syntax: ('dark' | 'light')[]) => ({ id, name: id, modeSupport, colors: { dark: swatch, light: swatch }, syntax });
+const swatch = {
+  primary: '#66d9ef',
+  secondary: '#a1efe4',
+  accent: '#ae81ff',
+  background: '#272822',
+  foreground: '#f8f8f2',
+};
+const entry = (
+  id: string,
+  modeSupport: 'both' | 'dark-only' | 'light-only',
+  syntax: ('dark' | 'light')[],
+) => ({ id, name: id, modeSupport, colors: { dark: swatch, light: swatch }, syntax });
 
 const KEYWORD = '#f92672';
 const STRING = '#e6db74';
@@ -33,8 +52,13 @@ const answer = (half: 'dark' | 'light') => ({
 
 /** The colour of the span that holds `text` in highlighted markup. */
 function colourOf(html: string, text: string): string | null {
-  const span = new RegExp(`<span[^>]*style="([^"]*)"[^>]*>${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</span>`, 'i').exec(html);
-  if (!span) return null;
+  const span = new RegExp(
+    `<span[^>]*style="([^"]*)"[^>]*>${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</span>`,
+    'i',
+  ).exec(html);
+  if (!span) {
+    return null;
+  }
   const colour = /color:\s*(#[0-9a-f]{3,8})/i.exec(span[1]!);
   return colour ? colour[1]!.toLowerCase() : null;
 }
@@ -70,11 +94,21 @@ describe('a custom theme with code colours', () => {
     connectCustomSyntaxThemes(pierre as unknown as CustomSyntaxPierre);
     const pair = resolveSyntaxTheme('diff-mono', 'dark');
     // The half with code colours draws in them; the other in Pierre's default.
-    expect(pair).toEqual({ dark: customSyntaxThemeName('diff-mono', 'dark'), light: 'pierre-light' });
+    expect(pair).toEqual({
+      dark: customSyntaxThemeName('diff-mono', 'dark'),
+      light: 'pierre-light',
+    });
     // WorkerPoolManager resolves the names on the main thread with resolveThemes, then hands the workers the result.
     const [resolved] = await pierre.resolveThemes([pair!.dark as never]);
-    const settings = (resolved!.textmate as { settings?: { scope?: string | string[]; settings: { foreground?: string } }[] }).settings ?? [];
-    const keyword = settings.find((rule) => (Array.isArray(rule.scope) ? rule.scope : [rule.scope]).includes('keyword'));
+    const settings =
+      (
+        resolved!.textmate as {
+          settings?: { scope?: string | string[]; settings: { foreground?: string } }[];
+        }
+      ).settings ?? [];
+    const keyword = settings.find((rule) =>
+      (Array.isArray(rule.scope) ? rule.scope : [rule.scope]).includes('keyword'),
+    );
     expect(keyword?.settings.foreground?.toLowerCase()).toBe(KEYWORD);
     // In light mode the half has none: Pierre's defaults (undefined), as for a built-in with no light counterpart.
     expect(resolveSyntaxTheme('diff-mono', 'light')).toBeUndefined();
@@ -84,14 +118,23 @@ describe('a custom theme with code colours', () => {
 
   test('a one-half theme draws its own code colours in either mode', () => {
     setCustomThemes([entry('only-light', 'light-only', ['light'])]);
-    expect(resolveFenceTheme('only-light', 'dark')).toBe(customSyntaxThemeName('only-light', 'light'));
-    expect(resolveFenceTheme('only-light', 'light')).toBe(customSyntaxThemeName('only-light', 'light'));
+    expect(resolveFenceTheme('only-light', 'dark')).toBe(
+      customSyntaxThemeName('only-light', 'light'),
+    );
+    expect(resolveFenceTheme('only-light', 'light')).toBe(
+      customSyntaxThemeName('only-light', 'light'),
+    );
   });
 
   test("a missing or forged answer draws in Pierre's default instead of breaking", async () => {
-    setCustomThemes([entry('gone-mono', 'dark-only', ['dark']), entry('forged-mono', 'dark-only', ['dark'])]);
+    setCustomThemes([
+      entry('gone-mono', 'dark-only', ['dark']),
+      entry('forged-mono', 'dark-only', ['dark']),
+    ]);
     __setCustomSyntaxFetchForTests(async (id) =>
-      id === 'gone-mono' ? null : { dark: { ...answer('dark').dark, rules: [{ scope: 'keyword', foreground: 'url(x)' }] } },
+      id === 'gone-mono'
+        ? null
+        : { dark: { ...answer('dark').dark, rules: [{ scope: 'keyword', foreground: 'url(x)' }] } },
     );
     const code = 'const greeting = "hello";';
     expect(await ensureHighlight('typescript', 'pierre-dark')).toBe(true);

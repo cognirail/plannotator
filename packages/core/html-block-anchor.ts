@@ -31,26 +31,50 @@ export const MAX_HTML_BLOCK_INDEX = 10_000;
 const MAX_LINE = 10_000_000;
 const ID = /^[a-f0-9]{32}$/;
 
-const whole = (value: unknown, max: number): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= max;
+const whole = (value: unknown, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
 
 /** The anchor, checked; null for anything else. Unknown keys are dropped. */
 export function parseHtmlBlockAnchor(value: unknown): HtmlBlockAnchor | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
   const raw = value as Record<string, unknown>;
-  if (raw.v !== 1 || !whole(raw.index, MAX_HTML_BLOCK_INDEX)) return null;
-  if (typeof raw.id !== "string" || !ID.test(raw.id)) return null;
+  if (raw.v !== 1 || !whole(raw.index, MAX_HTML_BLOCK_INDEX)) {
+    return null;
+  }
+  if (typeof raw.id !== 'string' || !ID.test(raw.id)) {
+    return null;
+  }
   let sourceLine: [number, number] | null = null;
   if (raw.sourceLine !== null && raw.sourceLine !== undefined) {
     const lines = raw.sourceLine;
-    if (!Array.isArray(lines) || lines.length !== 2 || !whole(lines[0], MAX_LINE) || !whole(lines[1], MAX_LINE) || lines[1] < lines[0]) return null;
+    if (
+      !Array.isArray(lines) ||
+      lines.length !== 2 ||
+      !whole(lines[0], MAX_LINE) ||
+      !whole(lines[1], MAX_LINE) ||
+      lines[1] < lines[0]
+    ) {
+      return null;
+    }
     sourceLine = [lines[0], lines[1]];
   }
   return { v: 1, index: raw.index, id: raw.id, sourceLine };
 }
 
 /** The anchor of a block: its place, its embed id and its fence's lines. Null when any of them is not one. */
-export function buildHtmlBlockAnchor(index: number, id: string, sourceLine: readonly [number, number] | null): HtmlBlockAnchor | null {
-  return parseHtmlBlockAnchor({ v: 1, index, id, sourceLine: sourceLine === null ? null : [sourceLine[0], sourceLine[1]] });
+export function buildHtmlBlockAnchor(
+  index: number,
+  id: string,
+  sourceLine: readonly [number, number] | null,
+): HtmlBlockAnchor | null {
+  return parseHtmlBlockAnchor({
+    v: 1,
+    index,
+    id,
+    sourceLine: sourceLine === null ? null : [sourceLine[0], sourceLine[1]],
+  });
 }
 
 /**
@@ -60,17 +84,26 @@ export function buildHtmlBlockAnchor(index: number, id: string, sourceLine: read
  * - `own`: this block's place and source.
  * - `changed`: this block's place, another source. Unanchored.
  */
-export type HtmlBlockAnchorMatch = "other" | "pending" | "own" | "changed";
+export type HtmlBlockAnchorMatch = 'other' | 'pending' | 'own' | 'changed';
 
-export function matchHtmlBlockAnchor(anchor: HtmlBlockAnchor, block: { index: number; id: string | null }): HtmlBlockAnchorMatch {
-  if (anchor.index !== block.index) return "other";
-  if (block.id === null) return "pending";
-  return anchor.id === block.id ? "own" : "changed";
+export function matchHtmlBlockAnchor(
+  anchor: HtmlBlockAnchor,
+  block: { index: number; id: string | null },
+): HtmlBlockAnchorMatch {
+  if (anchor.index !== block.index) {
+    return 'other';
+  }
+  if (block.id === null) {
+    return 'pending';
+  }
+  return anchor.id === block.id ? 'own' : 'changed';
 }
 
 /** The fence's lines as an export prints them: `lines 14–31`, `line 14`, or nothing. */
 export function htmlBlockAnchorLines(anchor: HtmlBlockAnchor): string {
-  if (anchor.sourceLine === null) return "";
+  if (anchor.sourceLine === null) {
+    return '';
+  }
   const [first, last] = anchor.sourceLine;
   return last > first ? `lines ${first}–${last}` : `line ${first}`;
 }

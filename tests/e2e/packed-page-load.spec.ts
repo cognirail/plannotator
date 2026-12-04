@@ -29,7 +29,9 @@ import { openPackedApp } from '../../packages/shared/packed-app';
 const repo = resolve(__dirname, '../..');
 const builds = ['index.html', 'review.html'].map((name) => join(repo, 'apps/hook/dist', name));
 
-async function serve(bundle: string): Promise<{ server: Server; url: string; entry: RegExp; css: RegExp }> {
+async function serve(
+  bundle: string,
+): Promise<{ server: Server; url: string; entry: RegExp; css: RegExp }> {
   const app = openPackedApp(bundle);
   const server = createServer(async (req, res) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
@@ -57,9 +59,10 @@ async function serve(bundle: string): Promise<{ server: Server; url: string; ent
 async function pixel(page: Page, x: number, y: number): Promise<[number, number, number]> {
   const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 }, animations: 'allow' });
   const idat: Buffer[] = [];
-  for (let at = 8; at < png.length; ) {
+  for (let at = 8; at < png.length;) {
     const length = png.readUInt32BE(at);
-    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') idat.push(png.subarray(at + 8, at + 8 + length));
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT')
+      idat.push(png.subarray(at + 8, at + 8 + length));
     at += 12 + length;
   }
   const row = inflateSync(Buffer.concat(idat));
@@ -74,9 +77,10 @@ async function lightShare(page: Page): Promise<number> {
   const height = png.readUInt32BE(20);
   const channels = png[25] === 6 ? 4 : 3;
   const idat: Buffer[] = [];
-  for (let at = 8; at < png.length; ) {
+  for (let at = 8; at < png.length;) {
     const length = png.readUInt32BE(at);
-    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') idat.push(png.subarray(at + 8, at + 8 + length));
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT')
+      idat.push(png.subarray(at + 8, at + 8 + length));
     at += 12 + length;
   }
   const data = inflateSync(Buffer.concat(idat));
@@ -103,7 +107,8 @@ async function lightShare(page: Page): Promise<number> {
       }
       line[x] = (line[x]! + predictor) & 255;
     }
-    for (let x = 0; x < stride; x += channels) if (luminance([line[x]!, line[x + 1]!, line[x + 2]!]) > 64) light++;
+    for (let x = 0; x < stride; x += channels)
+      if (luminance([line[x]!, line[x + 1]!, line[x + 2]!]) > 64) light++;
     previous = line;
   }
   return light / (width * height);
@@ -112,10 +117,15 @@ async function lightShare(page: Page): Promise<number> {
 for (const file of builds) {
   const name = file.split('/').pop();
 
-  test(`${name}: with the OS dark and no saved theme, no frame before the entry script runs is white`, async ({ browser }) => {
+  test(`${name}: with the OS dark and no saved theme, no frame before the entry script runs is white`, async ({
+    browser,
+  }) => {
     test.skip(!existsSync(file), 'build the apps first');
     const { server, url, entry, css } = await serve(readFileSync(file, 'utf8'));
-    const context = await browser.newContext({ colorScheme: 'dark', viewport: { width: 800, height: 600 } });
+    const context = await browser.newContext({
+      colorScheme: 'dark',
+      viewport: { width: 800, height: 600 },
+    });
     try {
       let releaseEntry!: () => void;
       const entryHeld = new Promise<void>((done) => (releaseEntry = done));
@@ -126,8 +136,11 @@ for (const file of builds) {
       const page = await context.newPage();
       const cssLoaded = page.waitForResponse(css);
       // The first text's fonts are preloaded from the head, so they do not wait for the app to render text.
-      const fontsLoaded = ['inter-latin-wght-normal-', 'geist-mono-latin-wght-normal-'].map((font) =>
-        page.waitForResponse((r) => r.url().includes(`/assets/${font}`) && r.url().endsWith('.woff2') && r.ok()),
+      const fontsLoaded = ['inter-latin-wght-normal-', 'geist-mono-latin-wght-normal-'].map(
+        (font) =>
+          page.waitForResponse(
+            (r) => r.url().includes(`/assets/${font}`) && r.url().endsWith('.woff2') && r.ok(),
+          ),
       );
       await page.goto(url, { waitUntil: 'commit' });
       await cssLoaded;
@@ -150,10 +163,15 @@ for (const file of builds) {
     }
   });
 
-  test(`${name}: a saved light theme keeps the light canvas while the entry script loads`, async ({ browser }) => {
+  test(`${name}: a saved light theme keeps the light canvas while the entry script loads`, async ({
+    browser,
+  }) => {
     test.skip(!existsSync(file), 'build the apps first');
     const { server, url, entry, css } = await serve(readFileSync(file, 'utf8'));
-    const context = await browser.newContext({ colorScheme: 'dark', viewport: { width: 800, height: 600 } });
+    const context = await browser.newContext({
+      colorScheme: 'dark',
+      viewport: { width: 800, height: 600 },
+    });
     try {
       await context.addCookies([{ name: 'plannotator-theme', value: 'light', url }]);
       let releaseEntry!: () => void;
@@ -219,7 +237,11 @@ for (const file of builds) {
         await page.goto(url);
         await expect(page.locator('#root > *').first()).toBeAttached();
         // Styled: the app's stylesheet applied (Tailwind's `h-full` on #root).
-        await expect.poll(() => page.evaluate(() => getComputedStyle(document.getElementById('root')!).height)).toBe(`${page.viewportSize()!.height}px`);
+        await expect
+          .poll(() =>
+            page.evaluate(() => getComputedStyle(document.getElementById('root')!).height),
+          )
+          .toBe(`${page.viewportSize()!.height}px`);
         await page.waitForTimeout(300);
         await expect(page.locator('#plannotator-load-failed')).toHaveCount(0);
         // Two loads, no third: a retry under another URL would make the lazy chunks load a second copy of the app.

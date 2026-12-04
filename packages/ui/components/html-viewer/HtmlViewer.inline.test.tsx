@@ -24,19 +24,27 @@ const hasDom = typeof document !== 'undefined';
 const htmlViewerModule = hasDom ? await import('./HtmlViewer') : null;
 const bridgeModule = hasDom ? await import('./bridge-script') : null;
 
-const mountedRoots: Array<{ unmount: () => void }> = [];
+const mountedRoots: { unmount: () => void }[] = [];
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => {
-    for (const root of mountedRoots.splice(0)) root.unmount();
+    for (const root of mountedRoots.splice(0)) {
+      root.unmount();
+    }
   });
   document.body.replaceChildren();
 });
 
 const PAGE = '<html><head><title>t</title></head><body><p id="target">Target</p></body></html>';
 
-async function mount(inline?: HtmlViewerInline, fullViewport = false, more: Partial<React.ComponentProps<NonNullable<typeof htmlViewerModule>['HtmlViewer']>> = {}): Promise<HTMLElement> {
+async function mount(
+  inline?: HtmlViewerInline,
+  fullViewport = false,
+  more: Partial<React.ComponentProps<NonNullable<typeof htmlViewerModule>['HtmlViewer']>> = {},
+): Promise<HTMLElement> {
   const HtmlViewer = htmlViewerModule!.HtmlViewer;
   const host = document.createElement('div');
   document.body.appendChild(host);
@@ -50,8 +58,8 @@ async function mount(inline?: HtmlViewerInline, fullViewport = false, more: Part
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
-        inputMethod="pinpoint"
+        mode='selection'
+        inputMethod='pinpoint'
         annotateModeActive
         onAnnotateModeExit={() => {}}
         inline={inline}
@@ -65,9 +73,15 @@ async function mount(inline?: HtmlViewerInline, fullViewport = false, more: Part
 
 const resize = (frame: HTMLIFrameElement, height: number) =>
   act(async () => {
-    window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: { type: 'plannotator-bridge-resize', height } }));
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        source: frame.contentWindow,
+        data: { type: 'plannotator-bridge-resize', height },
+      }),
+    );
   });
-const globalComment = (host: HTMLElement) => host.querySelector('button[title="Add global comment"]');
+const globalComment = (host: HTMLElement) =>
+  host.querySelector('button[title="Add global comment"]');
 
 describe.if(hasDom)('HtmlViewer inline', () => {
   test('absent: the card, the bar, the armed ring and the bridge-sized frame, as before', async () => {
@@ -112,9 +126,13 @@ describe.if(hasDom)('HtmlViewer inline', () => {
     expect(full.querySelector('article')!.className).toBe('relative overflow-hidden w-full flex-1');
   });
 
-  test('Escape with Annotate on: used (and first) in the host\'s text; in an attached page it exits Annotate and is left as it was', async () => {
+  test("Escape with Annotate on: used (and first) in the host's text; in an attached page it exits Annotate and is left as it was", async () => {
     const press = async () => {
-      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
       await act(async () => {
         document.body.dispatchEvent(event);
       });
@@ -125,7 +143,9 @@ describe.if(hasDom)('HtmlViewer inline', () => {
     expect((await press()).defaultPrevented).toBe(true);
     expect(exits).toBe(1);
     await act(async () => {
-      for (const root of mountedRoots.splice(0)) root.unmount();
+      for (const root of mountedRoots.splice(0)) {
+        root.unmount();
+      }
     });
     await mount(undefined, false, { onAnnotateModeExit: () => (exits += 1) });
     expect((await press()).defaultPrevented).toBe(false);
@@ -140,7 +160,11 @@ describe.if(hasDom)('HtmlViewer inline', () => {
     try {
       await mount({ height: 240 }, false, { onAnnotateModeExit: () => (exits += 1) });
       const press = async () => {
-        const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        const event = new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        });
         await act(async () => {
           document.body.dispatchEvent(event);
         });
@@ -177,7 +201,11 @@ describe.if(hasDom)('HtmlViewer inline', () => {
     let exits = 0;
     await mount({ height: 240 }, false, { onAnnotateModeExit: () => (exits += 1) });
     const press = async (from: Element = document.body) => {
-      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
       await act(async () => {
         from.dispatchEvent(event);
       });
@@ -207,54 +235,110 @@ describe.if(hasDom)('HtmlViewer inline', () => {
   });
 
   test('structural anchors are opt-in: without the prop a posted one is dropped and restore is not flagged', async () => {
-    const structure = { path: [1, 0], ns: 'http://www.w3.org/1999/xhtml', attrs: [['class', 'bar']] };
-    const saved = { id: 'a1', blockId: '', startOffset: 0, endOffset: 0, type: 'COMMENT', text: 'w', originalText: '[element: bar]', createdA: 1, htmlAnchor: { selector: 'div', tagName: 'div', structure } };
+    const structure = {
+      path: [1, 0],
+      ns: 'http://www.w3.org/1999/xhtml',
+      attrs: [['class', 'bar']],
+    };
+    const saved = {
+      id: 'a1',
+      blockId: '',
+      startOffset: 0,
+      endOffset: 0,
+      type: 'COMMENT',
+      text: 'w',
+      originalText: '[element: bar]',
+      createdA: 1,
+      htmlAnchor: { selector: 'div', tagName: 'div', structure },
+    };
     for (const asked of [false, true]) {
-      const added: Array<{ htmlAnchor?: unknown }> = [];
-      const host = await mount({ height: 240 }, false, { structuralAnchors: asked, annotations: [saved as never], onAddAnnotation: (annotation) => void added.push(annotation) });
+      const added: { htmlAnchor?: unknown }[] = [];
+      const host = await mount({ height: 240 }, false, {
+        structuralAnchors: asked,
+        annotations: [saved as never],
+        onAddAnnotation: (annotation) => void added.push(annotation),
+      });
       const frame = host.querySelector('iframe')!;
       const posted: Record<string, unknown>[] = [];
-      frame.contentWindow!.postMessage = ((message: Record<string, unknown>) => void posted.push(message)) as never;
-      const say = (data: unknown) => act(async () => {
-        window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data }));
+      frame.contentWindow!.postMessage = ((message: Record<string, unknown>) =>
+        void posted.push(message)) as never;
+      const say = (data: unknown) =>
+        act(async () => {
+          window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data }));
+        });
+      await say({
+        type: 'plannotator-bridge-ready',
+        protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION,
       });
-      await say({ type: 'plannotator-bridge-ready', protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION });
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 40)); });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
       const mark = posted.find((message) => message.type === 'plannotator-bridge-find-and-mark')!;
       expect(mark.structural).toBe(asked ? true : undefined);
-      expect(posted.some((message) => message.type === 'plannotator-bridge-set-structural-anchors')).toBe(asked);
-      await say({ type: 'plannotator-bridge-selection', text: '[element: bar]', rect: { top: 10, left: 10, width: 20, height: 20 }, pinpoint: true, anchor: { selector: 'div', tagName: 'div', structure } });
+      expect(
+        posted.some((message) => message.type === 'plannotator-bridge-set-structural-anchors'),
+      ).toBe(asked);
+      await say({
+        type: 'plannotator-bridge-selection',
+        text: '[element: bar]',
+        rect: { top: 10, left: 10, width: 20, height: 20 },
+        pinpoint: true,
+        anchor: { selector: 'div', tagName: 'div', structure },
+      });
       const box = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!;
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value')?.set;
       await act(async () => {
         setter!.call(box, 'Words.');
         box.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      const button = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button')).find((b) => b.textContent === 'Save' || b.textContent === 'Comment')!;
+      const button = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button'),
+      ).find((b) => b.textContent === 'Save' || b.textContent === 'Comment')!;
       await act(async () => button.click());
       expect(added.length).toBe(1);
-      expect(added[0]!.htmlAnchor).toEqual(asked ? { selector: 'div', tagName: 'div', structure } : undefined);
+      expect(added[0]!.htmlAnchor).toEqual(
+        asked ? { selector: 'div', tagName: 'div', structure } : undefined,
+      );
       await act(async () => {
-        for (const root of mountedRoots.splice(0)) root.unmount();
+        for (const root of mountedRoots.splice(0)) {
+          root.unmount();
+        }
       });
       document.body.replaceChildren();
     }
   });
-  test('only a viewer in the host\'s text asks for markers above their element and rings its pin: an attached page keeps both as they were', async () => {
+  test("only a viewer in the host's text asks for markers above their element and rings its pin: an attached page keeps both as they were", async () => {
     for (const inline of [undefined, { height: 240 }]) {
       const host = await mount(inline);
       const frame = host.querySelector('iframe')!;
       const posted: Record<string, unknown>[] = [];
-      frame.contentWindow!.postMessage = ((message: Record<string, unknown>) => void posted.push(message)) as never;
+      frame.contentWindow!.postMessage = ((message: Record<string, unknown>) =>
+        void posted.push(message)) as never;
       await act(async () => {
-        window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: { type: 'plannotator-bridge-ready', protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION } }));
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            source: frame.contentWindow,
+            data: {
+              type: 'plannotator-bridge-ready',
+              protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION,
+            },
+          }),
+        );
       });
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 40)); });
-      const asked = posted.filter((message) => message.type === 'plannotator-bridge-set-markers-above');
-      expect(asked).toEqual(inline ? [{ type: 'plannotator-bridge-set-markers-above', active: true }] : []);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+      const asked = posted.filter(
+        (message) => message.type === 'plannotator-bridge-set-markers-above',
+      );
+      expect(asked).toEqual(
+        inline ? [{ type: 'plannotator-bridge-set-markers-above', active: true }] : [],
+      );
       expect((frame.getAttribute('srcdoc') ?? '').includes('outline-offset:2px')).toBe(!!inline);
       await act(async () => {
-        for (const root of mountedRoots.splice(0)) root.unmount();
+        for (const root of mountedRoots.splice(0)) {
+          root.unmount();
+        }
       });
       document.body.replaceChildren();
     }

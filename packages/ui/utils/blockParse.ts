@@ -39,7 +39,9 @@ export function parseBlocksShared(content: string): Block[] {
   cache.set(content, blocks);
   if (cache.size > MAX_ENTRIES) {
     const oldest = cache.keys().next().value;
-    if (oldest !== undefined) cache.delete(oldest);
+    if (oldest !== undefined) {
+      cache.delete(oldest);
+    }
   }
   return blocks;
 }

@@ -40,7 +40,7 @@ const hasDom = typeof document !== 'undefined';
 
 const popoverMod = hasDom ? await import('./CommentPopover') : null;
 const CommentPopover =
-  popoverMod?.CommentPopover as typeof import('./CommentPopover')['CommentPopover'];
+  popoverMod?.CommentPopover as (typeof import('./CommentPopover'))['CommentPopover'];
 
 // 12 filterable entries: `$` shows all 12 (natural height 480 under the 40px
 // row stub, so the 256px cap engages), `$zeb` narrows to exactly one. `zebra`
@@ -75,7 +75,7 @@ async function mountPopover(props: Partial<React.ComponentProps<typeof CommentPo
     root.render(
       <CommentPopover
         anchorRect={new DOMRect(100, 300, 60, 20)}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
         onSubmit={() => {}}
         onClose={() => {}}
@@ -88,7 +88,9 @@ async function mountPopover(props: Partial<React.ComponentProps<typeof CommentPo
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   resetSkillCatalogCache();
   setSkillCatalogTransport(async () => catalog);
 });
@@ -112,15 +114,20 @@ afterEach(async () => {
 
 function textarea(): HTMLTextAreaElement {
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('CommentPopover textarea did not render');
+  if (!el) {
+    throw new Error('CommentPopover textarea did not render');
+  }
   return el;
 }
 
 async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(el, value);
-    else el.value = value;
+    if (setter) {
+      setter.call(el, value);
+    } else {
+      el.value = value;
+    }
     el.selectionStart = el.selectionEnd = value.length;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new KeyboardEvent('keyup', { key: value.slice(-1) || 'a', bubbles: true }));
@@ -129,13 +136,17 @@ async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
 
 function menu(): HTMLElement {
   const el = document.querySelector<HTMLElement>('[data-skill-menu]');
-  if (!el) throw new Error('skill menu did not render');
+  if (!el) {
+    throw new Error('skill menu did not render');
+  }
   return el;
 }
 
 function list(): HTMLElement {
   const el = document.querySelector<HTMLElement>('[data-skill-menu-list]');
-  if (!el) throw new Error('skill menu list did not render');
+  if (!el) {
+    throw new Error('skill menu list did not render');
+  }
   return el;
 }
 
@@ -143,9 +154,12 @@ function clippingAncestor(el: HTMLElement): HTMLElement | null {
   let ancestor = el.parentElement;
   while (ancestor && ancestor !== document.body) {
     const style = window.getComputedStyle(ancestor);
-    const clipsOverflow = [style.overflow, style.overflowX, style.overflowY]
-      .some((value) => /^(auto|clip|hidden|scroll)$/.test(value));
-    if (clipsOverflow) return ancestor;
+    const clipsOverflow = [style.overflow, style.overflowX, style.overflowY].some((value) =>
+      /^(auto|clip|hidden|scroll)$/.test(value),
+    );
+    if (clipsOverflow) {
+      return ancestor;
+    }
     ancestor = ancestor.parentElement;
   }
   return null;
@@ -321,40 +335,48 @@ describe('SkillReferenceMenu adaptive placement', () => {
     },
   );
 
-  test.skipIf(!hasDom)('a keyboard-short viewport promotes the anchored composer to its bounded overlay', async () => {
-    setInnerHeight(768);
-    await mountPopover();
-    const el = textarea();
-    await type(el, '$');
-    stubGeometry({ top: 150, bottom: 250 });
-    await remeasure();
-    expect(assertMenuInsideViewport().direction).toBe('below'); // 504px below fits the cap
-    // Below the shared 420px keyboard threshold, the entire anchored composer
-    // yields to its existing expanded overlay instead of preserving a tiny,
-    // menu-clamped popover.
-    setInnerHeight(320);
-    await remeasure();
-    await act(async () => new Promise(resolve => requestAnimationFrame(() => resolve(undefined))));
-    expect(document.querySelector('.pn-visible-viewport-overlay')).not.toBeNull();
-    expect(document.querySelector('button[title="Collapse"]')).toBeNull();
-  });
+  test.skipIf(!hasDom)(
+    'a keyboard-short viewport promotes the anchored composer to its bounded overlay',
+    async () => {
+      setInnerHeight(768);
+      await mountPopover();
+      const el = textarea();
+      await type(el, '$');
+      stubGeometry({ top: 150, bottom: 250 });
+      await remeasure();
+      expect(assertMenuInsideViewport().direction).toBe('below'); // 504px below fits the cap
+      // Below the shared 420px keyboard threshold, the entire anchored composer
+      // yields to its existing expanded overlay instead of preserving a tiny,
+      // menu-clamped popover.
+      setInnerHeight(320);
+      await remeasure();
+      await act(
+        async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))),
+      );
+      expect(document.querySelector('.pn-visible-viewport-overlay')).not.toBeNull();
+      expect(document.querySelector('button[title="Collapse"]')).toBeNull();
+    },
+  );
 
-  test.skipIf(!hasDom)('a scroll recomputes placement (capture listener, like the popover)', async () => {
-    setInnerHeight(768);
-    await mountPopover();
-    const el = textarea();
-    await type(el, '$');
-    stubGeometry({ top: 400, bottom: 500 });
-    await remeasure();
-    expect(assertMenuInsideViewport().direction).toBe('above');
-    // The document scrolls; the tracked popover follows its anchor to the top.
-    stubGeometry({ top: 30, bottom: 130 });
-    await act(async () => {
-      window.dispatchEvent(new Event('scroll'));
-    });
-    const { direction } = assertMenuInsideViewport();
-    expect(direction).toBe('below');
-  });
+  test.skipIf(!hasDom)(
+    'a scroll recomputes placement (capture listener, like the popover)',
+    async () => {
+      setInnerHeight(768);
+      await mountPopover();
+      const el = textarea();
+      await type(el, '$');
+      stubGeometry({ top: 400, bottom: 500 });
+      await remeasure();
+      expect(assertMenuInsideViewport().direction).toBe('above');
+      // The document scrolls; the tracked popover follows its anchor to the top.
+      stubGeometry({ top: 30, bottom: 130 });
+      await act(async () => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      const { direction } = assertMenuInsideViewport();
+      expect(direction).toBe('below');
+    },
+  );
 
   test.skipIf(!hasDom)(
     'with the popover itself flipped above its anchor, the menu still places on screen',
@@ -435,7 +457,9 @@ describe('SkillReferenceMenu adaptive placement', () => {
       // pointermove past the 3px threshold, then pointerup (useDraggable).
       const popoverEl = document.querySelector<HTMLElement>('[data-comment-popover]')!;
       const header = popoverEl.querySelector<HTMLElement>('div[style*="grab"]');
-      if (!header) throw new Error('drag handle did not render');
+      if (!header) {
+        throw new Error('drag handle did not render');
+      }
       await act(async () => {
         header.dispatchEvent(
           new MouseEvent('pointerdown', {
@@ -464,9 +488,14 @@ describe('computeMenuPlacement with a reading that is not a number', () => {
   // made the equality-guarded setPlacement re-render forever (React error 185: the Inbox went blank).
   test.skipIf(!hasDom)('always yields a finite height', async () => {
     const { computeMenuPlacement } = await import('./SkillReferenceMenu');
-    const nanBottom = computeMenuPlacement({ top: 300, bottom: 360 }, 2000, 2, Number.NaN, { boundaryTop: 0 });
+    const nanBottom = computeMenuPlacement({ top: 300, bottom: 360 }, 2000, 2, Number.NaN, {
+      boundaryTop: 0,
+    });
     expect(Number.isFinite(nanBottom.maxListHeight)).toBe(true);
-    const nanCap = computeMenuPlacement({ top: 300, bottom: 360 }, 2000, 2, 800, { boundaryTop: 0, maxListHeight: Number.NaN });
+    const nanCap = computeMenuPlacement({ top: 300, bottom: 360 }, 2000, 2, 800, {
+      boundaryTop: 0,
+      maxListHeight: Number.NaN,
+    });
     expect(Number.isFinite(nanCap.maxListHeight)).toBe(true);
   });
 });

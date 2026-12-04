@@ -18,7 +18,8 @@ export interface ViewerManifest {
   langs: Record<string, string>;
 }
 
-const sri = (source: string | Uint8Array) => `sha384-${createHash('sha384').update(source).digest('base64')}`;
+const sri = (source: string | Uint8Array) =>
+  `sha384-${createHash('sha384').update(source).digest('base64')}`;
 
 export function viewerManifestPlugin(opts: { version: number }): Plugin {
   return {
@@ -32,22 +33,45 @@ export function viewerManifestPlugin(opts: { version: number }): Plugin {
     writeBundle(options, bundle) {
       const outDir = options.dir ?? path.dirname(options.file ?? '');
       const bytes = (fileName: string) => readFileSync(path.join(outDir, fileName));
-      let js: string | undefined, jsIntegrity = '', css: string | undefined, cssIntegrity = '';
+      let js: string | undefined,
+        jsIntegrity = '',
+        css: string | undefined,
+        cssIntegrity = '';
       const langs: Record<string, string> = {};
       for (const [fileName, output] of Object.entries(bundle)) {
         if (output.type === 'chunk') {
-          if (output.isEntry && output.name === 'viewer') { js = fileName; jsIntegrity = sri(bytes(fileName)); continue; }
+          if (output.isEntry && output.name === 'viewer') {
+            js = fileName;
+            jsIntegrity = sri(bytes(fileName));
+            continue;
+          }
           const ids = [output.facadeModuleId ?? '', ...output.moduleIds];
-          const lang = ids.map((id) => /@shikijs\/langs\/dist\/([^/]+)\.mjs$/.exec(id)?.[1]).find(Boolean);
-          if (lang) langs[lang] = fileName;
+          const lang = ids
+            .map((id) => /@shikijs\/langs\/dist\/([^/]+)\.mjs$/.exec(id)?.[1])
+            .find(Boolean);
+          if (lang) {
+            langs[lang] = fileName;
+          }
         } else if (output.type === 'asset' && fileName.endsWith('.css')) {
-          if (css) throw new Error(`viewer manifest: multiple css assets (${css}, ${fileName})`);
-          css = fileName; cssIntegrity = sri(bytes(fileName));
+          if (css) {
+            throw new Error(`viewer manifest: multiple css assets (${css}, ${fileName})`);
+          }
+          css = fileName;
+          cssIntegrity = sri(bytes(fileName));
         }
       }
-      if (!js || !css) throw new Error(`viewer manifest: missing entry (js=${js}, css=${css})`);
+      if (!js || !css) {
+        throw new Error(`viewer manifest: missing entry (js=${js}, css=${css})`);
+      }
       // Deterministic on purpose (no timestamps): the checked-in copy must equal a fresh build's output.
-      const manifest: ViewerManifest = { version: opts.version, js, css, jsIntegrity, cssIntegrity, langs };
+      const manifest: ViewerManifest = {
+        version: opts.version,
+        js,
+        css,
+        jsIntegrity,
+        cssIntegrity,
+        langs,
+      };
       writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     },
   };

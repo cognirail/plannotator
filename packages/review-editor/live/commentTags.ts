@@ -2,15 +2,19 @@ import { useSyncExternalStore } from 'react';
 import type { MentionSource } from '@plannotator/ui/utils/mentions';
 import type { LiveSendTag } from './api';
 
-const HOLD_MS = 5_000;
+const HOLD_MS = 5000;
 let source: MentionSource | undefined;
 let held: { tags: LiveSendTag[]; at: number } | null = null;
 const listeners = new Set<() => void>();
 
 export function setLiveCommentSource(next: MentionSource | undefined): void {
-  if (next === source) return;
+  if (next === source) {
+    return;
+  }
   source = next;
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 export function useLiveCommentSource(): MentionSource | undefined {
@@ -34,11 +38,22 @@ export function takeCommentTags(now = Date.now()): LiveSendTag[] | null {
   return taken;
 }
 
-export function tagsFromIds(ids: readonly string[], from: MentionSource | undefined): LiveSendTag[] {
+export function tagsFromIds(
+  ids: readonly string[],
+  from: MentionSource | undefined,
+): LiveSendTag[] {
   return ids.flatMap((id) => {
     const at = id.indexOf(':');
-    if (at <= 0) return [];
+    if (at <= 0) {
+      return [];
+    }
     const person = from?.people.find((p) => p.id === id);
-    return [{ host: id.slice(0, at), session: id.slice(at + 1), ...(person ? { label: person.label } : {}) }];
+    return [
+      {
+        host: id.slice(0, at),
+        session: id.slice(at + 1),
+        ...(person ? { label: person.label } : {}),
+      },
+    ];
   });
 }

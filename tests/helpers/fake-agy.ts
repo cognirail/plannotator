@@ -16,19 +16,31 @@
  * `calls.log` with its argv and whether its token was right, never the token.
  * The real agy and App are never run.
  */
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  existsSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-export type FakeAgyProduct = "cli" | "app" | "ide";
-const DIRS: Record<FakeAgyProduct, string> = { cli: "antigravity-cli", app: "antigravity", ide: "antigravity-ide" };
+export type FakeAgyProduct = 'cli' | 'app' | 'ide';
+const DIRS: Record<FakeAgyProduct, string> = {
+  cli: 'antigravity-cli',
+  app: 'antigravity',
+  ide: 'antigravity-ide',
+};
 
 export interface FakeAgyServer {
   up: boolean;
   token: string;
   product: FakeAgyProduct;
   conversations: string[];
-  hang?: "before" | "after";
+  hang?: 'before' | 'after';
 }
 
 export interface FakeAgy {
@@ -37,7 +49,7 @@ export interface FakeAgy {
   /** Add or change a server (its hub file, for the App or the IDE, is written with `hub`). */
   server(address: string, server: FakeAgyServer): void;
   /** Write the App's or the IDE's hub file for a server (`pid`: a dead pid leaves a stale file). */
-  hub(product: "app" | "ide", port: number, token: string, pid?: number): void;
+  hub(product: 'app' | 'ide', port: number, token: string, pid?: number): void;
   calls(): { args: string[]; address: string | null; tokenOk: boolean }[];
   sends(): { args: string[]; address: string | null; tokenOk: boolean }[];
   transcript(product: FakeAgyProduct, conversation: string): string;
@@ -79,31 +91,47 @@ if (command === "send-message") {
 out({ error: "unknown command" }, 2);
 `;
 
-export function createFakeAgy(prefix = "plannotator-fake-agy-"): FakeAgy {
+export function createFakeAgy(prefix = 'plannotator-fake-agy-'): FakeAgy {
   const root = mkdtempSync(join(tmpdir(), prefix));
-  const home = join(root, "home");
+  const home = join(root, 'home');
   const state = { home, dirs: DIRS, servers: {} as Record<string, FakeAgyServer> };
-  const save = () => writeFileSync(join(root, "state.json"), JSON.stringify(state));
+  const save = () => writeFileSync(join(root, 'state.json'), JSON.stringify(state));
   save();
-  writeFileSync(join(root, "fake-agentapi.js"), FAKE);
+  writeFileSync(join(root, 'fake-agentapi.js'), FAKE);
   for (const product of Object.keys(DIRS) as FakeAgyProduct[]) {
-    const bin = join(home, ".gemini", DIRS[product], "bin");
+    const bin = join(home, '.gemini', DIRS[product], 'bin');
     mkdirSync(bin, { recursive: true });
-    const shim = join(bin, "agentapi");
-    writeFileSync(shim, `#!/bin/sh\nFAKE_AGY_ROOT=${JSON.stringify(root)} exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(root, "fake-agentapi.js"))} "$@"\n`);
+    const shim = join(bin, 'agentapi');
+    writeFileSync(
+      shim,
+      `#!/bin/sh\nFAKE_AGY_ROOT=${JSON.stringify(root)} exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(root, 'fake-agentapi.js'))} "$@"\n`,
+    );
     chmodSync(shim, 0o755);
   }
   const readCalls = () =>
-    existsSync(join(root, "calls.log"))
-      ? readFileSync(join(root, "calls.log"), "utf8")
-          .split("\n")
+    existsSync(join(root, 'calls.log'))
+      ? readFileSync(join(root, 'calls.log'), 'utf8')
+          .split('\n')
           .filter(Boolean)
-          .map((line) => JSON.parse(line) as { args: string[]; address: string | null; tokenOk: boolean })
+          .map(
+            (line) =>
+              JSON.parse(line) as { args: string[]; address: string | null; tokenOk: boolean },
+          )
       : [];
-  const hub = (product: "app" | "ide", port: number, token: string, pid = process.pid) => {
-    const dir = join(home, ".gemini", DIRS[product], "daemon");
+  const hub = (product: 'app' | 'ide', port: number, token: string, pid = process.pid) => {
+    const dir = join(home, '.gemini', DIRS[product], 'daemon');
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    writeFileSync(join(dir, `hub_${port}.json`), JSON.stringify({ pid, httpsPort: port - 1, httpPort: port, lsVersion: "2.32.1", csrfToken: token }), { mode: 0o600 });
+    writeFileSync(
+      join(dir, `hub_${port}.json`),
+      JSON.stringify({
+        pid,
+        httpsPort: port - 1,
+        httpPort: port,
+        lsVersion: '2.32.1',
+        csrfToken: token,
+      }),
+      { mode: 0o600 },
+    );
   };
   return {
     root,
@@ -114,10 +142,19 @@ export function createFakeAgy(prefix = "plannotator-fake-agy-"): FakeAgy {
     },
     hub,
     calls: readCalls,
-    sends: () => readCalls().filter((call) => call.args[0] === "send-message"),
+    sends: () => readCalls().filter((call) => call.args[0] === 'send-message'),
     transcript: (product, conversation) => {
-      const path = join(home, ".gemini", DIRS[product], "brain", conversation, ".system_generated", "logs", "transcript_full.jsonl");
-      return existsSync(path) ? readFileSync(path, "utf8") : "";
+      const path = join(
+        home,
+        '.gemini',
+        DIRS[product],
+        'brain',
+        conversation,
+        '.system_generated',
+        'logs',
+        'transcript_full.jsonl',
+      );
+      return existsSync(path) ? readFileSync(path, 'utf8') : '';
     },
     remove: () => rmSync(root, { recursive: true, force: true }),
   };

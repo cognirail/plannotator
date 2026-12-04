@@ -27,7 +27,11 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { useAutoViewed, type UseAutoViewedOptions, type UseAutoViewedResult } from './useAutoViewed';
+import {
+  useAutoViewed,
+  type UseAutoViewedOptions,
+  type UseAutoViewedResult,
+} from './useAutoViewed';
 
 const hasDom = typeof document !== 'undefined';
 
@@ -39,7 +43,13 @@ const BATCH_MS = 400;
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
-function Harness({ opts, out }: { opts: UseAutoViewedOptions; out: { current: UseAutoViewedResult | null } }) {
+function Harness({
+  opts,
+  out,
+}: {
+  opts: UseAutoViewedOptions;
+  out: { current: UseAutoViewedResult | null };
+}) {
   out.current = useAutoViewed(opts);
   return null;
 }
@@ -62,12 +72,17 @@ async function mount(opts: UseAutoViewedOptions): Promise<Session> {
     api: out,
     rerender: async (next) => {
       current = next;
-      await act(async () => { root!.render(<Harness opts={current} out={out} />); });
+      await act(async () => {
+        root!.render(<Harness opts={current} out={out} />);
+      });
     },
   };
 }
 
-const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
 
 let clock = 0;
 /**
@@ -103,7 +118,9 @@ beforeEach(() => {
 
 afterEach(async () => {
   setSystemTime();
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -113,12 +130,18 @@ describe.if(hasDom)('useAutoViewed', () => {
   test('three files read through in one pass produce ONE platform sync carrying all three', async () => {
     const marked: string[] = [];
     const synced: string[][] = [];
-    const s = await mount(baseOptions({
-      onMark: (paths) => marked.push(...paths),
-      onSyncPlatformViewed: (paths) => synced.push(paths),
-    }));
+    const s = await mount(
+      baseOptions({
+        onMark: (paths) => marked.push(...paths),
+        onSyncPlatformViewed: (paths) => synced.push(paths),
+      }),
+    );
 
-    for (const [file, next] of [['a.ts', 'b.ts'], ['b.ts', 'c.ts'], ['c.ts', 'd.ts']] as const) {
+    for (const [file, next] of [
+      ['a.ts', 'b.ts'],
+      ['b.ts', 'c.ts'],
+      ['c.ts', 'd.ts'],
+    ] as const) {
       act(() => s.api.current!.handleReadingFileChange(file));
       await pass(DWELL_MS + 10);
       act(() => {
@@ -148,10 +171,12 @@ describe.if(hasDom)('useAutoViewed', () => {
 
   test('a suppressed file is never re-marked (Rule 3 reaches the core)', async () => {
     const marked: string[] = [];
-    const s = await mount(baseOptions({
-      suppressedFiles: new Set(['a.ts']),
-      onMark: (p) => marked.push(...p),
-    }));
+    const s = await mount(
+      baseOptions({
+        suppressedFiles: new Set(['a.ts']),
+        onMark: (p) => marked.push(...p),
+      }),
+    );
     act(() => s.api.current!.handleReadingFileChange('a.ts'));
     await pass(DWELL_MS + 10);
     act(() => {
@@ -186,18 +211,24 @@ describe.if(hasDom)('useAutoViewed', () => {
     const marked: string[] = [];
     const s = await mount(baseOptions({ onMark: (p) => marked.push(...p) }));
 
-    await s.rerender(baseOptions({ singleFileReadingFile: 'a.ts', onMark: (p) => marked.push(...p) }));
+    await s.rerender(
+      baseOptions({ singleFileReadingFile: 'a.ts', onMark: (p) => marked.push(...p) }),
+    );
     await pass(DWELL_MS + 10);
     // Opening it and sitting on it must not check it off — the reviewer has
     // not moved on yet.
     expect(marked).toEqual([]);
 
-    await s.rerender(baseOptions({ singleFileReadingFile: 'b.ts', onMark: (p) => marked.push(...p) }));
+    await s.rerender(
+      baseOptions({ singleFileReadingFile: 'b.ts', onMark: (p) => marked.push(...p) }),
+    );
     expect(marked).toEqual(['a.ts']);
 
     // A 2-second glance at b.ts is not a review of it.
     await pass(DWELL_MS / 2);
-    await s.rerender(baseOptions({ singleFileReadingFile: 'c.ts', onMark: (p) => marked.push(...p) }));
+    await s.rerender(
+      baseOptions({ singleFileReadingFile: 'c.ts', onMark: (p) => marked.push(...p) }),
+    );
     expect(marked).toEqual(['a.ts']);
   });
 

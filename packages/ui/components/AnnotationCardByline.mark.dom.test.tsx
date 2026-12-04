@@ -27,14 +27,30 @@ const ann = (over: Partial<Annotation> & { id: string }): Annotation => ({
   type: AnnotationType.COMMENT,
   originalText: 'hello world',
   text: 'a comment',
-  createdA: 1700000000000,
+  createdA: 1_700_000_000_000,
   author: 'Ada Novak',
   ...over,
 });
 
 const FIRST = ann({ id: 'first' });
-const REPLY = ann({ id: 'reply', text: 'a reply', author: 'Bob Tully', inReplyTo: 'first', createdA: 1700000001000 });
-const CODE = { id: 'code', type: 'comment', filePath: 'a.ts', lineStart: 2, lineEnd: 2, side: 'new', text: 'Rename this.', createdAt: 1700000002000, author: 'Charlie Dunn' } as CodeAnnotation;
+const REPLY = ann({
+  id: 'reply',
+  text: 'a reply',
+  author: 'Bob Tully',
+  inReplyTo: 'first',
+  createdA: 1_700_000_001_000,
+});
+const CODE = {
+  id: 'code',
+  type: 'comment',
+  filePath: 'a.ts',
+  lineStart: 2,
+  lineEnd: 2,
+  side: 'new',
+  text: 'Rename this.',
+  createdAt: 1_700_000_002_000,
+  author: 'Charlie Dunn',
+} as CodeAnnotation;
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
@@ -51,7 +67,9 @@ async function mount(ui: React.ReactElement): Promise<HTMLElement> {
 }
 
 async function unmount(): Promise<void> {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -60,7 +78,9 @@ async function unmount(): Promise<void> {
 afterEach(async () => {
   await unmount();
   resetCommentCardPolicy();
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 const panel = () => (
@@ -83,7 +103,8 @@ async function plainPanel(): Promise<string> {
   return html;
 }
 
-const byline = (id: string) => document.querySelector<HTMLElement>(`[data-annotation-id="${id}"] [data-annotation-byline]`)!;
+const byline = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-annotation-id="${id}"] [data-annotation-byline]`)!;
 
 describe.if(hasDom)('a mark before the byline name', () => {
   test('no option: no box on a first comment, a reply or a code card; the name comes first', async () => {
@@ -93,7 +114,10 @@ describe.if(hasDom)('a mark before the byline name', () => {
       expect(line).not.toBeNull();
       expect(line.querySelector('[data-annotation-byline-mark]')).toBeNull();
       const first = line.firstElementChild!;
-      expect(first.matches('[data-annotation-author]') || first.querySelector('[data-annotation-author]') !== null).toBe(true);
+      expect(
+        first.matches('[data-annotation-author]') ||
+          first.querySelector('[data-annotation-author]') !== null,
+      ).toBe(true);
     }
   });
 
@@ -110,19 +134,27 @@ describe.if(hasDom)('a mark before the byline name', () => {
       },
     });
     await mount(panel());
-    for (const [id, author] of [['first', 'Ada Novak'], ['reply', 'Bob Tully'], ['code', 'Charlie Dunn']] as const) {
+    for (const [id, author] of [
+      ['first', 'Ada Novak'],
+      ['reply', 'Bob Tully'],
+      ['code', 'Charlie Dunn'],
+    ] as const) {
       const line = byline(id);
       const box = line.firstElementChild as HTMLElement;
       expect(box.getAttribute('data-annotation-byline-mark')).toBe('true');
       expect(box.getAttribute('aria-hidden')).toBe('true');
       // happy-dom lays nothing out, so no pixels here: the classes that fix the box at 12 px, keep it from shrinking,
       // give it 4 px to the name and (-my-1) keep it from making the 10 px line any taller.
-      for (const cls of ['size-3', 'flex-none', 'items-center', 'mr-1', '-my-1']) expect(box.classList.contains(cls)).toBe(true);
+      for (const cls of ['size-3', 'flex-none', 'items-center', 'mr-1', '-my-1']) {
+        expect(box.classList.contains(cls)).toBe(true);
+      }
       expect(box.querySelector(`[data-test-mark="${author}"]`)).not.toBeNull();
       const name = line.querySelector('[data-annotation-author]')!;
       expect(box.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       // The line's words and its own classes (its height) are as without the mark.
-      const was = plain.querySelector<HTMLElement>(`[data-annotation-id="${id}"] [data-annotation-byline]`)!;
+      const was = plain.querySelector<HTMLElement>(
+        `[data-annotation-id="${id}"] [data-annotation-byline]`,
+      )!;
       expect(line.textContent).toBe(was.textContent);
       expect(line.className).toBe(was.className);
       expect(name.textContent).toBe(author);
@@ -145,14 +177,25 @@ describe.if(hasDom)('a mark before the byline name', () => {
 
   test('bylineMark throwing: the cards draw, with the markup as with no option', async () => {
     const before = await plainPanel();
-    configurePlannotatorUI({ commentCard: { bylineMark: () => { throw new Error('host broke'); } } });
+    configurePlannotatorUI({
+      commentCard: {
+        bylineMark: () => {
+          throw new Error('host broke');
+        },
+      },
+    });
     expect((await mount(panel())).innerHTML).toBe(before);
   });
 });
 
 describe.if(hasDom)('AnnotationCardByline lead', () => {
   const line = (props: Partial<React.ComponentProps<typeof AnnotationCardByline>> = {}) => (
-    <AnnotationCardByline author="Bob Tully" isMe={false} timestamp={1700000001000} {...props} />
+    <AnnotationCardByline
+      author='Bob Tully'
+      isMe={false}
+      timestamp={1_700_000_001_000}
+      {...props}
+    />
   );
 
   test('absent, null or false: the same markup as before', async () => {
@@ -166,7 +209,7 @@ describe.if(hasDom)('AnnotationCardByline lead', () => {
   });
 
   test('present: drawn before the name in the 12 px box', async () => {
-    const el = await mount(line({ lead: <i data-test-lead="" /> }));
+    const el = await mount(line({ lead: <i data-test-lead='' /> }));
     const box = el.querySelector('[data-annotation-byline]')!.firstElementChild as HTMLElement;
     expect(box.getAttribute('data-annotation-byline-mark')).toBe('true');
     expect(box.getAttribute('aria-hidden')).toBe('true');
@@ -179,16 +222,25 @@ describe.if(hasDom)('AnnotationCardByline lead', () => {
     const before = (await mount(line({ author: undefined }))).innerHTML;
     await unmount();
     const asked: BylineWho[] = [];
-    configurePlannotatorUI({ commentCard: { bylineMark: (who) => { asked.push(who); return <b data-test-option="" />; } } });
-    expect((await mount(line({ author: undefined, lead: <i data-test-lead="" /> }))).innerHTML).toBe(before);
+    configurePlannotatorUI({
+      commentCard: {
+        bylineMark: (who) => {
+          asked.push(who);
+          return <b data-test-option='' />;
+        },
+      },
+    });
+    expect(
+      (await mount(line({ author: undefined, lead: <i data-test-lead='' /> }))).innerHTML,
+    ).toBe(before);
     await unmount();
     expect((await mount(line({ author: undefined }))).innerHTML).toBe(before);
     expect(asked.length).toBe(0);
   });
 
   test('wins over bylineMark; without it the option draws', async () => {
-    configurePlannotatorUI({ commentCard: { bylineMark: () => <b data-test-option="" /> } });
-    const el = await mount(line({ lead: <i data-test-lead="" /> }));
+    configurePlannotatorUI({ commentCard: { bylineMark: () => <b data-test-option='' /> } });
+    const el = await mount(line({ lead: <i data-test-lead='' /> }));
     expect(el.querySelector('[data-test-lead]')).not.toBeNull();
     expect(el.querySelector('[data-test-option]')).toBeNull();
     expect(el.querySelectorAll('[data-annotation-byline-mark]').length).toBe(1);
@@ -199,7 +251,9 @@ describe.if(hasDom)('AnnotationCardByline lead', () => {
 });
 
 describe.if(hasDom)('AnnotationCard bylineLead', () => {
-  const card = (bylineLead?: React.ReactNode) => <AnnotationCard annotation={REPLY} onSelect={() => {}} bylineLead={bylineLead} />;
+  const card = (bylineLead?: React.ReactNode) => (
+    <AnnotationCard annotation={REPLY} onSelect={() => {}} bylineLead={bylineLead} />
+  );
 
   test('absent or null: the same markup as before', async () => {
     const before = (await mount(card())).innerHTML;
@@ -209,8 +263,8 @@ describe.if(hasDom)('AnnotationCard bylineLead', () => {
   });
 
   test('present: drawn first in the header byline, before the name, and wins over bylineMark', async () => {
-    configurePlannotatorUI({ commentCard: { bylineMark: () => <b data-test-option="" /> } });
-    const el = await mount(card(<i data-test-lead="" />));
+    configurePlannotatorUI({ commentCard: { bylineMark: () => <b data-test-option='' /> } });
+    const el = await mount(card(<i data-test-lead='' />));
     const line = el.querySelector<HTMLElement>('[data-annotation-byline]')!;
     const box = line.firstElementChild as HTMLElement;
     expect(box.getAttribute('data-annotation-byline-mark')).toBe('true');

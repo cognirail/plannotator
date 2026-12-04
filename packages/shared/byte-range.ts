@@ -15,9 +15,7 @@
  */
 
 export type ByteRangeDecision =
-  | { kind: "full" }
-  | { kind: "partial"; start: number; end: number }
-  | { kind: "unsatisfiable" };
+  { kind: 'full' } | { kind: 'partial'; start: number; end: number } | { kind: 'unsatisfiable' };
 
 /**
  * The most one `206` carries. Bun 1.3.14 pulls a streamed body as fast as
@@ -39,32 +37,61 @@ export function decideByteRange(
 ): ByteRangeDecision {
   const decided = decideRequestedRange(range, size, options);
   const max = options.maxLength ?? BYTE_RANGE_MAX_ANSWER;
-  if (decided.kind === "partial" && decided.end - decided.start + 1 > max) return { kind: "partial", start: decided.start, end: decided.start + max - 1 };
+  if (decided.kind === 'partial' && decided.end - decided.start + 1 > max) {
+    return { kind: 'partial', start: decided.start, end: decided.start + max - 1 };
+  }
   return decided;
 }
 
 /** The range as asked for, before the answer cap. */
-function decideRequestedRange(range: string | null, size: number, options: { ifRange?: string | null; etag?: string }): ByteRangeDecision {
-  if (range === null) return { kind: "full" };
-  if (options.ifRange != null && options.ifRange.trim() !== options.etag) return { kind: "full" };
+function decideRequestedRange(
+  range: string | null,
+  size: number,
+  options: { ifRange?: string | null; etag?: string },
+): ByteRangeDecision {
+  if (range === null) {
+    return { kind: 'full' };
+  }
+  if (options.ifRange != null && options.ifRange.trim() !== options.etag) {
+    return { kind: 'full' };
+  }
   const match = /^\s*bytes\s*=\s*(.*)$/i.exec(range);
-  if (!match) return { kind: "full" };
-  const specs = match[1]!.split(",").map((spec) => spec.trim()).filter(Boolean);
-  if (specs.length !== 1) return { kind: "full" };
+  if (!match) {
+    return { kind: 'full' };
+  }
+  const specs = match[1]!
+    .split(',')
+    .map((spec) => spec.trim())
+    .filter(Boolean);
+  if (specs.length !== 1) {
+    return { kind: 'full' };
+  }
   const spec = /^(\d*)\s*-\s*(\d*)$/.exec(specs[0]!);
-  if (!spec || (spec[1] === "" && spec[2] === "")) return { kind: "full" };
-  if (spec[1] === "") {
+  if (!spec || (spec[1] === '' && spec[2] === '')) {
+    return { kind: 'full' };
+  }
+  if (spec[1] === '') {
     // The last n bytes.
     const n = Number(spec[2]);
-    if (!Number.isSafeInteger(n)) return { kind: "full" };
-    if (n === 0 || size === 0) return { kind: "unsatisfiable" };
-    return { kind: "partial", start: Math.max(0, size - n), end: size - 1 };
+    if (!Number.isSafeInteger(n)) {
+      return { kind: 'full' };
+    }
+    if (n === 0 || size === 0) {
+      return { kind: 'unsatisfiable' };
+    }
+    return { kind: 'partial', start: Math.max(0, size - n), end: size - 1 };
   }
   const start = Number(spec[1]);
-  const last = spec[2] === "" ? null : Number(spec[2]);
-  if (!Number.isSafeInteger(start) || (last !== null && !Number.isSafeInteger(last))) return { kind: "full" };
+  const last = spec[2] === '' ? null : Number(spec[2]);
+  if (!Number.isSafeInteger(start) || (last !== null && !Number.isSafeInteger(last))) {
+    return { kind: 'full' };
+  }
   // An end before the start makes the header invalid: it is ignored.
-  if (last !== null && last < start) return { kind: "full" };
-  if (start >= size) return { kind: "unsatisfiable" };
-  return { kind: "partial", start, end: last === null ? size - 1 : Math.min(last, size - 1) };
+  if (last !== null && last < start) {
+    return { kind: 'full' };
+  }
+  if (start >= size) {
+    return { kind: 'unsatisfiable' };
+  }
+  return { kind: 'partial', start, end: last === null ? size - 1 : Math.min(last, size - 1) };
 }

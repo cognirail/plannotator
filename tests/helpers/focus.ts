@@ -14,64 +14,76 @@
 const MAX_NAME = 40;
 
 function clip(text: string): string {
-  const flat = text.replace(/\s+/g, " ").trim();
+  const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length > MAX_NAME ? `${flat.slice(0, MAX_NAME - 1)}…` : flat;
 }
 
 function accessibleName(el: Element): string {
-  const labelled = el.getAttribute("aria-labelledby");
+  const labelled = el.getAttribute('aria-labelledby');
   if (labelled) {
     const text = labelled
       .split(/\s+/)
-      .map((id) => el.ownerDocument.getElementById(id)?.textContent ?? "")
-      .join(" ");
+      .map((id) => el.ownerDocument.getElementById(id)?.textContent ?? '')
+      .join(' ');
     if (text.trim()) return clip(text);
   }
-  for (const attr of ["aria-label", "title", "placeholder", "alt", "name"]) {
+  for (const attr of ['aria-label', 'title', 'placeholder', 'alt', 'name']) {
     const value = el.getAttribute(attr);
     if (value?.trim()) return clip(value);
   }
-  return clip(el.textContent ?? "");
+  return clip(el.textContent ?? '');
 }
 
 /** One short line for an element: tag, role, a stable id or data attribute, and its accessible name. */
 export function focusName(el: Element | null | undefined): string {
-  if (!el) return "nothing";
-  if (el === el.ownerDocument.body) return "the page body";
+  if (!el) return 'nothing';
+  if (el === el.ownerDocument.body) return 'the page body';
   const parts = [el.tagName.toLowerCase()];
-  const role = el.getAttribute("role");
+  const role = el.getAttribute('role');
   if (role) parts.push(`role=${role}`);
   if (el.id) parts.push(`#${el.id}`);
-  const testId = el.getAttribute("data-testid");
+  const testId = el.getAttribute('data-testid');
   if (testId) parts.push(`data-testid=${testId}`);
   const name = accessibleName(el);
-  return name ? `<${parts.join(" ")}> "${name}"` : `<${parts.join(" ")}>`;
+  return name ? `<${parts.join(' ')}> "${name}"` : `<${parts.join(' ')}>`;
 }
 
 /** The focused element of the document or shadow root `el` lives in (the main document when `el` is missing). */
 function activeIn(el: Element | null | undefined): Element | null {
   const root = el?.getRootNode() as Document | ShadowRoot | undefined;
-  if (root && "activeElement" in root) return root.activeElement;
+  if (root && 'activeElement' in root) return root.activeElement;
   return (el?.ownerDocument ?? globalThis.document)?.activeElement ?? null;
 }
 
 /** Fails, in one line, unless `el` has focus. `what` names it in the failure ("the reply box"). */
 export function expectFocusOn(el: Element | null | undefined, what?: string): void {
   const active = activeIn(el);
-  if (!el) throw new Error(`focus: expected ${what ?? "an element"}, but it was not found; focus is on ${focusName(active)}`);
-  if (active !== el) throw new Error(`focus: expected ${what ?? focusName(el)}, but focus is on ${focusName(active)}`);
+  if (!el)
+    throw new Error(
+      `focus: expected ${what ?? 'an element'}, but it was not found; focus is on ${focusName(active)}`,
+    );
+  if (active !== el)
+    throw new Error(
+      `focus: expected ${what ?? focusName(el)}, but focus is on ${focusName(active)}`,
+    );
 }
 
 /** Fails, in one line, if `el` has focus. */
 export function expectFocusNotOn(el: Element | null | undefined, what?: string): void {
-  if (el && activeIn(el) === el) throw new Error(`focus: expected focus off ${what ?? focusName(el)}, but it is there`);
+  if (el && activeIn(el) === el)
+    throw new Error(`focus: expected focus off ${what ?? focusName(el)}, but it is there`);
 }
 
 /** Fails, in one line, unless focus is on `container` or inside it. */
 export function expectFocusWithin(container: Element | null | undefined, what?: string): void {
   const active = activeIn(container);
-  if (!container) throw new Error(`focus: expected focus inside ${what ?? "an element"}, but it was not found; focus is on ${focusName(active)}`);
+  if (!container)
+    throw new Error(
+      `focus: expected focus inside ${what ?? 'an element'}, but it was not found; focus is on ${focusName(active)}`,
+    );
   if (!active || !container.contains(active)) {
-    throw new Error(`focus: expected focus inside ${what ?? focusName(container)}, but focus is on ${focusName(active)}`);
+    throw new Error(
+      `focus: expected focus inside ${what ?? focusName(container)}, but focus is on ${focusName(active)}`,
+    );
   }
 }

@@ -34,32 +34,43 @@ function readyState(
         from: 'before',
         to: 'after',
         raw: '+ CallFlowTreeView({})\n- callflowtreeview()\n  unrelated()',
-        trees: [{
-          entry: 'CallFlowTreeView',
-          raw: '+ CallFlowTreeView({})\n- callflowtreeview()',
-          rawLineStart: 1,
-          tree: {
-            key: 'CallFlowTreeView',
-            label: 'CallFlowTreeView({})',
-            status: 'added',
-            file: 'src/CallFlowTreeView.tsx',
-            line: 1,
-            children: [],
-          },
-        }],
-        fileImpacts: {
-          'src/CallFlowTreeView.tsx': [{
+        trees: [
+          {
             entry: 'CallFlowTreeView',
-            entries: ['CallFlowTreeView'],
-            key: 'CallFlowTreeView',
-            label: 'CallFlowTreeView({})',
-            status: 'added',
-            file: 'src/CallFlowTreeView.tsx',
-            line: 1,
-            depth: 0,
-          }],
+            raw: '+ CallFlowTreeView({})\n- callflowtreeview()',
+            rawLineStart: 1,
+            tree: {
+              key: 'CallFlowTreeView',
+              label: 'CallFlowTreeView({})',
+              status: 'added',
+              file: 'src/CallFlowTreeView.tsx',
+              line: 1,
+              children: [],
+            },
+          },
+        ],
+        fileImpacts: {
+          'src/CallFlowTreeView.tsx': [
+            {
+              entry: 'CallFlowTreeView',
+              entries: ['CallFlowTreeView'],
+              key: 'CallFlowTreeView',
+              label: 'CallFlowTreeView({})',
+              status: 'added',
+              file: 'src/CallFlowTreeView.tsx',
+              line: 1,
+              depth: 0,
+            },
+          ],
         },
-        summary: { entries: 1, changedNodes: 2, added: 1, removed: 1, impactedFiles: 1, warnings: 0 },
+        summary: {
+          entries: 1,
+          changedNodes: 2,
+          added: 1,
+          removed: 1,
+          impactedFiles: 1,
+          warnings: 0,
+        },
         diagnostics: [],
         skippedLanguages: [],
       },
@@ -77,7 +88,9 @@ function readyState(
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -97,7 +110,9 @@ describe('ReviewCallFlowPanel raw search', () => {
     });
 
     let escapedShortcutCount = 0;
-    const outsideShortcut = () => { escapedShortcutCount += 1; };
+    const outsideShortcut = () => {
+      escapedShortcutCount += 1;
+    };
     window.addEventListener('keydown', outsideShortcut);
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true }));
@@ -143,30 +158,39 @@ describe('ReviewCallFlowPanel raw search', () => {
       );
     });
 
-    const rawTab = [...host.querySelectorAll<HTMLButtonElement>('button')]
-      .find((button) => button.textContent === 'Raw');
+    const rawTab = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent === 'Raw',
+    );
     await act(async () => rawTab?.click());
     expect(host.textContent).not.toContain('Canonical CallDiff output');
 
-    const searchButton = host.querySelector<HTMLButtonElement>('[aria-label="Search raw call diff"]');
+    const searchButton = host.querySelector<HTMLButtonElement>(
+      '[aria-label="Search raw call diff"]',
+    );
     expect(searchButton).not.toBeNull();
     await act(async () => searchButton?.click());
     const input = host.querySelector<HTMLInputElement>('input[type="search"]');
     expect(input).not.toBeNull();
 
     await act(async () => {
-      if (!input) return;
+      if (!input) {
+        return;
+      }
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set;
       setter?.call(input, 'CallFlowTreeView');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(host.querySelectorAll('.call-flow-raw mark')).toHaveLength(2);
-    expect(host.querySelector('[data-raw-match="0"]')?.classList.contains('call-flow-raw-match-current')).toBe(true);
+    expect(
+      host.querySelector('[data-raw-match="0"]')?.classList.contains('call-flow-raw-match-current'),
+    ).toBe(true);
     expect(host.textContent).toContain('1/2');
 
     const next = host.querySelector<HTMLButtonElement>('[aria-label="Next match"]');
     await act(async () => next?.click());
-    expect(host.querySelector('[data-raw-match="1"]')?.classList.contains('call-flow-raw-match-current')).toBe(true);
+    expect(
+      host.querySelector('[data-raw-match="1"]')?.classList.contains('call-flow-raw-match-current'),
+    ).toBe(true);
     expect(host.textContent).toContain('2/2');
 
     await act(async () => {
@@ -175,7 +199,9 @@ describe('ReviewCallFlowPanel raw search', () => {
     expect(host.querySelector('input[type="search"]')).toBeNull();
 
     let shortcutEscapedRawView = false;
-    const otherSearchShortcut = () => { shortcutEscapedRawView = true; };
+    const otherSearchShortcut = () => {
+      shortcutEscapedRawView = true;
+    };
     window.addEventListener('keydown', otherSearchShortcut);
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true }));
@@ -186,63 +212,81 @@ describe('ReviewCallFlowPanel raw search', () => {
     expect(shortcutEscapedRawView).toBe(false);
   });
 
-  test.skipIf(!hasDom)('comments context lines and Shift-selects any raw output lines', async () => {
-    const submissions: Array<{ targets: readonly CallFlowAnnotationTarget[]; text: string }> = [];
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    await act(async () => {
-      root?.render(
-        <ReviewStateProvider value={readyState((targets, text) => {
-          submissions.push({ targets: [...targets], text });
-          return true;
-        })}>
-          <ReviewCallFlowPanel />
-        </ReviewStateProvider>,
+  test.skipIf(!hasDom)(
+    'comments context lines and Shift-selects any raw output lines',
+    async () => {
+      const submissions: { targets: readonly CallFlowAnnotationTarget[]; text: string }[] = [];
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      await act(async () => {
+        root?.render(
+          <ReviewStateProvider
+            value={readyState((targets, text) => {
+              submissions.push({ targets: [...targets], text });
+              return true;
+            })}>
+            <ReviewCallFlowPanel />
+          </ReviewStateProvider>,
+        );
+      });
+
+      const rawTab = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+        (button) => button.textContent === 'Raw',
       );
-    });
+      await act(async () => rawTab?.click());
+      const rawLines = host.querySelectorAll<HTMLButtonElement>('[aria-label^="Raw line"]');
+      expect(rawLines).toHaveLength(3);
+      expect([...rawLines].filter((line) => line.tabIndex === 0)).toHaveLength(1);
+      await act(async () => {
+        rawLines[0]?.dispatchEvent(
+          new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }),
+        );
+      });
+      expect(rawLines[1]?.tabIndex).toBe(0);
 
-    const rawTab = [...host.querySelectorAll<HTMLButtonElement>('button')]
-      .find((button) => button.textContent === 'Raw');
-    await act(async () => rawTab?.click());
-    const rawLines = host.querySelectorAll<HTMLButtonElement>('[aria-label^="Raw line"]');
-    expect(rawLines).toHaveLength(3);
-    expect([...rawLines].filter((line) => line.tabIndex === 0)).toHaveLength(1);
-    await act(async () => {
-      rawLines[0]?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }));
-    });
-    expect(rawLines[1]?.tabIndex).toBe(0);
+      await act(async () => rawLines[2]?.click());
+      expect(rawLines[2]?.getAttribute('aria-pressed')).toBe('true');
+      expect(document.querySelector('[data-comment-popover="true"]')).not.toBeNull();
 
-    await act(async () => rawLines[2]?.click());
-    expect(rawLines[2]?.getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector('[data-comment-popover="true"]')).not.toBeNull();
+      await act(async () => {
+        rawLines[1]?.dispatchEvent(
+          new PointerEvent('pointerdown', { bubbles: true, shiftKey: true }),
+        );
+        rawLines[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+      });
+      expect(document.querySelectorAll('[data-target-chip]')).toHaveLength(2);
+      expect(rawLines[1]?.getAttribute('aria-pressed')).toBe('true');
 
-    await act(async () => {
-      rawLines[1]?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, shiftKey: true }));
-      rawLines[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
-    });
-    expect(document.querySelectorAll('[data-target-chip]')).toHaveLength(2);
-    expect(rawLines[1]?.getAttribute('aria-pressed')).toBe('true');
+      const textarea = document.querySelector<HTMLTextAreaElement>(
+        '[data-comment-popover="true"] textarea',
+      );
+      await act(async () => {
+        if (!textarea) {
+          return;
+        }
+        const setter = Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(textarea),
+          'value',
+        )?.set;
+        setter?.call(textarea, 'This existing path is part of the problem.');
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        textarea.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            bubbles: true,
+            key: 'Enter',
+            metaKey: true,
+          }),
+        );
+      });
 
-    const textarea = document.querySelector<HTMLTextAreaElement>('[data-comment-popover="true"] textarea');
-    await act(async () => {
-      if (!textarea) return;
-      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(textarea), 'value')?.set;
-      setter?.call(textarea, 'This existing path is part of the problem.');
-      textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      textarea.dispatchEvent(new KeyboardEvent('keydown', {
-        bubbles: true,
-        key: 'Enter',
-        metaKey: true,
-      }));
-    });
-
-    expect(submissions).toHaveLength(1);
-    expect(submissions[0]?.text).toBe('This existing path is part of the problem.');
-    expect(submissions[0]?.targets).toMatchObject([
-      { rawLine: 3, label: '  unrelated()', side: 'new' },
-      { rawLine: 2, label: '- callflowtreeview()', side: 'old' },
-    ]);
-    expect(document.querySelector('[data-comment-popover="true"]')).toBeNull();
-  });
+      expect(submissions).toHaveLength(1);
+      expect(submissions[0]?.text).toBe('This existing path is part of the problem.');
+      expect(submissions[0]?.targets).toMatchObject([
+        { rawLine: 3, label: '  unrelated()', side: 'new' },
+        { rawLine: 2, label: '- callflowtreeview()', side: 'old' },
+      ]);
+      expect(document.querySelector('[data-comment-popover="true"]')).toBeNull();
+    },
+  );
 });

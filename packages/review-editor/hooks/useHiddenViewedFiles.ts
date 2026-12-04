@@ -10,10 +10,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
  * in is hidden (`keptFrom`); what becomes viewed meanwhile stays until it leaves.
  * A file un-viewed meanwhile shows again at once: that only adds its own row.
  */
-export function filesToHide(viewedFiles: ReadonlySet<string>, keptFrom: ReadonlySet<string> | null): ReadonlySet<string> {
-  if (keptFrom == null) return viewedFiles;
+export function filesToHide(
+  viewedFiles: ReadonlySet<string>,
+  keptFrom: ReadonlySet<string> | null,
+): ReadonlySet<string> {
+  if (keptFrom == null) {
+    return viewedFiles;
+  }
   const hidden = new Set<string>();
-  for (const path of viewedFiles) if (keptFrom.has(path)) hidden.add(path);
+  for (const path of viewedFiles) {
+    if (keptFrom.has(path)) {
+      hidden.add(path);
+    }
+  }
   return hidden;
 }
 
@@ -40,12 +49,16 @@ export function useHiddenViewedFiles(viewedFiles: Set<string>, hideViewedFiles: 
   const heldRef = useRef(false);
 
   const hold = useCallback(() => {
-    if (!hideRef.current || heldRef.current) return;
+    if (!hideRef.current || heldRef.current) {
+      return;
+    }
     heldRef.current = true;
     setKeptFrom(new Set(viewedRef.current));
   }, []);
   const release = useCallback(() => {
-    if (!heldRef.current) return;
+    if (!heldRef.current) {
+      return;
+    }
     heldRef.current = false;
     setKeptFrom(null);
   }, []);
@@ -55,7 +68,9 @@ export function useHiddenViewedFiles(viewedFiles: Set<string>, hideViewedFiles: 
     hold();
   }, [hold]);
   const onPointerMove = useCallback(() => {
-    if (insideRef.current) hold();
+    if (insideRef.current) {
+      hold();
+    }
   }, [hold]);
   const onPointerLeave = useCallback(() => {
     insideRef.current = false;
@@ -65,14 +80,20 @@ export function useHiddenViewedFiles(viewedFiles: Set<string>, hideViewedFiles: 
   // A toggle in the panel re-takes the hold from what is viewed now.
   useEffect(() => {
     release();
-    if (insideRef.current) hold();
+    if (insideRef.current) {
+      hold();
+    }
   }, [hideViewedFiles, hold, release]);
 
   // Keyboard navigation moves the active file without aiming at a row.
   useEffect(() => {
-    if (!hideViewedFiles) return;
+    if (!hideViewedFiles) {
+      return;
+    }
     const onKeyDown = () => {
-      if (insideRef.current) release();
+      if (insideRef.current) {
+        release();
+      }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);

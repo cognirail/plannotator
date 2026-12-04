@@ -13,14 +13,18 @@ import { createRoot, type Root } from 'react-dom/client';
 import { holdPageMark, holdPageMarkAbove, resetPageMarks, setPageMarks } from './pageMarks';
 
 const hasDom = typeof document !== 'undefined';
-const popout = (hasDom ? await import('../components/PopoutDialog') : {}) as typeof import('../components/PopoutDialog');
+const popout = (
+  hasDom ? await import('../components/PopoutDialog') : {}
+) as typeof import('../components/PopoutDialog');
 
 let root: Root | null = null;
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
   resetPageMarks();
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 describe.skipIf(!hasDom)('page marks', () => {
@@ -37,9 +41,13 @@ describe.skipIf(!hasDom)('page marks', () => {
   });
 
   test('above an element: every ancestor `scope:has(…)` would match, not the element itself', () => {
-    document.body.innerHTML = '<div class="a" id="outer"><div class="a" id="inner"><span class="a" id="leaf"></span></div></div>';
+    document.body.innerHTML =
+      '<div class="a" id="outer"><div class="a" id="inner"><span class="a" id="leaf"></span></div></div>';
     const release = holdPageMarkAbove(document.getElementById('leaf')!, '.a', 'data-x');
-    expect([...document.querySelectorAll('[data-x]')].map((el) => el.id)).toEqual(['outer', 'inner']);
+    expect([...document.querySelectorAll('[data-x]')].map((el) => el.id)).toEqual([
+      'outer',
+      'inner',
+    ]);
     release();
     expect(document.querySelectorAll('[data-x]').length).toBe(0);
   });
@@ -52,7 +60,7 @@ describe.skipIf(!hasDom)('page marks', () => {
     }
     act(() =>
       root!.render(
-        <popout.PopoutDialog open={open} onClose={() => {}} title="Table">
+        <popout.PopoutDialog open={open} onClose={() => {}} title='Table'>
           <p>rows</p>
         </popout.PopoutDialog>,
       ),
@@ -60,7 +68,7 @@ describe.skipIf(!hasDom)('page marks', () => {
   };
   const dialogs = () => document.querySelectorAll('[data-popout="true"]').length;
 
-  test('on: <body data-pn-popout> exactly while a popout\'s dialog is in the page', async () => {
+  test("on: <body data-pn-popout> exactly while a popout's dialog is in the page", async () => {
     setPageMarks(true);
     mount(false);
     expect(document.body.hasAttribute('data-pn-popout')).toBe(false);
@@ -77,7 +85,7 @@ describe.skipIf(!hasDom)('page marks', () => {
     expect(document.body.hasAttribute('data-pn-popout')).toBe(false);
   });
 
-  test('on: a diagram\'s popout also holds <body data-pn-diagram-popout>; another popout does not', () => {
+  test("on: a diagram's popout also holds <body data-pn-diagram-popout>; another popout does not", () => {
     // The Inbox lifts its Ask layer over a diagram's popout on this mark (inbox.css `body:has([data-diagram-popout])`).
     setPageMarks(true);
     mount(true);
@@ -89,7 +97,11 @@ describe.skipIf(!hasDom)('page marks', () => {
     root = createRoot(el);
     act(() =>
       root!.render(
-        <popout.PopoutDialog open onClose={() => {}} title="Diagram" dataAttributes={{ 'data-diagram-popout': '' }}>
+        <popout.PopoutDialog
+          open
+          onClose={() => {}}
+          title='Diagram'
+          dataAttributes={{ 'data-diagram-popout': '' }}>
           <p>parts</p>
         </popout.PopoutDialog>,
       ),

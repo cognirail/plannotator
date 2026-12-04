@@ -144,11 +144,15 @@ export interface MentionTrigger {
 export function mentionTrigger(text: string, caret: number): MentionTrigger | null {
   const before = text.slice(0, caret);
   const match = MENTION_QUERY_RE.exec(before);
-  if (match === null) return null;
+  if (match === null) {
+    return null;
+  }
   const from = match.index;
   if (from > 0) {
     const prior = before.charAt(from - 1);
-    if (!/\s/u.test(prior)) return null;
+    if (!/\s/u.test(prior)) {
+      return null;
+    }
   }
   return { query: match[0].slice(1).trim().toLowerCase(), from, to: caret };
 }
@@ -168,10 +172,16 @@ export function mentionMatches(
 ): readonly MentionPerson[] {
   const seen = new Set<string>();
   return people.filter((person) => {
-    if (!kinds.includes(person.kind)) return false;
-    if (alreadyTagged.has(person.id) || seen.has(person.id)) return false;
+    if (!kinds.includes(person.kind)) {
+      return false;
+    }
+    if (alreadyTagged.has(person.id) || seen.has(person.id)) {
+      return false;
+    }
     seen.add(person.id);
-    if (trigger.query === '') return true;
+    if (trigger.query === '') {
+      return true;
+    }
     return (
       person.label.toLowerCase().includes(trigger.query) ||
       (person.alsoKnownAs ?? []).some((name) => name.toLowerCase().includes(trigger.query)) ||
@@ -215,11 +225,16 @@ export function survivingMentions(
   // token ("@Fix" in "@Fix login" when "Fix login" is tagged too). Anything
   // else still counts as before, whatever follows it ("@Ann2", "@Annさん").
   const standsAt = (token: string, at: number) =>
-    !tokens.some((other) => other.length > token.length && other.startsWith(token) && text.startsWith(other, at));
+    !tokens.some(
+      (other) =>
+        other.length > token.length && other.startsWith(token) && text.startsWith(other, at),
+    );
   return tagged.filter((_, index) => {
     const token = tokens[index]!;
     for (let at = text.indexOf(token); at !== -1; at = text.indexOf(token, at + 1)) {
-      if (standsAt(token, at)) return true;
+      if (standsAt(token, at)) {
+        return true;
+      }
     }
     return false;
   });

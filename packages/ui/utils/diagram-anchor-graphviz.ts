@@ -22,7 +22,12 @@
  *
  * Pure: no React, no DOM globals beyond the Element the caller hands in.
  */
-import { diagramWholeSourceLines, lineMentions, sameTarget, type DiagramTarget } from '@plannotator/core/diagram-anchor';
+import {
+  diagramWholeSourceLines,
+  lineMentions,
+  sameTarget,
+  type DiagramTarget,
+} from '@plannotator/core/diagram-anchor';
 import type { DiagramFinder } from './diagram-anchor';
 
 /** The selector of every element the pointer can address in a Graphviz svg. */
@@ -55,10 +60,14 @@ function labelOf(el: Element): string {
  * quoted name that does is not worth a grammar of its own. */
 function splitEdgeTitle(title: string): { from: string; to: string } | null {
   const m = /^(.*?)(?:->|--)(.*)$/u.exec(title);
-  if (m === null) return null;
+  if (m === null) {
+    return null;
+  }
   const from = (m[1] ?? '').trim();
   const to = (m[2] ?? '').trim();
-  if (from === '' || to === '') return null;
+  if (from === '' || to === '') {
+    return null;
+  }
   return { from, to };
 }
 
@@ -70,13 +79,17 @@ function splitEdgeTitle(title: string): { from: string; to: string } | null {
  */
 export function graphvizTargetFromElement(_svg: Element, el: Element): DiagramTarget | null {
   const title = titleOf(el);
-  if (title === null || title === '') return null;
+  if (title === null || title === '') {
+    return null;
+  }
   if (el.classList.contains('node')) {
     return { family: 'graphviz', kind: 'node', id: title, label: labelOf(el) };
   }
   if (el.classList.contains('edge')) {
     const ends = splitEdgeTitle(title);
-    if (ends === null) return null;
+    if (ends === null) {
+      return null;
+    }
     return { family: 'graphviz', kind: 'edge', ...ends, label: labelOf(el) };
   }
   if (el.classList.contains('cluster')) {
@@ -90,15 +103,23 @@ export function graphvizTargetFromElement(_svg: Element, el: Element): DiagramTa
  * label equals the stored label. Null when neither holds.
  */
 export function graphvizFindTarget(svg: Element, target: DiagramTarget): Element | null {
-  if (target.kind === 'diagram') return svg;
+  if (target.kind === 'diagram') {
+    return svg;
+  }
   for (const el of Array.from(svg.querySelectorAll(GRAPHVIZ_TARGET_SELECTOR))) {
     const candidate = graphvizTargetFromElement(svg, el);
-    if (candidate !== null && sameTarget(candidate, target)) return el;
+    if (candidate !== null && sameTarget(candidate, target)) {
+      return el;
+    }
   }
   if (target.kind === 'node' && target.label !== '') {
     // Only while the label names ONE node (see the Mermaid finder).
-    const matches = Array.from(svg.querySelectorAll('g.node')).filter((el) => labelOf(el) === target.label);
-    if (matches.length === 1) return matches[0] ?? null;
+    const matches = Array.from(svg.querySelectorAll('g.node')).filter(
+      (el) => labelOf(el) === target.label,
+    );
+    if (matches.length === 1) {
+      return matches[0] ?? null;
+    }
   }
   return null;
 }
@@ -112,8 +133,13 @@ export function graphvizFindTarget(svg: Element, target: DiagramTarget): Element
  * the part is not found as a token, which is what a node that exists only
  * in an unsaved draft reads as until it is saved.
  */
-export function graphvizSourceLine(source: string, target: DiagramTarget): readonly [number, number] | null {
-  if (target.kind === 'diagram') return diagramWholeSourceLines(source);
+export function graphvizSourceLine(
+  source: string,
+  target: DiagramTarget,
+): readonly [number, number] | null {
+  if (target.kind === 'diagram') {
+    return diagramWholeSourceLines(source);
+  }
   const lines = source.split('\n');
   const matches = (line: string): boolean => {
     if (target.kind === 'edge') {
@@ -124,7 +150,9 @@ export function graphvizSourceLine(source: string, target: DiagramTarget): reado
         lineMentions(line, target.to)
       );
     }
-    if (target.id === undefined) return false;
+    if (target.id === undefined) {
+      return false;
+    }
     if (target.kind === 'cluster') {
       return /\bsubgraph\b/u.test(line) && lineMentions(line, target.id);
     }

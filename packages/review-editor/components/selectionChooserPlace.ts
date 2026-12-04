@@ -34,7 +34,8 @@ export interface SelectionRange {
 const GAP = 6;
 const EDGE = 8;
 
-const within = (value: number, low: number, high: number) => Math.max(low, Math.min(value, Math.max(low, high)));
+const within = (value: number, low: number, high: number) =>
+  Math.max(low, Math.min(value, Math.max(low, high)));
 
 export function placeChooser(
   lines: SelectedLinesBox,
@@ -47,12 +48,18 @@ export function placeChooser(
   const above = lines.top - GAP - bar.height;
   // Neither fits (more lines than the screen holds): the viewport's bottom edge, the one case it may cover them.
   const top = below <= lowest ? below : above >= highest ? above : lowest;
-  return { top: within(top, highest, lowest), left: within(lines.left, bounds.left + EDGE, bounds.right - EDGE - bar.width) };
+  return {
+    top: within(top, highest, lowest),
+    left: within(lines.left, bounds.left + EDGE, bounds.right - EDGE - bar.width),
+  };
 }
 
 /** Not on screen: past the edge of a scroller around them, or of the viewport. */
 export function linesOffScreen(lines: ReadLines, bounds: { top: number; bottom: number }): boolean {
-  return lines.bottom <= Math.max(lines.shownTop, bounds.top) || lines.top >= Math.min(lines.shownBottom, bounds.bottom);
+  return (
+    lines.bottom <= Math.max(lines.shownTop, bounds.top) ||
+    lines.top >= Math.min(lines.shownBottom, bounds.bottom)
+  );
 }
 
 /** What the scrollers around an element show of the screen, walking out of the diff's shadow root too. */
@@ -60,7 +67,10 @@ function shownAround(start: Element): Pick<ReadLines, 'shownTop' | 'shownBottom'
   let shownTop = -Infinity;
   let shownBottom = Infinity;
   let roof = -Infinity;
-  for (let el: Element | null = start; el && el !== document.body && el !== document.documentElement; ) {
+  for (
+    let el: Element | null = start;
+    el && el !== document.body && el !== document.documentElement;
+  ) {
     const style = getComputedStyle(el);
     const overflow = style.overflowY;
     // An element drawn as `display: contents` has no box, so it clips nothing and its rect is all zeros: Split with
@@ -69,7 +79,9 @@ function shownAround(start: Element): Pick<ReadLines, 'shownTop' | 'shownBottom'
       const rect = el.getBoundingClientRect();
       shownTop = Math.max(shownTop, rect.top);
       shownBottom = Math.min(shownBottom, rect.bottom);
-      if (overflow !== 'hidden' && overflow !== 'clip' && el.scrollHeight > el.clientHeight) roof = rect.top;
+      if (overflow !== 'hidden' && overflow !== 'clip' && el.scrollHeight > el.clientHeight) {
+        roof = rect.top;
+      }
     }
     el = el.parentElement ?? (el.getRootNode() as ShadowRoot).host ?? null;
   }
@@ -78,8 +90,12 @@ function shownAround(start: Element): Pick<ReadLines, 'shownTop' | 'shownBottom'
 
 /** One diff's selected lines, on the side the selection ends on; `own` says whether they hold this selection's last line. */
 function readHost(host: Element, range: SelectionRange): ReadLines | null {
-  const painted = [...(host.shadowRoot?.querySelectorAll<HTMLElement>('[data-selected-line]') ?? [])];
-  if (!painted.length) return null;
+  const painted = [
+    ...(host.shadowRoot?.querySelectorAll<HTMLElement>('[data-selected-line]') ?? []),
+  ];
+  if (!painted.length) {
+    return null;
+  }
   const side = range.endSide ?? range.side ?? 'additions';
   const onSide = painted.filter((el) => el.closest('[data-code]')?.hasAttribute(`data-${side}`));
   const lines = onSide.length ? onSide : painted;
@@ -105,11 +121,23 @@ function readHost(host: Element, range: SelectionRange): ReadLines | null {
  * selection is painted a frame or two after it opens), and otherwise the nearest of
  * what is painted (the diff draws only some of a long selection).
  */
-export function readSelectedLines(range: SelectionRange, pointer: { top: number }, ownOnly = true, diff?: Element | null): ReadLines | null {
-  if (diff) return readHost(diff, range);
+export function readSelectedLines(
+  range: SelectionRange,
+  pointer: { top: number },
+  ownOnly = true,
+  diff?: Element | null,
+): ReadLines | null {
+  if (diff) {
+    return readHost(diff, range);
+  }
   const away = (box: SelectedLinesBox) => Math.abs((box.top + box.bottom) / 2 - pointer.top);
-  const boxes = [...document.querySelectorAll('diffs-container')].flatMap((host) => readHost(host, range) ?? []);
+  const boxes = [...document.querySelectorAll('diffs-container')].flatMap(
+    (host) => readHost(host, range) ?? [],
+  );
   const own = boxes.filter((box) => box.own);
   const from = own.length || ownOnly ? own : boxes;
-  return from.reduce<ReadLines | null>((nearest, box) => (!nearest || away(box) < away(nearest) ? box : nearest), null);
+  return from.reduce<ReadLines | null>(
+    (nearest, box) => (!nearest || away(box) < away(nearest) ? box : nearest),
+    null,
+  );
 }

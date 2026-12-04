@@ -21,9 +21,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, tes
 import { AnnotationType, type Annotation } from '../types';
 
 const hasDom = typeof document !== 'undefined';
-const { MarkdownContentsRail, buildMarkdownContentsModel, HOVER_OPEN_DELAY, HOVER_CLOSE_GRACE, HOVER_PRESS_PINS_ONLY } = (hasDom
-  ? await import('./MarkdownContentsRail')
-  : {}) as typeof import('./MarkdownContentsRail');
+const {
+  MarkdownContentsRail,
+  buildMarkdownContentsModel,
+  HOVER_OPEN_DELAY,
+  HOVER_CLOSE_GRACE,
+  HOVER_PRESS_PINS_ONLY,
+} = (
+  hasDom ? await import('./MarkdownContentsRail') : {}
+) as typeof import('./MarkdownContentsRail');
 
 const MARKDOWN = `# Overview
 
@@ -59,7 +65,10 @@ const ANNOTATION: Annotation = {
 };
 
 /** Sixty headings: the closed rail shows 10 of them, the open list all 60 (it scrolls). */
-const LONG_MARKDOWN = Array.from({ length: 60 }, (_, index) => `## Section ${index + 1}\n\nSection ${index + 1} details.\n`).join('\n');
+const LONG_MARKDOWN = Array.from(
+  { length: 60 },
+  (_, index) => `## Section ${index + 1}\n\nSection ${index + 1} details.\n`,
+).join('\n');
 
 /** The scroll element's scrollBy: a wheel over the rail lands there. */
 let scrollBy = mock((_options: ScrollToOptions) => {});
@@ -105,7 +114,8 @@ function mountRail(
     heading.dataset.blockType = 'heading';
     heading.dataset.blockId = item.blockId;
     heading.textContent = item.label;
-    heading.getBoundingClientRect = () => new DOMRect(80, 40 + index * 220 - viewport.scrollTop, 500, 32);
+    heading.getBoundingClientRect = () =>
+      new DOMRect(80, 40 + index * 220 - viewport.scrollTop, 500, 32);
     content.append(heading);
     for (const id of highlights.get(index) ?? []) {
       const mark = document.createElement('mark');
@@ -116,13 +126,22 @@ function mountRail(
   });
   lastViewport = viewport;
   const root = createRoot(mount);
-  act(() => root.render(<MarkdownContentsRail markdown={markdown} scrollViewport={viewport} {...props} />));
+  act(() =>
+    root.render(<MarkdownContentsRail markdown={markdown} scrollViewport={viewport} {...props} />),
+  );
   return root;
 }
 
 /** The same rail drawn again with new props (the same scroll element). */
-function rerender(root: Root, props: Partial<import('./MarkdownContentsRail').MarkdownContentsRailProps>) {
-  act(() => root.render(<MarkdownContentsRail markdown={MARKDOWN} scrollViewport={lastViewport} {...props} />));
+function rerender(
+  root: Root,
+  props: Partial<import('./MarkdownContentsRail').MarkdownContentsRailProps>,
+) {
+  act(() =>
+    root.render(
+      <MarkdownContentsRail markdown={MARKDOWN} scrollViewport={lastViewport} {...props} />,
+    ),
+  );
 }
 
 const ROW = 16;
@@ -153,7 +172,8 @@ const lit = () => {
   const row = document.querySelector<HTMLElement>('[data-contents-index][data-highlighted]');
   return row === null ? null : Number(row.dataset.contentsIndex);
 };
-const tickFor = (item: number) => document.querySelector<HTMLButtonElement>(`[data-contents-index="${item}"]`)!;
+const tickFor = (item: number) =>
+  document.querySelector<HTMLButtonElement>(`[data-contents-index="${item}"]`)!;
 const escape = () => {
   const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
   act(() => void window.dispatchEvent(event));
@@ -162,20 +182,36 @@ const escape = () => {
 const open = () => nav().dataset.revealed === '';
 const peeking = () => nav().dataset.peek === '';
 
-type PointerInit = { pointerType?: string; buttons?: number; clientX?: number; clientY?: number; relatedTarget?: EventTarget | null };
+type PointerInit = {
+  pointerType?: string;
+  buttons?: number;
+  clientX?: number;
+  clientY?: number;
+  relatedTarget?: EventTarget | null;
+};
 
 function pointer(target: EventTarget, type: string, init: PointerInit = {}) {
   act(
     () =>
       void target.dispatchEvent(
-        new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', buttons: 0, clientX: 900, clientY: 300, ...init }),
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerType: 'mouse',
+          buttons: 0,
+          clientX: 900,
+          clientY: 300,
+          ...init,
+        }),
       ),
   );
 }
 
 /** The pointer moves from `from` (or outside) onto `to`, as a browser reports it. */
 function moveOnto(to: Element, from: Element | null, init: PointerInit = {}) {
-  if (from !== null) pointer(from, 'pointerout', { ...init, relatedTarget: to });
+  if (from !== null) {
+    pointer(from, 'pointerout', { ...init, relatedTarget: to });
+  }
   pointer(to, 'pointerover', { ...init, relatedTarget: from ?? document.body });
   pointer(to, 'pointermove', init);
 }
@@ -191,25 +227,34 @@ const realCaf = hasDom ? globalThis.cancelAnimationFrame : undefined;
 const realMatchMedia = hasDom ? window.matchMedia : undefined;
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   globalThis.requestAnimationFrame = ((callback: FrameRequestCallback) =>
     window.setTimeout(() => callback(performance.now()), 0)) as typeof requestAnimationFrame;
-  globalThis.cancelAnimationFrame = ((handle: number) => window.clearTimeout(handle)) as typeof cancelAnimationFrame;
+  globalThis.cancelAnimationFrame = ((handle: number) =>
+    window.clearTimeout(handle)) as typeof cancelAnimationFrame;
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   globalThis.requestAnimationFrame = realRaf!;
   globalThis.cancelAnimationFrame = realCaf!;
   window.matchMedia = realMatchMedia!;
 });
 
 beforeEach(() => {
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 afterEach(() => {
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 describe.if(hasDom)('Contents rail: open on hover as well as on click', () => {
@@ -370,7 +415,9 @@ describe.if(hasDom)('Contents rail: open on hover as well as on click', () => {
     expect(open()).toBe(true);
     expect(peeking()).toBe(true);
     expect(lit()).toBe(1);
-    const dot = document.querySelector<HTMLButtonElement>('.pn-contents-rail-list > .pn-contents-rail-mark[data-row="1"]')!;
+    const dot = document.querySelector<HTMLButtonElement>(
+      '.pn-contents-rail-list > .pn-contents-rail-mark[data-row="1"]',
+    )!;
     expect(dot).not.toBeNull();
     // Onto the open row's dot: its card, the panel kept, the row still lit.
     moveOnto(dot, ticks()[1]!, at);
@@ -390,7 +437,8 @@ describe.if(hasDom)('Contents rail: open on hover as well as on click', () => {
     expect(peeking()).toBe(true);
     // Unpinned too, the key is used: a host's own Escape (the Inbox's file beside a thread, its full screen) sees that.
     const hostEscapes: string[] = [];
-    const host = (event: KeyboardEvent) => hostEscapes.push(event.defaultPrevented ? 'used' : 'host');
+    const host = (event: KeyboardEvent) =>
+      hostEscapes.push(event.defaultPrevented ? 'used' : 'host');
     window.addEventListener('keydown', host);
     expect(escape().defaultPrevented).toBe(true);
     window.removeEventListener('keydown', host);
@@ -500,19 +548,29 @@ describe.if(hasDom)('Contents rail: open on hover as well as on click', () => {
     const ids = ['m1', 'm2', 'm3', 'm4'];
     const annotations = ids.map((id) => ({ ...ANNOTATION, id }));
     // Slot 7 of 60 headings (items 42 to 47) is drawn by item 44: its section holds four annotations.
-    const root = mountRail({ annotations, onSelectAnnotation: () => {} }, LONG_MARKDOWN, new Map([[44, ids]]));
+    const root = mountRail(
+      { annotations, onSelectAnnotation: () => {} },
+      LONG_MARKDOWN,
+      new Map([[44, ids]]),
+    );
     await wait(25);
     expect(document.querySelector('.pn-contents-rail-mark, .pn-contents-rail-more')).toBeNull();
     const rested = ticks()[7]!;
     expect(Number(rested.dataset.contentsIndex)).toBe(44);
-    expect(rested.getAttribute('aria-label')).toBe('Open document contents at Section 45, 4 annotations');
+    expect(rested.getAttribute('aria-label')).toBe(
+      'Open document contents at Section 45, 4 annotations',
+    );
     const y = closedSlotY(7);
     moveOnto(rested, null, { clientY: y });
     await wait(HOVER_OPEN_DELAY + 40);
     expect(peeking()).toBe(true);
     expect(openRowAt(y, 60)).toBe(44);
     expect(lit()).toBe(44);
-    expect([...document.querySelectorAll<HTMLElement>('.pn-contents-rail-mark[data-row="44"]')].map((dot) => dot.dataset.markId)).toEqual(ids);
+    expect(
+      [...document.querySelectorAll<HTMLElement>('.pn-contents-rail-mark[data-row="44"]')].map(
+        (dot) => dot.dataset.markId,
+      ),
+    ).toEqual(ids);
     act(() => root.unmount());
   });
 
@@ -560,11 +618,21 @@ describe.if(hasDom)('Contents rail: open on hover as well as on click', () => {
   test('a sideways wheel over the rail is the browser’s; a line wheel scrolls by lines', async () => {
     const root = mountRail();
     await wait(25);
-    const sideways = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaX: 120, deltaY: 10 });
+    const sideways = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaX: 120,
+      deltaY: 10,
+    });
     act(() => void ticks()[1]!.dispatchEvent(sideways));
     expect(sideways.defaultPrevented).toBe(false);
     expect(scrollBy).not.toHaveBeenCalled();
-    const lines = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 3, deltaMode: 1 });
+    const lines = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaY: 3,
+      deltaMode: 1,
+    });
     act(() => void ticks()[1]!.dispatchEvent(lines));
     expect(lines.defaultPrevented).toBe(true);
     expect(scrollBy).toHaveBeenCalledWith({ top: 48, left: 0 });
@@ -590,7 +658,12 @@ describe.if(hasDom)('Contents rail: open on hover as well as on click', () => {
     act(() => ticks()[0]!.focus());
     moveOnto(ticks()[2]!, null);
     await wait(40);
-    act(() => void ticks()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    act(
+      () =>
+        void ticks()[0]!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        ),
+    );
     expect(open()).toBe(true);
     await wait(HOVER_OPEN_DELAY + 40);
     expect(peeking()).toBe(false);

@@ -28,7 +28,9 @@ export function usePierreSelectedLines(
     setClearing(range == null && previous != null);
   }
   useLayoutEffect(() => {
-    if (clearing) setClearing(false);
+    if (clearing) {
+      setClearing(false);
+    }
   }, [clearing]);
   return range ?? (clearing ? null : undefined);
 }

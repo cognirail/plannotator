@@ -42,14 +42,20 @@ async function mount(ui: React.ReactElement): Promise<HTMLElement> {
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
 });
 
-const annotations = [row('a1'), row('a2'), row('g3', { type: AnnotationType.GLOBAL_COMMENT, originalText: '' })];
+const annotations = [
+  row('a1'),
+  row('a2'),
+  row('g3', { type: AnnotationType.GLOBAL_COMMENT, originalText: '' }),
+];
 const baseProps = {
   isOpen: true,
   annotations,
@@ -60,27 +66,36 @@ const baseProps = {
 };
 
 describe.if(hasDom)('AnnotationPanel unanchoredIds', () => {
-  test('absent prop renders exactly today\'s DOM (no chip, byte-identical to an empty set)', async () => {
+  test("absent prop renders exactly today's DOM (no chip, byte-identical to an empty set)", async () => {
     const absent = (await mount(<AnnotationPanel {...baseProps} />)).innerHTML;
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
     host?.remove();
-    const empty = (await mount(<AnnotationPanel {...baseProps} unanchoredIds={new Set()} />)).innerHTML;
+    const empty = (await mount(<AnnotationPanel {...baseProps} unanchoredIds={new Set()} />))
+      .innerHTML;
     expect(absent).toBe(empty);
     expect(absent).not.toContain('data-annotation-unanchored');
   });
 
   test('only the flagged cards carry the chip, and it follows the set', async () => {
-    const el = await mount(<AnnotationPanel {...baseProps} unanchoredIds={new Set(['a2', 'missing'])} />);
+    const el = await mount(
+      <AnnotationPanel {...baseProps} unanchoredIds={new Set(['a2', 'missing'])} />,
+    );
     const chips = Array.from(el.querySelectorAll('[data-annotation-unanchored]'));
     expect(chips.length).toBe(1);
-    expect(chips[0]!.closest('[data-annotation-id]')!.getAttribute('data-annotation-id')).toBe('a2');
+    expect(chips[0]!.closest('[data-annotation-id]')!.getAttribute('data-annotation-id')).toBe(
+      'a2',
+    );
 
     await act(async () => {
       root!.render(<AnnotationPanel {...baseProps} unanchoredIds={new Set(['a1'])} />);
     });
     const after = Array.from(el.querySelectorAll('[data-annotation-unanchored]'));
     expect(after.length).toBe(1);
-    expect(after[0]!.closest('[data-annotation-id]')!.getAttribute('data-annotation-id')).toBe('a1');
+    expect(after[0]!.closest('[data-annotation-id]')!.getAttribute('data-annotation-id')).toBe(
+      'a1',
+    );
   });
 });

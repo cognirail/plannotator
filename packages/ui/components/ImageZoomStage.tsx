@@ -1,4 +1,12 @@
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   actualViewport,
   atFit,
@@ -56,7 +64,9 @@ export const wheelHintText = {
 
 /** A device with a mouse or trackpad (a touch-only one never sends a wheel, and gets no hint). */
 function hasFinePointer(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
   return window.matchMedia('(any-pointer: fine)').matches;
 }
 
@@ -122,7 +132,11 @@ interface Press {
 export const MIN_DRAW_SCREEN_PX = 6;
 
 function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 /**
@@ -181,50 +195,81 @@ function prefersReducedMotion(): boolean {
  * (drawn over the stage, untransformed). The handle's `zoomTo` shows a box
  * large and centred, and `visibleBox` is the part of the image on screen.
  */
-export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
-  src: string;
-  alt: string;
-  mode: ZoomMode;
-  onModeChange: (mode: ZoomMode) => void;
-  /** The current scale (1 = Actual size), on every change. */
-  onScaleChange?: (scale: number) => void;
-  /** The share of the stage Fit may fill on each axis. */
-  inset?: ZoomInset;
-  /** Fit leaves this many CSS pixels on every side (wins over `inset`). */
-  padding?: number;
-  /** Which way Fit fits (default: the whole image). */
-  fitAxis?: FitAxis;
-  /** Rows at the stage's top and bottom that the host floats things over (default: none). */
-  clear?: ZoomClear;
-  /** Drawn over the image at its own size, in the image's transform. */
-  overlay?: React.ReactNode;
-  /** The image's own size, once it has loaded. */
-  onImageLoad?: (size: ZoomSize) => void;
-  /** The image failed to load; the host shows its own message (the stage then shows none). */
-  onImageError?: () => void;
-  /** A tap (a click that did not pan) beside the image, e.g. to close. */
-  onBackgroundTap?: () => void;
-  /** The stage's box, its position included (`relative` when absent). */
-  className?: string;
-  imageClassName?: string;
-  /** The image's corner radius at Actual size; kept constant on screen at every scale. */
-  radius?: number;
-  stageAttributes?: Record<string, string>;
-  /** The stage's accessible name (it takes focus, as a scroller would). */
-  label: string;
-  /** A longer description of the stage (its `aria-describedby` text), e.g. how Region mode draws. */
-  description?: string;
-  /** Region mode: a primary drag draws a box (`onDraw`) instead of panning. */
-  drawing?: boolean;
-  /** The box being drawn, its end, or its cancel (Region mode). */
-  onDraw?: (draw: ZoomDraw) => void;
-  /** Every viewport the image takes, with the stage's size; `eased` when the image moves there over 180 ms (draw boxes the same way). */
-  onViewChange?: (view: ZoomViewport, stage: ZoomSize, eased: boolean) => void;
-  /** Drawn over the stage, untransformed, in stage pixels (after the image). */
-  children?: React.ReactNode;
-  /** The "⌘ + scroll to zoom" hint's gate, shared across the viewer's stages; `false` turns the hint off. Absent: once per stage. */
-  wheelHint?: WheelHintGate | false;
-}>(function ImageZoomStage({ src, alt, mode, onModeChange, onScaleChange, inset, padding, fitAxis, clear, overlay, onImageLoad, onImageError, onBackgroundTap, className, imageClassName, radius = 6, stageAttributes, label, description, drawing = false, onDraw, onViewChange, children, wheelHint }, ref) {
+export const ImageZoomStage = forwardRef<
+  ImageZoomStageHandle,
+  {
+    src: string;
+    alt: string;
+    mode: ZoomMode;
+    onModeChange: (mode: ZoomMode) => void;
+    /** The current scale (1 = Actual size), on every change. */
+    onScaleChange?: (scale: number) => void;
+    /** The share of the stage Fit may fill on each axis. */
+    inset?: ZoomInset;
+    /** Fit leaves this many CSS pixels on every side (wins over `inset`). */
+    padding?: number;
+    /** Which way Fit fits (default: the whole image). */
+    fitAxis?: FitAxis;
+    /** Rows at the stage's top and bottom that the host floats things over (default: none). */
+    clear?: ZoomClear;
+    /** Drawn over the image at its own size, in the image's transform. */
+    overlay?: React.ReactNode;
+    /** The image's own size, once it has loaded. */
+    onImageLoad?: (size: ZoomSize) => void;
+    /** The image failed to load; the host shows its own message (the stage then shows none). */
+    onImageError?: () => void;
+    /** A tap (a click that did not pan) beside the image, e.g. to close. */
+    onBackgroundTap?: () => void;
+    /** The stage's box, its position included (`relative` when absent). */
+    className?: string;
+    imageClassName?: string;
+    /** The image's corner radius at Actual size; kept constant on screen at every scale. */
+    radius?: number;
+    stageAttributes?: Record<string, string>;
+    /** The stage's accessible name (it takes focus, as a scroller would). */
+    label: string;
+    /** A longer description of the stage (its `aria-describedby` text), e.g. how Region mode draws. */
+    description?: string;
+    /** Region mode: a primary drag draws a box (`onDraw`) instead of panning. */
+    drawing?: boolean;
+    /** The box being drawn, its end, or its cancel (Region mode). */
+    onDraw?: (draw: ZoomDraw) => void;
+    /** Every viewport the image takes, with the stage's size; `eased` when the image moves there over 180 ms (draw boxes the same way). */
+    onViewChange?: (view: ZoomViewport, stage: ZoomSize, eased: boolean) => void;
+    /** Drawn over the stage, untransformed, in stage pixels (after the image). */
+    children?: React.ReactNode;
+    /** The "⌘ + scroll to zoom" hint's gate, shared across the viewer's stages; `false` turns the hint off. Absent: once per stage. */
+    wheelHint?: WheelHintGate | false;
+  }
+>(function ImageZoomStage(
+  {
+    src,
+    alt,
+    mode,
+    onModeChange,
+    onScaleChange,
+    inset,
+    padding,
+    fitAxis,
+    clear,
+    overlay,
+    onImageLoad,
+    onImageError,
+    onBackgroundTap,
+    className,
+    imageClassName,
+    radius = 6,
+    stageAttributes,
+    label,
+    description,
+    drawing = false,
+    onDraw,
+    onViewChange,
+    children,
+    wheelHint,
+  },
+  ref,
+) {
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [dims, setDims] = useState<ZoomSize | null>(null);
@@ -248,8 +293,24 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   const viewRef = useRef<ZoomViewport | null>(null);
   const modeRef = useRef(mode);
   const reportedRef = useRef<ZoomMode>(mode);
-  const callbacks = useRef({ onModeChange, onScaleChange, onBackgroundTap, onImageLoad, onImageError, onDraw, onViewChange });
-  callbacks.current = { onModeChange, onScaleChange, onBackgroundTap, onImageLoad, onImageError, onDraw, onViewChange };
+  const callbacks = useRef({
+    onModeChange,
+    onScaleChange,
+    onBackgroundTap,
+    onImageLoad,
+    onImageError,
+    onDraw,
+    onViewChange,
+  });
+  callbacks.current = {
+    onModeChange,
+    onScaleChange,
+    onBackgroundTap,
+    onImageLoad,
+    onImageError,
+    onDraw,
+    onViewChange,
+  };
   const drawingRef = useRef(drawing);
   drawingRef.current = drawing;
   const descriptionId = React.useId();
@@ -274,9 +335,13 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   const hintVisible = useRef(false);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideHint = useCallback(() => {
-    if (hintTimer.current) clearTimeout(hintTimer.current);
+    if (hintTimer.current) {
+      clearTimeout(hintTimer.current);
+    }
     hintTimer.current = null;
-    if (!hintVisible.current) return;
+    if (!hintVisible.current) {
+      return;
+    }
     hintVisible.current = false;
     setHint({ visible: false });
     // Said once already; an empty region is not read again as part of the stage.
@@ -286,38 +351,59 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   const wheelPanned = useCallback(() => {
     const gate = gateRef.current;
     if (!hintVisible.current) {
-      if (!gate || gate.shown || !hasFinePointer()) return;
+      if (!gate || gate.shown || !hasFinePointer()) {
+        return;
+      }
       gate.shown = true;
       hintVisible.current = true;
       setHint({ visible: true });
       setHintSpoken(wheelHintText.spoken);
     }
-    if (hintTimer.current) clearTimeout(hintTimer.current);
+    if (hintTimer.current) {
+      clearTimeout(hintTimer.current);
+    }
     hintTimer.current = setTimeout(hideHint, WHEEL_HINT_HOLD_MS);
   }, [hideHint]);
-  useEffect(() => () => {
-    if (hintTimer.current) clearTimeout(hintTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (hintTimer.current) {
+        clearTimeout(hintTimer.current);
+      }
+    },
+    [],
+  );
 
   const measure = useCallback((): StageBox | null => {
     const stage = stageRef.current;
-    if (!stage) return null;
+    if (!stage) {
+      return null;
+    }
     const r = stage.getBoundingClientRect();
     // The box every viewport is worked out in: the stage between the clear rows, its corner where the viewport's 0, 0 is drawn (`paint`).
     const { top, bottom } = clearRef.current;
-    boxRef.current = { width: r.width, height: r.height - top - bottom, left: r.left, top: r.top + top };
+    boxRef.current = {
+      width: r.width,
+      height: r.height - top - bottom,
+      left: r.left,
+      top: r.top + top,
+    };
     return boxRef.current;
   }, []);
 
-  const insetNow = (): ZoomInset | undefined => (paddingRef.current !== undefined && boxRef.current ? paddingInset(boxRef.current, paddingRef.current) : insetRef.current);
+  const insetNow = (): ZoomInset | undefined =>
+    paddingRef.current !== undefined && boxRef.current
+      ? paddingInset(boxRef.current, paddingRef.current)
+      : insetRef.current;
   const limits = () => zoomLimits(dimsRef.current!, boxRef.current!, insetNow());
   /** The Fit scale (the whole image, or its width or height). */
   const fitNow = () => fitScale(dimsRef.current!, boxRef.current!, insetNow(), axisRef.current);
-  const ready = () => !!dimsRef.current && !!boxRef.current && boxRef.current.width > 0 && boxRef.current.height > 0;
+  const ready = () =>
+    !!dimsRef.current && !!boxRef.current && boxRef.current.width > 0 && boxRef.current.height > 0;
 
   const paint = useCallback(
     (el: HTMLElement, view: ZoomViewport, animate: boolean) => {
-      el.style.transition = animate && !prefersReducedMotion() ? 'transform 180ms cubic-bezier(0.2, 0, 0, 1)' : 'none';
+      el.style.transition =
+        animate && !prefersReducedMotion() ? 'transform 180ms cubic-bezier(0.2, 0, 0, 1)' : 'none';
       el.style.transform = `translate(${view.x}px, ${view.y + clearRef.current.top}px) scale(${view.scale})`;
       el.style.borderRadius = `${radius / view.scale}px`;
     },
@@ -329,7 +415,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   const attachOverlay = useCallback(
     (el: HTMLDivElement | null) => {
       overlayRef.current = el;
-      if (el && viewRef.current) paint(el, viewRef.current, false);
+      if (el && viewRef.current) {
+        paint(el, viewRef.current, false);
+      }
     },
     [paint],
   );
@@ -337,11 +425,23 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   const apply = useCallback(
     (view: ZoomViewport, animate = false) => {
       viewRef.current = view;
-      if (imgRef.current) paint(imgRef.current, view, animate);
-      if (overlayRef.current) paint(overlayRef.current, view, animate);
-      if (dimsRef.current && boxRef.current) setOverflowing(overflows(view, dimsRef.current, boxRef.current));
+      if (imgRef.current) {
+        paint(imgRef.current, view, animate);
+      }
+      if (overlayRef.current) {
+        paint(overlayRef.current, view, animate);
+      }
+      if (dimsRef.current && boxRef.current) {
+        setOverflowing(overflows(view, dimsRef.current, boxRef.current));
+      }
       callbacks.current.onScaleChange?.(view.scale);
-      if (boxRef.current) callbacks.current.onViewChange?.(view, { width: boxRef.current.width, height: boxRef.current.height }, animate && !prefersReducedMotion());
+      if (boxRef.current) {
+        callbacks.current.onViewChange?.(
+          view,
+          { width: boxRef.current.width, height: boxRef.current.height },
+          animate && !prefersReducedMotion(),
+        );
+      }
     },
     [paint],
   );
@@ -359,12 +459,18 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
 
   const applyMode = useCallback(
     (next: ZoomMode, animate: boolean) => {
-      if (!ready()) return;
+      if (!ready()) {
+        return;
+      }
       const image = dimsRef.current!;
       const box = boxRef.current!;
-      if (next === 'fit') apply(fitViewport(image, box, insetNow(), axisRef.current), animate);
-      else if (next === 'actual') apply(actualViewport(image, box, insetNow()), animate);
-      else if (viewRef.current) apply(clampViewport(viewRef.current, image, box, limits()), animate);
+      if (next === 'fit') {
+        apply(fitViewport(image, box, insetNow(), axisRef.current), animate);
+      } else if (next === 'actual') {
+        apply(actualViewport(image, box, insetNow()), animate);
+      } else if (viewRef.current) {
+        apply(clampViewport(viewRef.current, image, box, limits()), animate);
+      }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [apply],
@@ -373,7 +479,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   // The host's control: Fit or Actual size (a mode we reported ourselves is already on screen).
   useLayoutEffect(() => {
     modeRef.current = mode;
-    if (mode === reportedRef.current) return;
+    if (mode === reportedRef.current) {
+      return;
+    }
     reportedRef.current = mode;
     applyMode(mode, true);
   }, [mode, applyMode]);
@@ -381,12 +489,19 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   // The host changed how Fit fits (its padding, the fit axis): Fit refits, anything else stays within the new limits.
   const fitShape = useRef({ padding, fitAxis });
   useLayoutEffect(() => {
-    if (fitShape.current.padding === padding && fitShape.current.fitAxis === fitAxis) return;
+    if (fitShape.current.padding === padding && fitShape.current.fitAxis === fitAxis) {
+      return;
+    }
     fitShape.current = { padding, fitAxis };
     measure();
-    if (!ready() || !viewRef.current) return;
-    if (modeRef.current === 'fit') applyMode('fit', false);
-    else apply(clampViewport(viewRef.current, dimsRef.current!, boxRef.current!, limits()));
+    if (!ready() || !viewRef.current) {
+      return;
+    }
+    if (modeRef.current === 'fit') {
+      applyMode('fit', false);
+    } else {
+      apply(clampViewport(viewRef.current, dimsRef.current!, boxRef.current!, limits()));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [padding, fitAxis, measure, applyMode, apply]);
 
@@ -394,17 +509,37 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   const clearShape = useRef({ top: clearTop, bottom: clearBottom });
   useLayoutEffect(() => {
     const movedBy = clearShape.current.top - clearTop;
-    if (movedBy === 0 && clearShape.current.bottom === clearBottom) return;
+    if (movedBy === 0 && clearShape.current.bottom === clearBottom) {
+      return;
+    }
     clearShape.current = { top: clearTop, bottom: clearBottom };
     // Resting at Fit (not panned or nudged since it was fitted): Fit eases to the new space. A picture panned at Fit stays where it is on screen.
     const resting =
-      modeRef.current === 'fit' && ready() && !!viewRef.current && sameViewport(viewRef.current, fitViewport(dimsRef.current!, boxRef.current!, insetNow(), axisRef.current));
+      modeRef.current === 'fit' &&
+      ready() &&
+      !!viewRef.current &&
+      sameViewport(
+        viewRef.current,
+        fitViewport(dimsRef.current!, boxRef.current!, insetNow(), axisRef.current),
+      );
     measure();
-    if (!ready() || !viewRef.current) return;
-    if (resting) return applyMode('fit', true);
-    const kept = clampViewport({ ...viewRef.current, y: viewRef.current.y + movedBy }, dimsRef.current!, boxRef.current!, limits());
-    if (modeRef.current === 'zoom') gesture(kept);
-    else apply(kept);
+    if (!ready() || !viewRef.current) {
+      return;
+    }
+    if (resting) {
+      return applyMode('fit', true);
+    }
+    const kept = clampViewport(
+      { ...viewRef.current, y: viewRef.current.y + movedBy },
+      dimsRef.current!,
+      boxRef.current!,
+      limits(),
+    );
+    if (modeRef.current === 'zoom') {
+      gesture(kept);
+    } else {
+      apply(kept);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearTop, clearBottom, measure, applyMode, apply]);
 
@@ -420,7 +555,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
 
   useLayoutEffect(() => {
     dimsRef.current = dims;
-    if (!dims) return;
+    if (!dims) {
+      return;
+    }
     measure();
     applyMode(modeRef.current === 'zoom' ? 'fit' : modeRef.current, false);
   }, [dims, measure, applyMode]);
@@ -428,13 +565,21 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   // The stage resized (the window, a phone turned): Fit refits, anything else keeps its scale within the new limits.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || typeof ResizeObserver === 'undefined') return;
+    if (!stage || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver(() => {
       measure();
-      if (!ready()) return;
-      if (modeRef.current === 'fit' || !viewRef.current) applyMode('fit', false);
-      else if (modeRef.current === 'zoom') gesture(clampViewport(viewRef.current, dimsRef.current!, boxRef.current!, limits()));
-      else apply(clampViewport(viewRef.current, dimsRef.current!, boxRef.current!, limits()));
+      if (!ready()) {
+        return;
+      }
+      if (modeRef.current === 'fit' || !viewRef.current) {
+        applyMode('fit', false);
+      } else if (modeRef.current === 'zoom') {
+        gesture(clampViewport(viewRef.current, dimsRef.current!, boxRef.current!, limits()));
+      } else {
+        apply(clampViewport(viewRef.current, dimsRef.current!, boxRef.current!, limits()));
+      }
     });
     observer.observe(stage);
     return () => observer.disconnect();
@@ -445,14 +590,20 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   // the browser from zooming the page (Ctrl+wheel, pinch) or swiping back.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!stage) {
+      return;
+    }
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const latched = latch.current && now < latch.current.until ? latch.current : null;
       // One layout read at the start of a gesture, never between writes.
-      if (!latched || !boxRef.current) measure();
-      if (!ready() || !viewRef.current) return;
+      if (!latched || !boxRef.current) {
+        measure();
+      }
+      if (!ready() || !viewRef.current) {
+        return;
+      }
       const image = dimsRef.current!;
       const box = boxRef.current!;
       const { dx, dy } = wheelTravel(event, box.height);
@@ -461,11 +612,15 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
       if (event.ctrlKey || event.metaKey) {
         latch.current = null;
         hideHint();
-        if (Math.abs(dy) < 0.1 || safariGesture.current) return;
+        if (Math.abs(dy) < 0.1 || safariGesture.current) {
+          return;
+        }
         gesture(zoomAt(viewRef.current, wheelZoomFactor(dy), px, py, image, box, limits()));
         return;
       }
-      if (Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1) return;
+      if (Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1) {
+        return;
+      }
       const kind = latched ? latched.kind : overflows(viewRef.current, image, box) ? 'pan' : 'zoom';
       latch.current = { kind, until: now + WHEEL_LATCH_MS };
       if (kind === 'pan') {
@@ -487,7 +642,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   // pinch below already follows, so a gesture then only prevents the page zoom.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!stage) {
+      return;
+    }
     const onStart = (event: Event) => {
       event.preventDefault();
       measure();
@@ -500,7 +657,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
       const last = safariGesture.current ?? { scale: 1 };
       const scale = Number.isFinite(g.scale) && g.scale > 0 ? g.scale : last.scale;
       safariGesture.current = { scale };
-      if (pointers.current.size >= 2 || !ready() || !viewRef.current) return;
+      if (pointers.current.size >= 2 || !ready() || !viewRef.current) {
+        return;
+      }
       const box = boxRef.current!;
       const px = Number.isFinite(g.clientX) ? g.clientX - box.left : box.width / 2;
       const py = Number.isFinite(g.clientY) ? g.clientY - box.top : box.height / 2;
@@ -532,24 +691,53 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
         let dy = 0;
         const page = (boxRef.current?.height ?? 0) * KEY_PAGE_SHARE;
         switch (key) {
-          case 'ArrowUp': dy = KEY_SCROLL_PX; break;
-          case 'ArrowDown': dy = -KEY_SCROLL_PX; break;
-          case 'ArrowLeft': if (!arrowsSideways) return false; dx = KEY_SCROLL_PX; break;
-          case 'ArrowRight': if (!arrowsSideways) return false; dx = -KEY_SCROLL_PX; break;
-          case 'PageUp': dy = page; break;
-          case 'PageDown': dy = -page; break;
-          case ' ': dy = shiftKey ? page : -page; break;
-          case 'Home': dy = Number.MAX_SAFE_INTEGER; break;
-          case 'End': dy = -Number.MAX_SAFE_INTEGER; break;
-          default: return false;
+          case 'ArrowUp':
+            dy = KEY_SCROLL_PX;
+            break;
+          case 'ArrowDown':
+            dy = -KEY_SCROLL_PX;
+            break;
+          case 'ArrowLeft':
+            if (!arrowsSideways) {
+              return false;
+            }
+            dx = KEY_SCROLL_PX;
+            break;
+          case 'ArrowRight':
+            if (!arrowsSideways) {
+              return false;
+            }
+            dx = -KEY_SCROLL_PX;
+            break;
+          case 'PageUp':
+            dy = page;
+            break;
+          case 'PageDown':
+            dy = -page;
+            break;
+          case ' ':
+            dy = shiftKey ? page : -page;
+            break;
+          case 'Home':
+            dy = Number.MAX_SAFE_INTEGER;
+            break;
+          case 'End':
+            dy = -Number.MAX_SAFE_INTEGER;
+            break;
+          default:
+            return false;
         }
         measure();
-        if (ready() && viewRef.current) gesture(panBy(viewRef.current, dx, dy, dimsRef.current!, boxRef.current!, limits()));
+        if (ready() && viewRef.current) {
+          gesture(panBy(viewRef.current, dx, dy, dimsRef.current!, boxRef.current!, limits()));
+        }
         return true;
       },
       zoomTo(box: NaturalBox, animate = true) {
         measure();
-        if (!ready()) return;
+        if (!ready()) {
+          return;
+        }
         const view = viewportForBox(box, dimsRef.current!, boxRef.current!, limits());
         apply(view, animate);
         const next: ZoomMode = atFit(view, fitNow()) ? 'fit' : 'zoom';
@@ -561,7 +749,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
       },
       visibleBox() {
         measure();
-        if (!ready() || !viewRef.current) return null;
+        if (!ready() || !viewRef.current) {
+          return null;
+        }
         return visibleNaturalBox(viewRef.current, dimsRef.current!, boxRef.current!);
       },
     }),
@@ -570,7 +760,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   );
 
   const toggleZoomAt = (px: number, py: number) => {
-    if (!ready() || !viewRef.current) return;
+    if (!ready() || !viewRef.current) {
+      return;
+    }
     const lim = limits();
     const fit = fitNow();
     if (!atFit(viewRef.current, fit)) {
@@ -581,7 +773,15 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
       return;
     }
     const target = Math.min(lim.max, fit * DOUBLE_TAP_ZOOM);
-    const view = zoomAt(viewRef.current, target / viewRef.current.scale, px, py, dimsRef.current!, boxRef.current!, lim);
+    const view = zoomAt(
+      viewRef.current,
+      target / viewRef.current.scale,
+      px,
+      py,
+      dimsRef.current!,
+      boxRef.current!,
+      lim,
+    );
     reportedRef.current = 'zoom';
     modeRef.current = 'zoom';
     apply(view, true);
@@ -599,7 +799,11 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
     }
     const px = clientX - box.left;
     const py = clientY - box.top;
-    const onImage = px >= view.x && px <= view.x + image.width * view.scale && py >= view.y && py <= view.y + image.height * view.scale;
+    const onImage =
+      px >= view.x &&
+      px <= view.x + image.width * view.scale &&
+      py >= view.y &&
+      py <= view.y + image.height * view.scale;
     if (!onImage) {
       lastTap.current = null;
       closeArmed.current = Date.now();
@@ -607,7 +811,11 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
     }
     const now = Date.now();
     const prev = lastTap.current;
-    if (prev && now - prev.t <= DOUBLE_TAP_MS && Math.hypot(clientX - prev.x, clientY - prev.y) <= DOUBLE_TAP_SLOP_PX) {
+    if (
+      prev &&
+      now - prev.t <= DOUBLE_TAP_MS &&
+      Math.hypot(clientX - prev.x, clientY - prev.y) <= DOUBLE_TAP_SLOP_PX
+    ) {
       lastTap.current = null;
       toggleZoomAt(px, py);
       return;
@@ -617,13 +825,19 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
 
   const pinchState = () => {
     const [a, b] = [...pointers.current.values()];
-    return { dist: Math.max(1, Math.hypot(a!.x - b!.x, a!.y - b!.y)), midX: (a!.x + b!.x) / 2, midY: (a!.y + b!.y) / 2 };
+    return {
+      dist: Math.max(1, Math.hypot(a!.x - b!.x, a!.y - b!.y)),
+      midX: (a!.x + b!.x) / 2,
+      midY: (a!.y + b!.y) / 2,
+    };
   };
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     closeArmed.current = 0;
     hideHint();
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
     measure();
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (typeof event.currentTarget.setPointerCapture === 'function') {
@@ -645,7 +859,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
       }
       return;
     }
-    if (pointers.current.size > 2) return;
+    if (pointers.current.size > 2) {
+      return;
+    }
     press.current = {
       id: event.pointerId,
       startX: event.clientX,
@@ -663,32 +879,62 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
     const box = boxRef.current;
     const view = viewRef.current;
     const image = dimsRef.current;
-    if (!box || !view || !image) return null;
-    if (Math.abs(clientX - p.startX) < MIN_DRAW_SCREEN_PX || Math.abs(clientY - p.startY) < MIN_DRAW_SCREEN_PX) return null;
-    return naturalBoxFromPoints(view, { x: p.startX - box.left, y: p.startY - box.top }, { x: clientX - box.left, y: clientY - box.top }, image);
+    if (!box || !view || !image) {
+      return null;
+    }
+    if (
+      Math.abs(clientX - p.startX) < MIN_DRAW_SCREEN_PX ||
+      Math.abs(clientY - p.startY) < MIN_DRAW_SCREEN_PX
+    ) {
+      return null;
+    }
+    return naturalBoxFromPoints(
+      view,
+      { x: p.startX - box.left, y: p.startY - box.top },
+      { x: clientX - box.left, y: clientY - box.top },
+      image,
+    );
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!pointers.current.has(event.pointerId)) return;
+    if (!pointers.current.has(event.pointerId)) {
+      return;
+    }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (!ready() || !viewRef.current) return;
+    if (!ready() || !viewRef.current) {
+      return;
+    }
     const image = dimsRef.current!;
     const box = boxRef.current!;
     if (pinch.current && pointers.current.size >= 2) {
       const next = pinchState();
       const prev = pinch.current;
-      let view = zoomAt(viewRef.current, next.dist / prev.dist, next.midX - box.left, next.midY - box.top, image, box, limits());
+      let view = zoomAt(
+        viewRef.current,
+        next.dist / prev.dist,
+        next.midX - box.left,
+        next.midY - box.top,
+        image,
+        box,
+        limits(),
+      );
       view = panBy(view, next.midX - prev.midX, next.midY - prev.midY, image, box, limits());
       pinch.current = next;
       gesture(view);
       return;
     }
     const p = press.current;
-    if (!p || p.id !== event.pointerId) return;
+    if (!p || p.id !== event.pointerId) {
+      return;
+    }
     if (!p.moved) {
-      if (Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < p.slop) return;
+      if (Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < p.slop) {
+        return;
+      }
       p.moved = true;
-      if (!p.draw && overflows(viewRef.current, image, box)) setPanning(true);
+      if (!p.draw && overflows(viewRef.current, image, box)) {
+        setPanning(true);
+      }
     }
     if (p.draw) {
       callbacks.current.onDraw?.({ box: drawnBox(p, event.clientX, event.clientY), phase: 'move' });
@@ -702,50 +948,78 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
   };
 
   const endPointer = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    if (!pointers.current.has(event.pointerId)) return;
+    if (!pointers.current.has(event.pointerId)) {
+      return;
+    }
     pointers.current.delete(event.pointerId);
     if (pinch.current) {
-      if (pointers.current.size < 2) pinch.current = null;
+      if (pointers.current.size < 2) {
+        pinch.current = null;
+      }
       // The finger left behind carries on panning from where it is, never as a tap.
       const [rest] = [...pointers.current.entries()];
       if (rest) {
         const [id, at] = rest;
-        press.current = { id, startX: at.x, startY: at.y, lastX: at.x, lastY: at.y, slop: 0, moved: true };
+        press.current = {
+          id,
+          startX: at.x,
+          startY: at.y,
+          lastX: at.x,
+          lastY: at.y,
+          slop: 0,
+          moved: true,
+        };
       } else {
         press.current = null;
       }
       return;
     }
     const p = press.current;
-    if (!p || p.id !== event.pointerId) return;
+    if (!p || p.id !== event.pointerId) {
+      return;
+    }
     press.current = null;
     setPanning(false);
     if (p.draw && p.moved) {
       const drawn = cancelled ? null : drawnBox(p, event.clientX, event.clientY);
-      callbacks.current.onDraw?.(drawn ? { box: drawn, phase: 'end' } : { box: null, phase: 'cancel' });
+      callbacks.current.onDraw?.(
+        drawn ? { box: drawn, phase: 'end' } : { box: null, phase: 'cancel' },
+      );
       return;
     }
-    if (!cancelled && !p.moved) tap(event.clientX, event.clientY);
+    if (!cancelled && !p.moved) {
+      tap(event.clientX, event.clientY);
+    }
   };
 
   const onClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const armed = closeArmed.current;
     closeArmed.current = 0;
-    if (!armed || Date.now() - armed > CLICK_AFTER_TAP_MS || !callbacks.current.onBackgroundTap) return;
+    if (!armed || Date.now() - armed > CLICK_AFTER_TAP_MS || !callbacks.current.onBackgroundTap) {
+      return;
+    }
     // The overlay goes away with this click, so nothing beneath receives it.
     event.preventDefault();
     event.stopPropagation();
     callbacks.current.onBackgroundTap();
   };
 
-  const cursor = drawing ? 'crosshair' : panning ? 'grabbing' : overflowing ? 'grab' : onBackgroundTap ? 'zoom-out' : 'default';
+  const cursor = drawing
+    ? 'crosshair'
+    : panning
+      ? 'grabbing'
+      : overflowing
+        ? 'grab'
+        : onBackgroundTap
+          ? 'zoom-out'
+          : 'default';
   return (
     <div
       ref={stageRef}
       className={`touch-none select-none overflow-hidden outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${className ?? 'relative'}`}
       style={{ cursor }}
       tabIndex={0}
-      role="group"
+      role='group'
       aria-label={label}
       aria-describedby={description ? descriptionId : undefined}
       onClick={onClick}
@@ -753,8 +1027,7 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
       onPointerMove={onPointerMove}
       onPointerUp={(e) => endPointer(e, false)}
       onPointerCancel={(e) => endPointer(e, true)}
-      {...stageAttributes}
-    >
+      {...stageAttributes}>
       <img
         ref={imgRef}
         src={src}
@@ -786,31 +1059,43 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
           // Beside the image a click closes (zoom-out); on it, a click does nothing.
           cursor: drawing ? 'crosshair' : onBackgroundTap && !overflowing ? 'default' : undefined,
         }}
-        data-lightbox-image=""
+        data-lightbox-image=''
       />
       {overlay != null && dims && (
         <div
           ref={attachOverlay}
-          style={{ position: 'absolute', left: 0, top: 0, width: `${dims.width}px`, height: `${dims.height}px`, transformOrigin: '0 0', pointerEvents: 'none', overflow: 'hidden' }}
-          data-zoom-overlay=""
-        >
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: `${dims.width}px`,
+            height: `${dims.height}px`,
+            transformOrigin: '0 0',
+            pointerEvents: 'none',
+            overflow: 'hidden',
+          }}
+          data-zoom-overlay=''>
           {overlay}
         </div>
       )}
       {children}
       {hint && (
         <div
-          className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/75 px-4 py-2 text-sm font-medium text-white shadow-lg motion-safe:transition-opacity motion-reduce:transition-none"
-          style={{ opacity: hint.visible ? 1 : 0, transitionDuration: hint.visible ? '150ms' : `${WHEEL_HINT_FADE_MS}ms` }}
-          aria-hidden="true"
-          data-wheel-hint={hint.visible ? 'shown' : 'hidden'}
-        >
+          className='pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/75 px-4 py-2 text-sm font-medium text-white shadow-lg motion-safe:transition-opacity motion-reduce:transition-none'
+          style={{
+            opacity: hint.visible ? 1 : 0,
+            transitionDuration: hint.visible ? '150ms' : `${WHEEL_HINT_FADE_MS}ms`,
+          }}
+          aria-hidden='true'
+          data-wheel-hint={hint.visible ? 'shown' : 'hidden'}>
           {wheelHintText.visible.before}{' '}
-          <kbd className="mx-0.5 inline-block min-w-[1.5em] rounded border border-white/40 bg-white/10 px-1.5 py-px text-center font-sans text-[0.95em] leading-tight">{wheelHintText.visible.key}</kbd>{' '}
+          <kbd className='mx-0.5 inline-block min-w-[1.5em] rounded border border-white/40 bg-white/10 px-1.5 py-px text-center font-sans text-[0.95em] leading-tight'>
+            {wheelHintText.visible.key}
+          </kbd>{' '}
           {wheelHintText.visible.after}
         </div>
       )}
-      <span className="sr-only" role="status" aria-live="polite" data-wheel-hint-live="">
+      <span className='sr-only' role='status' aria-live='polite' data-wheel-hint-live=''>
         {hintSpoken}
       </span>
       {description && (
@@ -819,7 +1104,9 @@ export const ImageZoomStage = forwardRef<ImageZoomStageHandle, {
         </span>
       )}
       {failed && !onImageError && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm opacity-70" data-lightbox-failed="">
+        <div
+          className='absolute inset-0 flex items-center justify-center text-sm opacity-70'
+          data-lightbox-failed=''>
           This image could not be loaded.
         </div>
       )}

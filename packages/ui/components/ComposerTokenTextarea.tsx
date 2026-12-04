@@ -68,12 +68,16 @@ function syncOverlayGutter(
   raw: number,
 ): void {
   // Nothing measurable changed since the last sync — the common case.
-  if (overlay === state.overlay && raw === state.raw) return;
+  if (overlay === state.overlay && raw === state.raw) {
+    return;
+  }
   state.overlay = overlay;
   state.raw = raw;
 
   const clear = () => {
-    if (state.applied === 0) return; // never wrote anything; leave the DOM alone
+    if (state.applied === 0) {
+      return;
+    } // never wrote anything; leave the DOM alone
     overlay.style.removeProperty('padding-right');
     state.applied = 0;
   };
@@ -138,8 +142,7 @@ function renderTokenSpan(
         data-mention-kind={range.person.kind}
         className={`${MENTION_CHIP_CLASSES}${
           mentionTokenClassName ? ` ${mentionTokenClassName}` : ''
-        }`}
-      >
+        }`}>
         {text}
       </span>
     );
@@ -157,8 +160,7 @@ function renderTokenSpan(
         range.skill.entry.humanOnly
           ? 'underline decoration-dotted decoration-primary/60 underline-offset-2'
           : ''
-      }`}
-    >
+      }`}>
       {text}
     </span>
   );
@@ -269,7 +271,9 @@ export const ComposerTokenTextarea: React.FC<ComposerTokenTextareaProps> = ({
 
   const syncScroll = useCallback((el: HTMLTextAreaElement) => {
     const overlay = overlayRef.current;
-    if (!overlay) return;
+    if (!overlay) {
+      return;
+    }
     // Reads before writes so a sync costs at most one forced layout.
     const { scrollTop, scrollLeft } = el;
     const raw = el.offsetWidth - el.clientWidth;
@@ -288,7 +292,9 @@ export const ComposerTokenTextarea: React.FC<ComposerTokenTextareaProps> = ({
       if (el && el.defaultValue !== '') {
         const words = el.value;
         el.defaultValue = '';
-        if (el.value !== words) el.value = words;
+        if (el.value !== words) {
+          el.value = words;
+        }
       }
       textareaRef(el);
     },
@@ -324,19 +330,27 @@ export const ComposerTokenTextarea: React.FC<ComposerTokenTextareaProps> = ({
   const syncFrame = useRef<number | null>(null);
   useEffect(() => {
     if (typeof requestAnimationFrame === 'undefined') {
-      if (innerRef.current) syncScroll(innerRef.current);
+      if (innerRef.current) {
+        syncScroll(innerRef.current);
+      }
       return;
     }
     // One read a frame, however many keys land before it.
-    if (syncFrame.current !== null) return;
+    if (syncFrame.current !== null) {
+      return;
+    }
     syncFrame.current = requestAnimationFrame(() => {
       syncFrame.current = null;
-      if (innerRef.current) syncScroll(innerRef.current);
+      if (innerRef.current) {
+        syncScroll(innerRef.current);
+      }
     });
   }, [value, syncScroll]);
   useEffect(
     () => () => {
-      if (syncFrame.current !== null) cancelAnimationFrame(syncFrame.current);
+      if (syncFrame.current !== null) {
+        cancelAnimationFrame(syncFrame.current);
+      }
       syncFrame.current = null;
     },
     [],
@@ -347,9 +361,13 @@ export const ComposerTokenTextarea: React.FC<ComposerTokenTextareaProps> = ({
   // keystroke would leave the gutter stale until the next one.
   useEffect(() => {
     const el = innerRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver(() => {
-      if (innerRef.current) syncScroll(innerRef.current);
+      if (innerRef.current) {
+        syncScroll(innerRef.current);
+      }
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -358,7 +376,7 @@ export const ComposerTokenTextarea: React.FC<ComposerTokenTextareaProps> = ({
   if (!highlight) {
     return (
       <textarea
-        data-pn-mobile-editable="true"
+        data-pn-mobile-editable='true'
         // Absent any open menu these are all undefined, so the plain textarea
         // renders exactly the attributes it always did.
         aria-autocomplete={listboxOpen ? 'list' : undefined}
@@ -387,15 +405,23 @@ export const ComposerTokenTextarea: React.FC<ComposerTokenTextareaProps> = ({
       return;
     }
     const { at, node, wash } = mirrorPaint;
-    const cuts = [start, end, ...[at, wash?.start, wash?.end].filter((cut): cut is number => cut !== undefined && cut > start && cut < end)].sort((a, b) => a - b);
+    const cuts = [
+      start,
+      end,
+      ...[at, wash?.start, wash?.end].filter(
+        (cut): cut is number => cut !== undefined && cut > start && cut < end,
+      ),
+    ].sort((a, b) => a - b);
     for (let i = 0; i + 1 < cuts.length; i++) {
       const from = cuts[i]!;
       const to = cuts[i + 1]!;
       if (!paintDrawn && at !== undefined && from >= at) {
         paintDrawn = true;
-        segments.push(<React.Fragment key="mirror-paint">{node}</React.Fragment>);
+        segments.push(<React.Fragment key='mirror-paint'>{node}</React.Fragment>);
       }
-      if (from === to) continue;
+      if (from === to) {
+        continue;
+      }
       const text = value.slice(from, to);
       segments.push(
         wash && from >= wash.start && to <= wash.end ? (
@@ -410,37 +436,40 @@ export const ComposerTokenTextarea: React.FC<ComposerTokenTextareaProps> = ({
   };
   let pos = 0;
   for (const range of ranges) {
-    if (range.start > pos) pushPlain(pos, range.start);
+    if (range.start > pos) {
+      pushPlain(pos, range.start);
+    }
     segments.push(
       renderTokenSpan(range, value.slice(range.start, range.end), mentionChips?.tokenClassName),
     );
     pos = range.end;
   }
   pushPlain(pos, value.length);
-  if (mirrorPaint?.at !== undefined && !paintDrawn) segments.push(<React.Fragment key="mirror-paint">{mirrorPaint.node}</React.Fragment>);
+  if (mirrorPaint?.at !== undefined && !paintDrawn) {
+    segments.push(<React.Fragment key='mirror-paint'>{mirrorPaint.node}</React.Fragment>);
+  }
 
   return (
-    <div className="relative">
+    <div className='relative'>
       <div
         ref={overlayRef}
-        aria-hidden="true"
+        aria-hidden='true'
         // Names the SKILL-reference layer, so a skill composer's overlay is
         // byte-identical to the one it rendered before mentions existed; a
         // mentions-only overlay is found by its mirror attribute below.
         data-skill-ref-overlay={skillReferences ? 'true' : undefined}
-        data-pn-mobile-editable-mirror="true"
+        data-pn-mobile-editable-mirror='true'
         className={`${textClassName} ${sizeClassName} pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words${extra(mirrorClassName)}`}
-        style={composing ? { visibility: 'hidden' } : undefined}
-      >
+        style={composing ? { visibility: 'hidden' } : undefined}>
         {segments}
         {'\n'}
       </div>
       <textarea
-        data-pn-mobile-editable="true"
+        data-pn-mobile-editable='true'
         aria-label={placeholder}
         {...inputProps}
-        aria-autocomplete="list"
-        aria-haspopup="listbox"
+        aria-autocomplete='list'
+        aria-haspopup='listbox'
         aria-controls={listboxOpen ? listboxId : undefined}
         aria-owns={listboxOpen ? listboxId : undefined}
         aria-activedescendant={activeOptionId}

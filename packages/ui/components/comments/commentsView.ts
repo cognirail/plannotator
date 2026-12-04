@@ -88,7 +88,8 @@ export function useCommentsView({
   kept.current = store;
   const [remembered, setRemembered] = useState<CommentsView>(() => store.read());
   const [visit, setVisit] = useState<Visit>({ key: pageKey, shown: false, handled: null });
-  const current: Visit = visit.key === pageKey ? visit : { key: pageKey, shown: false, handled: null };
+  const current: Visit =
+    visit.key === pageKey ? visit : { key: pageKey, shown: false, handled: null };
   const amend = useCallback(
     (change: Partial<Visit>) =>
       setVisit((previous) => ({
@@ -99,12 +100,15 @@ export function useCommentsView({
   );
   const arrival = arrivalId !== undefined && current.handled !== arrivalId ? arrivalId : undefined;
   useEffect(() => {
-    if (listOpen && !inPage && arrival !== undefined) amend({ handled: arrival, shown: true });
+    if (listOpen && !inPage && arrival !== undefined) {
+      amend({ handled: arrival, shown: true });
+    }
   }, [listOpen, inPage, arrival, amend]);
   const view: CommentsView =
     listOpen && !inPage
       ? 'list'
-      : current.away === true || (remembered === 'hidden' && !current.shown && arrival === undefined)
+      : current.away === true ||
+          (remembered === 'hidden' && !current.shown && arrival === undefined)
         ? 'hidden'
         : inPage && (remembered === 'list' || current.listed === true)
           ? 'list'
@@ -119,25 +123,51 @@ export function useCommentsView({
     [setListOpen, amend, inPage],
   );
   const listForNow = useCallback(() => {
-    if (inPage) amend({ listed: true, away: false });
-    else setListOpen(true);
+    if (inPage) {
+      amend({ listed: true, away: false });
+    } else {
+      setListOpen(true);
+    }
   }, [inPage, amend, setListOpen]);
   const showForNow = useCallback(() => amend({ shown: true, away: false }), [amend]);
   const hideForNow = useCallback(() => amend({ away: true }), [amend]);
-  const consumeArrival = useCallback((id: string) => amend({ handled: id, shown: true, away: false }), [amend]);
+  const consumeArrival = useCallback(
+    (id: string) => amend({ handled: id, shown: true, away: false }),
+    [amend],
+  );
   const closeList = useCallback(() => {
-    if (remembered === 'list') choose('beside');
-    else setListOpen(false);
+    if (remembered === 'list') {
+      choose('beside');
+    } else {
+      setListOpen(false);
+    }
   }, [remembered, choose, setListOpen]);
   const toggleList = useCallback(() => {
-    if (listOpen) closeList();
-    else setListOpen(true);
+    if (listOpen) {
+      closeList();
+    } else {
+      setListOpen(true);
+    }
   }, [listOpen, closeList, setListOpen]);
   const restoredFor = useRef<string | null>(null);
   useEffect(() => {
-    if (restoredFor.current === pageKey || !restoreList || inPage) return;
+    if (restoredFor.current === pageKey || !restoreList || inPage) {
+      return;
+    }
     restoredFor.current = pageKey;
-    if (remembered === 'list' && !listOpen) setListOpen(true);
+    if (remembered === 'list' && !listOpen) {
+      setListOpen(true);
+    }
   }, [restoreList, inPage, remembered, listOpen, setListOpen, pageKey]);
-  return { view, choose, showForNow, hideForNow, closeList, toggleList, listForNow, arrival, consumeArrival };
+  return {
+    view,
+    choose,
+    showForNow,
+    hideForNow,
+    closeList,
+    toggleList,
+    listForNow,
+    arrival,
+    consumeArrival,
+  };
 }

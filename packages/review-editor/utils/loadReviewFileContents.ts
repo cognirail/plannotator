@@ -25,9 +25,13 @@ const pending = new Map<string, Map<string, PendingRead>>();
 
 function forget(url: string, patch: string, entry: PendingRead): boolean {
   const byPatch = pending.get(url);
-  if (byPatch?.get(patch) !== entry) return false;
+  if (byPatch?.get(patch) !== entry) {
+    return false;
+  }
   byPatch.delete(patch);
-  if (byPatch.size === 0) pending.delete(url);
+  if (byPatch.size === 0) {
+    pending.delete(url);
+  }
   return true;
 }
 
@@ -43,11 +47,19 @@ export function loadReviewFileContents(
   { path, oldPath, base, snapshot, patch }: ReviewFileContentsRequest,
   signal: AbortSignal,
 ): Promise<WholeFileText | null> {
-  if (signal.aborted) return Promise.reject(signal.reason);
+  if (signal.aborted) {
+    return Promise.reject(signal.reason);
+  }
   const params = new URLSearchParams({ path });
-  if (oldPath) params.set('oldPath', oldPath);
-  if (base) params.set('base', base);
-  if (snapshot) params.set('snapshot', snapshot);
+  if (oldPath) {
+    params.set('oldPath', oldPath);
+  }
+  if (base) {
+    params.set('base', base);
+  }
+  if (snapshot) {
+    params.set('snapshot', snapshot);
+  }
   const url = `/api/file-content?${params}`;
   let entry = pending.get(url)?.get(patch);
   if (!entry) {
@@ -57,10 +69,14 @@ export function loadReviewFileContents(
       readers: 0,
       result: fetch(url, { signal: controller.signal })
         .then((res): Promise<WholeFileText> | null => (res.ok ? res.json() : null))
-        .finally(() => { forget(url, patch, created); }),
+        .finally(() => {
+          forget(url, patch, created);
+        }),
     };
     let byPatch = pending.get(url);
-    if (!byPatch) pending.set(url, (byPatch = new Map()));
+    if (!byPatch) {
+      pending.set(url, (byPatch = new Map()));
+    }
     byPatch.set(patch, created);
     entry = created;
   }
@@ -69,21 +85,35 @@ export function loadReviewFileContents(
   return new Promise<WholeFileText | null>((resolve, reject) => {
     let done = false;
     const finish = () => {
-      if (done) return false;
+      if (done) {
+        return false;
+      }
       done = true;
       signal.removeEventListener('abort', abort);
       shared.readers--;
       return true;
     };
     const abort = () => {
-      if (!finish()) return;
-      if (shared.readers === 0 && forget(url, patch, shared)) shared.controller.abort();
+      if (!finish()) {
+        return;
+      }
+      if (shared.readers === 0 && forget(url, patch, shared)) {
+        shared.controller.abort();
+      }
       reject(signal.reason);
     };
     signal.addEventListener('abort', abort, { once: true });
     shared.result.then(
-      (contents) => { if (finish()) resolve(contents); },
-      (error: unknown) => { if (finish()) reject(error); },
+      (contents) => {
+        if (finish()) {
+          resolve(contents);
+        }
+      },
+      (error: unknown) => {
+        if (finish()) {
+          reject(error);
+        }
+      },
     );
   });
 }

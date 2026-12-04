@@ -4,7 +4,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { usePanelScrollLock } from './usePanelScrollLock';
 
 const hasDom = typeof document !== 'undefined';
-const originalAttribute = hasDom ? document.documentElement.getAttribute('data-pn-panel-scroll-lock') : null;
+const originalAttribute = hasDom
+  ? document.documentElement.getAttribute('data-pn-panel-scroll-lock')
+  : null;
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
@@ -14,14 +16,24 @@ function Lock({ active }: { active: boolean }) {
 }
 
 function Harness({ active = true, second = false }: { active?: boolean; second?: boolean }) {
-  return <>
-    <Lock active={active} /><Lock active={second} />
-    <section data-pn-panel-side="left"><header>Navigate</header>
-      <div id="list" style={{ overflowY: 'auto' }}><p>Rows</p></div>
-    </section>
-    <div role="dialog"><div id="portal-list" style={{ overflowY: 'auto' }}>Other dialog</div></div>
-    <main>Document</main>
-  </>;
+  return (
+    <>
+      <Lock active={active} />
+      <Lock active={second} />
+      <section data-pn-panel-side='left'>
+        <header>Navigate</header>
+        <div id='list' style={{ overflowY: 'auto' }}>
+          <p>Rows</p>
+        </div>
+      </section>
+      <div role='dialog'>
+        <div id='portal-list' style={{ overflowY: 'auto' }}>
+          Other dialog
+        </div>
+      </div>
+      <main>Document</main>
+    </>
+  );
 }
 
 async function mount() {
@@ -30,7 +42,10 @@ async function mount() {
   root = createRoot(host);
   await act(async () => root?.render(<Harness />));
   for (const list of host.querySelectorAll('#list, #portal-list')) {
-    Object.defineProperties(list, { scrollHeight: { value: 500, configurable: true }, clientHeight: { value: 100 } });
+    Object.defineProperties(list, {
+      scrollHeight: { value: 500, configurable: true },
+      clientHeight: { value: 100 },
+    });
   }
 }
 
@@ -51,13 +66,18 @@ function drag(target: Element, dy: number, dx = 0) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   if (hasDom) {
-    if (originalAttribute === null) document.documentElement.removeAttribute('data-pn-panel-scroll-lock');
-    else document.documentElement.setAttribute('data-pn-panel-scroll-lock', originalAttribute);
+    if (originalAttribute === null) {
+      document.documentElement.removeAttribute('data-pn-panel-scroll-lock');
+    } else {
+      document.documentElement.setAttribute('data-pn-panel-scroll-lock', originalAttribute);
+    }
   }
 });
 
@@ -118,6 +138,8 @@ describe.if(hasDom)('compact panel native scroll ownership', () => {
     expect(document.documentElement.getAttribute('data-pn-panel-scroll-lock')).toBe('true');
     expect(drag(host!.querySelector('header')!, -40).defaultPrevented).toBe(true);
     await act(async () => root?.render(<Harness active={false} />));
-    expect(document.documentElement.getAttribute('data-pn-panel-scroll-lock')).toBe(originalAttribute);
+    expect(document.documentElement.getAttribute('data-pn-panel-scroll-lock')).toBe(
+      originalAttribute,
+    );
   });
 });

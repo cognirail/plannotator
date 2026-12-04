@@ -1,4 +1,8 @@
-import type { SemanticDiffChange, SemanticDiffResponse, SemanticDiffUnreadFile } from '@plannotator/shared/semantic-diff-types';
+import type {
+  SemanticDiffChange,
+  SemanticDiffResponse,
+  SemanticDiffUnreadFile,
+} from '@plannotator/shared/semantic-diff-types';
 import type { SemDiffClient, SemDiffOpinionRequest } from './semDiffClient';
 import { semDiffChanges } from './semDiffChanges';
 
@@ -25,7 +29,9 @@ export function setSemanticDiffSource(next: Source | null): void {
 }
 
 export async function loadReviewSemanticDiff(signal?: AbortSignal): Promise<SemanticDiffResponse> {
-  if (!source) throw new Error('Semantic diff is not available');
+  if (!source) {
+    throw new Error('Semantic diff is not available');
+  }
   return source(signal);
 }
 
@@ -38,7 +44,9 @@ export async function computeReviewSemanticDiff(
   opinion?: SemDiffOpinionRequest,
 ): Promise<SemanticDiffResponse> {
   const supported = files.filter((file) => client.supports(file.path)).slice(0, MAX_FILES);
-  const unread: SemanticDiffUnreadFile[] = supported.filter((file) => generated.has(file.path)).map((file) => ({ path: file.path, reason: 'generated' }));
+  const unread: SemanticDiffUnreadFile[] = supported
+    .filter((file) => generated.has(file.path))
+    .map((file) => ({ path: file.path, reason: 'generated' }));
   const targets = supported.filter((file) => !generated.has(file.path));
   const perFile: SemanticDiffChange[][] = targets.map(() => []);
   let next = 0;
@@ -47,23 +55,55 @@ export async function computeReviewSemanticDiff(
       const index = next++;
       const file = targets[index]!;
       const contents = await read(file, signal).catch(() => null);
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        return;
+      }
       if (!contents) {
         unread.push({ path: file.path, reason: 'unreadable' });
         continue;
       }
-      if (contents.oldContent == null || contents.newContent == null) continue;
+      if (contents.oldContent == null || contents.newContent == null) {
+        continue;
+      }
       if (contents.oldContent.length + contents.newContent.length > SEM_DIFF_MAX_CHARS) {
         unread.push({ path: file.path, reason: 'too-large' });
         continue;
       }
-      const plain = await client.attempt(file.path, contents.oldContent, contents.newContent, signal, undefined, true);
-      if (plain.failed) unread.push({ path: file.path, reason: 'timed-out' });
-      const powered = opinion && !plain.failed ? await client.attempt(file.path, contents.oldContent, contents.newContent, signal, opinion) : null;
-      const links = powered?.result?.secondOpinion?.state === 'ok' ? powered.result.secondOpinion.links : [];
+      const plain = await client.attempt(
+        file.path,
+        contents.oldContent,
+        contents.newContent,
+        signal,
+        undefined,
+        true,
+      );
+      if (plain.failed) {
+        unread.push({ path: file.path, reason: 'timed-out' });
+      }
+      const powered =
+        opinion && !plain.failed
+          ? await client.attempt(
+              file.path,
+              contents.oldContent,
+              contents.newContent,
+              signal,
+              opinion,
+            )
+          : null;
+      const links =
+        powered?.result?.secondOpinion?.state === 'ok' ? powered.result.secondOpinion.links : [];
       const result = links.length > 0 ? powered!.result : plain.result;
-      if (!result) continue;
-      perFile[index] = semDiffChanges(file.path, result.semanticOperations, contents.oldContent, contents.newContent, file.oldPath ?? null, links);
+      if (!result) {
+        continue;
+      }
+      perFile[index] = semDiffChanges(
+        file.path,
+        result.semanticOperations,
+        contents.oldContent,
+        contents.newContent,
+        file.oldPath ?? null,
+        links,
+      );
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, work));

@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import {
-  COMPACT_TOUCH_LAYOUT_MEDIA_QUERY,
-  useCompactTouchLayout,
-} from './useIsMobile';
+import { COMPACT_TOUCH_LAYOUT_MEDIA_QUERY, useCompactTouchLayout } from './useIsMobile';
 
 const hasDom = typeof document !== 'undefined';
 let root: Root | null = null;
@@ -17,18 +14,21 @@ function Harness() {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom && originalMatchMedia) window.matchMedia = originalMatchMedia;
+  if (hasDom && originalMatchMedia) {
+    window.matchMedia = originalMatchMedia;
+  }
   originalMatchMedia = undefined;
 });
 
 describe('useCompactTouchLayout', () => {
   test('uses compact width and the primary coarse pointer', () => {
-    expect(COMPACT_TOUCH_LAYOUT_MEDIA_QUERY)
-      .toBe('(max-width: 1024px) and (pointer: coarse)');
+    expect(COMPACT_TOUCH_LAYOUT_MEDIA_QUERY).toBe('(max-width: 1024px) and (pointer: coarse)');
     expect(COMPACT_TOUCH_LAYOUT_MEDIA_QUERY).not.toContain('any-pointer');
   });
 
@@ -60,7 +60,9 @@ describe('useCompactTouchLayout', () => {
     matches = true;
     await act(async () => {
       // SAFETY: The hook reads only `matches` from this synthetic media event.
-      for (const listener of listeners) listener({ matches } as MediaQueryListEvent);
+      for (const listener of listeners) {
+        listener({ matches } as MediaQueryListEvent);
+      }
     });
     expect(document.querySelector('output')?.getAttribute('data-compact')).toBe('true');
 

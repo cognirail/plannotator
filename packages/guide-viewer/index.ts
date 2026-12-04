@@ -1,6 +1,10 @@
 export type { DiffFile, DiffFileStatus } from './types';
 export { parseDiffToFiles } from './diffParser';
-export { renderInlineMarkdown, type GuideLinkRenderer, type InlineMarkdownOptions } from './renderInlineMarkdown';
+export {
+  renderInlineMarkdown,
+  type GuideLinkRenderer,
+  type InlineMarkdownOptions,
+} from './renderInlineMarkdown';
 export { renderMarkdownProse } from './renderMarkdownProse';
 export {
   GuideHostProvider,

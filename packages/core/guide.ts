@@ -114,10 +114,14 @@ export interface SavedGuideListEntry {
   model?: string;
 }
 
-export type SavedGuideWhere = "diff" | "target" | "other";
+export type SavedGuideWhere = 'diff' | 'target' | 'other';
 
 /** UI-side guide shape: server output extended with persisted per-section reviewed state.
  *  `saved` is set when the guide is persisted on disk (autosaved live job, or a
  *  `saved:{id}` load); `moved` is set only on `saved:` loads whose stored head
  *  sha differs from the head currently under review. */
-export type CodeGuideData = CodeGuideOutput & { reviewed: boolean[]; saved?: boolean; moved?: boolean };
+export type CodeGuideData = CodeGuideOutput & {
+  reviewed: boolean[];
+  saved?: boolean;
+  moved?: boolean;
+};

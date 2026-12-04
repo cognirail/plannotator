@@ -169,13 +169,18 @@ function openListMaxHeight(): number {
 /** After a wheel over the rail, a rest opens the panel again only once the pointer moves this far, this long after the wheel. */
 const WHEEL_QUIET = 200;
 const WHEEL_MOVE = 4;
-type HoverBlock = null | 'until-leave' | { readonly x: number; readonly y: number; readonly at: number };
+type HoverBlock =
+  null | 'until-leave' | { readonly x: number; readonly y: number; readonly at: number };
 
 /** The row a hovered element of the closed rail opens the panel at: its tick's; anything else none. */
 function hoverRow(target: EventTarget | null): number | null {
-  if (!(target instanceof Element)) return null;
+  if (!(target instanceof Element)) {
+    return null;
+  }
   const opener = target.closest<HTMLElement>('[data-contents-index]');
-  if (opener === null) return null;
+  if (opener === null) {
+    return null;
+  }
   const index = Number(opener.dataset.contentsIndex);
   return Number.isInteger(index) ? index : null;
 }
@@ -183,16 +188,25 @@ function hoverRow(target: EventTarget | null): number | null {
 /** A closed tick's accessible name: its heading, and how many annotation threads its row stands for. */
 function closedTickName(breadcrumb: string, annotations: number): string {
   const name = `Open document contents at ${breadcrumb}`;
-  return annotations > 0 ? `${name}, ${annotations} ${annotations === 1 ? 'annotation' : 'annotations'}` : name;
+  return annotations > 0
+    ? `${name}, ${annotations} ${annotations === 1 ? 'annotation' : 'annotations'}`
+    : name;
 }
 const NO_ROWS: readonly ContentsRailMarkRow[] = [];
 const NO_PLACES: ReadonlyMap<string, ContentsRailMarkPlace> = new Map();
 
-function samePlaces(a: ReadonlyMap<string, ContentsRailMarkPlace>, b: ReadonlyMap<string, ContentsRailMarkPlace>): boolean {
-  if (a.size !== b.size) return false;
+function samePlaces(
+  a: ReadonlyMap<string, ContentsRailMarkPlace>,
+  b: ReadonlyMap<string, ContentsRailMarkPlace>,
+): boolean {
+  if (a.size !== b.size) {
+    return false;
+  }
   for (const [id, place] of a) {
     const other = b.get(id);
-    if (other === undefined || other.itemIndex !== place.itemIndex || other.order !== place.order) return false;
+    if (other === undefined || other.itemIndex !== place.itemIndex || other.order !== place.order) {
+      return false;
+    }
   }
   return true;
 }
@@ -289,10 +303,16 @@ function plainText(value: string): string {
 function excerptAfterHeading(blocks: readonly Block[], headingIndex: number): string | null {
   for (let index = headingIndex + 1; index < blocks.length; index++) {
     const block = blocks[index];
-    if (block.type === 'heading') return null;
-    if (block.type === 'code' || block.type === 'html' || block.type === 'hr') continue;
+    if (block.type === 'heading') {
+      return null;
+    }
+    if (block.type === 'code' || block.type === 'html' || block.type === 'hr') {
+      continue;
+    }
     const text = plainText(block.content);
-    if (text.length === 0) continue;
+    if (text.length === 0) {
+      continue;
+    }
     return text.length > 180 ? `${text.slice(0, 177).trimEnd()}…` : text;
   }
   return null;
@@ -300,16 +320,20 @@ function excerptAfterHeading(blocks: readonly Block[], headingIndex: number): st
 
 function buildContentsItems(blocks: readonly Block[]): readonly MarkdownContentsItem[] {
   const listed = new Set(tocHeadings(blocks, CONTENTS_RAIL_MAX_LEVEL));
-  const parents: Array<{ level: number; label: string }> = [];
+  const parents: { level: number; label: string }[] = [];
   const items: MarkdownContentsItem[] = [];
   const notes = footnoteKeysOf(blocks);
 
   for (let index = 0; index < blocks.length; index++) {
     const block = blocks[index];
-    if (block.type !== 'heading' || !listed.has(block)) continue;
+    if (block.type !== 'heading' || !listed.has(block)) {
+      continue;
+    }
     const level = Math.min(6, Math.max(1, block.level ?? 1));
     const label = plainText(withoutFootnoteRefs(block.content, notes)) || 'Untitled section';
-    while (parents.length > 0 && parents.at(-1)!.level >= level) parents.pop();
+    while (parents.length > 0 && parents.at(-1)!.level >= level) {
+      parents.pop();
+    }
     const breadcrumb = [...parents.map((entry) => entry.label), label].join(' / ');
     items.push({
       key: block.id,
@@ -378,7 +402,9 @@ export function condenseMarkdownContentsMarkers(
 }
 
 function condensedSlotForItem(itemIndex: number, itemCount: number, slotCount: number): number {
-  if (itemCount <= 0 || slotCount <= 1) return 0;
+  if (itemCount <= 0 || slotCount <= 1) {
+    return 0;
+  }
   const boundedIndex = Math.min(itemCount - 1, Math.max(0, itemIndex));
   return Math.min(slotCount - 1, Math.floor((boundedIndex * slotCount) / itemCount));
 }
@@ -387,7 +413,9 @@ function condensedSlotForItem(itemIndex: number, itemCount: number, slotCount: n
 function ownsEscape(element: HTMLElement): boolean {
   return (
     element.isContentEditable ||
-    element.closest('input, textarea, select, [role="dialog"], dialog, [role="menu"], [role="listbox"]') !== null
+    element.closest(
+      'input, textarea, select, [role="dialog"], dialog, [role="menu"], [role="listbox"]',
+    ) !== null
   );
 }
 
@@ -527,7 +555,7 @@ export function MarkdownContentsRail({
   );
   const activeIndexRef = useRef(0);
   const bindingsRef = useRef<readonly HeadingBinding[]>([]);
-  const markerRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const markerRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
   const railRef = useRef<HTMLElement | null>(null);
   const actionRef = useRef<HTMLDivElement | null>(null);
@@ -541,10 +569,13 @@ export function MarkdownContentsRail({
   const blockIds = useMemo(() => items.map((item) => item.blockId), [items]);
   // Annotation marks: only when the host gives annotations and a way to select one.
   const markAnnotations =
-    onSelectAnnotation !== undefined && annotations !== undefined && annotations.length > 0 ? annotations : null;
+    onSelectAnnotation !== undefined && annotations !== undefined && annotations.length > 0
+      ? annotations
+      : null;
   const markAnnotationsRef = useRef(markAnnotations);
   markAnnotationsRef.current = markAnnotations;
-  const [markPlaces, setMarkPlaces] = useState<ReadonlyMap<string, ContentsRailMarkPlace>>(NO_PLACES);
+  const [markPlaces, setMarkPlaces] =
+    useState<ReadonlyMap<string, ContentsRailMarkPlace>>(NO_PLACES);
   const [hoveredMarkId, setHoveredMarkId] = useState<string | null>(null);
   const [focusedMarkId, setFocusedMarkId] = useState<string | null>(null);
   const stopRefs = useRef(new Map<string, HTMLElement>());
@@ -567,28 +598,44 @@ export function MarkdownContentsRail({
   );
   /** Each rendered row's marks (null: none, the rail as without them). Closed, only their count is used: its tick's name. */
   const rowMarks = useMemo<readonly ContentsRailRowMarks[] | null>(() => {
-    if (markGroups === null) return null;
+    if (markGroups === null) {
+      return null;
+    }
     const laid = layoutContentsRailMarks(markRows, markGroups, titlesVisible);
     return laid.some((row) => row.total > 0) ? laid : null;
   }, [markGroups, markRows, titlesVisible]);
   /** The marks drawn: the open panel's rows'. The closed rail draws none (owner, 2026-11-29). */
   const drawnMarks = titlesVisible ? rowMarks : null;
   const shownMarks = useMemo(
-    () => new Map(drawnMarks?.flatMap((row) => row.shown.map((annotation) => [annotation.id, annotation] as const)) ?? []),
+    () =>
+      new Map(
+        drawnMarks?.flatMap((row) =>
+          row.shown.map((annotation) => [annotation.id, annotation] as const),
+        ) ?? [],
+      ),
     [drawnMarks],
   );
   const selectedMarkId =
-    selectedAnnotationId === null ? null : (markGroups?.rootOf.get(selectedAnnotationId) ?? selectedAnnotationId);
+    selectedAnnotationId === null
+      ? null
+      : (markGroups?.rootOf.get(selectedAnnotationId) ?? selectedAnnotationId);
   /** The roving order: each tick, then its row's marks and its "more" (open only). Ticks only without marks. */
   const stops = useMemo<readonly RailStop[]>(
     () =>
       renderedItemIndexes.flatMap((index, position): RailStop[] => {
         const tick: RailStop = { kind: 'tick', key: `tick:${index}`, index };
         const marks = drawnMarks?.[position];
-        if (marks === undefined || marks.total === 0) return [tick];
+        if (marks === undefined || marks.total === 0) {
+          return [tick];
+        }
         return [
           tick,
-          ...marks.shown.map((annotation): RailStop => ({ kind: 'mark', key: `mark:${annotation.id}`, index, id: annotation.id })),
+          ...marks.shown.map((annotation): RailStop => ({
+            kind: 'mark',
+            key: `mark:${annotation.id}`,
+            index,
+            id: annotation.id,
+          })),
           ...(marks.more > 0 ? [{ kind: 'more', key: `more:${index}`, index } as RailStop] : []),
         ];
       }),
@@ -601,10 +648,17 @@ export function MarkdownContentsRail({
       const tick = key.startsWith('tick:') ? Number(key.slice(5)) : null;
       callback = (node: HTMLElement | null) => {
         // A detach after the stop's new node attached (it moved) keeps the new one.
-        if (node === null && stopRefs.current.get(key)?.isConnected === true) return;
-        if (node === null) stopRefs.current.delete(key);
-        else stopRefs.current.set(key, node);
-        if (tick !== null) markerRefs.current[tick] = node as HTMLButtonElement | null;
+        if (node === null && stopRefs.current.get(key)?.isConnected === true) {
+          return;
+        }
+        if (node === null) {
+          stopRefs.current.delete(key);
+        } else {
+          stopRefs.current.set(key, node);
+        }
+        if (tick !== null) {
+          markerRefs.current[tick] = node as HTMLButtonElement | null;
+        }
       };
       stopRefCallbacks.current.set(key, callback);
     }
@@ -624,20 +678,28 @@ export function MarkdownContentsRail({
   const cardAnnotation = cardMarkId === null ? undefined : shownMarks.get(cardMarkId);
 
   const commitActiveIndex = useCallback((next: number) => {
-    if (activeIndexRef.current === next) return;
+    if (activeIndexRef.current === next) {
+      return;
+    }
     activeIndexRef.current = next;
     setActiveIndex(next);
   }, []);
 
   const refreshActiveSection = useCallback(() => {
-    if (scrollViewport === null) return;
+    if (scrollViewport === null) {
+      return;
+    }
     // No binding (nothing drawn yet): the index stays.
     const binding = activeHeadingBinding(bindingsRef.current, scrollViewport);
-    if (binding !== null) commitActiveIndex(binding.itemIndex);
+    if (binding !== null) {
+      commitActiveIndex(binding.itemIndex);
+    }
   }, [commitActiveIndex, scrollViewport]);
 
   const scheduleActiveRefresh = useCallback(() => {
-    if (activeFrameRef.current !== null) return;
+    if (activeFrameRef.current !== null) {
+      return;
+    }
     activeFrameRef.current = requestAnimationFrame(() => {
       activeFrameRef.current = null;
       refreshActiveSection();
@@ -659,12 +721,16 @@ export function MarkdownContentsRail({
     if (marked === null) {
       setMarkPlaces((current) => (current.size === 0 ? current : NO_PLACES));
     } else {
-      const highlights: Array<{ id: string; node: HTMLElement }> = [];
+      const highlights: { id: string; node: HTMLElement }[] = [];
       for (const node of scrollViewport.querySelectorAll<HTMLElement>(HIGHLIGHT_SELECTOR)) {
         const id = node.dataset.bindId ?? node.dataset.highlightId;
-        if (id) highlights.push({ id, node });
+        if (id) {
+          highlights.push({ id, node });
+        }
         for (const covered of node.dataset.highlightIdExtra?.split(';') ?? []) {
-          if (covered) highlights.push({ id: covered, node });
+          if (covered) {
+            highlights.push({ id: covered, node });
+          }
         }
       }
       const places = placeContentsRailMarks(
@@ -705,10 +771,21 @@ export function MarkdownContentsRail({
     );
     setAvailable(bindings.length >= minHeadings && hasRailSpace);
     refreshActiveSection();
-  }, [band, blockIds, contentSelector, edgeRoom, items.length, minHeadings, refreshActiveSection, scrollViewport]);
+  }, [
+    band,
+    blockIds,
+    contentSelector,
+    edgeRoom,
+    items.length,
+    minHeadings,
+    refreshActiveSection,
+    scrollViewport,
+  ]);
 
   const scheduleMeasure = useCallback(() => {
-    if (measureFrameRef.current !== null) cancelAnimationFrame(measureFrameRef.current);
+    if (measureFrameRef.current !== null) {
+      cancelAnimationFrame(measureFrameRef.current);
+    }
     measureFrameRef.current = requestAnimationFrame(() => {
       measureFrameRef.current = null;
       measure();
@@ -716,11 +793,15 @@ export function MarkdownContentsRail({
   }, [measure]);
 
   const cancelHoverOpen = useCallback(() => {
-    if (hoverOpenTimerRef.current !== null) clearTimeout(hoverOpenTimerRef.current);
+    if (hoverOpenTimerRef.current !== null) {
+      clearTimeout(hoverOpenTimerRef.current);
+    }
     hoverOpenTimerRef.current = null;
   }, []);
   const cancelHoverClose = useCallback(() => {
-    if (hoverCloseTimerRef.current !== null) clearTimeout(hoverCloseTimerRef.current);
+    if (hoverCloseTimerRef.current !== null) {
+      clearTimeout(hoverCloseTimerRef.current);
+    }
     hoverCloseTimerRef.current = null;
   }, []);
 
@@ -743,11 +824,15 @@ export function MarkdownContentsRail({
   // New or changed annotations: place them again (their highlights' own DOM
   // changes are caught by the mutation observer below).
   useEffect(() => {
-    if (markAnnotations !== null) scheduleMeasure();
+    if (markAnnotations !== null) {
+      scheduleMeasure();
+    }
   }, [markAnnotations, scheduleMeasure]);
 
   useEffect(() => {
-    if (available !== null) onAvailableChangeRef.current?.(available);
+    if (available !== null) {
+      onAvailableChangeRef.current?.(available);
+    }
   }, [available]);
 
   useEffect(() => {
@@ -771,10 +856,16 @@ export function MarkdownContentsRail({
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure);
     const followContent = () => {
       const content = scrollViewport.querySelector<HTMLElement>(contentSelector);
-      if (content === observedContent) return;
-      if (observedContent !== null) resizeObserver?.unobserve(observedContent);
+      if (content === observedContent) {
+        return;
+      }
+      if (observedContent !== null) {
+        resizeObserver?.unobserve(observedContent);
+      }
       observedContent = content;
-      if (content !== null) resizeObserver?.observe(content);
+      if (content !== null) {
+        resizeObserver?.observe(content);
+      }
     };
     resizeObserver?.observe(scrollViewport);
     followContent();
@@ -786,33 +877,50 @@ export function MarkdownContentsRail({
         ? null
         : new MutationObserver((records) => {
             const rail = railRef.current;
-            if (rail !== null && records.every((record) => rail.contains(record.target))) return;
+            if (rail !== null && records.every((record) => rail.contains(record.target))) {
+              return;
+            }
             followContent();
             scheduleMeasure();
           });
     mutationObserver?.observe(scrollViewport, { childList: true, subtree: true });
 
     const fonts = typeof document === 'undefined' ? undefined : document.fonts;
-    if (fonts !== undefined) void fonts.ready.then(scheduleMeasure);
+    if (fonts !== undefined) {
+      void fonts.ready.then(scheduleMeasure);
+    }
 
     return () => {
       cancelAnimationFrame(firstFrame);
       cancelAnimationFrame(secondFrame);
-      if (activeFrameRef.current !== null) cancelAnimationFrame(activeFrameRef.current);
-      if (measureFrameRef.current !== null) cancelAnimationFrame(measureFrameRef.current);
+      if (activeFrameRef.current !== null) {
+        cancelAnimationFrame(activeFrameRef.current);
+      }
+      if (measureFrameRef.current !== null) {
+        cancelAnimationFrame(measureFrameRef.current);
+      }
       scrollViewport.removeEventListener('scroll', scheduleActiveRefresh);
       scrollViewport.removeEventListener('load', scheduleMeasure, true);
       window.removeEventListener('resize', scheduleMeasure);
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
     };
-  }, [contentSelector, items.length, measure, minHeadings, scheduleActiveRefresh, scheduleMeasure, scrollViewport]);
+  }, [
+    contentSelector,
+    items.length,
+    measure,
+    minHeadings,
+    scheduleActiveRefresh,
+    scheduleMeasure,
+    scrollViewport,
+  ]);
 
   useEffect(() => {
     const list = listRef.current;
     const marker = markerRefs.current[activeIndex];
-    if (!visible || !titlesVisible || list === null || marker === null || marker === undefined)
+    if (!visible || !titlesVisible || list === null || marker === null || marker === undefined) {
       return;
+    }
     const markerTop = marker.offsetTop;
     const markerBottom = markerTop + marker.offsetHeight;
     if (markerTop < list.scrollTop) {
@@ -831,7 +939,9 @@ export function MarkdownContentsRail({
   useEffect(() => {
     const list = listRef.current;
     const place = hoverPlaceRef.current;
-    if (!visible || !titlesVisible || list === null || place === null) return;
+    if (!visible || !titlesVisible || list === null || place === null) {
+      return;
+    }
     hoverPlaceRef.current = null;
     const contentHeight = items.length * ROW_HEIGHT;
     const listHeight = Math.min(contentHeight, openListMaxHeight());
@@ -839,14 +949,20 @@ export function MarkdownContentsRail({
     const rowMiddle = listTop + place.index * ROW_HEIGHT + ROW_HEIGHT / 2;
     const scrollTop = Math.max(0, Math.min(contentHeight - listHeight, rowMiddle - place.y));
     list.scrollTop = scrollTop;
-    if (place.y < listTop || place.y >= listTop + listHeight) return;
+    if (place.y < listTop || place.y >= listTop + listHeight) {
+      return;
+    }
     const under = Math.floor((place.y - listTop + scrollTop) / ROW_HEIGHT);
-    if (under >= 0 && under < items.length) setInteractionIndex(under);
+    if (under >= 0 && under < items.length) {
+      setInteractionIndex(under);
+    }
   }, [items.length, railGeometry.top, titlesVisible, visible]);
 
   useEffect(
     () => () => {
-      if (correctionTimerRef.current !== null) clearTimeout(correctionTimerRef.current);
+      if (correctionTimerRef.current !== null) {
+        clearTimeout(correctionTimerRef.current);
+      }
       cancelHoverOpen();
       cancelHoverClose();
     },
@@ -862,7 +978,9 @@ export function MarkdownContentsRail({
     cancelHoverClose();
     hoverOpenedAtRef.current = null;
     hoverPlaceRef.current = null;
-    if (mouseInsideRef.current) hoverBlockRef.current = 'until-leave';
+    if (mouseInsideRef.current) {
+      hoverBlockRef.current = 'until-leave';
+    }
     setTitlesVisible(false);
     setPeeking(false);
     setInteractionIndex(null);
@@ -872,7 +990,9 @@ export function MarkdownContentsRail({
 
   // The rail hidden or yielding: no dot is hovered or focused, no hover is pending.
   useEffect(() => {
-    if (visible) return;
+    if (visible) {
+      return;
+    }
     cancelHoverOpen();
     cancelHoverClose();
     mouseInsideRef.current = false;
@@ -887,10 +1007,14 @@ export function MarkdownContentsRail({
   }, [cancelHoverClose, cancelHoverOpen, visible]);
 
   useEffect(() => {
-    if (!titlesVisible) return;
+    if (!titlesVisible) {
+      return;
+    }
     const closeOnOutsidePointerDown = (event: PointerEvent) => {
       const target = event.target;
-      if (target instanceof Node && railRef.current?.contains(target)) return;
+      if (target instanceof Node && railRef.current?.contains(target)) {
+        return;
+      }
       closeTitles();
     };
     // Escape closes a panel opened by pointer, where focus stayed outside the
@@ -899,12 +1023,18 @@ export function MarkdownContentsRail({
     // stopPropagation, so a host's own Escape (a full-screen view's) sees it was used.
     // A panel open by a rest is the same: one Escape takes off one layer, the panel.
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return;
+      }
       const focused = document.activeElement;
       const inRail = focused instanceof Node && railRef.current?.contains(focused) === true;
-      if (!inRail && focused instanceof HTMLElement && ownsEscape(focused)) return;
+      if (!inRail && focused instanceof HTMLElement && ownsEscape(focused)) {
+        return;
+      }
       event.preventDefault();
-      if (inRail && focused instanceof HTMLElement) focused.blur();
+      if (inRail && focused instanceof HTMLElement) {
+        focused.blur();
+      }
       closeTitles();
     };
     document.addEventListener('pointerdown', closeOnOutsidePointerDown, true);
@@ -917,7 +1047,9 @@ export function MarkdownContentsRail({
 
   const highlightHeading = useCallback(
     (node: HTMLElement) => {
-      if (reducedMotion || typeof node.animate !== 'function') return;
+      if (reducedMotion || typeof node.animate !== 'function') {
+        return;
+      }
       node.animate(
         [
           { backgroundColor: 'color-mix(in oklch, var(--primary) 16%, transparent)' },
@@ -931,16 +1063,23 @@ export function MarkdownContentsRail({
 
   const navigateTo = useCallback(
     (itemIndex: number, scrubbing: boolean) => {
-      if (scrollViewport === null) return;
+      if (scrollViewport === null) {
+        return;
+      }
       const binding = bindingsRef.current.find((entry) => entry.itemIndex === itemIndex);
-      if (binding === undefined) return;
+      if (binding === undefined) {
+        return;
+      }
       const behavior: ScrollBehavior = reducedMotion || scrubbing ? 'auto' : 'smooth';
-      const targetTop = topInsideViewport(binding.node, scrollViewport) - CONTENTS_ACTIVATION_OFFSET;
+      const targetTop =
+        topInsideViewport(binding.node, scrollViewport) - CONTENTS_ACTIVATION_OFFSET;
       setViewportScroll(scrollViewport, targetTop, behavior);
       commitActiveIndex(itemIndex);
       setInteractionIndex(itemIndex);
 
-      if (correctionTimerRef.current !== null) clearTimeout(correctionTimerRef.current);
+      if (correctionTimerRef.current !== null) {
+        clearTimeout(correctionTimerRef.current);
+      }
       correctionTimerRef.current = setTimeout(
         () => {
           const correctedTop =
@@ -970,13 +1109,19 @@ export function MarkdownContentsRail({
   const considerHover = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       // Touch and pen have no hover: a tap opens as before.
-      if (event.pointerType !== 'mouse') return;
+      if (event.pointerType !== 'mouse') {
+        return;
+      }
       mouseInsideRef.current = true;
       mouseAtRef.current = { x: event.clientX, y: event.clientY };
       cancelHoverClose();
-      if (titlesVisible) return;
+      if (titlesVisible) {
+        return;
+      }
       // A button down (a selection dragged over the rail): nothing opens until the pointer leaves.
-      if (event.buttons !== 0) hoverBlockRef.current = 'until-leave';
+      if (event.buttons !== 0) {
+        hoverBlockRef.current = 'until-leave';
+      }
       const block = hoverBlockRef.current;
       if (block === 'until-leave') {
         cancelHoverOpen();
@@ -985,7 +1130,9 @@ export function MarkdownContentsRail({
       if (block !== null) {
         // After a wheel: the pointer must move again, once the wheel is quiet.
         const moved = Math.hypot(event.clientX - block.x, event.clientY - block.y) >= WHEEL_MOVE;
-        if (!moved || performance.now() - block.at < WHEEL_QUIET) return;
+        if (!moved || performance.now() - block.at < WHEEL_QUIET) {
+          return;
+        }
         hoverBlockRef.current = null;
       }
       const row = hoverRow(event.target);
@@ -994,13 +1141,17 @@ export function MarkdownContentsRail({
         return;
       }
       hoverRowRef.current = row;
-      if (hoverOpenTimerRef.current !== null) return;
+      if (hoverOpenTimerRef.current !== null) {
+        return;
+      }
       hoverOpenTimerRef.current = setTimeout(() => {
         hoverOpenTimerRef.current = null;
         const at = hoverRowRef.current;
         const pointerAt = mouseAtRef.current;
         // Already open (a click or a key came first): it stays as it was opened.
-        if (at === null || pointerAt === null || titlesVisibleRef.current) return;
+        if (at === null || pointerAt === null || titlesVisibleRef.current) {
+          return;
+        }
         hoverPlaceRef.current = { index: at, y: pointerAt.y };
         hoverOpenedAtRef.current = performance.now();
         openTitles(at);
@@ -1013,17 +1164,25 @@ export function MarkdownContentsRail({
   const onRailPointerLeave = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       setInteractionIndex(null);
-      if (hoveredMarkId !== null) setHoveredMarkId(null);
-      if (event.pointerType !== 'mouse') return;
+      if (hoveredMarkId !== null) {
+        setHoveredMarkId(null);
+      }
+      if (event.pointerType !== 'mouse') {
+        return;
+      }
       mouseInsideRef.current = false;
       hoverBlockRef.current = null;
       hoverRowRef.current = null;
       cancelHoverOpen();
-      if (!peekingRef.current) return;
+      if (!peekingRef.current) {
+        return;
+      }
       cancelHoverClose();
       hoverCloseTimerRef.current = setTimeout(() => {
         hoverCloseTimerRef.current = null;
-        if (peekingRef.current) closeTitles();
+        if (peekingRef.current) {
+          closeTitles();
+        }
       }, HOVER_CLOSE_GRACE);
     },
     [cancelHoverClose, cancelHoverOpen, closeTitles, hoveredMarkId],
@@ -1034,13 +1193,16 @@ export function MarkdownContentsRail({
     cancelHoverOpen();
     cancelHoverClose();
     hoverOpenedAtRef.current = null;
-    if (peekingRef.current) setPeeking(false);
+    if (peekingRef.current) {
+      setPeeking(false);
+    }
   }, [cancelHoverClose, cancelHoverOpen]);
 
   /** A press (capture, before the row's own): within HOVER_PRESS_PINS_ONLY of a hover open it only pins. */
   const onRailPointerDownCapture = useCallback(() => {
     const openedAt = hoverOpenedAtRef.current;
-    pinOnlyPressRef.current = openedAt !== null && performance.now() - openedAt < HOVER_PRESS_PINS_ONLY;
+    pinOnlyPressRef.current =
+      openedAt !== null && performance.now() - openedAt < HOVER_PRESS_PINS_ONLY;
     pinOnPress();
   }, [pinOnPress]);
 
@@ -1056,9 +1218,13 @@ export function MarkdownContentsRail({
   // forward) never.
   useEffect(() => {
     const rail = railRef.current;
-    if (!visible || rail === null || scrollViewport === null) return;
+    if (!visible || rail === null || scrollViewport === null) {
+      return;
+    }
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        return;
+      }
       if (!titlesVisible) {
         cancelHoverOpen();
         // Where the mouse last was on the rail (a wheel event's own point is not always given).
@@ -1071,10 +1237,15 @@ export function MarkdownContentsRail({
       } else {
         const list = listRef.current;
         const inList = list !== null && event.target instanceof Node && list.contains(event.target);
-        if (inList && list.scrollHeight > list.clientHeight) return;
+        if (inList && list.scrollHeight > list.clientHeight) {
+          return;
+        }
       }
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scrollViewport.clientHeight : 1;
-      if (event.deltaY === 0 && event.deltaX === 0) return;
+      const unit =
+        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scrollViewport.clientHeight : 1;
+      if (event.deltaY === 0 && event.deltaX === 0) {
+        return;
+      }
       event.preventDefault();
       scrollViewport.scrollBy({ top: event.deltaY * unit, left: event.deltaX * unit });
     };
@@ -1086,9 +1257,13 @@ export function MarkdownContentsRail({
     (clientX: number, clientY: number) => {
       const target = document.elementFromPoint(clientX, clientY);
       const marker = target?.closest<HTMLElement>('[data-contents-index]');
-      if (marker === null || marker === undefined) return;
+      if (marker === null || marker === undefined) {
+        return;
+      }
       const index = Number(marker.dataset.contentsIndex);
-      if (!Number.isInteger(index) || scrubbedIndexRef.current === index) return;
+      if (!Number.isInteger(index) || scrubbedIndexRef.current === index) {
+        return;
+      }
       scrubbedIndexRef.current = index;
       navigateTo(index, true);
     },
@@ -1104,7 +1279,9 @@ export function MarkdownContentsRail({
       }
       event.preventDefault();
       // Just opened by a rest: the rows moved under a pointer aimed at a tick; this press only pins.
-      if (pinOnlyPressRef.current) return;
+      if (pinOnlyPressRef.current) {
+        return;
+      }
       event.currentTarget.setPointerCapture(event.pointerId);
       scrubbingRef.current = true;
       scrubbedIndexRef.current = index;
@@ -1115,7 +1292,9 @@ export function MarkdownContentsRail({
 
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<HTMLButtonElement>) => {
-      if (!scrubbingRef.current) return;
+      if (!scrubbingRef.current) {
+        return;
+      }
       scrubAtPoint(event.clientX, event.clientY);
     },
     [scrubAtPoint],
@@ -1156,10 +1335,14 @@ export function MarkdownContentsRail({
         return;
       }
       // A mark's or a "more"'s Enter and Space are its button's own click.
-      if (nextPosition === null || position < 0) return;
+      if (nextPosition === null || position < 0) {
+        return;
+      }
       event.preventDefault();
       const next = stops[nextPosition];
-      if (next !== undefined) stopRefs.current.get(next.key)?.focus();
+      if (next !== undefined) {
+        stopRefs.current.get(next.key)?.focus();
+      }
     },
     [closeTitles, navigateTo, openTitles, stops, titlesVisible],
   );
@@ -1171,9 +1354,13 @@ export function MarkdownContentsRail({
   useLayoutEffect(() => {
     const card = cardRef.current;
     const nav = railRef.current;
-    if (card === null || nav === null || cardMarkId === null) return;
+    if (card === null || nav === null || cardMarkId === null) {
+      return;
+    }
     const mark = stopRefs.current.get(`mark:${cardMarkId}`);
-    if (mark === undefined) return;
+    if (mark === undefined) {
+      return;
+    }
     const navRect = nav.getBoundingClientRect();
     const markRect = mark.getBoundingClientRect();
     const bounds = scrollViewport?.getBoundingClientRect();
@@ -1215,12 +1402,16 @@ export function MarkdownContentsRail({
         relatedTarget instanceof Node &&
         (listRef.current?.contains(relatedTarget) === true ||
           actionRef.current?.contains(relatedTarget) === true);
-      if (!inPanel) closeTitles();
+      if (!inPanel) {
+        closeTitles();
+      }
     },
     [closeTitles],
   );
 
-  if (!visible) return null;
+  if (!visible) {
+    return null;
+  }
   const baseLevel = Math.min(...items.map((item) => item.level));
   const railStyle = {
     // The nav box is [panel][gap][dock]; its left edge sits a panel and a
@@ -1243,7 +1434,9 @@ export function MarkdownContentsRail({
     renderedItemIndexes.forEach((index, position) => {
       const marks = drawnMarks[position];
       const item = items[index];
-      if (marks === undefined || marks.total === 0 || item === undefined) return;
+      if (marks === undefined || marks.total === 0 || item === undefined) {
+        return;
+      }
       const top = position * ROW_HEIGHT;
       const openMoreWidth = marks.more > 0 ? contentsRailMoreWidth(marks.more) : 0;
       // 8 px slots, then the "+N" sized to its digits, at the row's end.
@@ -1251,11 +1444,17 @@ export function MarkdownContentsRail({
       const place = (slot: number): CSSProperties =>
         slot < marks.shown.length
           ? {
-              insetInlineEnd: openMarksEnd + openMoreWidth + (marks.shown.length - 1 - slot) * CONTENTS_RAIL_OPEN_MARK_WIDTH,
+              insetInlineEnd:
+                openMarksEnd +
+                openMoreWidth +
+                (marks.shown.length - 1 - slot) * CONTENTS_RAIL_OPEN_MARK_WIDTH,
               width: CONTENTS_RAIL_OPEN_MARK_WIDTH,
             }
           : { insetInlineEnd: openMarksEnd, width: openMoreWidth };
-      labelPadding.set(index, 4 + openMoreWidth + marks.shown.length * CONTENTS_RAIL_OPEN_MARK_WIDTH + 6);
+      labelPadding.set(
+        index,
+        4 + openMoreWidth + marks.shown.length * CONTENTS_RAIL_OPEN_MARK_WIDTH + 6,
+      );
       marks.shown.forEach((annotation, slot) => {
         const id = annotation.id;
         const stop: RailStop = { kind: 'mark', key: `mark:${id}`, index, id };
@@ -1269,8 +1468,8 @@ export function MarkdownContentsRail({
           <button
             key={stop.key}
             ref={stopRef(stop.key)}
-            type="button"
-            className="pn-contents-rail-mark"
+            type='button'
+            className='pn-contents-rail-mark'
             data-kind={kind}
             data-mark-id={id}
             data-row={index}
@@ -1281,7 +1480,9 @@ export function MarkdownContentsRail({
             tabIndex={-1}
             style={{ top, height: ROW_HEIGHT, ...place(slot) }}
             onPointerEnter={(event) => {
-              if (event.pointerType === 'touch') return;
+              if (event.pointerType === 'touch') {
+                return;
+              }
               setHoveredMarkId(id);
               setInteractionIndex(index);
             }}
@@ -1290,7 +1491,9 @@ export function MarkdownContentsRail({
             onPointerDown={(event) => event.preventDefault()}
             onClick={(event) => {
               // A press just after a hover open only pinned the panel.
-              if (event.detail > 0 && pinOnlyPressRef.current) return;
+              if (event.detail > 0 && pinOnlyPressRef.current) {
+                return;
+              }
               setHoveredMarkId(null);
               onSelectAnnotation?.(id);
             }}
@@ -1312,25 +1515,28 @@ export function MarkdownContentsRail({
           <button
             key={stop.key}
             ref={stopRef(stop.key)}
-            type="button"
-            className="pn-contents-rail-more"
+            type='button'
+            className='pn-contents-rail-more'
             data-row={index}
             // It goes to the row's heading: named as the row's tick is, with the count.
             aria-label={`Go to ${item.breadcrumb}, ${marks.more} more ${marks.more === 1 ? 'annotation' : 'annotations'}`}
             tabIndex={-1}
             style={{ top, height: ROW_HEIGHT, ...place(marks.shown.length) }}
             onPointerEnter={(event) => {
-              if (event.pointerType !== 'touch') setInteractionIndex(index);
+              if (event.pointerType !== 'touch') {
+                setInteractionIndex(index);
+              }
             }}
             onPointerDown={(event) => event.preventDefault()}
             // The row's heading, as a pick. A press just after a hover open only pinned the panel.
             onClick={(event) => {
-              if (event.detail === 0 || !pinOnlyPressRef.current) navigateTo(index, false);
+              if (event.detail === 0 || !pinOnlyPressRef.current) {
+                navigateTo(index, false);
+              }
             }}
             onFocus={() => setInteractionIndex(index)}
             onBlur={(event) => closeWhenFocusLeaves(event.relatedTarget)}
-            onKeyDown={(event) => onStopKeyDown(event, stop)}
-          >
+            onKeyDown={(event) => onStopKeyDown(event, stop)}>
             {`+${marks.more}`}
           </button>,
         );
@@ -1347,8 +1553,8 @@ export function MarkdownContentsRail({
   return (
     <nav
       ref={railRef}
-      className="pn-contents-rail"
-      aria-label="Document contents"
+      className='pn-contents-rail'
+      aria-label='Document contents'
       data-revealed={titlesVisible ? '' : undefined}
       data-peek={titlesVisible && peeking ? '' : undefined}
       data-fit={fit === undefined ? undefined : ''}
@@ -1358,17 +1564,18 @@ export function MarkdownContentsRail({
       onPointerLeave={onRailPointerLeave}
       onPointerDownCapture={onRailPointerDownCapture}
       // Focus in an unpinned panel (a Tab into it) pins it: the keyboard keeps it.
-      onFocus={pinOnPress}
-    >
-      <div className="pn-contents-rail-dock" aria-hidden="true" />
-      <div className="pn-contents-rail-surface" aria-hidden="true" />
-      <div className="pn-contents-rail-title" aria-hidden="true">
+      onFocus={pinOnPress}>
+      <div className='pn-contents-rail-dock' aria-hidden='true' />
+      <div className='pn-contents-rail-surface' aria-hidden='true' />
+      <div className='pn-contents-rail-title' aria-hidden='true'>
         Contents
       </div>
-      <div ref={listRef} className="pn-contents-rail-list" role="list">
+      <div ref={listRef} className='pn-contents-rail-list' role='list'>
         {renderedItemIndexes.map((index, markerPosition) => {
           const item = items[index];
-          if (item === undefined) return null;
+          if (item === undefined) {
+            return null;
+          }
           const current = titlesVisible
             ? index === activeIndex
             : markerPosition === collapsedActiveSlot;
@@ -1377,8 +1584,8 @@ export function MarkdownContentsRail({
             <button
               key={item.key}
               ref={stopRef(`tick:${index}`)}
-              type="button"
-              className="pn-contents-rail-marker"
+              type='button'
+              className='pn-contents-rail-marker'
               data-contents-index={index}
               data-current={current ? '' : undefined}
               data-highlighted={highlighted ? '' : undefined}
@@ -1398,10 +1605,14 @@ export function MarkdownContentsRail({
                   openTitles(index);
                   return;
                 }
-                if (event.detail === 0) navigateTo(index, false);
+                if (event.detail === 0) {
+                  navigateTo(index, false);
+                }
               }}
               onFocus={() => {
-                if (titlesVisible) setInteractionIndex(index);
+                if (titlesVisible) {
+                  setInteractionIndex(index);
+                }
               }}
               onBlur={(event) => closeWhenFocusLeaves(event.relatedTarget)}
               onPointerEnter={(event) => {
@@ -1413,16 +1624,20 @@ export function MarkdownContentsRail({
               onPointerMove={onPointerMove}
               onPointerUp={endScrub}
               onPointerCancel={endScrub}
-              onKeyDown={(event) => onStopKeyDown(event, { kind: 'tick', key: `tick:${index}`, index })}
-            >
-              <span className="pn-contents-rail-tick" aria-hidden="true">
-                <span className="pn-contents-rail-line" />
+              onKeyDown={(event) =>
+                onStopKeyDown(event, { kind: 'tick', key: `tick:${index}`, index })
+              }>
+              <span className='pn-contents-rail-tick' aria-hidden='true'>
+                <span className='pn-contents-rail-line' />
               </span>
               <span
-                className="pn-contents-rail-label"
-                aria-hidden="true"
-                style={labelPadding.has(index) ? { paddingInlineEnd: `${labelPadding.get(index)}px` } : undefined}
-              >
+                className='pn-contents-rail-label'
+                aria-hidden='true'
+                style={
+                  labelPadding.has(index)
+                    ? { paddingInlineEnd: `${labelPadding.get(index)}px` }
+                    : undefined
+                }>
                 {item.label}
               </span>
             </button>
@@ -1431,9 +1646,10 @@ export function MarkdownContentsRail({
         {markButtons}
       </div>
       {cardAnnotation !== undefined && (
-        <div ref={cardRef} className="pn-contents-rail-card" role="tooltip">
-          <div className="mb-1.5 flex items-center gap-1.5">
-            <span className={`text-[11px] font-medium ${ANNOTATION_TYPE_COLOR[cardAnnotation.type] ?? ''}`}>
+        <div ref={cardRef} className='pn-contents-rail-card' role='tooltip'>
+          <div className='mb-1.5 flex items-center gap-1.5'>
+            <span
+              className={`text-[11px] font-medium ${ANNOTATION_TYPE_COLOR[cardAnnotation.type] ?? ''}`}>
               {annotationTypeLabel(cardAnnotation.type) ?? 'Comment'}
             </span>
             <AnnotationCardByline
@@ -1443,20 +1659,23 @@ export function MarkdownContentsRail({
               annotation={cardAnnotation}
             />
           </div>
-          {cardAnnotation.type !== AnnotationType.GLOBAL_COMMENT && cardAnnotation.originalText.trim() !== '' && (
-            <p className={ANNOTATION_QUOTE_CLASS}>"{cardAnnotation.originalText}"</p>
-          )}
-          {cardAnnotation.type !== AnnotationType.DELETION && (cardAnnotation.text ?? '').trim() !== '' && (
-            <p className={`${ANNOTATION_TEXT_CLASS} pn-contents-rail-card-text`}>{cardAnnotation.text}</p>
-          )}
+          {cardAnnotation.type !== AnnotationType.GLOBAL_COMMENT &&
+            cardAnnotation.originalText.trim() !== '' && (
+              <p className={ANNOTATION_QUOTE_CLASS}>"{cardAnnotation.originalText}"</p>
+            )}
+          {cardAnnotation.type !== AnnotationType.DELETION &&
+            (cardAnnotation.text ?? '').trim() !== '' && (
+              <p className={`${ANNOTATION_TEXT_CLASS} pn-contents-rail-card-text`}>
+                {cardAnnotation.text}
+              </p>
+            )}
         </div>
       )}
       {titlesVisible && panelAction !== undefined && (
         <div
           ref={actionRef}
-          className="pn-contents-rail-action"
-          onBlur={(event) => closeWhenFocusLeaves(event.relatedTarget)}
-        >
+          className='pn-contents-rail-action'
+          onBlur={(event) => closeWhenFocusLeaves(event.relatedTarget)}>
           {panelAction}
         </div>
       )}

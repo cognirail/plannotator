@@ -4,15 +4,16 @@
  * The Pi mirror lives in apps/pi-extension/server/host-control.ts.
  */
 
-import {
-  handleHostControlRequest,
-  type HostControl,
-} from "@plannotator/shared/host-control";
-import { takeEnvPullSessionBridgeConfig } from "./ai-runtime";
-import { cameThroughTailscale } from "@plannotator/shared/tailnet-audience";
-import { isRemoteSession } from "./remote";
+import { handleHostControlRequest, type HostControl } from '@plannotator/shared/host-control';
+import { takeEnvPullSessionBridgeConfig } from './ai-runtime';
+import { cameThroughTailscale } from '@plannotator/shared/tailnet-audience';
+import { isRemoteSession } from './remote';
 
-export type { HostControl, HostSessionStatus, HostCloseOutcome } from "@plannotator/shared/host-control";
+export type {
+  HostControl,
+  HostSessionStatus,
+  HostCloseOutcome,
+} from '@plannotator/shared/host-control';
 
 /**
  * The token the host-control endpoints accept: `explicit` (tests, an
@@ -22,7 +23,9 @@ export type { HostControl, HostSessionStatus, HostCloseOutcome } from "@plannota
  * `PLANNOTATOR_AI=disabled`: closing a review is not an AI feature.
  */
 export function resolveHostControlToken(explicit?: string): string | undefined {
-  if (isRemoteSession()) return undefined;
+  if (isRemoteSession()) {
+    return undefined;
+  }
   return explicit ?? takeEnvPullSessionBridgeConfig()?.token;
 }
 
@@ -45,15 +48,19 @@ export function handleHostControl(
   // A request through Tailscale is never this machine's, in any session (a
   // serve mapping left behind by a crashed `--tailscale` session can point at
   // a later session on the same port).
-  const fromThisMachine = route.fromThisMachine ? route.fromThisMachine(req) : !cameThroughTailscale(req.headers);
-  if (!fromThisMachine) route = { ...route, token: undefined };
+  const fromThisMachine = route.fromThisMachine
+    ? route.fromThisMachine(req)
+    : !cameThroughTailscale(req.headers);
+  if (!fromThisMachine) {
+    route = { ...route, token: undefined };
+  }
   const answer = handleHostControlRequest(
     {
       method: req.method,
       pathname: url.pathname,
-      host: req.headers.get("host"),
-      origin: req.headers.get("origin"),
-      authorization: req.headers.get("authorization"),
+      host: req.headers.get('host'),
+      origin: req.headers.get('origin'),
+      authorization: req.headers.get('authorization'),
     },
     route,
   );

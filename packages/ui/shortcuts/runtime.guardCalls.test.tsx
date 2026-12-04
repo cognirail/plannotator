@@ -11,12 +11,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
-const { defineShortcutScope, useShortcutScope } = (hasDom ? await import('./index') : {}) as typeof import('./index');
+const { defineShortcutScope, useShortcutScope } = (
+  hasDom ? await import('./index') : {}
+) as typeof import('./index');
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   act(() => root?.unmount());
   host?.remove();
   root = null;
@@ -30,7 +34,12 @@ const scope = hasDom
       lettersByCode: true,
       shortcuts: {
         next: { description: 'Next', bindings: ['J'], section: 'Test' },
-        goInbox: { description: 'Go to the Inbox', bindings: ['G I'], section: 'Test', preventDefault: true },
+        goInbox: {
+          description: 'Go to the Inbox',
+          bindings: ['G I'],
+          section: 'Test',
+          preventDefault: true,
+        },
       },
     })
   : (null as never);
@@ -43,10 +52,13 @@ function harness(allow: { next: boolean; goInbox: boolean }) {
       scope,
       handlers: {
         next: { when: () => (calls.next++, allow.next), handle: () => fired.push('next') },
-        goInbox: { when: () => (calls.goInbox++, allow.goInbox), handle: () => fired.push('goInbox') },
+        goInbox: {
+          when: () => (calls.goInbox++, allow.goInbox),
+          handle: () => fired.push('goInbox'),
+        },
       },
     });
-    return <textarea data-field="" />;
+    return <textarea data-field='' />;
   }
   host = document.createElement('div');
   document.body.append(host);
@@ -55,37 +67,51 @@ function harness(allow: { next: boolean; goInbox: boolean }) {
   const field = host.querySelector('textarea')!;
   const press = (key: string, code: string, at: Element = field) =>
     act(() => {
-      at.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }));
+      at.dispatchEvent(
+        new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }),
+      );
     });
   return { calls, fired, press };
 }
 
 test.skipIf(!hasDom)('a key no binding matches and that starts no sequence runs no guard', () => {
   const { calls, fired, press } = harness({ next: true, goInbox: true });
-  for (const [key, code] of [['Backspace', 'Backspace'], ['x', 'KeyX'], ['Enter', 'Enter'], ['ArrowDown', 'ArrowDown'], ['i', 'KeyI']] as const) {
+  for (const [key, code] of [
+    ['Backspace', 'Backspace'],
+    ['x', 'KeyX'],
+    ['Enter', 'Enter'],
+    ['ArrowDown', 'ArrowDown'],
+    ['i', 'KeyI'],
+  ] as const) {
     press(key, code);
   }
   expect(calls).toEqual({ next: 0, goInbox: 0 });
   expect(fired).toEqual([]);
 });
 
-test.skipIf(!hasDom)('a single key runs its own guard and fires; G then I runs the sequence’s guard and fires', () => {
-  const { calls, fired, press } = harness({ next: true, goInbox: true });
-  press('j', 'KeyJ');
-  expect(fired).toEqual(['next']);
-  expect(calls.goInbox).toBe(0);
-  press('g', 'KeyG');
-  // G starts the sequence: its guard is asked once, the single key's is not.
-  expect(calls).toEqual({ next: 1, goInbox: 1 });
-  press('i', 'KeyI');
-  expect(fired).toEqual(['next', 'goInbox']);
-  expect(calls.goInbox).toBe(2);
-});
+test.skipIf(!hasDom)(
+  'a single key runs its own guard and fires; G then I runs the sequence’s guard and fires',
+  () => {
+    const { calls, fired, press } = harness({ next: true, goInbox: true });
+    press('j', 'KeyJ');
+    expect(fired).toEqual(['next']);
+    expect(calls.goInbox).toBe(0);
+    press('g', 'KeyG');
+    // G starts the sequence: its guard is asked once, the single key's is not.
+    expect(calls).toEqual({ next: 1, goInbox: 1 });
+    press('i', 'KeyI');
+    expect(fired).toEqual(['next', 'goInbox']);
+    expect(calls.goInbox).toBe(2);
+  },
+);
 
-test.skipIf(!hasDom)('a guard that says no still holds back its single key and its sequence', () => {
-  const { fired, press } = harness({ next: false, goInbox: false });
-  press('j', 'KeyJ');
-  press('g', 'KeyG');
-  press('i', 'KeyI');
-  expect(fired).toEqual([]);
-});
+test.skipIf(!hasDom)(
+  'a guard that says no still holds back its single key and its sequence',
+  () => {
+    const { fired, press } = harness({ next: false, goInbox: false });
+    press('j', 'KeyJ');
+    press('g', 'KeyG');
+    press('i', 'KeyI');
+    expect(fired).toEqual([]);
+  },
+);

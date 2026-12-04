@@ -16,28 +16,36 @@ const SVG_MAX_CHARS = 512 * 1024;
 export function SvgFenceBlock({ block }: { block: Block }) {
   const [showCode, setShowCode] = useState(false);
   const [broken, setBroken] = useState(false);
-  const src = useMemo(() => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(block.content)}`, [block.content]);
+  const src = useMemo(
+    () => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(block.content)}`,
+    [block.content],
+  );
   const drawable = block.content.length <= SVG_MAX_CHARS && /<svg[\s>]/i.test(block.content);
-  if (!drawable) return <CodeBlock block={block} isHovered={false} />;
+  if (!drawable) {
+    return <CodeBlock block={block} isHovered={false} />;
+  }
   return (
-    <figure data-block-id={block.id} data-svg-fence="" className="relative my-4" {...(showCode || broken ? undefined : sourceLineAttrs(block))}>
+    <figure
+      data-block-id={block.id}
+      data-svg-fence=''
+      className='relative my-4'
+      {...(showCode || broken ? undefined : sourceLineAttrs(block))}>
       {showCode || broken ? (
         <CodeBlock block={block} isHovered={false} />
       ) : (
-        <img src={src} alt="" className="block h-auto max-w-full" onError={() => setBroken(true)} />
+        <img src={src} alt='' className='block h-auto max-w-full' onError={() => setBroken(true)} />
       )}
-      <figcaption className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-        <Code aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      <figcaption className='mt-1 flex items-center gap-1 text-xs text-muted-foreground'>
+        <Code aria-hidden='true' className='h-3.5 w-3.5 shrink-0' />
         <span>SVG</span>
-        <span className="flex-1" />
+        <span className='flex-1' />
         {!broken && (
           <button
-            type="button"
-            data-svg-fence-code=""
+            type='button'
+            data-svg-fence-code=''
             aria-pressed={showCode}
             className={`rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground ${showCode ? 'bg-muted text-foreground' : ''}`}
-            onClick={() => setShowCode((value) => !value)}
-          >
+            onClick={() => setShowCode((value) => !value)}>
             Code
           </button>
         )}

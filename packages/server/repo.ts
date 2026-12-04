@@ -5,24 +5,24 @@
  * Priority: org/repo from remote → repo name → directory name
  */
 
-import type { RepoInfo } from "@plannotator/shared/repo";
-import { parseRemoteUrl, parseRemoteHost, getDirName } from "@plannotator/shared/repo";
-import { gitStdout } from "./project";
+import type { RepoInfo } from '@plannotator/shared/repo';
+import { parseRemoteUrl, parseRemoteHost, getDirName } from '@plannotator/shared/repo';
+import { gitStdout } from './project';
 
 /**
  * Get current git branch
  */
 async function getCurrentBranch(cwd: string): Promise<string | undefined> {
-	try {
-		const head = await gitStdout(["rev-parse", "--abbrev-ref", "HEAD"], cwd);
-		if (head !== null) {
-			const branch = head.trim();
-			return branch && branch !== "HEAD" ? branch : undefined;
-		}
-	} catch {
-		// Not in a git repo
-	}
-	return undefined;
+  try {
+    const head = await gitStdout(['rev-parse', '--abbrev-ref', 'HEAD'], cwd);
+    if (head !== null) {
+      const branch = head.trim();
+      return branch && branch !== 'HEAD' ? branch : undefined;
+    }
+  } catch {
+    // Not in a git repo
+  }
+  return undefined;
 }
 
 /**
@@ -30,39 +30,39 @@ async function getCurrentBranch(cwd: string): Promise<string | undefined> {
  * name. Null when `cwd` is not inside a git repo.
  */
 async function getGitRepoInfo(cwd: string): Promise<RepoInfo | null> {
-	let branch: string | undefined;
+  let branch: string | undefined;
 
-	// Try git remote URL first
-	try {
-		const remote = await gitStdout(["remote", "get-url", "origin"], cwd);
-		if (remote !== null) {
-			const remoteUrl = remote.trim();
-			const orgRepo = parseRemoteUrl(remoteUrl);
-			if (orgRepo) {
-				branch = await getCurrentBranch(cwd);
-				const host = parseRemoteHost(remoteUrl) ?? undefined;
-				return { display: orgRepo, branch, host };
-			}
-		}
-	} catch {
-		// Git not available
-	}
+  // Try git remote URL first
+  try {
+    const remote = await gitStdout(['remote', 'get-url', 'origin'], cwd);
+    if (remote !== null) {
+      const remoteUrl = remote.trim();
+      const orgRepo = parseRemoteUrl(remoteUrl);
+      if (orgRepo) {
+        branch = await getCurrentBranch(cwd);
+        const host = parseRemoteHost(remoteUrl) ?? undefined;
+        return { display: orgRepo, branch, host };
+      }
+    }
+  } catch {
+    // Git not available
+  }
 
-	// Fallback: git repo root name
-	try {
-		const toplevel = await gitStdout(["rev-parse", "--show-toplevel"], cwd);
-		if (toplevel !== null) {
-			const repoName = getDirName(toplevel);
-			if (repoName) {
-				branch = await getCurrentBranch(cwd);
-				return { display: repoName, branch };
-			}
-		}
-	} catch {
-		// Not in a git repo
-	}
+  // Fallback: git repo root name
+  try {
+    const toplevel = await gitStdout(['rev-parse', '--show-toplevel'], cwd);
+    if (toplevel !== null) {
+      const repoName = getDirName(toplevel);
+      if (repoName) {
+        branch = await getCurrentBranch(cwd);
+        return { display: repoName, branch };
+      }
+    }
+  } catch {
+    // Not in a git repo
+  }
 
-	return null;
+  return null;
 }
 
 /**
@@ -73,20 +73,22 @@ async function getGitRepoInfo(cwd: string): Promise<RepoInfo | null> {
  * 3. Fall back to current working directory name
  */
 export async function getRepoInfo(cwd = process.cwd()): Promise<RepoInfo | null> {
-	const gitInfo = await getGitRepoInfo(cwd);
-	if (gitInfo) return gitInfo;
+  const gitInfo = await getGitRepoInfo(cwd);
+  if (gitInfo) {
+    return gitInfo;
+  }
 
-	// Final fallback: current directory (no branch - not a git repo)
-	try {
-		const dirName = getDirName(cwd);
-		if (dirName) {
-			return { display: dirName };
-		}
-	} catch {
-		// Shouldn't happen
-	}
+  // Final fallback: current directory (no branch - not a git repo)
+  try {
+    const dirName = getDirName(cwd);
+    if (dirName) {
+      return { display: dirName };
+    }
+  } catch {
+    // Shouldn't happen
+  }
 
-	return null;
+  return null;
 }
 
 /**
@@ -95,6 +97,6 @@ export async function getRepoInfo(cwd = process.cwd()): Promise<RepoInfo | null>
  * repo the session started from, so `#123` links still work there.
  */
 export async function getSourceRepoInfo(sourceDir?: string): Promise<RepoInfo | null> {
-	const sourceInfo = sourceDir ? await getGitRepoInfo(sourceDir) : null;
-	return sourceInfo ?? getRepoInfo();
+  const sourceInfo = sourceDir ? await getGitRepoInfo(sourceDir) : null;
+  return sourceInfo ?? getRepoInfo();
 }

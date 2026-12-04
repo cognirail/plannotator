@@ -18,14 +18,28 @@
 
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { NO_BROWSER } from '../helpers/no-browser';
 
 const repoRoot = resolve(__dirname, '../..');
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repoRoot, '.local/plannotator'));
-const proofDir = join(resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repoRoot, '.local/proof')), 'review-explorer');
+const proofDir = join(
+  resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repoRoot, '.local/proof')),
+  'review-explorer',
+);
 
 /** The first-run dialogs a fresh browser would show, already answered. */
 const FIRST_RUN: Record<string, string> = {
@@ -106,13 +120,25 @@ function buildRepo(root: string): string {
   write(repo, '.gitignore', 'dist/\n.env\n');
   write(repo, 'README.md', '# Explorer\n');
   write(repo, 'apps/web/index.ts', 'export const web = 1;\n');
-  write(repo, 'packages/review-editor/utils/fileKindTree.ts', 'export function kindFolderPath(kind: string, path: string) {\n  return `${kind}:${path}`;\n}\n');
+  write(
+    repo,
+    'packages/review-editor/utils/fileKindTree.ts',
+    'export function kindFolderPath(kind: string, path: string) {\n  return `${kind}:${path}`;\n}\n',
+  );
   write(repo, 'packages/review-editor/utils/buildFileTree.ts', 'export const build = true;\n');
   write(repo, 'packages/shared/review-core.ts', 'export const core = 1;\n');
   git(repo, ['add', '-A']);
   git(repo, ['commit', '-q', '-m', 'initial']);
-  write(repo, 'packages/review-editor/utils/fileKindTree.ts', "export function kindFolderPath(kind: string, path: string) {\n  if (path === '') return kind;\n  return `${kind}:${path}`;\n}\n");
-  write(repo, 'packages/review-editor/utils/explorerTree.ts', 'export const EXPLORER_ROW_HEIGHT = 28;\n');
+  write(
+    repo,
+    'packages/review-editor/utils/fileKindTree.ts',
+    "export function kindFolderPath(kind: string, path: string) {\n  if (path === '') return kind;\n  return `${kind}:${path}`;\n}\n",
+  );
+  write(
+    repo,
+    'packages/review-editor/utils/explorerTree.ts',
+    'export const EXPLORER_ROW_HEIGHT = 28;\n',
+  );
   write(repo, 'dist/bundle.js', 'built\n');
   write(repo, '.env', 'SECRET=1\n');
   return repo;
@@ -120,7 +146,9 @@ function buildRepo(root: string): string {
 
 async function openReview(browser: Browser, url: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })));
+  await context.addCookies(
+    Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })),
+  );
   const page = await context.newPage();
   await page.goto(url);
   await expect(page.locator('[data-tree-scope-row]')).toBeVisible();
@@ -146,9 +174,12 @@ const treeRows = (page: Page) =>
       return `${onDisk ? 'disk' : row.dataset.itemGitStatus ? 'changed' : 'file'}:${path}`;
     }),
   );
-const repoRow = (page: Page, path: string) => page.locator(`[data-repo-file-tree] [data-item-path="${path}"]`);
+const repoRow = (page: Page, path: string) =>
+  page.locator(`[data-repo-file-tree] [data-item-path="${path}"]`);
 
-test('All files: the repository at the diff, remembered, and following the disk while the diff waits for Refresh', async ({ browser }) => {
+test('All files: the repository at the diff, remembered, and following the disk while the diff waits for Refresh', async ({
+  browser,
+}) => {
   test.skip(!existsSync(binary), `compile the binary first: ${binary}`);
   mkdirSync(proofDir, { recursive: true });
   const root = mkdtempSync(join(tmpdir(), 'plannotator-review-explorer-'));
@@ -157,13 +188,26 @@ test('All files: the repository at the diff, remembered, and following the disk 
   const env = reviewEnv(root, readyFile);
   let child: ChildProcess | undefined;
   try {
-    child = spawn(binary, ['review', '--diff-type', 'uncommitted'], { env, cwd: repo, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    child = spawn(binary, ['review', '--diff-type', 'uncommitted'], {
+      env,
+      cwd: repo,
+      stdio: 'ignore',
+    });
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
 
     const page = await openReview(browser, url);
     // A review opens on Changes, as before: the repository is not listed.
-    await expect(page.locator('[data-tree-scope="changes"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-tree-scope="changes"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(page.locator('[data-tree-scope="changes"]')).toContainText('2');
     await expect(page.locator('[data-repo-file-tree]')).toHaveCount(0);
     await page.screenshot({ path: join(proofDir, '02-changes.png') });
@@ -195,10 +239,24 @@ test('All files: the repository at the diff, remembered, and following the disk 
     await page.waitForTimeout(1500); // the server's watcher starts off the request path
     const diffFilesBefore = await page.locator('[data-tree-scope="changes"]').textContent();
     write(repo, 'packages/review-editor/utils/newFromAgent.ts', 'export const fromAgent = true;\n');
-    write(repo, 'packages/review-editor/utils/fileKindTree.ts', "export function kindFolderPath(kind: string, path: string) {\n  if (path === '') return kind;\n  return `${kind}/${path}`;\n}\n");
-    await expect(repoRow(page, 'packages/review-editor/utils/newFromAgent.ts')).toBeVisible({ timeout: 20_000 });
-    await expect(repoRow(page, 'packages/review-editor/utils/newFromAgent.ts').locator('[title^=\"Added on disk\"]')).toBeVisible();
-    await expect(repoRow(page, 'packages/review-editor/utils/fileKindTree.ts').locator('[title^=\"Changed on disk\"]')).toBeVisible();
+    write(
+      repo,
+      'packages/review-editor/utils/fileKindTree.ts',
+      "export function kindFolderPath(kind: string, path: string) {\n  if (path === '') return kind;\n  return `${kind}/${path}`;\n}\n",
+    );
+    await expect(repoRow(page, 'packages/review-editor/utils/newFromAgent.ts')).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(
+      repoRow(page, 'packages/review-editor/utils/newFromAgent.ts').locator(
+        '[title^=\"Added on disk\"]',
+      ),
+    ).toBeVisible();
+    await expect(
+      repoRow(page, 'packages/review-editor/utils/fileKindTree.ts').locator(
+        '[title^=\"Changed on disk\"]',
+      ),
+    ).toBeVisible();
     await expect(page.locator('[data-repo-listing-status]')).toContainText('1 added, 1 edited');
     // The diff is still the snapshot: same changed files, and the banner offers Refresh.
     await expect(page.locator('[data-tree-scope="changes"]')).toHaveText(diffFilesBefore ?? '');
@@ -208,20 +266,29 @@ test('All files: the repository at the diff, remembered, and following the disk 
     // Back to Changes, and that is remembered too.
     await page.locator('[data-tree-scope="changes"]').click();
     await page.reload();
-    await expect(page.locator('[data-tree-scope="changes"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-tree-scope="changes"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await page.context().close();
   } finally {
     await stopReview(child, root);
   }
 });
 
-test('Any file in a tab: preview, keep, Whole file with change bars, and a comment outside the diff reaching the agent', async ({ browser }) => {
+test('Any file in a tab: preview, keep, Whole file with change bars, and a comment outside the diff reaching the agent', async ({
+  browser,
+}) => {
   test.skip(!existsSync(binary), `compile the binary first: ${binary}`);
   mkdirSync(proofDir, { recursive: true });
   const root = mkdtempSync(join(tmpdir(), 'plannotator-review-explorer-'));
   const repo = buildRepo(root);
   // A long file the review does not change (keeping a preview tab keeps its scroll).
-  write(repo, 'packages/shared/long.ts', `${Array.from({ length: 600 }, (_, n) => `export const line${n + 1} = ${n + 1};`).join('\n')}\n`);
+  write(
+    repo,
+    'packages/shared/long.ts',
+    `${Array.from({ length: 600 }, (_, n) => `export const line${n + 1} = ${n + 1};`).join('\n')}\n`,
+  );
   git(repo, ['add', 'packages/shared/long.ts']);
   git(repo, ['commit', '-q', '-m', 'long', '--', 'packages/shared/long.ts']);
   const readyFile = join(root, 'ready.jsonl');
@@ -229,43 +296,67 @@ test('Any file in a tab: preview, keep, Whole file with change bars, and a comme
   let child: ChildProcess | undefined;
   let stdout = '';
   try {
-    child = spawn(binary, ['review', '--diff-type', 'uncommitted'], { env, cwd: repo, stdio: ['ignore', 'pipe', 'ignore'] });
+    child = spawn(binary, ['review', '--diff-type', 'uncommitted'], {
+      env,
+      cwd: repo,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
     child.stdout?.on('data', (chunk: Buffer) => {
       stdout += chunk.toString('utf8');
     });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
     const page = await openReview(browser, url);
     await page.locator('[data-tree-scope="all"]').click();
     await expect(page.locator('[data-repo-file-tree]')).toBeVisible();
 
     // A single click previews an unchanged file: italic tab, "Not in this review".
     await repoRow(page, 'packages/review-editor/utils/buildFileTree.ts').click();
-    const view = page.locator('[data-repo-file-view="packages/review-editor/utils/buildFileTree.ts"]');
+    const view = page.locator(
+      '[data-repo-file-view="packages/review-editor/utils/buildFileTree.ts"]',
+    );
     await expect(view).toBeVisible();
     await expect(view.locator('[data-not-in-review]')).toHaveText('Not in this review');
     await expect(view.locator('[data-repo-file-revision]')).toHaveText('at working tree');
     await expect(page.locator('[data-preview-tab]')).toHaveCount(1);
-    await expect(page.locator('[data-preview-tab][data-pane-tab], [data-preview-tab] .dv-review-tab-label')).toHaveText('buildFileTree.ts');
+    await expect(
+      page.locator('[data-preview-tab][data-pane-tab], [data-preview-tab] .dv-review-tab-label'),
+    ).toHaveText('buildFileTree.ts');
 
     // The next single click replaces the preview: still one preview tab.
     await repoRow(page, 'README.md').click();
     await expect(page.locator('[data-repo-file-view="README.md"]')).toBeVisible();
     await expect(page.locator('[data-preview-tab]')).toHaveCount(1);
-    await expect(page.locator('[data-preview-tab][data-pane-tab], [data-preview-tab] .dv-review-tab-label')).toHaveText('README.md');
-    await expect(page.locator('[data-pane-tab], .dv-review-tab', { hasText: 'buildFileTree.ts' })).toHaveCount(0);
+    await expect(
+      page.locator('[data-preview-tab][data-pane-tab], [data-preview-tab] .dv-review-tab-label'),
+    ).toHaveText('README.md');
+    await expect(
+      page.locator('[data-pane-tab], .dv-review-tab', { hasText: 'buildFileTree.ts' }),
+    ).toHaveCount(0);
 
     // A double click on the tab keeps it.
     await page.locator('[data-preview-tab]').dblclick();
     await expect(page.locator('[data-preview-tab]')).toHaveCount(0);
-    await expect(page.locator('[data-pane-tab], .dv-review-tab', { hasText: 'README.md' })).toHaveCount(1);
-    await expect(page.locator('[data-repo-file-view="README.md"] [data-preview-hint]')).toHaveCount(0);
+    await expect(
+      page.locator('[data-pane-tab], .dv-review-tab', { hasText: 'README.md' }),
+    ).toHaveCount(1);
+    await expect(page.locator('[data-repo-file-view="README.md"] [data-preview-hint]')).toHaveCount(
+      0,
+    );
 
     // A changed file: Changes | Whole file, the new side with change bars.
     await repoRow(page, 'packages/review-editor/utils/fileKindTree.ts').click();
     await expect(page.locator('[data-file-view-switch]')).toBeVisible();
     await page.locator('[data-file-view="whole"]').click();
-    const whole = page.locator('[data-whole-file-view="packages/review-editor/utils/fileKindTree.ts"]');
+    const whole = page.locator(
+      '[data-whole-file-view="packages/review-editor/utils/fileKindTree.ts"]',
+    );
     await expect(whole).toBeVisible();
     await expect(whole).toContainText("if (path === '') return kind;");
     await page.screenshot({ path: join(proofDir, '05-whole.png') });
@@ -282,9 +373,12 @@ test('Any file in a tab: preview, keep, Whole file with change bars, and a comme
     await expect(async () => {
       const top = await longView.evaluate((view) => {
         const scroller = view.querySelector<HTMLElement>('.overflow-auto');
-        const line = view.querySelector('diffs-container')?.shadowRoot?.querySelector('[data-line="401"]');
+        const line = view
+          .querySelector('diffs-container')
+          ?.shadowRoot?.querySelector('[data-line="401"]');
         if (!scroller || !line) return 0;
-        scroller.scrollTop += line.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 200;
+        scroller.scrollTop +=
+          line.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 200;
         return scroller.scrollTop;
       });
       expect(top).toBeGreaterThan(5_000);
@@ -293,19 +387,28 @@ test('Any file in a tab: preview, keep, Whole file with change bars, and a comme
     const tabOrder = () => page.locator('[data-pane-tab], .dv-review-tab-label').allTextContents();
     const tabsBefore = await tabOrder();
     // The same view, scrolled where it was: not remounted at line 1.
-    await longView.evaluate((el) => { (window as Window & { __longView?: Element }).__longView = el; });
-    const scrollTop = () => longView.evaluate((el) => el.querySelector('.overflow-auto')?.scrollTop ?? 0);
+    await longView.evaluate((el) => {
+      (window as Window & { __longView?: Element }).__longView = el;
+    });
+    const scrollTop = () =>
+      longView.evaluate((el) => el.querySelector('.overflow-auto')?.scrollTop ?? 0);
     const topBefore = await scrollTop();
     expect(topBefore).toBeGreaterThan(5_000);
     await longView.locator('[data-line="401"]').first().click();
     const longComposer = page.getByRole('textbox', { name: 'Add a comment...' });
     await longComposer.fill('Does line 401 still matter?');
     await longComposer.press('ControlOrMeta+Enter');
-    await expect(longView.locator('[data-code-annotation-outside-diff]')).toHaveText('not in the diff');
+    await expect(longView.locator('[data-code-annotation-outside-diff]')).toHaveText(
+      'not in the diff',
+    );
     await expect(page.locator('[data-preview-tab]')).toHaveCount(0);
     expect(await tabOrder()).toEqual(tabsBefore);
     expect(Math.abs((await scrollTop()) - topBefore)).toBeLessThan(200);
-    expect(await longView.evaluate((el) => el === (window as Window & { __longView?: Element }).__longView)).toBe(true);
+    expect(
+      await longView.evaluate(
+        (el) => el === (window as Window & { __longView?: Element }).__longView,
+      ),
+    ).toBe(true);
     // Back to the kept tab from the tree after another file: where it was, not line 1.
     const keptTop = await scrollTop();
     await repoRow(page, 'README.md').click();
@@ -323,12 +426,17 @@ test('Any file in a tab: preview, keep, Whole file with change bars, and a comme
     const composer = page.getByRole('textbox', { name: 'Add a comment...' });
     await composer.fill('Is this constant still used?');
     await composer.press('ControlOrMeta+Enter');
-    await expect(coreView.locator('[data-code-annotation-outside-diff]')).toHaveText('not in the diff');
+    await expect(coreView.locator('[data-code-annotation-outside-diff]')).toHaveText(
+      'not in the diff',
+    );
     await expect(page.locator('[data-preview-tab]')).toHaveCount(0);
     await expect(repoRow(page, 'packages/shared/review-core.ts')).toContainText('1');
     await page.screenshot({ path: join(proofDir, '08-comment.png') });
 
-    await page.getByRole('button', { name: /Send Feedback/ }).first().click();
+    await page
+      .getByRole('button', { name: /Send Feedback/ })
+      .first()
+      .click();
     await expect.poll(() => stdout, { timeout: 20_000 }).toContain('(not in the diff)');
     expect(stdout).toContain('packages/shared/review-core.ts');
     expect(stdout).toContain('Is this constant still used?');
@@ -339,58 +447,121 @@ test('Any file in a tab: preview, keep, Whole file with change bars, and a comme
   }
 });
 
-test('Go to File, Go to Definition and References into tabs, Back / Forward, next change', async ({ browser }) => {
+test('Go to File, Go to Definition and References into tabs, Back / Forward, next change', async ({
+  browser,
+}) => {
   test.skip(!existsSync(binary), `compile the binary first: ${binary}`);
   test.skip(spawnSync('rg', ['--version']).status !== 0, 'Go to Definition searches with ripgrep');
   mkdirSync(proofDir, { recursive: true });
   const root = mkdtempSync(join(tmpdir(), 'plannotator-review-explorer-'));
   const repo = buildRepo(root);
   // A symbol the changed lines use, defined in a file the review does not change.
-  write(repo, 'packages/shared/kinds.ts', '// Labels for file kinds.\n\nexport function kindLabel(kind: string): string {\n  return kind.toUpperCase();\n}\n');
+  write(
+    repo,
+    'packages/shared/kinds.ts',
+    '// Labels for file kinds.\n\nexport function kindLabel(kind: string): string {\n  return kind.toUpperCase();\n}\n',
+  );
   // A long file with many changes, taller than the screen, for Next change.
   const longLines = Array.from({ length: 600 }, (_, i) => `export const line${i + 1} = ${i + 1};`);
   write(repo, 'packages/shared/long.ts', `${longLines.join('\n')}\n`);
   git(repo, ['add', 'packages/shared/kinds.ts', 'packages/shared/long.ts']);
-  git(repo, ['commit', '-q', '-m', 'kinds', '--', 'packages/shared/kinds.ts', 'packages/shared/long.ts']);
-  write(repo, 'packages/shared/long.ts', `${longLines.map((line, i) => (i % 20 === 10 ? `${line} // changed` : line)).join('\n')}\n`);
-  write(repo, 'packages/review-editor/utils/fileKindTree.ts', "import { kindLabel } from '../../shared/kinds';\nimport { line2 } from '../../shared/long';\n\nexport function kindFolderPath(kind: string, path: string) {\n  if (path === '') return kindLabel(kind);\n  return `${kind}:${path}:${line2}`;\n}\n");
+  git(repo, [
+    'commit',
+    '-q',
+    '-m',
+    'kinds',
+    '--',
+    'packages/shared/kinds.ts',
+    'packages/shared/long.ts',
+  ]);
+  write(
+    repo,
+    'packages/shared/long.ts',
+    `${longLines.map((line, i) => (i % 20 === 10 ? `${line} // changed` : line)).join('\n')}\n`,
+  );
+  write(
+    repo,
+    'packages/review-editor/utils/fileKindTree.ts',
+    "import { kindLabel } from '../../shared/kinds';\nimport { line2 } from '../../shared/long';\n\nexport function kindFolderPath(kind: string, path: string) {\n  if (path === '') return kindLabel(kind);\n  return `${kind}:${path}:${line2}`;\n}\n",
+  );
   const readyFile = join(root, 'ready.jsonl');
   const env = reviewEnv(root, readyFile);
   // VS Code's Back / Forward differ per system; headless Chromium reports the host's.
-  const back = process.platform === 'darwin' ? 'Control+Minus' : process.platform === 'win32' ? 'Alt+ArrowLeft' : 'Control+Alt+Minus';
-  const forward = process.platform === 'darwin' ? 'Control+Shift+Minus' : process.platform === 'win32' ? 'Alt+ArrowRight' : 'Control+Shift+Minus';
+  const back =
+    process.platform === 'darwin'
+      ? 'Control+Minus'
+      : process.platform === 'win32'
+        ? 'Alt+ArrowLeft'
+        : 'Control+Alt+Minus';
+  const forward =
+    process.platform === 'darwin'
+      ? 'Control+Shift+Minus'
+      : process.platform === 'win32'
+        ? 'Alt+ArrowRight'
+        : 'Control+Shift+Minus';
   let child: ChildProcess | undefined;
   let context: BrowserContext | undefined;
   try {
-    child = spawn(binary, ['review', '--diff-type', 'uncommitted'], { env, cwd: repo, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    child = spawn(binary, ['review', '--diff-type', 'uncommitted'], {
+      env,
+      cwd: repo,
+      stdio: 'ignore',
+    });
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
     const page = await openReview(browser, url);
     context = page.context();
-    const activeTab = page.locator('[data-active-pane-group] [data-pane-tab][aria-selected="true"], .dv-active-tab .dv-review-tab-label').first();
+    const activeTab = page
+      .locator(
+        '[data-active-pane-group] [data-pane-tab][aria-selected="true"], .dv-active-tab .dv-review-tab-label',
+      )
+      .first();
 
     // With no symbol under the pointer F12 is left to the browser (developer tools).
-    expect(await page.evaluate(() => {
-      const event = new KeyboardEvent('keydown', { key: 'F12', code: 'F12', bubbles: true, cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    })).toBe(false);
+    expect(
+      await page.evaluate(() => {
+        const event = new KeyboardEvent('keydown', {
+          key: 'F12',
+          code: 'F12',
+          bubbles: true,
+          cancelable: true,
+        });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      }),
+    ).toBe(false);
     await expect(page.locator('[data-code-nav-location]')).toHaveCount(0);
 
     // The changed file on its diff.
-    await page.locator('[data-review-sidebar] [data-item-type="file"][title$="/fileKindTree.ts"]').first().click();
+    await page
+      .locator('[data-review-sidebar] [data-item-type="file"][title$="/fileKindTree.ts"]')
+      .first()
+      .click();
     await expect(page.locator('[data-file-view-switch]')).toBeVisible();
 
     // Go to File (Mod+P): fuzzy over the whole repository; the changed file is marked.
     await page.keyboard.press('ControlOrMeta+p');
     await expect(page.locator('[data-go-to-file]')).toBeVisible();
     await page.keyboard.type('bft');
-    await expect(page.locator('[data-goto-path]').first()).toHaveAttribute('data-goto-path', 'packages/review-editor/utils/buildFileTree.ts');
+    await expect(page.locator('[data-goto-path]').first()).toHaveAttribute(
+      'data-goto-path',
+      'packages/review-editor/utils/buildFileTree.ts',
+    );
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Backspace');
     await page.keyboard.type('fkt');
-    await expect(page.locator('[data-goto-path="packages/review-editor/utils/fileKindTree.ts"] [data-goto-status]')).toHaveText('M');
+    await expect(
+      page.locator(
+        '[data-goto-path="packages/review-editor/utils/fileKindTree.ts"] [data-goto-status]',
+      ),
+    ).toHaveText('M');
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Backspace');
@@ -419,7 +590,10 @@ test('Go to File, Go to Definition and References into tabs, Back / Forward, nex
     await page.keyboard.press('F12');
     const kinds = page.locator('[data-repo-file-view="packages/shared/kinds.ts"]');
     await expect(kinds).toBeVisible({ timeout: 20_000 });
-    await expect(floatBack).toHaveAttribute('aria-label', 'Back to fileKindTree.ts:5 · Go to Definition');
+    await expect(floatBack).toHaveAttribute(
+      'aria-label',
+      'Back to fileKindTree.ts:5 · Go to Definition',
+    );
     await expect(kinds.locator('[data-line="3"][data-selected-line]').first()).toBeAttached();
     await page.screenshot({ path: join(proofDir, '07-definition.png') });
 
@@ -427,25 +601,45 @@ test('Go to File, Go to Definition and References into tabs, Back / Forward, nex
     // file view; Back puts the file back on Changes.
     await page.keyboard.press(back);
     await expect(activeTab).toHaveText('fileKindTree.ts');
-    await page.locator('[data-char]', { hasText: /^line2$/ }).last().hover();
+    await page
+      .locator('[data-char]', { hasText: /^line2$/ })
+      .last()
+      .hover();
     await page.keyboard.press('F12');
     const longWhole = page.locator('[data-whole-file-view="packages/shared/long.ts"]');
     await expect(longWhole).toBeVisible({ timeout: 20_000 });
     await expect(longWhole.locator('[data-line="2"][data-selected-line]').first()).toBeAttached();
     await page.keyboard.press(back);
     await expect(activeTab).toHaveText('fileKindTree.ts');
-    await page.locator('[data-review-sidebar] [data-item-type="file"][title$="/long.ts"]').first().click();
-    await expect(page.locator('[data-file-view="changes"]')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('[data-review-sidebar] [data-item-type="file"][title$="/fileKindTree.ts"]').first().click();
+    await page
+      .locator('[data-review-sidebar] [data-item-type="file"][title$="/long.ts"]')
+      .first()
+      .click();
+    await expect(page.locator('[data-file-view="changes"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page
+      .locator('[data-review-sidebar] [data-item-type="file"][title$="/fileKindTree.ts"]')
+      .first()
+      .click();
     await expect(activeTab).toHaveText('fileKindTree.ts');
-    await page.locator('[data-char]', { hasText: /^kindLabel$/ }).last().hover();
+    await page
+      .locator('[data-char]', { hasText: /^kindLabel$/ })
+      .last()
+      .hover();
     await page.keyboard.press('F12');
     await expect(kinds).toBeVisible({ timeout: 20_000 });
 
     // Shift+F12 on the definition: the references panel; a result opens in a tab.
-    await kinds.locator('[data-line="3"] [data-char]', { hasText: /^kindLabel$/ }).first().hover();
+    await kinds
+      .locator('[data-line="3"] [data-char]', { hasText: /^kindLabel$/ })
+      .first()
+      .hover();
     await page.keyboard.press('Shift+F12');
-    const reference = page.locator('[data-code-nav-location^="packages/review-editor/utils/fileKindTree.ts:"]').first();
+    const reference = page
+      .locator('[data-code-nav-location^="packages/review-editor/utils/fileKindTree.ts:"]')
+      .first();
     await expect(reference).toBeVisible({ timeout: 20_000 });
     await reference.click();
     await expect(floatBack).toHaveAttribute('aria-label', /^Back to kinds\.ts:\d+ · References$/);
@@ -453,20 +647,31 @@ test('Go to File, Go to Definition and References into tabs, Back / Forward, nex
     await page.screenshot({ path: join(proofDir, '07-refs.png') });
 
     // Next change: this diff fits the screen, so on to the next changed file.
-    await page.locator('[data-review-sidebar] [data-item-type="file"][title$="/fileKindTree.ts"]').first().click();
+    await page
+      .locator('[data-review-sidebar] [data-item-type="file"][title$="/fileKindTree.ts"]')
+      .first()
+      .click();
     await expect(activeTab).toHaveText('fileKindTree.ts');
     await page.keyboard.press('Alt+F5');
     await expect(activeTab).toHaveText('long.ts');
     // In a diff taller than the screen it walks the runs of changes, down and back up.
-    const scrollTop = () => page.evaluate(() => {
-      const host = document.querySelector('[data-pane-active] [data-pane-panel] diffs-container, [data-pane-panel] diffs-container, .dv-active-group diffs-container');
-      let node: Element | null = host;
-      while (node) {
-        if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight && /(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node.scrollTop;
-        node = node.parentElement;
-      }
-      return -1;
-    });
+    const scrollTop = () =>
+      page.evaluate(() => {
+        const host = document.querySelector(
+          '[data-pane-active] [data-pane-panel] diffs-container, [data-pane-panel] diffs-container, .dv-active-group diffs-container',
+        );
+        let node: Element | null = host;
+        while (node) {
+          if (
+            node instanceof HTMLElement &&
+            node.scrollHeight > node.clientHeight &&
+            /(auto|scroll)/.test(getComputedStyle(node).overflowY)
+          )
+            return node.scrollTop;
+          node = node.parentElement;
+        }
+        return -1;
+      });
     await expect.poll(scrollTop).toBeGreaterThan(-1);
     const first = await scrollTop();
     await page.keyboard.press('Alt+F5');
@@ -484,7 +689,9 @@ test('Go to File, Go to Definition and References into tabs, Back / Forward, nex
   }
 });
 
-test('Go to File from a text field on macOS needs ⌘ (⌃P stays the field\'s)', async ({ browser }) => {
+test("Go to File from a text field on macOS needs ⌘ (⌃P stays the field's)", async ({
+  browser,
+}) => {
   test.skip(!existsSync(binary), `compile the binary first: ${binary}`);
   const root = mkdtempSync(join(tmpdir(), 'plannotator-review-explorer-'));
   const repo = buildRepo(root);
@@ -492,13 +699,27 @@ test('Go to File from a text field on macOS needs ⌘ (⌃P stays the field\'s)'
   const env = reviewEnv(root, readyFile);
   let child: ChildProcess | undefined;
   try {
-    child = spawn(binary, ['review', '--diff-type', 'uncommitted'], { env, cwd: repo, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    child = spawn(binary, ['review', '--diff-type', 'uncommitted'], {
+      env,
+      cwd: repo,
+      stdio: 'ignore',
+    });
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     // The page reads the system from navigator.platform when it loads.
-    await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel' }));
-    await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })));
+    await context.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel' }),
+    );
+    await context.addCookies(
+      Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })),
+    );
     const page = await context.newPage();
     await page.goto(url);
     await expect(page.locator('[data-tree-scope-row]')).toBeVisible();
@@ -517,7 +738,9 @@ test('Go to File from a text field on macOS needs ⌘ (⌃P stays the field\'s)'
     // Escape puts focus back in the field it came from.
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-go-to-file]')).toHaveCount(0);
-    expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-test-field'))).toBe(true);
+    expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-test-field'))).toBe(
+      true,
+    );
     await context.close();
   } finally {
     await stopReview(child, root);

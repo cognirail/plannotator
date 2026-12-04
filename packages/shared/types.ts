@@ -14,16 +14,12 @@ export type {
   SinceBaseSectionEntry,
   SinceBaseSections,
   ReviewSourceKind,
-} from "./review-core";
+} from './review-core';
 
-export type {
-  CommitDiffInfo,
-  CommitHistoryPage,
-  CommitListEntry,
-} from "./commit-history";
+export type { CommitDiffInfo, CommitHistoryPage, CommitListEntry } from './commit-history';
 
 export type {
   WorkspaceDiffType,
   WorkspaceRepoState,
   WorkspaceReviewState,
-} from "./review-workspace";
+} from './review-workspace';

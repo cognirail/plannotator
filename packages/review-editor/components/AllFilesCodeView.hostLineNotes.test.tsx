@@ -18,7 +18,8 @@ import type { DiffFile } from '../types';
 import type { HostFileNote, HostLineNote } from './hostLineNotes';
 
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -38,20 +39,33 @@ let items = new Map<string, Item>();
 /** The ids of each `updateItem`, in order. */
 let updates: string[] = [];
 // Called as CodeView does since @pierre/diffs 1.6: (annotation, fileDiff, item).
-let renderAnnotation: (annotation: Ann, fileDiff: unknown, item: Item) => React.ReactNode = () => null;
+let renderAnnotation: (annotation: Ann, fileDiff: unknown, item: Item) => React.ReactNode = () =>
+  null;
 let renderCustomHeader: (item: Item) => React.ReactNode = () => null;
 /** The options CodeView was last given. */
 let viewOptions: { itemMetrics?: { diffHeaderHeight?: number } } = {};
 
 mock.module('@pierre/diffs/react', () => ({
   CodeView: React.forwardRef(function MockCodeView(
-    props: { initialItems?: Item[]; containerRef?: React.Ref<HTMLDivElement>; className?: string; renderAnnotation: typeof renderAnnotation; renderCustomHeader: typeof renderCustomHeader; options?: typeof viewOptions },
+    props: {
+      initialItems?: Item[];
+      containerRef?: React.Ref<HTMLDivElement>;
+      className?: string;
+      renderAnnotation: typeof renderAnnotation;
+      renderCustomHeader: typeof renderCustomHeader;
+      options?: typeof viewOptions;
+    },
     ref: React.ForwardedRef<unknown>,
   ) {
     const seeded = useRef(false);
     if (!seeded.current) {
       seeded.current = true;
-      items = new Map((props.initialItems ?? []).map((item) => [item.id, { ...item, annotations: [...item.annotations] }]));
+      items = new Map(
+        (props.initialItems ?? []).map((item) => [
+          item.id,
+          { ...item, annotations: [...item.annotations] },
+        ]),
+      );
     }
     renderAnnotation = props.renderAnnotation;
     renderCustomHeader = props.renderCustomHeader;
@@ -90,7 +104,12 @@ mock.module('@pierre/diffs/react', () => ({
 
 mock.module('./ToolbarHost', () => ({
   ToolbarHost: React.forwardRef(function MockToolbarHost(_props, ref) {
-    useImperativeHandle(ref, () => ({ handleLineSelectionEnd: () => {}, openLineAnnotation: () => {}, handleTokenClick: () => {}, startEdit: () => {} }));
+    useImperativeHandle(ref, () => ({
+      handleLineSelectionEnd: () => {},
+      openLineAnnotation: () => {},
+      handleTokenClick: () => {},
+      startEdit: () => {},
+    }));
     return null;
   }),
 }));
@@ -109,15 +128,37 @@ const fileOf = (path: string): DiffFile => ({
   status: 'modified',
 });
 const files = [fileOf('a.ts'), fileOf('b.ts')];
-const mine: CodeAnnotation = { id: 'mine', type: 'comment', scope: 'line', filePath: 'a.ts', lineStart: 2, lineEnd: 2, side: 'new', text: 'my words', createdAt: 1 };
-const note = (id: string, filePath: string, key = id, line = 2): HostLineNote => ({ id, filePath, line, side: 'new', key, render: () => <i data-note={id}>{key}</i> });
+const mine: CodeAnnotation = {
+  id: 'mine',
+  type: 'comment',
+  scope: 'line',
+  filePath: 'a.ts',
+  lineStart: 2,
+  lineEnd: 2,
+  side: 'new',
+  text: 'my words',
+  createdAt: 1,
+};
+const note = (id: string, filePath: string, key = id, line = 2): HostLineNote => ({
+  id,
+  filePath,
+  line,
+  side: 'new',
+  key,
+  render: () => <i data-note={id}>{key}</i>,
+});
 
-function draw(hostLineNotes?: readonly HostLineNote[], annotations: CodeAnnotation[] = [mine], hostFileNotes?: readonly HostFileNote[], shown: DiffFile[] = files) {
+function draw(
+  hostLineNotes?: readonly HostLineNote[],
+  annotations: CodeAnnotation[] = [mine],
+  hostFileNotes?: readonly HostFileNote[],
+  shown: DiffFile[] = files,
+) {
   return act(async () => {
     root!.render(
       <AllFilesCodeView
         files={shown}
-        diffStyle="unified"
+        diffStyle='unified'
         annotations={annotations}
         {...(hostLineNotes ? { hostLineNotes } : {})}
         {...(hostFileNotes ? { hostFileNotes } : {})}
@@ -143,11 +184,25 @@ async function mount(hostLineNotes?: readonly HostLineNote[]) {
   await draw(hostLineNotes);
 }
 
-const kinds = (id: string) => items.get(id)!.annotations.map((a) => `${a.metadata.kind ?? 'annotation'}:${a.metadata.annotationId}`);
-const drawn = (id: string, index: number) => renderToStaticMarkup(<>{renderAnnotation(items.get(id)!.annotations[index]!, items.get(id)!.fileDiff, items.get(id)!)}</>);
+const kinds = (id: string) =>
+  items
+    .get(id)!
+    .annotations.map((a) => `${a.metadata.kind ?? 'annotation'}:${a.metadata.annotationId}`);
+const drawn = (id: string, index: number) =>
+  renderToStaticMarkup(
+    <>
+      {renderAnnotation(
+        items.get(id)!.annotations[index]!,
+        items.get(id)!.fileDiff,
+        items.get(id)!,
+      )}
+    </>,
+  );
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -160,7 +215,7 @@ afterAll(() => {
 });
 
 describe.if(hasDom)("the host's notes under lines", () => {
-  test('seeded with the diff, above the person\'s own comment on the line, drawn by the host', async () => {
+  test("seeded with the diff, above the person's own comment on the line, drawn by the host", async () => {
     await mount([note('t1', 'a.ts')]);
     expect(kinds('a.ts')).toEqual(['host-note:t1', 'annotation:mine']);
     expect(drawn('a.ts', 0)).toBe('<i data-note="t1">t1</i>');
@@ -199,8 +254,23 @@ describe.if(hasDom)("the host's notes under lines", () => {
   });
 });
 
-const fileNote = (id: string, filePath: string, key = id): HostFileNote => ({ id, filePath, key, render: () => <b data-file-note={id}>{key}</b> });
-const mineOnFile: CodeAnnotation = { id: 'mine-file', type: 'comment', scope: 'file', filePath: 'a.ts', lineStart: 0, lineEnd: 0, side: 'new', text: 'my words on the file', createdAt: 2 };
+const fileNote = (id: string, filePath: string, key = id): HostFileNote => ({
+  id,
+  filePath,
+  key,
+  render: () => <b data-file-note={id}>{key}</b>,
+});
+const mineOnFile: CodeAnnotation = {
+  id: 'mine-file',
+  type: 'comment',
+  scope: 'file',
+  filePath: 'a.ts',
+  lineStart: 0,
+  lineEnd: 0,
+  side: 'new',
+  text: 'my words on the file',
+  createdAt: 2,
+};
 /** The item's header as the slot would draw it, in the DOM. */
 async function header(id: string): Promise<string> {
   const box = document.createElement('div');
@@ -213,7 +283,8 @@ async function header(id: string): Promise<string> {
   box.remove();
   return markup;
 }
-const fileNotesIn = (markup: string) => [...markup.matchAll(/data-file-note="([^"]+)"/g)].map((m) => m[1]);
+const fileNotesIn = (markup: string) =>
+  [...markup.matchAll(/data-file-note="([^"]+)"/g)].map((m) => m[1]);
 
 describe.if(hasDom)("the host's notes on whole files", () => {
   test("under the file's header in the order given, above the person's own comment on the file; never on a line", async () => {
@@ -265,7 +336,10 @@ describe.if(hasDom)("a file note's known height", () => {
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
-    const sized = (id: string, filePath: string, height?: number): HostFileNote => ({ ...fileNote(id, filePath), ...(height === undefined ? {} : { height }) });
+    const sized = (id: string, filePath: string, height?: number): HostFileNote => ({
+      ...fileNote(id, filePath),
+      ...(height === undefined ? {} : { height }),
+    });
     await draw([], [mine], [], [files[0]!]);
     const bare = viewOptions.itemMetrics!.diffHeaderHeight!;
     await draw([], [mine], [sized('w1', 'a.ts', 32), sized('w2', 'a.ts', 32)], [files[0]!]);

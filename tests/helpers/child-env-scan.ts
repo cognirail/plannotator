@@ -16,13 +16,13 @@
  * finding too: write the options inline, or put `child-env-guard: <why>` in a
  * comment on the call's line or the line above, saying why the env is safe.
  */
-import { callArgs, stripComments } from "./real-inbox-scan";
+import { callArgs, stripComments } from './real-inbox-scan';
 
 /** The marker that lets one call through: `child-env-guard: <why the env is safe>`. */
-export const CHILD_ENV_EXEMPT_MARK = "child-env-guard:";
+export const CHILD_ENV_EXEMPT_MARK = 'child-env-guard:';
 
 /** node:child_process calls that read the startup env under Bun. The async ones read the live env. */
-const SYNC_CALLS = new Set(["spawnSync", "execFileSync", "execSync"]);
+const SYNC_CALLS = new Set(['spawnSync', 'execFileSync', 'execSync']);
 
 export function lineOf(text: string, index: number): number {
   let line = 1;
@@ -31,33 +31,41 @@ export function lineOf(text: string, index: number): number {
 }
 
 function exempt(rawLines: string[], line: number): boolean {
-  return [line, line - 1].some((n) => (rawLines[n - 1] ?? "").includes(CHILD_ENV_EXEMPT_MARK));
+  return [line, line - 1].some((n) => (rawLines[n - 1] ?? '').includes(CHILD_ENV_EXEMPT_MARK));
 }
 
 /** Local names bound to node:child_process's `calls` (its synchronous ones by default), and namespace names. */
-export function childProcessBindings(text: string, calls: ReadonlySet<string> = SYNC_CALLS): { names: Set<string>; namespaces: Set<string> } {
+export function childProcessBindings(
+  text: string,
+  calls: ReadonlySet<string> = SYNC_CALLS,
+): { names: Set<string>; namespaces: Set<string> } {
   const names = new Set<string>();
   const namespaces = new Set<string>();
   const importRe = /import\s+([^;]*?)\s+from\s+["'](?:node:)?child_process["']/g;
   for (const m of text.matchAll(importRe)) {
-    const clause = m[1]!.replace(/\btype\b\s+/g, "");
+    const clause = m[1]!.replace(/\btype\b\s+/g, '');
     const named = clause.match(/\{([^}]*)\}/);
     if (named) {
-      for (const part of named[1]!.split(",")) {
+      for (const part of named[1]!.split(',')) {
         const [orig, alias] = part.trim().split(/\s+as\s+/);
         if (orig && calls.has(orig.trim())) names.add((alias ?? orig).trim());
       }
     }
     const ns = clause.match(/\*\s+as\s+([\w$]+)/);
     if (ns) namespaces.add(ns[1]!);
-    const def = clause.replace(/\{[^}]*\}/, "").replace(/\*\s+as\s+[\w$]+/, "").replace(/,/g, " ").trim();
+    const def = clause
+      .replace(/\{[^}]*\}/, '')
+      .replace(/\*\s+as\s+[\w$]+/, '')
+      .replace(/,/g, ' ')
+      .trim();
     if (/^[\w$]+$/.test(def)) namespaces.add(def);
   }
-  const requireRe = /(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*require\(\s*["'](?:node:)?child_process["']\s*\)/g;
+  const requireRe =
+    /(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*require\(\s*["'](?:node:)?child_process["']\s*\)/g;
   for (const m of text.matchAll(requireRe)) {
     const target = m[1]!;
-    if (target.startsWith("{")) {
-      for (const part of target.slice(1, -1).split(",")) {
+    if (target.startsWith('{')) {
+      for (const part of target.slice(1, -1).split(',')) {
         const [orig, alias] = part.trim().split(/\s*:\s*/);
         if (orig && calls.has(orig.trim())) names.add((alias ?? orig).trim());
       }
@@ -72,7 +80,7 @@ export function objectProperties(literal: string): string[] {
   return callArgs(literal, 0);
 }
 
-type EnvVerdict = "ok" | "missing" | "unreadable" | "undefined";
+type EnvVerdict = 'ok' | 'missing' | 'unreadable' | 'undefined';
 
 /** What an options object literal says about `env`. */
 function envOf(literal: string): EnvVerdict {
@@ -81,28 +89,29 @@ function envOf(literal: string): EnvVerdict {
   let verdict: EnvVerdict | null = null;
   let spread = false;
   for (const prop of objectProperties(literal)) {
-    if (prop.startsWith("...")) {
+    if (prop.startsWith('...')) {
       spread = true;
-      if (verdict !== null) verdict = "unreadable";
+      if (verdict !== null) verdict = 'unreadable';
       continue;
     }
     const m = prop.match(/^(?:env|"env"|'env')\s*(?::\s*([\s\S]*))?$/);
     if (!m) continue;
-    const value = (m[1] ?? "env").trim();
-    if (value === "undefined") verdict = "undefined";
+    const value = (m[1] ?? 'env').trim();
+    if (value === 'undefined') verdict = 'undefined';
     // `command.env` / `opts?.env`: an optional field, undefined when unset.
-    else if (value !== "process.env" && /^[\w$]+(?:\??\.[\w$]+)*\??\.env$/.test(value)) verdict = "undefined";
-    else verdict = "ok";
+    else if (value !== 'process.env' && /^[\w$]+(?:\??\.[\w$]+)*\??\.env$/.test(value))
+      verdict = 'undefined';
+    else verdict = 'ok';
   }
-  return verdict ?? (spread ? "unreadable" : "missing");
+  return verdict ?? (spread ? 'unreadable' : 'missing');
 }
 
 /** Whether `Bun.which`'s options literal names a `PATH` (a spread after it: no). */
 function namesPath(literal: string | undefined): boolean {
-  if (!literal?.startsWith("{")) return false;
+  if (!literal?.startsWith('{')) return false;
   let named = false;
   for (const prop of objectProperties(literal)) {
-    if (prop.startsWith("...")) named = false;
+    if (prop.startsWith('...')) named = false;
     else if (/^(?:PATH|"PATH"|'PATH')\s*(?::|$)/.test(prop)) named = true;
   }
   return named;
@@ -115,7 +124,7 @@ function namesPath(literal: string | undefined): boolean {
  */
 export function childEnvFindings(source: string): string[] {
   const text = stripComments(source);
-  const rawLines = source.split("\n");
+  const rawLines = source.split('\n');
   const findings: string[] = [];
   const { names, namespaces } = childProcessBindings(text);
 
@@ -124,7 +133,7 @@ export function childEnvFindings(source: string): string[] {
     calls.push({ index: m.index!, open: m.index! + m[0].length - 1, kind: `Bun.${m[1]}` });
   }
   for (const name of names) {
-    const re = new RegExp(`(?<![\\w$.])${name.replace(/\$/g, "\\$")}\\s*\\(`, "g");
+    const re = new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}\\s*\\(`, 'g');
     for (const m of text.matchAll(re)) {
       // Skip the import itself (`{ spawnSync }` has no paren) and declarations.
       if (/function\s+$/.test(text.slice(Math.max(0, m.index! - 12), m.index!))) continue;
@@ -132,7 +141,10 @@ export function childEnvFindings(source: string): string[] {
     }
   }
   for (const ns of namespaces) {
-    const re = new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\s*\\.\\s*(spawnSync|execFileSync|execSync)\\s*\\(`, "g");
+    const re = new RegExp(
+      `(?<![\\w$.])${ns.replace(/\$/g, '\\$')}\\s*\\.\\s*(spawnSync|execFileSync|execSync)\\s*\\(`,
+      'g',
+    );
     for (const m of text.matchAll(re)) {
       calls.push({ index: m.index!, open: m.index! + m[0].length - 1, kind: `${ns}.${m[1]}` });
     }
@@ -143,28 +155,31 @@ export function childEnvFindings(source: string): string[] {
     if (exempt(rawLines, line)) continue;
     const args = callArgs(text, call.open);
 
-    if (call.kind === "Bun.which") {
-      if (!namesPath(args[1])) findings.push(`${line}: Bun.which without { PATH } searches the startup PATH`);
+    if (call.kind === 'Bun.which') {
+      if (!namesPath(args[1]))
+        findings.push(`${line}: Bun.which without { PATH } searches the startup PATH`);
       continue;
     }
 
     // Bun.spawn({ cmd, … }) takes one options object; every other form takes
     // the options after the command (and, for spawnSync/execFileSync, after
     // an args array).
-    const candidates = call.kind.startsWith("Bun.") && args[0]?.startsWith("{") ? [args[0]] : args.slice(1);
-    const literal = candidates.find((a) => a.startsWith("{"));
+    const candidates =
+      call.kind.startsWith('Bun.') && args[0]?.startsWith('{') ? [args[0]] : args.slice(1);
+    const literal = candidates.find((a) => a.startsWith('{'));
     let verdict: EnvVerdict;
     if (literal) verdict = envOf(literal);
     else {
       // Only arrays (or nothing) after the command: no options at all.
-      const others = candidates.filter((a) => !a.startsWith("["));
-      verdict = others.length === 0 ? "missing" : "unreadable";
+      const others = candidates.filter((a) => !a.startsWith('['));
+      verdict = others.length === 0 ? 'missing' : 'unreadable';
     }
-    if (verdict === "ok") continue;
+    if (verdict === 'ok') continue;
     const what = {
       missing: "passes no env, so the child gets Bun's startup environment",
-      undefined: "passes an env that may be undefined, so the child may get Bun's startup environment",
-      unreadable: "passes options the scan cannot read; write them inline with an env",
+      undefined:
+        "passes an env that may be undefined, so the child may get Bun's startup environment",
+      unreadable: 'passes options the scan cannot read; write them inline with an env',
     }[verdict];
     findings.push(`${line}: ${call.kind} ${what}`);
   }

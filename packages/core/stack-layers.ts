@@ -29,7 +29,13 @@
  * server can build it and send it as JSON.
  */
 
-import { diffHunkLines, parseDiffToFiles, stripPatchColor, type DiffHunk, type DiffHunkLine } from "./diff-files";
+import {
+  diffHunkLines,
+  parseDiffToFiles,
+  stripPatchColor,
+  type DiffHunk,
+  type DiffHunkLine,
+} from './diff-files';
 
 /** One layer of a stack: its id and its own diff. */
 export interface StackLayer {
@@ -44,7 +50,8 @@ export interface LineSpan {
   end: number;
 }
 
-export type LineOrigin = { kind: "layer"; id: string } | { kind: "several"; ids: string[] } | { kind: "unknown" };
+export type LineOrigin =
+  { kind: 'layer'; id: string } | { kind: 'several'; ids: string[] } | { kind: 'unknown' };
 
 /**
  * Per path, runs of consecutive lines with the same layers (indexes into
@@ -60,7 +67,7 @@ export type StackLineRuns = Record<string, [start: number, end: number, layers: 
  * both happen the reason is `unreadable`, since updating the stack cannot fix it.
  * A stale layer's own `+` lines keep its label; the lines below it lose theirs.
  */
-export type StackGap = "stale" | "unreadable";
+export type StackGap = 'stale' | 'unreadable';
 
 /**
  * Layer ids bottom to top, and the lines each one wrote. `ok`: every file was
@@ -68,8 +75,7 @@ export type StackGap = "stale" | "unreadable";
  * labelled. `unavailable`: nothing is labelled, and `reason` says why.
  */
 export type StackLineMap = { ids: readonly string[]; runs: StackLineRuns } & (
-  | { status: "ok" }
-  | { status: "partial" | "unavailable"; reason: StackGap }
+  { status: 'ok' } | { status: 'partial' | 'unavailable'; reason: StackGap }
 );
 
 /** The layers that wrote a line (bottom to top), and its text. */
@@ -115,22 +121,31 @@ interface Walk {
  * content is the top layer's (by blob id) and each labelled line's text is the
  * text its layer wrote.
  */
-export function mapStackLines(layers: readonly StackLayer[], check: { reviewPatch: string }): StackLineMap {
+export function mapStackLines(
+  layers: readonly StackLayer[],
+  check: { reviewPatch: string },
+): StackLineMap {
   const ids = layers.map((layer) => layer.id);
-  const unreadable: StackLineMap = { status: "unavailable", reason: "unreadable", ids, runs: {} };
+  const unreadable: StackLineMap = { status: 'unavailable', reason: 'unreadable', ids, runs: {} };
   const walk: Walk = { claims: new Map(), blobs: new Map(), gaps: new Set() };
   for (const [index, layer] of layers.entries()) {
     const steps = fileSteps(layer.patch);
-    if (!steps) return unreadable;
+    if (!steps) {
+      return unreadable;
+    }
     applyLayer(walk, steps, index);
   }
   const review = fileSteps(check.reviewPatch);
-  if (!review) return unreadable;
+  if (!review) {
+    return unreadable;
+  }
   const runs = toRuns(keepReviewedLines(walk, review));
-  if (walk.gaps.size === 0) return { status: "ok", ids, runs };
+  if (walk.gaps.size === 0) {
+    return { status: 'ok', ids, runs };
+  }
   // `unreadable` first: updating the stack does not fix it.
-  const reason = walk.gaps.has("unreadable") ? "unreadable" : "stale";
-  return { status: Object.keys(runs).length > 0 ? "partial" : "unavailable", reason, ids, runs };
+  const reason = walk.gaps.has('unreadable') ? 'unreadable' : 'stale';
+  return { status: Object.keys(runs).length > 0 ? 'partial' : 'unavailable', reason, ids, runs };
 }
 
 /** Every layer that wrote lines in a span: one, several (bottom to top), or none known. */
@@ -138,15 +153,23 @@ export function lineOrigin(map: StackLineMap, span: LineSpan): LineOrigin {
   const runs = Object.hasOwn(map.runs, span.path) ? map.runs[span.path] : [];
   const layers = new Set<number>();
   for (const [start, end, written] of runs) {
-    if (start <= span.end && end >= span.start) for (const layer of written) layers.add(layer);
+    if (start <= span.end && end >= span.start) {
+      for (const layer of written) {
+        layers.add(layer);
+      }
+    }
   }
   const ids = [...layers]
     .sort((a, b) => a - b)
     .map((layer) => map.ids[layer])
     .filter((id) => id !== undefined);
-  if (ids.length === 0) return { kind: "unknown" };
-  if (ids.length === 1) return { kind: "layer", id: ids[0] };
-  return { kind: "several", ids };
+  if (ids.length === 0) {
+    return { kind: 'unknown' };
+  }
+  if (ids.length === 1) {
+    return { kind: 'layer', id: ids[0] };
+  }
+  return { kind: 'several', ids };
 }
 
 // ── Reading a diff ──────────────────────────────────────────────────────────
@@ -162,23 +185,29 @@ const BINARY_LINE = /^(?:Binary files |GIT binary patch$)/m;
 function fileSteps(patch: string): FileStep[] | null {
   const files = parseDiffToFiles(patch);
   const headers = stripPatchColor(patch).match(FILE_HEADER)?.length ?? 0;
-  if (files.length !== headers || (headers === 0 && patch.trim() !== "")) return null;
+  if (files.length !== headers || (headers === 0 && patch.trim() !== '')) {
+    return null;
+  }
   const steps: FileStep[] = [];
   const froms = new Set<string>();
   const tos = new Set<string>();
   for (const file of files) {
     const hunks = diffHunkLines(file.patch);
-    if (!hunks) return null;
+    if (!hunks) {
+      return null;
+    }
     const blobs = INDEX_LINE.exec(file.patch);
     const step: FileStep = {
-      from: file.status === "added" ? null : (file.oldPath ?? file.path),
-      to: file.status === "deleted" ? null : file.path,
+      from: file.status === 'added' ? null : (file.oldPath ?? file.path),
+      to: file.status === 'deleted' ? null : file.path,
       oldBlob: blobs?.[1] ?? null,
       newBlob: blobs?.[2] ?? null,
       binary: hunks.length === 0 && BINARY_LINE.test(file.patch),
       hunks,
     };
-    if (!addOnce(froms, step.from) || !addOnce(tos, step.to)) return null;
+    if (!addOnce(froms, step.from) || !addOnce(tos, step.to)) {
+      return null;
+    }
     steps.push(step);
   }
   return steps;
@@ -186,16 +215,20 @@ function fileSteps(patch: string): FileStep[] | null {
 
 /** Adds a path to a set; false when it was already there. */
 function addOnce(paths: Set<string>, path: string | null): boolean {
-  if (path === null) return true;
-  if (paths.has(path)) return false;
+  if (path === null) {
+    return true;
+  }
+  if (paths.has(path)) {
+    return false;
+  }
   paths.add(path);
   return true;
 }
 
 // ── Blob ids: each layer must start where the one below ended ───────────────
 
-const NO_BLOB = "0000000";
-const EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+const NO_BLOB = '0000000';
+const EMPTY_BLOB = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
 
 /** Abbreviated ids of one blob: the shorter is a prefix of the longer. */
 function sameBlob(a: string, b: string): boolean {
@@ -217,14 +250,27 @@ function changesLines(step: FileStep): boolean {
  * holds the paths the same diff deletes or renames away: a file added at one
  * of them (a file turned symlink is a delete and an add) starts from nothing.
  */
-function traceStep(blobs: Blobs, vacated: ReadonlySet<string>, step: FileStep): "follow" | "forget" | StackGap {
-  if (step.oldBlob === null || step.newBlob === null) return changesLines(step) ? "unreadable" : "follow";
-  const below = step.from === null && vacated.has(step.to!) ? undefined : blobs.get((step.from ?? step.to)!);
-  if (below !== undefined && !sameBlob(below, step.oldBlob)) return "stale";
-  if (step.binary) return "forget";
+function traceStep(
+  blobs: Blobs,
+  vacated: ReadonlySet<string>,
+  step: FileStep,
+): 'follow' | 'forget' | StackGap {
+  if (step.oldBlob === null || step.newBlob === null) {
+    return changesLines(step) ? 'unreadable' : 'follow';
+  }
+  const below =
+    step.from === null && vacated.has(step.to!) ? undefined : blobs.get((step.from ?? step.to)!);
+  if (below !== undefined && !sameBlob(below, step.oldBlob)) {
+    return 'stale';
+  }
+  if (step.binary) {
+    return 'forget';
+  }
   const changedUnseen = step.hunks.length === 0 && !sameBlob(step.oldBlob, step.newBlob);
-  if (changedUnseen && !(hasNoLines(step.oldBlob) && hasNoLines(step.newBlob))) return "unreadable";
-  return "follow";
+  if (changedUnseen && !(hasNoLines(step.oldBlob) && hasNoLines(step.newBlob))) {
+    return 'unreadable';
+  }
+  return 'follow';
 }
 
 /**
@@ -233,13 +279,22 @@ function traceStep(blobs: Blobs, vacated: ReadonlySet<string>, step: FileStep): 
  */
 function recordBlobs(walk: Walk, steps: readonly FileStep[]): void {
   const after = new Map(walk.blobs);
-  for (const step of steps) if (step.from !== null && step.from !== step.to) after.set(step.from, NO_BLOB);
   for (const step of steps) {
-    if (step.to === null) continue;
+    if (step.from !== null && step.from !== step.to) {
+      after.set(step.from, NO_BLOB);
+    }
+  }
+  for (const step of steps) {
+    if (step.to === null) {
+      continue;
+    }
     const kept = step.from === null || changesLines(step) ? undefined : walk.blobs.get(step.from);
     const blob = step.newBlob ?? kept;
-    if (blob === undefined) after.delete(step.to);
-    else after.set(step.to, blob);
+    if (blob === undefined) {
+      after.delete(step.to);
+    } else {
+      after.set(step.to, blob);
+    }
   }
   walk.blobs = after;
 }
@@ -253,21 +308,33 @@ function recordBlobs(walk: Walk, steps: readonly FileStep[]): void {
 function applyLayer(walk: Walk, steps: readonly FileStep[], layer: number): void {
   const before = walk.claims;
   const after = new Map(before);
-  for (const step of steps) if (step.from !== null) after.delete(step.from);
-  const vacated = new Set(steps.flatMap((step) => (step.from !== null && step.from !== step.to ? [step.from] : [])));
+  for (const step of steps) {
+    if (step.from !== null) {
+      after.delete(step.from);
+    }
+  }
+  const vacated = new Set(
+    steps.flatMap((step) => (step.from !== null && step.from !== step.to ? [step.from] : [])),
+  );
   for (const step of steps) {
     const verdict = traceStep(walk.blobs, vacated, step);
-    if (verdict === "stale" || verdict === "unreadable") walk.gaps.add(verdict);
-    if (step.to === null) continue;
+    if (verdict === 'stale' || verdict === 'unreadable') {
+      walk.gaps.add(verdict);
+    }
+    if (step.to === null) {
+      continue;
+    }
     // A stale layer still wrote its own `+` lines: they are labelled, and
     // nothing from below the break is carried up or inherited.
     const lines =
-      verdict === "follow"
+      verdict === 'follow'
         ? followStep(step.from === null ? undefined : before.get(step.from), step, layer)
-        : verdict === "stale" && !step.binary
+        : verdict === 'stale' && !step.binary
           ? followStep(undefined, step, layer)
           : null;
-    if (verdict === "follow" && !lines) walk.gaps.add("stale");
+    if (verdict === 'follow' && !lines) {
+      walk.gaps.add('stale');
+    }
     after.set(step.to, lines ?? new Map());
   }
   walk.claims = after;
@@ -279,10 +346,16 @@ function applyLayer(walk: Walk, steps: readonly FileStep[], layer: number): void
  * then its own `+` lines. Null when a line it deletes or keeps does not have
  * the text a lower layer wrote there: it is not based on the layer below.
  */
-function followStep(before: ReadonlyMap<number, Claim> | undefined, step: FileStep, layer: number): Map<number, Claim> | null {
+function followStep(
+  before: ReadonlyMap<number, Claim> | undefined,
+  step: FileStep,
+  layer: number,
+): Map<number, Claim> | null {
   const claims = before ?? new Map<number, Claim>();
   const lines = carryClaims(claims, step.hunks);
-  if (!lines) return null;
+  if (!lines) {
+    return null;
+  }
   for (const { line, replaced } of replacements(claims, step.hunks)) {
     lines.set(line.newLine, { layers: [...replaced, layer], text: line.text });
   }
@@ -294,15 +367,26 @@ function followStep(before: ReadonlyMap<number, Claim> | undefined, step: FileSt
  * kept lines move to their new number, deleted lines are gone. Null when a
  * kept or deleted line's text differs from its claim's.
  */
-function carryClaims(claims: ReadonlyMap<number, Claim>, hunks: readonly DiffHunk[]): Map<number, Claim> | null {
+function carryClaims(
+  claims: ReadonlyMap<number, Claim>,
+  hunks: readonly DiffHunk[],
+): Map<number, Claim> | null {
   const carried = new Map<number, Claim>();
   for (const hunk of hunks) {
     for (const line of hunk.lines) {
-      if (line.kind === "add") continue;
+      if (line.kind === 'add') {
+        continue;
+      }
       const claim = claims.get(line.oldLine);
-      if (!claim) continue;
-      if (claim.text !== line.text) return null;
-      if (line.kind === "context") carried.set(line.newLine, claim);
+      if (!claim) {
+        continue;
+      }
+      if (claim.text !== line.text) {
+        return null;
+      }
+      if (line.kind === 'context') {
+        carried.set(line.newLine, claim);
+      }
     }
   }
   let next = 0;
@@ -313,12 +397,14 @@ function carryClaims(claims: ReadonlyMap<number, Claim>, hunks: readonly DiffHun
       next += 1;
     }
     const inHunk = next < hunks.length && line >= hunks[next].oldStart;
-    if (!inHunk) carried.set(line + shift, claims.get(line)!);
+    if (!inHunk) {
+      carried.set(line + shift, claims.get(line)!);
+    }
   }
   return carried;
 }
 
-type AddedLine = Extract<DiffHunkLine, { kind: "add" }>;
+type AddedLine = Extract<DiffHunkLine, { kind: 'add' }>;
 
 /**
  * Each `+` line, with the earlier layers it inherits: those of the `-` lines
@@ -326,11 +412,20 @@ type AddedLine = Extract<DiffHunkLine, { kind: "add" }>;
  * one of them was written by the same layers. A block rewrite or re-indent
  * over mixed lines inherits nothing.
  */
-function replacements(claims: ReadonlyMap<number, Claim>, hunks: readonly DiffHunk[]): { line: AddedLine; replaced: number[] }[] {
+function replacements(
+  claims: ReadonlyMap<number, Claim>,
+  hunks: readonly DiffHunk[],
+): { line: AddedLine; replaced: number[] }[] {
   const out: { line: AddedLine; replaced: number[] }[] = [];
   for (const block of changeBlocks(hunks)) {
-    const replaced = sharedLayers(block.flatMap((line) => (line.kind === "del" ? [claims.get(line.oldLine)] : [])));
-    for (const line of block) if (line.kind === "add") out.push({ line, replaced });
+    const replaced = sharedLayers(
+      block.flatMap((line) => (line.kind === 'del' ? [claims.get(line.oldLine)] : [])),
+    );
+    for (const line of block) {
+      if (line.kind === 'add') {
+        out.push({ line, replaced });
+      }
+    }
   }
   return out;
 }
@@ -341,13 +436,16 @@ function changeBlocks(hunks: readonly DiffHunk[]): DiffHunkLine[][] {
   for (const hunk of hunks) {
     let block: DiffHunkLine[] = [];
     for (const line of hunk.lines) {
-      if (line.kind !== "context") block.push(line);
-      else if (block.length > 0) {
+      if (line.kind !== 'context') {
+        block.push(line);
+      } else if (block.length > 0) {
         blocks.push(block);
         block = [];
       }
     }
-    if (block.length > 0) blocks.push(block);
+    if (block.length > 0) {
+      blocks.push(block);
+    }
   }
   return blocks;
 }
@@ -355,7 +453,9 @@ function changeBlocks(hunks: readonly DiffHunk[]): DiffHunkLine[][] {
 /** The layers every claim has in common, when all of them exist and are the same; otherwise none. */
 function sharedLayers(claims: readonly (Claim | undefined)[]): number[] {
   const first = claims[0];
-  if (!first || claims.some((claim) => !claim || !sameLayers(claim.layers, first.layers))) return [];
+  if (!first || claims.some((claim) => !claim || !sameLayers(claim.layers, first.layers))) {
+    return [];
+  }
   return first.layers;
 }
 
@@ -365,14 +465,18 @@ function sharedLayers(claims: readonly (Claim | undefined)[]): number[] {
 function keepReviewedLines(walk: Walk, review: readonly FileStep[]): Claims {
   const kept: Claims = new Map();
   for (const step of review) {
-    if (step.to === null) continue;
+    if (step.to === null) {
+      continue;
+    }
     const gap = reviewGap(walk, step);
     if (gap) {
       walk.gaps.add(gap);
       continue;
     }
     const lines = reviewedClaims(walk.claims.get(step.to), step.hunks);
-    if (lines) kept.set(step.to, lines);
+    if (lines) {
+      kept.set(step.to, lines);
+    }
   }
   return kept;
 }
@@ -383,9 +487,11 @@ function keepReviewedLines(walk: Walk, review: readonly FileStep[]): Claims {
  * changed has no claims to tie.
  */
 function reviewGap(walk: Walk, step: FileStep): StackGap | null {
-  if (step.newBlob === null) return step.hunks.length > 0 ? "unreadable" : null;
+  if (step.newBlob === null) {
+    return step.hunks.length > 0 ? 'unreadable' : null;
+  }
   const top = walk.blobs.get(step.to!);
-  return top !== undefined && !sameBlob(top, step.newBlob) ? "stale" : null;
+  return top !== undefined && !sameBlob(top, step.newBlob) ? 'stale' : null;
 }
 
 /**
@@ -393,14 +499,23 @@ function reviewGap(walk: Walk, step: FileStep): StackGap | null {
  * a rename carried) have none. Null when a claim's text differs from the
  * line's: the review and the stack do not line up, so nothing is kept.
  */
-function reviewedClaims(claims: ReadonlyMap<number, Claim> | undefined, hunks: readonly DiffHunk[]): Map<number, Claim> | null {
+function reviewedClaims(
+  claims: ReadonlyMap<number, Claim> | undefined,
+  hunks: readonly DiffHunk[],
+): Map<number, Claim> | null {
   const kept = new Map<number, Claim>();
   for (const hunk of hunks) {
     for (const line of hunk.lines) {
-      if (line.kind !== "add") continue;
+      if (line.kind !== 'add') {
+        continue;
+      }
       const claim = claims?.get(line.newLine);
-      if (!claim) continue;
-      if (claim.text !== line.text) return null;
+      if (!claim) {
+        continue;
+      }
+      if (claim.text !== line.text) {
+        return null;
+      }
       kept.set(line.newLine, claim);
     }
   }
@@ -412,7 +527,9 @@ function toRuns(claims: Claims): StackLineRuns {
   const entries: [string, StackLineRuns[string]][] = [];
   for (const [path, lines] of claims) {
     const runs = linesToRuns(lines);
-    if (runs.length > 0) entries.push([path, runs]);
+    if (runs.length > 0) {
+      entries.push([path, runs]);
+    }
   }
   // fromEntries defines own keys, so a path like `__proto__` stays a path.
   return Object.fromEntries(entries);
@@ -423,8 +540,11 @@ function linesToRuns(lines: ReadonlyMap<number, Claim>): StackLineRuns[string] {
   for (const line of [...lines.keys()].sort((a, b) => a - b)) {
     const { layers } = lines.get(line)!;
     const last = runs.at(-1);
-    if (last && last[1] === line - 1 && sameLayers(last[2], layers)) last[1] = line;
-    else runs.push([line, line, layers]);
+    if (last && last[1] === line - 1 && sameLayers(last[2], layers)) {
+      last[1] = line;
+    } else {
+      runs.push([line, line, layers]);
+    }
   }
   return runs;
 }

@@ -18,7 +18,7 @@ import {
   readQuestionPictureSize,
 } from './questionPictureLayout';
 
-describe('a picture\'s shape from its size', () => {
+describe("a picture's shape from its size", () => {
   test.each([
     [3840, 600, 'pano'],
     [1440, 900, 'wide'],
@@ -35,11 +35,14 @@ describe('a picture\'s shape from its size', () => {
     expect(readQuestionPictureSize({ width: 0, height: 10 })).toBeNull();
     expect(readQuestionPictureSize({ width: '640', height: 480 })).toBeNull();
     expect(readQuestionPictureSize({ width: Number.NaN, height: 480 })).toBeNull();
-    expect(readQuestionPictureSize({ width: 640, height: 480 })).toEqual({ width: 640, height: 480 });
+    expect(readQuestionPictureSize({ width: 640, height: 480 })).toEqual({
+      width: 640,
+      height: 480,
+    });
   });
 });
 
-describe('a set\'s shape', () => {
+describe("a set's shape", () => {
   test('phone screenshots and full-page captures together are tall', () => {
     expect(questionPicturesShape(['tall', 'scroll', 'tall'])).toBe('tall');
   });
@@ -55,8 +58,14 @@ describe('a set\'s shape', () => {
 
 describe('how long the words run', () => {
   test('a link counts its text, not its URL; an image and the code and emphasis marks count nothing', () => {
-    expect(drawnTextColumns('see [the notes](https://example.com/a/very/long/path/that/is/never/drawn?tab=comments)')).toBe('see the notes'.length);
-    expect(drawnTextColumns('![a picture](shots/a.png) **bold** and `code`')).toBe('bold and code'.length);
+    expect(
+      drawnTextColumns(
+        'see [the notes](https://example.com/a/very/long/path/that/is/never/drawn?tab=comments)',
+      ),
+    ).toBe('see the notes'.length);
+    expect(drawnTextColumns('![a picture](shots/a.png) **bold** and `code`')).toBe(
+      'bold and code'.length,
+    );
   });
   test('CJK counts two columns a character', () => {
     expect(drawnTextColumns('設定ページ')).toBe(10);
@@ -69,7 +78,9 @@ describe('how long the words run', () => {
     expect(questionChoiceWords([{ label: 'a'.repeat(50) }])).toBe('short');
   });
   test('the longest choice decides, label and description together', () => {
-    expect(questionChoiceWords([{ label: 'A', description: 'b'.repeat(300) }, { label: 'B' }])).toBe('long');
+    expect(
+      questionChoiceWords([{ label: 'A', description: 'b'.repeat(300) }, { label: 'B' }]),
+    ).toBe('long');
     expect(questionChoiceWords([{ label: 'A', description: 'b'.repeat(500) }])).toBe('essay');
   });
 });

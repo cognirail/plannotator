@@ -18,21 +18,21 @@
  */
 
 export type DecisionActionId =
-  | 'primary'              // the left segment
-  | 'note-with-approval'   // "Approve with a note…" (approval flows only)
-  | 'request-changes'      // "Request changes…"
-  | 'note-with-feedback'   // "Send with a note…"
-  | 'approve-with-notes'   // review + gate-annotate; capability-gated
-  | 'discard-and-finish';  // "Done/Approve, discard n annotations…"
+  | 'primary' // the left segment
+  | 'note-with-approval' // "Approve with a note…" (approval flows only)
+  | 'request-changes' // "Request changes…"
+  | 'note-with-feedback' // "Send with a note…"
+  | 'approve-with-notes' // review + gate-annotate; capability-gated
+  | 'discard-and-finish'; // "Done/Approve, discard n annotations…"
 
 export type DecisionTone = 'success' | 'primary' | 'neutral' | 'destructive';
 
 export interface DecisionPrimary {
   id: 'primary';
-  label: string;            // 'Done' | 'Approve' | 'Send Feedback' | 'Post Comments'
-  shortLabel?: string;      // 'Send' — the lg-breakpoint label
-  mobileLabel?: string;     // compact/touch row label
-  title: string;            // tooltip / aria description
+  label: string; // 'Done' | 'Approve' | 'Send Feedback' | 'Post Comments'
+  shortLabel?: string; // 'Send' — the lg-breakpoint label
+  mobileLabel?: string; // compact/touch row label
+  title: string; // tooltip / aria description
   tone: Exclude<DecisionTone, 'destructive'>;
   icon?: 'check' | 'send';
   /**
@@ -46,11 +46,11 @@ export interface DecisionPrimary {
 }
 
 export interface DecisionComposer {
-  title: string;            // popover back-button title, e.g. 'Send with a note'
-  actionLabel: string;      // the composer's own button, e.g. 'Send feedback with note'
+  title: string; // popover back-button title, e.g. 'Send with a note'
+  actionLabel: string; // the composer's own button, e.g. 'Send feedback with note'
   tone: Exclude<DecisionTone, 'destructive'>;
   icon?: 'check' | 'send';
-  placeholder: string;      // 'Add a note...'
+  placeholder: string; // 'Add a note...'
 }
 
 export interface DecisionConfirm {
@@ -66,8 +66,8 @@ export interface DecisionMenuItem {
   tone: DecisionTone;
   icon?: 'check' | 'send';
   dividerBefore?: boolean;
-  composer?: DecisionComposer;   // present ⇒ the item morphs the popover
-  confirm?: DecisionConfirm;     // present ⇒ the item raises one confirm
+  composer?: DecisionComposer; // present ⇒ the item morphs the popover
+  confirm?: DecisionConfirm; // present ⇒ the item raises one confirm
   /**
    * Platform self-approval (PR6, §3.4): the row renders disabled with the
    * reason in its subtitle. Muted rather than removed, so the menu still
@@ -192,22 +192,23 @@ function buildEmptySpec(input: DecisionSpecInput, approvalFlow: boolean): Decisi
   // the old "Done with a note…" / "Request changes…" pair collapsed into the
   // single "Send a note…" below, because their only difference was framing on
   // the same /api/feedback transport.
-  const positive: DecisionMenuItem | null = approvalFlow && input.approvalNotesSupported
-    ? {
-        id: 'note-with-approval',
-        label: 'Approve with a note…',
-        subtitle: 'Approve and send a short note with it',
-        tone: 'success',
-        icon: 'check',
-        composer: {
-          title: 'Approve with a note',
-          actionLabel: 'Approve and send note',
+  const positive: DecisionMenuItem | null =
+    approvalFlow && input.approvalNotesSupported
+      ? {
+          id: 'note-with-approval',
+          label: 'Approve with a note…',
+          subtitle: 'Approve and send a short note with it',
           tone: 'success',
           icon: 'check',
-          placeholder: DECISION_NOTE_PLACEHOLDER,
-        },
-      }
-    : null;
+          composer: {
+            title: 'Approve with a note',
+            actionLabel: 'Approve and send note',
+            tone: 'success',
+            icon: 'check',
+            placeholder: DECISION_NOTE_PLACEHOLDER,
+          },
+        }
+      : null;
 
   const requestChanges: DecisionMenuItem = approvalFlow
     ? {
@@ -383,7 +384,10 @@ function buildFeedbackSpec(input: DecisionSpecInput, approvalFlow: boolean): Dec
  * the ReviewSubmissionDialog opens in, nothing more. `discard-and-finish` is
  * never emitted — the dialog owns what happens to unsent annotations.
  */
-function buildPlatformSpec(input: DecisionSpecInput, platform: DecisionPlatformInput): DecisionSpec {
+function buildPlatformSpec(
+  input: DecisionSpecInput,
+  platform: DecisionPlatformInput,
+): DecisionSpec {
   const { selfAuthored } = platform;
   const noun = platform.mrLabel === 'MR' ? 'merge request' : 'pull request';
   // Frozen copy (maintainer-approved): the self-approval mute reason.
@@ -391,9 +395,10 @@ function buildPlatformSpec(input: DecisionSpecInput, platform: DecisionPlatformI
   const selfReasonShort = `You can't approve your own ${platform.mrLabel}`;
   const requestChangesUnsupported = platform.requestChangesSupported === false;
   // GitHub refuses REQUEST_CHANGES on your own PR, exactly like APPROVE.
-  const requestChangesMuted = selfAuthored
-    && platform.requestChangesSupported === true
-    && platform.selfRequestChangesBlocked !== false;
+  const requestChangesMuted =
+    selfAuthored &&
+    platform.requestChangesSupported === true &&
+    platform.selfRequestChangesBlocked !== false;
   const selfRequestChangesShort = `You can't request changes on your own ${platform.mrLabel}`;
   const postsAsComment = `Posts as a comment; ${platform.label} has no request-changes review`;
 
@@ -438,13 +443,15 @@ function buildPlatformSpec(input: DecisionSpecInput, platform: DecisionPlatformI
         // With Request changes muted on your own PR, a neutral comment is the
         // live path (the empty state is never a dead end).
         ...(requestChangesMuted
-          ? [{
-              id: 'note-with-feedback' as const,
-              label: 'Comment…',
-              subtitle: 'Overall feedback as a neutral comment, via the dialog',
-              tone: 'primary' as const,
-              icon: 'send' as const,
-            }]
+          ? [
+              {
+                id: 'note-with-feedback' as const,
+                label: 'Comment…',
+                subtitle: 'Overall feedback as a neutral comment, via the dialog',
+                tone: 'primary' as const,
+                icon: 'send' as const,
+              },
+            ]
           : []),
       ],
     };
@@ -493,7 +500,9 @@ const APPROVE_TARGET_MAX = 24;
 
 function approveTargetSuffix(target: string | undefined): string {
   const name = target?.trim();
-  if (!name) return '';
+  if (!name) {
+    return '';
+  }
   const cut = name.length > APPROVE_TARGET_MAX ? `${name.slice(0, APPROVE_TARGET_MAX - 1)}…` : name;
   return ` → ${cut}`;
 }
@@ -504,7 +513,10 @@ function approveTargetSuffix(target: string | undefined): string {
  * editor's describeFeedbackLoss so the menu and the close warnings agree;
  * duplicated here because this module imports nothing.
  */
-function planFeedbackPhrase(count: number, plan: DecisionPlanInput): { text: string; plural: boolean } {
+function planFeedbackPhrase(
+  count: number,
+  plan: DecisionPlanInput,
+): { text: string; plural: boolean } {
   const answers = Math.min(Math.max(plan.answers, 0), Math.max(count, 0));
   const others = Math.max(count, 0) - answers;
   const parts = [
@@ -512,10 +524,13 @@ function planFeedbackPhrase(count: number, plan: DecisionPlanInput): { text: str
     others > 0 ? `${others} ${annotationNoun(others)}` : '',
     plan.directEdits ? 'direct edits' : '',
   ].filter(Boolean);
-  if (parts.length === 0) return { text: 'feedback', plural: false };
-  const text = parts.length === 1
-    ? parts[0]
-    : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  if (parts.length === 0) {
+    return { text: 'feedback', plural: false };
+  }
+  const text =
+    parts.length === 1
+      ? parts[0]
+      : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   return { text, plural: parts.length > 1 || answers + others > 1 || plan.directEdits };
 }
 
@@ -541,7 +556,9 @@ function buildPlanSpec(input: DecisionSpecInput): DecisionSpec {
   if (!input.hasFeedback) {
     const empty = buildEmptySpec(input, true);
     return {
-      primary: target ? { ...empty.primary, label: `${empty.primary.label}${target}` } : empty.primary,
+      primary: target
+        ? { ...empty.primary, label: `${empty.primary.label}${target}` }
+        : empty.primary,
       items: empty.items,
     };
   }
@@ -597,24 +614,26 @@ function buildPlanSpec(input: DecisionSpecInput): DecisionSpec {
         confirmText: 'Approve',
       },
     });
-  } else items.push({
-    id: 'discard-and-finish',
-    label: `Approve, discard ${what}…`,
-    subtitle: input.approvalNotesSupported
-      ? 'Asks to confirm: nothing is sent'
-      : `${plan.agentName} can't take notes on approval; asks to confirm`,
-    tone: 'destructive',
-    icon: 'check',
-    dividerBefore: !input.approvalNotesSupported,
-    confirm: {
-      title: `Discard ${what} and approve?`,
-      message: input.approvalNotesSupported
-        ? `Approving without ${pronoun} tells the agent no changes are needed.`
-        : `${plan.agentName} doesn't take feedback on approval, so your ${what} would be lost. To send ${pronoun}, use ${sendLabel}.`,
-      // Frozen copy (maintainer-approved): 'Discard & approve'.
-      confirmText: 'Discard & approve',
-    },
-  });
+  } else {
+    items.push({
+      id: 'discard-and-finish',
+      label: `Approve, discard ${what}…`,
+      subtitle: input.approvalNotesSupported
+        ? 'Asks to confirm: nothing is sent'
+        : `${plan.agentName} can't take notes on approval; asks to confirm`,
+      tone: 'destructive',
+      icon: 'check',
+      dividerBefore: !input.approvalNotesSupported,
+      confirm: {
+        title: `Discard ${what} and approve?`,
+        message: input.approvalNotesSupported
+          ? `Approving without ${pronoun} tells the agent no changes are needed.`
+          : `${plan.agentName} doesn't take feedback on approval, so your ${what} would be lost. To send ${pronoun}, use ${sendLabel}.`,
+        // Frozen copy (maintainer-approved): 'Discard & approve'.
+        confirmText: 'Discard & approve',
+      },
+    });
+  }
 
   return {
     primary: plan.answersOnly
@@ -644,8 +663,12 @@ function buildPlanSpec(input: DecisionSpecInput): DecisionSpec {
 export function buildDecisionSpec(input: DecisionSpecInput): DecisionSpec {
   // PR6 (§3.4): the platform destination maps onto the same spec shape with
   // no composer items; presence of the arm selects it outright.
-  if (input.platform) return buildPlatformSpec(input, input.platform);
-  if (input.app === 'plan') return buildPlanSpec(input);
+  if (input.platform) {
+    return buildPlatformSpec(input, input.platform);
+  }
+  if (input.app === 'plan') {
+    return buildPlanSpec(input);
+  }
   // Review's primary positive decision IS approval, gate flag or not.
   const approvalFlow = input.app === 'review' || input.gate;
   return input.hasFeedback

@@ -1,1 +1,1 @@
-export * from "@plannotator/core/guide-prompt";
+export * from '@plannotator/core/guide-prompt';

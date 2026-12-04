@@ -30,7 +30,13 @@
  * stylesheet (not Tailwind classes) for the reason `QuestionContext` gives.
  */
 import React, { useState } from 'react';
-import type { ParsedQuestion, QuestionChange, QuestionChangeGroup, QuestionChangeValue, QuestionChoice } from '@plannotator/core/question-block';
+import type {
+  ParsedQuestion,
+  QuestionChange,
+  QuestionChangeGroup,
+  QuestionChangeValue,
+  QuestionChoice,
+} from '@plannotator/core/question-block';
 import {
   diffQuestionChange,
   questionChangeLines,
@@ -109,20 +115,38 @@ del.qc-del { color: inherit; text-decoration: line-through; text-decoration-thic
 `;
 
 /** The stylesheet, hoisted into <head> once (React 19), whatever renders first. */
-const Style = () => <style href="plannotator-question-change" precedence="default">{QUESTION_CHANGE_CSS}</style>;
+const Style = () => (
+  <style href='plannotator-question-change' precedence='default'>
+    {QUESTION_CHANGE_CSS}
+  </style>
+);
 
 const PinGlyph = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-    <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" strokeLinejoin="round" />
-    <circle cx="12" cy="9.5" r="2.5" />
+  <svg
+    width='14'
+    height='14'
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='2'
+    aria-hidden='true'>
+    <path d='M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z' strokeLinejoin='round' />
+    <circle cx='12' cy='9.5' r='2.5' />
   </svg>
 );
 
 const PictureGlyph = () => (
-  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <circle cx="9" cy="10" r="1.5" />
-    <path d="m3 16 5-5 4 4 3-3 6 6" strokeLinejoin="round" />
+  <svg
+    viewBox='0 0 24 24'
+    width='13'
+    height='13'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='2'
+    aria-hidden='true'>
+    <rect x='3' y='4' width='18' height='16' rx='2' />
+    <circle cx='9' cy='10' r='1.5' />
+    <path d='m3 16 5-5 4 4 3-3 6 6' strokeLinejoin='round' />
   </svg>
 );
 
@@ -143,9 +167,18 @@ export interface QuestionChangeHost {
 
 /** A choice's places: `places` when it has several, else its one Before / After, else none. */
 export function questionChoicePlaces(choice: QuestionChoice): QuestionChangeGroup[] {
-  if (choice.places) return choice.places;
-  if (!choice.before && !choice.after) return [];
-  return [{ ...(choice.before ? { before: choice.before } : {}), ...(choice.after ? { after: choice.after } : {}) }];
+  if (choice.places) {
+    return choice.places;
+  }
+  if (!choice.before && !choice.after) {
+    return [];
+  }
+  return [
+    {
+      ...(choice.before ? { before: choice.before } : {}),
+      ...(choice.after ? { after: choice.after } : {}),
+    },
+  ];
 }
 
 /**
@@ -153,27 +186,41 @@ export function questionChoicePlaces(choice: QuestionChoice): QuestionChangeGrou
  * place of the question has a text Now and no After of its own, and every
  * choice but one carries its own text After (and no Before of its own).
  */
-export function questionKeepChoice(question: Pick<ParsedQuestion, 'change' | 'choices' | 'kind'>): number {
+export function questionKeepChoice(
+  question: Pick<ParsedQuestion, 'change' | 'choices' | 'kind'>,
+): number {
   const groups = question.change?.groups ?? [];
-  if (question.kind === 'text' || groups.length === 0 || question.choices.length < 2) return -1;
-  if (groups.some((g) => g.before?.kind !== 'text' || g.after)) return -1;
+  if (question.kind === 'text' || groups.length === 0 || question.choices.length < 2) {
+    return -1;
+  }
+  if (groups.some((g) => g.before?.kind !== 'text' || g.after)) {
+    return -1;
+  }
   const places = question.choices.map(questionChoicePlaces);
-  if (places.some((list) => list.some((p) => p.before || (p.after && p.after.kind !== 'text')))) return -1;
+  if (places.some((list) => list.some((p) => p.before || (p.after && p.after.kind !== 'text')))) {
+    return -1;
+  }
   const without = places.flatMap((list, i) => (list.some((p) => p.after) ? [] : [i]));
   return without.length === 1 ? without[0] : -1;
 }
 
 /** The After the question's place `index` is marked against: its own, else the recommended choice's there, else the first choice's. */
-function referenceAfter(question: Pick<ParsedQuestion, 'change' | 'choices'>, index: number): QuestionChangeValue | undefined {
+function referenceAfter(
+  question: Pick<ParsedQuestion, 'change' | 'choices'>,
+  index: number,
+): QuestionChangeValue | undefined {
   const group = question.change?.groups[index];
-  if (group?.after) return group.after;
+  if (group?.after) {
+    return group.after;
+  }
   const own = question.choices
     .map((c) => ({ c, after: questionChoicePlaces(c)[index]?.after }))
     .filter((x) => x.after?.kind === 'text');
   return (own.find((x) => x.c.recommended) ?? own[0])?.after;
 }
 
-const textOf = (value: QuestionChangeValue | undefined): string | null => (value?.kind === 'text' ? value.text : null);
+const textOf = (value: QuestionChangeValue | undefined): string | null =>
+  value?.kind === 'text' ? value.text : null;
 
 /** Over this many lines a side shows its first ones and "Show more". */
 export const QUESTION_CHANGE_LINE_CAP = 12;
@@ -183,11 +230,19 @@ type Side = 'before' | 'after';
 /** One token as drawn: emphasis, a link's look (never a live link: the words show a screen), code. */
 function tokenNode(token: QuestionChangeToken, key: number): React.ReactNode {
   let node: React.ReactNode = token.text;
-  if (token.kind === 'link') node = <span className="qc-link">{node}</span>;
-  else if (token.kind === 'code') node = <code className="qc-code">{node}</code>;
-  else if (token.kind === 'image') node = <>[{node}]</>;
-  if (token.em) node = <em>{node}</em>;
-  if (token.bold) node = <strong>{node}</strong>;
+  if (token.kind === 'link') {
+    node = <span className='qc-link'>{node}</span>;
+  } else if (token.kind === 'code') {
+    node = <code className='qc-code'>{node}</code>;
+  } else if (token.kind === 'image') {
+    node = <>[{node}]</>;
+  }
+  if (token.em) {
+    node = <em>{node}</em>;
+  }
+  if (token.bold) {
+    node = <strong>{node}</strong>;
+  }
   return <React.Fragment key={key}>{node}</React.Fragment>;
 }
 
@@ -197,24 +252,39 @@ function markedNodes(tokens: readonly QuestionChangeMarkedToken[], side: Side): 
   let run: QuestionChangeMarkedToken[] = [];
   let key = 0;
   const flush = () => {
-    if (run.length === 0) return;
+    if (run.length === 0) {
+      return;
+    }
     let start = 0;
     let end = run.length;
-    while (start < end && run[start].kind === 'space') start++;
-    while (end > start && run[end - 1].kind === 'space') end--;
+    while (start < end && run[start].kind === 'space') {
+      start++;
+    }
+    while (end > start && run[end - 1].kind === 'space') {
+      end--;
+    }
     run.slice(0, start).forEach((t) => out.push(tokenNode(t, key++)));
     if (end > start) {
       const inner = run.slice(start, end).map((t, i) => tokenNode(t, i));
-      out.push(side === 'before'
-        ? <del key={key++} className="qc-del">{inner}</del>
-        : <ins key={key++} className="qc-ins">{inner}</ins>);
+      out.push(
+        side === 'before' ? (
+          <del key={key++} className='qc-del'>
+            {inner}
+          </del>
+        ) : (
+          <ins key={key++} className='qc-ins'>
+            {inner}
+          </ins>
+        ),
+      );
     }
     run.slice(end).forEach((t) => out.push(tokenNode(t, key++)));
     run = [];
   };
   for (const t of tokens) {
-    if (t.mark) run.push(t);
-    else {
+    if (t.mark) {
+      run.push(t);
+    } else {
       flush();
       out.push(tokenNode(t, key++));
     }
@@ -223,12 +293,34 @@ function markedNodes(tokens: readonly QuestionChangeMarkedToken[], side: Side): 
   return out;
 }
 
-function LineView({ line, children, dim }: { line: QuestionChangeLine; children: React.ReactNode; dim?: boolean }) {
-  const cls = ['qc-line', line.kind === 'li' ? 'qc-li' : '', line.kind === 'h' ? 'qc-h' : '', dim ? 'qc-dim' : ''].filter(Boolean).join(' ');
+function LineView({
+  line,
+  children,
+  dim,
+}: {
+  line: QuestionChangeLine;
+  children: React.ReactNode;
+  dim?: boolean;
+}) {
+  const cls = [
+    'qc-line',
+    line.kind === 'li' ? 'qc-li' : '',
+    line.kind === 'h' ? 'qc-h' : '',
+    dim ? 'qc-dim' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   // Spans drawn as blocks: phrasing content only, wherever a host puts them. `dir="auto"`: each line takes its own direction.
-  return line.kind === 'li'
-    ? <span className={cls} dir="auto"><span className="qc-bullet">{line.marker}</span><span>{children}</span></span>
-    : <span className={cls} dir="auto">{children}</span>;
+  return line.kind === 'li' ? (
+    <span className={cls} dir='auto'>
+      <span className='qc-bullet'>{line.marker}</span>
+      <span>{children}</span>
+    </span>
+  ) : (
+    <span className={cls} dir='auto'>
+      {children}
+    </span>
+  );
 }
 
 type SideMode = 'all' | 'near' | 'changed';
@@ -245,85 +337,141 @@ function sideItems(rows: readonly QuestionChangeRow[], side: Side, mode: SideMod
   const own = (r: QuestionChangeRow) => (side === 'before' ? r.type !== 'add' : r.type !== 'del');
   const changed = (r: QuestionChangeRow) => r.type !== 'same';
   const mine = rows.flatMap((r, i) => (own(r) ? [i] : []));
-  if (mode === 'all' || !rows.some(changed)) return mine.map((row) => ({ row }));
+  if (mode === 'all' || !rows.some(changed)) {
+    return mine.map((row) => ({ row }));
+  }
   const keep = new Set<number>();
   mine.forEach((i, k) => {
-    if (!changed(rows[i]!)) return;
+    if (!changed(rows[i]!)) {
+      return;
+    }
     keep.add(i);
     if (mode === 'near') {
-      if (k > 0) keep.add(mine[k - 1]!);
-      if (k < mine.length - 1) keep.add(mine[k + 1]!);
+      if (k > 0) {
+        keep.add(mine[k - 1]!);
+      }
+      if (k < mine.length - 1) {
+        keep.add(mine[k + 1]!);
+      }
     }
   });
-  if (keep.size === 0) return mine.map((row) => ({ row }));
+  if (keep.size === 0) {
+    return mine.map((row) => ({ row }));
+  }
   const out: SideItem[] = [];
   let hidden: number[] = [];
   // Only the near view says lines were left out; the changed-only view is a choice's short version.
   const flush = () => {
-    if (mode === 'near' && hidden.length === 1) out.push({ row: hidden[0]! });
-    else if (mode === 'near' && hidden.length > 0) out.push({ gap: true });
+    if (mode === 'near' && hidden.length === 1) {
+      out.push({ row: hidden[0]! });
+    } else if (mode === 'near' && hidden.length > 0) {
+      out.push({ gap: true });
+    }
     hidden = [];
   };
   for (const i of mine) {
     if (keep.has(i)) {
       flush();
       out.push({ row: i });
-    } else hidden.push(i);
+    } else {
+      hidden.push(i);
+    }
   }
   flush();
   return out;
 }
 
 /** One side of the rows (see `sideItems`). `marks`: draw the word marks (else plain). `limit`: draw at most this many lines. */
-function SideView({ rows, side, mode, marks, limit }: { rows: readonly QuestionChangeRow[]; side: Side; mode: SideMode; marks: boolean; limit?: number }) {
+function SideView({
+  rows,
+  side,
+  mode,
+  marks,
+  limit,
+}: {
+  rows: readonly QuestionChangeRow[];
+  side: Side;
+  mode: SideMode;
+  marks: boolean;
+  limit?: number;
+}) {
   // Unchanged lines are dimmed only beside a change (a new value, or a whole text with nothing to compare, reads plain).
   const anyChange = rows.some((r) => r.type !== 'same');
   const items = sideItems(rows, side, mode);
   const out: React.ReactNode[] = [];
   items.slice(0, limit ?? items.length).forEach((item, k) => {
     if ('gap' in item) {
-      out.push(<span key={`g${k}`} className="qc-line qc-gap">…</span>);
+      out.push(
+        <span key={`g${k}`} className='qc-line qc-gap'>
+          …
+        </span>,
+      );
       return;
     }
     const i = item.row;
     const r = rows[i]!;
     if (r.type === 'same') {
       const line = side === 'before' ? r.before : r.after;
-      out.push(<LineView key={i} line={line} dim={anyChange && mode !== 'changed' && mode !== 'all'}>{line.tokens.map(tokenNode)}</LineView>);
+      out.push(
+        <LineView key={i} line={line} dim={anyChange && mode !== 'changed' && mode !== 'all'}>
+          {line.tokens.map(tokenNode)}
+        </LineView>,
+      );
     } else if (r.type === 'mod') {
       const line = side === 'before' ? r.before : r.after;
       const tokens = side === 'before' ? r.beforeTokens : r.afterTokens;
-      out.push(<LineView key={i} line={line}>{marks && !r.whole ? markedNodes(tokens, side) : line.tokens.map(tokenNode)}</LineView>);
+      out.push(
+        <LineView key={i} line={line}>
+          {marks && !r.whole ? markedNodes(tokens, side) : line.tokens.map(tokenNode)}
+        </LineView>,
+      );
     } else {
       const line = r.type === 'del' ? r.before : r.after;
       const whole = line.tokens.map(tokenNode);
-      out.push(<LineView key={i} line={line}>{marks && !r.unmarked ? (r.type === 'del' ? <del className="qc-del">{whole}</del> : <ins className="qc-ins">{whole}</ins>) : whole}</LineView>);
+      out.push(
+        <LineView key={i} line={line}>
+          {marks && !r.unmarked ? (
+            r.type === 'del' ? (
+              <del className='qc-del'>{whole}</del>
+            ) : (
+              <ins className='qc-ins'>{whole}</ins>
+            )
+          ) : (
+            whole
+          )}
+        </LineView>,
+      );
     }
   });
   return <>{out}</>;
 }
 
 /** How many lines a side draws (for the cap). */
-const sideCount = (rows: readonly QuestionChangeRow[], side: Side, mode: SideMode) => sideItems(rows, side, mode).length;
+const sideCount = (rows: readonly QuestionChangeRow[], side: Side, mode: SideMode) =>
+  sideItems(rows, side, mode).length;
 
 /** "Show more" for sides over the cap: the limit to draw them at, and the button (null when every side fits). */
-function useLineCap(counts: readonly number[]): { limit: number | undefined; toggle: React.ReactNode } {
+function useLineCap(counts: readonly number[]): {
+  limit: number | undefined;
+  toggle: React.ReactNode;
+} {
   const [open, setOpen] = useState(false);
-  if (Math.max(0, ...counts) <= QUESTION_CHANGE_LINE_CAP) return { limit: undefined, toggle: null };
+  if (Math.max(0, ...counts) <= QUESTION_CHANGE_LINE_CAP) {
+    return { limit: undefined, toggle: null };
+  }
   return {
     limit: open ? undefined : QUESTION_CHANGE_LINE_CAP,
     toggle: (
       <button
-        type="button"
-        className="qc-more annotation-exclude"
+        type='button'
+        className='qc-more annotation-exclude'
         aria-expanded={open}
-        data-question-change-more=""
+        data-question-change-more=''
         onClick={(event) => {
           // Never the choice's pick: the version under a choice picks it when clicked.
           event.stopPropagation();
           setOpen(!open);
-        }}
-      >
+        }}>
         {open ? 'Show less' : 'Show more'}
       </button>
     ),
@@ -331,17 +479,41 @@ function useLineCap(counts: readonly number[]): { limit: number | undefined; tog
 }
 
 /** The screen reader's sentence for a comparison: where, now, after, and the words removed and added. */
-function spoken(parts: { where?: string; now?: QuestionChangeValue; after?: QuestionChangeValue; afterLabel?: string; rows?: readonly QuestionChangeRow[] }): string {
+function spoken(parts: {
+  where?: string;
+  now?: QuestionChangeValue;
+  after?: QuestionChangeValue;
+  afterLabel?: string;
+  rows?: readonly QuestionChangeRow[];
+}): string {
   const say = (value: QuestionChangeValue | undefined): string =>
-    !value ? '' : value.kind === 'none' ? 'nothing there' : value.kind === 'image' ? `picture: ${value.alt || 'no description'}.${value.caption ? ` ${value.caption}` : ''}` : questionChangePlainText(value.text);
+    !value
+      ? ''
+      : value.kind === 'none'
+        ? 'nothing there'
+        : value.kind === 'image'
+          ? `picture: ${value.alt || 'no description'}.${value.caption ? ` ${value.caption}` : ''}`
+          : questionChangePlainText(value.text);
   const out: string[] = [];
-  if (parts.where) out.push(`Where: ${parts.where.replace(/[.\s]*$/, '')}.`);
-  if (parts.now) out.push(`Now: ${say(parts.now)}`);
-  if (parts.after) out.push(`${parts.afterLabel ?? 'After'}: ${parts.after.kind === 'none' ? 'removed.' : say(parts.after)}`);
+  if (parts.where) {
+    out.push(`Where: ${parts.where.replace(/[.\s]*$/, '')}.`);
+  }
+  if (parts.now) {
+    out.push(`Now: ${say(parts.now)}`);
+  }
+  if (parts.after) {
+    out.push(
+      `${parts.afterLabel ?? 'After'}: ${parts.after.kind === 'none' ? 'removed.' : say(parts.after)}`,
+    );
+  }
   if (parts.rows) {
     const { removed, added } = questionChangeMarkedRuns(parts.rows);
-    if (removed.length) out.push(`Removed: ${removed.map((w) => `“${w}”`).join(', ')}.`);
-    if (added.length) out.push(`Added: ${added.map((w) => `“${w}”`).join(', ')}.`);
+    if (removed.length) {
+      out.push(`Removed: ${removed.map((w) => `“${w}”`).join(', ')}.`);
+    }
+    if (added.length) {
+      out.push(`Added: ${added.map((w) => `“${w}”`).join(', ')}.`);
+    }
   }
   return out.join(' ');
 }
@@ -351,7 +523,13 @@ const altWithout = (label: string, alt: string | undefined): string =>
   (alt ?? '').replace(new RegExp(`^${label}\\s*[:·—–-]?\\s*`, 'i'), '').trim();
 
 /** One picture: opens in the viewer; a held picture is the host's placeholder; a failed one says so. */
-function Picture({ value, label, name, caption, host }: {
+function Picture({
+  value,
+  label,
+  name,
+  caption,
+  host,
+}: {
   value: Extract<QuestionChangeValue, { kind: 'image' }>;
   /** Its side: Now, After or New. */
   label: string;
@@ -361,26 +539,42 @@ function Picture({ value, label, name, caption, host }: {
   host: QuestionChangeHost;
 }) {
   const url = host.pictureSrc(value.src);
-  const held = url === null ? host.heldPlaceholder?.(value.src, value.alt) ?? null : null;
+  const held = url === null ? (host.heldPlaceholder?.(value.src, value.alt) ?? null) : null;
   const failed = url !== null && host.failed?.has(url);
   return (
-    <figure className="qc-fig" data-question-change-picture="">
+    <figure className='qc-fig' data-question-change-picture=''>
       {url !== null && !failed ? (
         <button
-          type="button"
-          className="qc-pic"
+          type='button'
+          className='qc-pic'
           aria-label={`Open the picture: ${label}${name ? `, ${name}` : ''}`}
           onClick={(event) => {
             event.stopPropagation();
             host.onOpenPicture?.(url, value.alt);
-          }}
-        >
-          <img src={url} alt="" draggable={false} data-question-picture="" data-zoomable="" data-image-src={value.src} onError={() => host.onPictureError?.(url)} />
+          }}>
+          <img
+            src={url}
+            alt=''
+            draggable={false}
+            data-question-picture=''
+            data-zoomable=''
+            data-image-src={value.src}
+            onError={() => host.onPictureError?.(url)}
+          />
         </button>
       ) : (
-        <div className="qc-pic qc-pic-missing">{held ?? (failed ? 'Picture didn’t load' : value.alt || 'Picture')}</div>
+        <div className='qc-pic qc-pic-missing'>
+          {held ?? (failed ? 'Picture didn’t load' : value.alt || 'Picture')}
+        </div>
       )}
-      <figcaption className="qc-cap">{caption}{value.caption ? <span className="qc-cap-words" dir="auto">{value.caption}</span> : null}</figcaption>
+      <figcaption className='qc-cap'>
+        {caption}
+        {value.caption ? (
+          <span className='qc-cap-words' dir='auto'>
+            {value.caption}
+          </span>
+        ) : null}
+      </figcaption>
     </figure>
   );
 }
@@ -396,29 +590,88 @@ const captionOf = (label: string, alt: string | undefined, short: boolean) => {
 };
 
 /** A Now / After pair of which at least one side is a picture. `choiceLabel`: the choice it belongs to (its pictures' names). */
-function PicturePair({ before, after, host, small, choiceLabel }: { before?: QuestionChangeValue; after?: QuestionChangeValue; host: QuestionChangeHost; small?: boolean; choiceLabel?: string }) {
+function PicturePair({
+  before,
+  after,
+  host,
+  small,
+  choiceLabel,
+}: {
+  before?: QuestionChangeValue;
+  after?: QuestionChangeValue;
+  host: QuestionChangeHost;
+  small?: boolean;
+  choiceLabel?: string;
+}) {
   const figures: React.ReactNode[] = [];
   const side = (value: QuestionChangeValue, label: string, key: string) => {
     if (value.kind === 'image') {
       const name = choiceLabel ?? altWithout(label, value.alt);
-      figures.push(<Picture key={key} value={value} label={label} name={name} caption={captionOf(label, value.alt, !!small)} host={host} />);
+      figures.push(
+        <Picture
+          key={key}
+          value={value}
+          label={label}
+          name={name}
+          caption={captionOf(label, value.alt, !!small)}
+          host={host}
+        />,
+      );
     } else if (value.kind === 'text') {
       figures.push(
-        <figure key={key} className="qc-fig">
-          <span className="qc-v" style={{ display: 'block' }}>{questionChangeLines(value.text).map((line, i) => <LineView key={i} line={line}>{line.tokens.map(tokenNode)}</LineView>)}</span>
-          <figcaption className="qc-cap"><b>{label}</b></figcaption>
+        <figure key={key} className='qc-fig'>
+          <span className='qc-v' style={{ display: 'block' }}>
+            {questionChangeLines(value.text).map((line, i) => (
+              <LineView key={i} line={line}>
+                {line.tokens.map(tokenNode)}
+              </LineView>
+            ))}
+          </span>
+          <figcaption className='qc-cap'>
+            <b>{label}</b>
+          </figcaption>
         </figure>,
       );
     }
   };
-  if (before && before.kind !== 'none') side(before, 'Now', 'b');
-  if (after && after.kind !== 'none') side(after, before?.kind === 'none' ? 'New' : 'After', 'a');
-  if (after?.kind === 'none') figures.push(<figure key="gone" className="qc-fig"><div className="qc-pic qc-pic-missing">Removed</div><figcaption className="qc-cap"><b>After</b></figcaption></figure>);
-  return <div className={['qc-pair', small ? 'qc-pair-sm' : '', figures.length === 1 && !small ? 'qc-one' : ''].filter(Boolean).join(' ')}>{figures}</div>;
+  if (before && before.kind !== 'none') {
+    side(before, 'Now', 'b');
+  }
+  if (after && after.kind !== 'none') {
+    side(after, before?.kind === 'none' ? 'New' : 'After', 'a');
+  }
+  if (after?.kind === 'none') {
+    figures.push(
+      <figure key='gone' className='qc-fig'>
+        <div className='qc-pic qc-pic-missing'>Removed</div>
+        <figcaption className='qc-cap'>
+          <b>After</b>
+        </figcaption>
+      </figure>,
+    );
+  }
+  return (
+    <div
+      className={[
+        'qc-pair',
+        small ? 'qc-pair-sm' : '',
+        figures.length === 1 && !small ? 'qc-one' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}>
+      {figures}
+    </div>
+  );
 }
 
 /** The pin and the place in words, and "See it" when the question shows a picture of the place. */
-export function QuestionWhere({ id, where, host, place, source }: {
+export function QuestionWhere({
+  id,
+  where,
+  host,
+  place,
+  source,
+}: {
   id?: string;
   where: string;
   host: QuestionChangeHost;
@@ -428,27 +681,45 @@ export function QuestionWhere({ id, where, host, place, source }: {
   source?: string;
 }) {
   return (
-    <div id={id} className="qc-where" data-question-part="where">
+    <div id={id} className='qc-where' data-question-part='where'>
       <Style />
       <PinGlyph />
-      <span className="qc-where-text" dir="auto">
-        <span className="qc-sr">Where: </span>
+      <span className='qc-where-text' dir='auto'>
+        <span className='qc-sr'>Where: </span>
         {host.inline(where)}
         {place && host.onOpenPicture && (
-          <button type="button" className="qc-see annotation-exclude" data-question-see-it="" onClick={() => host.onOpenPicture!(place.url, place.alt)}>
+          <button
+            type='button'
+            className='qc-see annotation-exclude'
+            data-question-see-it=''
+            onClick={() => host.onOpenPicture!(place.url, place.alt)}>
             <PictureGlyph />
             See it
-            <span className="qc-sr">: {place.alt}</span>
+            <span className='qc-sr'>: {place.alt}</span>
           </button>
         )}
-        {source && !(place && host.onOpenPicture) ? <span className="qc-src" data-question-change-source="">Source: {source}</span> : null}
+        {source && !(place && host.onOpenPicture) ? (
+          <span className='qc-src' data-question-change-source=''>
+            Source: {source}
+          </span>
+        ) : null}
       </span>
     </div>
   );
 }
 
 /** One place's comparison. */
-function GroupView({ question, index, group, heading, ownWhere, keep, host, place, source }: {
+function GroupView({
+  question,
+  index,
+  group,
+  heading,
+  ownWhere,
+  keep,
+  host,
+  place,
+  source,
+}: {
   question: Pick<ParsedQuestion, 'change' | 'choices'>;
   index: number;
   group: QuestionChangeGroup;
@@ -463,55 +734,100 @@ function GroupView({ question, index, group, heading, ownWhere, keep, host, plac
   const refText = textOf(referenceAfter(question, index));
   const pictures = group.before?.kind === 'image' || group.after?.kind === 'image';
   // Memoised on the words: a diff that ran out of time is not cached, so it must not run again on every render.
-  const rows = React.useMemo(() => diffQuestionChange(before, refText ?? before), [before, refText]);
+  const rows = React.useMemo(
+    () => diffQuestionChange(before, refText ?? before),
+    [before, refText],
+  );
   const afterText = group.after?.kind === 'text' ? group.after.text : null;
-  const afterRows = React.useMemo(() => (afterText !== null ? diffQuestionChange(before ?? afterText, afterText) : null), [before, afterText]);
+  const afterRows = React.useMemo(
+    () => (afterText !== null ? diffQuestionChange(before ?? afterText, afterText) : null),
+    [before, afterText],
+  );
   const isNew = group.before?.kind === 'none';
-  const pureAdd = before !== null && group.after?.kind === 'text' && rows.every((r) => r.type === 'same' || r.type === 'add');
-  const showNow = !pictures && !keep && !pureAdd && group.before !== undefined && group.before.kind !== 'none';
+  const pureAdd =
+    before !== null &&
+    group.after?.kind === 'text' &&
+    rows.every((r) => r.type === 'same' || r.type === 'add');
+  const showNow =
+    !pictures && !keep && !pureAdd && group.before !== undefined && group.before.kind !== 'none';
   const afterMode: SideMode = isNew || before === null ? 'all' : 'near';
-  const cap = useLineCap([showNow ? sideCount(rows, 'before', 'near') : 0, afterRows ? sideCount(afterRows, 'after', afterMode) : 0]);
-  const head = group.where
-    ? heading
-      ? <p className="qc-gh" dir="auto">{host.inline(group.where)}</p>
-      : ownWhere ? <QuestionWhere where={group.where} host={host} place={place} source={source} /> : null
-    : null;
-  if (!group.before && !group.after) return head ? <div className="qc-cmp" data-question-change-group="">{head}</div> : null;
+  const cap = useLineCap([
+    showNow ? sideCount(rows, 'before', 'near') : 0,
+    afterRows ? sideCount(afterRows, 'after', afterMode) : 0,
+  ]);
+  const head = group.where ? (
+    heading ? (
+      <p className='qc-gh' dir='auto'>
+        {host.inline(group.where)}
+      </p>
+    ) : ownWhere ? (
+      <QuestionWhere where={group.where} host={host} place={place} source={source} />
+    ) : null
+  ) : null;
+  if (!group.before && !group.after) {
+    return head ? (
+      <div className='qc-cmp' data-question-change-group=''>
+        {head}
+      </div>
+    ) : null;
+  }
   if (pictures) {
     return (
-      <div className="qc-cmp" data-question-change-group="">
+      <div className='qc-cmp' data-question-change-group=''>
         {head}
         <PicturePair before={group.before} after={group.after} host={host} />
       </div>
     );
   }
   const afterLabel = isNew ? 'New' : 'After';
-  if (!showNow && !group.after) return head ? <div className="qc-cmp" data-question-change-group="">{head}</div> : null;
+  if (!showNow && !group.after) {
+    return head ? (
+      <div className='qc-cmp' data-question-change-group=''>
+        {head}
+      </div>
+    ) : null;
+  }
   return (
-    <div className="qc-cmp" data-question-change-group="">
+    <div className='qc-cmp' data-question-change-group=''>
       {head}
-      <div className="qc-grid" aria-hidden="true">
+      <div className='qc-grid' aria-hidden='true'>
         {showNow && (
           <>
-            <span className="qc-k">Now</span>
-            <div className="qc-v qc-now" data-question-change-now="">
-              <SideView rows={rows} side="before" mode="near" marks={refText !== null} limit={cap.limit} />
+            <span className='qc-k'>Now</span>
+            <div className='qc-v qc-now' data-question-change-now=''>
+              <SideView
+                rows={rows}
+                side='before'
+                mode='near'
+                marks={refText !== null}
+                limit={cap.limit}
+              />
             </div>
           </>
         )}
         {group.after && (
           <>
-            <span className="qc-k">{afterLabel}</span>
-            <div className={group.after.kind === 'none' ? 'qc-v qc-quiet' : 'qc-v'} data-question-change-after="">
-              {group.after.kind === 'none'
-                ? 'Removed'
-                : <SideView rows={afterRows!} side="after" mode={afterMode} marks={!isNew && before !== null} limit={cap.limit} />}
+            <span className='qc-k'>{afterLabel}</span>
+            <div
+              className={group.after.kind === 'none' ? 'qc-v qc-quiet' : 'qc-v'}
+              data-question-change-after=''>
+              {group.after.kind === 'none' ? (
+                'Removed'
+              ) : (
+                <SideView
+                  rows={afterRows!}
+                  side='after'
+                  mode={afterMode}
+                  marks={!isNew && before !== null}
+                  limit={cap.limit}
+                />
+              )}
             </div>
           </>
         )}
       </div>
       {cap.toggle}
-      <p className="qc-sr">
+      <p className='qc-sr'>
         {spoken({
           where: heading ? group.where : undefined,
           now: showNow ? group.before : undefined,
@@ -529,7 +845,12 @@ function GroupView({ question, index, group, heading, ownWhere, keep, host, plac
  * above (by `QuestionWhere`), a place's own Where is a small heading; without
  * it, each place leads with its own pin.
  */
-export function QuestionChangeGroups({ question, host, place, source }: {
+export function QuestionChangeGroups({
+  question,
+  host,
+  place,
+  source,
+}: {
   question: Pick<ParsedQuestion, 'change' | 'choices' | 'kind'>;
   host: QuestionChangeHost;
   /** The place picture's "See it", for the first place's own Where when the question has no Where of its own. */
@@ -538,11 +859,14 @@ export function QuestionChangeGroups({ question, host, place, source }: {
   source?: string;
 }) {
   const change: QuestionChange | undefined = question.change;
-  if (!change || change.groups.length === 0) return null;
+  if (!change || change.groups.length === 0) {
+    return null;
+  }
   const keep = questionKeepChoice(question) !== -1;
-  const firstWhere = change.where === undefined ? change.groups.findIndex((g) => g.where !== undefined) : -1;
+  const firstWhere =
+    change.where === undefined ? change.groups.findIndex((g) => g.where !== undefined) : -1;
   return (
-    <div data-question-part="change">
+    <div data-question-part='change'>
       <Style />
       {change.groups.map((group, i) => (
         <GroupView
@@ -563,32 +887,62 @@ export function QuestionChangeGroups({ question, host, place, source }: {
 }
 
 /** One place of a choice in words: its Where (when the question has several places), then its version. */
-function ChoicePlace({ where, place, groupBefore }: { where?: string; place: QuestionChangeGroup; groupBefore: string | null }) {
+function ChoicePlace({
+  where,
+  place,
+  groupBefore,
+}: {
+  where?: string;
+  place: QuestionChangeGroup;
+  groupBefore: string | null;
+}) {
   const own = textOf(place.before);
   const after = place.after;
   const afterText = after?.kind === 'text' ? after.text : null;
   const rows = React.useMemo(
-    () => (afterText !== null ? diffQuestionChange(own ?? groupBefore ?? afterText, afterText) : null),
+    () =>
+      afterText !== null ? diffQuestionChange(own ?? groupBefore ?? afterText, afterText) : null,
     [own, groupBefore, afterText],
   );
   const mode: SideMode = own !== null ? 'near' : groupBefore !== null ? 'changed' : 'all';
-  const cap = useLineCap(rows ? [own !== null ? sideCount(rows, 'before', 'near') : 0, sideCount(rows, 'after', mode)] : []);
-  if (!after || after.kind === 'image' || place.before?.kind === 'image') return null;
-  const head = where ? <span className="qc-cw" dir="auto">{where}</span> : null;
+  const cap = useLineCap(
+    rows
+      ? [own !== null ? sideCount(rows, 'before', 'near') : 0, sideCount(rows, 'after', mode)]
+      : [],
+  );
+  if (!after || after.kind === 'image' || place.before?.kind === 'image') {
+    return null;
+  }
+  const head = where ? (
+    <span className='qc-cw' dir='auto'>
+      {where}
+    </span>
+  ) : null;
   // The words are hidden from the screen reader (they reach it as the input's description); "Show more" is not.
   if (after.kind === 'none') {
-    return <span className="qc-place"><span aria-hidden="true">{head}<span className="qc-quiet">Removed</span></span></span>;
+    return (
+      <span className='qc-place'>
+        <span aria-hidden='true'>
+          {head}
+          <span className='qc-quiet'>Removed</span>
+        </span>
+      </span>
+    );
   }
   if (own !== null) {
     return (
-      <span className="qc-place">
-        <span aria-hidden="true" style={{ display: 'block' }}>
+      <span className='qc-place'>
+        <span aria-hidden='true' style={{ display: 'block' }}>
           {head}
-          <span className="qc-grid">
-            <span className="qc-k">Now</span>
-            <span className="qc-v qc-now"><SideView rows={rows!} side="before" mode="near" marks limit={cap.limit} /></span>
-            <span className="qc-k">After</span>
-            <span className="qc-v"><SideView rows={rows!} side="after" mode="near" marks limit={cap.limit} /></span>
+          <span className='qc-grid'>
+            <span className='qc-k'>Now</span>
+            <span className='qc-v qc-now'>
+              <SideView rows={rows!} side='before' mode='near' marks limit={cap.limit} />
+            </span>
+            <span className='qc-k'>After</span>
+            <span className='qc-v'>
+              <SideView rows={rows!} side='after' mode='near' marks limit={cap.limit} />
+            </span>
           </span>
         </span>
         {cap.toggle}
@@ -596,11 +950,17 @@ function ChoicePlace({ where, place, groupBefore }: { where?: string; place: Que
     );
   }
   return (
-    <span className="qc-place">
-      <span aria-hidden="true" style={{ display: 'block' }}>
+    <span className='qc-place'>
+      <span aria-hidden='true' style={{ display: 'block' }}>
         {head}
-        <span className="qc-v" style={{ display: 'block' }}>
-          <SideView rows={rows!} side="after" mode={mode} marks={groupBefore !== null} limit={cap.limit} />
+        <span className='qc-v' style={{ display: 'block' }}>
+          <SideView
+            rows={rows!}
+            side='after'
+            mode={mode}
+            marks={groupBefore !== null}
+            limit={cap.limit}
+          />
         </span>
       </span>
       {cap.toggle}
@@ -613,10 +973,14 @@ function KeepPlace({ where, before }: { where?: string; before: string | null })
   const rows = React.useMemo(() => diffQuestionChange(before, before), [before]);
   const cap = useLineCap([sideCount(rows, 'before', 'all')]);
   return (
-    <span className="qc-place">
-      <span aria-hidden="true" style={{ display: 'block' }}>
-        {where ? <span className="qc-cw" dir="auto">{where}</span> : null}
-        <SideView rows={rows} side="before" mode="all" marks={false} limit={cap.limit} />
+    <span className='qc-place'>
+      <span aria-hidden='true' style={{ display: 'block' }}>
+        {where ? (
+          <span className='qc-cw' dir='auto'>
+            {where}
+          </span>
+        ) : null}
+        <SideView rows={rows} side='before' mode='all' marks={false} limit={cap.limit} />
       </span>
       {cap.toggle}
     </span>
@@ -624,10 +988,17 @@ function KeepPlace({ where, before }: { where?: string; before: string | null })
 }
 
 /** What a screen reader hears for one place of a choice. */
-function spokenPlace(where: string | undefined, place: QuestionChangeGroup, groupBefore: string | null): string {
+function spokenPlace(
+  where: string | undefined,
+  place: QuestionChangeGroup,
+  groupBefore: string | null,
+): string {
   const own = textOf(place.before);
   const base = own ?? groupBefore;
-  const rows = place.after?.kind === 'text' && base !== null ? diffQuestionChange(base, place.after.text) : undefined;
+  const rows =
+    place.after?.kind === 'text' && base !== null
+      ? diffQuestionChange(base, place.after.text)
+      : undefined;
   return spoken({ where, now: own !== null ? place.before : undefined, after: place.after, rows });
 }
 
@@ -637,33 +1008,63 @@ function wordsPlacesOf(question: Pick<ParsedQuestion, 'change'>, choice: Questio
   const places = questionChoicePlaces(choice);
   const several = groups.length > 1 || places.length > 1;
   return places
-    .map((place, k) => ({ place, k, where: place.where ?? (several ? groups[k]?.where : undefined), groupBefore: textOf(groups[k]?.before) }))
-    .filter(({ place }) => place.after && place.after.kind !== 'image' && place.before?.kind !== 'image');
+    .map((place, k) => ({
+      place,
+      k,
+      where: place.where ?? (several ? groups[k]?.where : undefined),
+      groupBefore: textOf(groups[k]?.before),
+    }))
+    .filter(
+      ({ place }) => place.after && place.after.kind !== 'image' && place.before?.kind !== 'image',
+    );
 }
 
 /** A choice's places in pictures (pick any: each choice its own change). */
 const picturePlacesOf = (choice: QuestionChoice) =>
-  questionChoicePlaces(choice).filter((p) => p.after?.kind === 'image' || p.before?.kind === 'image');
+  questionChoicePlaces(choice).filter(
+    (p) => p.after?.kind === 'image' || p.before?.kind === 'image',
+  );
 
 /** Whether a choice has anything of its own to draw: a version, pictures, or (Versions) today's words. */
-export function questionChoiceHasChange(question: Pick<ParsedQuestion, 'change' | 'choices' | 'kind'>, choice: QuestionChoice, index: number): boolean {
-  if (questionChoicePlaces(choice).length > 0) return wordsPlacesOf(question, choice).length > 0 || picturePlacesOf(choice).length > 0;
+export function questionChoiceHasChange(
+  question: Pick<ParsedQuestion, 'change' | 'choices' | 'kind'>,
+  choice: QuestionChoice,
+  index: number,
+): boolean {
+  if (questionChoicePlaces(choice).length > 0) {
+    return wordsPlacesOf(question, choice).length > 0 || picturePlacesOf(choice).length > 0;
+  }
   return questionKeepChoice(question) === index;
 }
 
 /** What a screen reader hears for a choice's own change (its input's description). */
-export function questionChoiceChangeSpoken(question: Pick<ParsedQuestion, 'change' | 'choices' | 'kind'>, choice: QuestionChoice, index: number): string {
+export function questionChoiceChangeSpoken(
+  question: Pick<ParsedQuestion, 'change' | 'choices' | 'kind'>,
+  choice: QuestionChoice,
+  index: number,
+): string {
   const words = wordsPlacesOf(question, choice);
   const pictures = picturePlacesOf(choice);
   if (words.length > 0 || pictures.length > 0) {
     return [
       ...words.map(({ place, where, groupBefore }) => spokenPlace(where, place, groupBefore)),
-      ...pictures.map((place) => spoken({ where: place.where, now: place.before, after: place.after, afterLabel: place.before?.kind === 'none' ? 'New' : 'After' })),
+      ...pictures.map((place) =>
+        spoken({
+          where: place.where,
+          now: place.before,
+          after: place.after,
+          afterLabel: place.before?.kind === 'none' ? 'New' : 'After',
+        }),
+      ),
     ].join(' ');
   }
   if (questionChoicePlaces(choice).length === 0 && questionKeepChoice(question) === index) {
     const groups = question.change?.groups ?? [];
-    return groups.map((group) => spoken({ where: groups.length > 1 ? group.where : undefined, now: group.before })).join(' ');
+    return groups
+      .map((group) =>
+        spoken({ where: groups.length > 1 ? group.where : undefined, now: group.before }),
+      )
+      .join(' ');
   }
   return '';
 }
@@ -675,7 +1076,16 @@ export function questionChoiceChangeSpoken(question: Pick<ParsedQuestion, 'chang
  * choice's words, in its tile. The words are hidden from the screen reader
  * here: they reach it once, as the input's description (`spokenId`).
  */
-export function QuestionChoiceChange({ question, choice, index, host, spokenId, layout = 'row', readOnly, onClick }: {
+export function QuestionChoiceChange({
+  question,
+  choice,
+  index,
+  host,
+  spokenId,
+  layout = 'row',
+  readOnly,
+  onClick,
+}: {
   question: Pick<ParsedQuestion, 'change' | 'choices' | 'kind'>;
   choice: QuestionChoice;
   index: number;
@@ -690,38 +1100,68 @@ export function QuestionChoiceChange({ question, choice, index, host, spokenId, 
   const words = wordsPlacesOf(question, choice);
   const pictures = picturePlacesOf(choice);
   const keeps = questionChoicePlaces(choice).length === 0 && questionKeepChoice(question) === index;
-  const said = React.useMemo(() => questionChoiceChangeSpoken(question, choice, index), [question, choice, index]);
-  if (words.length === 0 && pictures.length === 0 && !keeps) return null;
+  const said = React.useMemo(
+    () => questionChoiceChangeSpoken(question, choice, index),
+    [question, choice, index],
+  );
+  if (words.length === 0 && pictures.length === 0 && !keeps) {
+    return null;
+  }
   const groups = question.change?.groups ?? [];
-  const cls = [layout === 'tile' ? 'qc-tile' : 'qc-choice', keeps ? 'qc-keep' : '', readOnly ? 'qc-readonly' : ''].filter(Boolean).join(' ');
+  const cls = [
+    layout === 'tile' ? 'qc-tile' : 'qc-choice',
+    keeps ? 'qc-keep' : '',
+    readOnly ? 'qc-readonly' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div
       className={cls}
-      data-question-choice-change=""
-      data-question-choice-keeps={keeps ? '' : undefined}
-    >
+      data-question-choice-change=''
+      data-question-choice-keeps={keeps ? '' : undefined}>
       <Style />
       {words.length > 0 && (
-        <div data-question-choice-words="" onClick={onClick}>
-          {words.map(({ place, k, where, groupBefore }) => <ChoicePlace key={k} where={where} place={place} groupBefore={groupBefore} />)}
+        <div data-question-choice-words='' onClick={onClick}>
+          {words.map(({ place, k, where, groupBefore }) => (
+            <ChoicePlace key={k} where={where} place={place} groupBefore={groupBefore} />
+          ))}
         </div>
       )}
       {pictures.length > 0 && (
-        <div data-question-choice-pictures="">
+        <div data-question-choice-pictures=''>
           {pictures.map((place, k) => (
             <React.Fragment key={k}>
-              {place.where ? <p className="qc-cw" dir="auto" aria-hidden="true">{place.where}</p> : null}
-              <PicturePair before={place.before} after={place.after} host={host} small choiceLabel={choice.label} />
+              {place.where ? (
+                <p className='qc-cw' dir='auto' aria-hidden='true'>
+                  {place.where}
+                </p>
+              ) : null}
+              <PicturePair
+                before={place.before}
+                after={place.after}
+                host={host}
+                small
+                choiceLabel={choice.label}
+              />
             </React.Fragment>
           ))}
         </div>
       )}
       {keeps && (
-        <div data-question-choice-words="" onClick={onClick}>
-          {groups.map((group, k) => <KeepPlace key={k} where={groups.length > 1 ? group.where : undefined} before={textOf(group.before)} />)}
+        <div data-question-choice-words='' onClick={onClick}>
+          {groups.map((group, k) => (
+            <KeepPlace
+              key={k}
+              where={groups.length > 1 ? group.where : undefined}
+              before={textOf(group.before)}
+            />
+          ))}
         </div>
       )}
-      <p id={spokenId} className="qc-sr">{said}</p>
+      <p id={spokenId} className='qc-sr'>
+        {said}
+      </p>
     </div>
   );
 }

@@ -34,24 +34,23 @@ export const CompactEditControls: React.FC<CompactEditControlsProps> = ({
         : canSave
           ? 'Save'
           : 'Saved';
-  const exitLabel = cancelMode
-    ? (confirmDiscard ? 'Discard changes' : 'Cancel')
-    : 'Done';
+  const exitLabel = cancelMode ? (confirmDiscard ? 'Discard changes' : 'Cancel') : 'Done';
 
   return (
     <div
-      data-pn-compact-edit-controls="true"
-      className="mb-3 flex w-full items-center gap-2 rounded-xl border border-border/60 bg-card/95 p-1.5 shadow-sm"
-    >
-      <div className="min-w-0 flex-1 px-2">
-        <span className="block truncate text-sm font-medium text-foreground">Editing {documentTitle}</span>
-        <span className="block text-[11px] leading-4 text-muted-foreground">
+      data-pn-compact-edit-controls='true'
+      className='mb-3 flex w-full items-center gap-2 rounded-xl border border-border/60 bg-card/95 p-1.5 shadow-sm'>
+      <div className='min-w-0 flex-1 px-2'>
+        <span className='block truncate text-sm font-medium text-foreground'>
+          Editing {documentTitle}
+        </span>
+        <span className='block text-[11px] leading-4 text-muted-foreground'>
           {sourceBacked ? 'Save writes to the source file' : 'Done adds this edit to your feedback'}
         </span>
       </div>
       {sourceBacked && (
         <button
-          type="button"
+          type='button'
           data-pn-touch-target
           onClick={onSave}
           disabled={saving || !canSave}
@@ -61,13 +60,12 @@ export const CompactEditControls: React.FC<CompactEditControlsProps> = ({
               : canSave
                 ? 'bg-primary text-primary-foreground'
                 : 'bg-muted text-muted-foreground'
-          }`}
-        >
+          }`}>
           {saveLabel}
         </button>
       )}
       <button
-        type="button"
+        type='button'
         data-pn-touch-target
         onClick={onExit}
         className={`shrink-0 rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 ${
@@ -76,8 +74,7 @@ export const CompactEditControls: React.FC<CompactEditControlsProps> = ({
             : cancelMode
               ? 'bg-muted text-foreground'
               : 'bg-success text-success-foreground'
-        }`}
-      >
+        }`}>
         {exitLabel}
       </button>
     </div>

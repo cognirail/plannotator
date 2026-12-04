@@ -11,12 +11,20 @@
  * DOM-gated (DOM_TESTS=1), listed in tests/dom-test-list.txt.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
-import { DEFAULT_THEMES, disposeHighlighter, FileDiff, parseDiffFromFile, parsePatchFiles } from '@pierre/diffs-sem';
+import {
+  DEFAULT_THEMES,
+  disposeHighlighter,
+  FileDiff,
+  parseDiffFromFile,
+  parsePatchFiles,
+} from '@pierre/diffs-sem';
 
 const hasDom = typeof document !== 'undefined';
 
 const lines = (n: number, changed: number[], word: string) =>
-  Array.from({ length: n }, (_, i) => (changed.includes(i + 1) ? `const row${i + 1} = '${word}';` : `const row${i + 1} = 'same';`)).join('\n') + '\n';
+  Array.from({ length: n }, (_, i) =>
+    changed.includes(i + 1) ? `const row${i + 1} = '${word}';` : `const row${i + 1} = 'same';`,
+  ).join('\n') + '\n';
 
 const OLD = lines(12, [5, 6], 'old');
 const NEW = lines(12, [5, 6], 'new');
@@ -26,7 +34,9 @@ type Layout = 'split' | 'unified';
 async function waitFor(check: () => boolean, what: string) {
   const start = Date.now();
   while (!check()) {
-    if (Date.now() - start > 4_000) throw new Error(`timed out waiting for ${what}`);
+    if (Date.now() - start > 4000) {
+      throw new Error(`timed out waiting for ${what}`);
+    }
     await new Promise((done) => setTimeout(done, 10));
   }
 }
@@ -38,22 +48,44 @@ function foreignNode(): HTMLElement {
   return span;
 }
 
-async function mount(layout: Layout, fileDiff = parseDiffFromFile({ name: 'rows.ts', contents: OLD }, { name: 'rows.ts', contents: NEW })) {
+async function mount(
+  layout: Layout,
+  fileDiff = parseDiffFromFile(
+    { name: 'rows.ts', contents: OLD },
+    { name: 'rows.ts', contents: NEW },
+  ),
+) {
   const container = document.createElement('div');
   document.body.appendChild(container);
-  const instance = new FileDiff<undefined>({ disableFileHeader: true, theme: DEFAULT_THEMES, diffStyle: layout });
+  const instance = new FileDiff<undefined>({
+    disableFileHeader: true,
+    theme: DEFAULT_THEMES,
+    diffStyle: layout,
+  });
   instance.render({ fileDiff, fileContainer: container, forceRender: true });
   const root = () => container.shadowRoot;
-  await waitFor(() => (root()?.querySelectorAll('[data-content] > [data-line]').length ?? 0) > 0, 'the diff rows');
+  await waitFor(
+    () => (root()?.querySelectorAll('[data-content] > [data-line]').length ?? 0) > 0,
+    'the diff rows',
+  );
   /** The code column that shows new lines (additions in split, the one column in unified). */
-  const column = () => root()!.querySelector<HTMLElement>(layout === 'split' ? '[data-code][data-additions]' : '[data-code]')!;
+  const column = () =>
+    root()!.querySelector<HTMLElement>(
+      layout === 'split' ? '[data-code][data-additions]' : '[data-code]',
+    )!;
   /** Whether new line `line`'s number and text are both drawn selected. */
   const selected = (line: number) => {
     const code = column();
-    const content = code.querySelector(`[data-content] > [data-line="${line}"]:not([data-line-type="change-deletion"])`);
+    const content = code.querySelector(
+      `[data-content] > [data-line="${line}"]:not([data-line-type="change-deletion"])`,
+    );
     const index = content?.getAttribute('data-line-index');
-    const gutter = index == null ? null : code.querySelector(`[data-gutter] > [data-line-index="${index}"]`);
-    return content?.hasAttribute('data-selected-line') === true && gutter?.hasAttribute('data-selected-line') === true;
+    const gutter =
+      index == null ? null : code.querySelector(`[data-gutter] > [data-line-index="${index}"]`);
+    return (
+      content?.hasAttribute('data-selected-line') === true &&
+      gutter?.hasAttribute('data-selected-line') === true
+    );
   };
   const cleanUp = () => {
     instance.cleanUp();
@@ -71,8 +103,12 @@ describe.if(hasDom)('a line selection with foreign nodes in the diff', () => {
     test(`${layout}: a node before the gutter column does not stop the selection being drawn`, async () => {
       const view = await mount(layout);
       try {
-        for (const code of view.root()!.querySelectorAll('[data-code]')) code.prepend(foreignNode());
-        expect(() => view.instance.setSelectedLines({ start: 5, end: 5, side: 'additions' })).not.toThrow();
+        for (const code of view.root()!.querySelectorAll('[data-code]')) {
+          code.prepend(foreignNode());
+        }
+        expect(() =>
+          view.instance.setSelectedLines({ start: 5, end: 5, side: 'additions' }),
+        ).not.toThrow();
         await waitFor(() => view.selected(5), 'new line 5 drawn selected');
         expect(view.selected(4)).toBe(false);
       } finally {
@@ -83,12 +119,21 @@ describe.if(hasDom)('a line selection with foreign nodes in the diff', () => {
     test(`${layout}: a node among the gutter rows does not stop the selection being drawn on the right rows`, async () => {
       const view = await mount(layout);
       try {
-        for (const gutter of view.root()!.querySelectorAll('[data-code] > [data-gutter]')) gutter.insertBefore(foreignNode(), gutter.children[2] ?? null);
-        expect(() => view.instance.setSelectedLines({ start: 7, end: 8, side: 'additions' })).not.toThrow();
-        await waitFor(() => view.selected(7) && view.selected(8), 'new lines 7 and 8 drawn selected');
+        for (const gutter of view.root()!.querySelectorAll('[data-code] > [data-gutter]')) {
+          gutter.insertBefore(foreignNode(), gutter.children[2] ?? null);
+        }
+        expect(() =>
+          view.instance.setSelectedLines({ start: 7, end: 8, side: 'additions' }),
+        ).not.toThrow();
+        await waitFor(
+          () => view.selected(7) && view.selected(8),
+          'new lines 7 and 8 drawn selected',
+        );
         expect(view.selected(6)).toBe(false);
         expect(view.selected(9)).toBe(false);
-        expect(view.root()!.querySelector('[data-from-an-extension][data-selected-line]')).toBeNull();
+        expect(
+          view.root()!.querySelector('[data-from-an-extension][data-selected-line]'),
+        ).toBeNull();
       } finally {
         view.cleanUp();
       }
@@ -99,12 +144,22 @@ describe.if(hasDom)('a line selection with foreign nodes in the diff', () => {
     test(`${layout}: a node before the gutter column does not empty the diff when it draws again`, async () => {
       const view = await mount(layout);
       try {
-        for (const code of view.root()!.querySelectorAll('[data-code]')) code.prepend(foreignNode());
+        for (const code of view.root()!.querySelectorAll('[data-code]')) {
+          code.prepend(foreignNode());
+        }
         // A new version of the file, drawn on the same instance: the library writes rows into its columns again.
-        const next = parseDiffFromFile({ name: 'rows.ts', contents: OLD }, { name: 'rows.ts', contents: NEW.replace("row11 = 'same'", "row11 = 'edited'") });
+        const next = parseDiffFromFile(
+          { name: 'rows.ts', contents: OLD },
+          { name: 'rows.ts', contents: NEW.replace("row11 = 'same'", "row11 = 'edited'") },
+        );
         view.instance.render({ fileDiff: next, forceRender: true });
-        await waitFor(() => view.column().textContent?.includes("row11 = 'edited'") === true, 'the new version drawn in the code column');
-        const shown = view.column().querySelectorAll(':scope > [data-content] > [data-line]').length;
+        await waitFor(
+          () => view.column().textContent?.includes("row11 = 'edited'") === true,
+          'the new version drawn in the code column',
+        );
+        const shown = view
+          .column()
+          .querySelectorAll(':scope > [data-content] > [data-line]').length;
         expect(shown, 'rows in the shown content column').toBeGreaterThanOrEqual(12);
         view.instance.setSelectedLines({ start: 11, end: 11, side: 'additions' });
         await waitFor(() => view.selected(11), 'new line 11 drawn selected');
@@ -153,11 +208,15 @@ describe.if(hasDom)('a line selection with foreign nodes in the diff', () => {
     const fileDiff = parsePatchFiles(patch)[0]!.files[0]!;
     const view = await mount('unified', fileDiff);
     try {
-      expect(() => view.instance.setSelectedLines({ start: 10, end: 10, side: 'additions' })).not.toThrow();
+      expect(() =>
+        view.instance.setSelectedLines({ start: 10, end: 10, side: 'additions' }),
+      ).not.toThrow();
       await new Promise((done) => setTimeout(done, 50));
       expect(view.root()!.querySelectorAll('[data-selected-line]').length).toBe(0);
       // The library still draws a selection it can find afterwards.
-      expect(() => view.instance.setSelectedLines({ start: 41, end: 41, side: 'additions' })).not.toThrow();
+      expect(() =>
+        view.instance.setSelectedLines({ start: 41, end: 41, side: 'additions' }),
+      ).not.toThrow();
       await waitFor(() => view.selected(41), 'new line 41 drawn selected');
     } finally {
       view.cleanUp();

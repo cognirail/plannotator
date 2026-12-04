@@ -36,7 +36,9 @@ export function registerRefCardProvider(provider: RefCardProvider): () => void {
   providers.push(provider);
   return () => {
     const at = providers.indexOf(provider);
-    if (at >= 0) providers.splice(at, 1);
+    if (at >= 0) {
+      providers.splice(at, 1);
+    }
   };
 }
 
@@ -44,7 +46,9 @@ export function registerRefCardProvider(provider: RefCardProvider): () => void {
 export function providedRefCardTarget(href: string): ForgeRef | null {
   for (const provider of providers) {
     const ref = provider.parse(href);
-    if (ref) return ref;
+    if (ref) {
+      return ref;
+    }
   }
   return null;
 }
@@ -77,23 +81,35 @@ export function registerPlainTextLinker(linker: PlainTextLinker): () => void {
   changed();
   return () => {
     const at = linkers.indexOf(linker);
-    if (at >= 0) linkers.splice(at, 1);
+    if (at >= 0) {
+      linkers.splice(at, 1);
+    }
     changed();
   };
 }
 
 function changed(): void {
   version++;
-  for (const listener of [...listeners]) listener();
+  for (const listener of [...listeners]) {
+    listener();
+  }
 }
 
 /** The linkers' spans in a piece of prose, leaving out any that overlaps one already `taken` (a URL, a path). */
-export function plainTextLinkSpans(text: string, previousChar: string, taken: readonly { start: number; end: number }[]): (PlainTextLinkSpan & { kind: 'node'; value: string })[] {
-  if (linkers.length === 0) return [];
+export function plainTextLinkSpans(
+  text: string,
+  previousChar: string,
+  taken: readonly { start: number; end: number }[],
+): (PlainTextLinkSpan & { kind: 'node'; value: string })[] {
+  if (linkers.length === 0) {
+    return [];
+  }
   const out: (PlainTextLinkSpan & { kind: 'node'; value: string })[] = [];
   for (const linker of linkers) {
     for (const span of linker(text, previousChar)) {
-      if ([...taken, ...out].some((t) => span.start < t.end && span.end > t.start)) continue;
+      if ([...taken, ...out].some((t) => span.start < t.end && span.end > t.start)) {
+        continue;
+      }
       out.push({ ...span, kind: 'node', value: text.slice(span.start, span.end) });
     }
   }

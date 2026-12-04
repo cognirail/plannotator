@@ -1,39 +1,45 @@
-import {
-  runBoundedTrackedDiff,
-  type DiffResult,
-  type ReviewGitRuntime,
-} from "./review-core";
-import { ensureObjectAvailable } from "./worktree";
-import { getPRHeadFetchSpec, getPRNumber } from "./pr-types";
+import { runBoundedTrackedDiff, type DiffResult, type ReviewGitRuntime } from './review-core';
+import { ensureObjectAvailable } from './worktree';
+import { getPRHeadFetchSpec, getPRNumber } from './pr-types';
 import type {
   PRDiffScopeOption,
   PRMetadata,
   PRStackInfo,
   PRStackTree,
   PRStackNode,
-} from "./pr-types";
-export type { PRDiffScope, PRDiffScopeOption, PRStackInfo, PRStackTree, PRStackNode } from "./pr-types";
+} from './pr-types';
+export type {
+  PRDiffScope,
+  PRDiffScopeOption,
+  PRStackInfo,
+  PRStackTree,
+  PRStackNode,
+} from './pr-types';
 
 function branchNameIsSafe(branch: string): boolean {
-  return branch.trim().length > 0 && !branch.startsWith("-") && !branch.includes("\0");
+  return branch.trim().length > 0 && !branch.startsWith('-') && !branch.includes('\0');
 }
 
 function diffFailureMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  const failedAt = message.indexOf(" failed: ");
-  return failedAt === -1 ? message : message.slice(failedAt + " failed: ".length);
+  const failedAt = message.indexOf(' failed: ');
+  return failedAt === -1 ? message : message.slice(failedAt + ' failed: '.length);
 }
 
 export function getPRStackInfo(metadata: PRMetadata | undefined): PRStackInfo | null {
-  if (!metadata?.defaultBranch) return null;
-  if (metadata.baseBranch === metadata.defaultBranch) return null;
+  if (!metadata?.defaultBranch) {
+    return null;
+  }
+  if (metadata.baseBranch === metadata.defaultBranch) {
+    return null;
+  }
 
   return {
     isStacked: true,
     baseBranch: metadata.baseBranch,
     defaultBranch: metadata.defaultBranch,
     label: `${metadata.headBranch} stacked on ${metadata.baseBranch}`,
-    source: "branch-inferred",
+    source: 'branch-inferred',
   };
 }
 
@@ -42,15 +48,21 @@ export function resolveStackInfo(
   stackTree: PRStackTree | null,
   existing?: PRStackInfo | null,
 ): PRStackInfo | null {
-  if (existing) return existing;
-  if (!stackTree || stackTree.nodes.filter(n => !n.isDefaultBranch).length <= 1) return null;
-  return getPRStackInfo(metadata) ?? {
-    isStacked: true,
-    baseBranch: metadata.baseBranch,
-    defaultBranch: metadata.defaultBranch!,
-    label: `Root of stack — ${metadata.headBranch}`,
-    source: "tree-discovered",
-  };
+  if (existing) {
+    return existing;
+  }
+  if (!stackTree || stackTree.nodes.filter((n) => !n.isDefaultBranch).length <= 1) {
+    return null;
+  }
+  return (
+    getPRStackInfo(metadata) ?? {
+      isStacked: true,
+      baseBranch: metadata.baseBranch,
+      defaultBranch: metadata.defaultBranch!,
+      label: `Root of stack — ${metadata.headBranch}`,
+      source: 'tree-discovered',
+    }
+  );
 }
 
 export function getPRDiffScopeOptions(
@@ -61,19 +73,19 @@ export function getPRDiffScopeOptions(
 
   return [
     {
-      id: "layer",
-      label: "Layer",
+      id: 'layer',
+      label: 'Layer',
       description: metadata?.baseBranch
         ? `Only changes relative to ${metadata.baseBranch}.`
-        : "Only changes from this review.",
+        : 'Only changes from this review.',
       enabled: true,
     },
     {
-      id: "full-stack",
-      label: "Full stack",
+      id: 'full-stack',
+      label: 'Full stack',
       description: stackInfo?.defaultBranch
         ? `All changes from ${stackInfo.defaultBranch} to HEAD in the local checkout.`
-        : "All changes from the default branch to HEAD in the local checkout.",
+        : 'All changes from the default branch to HEAD in the local checkout.',
       enabled: Boolean(stackInfo && hasLocalCheckout),
     },
   ];
@@ -86,16 +98,20 @@ export async function resolvePRFullStackBaseRef(
 ): Promise<string | null> {
   const remoteRef = `origin/${defaultBranch}`;
   const remote = await runtime.runGit(
-    ["show-ref", "--verify", "--quiet", `refs/remotes/${remoteRef}`],
+    ['show-ref', '--verify', '--quiet', `refs/remotes/${remoteRef}`],
     { cwd },
   );
-  if (remote.exitCode === 0) return remoteRef;
+  if (remote.exitCode === 0) {
+    return remoteRef;
+  }
 
   const local = await runtime.runGit(
-    ["show-ref", "--verify", "--quiet", `refs/heads/${defaultBranch}`],
+    ['show-ref', '--verify', '--quiet', `refs/heads/${defaultBranch}`],
     { cwd },
   );
-  if (local.exitCode === 0) return defaultBranch;
+  if (local.exitCode === 0) {
+    return defaultBranch;
+  }
 
   return null;
 }
@@ -108,27 +124,27 @@ export async function runPRFullStackDiff(
   const defaultBranch = metadata.defaultBranch;
   if (!defaultBranch || !branchNameIsSafe(defaultBranch)) {
     return {
-      patch: "",
-      label: "Full stack diff unavailable",
-      error: "Could not determine a safe default branch for this review.",
+      patch: '',
+      label: 'Full stack diff unavailable',
+      error: 'Could not determine a safe default branch for this review.',
     };
   }
 
   const baseRef = await resolvePRFullStackBaseRef(runtime, defaultBranch, cwd);
   if (!baseRef) {
     return {
-      patch: "",
-      label: "Full stack diff unavailable",
+      patch: '',
+      label: 'Full stack diff unavailable',
       error: `Could not find origin/${defaultBranch} or local ${defaultBranch} in this checkout.`,
     };
   }
 
   const diffArgs = [
-    "diff",
-    "--no-ext-diff",
-    "--src-prefix=a/",
-    "--dst-prefix=b/",
-    "--end-of-options",
+    'diff',
+    '--no-ext-diff',
+    '--src-prefix=a/',
+    '--dst-prefix=b/',
+    '--end-of-options',
     `${baseRef}...HEAD`,
   ];
   let patch: string;
@@ -137,9 +153,9 @@ export async function runPRFullStackDiff(
   } catch (error) {
     const message = diffFailureMessage(error) || `git diff failed`;
     return {
-      patch: "",
-      label: "Full stack diff unavailable",
-      error: message.split("\n").find((line) => line.trim().length > 0) ?? message,
+      patch: '',
+      label: 'Full stack diff unavailable',
+      error: message.split('\n').find((line) => line.trim().length > 0) ?? message,
     };
   }
 
@@ -168,8 +184,8 @@ export async function runPRLayerLocalDiff(
   cwd: string,
 ): Promise<DiffResult> {
   const unavailable = (error: string): DiffResult => ({
-    patch: "",
-    label: "PR diff unavailable",
+    patch: '',
+    label: 'PR diff unavailable',
     error,
   });
 
@@ -187,42 +203,46 @@ export async function runPRLayerLocalDiff(
   }
 
   const diffArgsFor = (range: string[]): string[] => [
-    "diff",
-    "--no-ext-diff",
+    'diff',
+    '--no-ext-diff',
     // Lift diff.renameLimit: on the multi-thousand-file PRs this path exists
     // for, the default limit (~1000) silently downgrades rename detection and
     // renamed+edited files would render as delete+add pairs. A large literal
     // instead of -l0 because "0 = unlimited" only holds on git >= 2.29.
-    "--find-renames",
-    "-l100000",
-    "--src-prefix=a/",
-    "--dst-prefix=b/",
-    "--end-of-options",
+    '--find-renames',
+    '-l100000',
+    '--src-prefix=a/',
+    '--dst-prefix=b/',
+    '--end-of-options',
     ...range,
   ];
 
   let range: string[] | null = null;
-  if (metadata.mergeBaseSha && FULL_SHA_RE.test(metadata.mergeBaseSha) && (await ensureObject(metadata.mergeBaseSha))) {
+  if (
+    metadata.mergeBaseSha &&
+    FULL_SHA_RE.test(metadata.mergeBaseSha) &&
+    (await ensureObject(metadata.mergeBaseSha))
+  ) {
     range = [metadata.mergeBaseSha, metadata.headSha];
   } else if (FULL_SHA_RE.test(metadata.baseSha) && (await ensureObject(metadata.baseSha))) {
     range = [`${metadata.baseSha}...${metadata.headSha}`];
   }
   if (!range) {
-    return unavailable("Could not resolve the PR base commit in the local checkout.");
+    return unavailable('Could not resolve the PR base commit in the local checkout.');
   }
 
   let patch: string;
   try {
     patch = await runBoundedTrackedDiff(runtime, diffArgsFor(range), cwd);
   } catch (error) {
-    const message = diffFailureMessage(error) || "git diff failed";
-    return unavailable(message.split("\n").find((line) => line.trim().length > 0) ?? message);
+    const message = diffFailureMessage(error) || 'git diff failed';
+    return unavailable(message.split('\n').find((line) => line.trim().length > 0) ?? message);
   }
   if (!patch.trim()) {
-    return unavailable("Local recompute produced an empty diff.");
+    return unavailable('Local recompute produced an empty diff.');
   }
 
-  return { patch, label: "PR diff (recomputed locally)" };
+  return { patch, label: 'PR diff (recomputed locally)' };
 }
 
 /**
@@ -241,19 +261,27 @@ export async function getPRFullStackFingerprint(
   cwd?: string,
 ): Promise<string | null> {
   const defaultBranch = metadata.defaultBranch;
-  if (!defaultBranch || !branchNameIsSafe(defaultBranch)) return null;
+  if (!defaultBranch || !branchNameIsSafe(defaultBranch)) {
+    return null;
+  }
   const baseRef = await resolvePRFullStackBaseRef(runtime, defaultBranch, cwd);
-  if (!baseRef) return null;
+  if (!baseRef) {
+    return null;
+  }
 
   // --no-optional-locks: probes run on a background poll and must never take
   // git's index lock alongside concurrent agent git operations.
-  const head = await runtime.runGit(["--no-optional-locks", "rev-parse", "HEAD"], { cwd });
-  if (head.exitCode !== 0) return null;
+  const head = await runtime.runGit(['--no-optional-locks', 'rev-parse', 'HEAD'], { cwd });
+  if (head.exitCode !== 0) {
+    return null;
+  }
   const mergeBase = await runtime.runGit(
-    ["--no-optional-locks", "merge-base", "--end-of-options", baseRef, "HEAD"],
+    ['--no-optional-locks', 'merge-base', '--end-of-options', baseRef, 'HEAD'],
     { cwd },
   );
-  if (mergeBase.exitCode !== 0) return null;
+  if (mergeBase.exitCode !== 0) {
+    return null;
+  }
   return `pr-full-stack:${mergeBase.stdout.trim()}:${head.stdout.trim()}`;
 }
 
@@ -273,10 +301,12 @@ export async function checkoutPRHead(
     return false;
   }
 
-  const fetch = await runtime.runGit(["fetch", head.remote ?? "origin", head.ref], { cwd });
-  if (fetch.exitCode !== 0) return false;
+  const fetch = await runtime.runGit(['fetch', head.remote ?? 'origin', head.ref], { cwd });
+  if (fetch.exitCode !== 0) {
+    return false;
+  }
 
-  const checkout = await runtime.runGit(["checkout", "FETCH_HEAD"], { cwd });
+  const checkout = await runtime.runGit(['checkout', 'FETCH_HEAD'], { cwd });
   return checkout.exitCode === 0;
 }
 
@@ -284,10 +314,7 @@ export async function checkoutPRHead(
  * Build a minimal stack tree from existing metadata (no API calls).
  * Used as a fallback when the full stack tree hasn't loaded yet.
  */
-export function buildMinimalStackTree(
-  metadata: PRMetadata,
-  stackInfo: PRStackInfo,
-): PRStackTree {
+export function buildMinimalStackTree(metadata: PRMetadata, stackInfo: PRStackInfo): PRStackTree {
   const nodes: PRStackNode[] = [];
 
   if (stackInfo.defaultBranch) {

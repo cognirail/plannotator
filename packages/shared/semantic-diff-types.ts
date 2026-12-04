@@ -31,13 +31,13 @@ export interface SemanticDiffChange {
 }
 
 export interface SemanticDiffBinaryChange {
-  changeType: "binary";
+  changeType: 'binary';
   filePath: string;
   oldFilePath: string | null;
   fileStatus: string | null;
 }
 
-export type SemanticDiffUnreadReason = "generated" | "too-large" | "unreadable" | "timed-out";
+export type SemanticDiffUnreadReason = 'generated' | 'too-large' | 'unreadable' | 'timed-out';
 
 export interface SemanticDiffUnreadFile {
   path: string;
@@ -45,7 +45,7 @@ export interface SemanticDiffUnreadFile {
 }
 
 export interface SemanticDiffOkResponse {
-  status: "ok";
+  status: 'ok';
   summary: SemanticDiffSummary;
   changes: SemanticDiffChange[];
   binaryChanges: SemanticDiffBinaryChange[];

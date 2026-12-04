@@ -9,30 +9,49 @@
  * same conversation.
  */
 
-import * as vscode from "vscode";
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { KNOWN_AGENTS, type AgentDescriptor, type LoginCommand } from "@plannotator/acp-client/agents";
-import type { ReadyLaunch } from "@plannotator/acp-client/ensure-launch";
-import { agentLaunchFor } from "../acp/agent-cli";
-import { capCode, fileLinesHash, linesHash, newAnswerId, staleNote, type AnswerRecord, type AskAbout } from "../ask/answers";
-import { AnswerShelf } from "../ask/shelf";
-import { buildAskPrompt, type AskGuideContext } from "../ask/prompt";
-import { GuideAskSession, type AskRun, type AskRunState, type SavedSession } from "../ask/session";
-import { aboutTitle, answerListItem, answerViewState, answersFooter, goesWith, relativeTimeShort } from "../ask/view";
-import type { PendingPermission, PermissionAnswer } from "../generation";
-import type { RelayHost } from "../mcp/relay-host";
-import { patchExcerpt } from "../reader-mapping";
-import type { ReaderModel, ReaderSides } from "../reader-model";
-import { headLeavesRepo, readOwnFile, realFileInside } from "../safe-path";
-import type { Runner } from "../sources/runner";
-import { writeSidecar, type AgentChoiceRecord, type LoadedGuide } from "../store";
-import type { AnswerListItem } from "../webview-protocol";
-import { pickQuestion } from "./ask-box";
-import { resolveSymbolForBuilder } from "./intel";
-import { guideSideOf } from "./uris";
-import type { WebviewHost, WebviewMode } from "./webview-host";
+import * as vscode from 'vscode';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import {
+  KNOWN_AGENTS,
+  type AgentDescriptor,
+  type LoginCommand,
+} from '@plannotator/acp-client/agents';
+import type { ReadyLaunch } from '@plannotator/acp-client/ensure-launch';
+import { agentLaunchFor } from '../acp/agent-cli';
+import {
+  capCode,
+  fileLinesHash,
+  linesHash,
+  newAnswerId,
+  staleNote,
+  type AnswerRecord,
+  type AskAbout,
+} from '../ask/answers';
+import { AnswerShelf } from '../ask/shelf';
+import { buildAskPrompt, type AskGuideContext } from '../ask/prompt';
+import { GuideAskSession, type AskRun, type AskRunState, type SavedSession } from '../ask/session';
+import {
+  aboutTitle,
+  answerListItem,
+  answerViewState,
+  answersFooter,
+  goesWith,
+  relativeTimeShort,
+} from '../ask/view';
+import type { PendingPermission, PermissionAnswer } from '../generation';
+import type { RelayHost } from '../mcp/relay-host';
+import { patchExcerpt } from '../reader-mapping';
+import type { ReaderModel, ReaderSides } from '../reader-model';
+import { headLeavesRepo, readOwnFile, realFileInside } from '../safe-path';
+import type { Runner } from '../sources/runner';
+import { writeSidecar, type AgentChoiceRecord, type LoadedGuide } from '../store';
+import type { AnswerListItem } from '../webview-protocol';
+import { pickQuestion } from './ask-box';
+import { resolveSymbolForBuilder } from './intel';
+import { guideSideOf } from './uris';
+import type { WebviewHost, WebviewMode } from './webview-host';
 
 export interface AsksPanel {
   panel: vscode.WebviewPanel;
@@ -53,11 +72,25 @@ export interface AsksHost {
   ensureLaunch(agent: AgentDescriptor): Promise<ReadyLaunch | null>;
   /** Pick another agent, model or effort (the start flow's picker). */
   pickModel(current: AgentChoiceRecord): Promise<AgentChoiceRecord | null>;
-  notifyPermission(pending: PendingPermission, signal: AbortSignal, agentLabel: string): Promise<PermissionAnswer | null>;
+  notifyPermission(
+    pending: PendingPermission,
+    signal: AbortSignal,
+    agentLabel: string,
+  ): Promise<PermissionAnswer | null>;
   autoApprove(): boolean;
   approveAlways(): void;
-  signIn(agentId: string, logins: LoginCommand[], label: string | undefined, cwd: string): Promise<void>;
-  createPanel(title: string, column: vscode.ViewColumn, onLink: (link: string) => void, preserveFocus?: boolean): AsksPanel;
+  signIn(
+    agentId: string,
+    logins: LoginCommand[],
+    label: string | undefined,
+    cwd: string,
+  ): Promise<void>;
+  createPanel(
+    title: string,
+    column: vscode.ViewColumn,
+    onLink: (link: string) => void,
+    preserveFocus?: boolean,
+  ): AsksPanel;
   /** Whether answers are written to disk (guide history on, and the guide itself is saved). */
   persists(guide: LoadedGuide): boolean;
   updateChapterView(): void;
@@ -112,7 +145,9 @@ export class GuideAsks implements vscode.Disposable {
 
   /** The guide's answers, newest first (a live one as it is now). */
   answersOf(guide: LoadedGuide): AnswerRecord[] {
-    return this.shelf.list(guide.repoKey, guide.id, this.host.persists(guide)).map((r) => this.live.get(r.id)?.record ?? r);
+    return this.shelf
+      .list(guide.repoKey, guide.id, this.host.persists(guide))
+      .map((r) => this.live.get(r.id)?.record ?? r);
   }
 
   private find(guide: LoadedGuide, id: string): AnswerRecord | null {
@@ -120,12 +155,17 @@ export class GuideAsks implements vscode.Disposable {
   }
 
   /** The Guide tab's list under a chapter: answers about this chapter, and the footer. */
-  chapterAnswers(guide: LoadedGuide, chapter: number): { items: AnswerListItem[]; footer?: string; busy: boolean; agent: string } {
+  chapterAnswers(
+    guide: LoadedGuide,
+    chapter: number,
+  ): { items: AnswerListItem[]; footer?: string; busy: boolean; agent: string } {
     const all = this.answersOf(guide);
     const mine = all.filter((r) => r.about.chapter === chapter);
     const now = Date.now();
     return {
-      items: mine.map((r) => answerListItem(r, now, this.live.has(r.id) && !!this.live.get(r.id)?.run.live)),
+      items: mine.map((r) =>
+        answerListItem(r, now, this.live.has(r.id) && !!this.live.get(r.id)?.run.live),
+      ),
       footer: answersFooter(all),
       busy: this.isBusy(guide.id),
       agent: this.choiceFor(guide).label,
@@ -145,22 +185,31 @@ export class GuideAsks implements vscode.Disposable {
     const reader = this.host.reader();
     const editor = vscode.window.activeTextEditor;
     if (!reader || !editor) {
-      void vscode.window.showInformationMessage("Open a guided review and select code in one of its files, then ask.");
+      void vscode.window.showInformationMessage(
+        'Open a guided review and select code in one of its files, then ask.',
+      );
       return;
     }
     const side = guideSideOf(reader.sides, editor.document.uri, reader.model.files);
     const chapter = side ? reader.model.chapterOf(side.path) : -1;
     if (!side || chapter < 0) {
-      void vscode.window.showInformationMessage("That file is not part of the open guided review.");
+      void vscode.window.showInformationMessage('That file is not part of the open guided review.');
       return;
     }
     // A symlink of the change that leads out of the repository is not the guide's file: its text is never sent.
-    if (side.side === "head" && headLeavesRepo(reader.sides, reader.model.files.get(side.path) ?? { path: side.path })) {
-      void vscode.window.showInformationMessage(`${side.path} leads out of the repository; it is not asked about.`);
+    if (
+      side.side === 'head' &&
+      headLeavesRepo(reader.sides, reader.model.files.get(side.path) ?? { path: side.path })
+    ) {
+      void vscode.window.showInformationMessage(
+        `${side.path} leads out of the repository; it is not asked about.`,
+      );
       return;
     }
     const sel = editor.selection;
-    const about = sel.isEmpty ? this.fileAbout(reader, side.path, chapter) : this.selectionAbout(reader, editor.document, sel, side, chapter);
+    const about = sel.isEmpty
+      ? this.fileAbout(reader, side.path, chapter)
+      : this.selectionAbout(reader, editor.document, sel, side, chapter);
     await this.askWithBox(about, editor.viewColumn);
   }
 
@@ -171,10 +220,11 @@ export class GuideAsks implements vscode.Disposable {
     const chapter = (n ?? reader.model.currentChapter + 1) - 1;
     const ch = reader.model.chapters[chapter];
     if (!ch) return;
-    const about: AskAbout = { kind: "chapter", chapter, chapterTitle: ch.title };
+    const about: AskAbout = { kind: 'chapter', chapter, chapterTitle: ch.title };
     const column = vscode.window.activeTextEditor?.viewColumn;
     const question = text?.trim().slice(0, MAX_QUESTION);
-    if (question) return void await this.ask(reader.model.loaded, about, question, { codeColumn: column });
+    if (question)
+      return void (await this.ask(reader.model.loaded, about, question, { codeColumn: column }));
     await this.askWithBox(about, column);
   }
 
@@ -184,7 +234,13 @@ export class GuideAsks implements vscode.Disposable {
    * guide and shows the agent's work as it goes; the lines get a marker in
    * the reader.
    */
-  async askAboutLines(path: string, side: "old" | "new", start: number, end: number, question: string): Promise<void> {
+  async askAboutLines(
+    path: string,
+    side: 'old' | 'new',
+    start: number,
+    end: number,
+    question: string,
+  ): Promise<void> {
     const reader = this.host.reader();
     if (!reader) return;
     const chapter = reader.model.chapterOf(path);
@@ -193,15 +249,15 @@ export class GuideAsks implements vscode.Disposable {
     // The code is what the reviewer saw: the lines of the guide's own diff on
     // that side (removed lines are base lines; a deleted file has only those).
     // Never read from disk, where a symlink in the change could point anywhere.
-    const excerpt = patchExcerpt(reader.model.loaded.rawPatch ?? "", path, side, start, end);
-    const oldPath = side === "old" ? reader.model.files.get(path)?.oldPath : undefined;
+    const excerpt = patchExcerpt(reader.model.loaded.rawPatch ?? '', path, side, start, end);
+    const oldPath = side === 'old' ? reader.model.files.get(path)?.oldPath : undefined;
     const about: AskAbout = {
-      kind: "selection",
+      kind: 'selection',
       chapter,
       chapterTitle: reader.model.chapters[chapter].title,
       path,
       ...(oldPath && oldPath !== path && { oldPath }),
-      side: side === "old" ? "base" : "head",
+      side: side === 'old' ? 'base' : 'head',
       lines: { start, end },
       ...(excerpt !== null && { code: capCode(excerpt), codeHash: linesHash(excerpt) }),
     };
@@ -209,28 +265,45 @@ export class GuideAsks implements vscode.Disposable {
   }
 
   /** Line answers of the guide, for the reader's markers (newest first). */
-  lineAnswers(guide: LoadedGuide): Array<{ id: string; path: string; side: "old" | "new"; start: number; end: number; question: string; status: AnswerRecord["status"] }> {
+  lineAnswers(
+    guide: LoadedGuide,
+  ): Array<{
+    id: string;
+    path: string;
+    side: 'old' | 'new';
+    start: number;
+    end: number;
+    question: string;
+    status: AnswerRecord['status'];
+  }> {
     return this.answersOf(guide)
-      .filter((r) => r.about.kind === "selection" && r.about.path && r.about.lines)
+      .filter((r) => r.about.kind === 'selection' && r.about.path && r.about.lines)
       .map((r) => ({
         id: r.id,
         path: r.about.path!,
-        side: r.about.side === "base" ? ("old" as const) : ("new" as const),
+        side: r.about.side === 'base' ? ('old' as const) : ('new' as const),
         start: r.about.lines!.start,
         end: r.about.lines!.end,
         question: r.question,
-        status: this.live.has(r.id) ? "answering" : r.status,
+        status: this.live.has(r.id) ? 'answering' : r.status,
       }));
   }
 
-  private selectionAbout(reader: { model: ReaderModel; sides: ReaderSides }, doc: vscode.TextDocument, sel: vscode.Selection, side: { path: string; side: "head" | "base" }, chapter: number): AskAbout {
+  private selectionAbout(
+    reader: { model: ReaderModel; sides: ReaderSides },
+    doc: vscode.TextDocument,
+    sel: vscode.Selection,
+    side: { path: string; side: 'head' | 'base' },
+    chapter: number,
+  ): AskAbout {
     // A selection ending at column 0 of a line does not take that line.
-    const endLine = sel.end.character === 0 && sel.end.line > sel.start.line ? sel.end.line - 1 : sel.end.line;
+    const endLine =
+      sel.end.character === 0 && sel.end.line > sel.start.line ? sel.end.line - 1 : sel.end.line;
     const range = new vscode.Range(sel.start.line, 0, endLine, doc.lineAt(endLine).text.length);
     const code = doc.getText(range);
-    const oldPath = side.side === "base" ? reader.model.files.get(side.path)?.oldPath : undefined;
+    const oldPath = side.side === 'base' ? reader.model.files.get(side.path)?.oldPath : undefined;
     return {
-      kind: "selection",
+      kind: 'selection',
       chapter,
       chapterTitle: reader.model.chapters[chapter].title,
       path: side.path,
@@ -243,9 +316,20 @@ export class GuideAsks implements vscode.Disposable {
     };
   }
 
-  private fileAbout(reader: { model: ReaderModel; sides: ReaderSides }, path: string, chapter: number): AskAbout {
+  private fileAbout(
+    reader: { model: ReaderModel; sides: ReaderSides },
+    path: string,
+    chapter: number,
+  ): AskAbout {
     const hash = this.headHash(reader, path);
-    return { kind: "file", chapter, chapterTitle: reader.model.chapters[chapter].title, path, side: "head", ...(hash && { fileHash: hash }) };
+    return {
+      kind: 'file',
+      chapter,
+      chapterTitle: reader.model.chapters[chapter].title,
+      path,
+      side: 'head',
+      ...(hash && { fileHash: hash }),
+    };
   }
 
   /**
@@ -254,14 +338,19 @@ export class GuideAsks implements vscode.Disposable {
    * head file. Not known (left out) for the base side and a head revision,
    * which do not move.
    */
-  private currentHashes(reader: { sides: ReaderSides }, record: AnswerRecord): { fileHash?: string | null; codeHash?: string | null } {
+  private currentHashes(
+    reader: { sides: ReaderSides },
+    record: AnswerRecord,
+  ): { fileHash?: string | null; codeHash?: string | null } {
     const about = record.about;
-    if (!about.path || about.side === "base" || reader.sides.head.kind !== "fs") return {};
+    if (!about.path || about.side === 'base' || reader.sides.head.kind !== 'fs') return {};
     if (about.codeHash && about.lines) {
       const real = realFileInside(reader.sides.head.root, about.path);
       if (!real) return { codeHash: null };
       try {
-        return { codeHash: fileLinesHash(readFileSync(real, "utf8"), about.lines.start, about.lines.end) };
+        return {
+          codeHash: fileLinesHash(readFileSync(real, 'utf8'), about.lines.start, about.lines.end),
+        };
       } catch {
         return { codeHash: null };
       }
@@ -270,16 +359,19 @@ export class GuideAsks implements vscode.Disposable {
   }
 
   private headHash(reader: { sides: ReaderSides }, path: string): string | null {
-    if (reader.sides.head.kind !== "fs") return null;
+    if (reader.sides.head.kind !== 'fs') return null;
     try {
       const bytes = readOwnFile(reader.sides.head.root, path);
-      return bytes ? createHash("sha1").update(bytes).digest("hex") : null;
+      return bytes ? createHash('sha1').update(bytes).digest('hex') : null;
     } catch {
       return null;
     }
   }
 
-  private async askWithBox(about: AskAbout, codeColumn: vscode.ViewColumn | undefined): Promise<void> {
+  private async askWithBox(
+    about: AskAbout,
+    codeColumn: vscode.ViewColumn | undefined,
+  ): Promise<void> {
     const reader = this.host.reader();
     if (!reader) return;
     const guide = reader.model.loaded;
@@ -290,7 +382,14 @@ export class GuideAsks implements vscode.Disposable {
       modelEffort: modelEffortLabel(choice),
       about: aboutTitle(about),
       goesWith: goesWith(about),
-      past: this.answersOf(guide).slice(0, 8).map((r) => ({ id: r.id, question: r.question, sub: answerListItem(r, now, false).sub, when: relativeTimeShort(r.answeredAt ?? r.askedAt, now) })),
+      past: this.answersOf(guide)
+        .slice(0, 8)
+        .map((r) => ({
+          id: r.id,
+          question: r.question,
+          sub: answerListItem(r, now, false).sub,
+          when: relativeTimeShort(r.answeredAt ?? r.askedAt, now),
+        })),
       changeModel: async () => {
         const next = await this.host.pickModel(choice);
         if (!next) return null;
@@ -300,7 +399,7 @@ export class GuideAsks implements vscode.Disposable {
       },
     });
     if (!picked) return;
-    if (picked.kind === "open") return this.openAnswer(picked.answerId);
+    if (picked.kind === 'open') return this.openAnswer(picked.answerId);
     await this.ask(guide, about, picked.question.slice(0, MAX_QUESTION), { codeColumn });
   }
 
@@ -311,7 +410,14 @@ export class GuideAsks implements vscode.Disposable {
     const own = guide.sidecar.agent;
     if (own && this.host.agentById(own.id)) return own;
     const byEngine = KNOWN_AGENTS.find((a) => a.engine === guide.envelope.engine);
-    if (byEngine) return { id: byEngine.id, label: byEngine.label, ...(guide.envelope.model && { model: { id: guide.envelope.model, label: guide.envelope.model } }) };
+    if (byEngine)
+      return {
+        id: byEngine.id,
+        label: byEngine.label,
+        ...(guide.envelope.model && {
+          model: { id: guide.envelope.model, label: guide.envelope.model },
+        }),
+      };
     return this.host.defaultChoice();
   }
 
@@ -319,9 +425,15 @@ export class GuideAsks implements vscode.Disposable {
   // Asking
   // ---------------------------------------------------------------------------
 
-  private async ask(guide: LoadedGuide, about: AskAbout, question: string, opts: AskOptions): Promise<AskResult> {
+  private async ask(
+    guide: LoadedGuide,
+    about: AskAbout,
+    question: string,
+    opts: AskOptions,
+  ): Promise<AskResult> {
     const reader = this.host.reader();
-    if (!reader || reader.model.id !== guide.id) return { started: false, reason: "Its guide is not open." };
+    if (!reader || reader.model.id !== guide.id)
+      return { started: false, reason: 'Its guide is not open.' };
     // One question at a time per guide: the slot is taken before anything is awaited, so a
     // second ask (a double Enter, the box and the chapter at once) is refused, never half-started.
     if (!this.shelf.reserve(guide.id)) {
@@ -329,11 +441,11 @@ export class GuideAsks implements vscode.Disposable {
       const running = busy ? this.live.get(busy.state.answerId)?.record : undefined;
       const who = running?.agent.label ?? this.choiceFor(guide).label;
       const choice = await vscode.window.showWarningMessage(
-        `${who} is ${running ? "answering" : "getting ready to answer"} another question${running ? `: “${running.question}”` : ""}.`,
-        ...(running ? ["Show it", "Stop it"] : []),
+        `${who} is ${running ? 'answering' : 'getting ready to answer'} another question${running ? `: “${running.question}”` : ''}.`,
+        ...(running ? ['Show it', 'Stop it'] : []),
       );
-      if (choice === "Show it" && running) await this.openAnswer(running.id);
-      if (choice === "Stop it") await busy?.cancel();
+      if (choice === 'Show it' && running) await this.openAnswer(running.id);
+      if (choice === 'Stop it') await busy?.cancel();
       return { started: false };
     }
     let started = false;
@@ -342,11 +454,17 @@ export class GuideAsks implements vscode.Disposable {
     } finally {
       if (!started) this.shelf.release(guide.id);
     }
-    return started ? { started: true } : { started: false, reason: "The agent did not start." };
+    return started ? { started: true } : { started: false, reason: 'The agent did not start.' };
   }
 
   /** Start answering (the guide's slot is held); true when a run started, which releases the slot when it ends. */
-  private async start(guide: LoadedGuide, reader: { model: ReaderModel; sides: ReaderSides }, about: AskAbout, question: string, opts: AskOptions): Promise<boolean> {
+  private async start(
+    guide: LoadedGuide,
+    reader: { model: ReaderModel; sides: ReaderSides },
+    about: AskAbout,
+    question: string,
+    opts: AskOptions,
+  ): Promise<boolean> {
     const choice = this.choiceFor(guide);
     const descriptor = this.host.agentById(choice.id);
     if (!descriptor) {
@@ -355,8 +473,9 @@ export class GuideAsks implements vscode.Disposable {
     }
     const launch = await this.host.ensureLaunch(descriptor);
     if (!launch) return false;
-    if (this.shelf.isGuideDeleted(guide.id) || this.host.reader()?.model.id !== guide.id) return false;
-    const cwd = reader.sides.head.kind === "fs" ? reader.sides.head.root : reader.sides.gitRoot;
+    if (this.shelf.isGuideDeleted(guide.id) || this.host.reader()?.model.id !== guide.id)
+      return false;
+    const cwd = reader.sides.head.kind === 'fs' ? reader.sides.head.root : reader.sides.gitRoot;
     const session = await this.sessionFor(guide, descriptor, launch, cwd, reader);
     const record: AnswerRecord = {
       v: 1,
@@ -366,7 +485,7 @@ export class GuideAsks implements vscode.Disposable {
       question,
       about,
       askedAt: Date.now(),
-      status: "answering",
+      status: 'answering',
       agent: choice,
       ...(await this.headSha(guide, cwd).then((sha) => (sha ? { headSha: sha } : {}))),
       ...(opts.followUpOf && { followUpOf: opts.followUpOf.id }),
@@ -374,19 +493,25 @@ export class GuideAsks implements vscode.Disposable {
     };
     if (!this.save(record, guide)) return false;
     const context = guideContext(guide, reader, cwd);
-    const previous = opts.followUpOf ? { question: opts.followUpOf.question, ...(opts.followUpOf.title && { title: opts.followUpOf.title }) } : undefined;
+    const previous = opts.followUpOf
+      ? {
+          question: opts.followUpOf.question,
+          ...(opts.followUpOf.title && { title: opts.followUpOf.title }),
+        }
+      : undefined;
     const run = session.ask({
       answerId: record.id,
       agent: choice,
       autoApprove: this.host.autoApprove(),
-      prompt: (m) => buildAskPrompt({
-        mode: m.firstInSession ? m.session : opts.followUpOf ? "followUp" : "next",
-        ...(m.loadedFrom && { loadedFrom: m.loadedFrom }),
-        question,
-        about,
-        guide: context,
-        ...(previous && { previous }),
-      }),
+      prompt: (m) =>
+        buildAskPrompt({
+          mode: m.firstInSession ? m.session : opts.followUpOf ? 'followUp' : 'next',
+          ...(m.loadedFrom && { loadedFrom: m.loadedFrom }),
+          question,
+          about,
+          guide: context,
+          ...(previous && { previous }),
+        }),
     });
     const live: LiveAsk = { run, record, ...(opts.codeColumn && { codeColumn: opts.codeColumn }) };
     this.live.set(record.id, live);
@@ -414,49 +539,80 @@ export class GuideAsks implements vscode.Disposable {
     return true;
   }
 
-  private async sessionFor(guide: LoadedGuide, agent: AgentDescriptor, launch: ReadyLaunch, cwd: string, reader: { model: ReaderModel; sides: ReaderSides }): Promise<GuideAskSession> {
+  private async sessionFor(
+    guide: LoadedGuide,
+    agent: AgentDescriptor,
+    launch: ReadyLaunch,
+    cwd: string,
+    reader: { model: ReaderModel; sides: ReaderSides },
+  ): Promise<GuideAskSession> {
     const existing = this.sessions.get(guide.id);
     if (existing && existing.agentId === agent.id && existing.input.cwd === cwd) return existing;
     existing?.dispose();
     const sc = guide.sidecar;
     const saved: SavedSession[] = [];
-    if (sc.askSession && sc.askSession.agent === agent.id) saved.push({ id: sc.askSession.id, from: sc.askSession.id === sc.acpSessionId ? "guide" : "asks" });
-    if (sc.acpSessionId && sc.agent?.id === agent.id) saved.push({ id: sc.acpSessionId, from: "guide" });
+    if (sc.askSession && sc.askSession.agent === agent.id)
+      saved.push({
+        id: sc.askSession.id,
+        from: sc.askSession.id === sc.acpSessionId ? 'guide' : 'asks',
+      });
+    if (sc.acpSessionId && sc.agent?.id === agent.id)
+      saved.push({ id: sc.acpSessionId, from: 'guide' });
     const relay = await this.host.relayHost();
     const headFiles = [...reader.model.files.keys()];
-    const session = new GuideAskSession({ guideId: guide.id, cwd, saved }, {
-      relay,
-      agent,
-      agentLaunch: (dir) => agentLaunchFor(launch, dir),
-      mcpServer: {
-        command: process.execPath,
-        args: [vscode.Uri.joinPath(this.host.context.extensionUri, "dist", "guide-mcp.cjs").fsPath],
-        env: { ELECTRON_RUN_AS_NODE: "1" },
+    const session = new GuideAskSession(
+      { guideId: guide.id, cwd, saved },
+      {
+        relay,
+        agent,
+        agentLaunch: (dir) => agentLaunchFor(launch, dir),
+        mcpServer: {
+          command: process.execPath,
+          args: [
+            vscode.Uri.joinPath(this.host.context.extensionUri, 'dist', 'guide-mcp.cjs').fsPath,
+          ],
+          env: { ELECTRON_RUN_AS_NODE: '1' },
+        },
+        clientInfo: {
+          name: 'plannotator-vscode',
+          title: 'Plannotator',
+          version: this.host.version,
+        },
+        linkHooks: {
+          chapterCount: reader.model.chapters.length,
+          fileExists: async (p) =>
+            reader.model.files.has(p) ||
+            (reader.sides.head.kind === 'fs' && existsSync(join(cwd, p))),
+          resolveSymbol: (name, path) => resolveSymbolForBuilder(name, path, cwd, headFiles),
+        },
+        requestPermission: (pending, signal) =>
+          this.host.notifyPermission(pending, signal, agent.label),
+        approveAlways: () => this.host.approveAlways(),
+        log: (line) => this.host.log(line),
       },
-      clientInfo: { name: "plannotator-vscode", title: "Plannotator", version: this.host.version },
-      linkHooks: {
-        chapterCount: reader.model.chapters.length,
-        fileExists: async (p) => reader.model.files.has(p) || (reader.sides.head.kind === "fs" && existsSync(join(cwd, p))),
-        resolveSymbol: (name, path) => resolveSymbolForBuilder(name, path, cwd, headFiles),
-      },
-      requestPermission: (pending, signal) => this.host.notifyPermission(pending, signal, agent.label),
-      approveAlways: () => this.host.approveAlways(),
-      log: (line) => this.host.log(line),
-    });
+    );
     this.sessions.set(guide.id, session);
     return session;
   }
 
   private async headSha(guide: LoadedGuide, cwd: string): Promise<string | null> {
     const source = guide.sidecar.source;
-    if (source?.kind === "pr") return source.headSha;
-    const r = await this.host.runner("git", ["rev-parse", "HEAD"], { cwd, timeoutMs: 10_000 }).catch(() => null);
-    return r && r.code === 0 ? r.stdout.trim() : guide.envelope.headSha ?? null;
+    if (source?.kind === 'pr') return source.headSha;
+    const r = await this.host
+      .runner('git', ['rev-parse', 'HEAD'], { cwd, timeoutMs: 10_000 })
+      .catch(() => null);
+    return r && r.code === 0 ? r.stdout.trim() : (guide.envelope.headSha ?? null);
   }
 
-  private finished(guide: LoadedGuide, live: LiveAsk, state: AskRunState, session: GuideAskSession): void {
+  private finished(
+    guide: LoadedGuide,
+    live: LiveAsk,
+    state: AskRunState,
+    session: GuideAskSession,
+  ): void {
     const record = live.record;
-    record.status = state.status === "starting" || state.status === "working" ? "stopped" : state.status;
+    record.status =
+      state.status === 'starting' || state.status === 'working' ? 'stopped' : state.status;
     record.answeredAt = state.endedAt ?? Date.now();
     if (state.answer) {
       record.title = state.answer.title;
@@ -466,8 +622,17 @@ export class GuideAsks implements vscode.Disposable {
     if (state.statusMessage) record.statusMessage = state.statusMessage;
     if (state.cost) record.cost = state.cost;
     if (state.session) record.session = state.session;
-    const model = state.appliedModel ? { model: { id: record.agent.model?.id ?? state.appliedModel, label: state.appliedModel } } : {};
-    const effort = state.appliedEffort ? { effort: { id: record.agent.effort?.id ?? state.appliedEffort, label: state.appliedEffort } } : {};
+    const model = state.appliedModel
+      ? { model: { id: record.agent.model?.id ?? state.appliedModel, label: state.appliedModel } }
+      : {};
+    const effort = state.appliedEffort
+      ? {
+          effort: {
+            id: record.agent.effort?.id ?? state.appliedEffort,
+            label: state.appliedEffort,
+          },
+        }
+      : {};
     record.agent = { ...record.agent, ...model, ...effort };
     const panel = this.panelShowing(record.id);
     record.seen = !!panel?.panel.visible;
@@ -490,13 +655,23 @@ export class GuideAsks implements vscode.Disposable {
     this.host.updateChapterView();
     if (state.signIn) {
       const logins = state.signIn.logins;
-      void vscode.window.showErrorMessage(`${record.agent.label} is not signed in. Sign in in a terminal, then ask again.`, ...(logins.length ? logins.map((l) => l.label) : ["Sign in"])).then((label) => {
-        if (label) void this.host.signIn(record.agent.id, logins, label, session.input.cwd);
-      });
-    } else if (!panel?.panel.visible && (record.status === "answered" || record.status === "text")) {
-      void vscode.window.showInformationMessage(`Answer ready: ${record.question}`, "Open").then((c) => {
-        if (c) void this.openAnswer(record.id);
-      });
+      void vscode.window
+        .showErrorMessage(
+          `${record.agent.label} is not signed in. Sign in in a terminal, then ask again.`,
+          ...(logins.length ? logins.map((l) => l.label) : ['Sign in']),
+        )
+        .then((label) => {
+          if (label) void this.host.signIn(record.agent.id, logins, label, session.input.cwd);
+        });
+    } else if (
+      !panel?.panel.visible &&
+      (record.status === 'answered' || record.status === 'text')
+    ) {
+      void vscode.window
+        .showInformationMessage(`Answer ready: ${record.question}`, 'Open')
+        .then((c) => {
+          if (c) void this.openAnswer(record.id);
+        });
     }
   }
 
@@ -509,14 +684,32 @@ export class GuideAsks implements vscode.Disposable {
     return null;
   }
 
-  private panelFor(record: AnswerRecord, codeColumn: vscode.ViewColumn | undefined, preserveFocus = false): AnswerPanel {
+  private panelFor(
+    record: AnswerRecord,
+    codeColumn: vscode.ViewColumn | undefined,
+    preserveFocus = false,
+  ): AnswerPanel {
     const existing = this.panelShowing(record.id);
     if (existing) return existing;
     // Later answers reuse the right-hand group the first one opened in.
-    const column = this.answerColumn && [...this.panels].some((p) => p.panel.viewColumn === this.answerColumn) ? this.answerColumn : vscode.ViewColumn.Beside;
+    const column =
+      this.answerColumn && [...this.panels].some((p) => p.panel.viewColumn === this.answerColumn)
+        ? this.answerColumn
+        : vscode.ViewColumn.Beside;
     let entry: AnswerPanel;
-    const base = this.host.createPanel(tabTitle(record.question, record.status === "answering"), column, (link) => void this.openAnswerLink(entry, link), preserveFocus);
-    entry = { ...base, current: record.id, guideId: record.guideId, repoKey: record.repoKey, codeColumn };
+    const base = this.host.createPanel(
+      tabTitle(record.question, record.status === 'answering'),
+      column,
+      (link) => void this.openAnswerLink(entry, link),
+      preserveFocus,
+    );
+    entry = {
+      ...base,
+      current: record.id,
+      guideId: record.guideId,
+      repoKey: record.repoKey,
+      codeColumn,
+    };
     this.panels.add(entry);
     entry.panel.onDidDispose(() => this.panels.delete(entry));
     entry.panel.onDidChangeViewState(() => {
@@ -529,13 +722,24 @@ export class GuideAsks implements vscode.Disposable {
   private showLive(live: LiveAsk, state: AskRunState): void {
     const panel = this.panelShowing(live.record.id);
     if (!panel) return;
-    panel.host.show(answerViewState({ record: live.record, run: state, now: Date.now(), followUpOf: this.followUpOf(live.record), busy: true }));
+    panel.host.show(
+      answerViewState({
+        record: live.record,
+        run: state,
+        now: Date.now(),
+        followUpOf: this.followUpOf(live.record),
+        busy: true,
+      }),
+    );
   }
 
   private followUpOf(record: AnswerRecord): { id: string; question: string } | null {
     if (!record.followUpOf) return null;
     const reader = this.host.reader();
-    const prev = reader && reader.model.id === record.guideId ? this.find(reader.model.loaded, record.followUpOf) : null;
+    const prev =
+      reader && reader.model.id === record.guideId
+        ? this.find(reader.model.loaded, record.followUpOf)
+        : null;
     return prev ? { id: prev.id, question: prev.question } : null;
   }
 
@@ -543,10 +747,25 @@ export class GuideAsks implements vscode.Disposable {
     const live = this.live.get(record.id);
     if (live) return this.showLive(live, live.run.state);
     const reader = this.host.reader();
-    const stale = reader && reader.model.id === record.guideId
-      ? staleNote(record, { ...this.currentHashes(reader, record), headSha: await this.headSha(reader.model.loaded, reader.sides.head.kind === "fs" ? reader.sides.head.root : reader.sides.gitRoot) })
-      : null;
-    panel.host.show(answerViewState({ record, now: Date.now(), stale, followUpOf: this.followUpOf(record), busy: this.isBusy(record.guideId) }));
+    const stale =
+      reader && reader.model.id === record.guideId
+        ? staleNote(record, {
+            ...this.currentHashes(reader, record),
+            headSha: await this.headSha(
+              reader.model.loaded,
+              reader.sides.head.kind === 'fs' ? reader.sides.head.root : reader.sides.gitRoot,
+            ),
+          })
+        : null;
+    panel.host.show(
+      answerViewState({
+        record,
+        now: Date.now(),
+        stale,
+        followUpOf: this.followUpOf(record),
+        busy: this.isBusy(record.guideId),
+      }),
+    );
   }
 
   /** Open an answer of the open guide in its tab (beside the diff). */
@@ -556,12 +775,15 @@ export class GuideAsks implements vscode.Disposable {
     const guide = reader.model.loaded;
     const record = this.find(guide, id);
     if (!record) {
-      void vscode.window.showWarningMessage("That answer is gone.");
+      void vscode.window.showWarningMessage('That answer is gone.');
       return;
     }
     const panel = this.panelFor(record, vscode.window.activeTextEditor?.viewColumn);
     panel.current = record.id;
-    panel.panel.title = tabTitle(record.question, record.status === "answering" && this.live.has(record.id));
+    panel.panel.title = tabTitle(
+      record.question,
+      record.status === 'answering' && this.live.has(record.id),
+    );
     panel.panel.reveal(panel.panel.viewColumn, false);
     if (!record.seen && !this.live.has(record.id)) {
       record.seen = true;
@@ -583,7 +805,11 @@ export class GuideAsks implements vscode.Disposable {
     if (!reader || !answerId || !question) return;
     const prev = this.find(reader.model.loaded, answerId);
     if (!prev) return;
-    await this.ask(reader.model.loaded, prev.about, question, { followUpOf: prev, codeColumn: this.panelShowing(answerId)?.codeColumn, ...(this.panelShowing(answerId) && { panel: this.panelShowing(answerId)! }) });
+    await this.ask(reader.model.loaded, prev.about, question, {
+      followUpOf: prev,
+      codeColumn: this.panelShowing(answerId)?.codeColumn,
+      ...(this.panelShowing(answerId) && { panel: this.panelShowing(answerId)! }),
+    });
   }
 
   async stop(answerId: string | undefined): Promise<void> {
@@ -598,16 +824,32 @@ export class GuideAsks implements vscode.Disposable {
     const guide = reader.model.loaded;
     const record = this.find(guide, answerId);
     if (!record) return;
-    const pick = action === "again" ? action : (await vscode.window.showQuickPick([
-      { label: "$(refresh) Ask again", value: "again" },
-      { label: "$(copy) Copy the question", value: "copy" },
-      { label: "$(trash) Delete this answer", value: "delete" },
-    ], { title: record.question }))?.value;
-    if (pick === "again") return void await this.ask(guide, record.about, record.question, { codeColumn: this.panelShowing(record.id)?.codeColumn, ...(this.panelShowing(record.id) && { panel: this.panelShowing(record.id)! }) });
-    if (pick === "copy") return void vscode.env.clipboard.writeText(record.question);
-    if (pick === "delete") {
-      const sure = await vscode.window.showWarningMessage(`Delete the answer to “${record.question}”?`, { modal: true }, "Delete");
-      if (sure !== "Delete") return;
+    const pick =
+      action === 'again'
+        ? action
+        : (
+            await vscode.window.showQuickPick(
+              [
+                { label: '$(refresh) Ask again', value: 'again' },
+                { label: '$(copy) Copy the question', value: 'copy' },
+                { label: '$(trash) Delete this answer', value: 'delete' },
+              ],
+              { title: record.question },
+            )
+          )?.value;
+    if (pick === 'again')
+      return void (await this.ask(guide, record.about, record.question, {
+        codeColumn: this.panelShowing(record.id)?.codeColumn,
+        ...(this.panelShowing(record.id) && { panel: this.panelShowing(record.id)! }),
+      }));
+    if (pick === 'copy') return void vscode.env.clipboard.writeText(record.question);
+    if (pick === 'delete') {
+      const sure = await vscode.window.showWarningMessage(
+        `Delete the answer to “${record.question}”?`,
+        { modal: true },
+        'Delete',
+      );
+      if (sure !== 'Delete') return;
       // Marked deleted first, so a run still answering it does not write it back when it ends.
       this.shelf.remove(record, this.host.persists(guide));
       if (this.live.has(record.id)) await this.stop(record.id);
@@ -619,12 +861,19 @@ export class GuideAsks implements vscode.Disposable {
   /** A web link in an answer page: the agent wrote it, so ask before opening it. */
   async openExternal(url: string | undefined): Promise<void> {
     if (!url || !/^https?:\/\//i.test(url)) return;
-    const choice = await vscode.window.showInformationMessage(`The answer links to ${url}. Open it in your browser?`, "Open");
-    if (choice === "Open") await vscode.env.openExternal(vscode.Uri.parse(url));
+    const choice = await vscode.window.showInformationMessage(
+      `The answer links to ${url}. Open it in your browser?`,
+      'Open',
+    );
+    if (choice === 'Open') await vscode.env.openExternal(vscode.Uri.parse(url));
   }
 
   /** Permission answers from an answer tab; false when the id is not an answer being asked. */
-  answerPermission(answerId: string | undefined, id: number | undefined, optionId: string | undefined): boolean {
+  answerPermission(
+    answerId: string | undefined,
+    id: number | undefined,
+    optionId: string | undefined,
+  ): boolean {
     const live = answerId ? this.live.get(answerId) : undefined;
     if (!live) return false;
     if (id !== undefined && optionId) live.run.answerPermission(id, { optionId });
@@ -634,7 +883,12 @@ export class GuideAsks implements vscode.Disposable {
   /** Whether this answer's run is waiting on the user for this permission request. */
   hasPendingPermission(answerId: string | undefined, id: number | undefined): boolean {
     const live = answerId ? this.live.get(answerId) : undefined;
-    return !!live && live.run.live && id !== undefined && live.run.state.pendingPermissions.some((p) => p.id === id);
+    return (
+      !!live &&
+      live.run.live &&
+      id !== undefined &&
+      live.run.state.pendingPermissions.some((p) => p.id === id)
+    );
   }
 
   approveRun(answerId: string | undefined): boolean {
@@ -668,29 +922,39 @@ export class GuideAsks implements vscode.Disposable {
 }
 
 function modelEffortLabel(choice: AgentChoiceRecord): string {
-  return [choice.model?.label ?? "agent default", choice.effort?.label].filter(Boolean).join(" · ");
+  return [choice.model?.label ?? 'agent default', choice.effort?.label].filter(Boolean).join(' · ');
 }
 
 function tabTitle(question: string, answering: boolean): string {
   const q = question.length > 42 ? `${question.slice(0, 40)}…` : question;
-  return `${answering ? "Answering: " : "Answer: "}${q}`;
+  return `${answering ? 'Answering: ' : 'Answer: '}${q}`;
 }
 
 /** The guide as the prompt tells it, and where the change is. */
-function guideContext(guide: LoadedGuide, reader: { model: ReaderModel; sides: ReaderSides }, cwd: string): AskGuideContext {
+function guideContext(
+  guide: LoadedGuide,
+  reader: { model: ReaderModel; sides: ReaderSides },
+  cwd: string,
+): AskGuideContext {
   const env = guide.envelope;
   const source = guide.sidecar.source;
-  const changeLabel = source?.kind === "pr" && source.pr
-    ? `pull request #${source.pr.number}, “${source.pr.title}” (${source.pr.url})`
-    : env.review?.source.pr ? `pull request #${env.review.source.pr.number}${env.review.source.pr.url ? ` (${env.review.source.pr.url})` : ""}`
-      : `the local changes${source?.branch ? ` on ${source.branch}` : ""} (${env.label || basename(cwd)})`;
+  const changeLabel =
+    source?.kind === 'pr' && source.pr
+      ? `pull request #${source.pr.number}, “${source.pr.title}” (${source.pr.url})`
+      : env.review?.source.pr
+        ? `pull request #${env.review.source.pr.number}${env.review.source.pr.url ? ` (${env.review.source.pr.url})` : ''}`
+        : `the local changes${source?.branch ? ` on ${source.branch}` : ''} (${env.label || basename(cwd)})`;
   return {
     title: env.title,
     intent: env.guide.intent,
-    chapters: reader.model.chapters.map((c) => ({ title: c.title, overview: c.overview, files: c.files.map((f) => f.path) })),
+    chapters: reader.model.chapters.map((c) => ({
+      title: c.title,
+      overview: c.overview,
+      files: c.files.map((f) => f.path),
+    })),
     changeLabel,
     cwd,
     baseRev: reader.sides.baseRev,
-    rawPatch: guide.rawPatch ?? "",
+    rawPatch: guide.rawPatch ?? '',
   };
 }

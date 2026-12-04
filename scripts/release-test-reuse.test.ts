@@ -47,7 +47,19 @@ afterAll(() => {
 });
 
 const spawnGit = (args: string[]) =>
-  Bun.spawnSync(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'init.defaultBranch=main', ...args], { cwd: repo, stdin: 'ignore' });
+  Bun.spawnSync(
+    [
+      'git',
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@example.test',
+      '-c',
+      'init.defaultBranch=main',
+      ...args,
+    ],
+    { cwd: repo, stdin: 'ignore' },
+  );
 const git = (...args: string[]) => {
   const r = spawnGit(args);
   if (r.exitCode !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr.toString()}`);
@@ -67,11 +79,14 @@ const commit = (files: Record<string, string | null>, message: string) => {
   return git('rev-parse', 'HEAD').trim();
 };
 
-const pkg = (version: string, extra: Record<string, unknown> = {}) => `${JSON.stringify({ name: 'p', version, ...extra }, null, 2)}\n`;
+const pkg = (version: string, extra: Record<string, unknown> = {}) =>
+  `${JSON.stringify({ name: 'p', version, ...extra }, null, 2)}\n`;
 const marketplace = (version: string, description = 'Copilot') =>
   `${JSON.stringify({ name: 'plannotator', plugins: [{ name: 'plannotator-copilot', description, version }] }, null, 2)}\n`;
-const openpackage = (version: string, description = 'Plans') => `name: plannotator\nversion: ${version}\ndescription: ${description}\n`;
-const index = (titles: string[]) => `${JSON.stringify({ features: [], links: titles.map((title, i) => ({ title, path: `issues/${i + 1}` })) }, null, 1)}\n`;
+const openpackage = (version: string, description = 'Plans') =>
+  `name: plannotator\nversion: ${version}\ndescription: ${description}\n`;
+const index = (titles: string[]) =>
+  `${JSON.stringify({ features: [], links: titles.map((title, i) => ({ title, path: `issues/${i + 1}` })) }, null, 1)}\n`;
 
 /** Every bump file at `version`. */
 const bumpFiles = (version: string, indexTitles = ['a']): Record<string, string> => ({
@@ -118,7 +133,10 @@ describe('a version-only tag reuses the nearest passed Test run on main', () => 
   test('a full bump (11 version files, the search index, release notes) on a passed commit is reused', () => {
     const base = fresh();
     const mid = commit({ 'src/a.ts': 'export const a = 2;\n' }, 'feature');
-    commit({ ...bumpFiles('1.0.1', ['a', 'b']), 'RELEASE_NOTES_v1.0.1.md': '# notes\n' }, 'chore: bump version to 1.0.1');
+    commit(
+      { ...bumpFiles('1.0.1', ['a', 'b']), 'RELEASE_NOTES_v1.0.1.md': '# notes\n' },
+      'chore: bump version to 1.0.1',
+    );
     const calls: string[] = [];
     // Newest first; the older passed run on `base` is further away than `mid`.
     const d = decide(ENV, deps([passedRun(20, mid), passedRun(10, base)], calls));
@@ -126,7 +144,9 @@ describe('a version-only tag reuses the nearest passed Test run on main', () => 
     expect(d.run).toEqual({ id: 20, url: `https://github.com/${REPO}/actions/runs/20`, sha: mid });
     expect(d.indexChanged).toBe(true);
     expect(outputs(d)).toBe('reuse=true\nindex-changed=true\n');
-    expect(calls).toEqual([`repos/${REPO}/actions/workflows/test.yml/runs?branch=main&event=push&status=success&per_page=100`]);
+    expect(calls).toEqual([
+      `repos/${REPO}/actions/workflows/test.yml/runs?branch=main&event=push&status=success&per_page=100`,
+    ]);
   });
 
   test('the tag on the very commit Test passed is reused, and an unchanged index runs no index test', () => {
@@ -147,7 +167,9 @@ describe('a version-only tag reuses the nearest passed Test run on main', () => 
   test('a manual run on the tag reuses too', () => {
     fresh();
     const bump = commit(bumpFiles('1.0.1'), 'bump');
-    expect(decide({ ...ENV, GITHUB_EVENT_NAME: 'workflow_dispatch' }, deps([passedRun(5, bump)])).reuse).toBe(true);
+    expect(
+      decide({ ...ENV, GITHUB_EVENT_NAME: 'workflow_dispatch' }, deps([passedRun(5, bump)])).reuse,
+    ).toBe(true);
   });
 });
 
@@ -172,16 +194,25 @@ describe('anything else runs the full tests', () => {
   });
 
   test('a version file with more than its version changed (scripts, dependencies, the marketplace entry, the YAML)', () => {
-    expect(withExtra({ 'package.json': pkg('1.0.1', { scripts: { test: 'true' } }) }).why).toContain('package.json changed more than its version');
-    expect(withExtra({ 'apps/pi-extension/package.json': pkg('1.0.1', { dependencies: { x: '1' } }) }).reuse).toBe(false);
+    expect(
+      withExtra({ 'package.json': pkg('1.0.1', { scripts: { test: 'true' } }) }).why,
+    ).toContain('package.json changed more than its version');
+    expect(
+      withExtra({ 'apps/pi-extension/package.json': pkg('1.0.1', { dependencies: { x: '1' } }) })
+        .reuse,
+    ).toBe(false);
     expect(withExtra({ [MARKETPLACE_FILE]: marketplace('1.0.1', 'Other') }).reuse).toBe(false);
     expect(withExtra({ [OPENPACKAGE_FILE]: openpackage('1.0.1', 'Other') }).reuse).toBe(false);
-    expect(withExtra({ [OPENPACKAGE_FILE]: `${openpackage('1.0.1')}version: 2\n` }).reuse).toBe(false);
+    expect(withExtra({ [OPENPACKAGE_FILE]: `${openpackage('1.0.1')}version: 2\n` }).reuse).toBe(
+      false,
+    );
   });
 
   test('a version file deleted, or one that no longer parses', () => {
     expect(withExtra({ 'apps/copilot/plugin.json': null }).reuse).toBe(false);
-    expect(withExtra({ 'packages/server/package.json': '{ "version": "1.0.1", \n' }).reuse).toBe(false);
+    expect(withExtra({ 'packages/server/package.json': '{ "version": "1.0.1", \n' }).reuse).toBe(
+      false,
+    );
   });
 
   test('a search index that is not valid JSON or lost its lists', () => {
@@ -250,8 +281,16 @@ describe('anything else runs the full tests', () => {
   test('git failing', () => {
     const base = fresh();
     commit(bumpFiles('1.0.1'), 'bump');
-    const broken: Deps = { ...deps([passedRun(9, base)]), git: () => { throw new Error('git broke'); } };
-    expect(decide(ENV, broken)).toMatchObject({ reuse: false, why: 'the lookup failed: Error: git broke' });
+    const broken: Deps = {
+      ...deps([passedRun(9, base)]),
+      git: () => {
+        throw new Error('git broke');
+      },
+    };
+    expect(decide(ENV, broken)).toMatchObject({
+      reuse: false,
+      why: 'the lookup failed: Error: git broke',
+    });
   });
 });
 
@@ -267,6 +306,8 @@ describe('the bump file list', () => {
 
   test('names files that exist, and the index test reads the shipped index', () => {
     for (const file of BUMP_FILES) expect(Bun.file(join(root, file)).size).toBeGreaterThan(0);
-    expect(readFileSync(join(root, FEEDBACK_INDEX_TEST), 'utf8')).toContain("from './feedbackSearch.data.json'");
+    expect(readFileSync(join(root, FEEDBACK_INDEX_TEST), 'utf8')).toContain(
+      "from './feedbackSearch.data.json'",
+    );
   });
 });

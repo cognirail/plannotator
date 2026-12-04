@@ -10,7 +10,7 @@ import type { Plugin } from 'vite';
  * it is immune to how the importer spelled the specifier, and it only exists
  * in this build — the app's own import graph is untouched.
  */
-const STUBS: Array<[target: string, stub: string]> = [
+const STUBS: [target: string, stub: string][] = [
   ['packages/review-editor/components/ToolbarHost.tsx', 'viewer/stubs/ToolbarHost.tsx'],
   ['packages/ui/components/CommentPopover.tsx', 'viewer/stubs/CommentPopover.tsx'],
   ['packages/ui/utils/generateIdentity.ts', 'viewer/stubs/generateIdentity.ts'],
@@ -23,14 +23,20 @@ const STUBS: Array<[target: string, stub: string]> = [
 export function readOnlyStubsPlugin(): Plugin {
   const root = path.resolve(__dirname, '../../..');
   const app = path.resolve(__dirname, '..');
-  const map = new Map(STUBS.map(([target, stub]) => [path.join(root, target), path.join(app, stub)]));
+  const map = new Map(
+    STUBS.map(([target, stub]) => [path.join(root, target), path.join(app, stub)]),
+  );
   return {
     name: 'guides-show-read-only-stubs',
     enforce: 'pre',
     async resolveId(source, importer, options) {
-      if (!importer || source.startsWith('\0')) return null;
+      if (!importer || source.startsWith('\0')) {
+        return null;
+      }
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      if (!resolved) return null;
+      if (!resolved) {
+        return null;
+      }
       const stub = map.get(resolved.id.split('?')[0]);
       return stub ? { id: stub } : null;
     },

@@ -33,36 +33,45 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
 });
 
 describe('question context lines', () => {
-  test.skipIf(!hasDom)('Stopped: and Holds up: stay on their own lines; inline markdown still renders', async () => {
-    const blocks = parseMarkdownToBlocks(DOC);
-    const [question] = indexQuestionBlocks(blocks);
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    await act(async () =>
-      root!.render(
-        <BlockRenderer block={blocks.find((b) => b.id === question.blockId)!} question={question} questionTotal={1} />,
-      ),
-    );
-    const context = host.querySelector<HTMLElement>('[data-question-part="context"]')!;
-    const p = context.querySelector('p')!;
-    // The line breaks reach the DOM...
-    expect(p.textContent).toContain('picked\nHolds up:');
-    expect(p.textContent).toContain('import; the October filing run\nSee');
-    // ...and the card's stylesheet shows them as breaks.
-    const css = Array.from(document.querySelectorAll('style'))
-      .map((s) => s.textContent ?? '')
-      .join('\n');
-    expect(css).toMatch(/\.question-context p \{ white-space: pre-line; \}/);
-    // Markdown in the context is still markdown.
-    expect(p.querySelector('strong')?.textContent).toBe('the spec');
-    expect(p.querySelector('code')?.textContent).toBe('rules.yaml');
-  });
+  test.skipIf(!hasDom)(
+    'Stopped: and Holds up: stay on their own lines; inline markdown still renders',
+    async () => {
+      const blocks = parseMarkdownToBlocks(DOC);
+      const [question] = indexQuestionBlocks(blocks);
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      await act(async () =>
+        root!.render(
+          <BlockRenderer
+            block={blocks.find((b) => b.id === question.blockId)!}
+            question={question}
+            questionTotal={1}
+          />,
+        ),
+      );
+      const context = host.querySelector<HTMLElement>('[data-question-part="context"]')!;
+      const p = context.querySelector('p')!;
+      // The line breaks reach the DOM...
+      expect(p.textContent).toContain('picked\nHolds up:');
+      expect(p.textContent).toContain('import; the October filing run\nSee');
+      // ...and the card's stylesheet shows them as breaks.
+      const css = Array.from(document.querySelectorAll('style'))
+        .map((s) => s.textContent ?? '')
+        .join('\n');
+      expect(css).toMatch(/\.question-context p \{ white-space: pre-line; \}/);
+      // Markdown in the context is still markdown.
+      expect(p.querySelector('strong')?.textContent).toBe('the spec');
+      expect(p.querySelector('code')?.textContent).toBe('rules.yaml');
+    },
+  );
 });

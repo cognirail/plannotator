@@ -13,10 +13,7 @@ const UNKNOWN_RESULT_ERROR =
   'The platform may have accepted part of this review, but Plannotator could not confirm the result. Automatic retry is blocked to avoid duplicate comments. Inspect the pull request or merge request before starting another review.';
 
 /** Fetch-compatible capability used to submit one platform review target. */
-export type PlatformReviewFetch = (
-  input: string,
-  init: RequestInit,
-) => Promise<Response>;
+export type PlatformReviewFetch = (input: string, init: RequestInit) => Promise<Response>;
 
 /** Caller-visible result of submitting one target through `/api/pr-action`. */
 export interface PlatformReviewTargetResult {
@@ -98,7 +95,10 @@ export async function submitPlatformReviewTarget(options: {
 
   if (!response.ok) {
     // Nothing was posted: this tab's server was replaced. Show the reload prompt.
-    if (response.status === 409 && (rawResponse as { code?: unknown } | null)?.code === SERVER_SESSION_MISMATCH_CODE) {
+    if (
+      response.status === 409 &&
+      (rawResponse as { code?: unknown } | null)?.code === SERVER_SESSION_MISMATCH_CODE
+    ) {
       markServerSessionReplaced();
     }
     return {
@@ -149,20 +149,16 @@ export async function submitPlatformReviewTargets(options: {
   bodyForTarget: (target: SubmissionTarget) => string;
   fetchReview?: PlatformReviewFetch;
 }): Promise<PlatformReviewAttemptResult> {
-  const {
-    targets,
-    action,
-    generalComment,
-    bodyForTarget,
-    fetchReview,
-  } = options;
+  const { targets, action, generalComment, bodyForTarget, fetchReview } = options;
   const results = await Promise.allSettled(
-    targets.map(async (target) => submitPlatformReviewTarget({
-      target,
-      action,
-      body: bodyForTarget(target),
-      ...(fetchReview ? { fetchReview } : {}),
-    })),
+    targets.map(async (target) =>
+      submitPlatformReviewTarget({
+        target,
+        action,
+        body: bodyForTarget(target),
+        ...(fetchReview ? { fetchReview } : {}),
+      }),
+    ),
   );
   const openUrls: string[] = [];
   let postedAs: 'comment' | undefined;
@@ -170,8 +166,12 @@ export async function submitPlatformReviewTargets(options: {
     if (result.status === 'rejected') {
       return markPlatformReviewAmbiguous(targets[index]);
     }
-    if (result.value.prUrl) openUrls.push(result.value.prUrl);
-    if (result.value.postedAs) postedAs = result.value.postedAs;
+    if (result.value.prUrl) {
+      openUrls.push(result.value.prUrl);
+    }
+    if (result.value.postedAs) {
+      postedAs = result.value.postedAs;
+    }
     return result.value.target;
   });
   const allComplete = updatedTargets.every((target) => target.status === 'success');

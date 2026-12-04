@@ -27,9 +27,13 @@ let applied = false;
  * names). Run before the first file renders.
  */
 export function applyFileLanguageFixes(): void {
-  if (applied) return;
+  if (applied) {
+    return;
+  }
   applied = true;
-  for (const [name, lang] of Object.entries(FILE_LANGUAGE_FIXES)) setCustomExtension(name, lang);
+  for (const [name, lang] of Object.entries(FILE_LANGUAGE_FIXES)) {
+    setCustomExtension(name, lang);
+  }
 }
 
 /**

@@ -5,7 +5,10 @@ export interface PaneFileViewParams {
   viewPath?: string;
 }
 
-export function paneFileView(params: PaneFileViewParams | undefined, filePath: string | null): ChangedFileView {
+export function paneFileView(
+  params: PaneFileViewParams | undefined,
+  filePath: string | null,
+): ChangedFileView {
   return params?.view && params.viewPath === filePath ? params.view : 'changes';
 }
 

@@ -29,8 +29,8 @@
  * for. A subagent a wake's turn started stays injected.
  */
 
-import { readMessageAgent } from "./message-agent";
-import { isOpenCode2PlanExitReminder, isOpenCode2PlanReminder } from "./plan-reminder";
+import { readMessageAgent } from './message-agent';
+import { isOpenCode2PlanExitReminder, isOpenCode2PlanReminder } from './plan-reminder';
 
 export interface RecentAssistantMessage {
   messageId: string;
@@ -66,22 +66,27 @@ type HostMessage = {
 };
 
 function isInjectedPrompt(role: unknown, parts: HostPart[]): boolean {
-  if (role === "synthetic") return true;
-  return parts.length > 0
-    && parts.every((part) => part?.synthetic === true || part?.type === "synthetic");
+  if (role === 'synthetic') return true;
+  return (
+    parts.length > 0 &&
+    parts.every((part) => part?.synthetic === true || part?.type === 'synthetic')
+  );
 }
 
 /** A tool the host runs. A provider-hosted one (V2 `provider.executed`, V1 `metadata.providerExecuted`) gets no step after it. */
 function callsHostTool(parts: HostPart[]): boolean {
-  return parts.some((part) => part?.type === "tool"
-    && part.provider?.executed !== true
-    && part.metadata?.providerExecuted !== true);
+  return parts.some(
+    (part) =>
+      part?.type === 'tool' &&
+      part.provider?.executed !== true &&
+      part.metadata?.providerExecuted !== true,
+  );
 }
 
 /** OpenCode 2's background subagent result: `<subagent sessionID="…" …>` (`SubagentCompletion.deliver`). */
 function subagentResultChild(parts: HostPart[]): string | undefined {
   for (const part of parts) {
-    if (typeof part?.text !== "string") continue;
+    if (typeof part?.text !== 'string') continue;
     const match = /^<subagent sessionID="([^"]+)"/.exec(part.text.trimStart());
     if (match) return match[1];
   }
@@ -89,8 +94,11 @@ function subagentResultChild(parts: HostPart[]): string | undefined {
 }
 
 function isPlanReminder(parts: HostPart[]): boolean {
-  return parts.some((part) => typeof part?.text === "string"
-    && (isOpenCode2PlanReminder(part.text) || isOpenCode2PlanExitReminder(part.text)));
+  return parts.some(
+    (part) =>
+      typeof part?.text === 'string' &&
+      (isOpenCode2PlanReminder(part.text) || isOpenCode2PlanExitReminder(part.text)),
+  );
 }
 
 /**
@@ -115,21 +123,23 @@ export function pickRecentAssistantMessages(
     const msg = messages[i] as HostMessage | undefined;
     const info = msg?.info;
     const parts = (Array.isArray(msg?.parts) ? msg.parts : []) as HostPart[];
-    const isCompaction = info?.role === "compaction"
-      || (info?.role === "user" && parts.some((part) => part?.type === "compaction"));
+    const isCompaction =
+      info?.role === 'compaction' ||
+      (info?.role === 'user' && parts.some((part) => part?.type === 'compaction'));
     if (isCompaction) {
       turnStarted = true;
       continue;
     }
-    if (info?.role === "user" || info?.role === "synthetic") {
+    if (info?.role === 'user' || info?.role === 'synthetic') {
       // A background subagent the person's turn started reports back as an
       // injected row; the reply to its result answers the person.
-      const child = info.role === "synthetic" ? subagentResultChild(parts) : undefined;
-      const injected = isInjectedPrompt(info.role, parts)
-        && !(child && personSubagentCalls.some((call) => call.includes(child)));
-      if (!injected && typeof info.id === "string") personPrompts.add(info.id);
-      const staysInTurn = injected && turnRunning && !turnInjected
-        && (turnStarted || isPlanReminder(parts));
+      const child = info.role === 'synthetic' ? subagentResultChild(parts) : undefined;
+      const injected =
+        isInjectedPrompt(info.role, parts) &&
+        !(child && personSubagentCalls.some((call) => call.includes(child)));
+      if (!injected && typeof info.id === 'string') personPrompts.add(info.id);
+      const staysInTurn =
+        injected && turnRunning && !turnInjected && (turnStarted || isPlanReminder(parts));
       if (!staysInTurn) {
         turnInjected = injected;
         turnStarted = false;
@@ -137,32 +147,35 @@ export function pickRecentAssistantMessages(
       turnRunning = true;
       continue;
     }
-    if (info?.role !== "assistant") continue;
+    if (info?.role !== 'assistant') continue;
     turnStarted = true;
     const summary = info.summary === true;
-    if (!summary && (info.error !== undefined || (!callsHostTool(parts) && info.finish !== "length"))) {
+    if (
+      !summary &&
+      (info.error !== undefined || (!callsHostTool(parts) && info.finish !== 'length'))
+    ) {
       turnRunning = false;
     }
-    const parentIsPerson = typeof info.parentID === "string" && personPrompts.has(info.parentID);
+    const parentIsPerson = typeof info.parentID === 'string' && personPrompts.has(info.parentID);
     const injected = summary || (!parentIsPerson && turnInjected);
     if (!injected) {
       for (const part of parts) {
-        if (part?.type === "tool" && part.name === "subagent") {
+        if (part?.type === 'tool' && part.name === 'subagent') {
           personSubagentCalls.push(JSON.stringify(part));
         }
       }
     }
 
     const textParts = parts
-      .filter((part) => part?.type === "text" && typeof part.text === "string" && part.text.trim())
+      .filter((part) => part?.type === 'text' && typeof part.text === 'string' && part.text.trim())
       .map((part) => part.text as string);
     if (textParts.length === 0) continue;
     const agent = readMessageAgent(info);
-    const created = typeof info.time?.created === "number" ? info.time.created : undefined;
+    const created = typeof info.time?.created === 'number' ? info.time.created : undefined;
     replies.push({
       message: {
-        messageId: typeof info.id === "string" ? info.id : `opencode-${i}`,
-        text: textParts.join("\n"),
+        messageId: typeof info.id === 'string' ? info.id : `opencode-${i}`,
+        text: textParts.join('\n'),
         timestamp: created ? new Date(created).toISOString() : undefined,
         ...(agent && { agent }),
       },

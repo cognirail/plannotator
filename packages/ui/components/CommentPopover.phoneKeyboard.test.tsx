@@ -18,18 +18,35 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import React, { act } from 'react';
 
 // React's DevTools hook, read by react-dom when it loads: it must be in place before the first import of react-dom.
-interface Committed { inDocument: number; inCard: number }
+interface Committed {
+  inDocument: number;
+  inCard: number;
+}
 const commits: Committed[] = [];
-type Fiber = { tag: number; flags: number; alternate: Fiber | null; child: Fiber | null; sibling: Fiber | null; stateNode: unknown };
+type Fiber = {
+  tag: number;
+  flags: number;
+  alternate: Fiber | null;
+  child: Fiber | null;
+  sibling: Fiber | null;
+  stateNode: unknown;
+};
 function firstHost(fiber: Fiber): Element | null {
-  for (let c = fiber.child; c; c = c.child) if (c.tag === 5) return c.stateNode as Element;
+  for (let c = fiber.child; c; c = c.child) {
+    if (c.tag === 5) {
+      return c.stateNode as Element;
+    }
+  }
   return null;
 }
 (globalThis as Record<string, unknown>).__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
   supportsFiber: true,
   isDisabled: false,
   renderers: new Map(),
-  inject(renderer: unknown) { this.renderers.set(1, renderer); return 1; },
+  inject(renderer: unknown) {
+    this.renderers.set(1, renderer);
+    return 1;
+  },
   checkDCE() {},
   onScheduleFiberRoot() {},
   onCommitFiberUnmount() {},
@@ -42,28 +59,43 @@ function firstHost(fiber: Fiber): Element | null {
     while (stack.length) {
       const fiber = stack.pop()!;
       const before = fiber.alternate;
-      const component = fiber.tag === 0 || fiber.tag === 1 || fiber.tag === 11 || fiber.tag === 14 || fiber.tag === 15;
+      const component =
+        fiber.tag === 0 ||
+        fiber.tag === 1 ||
+        fiber.tag === 11 ||
+        fiber.tag === 14 ||
+        fiber.tag === 15;
       if (component && (before === null || (fiber.flags & 1) === 1)) {
         const el = firstHost(fiber);
-        if (el?.closest('[data-comment-popover]')) seen.inCard++;
-        else if (el?.closest('article')) seen.inDocument++;
+        if (el?.closest('[data-comment-popover]')) {
+          seen.inCard++;
+        } else if (el?.closest('article')) {
+          seen.inDocument++;
+        }
       }
-      if (before && fiber.child === before.child) continue;
-      for (let c = fiber.child; c; c = c.sibling) stack.push(c);
+      if (before && fiber.child === before.child) {
+        continue;
+      }
+      for (let c = fiber.child; c; c = c.sibling) {
+        stack.push(c);
+      }
     }
     commits.push(seen);
   },
 };
 
 const hasDom = typeof document !== 'undefined';
-const { createRoot } = (hasDom ? await import('react-dom/client') : {}) as typeof import('react-dom/client');
+const { createRoot } = (
+  hasDom ? await import('react-dom/client') : {}
+) as typeof import('react-dom/client');
 const popoverModule = await import('./CommentPopover');
 const viewport = await import('../hooks/useViewportEnvironment');
 const viewerModule = hasDom ? await import('./Viewer') : null;
 const parserModule = hasDom ? await import('../utils/parser') : null;
 const policy = await import('../utils/commentCardPolicy');
 const { computeCommentCardGeometry } = popoverModule;
-const { calculateViewportEnvironment, calculateVisibleViewportBounds, layoutViewportHeight } = viewport;
+const { calculateViewportEnvironment, calculateVisibleViewportBounds, layoutViewportHeight } =
+  viewport;
 
 interface Screen {
   width: number;
@@ -78,18 +110,38 @@ interface Screen {
 /** Where the docked card ends up, in the layout viewport's px, against what the person sees. */
 function dockedCard(screen: Screen, anchorTop: number) {
   const visible = screen.height - screen.keyboard;
-  const win = { innerHeight: visible, document: { documentElement: { clientHeight: screen.height } } } as unknown as Window;
+  const win = {
+    innerHeight: visible,
+    document: { documentElement: { clientHeight: screen.height } },
+  } as unknown as Window;
   const layoutHeight = layoutViewportHeight(win);
   const env = calculateViewportEnvironment({
     layoutWidth: screen.width,
     layoutHeight,
-    visualViewport: { width: screen.width, height: visible, offsetTop: screen.pan, offsetLeft: 0, scale: 1 },
+    visualViewport: {
+      width: screen.width,
+      height: visible,
+      offsetTop: screen.pan,
+      offsetLeft: 0,
+      scale: 1,
+    },
   });
   const bounds = calculateVisibleViewportBounds(env, 16);
   const anchor = { top: anchorTop, bottom: anchorTop + 24, left: 40, right: 300, width: 260 };
-  const geo = computeCommentCardGeometry(anchor, bounds, { phone: true, expanded: false, pane: null, viewportHeight: layoutHeight });
+  const geo = computeCommentCardGeometry(anchor, bounds, {
+    phone: true,
+    expanded: false,
+    pane: null,
+    viewportHeight: layoutHeight,
+  });
   const bottom = layoutHeight - (geo.style.bottom as number);
-  return { geo, top: bottom - (geo.style.maxHeight as number), bottom, seenTop: screen.pan, seenBottom: screen.pan + visible };
+  return {
+    geo,
+    top: bottom - (geo.style.maxHeight as number),
+    bottom,
+    seenTop: screen.pan,
+    seenBottom: screen.pan + visible,
+  };
 }
 
 const IPHONE = { width: 390, height: 844 };
@@ -108,7 +160,11 @@ describe('the docked card with the keyboard up', () => {
     ['iPad, not panned', { ...IPAD, keyboard: 380, pan: 0 }],
   ];
   for (const [name, screen] of cases) {
-    for (const [where, anchorTop] of [['top', 80], ['middle', screen.height / 2], ['bottom', screen.height - 60]] as const) {
+    for (const [where, anchorTop] of [
+      ['top', 80],
+      ['middle', screen.height / 2],
+      ['bottom', screen.height - 60],
+    ] as const) {
       test(`${name}, words near the ${where}: the whole card is in what the keyboard leaves`, () => {
         const card = dockedCard(screen, anchorTop);
         expect(card.geo.docked).toBe(true);
@@ -138,38 +194,60 @@ describe('the docked card with the keyboard up', () => {
   });
 });
 
-const originals: { prop: string; target: object; descriptor: PropertyDescriptor | undefined }[] = [];
+const originals: { prop: string; target: object; descriptor: PropertyDescriptor | undefined }[] =
+  [];
 function stub(target: object, prop: string, value: unknown): void {
   originals.push({ prop, target, descriptor: Object.getOwnPropertyDescriptor(target, prop) });
   Object.defineProperty(target, prop, { configurable: true, get: () => value });
 }
 function mediaList(matches: (query: string) => boolean) {
-  return (query: string): MediaQueryList => ({
-    matches: matches(query), media: query, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true,
-  }) as unknown as MediaQueryList;
+  return (query: string): MediaQueryList =>
+    ({
+      matches: matches(query),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => true,
+    }) as unknown as MediaQueryList;
 }
 
 let root: import('react-dom/client').Root | null = null;
 let host: HTMLElement | null = null;
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 const box = () => document.querySelector<HTMLElement>('[data-comment-popover]');
 
 beforeEach(() => {
-  if (!hasDom) return;
-  stub(window, 'matchMedia', mediaList((q) => q.includes('coarse')));
+  if (!hasDom) {
+    return;
+  }
+  stub(
+    window,
+    'matchMedia',
+    mediaList((q) => q.includes('coarse')),
+  );
   policy.setCommentCardEnabled(true);
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   policy.resetCommentCardPolicy();
   for (const { target, prop, descriptor } of originals.splice(0).reverse()) {
-    if (descriptor) Object.defineProperty(target, prop, descriptor);
-    else delete (target as Record<string, unknown>)[prop];
+    if (descriptor) {
+      Object.defineProperty(target, prop, descriptor);
+    } else {
+      delete (target as Record<string, unknown>)[prop];
+    }
   }
   if (hasDom) {
     document.body.replaceChildren();
@@ -187,13 +265,27 @@ async function mount(ui: React.ReactElement): Promise<void> {
 
 describe.if(hasDom)('the card in the window', () => {
   async function openWithKeyboard(pan: number): Promise<HTMLElement> {
-    const vv = Object.assign(new EventTarget(), { width: 390, height: 441, offsetTop: pan, offsetLeft: 0, scale: 1 });
+    const vv = Object.assign(new EventTarget(), {
+      width: 390,
+      height: 441,
+      offsetTop: pan,
+      offsetLeft: 0,
+      scale: 1,
+    });
     stub(window, 'visualViewport', vv);
     stub(window, 'innerWidth', 390);
     stub(window, 'innerHeight', 441);
     stub(document.documentElement, 'clientHeight', 844);
     const CommentPopover = popoverModule.CommentPopover;
-    await mount(<CommentPopover anchorRect={new DOMRect(40, 300, 260, 24)} contextText="the words" isGlobal={false} onSubmit={() => {}} onClose={() => {}} />);
+    await mount(
+      <CommentPopover
+        anchorRect={new DOMRect(40, 300, 260, 24)}
+        contextText='the words'
+        isGlobal={false}
+        onSubmit={() => {}}
+        onClose={() => {}}
+      />,
+    );
     const card = box()!;
     expect(card.hasAttribute('data-docked')).toBe(true);
     expect(parseFloat(card.style.maxHeight)).toBeLessThanOrEqual(441 - 32);
@@ -214,7 +306,14 @@ describe.if(hasDom)('the card in the window', () => {
   });
 
   test('typing in the card redraws the card only, never the words it is about', async () => {
-    const MARKDOWN = ['# Checkout', '', 'The payment sheet slides over the cart on small screens.', '', 'The receipt keeps the header.', ''].join('\n');
+    const MARKDOWN = [
+      '# Checkout',
+      '',
+      'The payment sheet slides over the cart on small screens.',
+      '',
+      'The receipt keeps the header.',
+      '',
+    ].join('\n');
     const Viewer = viewerModule!.Viewer;
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -228,12 +327,12 @@ describe.if(hasDom)('the card in the window', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="comment"
-          inputMethod="drag"
+          mode='comment'
+          inputMethod='drag'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
-          sourceInfo="/docs/checkout.md"
+          sourceInfo='/docs/checkout.md'
         />,
       );
     });
@@ -241,13 +340,22 @@ describe.if(hasDom)('the card in the window', () => {
     const phrase = 'payment sheet slides';
     const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
     let node: Text | null = null;
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent?.includes(phrase)) { node = n as Text; break; }
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.textContent?.includes(phrase)) {
+        node = n as Text;
+        break;
+      }
+    }
     const range = document.createRange();
     range.setStart(node!, node!.textContent!.indexOf(phrase));
     range.setEnd(node!, node!.textContent!.indexOf(phrase) + phrase.length);
     window.getSelection()!.removeAllRanges();
     window.getSelection()!.addRange(range);
-    await act(async () => { node!.parentElement!.closest('article')!.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true })); });
+    await act(async () => {
+      node!
+        .parentElement!.closest('article')!
+        .dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+    });
     await settle();
     const field = box()?.querySelector<HTMLTextAreaElement>('textarea');
     expect(field).toBeTruthy();
@@ -261,7 +369,15 @@ describe.if(hasDom)('the card in the window', () => {
         setter.call(field, words.slice(0, i));
         field!.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      perKey.push(commits.reduce((sum, c) => ({ inDocument: sum.inDocument + c.inDocument, inCard: sum.inCard + c.inCard }), { inDocument: 0, inCard: 0 }));
+      perKey.push(
+        commits.reduce(
+          (sum, c) => ({
+            inDocument: sum.inDocument + c.inDocument,
+            inCard: sum.inCard + c.inCard,
+          }),
+          { inDocument: 0, inCard: 0 },
+        ),
+      );
     }
     expect(field!.value).toBe(words);
     // The counter saw the card redraw on every key (so it is attached), and nothing in the document.

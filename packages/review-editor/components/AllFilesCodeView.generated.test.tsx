@@ -30,7 +30,8 @@ let lastCodeViewProps: Record<string, unknown> | null = null;
 // SPREAD is load-bearing (mock.module rewrites the live module record).
 const realPierreDiffs = { ...(await import('@pierre/diffs')) };
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -60,7 +61,7 @@ mock.module('@pierre/diffs', () => ({
 mock.module('@pierre/diffs/react', () => ({
   CodeView: React.forwardRef(function MockCodeView(
     props: {
-      initialItems?: Array<{ id: string }>;
+      initialItems?: { id: string }[];
       className?: string;
       containerRef?: React.Ref<HTMLDivElement>;
     },
@@ -148,7 +149,7 @@ async function render(overrides: Props = {}) {
     root!.render(
       <AllFilesCodeView
         files={[generatedFile, normalFile]}
-        diffStyle="unified"
+        diffStyle='unified'
         annotations={[]}
         selectedAnnotationId={null}
         scrollTargetAnnotation={null}
@@ -166,19 +167,23 @@ async function render(overrides: Props = {}) {
   });
 }
 
-function seededItems(): Array<{ id: string; collapsed?: boolean; fileDiff?: unknown; annotations?: unknown[] }> {
-  return (lastCodeViewProps?.initialItems ?? []) as Array<{
+function seededItems(): {
+  id: string;
+  collapsed?: boolean;
+  fileDiff?: unknown;
+  annotations?: unknown[];
+}[] {
+  return (lastCodeViewProps?.initialItems ?? []) as {
     id: string;
     collapsed?: boolean;
     fileDiff?: unknown;
     annotations?: unknown[];
-  }>;
+  }[];
 }
 
 async function renderHeaderFor(itemId: string): Promise<HTMLElement> {
   const renderCustomHeader = lastCodeViewProps?.renderCustomHeader as
-    | ((item: { id: string }) => React.ReactNode)
-    | undefined;
+    ((item: { id: string }) => React.ReactNode) | undefined;
   expect(renderCustomHeader).toBeDefined();
   const item = seededItems().find((i) => i.id === itemId);
   expect(item).toBeDefined();
@@ -194,8 +199,12 @@ async function renderHeaderFor(itemId: string): Promise<HTMLElement> {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
-  if (headerRoot) await act(async () => headerRoot?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
+  if (headerRoot) {
+    await act(async () => headerRoot?.unmount());
+  }
   root = null;
   headerRoot = null;
   host?.remove();
@@ -236,7 +245,7 @@ describe.if(hasDom)('generated-file default collapse (#1317)', () => {
   });
 
   test('the header chevron expands in place, reports to the owner, and shows the generated tag', async () => {
-    const reports: Array<[string, boolean]> = [];
+    const reports: [string, boolean][] = [];
     await render({
       onGeneratedFileCollapsedChange: (path, collapsed) => reports.push([path, collapsed]),
     });
@@ -269,13 +278,15 @@ describe.if(hasDom)('generated-file default collapse (#1317)', () => {
   });
 
   test('the collapsed card shows the placeholder strip, which expands through the funnel', async () => {
-    const reports: Array<[string, boolean]> = [];
+    const reports: [string, boolean][] = [];
     await render({
       onGeneratedFileCollapsedChange: (path, collapsed) => reports.push([path, collapsed]),
     });
 
     const collapsedHeader = await renderHeaderFor('gen/schema.sql');
-    const strip = collapsedHeader.querySelector<HTMLButtonElement>('[data-pn-generated-collapsed-notice]');
+    const strip = collapsedHeader.querySelector<HTMLButtonElement>(
+      '[data-pn-generated-collapsed-notice]',
+    );
     expect(strip).not.toBeNull();
     // The fold is explicit, not a failed render: the strip carries the file's
     // +/- counts (server-derived data, so assert the data, not the prose).
@@ -295,7 +306,7 @@ describe.if(hasDom)('generated-file default collapse (#1317)', () => {
   });
 
   test('search-match navigation expands through the funnel, surviving a re-seed round-trip', async () => {
-    const reports: Array<[string, boolean]> = [];
+    const reports: [string, boolean][] = [];
     const onChange = (path: string, collapsed: boolean) => reports.push([path, collapsed]);
     await render({ onGeneratedFileCollapsedChange: onChange });
     expect(seededItems().find((i) => i.id === 'gen/schema.sql')?.collapsed).toBe(true);

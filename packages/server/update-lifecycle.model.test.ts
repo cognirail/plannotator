@@ -32,14 +32,24 @@
  *
  * Runs: PLANNOTATOR_MODEL_RUNS (default 100 per property).
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import fc from "fast-check";
-import { saveConfig } from "@plannotator/shared/config";
-import * as updateCheck from "@plannotator/shared/update-check";
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { spawn, type ChildProcess } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import fc from 'fast-check';
+import { saveConfig } from '@plannotator/shared/config';
+import * as updateCheck from '@plannotator/shared/update-check';
 import {
   fetchLatestFromPage,
   fetchLatestRelease,
@@ -49,15 +59,22 @@ import {
   readUpdateState,
   runReleaseCheck,
   type FetchReleaseResult,
-} from "@plannotator/shared/update-check";
-import { acquireUpdateLock, autoUpdatePaths, setBootTimeForTests, startManualUpdate, thisLockMachine, type InstallerLaunch } from "./auto-update";
-import { createInboxUpdates, INBOX_UPDATING_TICK_MS, type InboxUpdates } from "./inbox-updates";
+} from '@plannotator/shared/update-check';
+import {
+  acquireUpdateLock,
+  autoUpdatePaths,
+  setBootTimeForTests,
+  startManualUpdate,
+  thisLockMachine,
+  type InstallerLaunch,
+} from './auto-update';
+import { createInboxUpdates, INBOX_UPDATING_TICK_MS, type InboxUpdates } from './inbox-updates';
 
 const MIN = 60_000;
-const T0 = Date.parse("2026-10-01T12:00:00.000Z");
+const T0 = Date.parse('2026-10-01T12:00:00.000Z');
 const RUNS = Number(process.env.PLANNOTATOR_MODEL_RUNS) || 100;
 /** PR #2337's young-release retry, when the code under test has it. */
-const NOTES_FIX = "RELEASE_NOTES_PENDING_RETRY_MS" in updateCheck;
+const NOTES_FIX = 'RELEASE_NOTES_PENDING_RETRY_MS' in updateCheck;
 const NOTES_PENDING_RETRY = 15;
 const NOTES_YOUNG = 2 * 24 * 60;
 
@@ -67,7 +84,7 @@ const ver = (v: number) => `0.30.${v}`;
 // The model (spec/update-lifecycle.qnt, the parts these actions reach)
 // ---------------------------------------------------------------------------
 
-type Phase = "spawned" | "locked" | "downloaded" | "replaced" | "done" | "dead";
+type Phase = 'spawned' | 'locked' | 'downloaded' | 'replaced' | 'done' | 'dead';
 interface ModelInstaller {
   v: number;
   person: boolean;
@@ -78,7 +95,7 @@ interface Model {
   now: number; // minutes
   published: number;
   pubAt: Record<number, number>;
-  body: Record<number, "generated" | "ours">;
+  body: Record<number, 'generated' | 'ours'>;
   oursAt: Record<number, number>;
   netUp: boolean;
   netEverDown: boolean;
@@ -90,7 +107,7 @@ interface Model {
   latestAt: number;
   rcAt: number;
   rcFailed: boolean;
-  notes: Record<number, "none" | "empty" | "content">;
+  notes: Record<number, 'none' | 'empty' | 'content'>;
   /** notesFetch; `quick`: a failure's retryOnline (15 minutes once a release check answered after it). */
   nf: Record<number, { at: number; failed: boolean; pub: number; quick?: boolean }>;
   inboxVer: number;
@@ -100,22 +117,33 @@ interface Model {
   pendingPerson: boolean;
   resultV: number;
   resultCode: number;
-  lock: { kind: "bare" | "wrapper"; at: number; owner: number } | null;
+  lock: { kind: 'bare' | 'wrapper'; at: number; owner: number } | null;
   binV: number;
-  ib: { alive: boolean; runs: number; updated: number; onDisk: number; startedAt: number; lastTick: number };
+  ib: {
+    alive: boolean;
+    runs: number;
+    updated: number;
+    onDisk: number;
+    startedAt: number;
+    lastTick: number;
+  };
   inst: ModelInstaller[];
   pageRequests: number;
   tagRequests: Record<number, number>;
 }
 
-const isRunning = (i: ModelInstaller) => i.phase === "spawned" || i.phase === "locked" || i.phase === "downloaded" || i.phase === "replaced";
+const isRunning = (i: ModelInstaller) =>
+  i.phase === 'spawned' ||
+  i.phase === 'locked' ||
+  i.phase === 'downloaded' ||
+  i.phase === 'replaced';
 
 function initialModel(): Model {
   return {
     now: 0,
     published: 1,
     pubAt: { 1: 0 },
-    body: { 1: "ours" },
+    body: { 1: 'ours' },
     oursAt: { 1: 0 },
     netUp: true,
     netEverDown: false,
@@ -146,21 +174,26 @@ function initialModel(): Model {
 
 const DAY = 24 * 60;
 const lockExpired = (m: Model) => !!m.lock && (m.now - m.lock.at >= 60 || m.lock.at - m.now >= 60);
-const holderGone = (m: Model) => !!m.lock && m.lock.kind === "wrapper" && !isRunning(m.inst[m.lock.owner]!);
+const holderGone = (m: Model) =>
+  !!m.lock && m.lock.kind === 'wrapper' && !isRunning(m.inst[m.lock.owner]!);
 // A wrapper lock whose install still runs holds past the hour, up to a day (AUTO_UPDATE_LOCK_LIVE_MAX_MS).
 const liveLock = (m: Model) =>
-  !!m.lock && m.lock.kind === "wrapper" && isRunning(m.inst[m.lock.owner]!) && Math.abs(m.now - m.lock.at) < DAY;
+  !!m.lock &&
+  m.lock.kind === 'wrapper' &&
+  isRunning(m.inst[m.lock.owner]!) &&
+  Math.abs(m.now - m.lock.at) < DAY;
 const lockHeldView = (m: Model) => !!m.lock && !holderGone(m) && (!lockExpired(m) || liveLock(m));
 const canAcquire = (m: Model) => !lockHeldView(m);
 
 function uiState(m: Model): string {
-  if (!m.ib.alive) return "none";
-  if (m.ib.onDisk && m.ib.onDisk !== m.ib.runs) return "ready";
-  if (lockHeldView(m)) return "updating";
-  if (m.pendingPerson && m.pendingV > m.ib.runs && m.resultV === m.pendingV && m.resultCode !== 0) return "failed";
+  if (!m.ib.alive) return 'none';
+  if (m.ib.onDisk && m.ib.onDisk !== m.ib.runs) return 'ready';
+  if (lockHeldView(m)) return 'updating';
+  if (m.pendingPerson && m.pendingV > m.ib.runs && m.resultV === m.pendingV && m.resultCode !== 0)
+    return 'failed';
   // Checks off stop only the automatic checks: a known release is still offered.
-  if (!m.latest || m.latest <= m.ib.runs) return "none";
-  return "available";
+  if (!m.latest || m.latest <= m.ib.runs) return 'none';
+  return 'available';
 }
 
 function checkDue(m: Model, fresh: number): boolean {
@@ -183,7 +216,8 @@ function releaseCheck(m: Model, fresh: number, force: boolean): void {
   }
 }
 
-const young = (r: { pub: number }, now: number) => r.pub >= 0 && Math.abs(now - r.pub) < NOTES_YOUNG;
+const young = (r: { pub: number }, now: number) =>
+  r.pub >= 0 && Math.abs(now - r.pub) < NOTES_YOUNG;
 
 function notesDue(m: Model, v: number): boolean {
   const r = m.nf[v];
@@ -192,7 +226,8 @@ function notesDue(m: Model, v: number): boolean {
   return m.now - r.at >= (NOTES_FIX && young(r, m.now) ? NOTES_PENDING_RETRY : 1440);
 }
 
-const fetchable = (m: Model, v: number) => v === m.ib.runs || v === m.latest || v === m.ib.onDisk || v === m.pendingV;
+const fetchable = (m: Model, v: number) =>
+  v === m.ib.runs || v === m.latest || v === m.ib.onDisk || v === m.pendingV;
 
 /**
  * ensureNotes: claim, ask GitHub for the tag, save what it says (the tests
@@ -200,7 +235,13 @@ const fetchable = (m: Model, v: number) => v === m.ib.runs || v === m.latest || 
  * with checks off.
  */
 function ensureNotes(m: Model, v: number, asked = false): void {
-  if ((m.notes[v] ?? "none") === "content" || (!m.checksOn && !asked) || !fetchable(m, v) || !notesDue(m, v)) return;
+  if (
+    (m.notes[v] ?? 'none') === 'content' ||
+    (!m.checksOn && !asked) ||
+    !fetchable(m, v) ||
+    !notesDue(m, v)
+  )
+    return;
   const prev = m.nf[v];
   const keep = NOTES_FIX && !!prev && !prev.failed && young(prev, m.now);
   m.nf[v] = { at: m.now, failed: false, pub: keep ? prev!.pub : -1 };
@@ -211,11 +252,11 @@ function ensureNotes(m: Model, v: number, asked = false): void {
     return;
   }
   m.tagRequests[v] = (m.tagRequests[v] ?? 0) + 1;
-  if (m.body[v] === "ours") {
-    m.notes[v] = "content";
+  if (m.body[v] === 'ours') {
+    m.notes[v] = 'content';
     m.nf[v] = { at: m.now, failed: false, pub: -1 };
   } else {
-    m.notes[v] = "empty";
+    m.notes[v] = 'empty';
     if (NOTES_FIX) m.nf[v] = { at: m.now, failed: false, pub: m.pubAt[v]! };
   }
 }
@@ -223,7 +264,7 @@ function ensureNotes(m: Model, v: number, asked = false): void {
 function link(m: Model): number {
   const v = m.ib.updated;
   if (!m.ib.alive || !v) return 0;
-  if (m.notes[v] === "content") return v;
+  if (m.notes[v] === 'content') return v;
   if (!m.checksOn) return 0;
   return notesDue(m, v) ? v : 0;
 }
@@ -241,11 +282,12 @@ function reap(m: Model): void {
 function tick(m: Model, fresh: number): void {
   m.ib.onDisk = m.binV;
   releaseCheck(m, fresh, false);
-  if (m.latest > m.ib.runs && m.notes[m.latest] !== "content") ensureNotes(m, m.latest);
-  if (m.ib.updated && m.notes[m.ib.updated] !== "content") ensureNotes(m, m.ib.updated);
+  if (m.latest > m.ib.runs && m.notes[m.latest] !== 'content') ensureNotes(m, m.latest);
+  if (m.ib.updated && m.notes[m.ib.updated] !== 'content') ensureNotes(m, m.ib.updated);
   m.ib.lastTick = m.now;
   // The link offered with readable notes: a later start on this version no longer shows it.
-  if (m.ib.updated && m.notes[m.ib.updated] === "content" && m.wnPending === m.ib.updated) m.wnPending = 0;
+  if (m.ib.updated && m.notes[m.ib.updated] === 'content' && m.wnPending === m.ib.updated)
+    m.wnPending = 0;
 }
 
 function startInbox(m: Model): void {
@@ -253,16 +295,23 @@ function startInbox(m: Model): void {
   const newer = m.inboxVer > 0 && runs > m.inboxVer;
   const owed = newer || (m.inboxVer === runs && m.wnPending === runs);
   if (newer) m.wnPending = runs;
-  m.ib = { alive: true, runs, updated: owed ? runs : 0, onDisk: runs, startedAt: m.now, lastTick: m.now };
+  m.ib = {
+    alive: true,
+    runs,
+    updated: owed ? runs : 0,
+    onDisk: runs,
+    startedAt: m.now,
+    lastTick: m.now,
+  };
   m.inboxVer = runs;
   tick(m, 1);
 }
 
 function launch(m: Model, v: number, person: boolean): boolean {
   if (!canAcquire(m)) return false;
-  m.inst.push({ v, person, phase: "spawned", at: m.now });
+  m.inst.push({ v, person, phase: 'spawned', at: m.now });
   // launchInstaller names the spawned wrapper in the lock at once.
-  m.lock = { kind: "wrapper", at: m.now, owner: m.inst.length - 1 };
+  m.lock = { kind: 'wrapper', at: m.now, owner: m.inst.length - 1 };
   m.resultV = 0;
   m.resultCode = 0;
   m.pendingV = v;
@@ -272,7 +321,7 @@ function launch(m: Model, v: number, person: boolean): boolean {
 
 function finishModel(m: Model, index: number, code: number): void {
   const ins = m.inst[index]!;
-  ins.phase = "done";
+  ins.phase = 'done';
   m.resultV = ins.v;
   m.resultCode = code;
   // The wrapper removes the lock only while it is still its own.
@@ -288,7 +337,12 @@ interface Real {
   binary: string;
   clock: number;
   gh: ReturnType<typeof Bun.serve>;
-  github: { published: number; body: Record<number, string>; pubAt: Record<number, number>; netUp: boolean };
+  github: {
+    published: number;
+    body: Record<number, string>;
+    pubAt: Record<number, number>;
+    netUp: boolean;
+  };
   pageRequests: number;
   tagRequests: Record<number, number>;
   inflight: number;
@@ -305,31 +359,37 @@ interface Real {
   tagTimes: Record<number, number[]>;
 }
 
-const NOTES = (v: number) => `## What's New in v${ver(v)}\n\nWhat ${ver(v)} brings.\n\n## Install / Update\n\ncurl ...\n`;
+const NOTES = (v: number) =>
+  `## What's New in v${ver(v)}\n\nWhat ${ver(v)} brings.\n\n## Install / Update\n\ncurl ...\n`;
 const GENERATED = "## What's Changed\n\n* a PR by someone in #1\n";
 
 function startGitHub(real: Real) {
   return Bun.serve({
     port: 0,
-    hostname: "127.0.0.1",
+    hostname: '127.0.0.1',
     fetch: (req) => {
       const path = new URL(req.url).pathname;
-      if (path === "/backnotprop/plannotator/releases/latest") {
+      if (path === '/backnotprop/plannotator/releases/latest') {
         real.pageRequests++;
         if (!real.explicit) real.pageTimes.push(real.clock);
         if (!real.checksOn && !real.explicit) real.offRequests++;
         return new Response(null, {
           status: 302,
-          headers: { location: `http://127.0.0.1:${real.gh.port}/backnotprop/plannotator/releases/tag/v${ver(real.github.published)}` },
+          headers: {
+            location: `http://127.0.0.1:${real.gh.port}/backnotprop/plannotator/releases/tag/v${ver(real.github.published)}`,
+          },
         });
       }
-      const tag = /^\/api\/repos\/backnotprop\/plannotator\/releases\/tags\/v0\.30\.(\d+)$/.exec(path);
+      const tag = /^\/api\/repos\/backnotprop\/plannotator\/releases\/tags\/v0\.30\.(\d+)$/.exec(
+        path,
+      );
       if (tag) {
         const v = Number(tag[1]);
         real.tagRequests[v] = (real.tagRequests[v] ?? 0) + 1;
         (real.tagTimes[v] ??= []).push(real.clock);
         if (!real.checksOn && !real.explicit) real.offRequests++;
-        if (v > real.github.published) return Response.json({ message: "Not Found" }, { status: 404 });
+        if (v > real.github.published)
+          return Response.json({ message: 'Not Found' }, { status: 404 });
         return Response.json({
           tag_name: `v${ver(v)}`,
           draft: false,
@@ -339,7 +399,7 @@ function startGitHub(real: Real) {
         });
       }
       // The API's latest (the fallback when the page fails): never reached while online.
-      return Response.json({ message: "Not Found" }, { status: 404 });
+      return Response.json({ message: 'Not Found' }, { status: 404 });
     },
   });
 }
@@ -347,9 +407,13 @@ function startGitHub(real: Real) {
 /** The machine's network: offline throws before anything leaves; only loopback is ever reached. */
 function netFetch(real: Real): typeof fetch {
   return (async (input: string | URL | Request, init?: RequestInit) => {
-    if (!real.github.netUp) throw new TypeError("fetch failed: offline");
-    const url = String(input instanceof Request ? input.url : input).replace("https://api.github.com/repos/", `http://127.0.0.1:${real.gh.port}/api/repos/`);
-    if (!url.startsWith(`http://127.0.0.1:${real.gh.port}/`)) throw new Error(`the test never leaves loopback: ${url}`);
+    if (!real.github.netUp) throw new TypeError('fetch failed: offline');
+    const url = String(input instanceof Request ? input.url : input).replace(
+      'https://api.github.com/repos/',
+      `http://127.0.0.1:${real.gh.port}/api/repos/`,
+    );
+    if (!url.startsWith(`http://127.0.0.1:${real.gh.port}/`))
+      throw new Error(`the test never leaves loopback: ${url}`);
     return fetch(url, init);
   }) as typeof fetch;
 }
@@ -363,19 +427,31 @@ function track<T>(real: Real, job: Promise<T>): Promise<T> {
 
 const sources = (real: Real) => ({
   fetchReleasePage: (): Promise<FetchReleaseResult> =>
-    track(real, fetchLatestFromPage(`http://127.0.0.1:${real.gh.port}/backnotprop/plannotator/releases/latest`, netFetch(real))),
+    track(
+      real,
+      fetchLatestFromPage(
+        `http://127.0.0.1:${real.gh.port}/backnotprop/plannotator/releases/latest`,
+        netFetch(real),
+      ),
+    ),
   fetchRelease: (): Promise<FetchReleaseResult> =>
-    track(real, fetchLatestRelease(`http://127.0.0.1:${real.gh.port}/api/repos/backnotprop/plannotator/releases/latest`, netFetch(real))),
+    track(
+      real,
+      fetchLatestRelease(
+        `http://127.0.0.1:${real.gh.port}/api/repos/backnotprop/plannotator/releases/latest`,
+        netFetch(real),
+      ),
+    ),
 });
 
 /** Wait until every request the real code started has answered and its follow-ups ran. */
 async function settle(real: Real): Promise<void> {
   const deadline = Date.now() + 10_000;
-  for (let quiet = 0; quiet < 4 && Date.now() < deadline; ) {
+  for (let quiet = 0; quiet < 4 && Date.now() < deadline;) {
     await new Promise((resolve) => setImmediate(resolve));
     quiet = real.inflight === 0 ? quiet + 1 : 0;
   }
-  if (real.inflight !== 0) throw new Error("a request never answered");
+  if (real.inflight !== 0) throw new Error('a request never answered');
 }
 
 function writeBinary(real: Real, v: number): void {
@@ -388,17 +464,19 @@ function writeBinary(real: Real, v: number): void {
 function startReal(real: Real): void {
   const updates = createInboxUpdates({
     dataDir: real.dataDir,
-    version: ver(Number(/0\.30\.(\d+)/.exec(readFileSync(real.binary, "utf-8"))![1])),
+    version: ver(Number(/0\.30\.(\d+)/.exec(readFileSync(real.binary, 'utf-8'))![1])),
     binaryPath: real.binary,
     healthTickMs: 60_000,
     now: () => real.clock,
     ...sources(real),
     fetchReleaseTag: (v) => track(real, fetchReleaseByTag(v, netFetch(real))),
     // Release images too: every request stays on loopback (the fake notes have none today).
-    fetchImage: ((input: string | URL | Request, init?: RequestInit) => track(real, netFetch(real)(input, init))) as typeof fetch,
+    fetchImage: ((input: string | URL | Request, init?: RequestInit) =>
+      track(real, netFetch(real)(input, init))) as typeof fetch,
     isManaged: () => true,
     listSessions: () => [],
-    probeVersion: async (path) => /^plannotator\s+(\S+)/.exec(readFileSync(path, "utf-8"))?.[1] ?? null,
+    probeVersion: async (path) =>
+      /^plannotator\s+(\S+)/.exec(readFileSync(path, 'utf-8'))?.[1] ?? null,
     launchInstaller: fakeLaunch(real),
     onChange: () => {},
   });
@@ -452,7 +530,10 @@ function writeHolderLine(lock: string, holder: ChildProcess): void {
 function fakeLaunch(real: Real): (launch: InstallerLaunch) => void {
   return (launch) => {
     real.launches.push(launch);
-    const holder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 600000)"], { stdio: "ignore", detached: true }); // inbox-guard: own child
+    const holder = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 600000)'], {
+      stdio: 'ignore',
+      detached: true,
+    }); // inbox-guard: own child
     real.holders.push(holder);
     writeHolderLine(launch.lockPath, holder);
   };
@@ -470,19 +551,19 @@ class Publish implements Cmd {
   async run(m: Model, r: Real) {
     const v = ++m.published;
     m.pubAt[v] = m.now;
-    m.body[v] = "generated";
+    m.body[v] = 'generated';
     r.github.published = v;
     r.github.pubAt[v] = m.now;
     r.github.body[v] = GENERATED;
   }
-  toString = () => "Publish";
+  toString = () => 'Publish';
 }
 
 class WriteNotes implements Cmd {
   constructor(readonly v: number) {}
-  check = (m: Model) => this.v <= m.published && m.body[this.v] === "generated";
+  check = (m: Model) => this.v <= m.published && m.body[this.v] === 'generated';
   async run(m: Model, r: Real) {
-    m.body[this.v] = "ours";
+    m.body[this.v] = 'ours';
     m.oursAt[this.v] = m.now;
     r.github.body[this.v] = NOTES(this.v);
   }
@@ -492,7 +573,7 @@ class WriteNotes implements Cmd {
 class Advance implements Cmd {
   constructor(readonly minutes: number) {}
   // As in the spec: a spawned wrapper writes its lock line (its first command) before time moves on, or is killed.
-  check = (m: Model) => !m.inst.some((i) => i.phase === "spawned");
+  check = (m: Model) => !m.inst.some((i) => i.phase === 'spawned');
   async run(m: Model, r: Real) {
     m.now += this.minutes;
     r.clock += this.minutes * MIN;
@@ -513,7 +594,7 @@ class PageLoad implements Cmd {
     r.updates!.nudge();
     await settle(r);
   }
-  toString = () => "PageLoad";
+  toString = () => 'PageLoad';
 }
 
 class CheckNow implements Cmd {
@@ -521,7 +602,7 @@ class CheckNow implements Cmd {
   async run(m: Model, r: Real) {
     releaseCheck(m, 10, true);
     // Check now fetches the newer release's notes too, with checks on or off.
-    if (m.latest > m.ib.runs && m.notes[m.latest] !== "content") ensureNotes(m, m.latest, true);
+    if (m.latest > m.ib.runs && m.notes[m.latest] !== 'content') ensureNotes(m, m.latest, true);
     r.explicit = true;
     try {
       await r.updates!.checkNow();
@@ -530,7 +611,7 @@ class CheckNow implements Cmd {
       r.explicit = false;
     }
   }
-  toString = () => "CheckNow";
+  toString = () => 'CheckNow';
 }
 
 /** Another process's release check (a session start). */
@@ -538,10 +619,15 @@ class CliCheck implements Cmd {
   check = () => true;
   async run(m: Model, r: Real) {
     releaseCheck(m, 10, false);
-    await runReleaseCheck({ dataDir: r.dataDir, now: () => r.clock, enabled: () => r.checksOn, ...sources(r) });
+    await runReleaseCheck({
+      dataDir: r.dataDir,
+      now: () => r.clock,
+      enabled: () => r.checksOn,
+      ...sources(r),
+    });
     await settle(r);
   }
-  toString = () => "CliCheck";
+  toString = () => 'CliCheck';
 }
 
 class NetToggle implements Cmd {
@@ -553,7 +639,7 @@ class NetToggle implements Cmd {
     else m.netBackAt = m.now;
     r.github.netUp = m.netUp;
   }
-  toString = () => "NetToggle";
+  toString = () => 'NetToggle';
 }
 
 class ToggleChecks implements Cmd {
@@ -564,11 +650,12 @@ class ToggleChecks implements Cmd {
     r.checksOn = m.checksOn;
     saveConfig({ updateCheck: m.checksOn });
   }
-  toString = () => "ToggleChecks";
+  toString = () => 'ToggleChecks';
 }
 
 class UpdateNow implements Cmd {
-  check = (m: Model) => m.ib.alive && (uiState(m) === "available" || uiState(m) === "failed") && m.latest > m.ib.runs;
+  check = (m: Model) =>
+    m.ib.alive && (uiState(m) === 'available' || uiState(m) === 'failed') && m.latest > m.ib.runs;
   async run(m: Model, r: Real) {
     // With checks off the click asks GitHub once first (the person's own request).
     if (!m.checksOn) releaseCheck(m, 10, true);
@@ -576,13 +663,13 @@ class UpdateNow implements Cmd {
     r.explicit = true;
     try {
       const outcome = await r.updates!.updateNow();
-      expect(outcome.outcome).toBe(launched ? "launched" : "locked");
+      expect(outcome.outcome).toBe(launched ? 'launched' : 'locked');
       await settle(r);
     } finally {
       r.explicit = false;
     }
   }
-  toString = () => "UpdateNow";
+  toString = () => 'UpdateNow';
 }
 
 /** The newest running install takes its next step, as the detached wrapper and install.sh do. */
@@ -593,19 +680,19 @@ class InstallerStep implements Cmd {
     const index = m.inst.map(isRunning).lastIndexOf(true);
     const ins = m.inst[index]!;
     const lock = autoUpdatePaths(r.dataDir).lock;
-    if (ins.phase === "spawned") {
+    if (ins.phase === 'spawned') {
       // The wrapper's first line: the same process group and machine launchInstaller wrote.
-      ins.phase = "locked";
-      m.lock = { kind: "wrapper", at: m.now, owner: index };
+      ins.phase = 'locked';
+      m.lock = { kind: 'wrapper', at: m.now, owner: index };
       writeHolderLine(lock, r.holders[index]!);
-    } else if (ins.phase === "locked") {
-      if (m.netUp) ins.phase = "downloaded";
+    } else if (ins.phase === 'locked') {
+      if (m.netUp) ins.phase = 'downloaded';
       else await this.finish(m, r, index, 75);
-    } else if (ins.phase === "downloaded") {
-      ins.phase = "replaced";
+    } else if (ins.phase === 'downloaded') {
+      ins.phase = 'replaced';
       m.binV = ins.v;
       writeBinary(r, ins.v);
-    } else if (ins.phase === "replaced") {
+    } else if (ins.phase === 'replaced') {
       await this.finish(m, r, index, this.ok ? 0 : 1);
     }
   }
@@ -613,13 +700,20 @@ class InstallerStep implements Cmd {
     const ins = m.inst[index]!;
     finishModel(m, index, code);
     const paths = autoUpdatePaths(r.dataDir);
-    writeFileSync(`${paths.result}.tmp`, JSON.stringify({ version: `v${ver(ins.v)}`, exitCode: code }) + "\n");
+    writeFileSync(
+      `${paths.result}.tmp`,
+      JSON.stringify({ version: `v${ver(ins.v)}`, exitCode: code }) + '\n',
+    );
     renameSync(`${paths.result}.tmp`, paths.result);
     // The wrapper's release_lock: only while the lock still names it.
-    if (existsSync(paths.lock) && readFileSync(paths.lock, "utf-8") === holderLine(r.holders[index]!.pid!)) rmSync(paths.lock);
+    if (
+      existsSync(paths.lock) &&
+      readFileSync(paths.lock, 'utf-8') === holderLine(r.holders[index]!.pid!)
+    )
+      rmSync(paths.lock);
     await killHolder(r, index);
   }
-  toString = () => `InstallerStep(${this.ok ? "ok" : "fails"})`;
+  toString = () => `InstallerStep(${this.ok ? 'ok' : 'fails'})`;
 }
 
 /** SIGKILL of the install's whole process group, at any step. */
@@ -627,14 +721,14 @@ class KillInstaller implements Cmd {
   check = (m: Model) => m.inst.some(isRunning);
   async run(m: Model, r: Real) {
     const index = m.inst.map(isRunning).lastIndexOf(true);
-    m.inst[index]!.phase = "dead";
+    m.inst[index]!.phase = 'dead';
     await killHolder(r, index);
   }
-  toString = () => "KillInstaller";
+  toString = () => 'KillInstaller';
 }
 
 class Restart implements Cmd {
-  check = (m: Model) => m.ib.alive && uiState(m) === "ready";
+  check = (m: Model) => m.ib.alive && uiState(m) === 'ready';
   async run(m: Model, r: Real) {
     m.ib.alive = false;
     startInbox(m);
@@ -642,7 +736,7 @@ class Restart implements Cmd {
     startReal(r);
     await settle(r);
   }
-  toString = () => "Restart";
+  toString = () => 'Restart';
 }
 
 class QuitInbox implements Cmd {
@@ -651,7 +745,7 @@ class QuitInbox implements Cmd {
     m.ib.alive = false;
     stopReal(r);
   }
-  toString = () => "QuitInbox";
+  toString = () => 'QuitInbox';
 }
 
 class StartInbox implements Cmd {
@@ -661,14 +755,14 @@ class StartInbox implements Cmd {
     startReal(r);
     await settle(r);
   }
-  toString = () => "StartInbox";
+  toString = () => 'StartInbox';
 }
 
 async function killHolder(r: Real, index: number): Promise<void> {
   const holder = r.holders[index];
   if (!holder || holder.exitCode !== null || holder.signalCode !== null) return;
-  const gone = new Promise((resolve) => holder.once("exit", resolve));
-  holder.kill("SIGKILL"); // inbox-guard: own child
+  const gone = new Promise((resolve) => holder.once('exit', resolve));
+  holder.kill('SIGKILL'); // inbox-guard: own child
   await gone;
 }
 
@@ -706,16 +800,21 @@ const anyCommand = [
 // ---------------------------------------------------------------------------
 
 let saved: Record<string, string | undefined> = {};
-const ENV = ["PLANNOTATOR_DATA_DIR", "PLANNOTATOR_UPDATE_CHECK", "PLANNOTATOR_UPDATE_API_URL", "PLANNOTATOR_UPDATE_LATEST_URL"];
+const ENV = [
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_UPDATE_CHECK',
+  'PLANNOTATOR_UPDATE_API_URL',
+  'PLANNOTATOR_UPDATE_LATEST_URL',
+];
 let worlds: Real[] = [];
-let idleDataDir = "";
+let idleDataDir = '';
 const realSetTimeout = globalThis.setTimeout;
 
 beforeEach(() => {
   saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
   for (const k of ENV) delete process.env[k];
   // Never unset: a config read before newWorld() resolves to this empty sandbox, never ~/.plannotator.
-  idleDataDir = realpathSync(mkdtempSync(join(tmpdir(), "plannotator-update-model-idle-")));
+  idleDataDir = realpathSync(mkdtempSync(join(tmpdir(), 'plannotator-update-model-idle-')));
   process.env.PLANNOTATOR_DATA_DIR = idleDataDir;
   // The model's machine never reboots: it booted before any lock a run ages. Without this, on macOS
   // (no boot id) a lock aged past the real machine's uptime reads as written before the boot, so
@@ -723,7 +822,9 @@ beforeEach(() => {
   setBootTimeForTests(0);
   // "Updating…" polls every 2 s on a real timer; the test ticks by itself.
   globalThis.setTimeout = ((fn: (...a: unknown[]) => void, ms?: number, ...rest: unknown[]) =>
-    ms === INBOX_UPDATING_TICK_MS ? realSetTimeout(() => {}, 2 ** 30) : realSetTimeout(fn, ms, ...rest)) as typeof setTimeout;
+    ms === INBOX_UPDATING_TICK_MS
+      ? realSetTimeout(() => {}, 2 ** 30)
+      : realSetTimeout(fn, ms, ...rest)) as typeof setTimeout;
 });
 
 afterEach(async () => {
@@ -738,9 +839,9 @@ afterEach(async () => {
 });
 
 function newWorld(): World {
-  const dataDir = realpathSync(mkdtempSync(join(tmpdir(), "plannotator-update-model-")));
+  const dataDir = realpathSync(mkdtempSync(join(tmpdir(), 'plannotator-update-model-')));
   process.env.PLANNOTATOR_DATA_DIR = dataDir;
-  const binary = join(dataDir, "bin-plannotator");
+  const binary = join(dataDir, 'bin-plannotator');
   const r: Real = {
     dataDir,
     binary,
@@ -763,7 +864,10 @@ function newWorld(): World {
   r.gh = startGitHub(r);
   writeBinary(r, 1);
   // The Inbox ran 1 before (inboxVersion), so a start on a newer binary is "just updated".
-  writeFileSync(join(dataDir, "update-state.json"), JSON.stringify({ inboxVersion: ver(1) }) + "\n");
+  writeFileSync(
+    join(dataDir, 'update-state.json'),
+    JSON.stringify({ inboxVersion: ver(1) }) + '\n',
+  );
   worlds.push(r);
   return { m: initialModel(), r };
 }
@@ -784,9 +888,15 @@ function conforms(m: Model, r: Real): void {
     r.updates.refresh();
     reap(m);
   }
-  const state = r.updates?.current()?.state ?? "none";
-  expect({ state, link: r.updates?.updated() ?? null }).toEqual({ state: uiState(m), link: link(m) ? ver(link(m)) : null });
-  expect({ page: r.pageRequests, tags: r.tagRequests }).toEqual({ page: m.pageRequests, tags: m.tagRequests });
+  const state = r.updates?.current()?.state ?? 'none';
+  expect({ state, link: r.updates?.updated() ?? null }).toEqual({
+    state: uiState(m),
+    link: link(m) ? ver(link(m)) : null,
+  });
+  expect({ page: r.pageRequests, tags: r.tagRequests }).toEqual({
+    page: m.pageRequests,
+    tags: m.tagRequests,
+  });
   expect(existsSync(autoUpdatePaths(r.dataDir).lock)).toBe(!!m.lock);
 }
 
@@ -817,18 +927,20 @@ function safety(m: Model, r: Real): void {
   // No request loops: the release page at most once a minute, one release's notes at most every 15 minutes.
   const gaps = (times: number[]) => times.slice(1).map((t, i) => t - times[i]!);
   for (const gap of gaps(r.pageTimes)) expect(gap).toBeGreaterThanOrEqual(MIN);
-  for (const times of Object.values(r.tagTimes)) for (const gap of gaps(times)) expect(gap).toBeGreaterThanOrEqual(NOTES_PENDING_RETRY * MIN);
+  for (const times of Object.values(r.tagTimes))
+    for (const gap of gaps(times)) expect(gap).toBeGreaterThanOrEqual(NOTES_PENDING_RETRY * MIN);
   // A stale lock is recovered: "Updating…" with no install alive never lasts an hour.
-  if (r.updates?.current()?.state === "updating" && !m.inst.some(isRunning)) expect(m.now - m.lock!.at).toBeLessThan(60);
+  if (r.updates?.current()?.state === 'updating' && !m.inst.some(isRunning))
+    expect(m.now - m.lock!.at).toBeLessThan(60);
   // The binary is always a complete file.
-  expect(readFileSync(r.binary, "utf-8")).toMatch(/^plannotator 0\.30\.\d+\n$/);
+  expect(readFileSync(r.binary, 'utf-8')).toMatch(/^plannotator 0\.30\.\d+\n$/);
 }
 
 /** F1, the 0.28.37 bug: within the run that started on v, the link shows 30 minutes after the written notes. */
 function whatsNewWithinRun(m: Model, r: Real): void {
   conforms(m, r);
   const v = m.ib.updated;
-  if (!m.ib.alive || !v || !m.checksOn || m.netEverDown || m.body[v] !== "ours") return;
+  if (!m.ib.alive || !v || !m.checksOn || m.netEverDown || m.body[v] !== 'ours') return;
   if (m.oursAt[v]! - m.pubAt[v]! > 60) return; // CI writes the notes within the hour
   const since = Math.max(m.oursAt[v]!, m.ib.startedAt, m.checksOnSince);
   if (m.ib.lastTick - since < 30) return;
@@ -843,7 +955,8 @@ function whatsNewWithinRun(m: Model, r: Real): void {
 function whatsNewAfterOutage(m: Model, r: Real): void {
   conforms(m, r);
   const v = m.ib.updated;
-  if (!m.ib.alive || !v || !m.checksOn || !m.netUp || m.netDowns > 1 || m.body[v] !== "ours") return;
+  if (!m.ib.alive || !v || !m.checksOn || !m.netUp || m.netDowns > 1 || m.body[v] !== 'ours')
+    return;
   if (m.oursAt[v]! - m.pubAt[v]! > 60) return;
   const since = Math.max(m.oursAt[v]!, m.ib.startedAt, m.checksOnSince, m.netBackAt);
   if (m.ib.lastTick - since < 30) return;
@@ -857,7 +970,7 @@ function installsAndLocks(m: Model, r: Real): void {
   const running = m.inst.filter(isRunning);
   for (const older of running.slice(0, -1)) expect(m.now - older.at).toBeGreaterThanOrEqual(DAY);
   const state = r.updates?.current()?.state;
-  if (state === "updating") expect(m.inst.some(isRunning)).toBe(true);
+  if (state === 'updating') expect(m.inst.some(isRunning)).toBe(true);
 }
 
 const focused = [
@@ -871,141 +984,140 @@ const focused = [
   fc.constant(new Restart()),
 ];
 
-describe("update lifecycle: the code follows the model (spec/update-lifecycle.qnt)", () => {
-  test(
-    "button, What's new link and GitHub requests equal the model's after every action; no fetch while checks are off; no request loop; a stale lock clears within the hour",
-    async () => {
-      await fc.assert(
-        fc.asyncProperty(fc.commands(anyCommand, { maxCommands: 60, size: "xlarge" }), (cmds) => runModel([new StartInbox(), ...cmds], safety)),
-        { numRuns: RUNS },
-      );
-    },
-    120_000,
-  );
+describe('update lifecycle: the code follows the model (spec/update-lifecycle.qnt)', () => {
+  test("button, What's new link and GitHub requests equal the model's after every action; no fetch while checks are off; no request loop; a stale lock clears within the hour", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.commands(anyCommand, { maxCommands: 60, size: 'xlarge' }), (cmds) =>
+        runModel([new StartInbox(), ...cmds], safety),
+      ),
+      { numRuns: RUNS },
+    );
+  }, 120_000);
 
-  test(
-    "the same through the install flow: Update now, the installer's steps, a kill, Ready, Restart",
-    async () => {
-      const installFlow = [
-        fc.constant(new Publish()),
-        fc.integer({ min: 2, max: 3 }).map((v) => new WriteNotes(v)),
-        fc.constantFrom(1, 10, 15, 30, 60, 360).map((d) => new Advance(d)),
-        fc.constantFrom(1, 10, 15, 30, 60, 360).map((d) => new Advance(d)),
-        fc.constant(new PageLoad()),
-        fc.constant(new UpdateNow()),
-        fc.constant(new UpdateNow()),
-        fc.boolean().map((ok) => new InstallerStep(ok)),
-        fc.boolean().map((ok) => new InstallerStep(ok)),
-        fc.boolean().map((ok) => new InstallerStep(ok)),
-        fc.boolean().map((ok) => new InstallerStep(ok)),
-        fc.constant(new KillInstaller()),
-        fc.constant(new Restart()),
-        fc.constant(new Restart()),
-        fc.constant(new Restart()),
-        fc.constant(new NetToggle()),
-        fc.constant(new QuitInbox()),
-        fc.constant(new StartInbox()),
-      ];
-      await fc.assert(
-        fc.asyncProperty(fc.commands(installFlow, { maxCommands: 60, size: "xlarge" }), (cmds) => runModel([new StartInbox(), ...cmds], safety)),
-        { numRuns: RUNS },
-      );
-    },
-    120_000,
-  );
+  test("the same through the install flow: Update now, the installer's steps, a kill, Ready, Restart", async () => {
+    const installFlow = [
+      fc.constant(new Publish()),
+      fc.integer({ min: 2, max: 3 }).map((v) => new WriteNotes(v)),
+      fc.constantFrom(1, 10, 15, 30, 60, 360).map((d) => new Advance(d)),
+      fc.constantFrom(1, 10, 15, 30, 60, 360).map((d) => new Advance(d)),
+      fc.constant(new PageLoad()),
+      fc.constant(new UpdateNow()),
+      fc.constant(new UpdateNow()),
+      fc.boolean().map((ok) => new InstallerStep(ok)),
+      fc.boolean().map((ok) => new InstallerStep(ok)),
+      fc.boolean().map((ok) => new InstallerStep(ok)),
+      fc.boolean().map((ok) => new InstallerStep(ok)),
+      fc.constant(new KillInstaller()),
+      fc.constant(new Restart()),
+      fc.constant(new Restart()),
+      fc.constant(new Restart()),
+      fc.constant(new NetToggle()),
+      fc.constant(new QuitInbox()),
+      fc.constant(new StartInbox()),
+    ];
+    await fc.assert(
+      fc.asyncProperty(fc.commands(installFlow, { maxCommands: 60, size: 'xlarge' }), (cmds) =>
+        runModel([new StartInbox(), ...cmds], safety),
+      ),
+      { numRuns: RUNS },
+    );
+  }, 120_000);
 });
 
-describe("update lifecycle: properties the code breaks today (findings: the PR #2338 description)", () => {
+describe('update lifecycle: properties the code breaks today (findings: the PR #2338 description)', () => {
   // F1. Fixed by PR #2337 (the 15-minute retry for a young release): an ordinary test now, guarding it.
   // The seed is pinned: a random seed misses the narrow F1 path in about half the runs, and a miss would
   // read as "fixed". With this seed the code before #2337 fails after 5 runs; the two F1 traces below
   // fail on any seed.
-  test(
-    "[FINDINGS F1] after an update, the What's new link shows within 30 minutes of the written notes (fixed by #2337)",
-    async () => {
-      await fc.assert(
-        fc.asyncProperty(
-          fc.commands([fc.constant(new StartInbox()), ...focused], { maxCommands: 30, size: "large" }),
-          (cmds) => runModel([new StartInbox(), ...cmds], whatsNewWithinRun),
-        ),
-        { numRuns: RUNS * 8, seed: 1818629354 },
-      );
-    },
-    300_000,
-  );
+  test("[FINDINGS F1] after an update, the What's new link shows within 30 minutes of the written notes (fixed by #2337)", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.commands([fc.constant(new StartInbox()), ...focused], {
+          maxCommands: 30,
+          size: 'large',
+        }),
+        (cmds) => runModel([new StartInbox(), ...cmds], whatsNewWithinRun),
+      ),
+      { numRuns: RUNS * 8, seed: 1818629354 },
+    );
+  }, 300_000);
 
   // F3 and F4 in any order: a network outage before, during or after the update, Inbox quits and starts.
   // Not pinned to a seed: the minimal traces below guard F3 and F4 on any seed; this explores around them
   // (with F3's rule removed it fails within about 100 runs, with F4's in most seeds).
-  test(
-    "[FINDINGS F3, F4] after an update, the What's new link shows within 30 minutes of the network's return, in any run on that version",
-    async () => {
-      await fc.assert(
-        fc.asyncProperty(
-          fc.commands(
-            [
-              fc.constant(new Publish()),
-              fc.integer({ min: 2, max: 3 }).map((v) => new WriteNotes(v)),
-              fc.constantFrom(1, 10, 15, 30, 60, 360).map((d) => new Advance(d)),
-              fc.constantFrom(1, 10, 15, 30, 60, 360).map((d) => new Advance(d)),
-              fc.constant(new CliCheck()),
-              fc.constant(new UpdateNowFromCli()),
-              fc.constant(new InstallerStep(true)),
-              fc.constant(new InstallerStep(true)),
-              fc.constant(new InstallerStep(true)),
-              fc.constant(new InstallerStep(true)),
-              fc.constant(new NetToggle()),
-              fc.constant(new NetToggle()),
-              fc.constant(new QuitInbox()),
-              fc.constant(new StartInbox()),
-            ],
-            { maxCommands: 40, size: "xlarge" },
-          ),
-          // Release 2 is known before any Inbox runs, so the update is reachable from the first command.
-          (cmds) => runModel([new Publish(), new CliCheck(), ...cmds], whatsNewAfterOutage),
+  test("[FINDINGS F3, F4] after an update, the What's new link shows within 30 minutes of the network's return, in any run on that version", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.commands(
+          [
+            fc.constant(new Publish()),
+            fc.integer({ min: 2, max: 3 }).map((v) => new WriteNotes(v)),
+            fc.constantFrom(1, 10, 15, 30, 60, 360).map((d) => new Advance(d)),
+            fc.constantFrom(1, 10, 15, 30, 60, 360).map((d) => new Advance(d)),
+            fc.constant(new CliCheck()),
+            fc.constant(new UpdateNowFromCli()),
+            fc.constant(new InstallerStep(true)),
+            fc.constant(new InstallerStep(true)),
+            fc.constant(new InstallerStep(true)),
+            fc.constant(new InstallerStep(true)),
+            fc.constant(new NetToggle()),
+            fc.constant(new NetToggle()),
+            fc.constant(new QuitInbox()),
+            fc.constant(new StartInbox()),
+          ],
+          { maxCommands: 40, size: 'xlarge' },
         ),
-        { numRuns: RUNS * 4 },
-      );
-    },
-    300_000,
-  );
+        // Release 2 is known before any Inbox runs, so the update is reachable from the first command.
+        (cmds) => runModel([new Publish(), new CliCheck(), ...cmds], whatsNewAfterOutage),
+      ),
+      { numRuns: RUNS * 4 },
+    );
+  }, 300_000);
 
   // F5 and F6: fixed by PR #2342.
-  test(
-    "[FINDINGS F5, F6] never two installers (within a day), and Updating… only while an install runs",
-    async () => {
-      await fc.assert(
-        fc.asyncProperty(
-          fc.commands(
-            [
-              fc.constant(new Publish()),
-              fc.constantFrom(1, 10, 60).map((d) => new Advance(d)),
-              fc.constant(new UpdateNow()),
-              fc.boolean().map((ok) => new InstallerStep(ok)),
-              fc.constant(new KillInstaller()),
-              fc.constant(new Restart()),
-            ],
-            { maxCommands: 25, size: "large" },
-          ),
-          (cmds) => runModel([new StartInbox(), ...cmds], installsAndLocks),
+  test('[FINDINGS F5, F6] never two installers (within a day), and Updating… only while an install runs', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.commands(
+          [
+            fc.constant(new Publish()),
+            fc.constantFrom(1, 10, 60).map((d) => new Advance(d)),
+            fc.constant(new UpdateNow()),
+            fc.boolean().map((ok) => new InstallerStep(ok)),
+            fc.constant(new KillInstaller()),
+            fc.constant(new Restart()),
+          ],
+          { maxCommands: 25, size: 'large' },
         ),
-        { numRuns: RUNS * 4 },
-      );
-    },
-    300_000,
-  );
+        (cmds) => runModel([new StartInbox(), ...cmds], installsAndLocks),
+      ),
+      { numRuns: RUNS * 4 },
+    );
+  }, 300_000);
 });
 
 // ---------------------------------------------------------------------------
 // The minimal traces of the findings (the PR #2338 description), on the real code
 // ---------------------------------------------------------------------------
 
-describe("the minimal traces (findings: the PR #2338 description)", () => {
+describe('the minimal traces (findings: the PR #2338 description)', () => {
   // F1 as the 0.28.37 report saw it: the Inbox starts on the new version while the release still
   // carries GitHub's generated body.
-  test("[FINDINGS F1] started on the new version before the notes were written: the link shows once they are (fixed by #2337)", async () => {
+  test('[FINDINGS F1] started on the new version before the notes were written: the link shows once they are (fixed by #2337)', async () => {
     await runModel(
-      [new Publish(), new CliCheck(), new UpdateNowFromCli(), new InstallerStep(true), new InstallerStep(true), new InstallerStep(true), new InstallerStep(true), new StartInbox(), new WriteNotes(2), new Advance(30), new Advance(30)],
+      [
+        new Publish(),
+        new CliCheck(),
+        new UpdateNowFromCli(),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new StartInbox(),
+        new WriteNotes(2),
+        new Advance(30),
+        new Advance(30),
+      ],
       (m, r) => {
         conforms(m, r);
         if (m.now >= 60) expect(r.updates!.updated()).toBe(ver(2));
@@ -1015,19 +1127,33 @@ describe("the minimal traces (findings: the PR #2338 description)", () => {
 
   // F1 the way the model found it: the Inbox on 1 fetched 2's notes for the update dialog while the
   // body was generated; the person updated later that day.
-  test("[FINDINGS F1] notes fetched before the update while generated: the link shows after the update (fixed by #2337)", async () => {
+  test('[FINDINGS F1] notes fetched before the update while generated: the link shows after the update (fixed by #2337)', async () => {
     await runModel(
-      [new StartInbox(), new Publish(), new Advance(10), new WriteNotes(2), new UpdateNow(), new InstallerStep(true), new InstallerStep(true), new InstallerStep(true), new Advance(1), new Restart(), new Advance(30), new Advance(30)],
+      [
+        new StartInbox(),
+        new Publish(),
+        new Advance(10),
+        new WriteNotes(2),
+        new UpdateNow(),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new Advance(1),
+        new Restart(),
+        new Advance(30),
+        new Advance(30),
+      ],
       (m, r) => {
         conforms(m, r);
-        if (m.ib.runs === 2 && m.ib.lastTick - m.ib.startedAt >= 30) expect(r.updates!.updated()).toBe(ver(2));
+        if (m.ib.runs === 2 && m.ib.lastTick - m.ib.startedAt >= 30)
+          expect(r.updates!.updated()).toBe(ver(2));
       },
     );
   });
 
   // F2: a request for the notes that never answered (its process quit) blocked them 24 h. Fixed: the
   // claim is marked in flight, and a claim still marked is asked again after 15 minutes.
-  test("[FINDINGS F2] a notes request abandoned by a process that quit is asked again within 15 minutes", async () => {
+  test('[FINDINGS F2] a notes request abandoned by a process that quit is asked again within 15 minutes', async () => {
     const world = newWorld();
     world.r.github.published = 2;
     world.r.github.pubAt[2] = 0;
@@ -1047,14 +1173,28 @@ describe("the minimal traces (findings: the PR #2338 description)", () => {
       enabled: () => true,
       fetchRelease: (v) => fetchReleaseByTag(v, netFetch(world.r)),
     });
-    expect(next.outcome).toBe("fetched");
+    expect(next.outcome).toBe('fetched');
   });
 
   // F3: one failed request at the start (offline for a moment) hid the link 6 h. Fixed: a failure that
   // may have been the network is asked again 15 minutes after it once a release check answers.
   test("[FINDINGS F3] after a network blip at the first fetch, the link shows within 30 minutes of the network's return", async () => {
     await runModel(
-      [new Publish(), new WriteNotes(2), new CliCheck(), new UpdateNowFromCli(), new InstallerStep(true), new InstallerStep(true), new InstallerStep(true), new InstallerStep(true), new NetToggle(), new StartInbox(), new NetToggle(), new Advance(30), new Advance(30)],
+      [
+        new Publish(),
+        new WriteNotes(2),
+        new CliCheck(),
+        new UpdateNowFromCli(),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new NetToggle(),
+        new StartInbox(),
+        new NetToggle(),
+        new Advance(30),
+        new Advance(30),
+      ],
       (m, r) => {
         conforms(m, r);
         if (m.now >= 60) expect(r.updates!.updated()).toBe(ver(2));
@@ -1066,7 +1206,21 @@ describe("the minimal traces (findings: the PR #2338 description)", () => {
   // were readable lost it for good. Fixed: whatsNewPending keeps it until offered with readable notes.
   test("[FINDINGS F4] What's new survives an Inbox restart before the notes were readable", async () => {
     await runModel(
-      [new Publish(), new CliCheck(), new UpdateNowFromCli(), new InstallerStep(true), new InstallerStep(true), new InstallerStep(true), new InstallerStep(true), new StartInbox(), new QuitInbox(), new StartInbox(), new WriteNotes(2), new Advance(30), new Advance(30)],
+      [
+        new Publish(),
+        new CliCheck(),
+        new UpdateNowFromCli(),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new InstallerStep(true),
+        new StartInbox(),
+        new QuitInbox(),
+        new StartInbox(),
+        new WriteNotes(2),
+        new Advance(30),
+        new Advance(30),
+      ],
       (m, r) => {
         conforms(m, r);
         if (m.now >= 60) expect(r.updates!.updated()).toBe(ver(2));
@@ -1079,7 +1233,10 @@ describe("the minimal traces (findings: the PR #2338 description)", () => {
   test("[FINDINGS F5] a lock past its hour whose wrapper's process group is alive is not taken", async () => {
     const world = newWorld();
     const lock = autoUpdatePaths(world.r.dataDir).lock;
-    const holder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 600000)"], { stdio: "ignore", detached: true }); // inbox-guard: own child
+    const holder = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 600000)'], {
+      stdio: 'ignore',
+      detached: true,
+    }); // inbox-guard: own child
     world.r.holders.push(holder);
     writeFileSync(lock, holderLine(holder.pid!));
     const at = (Date.now() - 61 * MIN) / 1000;
@@ -1089,12 +1246,20 @@ describe("the minimal traces (findings: the PR #2338 description)", () => {
 
   // F6: the install died before the wrapper wrote its line (or on Windows, at any point): "Updating…"
   // for an hour with no way to retry, then the failure is never shown. Fixed by PR #2342.
-  test("[FINDINGS F6] an Update now whose install died shows Failed (with Try again), not Updating… for an hour", async () => {
+  test('[FINDINGS F6] an Update now whose install died shows Failed (with Try again), not Updating… for an hour', async () => {
     await runModel(
-      [new StartInbox(), new Publish(), new Advance(10), new UpdateNow(), new KillInstaller(), new Advance(1), new Advance(60)],
+      [
+        new StartInbox(),
+        new Publish(),
+        new Advance(10),
+        new UpdateNow(),
+        new KillInstaller(),
+        new Advance(1),
+        new Advance(60),
+      ],
       (m, r) => {
         conforms(m, r);
-        if (m.inst[0]?.phase === "dead") expect(r.updates!.current()?.state).toBe("failed");
+        if (m.inst[0]?.phase === 'dead') expect(r.updates!.current()?.state).toBe('failed');
       },
     );
   });
@@ -1114,6 +1279,5 @@ class UpdateNowFromCli implements Cmd {
       launchInstaller: fakeLaunch(r),
     });
   }
-  toString = () => "UpdateNowFromCli";
+  toString = () => 'UpdateNowFromCli';
 }
-

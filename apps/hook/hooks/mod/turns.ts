@@ -28,13 +28,13 @@
  */
 
 export interface AskSink {
-  delta(text: string): void
-  tool(name: string): void
-  done(answer: string): void
-  error(code: AskErrorCode, message?: string): void
+  delta(text: string): void;
+  tool(name: string): void;
+  done(answer: string): void;
+  error(code: AskErrorCode, message?: string): void;
 }
 
-export type AskErrorCode = 'busy' | 'blocked' | 'gone' | 'aborted' | 'failed' | 'taken_over'
+export type AskErrorCode = 'busy' | 'blocked' | 'gone' | 'aborted' | 'failed' | 'taken_over';
 
 /**
  * Sent with `taken_over`, so a server older than that code still shows why the
@@ -43,19 +43,19 @@ export type AskErrorCode = 'busy' | 'blocked' | 'gone' | 'aborted' | 'failed' | 
  * module imports only its own files; turns.test.ts holds them equal).
  */
 export const TAKEN_OVER_BY_PERSON_TEXT =
-  'You typed into this session while it was answering, so the rest of the reply went to your prompt.'
+  'You typed into this session while it was answering, so the rest of the reply went to your prompt.';
 export const TAKEN_OVER_TEXT =
-  'Another message entered this session while it was answering, so the rest of the reply went to that message.'
+  'Another message entered this session while it was answering, so the rest of the reply went to that message.';
 
 /** What `prompt.submit` reported for a prompt that entered the session. */
 export interface EnteredPrompt {
-  text: string
+  text: string;
   /** Its origin is this plugin. */
-  fromUs: boolean
+  fromUs: boolean;
   /** The turn it was typed over or delivered into (`e.turnId`); absent when the session was idle. */
-  turnId?: string
+  turnId?: string;
   /** `origin.kind` (`composer`, `task-notification`, `plugin`, ...). */
-  originKind?: string
+  originKind?: string;
 }
 
 /**
@@ -77,20 +77,27 @@ export interface EnteredPrompt {
  * receipts), `sdk`, `plugin` (a plugin's prompt runs once idle and carries no
  * turn id).
  */
-const TAKEOVER_ORIGINS: ReadonlySet<string> = new Set(['composer', 'bridge', 'slack-ping', 'channel'])
+const TAKEOVER_ORIGINS: ReadonlySet<string> = new Set([
+  'composer',
+  'bridge',
+  'slack-ping',
+  'channel',
+]);
 /**
  * `origin.kind` of a prompt another plugin submitted (`$.prompt.submit`). This
  * plugin's own prompts carry it too, but the engine never raises our hooks for
  * them, and `fromUs` drops the rest before they are recorded.
  */
-const OTHER_PLUGIN_ORIGIN = 'plugin'
+const OTHER_PLUGIN_ORIGIN = 'plugin';
 /** Of those, the person typing into this session: the note says "You typed". */
-const PERSON_ORIGINS: ReadonlySet<string> = new Set(['composer', 'bridge'])
+const PERSON_ORIGINS: ReadonlySet<string> = new Set(['composer', 'bridge']);
 
 /** The turn a prompt would take over, or null. */
 function takeoverTurn(prompt: Omit<EnteredPrompt, 'text'>): string | null {
-  if (prompt.fromUs || !prompt.turnId || !prompt.originKind) return null
-  return TAKEOVER_ORIGINS.has(prompt.originKind) ? prompt.turnId : null
+  if (prompt.fromUs || !prompt.turnId || !prompt.originKind) {
+    return null;
+  }
+  return TAKEOVER_ORIGINS.has(prompt.originKind) ? prompt.turnId : null;
 }
 
 /**
@@ -108,22 +115,24 @@ function takeoverTurn(prompt: Omit<EnteredPrompt, 'text'>): string | null {
  * would have their turn aborted (no engine is known to do this).
  */
 export class QueuedPrompt {
-  state: 'waiting' | 'taken' | 'failed' = 'waiting'
+  state: 'waiting' | 'taken' | 'failed' = 'waiting';
   /** `mainTurnStarts` when the submit resolved. */
-  takenAt = 0
+  takenAt = 0;
   constructor(readonly text: string) {}
 
   follow(submit: Promise<unknown>): void {
     submit.then(
       () => {
-        if (this.state !== 'waiting') return
-        this.state = 'taken'
-        this.takenAt = mainTurnStarts
+        if (this.state !== 'waiting') {
+          return;
+        }
+        this.state = 'taken';
+        this.takenAt = mainTurnStarts;
       },
       () => {
-        this.state = 'failed'
+        this.state = 'failed';
       },
-    )
+    );
   }
 }
 
@@ -131,46 +140,46 @@ export class QueuedPrompt {
  * Main-loop turn starts seen by any tracker in this process: orders a prompt's
  * taking against the turns (one process, so it spans the trackers of every session it moved through).
  */
-let mainTurnStarts = 0
+let mainTurnStarts = 0;
 
 /** Prompts to drop kept at most (each is a question nobody owns any more). */
-const MAX_DROPS = 16
+const MAX_DROPS = 16;
 
 interface ActiveAsk {
-  askId: string
-  text: string
+  askId: string;
+  text: string;
   /** Its submit, while its turn has not started. */
-  prompt: QueuedPrompt
-  sink: AskSink
-  turnId: string | null
-  cancelled: boolean
-  finished: boolean
+  prompt: QueuedPrompt;
+  sink: AskSink;
+  turnId: string | null;
+  cancelled: boolean;
+  finished: boolean;
   /** Someone else's prompt entered this turn: nothing more is streamed. */
-  takenOver: boolean
+  takenOver: boolean;
   /** The take-over came from the person typing (note wording). */
-  byPerson: boolean
+  byPerson: boolean;
   /** Prompts on their way into this turn (between our prompt.submit hook and next(e) resolving). */
-  pending: number
+  pending: number;
   /** Output held while a prompt is pending or after a take-over, released when it settles. */
-  held: { kind: 'text' | 'tool'; value: string }[]
+  held: { kind: 'text' | 'tool'; value: string }[];
   /** Text sent to Plannotator so far. */
-  streamed: string
+  streamed: string;
   /** How the turn's last finished model response stopped (`end_turn`: the answer was complete). */
-  lastStop: string | null
+  lastStop: string | null;
 }
 
 export class TurnTracker {
   /** The main-loop turn running now, if any. */
-  runningTurnId: string | null = null
-  private ask: ActiveAsk | null = null
+  runningTurnId: string | null = null;
+  private ask: ActiveAsk | null = null;
   /**
    * Questions no live ask owns whose prompts may still wait in the engine (one
    * cancelled while queued, or carried from another session): each one's turn
    * is aborted when it starts.
    */
-  private drops: QueuedPrompt[] = []
+  private drops: QueuedPrompt[] = [];
   /** The running main turns' start numbers (`mainTurnStarts`), as this tracker saw them start. */
-  private startedAt = new Map<string, number>()
+  private startedAt = new Map<string, number>();
   /**
    * Prompts that entered the session from anyone but this plugin (the user's
    * Enter, a notification, another plugin), as `prompt.submit` saw them. The
@@ -181,9 +190,9 @@ export class TurnTracker {
    * prompt the user typed can neither be streamed to Plannotator nor aborted
    * by a cancel.
    */
-  private foreign: { text: string; originKind?: string }[] = []
+  private foreign: { text: string; originKind?: string }[] = [];
   /** Turns that started as a question's and were taken over: Plannotator never aborts them. */
-  private takenOverTurns = new Set<string>()
+  private takenOverTurns = new Set<string>();
   /**
    * Main turns another plugin's prompt started (or was delivered into): that
    * plugin may be reading the turn's answer as the answer to its own message,
@@ -191,7 +200,7 @@ export class TurnTracker {
    * Known only from `prompt.submit` (origin `plugin`, not this plugin's name);
    * a turn nothing attributes to another plugin is treated as today.
    */
-  private otherPluginTurns = new Set<string>()
+  private otherPluginTurns = new Set<string>();
 
   /**
    * A prompt reached the mod's prompt.submit hook, before the hooks beneath it
@@ -199,58 +208,83 @@ export class TurnTracker {
    * slow hook beneath cannot let more of the turn through.
    */
   onPromptSubmitting(prompt: Omit<EnteredPrompt, 'text'>): void {
-    const ask = this.askOn(takeoverTurn(prompt))
-    if (ask) ask.pending += 1
+    const ask = this.askOn(takeoverTurn(prompt));
+    if (ask) {
+      ask.pending += 1;
+    }
   }
 
   /** A prompt entered (prompt.submit resolved with it). */
   onPromptEntered(prompt: EnteredPrompt): void {
-    if (prompt.fromUs) return
-    const value = prompt.text.trim()
+    if (prompt.fromUs) {
+      return;
+    }
+    const value = prompt.text.trim();
     if (value) {
-      this.foreign.push({ text: value, ...(prompt.originKind ? { originKind: prompt.originKind } : {}) })
-      if (this.foreign.length > 16) this.foreign.shift()
+      this.foreign.push({
+        text: value,
+        ...(prompt.originKind ? { originKind: prompt.originKind } : {}),
+      });
+      if (this.foreign.length > 16) {
+        this.foreign.shift();
+      }
     }
     // Another plugin's prompt delivered into a running turn makes that turn partly its own.
-    if (prompt.turnId && prompt.originKind === OTHER_PLUGIN_ORIGIN) this.otherPluginTurns.add(prompt.turnId)
-    const ask = this.askOn(takeoverTurn(prompt))
-    if (!ask) return
-    if (ask.pending > 0) ask.pending -= 1
-    if (ask.takenOver) return
-    ask.takenOver = true
-    ask.byPerson = !!prompt.originKind && PERSON_ORIGINS.has(prompt.originKind)
-    this.takenOverTurns.add(ask.turnId!)
+    if (prompt.turnId && prompt.originKind === OTHER_PLUGIN_ORIGIN) {
+      this.otherPluginTurns.add(prompt.turnId);
+    }
+    const ask = this.askOn(takeoverTurn(prompt));
+    if (!ask) {
+      return;
+    }
+    if (ask.pending > 0) {
+      ask.pending -= 1;
+    }
+    if (ask.takenOver) {
+      return;
+    }
+    ask.takenOver = true;
+    ask.byPerson = !!prompt.originKind && PERSON_ORIGINS.has(prompt.originKind);
+    this.takenOverTurns.add(ask.turnId!);
   }
 
   /** A prompt announced by onPromptSubmitting did not enter (a hook beneath dropped it). */
   onPromptDropped(prompt: Omit<EnteredPrompt, 'text'>): void {
-    const ask = this.askOn(takeoverTurn(prompt))
-    if (!ask || ask.pending === 0) return
-    ask.pending -= 1
-    if (!ask.takenOver && ask.pending === 0) this.releaseHeld(ask)
+    const ask = this.askOn(takeoverTurn(prompt));
+    if (!ask || ask.pending === 0) {
+      return;
+    }
+    ask.pending -= 1;
+    if (!ask.takenOver && ask.pending === 0) {
+      this.releaseHeld(ask);
+    }
   }
 
   /** The unfinished question running as `turnId`, if any. */
   private askOn(turnId: string | null): ActiveAsk | null {
-    const ask = this.ask
-    return turnId && ask && !ask.finished && ask.turnId === turnId ? ask : null
+    const ask = this.ask;
+    return turnId && ask && !ask.finished && ask.turnId === turnId ? ask : null;
   }
 
   private holding(ask: ActiveAsk): boolean {
-    return ask.takenOver || ask.pending > 0
+    return ask.takenOver || ask.pending > 0;
   }
 
   /** The prompt someone else submitted that this turn runs (consumed), or null. */
   private takeForeign(turnText: string): { text: string; originKind?: string } | null {
-    const value = turnText.trim()
+    const value = turnText.trim();
     // Another plugin's prompt reaches turn.start inside the engine's frame
     // ("The <name> plugin sent a message: ..."), while prompt.submit saw it bare.
-    const unframed = value.replace(PLUGIN_FRAME, '').trim()
-    const find = (text: string) => this.foreign.findLastIndex((entry) => entry.text === text)
-    let index = find(value)
-    if (index < 0 && unframed !== value) index = find(unframed)
-    if (index < 0) return null
-    return this.foreign.splice(index, 1)[0]!
+    const unframed = value.replace(PLUGIN_FRAME, '').trim();
+    const find = (text: string) => this.foreign.findLastIndex((entry) => entry.text === text);
+    let index = find(value);
+    if (index < 0 && unframed !== value) {
+      index = find(unframed);
+    }
+    if (index < 0) {
+      return null;
+    }
+    return this.foreign.splice(index, 1)[0]!;
   }
 
   /**
@@ -259,7 +293,7 @@ export class TurnTracker {
    * interrupt never aborts it.
    */
   isOtherPluginTurn(turnId: string): boolean {
-    return this.otherPluginTurns.has(turnId)
+    return this.otherPluginTurns.has(turnId);
   }
 
   /**
@@ -267,25 +301,27 @@ export class TurnTracker {
    * person's prompt is on its way into it): Plannotator never aborts it.
    */
   isTakenOver(turnId: string): boolean {
-    return this.takenOverTurns.has(turnId) || (this.askOn(turnId)?.pending ?? 0) > 0
+    return this.takenOverTurns.has(turnId) || (this.askOn(turnId)?.pending ?? 0) > 0;
   }
 
   /** The turn running now (main loop), or null. */
   get runningTurn(): string | null {
-    return this.runningTurnId
+    return this.runningTurnId;
   }
 
   get busy(): boolean {
-    return this.runningTurnId !== null || (this.ask !== null && !this.ask.finished)
+    return this.runningTurnId !== null || (this.ask !== null && !this.ask.finished);
   }
 
   get askInFlight(): boolean {
-    return this.ask !== null && !this.ask.finished
+    return this.ask !== null && !this.ask.finished;
   }
 
   /** Register a question about to be submitted. False when one is already in flight. */
   beginAsk(askId: string, text: string, sink: AskSink): boolean {
-    if (this.askInFlight) return false
+    if (this.askInFlight) {
+      return false;
+    }
     this.ask = {
       askId,
       text,
@@ -300,13 +336,15 @@ export class TurnTracker {
       held: [],
       streamed: '',
       lastStop: null,
-    }
-    return true
+    };
+    return true;
   }
 
   /** `askId`'s `$.prompt.submit`, so its prompt is forgotten once the engine settles it. */
   followSubmit(askId: string, submit: Promise<unknown>): void {
-    if (this.ask?.askId === askId) this.ask.prompt.follow(submit)
+    if (this.ask?.askId === askId) {
+      this.ask.prompt.follow(submit);
+    }
   }
 
   /**
@@ -315,10 +353,13 @@ export class TurnTracker {
    * to be dropped (cancelled while queued, or carried here from an earlier session).
    */
   queuedPrompts(): QueuedPrompt[] {
-    this.prune('failed')
-    const ask = this.ask
-    const live = ask && !ask.finished && ask.turnId === null && !this.drops.includes(ask.prompt) ? [ask.prompt] : []
-    return [...this.drops, ...live]
+    this.prune('failed');
+    const ask = this.ask;
+    const live =
+      ask && !ask.finished && ask.turnId === null && !this.drops.includes(ask.prompt)
+        ? [ask.prompt]
+        : [];
+    return [...this.drops, ...live];
   }
 
   /**
@@ -327,64 +368,84 @@ export class TurnTracker {
    * a cancelled queued question's is. Those already held here are kept.
    */
   dropQueued(prompts: readonly QueuedPrompt[]): void {
-    for (const prompt of prompts) this.addDrop(prompt)
+    for (const prompt of prompts) {
+      this.addDrop(prompt);
+    }
   }
 
   private addDrop(prompt: QueuedPrompt): void {
-    if (prompt.state === 'failed' || this.drops.includes(prompt)) return
-    this.drops.push(prompt)
-    if (this.drops.length > MAX_DROPS) this.drops.shift()
+    if (prompt.state === 'failed' || this.drops.includes(prompt)) {
+      return;
+    }
+    this.drops.push(prompt);
+    if (this.drops.length > MAX_DROPS) {
+      this.drops.shift();
+    }
   }
 
   private prune(...states: QueuedPrompt['state'][]): void {
-    this.drops = this.drops.filter((prompt) => !states.includes(prompt.state))
+    this.drops = this.drops.filter((prompt) => !states.includes(prompt.state));
   }
 
   isActiveAsk(askId: string): boolean {
-    return this.ask?.askId === askId && !this.ask.finished
+    return this.ask?.askId === askId && !this.ask.finished;
   }
 
   /** A turn started. Returns the turn to abort at once (a cancelled question's). */
   onTurnStart(turnId: string, text: string): string | null {
-    this.runningTurnId = turnId
-    mainTurnStarts += 1
-    this.startedAt.set(turnId, mainTurnStarts)
-    if (this.startedAt.size > MAX_DROPS) this.startedAt.delete(this.startedAt.keys().next().value!)
-    const foreign = this.takeForeign(text)
+    this.runningTurnId = turnId;
+    mainTurnStarts += 1;
+    this.startedAt.set(turnId, mainTurnStarts);
+    if (this.startedAt.size > MAX_DROPS) {
+      this.startedAt.delete(this.startedAt.keys().next().value!);
+    }
+    const foreign = this.takeForeign(text);
     if (foreign) {
-      if (foreign.originKind === OTHER_PLUGIN_ORIGIN) this.otherPluginTurns.add(turnId)
-      return null
+      if (foreign.originKind === OTHER_PLUGIN_ORIGIN) {
+        this.otherPluginTurns.add(turnId);
+      }
+      return null;
     }
-    this.prune('failed')
+    this.prune('failed');
     // The engine runs prompts in order, so a dropped prompt of the same words runs before a new ask's.
-    const drop = this.drops.findIndex((prompt) => sameQuestion(text, prompt.text))
+    const drop = this.drops.findIndex((prompt) => sameQuestion(text, prompt.text));
     if (drop >= 0) {
-      this.drops.splice(drop, 1)
-      return turnId
+      this.drops.splice(drop, 1);
+      return turnId;
     }
-    const ask = this.ask
+    const ask = this.ask;
     if (ask && !ask.finished && ask.turnId === null && sameQuestion(text, ask.text)) {
-      ask.turnId = turnId
+      ask.turnId = turnId;
     }
-    return null
+    return null;
   }
 
   ownsTurn(turnId: string): boolean {
-    return !!this.ask && !this.ask.finished && this.ask.turnId === turnId
+    return !!this.ask && !this.ask.finished && this.ask.turnId === turnId;
   }
 
   onText(turnId: string, text: string): void {
-    const ask = this.ask
-    if (!ask || !this.ownsTurn(turnId) || !text) return
-    if (this.holding(ask)) ask.held.push({ kind: 'text', value: text })
-    else this.forward(ask, text)
+    const ask = this.ask;
+    if (!ask || !this.ownsTurn(turnId) || !text) {
+      return;
+    }
+    if (this.holding(ask)) {
+      ask.held.push({ kind: 'text', value: text });
+    } else {
+      this.forward(ask, text);
+    }
   }
 
   onTool(turnId: string, name: string): void {
-    const ask = this.ask
-    if (!ask || !this.ownsTurn(turnId) || !name) return
-    if (this.holding(ask)) ask.held.push({ kind: 'tool', value: name })
-    else ask.sink.tool(name)
+    const ask = this.ask;
+    if (!ask || !this.ownsTurn(turnId) || !name) {
+      return;
+    }
+    if (this.holding(ask)) {
+      ask.held.push({ kind: 'tool', value: name });
+    } else {
+      ask.sink.tool(name);
+    }
   }
 
   /**
@@ -392,67 +453,94 @@ export class TurnTracker {
    * take-over it carries the other prompt, so the question settles here.
    */
   onStep(turnId: string): void {
-    const ask = this.askOn(turnId)
-    if (!ask) return
-    const lastStop = ask.lastStop
-    ask.lastStop = null
-    if (!ask.takenOver) return
-    ask.finished = true
-    this.releaseHeld(ask)
+    const ask = this.askOn(turnId);
+    if (!ask) {
+      return;
+    }
+    const lastStop = ask.lastStop;
+    ask.lastStop = null;
+    if (!ask.takenOver) {
+      return;
+    }
+    ask.finished = true;
+    this.releaseHeld(ask);
     // The response before this request ended the answer (no tool call): the
     // engine runs on only for their prompt, and the question was answered whole.
     // A thinking-only final response streamed nothing: an empty `done` would
     // show nothing at all, so that case reads as taken over (as on Pi / OpenCode).
-    if (lastStop === 'end_turn' && ask.streamed.trim()) ask.sink.done(ask.streamed)
-    else ask.sink.error('taken_over', ask.byPerson ? TAKEN_OVER_BY_PERSON_TEXT : TAKEN_OVER_TEXT)
+    if (lastStop === 'end_turn' && ask.streamed.trim()) {
+      ask.sink.done(ask.streamed);
+    } else {
+      ask.sink.error('taken_over', ask.byPerson ? TAKEN_OVER_BY_PERSON_TEXT : TAKEN_OVER_TEXT);
+    }
   }
 
   /** A model response of `turnId` finished (the turn.step `stop` chunk). */
   onStepStop(turnId: string, stopReason: string | null): void {
-    const ask = this.askOn(turnId)
-    if (ask) ask.lastStop = stopReason
+    const ask = this.askOn(turnId);
+    if (ask) {
+      ask.lastStop = stopReason;
+    }
   }
 
   onTurnComplete(turnId: string, answer: string, aborted: boolean): void {
-    if (this.runningTurnId === turnId) this.runningTurnId = null
-    this.takenOverTurns.delete(turnId)
-    this.otherPluginTurns.delete(turnId)
+    if (this.runningTurnId === turnId) {
+      this.runningTurnId = null;
+    }
+    this.takenOverTurns.delete(turnId);
+    this.otherPluginTurns.delete(turnId);
     // A prompt the engine took before this turn STARTED has had its turn start: one still held never runs.
     // A turn this tracker never saw start (it began before a /clear) proves nothing.
-    const started = this.startedAt.get(turnId)
-    this.startedAt.delete(turnId)
-    this.prune('failed')
-    if (started !== undefined) this.drops = this.drops.filter((prompt) => !(prompt.state === 'taken' && prompt.takenAt < started))
-    const ask = this.ask
-    if (!ask || ask.finished || ask.turnId !== turnId) return
-    ask.finished = true
+    const started = this.startedAt.get(turnId);
+    this.startedAt.delete(turnId);
+    this.prune('failed');
+    if (started !== undefined) {
+      this.drops = this.drops.filter(
+        (prompt) => !(prompt.state === 'taken' && prompt.takenAt < started),
+      );
+    }
+    const ask = this.ask;
+    if (!ask || ask.finished || ask.turnId !== turnId) {
+      return;
+    }
+    ask.finished = true;
     if (ask.takenOver) {
       // No step ran after the other prompt entered: everything the turn said
       // answered the question (their prompt runs as a turn of its own).
-      this.releaseHeld(ask)
-      if (aborted || !answer.trim()) ask.sink.error('taken_over', ask.byPerson ? TAKEN_OVER_BY_PERSON_TEXT : TAKEN_OVER_TEXT)
-      else ask.sink.done(answer)
-      return
+      this.releaseHeld(ask);
+      if (aborted || !answer.trim()) {
+        ask.sink.error('taken_over', ask.byPerson ? TAKEN_OVER_BY_PERSON_TEXT : TAKEN_OVER_TEXT);
+      } else {
+        ask.sink.done(answer);
+      }
+      return;
     }
     // A prompt still on its way never entered this turn: what was held is the answer.
-    this.releaseHeld(ask)
-    if (aborted || ask.cancelled) ask.sink.error('aborted')
-    else if (answer.trim()) ask.sink.done(answer)
-    else ask.sink.error('failed', 'Claude finished the turn without a text answer.')
+    this.releaseHeld(ask);
+    if (aborted || ask.cancelled) {
+      ask.sink.error('aborted');
+    } else if (answer.trim()) {
+      ask.sink.done(answer);
+    } else {
+      ask.sink.error('failed', 'Claude finished the turn without a text answer.');
+    }
   }
 
   private releaseHeld(ask: ActiveAsk): void {
-    const held = ask.held
-    ask.held = []
+    const held = ask.held;
+    ask.held = [];
     for (const item of held) {
-      if (item.kind === 'text') this.forward(ask, item.value)
-      else ask.sink.tool(item.value)
+      if (item.kind === 'text') {
+        this.forward(ask, item.value);
+      } else {
+        ask.sink.tool(item.value);
+      }
     }
   }
 
   private forward(ask: ActiveAsk, text: string): void {
-    ask.streamed += text
-    ask.sink.delta(text)
+    ask.streamed += text;
+    ask.sink.delta(text);
   }
 
   /**
@@ -460,36 +548,46 @@ export class TurnTracker {
    * running; a question still queued is dropped when its turn starts.
    */
   cancelAsk(askId: string): string | null {
-    const ask = this.ask
-    if (!ask || ask.askId !== askId || ask.finished) return null
-    ask.cancelled = true
-    if (ask.takenOver || ask.pending > 0 || (ask.turnId !== null && this.otherPluginTurns.has(ask.turnId))) {
+    const ask = this.ask;
+    if (!ask || ask.askId !== askId || ask.finished) {
+      return null;
+    }
+    ask.cancelled = true;
+    if (
+      ask.takenOver ||
+      ask.pending > 0 ||
+      (ask.turnId !== null && this.otherPluginTurns.has(ask.turnId))
+    ) {
       // The turn carries someone else's prompt now (or is about to), or another plugin's prompt joined it
       // (that plugin may be waiting on the turn's answer): close the question, never the turn.
-      ask.finished = true
-      ask.held = []
-      ask.sink.error('aborted')
-      return null
+      ask.finished = true;
+      ask.held = [];
+      ask.sink.error('aborted');
+      return null;
     }
-    if (ask.turnId) return ask.turnId
+    if (ask.turnId) {
+      return ask.turnId;
+    }
     // Still queued behind another turn: confirm now, abort its turn when it starts.
-    ask.finished = true
-    this.addDrop(ask.prompt)
-    ask.sink.error('aborted')
-    return null
+    ask.finished = true;
+    this.addDrop(ask.prompt);
+    ask.sink.error('aborted');
+    return null;
   }
 
   /** The submit failed: the question never reached the session. */
   failAsk(askId: string, message: string): void {
-    const ask = this.ask
-    if (!ask || ask.askId !== askId || ask.finished) return
-    ask.finished = true
-    ask.sink.error('failed', message)
+    const ask = this.ask;
+    if (!ask || ask.askId !== askId || ask.finished) {
+      return;
+    }
+    ask.finished = true;
+    ask.sink.error('failed', message);
   }
 }
 
 /** The engine's frame around a plugin's prompt at turn.start. */
-const PLUGIN_FRAME = /^The [^\n]{1,200}? plugin sent a message:\s*/
+const PLUGIN_FRAME = /^The [^\n]{1,200}? plugin sent a message:\s*/;
 
 /**
  * Whether a turn's text is our question. The engine may wrap a plugin's
@@ -497,11 +595,15 @@ const PLUGIN_FRAME = /^The [^\n]{1,200}? plugin sent a message:\s*/
  * first and last lines are what identify it.
  */
 export function sameQuestion(turnText: string, askText: string): boolean {
-  const turn = turnText.trim()
-  const ask = askText.trim()
-  if (!ask) return false
-  if (turn.includes(ask)) return true
-  const firstLine = ask.split('\n', 1)[0] ?? ''
-  const lastLine = ask.slice(ask.lastIndexOf('\n') + 1)
-  return firstLine.length > 0 && turn.includes(firstLine) && turn.includes(lastLine)
+  const turn = turnText.trim();
+  const ask = askText.trim();
+  if (!ask) {
+    return false;
+  }
+  if (turn.includes(ask)) {
+    return true;
+  }
+  const firstLine = ask.split('\n', 1)[0] ?? '';
+  const lastLine = ask.slice(ask.lastIndexOf('\n') + 1);
+  return firstLine.length > 0 && turn.includes(firstLine) && turn.includes(lastLine);
 }

@@ -32,7 +32,10 @@ function walk(dir: string): string[] {
 export function hashUpstream(dir = vendorDir): ManifestEntry[] {
   const root = join(dir, 'upstream');
   return walk(root)
-    .map((file) => ({ path: relative(root, file).split(sep).join('/'), sha256: createHash('sha256').update(readFileSync(file)).digest('hex') }))
+    .map((file) => ({
+      path: relative(root, file).split(sep).join('/'),
+      sha256: createHash('sha256').update(readFileSync(file)).digest('hex'),
+    }))
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
@@ -61,7 +64,10 @@ export function pinnedCommit(upstreamMd: string): string {
 }
 
 /** What differs between the recorded manifest and the files: empty when `upstream/` is untouched. */
-export function manifestDifferences(recorded: readonly ManifestEntry[], actual: readonly ManifestEntry[]): string[] {
+export function manifestDifferences(
+  recorded: readonly ManifestEntry[],
+  actual: readonly ManifestEntry[],
+): string[] {
   const want = new Map(recorded.map((e) => [e.path, e.sha256]));
   const have = new Map(actual.map((e) => [e.path, e.sha256]));
   const out: string[] = [];
@@ -81,13 +87,18 @@ if (import.meta.main) {
   const md = readUpstreamMd();
   const actual = hashUpstream();
   if (process.argv.includes('--write')) {
-    writeFileSync(join(vendorDir, 'UPSTREAM.md'), md.replace(MANIFEST_BLOCK, '```sha256\n' + formatManifest(actual) + '```'));
+    writeFileSync(
+      join(vendorDir, 'UPSTREAM.md'),
+      md.replace(MANIFEST_BLOCK, '```sha256\n' + formatManifest(actual) + '```'),
+    );
     console.log(`Recorded ${actual.length} files under upstream/.`);
   } else {
     const differences = manifestDifferences(parseManifest(md), actual);
     console.log(`@pierre/layouts pinned at ${pinnedCommit(md)}`);
     if (differences.length > 0) {
-      console.error(`upstream/ differs from UPSTREAM.md (never edit upstream/; see packages/vendor-pierre-layouts/README.md):\n  ${differences.join('\n  ')}`);
+      console.error(
+        `upstream/ differs from UPSTREAM.md (never edit upstream/; see packages/vendor-pierre-layouts/README.md):\n  ${differences.join('\n  ')}`,
+      );
       process.exit(1);
     }
     console.log(`upstream/ matches its manifest (${actual.length} files).`);

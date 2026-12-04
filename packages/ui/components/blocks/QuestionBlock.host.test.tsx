@@ -15,7 +15,11 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import React, { useState } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { indexQuestionBlocks, type IndexedQuestion, type QuestionAnswer } from '@plannotator/core/question-block';
+import {
+  indexQuestionBlocks,
+  type IndexedQuestion,
+  type QuestionAnswer,
+} from '@plannotator/core/question-block';
 import { parseMarkdownToBlocks } from '../../utils/parser';
 import { BlockRenderer } from '../BlockRenderer';
 import { QuestionOtherToolsProvider } from '../QuestionOtherTools';
@@ -52,7 +56,7 @@ Plain one?
 
 type SaveFn = (key: string, answer: QuestionAnswer | null) => void | Promise<unknown>;
 
-let saves: Array<[string, QuestionAnswer | null]> = [];
+let saves: [string, QuestionAnswer | null][] = [];
 
 function Harness({
   readOnly = false,
@@ -77,11 +81,16 @@ function Harness({
         const apply = () =>
           setAnswers((current) => {
             const next = { ...current };
-            if (answer) next[key] = answer;
-            else delete next[key];
+            if (answer) {
+              next[key] = answer;
+            } else {
+              delete next[key];
+            }
             return next;
           });
-        if (result instanceof Promise) return result.then(apply);
+        if (result instanceof Promise) {
+          return result.then(apply);
+        }
         apply();
         return result;
       }
@@ -119,18 +128,24 @@ async function mount(node: React.ReactElement) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
   saves = [];
 });
 
-const cards = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLFieldSetElement>('fieldset[data-question-key]'));
+const cards = (el: HTMLElement) =>
+  Array.from(el.querySelectorAll<HTMLFieldSetElement>('fieldset[data-question-key]'));
 const button = (card: HTMLElement, label: string) =>
-  Array.from(card.querySelectorAll('button')).find((b) => b.textContent === label) as HTMLButtonElement | undefined;
+  Array.from(card.querySelectorAll('button')).find((b) => b.textContent === label) as
+    HTMLButtonElement | undefined;
 const radio = (card: HTMLElement, label: string) =>
-  Array.from(card.querySelectorAll('label')).find((l) => l.textContent?.includes(label))!.querySelector('input')!;
+  Array.from(card.querySelectorAll('label'))
+    .find((l) => l.textContent?.includes(label))!
+    .querySelector('input')!;
 const checkedLabel = (card: HTMLElement) =>
   card.querySelector<HTMLInputElement>('input:checked')?.closest('label')?.textContent ?? null;
 
@@ -177,52 +192,76 @@ describe('QuestionBlock decision lines', () => {
 });
 
 describe('QuestionBlock footer slot', () => {
-  test.skipIf(!hasDom)('host actions get the question and saved answer, and stay live in a read-only card', async () => {
-    const seen: Array<[string, string[] | undefined]> = [];
-    let clicked = 0;
-    const footer = (q: IndexedQuestion, a: QuestionAnswer | undefined) => {
-      seen.push([q.question.key, a?.selected]);
-      // Sentinel label: only presence and clickability are under test.
-      return q.number === 1 ? <button type="button" onClick={() => clicked++}>host-action</button> : null;
-    };
-    const [first] = indexQuestionBlocks(parseMarkdownToBlocks(DOC));
-    const saved: QuestionAnswer = { v: 1, key: first.question.key, kind: 'single', prompt: first.question.prompt, selected: ['Server'] };
-    const el = await mount(<Harness readOnly footer={footer} initial={{ [first.question.key]: saved }} />);
-    const [card, second] = cards(el);
-    expect(seen).toContainEqual([first.question.key, ['Server']]);
-    const action = button(card, 'host-action')!;
-    expect(action.disabled).toBe(false);
-    await click(action);
-    expect(clicked).toBe(1);
-    // A footer that returns null adds no footer row to a read-only card.
-    expect(second.querySelectorAll('button')).toHaveLength(0);
-  });
+  test.skipIf(!hasDom)(
+    'host actions get the question and saved answer, and stay live in a read-only card',
+    async () => {
+      const seen: [string, string[] | undefined][] = [];
+      let clicked = 0;
+      const footer = (q: IndexedQuestion, a: QuestionAnswer | undefined) => {
+        seen.push([q.question.key, a?.selected]);
+        // Sentinel label: only presence and clickability are under test.
+        return q.number === 1 ? (
+          <button type='button' onClick={() => clicked++}>
+            host-action
+          </button>
+        ) : null;
+      };
+      const [first] = indexQuestionBlocks(parseMarkdownToBlocks(DOC));
+      const saved: QuestionAnswer = {
+        v: 1,
+        key: first.question.key,
+        kind: 'single',
+        prompt: first.question.prompt,
+        selected: ['Server'],
+      };
+      const el = await mount(
+        <Harness readOnly footer={footer} initial={{ [first.question.key]: saved }} />,
+      );
+      const [card, second] = cards(el);
+      expect(seen).toContainEqual([first.question.key, ['Server']]);
+      const action = button(card, 'host-action')!;
+      expect(action.disabled).toBe(false);
+      await click(action);
+      expect(clicked).toBe(1);
+      // A footer that returns null adds no footer row to a read-only card.
+      expect(second.querySelectorAll('button')).toHaveLength(0);
+    },
+  );
 });
 
 describe('QuestionBlock explicit save mode', () => {
-  test.skipIf(!hasDom)('edits stay a draft until Save, which saves once; Skip is not offered', async () => {
-    const el = await mount(<Harness save={() => {}} />);
-    let card = cards(el)[2];
-    expect(button(card, 'Skip')).toBeUndefined();
-    expect(button(card, 'Save answer')).toBeUndefined();
+  test.skipIf(!hasDom)(
+    'edits stay a draft until Save, which saves once; Skip is not offered',
+    async () => {
+      const el = await mount(<Harness save={() => {}} />);
+      let card = cards(el)[2];
+      expect(button(card, 'Skip')).toBeUndefined();
+      expect(button(card, 'Save answer')).toBeUndefined();
 
-    await click(radio(card, 'No'));
-    expect(saves).toHaveLength(0);
-    card = cards(el)[2];
-    expect(checkedLabel(card)).toContain('No');
+      await click(radio(card, 'No'));
+      expect(saves).toHaveLength(0);
+      card = cards(el)[2];
+      expect(checkedLabel(card)).toContain('No');
 
-    await click(button(card, 'Save answer')!);
-    expect(saves).toHaveLength(1);
-    expect(saves[0][0]).toBe(card.dataset.questionKey!);
-    expect(saves[0][1]?.selected).toEqual(['No']);
-    // Saved: the save bar goes away and the host's answer is what shows.
-    expect(button(cards(el)[2], 'Save answer')).toBeUndefined();
-    expect(checkedLabel(cards(el)[2])).toContain('No');
-  });
+      await click(button(card, 'Save answer')!);
+      expect(saves).toHaveLength(1);
+      expect(saves[0][0]).toBe(card.dataset.questionKey!);
+      expect(saves[0][1]?.selected).toEqual(['No']);
+      // Saved: the save bar goes away and the host's answer is what shows.
+      expect(button(cards(el)[2], 'Save answer')).toBeUndefined();
+      expect(checkedLabel(cards(el)[2])).toContain('No');
+    },
+  );
 
   test.skipIf(!hasDom)('Cancel returns to the host answer', async () => {
     const [, , plain] = indexQuestionBlocks(parseMarkdownToBlocks(DOC));
-    const saved: QuestionAnswer = { v: 1, key: plain.question.key, kind: 'single', prompt: plain.question.prompt, selected: ['Yes'] };
+    const saved: QuestionAnswer = {
+      v: 1,
+      key: plain.question.key,
+      kind: 'single',
+      prompt: plain.question.prompt,
+      selected: ['Yes'],
+    };
     const el = await mount(<Harness save={() => {}} initial={{ [plain.question.key]: saved }} />);
     await click(radio(cards(el)[2], 'No'));
     expect(checkedLabel(cards(el)[2])).toContain('No');
@@ -233,7 +272,9 @@ describe('QuestionBlock explicit save mode', () => {
 
   test.skipIf(!hasDom)('a rejected save keeps the draft for a retry', async () => {
     let fail = true;
-    const el = await mount(<Harness save={() => (fail ? Promise.reject(new Error('412')) : Promise.resolve())} />);
+    const el = await mount(
+      <Harness save={() => (fail ? Promise.reject(new Error('412')) : Promise.resolve())} />,
+    );
     await click(radio(cards(el)[2], 'Yes'));
     await click(button(cards(el)[2], 'Save answer')!);
     expect(checkedLabel(cards(el)[2])).toContain('Yes');
@@ -246,28 +287,39 @@ describe('QuestionBlock explicit save mode', () => {
     expect(checkedLabel(cards(el)[2])).toContain('Yes');
   });
 
-  test.skipIf(!hasDom)('a host label function gets the question and labels the Save button', async () => {
-    const asked: string[] = [];
-    // Sentinel label: the host decides the wording, only the plumbing is under test.
-    const saveLabel = (q: { key: string; prompt: string }) => {
-      asked.push(q.key);
-      return `host-save:${q.prompt}`;
-    };
-    const el = await mount(<Harness save={() => {}} saveLabel={saveLabel} />);
-    const card = cards(el)[2];
-    await click(radio(card, 'No'));
-    const prompt = indexQuestionBlocks(parseMarkdownToBlocks(DOC))[2].question.prompt;
-    const saveButton = button(cards(el)[2], `host-save:${prompt}`);
-    expect(saveButton).toBeDefined();
-    expect(button(cards(el)[2], 'Save answer')).toBeUndefined();
-    expect(asked).toContain(card.dataset.questionKey!);
-    await click(saveButton!);
-    expect(saves).toHaveLength(1);
-  });
+  test.skipIf(!hasDom)(
+    'a host label function gets the question and labels the Save button',
+    async () => {
+      const asked: string[] = [];
+      // Sentinel label: the host decides the wording, only the plumbing is under test.
+      const saveLabel = (q: { key: string; prompt: string }) => {
+        asked.push(q.key);
+        return `host-save:${q.prompt}`;
+      };
+      const el = await mount(<Harness save={() => {}} saveLabel={saveLabel} />);
+      const card = cards(el)[2];
+      await click(radio(card, 'No'));
+      const prompt = indexQuestionBlocks(parseMarkdownToBlocks(DOC))[2].question.prompt;
+      const saveButton = button(cards(el)[2], `host-save:${prompt}`);
+      expect(saveButton).toBeDefined();
+      expect(button(cards(el)[2], 'Save answer')).toBeUndefined();
+      expect(asked).toContain(card.dataset.questionKey!);
+      await click(saveButton!);
+      expect(saves).toHaveLength(1);
+    },
+  );
 
   test.skipIf(!hasDom)('an edit made while a save is in flight survives the save', async () => {
     let resolveSave: () => void = () => {};
-    const el = await mount(<Harness save={() => new Promise<void>((r) => { resolveSave = r; })} />);
+    const el = await mount(
+      <Harness
+        save={() =>
+          new Promise<void>((r) => {
+            resolveSave = r;
+          })
+        }
+      />,
+    );
     await click(radio(cards(el)[2], 'Yes'));
     await click(button(cards(el)[2], 'Save answer')!);
     await click(radio(cards(el)[2], 'No'));

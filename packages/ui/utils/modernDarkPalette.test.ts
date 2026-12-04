@@ -12,18 +12,31 @@ import { resolveSyntaxTheme } from './syntaxTheme';
 
 /** The tokens of the rule whose selector list names `selector`. */
 function tokens(file: string, selector: string): Record<string, string> {
-  const css = readFileSync(join(import.meta.dir, '..', 'themes', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readFileSync(join(import.meta.dir, '..', 'themes', file), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
   for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (!rule[1]!.split(',').map((s) => s.trim()).includes(selector)) continue;
+    if (
+      !rule[1]!
+        .split(',')
+        .map((s) => s.trim())
+        .includes(selector)
+    ) {
+      continue;
+    }
     const out: Record<string, string> = {};
-    for (const d of rule[2]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[d[1]!] = d[2]!.trim();
+    for (const d of rule[2]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+      out[d[1]!] = d[2]!.trim();
+    }
     return out;
   }
   throw new Error(`${file} has no ${selector} rule`);
 }
 
 /** Fonts are each theme's own; everything else is the palette. */
-const colors = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('--font-')));
+const colors = (all: Record<string, string>) =>
+  Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('--font-')));
 
 /** The only tokens where Modern dark is not PaulMillr's: its blue (PaulMillr's primary and ring, one colour there). */
 const MODERN_BLUE_TOKENS = ['--primary', '--ring'];
@@ -33,16 +46,30 @@ const MODERN_SURFACE_TOKENS = ['--muted', '--input', '--popover', '--border'];
 test("Plannotator Modern's dark colors are PaulMillr's, token for token, except the blue, which is its light half's, and the quiet surfaces' greys", () => {
   const paulmillr = colors(tokens('paulmillr.css', '.theme-paulmillr'));
   const all = colors(tokens('plannotator-modern.css', '.theme-plannotator-modern'));
-  for (const name of MODERN_SURFACE_TOKENS) expect(all[name], name).not.toBe(paulmillr[name]);
-  const dark = { ...all, ...Object.fromEntries(MODERN_SURFACE_TOKENS.map((name) => [name, paulmillr[name]])) };
-  const lightBlue = tokens('plannotator-modern.css', '.theme-plannotator-modern.light')['--primary']!;
+  for (const name of MODERN_SURFACE_TOKENS) {
+    expect(all[name], name).not.toBe(paulmillr[name]);
+  }
+  const dark = {
+    ...all,
+    ...Object.fromEntries(MODERN_SURFACE_TOKENS.map((name) => [name, paulmillr[name]])),
+  };
+  const lightBlue = tokens('plannotator-modern.css', '.theme-plannotator-modern.light')[
+    '--primary'
+  ]!;
   expect(Object.keys(paulmillr).length).toBeGreaterThan(20);
   // PaulMillr's blue is one colour on both tokens; so is Modern's.
-  for (const name of MODERN_BLUE_TOKENS) expect(paulmillr[name]).toBe(paulmillr['--primary']!);
+  for (const name of MODERN_BLUE_TOKENS) {
+    expect(paulmillr[name]).toBe(paulmillr['--primary']!);
+  }
   expect(lightBlue).toBeTruthy();
-  expect(dark).toEqual({ ...paulmillr, ...Object.fromEntries(MODERN_BLUE_TOKENS.map((name) => [name, lightBlue])) });
+  expect(dark).toEqual({
+    ...paulmillr,
+    ...Object.fromEntries(MODERN_BLUE_TOKENS.map((name) => [name, lightBlue])),
+  });
 });
 
 test("Plannotator Modern's dark code is drawn in the syntax theme PaulMillr's is", () => {
-  expect(resolveSyntaxTheme('plannotator-modern', 'dark')).toEqual(resolveSyntaxTheme('paulmillr', 'dark'));
+  expect(resolveSyntaxTheme('plannotator-modern', 'dark')).toEqual(
+    resolveSyntaxTheme('paulmillr', 'dark'),
+  );
 });

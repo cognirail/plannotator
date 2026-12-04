@@ -39,7 +39,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -49,7 +51,10 @@ afterEach(async () => {
   }
 });
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
 async function mountViewer(asked: CommentAskAIContext[]): Promise<HTMLElement> {
   const Viewer = viewerModule!.Viewer;
@@ -65,12 +70,12 @@ async function mountViewer(asked: CommentAskAIContext[]): Promise<HTMLElement> {
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
-        inputMethod="drag"
+        mode='comment'
+        inputMethod='drag'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
-        sourceInfo="/docs/rollout.md"
+        sourceInfo='/docs/rollout.md'
         onAskAI={(_question, context) => {
           asked.push(context);
           return true;
@@ -93,7 +98,9 @@ async function selectPhraseIn(container: HTMLElement, marker: string): Promise<v
       break;
     }
   }
-  if (!node) throw new Error(`text node with "${marker}" not found`);
+  if (!node) {
+    throw new Error(`text node with "${marker}" not found`);
+  }
   const start = node.textContent!.indexOf(PHRASE);
   const range = document.createRange();
   range.setStart(node, start);
@@ -110,16 +117,23 @@ async function selectPhraseIn(container: HTMLElement, marker: string): Promise<v
 
 async function ask(question: string): Promise<void> {
   const textarea = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!textarea) throw new Error('composer did not open');
+  if (!textarea) {
+    throw new Error('composer did not open');
+  }
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(textarea), 'value')?.set;
   await act(async () => {
     setter?.call(textarea, question);
     textarea.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  const button = [...document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button')]
-    .find((b) => b.textContent?.trim() === 'Ask AI');
-  if (!button) throw new Error('Ask AI button missing');
-  await act(async () => { button.click(); });
+  const button = [
+    ...document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button'),
+  ].find((b) => b.textContent?.trim() === 'Ask AI');
+  if (!button) {
+    throw new Error('Ask AI button missing');
+  }
+  await act(async () => {
+    button.click();
+  });
   await settle();
 }
 

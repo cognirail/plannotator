@@ -114,7 +114,9 @@ function loadPierre(): Promise<PierreModule | undefined> {
  */
 export function highlightToHtml(code: string, lang: string, theme: string): string | null {
   const lines = themedLines(code, lang, theme);
-  if (!lines) return null;
+  if (!lines) {
+    return null;
+  }
   return themedLinesToHtml(lines, code);
 }
 
@@ -134,7 +136,9 @@ const TOKENIZE_PASSES = 3;
 function themedLines(code: string, lang: string, theme: string): ThemedTokenish[][] | null {
   const mod = pierre;
   lang = fenceGrammar(lang);
-  if (!mod || !ready.has(pairKey(lang, theme))) return null;
+  if (!mod || !ready.has(pairKey(lang, theme))) {
+    return null;
+  }
   const highlighter = mod.getHighlighterIfLoaded();
   if (!highlighter) {
     // The shared highlighter was disposed out from under us; everything we
@@ -148,8 +152,14 @@ function themedLines(code: string, lang: string, theme: string): ThemedTokenish[
     let tokens: ThemedTokenish[][] = [];
     for (let pass = 0; pass < TOKENIZE_PASSES; pass++) {
       const started = performance.now();
-      tokens = highlighter.codeToTokens(code, { lang, theme, tokenizeTimeLimit: TOKENIZE_TIME_LIMIT_MS }).tokens as ThemedTokenish[][];
-      if (performance.now() - started < TOKENIZE_TIME_LIMIT_MS - 10) break;
+      tokens = highlighter.codeToTokens(code, {
+        lang,
+        theme,
+        tokenizeTimeLimit: TOKENIZE_TIME_LIMIT_MS,
+      }).tokens as ThemedTokenish[][];
+      if (performance.now() - started < TOKENIZE_TIME_LIMIT_MS - 10) {
+        break;
+      }
     }
     return tokens;
   } catch {
@@ -173,7 +183,9 @@ export interface HighlightRun {
  */
 export function highlightToRuns(code: string, lang: string, theme: string): HighlightRun[] | null {
   const lines = themedLines(code, lang, theme);
-  if (!lines) return null;
+  if (!lines) {
+    return null;
+  }
   const runs: HighlightRun[] = [];
   let at = 0;
   let plain = '';
@@ -184,7 +196,9 @@ export function highlightToRuns(code: string, lang: string, theme: string): High
     }
     for (const token of lines[i]!) {
       const style = tokenStyle(token);
-      if (style) runs.push({ start: at, end: at + token.content.length, style });
+      if (style) {
+        runs.push({ start: at, end: at + token.content.length, style });
+      }
       at += token.content.length;
       plain += token.content;
     }
@@ -201,14 +215,22 @@ export function highlightToRuns(code: string, lang: string, theme: string): High
 export function ensureHighlight(lang: string, theme: string): Promise<boolean> {
   lang = fenceGrammar(lang);
   const key = pairKey(lang, theme);
-  if (ready.has(key)) return Promise.resolve(true);
-  if (rejected.has(key)) return Promise.resolve(false);
+  if (ready.has(key)) {
+    return Promise.resolve(true);
+  }
+  if (rejected.has(key)) {
+    return Promise.resolve(false);
+  }
   const existing = inflight.get(key);
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
 
   const load = loadPierre()
     .then(async (mod) => {
-      if (!mod) return false;
+      if (!mod) {
+        return false;
+      }
       // A custom theme's code colours are themes Pierre resolves by name (customSyntaxThemes.ts).
       connectCustomSyntaxThemes(mod as unknown as CustomSyntaxPierre);
       await mod.getSharedHighlighter({
@@ -284,7 +306,9 @@ export function onCodeHighlightSwap(listener: HighlightSwapListener): () => void
 }
 
 function notifyHighlightSwap(el: HTMLElement): void {
-  if (swapListeners.size === 0) return;
+  if (swapListeners.size === 0) {
+    return;
+  }
   for (const listener of Array.from(swapListeners)) {
     // A misbehaving observer must never take syntax highlighting down with it.
     try {
@@ -320,7 +344,9 @@ let deferOffscreen = false;
 /** Turn the off-screen deferral on or off (configurePlannotatorUI). Off finishes every waiting fence now. */
 export function setDeferOffscreenCodeHighlight(on: boolean): void {
   deferOffscreen = on;
-  if (!on) flushPendingHighlights();
+  if (!on) {
+    flushPendingHighlights();
+  }
 }
 
 /**
@@ -378,9 +404,15 @@ function viewHeight(): number {
 /** Distance from the window's view (0 inside it), or null when the fence is not drawn (hidden, detached). */
 function distanceFromView(el: HTMLElement, height: number): number | null {
   const box = el.getBoundingClientRect();
-  if (box.width === 0 && box.height === 0) return null;
-  if (box.bottom < 0) return -box.bottom;
-  if (box.top > height) return box.top - height;
+  if (box.width === 0 && box.height === 0) {
+    return null;
+  }
+  if (box.bottom < 0) {
+    return -box.bottom;
+  }
+  if (box.top > height) {
+    return box.top - height;
+  }
   return 0;
 }
 
@@ -391,9 +423,14 @@ function forgetPending(el: HTMLElement): void {
 
 function highlightPending(el: HTMLElement, job: PendingHighlight): void {
   forgetPending(el);
-  if (renderSeq.get(el) !== job.seq || !el.isConnected) return;
-  const html = typeof job.html === 'string' ? job.html : highlightToHtml(job.code, job.lang, job.theme);
-  if (html === null) return;
+  if (renderSeq.get(el) !== job.seq || !el.isConnected) {
+    return;
+  }
+  const html =
+    typeof job.html === 'string' ? job.html : highlightToHtml(job.code, job.lang, job.theme);
+  if (html === null) {
+    return;
+  }
   el.innerHTML = html;
   notifyHighlightSwap(el);
 }
@@ -413,12 +450,21 @@ function highlightNear(): void {
       continue;
     }
     const distance = distanceFromView(el, height);
-    if (distance === null) continue;
-    if (distance <= reach) due.push([el, job]);
-    else farther = true;
+    if (distance === null) {
+      continue;
+    }
+    if (distance <= reach) {
+      due.push([el, job]);
+    } else {
+      farther = true;
+    }
   }
-  for (const [el, job] of due) highlightPending(el, job);
-  if (farther) scheduleBacklog();
+  for (const [el, job] of due) {
+    highlightPending(el, job);
+  }
+  if (farther) {
+    scheduleBacklog();
+  }
   settle();
 }
 
@@ -433,9 +479,13 @@ function drainBacklog(): boolean {
     }
     // A fence not drawn now (inside a hidden part) waits for its ResizeObserver notice, and one whose markup the
     // worker is still making waits for it (its arrival asks for another slice).
-    if (job.asked && job.html === undefined) continue;
+    if (job.asked && job.html === undefined) {
+      continue;
+    }
     const distance = distanceFromView(el, height);
-    if (distance !== null) order.push([el, job, distance]);
+    if (distance !== null) {
+      order.push([el, job, distance]);
+    }
   }
   order.sort((a, b) => a[2] - b[2]);
   const end = performance.now() + BACKLOG_SLICE_MS;
@@ -443,20 +493,29 @@ function drainBacklog(): boolean {
   for (const [el, job] of order) {
     highlightPending(el, job);
     done++;
-    if (performance.now() >= end) break;
+    if (performance.now() >= end) {
+      break;
+    }
   }
   return done < order.length;
 }
 
 function scheduleBacklog(): void {
-  if (backlog !== null || pending.size === 0) return;
+  if (backlog !== null || pending.size === 0) {
+    return;
+  }
   const run = () => {
     backlog = null;
-    if (drainBacklog()) scheduleBacklog();
+    if (drainBacklog()) {
+      scheduleBacklog();
+    }
     settle();
   };
-  const idle = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
-  const cancelIdle = (globalThis as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+  const idle = (
+    globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }
+  ).requestIdleCallback;
+  const cancelIdle = (globalThis as { cancelIdleCallback?: (id: number) => void })
+    .cancelIdleCallback;
   if (typeof idle === 'function') {
     const id = idle(run, { timeout: BACKLOG_TIMEOUT_MS });
     backlog = { cancel: () => cancelIdle?.(id) };
@@ -496,7 +555,9 @@ function waitForView(el: HTMLElement, job: PendingHighlight): void {
     job.asked = true;
     const landed = (html: string | null) => {
       job.html = html;
-      if (pending.get(el) === job) scheduleBacklog();
+      if (pending.get(el) === job) {
+        scheduleBacklog();
+      }
     };
     worker.html(job.code, job.lang, job.theme).then(landed, () => landed(null));
   }
@@ -512,10 +573,14 @@ function waitForView(el: HTMLElement, job: PendingHighlight): void {
  */
 export function flushPendingHighlights(root?: Node): void {
   for (const [el, job] of [...pending]) {
-    if (root && !root.contains(el)) continue;
+    if (root && !root.contains(el)) {
+      continue;
+    }
     highlightPending(el, job);
   }
-  if (typeof window !== 'undefined') settle();
+  if (typeof window !== 'undefined') {
+    settle();
+  }
 }
 
 /** Whether `el` waits for the view (tests). */
@@ -544,7 +609,9 @@ export function applyHighlight(
 
   // #1212: a fence with no language stays plain. Never guess.
   if (!lang) {
-    if (pending.has(el)) forgetPending(el);
+    if (pending.has(el)) {
+      forgetPending(el);
+    }
     el.textContent = code;
     notifyHighlightSwap(el);
     return;
@@ -553,18 +620,26 @@ export function applyHighlight(
 
   if (canDefer()) {
     // What it waited to show is not what it shows now (a new theme waits for its own attach first).
-    if (pending.has(el)) forgetPending(el);
+    if (pending.has(el)) {
+      forgetPending(el);
+    }
     el.textContent = code;
     notifyHighlightSwap(el);
     const job = { code, lang: grammar, theme, seq };
-    if (pierre && ready.has(pairKey(grammar, theme))) waitForView(el, job);
-    else
+    if (pierre && ready.has(pairKey(grammar, theme))) {
+      waitForView(el, job);
+    } else {
       void ensureHighlight(grammar, theme).then((ok) => {
-        if (ok && renderSeq.get(el) === seq && el.isConnected) waitForView(el, job);
+        if (ok && renderSeq.get(el) === seq && el.isConnected) {
+          waitForView(el, job);
+        }
       });
+    }
     return;
   }
-  if (pending.has(el)) forgetPending(el);
+  if (pending.has(el)) {
+    forgetPending(el);
+  }
 
   const immediate = highlightToHtml(code, grammar, theme);
   if (immediate !== null) {
@@ -576,9 +651,13 @@ export function applyHighlight(
   el.textContent = code;
   notifyHighlightSwap(el);
   void ensureHighlight(grammar, theme).then((ok) => {
-    if (!ok || renderSeq.get(el) !== seq || !el.isConnected) return;
+    if (!ok || renderSeq.get(el) !== seq || !el.isConnected) {
+      return;
+    }
     const html = highlightToHtml(code, grammar, theme);
-    if (html === null) return;
+    if (html === null) {
+      return;
+    }
     el.innerHTML = html;
     notifyHighlightSwap(el);
   });
@@ -586,10 +665,14 @@ export function applyHighlight(
 
 /** Test seam: forget every cached attachment and module handle (and every fence waiting for the view). */
 export function __resetCodeHighlightCacheForTests(): void {
-  for (const el of [...pending.keys()]) forgetPending(el);
+  for (const el of [...pending.keys()]) {
+    forgetPending(el);
+  }
   backlog?.cancel();
   backlog = null;
-  if (watching && typeof window !== 'undefined') settle();
+  if (watching && typeof window !== 'undefined') {
+    settle();
+  }
   ready.clear();
   rejected.clear();
   inflight.clear();

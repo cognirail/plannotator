@@ -54,10 +54,12 @@ function askSessionAgentForHost(host: string | undefined): AskSessionAgent | nul
  * older CLI): the announcement only describes what the reader can use here.
  */
 export function connectedAskSessionAgent(
-  providers: ReadonlyArray<Pick<AIProviderOption, 'name' | 'sessionBridge'>>,
+  providers: readonly Pick<AIProviderOption, 'name' | 'sessionBridge'>[],
 ): AskSessionAgent | null {
   const bridge = providers.find(isSessionBridgeProvider)?.sessionBridge;
-  if (!bridge || bridge.status === 'gone') return null;
+  if (!bridge || bridge.status === 'gone') {
+    return null;
+  }
   return askSessionAgentForHost(bridge.host);
 }
 

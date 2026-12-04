@@ -9,10 +9,7 @@ interface ActionMenuProps {
   panelWidth?: 'default' | 'wide';
   /** Allow a swipe from inside the open compact Options menu to dismiss it. */
   compactEdgeSwipe?: boolean;
-  renderTrigger: (props: {
-    isOpen: boolean;
-    toggleMenu: () => void;
-  }) => React.ReactNode;
+  renderTrigger: (props: { isOpen: boolean; toggleMenu: () => void }) => React.ReactNode;
   children: (props: { closeMenu: () => void }) => React.ReactNode;
 }
 
@@ -42,23 +39,25 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
 
   const panel = isOpen ? (
     <div
-      data-pn-dismissable-popover="true"
+      data-pn-dismissable-popover='true'
       data-pn-options-menu={compactEdgeSwipe ? panelId : undefined}
       data-pn-swipe-surface={compactEdgeSwipe || undefined}
       role={compactEdgeSwipe ? 'dialog' : undefined}
       aria-label={compactEdgeSwipe ? 'Options' : undefined}
       data-pn-panel-side={compactEdgeSwipe ? 'right' : undefined}
-      className={compactEdgeSwipe
+      className={
+        compactEdgeSwipe
           ? 'absolute top-full right-0 mt-1 w-[min(18rem,calc(100vw-1rem))] max-h-[calc(var(--pn-viewport-height,100vh)-4.5rem-var(--pn-safe-top)-var(--pn-safe-bottom))] overflow-y-auto rounded-lg border border-border bg-popover py-1 shadow-xl z-[70]'
-          : panelClassName ?? `absolute top-full right-0 mt-1 ${panelWidth === 'wide' ? 'w-64' : 'w-56'} rounded-lg border border-border bg-popover py-1 shadow-xl z-[70]`}
-    >
+          : (panelClassName ??
+            `absolute top-full right-0 mt-1 ${panelWidth === 'wide' ? 'w-64' : 'w-56'} rounded-lg border border-border bg-popover py-1 shadow-xl z-[70]`)
+      }>
       {children({ closeMenu: dismiss })}
     </div>
   ) : null;
 
   return (
     <div ref={menuRef} className={className ? `relative ${className}` : 'relative'}>
-      {renderTrigger({ isOpen, toggleMenu: () => setIsOpen(open => !open) })}
+      {renderTrigger({ isOpen, toggleMenu: () => setIsOpen((open) => !open) })}
       {panel}
     </div>
   );
@@ -91,31 +90,36 @@ export const ActionMenuItem: React.FC<ActionMenuItemProps> = ({
 }) => (
   <button
     data-pn-touch-target
-    type="button"
+    type='button'
     onClick={onClick}
     disabled={disabled}
     role={role}
-    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent${className ? ` ${className}` : ''}`}
-  >
-    <span className="text-muted-foreground">{icon}</span>
+    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent${className ? ` ${className}` : ''}`}>
+    <span className='text-muted-foreground'>{icon}</span>
     {subtitle ? (
-      <span className="flex flex-1 flex-col gap-0.5">
+      <span className='flex flex-1 flex-col gap-0.5'>
         <span>{label}</span>
-        <span className="text-[10px] text-muted-foreground">{subtitle}</span>
+        <span className='text-[10px] text-muted-foreground'>{subtitle}</span>
       </span>
     ) : (
-      <span className="flex-1">{label}</span>
+      <span className='flex-1'>{label}</span>
     )}
     {badge}
   </button>
 );
 
-export const ActionMenuDivider: React.FC = () => (
-  <div className="my-1 border-t border-border" />
-);
+export const ActionMenuDivider: React.FC = () => <div className='my-1 border-t border-border' />;
 
-export const ActionMenuSectionLabel: React.FC<{ children: React.ReactNode; plain?: boolean }> = ({ children, plain = false }) => (
-  <div className={plain ? 'text-xs font-medium text-muted-foreground' : 'text-[10px] font-semibold uppercase tracking-wider text-muted-foreground'}>
+export const ActionMenuSectionLabel: React.FC<{ children: React.ReactNode; plain?: boolean }> = ({
+  children,
+  plain = false,
+}) => (
+  <div
+    className={
+      plain
+        ? 'text-xs font-medium text-muted-foreground'
+        : 'text-[10px] font-semibold uppercase tracking-wider text-muted-foreground'
+    }>
     {children}
   </div>
 );

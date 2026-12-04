@@ -7,11 +7,11 @@
  * from the Obsidian vault endpoint instead of the generic files endpoint.
  */
 
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
-import type { VaultNode } from "../types";
-import { SharedEventSource } from "../utils/sharedEventSource";
-import { basenameFromPath } from "@plannotator/core/source-save";
-import type { WorkspaceStatusPayload } from "@plannotator/core/workspace-status-types";
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import type { VaultNode } from '../types';
+import { SharedEventSource } from '../utils/sharedEventSource';
+import { basenameFromPath } from '@plannotator/core/source-save';
+import type { WorkspaceStatusPayload } from '@plannotator/core/workspace-status-types';
 
 export interface DirState {
   path: string;
@@ -53,30 +53,36 @@ function isPermanentFileBrowserFetchError(status: number): boolean {
 }
 
 function normalizeRoot(path: string): string {
-  return path.replace(/\\/g, "/").replace(/\/+$/, "");
+  return path.replace(/\\/g, '/').replace(/\/+$/, '');
 }
 
 function remapWorkspaceStatusForDir(
   status: WorkspaceStatusPayload | undefined,
-  dirPath: string
+  dirPath: string,
 ): WorkspaceStatusPayload | undefined {
-  if (!status?.rootPath) return status;
+  if (!status?.rootPath) {
+    return status;
+  }
   const fromRoot = normalizeRoot(status.rootPath);
   const toRoot = normalizeRoot(dirPath);
-  if (!fromRoot) return status;
+  if (!fromRoot) {
+    return status;
+  }
 
-  const files: WorkspaceStatusPayload["files"] = {};
+  const files: WorkspaceStatusPayload['files'] = {};
   for (const [path, change] of Object.entries(status.files)) {
     const normalizedPath = normalizeRoot(path);
-    const nextPath = normalizedPath === fromRoot
-      ? toRoot
-      : normalizedPath.startsWith(`${fromRoot}/`)
-        ? `${toRoot}${normalizedPath.slice(fromRoot.length)}`
-        : normalizedPath;
+    const nextPath =
+      normalizedPath === fromRoot
+        ? toRoot
+        : normalizedPath.startsWith(`${fromRoot}/`)
+          ? `${toRoot}${normalizedPath.slice(fromRoot.length)}`
+          : normalizedPath;
     const normalizedOldPath = change.oldPath ? normalizeRoot(change.oldPath) : undefined;
-    const nextOldPath = normalizedOldPath && normalizedOldPath.startsWith(`${fromRoot}/`)
-      ? `${toRoot}${normalizedOldPath.slice(fromRoot.length)}`
-      : normalizedOldPath;
+    const nextOldPath =
+      normalizedOldPath && normalizedOldPath.startsWith(`${fromRoot}/`)
+        ? `${toRoot}${normalizedOldPath.slice(fromRoot.length)}`
+        : normalizedOldPath;
     files[nextPath] = {
       ...change,
       path: nextPath,
@@ -118,47 +124,66 @@ const defaultFileTreeBackend: FileTreeBackend = {
     return fetch(`/api/reference/obsidian/files?vaultPath=${encodeURIComponent(vaultPath)}`);
   },
   watchTrees(paths, onChange) {
-    if (typeof EventSource === "undefined") return undefined;
+    if (typeof EventSource === 'undefined') {
+      return undefined;
+    }
 
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     const readyPaths = new Set<string>();
     const params = new URLSearchParams();
-    for (const path of paths) params.append("dirPath", path);
+    for (const path of paths) {
+      params.append('dirPath', path);
+    }
     const source = new SharedEventSource(`/api/reference/files/stream?${params.toString()}`);
     const scheduleFetch = (path: string) => {
       const existing = timers.get(path);
-      if (existing) clearTimeout(existing);
-      timers.set(path, setTimeout(() => {
-        timers.delete(path);
-        onChange(path);
-      }, 120));
+      if (existing) {
+        clearTimeout(existing);
+      }
+      timers.set(
+        path,
+        setTimeout(() => {
+          timers.delete(path);
+          onChange(path);
+        }, 120),
+      );
     };
     const scheduleEventFetch = (dirPath: unknown) => {
-      if (typeof dirPath === "string" && paths.includes(dirPath)) {
+      if (typeof dirPath === 'string' && paths.includes(dirPath)) {
         scheduleFetch(dirPath);
         return;
       }
-      for (const path of paths) scheduleFetch(path);
+      for (const path of paths) {
+        scheduleFetch(path);
+      }
     };
     const hasSeenReady = (dirPath: unknown): boolean => {
-      if (typeof dirPath === "string" && paths.includes(dirPath)) {
-        if (readyPaths.has(dirPath)) return true;
+      if (typeof dirPath === 'string' && paths.includes(dirPath)) {
+        if (readyPaths.has(dirPath)) {
+          return true;
+        }
         readyPaths.add(dirPath);
         return false;
       }
 
       const hadAll = paths.every((path) => readyPaths.has(path));
-      for (const path of paths) readyPaths.add(path);
+      for (const path of paths) {
+        readyPaths.add(path);
+      }
       return hadAll;
     };
     source.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data) as { type?: string; dirPath?: string };
-        if (data.type === "ready") {
-          if (hasSeenReady(data.dirPath)) scheduleEventFetch(data.dirPath);
+        if (data.type === 'ready') {
+          if (hasSeenReady(data.dirPath)) {
+            scheduleEventFetch(data.dirPath);
+          }
           return;
         }
-        if (data.type !== "changed") return;
+        if (data.type !== 'changed') {
+          return;
+        }
         scheduleEventFetch(data.dirPath);
       } catch {
         return;
@@ -166,7 +191,9 @@ const defaultFileTreeBackend: FileTreeBackend = {
     };
 
     return () => {
-      for (const timer of timers.values()) clearTimeout(timer);
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
       source.close();
     };
   },
@@ -195,8 +222,11 @@ export function useFileBrowser(): UseFileBrowserReturn {
   const toggleCollapse = useCallback((dirPath: string) => {
     setCollapsedDirs((prev) => {
       const next = new Set(prev);
-      if (next.has(dirPath)) next.delete(dirPath);
-      else next.add(dirPath);
+      if (next.has(dirPath)) {
+        next.delete(dirPath);
+      } else {
+        next.add(dirPath);
+      }
       return next;
     });
   }, []);
@@ -209,11 +239,18 @@ export function useFileBrowser(): UseFileBrowserReturn {
       if (exists) {
         return prev.map((d) =>
           d.path === dirPath
-            ? { ...d, isLoading: options.quiet ? d.isLoading : true, error: options.quiet ? d.error : null }
-            : d
+            ? {
+                ...d,
+                isLoading: options.quiet ? d.isLoading : true,
+                error: options.quiet ? d.error : null,
+              }
+            : d,
         );
       }
-      return [...prev, { path: dirPath, name, tree: [], isLoading: true, error: null, hasLoadedTree: false }];
+      return [
+        ...prev,
+        { path: dirPath, name, tree: [], isLoading: true, error: null, hasLoadedTree: false },
+      ];
     });
 
     try {
@@ -221,23 +258,23 @@ export function useFileBrowser(): UseFileBrowserReturn {
       const data = await res.json();
 
       if (!res.ok || data.error) {
-        const error = data.error || "Failed to load";
+        const error = data.error || 'Failed to load';
         const shouldSurfaceError = !options.quiet || isPermanentFileBrowserFetchError(res.status);
         setDirs((prev) =>
           prev.map((d) =>
             d.path === dirPath
               ? shouldSurfaceError
                 ? {
-                  ...d,
-                  tree: options.quiet ? [] : d.tree,
-                  workspaceStatus: options.quiet ? undefined : d.workspaceStatus,
-                  isLoading: false,
-                  hasLoadedTree: false,
-                  error,
-                }
+                    ...d,
+                    tree: options.quiet ? [] : d.tree,
+                    workspaceStatus: options.quiet ? undefined : d.workspaceStatus,
+                    isLoading: false,
+                    hasLoadedTree: false,
+                    error,
+                  }
                 : { ...d, isLoading: false, error: d.error }
-              : d
-          )
+              : d,
+          ),
         );
         return;
       }
@@ -247,22 +284,25 @@ export function useFileBrowser(): UseFileBrowserReturn {
         prev.map((d) =>
           d.path === dirPath
             ? {
-              ...d,
-              tree: data.tree,
-              workspaceStatus,
-              isLoading: false,
-              hasLoadedTree: true,
-              error: null,
-              truncated: data.truncated === true,
-              fileLimit: typeof data.fileLimit === "number" && data.fileLimit > 0 ? data.fileLimit : undefined,
-            }
-            : d
-        )
+                ...d,
+                tree: data.tree,
+                workspaceStatus,
+                isLoading: false,
+                hasLoadedTree: true,
+                error: null,
+                truncated: data.truncated === true,
+                fileLimit:
+                  typeof data.fileLimit === 'number' && data.fileLimit > 0
+                    ? data.fileLimit
+                    : undefined,
+              }
+            : d,
+        ),
       );
 
       if (!options.quiet) {
         const rootFolders = (data.tree as VaultNode[])
-          .filter((n) => n.type === "folder")
+          .filter((n) => n.type === 'folder')
           .map((n) => `${dirPath}:${n.path}`);
         setExpandedFolders((prev) => {
           const next = new Set(prev);
@@ -274,9 +314,13 @@ export function useFileBrowser(): UseFileBrowserReturn {
       setDirs((prev) =>
         prev.map((d) =>
           d.path === dirPath
-            ? { ...d, isLoading: false, error: options.quiet ? d.error : "Failed to connect to server" }
-            : d
-        )
+            ? {
+                ...d,
+                isLoading: false,
+                error: options.quiet ? d.error : 'Failed to connect to server',
+              }
+            : d,
+        ),
       );
     }
   }, []);
@@ -307,7 +351,7 @@ export function useFileBrowser(): UseFileBrowserReturn {
       });
       directories.forEach((d) => fetchTree(d));
     },
-    [fetchTree]
+    [fetchTree],
   );
 
   const clearVaultDirs = useCallback(() => {
@@ -320,7 +364,10 @@ export function useFileBrowser(): UseFileBrowserReturn {
     // Atomically replace any existing vault dirs (handles vault path change without accumulating stale entries)
     setDirs((prev) => {
       const nonVaultDirs = prev.filter((d) => !d.isVault);
-      return [...nonVaultDirs, { path: vaultPath, name, tree: [], isLoading: true, error: null, isVault: true }];
+      return [
+        ...nonVaultDirs,
+        { path: vaultPath, name, tree: [], isLoading: true, error: null, isVault: true },
+      ];
     });
 
     try {
@@ -330,20 +377,22 @@ export function useFileBrowser(): UseFileBrowserReturn {
       if (!res.ok || data.error) {
         setDirs((prev) =>
           prev.map((d) =>
-            d.path === vaultPath ? { ...d, isLoading: false, error: data.error || "Failed to load" } : d
-          )
+            d.path === vaultPath
+              ? { ...d, isLoading: false, error: data.error || 'Failed to load' }
+              : d,
+          ),
         );
         return;
       }
 
       setDirs((prev) =>
         prev.map((d) =>
-          d.path === vaultPath ? { ...d, tree: data.tree, isLoading: false, isVault: true } : d
-        )
+          d.path === vaultPath ? { ...d, tree: data.tree, isLoading: false, isVault: true } : d,
+        ),
       );
 
       const rootFolders = (data.tree as VaultNode[])
-        .filter((n) => n.type === "folder")
+        .filter((n) => n.type === 'folder')
         .map((n) => `${vaultPath}:${n.path}`);
       setExpandedFolders((prev) => {
         const next = new Set(prev);
@@ -353,8 +402,10 @@ export function useFileBrowser(): UseFileBrowserReturn {
     } catch {
       setDirs((prev) =>
         prev.map((d) =>
-          d.path === vaultPath ? { ...d, isLoading: false, error: "Failed to connect to server" } : d
-        )
+          d.path === vaultPath
+            ? { ...d, isLoading: false, error: 'Failed to connect to server' }
+            : d,
+        ),
       );
     }
   }, []);
@@ -371,26 +422,29 @@ export function useFileBrowser(): UseFileBrowserReturn {
     });
   }, []);
 
-  const watchDirsKey = useMemo(
-    () => {
-      const regularDirs = dirs.filter((dir) => !dir.isVault);
-      const initialLoadPending = regularDirs.some((dir) => dir.isLoading && !dir.hasLoadedTree);
-      if (initialLoadPending) return "";
+  const watchDirsKey = useMemo(() => {
+    const regularDirs = dirs.filter((dir) => !dir.isVault);
+    const initialLoadPending = regularDirs.some((dir) => dir.isLoading && !dir.hasLoadedTree);
+    if (initialLoadPending) {
+      return '';
+    }
 
-      return regularDirs
+    return (
+      regularDirs
         // Subscribe only after the initial snapshot is visible. Live updates are
         // for future freshness; they must not compete with first paint.
         .filter((dir) => !dir.error && dir.hasLoadedTree)
         .map((dir) => dir.path)
         .sort()
-        .join("\n");
-    },
-    [dirs]
-  );
+        .join('\n')
+    );
+  }, [dirs]);
 
   useEffect(() => {
-    if (!watchDirsKey) return;
-    const paths = watchDirsKey.split("\n").filter(Boolean);
+    if (!watchDirsKey) {
+      return;
+    }
+    const paths = watchDirsKey.split('\n').filter(Boolean);
     return fileTreeBackend.watchTrees(paths, (path) => {
       fetchTreeRef.current(path, { quiet: true });
     });
@@ -407,7 +461,9 @@ export function useFileBrowser(): UseFileBrowserReturn {
     addVaultDir,
     clearVaultDirs,
     activeFile,
-    activeDirPath: activeFile ? (dirs.find((d) => activeFile.startsWith(d.path + "/"))?.path ?? null) : null,
+    activeDirPath: activeFile
+      ? (dirs.find((d) => activeFile.startsWith(d.path + '/'))?.path ?? null)
+      : null,
     setActiveFile,
   };
 }

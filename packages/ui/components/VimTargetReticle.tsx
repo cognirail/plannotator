@@ -1,9 +1,4 @@
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import {
   addScrollViewportListener,
   getScrollViewportRect,
@@ -42,7 +37,9 @@ export interface VimTargetReticleProps {
 }
 
 function effectiveState(state: VimSelectionState): VimRestorableState | null {
-  if (state.phase === 'inactive') return null;
+  if (state.phase === 'inactive') {
+    return null;
+  }
   return state.phase === 'action' ? state.returnTo : state;
 }
 
@@ -57,7 +54,9 @@ function getRangeRect(range: Range): DOMRect | null {
   }
   const visibleRects = rects.filter((rect) => rect.width > 0 || rect.height > 0);
   if (visibleRects.length === 0) {
-    if (typeof range.getBoundingClientRect !== 'function') return null;
+    if (typeof range.getBoundingClientRect !== 'function') {
+      return null;
+    }
     try {
       return range.getBoundingClientRect();
     } catch {
@@ -74,12 +73,11 @@ function getRangeRect(range: Range): DOMRect | null {
 
 function getNativeSelectionRect(container: HTMLElement): DOMRect | null {
   const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return null;
+  if (!selection || selection.rangeCount === 0) {
+    return null;
+  }
   const range = selection.getRangeAt(0);
-  if (
-    !container.contains(range.startContainer)
-    || !container.contains(range.endContainer)
-  ) {
+  if (!container.contains(range.startContainer) || !container.contains(range.endContainer)) {
     return null;
   }
   return getRangeRect(range);
@@ -95,11 +93,7 @@ function getTargetRect(
   }
 
   if (state.phase === 'visual') {
-    const range = createRangeBetweenTextPositions(
-      container,
-      state.anchor,
-      state.cursor,
-    );
+    const range = createRangeBetweenTextPositions(container, state.anchor, state.cursor);
     return range ? getRangeRect(range) : null;
   }
 
@@ -108,23 +102,20 @@ function getTargetRect(
   }
 
   const point = resolveTextPosition(container, state.cursor);
-  if (!point) return null;
+  if (!point) {
+    return null;
+  }
   const range = document.createRange();
   range.setStart(point.node, point.offset);
   range.collapse(true);
   const rect = getRangeRect(range);
-  if (!rect) return null;
+  if (!rect) {
+    return null;
+  }
 
   const parent = point.node.parentElement;
-  const lineHeight = parent
-    ? Number.parseFloat(getComputedStyle(parent).lineHeight)
-    : Number.NaN;
-  return new DOMRect(
-    rect.left,
-    rect.top,
-    Math.max(rect.width, 1),
-    rect.height || lineHeight || 18,
-  );
+  const lineHeight = parent ? Number.parseFloat(getComputedStyle(parent).lineHeight) : Number.NaN;
+  return new DOMRect(rect.left, rect.top, Math.max(rect.width, 1), rect.height || lineHeight || 18);
 }
 
 function relativePosition(
@@ -150,12 +141,10 @@ function relativePosition(
     top,
     width,
     height,
-    labelTop: aboveLabelTop + containerRect.top >= minimumLabelViewportTop
-      ? aboveLabelTop
-      : Math.max(
-          top + height + 6,
-          minimumLabelViewportTop - containerRect.top,
-        ),
+    labelTop:
+      aboveLabelTop + containerRect.top >= minimumLabelViewportTop
+        ? aboveLabelTop
+        : Math.max(top + height + 6, minimumLabelViewportTop - containerRect.top),
   };
 }
 
@@ -165,12 +154,7 @@ function relativePosition(
  * Geometry always comes from the live semantic element, caret, or browser
  * selection. The overlay never owns focus and never participates in layout.
  */
-export function VimTargetReticle({
-  containerRef,
-  state,
-  target,
-  command,
-}: VimTargetReticleProps) {
+export function VimTargetReticle({ containerRef, state, target, command }: VimTargetReticleProps) {
   const [position, setPosition] = useState<ReticlePosition | null>(null);
   const rafRef = useRef(0);
   const scrollViewport = useScrollViewport();
@@ -195,14 +179,15 @@ export function VimTargetReticle({
         : containerRect.top;
       const stickyBottom = container
         .querySelector<HTMLElement>('[data-viewer-document-header], [data-sticky-actions]')
-        ?.getBoundingClientRect()
-        .bottom;
-      setPosition(relativePosition(
-        targetRect,
-        containerRect,
-        restoredState.phase === 'text',
-        Math.max(viewportTop + 4, stickyBottom ? stickyBottom + 6 : 0),
-      ));
+        ?.getBoundingClientRect().bottom;
+      setPosition(
+        relativePosition(
+          targetRect,
+          containerRect,
+          restoredState.phase === 'text',
+          Math.max(viewportTop + 4, stickyBottom ? stickyBottom + 6 : 0),
+        ),
+      );
     };
     const scheduleUpdate = () => {
       cancelAnimationFrame(rafRef.current);
@@ -214,11 +199,12 @@ export function VimTargetReticle({
     const removeScrollListener = scrollViewport
       ? addScrollViewportListener(scrollViewport, scheduleUpdate)
       : undefined;
-    const resizeObserver = typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(scheduleUpdate);
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleUpdate);
     resizeObserver?.observe(container);
-    if (target?.element) resizeObserver?.observe(target.element);
+    if (target?.element) {
+      resizeObserver?.observe(target.element);
+    }
     return () => {
       cancelAnimationFrame(rafRef.current);
       window.removeEventListener('resize', scheduleUpdate);
@@ -227,7 +213,9 @@ export function VimTargetReticle({
     };
   }, [containerRef, restoredState, scrollViewport, target]);
 
-  if (!position || !restoredState) return null;
+  if (!position || !restoredState) {
+    return null;
+  }
 
   const label = getVimReticleLabel(restoredState, target, command);
   const cornerRight = Math.max(0, position.width - CORNER_SIZE);
@@ -241,36 +229,35 @@ export function VimTargetReticle({
       data-vim-target-reticle
       data-vim-target-label={label}
       data-vim-target-phase={restoredState.phase}
-      aria-hidden="true"
-      className="vim-target-reticle"
-    >
+      aria-hidden='true'
+      className='vim-target-reticle'>
       <div
         data-vim-target-fill
-        className="vim-target-reticle__fill"
+        className='vim-target-reticle__fill'
         style={{ transform: fillTransform }}
       />
       <div
-        data-vim-target-corner="top-left"
-        className="vim-target-reticle__corner vim-target-reticle__corner--top-left"
+        data-vim-target-corner='top-left'
+        className='vim-target-reticle__corner vim-target-reticle__corner--top-left'
         style={{ transform: `translate3d(${position.left}px, ${position.top}px, 0)` }}
       />
       <div
-        data-vim-target-corner="top-right"
-        className="vim-target-reticle__corner vim-target-reticle__corner--top-right"
+        data-vim-target-corner='top-right'
+        className='vim-target-reticle__corner vim-target-reticle__corner--top-right'
         style={{
           transform: `translate3d(${position.left + cornerRight}px, ${position.top}px, 0)`,
         }}
       />
       <div
-        data-vim-target-corner="bottom-left"
-        className="vim-target-reticle__corner vim-target-reticle__corner--bottom-left"
+        data-vim-target-corner='bottom-left'
+        className='vim-target-reticle__corner vim-target-reticle__corner--bottom-left'
         style={{
           transform: `translate3d(${position.left}px, ${position.top + cornerBottom}px, 0)`,
         }}
       />
       <div
-        data-vim-target-corner="bottom-right"
-        className="vim-target-reticle__corner vim-target-reticle__corner--bottom-right"
+        data-vim-target-corner='bottom-right'
+        className='vim-target-reticle__corner vim-target-reticle__corner--bottom-right'
         style={{
           transform: `translate3d(${
             position.left + cornerRight
@@ -279,12 +266,11 @@ export function VimTargetReticle({
       />
       <div
         data-vim-target-label
-        className="vim-target-reticle__label"
+        className='vim-target-reticle__label'
         style={{
           transform: `translate3d(${position.left}px, ${position.labelTop}px, 0)`,
-        }}
-      >
-        <span className="vim-target-reticle__label-dot" />
+        }}>
+        <span className='vim-target-reticle__label-dot' />
         <span>{label}</span>
       </div>
     </div>

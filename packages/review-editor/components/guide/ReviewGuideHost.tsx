@@ -1,5 +1,10 @@
 import React, { useCallback, useMemo } from 'react';
-import { GuideHostProvider, type GuideDiffRendererContext, type GuideGlobalComments, type GuideHostValue } from '@plannotator/guide-viewer/host';
+import {
+  GuideHostProvider,
+  type GuideDiffRendererContext,
+  type GuideGlobalComments,
+  type GuideHostValue,
+} from '@plannotator/guide-viewer/host';
 import { useReviewState } from '../../dock/ReviewStateContext';
 import { AllFilesCodeView, type AllFilesCodeViewProps } from '../AllFilesCodeView';
 import { storage } from '@plannotator/ui/utils/storage';
@@ -89,8 +94,14 @@ export const ReviewGuideHost: React.FC<{
     [state],
   );
 
-  const renderOverviewDiagram = useMemo(() => overviewDiagramRenderer(state.diagramEngine), [state.diagramEngine]);
-  const renderChapterDiagram = useMemo(() => chapterDiagramRenderer(state.diagramEngine), [state.diagramEngine]);
+  const renderOverviewDiagram = useMemo(
+    () => overviewDiagramRenderer(state.diagramEngine),
+    [state.diagramEngine],
+  );
+  const renderChapterDiagram = useMemo(
+    () => chapterDiagramRenderer(state.diagramEngine),
+    [state.diagramEngine],
+  );
 
   const value = useMemo<GuideHostValue<InAppRendererProps>>(
     () => ({
@@ -108,7 +119,18 @@ export const ReviewGuideHost: React.FC<{
       ...(globalComments ? { globalComments } : {}),
       ...(collapseAll ? { collapseAll } : {}),
     }),
-    [state.files, getDiffRendererProps, state.guideRevealFile, state.onGuideRevealFile, state.allFilesActiveSearchMatch, state.generatedFiles, renderOverviewDiagram, renderChapterDiagram, globalComments, collapseAll],
+    [
+      state.files,
+      getDiffRendererProps,
+      state.guideRevealFile,
+      state.onGuideRevealFile,
+      state.allFilesActiveSearchMatch,
+      state.generatedFiles,
+      renderOverviewDiagram,
+      renderChapterDiagram,
+      globalComments,
+      collapseAll,
+    ],
   );
 
   return <GuideHostProvider value={value}>{children}</GuideHostProvider>;

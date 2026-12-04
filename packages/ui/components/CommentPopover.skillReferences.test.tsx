@@ -36,7 +36,7 @@ const hasDom = typeof document !== 'undefined';
 // inert in the DOM-less default `bun test` run.
 const popoverMod = hasDom ? await import('./CommentPopover') : null;
 const CommentPopover =
-  popoverMod?.CommentPopover as typeof import('./CommentPopover')['CommentPopover'];
+  popoverMod?.CommentPopover as (typeof import('./CommentPopover'))['CommentPopover'];
 
 const catalog: SkillCatalogEntry[] = [
   { name: 'animate', root: 'claude', description: 'Motion design', humanOnly: false },
@@ -58,7 +58,7 @@ async function mountPopover(props: Partial<React.ComponentProps<typeof CommentPo
     root.render(
       <CommentPopover
         anchorRect={new DOMRect(100, 100, 60, 20)}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
         onSubmit={() => {}}
         onClose={() => {
@@ -74,7 +74,9 @@ async function mountPopover(props: Partial<React.ComponentProps<typeof CommentPo
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   resetSkillCatalogCache();
   setSkillCatalogTransport(async () => catalog);
 });
@@ -88,34 +90,36 @@ afterEach(async () => {
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
   resetSkillCatalogCache();
   resetSkillCatalogTransport();
 });
 
 function textarea(): HTMLTextAreaElement {
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('CommentPopover textarea did not render');
+  if (!el) {
+    throw new Error('CommentPopover textarea did not render');
+  }
   return el;
 }
 
 async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
-  const setter = Object.getOwnPropertyDescriptor(
-    Object.getPrototypeOf(el),
-    'value',
-  )?.set;
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(el, value);
-    else el.value = value;
+    if (setter) {
+      setter.call(el, value);
+    } else {
+      el.value = value;
+    }
     el.selectionStart = el.selectionEnd = value.length;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     // Real typing ends with a keyup; React's select plugin records the caret
     // from it (and fires onSelect). Without this, the NEXT keydown sees a
     // "changed" selection and re-fires onSelect with the stale DOM caret,
     // which no real keyboard sequence produces.
-    el.dispatchEvent(
-      new KeyboardEvent('keyup', { key: value.slice(-1) || 'a', bubbles: true }),
-    );
+    el.dispatchEvent(new KeyboardEvent('keyup', { key: value.slice(-1) || 'a', bubbles: true }));
   });
 }
 
@@ -476,24 +480,27 @@ describe('CommentPopover skill references — no-preselection keyboard state mac
     },
   );
 
-  test.skipIf(!hasDom)('inserted references render highlighted in the composer overlay', async () => {
-    await mountPopover();
-    const el = textarea();
-    await type(el, 'use $hum');
-    await press(el, 'ArrowDown');
-    await press(el, 'Enter');
-    expect(el.value).toBe('use $humanizer ');
-    const token = document.querySelector('[data-skill-ref-token]');
-    expect(token).not.toBeNull();
-    expect(token!.getAttribute('data-skill-ref-token')).toBe('humanizer');
-    expect(token!.textContent).toBe('$humanizer');
-    // Model-invocable tokens carry no human-only marker.
-    expect(token!.hasAttribute('data-skill-ref-human-only')).toBe(false);
-    // The overlay is presentation-only and must never intercept the pointer.
-    const overlay = document.querySelector('[data-skill-ref-overlay]');
-    expect(overlay).not.toBeNull();
-    expect(overlay!.getAttribute('aria-hidden')).toBe('true');
-  });
+  test.skipIf(!hasDom)(
+    'inserted references render highlighted in the composer overlay',
+    async () => {
+      await mountPopover();
+      const el = textarea();
+      await type(el, 'use $hum');
+      await press(el, 'ArrowDown');
+      await press(el, 'Enter');
+      expect(el.value).toBe('use $humanizer ');
+      const token = document.querySelector('[data-skill-ref-token]');
+      expect(token).not.toBeNull();
+      expect(token!.getAttribute('data-skill-ref-token')).toBe('humanizer');
+      expect(token!.textContent).toBe('$humanizer');
+      // Model-invocable tokens carry no human-only marker.
+      expect(token!.hasAttribute('data-skill-ref-human-only')).toBe(false);
+      // The overlay is presentation-only and must never intercept the pointer.
+      const overlay = document.querySelector('[data-skill-ref-overlay]');
+      expect(overlay).not.toBeNull();
+      expect(overlay!.getAttribute('aria-hidden')).toBe('true');
+    },
+  );
 
   test.skipIf(!hasDom)(
     'skillReferences={false} stays inert even with a warm catalog (no menu, no overlay, no notice)',

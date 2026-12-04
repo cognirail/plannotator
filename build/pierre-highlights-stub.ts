@@ -39,4 +39,12 @@ export class LiveTokenizer {
 }
 
 /** The theme catalog (`@pierre/highlights/themes/loader`): any read throws. */
-export const themes = new Proxy({}, { get: unavailable, has: unavailable, ownKeys: unavailable, getOwnPropertyDescriptor: unavailable });
+export const themes = new Proxy(
+  {},
+  {
+    get: unavailable,
+    has: unavailable,
+    ownKeys: unavailable,
+    getOwnPropertyDescriptor: unavailable,
+  },
+);

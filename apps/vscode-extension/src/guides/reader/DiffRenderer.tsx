@@ -1,9 +1,9 @@
-import React from "react";
-import type { DiffTokenEventBaseProps, SelectedLineRange } from "@pierre/diffs";
-import { AllFilesCodeView } from "@plannotator/review-editor/components/AllFilesCodeView";
-import type { GuideDiffRendererProps } from "@plannotator/guide-viewer/host";
-import type { CodeNavRequest } from "@plannotator/shared/code-nav";
-import type { AIChatEntry } from "@plannotator/ui/hooks/useAIChat";
+import React from 'react';
+import type { DiffTokenEventBaseProps, SelectedLineRange } from '@pierre/diffs';
+import { AllFilesCodeView } from '@plannotator/review-editor/components/AllFilesCodeView';
+import type { GuideDiffRendererProps } from '@plannotator/guide-viewer/host';
+import type { CodeNavRequest } from '@plannotator/shared/code-nav';
+import type { AIChatEntry } from '@plannotator/ui/hooks/useAIChat';
 
 const EMPTY_ANNOTATIONS: never[] = [];
 const noop = () => {};
@@ -37,7 +37,22 @@ export interface ReaderDiffProps {
  * ⌘/Ctrl-click go to the extension, which asks the language server.
  */
 export const ReaderDiffRenderer: React.FC<GuideDiffRendererProps & ReaderDiffProps> = (props) => {
-  const { fontFamily, fontSize, onTokenHoverEnter, onTokenHoverLeave, onCodeNavRequest, onAskAIForFile, aiMessages, onClickAIMarker, isAILoading, pendingSelection, onLineSelection, viewedFiles, onToggleViewed, ...guide } = props;
+  const {
+    fontFamily,
+    fontSize,
+    onTokenHoverEnter,
+    onTokenHoverLeave,
+    onCodeNavRequest,
+    onAskAIForFile,
+    aiMessages,
+    onClickAIMarker,
+    isAILoading,
+    pendingSelection,
+    onLineSelection,
+    viewedFiles,
+    onToggleViewed,
+    ...guide
+  } = props;
   const canAsk = !!onAskAIForFile;
   return (
     <AllFilesCodeView
@@ -47,10 +62,10 @@ export const ReaderDiffRenderer: React.FC<GuideDiffRendererProps & ReaderDiffPro
       askOnly
       viewedFiles={viewedFiles}
       onToggleViewed={onToggleViewed}
-      diffStyle="unified"
-      diffOverflow="scroll"
-      diffIndicators="bars"
-      lineDiffType="word-alt"
+      diffStyle='unified'
+      diffOverflow='scroll'
+      diffIndicators='bars'
+      lineDiffType='word-alt'
       fontFamily={fontFamily}
       fontSize={fontSize}
       annotations={EMPTY_ANNOTATIONS}

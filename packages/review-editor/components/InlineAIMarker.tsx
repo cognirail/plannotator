@@ -37,9 +37,8 @@ export const InlineAIMarker: React.FC<InlineAIMarkerProps> = ({
         width: '100%',
         textAlign: 'left',
         cursor: 'pointer',
-      }}
-    >
-      <SparklesIcon className="w-2.5 h-2.5" animated={isStreaming} />
+      }}>
+      <SparklesIcon className='w-2.5 h-2.5' animated={isStreaming} />
       <span
         style={{
           flex: 1,
@@ -47,8 +46,7 @@ export const InlineAIMarker: React.FC<InlineAIMarkerProps> = ({
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
-        }}
-      >
+        }}>
         {promptPreview}
       </span>
     </button>

@@ -20,15 +20,27 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 type Box = { top: number; bottom: number; left: number; right: number };
-const rectOf = (box: Box) => ({ ...box, x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top, toJSON: () => box }) as DOMRect;
+const rectOf = (box: Box) =>
+  ({
+    ...box,
+    x: box.left,
+    y: box.top,
+    width: box.right - box.left,
+    height: box.bottom - box.top,
+    toJSON: () => box,
+  }) as DOMRect;
 
 /** The toolbar on a selection whose first piece is at `first`; `whole`, when given, is the whole selection's box. */
 async function mount(first: Box, whole?: () => Box | null) {
@@ -45,11 +57,13 @@ async function mount(first: Box, whole?: () => Box | null) {
     root?.render(
       <AnnotationToolbar
         element={element}
-        positionMode="center-above"
+        positionMode='center-above'
         onAnnotate={() => {}}
-        onClose={() => { closed += 1; }}
+        onClose={() => {
+          closed += 1;
+        }}
         onRequestComment={() => {}}
-        copyText="first words and many more"
+        copyText='first words and many more'
         touchAnchorRect={whole}
         closeOnScrollOut
       />,
@@ -58,7 +72,9 @@ async function mount(first: Box, whole?: () => Box | null) {
   const toolbar = () => document.querySelector<HTMLElement>('.annotation-toolbar');
   const scroll = async (next: Box) => {
     place.first = next;
-    await act(async () => { window.dispatchEvent(new Event('scroll')); });
+    await act(async () => {
+      window.dispatchEvent(new Event('scroll'));
+    });
   };
   return { closed: () => closed, toolbar, scroll };
 }
@@ -68,7 +84,12 @@ const ON_SCREEN: Box = { top: 200, bottom: 220, left: 100, right: 300 };
 
 describe.if(hasDom)('AnnotationToolbar closeOnScrollOut', () => {
   test('a selection whose first words are above the window but which reaches into it stays open, on screen', async () => {
-    const { closed, toolbar } = await mount(ABOVE, () => ({ top: -900, bottom: 500, left: 100, right: 700 }));
+    const { closed, toolbar } = await mount(ABOVE, () => ({
+      top: -900,
+      bottom: 500,
+      left: 100,
+      right: 700,
+    }));
 
     expect(closed()).toBe(0);
     expect(toolbar()).not.toBeNull();
@@ -93,7 +114,12 @@ describe.if(hasDom)('AnnotationToolbar closeOnScrollOut', () => {
 
     whole.top = window.innerHeight + 50;
     whole.bottom = window.innerHeight + 350;
-    await scroll({ top: window.innerHeight + 50, bottom: window.innerHeight + 70, left: 100, right: 300 });
+    await scroll({
+      top: window.innerHeight + 50,
+      bottom: window.innerHeight + 70,
+      left: 100,
+      right: 300,
+    });
 
     expect(closed()).toBe(1);
   });
@@ -108,7 +134,12 @@ describe.if(hasDom)('AnnotationToolbar closeOnScrollOut', () => {
   });
 
   test('a selection on screen keeps the toolbar above its first words', async () => {
-    const { toolbar } = await mount(ON_SCREEN, () => ({ top: 200, bottom: 260, left: 100, right: 700 }));
+    const { toolbar } = await mount(ON_SCREEN, () => ({
+      top: 200,
+      bottom: 260,
+      left: 100,
+      right: 700,
+    }));
 
     expect(parseFloat(toolbar()!.style.top)).toBe(200 - 48);
   });

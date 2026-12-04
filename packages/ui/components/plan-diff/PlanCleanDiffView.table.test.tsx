@@ -20,7 +20,10 @@ function cells(html: string, tag: 'th' | 'td'): string[] {
 
 /** The clean diff of a plan whose table is unchanged and whose closing line changed. */
 function renderTable(table: string): string {
-  const { blocks } = computePlanDiff(`${table}\n\nOld closing line.\n`, `${table}\n\nNew closing line.\n`);
+  const { blocks } = computePlanDiff(
+    `${table}\n\nOld closing line.\n`,
+    `${table}\n\nNew closing line.\n`,
+  );
   return renderToStaticMarkup(<PlanCleanDiffView blocks={blocks} wordLevel={false} />);
 }
 
@@ -32,11 +35,21 @@ describe('PlanCleanDiffView tables', () => {
   });
 
   const nested: Record<string, string> = {
-    'under a list item': ['- Results:', '', '  | Name | Value |', '  | --- | --- |', '  | alpha | 1 |'].join('\n'),
+    'under a list item': [
+      '- Results:',
+      '',
+      '  | Name | Value |',
+      '  | --- | --- |',
+      '  | alpha | 1 |',
+    ].join('\n'),
     'under a tab indent': ['\t| Name | Value |', '\t| --- | --- |', '\t| alpha | 1 |'].join('\n'),
-    'under a list inside a quote': ['> - Results:', '>', '>   | Name | Value |', '>   | --- | --- |', '>   | alpha | 1 |'].join(
-      '\n',
-    ),
+    'under a list inside a quote': [
+      '> - Results:',
+      '>',
+      '>   | Name | Value |',
+      '>   | --- | --- |',
+      '>   | alpha | 1 |',
+    ].join('\n'),
   };
   for (const [where, markdown] of Object.entries(nested)) {
     test(`a table ${where} gets no empty header cell`, () => {

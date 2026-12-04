@@ -6,14 +6,7 @@ import {
 } from '../shortcuts/plan-review/vimSelection.shortcuts';
 
 /** Semantic label displayed in the Vim key HUD. */
-export type VimHudPhase =
-  | 'BLOCK'
-  | 'INLINE'
-  | 'LINE'
-  | 'WORD'
-  | 'TEXT'
-  | 'VISUAL'
-  | 'ACTION';
+export type VimHudPhase = 'BLOCK' | 'INLINE' | 'LINE' | 'WORD' | 'TEXT' | 'VISUAL' | 'ACTION';
 
 /** One successfully handled Vim command rendered by the key HUD. */
 export interface VimHudCommand {
@@ -25,12 +18,7 @@ export interface VimHudCommand {
 }
 
 /** Stable section identifiers used by the expanded Vim HUD key map. */
-export type VimHudLegendGroupId =
-  | 'structure'
-  | 'text'
-  | 'selection'
-  | 'annotation'
-  | 'control';
+export type VimHudLegendGroupId = 'structure' | 'text' | 'selection' | 'annotation' | 'control';
 
 /** One registered Vim command projected into the expanded HUD key map. */
 export interface VimHudLegendItem {
@@ -61,14 +49,7 @@ const VIM_HUD_LEGEND_GROUP_SPECS: readonly VimHudLegendGroupSpec[] = [
     title: 'Document',
     description: 'Move by blocks and semantic structure',
     context: 'block',
-    actionIds: [
-      'moveDown',
-      'moveUp',
-      'documentStart',
-      'documentEnd',
-      'moveOut',
-      'refine',
-    ],
+    actionIds: ['moveDown', 'moveUp', 'documentStart', 'documentEnd', 'moveOut', 'refine'],
   },
   {
     id: 'text',
@@ -120,27 +101,41 @@ const VIM_HUD_LEGEND_GROUP_SPECS: readonly VimHudLegendGroupSpec[] = [
   },
 ];
 
-function normalizeVimHudKey(
-  actionId: VimSelectionActionId,
-  rawKey: string,
-): string {
-  if (actionId === 'documentStart') return 'gg';
-  if (rawKey === 'Escape') return 'esc';
-  if (rawKey === 'Enter') return 'enter';
-  if (rawKey === ' ' || rawKey === 'Space' || rawKey === 'Spacebar') return 'space';
+function normalizeVimHudKey(actionId: VimSelectionActionId, rawKey: string): string {
+  if (actionId === 'documentStart') {
+    return 'gg';
+  }
+  if (rawKey === 'Escape') {
+    return 'esc';
+  }
+  if (rawKey === 'Enter') {
+    return 'enter';
+  }
+  if (rawKey === ' ' || rawKey === 'Space' || rawKey === 'Spacebar') {
+    return 'space';
+  }
   return rawKey;
 }
 
-function formatVimLegendKey(
-  actionId: VimSelectionActionId,
-  binding: string,
-): string {
-  if (actionId === 'documentStart') return 'gg';
-  if (actionId === 'documentEnd') return 'G';
-  if (actionId === 'visualBlock') return 'V';
-  if (binding === 'Escape') return 'esc';
-  if (binding === 'Enter') return 'enter';
-  if (binding === 'Space') return 'space';
+function formatVimLegendKey(actionId: VimSelectionActionId, binding: string): string {
+  if (actionId === 'documentStart') {
+    return 'gg';
+  }
+  if (actionId === 'documentEnd') {
+    return 'G';
+  }
+  if (actionId === 'visualBlock') {
+    return 'V';
+  }
+  if (binding === 'Escape') {
+    return 'esc';
+  }
+  if (binding === 'Enter') {
+    return 'enter';
+  }
+  if (binding === 'Space') {
+    return 'space';
+  }
   return binding.length === 1 ? binding.toLowerCase() : binding;
 }
 

@@ -24,7 +24,9 @@ const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repo, '.local/
 
 test.use({ actionTimeout: 15_000 });
 
-test('a document in a folder added under Settings → Files opens from the Files sidebar', async ({ browser }) => {
+test('a document in a folder added under Settings → Files opens from the Files sidebar', async ({
+  browser,
+}) => {
   expect(existsSync(binary), `build the binary first: ${binary}`).toBe(true);
   const root = inboxScratch('plannotator-added-folder-e2e-');
   const dataDir = join(root, 'data');
@@ -61,12 +63,21 @@ test('a document in a folder added under Settings → Files opens from the Files
     PLANNOTATOR_INBOX_CONNECT: '0',
     PLANNOTATOR_UPDATE_CHECK: '0',
   };
-  const child: ChildProcess = spawn(binary, ['annotate', join(project, 'notes.md')], { env, cwd: project, stdio: 'ignore' });
+  const child: ChildProcess = spawn(binary, ['annotate', join(project, 'notes.md')], {
+    env,
+    cwd: project,
+    stdio: 'ignore',
+  });
   let url = '';
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string })
+      .url;
     await context.addCookies(
       [
         ['plannotator-plan-look-choice-resolved', 'true'],
@@ -90,7 +101,9 @@ test('a document in a folder added under Settings → Files opens from the Files
       .first()
       .click();
     await expect(page.getByTitle(added, { exact: true })).toBeVisible();
-    const docRead = page.waitForResponse((res) => res.url().includes('/api/doc?') && res.url().includes('intro.md'));
+    const docRead = page.waitForResponse(
+      (res) => res.url().includes('/api/doc?') && res.url().includes('intro.md'),
+    );
     // A file row is titled with its path in the folder.
     await page.locator('button[title="intro.md"]').click();
     expect((await docRead).status()).toBe(200);

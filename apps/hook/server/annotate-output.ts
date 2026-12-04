@@ -1,9 +1,9 @@
-import type { Origin } from "@plannotator/shared/agents";
-import type { PlannotatorConfig } from "@plannotator/shared/config";
-import { getAnnotateApprovedWithNotesPrompt } from "@plannotator/shared/prompts";
-import type { AnnotateOutcome } from "./strict-annotate-result";
+import type { Origin } from '@plannotator/shared/agents';
+import type { PlannotatorConfig } from '@plannotator/shared/config';
+import { getAnnotateApprovedWithNotesPrompt } from '@plannotator/shared/prompts';
+import type { AnnotateOutcome } from './strict-annotate-result';
 
-export type { AnnotateOutcome } from "./strict-annotate-result";
+export type { AnnotateOutcome } from './strict-annotate-result';
 
 export interface AnnotateOutputOptions {
   hook: boolean;
@@ -33,7 +33,7 @@ export interface AnnotateApprovalNotesContext {
   config?: PlannotatorConfig;
 }
 
-const APPROVED_PLAINTEXT_MARKER = "The user approved.";
+const APPROVED_PLAINTEXT_MARKER = 'The user approved.';
 
 /**
  * Whether an approval can carry a note to the agent, which is what shows
@@ -43,9 +43,7 @@ const APPROVED_PLAINTEXT_MARKER = "The user approved.";
  * plaintext launch also writes) except `--hook`, whose protocol has no message
  * on approval.
  */
-export function supportsAnnotateApprovalNotes(
-  options: AnnotateApprovalCapabilityOptions,
-): boolean {
+export function supportsAnnotateApprovalNotes(options: AnnotateApprovalCapabilityOptions): boolean {
   return options.gate && !options.hook;
 }
 
@@ -80,32 +78,37 @@ export function formatAnnotateOutcome(
   extra: AnnotateApprovalNotesContext & AnnotateOutcomeExtra = {},
 ): string | null {
   if (options.hook) {
-    if (result.approved || result.exit) return null;
-    return result.feedback
-      ? JSON.stringify({ decision: "block", reason: result.feedback })
-      : null;
+    if (result.approved || result.exit) {
+      return null;
+    }
+    return result.feedback ? JSON.stringify({ decision: 'block', reason: result.feedback }) : null;
   }
 
   if (options.json) {
     // Additive: how many annotations the decision carried, so a host can name
     // the count in the message it delivers (the OpenCode bridge's decision
     // heading). Absent when the decision carried no annotations list.
-    const count = Array.isArray(result.annotations) ? { annotationCount: result.annotations.length } : {};
-    const target = extra.target === undefined || extra.target.length === 0
-      ? {}
-      : { target: typeof extra.target === "string" ? extra.target : [...extra.target] };
+    const count = Array.isArray(result.annotations)
+      ? { annotationCount: result.annotations.length }
+      : {};
+    const target =
+      extra.target === undefined || extra.target.length === 0
+        ? {}
+        : { target: typeof extra.target === 'string' ? extra.target : [...extra.target] };
     if (result.approved) {
       return JSON.stringify({
-        decision: "approved",
+        decision: 'approved',
         ...(result.feedback ? { feedback: result.feedback } : {}),
         ...count,
         ...target,
       });
     }
-    if (result.exit) return JSON.stringify({ decision: "dismissed", ...target });
+    if (result.exit) {
+      return JSON.stringify({ decision: 'dismissed', ...target });
+    }
     return JSON.stringify({
-      decision: "annotated",
-      feedback: result.feedback || "",
+      decision: 'annotated',
+      feedback: result.feedback || '',
       // Additive, and only on a Done with nothing to send: `feedback` keeps
       // the zero-state sentence, and a consumer that starts agent turns (the
       // OpenCode CLI bridge) skips the turn (#1701).
@@ -115,12 +118,16 @@ export function formatAnnotateOutcome(
     });
   }
 
-  if (result.exit) return null;
+  if (result.exit) {
+    return null;
+  }
   if (result.approved) {
     // A bare approval keeps the legacy marker byte for byte; only an approval
     // that carries a note (gate sessions, "Approve with a note…") is framed.
-    const feedback = result.feedback?.trim() ? result.feedback : "";
-    if (!feedback) return APPROVED_PLAINTEXT_MARKER;
+    const feedback = result.feedback?.trim() ? result.feedback : '';
+    if (!feedback) {
+      return APPROVED_PLAINTEXT_MARKER;
+    }
     return getAnnotateApprovedWithNotesPrompt(extra.runtime, extra.config, {
       context: extra.context,
       feedback,
@@ -134,6 +141,8 @@ export function createAnnotateOutcomeEmitter(
 ): (result: AnnotateOutcome, extra?: AnnotateApprovalNotesContext & AnnotateOutcomeExtra) => void {
   return (result, extra) => {
     const output = formatAnnotateOutcome(result, options, extra);
-    if (output !== null) console.log(output);
+    if (output !== null) {
+      console.log(output);
+    }
   };
 }

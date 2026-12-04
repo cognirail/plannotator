@@ -88,102 +88,145 @@ const DECIDE = '[data-decision-mode] [data-decision-question]';
  * rows although its parts fit on one. `oneRow`: every button must share
  * one row, whatever it measures.
  */
-async function footerProblems(page: Page, options: { scope?: string; minTarget?: number; oneRow?: boolean; order?: boolean } = {}): Promise<string[]> {
-  return page.evaluate(({ scope, card, minTarget, oneRow, order }) => {
-    const out: string[] = [];
-    /** The lines an element's visible words sit on: its text nodes' boxes (an icon is not a line). */
-    const textLines = (el: Element): Set<number> => {
-      const tops = new Set<number>();
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (!node.textContent?.trim()) continue;
-        // Visually hidden words (a 1 px clipped box) are no line of the button.
-        const holder = node.parentElement!.getBoundingClientRect();
-        if (holder.width <= 1 || holder.height <= 1) continue;
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) tops.add(Math.round(r.top + r.height / 2));
-      }
-      return tops;
-    };
-    const root = scope ? document.querySelector(scope) : document;
-    if (!root) return [`no ${scope}`];
-    const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
-    root.querySelectorAll<HTMLElement>(card).forEach((fieldset, n) => {
-      const foot = fieldset.querySelector<HTMLElement>(':scope > div.border-t');
-      if (!foot || fieldset.getBoundingClientRect().width === 0) return;
-      const cardBox = fieldset.getBoundingClientRect();
-      const boxes: DOMRect[] = [];
-      for (const button of foot.querySelectorAll<HTMLButtonElement>('button')) {
-        const name = `card ${n + 1} "${button.textContent?.trim()}"`;
-        if (button.getClientRects().length === 0) {
-          out.push(`${name} is not drawn`);
-          continue;
-        }
-        const lines = textLines(button);
-        if (lines.size > 1) out.push(`${name} wraps onto ${lines.size} lines`);
-        const box = button.getBoundingClientRect();
-        // The words inside the button (an invisible ::before hit box may reach past it; words cut short with an
-        // ellipsis, the last resort in a very narrow card, are not words spilling out).
-        if (getComputedStyle(button).textOverflow !== 'ellipsis') {
+async function footerProblems(
+  page: Page,
+  options: { scope?: string; minTarget?: number; oneRow?: boolean; order?: boolean } = {},
+): Promise<string[]> {
+  return page.evaluate(
+    ({ scope, card, minTarget, oneRow, order }) => {
+      const out: string[] = [];
+      /** The lines an element's visible words sit on: its text nodes' boxes (an icon is not a line). */
+      const textLines = (el: Element): Set<number> => {
+        const tops = new Set<number>();
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim()) continue;
+          // Visually hidden words (a 1 px clipped box) are no line of the button.
+          const holder = node.parentElement!.getBoundingClientRect();
+          if (holder.width <= 1 || holder.height <= 1) continue;
           const range = document.createRange();
-          range.selectNodeContents(button);
-          const words = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
-          if (words.some((r) => r.left < box.left - 1 || r.right > box.right + 1)) out.push(`${name} overflows its button`);
+          range.selectNodeContents(node);
+          for (const r of range.getClientRects())
+            if (r.width > 1 && r.height > 1) tops.add(Math.round(r.top + r.height / 2));
         }
-        if (box.right > cardBox.right + 1 || box.left < cardBox.left - 1) out.push(`${name} sits outside the card`);
-        if (minTarget) {
-          // The hit area: the button, or the invisible box its ::before draws around it, whichever is larger.
-          const before = getComputedStyle(button, '::before');
-          const hit = before.content !== 'none' && before.position === 'absolute'
-            ? { w: Math.max(box.width, parseFloat(before.width) || 0), h: Math.max(box.height, parseFloat(before.height) || 0) }
-            : { w: box.width, h: box.height };
-          if (hit.h < minTarget - 0.5 || hit.w < minTarget - 0.5) out.push(`${name}: a ${Math.round(hit.w)} × ${Math.round(hit.h)} px target, under ${minTarget}`);
-        }
-        boxes.push(box);
-      }
-      // Reading order: row by row, then along the line (right to left under dir="rtl").
-      for (let i = 1; order && i < boxes.length; i++) {
-        const a = boxes[i - 1]!;
-        const b = boxes[i]!;
-        const sameRow = b.top < a.bottom - 2 && b.bottom > a.top + 2;
-        const inOrder = sameRow ? (rtl ? b.right <= a.left + 1 : b.left >= a.right - 1) : b.top >= a.bottom - 2;
-        if (!inOrder) out.push(`card ${n + 1}: button ${i + 1} is drawn before button ${i}`);
-      }
-      // One row: every part's middle within the first part's height. Required when asked, and whenever the
-      // footer's parts (its flex items, through any display: contents box) fit side by side.
-      const parts: HTMLElement[] = [];
-      const collect = (el: HTMLElement) => {
-        for (const child of el.children as HTMLCollectionOf<HTMLElement>) {
-          if (getComputedStyle(child).display === 'contents') collect(child);
-          else if (child.getClientRects().length) parts.push(child);
-        }
+        return tops;
       };
-      collect(foot);
-      const rects = parts.map((p) => p.getBoundingClientRect());
-      const fs = getComputedStyle(foot);
-      const room = foot.clientWidth - parseFloat(fs.paddingLeft) - parseFloat(fs.paddingRight);
-      const need = rects.reduce((sum, r) => sum + r.width, 0) + (parseFloat(fs.columnGap) || 0) * Math.max(0, rects.length - 1);
-      const first = rects[0];
-      const split = !!first && rects.some((b) => Math.abs(b.top + b.height / 2 - (first.top + first.height / 2)) > first.height / 2);
-      if (split && (oneRow || need <= room - 0.5)) out.push(`card ${n + 1}: the footer takes more than one row (its parts need ${Math.round(need)} of ${Math.round(room)} px)`);
-    });
-    return out;
-  }, { scope: options.scope ?? null, card: CARD, minTarget: options.minTarget ?? 0, oneRow: options.oneRow ?? false, order: options.order ?? true });
+      const root = scope ? document.querySelector(scope) : document;
+      if (!root) return [`no ${scope}`];
+      const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+      root.querySelectorAll<HTMLElement>(card).forEach((fieldset, n) => {
+        const foot = fieldset.querySelector<HTMLElement>(':scope > div.border-t');
+        if (!foot || fieldset.getBoundingClientRect().width === 0) return;
+        const cardBox = fieldset.getBoundingClientRect();
+        const boxes: DOMRect[] = [];
+        for (const button of foot.querySelectorAll<HTMLButtonElement>('button')) {
+          const name = `card ${n + 1} "${button.textContent?.trim()}"`;
+          if (button.getClientRects().length === 0) {
+            out.push(`${name} is not drawn`);
+            continue;
+          }
+          const lines = textLines(button);
+          if (lines.size > 1) out.push(`${name} wraps onto ${lines.size} lines`);
+          const box = button.getBoundingClientRect();
+          // The words inside the button (an invisible ::before hit box may reach past it; words cut short with an
+          // ellipsis, the last resort in a very narrow card, are not words spilling out).
+          if (getComputedStyle(button).textOverflow !== 'ellipsis') {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const words = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
+            if (words.some((r) => r.left < box.left - 1 || r.right > box.right + 1))
+              out.push(`${name} overflows its button`);
+          }
+          if (box.right > cardBox.right + 1 || box.left < cardBox.left - 1)
+            out.push(`${name} sits outside the card`);
+          if (minTarget) {
+            // The hit area: the button, or the invisible box its ::before draws around it, whichever is larger.
+            const before = getComputedStyle(button, '::before');
+            const hit =
+              before.content !== 'none' && before.position === 'absolute'
+                ? {
+                    w: Math.max(box.width, parseFloat(before.width) || 0),
+                    h: Math.max(box.height, parseFloat(before.height) || 0),
+                  }
+                : { w: box.width, h: box.height };
+            if (hit.h < minTarget - 0.5 || hit.w < minTarget - 0.5)
+              out.push(
+                `${name}: a ${Math.round(hit.w)} × ${Math.round(hit.h)} px target, under ${minTarget}`,
+              );
+          }
+          boxes.push(box);
+        }
+        // Reading order: row by row, then along the line (right to left under dir="rtl").
+        for (let i = 1; order && i < boxes.length; i++) {
+          const a = boxes[i - 1]!;
+          const b = boxes[i]!;
+          const sameRow = b.top < a.bottom - 2 && b.bottom > a.top + 2;
+          const inOrder = sameRow
+            ? rtl
+              ? b.right <= a.left + 1
+              : b.left >= a.right - 1
+            : b.top >= a.bottom - 2;
+          if (!inOrder) out.push(`card ${n + 1}: button ${i + 1} is drawn before button ${i}`);
+        }
+        // One row: every part's middle within the first part's height. Required when asked, and whenever the
+        // footer's parts (its flex items, through any display: contents box) fit side by side.
+        const parts: HTMLElement[] = [];
+        const collect = (el: HTMLElement) => {
+          for (const child of el.children as HTMLCollectionOf<HTMLElement>) {
+            if (getComputedStyle(child).display === 'contents') collect(child);
+            else if (child.getClientRects().length) parts.push(child);
+          }
+        };
+        collect(foot);
+        const rects = parts.map((p) => p.getBoundingClientRect());
+        const fs = getComputedStyle(foot);
+        const room = foot.clientWidth - parseFloat(fs.paddingLeft) - parseFloat(fs.paddingRight);
+        const need =
+          rects.reduce((sum, r) => sum + r.width, 0) +
+          (parseFloat(fs.columnGap) || 0) * Math.max(0, rects.length - 1);
+        const first = rects[0];
+        const split =
+          !!first &&
+          rects.some(
+            (b) =>
+              Math.abs(b.top + b.height / 2 - (first.top + first.height / 2)) > first.height / 2,
+          );
+        if (split && (oneRow || need <= room - 0.5))
+          out.push(
+            `card ${n + 1}: the footer takes more than one row (its parts need ${Math.round(need)} of ${Math.round(room)} px)`,
+          );
+      });
+      return out;
+    },
+    {
+      scope: options.scope ?? null,
+      card: CARD,
+      minTarget: options.minTarget ?? 0,
+      oneRow: options.oneRow ?? false,
+      order: options.order ?? true,
+    },
+  );
 }
 
 /** The Recommended tag in a choice row (under `scope`): one line, inside its row, never alone on a line its label left room on. */
 async function tagProblems(page: Page, scope?: string): Promise<string[]> {
-  return page.evaluate(({ scope, card }) => {
-    const out: string[] = [];
-    document.querySelectorAll<HTMLElement>(`${scope ? `${scope} ` : ''}${card} label[data-question-option] [data-question-tag="rec"]`).forEach((tag) => {
-      const row = tag.closest('label')!.getBoundingClientRect();
-      const box = tag.getBoundingClientRect();
-      if (box.height > 24) out.push(`a Recommended tag is ${Math.round(box.height)} px tall`);
-      if (box.right > row.right + 1) out.push('a Recommended tag runs past its row');
-    });
-    return out;
-  }, { scope: scope ?? null, card: CARD });
+  return page.evaluate(
+    ({ scope, card }) => {
+      const out: string[] = [];
+      document
+        .querySelectorAll<HTMLElement>(
+          `${scope ? `${scope} ` : ''}${card} label[data-question-option] [data-question-tag="rec"]`,
+        )
+        .forEach((tag) => {
+          const row = tag.closest('label')!.getBoundingClientRect();
+          const box = tag.getBoundingClientRect();
+          if (box.height > 24) out.push(`a Recommended tag is ${Math.round(box.height)} px tall`);
+          if (box.right > row.right + 1) out.push('a Recommended tag runs past its row');
+        });
+      return out;
+    },
+    { scope: scope ?? null, card: CARD },
+  );
 }
 
 /**
@@ -197,60 +240,84 @@ async function tapProblems(page: Page, scope = 'body'): Promise<string[]> {
   const count = await page.locator(`${scope} ${CARD}`).count();
   for (let n = 0; n < count; n++) {
     // Centred, clear of a pane's sticky bars (the Inbox thread's foot).
-    await page.locator(`${scope} ${CARD}`).nth(n).locator(':scope > div.border-t').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page
+      .locator(`${scope} ${CARD}`)
+      .nth(n)
+      .locator(':scope > div.border-t')
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(50);
-    out.push(...(await page.evaluate(({ scope, card, n }) => {
-      const problems: string[] = [];
-      const fieldset = document.querySelectorAll<HTMLElement>(`${scope} ${card}`)[n]!;
-      const foot = fieldset.querySelector<HTMLElement>(':scope > div.border-t');
-      if (!foot) return problems;
-      const buttons = [...foot.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.getClientRects().length > 0);
-      const name = (b: Element | null) => (b ? `"${b.textContent?.trim()}"` : 'nothing');
-      for (const button of buttons) {
-        const r = button.getBoundingClientRect();
-        // The drawn shape is the rounded box (hit testing follows border-radius; a pill's corners are not the button).
-        const radius = Math.min(parseFloat(getComputedStyle(button).borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
-        const drawn = (x: number, y: number) => {
-          const cx = Math.min(Math.max(x, r.left + radius), r.right - radius);
-          const cy = Math.min(Math.max(y, r.top + radius), r.bottom - radius);
-          return Math.hypot(x - cx, y - cy) <= radius - 1;
-        };
-        const wrong = new Map<string, number>();
-        for (let y = r.top + 1; y < r.bottom - 1; y += 2) {
-          for (let x = r.left + 1; x < r.right - 1; x += 2) {
-            if (!drawn(x, y)) continue;
-            const hit = document.elementFromPoint(x, y)?.closest('button') ?? null;
-            if (hit !== button) wrong.set(name(hit), (wrong.get(name(hit)) ?? 0) + 1);
+    out.push(
+      ...(await page.evaluate(
+        ({ scope, card, n }) => {
+          const problems: string[] = [];
+          const fieldset = document.querySelectorAll<HTMLElement>(`${scope} ${card}`)[n]!;
+          const foot = fieldset.querySelector<HTMLElement>(':scope > div.border-t');
+          if (!foot) return problems;
+          const buttons = [...foot.querySelectorAll<HTMLButtonElement>('button')].filter(
+            (b) => b.getClientRects().length > 0,
+          );
+          const name = (b: Element | null) => (b ? `"${b.textContent?.trim()}"` : 'nothing');
+          for (const button of buttons) {
+            const r = button.getBoundingClientRect();
+            // The drawn shape is the rounded box (hit testing follows border-radius; a pill's corners are not the button).
+            const radius = Math.min(
+              parseFloat(getComputedStyle(button).borderTopLeftRadius) || 0,
+              r.width / 2,
+              r.height / 2,
+            );
+            const drawn = (x: number, y: number) => {
+              const cx = Math.min(Math.max(x, r.left + radius), r.right - radius);
+              const cy = Math.min(Math.max(y, r.top + radius), r.bottom - radius);
+              return Math.hypot(x - cx, y - cy) <= radius - 1;
+            };
+            const wrong = new Map<string, number>();
+            for (let y = r.top + 1; y < r.bottom - 1; y += 2) {
+              for (let x = r.left + 1; x < r.right - 1; x += 2) {
+                if (!drawn(x, y)) continue;
+                const hit = document.elementFromPoint(x, y)?.closest('button') ?? null;
+                if (hit !== button) wrong.set(name(hit), (wrong.get(name(hit)) ?? 0) + 1);
+              }
+            }
+            for (const [other, points] of wrong)
+              problems.push(
+                `card ${n + 1}: ${points} points inside ${name(button)} reach ${other}`,
+              );
           }
-        }
-        for (const [other, points] of wrong) problems.push(`card ${n + 1}: ${points} points inside ${name(button)} reach ${other}`);
-      }
-      // The card's content (every part but the footer: the prompt, the choices, the Other row, the note).
-      let stolen = 0;
-      for (const part of fieldset.children) {
-        if (part === foot) continue;
-        const r = part.getBoundingClientRect();
-        for (let y = Math.max(r.top, 0) + 1; y < r.bottom - 1; y += 2) {
-          for (let x = r.left + 1; x < r.right - 1; x += 2) {
-            const hit = document.elementFromPoint(x, y)?.closest('button');
-            if (hit && buttons.includes(hit as HTMLButtonElement)) stolen += 1;
+          // The card's content (every part but the footer: the prompt, the choices, the Other row, the note).
+          let stolen = 0;
+          for (const part of fieldset.children) {
+            if (part === foot) continue;
+            const r = part.getBoundingClientRect();
+            for (let y = Math.max(r.top, 0) + 1; y < r.bottom - 1; y += 2) {
+              for (let x = r.left + 1; x < r.right - 1; x += 2) {
+                const hit = document.elementFromPoint(x, y)?.closest('button');
+                if (hit && buttons.includes(hit as HTMLButtonElement)) stolen += 1;
+              }
+            }
           }
-        }
-      }
-      if (stolen) problems.push(`card ${n + 1}: ${stolen} points on the card's content reach a footer button`);
-      return problems;
-    }, { scope, card: CARD, n })));
+          if (stolen)
+            problems.push(
+              `card ${n + 1}: ${stolen} points on the card's content reach a footer button`,
+            );
+          return problems;
+        },
+        { scope, card: CARD, n },
+      )),
+    );
   }
   return out;
 }
 
 /** Pin every card under `scope` to `width` px (a column that wide), or back to its column (null). */
 async function cardWidth(page: Page, width: number | null, scope = 'body'): Promise<void> {
-  await page.evaluate(({ width, scope, card }) => {
-    document.querySelectorAll<HTMLElement>(`${scope} ${card}`).forEach((el) => {
-      el.style.width = width === null ? '' : `${width}px`;
-    });
-  }, { width, scope, card: CARD });
+  await page.evaluate(
+    ({ width, scope, card }) => {
+      document.querySelectorAll<HTMLElement>(`${scope} ${card}`).forEach((el) => {
+        el.style.width = width === null ? '' : `${width}px`;
+      });
+    },
+    { width, scope, card: CARD },
+  );
   await page.waitForTimeout(60);
 }
 
@@ -290,7 +357,13 @@ async function reload(page: Page): Promise<void> {
   await page.reload();
   await expect(page.locator(CARD)).toHaveCount(4);
   const dismiss = page.getByRole('dialog').getByRole('button', { name: 'Dismiss' });
-  if (await dismiss.waitFor({ timeout: 2_000 }).then(() => true, () => false)) await dismiss.click();
+  if (
+    await dismiss.waitFor({ timeout: 2_000 }).then(
+      () => true,
+      () => false,
+    )
+  )
+    await dismiss.click();
 }
 
 interface Session {
@@ -321,7 +394,11 @@ async function startReview(kind: 'annotate' | 'plan'): Promise<Session> {
   if (kind === 'annotate') {
     const doc = join(root, 'QUESTIONS.md');
     writeFileSync(doc, DOC);
-    child = spawn(binary, ['annotate', doc], { env, cwd: root, stdio: ['ignore', 'ignore', 'ignore'] });
+    child = spawn(binary, ['annotate', doc], {
+      env,
+      cwd: root,
+      stdio: ['ignore', 'ignore', 'ignore'],
+    });
   } else {
     child = spawn(binary, [], { env, cwd: root, stdio: ['pipe', 'ignore', 'ignore'] });
     child.stdin!.end(
@@ -336,8 +413,12 @@ async function startReview(kind: 'annotate' | 'plan'): Promise<Session> {
       }),
     );
   }
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
@@ -356,7 +437,11 @@ async function startReview(kind: 'annotate' | 'plan'): Promise<Session> {
   return { url, close };
 }
 
-async function openReview(browser: Browser, session: Session, options: Parameters<Browser['newContext']>[0] = {}): Promise<{ context: BrowserContext; page: Page }> {
+async function openReview(
+  browser: Browser,
+  session: Session,
+  options: Parameters<Browser['newContext']>[0] = {},
+): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
   await quietCookies(context, session.url);
   const page = await context.newPage();
@@ -374,7 +459,9 @@ test.afterAll(async () => {
   await removeInboxScratch();
 });
 
-test('annotate: at every column width the footer buttons keep their words on one line, in order, inside the card; a wide card keeps one row', async ({ browser }) => {
+test('annotate: at every column width the footer buttons keep their words on one line, in order, inside the card; a wide card keeps one row', async ({
+  browser,
+}) => {
   const session = await startReview('annotate');
   try {
     const { context, page } = await openReview(browser, session);
@@ -382,7 +469,9 @@ test('annotate: at every column width the footer buttons keep their words on one
     // One row from 300 px up: the footer's parts need about 297 px of card, and fit on one row on main.
     for (const width of [200, 240, 280, 300, 320, 360, 400, 480, 560, 720]) {
       await cardWidth(page, width);
-      check(await footerProblems(page, { oneRow: width >= 300 }), `cards ${width} px wide`).toEqual([]);
+      check(await footerProblems(page, { oneRow: width >= 300 }), `cards ${width} px wide`).toEqual(
+        [],
+      );
       check(await tagProblems(page), `cards ${width} px wide`).toEqual([]);
     }
     // Each way the footer changes, narrow and wide: a note opened (Hide note), a skip (Unskip), a pick, Accept, Other typed.
@@ -393,15 +482,36 @@ test('annotate: at every column width the footer buttons keep their words on one
       const steps: [string, () => Promise<void>][] = [
         ['a note open', () => first.getByRole('button', { name: 'Add note' }).click()],
         ['a card skipped', () => third.getByRole('button', { name: 'Skip' }).click()],
-        ['a choice picked', () => page.locator(CARD).nth(1).locator('label[data-question-option]').last().click()],
-        ['Accept recommended', () => third.getByRole('button', { name: 'Unskip' }).click().then(() => third.getByRole('button', { name: 'Accept recommended' }).click())],
-        ['Other typed', () => page.locator(CARD).nth(1).getByRole('textbox', { name: /^Other answer/ }).fill('Retry once, then dead-letter it')],
+        [
+          'a choice picked',
+          () => page.locator(CARD).nth(1).locator('label[data-question-option]').last().click(),
+        ],
+        [
+          'Accept recommended',
+          () =>
+            third
+              .getByRole('button', { name: 'Unskip' })
+              .click()
+              .then(() => third.getByRole('button', { name: 'Accept recommended' }).click()),
+        ],
+        [
+          'Other typed',
+          () =>
+            page
+              .locator(CARD)
+              .nth(1)
+              .getByRole('textbox', { name: /^Other answer/ })
+              .fill('Retry once, then dead-letter it'),
+        ],
         ['the note closed', () => first.getByRole('button', { name: 'Hide note' }).click()],
       ];
       for (const [what, step] of steps) {
         await step();
         await page.waitForTimeout(60);
-        check(await footerProblems(page, { oneRow: width >= 480 }), `cards ${width} px wide, after ${what}`).toEqual([]);
+        check(
+          await footerProblems(page, { oneRow: width >= 480 }),
+          `cards ${width} px wide, after ${what}`,
+        ).toEqual([]);
       }
       await reload(page);
       await cardWidth(page, width);
@@ -413,14 +523,22 @@ test('annotate: at every column width the footer buttons keep their words on one
     {
       const touch = await openReview(browser, session, { hasTouch: true });
       expect(await touch.page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-      await touch.page.getByRole('dialog').getByRole('button', { name: 'Dismiss' }).click({ timeout: 2_000 }).catch(() => {});
+      await touch.page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Dismiss' })
+        .click({ timeout: 2_000 })
+        .catch(() => {});
       for (const note of ['closed', 'open'] as const) {
         if (note === 'open') {
-          for (let n = 0; n < 4; n++) await touch.page.locator(CARD).nth(n).getByRole('button', { name: 'Add note' }).click();
+          for (let n = 0; n < 4; n++)
+            await touch.page.locator(CARD).nth(n).getByRole('button', { name: 'Add note' }).click();
         }
         for (const width of [200, 262, 280, 320]) {
           await cardWidth(touch.page, width);
-          check(await tapProblems(touch.page), `touch, cards ${width} px wide, the note ${note}`).toEqual([]);
+          check(
+            await tapProblems(touch.page),
+            `touch, cards ${width} px wide, the note ${note}`,
+          ).toEqual([]);
           await touch.page.locator(CARD).first().scrollIntoViewIfNeeded();
           await shot(touch.page, `annotate-touch-${width}-note-${note}-light`, `${CARD} >> nth=0`);
         }
@@ -431,7 +549,9 @@ test('annotate: at every column width the footer buttons keep their words on one
     // Narrower than Accept recommended itself: its words end in an ellipsis, its name stays whole.
     await cardWidth(page, 160);
     check(await footerProblems(page), 'cards 160 px wide').toEqual([]);
-    await expect(page.locator(CARD).nth(1).getByRole('button', { name: 'Accept recommended', exact: true })).toHaveCount(1);
+    await expect(
+      page.locator(CARD).nth(1).getByRole('button', { name: 'Accept recommended', exact: true }),
+    ).toHaveCount(1);
 
     // Pictures: each column width, light and dark, the owner's card and the long-label card.
     for (const value of SCHEMES) {
@@ -454,17 +574,25 @@ test('annotate: at every column width the footer buttons keep their words on one
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     for (const width of [280, 560]) {
       await cardWidth(page, width);
-      check(await footerProblems(page, { oneRow: width >= 480 }), `right to left, ${width} px`).toEqual([]);
+      check(
+        await footerProblems(page, { oneRow: width >= 480 }),
+        `right to left, ${width} px`,
+      ).toEqual([]);
       await shot(page, `annotate-rtl-${width}-light`, `${CARD} >> nth=0`);
     }
     if (prefix !== 'before') {
       // One row, right to left: Accept recommended at the row's far (left) end, past Skip.
       await cardWidth(page, 560);
-      const ends = await page.locator(CARD).first().evaluate((card) => {
-        const box = card.getBoundingClientRect();
-        const accept = [...card.querySelectorAll('button')].find((b) => b.textContent === 'Accept recommended')!.getBoundingClientRect();
-        return { cardLeft: box.left, acceptLeft: accept.left };
-      });
+      const ends = await page
+        .locator(CARD)
+        .first()
+        .evaluate((card) => {
+          const box = card.getBoundingClientRect();
+          const accept = [...card.querySelectorAll('button')]
+            .find((b) => b.textContent === 'Accept recommended')!
+            .getBoundingClientRect();
+          return { cardLeft: box.left, acceptLeft: accept.left };
+        });
       expect(ends.acceptLeft - ends.cardLeft).toBeLessThan(24);
     }
     await context.close();
@@ -473,7 +601,9 @@ test('annotate: at every column width the footer buttons keep their words on one
   }
 });
 
-test('plan review: wide, narrow windows, 200% zoom and phones; a footer that fits keeps one row; on a phone each footer button has a 44 px target', async ({ browser }) => {
+test('plan review: wide, narrow windows, 200% zoom and phones; a footer that fits keeps one row; on a phone each footer button has a 44 px target', async ({
+  browser,
+}) => {
   const session = await startReview('plan');
   try {
     for (const value of SCHEMES) {
@@ -490,7 +620,11 @@ test('plan review: wide, narrow windows, 200% zoom and phones; a footer that fit
       }
       await context.close();
       // 200% zoom of a 1440 × 900 window: 720 × 450 CSS px at twice the pixels.
-      const zoomed = await openReview(browser, session, { viewport: { width: 720, height: 450 }, deviceScaleFactor: 2, colorScheme: value });
+      const zoomed = await openReview(browser, session, {
+        viewport: { width: 720, height: 450 },
+        deviceScaleFactor: 2,
+        colorScheme: value,
+      });
       await scheme(zoomed.page, session.url, value);
       await zoomed.page.reload();
       await expect(zoomed.page.locator(CARD)).toHaveCount(4);
@@ -502,11 +636,20 @@ test('plan review: wide, narrow windows, 200% zoom and phones; a footer that fit
       // one row there and keeps it (the footer's parts need about 297 px of card); the touch targets grow
       // invisibly, so the drawn footer is main's.
       for (const width of [360, 375, 390]) {
-        const phone = await openReview(browser, session, { viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: value });
+        const phone = await openReview(browser, session, {
+          viewport: { width, height: 844 },
+          deviceScaleFactor: 2,
+          isMobile: true,
+          hasTouch: true,
+          colorScheme: value,
+        });
         await scheme(phone.page, session.url, value);
         await phone.page.reload();
         await expect(phone.page.locator(CARD)).toHaveCount(4);
-        check(await footerProblems(phone.page, { minTarget: 44, oneRow: true }), `plan review on a ${width} px phone`).toEqual([]);
+        check(
+          await footerProblems(phone.page, { minTarget: 44, oneRow: true }),
+          `plan review on a ${width} px phone`,
+        ).toEqual([]);
         check(await tagProblems(phone.page), `plan review on a ${width} px phone`).toEqual([]);
         await phone.page.locator(CARD).first().scrollIntoViewIfNeeded();
         await shot(phone.page, `plan-phone-${width}-${value}`, `${CARD} >> nth=0`);
@@ -519,36 +662,66 @@ test('plan review: wide, narrow windows, 200% zoom and phones; a footer that fit
   }
 });
 
-test('the Inbox: a thread full width, beside a file, on a phone, and the Decide dialog', async ({ browser }) => {
+test('the Inbox: a thread full width, beside a file, on a phone, and the Decide dialog', async ({
+  browser,
+}) => {
   const root = inboxScratch('plannotator-question-card-inbox-');
   const dataDir = join(root, 'data');
   mkdirSync(dataDir, { recursive: true });
   // Decision mode is on by default.
   writeFileSync(join(dataDir, 'config.json'), JSON.stringify({ ...E2E_LAUNCH_OFF }));
-  const env = { PATH: process.env.PATH ?? '', HOME: root, PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9', PLANNOTATOR_DATA_DIR: dataDir, PLANNOTATOR_BROWSER: NO_BROWSER, PLANNOTATOR_INBOX_CONNECT: '0', PLANNOTATOR_UPDATE_CHECK: '0' };
+  const env = {
+    PATH: process.env.PATH ?? '',
+    HOME: root,
+    PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
+    PLANNOTATOR_DATA_DIR: dataDir,
+    PLANNOTATOR_BROWSER: NO_BROWSER,
+    PLANNOTATOR_INBOX_CONNECT: '0',
+    PLANNOTATOR_UPDATE_CHECK: '0',
+  };
   let agent: SimAgent | null = null;
   try {
-    const started = spawnSync(binary, ['inbox', '--background'], { env, encoding: 'utf8', timeout: 60_000 });
+    const started = spawnSync(binary, ['inbox', '--background'], {
+      env,
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
     expect(started.status, started.stderr).toBe(0);
     const url = started.stdout.trim();
     const project = scratchProject(join(root, 'src'), 'billing');
     mkdirSync(join(project, 'docs'), { recursive: true });
-    writeFileSync(join(project, 'docs', 'rounding.md'), '# Rounding\n\nOnce per invoice, after tax, is what the ledger does today.\n');
+    writeFileSync(
+      join(project, 'docs', 'rounding.md'),
+      '# Rounding\n\nOnce per invoice, after tax, is what the ledger does today.\n',
+    );
     agent = await SimAgent.connect({ binary, env, name: 'Claude Code', host: 'claude-code' });
-    const sent = await agent.send({ project_path: project, subject: 'Invoice rounding', body: DOC, attachments: ['docs/rounding.md'] });
+    const sent = await agent.send({
+      project_path: project,
+      subject: 'Invoice rounding',
+      body: DOC,
+      attachments: ['docs/rounding.md'],
+    });
     const threadId = sent.thread_id as string;
     let fileId: string | undefined;
 
     for (const value of SCHEMES) {
-      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: value });
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        colorScheme: value,
+      });
       const page = await context.newPage();
       await page.emulateMedia({ colorScheme: value, reducedMotion: 'reduce' });
       const pane = 'section.ib-pane';
       await page.goto(`${url}#thread=${threadId}`);
       await expect(page.locator(`${pane} ${CARD}`)).toHaveCount(4);
       if (!fileId) {
-        const thread = await page.evaluate(async (id) => (await (await fetch(`/api/inbox/threads/${id}`)).json()).thread, threadId);
-        fileId = (thread.messages[0].attachments as { id: string; name: string }[]).find((a) => a.name === 'rounding.md')?.id;
+        const thread = await page.evaluate(
+          async (id) => (await (await fetch(`/api/inbox/threads/${id}`)).json()).thread,
+          threadId,
+        );
+        fileId = (thread.messages[0].attachments as { id: string; name: string }[]).find(
+          (a) => a.name === 'rounding.md',
+        )?.id;
         expect(fileId).toBeTruthy();
       }
       check(await footerProblems(page, { scope: pane }), 'Inbox thread, full width').toEqual([]);
@@ -559,7 +732,10 @@ test('the Inbox: a thread full width, beside a file, on a phone, and the Decide 
       // as on main; the reading-order check is off for that.
       for (const width of [300, 280]) {
         await cardWidth(page, width, pane);
-        check(await footerProblems(page, { scope: pane, oneRow: width >= 300, order: false }), `Inbox thread, cards ${width} px wide`).toEqual([]);
+        check(
+          await footerProblems(page, { scope: pane, oneRow: width >= 300, order: false }),
+          `Inbox thread, cards ${width} px wide`,
+        ).toEqual([]);
         await page.locator(`${pane} ${CARD}`).first().scrollIntoViewIfNeeded();
         await shot(page, `inbox-card-${width}-${value}`, `${pane} ${CARD} >> nth=0`);
       }
@@ -567,7 +743,11 @@ test('the Inbox: a thread full width, beside a file, on a phone, and the Decide 
       // A touch screen outside the Inbox's phone layout (a tablet), cards narrow enough to wrap: a tap inside a
       // drawn footer button reaches that button.
       {
-        const tablet = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, colorScheme: value });
+        const tablet = await browser.newContext({
+          viewport: { width: 1024, height: 768 },
+          hasTouch: true,
+          colorScheme: value,
+        });
         const t = await tablet.newPage();
         await t.emulateMedia({ colorScheme: value, reducedMotion: 'reduce' });
         await t.goto(`${url}#thread=${threadId}`);
@@ -575,7 +755,9 @@ test('the Inbox: a thread full width, beside a file, on a phone, and the Decide 
         expect(await t.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
         for (const width of [200, 262, 280]) {
           await cardWidth(t, width, pane);
-          check(await tapProblems(t, pane), `Inbox on a tablet, cards ${width} px wide`).toEqual([]);
+          check(await tapProblems(t, pane), `Inbox on a tablet, cards ${width} px wide`).toEqual(
+            [],
+          );
         }
         await tablet.close();
       }
@@ -585,7 +767,10 @@ test('the Inbox: a thread full width, beside a file, on a phone, and the Decide 
           await page.goto(`${url}#thread=${threadId}&file=${fileId}&view=side`);
           await expect(page.locator('[data-attachment-pane]')).toBeVisible();
           await page.waitForTimeout(300);
-          check(await footerProblems(page, { scope: pane }), `Inbox thread beside a file at ${width} px`).toEqual([]);
+          check(
+            await footerProblems(page, { scope: pane }),
+            `Inbox thread beside a file at ${width} px`,
+          ).toEqual([]);
           await page.locator(`${pane} ${CARD}`).first().scrollIntoViewIfNeeded();
           await shot(page, `inbox-side-${width}-${value}`, `${pane} ${CARD} >> nth=0`);
         }
@@ -606,12 +791,21 @@ test('the Inbox: a thread full width, beside a file, on a phone, and the Decide 
       }
       await context.close();
 
-      const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: value });
+      const phone = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+        colorScheme: value,
+      });
       const p = await phone.newPage();
       await p.emulateMedia({ colorScheme: value, reducedMotion: 'reduce' });
       await p.goto(`${url}#thread=${threadId}`);
       await expect(p.locator(`${pane} ${CARD}`)).toHaveCount(4);
-      check(await footerProblems(p, { scope: pane, minTarget: 44 }), 'Inbox thread on a phone').toEqual([]);
+      check(
+        await footerProblems(p, { scope: pane, minTarget: 44 }),
+        'Inbox thread on a phone',
+      ).toEqual([]);
       await p.locator(`${pane} ${CARD}`).first().scrollIntoViewIfNeeded();
       await shot(p, `inbox-phone-390-${value}`, `${pane} ${CARD} >> nth=0`);
       await shot(p, `inbox-phone-390-long-${value}`, `${pane} ${CARD} >> nth=1`);
@@ -637,5 +831,8 @@ test('the Inbox: a thread full width, beside a file, on a phone, and the Decide 
  * check is off for that.
  */
 async function decideProblems(page: Page): Promise<string[]> {
-  return [...(await footerProblems(page, { scope: DECIDE, order: false })), ...(await tagProblems(page, DECIDE))];
+  return [
+    ...(await footerProblems(page, { scope: DECIDE, order: false })),
+    ...(await tagProblems(page, DECIDE)),
+  ];
 }

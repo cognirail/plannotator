@@ -17,5 +17,9 @@ import {
 export const apiVersion = DIAGRAM_ENGINE_API_VERSION;
 
 export function DiagramFence({ kind, block }: DiagramFenceProps) {
-  return kind === 'mermaid' ? <MermaidBlock block={block} readOnly /> : <GraphvizBlock block={block} readOnly />;
+  return kind === 'mermaid' ? (
+    <MermaidBlock block={block} readOnly />
+  ) : (
+    <GraphvizBlock block={block} readOnly />
+  );
 }

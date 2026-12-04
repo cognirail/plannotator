@@ -24,7 +24,9 @@ import { BRIDGE_SCRIPT } from './bridge-script';
 describe('element context shed order', () => {
   test("the bridge's CTX_SHED_ORDER equals core's ELEMENT_CONTEXT_SHED_ORDER", () => {
     const match = /var CTX_SHED_ORDER = (\[[^\]]*\]);/.exec(BRIDGE_SCRIPT);
-    if (!match) throw new Error('bridge no longer defines CTX_SHED_ORDER');
+    if (!match) {
+      throw new Error('bridge no longer defines CTX_SHED_ORDER');
+    }
     const bridgeOrder = JSON.parse(match[1]!.replace(/'/g, '"')) as string[];
     expect(bridgeOrder).toEqual([...ELEMENT_CONTEXT_SHED_ORDER]);
     expect(bridgeOrder).toContain('sourceName');
@@ -35,24 +37,30 @@ describe('element context shed order', () => {
  *  balance, so the test never diverges from what ships. */
 function extractFunction(source: string, name: string): string {
   const start = source.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error(`bridge no longer defines ${name}`);
+  if (start < 0) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   let depth = 0;
   for (let i = source.indexOf('{', start); i < source.length; i += 1) {
-    if (source[i] === '{') depth += 1;
-    else if (source[i] === '}') {
+    if (source[i] === '{') {
+      depth += 1;
+    } else if (source[i] === '}') {
       depth -= 1;
-      if (depth === 0) return source.slice(start, i + 1);
+      if (depth === 0) {
+        return source.slice(start, i + 1);
+      }
     }
   }
   throw new Error(`unbalanced braces around ${name}`);
 }
 
-const makeScrub = (live: unknown) => new Function(
-  'CTX_MAX_ATTR_VALUE',
-  'ctxTruncate',
-  'LIVE',
-  `${extractFunction(BRIDGE_SCRIPT, 'ctxScrubUrl')}; return ctxScrubUrl;`,
-)(120, (s: string, max: number) => s.slice(0, max), live) as (value: string) => string | null;
+const makeScrub = (live: unknown) =>
+  new Function(
+    'CTX_MAX_ATTR_VALUE',
+    'ctxTruncate',
+    'LIVE',
+    `${extractFunction(BRIDGE_SCRIPT, 'ctxScrubUrl')}; return ctxScrubUrl;`,
+  )(120, (s: string, max: number) => s.slice(0, max), live) as (value: string) => string | null;
 const scrub = makeScrub(null);
 
 describe('ctxScrubUrl (bridge element context)', () => {

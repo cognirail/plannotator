@@ -61,12 +61,16 @@ async function mount(ui: React.ReactElement): Promise<void> {
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 function card(id: string): HTMLElement | null {
@@ -74,8 +78,9 @@ function card(id: string): HTMLElement | null {
 }
 
 function deleteButtonOf(id: string): HTMLButtonElement | undefined {
-  return Array.from(card(id)?.querySelectorAll<HTMLButtonElement>('button') ?? [])
-    .find((b) => b.getAttribute('title') === 'Delete annotation');
+  return Array.from(card(id)?.querySelectorAll<HTMLButtonElement>('button') ?? []).find(
+    (b) => b.getAttribute('title') === 'Delete annotation',
+  );
 }
 
 function scopeButton(scope: 'current' | 'all'): HTMLButtonElement | null {
@@ -92,7 +97,7 @@ describe.if(hasDom)('AnnotationPanel all-files view', () => {
         selectedId={null}
         onSelect={() => {}}
         onDelete={() => {}}
-        annotationScope="all"
+        annotationScope='all'
         onAnnotationScopeChange={() => {}}
         documentGroups={groups()}
       />,
@@ -102,8 +107,9 @@ describe.if(hasDom)('AnnotationPanel all-files view', () => {
     expect(card('other-1')).not.toBeNull();
     expect(card('other-2')).not.toBeNull();
 
-    const sections = Array.from(document.querySelectorAll('[data-annotation-group]'))
-      .map((el) => el.getAttribute('data-annotation-group'));
+    const sections = Array.from(document.querySelectorAll('[data-annotation-group]')).map((el) =>
+      el.getAttribute('data-annotation-group'),
+    );
     expect(sections).toEqual([OPEN_PATH, OTHER_PATH]);
   });
 
@@ -119,7 +125,7 @@ describe.if(hasDom)('AnnotationPanel all-files view', () => {
         onSelect={() => {}}
         onDelete={onDelete}
         onDeleteInDocument={onDeleteInDocument}
-        annotationScope="all"
+        annotationScope='all'
         onAnnotationScopeChange={() => {}}
         documentGroups={groups()}
       />,
@@ -148,7 +154,7 @@ describe.if(hasDom)('AnnotationPanel all-files view', () => {
         onSelect={onSelect}
         onDelete={() => {}}
         onSelectInDocument={onSelectInDocument}
-        annotationScope="all"
+        annotationScope='all'
         onAnnotationScopeChange={() => {}}
         documentGroups={groups()}
       />,
@@ -171,13 +177,15 @@ describe.if(hasDom)('AnnotationPanel all-files view', () => {
         selectedId={null}
         onSelect={() => {}}
         onDelete={() => {}}
-        annotationScope="all"
+        annotationScope='all'
         onAnnotationScopeChange={() => {}}
         documentGroups={groups()}
       />,
     );
 
-    const header = document.querySelector<HTMLButtonElement>(`[data-annotation-group="${OTHER_PATH}"] button`)!;
+    const header = document.querySelector<HTMLButtonElement>(
+      `[data-annotation-group="${OTHER_PATH}"] button`,
+    )!;
     expect(header.getAttribute('aria-expanded')).toBe('true');
     await act(async () => header.click());
     expect(card('other-1')).toBeNull();
@@ -198,7 +206,7 @@ describe.if(hasDom)('AnnotationPanel all-files view', () => {
         onSelect={() => {}}
         onDelete={onDelete}
         onEdit={onEdit}
-        annotationScope="current"
+        annotationScope='current'
         onAnnotationScopeChange={onAnnotationScopeChange}
         documentGroups={groups()}
       />,
@@ -222,9 +230,16 @@ describe.if(hasDom)('AnnotationPanel all-files view', () => {
         selectedId={null}
         onSelect={() => {}}
         onDelete={() => {}}
-        annotationScope="current"
+        annotationScope='current'
         onAnnotationScopeChange={onAnnotationScopeChange}
-        documentGroups={[{ path: OTHER_PATH, label: 'docs/other.md', annotations: otherAnnotations, isCurrent: false }]}
+        documentGroups={[
+          {
+            path: OTHER_PATH,
+            label: 'docs/other.md',
+            annotations: otherAnnotations,
+            isCurrent: false,
+          },
+        ]}
       />,
     );
 
@@ -251,8 +266,9 @@ describe.if(hasDom)('AnnotationPanel all-files view', () => {
 
     expect(document.querySelector('[data-annotation-scope-toggle]')).toBeNull();
     expect(document.querySelector('[data-annotation-group]')).toBeNull();
-    const legacy = Array.from(document.querySelectorAll('button'))
-      .find((b) => b.textContent?.includes('in 1 other file'));
+    const legacy = Array.from(document.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('in 1 other file'),
+    );
     expect(legacy).toBeDefined();
     await act(async () => legacy!.click());
     expect(onOtherFileAnnotationsClick).toHaveBeenCalledTimes(1);

@@ -10,7 +10,12 @@
 import { describe, expect, test } from 'bun:test';
 import { indexQuestionBlocks, type QuestionAnswer } from '@plannotator/core/question-block';
 import { AnnotationType, type Annotation } from '../types';
-import { exportAnnotationEntry, exportAnnotations, exportLinkedDocAnnotations, parseMarkdownToBlocks } from './parser';
+import {
+  exportAnnotationEntry,
+  exportAnnotations,
+  exportLinkedDocAnnotations,
+  parseMarkdownToBlocks,
+} from './parser';
 import { questionAnswerToAnnotation } from './questionAnswers';
 
 const DOC = `# Offline sync
@@ -35,15 +40,19 @@ const blocks = parseMarkdownToBlocks(DOC);
 const [q1, q2] = indexQuestionBlocks(blocks);
 
 const answer = (q: typeof q1, over: Partial<QuestionAnswer>): Annotation =>
-  questionAnswerToAnnotation(q.blockId, {
-    v: 1,
-    key: q.question.key,
-    kind: q.question.kind,
-    prompt: q.question.prompt,
-    selected: [],
-    sourceLine: q.line,
-    ...over,
-  }, 1);
+  questionAnswerToAnnotation(
+    q.blockId,
+    {
+      v: 1,
+      key: q.question.key,
+      kind: q.question.kind,
+      prompt: q.question.prompt,
+      selected: [],
+      sourceLine: q.line,
+      ...over,
+    },
+    1,
+  );
 
 const comment: Annotation = {
   id: 'c1',
@@ -58,7 +67,10 @@ const comment: Annotation = {
 
 describe('exportAnnotations with question answers', () => {
   test('answers come first and are not counted as feedback', () => {
-    const out = exportAnnotations(blocks, [comment, answer(q1, { selected: ['Local only, purged after 30 days'], note: 'keep the log' })]);
+    const out = exportAnnotations(blocks, [
+      comment,
+      answer(q1, { selected: ['Local only, purged after 30 days'], note: 'keep the log' }),
+    ]);
     expect(out).toBe(`# Plan Feedback
 
 ## Answers to your questions
@@ -93,7 +105,10 @@ I've reviewed this plan and have 1 piece of feedback:
   });
 
   test('a malformed questionAnswer stays ordinary feedback rather than vanishing', () => {
-    const broken = { ...answer(q1, { selected: ['x'] }), questionAnswer: { v: 9 } } as unknown as Annotation;
+    const broken = {
+      ...answer(q1, { selected: ['x'] }),
+      questionAnswer: { v: 9 },
+    } as unknown as Annotation;
     const out = exportAnnotations(blocks, [broken]);
     expect(out).not.toContain('Answers to your questions');
     expect(out).toContain('have 1 piece of feedback');
@@ -103,11 +118,18 @@ I've reviewed this plan and have 1 piece of feedback:
 describe('exportLinkedDocAnnotations with question answers', () => {
   test('each document gets its own answers section, located against its own blocks', () => {
     const docs = new Map([
-      ['notes/round.md', { annotations: [answer(q1, { skipped: true })], globalAttachments: [], markdown: DOC }],
+      [
+        'notes/round.md',
+        { annotations: [answer(q1, { skipped: true })], globalAttachments: [], markdown: DOC },
+      ],
     ]);
     const out = exportLinkedDocAnnotations(docs);
-    expect(out).toContain('## notes/round.md\n\n### Answers to your questions\n\n0 of 2 questions answered.');
-    expect(out).toContain('#### Q1. Where should losing conflict versions be kept? (line 6)\nSkipped\n');
+    expect(out).toContain(
+      '## notes/round.md\n\n### Answers to your questions\n\n0 of 2 questions answered.',
+    );
+    expect(out).toContain(
+      '#### Q1. Where should losing conflict versions be kept? (line 6)\nSkipped\n',
+    );
     expect(out).not.toContain("I've reviewed this document");
   });
 });

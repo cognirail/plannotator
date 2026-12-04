@@ -5,12 +5,12 @@
  * true for a checkout under the temp dir, where no such folder can be made here:
  * those tests skip.
  */
-import { mkdtempSync, realpathSync } from "node:fs";
-import { join } from "node:path";
-import { isScratchDataDir } from "./real-data-dir";
+import { mkdtempSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
+import { isScratchDataDir } from './real-data-dir';
 
 export const checkoutIsScratch = isScratchDataDir(import.meta.dir);
 
 export function makeOutsideScratch(): string {
-  return realpathSync(mkdtempSync(join(import.meta.dir, ".outside-scratch-")));
+  return realpathSync(mkdtempSync(join(import.meta.dir, '.outside-scratch-')));
 }

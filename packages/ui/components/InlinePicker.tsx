@@ -19,7 +19,7 @@ export function InlinePicker({
 }) {
   return (
     <OptionPicker
-      trigger="pill"
+      trigger='pill'
       label={label}
       value={value}
       options={options}

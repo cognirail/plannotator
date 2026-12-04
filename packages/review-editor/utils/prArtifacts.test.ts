@@ -177,14 +177,16 @@ describe('buildPRArtifacts', () => {
   });
 
   it('excludes external artifacts that the authenticated provider proxy cannot render', () => {
-    expect(buildPRArtifacts(githubMetadata, {
-      ...emptyContext,
-      body: [
-        '![image](https://example.com/render.png)',
-        '[notes](https://example.com/notes.md)',
-        '<video src="https://example.com/repro.webm"></video>',
-      ].join('\n'),
-    })).toEqual([]);
+    expect(
+      buildPRArtifacts(githubMetadata, {
+        ...emptyContext,
+        body: [
+          '![image](https://example.com/render.png)',
+          '[notes](https://example.com/notes.md)',
+          '<video src="https://example.com/repro.webm"></video>',
+        ].join('\n'),
+      }),
+    ).toEqual([]);
   });
 
   it('recognizes an extensionless GitHub upload authored as a bare video URL', () => {
@@ -340,7 +342,7 @@ describe('buildPRArtifacts on Forgejo', () => {
   const uuid = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
   const otherUuid = 'ffffffff-4f50-4a6b-8c7d-9e0f1a2b3c4d';
 
-  it('finds the relative upload links Forgejo\'s editor writes, typed by the link text', () => {
+  it("finds the relative upload links Forgejo's editor writes, typed by the link text", () => {
     // The editor writes /attachments/<uuid>: no extension, so the name carries the type.
     const context: PRContext = {
       ...emptyContext,
@@ -360,7 +362,10 @@ describe('buildPRArtifacts on Forgejo', () => {
   it('counts one upload once even when it is also linked absolutely', () => {
     const context: PRContext = {
       ...emptyContext,
-      body: [`![a.png](/attachments/${uuid})`, `![b.png](https://forgejo.example.com/attachments/${uuid})`].join('\n\n'),
+      body: [
+        `![a.png](/attachments/${uuid})`,
+        `![b.png](https://forgejo.example.com/attachments/${uuid})`,
+      ].join('\n\n'),
     };
     expect(buildPRArtifacts(forgejoMetadata, context)).toHaveLength(1);
   });
@@ -376,7 +381,9 @@ describe('buildPRArtifacts on Forgejo', () => {
   it('counts one upload once however its query string differs', () => {
     const context: PRContext = {
       ...emptyContext,
-      body: [`![a.png](/attachments/${uuid}?x=1)`, `![a.png](/attachments/${uuid}?x=2)`].join('\n\n'),
+      body: [`![a.png](/attachments/${uuid}?x=1)`, `![a.png](/attachments/${uuid}?x=2)`].join(
+        '\n\n',
+      ),
     };
     expect(buildPRArtifacts(forgejoMetadata, context)).toHaveLength(1);
   });

@@ -16,15 +16,21 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { ZoomClear } from './imageZoom';
 
 const hasDom = typeof document !== 'undefined';
-const { ImageZoomStage } = (hasDom ? await import('./ImageZoomStage') : {}) as typeof import('./ImageZoomStage');
+const { ImageZoomStage } = (
+  hasDom ? await import('./ImageZoomStage') : {}
+) as typeof import('./ImageZoomStage');
 type ZoomMode = import('./ImageZoomStage').ZoomMode;
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (!hasDom) return;
-  if (root) await act(async () => root!.unmount());
+  if (!hasDom) {
+    return;
+  }
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -35,13 +41,23 @@ afterEach(async () => {
 const CLEAR: ZoomClear = { top: 100, bottom: 200 };
 const CLEAR_BOTTOM = 600 - 200;
 
-function Stage({ start, clear, onMode, fitAxis }: { start: ZoomMode; clear?: ZoomClear; onMode?: (mode: ZoomMode) => void; fitAxis?: 'width' }) {
+function Stage({
+  start,
+  clear,
+  onMode,
+  fitAxis,
+}: {
+  start: ZoomMode;
+  clear?: ZoomClear;
+  onMode?: (mode: ZoomMode) => void;
+  fitAxis?: 'width';
+}) {
   const [mode, setMode] = React.useState<ZoomMode>(start);
   return (
     <ImageZoomStage
-      src="/picture.png"
-      alt="A picture"
-      label="Image: a picture"
+      src='/picture.png'
+      alt='A picture'
+      label='Image: a picture'
       mode={mode}
       onModeChange={(next) => {
         setMode(next);
@@ -54,7 +70,13 @@ function Stage({ start, clear, onMode, fitAxis }: { start: ZoomMode; clear?: Zoo
   );
 }
 
-async function mount(start: ZoomMode, clear: ZoomClear | undefined, width = 2000, height = 1000, fitAxis?: 'width') {
+async function mount(
+  start: ZoomMode,
+  clear: ZoomClear | undefined,
+  width = 2000,
+  height = 1000,
+  fitAxis?: 'width',
+) {
   host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
@@ -63,7 +85,18 @@ async function mount(start: ZoomMode, clear: ZoomClear | undefined, width = 2000
   });
   const img = host.querySelector<HTMLImageElement>('[data-lightbox-image]')!;
   const stage = img.parentElement as HTMLElement;
-  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0, toJSON() {} }) as DOMRect;
+  stage.getBoundingClientRect = () =>
+    ({
+      left: 0,
+      top: 0,
+      width: 1000,
+      height: 600,
+      right: 1000,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON() {},
+    }) as DOMRect;
   Object.defineProperty(img, 'naturalWidth', { configurable: true, value: width });
   Object.defineProperty(img, 'naturalHeight', { configurable: true, value: height });
   await act(async () => {
@@ -79,14 +112,35 @@ async function setClear(start: ZoomMode, clear: ZoomClear | undefined, fitAxis?:
 }
 
 function view(el: HTMLElement) {
-  const m = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\) scale\(([\d.e-]+)\)/.exec(el.style.transform);
-  if (!m) throw new Error(`no transform: ${el.style.transform}`);
+  const m = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\) scale\(([\d.e-]+)\)/.exec(
+    el.style.transform,
+  );
+  if (!m) {
+    throw new Error(`no transform: ${el.style.transform}`);
+  }
   return { x: Number(m[1]), y: Number(m[2]), scale: Number(m[3]) };
 }
 
-async function pointer(stage: HTMLElement, type: string, id: number, x: number, y: number, pointerType = 'touch') {
+async function pointer(
+  stage: HTMLElement,
+  type: string,
+  id: number,
+  x: number,
+  y: number,
+  pointerType = 'touch',
+) {
   await act(async () => {
-    stage.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, button: 0, pointerType, bubbles: true, cancelable: true }));
+    stage.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: id,
+        clientX: x,
+        clientY: y,
+        button: 0,
+        pointerType,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
 }
 
@@ -113,7 +167,7 @@ describe.if(hasDom)('the stage keeps clear of the rows a host floats things over
     expect(view(img)).toEqual({ x: 200, y: 100, scale: 0.3 });
   });
 
-  test('a pan stops with the picture\'s edges exactly at the rows, top and bottom', async () => {
+  test("a pan stops with the picture's edges exactly at the rows, top and bottom", async () => {
     const { stage, img } = await mount('actual', CLEAR);
     await panBy(stage, 0, -5000);
     expect(view(img).y + 1000).toBe(CLEAR_BOTTOM);
@@ -153,7 +207,9 @@ describe.if(hasDom)('the stage keeps clear of the rows a host floats things over
 
   test('zooming out goes as far as it did, down to the whole picture between the rows', async () => {
     const { stage, img } = await mount('fit', CLEAR, 1000, 3000);
-    for (let i = 0; i < 8; i++) await ctrlWheel(stage, 200, 500, 300);
+    for (let i = 0; i < 8; i++) {
+      await ctrlWheel(stage, 200, 500, 300);
+    }
     const { y, scale } = view(img);
     expect(scale).toBeCloseTo(0.1, 5);
     expect(y).toBeGreaterThanOrEqual(CLEAR.top - 0.001);

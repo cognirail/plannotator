@@ -41,14 +41,35 @@ const mermaid = hasDom ? await import('../utils/mermaid') : null;
 const FIXTURES = join(import.meta.dir, '..', 'test-setup', 'fixtures', 'diagrams');
 const CAPTURE_ID = 'diagram-fixture';
 const SVG = readFileSync(join(FIXTURES, '06-flowchart-review-decision.svg'), 'utf8');
-const GEOMETRY = JSON.parse(readFileSync(join(FIXTURES, '06-flowchart-review-decision.geometry.json'), 'utf8')) as {
-  elements: Record<string, { bbox: { x: number; y: number; width: number; height: number }; ctm: DOMMatrix }>;
+const GEOMETRY = JSON.parse(
+  readFileSync(join(FIXTURES, '06-flowchart-review-decision.geometry.json'), 'utf8'),
+) as {
+  elements: Record<
+    string,
+    { bbox: { x: number; y: number; width: number; height: number }; ctm: DOMMatrix }
+  >;
 };
-const CAPTURED = Object.entries(GEOMETRY.elements).map(([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const);
+const CAPTURED = Object.entries(GEOMETRY.elements).map(
+  ([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const,
+);
 
-const MARKDOWN = ['# Harbor rollout', '', '```mermaid', 'flowchart LR', '  U([Reviewer]) --> D{Approve?}', '  D -->|Yes| M[(Merge)]', '  D -->|No| R[Revise]', '```', '', 'After the diagram.'].join('\n');
+const MARKDOWN = [
+  '# Harbor rollout',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  U([Reviewer]) --> D{Approve?}',
+  '  D -->|Yes| M[(Merge)]',
+  '  D -->|No| R[Revise]',
+  '```',
+  '',
+  'After the diagram.',
+].join('\n');
 
-const svgProto = (hasDom ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement).prototype : {}) as unknown as Record<string, unknown>;
+const svgProto = (hasDom
+  ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement)
+      .prototype
+  : {}) as unknown as Record<string, unknown>;
 const elementProto = (hasDom ? Element.prototype : {}) as unknown as Record<string, unknown>;
 const savedProto = { getBBox: svgProto['getBBox'], getScreenCTM: svgProto['getScreenCTM'] };
 const actFlag = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
@@ -59,22 +80,31 @@ let restoreParser: (() => void) | null = null;
 const noop = (): void => {};
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser = diagramSvg!.installInertDiagramSvgParser();
   mermaid!.setMermaidRuntime(
-    { initialize: noop, render: (id: string) => Promise.resolve({ svg: SVG.replaceAll(CAPTURE_ID, id) }) } as unknown as Parameters<typeof import('../utils/mermaid').setMermaidRuntime>[0],
+    {
+      initialize: noop,
+      render: (id: string) => Promise.resolve({ svg: SVG.replaceAll(CAPTURE_ID, id) }),
+    } as unknown as Parameters<typeof import('../utils/mermaid').setMermaidRuntime>[0],
     'host',
   );
   elementProto['setPointerCapture'] ??= noop;
   elementProto['releasePointerCapture'] ??= noop;
   elementProto['hasPointerCapture'] ??= () => false;
   svgProto['getBBox'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { x: 0, y: 0, width: 452, height: 182 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { x: 0, y: 0, width: 452, height: 182 };
+    }
     const found = CAPTURED.find(([suffix]) => this.id.endsWith(suffix));
     return found ? { ...found[1].bbox } : { x: 0, y: 0, width: 0, height: 0 };
   };
   svgProto['getScreenCTM'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    }
     return CAPTURED.find(([suffix]) => this.id.endsWith(suffix))?.[1].ctm ?? null;
   };
   // Outside act(): React would otherwise warn on every update, and a loop must be seen, not waited on.
@@ -85,7 +115,9 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   console.error = savedConsoleError;
   actFlag.IS_REACT_ACT_ENVIRONMENT = savedActFlag;
   svgProto['getBBox'] = savedProto.getBBox;
@@ -109,7 +141,9 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function until(read: () => boolean, what: string): Promise<void> {
   for (let i = 0; i < 120; i++) {
-    if (read()) return;
+    if (read()) {
+      return;
+    }
     await sleep(25);
   }
   throw new Error(`timed out waiting for ${what}`);
@@ -136,7 +170,7 @@ function mountInboxShapedHost(markdown: string, annotations: Annotation[]) {
         onAddAnnotation={noop}
         onSelectAnnotation={noop}
         selectedAnnotationId={null}
-        mode="selection"
+        mode='selection'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -163,84 +197,144 @@ function mountInboxShapedHost(markdown: string, annotations: Annotation[]) {
   };
 }
 
-describe.if(hasDom)('Viewer: restore reports that are not the highlighter\'s, in the same host', () => {
-  test('a comment on part of an image: reported once found, and the page settles', async () => {
-    const markdown = ['# Status colors', '', '![Job status colors](figures/status-colors.png)', '', 'Rollout next.', ''].join('\n');
-    const region: Annotation = {
-      id: 'region-1',
-      blockId: '',
-      startOffset: 0,
-      endOffset: 0,
-      type: AnnotationType.COMMENT,
-      text: 'Charlie Dunn: this swatch is too pale.',
-      originalText: '',
-      createdA: 1,
-      imageRegion: { v: 1, src: 'figures/status-colors.png', sourceLine: 3, box: { x: 10, y: 10, w: 50, h: 50 }, naturalWidth: 2000, naturalHeight: 1000 },
-    };
-    const page = mountInboxShapedHost(markdown, [region]);
-    await until(() => page.reports.some((report) => report.attempted.includes('region-1')), 'the image-region report');
-    expect(page.reports.every((report) => !report.unanchored.includes('region-1'))).toBe(true);
-    expect(await page.rendersWhileIdle()).toBeLessThan(5);
-  });
+describe.if(hasDom)(
+  "Viewer: restore reports that are not the highlighter's, in the same host",
+  () => {
+    test('a comment on part of an image: reported once found, and the page settles', async () => {
+      const markdown = [
+        '# Status colors',
+        '',
+        '![Job status colors](figures/status-colors.png)',
+        '',
+        'Rollout next.',
+        '',
+      ].join('\n');
+      const region: Annotation = {
+        id: 'region-1',
+        blockId: '',
+        startOffset: 0,
+        endOffset: 0,
+        type: AnnotationType.COMMENT,
+        text: 'Charlie Dunn: this swatch is too pale.',
+        originalText: '',
+        createdA: 1,
+        imageRegion: {
+          v: 1,
+          src: 'figures/status-colors.png',
+          sourceLine: 3,
+          box: { x: 10, y: 10, w: 50, h: 50 },
+          naturalWidth: 2000,
+          naturalHeight: 1000,
+        },
+      };
+      const page = mountInboxShapedHost(markdown, [region]);
+      await until(
+        () => page.reports.some((report) => report.attempted.includes('region-1')),
+        'the image-region report',
+      );
+      expect(page.reports.every((report) => !report.unanchored.includes('region-1'))).toBe(true);
+      expect(await page.rendersWhileIdle()).toBeLessThan(5);
+    });
 
-  test('a diagram comment in a document with no diagram: reported unanchored, and the page settles', async () => {
-    const markdown = ['# Harbor rollout', '', 'The diagram was removed from this page.', ''].join('\n');
-    const orphan: Annotation = {
-      id: 'orphan-1',
-      blockId: 'gone-fence',
-      startOffset: 0,
-      endOffset: 0,
-      type: AnnotationType.COMMENT,
-      text: 'Bob Tully: who approves?',
-      originalText: 'Approve?',
-      createdA: 1,
-      diagramAnchor: { v: 1, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: null },
-    };
-    const page = mountInboxShapedHost(markdown, [orphan]);
-    await until(() => page.reports.some((report) => report.unanchored.includes('orphan-1')), 'the unanchored report');
-    expect(await page.rendersWhileIdle()).toBeLessThan(5);
-  });
-});
-
-describe.if(hasDom)('DiagramBlock: a restored node comment in a host that re-creates its restore callback', () => {
-  test('the page settles, and a click on the commented node opens its composer with the diagram and its comment still drawn', async () => {
-    const blocks = parserModule!.parseMarkdownToBlocks(MARKDOWN);
-    const fence = blocks.find((block) => block.type === 'code')!;
-    // Restored from storage after a reload: a comment Bob Tully left on node D.
-    const annotations: Annotation[] = [
-      {
-        id: 'saved-1',
-        blockId: fence.id,
+    test('a diagram comment in a document with no diagram: reported unanchored, and the page settles', async () => {
+      const markdown = ['# Harbor rollout', '', 'The diagram was removed from this page.', ''].join(
+        '\n',
+      );
+      const orphan: Annotation = {
+        id: 'orphan-1',
+        blockId: 'gone-fence',
         startOffset: 0,
         endOffset: 0,
         type: AnnotationType.COMMENT,
         text: 'Bob Tully: who approves?',
         originalText: 'Approve?',
         createdA: 1,
-        diagramAnchor: { v: 1, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: [5, 5] },
-      },
-    ];
-    const page = mountInboxShapedHost(MARKDOWN, annotations);
-    await until(() => host!.querySelector('[data-diagram-badge="saved-1"]') !== null, 'the restored comment on node D');
-    // The block still says how the restore went: the comment was tried and found.
-    await until(() => page.reports.some((report) => report.attempted.includes('saved-1')), 'the restore report');
-    expect(page.reports.every((report) => !report.unanchored.includes('saved-1'))).toBe(true);
+        diagramAnchor: {
+          v: 1,
+          family: 'flowchart',
+          kind: 'node',
+          id: 'D',
+          label: 'Approve?',
+          sourceLine: null,
+        },
+      };
+      const page = mountInboxShapedHost(markdown, [orphan]);
+      await until(
+        () => page.reports.some((report) => report.unanchored.includes('orphan-1')),
+        'the unanchored report',
+      );
+      expect(await page.rendersWhileIdle()).toBeLessThan(5);
+    });
+  },
+);
 
-    // Left alone, the page stops rendering.
-    expect(await page.rendersWhileIdle()).toBeLessThan(5);
+describe.if(hasDom)(
+  'DiagramBlock: a restored node comment in a host that re-creates its restore callback',
+  () => {
+    test('the page settles, and a click on the commented node opens its composer with the diagram and its comment still drawn', async () => {
+      const blocks = parserModule!.parseMarkdownToBlocks(MARKDOWN);
+      const fence = blocks.find((block) => block.type === 'code')!;
+      // Restored from storage after a reload: a comment Bob Tully left on node D.
+      const annotations: Annotation[] = [
+        {
+          id: 'saved-1',
+          blockId: fence.id,
+          startOffset: 0,
+          endOffset: 0,
+          type: AnnotationType.COMMENT,
+          text: 'Bob Tully: who approves?',
+          originalText: 'Approve?',
+          createdA: 1,
+          diagramAnchor: {
+            v: 1,
+            family: 'flowchart',
+            kind: 'node',
+            id: 'D',
+            label: 'Approve?',
+            sourceLine: [5, 5],
+          },
+        },
+      ];
+      const page = mountInboxShapedHost(MARKDOWN, annotations);
+      await until(
+        () => host!.querySelector('[data-diagram-badge="saved-1"]') !== null,
+        'the restored comment on node D',
+      );
+      // The block still says how the restore went: the comment was tried and found.
+      await until(
+        () => page.reports.some((report) => report.attempted.includes('saved-1')),
+        'the restore report',
+      );
+      expect(page.reports.every((report) => !report.unanchored.includes('saved-1'))).toBe(true);
 
-    const node = host!.querySelector('[id$="-flowchart-D-1"]')!;
-    const press = (type: string) =>
-      node.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: 10, clientY: 10, button: 0, pointerId: 1 } as PointerEventInit));
-    press('pointerdown');
-    press('pointerup');
-    await until(() => host!.querySelector('[data-diagram-composer]') !== null, 'the composer on node D');
-    await sleep(200);
+      // Left alone, the page stops rendering.
+      expect(await page.rendersWhileIdle()).toBeLessThan(5);
 
-    expect(host!.querySelector('[data-diagram-composer]')!.textContent).toContain('Approve?');
-    expect(host!.textContent).not.toContain("Couldn't load this view");
-    expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull();
-    expect(host!.querySelector('[data-diagram-badge="saved-1"]')).not.toBeNull();
-    expect(consoleErrors.filter((line) => /Maximum update depth/.test(line))).toEqual([]);
-  });
-});
+      const node = host!.querySelector('[id$="-flowchart-D-1"]')!;
+      const press = (type: string) =>
+        node.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: 10,
+            clientY: 10,
+            button: 0,
+            pointerId: 1,
+          } as PointerEventInit),
+        );
+      press('pointerdown');
+      press('pointerup');
+      await until(
+        () => host!.querySelector('[data-diagram-composer]') !== null,
+        'the composer on node D',
+      );
+      await sleep(200);
+
+      expect(host!.querySelector('[data-diagram-composer]')!.textContent).toContain('Approve?');
+      expect(host!.textContent).not.toContain("Couldn't load this view");
+      expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull();
+      expect(host!.querySelector('[data-diagram-badge="saved-1"]')).not.toBeNull();
+      expect(consoleErrors.filter((line) => /Maximum update depth/.test(line))).toEqual([]);
+    });
+  },
+);

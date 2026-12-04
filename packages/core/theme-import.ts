@@ -60,15 +60,24 @@ export function parseJsonc(text: string): unknown {
     const c = text[i]!;
     if (c === '"') {
       let j = i + 1;
-      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      while (j < text.length && text[j] !== '"') {
+        j += text[j] === '\\' ? 2 : 1;
+      }
       out += text.slice(i, j + 1);
       i = j + 1;
     } else if (c === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i++;
+      while (i < text.length && text[i] !== '\n') {
+        i++;
+      }
     } else if (c === '/' && text[i + 1] === '*') {
       const end = text.indexOf('*/', i + 2);
       i = end < 0 ? text.length : end + 2;
-    } else if (c === ',' && /^\s*(?:\/\/[^\n]*\n\s*|\/\*(?:[^*]|\*(?!\/))*\*\/\s*)*[}\]]/.test(text.slice(i + 1, i + 4097))) {
+    } else if (
+      c === ',' &&
+      /^\s*(?:\/\/[^\n]*\n\s*|\/\*(?:[^*]|\*(?!\/))*\*\/\s*)*[}\]]/.test(
+        text.slice(i + 1, i + 4097),
+      )
+    ) {
       // A trailing comma (before a closing brace or bracket, comments between allowed): dropped.
       // Each block comment ends at its first `*/`, so the pattern has one way to match.
       i++;
@@ -90,7 +99,9 @@ export function parseBase16Yaml(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const raw of text.split(/\r?\n/)) {
     const m = /^\s*([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(raw);
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     let value = m[2]!.trim();
     if (value.startsWith('"') || value.startsWith("'")) {
       const q = value[0]!;
@@ -98,7 +109,9 @@ export function parseBase16Yaml(text: string): Record<string, string> {
       value = end < 0 ? value.slice(1) : value.slice(1, end);
     } else {
       const hash = value.search(/\s#/);
-      if (hash >= 0) value = value.slice(0, hash).trim();
+      if (hash >= 0) {
+        value = value.slice(0, hash).trim();
+      }
     }
     out[m[1]!.toLowerCase()] = value;
   }
@@ -134,13 +147,18 @@ const isDark = (ground: Rgba) => rgbToOklab(ground)[0] < 0.6;
 
 /** Two surfaces whose lightness differs by less than the eye picks out at a glance. */
 const SURFACE_STEP_MIN = 0.025;
-const surfacesTooClose = (a: Rgba, b: Rgba) => Math.abs(rgbToOklab(a)[0] - rgbToOklab(b)[0]) < SURFACE_STEP_MIN;
+const surfacesTooClose = (a: Rgba, b: Rgba) =>
+  Math.abs(rgbToOklab(a)[0] - rgbToOklab(b)[0]) < SURFACE_STEP_MIN;
 
 /**
  * Every token of one half from the few colours a source names. `named` holds
  * what the source gave (opaque); the rest is derived from ground and text.
  */
-function fillHalf(named: Partial<Record<keyof ThemeTokens, Rgba>>, ground: Rgba, text: Rgba): ThemeTokens {
+function fillHalf(
+  named: Partial<Record<keyof ThemeTokens, Rgba>>,
+  ground: Rgba,
+  text: Rgba,
+): ThemeTokens {
   const step = (t: number) => mixColours(ground, text, t);
   const fallbackHue = (hex: string) => parseThemeColour(hex)!;
   const primary = named.primary ?? fallbackHue(isDark(ground) ? '#7aa2f7' : '#2e5cb8');
@@ -185,12 +203,17 @@ function fillHalf(named: Partial<Record<keyof ThemeTokens, Rgba>>, ground: Rgba,
     border: named.border ?? step(0.16),
     input: named.input && !surfacesTooClose(named.input, card) ? named.input : muted,
     ring: named.ring ?? primary,
-    'code-bg': named['code-bg'] && !surfacesTooClose(named['code-bg'], card) ? named['code-bg'] : muted,
+    'code-bg':
+      named['code-bg'] && !surfacesTooClose(named['code-bg'], card) ? named['code-bg'] : muted,
     'focus-highlight': named['focus-highlight'] ?? fills.secondary,
     'accent-text': named['accent-text'],
   };
   const out = {} as ThemeTokens;
-  for (const [key, value] of Object.entries(t)) if (value) (out as Record<string, string>)[key] = rgbaToHex(solid(value, ground));
+  for (const [key, value] of Object.entries(t)) {
+    if (value) {
+      (out as Record<string, string>)[key] = rgbaToHex(solid(value, ground));
+    }
+  }
   return out;
 }
 
@@ -204,38 +227,70 @@ export function themeIdFromName(name: string): string {
     .slice(0, 57)
     .replace(/-+$/g, '');
   // A name with no Latin letter or digit (夜, Ночь, an emoji) still gets its own id: theme- and a hash of the name.
-  if (!slug) slug = `theme-${nameHash(name)}`;
-  if (BUILT_IN_THEME_IDS.includes(slug)) slug = `${slug}-custom`;
+  if (!slug) {
+    slug = `theme-${nameHash(name)}`;
+  }
+  if (BUILT_IN_THEME_IDS.includes(slug)) {
+    slug = `${slug}-custom`;
+  }
   return THEME_ID_PATTERN.test(slug) ? slug : `theme-${nameHash(name)}`;
 }
 
 /** Eight hex digits of a name (FNV-1a over its UTF-16 code units): stable, so re-adding the same theme finds it again. */
 function nameHash(name: string): string {
-  let h = 0x811c9dc5;
+  let h = 0x81_1c_9d_c5;
   for (let i = 0; i < name.length; i++) {
     h ^= name.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
+    h = Math.imul(h, 0x01_00_01_93) >>> 0;
   }
   return h.toString(16).padStart(8, '0');
 }
 
 const cleanName = (name: unknown, fallback: string): string => {
   // A converted theme's name is the source's: control characters become spaces, invisible ones are dropped.
-  const text = typeof name === 'string' ? name.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(INVISIBLE_NAME_CHARS, '').trim() : '';
+  const text =
+    typeof name === 'string'
+      ? name
+          .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
+          .replace(INVISIBLE_NAME_CHARS, '')
+          .trim()
+      : '';
   return (text || fallback).slice(0, THEME_NAME_MAX).trim();
 };
 
 // --- base16 -----------------------------------------------------------------
 
-const BASE16_KEYS = ['base00', 'base01', 'base02', 'base03', 'base04', 'base05', 'base06', 'base07', 'base08', 'base09', 'base0a', 'base0b', 'base0c', 'base0d', 'base0e', 'base0f'] as const;
+const BASE16_KEYS = [
+  'base00',
+  'base01',
+  'base02',
+  'base03',
+  'base04',
+  'base05',
+  'base06',
+  'base07',
+  'base08',
+  'base09',
+  'base0a',
+  'base0b',
+  'base0c',
+  'base0d',
+  'base0e',
+  'base0f',
+] as const;
 
 /** The base16 colours of a parsed source (flat, or under `palette`), keys lowercased. */
 function base16Palette(source: Record<string, unknown>): Record<string, unknown> | null {
-  const lower = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.toLowerCase(), v]));
+  const lower = (o: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(o).map(([k, v]) => [k.toLowerCase(), v]));
   const flat = lower(source);
-  if (BASE16_KEYS.some((k) => k in flat)) return flat;
+  if (BASE16_KEYS.some((k) => k in flat)) {
+    return flat;
+  }
   const palette = flat.palette;
-  if (palette && typeof palette === 'object' && !Array.isArray(palette)) return lower(palette as Record<string, unknown>);
+  if (palette && typeof palette === 'object' && !Array.isArray(palette)) {
+    return lower(palette as Record<string, unknown>);
+  }
   return null;
 }
 
@@ -252,18 +307,27 @@ function base16Palette(source: Record<string, unknown>): Record<string, unknown>
  */
 export function base16ToThemeFile(source: Record<string, unknown>): ThemeConvertResult {
   const palette = base16Palette(source);
-  if (!palette) return { ok: false, field: 'base00', message: 'a base16 scheme needs base00 to base0F.' };
+  if (!palette) {
+    return { ok: false, field: 'base00', message: 'a base16 scheme needs base00 to base0F.' };
+  }
   const colours: Record<string, Rgba> = {};
   for (const key of BASE16_KEYS) {
     const raw = palette[key];
     const hex = typeof raw === 'string' ? (raw.startsWith('#') ? raw : `#${raw}`) : '';
     const parsed = /^#[0-9a-fA-F]{6}$/.test(hex) ? parseThemeColour(hex) : null;
-    if (!parsed) return { ok: false, field: key, message: `${raw === undefined ? 'missing' : JSON.stringify(raw)}: a base16 colour is six hex digits.` };
+    if (!parsed) {
+      return {
+        ok: false,
+        field: key,
+        message: `${raw === undefined ? 'missing' : JSON.stringify(raw)}: a base16 colour is six hex digits.`,
+      };
+    }
     colours[key] = parsed;
   }
   const c = (k: (typeof BASE16_KEYS)[number]) => colours[k]!;
   const variant = String(palette.variant ?? '').toLowerCase();
-  const half: ThemeFileHalf = variant === 'light' || variant === 'dark' ? variant : isDark(c('base00')) ? 'dark' : 'light';
+  const half: ThemeFileHalf =
+    variant === 'light' || variant === 'dark' ? variant : isDark(c('base00')) ? 'dark' : 'light';
   const name = cleanName(palette.name ?? palette.scheme, 'Imported base16 theme');
   const tokens = fillHalf(
     {
@@ -287,8 +351,15 @@ export function base16ToThemeFile(source: Record<string, unknown>): ThemeConvert
     c('base05'),
   );
   const hex = (k: (typeof BASE16_KEYS)[number]) => rgbaToHex(c(k));
-  const syntax: ThemeSyntaxRule[] = BASE16_SYNTAX.map(([scope, key, fontStyle]) => ({ scope: [...scope], foreground: hex(key), ...(fontStyle ? { fontStyle } : {}) }));
-  return { ok: true, theme: { plannotatorTheme: 1, id: themeIdFromName(name), name, [half]: { ...tokens, syntax } } };
+  const syntax: ThemeSyntaxRule[] = BASE16_SYNTAX.map(([scope, key, fontStyle]) => ({
+    scope: [...scope],
+    foreground: hex(key),
+    ...(fontStyle ? { fontStyle } : {}),
+  }));
+  return {
+    ok: true,
+    theme: { plannotatorTheme: 1, id: themeIdFromName(name), name, [half]: { ...tokens, syntax } },
+  };
 }
 
 /**
@@ -298,16 +369,78 @@ export function base16ToThemeFile(source: Record<string, unknown>): ThemeConvert
  * types and classes base0A, strings base0B, escapes and regexes base0C,
  * functions base0D, keywords and storage base0E, embedded and deprecated base0F.
  */
-export const BASE16_SYNTAX: readonly (readonly [readonly string[], (typeof BASE16_KEYS)[number], string?])[] = [
+export const BASE16_SYNTAX: readonly (readonly [
+  readonly string[],
+  (typeof BASE16_KEYS)[number],
+  string?,
+])[] = [
   [['comment', 'punctuation.definition.comment'], 'base03', 'italic'],
   [['punctuation', 'keyword.operator', 'meta.brace', 'meta.delimiter'], 'base05'],
-  [['variable', 'variable.other', 'entity.name.tag', 'meta.tag', 'markup.deleted', 'invalid'], 'base08'],
-  [['variable.parameter', 'constant.numeric', 'constant.language', 'constant.character', 'constant.other', 'support.constant', 'entity.other.attribute-name', 'markup.link'], 'base09'],
-  [['entity.name.type', 'entity.name.class', 'support.type', 'support.class', 'entity.other.inherited-class', 'storage.type.class', 'markup.bold'], 'base0a'],
-  [['string', 'constant.other.symbol', 'markup.inserted', 'markup.inline.raw', 'markup.raw'], 'base0b'],
-  [['string.regexp', 'constant.character.escape', 'support.function.builtin', 'markup.quote', 'keyword.other.unit'], 'base0c'],
-  [['entity.name.function', 'support.function', 'meta.function-call', 'entity.name.section', 'markup.heading'], 'base0d'],
-  [['keyword', 'storage', 'storage.type', 'storage.modifier', 'keyword.control', 'markup.italic', 'markup.changed'], 'base0e'],
+  [
+    ['variable', 'variable.other', 'entity.name.tag', 'meta.tag', 'markup.deleted', 'invalid'],
+    'base08',
+  ],
+  [
+    [
+      'variable.parameter',
+      'constant.numeric',
+      'constant.language',
+      'constant.character',
+      'constant.other',
+      'support.constant',
+      'entity.other.attribute-name',
+      'markup.link',
+    ],
+    'base09',
+  ],
+  [
+    [
+      'entity.name.type',
+      'entity.name.class',
+      'support.type',
+      'support.class',
+      'entity.other.inherited-class',
+      'storage.type.class',
+      'markup.bold',
+    ],
+    'base0a',
+  ],
+  [
+    ['string', 'constant.other.symbol', 'markup.inserted', 'markup.inline.raw', 'markup.raw'],
+    'base0b',
+  ],
+  [
+    [
+      'string.regexp',
+      'constant.character.escape',
+      'support.function.builtin',
+      'markup.quote',
+      'keyword.other.unit',
+    ],
+    'base0c',
+  ],
+  [
+    [
+      'entity.name.function',
+      'support.function',
+      'meta.function-call',
+      'entity.name.section',
+      'markup.heading',
+    ],
+    'base0d',
+  ],
+  [
+    [
+      'keyword',
+      'storage',
+      'storage.type',
+      'storage.modifier',
+      'keyword.control',
+      'markup.italic',
+      'markup.changed',
+    ],
+    'base0e',
+  ],
   [['meta.embedded', 'punctuation.section.embedded', 'invalid.deprecated'], 'base0f'],
 ];
 
@@ -327,16 +460,40 @@ export const VSCODE_TOKEN_SOURCES: Partial<Record<keyof ThemeTokens, readonly st
   foreground: ['editor.foreground', 'foreground'],
   card: ['sideBar.background', 'editorWidget.background', 'panel.background'],
   'card-foreground': ['sideBar.foreground', 'foreground', 'editor.foreground'],
-  popover: ['editorWidget.background', 'editorHoverWidget.background', 'dropdown.background', 'quickInput.background'],
-  'popover-foreground': ['editorWidget.foreground', 'editorHoverWidget.foreground', 'foreground', 'editor.foreground'],
-  primary: ['button.background', 'activityBarBadge.background', 'textLink.foreground', 'focusBorder', 'terminal.ansiBlue'],
+  popover: [
+    'editorWidget.background',
+    'editorHoverWidget.background',
+    'dropdown.background',
+    'quickInput.background',
+  ],
+  'popover-foreground': [
+    'editorWidget.foreground',
+    'editorHoverWidget.foreground',
+    'foreground',
+    'editor.foreground',
+  ],
+  primary: [
+    'button.background',
+    'activityBarBadge.background',
+    'textLink.foreground',
+    'focusBorder',
+    'terminal.ansiBlue',
+  ],
   'primary-foreground': ['button.foreground'],
   secondary: ['terminal.ansiCyan', 'textLink.activeForeground', 'textLink.foreground'],
   muted: ['tab.inactiveBackground', 'editorGroupHeader.tabsBackground', 'sideBar.background'],
-  'muted-foreground': ['descriptionForeground', 'tab.inactiveForeground', 'editorLineNumber.activeForeground'],
+  'muted-foreground': [
+    'descriptionForeground',
+    'tab.inactiveForeground',
+    'editorLineNumber.activeForeground',
+  ],
   accent: ['terminal.ansiMagenta', 'editorCursor.foreground'],
   destructive: ['errorForeground', 'editorError.foreground', 'terminal.ansiRed'],
-  success: ['terminal.ansiGreen', 'gitDecoration.addedResourceForeground', 'editorGutter.addedBackground'],
+  success: [
+    'terminal.ansiGreen',
+    'gitDecoration.addedResourceForeground',
+    'editorGutter.addedBackground',
+  ],
   warning: ['editorWarning.foreground', 'terminal.ansiYellow', 'list.warningForeground'],
   border: ['panel.border', 'sideBar.border', 'editorGroup.border', 'tab.border', 'contrastBorder'],
   input: ['input.background', 'dropdown.background'],
@@ -346,7 +503,15 @@ export const VSCODE_TOKEN_SOURCES: Partial<Record<keyof ThemeTokens, readonly st
 };
 
 /** The tokens that are fills with a hue of their own (see vscodeToThemeFile). */
-const CHROMATIC_TOKENS: ReadonlySet<string> = new Set(['primary', 'secondary', 'accent', 'destructive', 'success', 'warning', 'ring']);
+const CHROMATIC_TOKENS: ReadonlySet<string> = new Set([
+  'primary',
+  'secondary',
+  'accent',
+  'destructive',
+  'success',
+  'warning',
+  'ring',
+]);
 
 /** OKLCH chroma of a colour. */
 const chroma = (c: Rgba) => {
@@ -362,10 +527,18 @@ export function vscodeToThemeFile(source: Record<string, unknown>): ThemeConvert
   const table = colors as Record<string, unknown>;
   const read = (key: string): Rgba | null => {
     const raw = table[key];
-    return typeof raw === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw) ? parseThemeColour(raw) : null;
+    return typeof raw === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw)
+      ? parseThemeColour(raw)
+      : null;
   };
   const groundRaw = read('editor.background');
-  if (!groundRaw) return { ok: false, field: 'colors.editor.background', message: 'missing or not a #hex colour; a theme needs its ground.' };
+  if (!groundRaw) {
+    return {
+      ok: false,
+      field: 'colors.editor.background',
+      message: 'missing or not a #hex colour; a theme needs its ground.',
+    };
+  }
   const white = { r: 1, g: 1, b: 1, a: 1 };
   const ground = solid(groundRaw, white);
   const named: Partial<Record<keyof ThemeTokens, Rgba>> = {};
@@ -378,23 +551,45 @@ export function vscodeToThemeFile(source: Record<string, unknown>): ThemeConvert
       .map((entry) => ({ key: entry.key, c: solid(entry.c, ground) }));
     // A fill (a button, a badge, a status) takes the first source with colour in it: many themes paint
     // button.background a neutral grey, which as Plannotator's primary would be every link and selection.
-    const pick = CHROMATIC_TOKENS.has(token) ? (present.find((entry) => chroma(entry.c) >= 0.04) ?? present[0]) : present[0];
+    const pick = CHROMATIC_TOKENS.has(token)
+      ? (present.find((entry) => chroma(entry.c) >= 0.04) ?? present[0])
+      : present[0];
     if (pick) {
       named[token as keyof ThemeTokens] = pick.c;
       from[token as keyof ThemeTokens] = pick.key;
     }
   }
-  const text = named.foreground ?? (isDark(ground) ? parseThemeColour('#d4d4d4')! : parseThemeColour('#1f1f1f')!);
+  const text =
+    named.foreground ??
+    (isDark(ground) ? parseThemeColour('#d4d4d4')! : parseThemeColour('#1f1f1f')!);
   const type = String(source.type ?? '').toLowerCase();
-  const half: ThemeFileHalf = type === 'light' || type === 'hclight' || type === 'vs' ? 'light' : type === 'dark' || type === 'hc' || type === 'hcdark' || type === 'vs-dark' || type === 'hc-black' ? 'dark' : isDark(ground) ? 'dark' : 'light';
+  const half: ThemeFileHalf =
+    type === 'light' || type === 'hclight' || type === 'vs'
+      ? 'light'
+      : type === 'dark' ||
+          type === 'hc' ||
+          type === 'hcdark' ||
+          type === 'vs-dark' ||
+          type === 'hc-black'
+        ? 'dark'
+        : isDark(ground)
+          ? 'dark'
+          : 'light';
   // A button's own text only when the button is the primary: otherwise the derived pick.
-  if (from.primary !== 'button.background') delete named['primary-foreground'];
+  if (from.primary !== 'button.background') {
+    delete named['primary-foreground'];
+  }
   const name = cleanName(source.name, 'Imported VS Code theme');
   const { rules, leftOut } = vscodeSyntaxRules(source.tokenColors);
   const tokens = fillHalf(named, ground, text);
   return {
     ok: true,
-    theme: { plannotatorTheme: 1, id: themeIdFromName(name), name, [half]: rules.length > 0 ? { ...tokens, syntax: rules } : tokens },
+    theme: {
+      plannotatorTheme: 1,
+      id: themeIdFromName(name),
+      name,
+      [half]: rules.length > 0 ? { ...tokens, syntax: rules } : tokens,
+    },
     syntaxLeftOut: leftOut,
   };
 }
@@ -408,28 +603,61 @@ export function vscodeToThemeFile(source: Record<string, unknown>): ThemeConvert
  * every rule past THEME_SYNTAX_RULES_MAX. `semanticTokenColors` is not read:
  * the highlighter has no language server, so there are no semantic tokens.
  */
-export function vscodeSyntaxRules(tokenColors: unknown): { rules: ThemeSyntaxRule[]; leftOut: number } {
-  if (!Array.isArray(tokenColors)) return { rules: [], leftOut: 0 };
+export function vscodeSyntaxRules(tokenColors: unknown): {
+  rules: ThemeSyntaxRule[];
+  leftOut: number;
+} {
+  if (!Array.isArray(tokenColors)) {
+    return { rules: [], leftOut: 0 };
+  }
   const rules: ThemeSyntaxRule[] = [];
   let leftOut = 0;
   for (const entry of tokenColors) {
-    const e = entry && typeof entry === 'object' && !Array.isArray(entry) ? (entry as Record<string, unknown>) : null;
-    const settings = e?.settings && typeof e.settings === 'object' && !Array.isArray(e.settings) ? (e.settings as Record<string, unknown>) : null;
+    const e =
+      entry && typeof entry === 'object' && !Array.isArray(entry)
+        ? (entry as Record<string, unknown>)
+        : null;
+    const settings =
+      e?.settings && typeof e.settings === 'object' && !Array.isArray(e.settings)
+        ? (e.settings as Record<string, unknown>)
+        : null;
     if (!e || !settings) {
       leftOut++;
       continue;
     }
-    if (e.scope === undefined) continue; // the default text: the half's foreground
-    const raw = typeof e.scope === 'string' ? e.scope.split(',').map((x) => x.trim()).filter(Boolean) : Array.isArray(e.scope) ? e.scope : [];
+    if (e.scope === undefined) {
+      continue;
+    } // the default text: the half's foreground
+    const raw =
+      typeof e.scope === 'string'
+        ? e.scope
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean)
+        : Array.isArray(e.scope)
+          ? e.scope
+          : [];
     const scopes = raw.filter(isSyntaxScope).slice(0, THEME_SCOPES_PER_RULE_MAX);
     const rule: ThemeSyntaxRule = { scope: scopes.length === 1 ? scopes[0]! : scopes };
-    if (isSyntaxColour(settings.foreground)) rule.foreground = settings.foreground.toLowerCase();
-    if (isSyntaxColour(settings.background)) rule.background = settings.background.toLowerCase();
+    if (isSyntaxColour(settings.foreground)) {
+      rule.foreground = settings.foreground.toLowerCase();
+    }
+    if (isSyntaxColour(settings.background)) {
+      rule.background = settings.background.toLowerCase();
+    }
     if (typeof settings.fontStyle === 'string') {
       const style = settings.fontStyle.trim().split(/\s+/).filter(Boolean).join(' ');
-      if (isSyntaxFontStyle(style)) rule.fontStyle = style;
+      if (isSyntaxFontStyle(style)) {
+        rule.fontStyle = style;
+      }
     }
-    if (scopes.length === 0 || (rule.foreground === undefined && rule.background === undefined && rule.fontStyle === undefined) || rules.length >= THEME_SYNTAX_RULES_MAX) {
+    if (
+      scopes.length === 0 ||
+      (rule.foreground === undefined &&
+        rule.background === undefined &&
+        rule.fontStyle === undefined) ||
+      rules.length >= THEME_SYNTAX_RULES_MAX
+    ) {
       leftOut++;
       continue;
     }
@@ -442,7 +670,11 @@ export function vscodeSyntaxRules(tokenColors: unknown): { rules: ThemeSyntaxRul
 
 /** A converter's refusal as the import's (the explicit copy keeps the result's union exact without strict narrowing). */
 function asFailure(r: ThemeConvertResult): ThemeImportResult {
-  return { ok: false, field: r.field ?? '(file)', message: r.message ?? 'not readable as a theme.' };
+  return {
+    ok: false,
+    field: r.field ?? '(file)',
+    message: r.message ?? 'not readable as a theme.',
+  };
 }
 
 /**
@@ -460,24 +692,41 @@ export function importThemeText(text: string): ThemeImportResult {
   }
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
     const obj = parsed as Record<string, unknown>;
-    if (THEME_FILE_MARKER in obj) return { ok: true, format: 'plannotator', theme: obj };
+    if (THEME_FILE_MARKER in obj) {
+      return { ok: true, format: 'plannotator', theme: obj };
+    }
     if (base16Palette(obj)) {
       const r = base16ToThemeFile(obj);
-      if (!r.ok) return asFailure(r);
+      if (!r.ok) {
+        return asFailure(r);
+      }
       return { ok: true, format: 'base16', theme: r.theme! };
     }
     if ('colors' in obj || 'tokenColors' in obj) {
       const r = vscodeToThemeFile(obj);
-      if (!r.ok) return asFailure(r);
+      if (!r.ok) {
+        return asFailure(r);
+      }
       return { ok: true, format: 'vscode', theme: r.theme!, syntaxLeftOut: r.syntaxLeftOut };
     }
-    return { ok: false, field: '(file)', message: 'not a theme this command knows: a Plannotator theme ("plannotatorTheme": 1), a base16 scheme (base00 to base0F) or a VS Code colour theme ("colors").' };
+    return {
+      ok: false,
+      field: '(file)',
+      message:
+        'not a theme this command knows: a Plannotator theme ("plannotatorTheme": 1), a base16 scheme (base00 to base0F) or a VS Code colour theme ("colors").',
+    };
   }
   const yaml = parseBase16Yaml(text);
   if (BASE16_KEYS.some((k) => k in yaml) || 'palette' in yaml) {
     const r = base16ToThemeFile(yaml);
-    if (!r.ok) return asFailure(r);
+    if (!r.ok) {
+      return asFailure(r);
+    }
     return { ok: true, format: 'base16', theme: r.theme! };
   }
-  return { ok: false, field: '(file)', message: 'not JSON and not a base16 YAML scheme; nothing to read.' };
+  return {
+    ok: false,
+    field: '(file)',
+    message: 'not JSON and not a base16 YAML scheme; nothing to read.',
+  };
 }

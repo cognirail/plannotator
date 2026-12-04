@@ -128,7 +128,10 @@ export interface GuideHostValue<P extends object = Record<string, unknown>> {
    * ports). Absent: the browser's localStorage; with neither, the fold lasts
    * while the page is open.
    */
-  diagramFoldStore?: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void };
+  diagramFoldStore?: {
+    getItem: (key: string) => string | null;
+    setItem: (key: string, value: string) => void;
+  };
   /**
    * Draw every chapter diagram folded, its "Diagram" header closed, whatever the fold store says (the Inbox's
    * Chapter diagrams switch off). One click opens it for this view; the store is not written, so the person's own
@@ -154,7 +157,10 @@ export interface GuideHostValue<P extends object = Record<string, unknown>> {
    * the control; the host draws only the control. The tab assumes the guide
    * sits on `--background`, as it does in every host.
    */
-  renderSectionTab?: (index: number, card: { folded: boolean; diffs: number; title: string }) => React.ReactNode | null;
+  renderSectionTab?: (
+    index: number,
+    card: { folded: boolean; diffs: number; title: string },
+  ) => React.ReactNode | null;
   /**
    * Controls a host draws on a file card's summary row, at its right (the VS
    * Code extension: Open in editor, Diff). Answering null (or absent) leaves
@@ -180,7 +186,11 @@ export interface GuideHostValue<P extends object = Record<string, unknown>> {
    * the language server. Answering null (or absent) shows the link's label
    * as plain text, as before.
    */
-  renderLink?: (href: string, label: React.ReactNode, key: string | number) => React.ReactNode | null;
+  renderLink?: (
+    href: string,
+    label: React.ReactNode,
+    key: string | number,
+  ) => React.ReactNode | null;
   /**
    * Global comments: comments on the whole review, not a line or a file.
    * Absent (guides.show, the VS Code reader): no button and no list.
@@ -224,6 +234,8 @@ export function GuideHostProvider<P extends object>({
 /** Throws when no host is mounted — rendering the guide chain without one is always a wiring bug. */
 export function useGuideHost(): GuideHostValue<Record<string, unknown>> {
   const value = useContext(GuideHostContext);
-  if (!value) throw new Error('GuideHostProvider is missing above the guide chain');
+  if (!value) {
+    throw new Error('GuideHostProvider is missing above the guide chain');
+  }
   return value;
 }

@@ -7,12 +7,14 @@
 
 /** `/x` (POSIX), `C:\x` or `C:/x` (a Windows drive), or `\\server\share` (UNC). */
 export function isAbsolutePath(path: string): boolean {
-  return path.startsWith('/') || /^[A-Za-z]:[\\/]/.test(path) || path.startsWith('\\\\')
+  return path.startsWith('/') || /^[A-Za-z]:[\\/]/.test(path) || path.startsWith('\\\\');
 }
 
 /** `path` without trailing separators, keeping a root whole: `/` stays `/`, `C:\` stays `C:\`, never the drive-relative `C:`. */
 export function trimTrailingSeparators(path: string): string {
-  const trimmed = path.replace(/[\\/]+$/, '')
-  if (trimmed === '') return path.startsWith('/') ? '/' : trimmed
-  return /^[A-Za-z]:$/.test(trimmed) ? `${trimmed}${path.charAt(2)}` : trimmed
+  const trimmed = path.replace(/[\\/]+$/, '');
+  if (trimmed === '') {
+    return path.startsWith('/') ? '/' : trimmed;
+  }
+  return /^[A-Za-z]:$/.test(trimmed) ? `${trimmed}${path.charAt(2)}` : trimmed;
 }

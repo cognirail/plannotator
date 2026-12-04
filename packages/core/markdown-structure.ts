@@ -20,7 +20,11 @@
  * the 1-based line of the original text where `content` begins, so block line
  * numbers stay accurate.
  */
-export function splitFrontmatter(markdown: string): { raw: string | null; content: string; contentStartLine: number } {
+export function splitFrontmatter(markdown: string): {
+  raw: string | null;
+  content: string;
+  contentStartLine: number;
+} {
   const trimmed = markdown.trimStart();
   if (!trimmed.startsWith('---')) {
     return { raw: null, content: markdown, contentStartLine: 1 };
@@ -58,19 +62,44 @@ export function splitFrontmatter(markdown: string): { raw: string | null; conten
  * path and renders as escaped text, matching prior behavior.
  */
 export const HTML_BLOCK_TAGS: ReadonlySet<string> = new Set([
-  'details', 'summary',
-  'div', 'section', 'article', 'aside', 'header', 'footer',
-  'blockquote', 'pre',
-  'table', 'thead', 'tbody', 'tr', 'td', 'th',
-  'ul', 'ol', 'li', 'p',
+  'details',
+  'summary',
+  'div',
+  'section',
+  'article',
+  'aside',
+  'header',
+  'footer',
+  'blockquote',
+  'pre',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'td',
+  'th',
+  'ul',
+  'ol',
+  'li',
+  'p',
   // Media: GitHub embeds screenshots/videos as raw HTML on their own line.
-  'img', 'video', 'picture',
+  'img',
+  'video',
+  'picture',
 ]);
 
 /** Void elements — no closing tag, so the block is a single line (don't scan
  *  ahead for a `</tag>` that will never come). */
 export const VOID_HTML_TAGS: ReadonlySet<string> = new Set([
-  'img', 'br', 'hr', 'source', 'input', 'wbr', 'area', 'col', 'embed',
+  'img',
+  'br',
+  'hr',
+  'source',
+  'input',
+  'wbr',
+  'area',
+  'col',
+  'embed',
 ]);
 
 export const HTML_BLOCK_OPEN_RE = /^<\/?([a-zA-Z][a-zA-Z0-9]*)(?:\s|>|\/|$)/;
@@ -92,10 +121,24 @@ export const HTML_BLOCK_OPEN_RE = /^<\/?([a-zA-Z][a-zA-Z0-9]*)(?:\s|>|\/|$)/;
  * tags are blocked here") is not a block; it stays a paragraph.
  */
 export const DROPPED_HTML_BLOCK_TAGS: ReadonlySet<string> = new Set([
-  'script', 'style', 'textarea', 'noscript', 'template',
-  'iframe', 'frame', 'frameset', 'object', 'embed', 'applet',
-  'form', 'input', 'button', 'select',
-  'svg', 'math', 'canvas',
+  'script',
+  'style',
+  'textarea',
+  'noscript',
+  'template',
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'applet',
+  'form',
+  'input',
+  'button',
+  'select',
+  'svg',
+  'math',
+  'canvas',
 ]);
 
 /**
@@ -123,7 +166,9 @@ function nextLineWhere(lines: string[], key: string, test: (line: string) => boo
   if (!next) {
     next = new Int32Array(lines.length + 1);
     next[lines.length] = lines.length;
-    for (let k = lines.length - 1; k >= 0; k--) next[k] = test(lines[k]) ? k : next[k + 1];
+    for (let k = lines.length - 1; k >= 0; k--) {
+      next[k] = test(lines[k]) ? k : next[k + 1];
+    }
     perDoc.set(key, next);
   }
   return next;
@@ -131,18 +176,28 @@ function nextLineWhere(lines: string[], key: string, test: (line: string) => boo
 
 /** The last line of the dropped-tag block line `i` opens (DROPPED_HTML_BLOCK_TAGS), or -1. */
 function droppedHtmlBlockEnd(lines: string[], i: number, tagName: string): number {
-  const blank = nextLineWhere(lines, '\0blank', (line) => line.trim() === '')[i + 1] ?? lines.length;
+  const blank =
+    nextLineWhere(lines, '\0blank', (line) => line.trim() === '')[i + 1] ?? lines.length;
   const closeRe = new RegExp(`</${tagName}\\s*>`, 'i');
   const close = nextLineWhere(lines, `</${tagName}`, (line) => closeRe.test(line))[i];
   // Closed before a blank line: a block only when it ends as markup does
   // ("<script>…</script>"), not in prose after the close tag.
-  if (close < blank) return lines[close].trimEnd().endsWith('>') ? close : -1;
+  if (close < blank) {
+    return lines[close].trimEnd().endsWith('>') ? close : -1;
+  }
   // Never closed before a blank line: the opening tag's own lines, when they
   // hold nothing but the tag (attributes may run over several lines).
   const tagEnd = nextLineWhere(lines, '\0gt', (line) => line.includes('>'))[i];
-  if (tagEnd >= blank) return -1;
-  const opening = lines.slice(i, tagEnd + 1).join('\n').trim();
-  return /^<[a-zA-Z][a-zA-Z0-9]*(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?\/?>$/.test(opening) ? tagEnd : -1;
+  if (tagEnd >= blank) {
+    return -1;
+  }
+  const opening = lines
+    .slice(i, tagEnd + 1)
+    .join('\n')
+    .trim();
+  return /^<[a-zA-Z][a-zA-Z0-9]*(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?\/?>$/.test(opening)
+    ? tagEnd
+    : -1;
 }
 
 // CommonMark bounds a link label to 999 characters. Reusing that bound here
@@ -251,7 +306,9 @@ function buildTagCloseIndex(lines: string[], tagName: string): TagCloseIndex {
   const nextAtOrBelow = new Array<number>(n + 1).fill(-1);
   const stack: number[] = [];
   for (let m = n; m >= 0; m--) {
-    while (stack.length && augmented[stack[stack.length - 1]] > augmented[m]) stack.pop();
+    while (stack.length && augmented[stack[stack.length - 1]] > augmented[m]) {
+      stack.pop();
+    }
     nextAtOrBelow[m] = stack.length ? stack[stack.length - 1] : -1;
     stack.push(m);
   }
@@ -304,7 +361,9 @@ export function findHtmlBlockEnd(
   depth: number,
   closeCache: Map<string, TagCloseIndex>,
 ): number {
-  if (depth <= 0) return startIndex;
+  if (depth <= 0) {
+    return startIndex;
+  }
   let index = closeCache.get(tagName);
   if (!index) {
     index = buildTagCloseIndex(lines, tagName);
@@ -312,7 +371,9 @@ export function findHtmlBlockEnd(
   }
   const { augmented, nextAtOrBelow } = index;
   const m = nextAtOrBelow[startIndex];
-  if (m === -1) return startIndex;
+  if (m === -1) {
+    return startIndex;
+  }
   return augmented[m] === augmented[startIndex] ? m - 1 : startIndex;
 }
 
@@ -323,7 +384,9 @@ export const markProtectedLines = (lines: string[]): boolean[] => {
   for (let i = 0; i < lines.length; i++) {
     if (fenceLen > 0) {
       isProtected[i] = true;
-      if (new RegExp('^\\s*`{' + fenceLen + ',}').test(lines[i])) fenceLen = 0;
+      if (new RegExp('^\\s*`{' + fenceLen + ',}').test(lines[i])) {
+        fenceLen = 0;
+      }
       continue;
     }
     const trimmed = lines[i].trim();
@@ -334,7 +397,9 @@ export const markProtectedLines = (lines: string[]): boolean[] => {
     }
     const end = htmlBlockEndAt(lines, i, closeCache);
     if (end !== -1) {
-      for (let idx = i; idx <= end; idx++) isProtected[idx] = true;
+      for (let idx = i; idx <= end; idx++) {
+        isProtected[idx] = true;
+      }
       i = end;
     }
   }
@@ -348,10 +413,16 @@ export const markProtectedLines = (lines: string[]): boolean[] => {
  * it with `>`, any other tag to its balanced close (or only its own line when
  * it never closes). `closeCache` is per document (see `findHtmlBlockEnd`).
  */
-export function htmlBlockEndAt(lines: string[], i: number, closeCache: Map<string, TagCloseIndex>): number {
+export function htmlBlockEndAt(
+  lines: string[],
+  i: number,
+  closeCache: Map<string, TagCloseIndex>,
+): number {
   const trimmed = lines[i].trim();
   const htmlTagMatch = trimmed.match(HTML_BLOCK_OPEN_RE);
-  if (!htmlTagMatch) return -1;
+  if (!htmlTagMatch) {
+    return -1;
+  }
   const tagName = htmlTagMatch[1].toLowerCase();
   // An opener the sanitizer drops (`<iframe …>`, `<script>`): bounded by the next blank line.
   // Spelled as HTML spells it (`iframe` or `IFRAME`): a capitalised `<Button>` or
@@ -359,18 +430,28 @@ export function htmlBlockEndAt(lines: string[], i: number, closeCache: Map<strin
   // It opens a block only where a paragraph cannot be running (the first line, or after a blank line): a line
   // inside a paragraph stays in it, as it always did, so the paragraph keeps its block id and its `<p>`; the
   // tag is dropped there inline.
-  if (!trimmed.startsWith('</') && DROPPED_HTML_BLOCK_TAGS.has(tagName) && isHtmlTagSpelling(htmlTagMatch[1])) {
+  if (
+    !trimmed.startsWith('</') &&
+    DROPPED_HTML_BLOCK_TAGS.has(tagName) &&
+    isHtmlTagSpelling(htmlTagMatch[1])
+  ) {
     return i === 0 || lines[i - 1].trim() === '' ? droppedHtmlBlockEnd(lines, i, tagName) : -1;
   }
-  if (!HTML_BLOCK_TAGS.has(tagName)) return -1;
+  if (!HTML_BLOCK_TAGS.has(tagName)) {
+    return -1;
+  }
   let end = i;
   if (trimmed.startsWith('</')) {
-    while (end + 1 < lines.length && lines[end + 1].trim() !== '') end++;
+    while (end + 1 < lines.length && lines[end + 1].trim() !== '') {
+      end++;
+    }
   } else if (VOID_HTML_TAGS.has(tagName)) {
     // Void element (e.g. <img>): no closing tag, but attributes can wrap across
     // lines. Consume until the line that actually closes the tag with `>` so a
     // multi-line <img> isn't truncated to a bare `<img` fragment.
-    while (!lines[end].includes('>') && end + 1 < lines.length && lines[end + 1].trim() !== '') end++;
+    while (!lines[end].includes('>') && end + 1 < lines.length && lines[end + 1].trim() !== '') {
+      end++;
+    }
   } else {
     const openRe = new RegExp(`<${tagName}(?:\\s|>|/|$)`, 'gi');
     const closeRe = new RegExp(`</${tagName}\\s*>`, 'gi');
@@ -380,7 +461,9 @@ export function htmlBlockEndAt(lines: string[], i: number, closeCache: Map<strin
     // <picture>/<div> — do NOT swallow the rest of the document into this
     // block; keep it to the opening line.
     const found = findHtmlBlockEnd(lines, i, tagName, depth, closeCache);
-    if (found > i) end = found;
+    if (found > i) {
+      end = found;
+    }
   }
   return end;
 }
@@ -396,7 +479,9 @@ export function codeFenceCloseIndex(lines: string[], i: number): number {
   const fenceLen = trimmed.match(/^`+/)?.[0].length ?? 3;
   const closingFence = new RegExp('^\\s*`{' + fenceLen + ',}');
   let j = i + 1;
-  while (j < lines.length && !closingFence.test(lines[j])) j++;
+  while (j < lines.length && !closingFence.test(lines[j])) {
+    j++;
+  }
   return j;
 }
 
@@ -409,7 +494,9 @@ export function codeFenceCloseIndex(lines: string[], i: number): number {
  */
 export function codeFenceFor(code: string): string {
   let longest = 0;
-  for (const run of code.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
+  for (const run of code.match(/`+/g) ?? []) {
+    longest = Math.max(longest, run.length);
+  }
   return '`'.repeat(Math.max(3, longest + 1));
 }
 
@@ -430,7 +517,11 @@ export function scanDisplayMath(
   const inlineClose = afterOpen.indexOf(close);
   if (inlineClose !== -1) {
     const body = afterOpen.slice(0, inlineClose).trim();
-    return { body: body ? [body] : [], closeLine: i, remainder: afterOpen.slice(inlineClose + 2).trim() };
+    return {
+      body: body ? [body] : [],
+      closeLine: i,
+      remainder: afterOpen.slice(inlineClose + 2).trim(),
+    };
   }
   const scanned: string[] = afterOpen.trim() ? [afterOpen.trim()] : [];
   let j = i;
@@ -438,11 +529,15 @@ export function scanDisplayMath(
     j++;
     // A blank line ends the search: real display math has no blank line
     // before its close, so a blank means this opener was never closed.
-    if (lines[j].trim() === '') break;
+    if (lines[j].trim() === '') {
+      break;
+    }
     const closeAt = lines[j].indexOf(close);
     if (closeAt !== -1) {
       const before = lines[j].slice(0, closeAt);
-      if (before.trim()) scanned.push(before);
+      if (before.trim()) {
+        scanned.push(before);
+      }
       return { body: scanned, closeLine: j, remainder: lines[j].slice(closeAt + 2).trim() };
     }
     scanned.push(lines[j]);
@@ -461,7 +556,9 @@ export const DIRECTIVE_OPEN_RE = /^:::\s*([a-zA-Z][a-zA-Z0-9-]*)\s*$/;
  */
 export function directiveCloseIndex(lines: string[], i: number): number {
   for (let j = i + 1; j < lines.length; j++) {
-    if (lines[j].trim() === ':::') return j;
+    if (lines[j].trim() === ':::') {
+      return j;
+    }
   }
   return lines.length;
 }
@@ -477,16 +574,22 @@ const resolveRefsInLine = (
   defs: Map<string, string>,
   usedLabels: Set<string>,
 ): string => {
-  if (!line.includes('[')) return line;
+  if (!line.includes('[')) {
+    return line;
+  }
   return line.replace(
     REFERENCE_LINK_RE,
     (match, codeTicks, bang, text, secondBracket, label, offset: number, whole: string) => {
-      if (codeTicks !== undefined) return match; // inline code span: keep verbatim
+      if (codeTicks !== undefined) {
+        return match;
+      } // inline code span: keep verbatim
       let refLabel: string;
       if (secondBracket === undefined) {
         // Shortcut `[text]`: not a link when an inline `(...)` destination
         // follows (that is an inline link the existing renderer already draws).
-        if (whole[offset + match.length] === '(') return match;
+        if (whole[offset + match.length] === '(') {
+          return match;
+        }
         // Nor when it is a task-list checkbox marker at the start of a list
         // item (`- [x]`); the checkbox parser owns that `[x]`, and resolving it
         // against a stray `x`/`X` definition would clobber the item.
@@ -501,7 +604,9 @@ const resolveRefsInLine = (
       const dest = defs.get(normalized);
       // An unknown reference stays literal, matching CommonMark and avoiding
       // false links for bracketed prose like `[TODO]` or array indices.
-      if (!dest) return match;
+      if (!dest) {
+        return match;
+      }
       usedLabels.add(normalized);
       return `${bang}[${text}](${dest})`;
     },
@@ -523,7 +628,9 @@ const resolveRefsInLine = (
  * (non-footnote) references.
  */
 export const resolveReferenceLinks = (markdown: string): string => {
-  if (!markdown.includes('[')) return markdown;
+  if (!markdown.includes('[')) {
+    return markdown;
+  }
   const lines = markdown.split('\n');
   const isProtected = markProtectedLines(lines);
   const defs = new Map<string, string>();
@@ -555,7 +662,9 @@ export const resolveReferenceLinks = (markdown: string): string => {
         const label = normalizeRefLabel(rawLabel);
         const dest = match[2] !== undefined ? match[2] : match[3];
         // First definition wins, per CommonMark.
-        if (label && dest && !defs.has(label)) defs.set(label, dest);
+        if (label && dest && !defs.has(label)) {
+          defs.set(label, dest);
+        }
         defLabelByLine[i] = label;
       }
       // A run of definitions stays eligible; canStartDefinition remains true.
@@ -565,7 +674,9 @@ export const resolveReferenceLinks = (markdown: string): string => {
       canStartDefinition = blank;
     }
   }
-  if (defs.size === 0) return markdown;
+  if (defs.size === 0) {
+    return markdown;
+  }
   const usedLabels = new Set<string>();
   // Resolve references first; definition-shaped lines are passed through
   // unresolved (never fed to resolveRefsInLine) so a definition's own
@@ -576,7 +687,9 @@ export const resolveReferenceLinks = (markdown: string): string => {
   return resolved
     .map((line, i) => {
       const label = defLabelByLine[i];
-      if (label === null || !usedLabels.has(label)) return line;
+      if (label === null || !usedLabels.has(label)) {
+        return line;
+      }
       // Blank in place, preserving this line's own CRLF ending if it had one.
       return line.endsWith('\r') ? '\r' : '';
     })

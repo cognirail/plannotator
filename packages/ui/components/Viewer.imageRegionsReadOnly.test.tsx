@@ -21,18 +21,51 @@ const viewerModule = hasDom ? await import('./Viewer') : null;
 const parserModule = hasDom ? await import('../utils/parser') : null;
 
 const PHRASE = 'keep their slot';
-const MARKDOWN = ['# Status colors', '', `Paused jobs ${PHRASE} in the queue.`, '', '![Job status colors](figures/status-colors.png)', ''].join('\n');
+const MARKDOWN = [
+  '# Status colors',
+  '',
+  `Paused jobs ${PHRASE} in the queue.`,
+  '',
+  '![Job status colors](figures/status-colors.png)',
+  '',
+].join('\n');
 const STAGE = { left: 0, top: 0, width: 1000, height: 600 };
 const SAVED: Annotation[] = [
   {
-    id: 'r1', blockId: 'b', startOffset: 0, endOffset: 0, type: AnnotationType.COMMENT, text: 'the paused box should be grey',
-    originalText: 'figures/status-colors.png', createdA: 1,
-    imageRegion: { v: 1, src: 'figures/status-colors.png', sourceLine: 5, box: { x: 200, y: 200, w: 400, h: 200 }, naturalWidth: 2000, naturalHeight: 1000 },
+    id: 'r1',
+    blockId: 'b',
+    startOffset: 0,
+    endOffset: 0,
+    type: AnnotationType.COMMENT,
+    text: 'the paused box should be grey',
+    originalText: 'figures/status-colors.png',
+    createdA: 1,
+    imageRegion: {
+      v: 1,
+      src: 'figures/status-colors.png',
+      sourceLine: 5,
+      box: { x: 200, y: 200, w: 400, h: 200 },
+      naturalWidth: 2000,
+      naturalHeight: 1000,
+    },
   },
   {
-    id: 'r2', blockId: 'b', startOffset: 0, endOffset: 0, type: AnnotationType.COMMENT, text: 'legend still lists Blocked',
-    originalText: 'figures/status-colors.png', createdA: 2,
-    imageRegion: { v: 1, src: 'figures/status-colors.png', sourceLine: 5, box: { x: 1200, y: 600, w: 300, h: 150 }, naturalWidth: 2000, naturalHeight: 1000 },
+    id: 'r2',
+    blockId: 'b',
+    startOffset: 0,
+    endOffset: 0,
+    type: AnnotationType.COMMENT,
+    text: 'legend still lists Blocked',
+    originalText: 'figures/status-colors.png',
+    createdA: 2,
+    imageRegion: {
+      v: 1,
+      src: 'figures/status-colors.png',
+      sourceLine: 5,
+      box: { x: 1200, y: 600, w: 300, h: 150 },
+      naturalWidth: 2000,
+      naturalHeight: 1000,
+    },
   },
 ];
 
@@ -40,16 +73,25 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
-async function mount(props: { readOnly?: boolean; answerOnly?: boolean; imageRegionCreate?: boolean } = {}): Promise<Annotation[]> {
+async function mount(
+  props: { readOnly?: boolean; answerOnly?: boolean; imageRegionCreate?: boolean } = {},
+): Promise<Annotation[]> {
   const Viewer = viewerModule!.Viewer;
   const added: Annotation[] = [];
   function Host() {
@@ -59,13 +101,16 @@ async function mount(props: { readOnly?: boolean; answerOnly?: boolean; imageReg
         blocks={parserModule!.parseMarkdownToBlocks(MARKDOWN)}
         markdown={MARKDOWN}
         annotations={annotations}
-        onAddAnnotation={(a) => { added.push(a); setAnnotations((list) => [...list, a]); }}
+        onAddAnnotation={(a) => {
+          added.push(a);
+          setAnnotations((list) => [...list, a]);
+        }}
         onDeleteAnnotation={() => {}}
         onEditAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
-        inputMethod="drag"
+        mode='comment'
+        inputMethod='drag'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -96,29 +141,48 @@ async function openViewer(): Promise<HTMLElement> {
   const img = stage.querySelector<HTMLImageElement>('[data-lightbox-image]')!;
   Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 2000 });
   Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 1000 });
-  await act(async () => { img.dispatchEvent(new Event('load')); });
+  await act(async () => {
+    img.dispatchEvent(new Event('load'));
+  });
   await settle();
   return stage;
 }
 
 async function pointer(target: HTMLElement, type: string, x: number, y: number) {
   await act(async () => {
-    target.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: x, clientY: y, button: 0, pointerType: 'mouse', bubbles: true, cancelable: true }));
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 1,
+        clientX: x,
+        clientY: y,
+        button: 0,
+        pointerType: 'mouse',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
 }
 
 /** What Tab reaches in the large-picture view. */
 function tabStops(): HTMLElement[] {
   const viewer = document.querySelector<HTMLElement>('[data-image-lightbox]')!;
-  return [...viewer.querySelectorAll<HTMLElement>('button, [href], input, textarea, select, [tabindex]')]
-    .filter((el) => el.tabIndex >= 0 && !el.closest('[inert], [hidden]'));
+  return [
+    ...viewer.querySelectorAll<HTMLElement>('button, [href], input, textarea, select, [tabindex]'),
+  ].filter((el) => el.tabIndex >= 0 && !el.closest('[inert], [hidden]'));
 }
 
 async function selectPhrase(): Promise<void> {
-  const walker = document.createTreeWalker(document.querySelector('article')!, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(
+    document.querySelector('article')!,
+    NodeFilter.SHOW_TEXT,
+  );
   let node: Text | null = null;
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (n.textContent?.includes(PHRASE)) { node = n as Text; break; }
+    if (n.textContent?.includes(PHRASE)) {
+      node = n as Text;
+      break;
+    }
   }
   const start = node!.textContent!.indexOf(PHRASE);
   const range = document.createRange();
@@ -126,7 +190,11 @@ async function selectPhrase(): Promise<void> {
   range.setEnd(node!, start + PHRASE.length);
   window.getSelection()!.removeAllRanges();
   window.getSelection()!.addRange(range);
-  await act(async () => { document.querySelector('article')!.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true })); });
+  await act(async () => {
+    document
+      .querySelector('article')!
+      .dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  });
   await settle();
 }
 
@@ -152,7 +220,9 @@ async function expectSeeOnly(added: Annotation[], before: number): Promise<void>
   expect(drawer.querySelector('[data-annotation-id="r1"]')).not.toBeNull();
   await act(async () => card.click());
   await settle();
-  expect(viewer.querySelector('[data-region-box="r2"]')!.hasAttribute('data-region-selected')).toBe(true);
+  expect(viewer.querySelector('[data-region-box="r2"]')!.hasAttribute('data-region-selected')).toBe(
+    true,
+  );
 
   // No dead control: everything Tab reaches is enabled, and none of it is a way to make a comment.
   const stops = tabStops();
@@ -188,11 +258,20 @@ describe.if(hasDom)('picture comments a reader may see but not make', () => {
       field.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => {
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true }));
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
     await settle();
     expect(added.map((a) => a.text)).toEqual(['Say how long.']);
-    expect([...article.querySelectorAll('mark.annotation-highlight')].map((m) => m.textContent).join('')).toBe(PHRASE);
+    expect(
+      [...article.querySelectorAll('mark.annotation-highlight')].map((m) => m.textContent).join(''),
+    ).toBe(PHRASE);
 
     await expectSeeOnly(added, 1);
   });

@@ -80,7 +80,9 @@ export const OpenInAppButton: React.FC<OpenInAppButtonProps> = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
   useLayoutEffect(() => {
-    if (!armed || !refocus.current) return;
+    if (!armed || !refocus.current) {
+      return;
+    }
     refocus.current = false;
     triggerRef.current?.focus();
   }, [armed]);
@@ -88,23 +90,27 @@ export const OpenInAppButton: React.FC<OpenInAppButtonProps> = ({
 
   useEffect(() => {
     return () => {
-      if (errorTimer.current) clearTimeout(errorTimer.current);
+      if (errorTimer.current) {
+        clearTimeout(errorTimer.current);
+      }
     };
   }, []);
 
   const list = apps ?? [];
   // Apps are launchable: server says available, the surface allows it, the path
   // is resolvable, and at least one app was detected.
-  const openable =
-    available === true && canOpen && !!filePath && list.length > 0;
+  const openable = available === true && canOpen && !!filePath && list.length > 0;
 
   // Nothing to do: can't open AND nothing to copy. Also preserve the
   // "hide when unavailable" behavior for surfaces whose only copy action is the
   // path (annotate in a remote session) — show the standalone menu only when
   // there's a diff to copy.
   const hasExtras = typeof extraItems === 'function' || !!extraItems?.length;
-  if (!openable && !diffText && !hasExtras) return null;
-  const extras = typeof extraItems === 'function' ? (armed ? extraItems() : []) : extraItems ?? [];
+  if (!openable && !diffText && !hasExtras) {
+    return null;
+  }
+  const extras =
+    typeof extraItems === 'function' ? (armed ? extraItems() : []) : (extraItems ?? []);
 
   // Resolve the active app: last-used if still detected, else reveal, else first.
   const resolvedId = list.some((a) => a.id === currentId)
@@ -116,12 +122,16 @@ export const OpenInAppButton: React.FC<OpenInAppButtonProps> = ({
 
   const flashError = (msg: string) => {
     setError(msg);
-    if (errorTimer.current) clearTimeout(errorTimer.current);
+    if (errorTimer.current) {
+      clearTimeout(errorTimer.current);
+    }
     errorTimer.current = setTimeout(() => setError(null), 4000);
   };
 
   const open = async (appId: string) => {
-    if (!filePath || busy) return;
+    if (!filePath || busy) {
+      return;
+    }
     setBusy(true);
     setError(null);
     const at = typeof line === 'function' ? line() : line;
@@ -130,20 +140,20 @@ export const OpenInAppButton: React.FC<OpenInAppButtonProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // The stale-tab guard: a server that took over this port refuses it.
-        body: JSON.stringify(withServerSession({
-          filePath,
-          base: base ?? null,
-          appId,
-          ...(typeof at === 'number' && Number.isSafeInteger(at) && at > 0 ? { line: at } : {}),
-        })),
+        body: JSON.stringify(
+          withServerSession({
+            filePath,
+            base: base ?? null,
+            appId,
+            ...(typeof at === 'number' && Number.isSafeInteger(at) && at > 0 ? { line: at } : {}),
+          }),
+        ),
       });
       if (await noteServerSessionMismatch(res)) {
         flashError('This review was replaced. Reload the page.');
         return;
       }
-      const data = (await res.json().catch(() => null)) as
-        | { ok: boolean; error?: string }
-        | null;
+      const data = (await res.json().catch(() => null)) as { ok: boolean; error?: string } | null;
       if (!res.ok || !data || data.ok === false) {
         flashError(data?.error || 'Failed to open');
       }
@@ -173,56 +183,72 @@ export const OpenInAppButton: React.FC<OpenInAppButtonProps> = ({
   ].filter((g) => g.length > 0);
 
   const Spinner = (
-    <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+    <svg className='w-3.5 h-3.5 animate-spin' fill='none' viewBox='0 0 24 24'>
+      <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
       <path
-        className="opacity-75"
-        fill="currentColor"
-        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+        className='opacity-75'
+        fill='currentColor'
+        d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'
       />
     </svg>
   );
 
   const isDisabled = disabled || busy;
   const triggerClass = `pn-hit-target text-xs flex items-center py-1 transition-colors text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed ${
-    menuOnly ? 'px-1.5 rounded justify-center' : openable ? 'px-1 rounded-r border-l border-border/50' : 'px-1.5 rounded'
+    menuOnly
+      ? 'px-1.5 rounded justify-center'
+      : openable
+        ? 'px-1 rounded-r border-l border-border/50'
+        : 'px-1.5 rounded'
   }`;
   const triggerTitle = openable && !menuOnly ? 'Open in…' : 'File actions';
   const triggerLabel = openable && !menuOnly ? 'Choose app to open in' : 'File actions';
-  const triggerIcon = openable && !menuOnly ? <ChevronDown className="w-3 h-3" /> : <MoreHorizontal className="w-3.5 h-3.5" />;
+  const triggerIcon =
+    openable && !menuOnly ? (
+      <ChevronDown className='w-3 h-3' />
+    ) : (
+      <MoreHorizontal className='w-3.5 h-3.5' />
+    );
 
   return (
-    <div className={`flex items-center gap-1 ${quiet ? 'opacity-0 group-hover/file-header:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100 transition-opacity' : ''}`} data-open-in-quiet={quiet ? '' : undefined}>
-      <div className="flex items-center">
+    <div
+      className={`flex items-center gap-1 ${quiet ? 'opacity-0 group-hover/file-header:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100 transition-opacity' : ''}`}
+      data-open-in-quiet={quiet ? '' : undefined}>
+      <div className='flex items-center'>
         {/* Primary: open in the current app (only when launchable). */}
         {openable && currentApp && !menuOnly && (
           <button
-            type="button"
+            type='button'
             onClick={() => open(resolvedId)}
             disabled={isDisabled}
             className={`text-xs flex items-center gap-1 py-1 rounded-l transition-colors text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed ${
               showLabel ? 'pl-2 pr-1.5' : 'px-1.5'
             }`}
             title={error ?? currentApp.label}
-            aria-label={`Open in ${currentApp.label}`}
-          >
-            {busy ? Spinner : quiet ? <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> : <AppIcon id={currentApp.icon} className="w-3.5 h-3.5" />}
-            {showLabel && <span className="whitespace-nowrap">{currentApp.label}</span>}
+            aria-label={`Open in ${currentApp.label}`}>
+            {busy ? (
+              Spinner
+            ) : quiet ? (
+              <ExternalLink className='w-3.5 h-3.5' aria-hidden='true' />
+            ) : (
+              <AppIcon id={currentApp.icon} className='w-3.5 h-3.5' />
+            )}
+            {showLabel && <span className='whitespace-nowrap'>{currentApp.label}</span>}
           </button>
         )}
         {/* Chevron (with primary) or standalone overflow (copy-only). */}
         {!armed ? (
           <button
-            type="button"
+            type='button'
             disabled={isDisabled}
             className={triggerClass}
             title={triggerTitle}
             aria-label={triggerLabel}
             data-pn-touch-target={menuOnly ? '' : undefined}
             data-pn-touch-target-icon={menuOnly ? '' : undefined}
-            aria-haspopup="menu"
+            aria-haspopup='menu'
             aria-expanded={false}
-            data-open-in-trigger=""
+            data-open-in-trigger=''
             onPointerEnter={() => setArmed(true)}
             onFocus={() => {
               refocus.current = true;
@@ -231,95 +257,92 @@ export const OpenInAppButton: React.FC<OpenInAppButtonProps> = ({
             onClick={() => {
               setArmed(true);
               setMenuOpen(true);
-            }}
-          >
+            }}>
             {triggerIcon}
           </button>
         ) : (
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenuTrigger
-            render={
-              <button
-                ref={triggerRef}
-                type="button"
-                disabled={isDisabled}
-                className={triggerClass}
-                title={triggerTitle}
-                aria-label={triggerLabel}
-                data-pn-touch-target={menuOnly ? '' : undefined}
-                data-pn-touch-target-icon={menuOnly ? '' : undefined}
-                data-open-in-trigger=""
-              />
-            }
-          >
-            {triggerIcon}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            sideOffset={6}
-            className="min-w-[12rem]"
-            // Don't snap focus (and its focus ring) back onto the trigger when
-            // the menu closes — that left-edge bar reads as a stray artifact.
-            finalFocus={false}
-          >
-            {menuHeader}
-            {menuHeader != null && <DropdownMenuSeparator />}
-            {extras.map((item) => (
-              <DropdownMenuItem key={item.label} onClick={item.onSelect} className="text-[13px]" data-open-in-extra={item.label}>
-                {item.icon}
-                <span className="flex-1">{item.label}</span>
-              </DropdownMenuItem>
-            ))}
-            {extras.length > 0 && (openable || filePath || diffText) && <DropdownMenuSeparator />}
-            {openable &&
-              grouped.map((group, gi) => (
-                <React.Fragment key={group[0].kind}>
-                  {gi > 0 && <DropdownMenuSeparator />}
-                  {group.map((app) => (
-                    <DropdownMenuItem
-                      key={app.id}
-                      closeOnClick={false}
-                      onClick={() => selectApp(app.id)}
-                      className="text-[13px]"
-                    >
-                      <AppIcon id={app.icon} className="w-4 h-4" />
-                      <span className="flex-1 truncate">{app.label}</span>
-                      {app.id === resolvedId && <Check className="w-3.5 h-3.5 text-foreground" />}
-                    </DropdownMenuItem>
-                  ))}
-                </React.Fragment>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  ref={triggerRef}
+                  type='button'
+                  disabled={isDisabled}
+                  className={triggerClass}
+                  title={triggerTitle}
+                  aria-label={triggerLabel}
+                  data-pn-touch-target={menuOnly ? '' : undefined}
+                  data-pn-touch-target-icon={menuOnly ? '' : undefined}
+                  data-open-in-trigger=''
+                />
+              }>
+              {triggerIcon}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align='end'
+              sideOffset={6}
+              className='min-w-[12rem]'
+              // Don't snap focus (and its focus ring) back onto the trigger when
+              // the menu closes — that left-edge bar reads as a stray artifact.
+              finalFocus={false}>
+              {menuHeader}
+              {menuHeader != null && <DropdownMenuSeparator />}
+              {extras.map((item) => (
+                <DropdownMenuItem
+                  key={item.label}
+                  onClick={item.onSelect}
+                  className='text-[13px]'
+                  data-open-in-extra={item.label}>
+                  {item.icon}
+                  <span className='flex-1'>{item.label}</span>
+                </DropdownMenuItem>
               ))}
-            {openable && (filePath || diffText) && <DropdownMenuSeparator />}
-            {filePath && (
-              <DropdownMenuItem
-                closeOnClick={false}
-                onClick={() => void copyText(filePath)}
-                className="text-[13px]"
-              >
-                <Copy className="w-4 h-4" />
-                <span className="flex-1">Copy path</span>
-              </DropdownMenuItem>
-            )}
-            {diffText && (
-              <DropdownMenuItem
-                closeOnClick={false}
-                onClick={() => void copyText(diffText)}
-                className="text-[13px]"
-              >
-                <Copy className="w-4 h-4" />
-                <span className="flex-1">Copy file diff</span>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+              {extras.length > 0 && (openable || filePath || diffText) && <DropdownMenuSeparator />}
+              {openable &&
+                grouped.map((group, gi) => (
+                  <React.Fragment key={group[0].kind}>
+                    {gi > 0 && <DropdownMenuSeparator />}
+                    {group.map((app) => (
+                      <DropdownMenuItem
+                        key={app.id}
+                        closeOnClick={false}
+                        onClick={() => selectApp(app.id)}
+                        className='text-[13px]'>
+                        <AppIcon id={app.icon} className='w-4 h-4' />
+                        <span className='flex-1 truncate'>{app.label}</span>
+                        {app.id === resolvedId && <Check className='w-3.5 h-3.5 text-foreground' />}
+                      </DropdownMenuItem>
+                    ))}
+                  </React.Fragment>
+                ))}
+              {openable && (filePath || diffText) && <DropdownMenuSeparator />}
+              {filePath && (
+                <DropdownMenuItem
+                  closeOnClick={false}
+                  onClick={() => void copyText(filePath)}
+                  className='text-[13px]'>
+                  <Copy className='w-4 h-4' />
+                  <span className='flex-1'>Copy path</span>
+                </DropdownMenuItem>
+              )}
+              {diffText && (
+                <DropdownMenuItem
+                  closeOnClick={false}
+                  onClick={() => void copyText(diffText)}
+                  className='text-[13px]'>
+                  <Copy className='w-4 h-4' />
+                  <span className='flex-1'>Copy file diff</span>
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
       {error && (
         <span
-          role="status"
-          aria-live="polite"
-          className="text-xs text-destructive truncate max-w-[12rem]"
-        >
+          role='status'
+          aria-live='polite'
+          className='text-xs text-destructive truncate max-w-[12rem]'>
           {error}
         </span>
       )}

@@ -18,13 +18,15 @@ import {
   PLANNOTATOR_SERVER_HEADER,
   PLANNOTATOR_SERVER_HEADER_VALUE,
   isLiveProxiedRequest,
-} from "@plannotator/shared/plannotator-server-marker";
+} from '@plannotator/shared/plannotator-server-marker';
 
-export { PLANNOTATOR_SERVER_HEADER } from "@plannotator/shared/plannotator-server-marker";
+export { PLANNOTATOR_SERVER_HEADER } from '@plannotator/shared/plannotator-server-marker';
 
 /** Set the header on a response, copying it when its headers are immutable. */
 export function markPlannotatorResponse<T>(response: T): T {
-  if (!(response instanceof Response)) return response;
+  if (!(response instanceof Response)) {
+    return response;
+  }
   try {
     response.headers.set(PLANNOTATOR_SERVER_HEADER, PLANNOTATOR_SERVER_HEADER_VALUE);
     return response;
@@ -41,9 +43,9 @@ export function liveProxiedRefusal(): Response {
   return new Response(LIVE_PROXIED_REFUSED_MESSAGE, {
     status: 403,
     headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "X-Content-Type-Options": "nosniff",
-      "X-Plannotator-Error": LIVE_PROXIED_REFUSED_CODE,
+      'Content-Type': 'text/plain; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Plannotator-Error': LIVE_PROXIED_REFUSED_CODE,
       [PLANNOTATOR_SERVER_HEADER]: PLANNOTATOR_SERVER_HEADER_VALUE,
     },
   });
@@ -54,9 +56,13 @@ type Handler = (this: unknown, ...args: unknown[]) => unknown;
 function wrapFetch(handler: Handler): Handler {
   return function (this: unknown, ...args: unknown[]) {
     const req = args[0];
-    if (req instanceof Request && isLiveProxiedRequest(req.headers)) return liveProxiedRefusal();
+    if (req instanceof Request && isLiveProxiedRequest(req.headers)) {
+      return liveProxiedRefusal();
+    }
     const result = handler.apply(this, args);
-    if (result instanceof Promise) return result.then(markPlannotatorResponse);
+    if (result instanceof Promise) {
+      return result.then(markPlannotatorResponse);
+    }
     return markPlannotatorResponse(result);
   };
 }
@@ -64,7 +70,9 @@ function wrapFetch(handler: Handler): Handler {
 function wrapError(handler: Handler): Handler {
   return function (this: unknown, ...args: unknown[]) {
     const result = handler.apply(this, args);
-    if (result instanceof Promise) return result.then(markPlannotatorResponse);
+    if (result instanceof Promise) {
+      return result.then(markPlannotatorResponse);
+    }
     return markPlannotatorResponse(result);
   };
 }
@@ -72,7 +80,11 @@ function wrapError(handler: Handler): Handler {
 /** Wrap `fetch` and `error` of Bun.serve options (see the header). */
 export function withPlannotatorServerHeader<T extends object>(options: T): T {
   const record = options as Record<string, unknown>;
-  if (typeof record.fetch === "function") record.fetch = wrapFetch(record.fetch as Handler);
-  if (typeof record.error === "function") record.error = wrapError(record.error as Handler);
+  if (typeof record.fetch === 'function') {
+    record.fetch = wrapFetch(record.fetch as Handler);
+  }
+  if (typeof record.error === 'function') {
+    record.error = wrapError(record.error as Handler);
+  }
   return options;
 }

@@ -70,30 +70,36 @@ export function useDiagramRender(
     // screen until the new result lands, so a typing burst does not blink.
     setState((current) => {
       const error = current.error?.runtimeUnavailable ? null : current.error;
-      return current.pending && error === current.error ? current : { ...current, error, pending: true };
+      return current.pending && error === current.error
+        ? current
+        : { ...current, error, pending: true };
     });
-    void renderDiagram(kind, renderId, source, theme, accept ? { accept } : undefined).then((result: DiagramRenderResult) => {
-      if (cancelled) return;
-      if (isRenderError(result)) {
-        const error = {
-          message: result.message,
-          line: result.line,
-          runtimeUnavailable: result.runtimeUnavailable,
-          ...(result.chunkFailed ? { chunkFailed: true } : {}),
-          ...(result.refused ? { refused: true } : {}),
-        };
-        setState((current) => ({ ...current, error, pending: false }));
-        return;
-      }
-      const svgNode = result.svgNode;
-      setState((current) => ({
-        svgNode,
-        renderId,
-        renderVersion: current.renderVersion + 1,
-        error: null,
-        pending: false,
-      }));
-    });
+    void renderDiagram(kind, renderId, source, theme, accept ? { accept } : undefined).then(
+      (result: DiagramRenderResult) => {
+        if (cancelled) {
+          return;
+        }
+        if (isRenderError(result)) {
+          const error = {
+            message: result.message,
+            line: result.line,
+            runtimeUnavailable: result.runtimeUnavailable,
+            ...(result.chunkFailed ? { chunkFailed: true } : {}),
+            ...(result.refused ? { refused: true } : {}),
+          };
+          setState((current) => ({ ...current, error, pending: false }));
+          return;
+        }
+        const svgNode = result.svgNode;
+        setState((current) => ({
+          svgNode,
+          renderId,
+          renderVersion: current.renderVersion + 1,
+          error: null,
+          pending: false,
+        }));
+      },
+    );
     return () => {
       cancelled = true;
     };

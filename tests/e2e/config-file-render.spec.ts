@@ -47,7 +47,10 @@ const SEEN_COOKIES = [
 ];
 
 /** Runs `plannotator annotate <target>` and hands back its URL and process. */
-async function startAnnotate(root: string, target: string): Promise<{ child: ChildProcess; url: string }> {
+async function startAnnotate(
+  root: string,
+  target: string,
+): Promise<{ child: ChildProcess; url: string }> {
   const readyFile = join(root, `ready-${Date.now()}.jsonl`);
   const env = {
     PATH: process.env.PATH ?? '',
@@ -63,8 +66,12 @@ async function startAnnotate(root: string, target: string): Promise<{ child: Chi
     PLANNOTATOR_UPDATE_CHECK: '0',
   };
   const child = spawn(binary, ['annotate', target], { env, cwd: root, stdio: 'ignore' });
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   return { child, url };
 }
 
@@ -91,7 +98,11 @@ async function expectTomlCodeBlock(page: Page): Promise<void> {
   await expect(documentCode(page)).toHaveText(TOML);
   // Shiki has run: the tokens carry their colours.
   await expect(documentCode(page).locator('span[style]').first()).toBeAttached();
-  await expect(page.locator('[data-block-id] :is(h1, h2, h3, h4, h5, h6), :is(h1, h2, h3, h4, h5, h6)[data-block-id]')).toHaveCount(0);
+  await expect(
+    page.locator(
+      '[data-block-id] :is(h1, h2, h3, h4, h5, h6), :is(h1, h2, h3, h4, h5, h6)[data-block-id]',
+    ),
+  ).toHaveCount(0);
 }
 
 /** Drags across `text` inside the code block, the way a reviewer selects it. */
@@ -116,7 +127,9 @@ async function selectInCode(page: Page, text: string): Promise<void> {
   await page.mouse.up();
 }
 
-test('a .toml opened on its own is one TOML code block, and a line in it takes a comment', async ({ browser }) => {
+test('a .toml opened on its own is one TOML code block, and a line in it takes a comment', async ({
+  browser,
+}) => {
   expect(existsSync(binary), `build the binary first: ${binary}`).toBe(true);
   const root = inboxScratch('plannotator-config-render-e2e-');
   mkdirSync(join(root, 'data'), { recursive: true });
@@ -124,7 +137,9 @@ test('a .toml opened on its own is one TOML code block, and a line in it takes a
   const { child, url } = await startAnnotate(root, join(root, 'config.toml'));
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
-    await context.addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })));
+    await context.addCookies(
+      SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })),
+    );
     const page = await context.newPage();
     await page.goto(url);
     await expectTomlCodeBlock(page);
@@ -157,7 +172,9 @@ test('a .toml picked from a folder session is the same TOML code block', async (
   const { child, url } = await startAnnotate(root, folder);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
-    await context.addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })));
+    await context.addCookies(
+      SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })),
+    );
     const page = await context.newPage();
     await page.goto(url);
     await page.locator('button[title="config.toml"]').click();
@@ -169,7 +186,9 @@ test('a .toml picked from a folder session is the same TOML code block', async (
   }
 });
 
-test('the version diff of a .toml is code in every rendered mode, and a changed block takes a comment', async ({ browser }) => {
+test('the version diff of a .toml is code in every rendered mode, and a changed block takes a comment', async ({
+  browser,
+}) => {
   expect(existsSync(binary), `build the binary first: ${binary}`).toBe(true);
   const root = inboxScratch('plannotator-config-render-diff-e2e-');
   mkdirSync(join(root, 'data'), { recursive: true });
@@ -179,18 +198,31 @@ test('the version diff of a .toml is code in every rendered mode, and a changed 
   const first = await startAnnotate(root, file);
   await stop(first.child, first.url);
   // Version 2: a comment and a value changed.
-  writeFileSync(file, TOML.replace('(version 1)', '(version 2)').replace('localhost:5432', 'db:5432'));
+  writeFileSync(
+    file,
+    TOML.replace('(version 1)', '(version 2)').replace('localhost:5432', 'db:5432'),
+  );
   const { child, url } = await startAnnotate(root, file);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
-    await context.addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })));
+    await context.addCookies(
+      SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })),
+    );
     const page = await context.newPage();
     await page.goto(url);
     await expect(documentCode(page)).toHaveClass(/language-toml/);
-    await page.locator("button[title='Changes since you last reviewed this file']:visible").first().dispatchEvent('click');
+    await page
+      .locator("button[title='Changes since you last reviewed this file']:visible")
+      .first()
+      .dispatchEvent('click');
 
-    const diff = page.locator('article').filter({ has: page.locator('button[title="Block-level stacked diff (old above new)"]') });
-    for (const mode of ['Word-level inline diff (experimental)', 'Block-level stacked diff (old above new)']) {
+    const diff = page
+      .locator('article')
+      .filter({ has: page.locator('button[title="Block-level stacked diff (old above new)"]') });
+    for (const mode of [
+      'Word-level inline diff (experimental)',
+      'Block-level stacked diff (old above new)',
+    ]) {
       await diff.locator(`button[title="${mode}"]`).click();
       await expect(diff.locator('pre[data-plan-diff-code]').first()).toBeVisible();
       await expect(diff.locator('h1, h2, h3, h4, h5, h6')).toHaveCount(0);

@@ -28,4 +28,6 @@ export const reviewAnnotationToolbarShortcuts = defineShortcutScope({
   },
 });
 
-export const useReviewAnnotationToolbarShortcuts = createShortcutScopeHook(reviewAnnotationToolbarShortcuts);
+export const useReviewAnnotationToolbarShortcuts = createShortcutScopeHook(
+  reviewAnnotationToolbarShortcuts,
+);

@@ -84,17 +84,27 @@ export function useCommitsView({
     // A page-1 fetch supersedes any in-flight paging request, whose
     // generation-skipped `finally` will never clear its own flag — reset it
     // here or "Show more" stays stuck disabled as "Loading…".
-    if (!before) setIsLoadingMore(false);
+    if (!before) {
+      setIsLoadingMore(false);
+    }
     setError(null);
     try {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
-      if (before) params.set('before', before);
+      if (before) {
+        params.set('before', before);
+      }
       const res = await fetch(`/api/commits?${params}`);
       const data = (await res.json()) as CommitHistoryPage & { error?: string };
-      if (generation !== generationRef.current) return;
-      if (!res.ok || data.error) throw new Error(data.error || 'Failed to load commits');
+      if (generation !== generationRef.current) {
+        return;
+      }
+      if (!res.ok || data.error) {
+        throw new Error(data.error || 'Failed to load commits');
+      }
       setCommits((prev) => {
-        if (!before) return data.commits;
+        if (!before) {
+          return data.commits;
+        }
         // Append, deduping on sha — a concurrent refresh or a history that
         // moved between pages could otherwise repeat rows.
         const seen = new Set(prev.map((c) => c.sha));
@@ -103,10 +113,14 @@ export function useCommitsView({
       setBase(data.base || null);
       setHasMore(data.hasMore);
     } catch (err) {
-      if (generation !== generationRef.current) return;
+      if (generation !== generationRef.current) {
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Failed to load commits');
     } finally {
-      if (generation === generationRef.current) setBusy(false);
+      if (generation === generationRef.current) {
+        setBusy(false);
+      }
     }
   }, []);
 
@@ -117,7 +131,9 @@ export function useCommitsView({
   // rows that belong to another history.
   const loadedContextKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     if (loadedContextKeyRef.current !== contextKey) {
       loadedContextKeyRef.current = contextKey;
       setCommits([]);
@@ -147,10 +163,16 @@ export function useCommitsView({
     const generation = generationRef.current;
     try {
       const res = await fetch(`/api/commits?limit=${PAGE_SIZE}`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        return;
+      }
       const data = (await res.json()) as CommitHistoryPage & { error?: string };
-      if (data.error) return;
-      if (generation !== generationRef.current) return;
+      if (data.error) {
+        return;
+      }
+      if (generation !== generationRef.current) {
+        return;
+      }
       const current = commitsRef.current;
       const sameHead = data.commits[0]?.sha === current[0]?.sha;
       // Boundary compared over the overlap window: the current list may be
@@ -159,12 +181,18 @@ export function useCommitsView({
       // divider that deep re-syncs on the next full reload).
       const window = Math.min(data.commits.length, current.length);
       const boundaryIn = (list: readonly CommitListEntry[]): number => {
-        for (let i = 0; i < window; i++) if (list[i].isPastBase) return i;
+        for (let i = 0; i < window; i++) {
+          if (list[i].isPastBase) {
+            return i;
+          }
+        }
         return -1;
       };
       const sameBoundary = boundaryIn(data.commits) === boundaryIn(current);
       const sameBase = (data.base || null) === baseRef.current;
-      if (sameHead && sameBoundary && sameBase) return;
+      if (sameHead && sameBoundary && sameBase) {
+        return;
+      }
       generationRef.current++;
       setCommits(data.commits);
       setBase(data.base || null);
@@ -181,7 +209,9 @@ export function useCommitsView({
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     const timer = setInterval(() => {
       void checkForNewCommits();
     }, POLL_INTERVAL_MS);
@@ -190,7 +220,9 @@ export function useCommitsView({
 
   const showMore = useCallback(() => {
     const last = commitsRef.current[commitsRef.current.length - 1];
-    if (last) void fetchPage(last.sha);
+    if (last) {
+      void fetchPage(last.sha);
+    }
   }, [fetchPage]);
 
   const refresh = useCallback(() => {
@@ -209,20 +241,28 @@ export function useCommitsView({
       autoSelectDone.current = false;
       return;
     }
-    if (autoSelectDone.current) return;
+    if (autoSelectDone.current) {
+      return;
+    }
     if (activeCommitSha) {
       autoSelectDone.current = true;
       return;
     }
-    if (isLoadingDiff) return;
+    if (isLoadingDiff) {
+      return;
+    }
     const head = commits.find((c) => c.isHead) ?? commits[0];
-    if (!head) return;
+    if (!head) {
+      return;
+    }
     autoSelectDone.current = true;
     onOpenCommit(head.sha);
   }, [enabled, activeCommitSha, isLoadingDiff, commits, onOpenCommit]);
 
   const veilActive =
-    enabled && !diffError && !error &&
+    enabled &&
+    !diffError &&
+    !error &&
     (isLoadingDiff || (!activeCommitSha && (isLoading || commits.length > 0)));
 
   return { commits, base, hasMore, isLoading, isLoadingMore, error, showMore, refresh, veilActive };

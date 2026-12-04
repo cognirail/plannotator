@@ -18,7 +18,10 @@ const hasDom = typeof document !== 'undefined';
 
 type HookResult = ReturnType<typeof useAIChat>;
 
-const CONTEXT: AIContext = { mode: 'annotate', annotate: { content: '# Doc', filePath: '/repo/doc.md' } };
+const CONTEXT: AIContext = {
+  mode: 'annotate',
+  annotate: { content: '# Doc', filePath: '/repo/doc.md' },
+};
 
 function sse(...messages: unknown[]): Response {
   const body = messages.map((m) => `data: ${JSON.stringify(m)}\n\n`).join('') + 'data: [DONE]\n\n';
@@ -35,7 +38,9 @@ let host: HTMLDivElement | null = null;
 
 afterEach(async () => {
   resetAITransport();
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
@@ -65,31 +70,45 @@ describe.if(hasDom)('useAIChat — Ask this session', () => {
       permission: () => {},
     } satisfies AITransport);
     const chat = await mount();
-    await act(async () => { await chat.current!.ask({ prompt: 'q' }); });
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'q' });
+    });
     expect(queries).toEqual([{ sessionId: 's1', prompt: 'q' }]);
   });
 
   test('agent_busy → "Ask when it finishes" re-asks in place with the wait policy', async () => {
-    const queries: Array<Record<string, unknown>> = [];
+    const queries: Record<string, unknown>[] = [];
     setAITransport({
       session: async () => Response.json({ sessionId: 's1' }),
       query: async (body) => {
         queries.push(body as Record<string, unknown>);
         if (queries.length === 1) {
-          return sse({ type: 'error', code: 'agent_busy', error: 'The session is busy with another turn.' });
+          return sse({
+            type: 'error',
+            code: 'agent_busy',
+            error: 'The session is busy with another turn.',
+          });
         }
-        return sse({ type: 'status', status: 'waiting' }, { type: 'status', status: 'running' }, { type: 'text_delta', delta: 'answer' });
+        return sse(
+          { type: 'status', status: 'waiting' },
+          { type: 'status', status: 'running' },
+          { type: 'text_delta', delta: 'answer' },
+        );
       },
       abort: async () => {},
       permission: () => {},
     } satisfies AITransport);
     const chat = await mount();
 
-    await act(async () => { await chat.current!.ask({ prompt: 'why?' }); });
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'why?' });
+    });
     const busy = chat.current!.messages[0];
     expect(busy.response.errorCode).toBe('agent_busy');
 
-    await act(async () => { await chat.current!.retry(busy.question.id, { busyPolicy: 'wait' }); });
+    await act(async () => {
+      await chat.current!.retry(busy.question.id, { busyPolicy: 'wait' });
+    });
     expect(queries[1]).toEqual({ sessionId: 's1', prompt: 'why?', busyPolicy: 'wait' });
     expect(chat.current!.messages).toHaveLength(1);
     const answered = chat.current!.messages[0].response;
@@ -101,23 +120,29 @@ describe.if(hasDom)('useAIChat — Ask this session', () => {
   // An "Explain this finding" ask: the chat shows the short line, the session
   // gets the full prompt, and the busy re-ask keeps both.
   test('a display prompt shows in the chat; the session gets the full prompt, also on the re-ask', async () => {
-    const queries: Array<Record<string, unknown>> = [];
+    const queries: Record<string, unknown>[] = [];
     setAITransport({
       session: async () => Response.json({ sessionId: 's1' }),
       query: async (body) => {
         queries.push(body as Record<string, unknown>);
-        if (queries.length === 1) return sse({ type: 'error', code: 'agent_busy', error: 'busy' });
+        if (queries.length === 1) {
+          return sse({ type: 'error', code: 'agent_busy', error: 'busy' });
+        }
         return sse({ type: 'text_delta', delta: 'answer' });
       },
       abort: async () => {},
       permission: () => {},
     } satisfies AITransport);
     const chat = await mount();
-    await act(async () => { await chat.current!.ask({ prompt: 'FULL PROMPT', displayPrompt: 'Short' }); });
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'FULL PROMPT', displayPrompt: 'Short' });
+    });
     expect(chat.current!.messages[0].question.prompt).toBe('Short');
     expect(queries[0].prompt).toBe('FULL PROMPT');
 
-    await act(async () => { await chat.current!.retry(chat.current!.messages[0].question.id, { busyPolicy: 'wait' }); });
+    await act(async () => {
+      await chat.current!.retry(chat.current!.messages[0].question.id, { busyPolicy: 'wait' });
+    });
     expect(queries[1].prompt).toBe('FULL PROMPT');
     expect(chat.current!.messages[0].question.prompt).toBe('Short');
   });
@@ -136,7 +161,9 @@ describe.if(hasDom)('useAIChat — Ask this session', () => {
       permission: () => {},
     } satisfies AITransport);
     const chat = await mount();
-    await act(async () => { await chat.current!.ask({ prompt: 'why?' }); });
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'why?' });
+    });
     const { response } = chat.current!.messages[0];
     expect(response.text).toBe('Because ');
     expect(response.notice).toBe('NOTE-SENTINEL');
@@ -146,8 +173,8 @@ describe.if(hasDom)('useAIChat — Ask this session', () => {
   });
 
   test('the fallback re-asks on a fresh session of the other provider', async () => {
-    const sessions: Array<Record<string, unknown>> = [];
-    const queries: Array<Record<string, unknown>> = [];
+    const sessions: Record<string, unknown>[] = [];
+    const queries: Record<string, unknown>[] = [];
     setAITransport({
       session: async (body) => {
         sessions.push(body as Record<string, unknown>);
@@ -164,9 +191,13 @@ describe.if(hasDom)('useAIChat — Ask this session', () => {
     } satisfies AITransport);
     const chat = await mount();
 
-    await act(async () => { await chat.current!.ask({ prompt: 'q' }); });
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'q' });
+    });
     const questionId = chat.current!.messages[0].question.id;
-    await act(async () => { await chat.current!.retry(questionId, { providerId: 'pi-sdk' }); });
+    await act(async () => {
+      await chat.current!.retry(questionId, { providerId: 'pi-sdk' });
+    });
 
     expect(sessions.map((s) => s.providerId)).toEqual(['session-bridge', 'pi-sdk']);
     expect(queries[1].sessionId).toBe('s2');
@@ -178,24 +209,39 @@ describe.if(hasDom)('useAIChat — Ask this session', () => {
 describe.if(hasDom)('useAIChat — onDelivered', () => {
   test('called once when the question lands, never for a busy answer, and again on the retry that lands', async () => {
     let calls = 0;
-    const queries: Array<Record<string, unknown>> = [];
+    const queries: Record<string, unknown>[] = [];
     setAITransport({
       session: async () => Response.json({ sessionId: 's1' }),
       query: async (body) => {
         queries.push(body as Record<string, unknown>);
-        if (queries.length === 1) return sse({ type: 'error', code: 'agent_busy', error: 'busy' });
-        return sse({ type: 'text_delta', delta: 'a' }, { type: 'text_delta', delta: 'b' }, { type: 'result', result: 'ab' });
+        if (queries.length === 1) {
+          return sse({ type: 'error', code: 'agent_busy', error: 'busy' });
+        }
+        return sse(
+          { type: 'text_delta', delta: 'a' },
+          { type: 'text_delta', delta: 'b' },
+          { type: 'result', result: 'ab' },
+        );
       },
       abort: async () => {},
       permission: () => {},
     } satisfies AITransport);
     const chat = await mount();
-    await act(async () => { await chat.current!.ask({ prompt: 'q', onDelivered: () => { calls += 1; } }); });
+    await act(async () => {
+      await chat.current!.ask({
+        prompt: 'q',
+        onDelivered: () => {
+          calls += 1;
+        },
+      });
+    });
     expect(calls).toBe(0);
     // The callback never reaches the wire.
     expect(Object.keys(queries[0]!)).not.toContain('onDelivered');
     const busyId = chat.current!.messages[0]!.question.id;
-    await act(async () => { await chat.current!.retry(busyId, { busyPolicy: 'wait' }); });
+    await act(async () => {
+      await chat.current!.retry(busyId, { busyPolicy: 'wait' });
+    });
     expect(calls).toBe(1);
   });
 });

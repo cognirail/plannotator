@@ -50,7 +50,8 @@ test.beforeAll(() => {
 const APP = 'http://app.test';
 
 const FAR = 'https://far.test';
-const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const flow = (label: string) => `flowchart LR\n  A["${label}"] --> B[ok]`;
 const pad = 'x'.repeat(4200);
 
@@ -61,18 +62,34 @@ const CLOSED: Record<string, string> = {
   'label img, //host': flow(`<img src='//far.test/img3.png' width=20 height=20>`),
   'label style url, //host': flow(`<span style='background:url(//far.test/bg2.png)'>x</span>`),
   'label srcset': flow(`<img srcset='${FAR}/srcset.png 1x' width=20 height=20>`),
-  'label picture': flow(`<picture><source srcset='${FAR}/pic.png'><img width=20 height=20></picture>`),
+  'label picture': flow(
+    `<picture><source srcset='${FAR}/pic.png'><img width=20 height=20></picture>`,
+  ),
   'label video poster': flow(`<video poster='${FAR}/poster.png' width=40 height=20></video>`),
-  'label video source': flow(`<video width=40 height=20><source src='${FAR}/v.mp4'><track src='${FAR}/t.vtt'></video>`),
+  'label video source': flow(
+    `<video width=40 height=20><source src='${FAR}/v.mp4'><track src='${FAR}/t.vtt'></video>`,
+  ),
   'label audio': flow(`<audio src='${FAR}/a.mp3' controls></audio>`),
-  'label table background': flow(`<table background='${FAR}/tbg.png'><tr><td background='${FAR}/tdbg.png'>cell</td></tr></table>`),
-  'label svg image': flow(`<svg width=20 height=20><image href='${FAR}/svgimg.png' width=20 height=20></image></svg>`),
+  'label table background': flow(
+    `<table background='${FAR}/tbg.png'><tr><td background='${FAR}/tdbg.png'>cell</td></tr></table>`,
+  ),
+  'label svg image': flow(
+    `<svg width=20 height=20><image href='${FAR}/svgimg.png' width=20 height=20></image></svg>`,
+  ),
   'label style url': flow(`<span style='background:url(${FAR}/bg.png)'>x</span>`),
-  'label style image-set': flow(`<span style='background-image:image-set(url(${FAR}/is.png) 1x)'>x</span>`),
-  'label style -webkit-image-set string': flow(`<span style='background-image:-webkit-image-set(#quot;${FAR}/wis.png#quot; 1x)'>x</span>`),
-  'label style cross-fade': flow(`<span style='background-image:cross-fade(url(${FAR}/cf.png), url(${FAR}/cf2.png), 50%)'>x</span>`),
+  'label style image-set': flow(
+    `<span style='background-image:image-set(url(${FAR}/is.png) 1x)'>x</span>`,
+  ),
+  'label style -webkit-image-set string': flow(
+    `<span style='background-image:-webkit-image-set(#quot;${FAR}/wis.png#quot; 1x)'>x</span>`,
+  ),
+  'label style cross-fade': flow(
+    `<span style='background-image:cross-fade(url(${FAR}/cf.png), url(${FAR}/cf2.png), 50%)'>x</span>`,
+  ),
   'label style cursor': flow(`<span style='cursor:url(${FAR}/cur.png),auto'>x</span>`),
-  'label style list-style-image': flow(`<ul style='list-style-image:url(${FAR}/li.png)'><li>x</li></ul>`),
+  'label style list-style-image': flow(
+    `<ul style='list-style-image:url(${FAR}/li.png)'><li>x</li></ul>`,
+  ),
   'label style escaped url': flow(`<span style='background:u\\72l(${FAR}/esc.png)'>x</span>`),
   'label style C0 escape in url': flow(`<span style='background:url(\\1 ${FAR}/c0.png)'>x</span>`),
   'label style entity paren': flow(`<span style='background:url&#40;${FAR}/ent.png)'>x</span>`),
@@ -98,24 +115,81 @@ const escaped = (file: string) => `https\\00003a\\00002f\\00002ffar.test\\00002f
  * svg paint server in `fill: url(…)` is fetched by Chromium only).
  */
 const BEFORE_ANY_SANITIZER: Record<string, { source: string; everywhere: boolean }> = {
-  'state classDef': { everywhere: true, source: `stateDiagram-v2\n  classDef bad background-image:url(${FAR}/scd.png)\n  [*] --> s1\n  class s1 bad` },
-  'state classDef, //host': { everywhere: true, source: 'stateDiagram-v2\n  classDef bad background-image:url(//far.test/scd2.png)\n  [*] --> s1\n  class s1 bad' },
-  'state classDef, escaped': { everywhere: true, source: `stateDiagram-v2\n  classDef bad background-image:url(${escaped('scd3.png')})\n  [*] --> s1\n  class s1 bad` },
-  'state style, //host': { everywhere: true, source: 'stateDiagram-v2\n  [*] --> s1\n  style s1 background-image:url(//far.test/ssb.png)' },
-  'state style, escaped': { everywhere: true, source: `stateDiagram-v2\n  [*] --> s1\n  style s1 background-image:url(${escaped('sse.png')})` },
-  'state style fill, //host': { everywhere: false, source: 'stateDiagram-v2\n  [*] --> s1\n  style s1 fill:url(//far.test/sst.svg)' },
-  'class diagram style': { everywhere: true, source: `classDiagram\n  class A\n  style A fill:url(${FAR}/c.svg),background-image:url(${FAR}/cb.png)` },
-  'class diagram style, escaped': { everywhere: true, source: `classDiagram\n  class A\n  style A fill:#fff,background-image:url(${escaped('cse.png')})` },
-  'class diagram style fill, //host': { everywhere: false, source: 'classDiagram\n  class A\n  style A fill:url(//far.test/csf.svg)' },
-  'block classDef, //host': { everywhere: true, source: 'block-beta\n  a b\n  classDef bad background-image:url(//far.test/bcd.png)\n  class a bad' },
-  'block classDef, escaped': { everywhere: true, source: `block-beta\n  a b\n  classDef bad background-image:url(${escaped('bcd2.png')})\n  class a bad` },
-  'block style fill, //host': { everywhere: false, source: 'block-beta\n  a b\n  style a fill:url(//far.test/bst.svg)' },
-  'treemap classDef, //host': { everywhere: true, source: 'treemap-beta\n"Root"\n    "A":::bad\n      "A1": 10\n    "B": 20\nclassDef bad background-image:url(//far.test/tcd.png)' },
-  'treemap classDef, escaped': { everywhere: true, source: `treemap-beta\n"Root"\n    "A":::bad\n      "A1": 10\n    "B": 20\nclassDef bad background-image:url(${escaped('tce.png')})` },
-  'sequence actor icon': { everywhere: true, source: `sequenceDiagram\n  participant A\n  properties A: {"icon": "${FAR}/icon.png"}\n  A->>B: hi` },
-  'picture node': { everywhere: true, source: `flowchart LR\n  A@{ img: "${FAR}/shape.png", label: "pic", w: 40, h: 40 } --> B` },
-  'picture node, quoted key': { everywhere: true, source: `flowchart LR\n  A@{ "img": "${FAR}/shape2.png" } --> B` },
-  'picture node, //host': { everywhere: true, source: 'flowchart LR\n  A@{ img: "//far.test/shape3.png", label: "pic", w: 40, h: 40 } --> B' },
+  'state classDef': {
+    everywhere: true,
+    source: `stateDiagram-v2\n  classDef bad background-image:url(${FAR}/scd.png)\n  [*] --> s1\n  class s1 bad`,
+  },
+  'state classDef, //host': {
+    everywhere: true,
+    source:
+      'stateDiagram-v2\n  classDef bad background-image:url(//far.test/scd2.png)\n  [*] --> s1\n  class s1 bad',
+  },
+  'state classDef, escaped': {
+    everywhere: true,
+    source: `stateDiagram-v2\n  classDef bad background-image:url(${escaped('scd3.png')})\n  [*] --> s1\n  class s1 bad`,
+  },
+  'state style, //host': {
+    everywhere: true,
+    source: 'stateDiagram-v2\n  [*] --> s1\n  style s1 background-image:url(//far.test/ssb.png)',
+  },
+  'state style, escaped': {
+    everywhere: true,
+    source: `stateDiagram-v2\n  [*] --> s1\n  style s1 background-image:url(${escaped('sse.png')})`,
+  },
+  'state style fill, //host': {
+    everywhere: false,
+    source: 'stateDiagram-v2\n  [*] --> s1\n  style s1 fill:url(//far.test/sst.svg)',
+  },
+  'class diagram style': {
+    everywhere: true,
+    source: `classDiagram\n  class A\n  style A fill:url(${FAR}/c.svg),background-image:url(${FAR}/cb.png)`,
+  },
+  'class diagram style, escaped': {
+    everywhere: true,
+    source: `classDiagram\n  class A\n  style A fill:#fff,background-image:url(${escaped('cse.png')})`,
+  },
+  'class diagram style fill, //host': {
+    everywhere: false,
+    source: 'classDiagram\n  class A\n  style A fill:url(//far.test/csf.svg)',
+  },
+  'block classDef, //host': {
+    everywhere: true,
+    source:
+      'block-beta\n  a b\n  classDef bad background-image:url(//far.test/bcd.png)\n  class a bad',
+  },
+  'block classDef, escaped': {
+    everywhere: true,
+    source: `block-beta\n  a b\n  classDef bad background-image:url(${escaped('bcd2.png')})\n  class a bad`,
+  },
+  'block style fill, //host': {
+    everywhere: false,
+    source: 'block-beta\n  a b\n  style a fill:url(//far.test/bst.svg)',
+  },
+  'treemap classDef, //host': {
+    everywhere: true,
+    source:
+      'treemap-beta\n"Root"\n    "A":::bad\n      "A1": 10\n    "B": 20\nclassDef bad background-image:url(//far.test/tcd.png)',
+  },
+  'treemap classDef, escaped': {
+    everywhere: true,
+    source: `treemap-beta\n"Root"\n    "A":::bad\n      "A1": 10\n    "B": 20\nclassDef bad background-image:url(${escaped('tce.png')})`,
+  },
+  'sequence actor icon': {
+    everywhere: true,
+    source: `sequenceDiagram\n  participant A\n  properties A: {"icon": "${FAR}/icon.png"}\n  A->>B: hi`,
+  },
+  'picture node': {
+    everywhere: true,
+    source: `flowchart LR\n  A@{ img: "${FAR}/shape.png", label: "pic", w: 40, h: 40 } --> B`,
+  },
+  'picture node, quoted key': {
+    everywhere: true,
+    source: `flowchart LR\n  A@{ "img": "${FAR}/shape2.png" } --> B`,
+  },
+  'picture node, //host': {
+    everywhere: true,
+    source: 'flowchart LR\n  A@{ img: "//far.test/shape3.png", label: "pic", w: 40, h: 40 } --> B',
+  },
 };
 
 /** The policy the HANDOFF names for a host that must load nothing from another host. */
@@ -128,11 +202,22 @@ async function open(page: Page, csp?: string, engine = bundle) {
 }
 
 const render = (page: Page, source: string, refuse?: string) =>
-  page.evaluate(([s, r]) => (window as any).__d.render(s, r) as Promise<{ ok: boolean; refused: boolean; message: string }>, [source, refuse] as const);
-const remoteLoads = (page: Page, on: boolean) => page.evaluate((v) => (window as any).__d.remoteLoads(v), on);
+  page.evaluate(
+    ([s, r]) =>
+      (window as any).__d.render(s, r) as Promise<{
+        ok: boolean;
+        refused: boolean;
+        message: string;
+      }>,
+    [source, refuse] as const,
+  );
+const remoteLoads = (page: Page, on: boolean) =>
+  page.evaluate((v) => (window as any).__d.remoteLoads(v), on);
 const settle = (page: Page) => page.waitForTimeout(300);
 
-test('off: nothing in a label, a style, a directive or front matter loads from another host', async ({ page }) => {
+test('off: nothing in a label, a style, a directive or front matter loads from another host', async ({
+  page,
+}) => {
   const seen = await open(page);
   await remoteLoads(page, false);
   for (const [name, source] of Object.entries(CLOSED)) {
@@ -144,7 +229,9 @@ test('off: nothing in a label, a style, a directive or front matter loads from a
   }
 });
 
-test('off, as shipped: nothing in a label, a style, a directive or front matter loads from another host, whichever engine draws it', async ({ page }) => {
+test('off, as shipped: nothing in a label, a style, a directive or front matter loads from another host, whichever engine draws it', async ({
+  page,
+}) => {
   const seen = await open(page, undefined, shipped);
   await remoteLoads(page, false);
   const engines = new Set<string>();
@@ -152,7 +239,11 @@ test('off, as shipped: nothing in a label, a style, a directive or front matter 
     seen.length = 0;
     const r = await render(page, source);
     expect([name, r.ok, r.message]).toEqual([name, true, '']);
-    engines.add((await page.locator('#host > svg').getAttribute('class'))?.includes('pele') ? 'pele' : 'mermaid');
+    engines.add(
+      (await page.locator('#host > svg').getAttribute('class'))?.includes('pele')
+        ? 'pele'
+        : 'mermaid',
+    );
     await settle(page);
     expect([name, seen]).toEqual([name, []]);
   }
@@ -160,11 +251,16 @@ test('off, as shipped: nothing in a label, a style, a directive or front matter 
   expect([...engines].sort()).toEqual(['mermaid', 'pele']);
 });
 
-test("off: Mermaid's own drawing into the live page already holds nothing from another host", async ({ page }) => {
+test("off: Mermaid's own drawing into the live page already holds nothing from another host", async ({
+  page,
+}) => {
   await open(page);
   await remoteLoads(page, false);
   for (const [name, source] of Object.entries(CLOSED)) {
-    const raw = await page.evaluate((s) => (window as any).__d.measure(s) as Promise<string | null>, source);
+    const raw = await page.evaluate(
+      (s) => (window as any).__d.measure(s) as Promise<string | null>,
+      source,
+    );
     expect(raw, name).not.toBeNull();
     expect([name, raw!.includes('far.test')]).toEqual([name, false]);
   }
@@ -182,22 +278,45 @@ test('off: real diagrams still draw, data: pictures included', async ({ page }) 
   expect(await page.locator('#host b').textContent()).toBe('Bold');
   expect(await page.locator('#host i').textContent()).toBe('italic');
   expect(await page.locator('#host br').count()).toBeGreaterThan(0);
-  await drawn(`flowchart LR\n  A["<span id=red style='color:red;font-weight:bold'>red</span>"] --> B`);
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#host #red, #host [id$=red]')!).color)).toBe('rgb(255, 0, 0)');
-  await drawn('flowchart LR\n  A[Start] --> B\n  classDef hot fill:#ff9966,color:#ffffff\n  class A hot');
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#host .node.hot rect, #host .node.hot path')!).fill)).toBe('rgb(255, 153, 102)');
+  await drawn(
+    `flowchart LR\n  A["<span id=red style='color:red;font-weight:bold'>red</span>"] --> B`,
+  );
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.querySelector('#host #red, #host [id$=red]')!).color,
+    ),
+  ).toBe('rgb(255, 0, 0)');
+  await drawn(
+    'flowchart LR\n  A[Start] --> B\n  classDef hot fill:#ff9966,color:#ffffff\n  class A hot',
+  );
+  expect(
+    await page.evaluate(
+      () =>
+        getComputedStyle(document.querySelector('#host .node.hot rect, #host .node.hot path')!)
+          .fill,
+    ),
+  ).toBe('rgb(255, 153, 102)');
   await drawn(flow(`<img src='${PNG}' width=20 height=20> logo`));
-  await expect.poll(() => page.evaluate(() => (document.querySelector('#host img') as HTMLImageElement | null)?.naturalWidth ?? 0)).toBe(1);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (document.querySelector('#host img') as HTMLImageElement | null)?.naturalWidth ?? 0,
+      ),
+    )
+    .toBe(1);
   await drawn(`flowchart LR\n  A@{ img: "${PNG}", label: "pic", w: 40, h: 40 } --> B`);
   expect(await page.locator('#host image').getAttribute('href')).toBe(PNG);
   await settle(page);
   expect(seen).toEqual([]);
 });
 
-test('on (the default): as before, and a late call reaches the next render either way', async ({ page }) => {
+test('on (the default): as before, and a late call reaches the next render either way', async ({
+  page,
+}) => {
   const seen = await open(page);
   const source = CLOSED['label style url']!;
-  const html = () => page.evaluate(() => document.querySelector('#host')!.innerHTML.replace(/pn-scrub-\d+/g, 'ID'));
+  const html = () =>
+    page.evaluate(() => document.querySelector('#host')!.innerHTML.replace(/pn-scrub-\d+/g, 'ID'));
   // Default: the label's picture is the page's to decide (no CSP here, so it loads).
   await render(page, source);
   await settle(page);
@@ -230,14 +349,21 @@ test('the label hook survives a host removing DOMPurify hooks', async ({ page })
     expect((await render(page, label)).ok).toBe(true);
     expect((await render(page, styled)).ok).toBe(true);
     await settle(page);
-    expect([all ? 'removeAllHooks' : 'removeHooks', seen]).toEqual([all ? 'removeAllHooks' : 'removeHooks', []]);
+    expect([all ? 'removeAllHooks' : 'removeHooks', seen]).toEqual([
+      all ? 'removeAllHooks' : 'removeHooks',
+      [],
+    ]);
     // Mermaid's label pass still ran the hook (not the fallback): the colour of a label is kept.
     await render(page, `flowchart LR\n  A["<span id=red style='color:red'>red</span>"] --> B`);
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('#host [id$=red]')!).color)).toBe('rgb(255, 0, 0)');
+    expect(
+      await page.evaluate(() => getComputedStyle(document.querySelector('#host [id$=red]')!).color),
+    ).toBe('rgb(255, 0, 0)');
   }
 });
 
-test('where Mermaid has its own DOMPurify, the stricter label pass still loads nothing', async ({ page }) => {
+test('where Mermaid has its own DOMPurify, the stricter label pass still loads nothing', async ({
+  page,
+}) => {
   const seen = await open(page, undefined, splitBundle);
   await remoteLoads(page, false);
   for (const [name, source] of Object.entries(CLOSED)) {
@@ -250,10 +376,16 @@ test('where Mermaid has its own DOMPurify, the stricter label pass still loads n
   // The fallback is what ran (the hook cannot reach that copy): a label keeps its words, not its colour.
   await render(page, `flowchart LR\n  A["<span id=red style='color:red'>red</span>"] --> B`);
   expect(await page.locator('#host').textContent()).toContain('red');
-  expect(await page.evaluate(() => document.querySelector('#host [style*="color:red"], #host [style*="color: red"]'))).toBeNull();
+  expect(
+    await page.evaluate(() =>
+      document.querySelector('#host [style*="color:red"], #host [style*="color: red"]'),
+    ),
+  ).toBeNull();
 });
 
-test('what Mermaid loads before any sanitizer loads without a CSP, and the HANDOFF policy stops all of it', async ({ browser }) => {
+test('what Mermaid loads before any sanitizer loads without a CSP, and the HANDOFF policy stops all of it', async ({
+  browser,
+}) => {
   for (const csp of [undefined, HOST_CSP]) {
     const page = await browser.newPage();
     const seen = await open(page, csp);
@@ -270,7 +402,9 @@ test('what Mermaid loads before any sanitizer loads without a CSP, and the HANDO
   }
 });
 
-test('under the HANDOFF policy each of them draws without its picture, except a picture node pointing at another host', async ({ page }) => {
+test('under the HANDOFF policy each of them draws without its picture, except a picture node pointing at another host', async ({
+  page,
+}) => {
   const seen = await open(page, HOST_CSP);
   await remoteLoads(page, false);
   for (const [name, { source }] of Object.entries(BEFORE_ANY_SANITIZER)) {
@@ -281,16 +415,23 @@ test('under the HANDOFF policy each of them draws without its picture, except a 
       continue;
     }
     expect([name, r.ok, r.message]).toEqual([name, true, '']);
-    const far = await page.evaluate(() =>
-      [
-        ...Array.from(document.querySelectorAll('#host *')).flatMap((e) => Array.from(e.attributes).filter((a) => a.value.includes('far.test')).map((a) => `${e.localName}@${a.name}`)),
-        ...Array.from(document.querySelectorAll('#host style')).filter((e) => (e.textContent ?? '').includes('far.test')).map(() => 'style'),
-      ],
-    );
+    const far = await page.evaluate(() => [
+      ...Array.from(document.querySelectorAll('#host *')).flatMap((e) =>
+        Array.from(e.attributes)
+          .filter((a) => a.value.includes('far.test'))
+          .map((a) => `${e.localName}@${a.name}`),
+      ),
+      ...Array.from(document.querySelectorAll('#host style'))
+        .filter((e) => (e.textContent ?? '').includes('far.test'))
+        .map(() => 'style'),
+    ]);
     expect([name, far]).toEqual([name, []]);
   }
   // A data: picture node still shows.
-  const r = await render(page, `flowchart LR\n  A@{ img: "${PNG}", label: "pic", w: 40, h: 40 } --> B`);
+  const r = await render(
+    page,
+    `flowchart LR\n  A@{ img: "${PNG}", label: "pic", w: 40, h: 40 } --> B`,
+  );
   expect(r.ok, r.message).toBe(true);
   expect(await page.locator('#host image').getAttribute('href')).toBe(PNG);
   await settle(page);
@@ -308,24 +449,59 @@ test('under the HANDOFF policy each of them draws without its picture, except a 
 /** Where the drawn diagram in `#host` names another host: an attribute, or a `<style>`'s text. */
 const outsideInHost = (page: Page) =>
   page.evaluate(() => [
-    ...Array.from(document.querySelectorAll('#host *')).flatMap((e) => Array.from(e.attributes).filter((a) => a.value.includes('far.test')).map((a) => `${e.localName}@${a.name}`)),
-    ...Array.from(document.querySelectorAll('#host style')).filter((e) => (e.textContent ?? '').includes('far.test')).map(() => 'style'),
+    ...Array.from(document.querySelectorAll('#host *')).flatMap((e) =>
+      Array.from(e.attributes)
+        .filter((a) => a.value.includes('far.test'))
+        .map((a) => `${e.localName}@${a.name}`),
+    ),
+    ...Array.from(document.querySelectorAll('#host style'))
+      .filter((e) => (e.textContent ?? '').includes('far.test'))
+      .map(() => 'style'),
   ]);
-const engineInHost = async (page: Page) => ((await page.locator('#host > svg').getAttribute('class'))?.includes('pele') ? 'pele' : 'mermaid');
+const engineInHost = async (page: Page) =>
+  (await page.locator('#host > svg').getAttribute('class'))?.includes('pele') ? 'pele' : 'mermaid';
 
 /** One of each kind a host's own check may look for, and which engine draws it as shipped. */
 const HOSTILE: Record<string, { source: string; drawnBy: 'pele' | 'mermaid' }> = {
-  'flowchart picture node': { drawnBy: 'pele', source: `flowchart LR\n  A@{ img: "${FAR}/hn.png", label: "pic", w: 40, h: 40 } --> B` },
-  'picture beside words in a label': { drawnBy: 'pele', source: flow(`<img src='${FAR}/hb.png' width=20 height=20> pic`) },
-  'a label that is only a picture': { drawnBy: 'mermaid', source: flow(`<img src='${FAR}/ho.png' width=20 height=20>`) },
-  'sequence actor icon': { drawnBy: 'pele', source: `sequenceDiagram\n  participant A\n  properties A: {"icon": "${FAR}/hi.png"}\n  A->>B: hi` },
-  'state style with url()': { drawnBy: 'pele', source: 'stateDiagram-v2\n  [*] --> s1\n  style s1 background-image:url(//far.test/hs.png)' },
-  'click link with an href': { drawnBy: 'pele', source: `flowchart LR\n  A --> B\n  click A "${FAR}/go" _blank\n  click B href "${FAR}/go2"` },
-  'svg image and use in a label': { drawnBy: 'pele', source: flow(`<svg width=20 height=20><image href='${FAR}/hsi.png' width=20 height=20></image><use href='${FAR}/hu.svg#x'></use></svg> x`) },
-  'stylesheet and font in a style block': { drawnBy: 'pele', source: `%%{init: {"themeCSS": "@import url(${FAR}/hs.css); @font-face { font-family: x; src: url(${FAR}/hf.woff2) } .node { background: url(${FAR}/htc.png) }"}}%%\n${flow('x')}` },
+  'flowchart picture node': {
+    drawnBy: 'pele',
+    source: `flowchart LR\n  A@{ img: "${FAR}/hn.png", label: "pic", w: 40, h: 40 } --> B`,
+  },
+  'picture beside words in a label': {
+    drawnBy: 'pele',
+    source: flow(`<img src='${FAR}/hb.png' width=20 height=20> pic`),
+  },
+  'a label that is only a picture': {
+    drawnBy: 'mermaid',
+    source: flow(`<img src='${FAR}/ho.png' width=20 height=20>`),
+  },
+  'sequence actor icon': {
+    drawnBy: 'pele',
+    source: `sequenceDiagram\n  participant A\n  properties A: {"icon": "${FAR}/hi.png"}\n  A->>B: hi`,
+  },
+  'state style with url()': {
+    drawnBy: 'pele',
+    source: 'stateDiagram-v2\n  [*] --> s1\n  style s1 background-image:url(//far.test/hs.png)',
+  },
+  'click link with an href': {
+    drawnBy: 'pele',
+    source: `flowchart LR\n  A --> B\n  click A "${FAR}/go" _blank\n  click B href "${FAR}/go2"`,
+  },
+  'svg image and use in a label': {
+    drawnBy: 'pele',
+    source: flow(
+      `<svg width=20 height=20><image href='${FAR}/hsi.png' width=20 height=20></image><use href='${FAR}/hu.svg#x'></use></svg> x`,
+    ),
+  },
+  'stylesheet and font in a style block': {
+    drawnBy: 'pele',
+    source: `%%{init: {"themeCSS": "@import url(${FAR}/hs.css); @font-face { font-family: x; src: url(${FAR}/hf.woff2) } .node { background: url(${FAR}/htc.png) }"}}%%\n${flow('x')}`,
+  },
 };
 
-test('as shipped: what Mermaid loads before any sanitizer is drawn by Pele, and nothing loads, remote loads off or on, with no CSP', async ({ browser }) => {
+test('as shipped: what Mermaid loads before any sanitizer is drawn by Pele, and nothing loads, remote loads off or on, with no CSP', async ({
+  browser,
+}) => {
   for (const on of [false, true]) {
     const page = await browser.newPage();
     const seen = await open(page, undefined, shipped);
@@ -342,7 +518,9 @@ test('as shipped: what Mermaid loads before any sanitizer is drawn by Pele, and 
   }
 });
 
-test('as shipped, remote loads off: a picture, an icon, a link, a style, an svg image or a font from another host never reaches the drawn diagram, whichever engine draws it; under the HANDOFF policy nothing loads', async ({ browser }) => {
+test('as shipped, remote loads off: a picture, an icon, a link, a style, an svg image or a font from another host never reaches the drawn diagram, whichever engine draws it; under the HANDOFF policy nothing loads', async ({
+  browser,
+}) => {
   for (const csp of [undefined, HOST_CSP]) {
     const page = await browser.newPage();
     const seen = await open(page, csp, shipped);
@@ -361,7 +539,9 @@ test('as shipped, remote loads off: a picture, an icon, a link, a style, an svg 
   }
 });
 
-test("as shipped: a host's accept check is handed Pele's svg with no outside reference in it, so it draws; down the Mermaid fallback it gets the reference Mermaid kept with remote loads on, and none of a label's picture with them off", async ({ browser }) => {
+test("as shipped: a host's accept check is handed Pele's svg with no outside reference in it, so it draws; down the Mermaid fallback it gets the reference Mermaid kept with remote loads on, and none of a label's picture with them off", async ({
+  browser,
+}) => {
   for (const on of [true, false]) {
     const page = await browser.newPage();
     await open(page, undefined, shipped);

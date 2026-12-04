@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 /**
  * Create an environment-and-temp-directory fixture for integration tests.
@@ -20,7 +20,7 @@ export function createTestEnvironment(
   return {
     reset() {
       if (savedEnv.size > 0) {
-        throw new Error("Test environment is already active");
+        throw new Error('Test environment is already active');
       }
       for (const key of envKeys) {
         savedEnv.set(key, process.env[key]);

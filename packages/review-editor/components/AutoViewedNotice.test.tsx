@@ -26,16 +26,28 @@ async function render(fileKey: number) {
 
 beforeEach(() => {
   const values = new Map<string, string>();
-  setStorageBackend({ getItem: (k) => values.get(k) ?? null, setItem: (k, v) => { values.set(k, v); }, removeItem: (k) => { values.delete(k); } });
+  setStorageBackend({
+    getItem: (k) => values.get(k) ?? null,
+    setItem: (k, v) => {
+      values.set(k, v);
+    },
+    removeItem: (k) => {
+      values.delete(k);
+    },
+  });
   globalThis.fetch = (async () => new Response('{}')) as unknown as typeof fetch;
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -70,6 +82,8 @@ describe.if(hasDom)('auto-viewed notice, inline and once', () => {
     const button = [...host!.querySelectorAll('button')].find((b) => b.textContent === 'Turn off')!;
     await act(async () => button.click());
     expect(configStore.get('reviewAutoViewed')).toBe(false);
-    expect(host!.querySelector('[data-auto-viewed-notice]')!.getAttribute('data-auto-viewed-notice')).toBe('off');
+    expect(
+      host!.querySelector('[data-auto-viewed-notice]')!.getAttribute('data-auto-viewed-notice'),
+    ).toBe('off');
   });
 });

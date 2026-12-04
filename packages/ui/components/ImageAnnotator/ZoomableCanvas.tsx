@@ -73,36 +73,57 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
   // pixels, so a base that followed a rotation would move every stroke already drawn (zoom.ts `annotatorBase`).
   const [base, setBase] = useState<ZoomSize | null>(null);
   useLayoutEffect(() => {
-    if (!base && natural && area && area.width > 0 && area.height > 0) setBase(annotatorBase(natural, area));
+    if (!base && natural && area && area.width > 0 && area.height > 0) {
+      setBase(annotatorBase(natural, area));
+    }
   }, [base, natural, area]);
   const viewRef = useRef<ZoomViewport>({ x: 0, y: 0, scale: 1 });
   const placed = useRef(false);
   /** Canvas pixels per base pixel: raised after a zoom so strokes stay sharp. */
   const [ratio, setRatio] = useState(1);
 
-  const callbacks = useRef({ onStrokeStart, onStrokeMove, onStrokeEnd, onStrokeCancel, onBackgroundTap });
+  const callbacks = useRef({
+    onStrokeStart,
+    onStrokeMove,
+    onStrokeEnd,
+    onStrokeCancel,
+    onBackgroundTap,
+  });
   callbacks.current = { onStrokeStart, onStrokeMove, onStrokeEnd, onStrokeCancel, onBackgroundTap };
   // Read until the picture is placed (the viewer's box can arrive a render after the screen opens).
   const initialRef = useRef(initialBox);
-  if (!placed.current) initialRef.current = initialBox;
+  if (!placed.current) {
+    initialRef.current = initialBox;
+  }
 
   const paint = useCallback(() => {
     const view = viewRef.current;
-    if (contentRef.current) contentRef.current.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    if (contentRef.current) {
+      contentRef.current.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    }
   }, []);
   const sharpen = useCallback(() => {
-    if (!base) return;
-    const dpr = typeof window !== 'undefined' && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
+    if (!base) {
+      return;
+    }
+    const dpr =
+      typeof window !== 'undefined' && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
     setRatio(annotatorCanvasRatio(base, viewRef.current.scale, dpr));
   }, [base]);
 
   // The drawing area's size (the room between the tools and the hint).
   useLayoutEffect(() => {
     const el = areaRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const read = () => {
       const r = el.getBoundingClientRect();
-      setArea((prev) => (prev && Math.abs(prev.width - r.width) < 0.5 && Math.abs(prev.height - r.height) < 0.5 ? prev : { width: r.width, height: r.height }));
+      setArea((prev) =>
+        prev && Math.abs(prev.width - r.width) < 0.5 && Math.abs(prev.height - r.height) < 0.5
+          ? prev
+          : { width: r.width, height: r.height },
+      );
     };
     read();
     // A turn of the phone resizes the window; the observer sees the area itself (the tools wrapping, a split view).
@@ -118,7 +139,9 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
   // The first view: the part the viewer showed; after a resize, the same view kept within the new limits (the base,
   // and so every stroke, stays as it is).
   useLayoutEffect(() => {
-    if (!natural || !base || !area || base.width <= 0) return;
+    if (!natural || !base || !area || base.width <= 0) {
+      return;
+    }
     viewRef.current = placed.current
       ? clampViewport(viewRef.current, base, area, annotatorLimits(natural, base, area))
       : annotatorInitialView(natural, base, area, initialRef.current);
@@ -130,15 +153,23 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
   const render = useCallback(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx || !base) return;
+    if (!canvas || !ctx || !base) {
+      return;
+    }
     const width = Math.max(1, Math.round(base.width * ratio));
     const height = Math.max(1, Math.round(base.height * ratio));
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
+    if (canvas.width !== width) {
+      canvas.width = width;
+    }
+    if (canvas.height !== height) {
+      canvas.height = height;
+    }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const k = canvas.width / base.width;
     strokes.forEach((stroke) => renderStroke(ctx, stroke, k));
-    if (currentStroke) renderStroke(ctx, currentStroke, k);
+    if (currentStroke) {
+      renderStroke(ctx, currentStroke, k);
+    }
   }, [strokes, currentStroke, base, ratio]);
 
   useEffect(() => {
@@ -148,33 +179,57 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
   // Safari zooms the page on a pinch unless its gesture events are prevented.
   useEffect(() => {
     const el = areaRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const stop = (event: Event) => event.preventDefault();
-    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) el.addEventListener(type, stop, { passive: false });
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+      el.addEventListener(type, stop, { passive: false });
+    }
     return () => {
-      for (const type of ['gesturestart', 'gesturechange', 'gestureend']) el.removeEventListener(type, stop);
+      for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+        el.removeEventListener(type, stop);
+      }
     };
   }, []);
 
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   /** The stroke under way; `touched`: some point of it was on the picture (one that never was is no stroke). */
   const stroke = useRef<{ id: number; startedAt: number; touched: boolean } | null>(null);
-  const press = useRef<{ id: number; x: number; y: number; moved: boolean; onPicture: boolean } | null>(null);
+  const press = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    moved: boolean;
+    onPicture: boolean;
+  } | null>(null);
   const pinch = useRef<Pinch | null>(null);
   const areaBox = useRef<{ left: number; top: number }>({ left: 0, top: 0 });
 
   const pinchNow = (): Pinch => {
     const [a, b] = [...pointers.current.values()];
-    return { dist: Math.max(1, Math.hypot(a!.x - b!.x, a!.y - b!.y)), midX: (a!.x + b!.x) / 2, midY: (a!.y + b!.y) / 2 };
+    return {
+      dist: Math.max(1, Math.hypot(a!.x - b!.x, a!.y - b!.y)),
+      midX: (a!.x + b!.x) / 2,
+      midY: (a!.y + b!.y) / 2,
+    };
   };
   const pointAt = (event: React.PointerEvent): Point => {
-    const p = annotatorPoint(viewRef.current, event.clientX - areaBox.current.left, event.clientY - areaBox.current.top);
+    const p = annotatorPoint(
+      viewRef.current,
+      event.clientX - areaBox.current.left,
+      event.clientY - areaBox.current.top,
+    );
     return { x: p.x, y: p.y, pressure: event.pressure };
   };
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (!base || !area || !natural) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+    if (!base || !area || !natural) {
+      return;
+    }
     event.preventDefault();
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -187,8 +242,18 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
     if (pointers.current.size === 1) {
       const ax = event.clientX - r.left;
       const ay = event.clientY - r.top;
-      press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, onPicture: annotatorOnPicture(viewRef.current, base, ax, ay) };
-      stroke.current = { id: event.pointerId, startedAt: event.timeStamp, touched: press.current.onPicture };
+      press.current = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+        onPicture: annotatorOnPicture(viewRef.current, base, ax, ay),
+      };
+      stroke.current = {
+        id: event.pointerId,
+        startedAt: event.timeStamp,
+        touched: press.current.onPicture,
+      };
       callbacks.current.onStrokeStart(pointAt(event), viewRef.current.scale);
       return;
     }
@@ -200,8 +265,11 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
     if (pointers.current.size === 2) {
       // The second finger: a pinch. A young stroke was its first finger (dropped); a long one is kept as drawn.
       if (stroke.current) {
-        if (event.timeStamp - stroke.current.startedAt < PINCH_DROPS_STROKE_MS) callbacks.current.onStrokeCancel();
-        else callbacks.current.onStrokeEnd();
+        if (event.timeStamp - stroke.current.startedAt < PINCH_DROPS_STROKE_MS) {
+          callbacks.current.onStrokeCancel();
+        } else {
+          callbacks.current.onStrokeEnd();
+        }
         stroke.current = null;
       }
       press.current = null;
@@ -210,15 +278,27 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!pointers.current.has(event.pointerId)) return;
+    if (!pointers.current.has(event.pointerId)) {
+      return;
+    }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (!base || !area || !natural) return;
+    if (!base || !area || !natural) {
+      return;
+    }
     if (pinch.current && pointers.current.size >= 2) {
       const next = pinchNow();
       const prev = pinch.current;
       const limits = annotatorLimits(natural, base, area);
       // About the fingers' last middle, then moved with it: the picture point between them stays between them.
-      let view = zoomAt(viewRef.current, next.dist / prev.dist, prev.midX - areaBox.current.left, prev.midY - areaBox.current.top, base, area, limits);
+      let view = zoomAt(
+        viewRef.current,
+        next.dist / prev.dist,
+        prev.midX - areaBox.current.left,
+        prev.midY - areaBox.current.top,
+        base,
+        area,
+        limits,
+      );
       view = panBy(view, next.midX - prev.midX, next.midY - prev.midY, base, area, limits);
       pinch.current = next;
       viewRef.current = view;
@@ -226,25 +306,46 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
       return;
     }
     const p = press.current;
-    if (p && p.id === event.pointerId && !p.moved && Math.hypot(event.clientX - p.x, event.clientY - p.y) >= TAP_SLOP_PX) p.moved = true;
+    if (
+      p &&
+      p.id === event.pointerId &&
+      !p.moved &&
+      Math.hypot(event.clientX - p.x, event.clientY - p.y) >= TAP_SLOP_PX
+    ) {
+      p.moved = true;
+    }
     if (stroke.current && stroke.current.id === event.pointerId) {
-      if (!stroke.current.touched) stroke.current.touched = annotatorOnPicture(viewRef.current, base, event.clientX - areaBox.current.left, event.clientY - areaBox.current.top);
+      if (!stroke.current.touched) {
+        stroke.current.touched = annotatorOnPicture(
+          viewRef.current,
+          base,
+          event.clientX - areaBox.current.left,
+          event.clientY - areaBox.current.top,
+        );
+      }
       callbacks.current.onStrokeMove(pointAt(event));
     }
   };
 
   const endPointer = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    if (!pointers.current.has(event.pointerId)) return;
+    if (!pointers.current.has(event.pointerId)) {
+      return;
+    }
     pointers.current.delete(event.pointerId);
     if (stroke.current && stroke.current.id === event.pointerId) {
       // Never on the picture (a tap or a slip beside it): nothing to keep, so Undo never takes an invisible stroke.
       const kept = !cancelled && stroke.current.touched;
       stroke.current = null;
-      if (kept) callbacks.current.onStrokeEnd();
-      else callbacks.current.onStrokeCancel();
+      if (kept) {
+        callbacks.current.onStrokeEnd();
+      } else {
+        callbacks.current.onStrokeCancel();
+      }
       const p = press.current;
       press.current = null;
-      if (!cancelled && p && !p.moved && !p.onPicture) callbacks.current.onBackgroundTap?.();
+      if (!cancelled && p && !p.moved && !p.onPicture) {
+        callbacks.current.onBackgroundTap?.();
+      }
     }
     if (pinch.current && pointers.current.size < 2) {
       // A finger left down after a pinch draws nothing: only a new first finger starts a stroke.
@@ -259,33 +360,47 @@ export const ZoomableCanvas: React.FC<ZoomableCanvasProps> = ({
   return (
     <div
       ref={areaRef}
-      className="relative min-h-0 w-full flex-1 touch-none select-none overflow-hidden"
-      data-pn-image-annotator-area=""
+      className='relative min-h-0 w-full flex-1 touch-none select-none overflow-hidden'
+      data-pn-image-annotator-area=''
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(event) => endPointer(event, false)}
-      onPointerCancel={(event) => endPointer(event, true)}
-    >
+      onPointerCancel={(event) => endPointer(event, true)}>
       <div
         ref={contentRef}
-        className="absolute left-0 top-0"
-        style={{ width: base ? `${base.width}px` : undefined, height: base ? `${base.height}px` : undefined, transformOrigin: '0 0', opacity: base ? 1 : 0 }}
-        data-pn-image-annotator-content=""
-      >
+        className='absolute left-0 top-0'
+        style={{
+          width: base ? `${base.width}px` : undefined,
+          height: base ? `${base.height}px` : undefined,
+          transformOrigin: '0 0',
+          opacity: base ? 1 : 0,
+        }}
+        data-pn-image-annotator-content=''>
         <img
           ref={imageRef}
           src={imageSrc}
-          alt="Annotate"
+          alt='Annotate'
           draggable={false}
           onLoad={(event) => {
             const img = event.currentTarget;
-            if (img.naturalWidth > 0) setNatural({ width: img.naturalWidth, height: img.naturalHeight });
+            if (img.naturalWidth > 0) {
+              setNatural({ width: img.naturalWidth, height: img.naturalHeight });
+            }
             onImageLoad(img);
           }}
-          className="block rounded-lg"
-          style={base ? { width: `${base.width}px`, height: `${base.height}px`, maxWidth: 'none', maxHeight: 'none' } : { maxWidth: 'none' }}
+          className='block rounded-lg'
+          style={
+            base
+              ? {
+                  width: `${base.width}px`,
+                  height: `${base.height}px`,
+                  maxWidth: 'none',
+                  maxHeight: 'none',
+                }
+              : { maxWidth: 'none' }
+          }
         />
-        <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={canvasRef} className='pointer-events-none absolute inset-0 h-full w-full' />
       </div>
     </div>
   );

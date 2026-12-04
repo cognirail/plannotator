@@ -10,14 +10,14 @@
  *
  * Runs under Bun and node. POSIX only.
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface FakeCodexLaunchState {
   /** `codex --version`'s line. */
   version?: string;
   /** `codex login status` and `account/read`: signed in with ChatGPT (the default), an API key, or not at all. */
-  login?: "chatgpt" | "apikey" | "none";
+  login?: 'chatgpt' | 'apikey' | 'none';
   /** Whether the selected provider requires an OpenAI account. */
   requiresOpenaiAuth?: boolean;
   /** Reject the account read while leaving the CLI status available. */
@@ -25,7 +25,7 @@ export interface FakeCodexLaunchState {
   /** `account/read`'s plan. */
   plan?: string;
   /** `account/rateLimits/read`'s `rateLimits`, or "fail". */
-  rateLimits?: Record<string, unknown> | "fail";
+  rateLimits?: Record<string, unknown> | 'fail';
   /** How long a turn runs (ms). */
   turnMs?: number;
   /** Every turn fails with this error message. */
@@ -34,17 +34,17 @@ export interface FakeCodexLaunchState {
   refuseSecondTurn?: boolean;
   /** `thread/resume` is refused as another Codex holding the thread. */
   heldElsewhere?: boolean;
-  models?: { id: string; efforts: string[]; hidden?: boolean }[] | "fail";
+  models?: { id: string; efforts: string[]; hidden?: boolean }[] | 'fail';
   /** No `codex` at all: the script exits 127. */
   gone?: boolean;
 }
 
 export type FakeCodexLaunchCall =
-  | { event: "start"; pid: number; argv: string[]; cwd: string; env: Record<string, string> }
-  | { event: "call"; pid: number; method: string; params: Record<string, any> }
-  | { event: "answer"; pid: number; method: string; result: unknown }
-  | { event: "stop"; pid: number; why: string }
-  | { event: "cli"; pid: number; argv: string[] };
+  | { event: 'start'; pid: number; argv: string[]; cwd: string; env: Record<string, string> }
+  | { event: 'call'; pid: number; method: string; params: Record<string, any> }
+  | { event: 'answer'; pid: number; method: string; result: unknown }
+  | { event: 'stop'; pid: number; why: string }
+  | { event: 'cli'; pid: number; argv: string[] };
 
 export interface FakeCodexLaunch {
   bin: string;
@@ -52,7 +52,7 @@ export interface FakeCodexLaunch {
   calls(): FakeCodexLaunchCall[];
   /** Every JSON-RPC call (`initialize` included) with its params. */
   rpc(method?: string): { pid: number; method: string; params: Record<string, any> }[];
-  starts(): Extract<FakeCodexLaunchCall, { event: "start" }>[];
+  starts(): Extract<FakeCodexLaunchCall, { event: 'start' }>[];
   /** The text of every turn the app-servers took, steered ones included. */
   turnTexts(): string[];
   alive(pid: number): boolean;
@@ -187,32 +187,50 @@ function handle(msg) {
 }
 `;
 
-export function installFakeCodexLaunch(root: string, state: FakeCodexLaunchState = {}): FakeCodexLaunch {
-  const bin = join(root, "bin");
+export function installFakeCodexLaunch(
+  root: string,
+  state: FakeCodexLaunchState = {},
+): FakeCodexLaunch {
+  const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
   const file = (name: string) => join(bin, name);
-  const set = (next: FakeCodexLaunchState) => writeFileSync(file("state.json"), JSON.stringify(next));
+  const set = (next: FakeCodexLaunchState) =>
+    writeFileSync(file('state.json'), JSON.stringify(next));
   set(state);
-  writeFileSync(file("fake-codex-launch.cjs"), SCRIPT);
-  writeFileSync(file("codex"), `#!/bin/sh\nexec "${process.execPath}" "${file("fake-codex-launch.cjs")}" "$@"\n`);
-  chmodSync(file("codex"), 0o755);
+  writeFileSync(file('fake-codex-launch.cjs'), SCRIPT);
+  writeFileSync(
+    file('codex'),
+    `#!/bin/sh\nexec "${process.execPath}" "${file('fake-codex-launch.cjs')}" "$@"\n`,
+  );
+  chmodSync(file('codex'), 0o755);
   const calls = (): FakeCodexLaunchCall[] =>
-    existsSync(file("calls.jsonl"))
-      ? readFileSync(file("calls.jsonl"), "utf8")
-          .split("\n")
+    existsSync(file('calls.jsonl'))
+      ? readFileSync(file('calls.jsonl'), 'utf8')
+          .split('\n')
           // A line is whole only once its newline is written: the last piece is "" or a line still being appended.
           .slice(0, -1)
           .filter(Boolean)
           .map((line) => JSON.parse(line) as FakeCodexLaunchCall)
       : [];
-  const rpc = (method?: string) => calls().flatMap((call) => (call.event === "call" && (!method || call.method === method) ? [{ pid: call.pid, method: call.method, params: call.params }] : []));
+  const rpc = (method?: string) =>
+    calls().flatMap((call) =>
+      call.event === 'call' && (!method || call.method === method)
+        ? [{ pid: call.pid, method: call.method, params: call.params }]
+        : [],
+    );
   return {
     bin,
     set,
     calls,
     rpc,
-    starts: () => calls().filter((call): call is Extract<FakeCodexLaunchCall, { event: "start" }> => call.event === "start"),
-    turnTexts: () => [...rpc("turn/start"), ...rpc("turn/steer")].map((call) => (call.params.input ?? []).map((i: { text?: string }) => i.text ?? "").join("")),
+    starts: () =>
+      calls().filter(
+        (call): call is Extract<FakeCodexLaunchCall, { event: 'start' }> => call.event === 'start',
+      ),
+    turnTexts: () =>
+      [...rpc('turn/start'), ...rpc('turn/steer')].map((call) =>
+        (call.params.input ?? []).map((i: { text?: string }) => i.text ?? '').join(''),
+      ),
     alive: (pid) => {
       try {
         process.kill(pid, 0);

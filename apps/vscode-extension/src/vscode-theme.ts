@@ -27,22 +27,22 @@
 // Each VS Code CSS variable can map to multiple Plannotator variables
 // (e.g., editor foreground → foreground, card-foreground, popover-foreground).
 const TOKEN_PAIRS: [string, string][] = [
-  ["--vscode-editor-background", "--background"],
-  ["--vscode-editor-foreground", "--foreground"],
-  ["--vscode-sideBar-background", "--card"],
-  ["--vscode-editor-foreground", "--card-foreground"],
-  ["--vscode-editorWidget-background", "--popover"],
-  ["--vscode-editor-foreground", "--popover-foreground"],
-  ["--vscode-button-background", "--primary"],
-  ["--vscode-button-foreground", "--primary-foreground"],
-  ["--vscode-input-background", "--input"],
-  ["--vscode-panel-border", "--border"],
-  ["--vscode-focusBorder", "--ring"],
-  ["--vscode-errorForeground", "--destructive"],
-  ["--vscode-testing-iconPassed", "--success"],
-  ["--vscode-editorWarning-foreground", "--warning"],
-  ["--vscode-textLink-foreground", "--accent"],
-  ["--vscode-descriptionForeground", "--muted-foreground"],
+  ['--vscode-editor-background', '--background'],
+  ['--vscode-editor-foreground', '--foreground'],
+  ['--vscode-sideBar-background', '--card'],
+  ['--vscode-editor-foreground', '--card-foreground'],
+  ['--vscode-editorWidget-background', '--popover'],
+  ['--vscode-editor-foreground', '--popover-foreground'],
+  ['--vscode-button-background', '--primary'],
+  ['--vscode-button-foreground', '--primary-foreground'],
+  ['--vscode-input-background', '--input'],
+  ['--vscode-panel-border', '--border'],
+  ['--vscode-focusBorder', '--ring'],
+  ['--vscode-errorForeground', '--destructive'],
+  ['--vscode-testing-iconPassed', '--success'],
+  ['--vscode-editorWarning-foreground', '--warning'],
+  ['--vscode-textLink-foreground', '--accent'],
+  ['--vscode-descriptionForeground', '--muted-foreground'],
 ];
 
 /** VS Code variable names the wrapper page needs to read */
@@ -56,13 +56,13 @@ export const VSCODE_VARS = [...new Set(TOKEN_PAIRS.map(([v]) => v))];
  * simply stops syncing and the app renders its own theme: the safe direction
  * for this comparison to fail.
  */
-export const DEFAULT_THEME_CLASS = "theme-plannotator";
+export const DEFAULT_THEME_CLASS = 'theme-plannotator';
 
 /**
  * Cookie ThemeProvider persists the mode under (its default `storageKey`).
  * Read to recognize System, the one mode that asks to follow the environment.
  */
-export const THEME_MODE_COOKIE = "plannotator-theme";
+export const THEME_MODE_COOKIE = 'plannotator-theme';
 
 /**
  * Returns inline JS for the wrapper page (panel-manager.ts).

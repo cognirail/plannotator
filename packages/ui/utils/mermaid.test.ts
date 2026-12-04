@@ -24,7 +24,10 @@ import {
   setMermaidRuntime,
 } from './mermaid';
 
-const fakeRuntime = { initialize() {}, render: async () => ({ svg: '<svg/>' }) } as unknown as Mermaid;
+const fakeRuntime = {
+  initialize() {},
+  render: async () => ({ svg: '<svg/>' }),
+} as unknown as Mermaid;
 
 beforeEach(() => {
   __setMermaidRuntimeLoaderForTests(undefined);
@@ -73,7 +76,9 @@ describe('empty slot', () => {
     let attempts = 0;
     __setMermaidRuntimeLoaderForTests(async () => {
       attempts += 1;
-      if (attempts === 1) throw new Error('chunk failed');
+      if (attempts === 1) {
+        throw new Error('chunk failed');
+      }
       return fakeRuntime;
     });
 

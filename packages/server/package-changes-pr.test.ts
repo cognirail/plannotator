@@ -24,7 +24,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PRMetadata } from '@plannotator/shared/pr-types';
 import type { CommandResult } from '@plannotator/shared/pr-types';
-import { REMOTE_PACKAGE_READS, REMOTE_SETTINGS_READS } from '@plannotator/shared/package-changes-service';
+import {
+  REMOTE_PACKAGE_READS,
+  REMOTE_SETTINGS_READS,
+} from '@plannotator/shared/package-changes-service';
 import type { PoolEntry, WorktreePool } from '@plannotator/shared/worktree-pool';
 import { NO_BROWSER } from '../../tests/helpers/no-browser';
 import { startReviewServer as startBunReviewServer } from './review';
@@ -33,7 +36,19 @@ import { startReviewServer as startPiReviewServer } from '../../apps/pi-extensio
 import { setPRCommandRuntimeForTests as setPiPRRuntime } from '../../apps/pi-extension/server/pr';
 import { createFakePRRuntime, type FakePRCommand } from '../../tests/helpers/fake-pr-runtime';
 
-const SAVED_ENV = ['PLANNOTATOR_AI', 'PLANNOTATOR_DATA_DIR', 'PLANNOTATOR_PORT', 'PLANNOTATOR_REMOTE', 'PLANNOTATOR_BROWSER', 'HOME', 'XDG_CONFIG_HOME', 'npm_config_globalconfig', 'npm_config_userconfig', 'npm_config_registry', 'NPM_CONFIG_REGISTRY'] as const;
+const SAVED_ENV = [
+  'PLANNOTATOR_AI',
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_REMOTE',
+  'PLANNOTATOR_BROWSER',
+  'HOME',
+  'XDG_CONFIG_HOME',
+  'npm_config_globalconfig',
+  'npm_config_userconfig',
+  'npm_config_registry',
+  'NPM_CONFIG_REGISTRY',
+] as const;
 const original = Object.fromEntries(SAVED_ENV.map((k) => [k, process.env[k]]));
 const tempDirs: string[] = [];
 const stops: (() => void)[] = [];
@@ -73,7 +88,8 @@ async function reservePort(): Promise<number> {
   return port;
 }
 
-const manifest = (deps: Record<string, string>) => JSON.stringify({ name: 'app', version: '1.0.0', dependencies: deps }, null, 2) + '\n';
+const manifest = (deps: Record<string, string>) =>
+  JSON.stringify({ name: 'app', version: '1.0.0', dependencies: deps }, null, 2) + '\n';
 
 /** A repository whose head commit bumps `n` manifests: one at the root, or `n` under packages/. */
 function makePRRepo(n: number): { repo: string; base: string; head: string; patch: string } {
@@ -107,18 +123,31 @@ function contentsFrom(repo: string) {
     const m = /^repos\/acme\/widgets\/contents\/([^?]+)\?ref=(.+)$/.exec(target);
     if (!m) return undefined;
     const spec = `${m[2]}:${decodeURIComponent(m[1])}`;
-    const blob = spawnSync('git', ['rev-parse', '--verify', '--quiet', spec], { cwd: repo, encoding: 'utf-8' });
+    const blob = spawnSync('git', ['rev-parse', '--verify', '--quiet', spec], {
+      cwd: repo,
+      encoding: 'utf-8',
+    });
     if (blob.status !== 0) return { stdout: '', stderr: 'gh: Not Found (HTTP 404)\n', exitCode: 1 };
-    const bytes = spawnSync('git', ['cat-file', 'blob', blob.stdout.trim()], { cwd: repo }).stdout as Buffer;
+    const bytes = spawnSync('git', ['cat-file', 'blob', blob.stdout.trim()], { cwd: repo })
+      .stdout as Buffer;
     return {
-      stdout: JSON.stringify({ type: 'file', sha: blob.stdout.trim(), size: bytes.length, encoding: 'base64', content: bytes.toString('base64') }),
+      stdout: JSON.stringify({
+        type: 'file',
+        sha: blob.stdout.trim(),
+        size: bytes.length,
+        encoding: 'base64',
+        content: bytes.toString('base64'),
+      }),
       stderr: '',
       exitCode: 0,
     };
   };
 }
 
-type Analysis = { cards: { path: string; lookup: { names: string[] } }[]; lookup: { total: number } };
+type Analysis = {
+  cards: { path: string; lookup: { names: string[] } }[];
+  lookup: { total: number };
+};
 
 describe('package changes in a PR review: GitHub API calls before consent', () => {
   for (const [runtime, start, setRuntime] of [
@@ -166,7 +195,8 @@ describe('package changes in a PR review: GitHub API calls before consent', () =
         ...(checkout === 'late' ? { worktreePool: latePool(prMetadata.url, repo, 400) } : {}),
       });
       stops.push(() => server.stop());
-      const contentsCalls = () => fake.calls.filter((c) => c.args.some((a) => a.includes('/contents/'))).length;
+      const contentsCalls = () =>
+        fake.calls.filter((c) => c.args.some((a) => a.includes('/contents/'))).length;
       const get = async () => {
         const res = await fetch(`${server.url}/api/package-changes`);
         expect(res.status).toBe(200);
@@ -177,7 +207,11 @@ describe('package changes in a PR review: GitHub API calls before consent', () =
 
     // Package files: two reads per changed manifest, at most REMOTE_PACKAGE_READS (10 cards).
     // Settings: 4 for a root package; over the cap, none.
-    for (const [n, calls, cards, sends] of [[1, 2 + 4, 1, true], [5, 10, 5, false], [30, REMOTE_PACKAGE_READS, 10, false]] as const) {
+    for (const [n, calls, cards, sends] of [
+      [1, 2 + 4, 1, true],
+      [5, 10, 5, false],
+      [30, REMOTE_PACKAGE_READS, 10, false],
+    ] as const) {
       test(`${runtime}: no checkout, ${n} card${n === 1 ? '' : 's'}: ${calls} contents calls`, async () => {
         const { contentsCalls, get } = await review(n, false);
         const body = await get();
@@ -218,7 +252,13 @@ function latePool(url: string, path: string, ms: number): WorktreePool {
     get: (u) => (u === url ? entry : undefined),
     has: (u) => u === url,
     resolve: (u) => (u === url && entry.ready ? entry.path : undefined),
-    ensure: () => (pending ??= new Promise((resolve) => setTimeout(() => { entry.ready = true; resolve(entry); }, ms))),
+    ensure: () =>
+      (pending ??= new Promise((resolve) =>
+        setTimeout(() => {
+          entry.ready = true;
+          resolve(entry);
+        }, ms),
+      )),
     entries: () => [entry][Symbol.iterator](),
     cleanup: async () => {},
   };

@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import { askSessionSetupHint, OMP_EXTENSION_INSTALL_COMMAND } from './askSessionSetupHint';
 
 const sdk = { name: 'claude-agent-sdk' };
-const bridge = { name: 'session-bridge', sessionBridge: { host: 'pi', status: 'ready' as const, modes: { turn: true, transient: false } } };
+const bridge = {
+  name: 'session-bridge',
+  sessionBridge: { host: 'pi', status: 'ready' as const, modes: { turn: true, transient: false } },
+};
 
 describe('askSessionSetupHint (#1814)', () => {
   test('the CLI run from Oh My Pi (no bridge) names the OMP extension install command', () => {

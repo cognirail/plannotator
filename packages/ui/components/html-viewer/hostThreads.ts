@@ -11,8 +11,8 @@ import {
   projectHostThreads as projectHostThreadsCore,
   type HostThread,
   type ProjectHostThreadsOptions,
-} from "@plannotator/core/html-anchor";
-import type { Annotation } from "../../types";
+} from '@plannotator/core/html-anchor';
+import type { Annotation } from '../../types';
 
 export {
   buildPersistedHtmlAnchor,
@@ -21,7 +21,7 @@ export {
   type PersistedHtmlAnchor,
   type PersistedHtmlAnchorResult,
   type ProjectHostThreadsOptions,
-} from "@plannotator/core/html-anchor";
+} from '@plannotator/core/html-anchor';
 
 /**
  * Project stored host rows onto the viewer's `annotations` prop, in the

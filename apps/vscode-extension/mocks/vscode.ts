@@ -30,13 +30,7 @@ export class Uri {
   query: string;
   fragment: string;
 
-  constructor(
-    scheme: string,
-    authority: string,
-    path: string,
-    query: string,
-    fragment: string,
-  ) {
+  constructor(scheme: string, authority: string, path: string, query: string, fragment: string) {
     this.scheme = scheme;
     this.authority = authority;
     this.path = path;
@@ -45,15 +39,27 @@ export class Uri {
   }
 
   static file(fsPath: string): Uri {
-    return new Uri("file", "", fsPath, "", "");
+    return new Uri('file', '', fsPath, '', '');
   }
 
-  static from(c: { scheme: string; authority?: string; path?: string; query?: string; fragment?: string }): Uri {
-    return new Uri(c.scheme, c.authority ?? "", c.path ?? "", c.query ?? "", c.fragment ?? "");
+  static from(c: {
+    scheme: string;
+    authority?: string;
+    path?: string;
+    query?: string;
+    fragment?: string;
+  }): Uri {
+    return new Uri(c.scheme, c.authority ?? '', c.path ?? '', c.query ?? '', c.fragment ?? '');
   }
 
   static joinPath(base: Uri, ...segments: string[]): Uri {
-    return new Uri(base.scheme, base.authority, [base.path.replace(/\/+$/, ""), ...segments].join("/"), base.query, base.fragment);
+    return new Uri(
+      base.scheme,
+      base.authority,
+      [base.path.replace(/\/+$/, ''), ...segments].join('/'),
+      base.query,
+      base.fragment,
+    );
   }
 
   get fsPath(): string {
@@ -63,18 +69,22 @@ export class Uri {
   static parse(value: string): Uri {
     const parsed = new globalThis.URL(value);
     return new Uri(
-      parsed.protocol.replace(":", ""),
+      parsed.protocol.replace(':', ''),
       parsed.host,
       parsed.pathname,
-      parsed.search.replace("?", ""),
-      parsed.hash.replace("#", ""),
+      parsed.search.replace('?', ''),
+      parsed.hash.replace('#', ''),
     );
   }
 
   toString(): string {
     let result = `${this.scheme}://${this.authority}${this.path}`;
-    if (this.query) result += `?${this.query}`;
-    if (this.fragment) result += `#${this.fragment}`;
+    if (this.query) {
+      result += `?${this.query}`;
+    }
+    if (this.fragment) {
+      result += `#${this.fragment}`;
+    }
     return result;
   }
 }
@@ -101,7 +111,10 @@ export interface WebviewPanel {
 }
 
 /** Every panel `createWebviewPanel` made (tests read what it posted and send it messages). */
-export const createdWebviewPanels: Array<WebviewPanel & { posted: unknown[]; receive(message: unknown): void }> = [];
+export const createdWebviewPanels: (WebviewPanel & {
+  posted: unknown[];
+  receive(message: unknown): void;
+})[] = [];
 
 export const ViewColumn = {
   Active: -1,
@@ -139,16 +152,21 @@ export const window = {
     _options?: { enableScripts?: boolean; retainContextWhenHidden?: boolean },
   ): WebviewPanel {
     let disposeListener: (() => void) | null = null;
-    const listeners: Array<(message: unknown) => void> = [];
+    const listeners: ((message: unknown) => void)[] = [];
     const posted: unknown[] = [];
     const panel = {
       webview: {
-        html: "",
-        cspSource: "https://file+.vscode-resource.vscode-cdn.net",
-        asWebviewUri: (uri: Uri) => Uri.parse(`https://file+.vscode-resource.vscode-cdn.net${uri.path}`),
+        html: '',
+        cspSource: 'https://file+.vscode-resource.vscode-cdn.net',
+        asWebviewUri: (uri: Uri) =>
+          Uri.parse(`https://file+.vscode-resource.vscode-cdn.net${uri.path}`),
         onDidReceiveMessage(listener: (message: unknown) => void) {
           listeners.push(listener);
-          return { dispose() { listeners.splice(listeners.indexOf(listener), 1); } };
+          return {
+            dispose() {
+              listeners.splice(listeners.indexOf(listener), 1);
+            },
+          };
         },
         postMessage(message: unknown) {
           posted.push(message);
@@ -158,7 +176,9 @@ export const window = {
       /** Test hooks: what the panel posted, and a message as if the webview sent it. */
       posted,
       receive: (message: unknown) => {
-        for (const l of [...listeners]) l(message);
+        for (const l of [...listeners]) {
+          l(message);
+        }
       },
       reveal() {},
       dispose() {
@@ -198,7 +218,7 @@ export const env = {
   },
   clipboard: {
     async readText(): Promise<string> {
-      return "";
+      return '';
     },
     async writeText(_value: string): Promise<void> {},
   },
@@ -208,7 +228,17 @@ export const env = {
 };
 
 /** Every comment thread made, for tests that look at what a controller shows. */
-export const createdCommentThreads: Array<{ uri: Uri; range: unknown; comments: unknown[]; label?: string; contextValue: string; canReply: boolean; collapsibleState: number; disposed: boolean; controller: string }> = [];
+export const createdCommentThreads: {
+  uri: Uri;
+  range: unknown;
+  comments: unknown[];
+  label?: string;
+  contextValue: string;
+  canReply: boolean;
+  collapsibleState: number;
+  disposed: boolean;
+  controller: string;
+}[] = [];
 
 export const comments = {
   createCommentController(id: string, _label: string) {
@@ -225,7 +255,7 @@ export const comments = {
           state: undefined as number | undefined,
           collapsibleState: 0,
           canReply: true,
-          contextValue: "",
+          contextValue: '',
           disposed: false,
           controller: id,
           dispose() {
@@ -243,12 +273,12 @@ export class MarkdownString {
   value: string;
   supportThemeIcons: boolean;
   isTrusted?: boolean | { enabledCommands: readonly string[] };
-  constructor(value = "", supportThemeIcons = false) {
+  constructor(value = '', supportThemeIcons = false) {
     this.value = value;
     this.supportThemeIcons = supportThemeIcons;
   }
   appendText(text: string) {
-    this.value += text.replace(/[\\`*_{}[\]()#+\-.!]/g, "\\$&");
+    this.value += text.replace(/[\\`*_{}[\]()#+\-.!]/g, '\\$&');
     return this;
   }
   appendMarkdown(text: string) {
@@ -264,19 +294,30 @@ export const languages = {
 };
 
 export class Position {
-  constructor(readonly line: number, readonly character: number) {}
+  constructor(
+    readonly line: number,
+    readonly character: number,
+  ) {}
 }
 
 export class Location {
-  constructor(readonly uri: Uri, readonly range: Range) {}
+  constructor(
+    readonly uri: Uri,
+    readonly range: Range,
+  ) {}
 }
 
 export class Range {
   start: { line: number; character: number };
   end: { line: number; character: number };
   isEmpty: boolean;
-  constructor(startLine: number | { line: number; character: number }, startChar?: number | { line: number; character: number }, endLine?: number, endChar?: number) {
-    if (typeof startLine === "object") {
+  constructor(
+    startLine: number | { line: number; character: number },
+    startChar?: number | { line: number; character: number },
+    endLine?: number,
+    endChar?: number,
+  ) {
+    if (typeof startLine === 'object') {
       this.start = startLine;
       this.end = startChar as { line: number; character: number };
     } else {
@@ -286,8 +327,12 @@ export class Range {
     this.isEmpty = this.start.line === this.end.line && this.start.character === this.end.character;
   }
   isEqual(other: Range) {
-    return this.start.line === other.start.line && this.start.character === other.start.character &&
-      this.end.line === other.end.line && this.end.character === other.end.character;
+    return (
+      this.start.line === other.start.line &&
+      this.start.character === other.start.character &&
+      this.end.line === other.end.line &&
+      this.end.character === other.end.character
+    );
   }
 }
 
@@ -296,7 +341,10 @@ export class TabInputWebview {
 }
 
 export class TabInputTextDiff {
-  constructor(readonly original: Uri, readonly modified: Uri) {}
+  constructor(
+    readonly original: Uri,
+    readonly modified: Uri,
+  ) {}
 }
 
 export const CommentMode = { Preview: 1, Editing: 0 };
@@ -304,7 +352,7 @@ export const CommentThreadCollapsibleState = { Collapsed: 0, Expanded: 1 };
 export const CommentThreadState = { Unresolved: 0, Resolved: 1 };
 
 export const CodeActionKind = {
-  RefactorInline: { value: "refactor.inline" },
+  RefactorInline: { value: 'refactor.inline' },
 };
 
 export const OverviewRulerLane = { Left: 1, Center: 2, Right: 4, Full: 7 };
@@ -328,11 +376,11 @@ class MockEnvironmentVariableCollection {
   }
 
   append(variable: string, value: string) {
-    this._vars.set(variable, (this._vars.get(variable) || "") + value);
+    this._vars.set(variable, (this._vars.get(variable) || '') + value);
   }
 
   prepend(variable: string, value: string) {
-    this._vars.set(variable, value + (this._vars.get(variable) || ""));
+    this._vars.set(variable, value + (this._vars.get(variable) || ''));
   }
 
   delete(variable: string) {
@@ -353,9 +401,7 @@ class MockEnvironmentVariableCollection {
 }
 
 // Factory to create a mock ExtensionContext
-export function createMockExtensionContext(
-  extensionPath = "/mock/extension/path",
-) {
+export function createMockExtensionContext(extensionPath = '/mock/extension/path') {
   return {
     subscriptions: [] as { dispose: () => void }[],
     extensionPath,

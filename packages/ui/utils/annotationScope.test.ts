@@ -69,7 +69,11 @@ describe('groupAnnotationsByDocument', () => {
       ['/repo'],
       ['/repo/notes/zeta.md', '/repo/notes/alpha.md'],
     );
-    expect(groups.map((g) => g.path)).toEqual(['/repo/notes/zeta.md', '/repo/notes/alpha.md', '/repo/elsewhere.md']);
+    expect(groups.map((g) => g.path)).toEqual([
+      '/repo/notes/zeta.md',
+      '/repo/notes/alpha.md',
+      '/repo/elsewhere.md',
+    ]);
   });
 
   test('drops documents with no annotations, including the open one', () => {
@@ -87,7 +91,9 @@ describe('groupAnnotationsByDocument', () => {
 
   test('labels documents relative to the deepest containing root', () => {
     expect(documentLabel('/repo/docs/deep/notes.md', ['/repo'])).toBe('docs/deep/notes.md');
-    expect(documentLabel('/repo/docs/deep/notes.md', ['/repo', '/repo/docs'])).toBe('deep/notes.md');
+    expect(documentLabel('/repo/docs/deep/notes.md', ['/repo', '/repo/docs'])).toBe(
+      'deep/notes.md',
+    );
     // No root contains it — the bare file name is still a usable handle.
     expect(documentLabel('/elsewhere/notes.md', ['/repo'])).toBe('notes.md');
   });
@@ -151,20 +157,32 @@ describe('buildAnnotationDocumentGroups', () => {
 
 describe('resolveInitialAnnotationScope', () => {
   test('opens on All files when the open document is empty and others are not', () => {
-    expect(resolveInitialAnnotationScope({ saved: 'current', currentCount: 0, otherCount: 3 })).toBe('all');
-    expect(resolveInitialAnnotationScope({ saved: null, currentCount: 0, otherCount: 1 })).toBe('all');
+    expect(
+      resolveInitialAnnotationScope({ saved: 'current', currentCount: 0, otherCount: 3 }),
+    ).toBe('all');
+    expect(resolveInitialAnnotationScope({ saved: null, currentCount: 0, otherCount: 1 })).toBe(
+      'all',
+    );
   });
 
   test('keeps This file when the open document has feedback of its own', () => {
-    expect(resolveInitialAnnotationScope({ saved: null, currentCount: 2, otherCount: 5 })).toBe('current');
-    expect(resolveInitialAnnotationScope({ saved: 'current', currentCount: 1, otherCount: 0 })).toBe('current');
+    expect(resolveInitialAnnotationScope({ saved: null, currentCount: 2, otherCount: 5 })).toBe(
+      'current',
+    );
+    expect(
+      resolveInitialAnnotationScope({ saved: 'current', currentCount: 1, otherCount: 0 }),
+    ).toBe('current');
   });
 
   test('keeps This file when nothing exists anywhere', () => {
-    expect(resolveInitialAnnotationScope({ saved: null, currentCount: 0, otherCount: 0 })).toBe('current');
+    expect(resolveInitialAnnotationScope({ saved: null, currentCount: 0, otherCount: 0 })).toBe(
+      'current',
+    );
   });
 
   test('honours a saved All files choice across navigation', () => {
-    expect(resolveInitialAnnotationScope({ saved: 'all', currentCount: 4, otherCount: 0 })).toBe('all');
+    expect(resolveInitialAnnotationScope({ saved: 'all', currentCount: 4, otherCount: 0 })).toBe(
+      'all',
+    );
   });
 });

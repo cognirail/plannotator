@@ -21,7 +21,11 @@ import {
 } from './inbox-agents';
 import { QUESTION_AUTHORING_GUIDE } from '../../../../packages/core/question-block';
 import { INBOX_ACTION_EXAMPLE, INBOX_ACTION_GUIDE } from '../../../../packages/core/inbox-actions';
-import { INBOX_RUN_EXAMPLE, INBOX_RUN_GUIDE, INBOX_SECRET_EXAMPLE } from '../../../../packages/core/inbox-run-guide';
+import {
+  INBOX_RUN_EXAMPLE,
+  INBOX_RUN_GUIDE,
+  INBOX_SECRET_EXAMPLE,
+} from '../../../../packages/core/inbox-run-guide';
 import {
   INBOX_ANSWERS_WAKE_LINE,
   INBOX_ASK_RECOGNISE_RULE,
@@ -45,7 +49,8 @@ export const llmsAgentPath = (slug: string) => `/llms/agents/${slug}.md`;
 
 const url = (path: string) => `${SITE}${path}`;
 const code = (text: string) => `\`${text}\``;
-const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''));
+const list = (names: string[]) =>
+  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
 const sentence = (text: string) => (/[.!?:]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 
 const agentsOfTier = (tier: string) => LISTED_AGENTS.filter((a) => a.tier === tier);
@@ -95,9 +100,18 @@ export function buildLlmsRoot(): string {
   ];
   for (const tier of TIERS) {
     const agents = agentsOfTier(tier.id);
-    if (agents.length === 0) continue;
-    lines.push(`## Agents: ${tier.name}`, '', `${sentence(tier.baseline)}${tier.note ? ` ${sentence(tier.note)}` : ''}`, '');
-    for (const agent of agents) lines.push(`- [${agent.name}](${url(llmsAgentPath(agent.slug))}): ${columnsLine(agent)}`);
+    if (agents.length === 0) {
+      continue;
+    }
+    lines.push(
+      `## Agents: ${tier.name}`,
+      '',
+      `${sentence(tier.baseline)}${tier.note ? ` ${sentence(tier.note)}` : ''}`,
+      '',
+    );
+    for (const agent of agents) {
+      lines.push(`- [${agent.name}](${url(llmsAgentPath(agent.slug))}): ${columnsLine(agent)}`);
+    }
     lines.push('');
   }
   lines.push(
@@ -145,10 +159,18 @@ function stepLines(steps: Step[], indent = ''): string[] {
   return steps.flatMap((step, i) => {
     const out = [`${indent}${i + 1}. ${sentence(step.do)}`];
     if (step.code) {
-      if (step.file) out.push(`${indent}   In ${code(step.file)}:`);
-      out.push(`${indent}   \`\`\``, ...step.code.split('\n').map((l) => `${indent}   ${l}`), `${indent}   \`\`\``);
+      if (step.file) {
+        out.push(`${indent}   In ${code(step.file)}:`);
+      }
+      out.push(
+        `${indent}   \`\`\``,
+        ...step.code.split('\n').map((l) => `${indent}   ${l}`),
+        `${indent}   \`\`\``,
+      );
     }
-    if (step.see) out.push(`${indent}   You should see: ${sentence(step.see)}`);
+    if (step.see) {
+      out.push(`${indent}   You should see: ${sentence(step.see)}`);
+    }
     return out;
   });
 }
@@ -208,14 +230,15 @@ export function buildLlmsInbox(): string {
     '### Send one message',
     '',
     '- Call `send_message` with a markdown `body`. Put the decision, the summary or the blocker in that one message. Do not split it into several sends.',
-    '- `thread`: a short name that keeps one work stream in one thread, across sessions. `reply_to`: a message id, to answer inside that thread. Take ids from the Inbox (the reply\'s first line, a `read_thread` result), never from memory. ' + INBOX_THREAD_NEW_ISSUE_RULE,
+    "- `thread`: a short name that keeps one work stream in one thread, across sessions. `reply_to`: a message id, to answer inside that thread. Take ids from the Inbox (the reply's first line, a `read_thread` result), never from memory. " +
+      INBOX_THREAD_NEW_ISSUE_RULE,
     '- `attachments`: files to show beside the message, absolute or relative to the project: a plan, an HTML prototype, a video, code. The person annotates them and the annotations come back in the reply. Folders and `.env` files are refused.',
     `- ${INBOX_SHOWING_RULE}`,
     `- Pictures: ${INBOX_PICTURES_RULE}`,
     `- Before and after: ${INBOX_CHANGE_RULE}`,
     `- ${INBOX_REREAD_RULE}`,
     '- `supersedes`: earlier questions of the thread that no longer apply. `done`: your own action items you saw done.',
-    '- Thread steps exist only when the person turned them on in the Inbox\'s Settings → Capabilities. Then your tool lists a `steps` action, and `plannotator inbox --help` explains it.',
+    "- Thread steps exist only when the person turned them on in the Inbox's Settings → Capabilities. Then your tool lists a `steps` action, and `plannotator inbox --help` explains it.",
     '',
     QUESTION_AUTHORING_GUIDE.trimEnd().replace(/^## /m, '### '),
     `- ${INBOX_ASK_RECOGNISE_RULE}`,
@@ -246,7 +269,7 @@ export function buildLlmsInbox(): string {
     '',
     '### What comes back, and when',
     '',
-    '- The send result says whether the person\'s reply arrives in this session by itself.',
+    "- The send result says whether the person's reply arrives in this session by itself.",
     '- If it does, end your turn, or go on with other work. Do not wait in a loop and do not poll. The reply arrives as a new message that starts with `Plannotator Inbox: <title> (<reply id>)`. Answer with `send_message` and `reply_to` set to that id.',
     '- If it does not, go on with your work and call `read_thread` with the `thread_id` later. `read_thread` with no id lists your threads; a thread the person wrote in for you reads `unread`.',
     '- The reply holds the person\'s words, then "Answers to your questions", then their comments on your text and their annotations on attached files.',
@@ -256,7 +279,7 @@ export function buildLlmsInbox(): string {
     '',
     '### Chat or Inbox',
     '',
-    'A decision you sent to the Inbox stays there. When the person comes back to the chat, say there what is waiting (a short summary and the thread\'s link). Never also ask it in the chat with a blocking question tool (AskUserQuestion or similar): it blocks the chat and splits the answer. Ask in the chat only about something new the person raised there that needs no pictures or files, or when they ask you to.',
+    "A decision you sent to the Inbox stays there. When the person comes back to the chat, say there what is waiting (a short summary and the thread's link). Never also ask it in the chat with a blocking question tool (AskUserQuestion or similar): it blocks the chat and splits the answer. Ask in the chat only about something new the person raised there that needs no pictures or files, or when they ask you to.",
     '',
     '## Set up the Inbox for your person',
     '',
@@ -284,8 +307,15 @@ export function buildLlmsInbox(): string {
   ];
   for (const tier of TIERS) {
     const agents = agentsOfTier(tier.id);
-    if (agents.length === 0) continue;
-    lines.push(`### ${tier.name}`, '', `${sentence(tier.baseline)}${tier.note ? ` ${sentence(tier.note)}` : ''}`, '');
+    if (agents.length === 0) {
+      continue;
+    }
+    lines.push(
+      `### ${tier.name}`,
+      '',
+      `${sentence(tier.baseline)}${tier.note ? ` ${sentence(tier.note)}` : ''}`,
+      '',
+    );
     for (const agent of agents) {
       lines.push(
         `#### ${agent.name}`,
@@ -303,11 +333,13 @@ export function buildLlmsInbox(): string {
   lines.push(
     '## How replies come back',
     '',
-    'A woken session gets the reply as a new message once it is idle. Every other session reads it with `read_thread`. Each agent\'s section above says how.',
+    "A woken session gets the reply as a new message once it is idle. Every other session reads it with `read_thread`. Each agent's section above says how.",
     '',
     '| Agent | Reply |',
     '| --- | --- |',
-    ...TIERS.flatMap((tier) => agentsOfTier(tier.id)).map((a) => `| ${a.name} | ${a.inbox.reply.label} |`),
+    ...TIERS.flatMap((tier) => agentsOfTier(tier.id)).map(
+      (a) => `| ${a.name} | ${a.inbox.reply.label} |`,
+    ),
     '',
     '## Commands',
     '',
@@ -319,7 +351,7 @@ export function buildLlmsInbox(): string {
     '| `plannotator inbox mcp` | The stdio MCP server for agents. Starts a stopped Inbox in the background. |',
     '| `plannotator inbox status` | Read only: whether the Inbox runs. Exit 0 running, 1 not running, 2 not answering. |',
     '| `plannotator inbox call` | Run one Inbox action from a script: JSON in, one JSON result on stdout. `plannotator inbox call --help` lists the actions. |',
-    '| `plannotator inbox --notes <ids>` | Add the Inbox note to these agents\' instructions files. Only with the person\'s yes. |',
+    "| `plannotator inbox --notes <ids>` | Add the Inbox note to these agents' instructions files. Only with the person's yes. |",
     '| `plannotator inbox --help` | The full guide for agents: tools, threads, question syntax, where replies go. |',
     '',
     '## Limits',
@@ -328,9 +360,9 @@ export function buildLlmsInbox(): string {
     '- A new connection works from the next session, never in the running one.',
     '- Starting a session from the Inbox works only for Claude Code, Codex and Pi.',
     '- Permission prompts come to the Inbox as cards only in Claude Code and Codex sessions that the Inbox started.',
-    '- Cloud agents reach the Inbox through a relay after the person pairs them in Settings → Cloud agents. Files attached in the Inbox do not reach them, and the person\'s computer must be awake for them to read.',
+    "- Cloud agents reach the Inbox through a relay after the person pairs them in Settings → Cloud agents. Files attached in the Inbox do not reach them, and the person's computer must be awake for them to read.",
     '- The Board (cards for long work) is off until the person turns it on in Settings → Capabilities.',
-    '- Never run `plannotator uninstall`, delete threads or projects, or edit the Inbox\'s files for the person.',
+    "- Never run `plannotator uninstall`, delete threads or projects, or edit the Inbox's files for the person.",
     '',
   );
   return lines.join('\n');
@@ -361,19 +393,27 @@ export function buildLlmsAgent(agent: Agent): string {
   ];
   if (agent.other.length > 0) {
     lines.push('## Other ways', '');
-    for (const other of agent.other) lines.push(`### ${other.title}`, '', ...stepLines(other.steps), '');
+    for (const other of agent.other) {
+      lines.push(`### ${other.title}`, '', ...stepLines(other.steps), '');
+    }
   }
   lines.push('## Check that it works', '', ...stepLines([agent.check]), '');
   if (agent.trouble.length > 0) {
     lines.push('## Troubleshooting', '');
     for (const t of agent.trouble) {
       lines.push(`- ${t.symptom}: ${t.fix}`);
-      if (t.code) lines.push('  ```', ...t.code.split('\n').map((l) => `  ${l}`), '  ```');
+      if (t.code) {
+        lines.push('  ```', ...t.code.split('\n').map((l) => `  ${l}`), '  ```');
+      }
     }
     lines.push('');
   }
-  if (agent.limits.length > 0) lines.push('## Limits', '', ...agent.limits.map((l) => `- ${l.text}`), '');
-  if (agent.docs) lines.push(`The full guide for people: ${agent.docs}`, '');
+  if (agent.limits.length > 0) {
+    lines.push('## Limits', '', ...agent.limits.map((l) => `- ${l.text}`), '');
+  }
+  if (agent.docs) {
+    lines.push(`The full guide for people: ${agent.docs}`, '');
+  }
   return lines.join('\n');
 }
 
@@ -396,7 +436,9 @@ const ascii = (text: string) =>
 
 /** The words of a step before `plannotator inbox --open`: its code, which is the install line. */
 function beforeStep(step: Step): string {
-  if (!step.code) return sentence(step.do);
+  if (!step.code) {
+    return sentence(step.do);
+  }
   return `${step.file ? `In ${code(step.file)}: ` : ''}${step.code.split('\n').map(code).join(' then ')}.`;
 }
 
@@ -411,7 +453,8 @@ function afterStep(step: Step): string {
 }
 
 /** The by-hand MCP step: `plannotator inbox --open` has no way to connect the agent. */
-const isByHandMcp = (step: Step) => step.prompt === 'after' && step.code === 'plannotator inbox mcp';
+const isByHandMcp = (step: Step) =>
+  step.prompt === 'after' && step.code === 'plannotator inbox mcp';
 
 const agentLink = (agent: Agent) => `[${agent.name}](${url(llmsAgentPath(agent.slug))})`;
 
@@ -423,22 +466,33 @@ export function buildInboxPromptAgents(): string {
   const byHand: Agent[] = [];
   for (const agent of LISTED_AGENTS.filter((a) => a.tier !== 'cloud')) {
     const steps = marked(agent);
-    if (steps.length === 0) nothing.push(agent);
-    else if (steps.every(isByHandMcp)) byHand.push(agent);
-    else {
+    if (steps.length === 0) {
+      nothing.push(agent);
+    } else if (steps.every(isByHandMcp)) {
+      byHand.push(agent);
+    } else {
       const before = steps.filter((s) => s.prompt === 'before').map(beforeStep);
       const after = steps.filter((s) => s.prompt === 'after').map(afterStep);
-      const parts = [...(before.length ? [`Before step 2: ${before.join(' ')}`] : []), ...(after.length ? [`After step 2: ${after.join(' ')}`] : [])];
+      const parts = [
+        ...(before.length ? [`Before step 2: ${before.join(' ')}`] : []),
+        ...(after.length ? [`After step 2: ${after.join(' ')}`] : []),
+      ];
       lines.push(`- ${agentLink(agent)}. ${parts.join(' ')}`);
     }
   }
   if (byHand.length > 0) {
-    lines.push(`- ${list(byHand.map(agentLink))}: step 2 does not connect them. In step 3 add a stdio MCP server \`plannotator-inbox\` that runs \`plannotator inbox mcp\`.`);
+    lines.push(
+      `- ${list(byHand.map(agentLink))}: step 2 does not connect them. In step 3 add a stdio MCP server \`plannotator-inbox\` that runs \`plannotator inbox mcp\`.`,
+    );
   }
-  if (nothing.length > 0) lines.push(`- ${list(nothing.map(agentLink))}: nothing more. Step 2 connects them.`);
+  if (nothing.length > 0) {
+    lines.push(`- ${list(nothing.map(agentLink))}: nothing more. Step 2 connects them.`);
+  }
   const cloud = LISTED_AGENTS.filter((a) => a.tier === 'cloud');
   if (cloud.length > 0) {
-    lines.push(`- ${list(cloud.map(agentLink))}: not this setup. Follow the pairing message the person copies from the Inbox's Settings > Cloud agents.`);
+    lines.push(
+      `- ${list(cloud.map(agentLink))}: not this setup. Follow the pairing message the person copies from the Inbox's Settings > Cloud agents.`,
+    );
   }
   return ascii(lines.join('\n'));
 }
@@ -448,5 +502,7 @@ export const INBOX_PROMPT_TURN_ON_SLOT = '{{TURN_ON}}';
 
 /** The install prompt: inbox-prompt.md (passed in, a ?raw import) with the per-agent list in its slot and the setup command in its own. */
 export function buildInboxPrompt(source: string): string {
-  return source.replace(INBOX_PROMPT_AGENTS_SLOT, buildInboxPromptAgents()).replaceAll(INBOX_PROMPT_TURN_ON_SLOT, TURN_ON);
+  return source
+    .replace(INBOX_PROMPT_AGENTS_SLOT, buildInboxPromptAgents())
+    .replaceAll(INBOX_PROMPT_TURN_ON_SLOT, TURN_ON);
 }

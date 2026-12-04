@@ -47,7 +47,9 @@ export function agentToolAnnouncementPendingThisLoad(): boolean {
  * is not asked again), and not decided by PLANNOTATOR_AGENT_TOOL (a toggle
  * cannot change that).
  */
-export function agentToolOfferApplies(setting: AgentToolSetting | undefined): setting is AgentToolSetting {
+export function agentToolOfferApplies(
+  setting: AgentToolSetting | undefined,
+): setting is AgentToolSetting {
   return (
     setting !== undefined &&
     (setting.host === 'pi' || setting.host === 'opencode') &&
@@ -62,7 +64,9 @@ export function agentToolOfferApplies(setting: AgentToolSetting | undefined): se
  * from the host alone: after "Turn it on" succeeds the setting is on, and the
  * open dialog must stay to say so.
  */
-export function agentToolOfferHostOf(setting: AgentToolSetting | undefined): 'pi' | 'opencode' | null {
+export function agentToolOfferHostOf(
+  setting: AgentToolSetting | undefined,
+): 'pi' | 'opencode' | null {
   return setting?.host === 'pi' || setting?.host === 'opencode' ? setting.host : null;
 }
 

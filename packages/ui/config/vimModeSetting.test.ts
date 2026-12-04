@@ -11,8 +11,12 @@ describe('Vim mode setting', () => {
     const values = new Map<string, string>();
     setStorageBackend({
       getItem: (key) => values.get(key) ?? null,
-      setItem: (key, value) => { values.set(key, value); },
-      removeItem: (key) => { values.delete(key); },
+      setItem: (key, value) => {
+        values.set(key, value);
+      },
+      removeItem: (key) => {
+        values.delete(key);
+      },
     });
 
     expect(SETTINGS.vimModeEnabled.defaultValue).toBe(false);
@@ -27,8 +31,12 @@ describe('Vim mode setting', () => {
     const values = new Map<string, string>();
     setStorageBackend({
       getItem: (key) => values.get(key) ?? null,
-      setItem: (key, value) => { values.set(key, value); },
-      removeItem: (key) => { values.delete(key); },
+      setItem: (key, value) => {
+        values.set(key, value);
+      },
+      removeItem: (key) => {
+        values.delete(key);
+      },
     });
 
     SETTINGS.vimModeEnabled.toCookie(true);

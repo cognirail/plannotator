@@ -69,7 +69,9 @@ async function render(node: React.ReactElement): Promise<HTMLElement> {
     root!.render(node);
   });
   const card = document.querySelector('[data-token-hover-card]');
-  if (!(card instanceof HTMLElement)) throw new Error('card did not render');
+  if (!(card instanceof HTMLElement)) {
+    throw new Error('card did not render');
+  }
   return card;
 }
 
@@ -108,20 +110,22 @@ describe.skipIf(!hasDom)('TokenHoverCard', () => {
   test('omits the kind badge, the signature block and the doc when the search found none', async () => {
     const card = await render(
       <TokenHoverCard
-        hover={state(response({
-          definition: {
-            filePath: 'src/pay.js',
-            line: 4,
-            column: 16,
-            confidence: 'possible',
-            symbolKind: null,
-            signature: null,
-            signatureApproximate: false,
-            doc: null,
-            preview: null,
-            otherCandidateCount: 0,
-          },
-        }))}
+        hover={state(
+          response({
+            definition: {
+              filePath: 'src/pay.js',
+              line: 4,
+              column: 16,
+              confidence: 'possible',
+              symbolKind: null,
+              signature: null,
+              signatureApproximate: false,
+              doc: null,
+              preview: null,
+              otherCandidateCount: 0,
+            },
+          }),
+        )}
         onPointerEnter={() => {}}
         onPointerLeave={() => {}}
         onSelectLocation={() => {}}
@@ -137,9 +141,11 @@ describe.skipIf(!hasDom)('TokenHoverCard', () => {
   test('names the runner-up location instead of describing the ranking', async () => {
     const card = await render(
       <TokenHoverCard
-        hover={state(response({
-          alternateDefinition: { filePath: 'src/legacy/retry.js', line: 31, column: 9 },
-        }))}
+        hover={state(
+          response({
+            alternateDefinition: { filePath: 'src/legacy/retry.js', line: 31, column: 9 },
+          }),
+        )}
         onPointerEnter={() => {}}
         onPointerLeave={() => {}}
         onSelectLocation={() => {}}
@@ -178,17 +184,19 @@ describe.skipIf(!hasDom)('TokenHoverCard', () => {
       <TokenHoverCard
         // Every optional row is present, so the sweep covers the overflow line
         // and the alternate-location line too, not just the always-on chrome.
-        hover={state(response({
-          references: Array.from({ length: 5 }, (_, i) => ({
-            filePath: `src/f${i}.js`,
-            line: i + 1,
-            column: 2,
-            snippet: 'charge(1)',
-          })),
-          referenceCount: 12,
-          capped: true,
-          alternateDefinition: { filePath: 'src/legacy.js', line: 31, column: 9 },
-        }))}
+        hover={state(
+          response({
+            references: Array.from({ length: 5 }, (_, i) => ({
+              filePath: `src/f${i}.js`,
+              line: i + 1,
+              column: 2,
+              snippet: 'charge(1)',
+            })),
+            referenceCount: 12,
+            capped: true,
+            alternateDefinition: { filePath: 'src/legacy.js', line: 31, column: 9 },
+          }),
+        )}
         onPointerEnter={() => {}}
         onPointerLeave={() => {}}
         onSelectLocation={() => {}}
@@ -207,7 +215,7 @@ describe.skipIf(!hasDom)('TokenHoverCard', () => {
   });
 
   test('a location click routes into the References flow', async () => {
-    const selected: Array<{ filePath: string; line: number }> = [];
+    const selected: { filePath: string; line: number }[] = [];
     const card = await render(
       <TokenHoverCard
         hover={state(response())}
@@ -253,12 +261,16 @@ describe.skipIf(!hasDom)('TokenHoverCard', () => {
       host = document.createElement('div');
       document.body.appendChild(host);
       root = createRoot(host);
-      await act(async () => { root!.render(<Harness />); });
+      await act(async () => {
+        root!.render(<Harness />);
+      });
 
       const token = document.createElement('span');
       document.body.appendChild(token);
       await act(async () => hover!.onTokenHoverEnter(REQUEST, token));
-      await act(async () => { jest.advanceTimersByTime(350); });
+      await act(async () => {
+        jest.advanceTimersByTime(350);
+      });
       // Dwell passed, answer not back: still nothing on screen. No skeleton,
       // no spinner.
       expect(document.querySelector('[data-token-hover-card]')).toBeNull();

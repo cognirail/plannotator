@@ -11,8 +11,16 @@ import { CodeSnippetPreview } from '@plannotator/ui/components/CodeSnippetPrevie
 import { useHoverPreview } from '@plannotator/ui/hooks/useHoverPreview';
 import type { CallFlowAnnotationTarget } from '@plannotator/ui/types';
 import { splitCallFlowSignature } from '../../utils/callFlowPresentation';
-import type { CallFlowNodeSource, CallFlowNodeSourceLoader } from '../../hooks/useCallFlowNodeSource';
-import { annotationTargetForCallFlowNode, CALL_FLOW_PREVIEW_CONTEXT_LINES, highlightSlice, searchRanges } from '../CallFlowTreeView';
+import type {
+  CallFlowNodeSource,
+  CallFlowNodeSourceLoader,
+} from '../../hooks/useCallFlowNodeSource';
+import {
+  annotationTargetForCallFlowNode,
+  CALL_FLOW_PREVIEW_CONTEXT_LINES,
+  highlightSlice,
+  searchRanges,
+} from '../CallFlowTreeView';
 import { useReviewCallTreeShortcuts } from './callTree.shortcuts';
 
 /**
@@ -30,7 +38,10 @@ export interface CallTreeProps {
   /** Loads the source a location's hover preview shows (#2322); absent, no preview. */
   readonly loadNodeSource?: CallFlowNodeSourceLoader;
   /** Commit a comment on rows; absent, rows cannot be commented. */
-  readonly onAnnotateTargets?: (targets: readonly CallFlowAnnotationTarget[], text: string) => boolean;
+  readonly onAnnotateTargets?: (
+    targets: readonly CallFlowAnnotationTarget[],
+    text: string,
+  ) => boolean;
   /** Escape: back to where the tree was opened from. */
   readonly onBack?: () => void;
   /** Take keyboard focus on mount (a tree opened from a hunk). */
@@ -50,8 +61,20 @@ export interface CallTreeProps {
 }
 
 /** Text with the search's matches marked, the Paths view's way (same rule, same mark). */
-function Marked({ text, query, start = 0, end = text.length }: { readonly text: string; readonly query: string; readonly start?: number; readonly end?: number }) {
-  if (!query) return <>{text.slice(start, end)}</>;
+function Marked({
+  text,
+  query,
+  start = 0,
+  end = text.length,
+}: {
+  readonly text: string;
+  readonly query: string;
+  readonly start?: number;
+  readonly end?: number;
+}) {
+  if (!query) {
+    return <>{text.slice(start, end)}</>;
+  }
   return <>{highlightSlice(text, searchRanges(text, query), start, end)}</>;
 }
 
@@ -63,22 +86,42 @@ export function shortCallTreePath(file: string): string {
 /** `:line` when the call stays in its caller's file, `dir/file:line` when it moves. */
 export function callTreeLocationText(row: Pick<CallTreeRow, 'node' | 'callerFile'>): string {
   const { node } = row;
-  if (!node.file || !node.line) return '';
-  return node.file === row.callerFile ? `:${node.line}` : `${shortCallTreePath(node.file)}:${node.line}`;
+  if (!node.file || !node.line) {
+    return '';
+  }
+  return node.file === row.callerFile
+    ? `:${node.line}`
+    : `${shortCallTreePath(node.file)}:${node.line}`;
 }
 
 function RowLabel({ node, query }: { readonly node: CallTreeNode; readonly query: string }) {
   const label = node.label;
-  if (node.kind === 'branch') return <span className="call-tree-branch-label"><Marked text={label} query={query} /></span>;
+  if (node.kind === 'branch') {
+    return (
+      <span className='call-tree-branch-label'>
+        <Marked text={label} query={query} />
+      </span>
+    );
+  }
   const parts = splitCallFlowSignature(label);
   // Matches are found on the whole label and marked across the receiver/name split, as in Paths.
   const nameStart = parts.receiver.length;
   const restStart = nameStart + parts.name.length;
   return (
-    <span className="call-tree-signature">
-      {parts.receiver && <span className="call-tree-receiver"><Marked text={label} query={query} start={0} end={nameStart} /></span>}
-      <span className="call-tree-name"><Marked text={label} query={query} start={nameStart} end={restStart} /></span>
-      {parts.rest && <span className="call-tree-args"><Marked text={label} query={query} start={restStart} /></span>}
+    <span className='call-tree-signature'>
+      {parts.receiver && (
+        <span className='call-tree-receiver'>
+          <Marked text={label} query={query} start={0} end={nameStart} />
+        </span>
+      )}
+      <span className='call-tree-name'>
+        <Marked text={label} query={query} start={nameStart} end={restStart} />
+      </span>
+      {parts.rest && (
+        <span className='call-tree-args'>
+          <Marked text={label} query={query} start={restStart} />
+        </span>
+      )}
     </span>
   );
 }
@@ -106,15 +149,35 @@ interface RowProps {
 function sameRow(a: RowProps, b: RowProps): boolean {
   const x = a.row;
   const y = b.row;
-  const sameDrawn = x === y || (
-    x.id === y.id && x.node === y.node && x.depth === y.depth && x.branch === y.branch
-    && x.guides.length === y.guides.length && x.guides.every((guide, index) => guide === y.guides[index])
-    && x.childCount === y.childCount && x.folded === y.folded && x.repeat === y.repeat
-    && x.band === y.band && x.dot === y.dot && x.callerFile === y.callerFile && x.match === y.match
+  const sameDrawn =
+    x === y ||
+    (x.id === y.id &&
+      x.node === y.node &&
+      x.depth === y.depth &&
+      x.branch === y.branch &&
+      x.guides.length === y.guides.length &&
+      x.guides.every((guide, index) => guide === y.guides[index]) &&
+      x.childCount === y.childCount &&
+      x.folded === y.folded &&
+      x.repeat === y.repeat &&
+      x.band === y.band &&
+      x.dot === y.dot &&
+      x.callerFile === y.callerFile &&
+      x.match === y.match);
+  return (
+    sameDrawn &&
+    a.query === b.query &&
+    a.domId === b.domId &&
+    a.current === b.current &&
+    a.openable === b.openable &&
+    a.commentable === b.commentable &&
+    a.commenting === b.commenting &&
+    a.loadNodeSource === b.loadNodeSource &&
+    a.onSelect === b.onSelect &&
+    a.onToggle === b.onToggle &&
+    a.onComment === b.onComment &&
+    a.registerRow === b.registerRow
   );
-  return sameDrawn && a.query === b.query && a.domId === b.domId && a.current === b.current && a.openable === b.openable
-    && a.commentable === b.commentable && a.commenting === b.commenting && a.loadNodeSource === b.loadNodeSource
-    && a.onSelect === b.onSelect && a.onToggle === b.onToggle && a.onComment === b.onComment && a.registerRow === b.registerRow;
 }
 
 const CallTreeRowView = memo(function CallTreeRowView({
@@ -147,85 +210,107 @@ const CallTreeRowView = memo(function CallTreeRowView({
     commenting ? 'call-tree-row-commenting' : '',
     openable ? 'call-tree-row-openable' : '',
     row.match ? 'call-tree-row-match' : '',
-  ].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
       id={domId}
       ref={(element) => registerRow(row.id, element)}
-      role="treeitem"
+      role='treeitem'
       aria-level={row.depth + 1}
       aria-selected={current}
       aria-expanded={expandable ? !row.folded : undefined}
       className={className}
       data-call-tree-row={row.id}
-      onClick={() => onSelect(row, openable)}
-    >
-      <span className="call-tree-gutter" aria-hidden="true">
+      onClick={() => onSelect(row, openable)}>
+      <span className='call-tree-gutter' aria-hidden='true'>
         {row.band === 'added' ? '+' : row.band === 'removed' ? '−' : ''}
       </span>
       {commentable && (
         <button
-          type="button"
+          type='button'
           tabIndex={-1}
-          className="call-tree-comment"
+          className='call-tree-comment'
           aria-label={`Comment on ${node.label}`}
           title={`Comment on ${node.label}`}
           onClick={(event) => {
             event.stopPropagation();
             onComment(row, event.currentTarget.parentElement ?? event.currentTarget);
-          }}
-        >
+          }}>
           +
         </button>
       )}
-      <span className="call-tree-body">
+      <span className='call-tree-body'>
         {row.guides.map((guide, index) => (
-          <span key={index} className="call-tree-guide" aria-hidden="true">{guide === 'pipe' ? '│' : ''}</span>
+          <span key={index} className='call-tree-guide' aria-hidden='true'>
+            {guide === 'pipe' ? '│' : ''}
+          </span>
         ))}
         {row.branch && (
-          <span className="call-tree-guide call-tree-connector" aria-hidden="true">
-            {row.branch === 'tee' ? '├' : '└'}<span className="call-tree-dash">──</span>
+          <span className='call-tree-guide call-tree-connector' aria-hidden='true'>
+            {row.branch === 'tee' ? '├' : '└'}
+            <span className='call-tree-dash'>──</span>
           </span>
         )}
         {expandable ? (
           <span
-            className="call-tree-twist"
-            aria-hidden="true"
+            className='call-tree-twist'
+            aria-hidden='true'
             onClick={(event) => {
               event.stopPropagation();
               onToggle(row);
-            }}
-          >
+            }}>
             {row.folded ? '▸' : '▾'}
           </span>
         ) : (
-          <span className="call-tree-twist" aria-hidden="true" />
+          <span className='call-tree-twist' aria-hidden='true' />
         )}
-        {row.dot && <span className={`call-tree-dot call-tree-dot-${row.dot}`} aria-hidden="true" />}
-        {node.status === 'added' && <span className="sr-only">New: </span>}
-        {node.status === 'removed' && <span className="sr-only">Removed: </span>}
+        {row.dot && (
+          <span className={`call-tree-dot call-tree-dot-${row.dot}`} aria-hidden='true' />
+        )}
+        {node.status === 'added' && <span className='sr-only'>New: </span>}
+        {node.status === 'removed' && <span className='sr-only'>Removed: </span>}
         <span className={`call-tree-label call-tree-label-${node.status}`}>
-          {node.provenance === 'agent' && <span className="call-tree-pencil" aria-hidden="true">✎ </span>}
+          {node.provenance === 'agent' && (
+            <span className='call-tree-pencil' aria-hidden='true'>
+              ✎{' '}
+            </span>
+          )}
           <RowLabel node={node} query={query} />
         </span>
         {node.notes?.map((note, index) => (
-          <span key={index} className="call-tree-note">
-            {note.provenance === 'agent' && <span className="call-tree-pencil" aria-hidden="true">✎ </span>}
+          <span key={index} className='call-tree-note'>
+            {note.provenance === 'agent' && (
+              <span className='call-tree-pencil' aria-hidden='true'>
+                ✎{' '}
+              </span>
+            )}
             {note.text}
           </span>
         ))}
-        {row.folded && <span className="call-tree-count">{row.childCount} {row.childCount === 1 ? 'call' : 'calls'}</span>}
-        {row.repeat && <span className="call-tree-repeat">↑ above</span>}
+        {row.folded && (
+          <span className='call-tree-count'>
+            {row.childCount} {row.childCount === 1 ? 'call' : 'calls'}
+          </span>
+        )}
+        {row.repeat && <span className='call-tree-repeat'>↑ above</span>}
       </span>
-      <span className="call-tree-ref">
-        {openable && <span className="call-tree-open" aria-hidden="true">⏎ open</span>}
+      <span className='call-tree-ref'>
+        {openable && (
+          <span className='call-tree-open' aria-hidden='true'>
+            ⏎ open
+          </span>
+        )}
         {location && (
           <button
-            type="button"
-            className="call-tree-location"
+            type='button'
+            className='call-tree-location'
             tabIndex={current ? 0 : -1}
-            ref={(element) => { sourcePreview.anchorRef.current = element; }}
+            ref={(element) => {
+              sourcePreview.anchorRef.current = element;
+            }}
             disabled={!openable}
             onMouseEnter={sourcePreview.onEnter}
             onMouseLeave={sourcePreview.onLeave}
@@ -237,8 +322,11 @@ const CallTreeRowView = memo(function CallTreeRowView({
               onSelect(row, openable);
             }}
             title={openable ? `Open ${fullLocation}` : 'Outside the reviewed patch'}
-            aria-label={openable ? `Open ${fullLocation}` : `Source ${fullLocation} is outside the reviewed patch`}
-          >
+            aria-label={
+              openable
+                ? `Open ${fullLocation}`
+                : `Source ${fullLocation} is outside the reviewed patch`
+            }>
             <Marked text={location} query={query} />
           </button>
         )}
@@ -265,7 +353,9 @@ function nearestDrawn(id: string, drawn: ReadonlySet<string>, fallback: string):
   let candidate = id;
   while (candidate && !drawn.has(candidate)) {
     const slash = candidate.lastIndexOf('/');
-    if (slash === -1) return fallback;
+    if (slash === -1) {
+      return fallback;
+    }
     candidate = candidate.slice(0, slash);
   }
   return candidate || fallback;
@@ -291,7 +381,9 @@ export function CallTree({
   // it gives back the folds the person had.
   const [searchFolds, setSearchFolds] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   useEffect(() => {
-    if (!searching) setSearchFolds(new Map());
+    if (!searching) {
+      setSearchFolds(new Map());
+    }
   }, [searching]);
   const [changesOnly, setChangesOnly] = useState(false);
   const rows = useMemo(
@@ -310,16 +402,23 @@ export function CallTree({
   const [draft, setDraft] = useState<{ row: CallTreeRow; anchor: HTMLElement } | null>(null);
 
   useEffect(() => {
-    if (resolvedCurrentId !== currentId) setCurrentId(resolvedCurrentId);
+    if (resolvedCurrentId !== currentId) {
+      setCurrentId(resolvedCurrentId);
+    }
   }, [currentId, resolvedCurrentId]);
 
   useEffect(() => {
-    if (autoFocus) treeElement?.focus({ preventScroll: false });
+    if (autoFocus) {
+      treeElement?.focus({ preventScroll: false });
+    }
   }, [autoFocus, treeElement]);
 
   const registerRow = useCallback((id: string, element: HTMLElement | null) => {
-    if (element) rowElements.current.set(id, element);
-    else rowElements.current.delete(id);
+    if (element) {
+      rowElements.current.set(id, element);
+    } else {
+      rowElements.current.delete(id);
+    }
   }, []);
 
   const isOpenable = useCallback(
@@ -329,41 +428,61 @@ export function CallTree({
 
   const reveal = useCallback((id: string) => {
     setCurrentId(id);
-    requestAnimationFrame(() => rowElements.current.get(id)?.scrollIntoView?.({ block: 'nearest' }));
+    requestAnimationFrame(() =>
+      rowElements.current.get(id)?.scrollIntoView?.({ block: 'nearest' }),
+    );
   }, []);
 
-  const toggle = useCallback((row: CallTreeRow) => {
-    if (searching) {
-      setSearchFolds((current) => new Map(current).set(row.id, !row.folded));
-      return;
-    }
-    setFolds((current) => {
-      const next = new Map(current);
-      const folded = !row.folded;
-      if (folded === callTreeRowFoldedByDefault(row)) next.delete(row.id);
-      else next.set(row.id, folded);
-      return next;
-    });
-  }, [searching]);
+  const toggle = useCallback(
+    (row: CallTreeRow) => {
+      if (searching) {
+        setSearchFolds((current) => new Map(current).set(row.id, !row.folded));
+        return;
+      }
+      setFolds((current) => {
+        const next = new Map(current);
+        const folded = !row.folded;
+        if (folded === callTreeRowFoldedByDefault(row)) {
+          next.delete(row.id);
+        } else {
+          next.set(row.id, folded);
+        }
+        return next;
+      });
+    },
+    [searching],
+  );
 
   useEffect(() => {
     onMatchCountChange?.(matchIds.length);
   }, [matchIds.length, onMatchCountChange]);
   const activeMatchId = activeMatch !== null ? matchIds[activeMatch] : undefined;
   useEffect(() => {
-    if (activeMatchId) reveal(activeMatchId);
+    if (activeMatchId) {
+      reveal(activeMatchId);
+    }
   }, [activeMatchId, reveal]);
 
-  const select = useCallback((row: CallTreeRow, open: boolean) => {
-    setCurrentId(row.id);
-    if (open) onOpen(row.node);
-  }, [onOpen]);
+  const select = useCallback(
+    (row: CallTreeRow, open: boolean) => {
+      setCurrentId(row.id);
+      if (open) {
+        onOpen(row.node);
+      }
+    },
+    [onOpen],
+  );
 
-  const startComment = useCallback((row: CallTreeRow, anchor: HTMLElement) => {
-    if (!onAnnotateTargets) return;
-    setCurrentId(row.id);
-    setDraft({ row, anchor });
-  }, [onAnnotateTargets]);
+  const startComment = useCallback(
+    (row: CallTreeRow, anchor: HTMLElement) => {
+      if (!onAnnotateTargets) {
+        return;
+      }
+      setCurrentId(row.id);
+      setDraft({ row, anchor });
+    },
+    [onAnnotateTargets],
+  );
 
   const current = rows[rowIndex.get(resolvedCurrentId) ?? 0];
   const handled = (event: KeyboardEvent) => event.stopPropagation();
@@ -374,40 +493,60 @@ export function CallTree({
         handled(event);
         const index = rowIndex.get(resolvedCurrentId) ?? 0;
         const next = rows[Math.min(rows.length - 1, index + 1)];
-        if (next) reveal(next.id);
+        if (next) {
+          reveal(next.id);
+        }
       },
       moveUp: (event) => {
         handled(event);
         const index = rowIndex.get(resolvedCurrentId) ?? 0;
         const next = rows[Math.max(0, index - 1)];
-        if (next) reveal(next.id);
+        if (next) {
+          reveal(next.id);
+        }
       },
       fold: (event) => {
         handled(event);
-        if (!current) return;
-        if (current.childCount > 0 && !current.repeat && !current.folded) toggle(current);
-        else if (current.parentId) reveal(current.parentId);
+        if (!current) {
+          return;
+        }
+        if (current.childCount > 0 && !current.repeat && !current.folded) {
+          toggle(current);
+        } else if (current.parentId) {
+          reveal(current.parentId);
+        }
       },
       unfold: (event) => {
         handled(event);
-        if (!current) return;
-        if (current.childCount > 0 && !current.repeat && current.folded) toggle(current);
-        else if (current.childCount > 0 && !current.repeat) {
+        if (!current) {
+          return;
+        }
+        if (current.childCount > 0 && !current.repeat && current.folded) {
+          toggle(current);
+        } else if (current.childCount > 0 && !current.repeat) {
           const first = rows[(rowIndex.get(current.id) ?? 0) + 1];
-          if (first) reveal(first.id);
+          if (first) {
+            reveal(first.id);
+          }
         }
       },
       open: (event) => {
         handled(event);
-        if (current && isOpenable(current.node)) onOpen(current.node);
+        if (current && isOpenable(current.node)) {
+          onOpen(current.node);
+        }
       },
       comment: {
         when: () => Boolean(onAnnotateTargets),
         handle: (event) => {
           handled(event);
-          if (!current) return;
+          if (!current) {
+            return;
+          }
           const element = rowElements.current.get(current.id);
-          if (element) startComment(current, element);
+          if (element) {
+            startComment(current, element);
+          }
         },
       },
       back: {
@@ -422,17 +561,23 @@ export function CallTree({
   });
 
   const draftTargets = useMemo<CallFlowAnnotationTarget[]>(() => {
-    if (!draft) return [];
+    if (!draft) {
+      return [];
+    }
     const target = annotationTargetForCallFlowNode(draft.row.node, doc.entry, draft.row.id);
     return target ? [target] : [];
   }, [doc.entry, draft]);
-  const targetChips = useMemo<CommentTargetChip[]>(() => draftTargets.map((target) => ({
-    key: `${idPrefix}:${target.treePath}`,
-    label: target.filePath
-      ? `${target.filePath.split('/').pop()}${target.lineStart ? `:${target.lineStart}` : ''}`
-      : 'inferred step',
-    excerpt: `${target.entry} → ${target.label}`,
-  })), [draftTargets, idPrefix]);
+  const targetChips = useMemo<CommentTargetChip[]>(
+    () =>
+      draftTargets.map((target) => ({
+        key: `${idPrefix}:${target.treePath}`,
+        label: target.filePath
+          ? `${target.filePath.split('/').pop()}${target.lineStart ? `:${target.lineStart}` : ''}`
+          : 'inferred step',
+        excerpt: `${target.entry} → ${target.label}`,
+      })),
+    [draftTargets, idPrefix],
+  );
 
   const closeDraft = () => {
     setDraft(null);
@@ -443,36 +588,32 @@ export function CallTree({
   const currentIndex = rowIndex.get(resolvedCurrentId) ?? 0;
 
   return (
-    <section className="call-tree" aria-label={`Call tree ${doc.title}`}>
-      <header className="call-tree-head">
-        <h3 className="call-tree-title">{doc.title}</h3>
-        <span className="call-tree-provenance">
-          <span className="call-tree-provenance-dot" aria-hidden="true" />
+    <section className='call-tree' aria-label={`Call tree ${doc.title}`}>
+      <header className='call-tree-head'>
+        <h3 className='call-tree-title'>{doc.title}</h3>
+        <span className='call-tree-provenance'>
+          <span className='call-tree-provenance-dot' aria-hidden='true' />
           calls from analysis of the diff
         </span>
-        <span className="call-tree-head-actions">
+        <span className='call-tree-head-actions'>
           <button
-            type="button"
-            className="call-tree-filter"
+            type='button'
+            className='call-tree-filter'
             aria-pressed={changesOnly}
-            onClick={() => setChangesOnly((value) => !value)}
-          >
+            onClick={() => setChangesOnly((value) => !value)}>
             Changes only
           </button>
           {headerAccessory}
         </span>
-        {doc.trail.length > 0 && (
-          <p className="call-tree-trail">from {doc.trail.join(' › ')}</p>
-        )}
+        {doc.trail.length > 0 && <p className='call-tree-trail'>from {doc.trail.join(' › ')}</p>}
       </header>
       <div
         ref={setTreeElement}
-        className="call-tree-rows"
-        role="tree"
+        className='call-tree-rows'
+        role='tree'
         tabIndex={0}
         aria-label={`Call tree ${doc.title}`}
-        aria-activedescendant={rows.length > 0 ? domIdOf(currentIndex) : undefined}
-      >
+        aria-activedescendant={rows.length > 0 ? domIdOf(currentIndex) : undefined}>
         {rows.map((row, index) => (
           <CallTreeRowView
             key={row.id}
@@ -500,7 +641,9 @@ export function CallTree({
           targetChips={targetChips}
           captureStrayKeys
           onSubmit={(text) => {
-            if (onAnnotateTargets(draftTargets, text)) closeDraft();
+            if (onAnnotateTargets(draftTargets, text)) {
+              closeDraft();
+            }
           }}
           onClose={closeDraft}
         />

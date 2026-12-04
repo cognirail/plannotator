@@ -5,7 +5,7 @@
  * `vscode`: the caller passes the lines it read.
  */
 
-import { parseDiffToFiles } from "@plannotator/core/diff-files";
+import { parseDiffToFiles } from '@plannotator/core/diff-files';
 
 export interface TokenSpot {
   /** 1-based. */
@@ -29,7 +29,9 @@ function occurrences(text: string, token: string): number[] {
   const word = isWordChar(token[0]) && isWordChar(token[token.length - 1]);
   let i = text.indexOf(token);
   while (i >= 0) {
-    if (!word || (!isWordChar(text[i - 1]) && !isWordChar(text[i + token.length]))) out.push(i);
+    if (!word || (!isWordChar(text[i - 1]) && !isWordChar(text[i + token.length]))) {
+      out.push(i);
+    }
     i = text.indexOf(token, i + 1);
   }
   return out;
@@ -41,25 +43,42 @@ function occurrences(text: string, token: string): number[] {
  * occurrence within SEARCH_LINES lines (marked stale). Null when the file has
  * no such token near there, or when the token is empty.
  */
-export function locateToken(lineAt: (line: number) => string | undefined, line: number, character: number, token: string): TokenSpot | null {
-  if (!token || line < 1) return null;
+export function locateToken(
+  lineAt: (line: number) => string | undefined,
+  line: number,
+  character: number,
+  token: string,
+): TokenSpot | null {
+  if (!token || line < 1) {
+    return null;
+  }
   const text = lineAt(line);
   if (text !== undefined) {
-    if (occurrences(text, token).includes(character)) return { line, character, stale: false };
+    if (occurrences(text, token).includes(character)) {
+      return { line, character, stale: false };
+    }
     const same = occurrences(text, token);
     if (same.length) {
-      const nearest = same.reduce((a, b) => (Math.abs(b - character) < Math.abs(a - character) ? b : a));
+      const nearest = same.reduce((a, b) =>
+        Math.abs(b - character) < Math.abs(a - character) ? b : a,
+      );
       return { line, character: nearest, stale: true };
     }
   }
   for (let d = 1; d <= SEARCH_LINES; d++) {
     for (const l of [line - d, line + d]) {
-      if (l < 1) continue;
+      if (l < 1) {
+        continue;
+      }
       const t = lineAt(l);
-      if (t === undefined) continue;
+      if (t === undefined) {
+        continue;
+      }
       const hits = occurrences(t, token);
       if (hits.length) {
-        const nearest = hits.reduce((a, b) => (Math.abs(b - character) < Math.abs(a - character) ? b : a));
+        const nearest = hits.reduce((a, b) =>
+          Math.abs(b - character) < Math.abs(a - character) ? b : a,
+        );
         return { line: l, character: nearest, stale: true };
       }
     }
@@ -77,7 +96,11 @@ export function locateToken(lineAt: (line: number) => string | undefined, line: 
  * would show the rename as a new file and it would read as changed. At most
  * `max` paths per run, so a large guide is batched rather than skipped.
  */
-export function changedSinceDiffArgs(baseRev: string, files: Iterable<{ path: string; oldPath?: string }>, max = 500): string[][] {
+export function changedSinceDiffArgs(
+  baseRev: string,
+  files: Iterable<{ path: string; oldPath?: string }>,
+  max = 500,
+): string[][] {
   const batches: string[][] = [];
   let batch: string[] = [];
   for (const f of files) {
@@ -88,17 +111,38 @@ export function changedSinceDiffArgs(baseRev: string, files: Iterable<{ path: st
     }
     batch.push(...paths);
   }
-  if (batch.length) batches.push(batch);
+  if (batch.length) {
+    batches.push(batch);
+  }
   // The settings review diffs pin (BOUNDED_DIFF_GIT_CONFIG in review-core), so a user's own setting cannot make an unchanged file differ.
-  return batches.map((paths) => ["--no-pager", "-c", "core.quotePath=false", "-c", "diff.suppressBlankEmpty=false", "-c", "diff.submodule=short", "diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", baseRev, "--", ...paths]);
+  return batches.map((paths) => [
+    '--no-pager',
+    '-c',
+    'core.quotePath=false',
+    '-c',
+    'diff.suppressBlankEmpty=false',
+    '-c',
+    'diff.submodule=short',
+    'diff',
+    '--no-color',
+    '--no-ext-diff',
+    '--src-prefix=a/',
+    '--dst-prefix=b/',
+    baseRev,
+    '--',
+    ...paths,
+  ]);
 }
 
 /** A file's diff text without the lines that name blobs (`index …`), which differ for the same change. */
 function diffBody(patch: string): string {
   return patch
-    .split("\n")
-    .filter((l) => !l.startsWith("index ") && !l.startsWith("similarity index") && !l.startsWith("diff --git"))
-    .join("\n")
+    .split('\n')
+    .filter(
+      (l) =>
+        !l.startsWith('index ') && !l.startsWith('similarity index') && !l.startsWith('diff --git'),
+    )
+    .join('\n')
     .trim();
 }
 
@@ -113,12 +157,15 @@ export function changedPatchFiles(guidePatch: string, current: string): string[]
   const out: string[] = [];
   for (const f of parseDiffToFiles(guidePatch)) {
     const body = now.get(f.path);
-    if (body !== undefined && body !== diffBody(f.patch)) out.push(f.path);
+    if (body !== undefined && body !== diffBody(f.patch)) {
+      out.push(f.path);
+    }
   }
   return out;
 }
 
-export type HoverBlock = { kind: "code"; language: string; text: string } | { kind: "markdown"; text: string };
+export type HoverBlock =
+  { kind: 'code'; language: string; text: string } | { kind: 'markdown'; text: string };
 
 /**
  * A language server's hover markdown split into code blocks (signatures) and
@@ -132,15 +179,19 @@ export function splitHoverMarkdown(markdown: string): HoverBlock[] {
   let last = 0;
   const pushProse = (text: string) => {
     const cleaned = text
-      .replace(/\[([^\]]*)\]\(command:[^)]*\)/g, "$1")
-      .replace(/^\s*---\s*$/gm, "")
+      .replace(/\[([^\]]*)\]\(command:[^)]*\)/g, '$1')
+      .replace(/^\s*---\s*$/gm, '')
       .trim();
-    if (cleaned) blocks.push({ kind: "markdown", text: cleaned });
+    if (cleaned) {
+      blocks.push({ kind: 'markdown', text: cleaned });
+    }
   };
   for (let m = fence.exec(markdown); m; m = fence.exec(markdown)) {
     pushProse(markdown.slice(last, m.index));
-    const text = m[2].replace(/\n$/, "");
-    if (text.trim()) blocks.push({ kind: "code", language: m[1] || "text", text });
+    const text = m[2].replace(/\n$/, '');
+    if (text.trim()) {
+      blocks.push({ kind: 'code', language: m[1] || 'text', text });
+    }
     last = m.index + m[0].length;
   }
   pushProse(markdown.slice(last));
@@ -154,12 +205,12 @@ export function splitHoverMarkdown(markdown: string): HoverBlock[] {
  * (context and `-`). Nothing is read from disk: an ask carries exactly what
  * the reviewer saw.
  */
-export function patchSideLines(filePatch: string, side: "old" | "new"): Map<number, string> {
+export function patchSideLines(filePatch: string, side: 'old' | 'new'): Map<number, string> {
   const out = new Map<number, string>();
   let oldLine = 0;
   let newLine = 0;
   let inHunk = false;
-  for (const raw of filePatch.split("\n")) {
+  for (const raw of filePatch.split('\n')) {
     const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
     if (hunk) {
       oldLine = Number(hunk[1]);
@@ -167,22 +218,28 @@ export function patchSideLines(filePatch: string, side: "old" | "new"): Map<numb
       inHunk = true;
       continue;
     }
-    if (!inHunk) continue;
+    if (!inHunk) {
+      continue;
+    }
     const mark = raw[0];
-    const text = raw.slice(1).replace(/\r$/, "");
-    if (mark === " ") {
-      out.set(side === "old" ? oldLine : newLine, text);
+    const text = raw.slice(1).replace(/\r$/, '');
+    if (mark === ' ') {
+      out.set(side === 'old' ? oldLine : newLine, text);
       oldLine++;
       newLine++;
-    } else if (mark === "-") {
-      if (side === "old") out.set(oldLine, text);
+    } else if (mark === '-') {
+      if (side === 'old') {
+        out.set(oldLine, text);
+      }
       oldLine++;
-    } else if (mark === "+") {
-      if (side === "new") out.set(newLine, text);
+    } else if (mark === '+') {
+      if (side === 'new') {
+        out.set(newLine, text);
+      }
       newLine++;
-    } else if (mark === "\\") {
+    } else if (mark === '\\') {
       // "\ No newline at end of file"
-    } else if (raw.startsWith("diff --git")) {
+    } else if (raw.startsWith('diff --git')) {
       inHunk = false;
     }
   }
@@ -193,15 +250,25 @@ export function patchSideLines(filePatch: string, side: "old" | "new"): Map<numb
  * The selected lines' code from the guide's patch (`start`..`end` on `side`
  * of `path`), or null when the patch does not show every one of them.
  */
-export function patchExcerpt(guidePatch: string, path: string, side: "old" | "new", start: number, end: number): string | null {
+export function patchExcerpt(
+  guidePatch: string,
+  path: string,
+  side: 'old' | 'new',
+  start: number,
+  end: number,
+): string | null {
   const file = parseDiffToFiles(guidePatch).find((f) => f.path === path);
-  if (!file || end < start) return null;
+  if (!file || end < start) {
+    return null;
+  }
   const lines = patchSideLines(file.patch, side);
   const out: string[] = [];
   for (let l = start; l <= end; l++) {
     const text = lines.get(l);
-    if (text === undefined) return null;
+    if (text === undefined) {
+      return null;
+    }
     out.push(text);
   }
-  return out.join("\n");
+  return out.join('\n');
 }

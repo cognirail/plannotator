@@ -19,7 +19,7 @@
 // ---------------------------------------------------------------------------
 
 /** Where a resolved profile came from. */
-export type ReviewProfileSource = "builtin" | "user";
+export type ReviewProfileSource = 'builtin' | 'user';
 
 export interface ReviewProfile {
   id: string;
@@ -38,18 +38,18 @@ export interface ResolvedReviewProfile extends ReviewProfile {
 
 /** Response shape for `GET /api/agents/review-profiles`. */
 export interface ReviewProfilesResponse {
-  profiles: Array<{
+  profiles: {
     id: string;
     label: string;
     description?: string;
     source: ReviewProfileSource;
     sourcePath?: string;
     default?: boolean;
-  }>;
+  }[];
 }
 
 /** Reserved id for the built-in default review. */
-export const BUILTIN_DEFAULT_ID = "builtin:default";
+export const BUILTIN_DEFAULT_ID = 'builtin:default';
 
 // ---------------------------------------------------------------------------
 // Built-in profiles
@@ -62,9 +62,9 @@ export const BUILTIN_DEFAULT_ID = "builtin:default";
  */
 export const BUILTIN_DEFAULT_PROFILE: ResolvedReviewProfile = {
   id: BUILTIN_DEFAULT_ID,
-  label: "Default",
-  instructions: "",
-  source: "builtin",
+  label: 'Default',
+  instructions: '',
+  source: 'builtin',
   default: true,
 };
 
@@ -78,11 +78,7 @@ export const BUILTIN_DEFAULT_PROFILE: ResolvedReviewProfile = {
  * profile) falls back to the provider prompt, keeping it byte-for-byte today's.
  */
 export function profileHasCustomSection(profile: ResolvedReviewProfile | undefined): boolean {
-  return (
-    !!profile &&
-    profile.id !== BUILTIN_DEFAULT_ID &&
-    profile.instructions.trim().length > 0
-  );
+  return !!profile && profile.id !== BUILTIN_DEFAULT_ID && profile.instructions.trim().length > 0;
 }
 
 /**
@@ -135,9 +131,11 @@ export function composeReviewPrompt(
   if (profileHasCustomSection(profile)) {
     return (
       (profile as ResolvedReviewProfile).instructions.trim() +
-      "\n\n" + REPORTING_INSTRUCTIONS +
-      "\n\n---\n\n" + userMessage
+      '\n\n' +
+      REPORTING_INSTRUCTIONS +
+      '\n\n---\n\n' +
+      userMessage
     );
   }
-  return systemPrompt + "\n\n---\n\n" + userMessage;
+  return systemPrompt + '\n\n---\n\n' + userMessage;
 }

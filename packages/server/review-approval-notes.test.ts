@@ -18,30 +18,30 @@
  *     was unreachable while the client sent the LGTM placeholder (spec §6.2
  *     fact 1); this pins that it stays reachable.
  */
-import { afterEach, describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { startReviewServer as startBunReviewServer } from "./review";
-import { startReviewServer as startPiReviewServer } from "../../apps/pi-extension/server";
-import { getVcsContext } from "./vcs";
-import { parseFeedbackIndex } from "@plannotator/shared/feedback-archive";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startReviewServer as startBunReviewServer } from './review';
+import { startReviewServer as startPiReviewServer } from '../../apps/pi-extension/server';
+import { getVcsContext } from './vcs';
+import { parseFeedbackIndex } from '@plannotator/shared/feedback-archive';
 
-const MINIMAL_HTML = "<html><body>Plannotator</body></html>";
-const PATCH = "diff --git a/src/parse.ts b/src/parse.ts\n@@ -1 +1 @@\n-a\n+b\n";
+const MINIMAL_HTML = '<html><body>Plannotator</body></html>';
+const PATCH = 'diff --git a/src/parse.ts b/src/parse.ts\n@@ -1 +1 @@\n-a\n+b\n';
 
-const NOTE_TEXT = "Approved — consider extracting the parser helper in a follow-up.";
+const NOTE_TEXT = 'Approved — consider extracting the parser helper in a follow-up.';
 const APPROVAL_FEEDBACK = `# Code Review Feedback\n\n## Global comments\n\n${NOTE_TEXT}\n`;
 const NOTE = {
-  id: "review-note-1",
-  type: "comment",
-  scope: "general",
-  filePath: "",
+  id: 'review-note-1',
+  type: 'comment',
+  scope: 'general',
+  filePath: '',
   lineStart: 0,
   lineEnd: 0,
-  side: "new",
+  side: 'new',
   text: NOTE_TEXT,
   createdAt: 1735689600000,
 } as const;
@@ -60,46 +60,46 @@ function makeTempDir(prefix: string): string {
 }
 
 function useTempDataDir(): string {
-  const dir = makeTempDir("plannotator-approval-notes-");
-  saveEnv("PLANNOTATOR_DATA_DIR");
+  const dir = makeTempDir('plannotator-approval-notes-');
+  saveEnv('PLANNOTATOR_DATA_DIR');
   process.env.PLANNOTATOR_DATA_DIR = dir;
   return dir;
 }
 
 function enableArchive() {
-  saveEnv("PLANNOTATOR_FEEDBACK_HISTORY");
-  process.env.PLANNOTATOR_FEEDBACK_HISTORY = "1";
+  saveEnv('PLANNOTATOR_FEEDBACK_HISTORY');
+  process.env.PLANNOTATOR_FEEDBACK_HISTORY = '1';
 }
 
 async function reservePiPort() {
   const server = createServer();
   await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
   });
   const address = server.address();
-  const port = typeof address === "object" && address ? address.port : 0;
+  const port = typeof address === 'object' && address ? address.port : 0;
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  saveEnv("PLANNOTATOR_PORT");
+  saveEnv('PLANNOTATOR_PORT');
   process.env.PLANNOTATOR_PORT = String(port);
 }
 
 function git(cwd: string, args: string[]): void {
-  const result = spawnSync("git", args, { cwd, encoding: "utf-8" });
+  const result = spawnSync('git', args, { cwd, encoding: 'utf-8' });
   if (result.status !== 0) {
-    throw new Error(result.stderr || `git ${args.join(" ")} failed`);
+    throw new Error(result.stderr || `git ${args.join(' ')} failed`);
   }
 }
 
 function initRepo(): string {
-  const repoDir = makeTempDir("plannotator-approval-repo-");
-  git(repoDir, ["init", "-q"]);
-  git(repoDir, ["branch", "-M", "main"]);
-  git(repoDir, ["config", "user.email", "test@example.com"]);
-  git(repoDir, ["config", "user.name", "Test"]);
-  writeFileSync(join(repoDir, "README.md"), "# repo\n");
-  git(repoDir, ["add", "README.md"]);
-  git(repoDir, ["commit", "-q", "-m", "initial"]);
+  const repoDir = makeTempDir('plannotator-approval-repo-');
+  git(repoDir, ['init', '-q']);
+  git(repoDir, ['branch', '-M', 'main']);
+  git(repoDir, ['config', 'user.email', 'test@example.com']);
+  git(repoDir, ['config', 'user.name', 'Test']);
+  writeFileSync(join(repoDir, 'README.md'), '# repo\n');
+  git(repoDir, ['add', 'README.md']);
+  git(repoDir, ['commit', '-q', '-m', 'initial']);
   return repoDir;
 }
 
@@ -113,59 +113,69 @@ afterEach(() => {
 });
 
 for (const [runtime, startServer] of [
-  ["Bun", startBunReviewServer],
-  ["Pi", startPiReviewServer],
+  ['Bun', startBunReviewServer],
+  ['Pi', startPiReviewServer],
 ] as const) {
   describe(`review approval-notes advert (${runtime})`, () => {
-    test("cross-directory approvals report the worktree active at submission", async () => {
+    test('cross-directory approvals report the worktree active at submission', async () => {
       // A host must not prefix feedback with the opening target after a
       // worktree switch. Exercise both transports, without changing host cwd.
       useTempDataDir();
-      saveEnv("PLANNOTATOR_AI");
-      process.env.PLANNOTATOR_AI = "disabled";
+      saveEnv('PLANNOTATOR_AI');
+      process.env.PLANNOTATOR_AI = 'disabled';
       await reservePiPort();
       const cwd = process.cwd();
       const repo = initRepo();
-      git(repo, ["remote", "add", "origin", "https://github.com/example/selected.git"]);
-      git(repo, ["config", "user.name", "Selected author"]);
-      const worktree = join(makeTempDir("plannotator-approval-worktree-"), "feature");
-      git(repo, ["worktree", "add", "-qb", "feature", worktree]);
-      writeFileSync(join(worktree, "README.md"), "# switched\n");
+      git(repo, ['remote', 'add', 'origin', 'https://github.com/example/selected.git']);
+      git(repo, ['config', 'user.name', 'Selected author']);
+      const worktree = join(makeTempDir('plannotator-approval-worktree-'), 'feature');
+      git(repo, ['worktree', 'add', '-qb', 'feature', worktree]);
+      writeFileSync(join(worktree, 'README.md'), '# switched\n');
       const server = await startServer({
-        rawPatch: PATCH, gitRef: "HEAD", htmlContent: MINIMAL_HTML,
-        gitContext: await getVcsContext(repo, "git"), diffType: "uncommitted",
-        includeReviewDirectory: true, gitRemoteCheck: false,
+        rawPatch: PATCH,
+        gitRef: 'HEAD',
+        htmlContent: MINIMAL_HTML,
+        gitContext: await getVcsContext(repo, 'git'),
+        diffType: 'uncommitted',
+        includeReviewDirectory: true,
+        gitRemoteCheck: false,
       });
       try {
         const diff = await (await fetch(`${server.url}/api/diff`)).json();
-        expect(diff.repoInfo).toMatchObject({ display: "example/selected", branch: "main" });
-        expect(diff.serverConfig.gitUser).toBe("Selected author");
+        expect(diff.repoInfo).toMatchObject({ display: 'example/selected', branch: 'main' });
+        expect(diff.serverConfig.gitUser).toBe('Selected author');
         const switched = await fetch(`${server.url}/api/diff/switch`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ diffType: `worktree:${worktree}:uncommitted` }),
         });
         expect(switched.status).toBe(200);
-        expect((await switched.json()).rawPatch).toContain("+# switched");
+        expect((await switched.json()).rawPatch).toContain('+# switched');
         await fetch(`${server.url}/api/feedback`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ approved: true, feedback: NOTE_TEXT, annotations: [] }),
         });
-        expect(await server.waitForDecision()).toMatchObject({ approved: true, feedback: NOTE_TEXT, reviewDirectory: worktree });
+        expect(await server.waitForDecision()).toMatchObject({
+          approved: true,
+          feedback: NOTE_TEXT,
+          reviewDirectory: worktree,
+        });
         expect(process.cwd()).toBe(cwd);
       } finally {
         server.stop();
       }
     }, 15_000);
 
-    test("absent option advertises false; passed option advertises true and survives /api/diff/switch", async () => {
+    test('absent option advertises false; passed option advertises true and survives /api/diff/switch', async () => {
       useTempDataDir();
 
       // Old-caller compatibility: no option = not capable.
-      if (runtime === "Pi") await reservePiPort();
+      if (runtime === 'Pi') await reservePiPort();
       const legacy = await startServer({
         rawPatch: PATCH,
-        gitRef: "HEAD",
-        origin: runtime === "Pi" ? "pi" : "claude-code",
+        gitRef: 'HEAD',
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
         htmlContent: MINIMAL_HTML,
       });
       try {
@@ -180,14 +190,14 @@ for (const [runtime, startServer] of [
       // Capable session: true on /api/diff AND on the switch payload, so the
       // advert cannot silently disappear after a diff switch.
       const repoDir = initRepo();
-      const gitContext = await getVcsContext(repoDir, "git");
-      if (runtime === "Pi") await reservePiPort();
+      const gitContext = await getVcsContext(repoDir, 'git');
+      if (runtime === 'Pi') await reservePiPort();
       const capable = await startServer({
         rawPatch: PATCH,
-        gitRef: "Working tree",
-        diffType: "uncommitted",
+        gitRef: 'Working tree',
+        diffType: 'uncommitted',
         gitContext,
-        origin: runtime === "Pi" ? "pi" : "claude-code",
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
         approvalNotesSupported: true,
         htmlContent: MINIMAL_HTML,
       });
@@ -198,9 +208,9 @@ for (const [runtime, startServer] of [
         expect(initial.approvalNotesSupported).toBe(true);
 
         const switched = (await fetch(`${capable.url}/api/diff/switch`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ diffType: "uncommitted" }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ diffType: 'uncommitted' }),
         }).then((r) => r.json())) as { approvalNotesSupported?: boolean; error?: string };
         expect(switched.error).toBeUndefined();
         expect(switched.approvalNotesSupported).toBe(true);
@@ -211,23 +221,27 @@ for (const [runtime, startServer] of [
   });
 
   describe(`approve-with-notes delivery (${runtime})`, () => {
-    test("approve-time feedback reaches waitForDecision unmodified and archives as approved-with-notes", async () => {
+    test('approve-time feedback reaches waitForDecision unmodified and archives as approved-with-notes', async () => {
       const dataDir = useTempDataDir();
       enableArchive();
-      if (runtime === "Pi") await reservePiPort();
+      if (runtime === 'Pi') await reservePiPort();
       const server = await startServer({
         rawPatch: PATCH,
-        gitRef: "HEAD",
-        origin: runtime === "Pi" ? "pi" : "claude-code",
+        gitRef: 'HEAD',
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
         approvalNotesSupported: true,
         htmlContent: MINIMAL_HTML,
       });
       try {
         const decision = server.waitForDecision();
         const response = await fetch(`${server.url}/api/feedback`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ approved: true, feedback: APPROVAL_FEEDBACK, annotations: [NOTE] }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            approved: true,
+            feedback: APPROVAL_FEEDBACK,
+            annotations: [NOTE],
+          }),
         });
         expect(response.status).toBe(200);
 
@@ -238,52 +252,52 @@ for (const [runtime, startServer] of [
         expect(result.feedback).toBe(APPROVAL_FEEDBACK);
         expect(result.annotations).toEqual([NOTE]);
 
-        const projects = readdirSync(join(dataDir, "feedback"));
+        const projects = readdirSync(join(dataDir, 'feedback'));
         expect(projects.length).toBe(1);
         const records = parseFeedbackIndex(
-          readFileSync(join(dataDir, "feedback", projects[0], "index.jsonl"), "utf-8"),
+          readFileSync(join(dataDir, 'feedback', projects[0], 'index.jsonl'), 'utf-8'),
         );
         expect(records.length).toBe(1);
-        expect(records[0].decision).toBe("approved-with-notes");
+        expect(records[0].decision).toBe('approved-with-notes');
         expect(records[0].counts.annotations).toBe(1);
       } finally {
         server.stop();
       }
     });
 
-    test("a bare approval (post-placeholder client shape) archives as lgtm with no sidecar", async () => {
+    test('a bare approval (post-placeholder client shape) archives as lgtm with no sidecar', async () => {
       const dataDir = useTempDataDir();
       enableArchive();
-      if (runtime === "Pi") await reservePiPort();
+      if (runtime === 'Pi') await reservePiPort();
       const server = await startServer({
         rawPatch: PATCH,
-        gitRef: "HEAD",
-        origin: runtime === "Pi" ? "pi" : "claude-code",
+        gitRef: 'HEAD',
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
         approvalNotesSupported: true,
         htmlContent: MINIMAL_HTML,
       });
       try {
         const decision = server.waitForDecision();
         const response = await fetch(`${server.url}/api/feedback`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ approved: true, feedback: "", annotations: [] }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ approved: true, feedback: '', annotations: [] }),
         });
         expect(response.status).toBe(200);
         const result = await decision;
         expect(result.approved).toBe(true);
-        expect(result.feedback).toBe("");
+        expect(result.feedback).toBe('');
 
-        const projects = readdirSync(join(dataDir, "feedback"));
+        const projects = readdirSync(join(dataDir, 'feedback'));
         expect(projects.length).toBe(1);
         const records = parseFeedbackIndex(
-          readFileSync(join(dataDir, "feedback", projects[0], "index.jsonl"), "utf-8"),
+          readFileSync(join(dataDir, 'feedback', projects[0], 'index.jsonl'), 'utf-8'),
         );
         expect(records.length).toBe(1);
         // Reachable at last: the pre-PR5 client's LGTM placeholder made
         // hasContent always true, so every bare approval archived as
         // approved-with-notes plus a sidecar file.
-        expect(records[0].decision).toBe("lgtm");
+        expect(records[0].decision).toBe('lgtm');
         expect(records[0].recordFile).toBeUndefined();
       } finally {
         server.stop();

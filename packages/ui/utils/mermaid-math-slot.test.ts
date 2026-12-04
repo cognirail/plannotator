@@ -39,7 +39,9 @@ beforeEach(() => {
 afterEach(() => {
   resetMathRenderer();
   setMathRendererLoader(null);
-  if (savedRenderer) setMathRenderer(savedRenderer, savedSource ?? 'host');
+  if (savedRenderer) {
+    setMathRenderer(savedRenderer, savedSource ?? 'host');
+  }
 });
 
 /** The exact call Mermaid makes in `renderKatexUnsanitized` (unchanged 11 -> 12). */
@@ -55,17 +57,23 @@ describe('default export (what Mermaid receives for `katex`)', () => {
       },
     };
     setMathRenderer(hostRenderer);
-    expect(mermaidKatex.renderToString('\\sqrt{2}', MERMAID_OPTIONS)).toBe('<host>\\sqrt{2}</host>');
+    expect(mermaidKatex.renderToString('\\sqrt{2}', MERMAID_OPTIONS)).toBe(
+      '<host>\\sqrt{2}</host>',
+    );
     expect(seen).toEqual([['\\sqrt{2}', MERMAID_OPTIONS]]);
   });
 
   test('with KaTeX in the slot the markup is what Mermaid got from its direct import', () => {
     setMathRenderer(katex);
-    expect(mermaidKatex.renderToString('x^2', MERMAID_OPTIONS)).toBe(katex.renderToString('x^2', MERMAID_OPTIONS));
+    expect(mermaidKatex.renderToString('x^2', MERMAID_OPTIONS)).toBe(
+      katex.renderToString('x^2', MERMAID_OPTIONS),
+    );
   });
 
   test('an empty slot throws a message naming the cause instead of rendering nothing', () => {
-    expect(() => mermaidKatex.renderToString('x', MERMAID_OPTIONS)).toThrow(MERMAID_MATH_SLOT_EMPTY_MESSAGE);
+    expect(() => mermaidKatex.renderToString('x', MERMAID_OPTIONS)).toThrow(
+      MERMAID_MATH_SLOT_EMPTY_MESSAGE,
+    );
   });
 
   test('follows the slot: a later registration is picked up without re-importing', () => {

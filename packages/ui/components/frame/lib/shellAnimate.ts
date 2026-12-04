@@ -3,7 +3,7 @@ import {
   animateSingleValue,
   type MotionValue,
   type ValueAnimationTransition,
-} from "motion/react";
+} from 'motion/react';
 
 export function animate(
   value: MotionValue<number>,
@@ -12,7 +12,9 @@ export function animate(
 ): GroupAnimationWithThen {
   const { onComplete, ...rest } = options;
   const animation = new GroupAnimationWithThen([animateSingleValue(value, target, rest)]);
-  if (typeof onComplete === "function") void animation.finished.then(onComplete);
+  if (typeof onComplete === 'function') {
+    void animation.finished.then(onComplete);
+  }
   return animation;
 }
 

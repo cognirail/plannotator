@@ -21,14 +21,19 @@ const hasDom = typeof document !== 'undefined';
 // web-highlighter reads `window` at module-eval time; import lazily.
 const hookMod = hasDom ? await import('../../hooks/useAnnotationHighlighter') : null;
 const useAnnotationHighlighter =
-  hookMod?.useAnnotationHighlighter as typeof import('../../hooks/useAnnotationHighlighter')['useAnnotationHighlighter'];
+  hookMod?.useAnnotationHighlighter as (typeof import('../../hooks/useAnnotationHighlighter'))['useAnnotationHighlighter'];
 type HookReturn = import('../../hooks/useAnnotationHighlighter').UseAnnotationHighlighterReturn;
 const alertMod = hasDom ? await import('./AlertBlock') : null;
-const AlertBlock = alertMod?.AlertBlock as typeof import('./AlertBlock')['AlertBlock'];
+const AlertBlock = alertMod?.AlertBlock as (typeof import('./AlertBlock'))['AlertBlock'];
 
 const BODY = '**Browser quirks**\n\nSafari drops the label when ALPHA happens.';
 
-function Harness({ resultRef, added, body, lead }: {
+function Harness({
+  resultRef,
+  added,
+  body,
+  lead,
+}: {
   resultRef: { current: HookReturn | null };
   added: Annotation[];
   body: string;
@@ -38,16 +43,18 @@ function Harness({ resultRef, added, body, lead }: {
   resultRef.current = useAnnotationHighlighter({
     containerRef,
     annotations: [],
-    onAddAnnotation: (ann) => { added.push(ann); },
+    onAddAnnotation: (ann) => {
+      added.push(ann);
+    },
     selectedAnnotationId: null,
     mode: 'comment',
     verifyRestoredContent: true,
   });
   return (
     <div ref={containerRef}>
-      {lead ? <p data-block-id="p-0">{lead}</p> : null}
-      <AlertBlock blockId="alert-1" kind="tip" body={body} />
-      <p data-block-id="p-1">Trailing paragraph BRAVO.</p>
+      {lead ? <p data-block-id='p-0'>{lead}</p> : null}
+      <AlertBlock blockId='alert-1' kind='tip' body={body} />
+      <p data-block-id='p-1'>Trailing paragraph BRAVO.</p>
     </div>
   );
 }
@@ -88,13 +95,18 @@ const paintedText = (): string =>
 
 /** The text node holding a piece of the rendered document. */
 const textNodeWith = (selector: string, needle: string): Text => {
-  const walkerRoot = Array.from(document.querySelectorAll(selector))
-    .find((el) => (el.textContent ?? '').includes(needle));
-  if (!walkerRoot) throw new Error(`Fixture no longer renders "${needle}" under ${selector}`);
+  const walkerRoot = Array.from(document.querySelectorAll(selector)).find((el) =>
+    (el.textContent ?? '').includes(needle),
+  );
+  if (!walkerRoot) {
+    throw new Error(`Fixture no longer renders "${needle}" under ${selector}`);
+  }
   const walker = document.createTreeWalker(walkerRoot, NodeFilter.SHOW_TEXT);
   let node: Node | null;
   while ((node = walker.nextNode())) {
-    if ((node.textContent ?? '').includes(needle)) return node as Text;
+    if ((node.textContent ?? '').includes(needle)) {
+      return node as Text;
+    }
   }
   throw new Error(`Fixture no longer holds "${needle}" in one text node`);
 };
@@ -110,12 +122,16 @@ const hiddenTypeWord = (): Text => {
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 /** A drag that starts at the left edge of the title row (over the icon, where
@@ -124,8 +140,12 @@ function titleRowRange(): Range {
   const srOnly = document.querySelector('.alert-title .sr-only');
   const titleText = Array.from(document.querySelectorAll('.alert-title span'))
     .map((el) => el.lastChild)
-    .find((node) => node?.nodeType === Node.TEXT_NODE && node.textContent?.includes('Browser quirks'));
-  if (!srOnly?.firstChild || !titleText) throw new Error('Expected the title row to render its hidden type word and title');
+    .find(
+      (node) => node?.nodeType === Node.TEXT_NODE && node.textContent?.includes('Browser quirks'),
+    );
+  if (!srOnly?.firstChild || !titleText) {
+    throw new Error('Expected the title row to render its hidden type word and title');
+  }
   const range = document.createRange();
   range.setStart(srOnly.firstChild, 0);
   range.setEnd(titleText, titleText.textContent!.length);
@@ -133,33 +153,47 @@ function titleRowRange(): Range {
 }
 
 describe('alert title annotations', () => {
-  test.skipIf(!hasDom)('a selection from the icon does not quote the hidden type word', async () => {
-    const added: Annotation[] = [];
-    const hook = await mount(added);
-    await act(async () => { hook.current!.highlightRange(titleRowRange()); });
-    await act(async () => { hook.current!.handleCommentSubmit('tighten this'); });
+  test.skipIf(!hasDom)(
+    'a selection from the icon does not quote the hidden type word',
+    async () => {
+      const added: Annotation[] = [];
+      const hook = await mount(added);
+      await act(async () => {
+        hook.current!.highlightRange(titleRowRange());
+      });
+      await act(async () => {
+        hook.current!.handleCommentSubmit('tighten this');
+      });
 
-    expect(added).toHaveLength(1);
-    expect(added[0]!.originalText).toBe('Browser quirks');
-    // The hidden word is never wrapped either.
-    expect(document.querySelector('.sr-only mark')).toBeNull();
-  });
+      expect(added).toHaveLength(1);
+      expect(added[0]!.originalText).toBe('Browser quirks');
+      // The hidden word is never wrapped either.
+      expect(document.querySelector('.sr-only mark')).toBeNull();
+    },
+  );
 
   test.skipIf(!hasDom)('an ordinary selection keeps its quote byte for byte', async () => {
     // The repair only ever removes excluded chrome: a selection that touches
     // none must come through untouched, punctuation and all.
     const added: Annotation[] = [];
     const hook = await mount(added);
-    const body = Array.from(document.querySelectorAll('p'))
-      .find((p) => (p.textContent ?? '').includes('ALPHA'));
+    const body = Array.from(document.querySelectorAll('p')).find((p) =>
+      (p.textContent ?? '').includes('ALPHA'),
+    );
     const text = body?.firstChild;
-    if (!text) throw new Error('Alert body did not render');
+    if (!text) {
+      throw new Error('Alert body did not render');
+    }
     const start = text.textContent!.indexOf('Safari');
     const range = document.createRange();
     range.setStart(text, start);
     range.setEnd(text, text.textContent!.length);
-    await act(async () => { hook.current!.highlightRange(range); });
-    await act(async () => { hook.current!.handleCommentSubmit('why?'); });
+    await act(async () => {
+      hook.current!.highlightRange(range);
+    });
+    await act(async () => {
+      hook.current!.handleCommentSubmit('why?');
+    });
 
     expect(added[0]!.originalText).toBe('Safari drops the label when ALPHA happens.');
   });
@@ -175,8 +209,12 @@ describe('alert title annotations', () => {
     const range = document.createRange();
     range.setStart(hiddenTypeWord(), 0);
     range.setEnd(body, body.length);
-    await act(async () => { hook.current!.highlightRange(range); });
-    await act(async () => { hook.current!.handleCommentSubmit('rewrite this'); });
+    await act(async () => {
+      hook.current!.highlightRange(range);
+    });
+    await act(async () => {
+      hook.current!.handleCommentSubmit('rewrite this');
+    });
 
     expect(paintedText()).toBe('Browser quirksSafari drops the label when ALPHA happens.');
     expect(added[0]!.originalText).not.toContain('Tip');
@@ -188,13 +226,19 @@ describe('alert title annotations', () => {
     // is the shape a start-of-range fix has to cover rather than the
     // single-text-node title that works by accident.
     const added: Annotation[] = [];
-    const hook = await mount(added, { body: '**Browser `quirks` here**\n\nSafari drops the label when ALPHA happens.' });
+    const hook = await mount(added, {
+      body: '**Browser `quirks` here**\n\nSafari drops the label when ALPHA happens.',
+    });
     const lastTitleText = textNodeWith('.alert-title', ' here');
     const range = document.createRange();
     range.setStart(hiddenTypeWord(), 0);
     range.setEnd(lastTitleText, lastTitleText.length);
-    await act(async () => { hook.current!.highlightRange(range); });
-    await act(async () => { hook.current!.handleCommentSubmit('rename this'); });
+    await act(async () => {
+      hook.current!.highlightRange(range);
+    });
+    await act(async () => {
+      hook.current!.handleCommentSubmit('rename this');
+    });
 
     expect(paintedText()).toBe('Browser quirks here');
     expect(added[0]!.originalText).not.toContain('Tip');
@@ -212,8 +256,12 @@ describe('alert title annotations', () => {
     const range = document.createRange();
     range.setStart(lead, 0);
     range.setEnd(title, title.length);
-    await act(async () => { hook.current!.highlightRange(range); });
-    await act(async () => { hook.current!.handleCommentSubmit('tie these together'); });
+    await act(async () => {
+      hook.current!.highlightRange(range);
+    });
+    await act(async () => {
+      hook.current!.handleCommentSubmit('tie these together');
+    });
 
     expect(paintedText()).toBe('Tip: read the lead-in first.Browser quirks');
     // The reviewer's own "Tip: " survives; the hidden one does not.
@@ -224,20 +272,30 @@ describe('alert title annotations', () => {
   test.skipIf(!hasDom)('a share link of that annotation restores onto the title', async () => {
     const added: Annotation[] = [];
     const first = await mount(added);
-    await act(async () => { first.current!.highlightRange(titleRowRange()); });
-    await act(async () => { first.current!.handleCommentSubmit('tighten this'); });
+    await act(async () => {
+      first.current!.highlightRange(titleRowRange());
+    });
+    await act(async () => {
+      first.current!.handleCommentSubmit('tighten this');
+    });
     // A share payload carries the quote and nothing else — the recipient's
     // restore is a text search over the rendered document.
     const shared = fromShareable(toShareable(added));
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
     host?.remove();
     document.body.innerHTML = '';
 
     const second = await mount([]);
-    await act(async () => { second.current!.applyAnnotations(shared); });
+    await act(async () => {
+      second.current!.applyAnnotations(shared);
+    });
 
-    const mark = document.querySelector<HTMLElement>(`[data-bind-id="${shared[0]!.id}"], [data-highlight-id="${shared[0]!.id}"]`);
+    const mark = document.querySelector<HTMLElement>(
+      `[data-bind-id="${shared[0]!.id}"], [data-highlight-id="${shared[0]!.id}"]`,
+    );
     expect(mark?.textContent).toBe('Browser quirks');
     expect(mark?.closest('.alert-title')).not.toBeNull();
   });

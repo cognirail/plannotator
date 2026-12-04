@@ -17,7 +17,11 @@ export function parseInertSvg(markup: string): SVGSVGElement | null {
     const root = doc.documentElement;
     // A root without the svg namespace (markup with no `xmlns`) is not an
     // SVGSVGElement here and has no `style`; the template parse gives it one.
-    if (root !== null && root instanceof SVGSVGElement && doc.querySelector('parsererror') === null) {
+    if (
+      root !== null &&
+      root instanceof SVGSVGElement &&
+      doc.querySelector('parsererror') === null
+    ) {
       return document.adoptNode(root) as SVGSVGElement;
     }
   } catch {
@@ -26,7 +30,9 @@ export function parseInertSvg(markup: string): SVGSVGElement | null {
   const template = document.createElement('template');
   template.innerHTML = markup;
   const root = template.content.querySelector('svg');
-  if (root === null) return null;
+  if (root === null) {
+    return null;
+  }
   return (root.ownerDocument === document ? root : document.adoptNode(root)) as SVGSVGElement;
 }
 

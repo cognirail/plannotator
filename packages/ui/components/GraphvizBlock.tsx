@@ -12,7 +12,7 @@ export const __setVizLoaderForTests = __setGraphvizRuntimeLoaderForTests;
  * `DiagramBlock`'s, one code path with `MermaidBlock`.
  */
 export const GraphvizBlock = React.memo(
-  (props: DiagramBlockProps) => <DiagramBlock kind="graphviz" {...props} />,
+  (props: DiagramBlockProps) => <DiagramBlock kind='graphviz' {...props} />,
   (prev, next) =>
     prev.block.id === next.block.id &&
     prev.block.content === next.block.content &&

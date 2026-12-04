@@ -55,18 +55,25 @@ const DELIMITER_CELL_RE = /^:?-+:?$/;
 /** A row's cells as GFM reads them: outer pipes dropped, split on each unescaped `|`, `\|` read as `|`. */
 export const splitScenarioRow = (line: string): string[] => {
   let text = line.trim();
-  if (text.startsWith('|')) text = text.slice(1);
-  if (text.endsWith('|') && !text.endsWith('\\|')) text = text.slice(0, -1);
+  if (text.startsWith('|')) {
+    text = text.slice(1);
+  }
+  if (text.endsWith('|') && !text.endsWith('\\|')) {
+    text = text.slice(0, -1);
+  }
   return text.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
 };
 
 /** `text` with every inline code span blanked to `x` (same length), so a dash inside code never splits a cell. */
-const maskCode = (text: string): string => text.replace(/(`+)[^`][\s\S]*?\1/g, (m) => 'x'.repeat(m.length));
+const maskCode = (text: string): string =>
+  text.replace(/(`+)[^`][\s\S]*?\1/g, (m) => 'x'.repeat(m.length));
 
 /** A cell split at its first ` — ` (or ` – `) outside inline code; no dash: all verdict. */
 export const splitScenarioCell = (cell: string): QuestionScenarioCell => {
   const at = maskCode(cell).search(/\s[—–]\s/);
-  if (at === -1) return { verdict: cell.trim() };
+  if (at === -1) {
+    return { verdict: cell.trim() };
+  }
   const verdict = cell.slice(0, at).trim();
   const detail = cell.slice(at + 3).trim();
   return { verdict, ...(detail ? { detail } : {}) };
@@ -75,9 +82,13 @@ export const splitScenarioCell = (cell: string): QuestionScenarioCell => {
 const indentWidth = (line: string): number => {
   let width = 0;
   for (const ch of line) {
-    if (ch === ' ') width += 1;
-    else if (ch === '\t') width += 4 - (width % 4);
-    else break;
+    if (ch === ' ') {
+      width += 1;
+    } else if (ch === '\t') {
+      width += 4 - (width % 4);
+    } else {
+      break;
+    }
   }
   return width;
 };
@@ -91,23 +102,42 @@ const readTable = (
   labels: string[],
   matchHeader: (header: string) => number,
 ): QuestionScenarioTable | null => {
-  if (lines.length < 3) return null;
+  if (lines.length < 3) {
+    return null;
+  }
   const header = splitScenarioRow(lines[0]!);
   const delimiter = splitScenarioRow(lines[1]!);
   const optionCount = header.length - 1;
-  if (optionCount < Math.min(2, labels.length) || optionCount < 1) return null;
-  if (optionCount > labels.length || optionCount > MAX_QUESTION_SCENARIO_COLUMNS) return null;
-  if (delimiter.length !== header.length || !delimiter.every((cell) => DELIMITER_CELL_RE.test(cell))) return null;
+  if (optionCount < Math.min(2, labels.length) || optionCount < 1) {
+    return null;
+  }
+  if (optionCount > labels.length || optionCount > MAX_QUESTION_SCENARIO_COLUMNS) {
+    return null;
+  }
+  if (
+    delimiter.length !== header.length ||
+    !delimiter.every((cell) => DELIMITER_CELL_RE.test(cell))
+  ) {
+    return null;
+  }
   const body = lines.slice(2);
-  if (body.length === 0 || body.length > MAX_QUESTION_SCENARIO_ROWS) return null;
+  if (body.length === 0 || body.length > MAX_QUESTION_SCENARIO_ROWS) {
+    return null;
+  }
   const tooLong = (cell: string) => cell.length > MAX_QUESTION_SCENARIO_CELL_CHARS;
-  if (header.some(tooLong)) return null;
+  if (header.some(tooLong)) {
+    return null;
+  }
   const columns: QuestionScenarioColumn[] = [];
   const seen = new Set<number>();
   for (const text of header.slice(1)) {
-    if (!text) return null;
+    if (!text) {
+      return null;
+    }
     const hit = matchHeader(text);
-    if (hit < 0 || hit >= labels.length || seen.has(hit)) return null;
+    if (hit < 0 || hit >= labels.length || seen.has(hit)) {
+      return null;
+    }
     seen.add(hit);
     columns.push({ choice: labels[hit]!, header: text });
   }
@@ -115,10 +145,16 @@ const readTable = (
   let verdictAndDetail = false;
   for (const line of body) {
     const cells = splitScenarioRow(line);
-    if (cells.length !== header.length || cells.some(tooLong)) return null;
+    if (cells.length !== header.length || cells.some(tooLong)) {
+      return null;
+    }
     const situation = cells[0]!;
-    if (!situation) return null;
-    if (!verdictAndDetail) verdictAndDetail = cells.slice(1).some(isVerdictAndDetail);
+    if (!situation) {
+      return null;
+    }
+    if (!verdictAndDetail) {
+      verdictAndDetail = cells.slice(1).some(isVerdictAndDetail);
+    }
     rows.push({ situation, cells: cells.slice(1).map(splitScenarioCell) });
   }
   // An ordinary comparison table (`Yes` / `No` cells) is not a scenario table.
@@ -137,20 +173,31 @@ const isVerdictAndDetail = (cell: string): boolean => {
  * code fence, that ends at the first line that does not (GFM would continue a
  * row without a leading pipe; the renderer does not, so neither does this).
  */
-const tableRuns = (lines: ReadonlyArray<string>): { start: number; end: number }[] => {
+const tableRuns = (lines: readonly string[]): { start: number; end: number }[] => {
   const runs: { start: number; end: number }[] = [];
   let fence: string | null = null;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     const marker = line.trimStart().match(/^(`{3,}|~{3,})/)?.[1];
     if (marker) {
-      if (!fence) fence = marker;
-      else if (marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = null;
+      if (!fence) {
+        fence = marker;
+      } else if (
+        marker[0] === fence[0] &&
+        marker.length >= fence.length &&
+        line.trim() === marker
+      ) {
+        fence = null;
+      }
       continue;
     }
-    if (fence || !line.trimStart().startsWith('|')) continue;
+    if (fence || !line.trimStart().startsWith('|')) {
+      continue;
+    }
     const start = i;
-    while (i + 1 < lines.length && lines[i + 1]!.trimStart().startsWith('|')) i++;
+    while (i + 1 < lines.length && lines[i + 1]!.trimStart().startsWith('|')) {
+      i++;
+    }
     runs.push({ start, end: i });
   }
   return runs;
@@ -164,27 +211,40 @@ const tableRuns = (lines: ReadonlyArray<string>): { start: number; end: number }
  * one (`tableRuns`); its second line is the delimiter row.
  */
 export const readQuestionScenarioTable = (
-  contextLines: ReadonlyArray<string>,
+  contextLines: readonly string[],
   blockIndent: number,
   labels: string[],
   matchHeader: (header: string) => number,
 ): { table: QuestionScenarioTable; indices: number[] } | null => {
-  if (labels.length === 0) return null;
+  if (labels.length === 0) {
+    return null;
+  }
   const found: { table: QuestionScenarioTable; indices: number[] }[] = [];
   for (const { start, end } of tableRuns(contextLines)) {
     const run = contextLines.slice(start, end + 1);
-    if (run.some((l) => indentWidth(l) > blockIndent)) continue;
+    if (run.some((l) => indentWidth(l) > blockIndent)) {
+      continue;
+    }
     const table = readTable(run, labels, matchHeader);
-    if (table) found.push({ table, indices: run.map((_, k) => start + k) });
+    if (table) {
+      found.push({ table, indices: run.map((_, k) => start + k) });
+    }
   }
   return found.length === 1 ? found[0]! : null;
 };
 
 /** Whether a run of table lines is `table`: its option headers and its scenarios, as read. */
-const isTable = (run: ReadonlyArray<string>, table: QuestionScenarioTable): boolean => {
-  if (run.length !== table.rows.length + 2) return false;
+const isTable = (run: readonly string[], table: QuestionScenarioTable): boolean => {
+  if (run.length !== table.rows.length + 2) {
+    return false;
+  }
   const header = splitScenarioRow(run[0]!).slice(1);
-  if (header.length !== table.columns.length || header.some((h, i) => h !== table.columns[i]!.header)) return false;
+  if (
+    header.length !== table.columns.length ||
+    header.some((h, i) => h !== table.columns[i]!.header)
+  ) {
+    return false;
+  }
   return run.slice(2).every((line, r) => splitScenarioRow(line)[0] === table.rows[r]!.situation);
 };
 
@@ -195,14 +255,25 @@ const isTable = (run: ReadonlyArray<string>, table: QuestionScenarioTable): bool
  * table at either end leaves no blank line behind. A context without the
  * table (an edited record, a table that no longer matches) comes back as it is.
  */
-export const contextWithoutScenarioTable = (context: string, table: QuestionScenarioTable): string => {
+export const contextWithoutScenarioTable = (
+  context: string,
+  table: QuestionScenarioTable,
+): string => {
   const lines = context.split('\n');
-  const run = tableRuns(lines).find(({ start, end }) => isTable(lines.slice(start, end + 1), table));
-  if (!run) return context;
+  const run = tableRuns(lines).find(({ start, end }) =>
+    isTable(lines.slice(start, end + 1), table),
+  );
+  if (!run) {
+    return context;
+  }
   const blank = (l: string | undefined) => l === undefined || l.trim() === '';
   const before = lines.slice(0, run.start);
   const after = lines.slice(run.end + 1);
-  while (before.length && blank(before[before.length - 1])) before.pop();
-  while (after.length && blank(after[0])) after.shift();
+  while (before.length && blank(before[before.length - 1])) {
+    before.pop();
+  }
+  while (after.length && blank(after[0])) {
+    after.shift();
+  }
   return [...before, ...(before.length && after.length ? [''] : []), ...after].join('\n');
 };

@@ -49,7 +49,9 @@ export const QuestionContext: React.FC<{
   githubRepo?: string;
   repoHost?: string;
 }> = ({ id, markdown, ...inlineProps }) => {
-  const groups = useMemo((): Array<{ list: Block[]; indices: (number | null)[] } | { block: Block }> => {
+  const groups = useMemo((): (
+    { list: Block[]; indices: (number | null)[] } | { block: Block }
+  )[] => {
     // Ids leave after grouping (grouping keys on them); undefined makes the
     // renderers omit `data-block-id`.
     const anonymous = (block: Block): Block => ({ ...block, id: undefined as unknown as string });
@@ -63,16 +65,22 @@ export const QuestionContext: React.FC<{
   return (
     <div
       id={id}
-      className="question-context mt-1 text-[13px] leading-normal text-muted-foreground"
-      data-question-part="context"
-    >
+      className='question-context mt-1 text-[13px] leading-normal text-muted-foreground'
+      data-question-part='context'>
       {/* React hoists this into <head> once for every card. */}
-      <style href="plannotator-question-context" precedence="default">{QUESTION_CONTEXT_CSS}</style>
+      <style href='plannotator-question-context' precedence='default'>
+        {QUESTION_CONTEXT_CSS}
+      </style>
       {groups.map((group, i) =>
         'list' in group ? (
-          <div key={`l-${i}`} data-question-context-list="">
+          <div key={`l-${i}`} data-question-context-list=''>
             {group.list.map((block, j) => (
-              <BlockRenderer key={j} block={block} orderedIndex={group.indices[j]} {...inlineProps} />
+              <BlockRenderer
+                key={j}
+                block={block}
+                orderedIndex={group.indices[j]}
+                {...inlineProps}
+              />
             ))}
           </div>
         ) : (

@@ -34,16 +34,36 @@ const XHTML = 'http://www.w3.org/1999/xhtml';
 
 describe("Mermaid's own label pass", () => {
   test('drops what navigates or submits, keeps what only loads, and a directive cannot replace it', () => {
-    const config = MERMAID_CONFIG.dompurifyConfig as { FORBID_TAGS?: string[]; FORBID_ATTR?: string[] } | undefined;
+    const config = MERMAID_CONFIG.dompurifyConfig as
+      { FORBID_TAGS?: string[]; FORBID_ATTR?: string[] } | undefined;
     const tags = config?.FORBID_TAGS ?? [];
     const attrs = config?.FORBID_ATTR ?? [];
-    for (const tag of ['style', 'form', 'button', 'input', 'select', 'option', 'optgroup', 'datalist', 'textarea', 'map', 'area', 'base']) {
+    for (const tag of [
+      'style',
+      'form',
+      'button',
+      'input',
+      'select',
+      'option',
+      'optgroup',
+      'datalist',
+      'textarea',
+      'map',
+      'area',
+      'base',
+    ]) {
       expect([tag, tags.includes(tag)]).toEqual([tag, true]);
     }
-    for (const attr of ['action', 'formaction', 'ping', 'target', 'usemap', 'for', 'accesskey']) expect([attr, attrs.includes(attr)]).toEqual([attr, true]);
+    for (const attr of ['action', 'formaction', 'ping', 'target', 'usemap', 'for', 'accesskey']) {
+      expect([attr, attrs.includes(attr)]).toEqual([attr, true]);
+    }
     // A picture or media in a label draws as it did on main (the page's own policy decides what loads).
-    for (const tag of ['img', 'picture', 'source', 'video', 'audio', 'image']) expect([tag, tags.includes(tag)]).toEqual([tag, false]);
-    for (const attr of ['src', 'srcset', 'href', 'background', 'poster']) expect([attr, attrs.includes(attr)]).toEqual([attr, false]);
+    for (const tag of ['img', 'picture', 'source', 'video', 'audio', 'image']) {
+      expect([tag, tags.includes(tag)]).toEqual([tag, false]);
+    }
+    for (const attr of ['src', 'srcset', 'href', 'background', 'poster']) {
+      expect([attr, attrs.includes(attr)]).toEqual([attr, false]);
+    }
     expect(MERMAID_CONFIG.secure).toContain('dompurifyConfig');
     expect(MERMAID_CONFIG.secure).toContain('securityLevel');
   });
@@ -64,7 +84,10 @@ describe('keepContainedDeclarations', () => {
       'position:/* x */fixed',
     ];
     for (const declaration of escaping) {
-      expect([declaration, keepContainedDeclarations(`color: red; ${declaration}; top: 0`)]).toEqual([declaration, 'color: red; top: 0']);
+      expect([
+        declaration,
+        keepContainedDeclarations(`color: red; ${declaration}; top: 0`),
+      ]).toEqual([declaration, 'color: red; top: 0']);
     }
   });
 
@@ -92,11 +115,18 @@ describe('keepContainedDeclarations', () => {
   });
 
   test("a kept rule of the diagram's sheet loses the same declarations, and Mermaid's own rules are untouched", () => {
-    const own = '#r .node rect{fill:#fff;stroke:#333;}#r .label{position:relative;}#r div.mermaidTooltip{position:absolute;}';
+    const own =
+      '#r .node rect{fill:#fff;stroke:#333;}#r .label{position:relative;}#r div.mermaidTooltip{position:absolute;}';
     expect(scopeDiagramCss(own, 'r')).toBe(own);
-    expect(scopeDiagramCss('#r .nodeLabel{position:fixed;inset:0;color:red}', 'r')).toBe('#r .nodeLabel{inset:0; color:red}');
-    expect(scopeDiagramCss('#r .bad > *{position:var(--p) !important}#r .ok{color:red}', 'r')).toBe('#r .ok{color:red}');
-    expect(scopeDiagramCss('@media screen{#r .x{position:sticky;top:0}}', 'r')).toBe('@media screen{#r .x{top:0}}');
+    expect(scopeDiagramCss('#r .nodeLabel{position:fixed;inset:0;color:red}', 'r')).toBe(
+      '#r .nodeLabel{inset:0; color:red}',
+    );
+    expect(scopeDiagramCss('#r .bad > *{position:var(--p) !important}#r .ok{color:red}', 'r')).toBe(
+      '#r .ok{color:red}',
+    );
+    expect(scopeDiagramCss('@media screen{#r .x{position:sticky;top:0}}', 'r')).toBe(
+      '@media screen{#r .x{top:0}}',
+    );
   });
 });
 
@@ -105,7 +135,9 @@ function label(html: string): SVGSVGElement {
   const svg = parseInertSvg(
     `<svg xmlns="${SVG}" id="r"><g class="node"><foreignObject width="100" height="24"><div xmlns="${XHTML}" style="display: table-cell; white-space: nowrap;"><span class="nodeLabel"><p>${html}</p></span></div></foreignObject></g></svg>`,
   );
-  if (!svg) throw new Error('did not parse');
+  if (!svg) {
+    throw new Error('did not parse');
+  }
   return svg;
 }
 
@@ -113,18 +145,33 @@ describe.if(hasDom)('what a label may hold once mounted', () => {
   test('drops what navigates or submits and keeps its words', () => {
     const svg = label(
       '<img src="https://example.org/a.png" usemap="#m"/><map name="m"><area shape="default" href="https://example.org/x"/></map>' +
-      '<label for="app-button" accesskey="k">press</label>' +
+        '<label for="app-button" accesskey="k">press</label>' +
         '<form action="https://example.org/f" target="_top"><button formaction="https://example.org/g">Go</button><input type="submit" value="Send"/>' +
         '<select><option>One</option></select><textarea>Note</textarea></form><base href="https://example.org/"/>' +
         '<a href="https://example.org/a" ping="https://example.org/p" target="_blank">link</a>',
     );
     scrubDiagramSvg(svg);
     const tags = Array.from(svg.querySelectorAll('*')).map((e) => e.localName);
-    for (const tag of ['map', 'area', 'form', 'button', 'input', 'select', 'option', 'textarea', 'base']) {
+    for (const tag of [
+      'map',
+      'area',
+      'form',
+      'button',
+      'input',
+      'select',
+      'option',
+      'textarea',
+      'base',
+    ]) {
       expect([tag, tags.includes(tag)]).toEqual([tag, false]);
     }
     const navigating = Array.from(svg.querySelectorAll('*')).flatMap((e) =>
-      e.getAttributeNames().filter((n) => ['action', 'formaction', 'ping', 'target', 'usemap', 'for', 'accesskey'].includes(n)).map((n) => `${e.localName}@${n}`),
+      e
+        .getAttributeNames()
+        .filter((n) =>
+          ['action', 'formaction', 'ping', 'target', 'usemap', 'for', 'accesskey'].includes(n),
+        )
+        .map((n) => `${e.localName}@${n}`),
     );
     expect(navigating).toEqual([]);
     expect(svg.querySelector('a')!.hasAttribute('href')).toBe(false);
@@ -141,8 +188,12 @@ describe.if(hasDom)('what a label may hold once mounted', () => {
     expect(svg.querySelector('img')!.getAttribute('src')).toBe('https://example.org/a.png');
     expect(svg.querySelector('img')!.getAttribute('srcset')).toBe('https://example.org/b.png 2x');
     expect(svg.querySelector('video')!.getAttribute('poster')).toBe('https://example.org/p.png');
-    expect(svg.querySelector('table')!.getAttribute('background')).toBe('https://example.org/t.png');
-    expect(svg.querySelector('#bg')!.getAttribute('style')).toBe('background: url(https://example.org/bg.png); color: red');
+    expect(svg.querySelector('table')!.getAttribute('background')).toBe(
+      'https://example.org/t.png',
+    );
+    expect(svg.querySelector('#bg')!.getAttribute('style')).toBe(
+      'background: url(https://example.org/bg.png); color: red',
+    );
   });
 
   test("a label's style loses only a position that leaves the diagram", () => {
@@ -172,14 +223,27 @@ describe.if(hasDom)('what a label may hold once mounted', () => {
       const shape = (svg: SVGSVGElement) =>
         Array.from(svg.querySelectorAll('*'))
           .filter((e) => e.localName !== 'a')
-          .map((e) => `${e.localName} ${Array.from(e.attributes).map((a) => `${a.name}=${a.value}`).sort().join(' ')}`);
+          .map(
+            (e) =>
+              `${e.localName} ${Array.from(e.attributes)
+                .map((a) => `${a.name}=${a.value}`)
+                .sort()
+                .join(' ')}`,
+          );
       expect([file, shape(clean)]).toEqual([file, shape(raw)]);
       // The sheet too: the position filter leaves every one of Mermaid's rule bodies whole. Pele's
       // captured svg (`pele-*.svg`) has no sheet: its styling is inline, covered by the shape check above.
-      if (file.startsWith('pele-')) continue;
-      const bodies = Array.from(raw.querySelectorAll('style')).flatMap((s) => Array.from((s.textContent ?? '').matchAll(/\{([^{}]*)\}/gu), (m) => m[1] ?? ''));
+      if (file.startsWith('pele-')) {
+        continue;
+      }
+      const bodies = Array.from(raw.querySelectorAll('style')).flatMap((s) =>
+        Array.from((s.textContent ?? '').matchAll(/\{([^{}]*)\}/gu), (m) => m[1] ?? ''),
+      );
       expect(bodies.length).toBeGreaterThan(0);
-      expect([file, bodies.filter((body) => keepContainedDeclarations(body) !== body)]).toEqual([file, []]);
+      expect([file, bodies.filter((body) => keepContainedDeclarations(body) !== body)]).toEqual([
+        file,
+        [],
+      ]);
     }
   });
 });

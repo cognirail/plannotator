@@ -5,12 +5,16 @@ import { liveMentionSource } from './LiveComposer';
 import { setLiveCommentSource, takeCommentTags } from './commentTags';
 
 const hasDom = typeof document !== 'undefined';
-const AnnotationToolbar = hasDom ? (await import('../components/AnnotationToolbar')).AnnotationToolbar : (null as never);
+const AnnotationToolbar = hasDom
+  ? (await import('../components/AnnotationToolbar')).AnnotationToolbar
+  : (null as never);
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -21,11 +25,16 @@ function Harness({ onSubmit }: { onSubmit: () => void }) {
   const [text, setText] = useState('');
   return (
     <AnnotationToolbar
-      toolbarState={{ position: { top: 100, left: 300 }, range: { start: 4, end: 4, side: 'additions' } } as never}
+      toolbarState={
+        {
+          position: { top: 100, left: 300 },
+          range: { start: 4, end: 4, side: 'additions' },
+        } as never
+      }
       toolbarRef={React.createRef<HTMLDivElement>()}
       commentText={text}
       setCommentText={setText}
-      suggestedCode=""
+      suggestedCode=''
       setSuggestedCode={() => {}}
       showSuggestedCode={false}
       setShowSuggestedCode={() => {}}
@@ -56,18 +65,26 @@ async function type(el: HTMLTextAreaElement, value: string) {
 }
 const press = (el: HTMLElement, key: string, init: KeyboardEventInit = {}) =>
   act(async () => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    );
   });
 
 describe.skipIf(!hasDom)('the comment box with the Inbox running', () => {
   test('@ offers the connected agents and a saved comment carries the tag to send it now', async () => {
-    setLiveCommentSource(liveMentionSource([{ host: 'pi', session: 'ses-pi', label: null, busy: false, project: 'billing', here: true }]));
+    setLiveCommentSource(
+      liveMentionSource([
+        { host: 'pi', session: 'ses-pi', label: null, busy: false, project: 'billing', here: true },
+      ]),
+    );
     const onSubmit = mock(() => {});
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => root!.render(<Harness onSubmit={onSubmit} />));
-    const box = document.querySelector<HTMLTextAreaElement>('textarea[placeholder="Leave feedback, or @ an agent to send it now"]')!;
+    const box = document.querySelector<HTMLTextAreaElement>(
+      'textarea[placeholder="Leave feedback, or @ an agent to send it now"]',
+    )!;
     expect(box).not.toBeNull();
     await type(box, 'Why 5? @');
     expect(document.querySelector('[data-mention-picker]')?.textContent).toContain('Pi');

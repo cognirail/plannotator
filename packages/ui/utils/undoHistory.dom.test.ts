@@ -22,7 +22,9 @@ afterEach(async () => {
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 function keyboardEvent(target: Element, options: KeyboardEventInit): KeyboardEvent {
@@ -33,9 +35,15 @@ function keyboardEvent(target: Element, options: KeyboardEventInit): KeyboardEve
 
 function nativeOwner(target: Element): boolean {
   let ownsHistory = false;
-  target.addEventListener('keydown', (event) => {
-    if (event instanceof KeyboardEvent) ownsHistory = isNativeHistoryOwner(event);
-  }, { once: true });
+  target.addEventListener(
+    'keydown',
+    (event) => {
+      if (event instanceof KeyboardEvent) {
+        ownsHistory = isNativeHistoryOwner(event);
+      }
+    },
+    { once: true },
+  );
   keyboardEvent(target, { key: 'z', ctrlKey: true });
   return ownsHistory;
 }
@@ -47,9 +55,10 @@ const ShortcutArbitrationHarness: React.FC<{
   useHistoryShortcuts({
     handlers: {
       undo: {
-        when: (event) => !event.defaultPrevented
-          && !isNativeHistoryOwner(event)
-          && !hasActiveHistoryOverlay(document),
+        when: (event) =>
+          !event.defaultPrevented &&
+          !isNativeHistoryOwner(event) &&
+          !hasActiveHistoryOverlay(document),
         handle: () => calls.push('document'),
       },
     },
@@ -68,7 +77,11 @@ const ImageShortcutOwner: React.FC<{ calls: string[] }> = ({ calls }) => {
       },
     },
   });
-  return React.createElement('button', { type: 'button', 'data-popover-layer': true }, 'Image target');
+  return React.createElement(
+    'button',
+    { type: 'button', 'data-popover-layer': true },
+    'Image target',
+  );
 };
 
 let renderCount = 0;
@@ -111,17 +124,29 @@ describe('undo shortcut ownership', () => {
     document.body.append(button);
     const calls: string[] = [];
     const redoEvent = keyboardEvent(button, { key: 'z', ctrlKey: true, shiftKey: true });
-    expect(dispatchShortcutEvent(historyShortcuts, {
-      undo: { when: () => false, handle: () => calls.push('undo') },
-      redo: () => calls.push('redo'),
-    }, redoEvent)).toBe(true);
+    expect(
+      dispatchShortcutEvent(
+        historyShortcuts,
+        {
+          undo: { when: () => false, handle: () => calls.push('undo') },
+          redo: () => calls.push('redo'),
+        },
+        redoEvent,
+      ),
+    ).toBe(true);
     expect(calls).toEqual(['redo']);
     expect(redoEvent.defaultPrevented).toBe(true);
 
     const nativeEvent = keyboardEvent(button, { key: 'z', ctrlKey: true });
-    expect(dispatchShortcutEvent(historyShortcuts, {
-      undo: { when: () => false, handle: () => calls.push('undo') },
-    }, nativeEvent)).toBe(false);
+    expect(
+      dispatchShortcutEvent(
+        historyShortcuts,
+        {
+          undo: { when: () => false, handle: () => calls.push('undo') },
+        },
+        nativeEvent,
+      ),
+    ).toBe(false);
     expect(nativeEvent.defaultPrevented).toBe(false);
   });
 
@@ -186,7 +211,9 @@ describe('undo shortcut ownership', () => {
       root?.render(React.createElement(UndoHistoryHarness, { context: 'document:a' }));
     });
     const api = historyApi;
-    if (!api) throw new Error('undo history did not mount');
+    if (!api) {
+      throw new Error('undo history did not mount');
+    }
     const rendersAfterMount = renderCount;
 
     api.record('add');
@@ -200,7 +227,9 @@ describe('undo shortcut ownership', () => {
       root?.render(React.createElement(UndoHistoryHarness, { context: 'document:b' }));
     });
     const nextApi = historyApi;
-    if (!nextApi) throw new Error('undo history did not update');
+    if (!nextApi) {
+      throw new Error('undo history did not update');
+    }
     expect(nextApi.canUndo).toBe(false);
     expect(nextApi.canRedo).toBe(false);
 

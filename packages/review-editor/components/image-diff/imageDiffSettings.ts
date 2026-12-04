@@ -16,7 +16,11 @@ export interface ImageDiffSettings {
 export const IMAGE_DIFF_MODE_COOKIE = 'plannotator-image-diff-view';
 export const IMAGE_BACKGROUND_COOKIE = 'plannotator-image-background';
 export const IMAGE_BACKGROUNDS: readonly ImageBackground[] = ['checker', 'light', 'dark'];
-export const IMAGE_BACKGROUND_LABEL: Record<ImageBackground, string> = { checker: 'Checkerboard', light: 'Light', dark: 'Dark' };
+export const IMAGE_BACKGROUND_LABEL: Record<ImageBackground, string> = {
+  checker: 'Checkerboard',
+  light: 'Light',
+  dark: 'Dark',
+};
 
 export const IMAGE_DIFF_MODES: readonly ImageDiffMode[] = ['side', 'swipe', 'onion'];
 
@@ -36,11 +40,15 @@ const listeners = new Set<() => void>();
 
 function readBackground(): ImageBackground {
   const value = storage.getItem(IMAGE_BACKGROUND_COOKIE);
-  return IMAGE_BACKGROUNDS.includes(value as ImageBackground) ? (value as ImageBackground) : 'checker';
+  return IMAGE_BACKGROUNDS.includes(value as ImageBackground)
+    ? (value as ImageBackground)
+    : 'checker';
 }
 
 function snapshot(): ImageDiffSettings {
-  if (!current) current = { mode: readMode(), zoom: 'fit', differences: false, background: readBackground() };
+  if (!current) {
+    current = { mode: readMode(), zoom: 'fit', differences: false, background: readBackground() };
+  }
   return current;
 }
 
@@ -50,10 +58,16 @@ export function imageDiffSettings(): ImageDiffSettings {
 
 export function setImageDiffSettings(patch: Partial<ImageDiffSettings>): void {
   const next = { ...snapshot(), ...patch };
-  if (patch.mode && patch.mode !== snapshot().mode) storage.setItem(IMAGE_DIFF_MODE_COOKIE, patch.mode);
-  if (patch.background && patch.background !== snapshot().background) storage.setItem(IMAGE_BACKGROUND_COOKIE, patch.background);
+  if (patch.mode && patch.mode !== snapshot().mode) {
+    storage.setItem(IMAGE_DIFF_MODE_COOKIE, patch.mode);
+  }
+  if (patch.background && patch.background !== snapshot().background) {
+    storage.setItem(IMAGE_BACKGROUND_COOKIE, patch.background);
+  }
   current = next;
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 export function resetImageDiffSettingsForTests(): void {

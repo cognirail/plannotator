@@ -10,48 +10,63 @@
 // Context — what the AI session knows about
 // ---------------------------------------------------------------------------
 
-import type { AIContext, AIContextMode, PlanContext, CodeReviewContext, AnnotateContext, ParentSession } from '@plannotator/core/ai-context';
+import type {
+  AIContext,
+  AIContextMode,
+  PlanContext,
+  CodeReviewContext,
+  AnnotateContext,
+  ParentSession,
+} from '@plannotator/core/ai-context';
 import type { CatalogModel } from '@plannotator/core/model-catalog';
-export type { AIContext, AIContextMode, PlanContext, CodeReviewContext, AnnotateContext, ParentSession, CatalogModel };
+export type {
+  AIContext,
+  AIContextMode,
+  PlanContext,
+  CodeReviewContext,
+  AnnotateContext,
+  ParentSession,
+  CatalogModel,
+};
 
 // ---------------------------------------------------------------------------
 // Messages — what streams back from the AI
 // ---------------------------------------------------------------------------
 
 export interface AITextMessage {
-  type: "text";
+  type: 'text';
   text: string;
 }
 
 export interface AITextDeltaMessage {
-  type: "text_delta";
+  type: 'text_delta';
   delta: string;
 }
 
 export interface AIToolUseMessage {
-  type: "tool_use";
+  type: 'tool_use';
   toolName: string;
   toolInput: Record<string, unknown>;
   toolUseId: string;
 }
 
 export interface AIToolResultMessage {
-  type: "tool_result";
+  type: 'tool_result';
   toolUseId?: string;
   result: string;
 }
 
 export interface AIErrorMessage {
-  type: "error";
+  type: 'error';
   error: string;
   code?: string;
 }
 
 /** An error's `code` when the provider itself says the prompt was past the model's context window (Codex's `contextWindowExceeded`). */
-export const AI_ERROR_CONTEXT_WINDOW_EXCEEDED = "context_window_exceeded";
+export const AI_ERROR_CONTEXT_WINDOW_EXCEEDED = 'context_window_exceeded';
 
 export interface AIResultMessage {
-  type: "result";
+  type: 'result';
   sessionId: string;
   success: boolean;
   /** The final text result (if success). */
@@ -63,7 +78,7 @@ export interface AIResultMessage {
 }
 
 export interface AIPermissionRequestMessage {
-  type: "permission_request";
+  type: 'permission_request';
   requestId: string;
   toolName: string;
   toolInput: Record<string, unknown>;
@@ -80,12 +95,12 @@ export interface AIPermissionRequestMessage {
  * once the question was delivered.
  */
 export interface AIStatusMessage {
-  type: "status";
-  status: "waiting" | "interrupting" | "running";
+  type: 'status';
+  status: 'waiting' | 'interrupting' | 'running';
 }
 
 export interface AIUnknownMessage {
-  type: "unknown";
+  type: 'unknown';
   /** The raw message from the provider, for debugging/transparency. */
   raw: Record<string, unknown>;
 }
@@ -109,7 +124,7 @@ export interface AIQueryOptions {
    * the session's current work first. Absent: report `agent_busy` and let the
    * reviewer choose.
    */
-  busyPolicy?: "wait" | "interrupt";
+  busyPolicy?: 'wait' | 'interrupt';
   /**
    * "Ask this session" only: the reviewer's unsubmitted (draft) annotations,
    * as the plain list `formatDraftAnnotationsForAsk` builds. The bridge wraps
@@ -239,7 +254,7 @@ export interface AIProvider {
   readonly capabilities: AIProviderCapabilities;
 
   /** Available models for this provider. */
-  readonly models?: ReadonlyArray<CatalogModel>;
+  readonly models?: readonly CatalogModel[];
 
   /**
    * Where `models` came from, for providers that start on a static fallback:
@@ -264,7 +279,7 @@ export interface AIProvider {
    */
   readonly sessionBridge?: {
     host: string;
-    status: "ready" | "busy" | "blocked" | "gone";
+    status: 'ready' | 'busy' | 'blocked' | 'gone';
     modes: { turn: boolean; transient: boolean };
     /** `false` only when the host never interrupts the session's work. */
     interruptible?: false;
@@ -324,7 +339,7 @@ export interface AIProviderConfig {
 }
 
 export interface ClaudeAgentSDKConfig extends AIProviderConfig {
-  type: "claude-agent-sdk";
+  type: 'claude-agent-sdk';
   /**
    * Tools the AI session is allowed to use.
    * Defaults to read-only tools for safety in inline chat.
@@ -334,7 +349,7 @@ export interface ClaudeAgentSDKConfig extends AIProviderConfig {
    * Permission mode for the session.
    * Defaults to "default" (inherits user's existing permission rules).
    */
-  permissionMode?: "default" | "plan" | "bypassPermissions";
+  permissionMode?: 'default' | 'plan' | 'bypassPermissions';
   /**
    * Explicit path to the claude CLI binary.
    * Required when running inside a compiled binary where PATH resolution
@@ -350,12 +365,12 @@ export interface ClaudeAgentSDKConfig extends AIProviderConfig {
 }
 
 export interface CodexSDKConfig extends AIProviderConfig {
-  type: "codex-sdk";
+  type: 'codex-sdk';
   /**
    * Sandbox mode controls what the Codex agent can do.
    * Defaults to "read-only" for safety in inline chat.
    */
-  sandboxMode?: "read-only" | "workspace-write" | "danger-full-access";
+  sandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access';
   /**
    * Explicit path to the codex CLI binary.
    * Required when running inside a compiled binary where PATH resolution
@@ -365,7 +380,7 @@ export interface CodexSDKConfig extends AIProviderConfig {
 }
 
 export interface PiSDKConfig extends AIProviderConfig {
-  type: "pi-sdk";
+  type: 'pi-sdk';
   /**
    * Explicit path to the pi CLI binary.
    * Required when running inside a compiled binary where PATH resolution
@@ -375,7 +390,7 @@ export interface PiSDKConfig extends AIProviderConfig {
 }
 
 export interface QwenSDKConfig extends AIProviderConfig {
-  type: "qwen-sdk";
+  type: 'qwen-sdk';
   /**
    * Explicit path to the qwen CLI binary.
    * Required when running inside a compiled binary where PATH resolution
@@ -385,7 +400,7 @@ export interface QwenSDKConfig extends AIProviderConfig {
 }
 
 export interface OpenCodeConfig extends AIProviderConfig {
-  type: "opencode-sdk";
+  type: 'opencode-sdk';
   /** Hostname for the OpenCode server. Default: "127.0.0.1". */
   hostname?: string;
   /** Port for the spawned OpenCode server. Default: 0 (OS-assigned free port). */

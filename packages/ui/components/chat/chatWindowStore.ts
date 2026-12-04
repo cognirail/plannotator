@@ -33,7 +33,9 @@ export interface ChatWindowGeometry {
 
 /** Clamp a saved dimension into [min, max]; anything non-finite falls back. */
 function clampDimension(value: unknown, min: number, max: number, fallback: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
@@ -64,8 +66,14 @@ export function fitChatWindow(
   wanted: ChatWindowGeometry,
   frame: { readonly width: number; readonly height: number },
 ): ChatWindowGeometry {
-  const w = Math.min(wanted.w, Math.max(CHAT_WINDOW_MIN.width, frame.width - CHAT_WINDOW_FRAME_MARGIN * 2));
-  const h = Math.min(wanted.h, Math.max(CHAT_WINDOW_MIN.height, frame.height - CHAT_WINDOW_FRAME_MARGIN * 2));
+  const w = Math.min(
+    wanted.w,
+    Math.max(CHAT_WINDOW_MIN.width, frame.width - CHAT_WINDOW_FRAME_MARGIN * 2),
+  );
+  const h = Math.min(
+    wanted.h,
+    Math.max(CHAT_WINDOW_MIN.height, frame.height - CHAT_WINDOW_FRAME_MARGIN * 2),
+  );
   return {
     w,
     h,
@@ -103,7 +111,9 @@ export class ChatWindowStore {
   constructor(options: ChatWindowStoreOptions = {}) {
     this.onOpen = options.onOpen ?? null;
     this.onGeometryChange = options.onGeometryChange ?? null;
-    if (options.initialGeometry !== undefined) this.restore(options.initialGeometry);
+    if (options.initialGeometry !== undefined) {
+      this.restore(options.initialGeometry);
+    }
   }
 
   // The useSyncExternalStore seam.
@@ -114,7 +124,9 @@ export class ChatWindowStore {
   getVersion = (): number => this.version;
   private emit(): void {
     this.version += 1;
-    for (const listener of this.listeners) listener();
+    for (const listener of this.listeners) {
+      listener();
+    }
   }
 
   /** Every geometry write ends here: an unchanged value reports nothing. */
@@ -158,8 +170,11 @@ export class ChatWindowStore {
   }
 
   setMinimized(minimized: boolean): void {
-    if (minimized) this.minimized = true;
-    else this.open();
+    if (minimized) {
+      this.minimized = true;
+    } else {
+      this.open();
+    }
     this.emit();
   }
 
@@ -182,7 +197,11 @@ export class ChatWindowStore {
 
   /** Committed by the header drag: the bottom-right offsets within the frame. */
   setWindowOffsets(right: number, bottom: number): void {
-    this.commitGeometry({ ...this.geometry(), right: Math.round(right), bottom: Math.round(bottom) });
+    this.commitGeometry({
+      ...this.geometry(),
+      right: Math.round(right),
+      bottom: Math.round(bottom),
+    });
   }
 
   /** Double-click on the header: back to the default bottom-right dock. */

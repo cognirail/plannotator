@@ -1,9 +1,6 @@
-import type { Origin } from "@plannotator/shared/agents";
-import type { PlannotatorConfig } from "@plannotator/shared/config";
-import {
-  composeReviewApprovedMessage,
-  getReviewDeniedSuffix,
-} from "@plannotator/shared/prompts";
+import type { Origin } from '@plannotator/shared/agents';
+import type { PlannotatorConfig } from '@plannotator/shared/config';
+import { composeReviewApprovedMessage, getReviewDeniedSuffix } from '@plannotator/shared/prompts';
 
 interface ReviewOutcome {
   approved: boolean;
@@ -15,7 +12,7 @@ interface ReviewOutcome {
 }
 
 export interface ReviewOutput {
-  decision: "approved" | "annotated" | "dismissed";
+  decision: 'approved' | 'annotated' | 'dismissed';
   /** The plaintext CLI output, excluding its final console newline. */
   message: string;
 }
@@ -33,8 +30,10 @@ export function reviewFeedbackWantsSuffix(result: {
   annotations: readonly unknown[];
   platform?: boolean;
 }): boolean {
-  if (result.platform === true) return false;
-  return result.annotations.length > 0 || result.feedback.trim() !== "";
+  if (result.platform === true) {
+    return false;
+  }
+  return result.annotations.length > 0 || result.feedback.trim() !== '';
 }
 
 export function buildReviewOutput(
@@ -44,18 +43,18 @@ export function buildReviewOutput(
 ): ReviewOutput {
   if (result.exit) {
     return {
-      decision: "dismissed",
-      message: "Review session closed without feedback.",
+      decision: 'dismissed',
+      message: 'Review session closed without feedback.',
     };
   }
   if (result.approved) {
     return {
-      decision: "approved",
+      decision: 'approved',
       message: composeReviewApprovedMessage(origin, result.feedback, config),
     };
   }
   return {
-    decision: "annotated",
+    decision: 'annotated',
     // Preserve the newline between the original feedback and suffix console.log
     // calls. PR feedback gets the suffix too; the platform status post does not.
     message: reviewFeedbackWantsSuffix(result)

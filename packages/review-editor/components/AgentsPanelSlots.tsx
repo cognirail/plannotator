@@ -16,12 +16,17 @@ export function reviewScopeText({
   noun: string;
   connector: string | null;
   base?: string | null;
-  files: ReadonlyArray<{ additions: number; deletions: number }>;
+  files: readonly { additions: number; deletions: number }[];
 }): string {
-  const what = prLabel ?? [noun, connector && base ? `${connector} ${base}` : null].filter(Boolean).join(' ');
+  const what =
+    prLabel ?? [noun, connector && base ? `${connector} ${base}` : null].filter(Boolean).join(' ');
   const additions = files.reduce((sum, f) => sum + f.additions, 0);
   const deletions = files.reduce((sum, f) => sum + f.deletions, 0);
-  return [what, plural(files.length, 'file'), `+${formatCount(additions)} −${formatCount(deletions)}`].join(' · ');
+  return [
+    what,
+    plural(files.length, 'file'),
+    `+${formatCount(additions)} −${formatCount(deletions)}`,
+  ].join(' · ');
 }
 
 export function useAgentsPanelSlots({
@@ -45,8 +50,12 @@ export function useAgentsPanelSlots({
   const saved = useSavedGuides(enabled, `${contextKey}|${doneGuides}`);
   const onOpenFinding = useCallback(
     (finding: FindingLike) => {
-      if (finding.filePath) openDiffFile(finding.filePath);
-      if (finding.id) navigateToAnnotation(finding.id);
+      if (finding.filePath) {
+        openDiffFile(finding.filePath);
+      }
+      if (finding.id) {
+        navigateToAnnotation(finding.id);
+      }
     },
     [openDiffFile, navigateToAnnotation],
   );

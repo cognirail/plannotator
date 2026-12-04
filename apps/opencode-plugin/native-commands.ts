@@ -17,23 +17,23 @@
  * translation client, so the two hosts cannot drift.
  */
 
-import type { ParsedAnnotateArgs } from "@plannotator/shared/annotate-args";
+import type { ParsedAnnotateArgs } from '@plannotator/shared/annotate-args';
 import {
   handleCliCommand,
   type CliLaunch,
   type DisposableSessionBridge,
   type OpenCodeBridgeAgent,
   type OpenCodeBridgeContext,
-} from "./cli-bridge";
-import { commandSubject, type OpenCodeLaunchRegistry } from "./plannotator-tool";
-import { createOpenCodeSessionBridge } from "./opencode-session-bridge";
+} from './cli-bridge';
+import { commandSubject, type OpenCodeLaunchRegistry } from './plannotator-tool';
+import { createOpenCodeSessionBridge } from './opencode-session-bridge';
 import {
   createV2BridgeClient,
   readListPayload,
   type V2CommandDraft,
   type V2CommandInvocation,
   type V2ContextLike,
-} from "./v2-client";
+} from './v2-client';
 
 /**
  * Descriptions are deliberately NOT copies of the markdown stubs' frontmatter.
@@ -43,21 +43,22 @@ import {
  */
 export const NATIVE_COMMANDS: ReadonlyArray<{ name: string; description: string }> = [
   {
-    name: "plannotator-review",
+    name: 'plannotator-review',
     description:
-      "Open the Plannotator code review UI for current changes, a directory, or a PR URL; pass --git or --gitbutler to force that provider",
+      'Open the Plannotator code review UI for current changes, a directory, or a PR URL; pass --git or --gitbutler to force that provider',
   },
   {
-    name: "plannotator-annotate",
-    description: "Open the Plannotator annotation UI for a file, folder, or URL",
+    name: 'plannotator-annotate',
+    description: 'Open the Plannotator annotation UI for a file, folder, or URL',
   },
   {
-    name: "plannotator-last",
-    description: "Annotate the last assistant message in Plannotator",
+    name: 'plannotator-last',
+    description: 'Annotate the last assistant message in Plannotator',
   },
   {
-    name: "plannotator-inbox",
-    description: "Open your Plannotator Inbox in the browser, show its address, and brief the agent on it",
+    name: 'plannotator-inbox',
+    description:
+      'Open your Plannotator Inbox in the browser, show its address, and brief the agent on it',
   },
 ];
 
@@ -96,7 +97,7 @@ export function createNativeCommandSessionBridge(
   ctx: V2ContextLike,
   sessionID: string,
 ): DisposableSessionBridge | undefined {
-  if (!sessionID || typeof ctx.session?.prompt !== "function") return undefined;
+  if (!sessionID || typeof ctx.session?.prompt !== 'function') return undefined;
   return createOpenCodeSessionBridge({ ctx, sessionID });
 }
 
@@ -127,7 +128,7 @@ async function resolveDirectory(ctx: V2ContextLike, sessionID: string): Promise<
   try {
     const session = await ctx.session?.get?.({ sessionID });
     const directory = session?.location?.directory;
-    if (typeof directory === "string" && directory) return directory;
+    if (typeof directory === 'string' && directory) return directory;
   } catch {
     // Fall through to the plugin location, then the process cwd.
   }
@@ -151,7 +152,7 @@ export async function runNativeCommand(
   // The raw argument tail, exactly as OpenCode 1 forwards it. The CLI's own
   // tolerant argument resolution takes it from here: nothing is parsed or
   // rewritten on the way through.
-  const rawArgs = typeof invocation.prompt?.text === "string" ? invocation.prompt.text : "";
+  const rawArgs = typeof invocation.prompt?.text === 'string' ? invocation.prompt.text : '';
   // `sessionID` is what lets the bridge put the session URL where the user can
   // actually see it. Without it (and on a host with no `session.synthetic`) a
   // remote review would only print its URL into a stream OpenCode discards.
@@ -171,16 +172,22 @@ export async function runNativeCommand(
     // A slash command that fails shows why in the transcript; a tool launch
     // answers its failure as the tool result instead.
     ...(tool ? {} : { failureNotices: true }),
-    ...(!tool && deps.inboxBriefings && sessionID ? { onInboxOpened: () => deps.inboxBriefings!.mark(sessionID) } : {}),
+    ...(!tool && deps.inboxBriefings && sessionID
+      ? { onInboxOpened: () => deps.inboxBriefings!.mark(sessionID) }
+      : {}),
   });
 
   // A slash command's own review is recorded like a tool launch, so the
   // tool's list/close cover it ("opened in this conversation").
   const described = !tool && deps.launches && sessionID ? commandSubject(command, rawArgs) : null;
-  const tracked = described && deps.launches ? deps.launches.begin(sessionID, described.kind, described.subject) : undefined;
+  const tracked =
+    described && deps.launches
+      ? deps.launches.begin(sessionID, described.kind, described.subject)
+      : undefined;
   const launch = tool?.launch ?? tracked?.observer;
 
-  const run = deps.runCommand ?? ((request: CliCommandRequest) => handleCliCommand(request as never));
+  const run =
+    deps.runCommand ?? ((request: CliCommandRequest) => handleCliCommand(request as never));
   try {
     await run({
       command,
@@ -222,8 +229,11 @@ function defaultWait(ms: number): Promise<void> {
 async function ownsNativeCommands(ctx: V2ContextLike): Promise<boolean> {
   const list = await ctx.command?.list?.();
   const commands = readListPayload(list);
-  return NATIVE_COMMANDS.every((command) => commands.some((entry) =>
-    entry.name === command.name && entry.description === command.description));
+  return NATIVE_COMMANDS.every((command) =>
+    commands.some(
+      (entry) => entry.name === command.name && entry.description === command.description,
+    ),
+  );
 }
 
 /**
@@ -271,7 +281,7 @@ export async function reclaimNativeCommands(input: {
   const wait = input.wait ?? defaultWait;
   const list = input.ctx.command?.list;
   const reload = input.ctx.command?.reload;
-  if (typeof list !== "function" || typeof reload !== "function") return;
+  if (typeof list !== 'function' || typeof reload !== 'function') return;
 
   let reclaimed = false;
   for (const delay of RECLAIM_SCHEDULE_MS) {
@@ -317,7 +327,7 @@ export async function reclaimNativeCommands(input: {
  */
 export async function registerNativeCommands(deps: NativeCommandDeps): Promise<boolean> {
   const transform = deps.ctx.command?.transform;
-  if (typeof transform !== "function") return false;
+  if (typeof transform !== 'function') return false;
 
   let supported = false;
   const apply = async () => {
@@ -326,7 +336,7 @@ export async function registerNativeCommands(deps: NativeCommandDeps): Promise<b
       // draft is `{ list, get, update, remove }`, where `add` is undefined and
       // calling it would throw inside the batched reload flush, aborting it
       // before commit and taking every command registration down with it.
-      if (typeof draft?.add !== "function") return;
+      if (typeof draft?.add !== 'function') return;
       supported = true;
       for (const command of NATIVE_COMMANDS) {
         draft.add({

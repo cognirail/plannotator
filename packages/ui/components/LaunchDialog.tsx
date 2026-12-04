@@ -46,7 +46,9 @@ export function LaunchDialog({ campaign, url, art, onAnswer }: LaunchDialogProps
   const onAnswerRef = useRef(onAnswer);
   onAnswerRef.current = onAnswer;
   const answer = (how: LaunchDialogAnswer) => {
-    if (answered.current) return;
+    if (answered.current) {
+      return;
+    }
     answered.current = true;
     onAnswerRef.current(how);
   };
@@ -57,41 +59,53 @@ export function LaunchDialog({ campaign, url, art, onAnswer }: LaunchDialogProps
   return (
     <AnnouncementShell
       onClose={() => answer('dismissed')}
-      initialFocus="panel"
+      initialFocus='panel'
       size={LAUNCH_DIALOG_SIZE}
-      media={artSrc ? <img src={artSrc} alt={LAUNCH_ART_ALT} width={1760} height={990} referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" /> : undefined}
+      media={
+        artSrc ? (
+          <img
+            src={artSrc}
+            alt={LAUNCH_ART_ALT}
+            width={1760}
+            height={990}
+            referrerPolicy='no-referrer'
+            className='absolute inset-0 h-full w-full object-cover'
+          />
+        ) : undefined
+      }
       data-launch-dialog
-      data-launch-art={artSrc ? 'ready' : 'gone'}
-    >
-      <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pb-5 pt-5 sm:gap-6 sm:px-7 sm:pb-6 sm:pt-7">
-        <div className="min-w-0">
-          <DialogTitle className="text-balance text-xl font-semibold tracking-tight sm:text-[24px] sm:leading-8">{LAUNCH_DIALOG_WORDS.title}</DialogTitle>
-          <DialogDescription className="mt-2 text-pretty text-sm leading-relaxed sm:text-[16px] sm:leading-6">{LAUNCH_DIALOG_WORDS.line}</DialogDescription>
+      data-launch-art={artSrc ? 'ready' : 'gone'}>
+      <div className='flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pb-5 pt-5 sm:gap-6 sm:px-7 sm:pb-6 sm:pt-7'>
+        <div className='min-w-0'>
+          <DialogTitle className='text-balance text-xl font-semibold tracking-tight sm:text-[24px] sm:leading-8'>
+            {LAUNCH_DIALOG_WORDS.title}
+          </DialogTitle>
+          <DialogDescription className='mt-2 text-pretty text-sm leading-relaxed sm:text-[16px] sm:leading-6'>
+            {LAUNCH_DIALOG_WORDS.line}
+          </DialogDescription>
         </div>
 
-        <div className="flex items-center justify-end gap-3">
+        <div className='flex items-center justify-end gap-3'>
           <button
-            type="button"
+            type='button'
             data-launch-not-now
             onClick={() => answer('dismissed')}
-            className={`flex-1 whitespace-nowrap rounded-[10px] border border-border px-4 font-medium ${button} text-foreground outline-none transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:flex-none`}
-          >
+            className={`flex-1 whitespace-nowrap rounded-[10px] border border-border px-4 font-medium ${button} text-foreground outline-none transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:flex-none`}>
             {LAUNCH_DIALOG_WORDS.notNow}
           </button>
-          <GlowStars className="flex-1 sm:flex-none">
+          <GlowStars className='flex-1 sm:flex-none'>
             <a
               href={url}
-              target="_blank"
-              rel="noopener noreferrer"
+              target='_blank'
+              rel='noopener noreferrer'
               data-launch-open
               // Answered on the next task: a link removed from the page during its own click is not followed.
               onClick={() => {
                 setTimeout(() => answer('opened'), 0);
               }}
-              className={`${GLOW_FACE} inline-flex flex-1 items-center whitespace-nowrap justify-center gap-1.5 px-4 font-semibold ${button} sm:px-5`}
-            >
+              className={`${GLOW_FACE} inline-flex flex-1 items-center whitespace-nowrap justify-center gap-1.5 px-4 font-semibold ${button} sm:px-5`}>
               {LAUNCH_DIALOG_WORDS.open}
-              <ArrowUpRight className="size-4" aria-hidden="true" />
+              <ArrowUpRight className='size-4' aria-hidden='true' />
             </a>
           </GlowStars>
         </div>

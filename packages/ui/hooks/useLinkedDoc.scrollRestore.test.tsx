@@ -50,41 +50,69 @@ function makeViewport(): HTMLElement {
   // Like a browser, the scroll offset is clamped to the content's height, so a
   // short document pulls it back to the top for good. (The clamp is applied on
   // read here; each test reads scrollTop while the short document is shown.)
-  const maxTop = () => Math.max(0, el.querySelectorAll('[data-block-id]').length * blockHeight - 500);
+  const maxTop = () =>
+    Math.max(0, el.querySelectorAll('[data-block-id]').length * blockHeight - 500);
   let top = 0;
   Object.defineProperty(el, 'scrollTop', {
     configurable: true,
-    get: () => { top = Math.min(top, maxTop()); return top; },
+    get: () => {
+      top = Math.min(top, maxTop());
+      return top;
+    },
     set: (value: number) => {
       if (writer !== 'host') {
         restoreWrites++;
-        if (hostAnimating) hostAnimationAborted = true;
+        if (hostAnimating) {
+          hostAnimationAborted = true;
+        }
       }
       top = Math.min(Math.max(0, value), maxTop());
     },
   });
-  el.getBoundingClientRect = () => ({
-    top: 0, left: 0, right: 800, bottom: 500, width: 800, height: 500, x: 0, y: 0,
-    toJSON: () => ({}),
-  }) as DOMRect;
+  el.getBoundingClientRect = () =>
+    ({
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 500,
+      width: 800,
+      height: 500,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    }) as DOMRect;
   return el;
 }
 
 function Blocks({ viewport, count }: { viewport: HTMLElement; count: number }) {
-  const place = useCallback((el: HTMLDivElement | null, index: number) => {
-    if (!el) return;
-    el.getBoundingClientRect = () => {
-      const top = index * blockHeight - viewport.scrollTop;
-      return {
-        top, bottom: top + blockHeight, left: 0, right: 800, width: 800, height: blockHeight,
-        x: 0, y: top, toJSON: () => ({}),
-      } as DOMRect;
-    };
-  }, [viewport]);
+  const place = useCallback(
+    (el: HTMLDivElement | null, index: number) => {
+      if (!el) {
+        return;
+      }
+      el.getBoundingClientRect = () => {
+        const top = index * blockHeight - viewport.scrollTop;
+        return {
+          top,
+          bottom: top + blockHeight,
+          left: 0,
+          right: 800,
+          width: 800,
+          height: blockHeight,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        } as DOMRect;
+      };
+    },
+    [viewport],
+  );
   return (
     <>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} data-block-id={`block-${i}`} ref={(el) => place(el, i)}>block {i}</div>
+        <div key={i} data-block-id={`block-${i}`} ref={(el) => place(el, i)}>
+          block {i}
+        </div>
       ))}
     </>
   );
@@ -105,9 +133,20 @@ function Harness(props: {
   const viewerRef = useRef<ViewerHandle | null>(noopViewerHandle);
 
   const hook = useLinkedDoc({
-    markdown, annotations, selectedAnnotationId, globalAttachments,
-    setMarkdown, setAnnotations, setSelectedAnnotationId, setGlobalAttachments,
-    renderAs, rawHtml, shareHtml, setRenderAs, setRawHtml, setShareHtml,
+    markdown,
+    annotations,
+    selectedAnnotationId,
+    globalAttachments,
+    setMarkdown,
+    setAnnotations,
+    setSelectedAnnotationId,
+    setGlobalAttachments,
+    renderAs,
+    rawHtml,
+    shareHtml,
+    setRenderAs,
+    setRawHtml,
+    setShareHtml,
     viewerRef,
     sidebar: { open: () => {} },
     scrollViewport: props.passViewport ? props.viewport : undefined,
@@ -118,27 +157,42 @@ function Harness(props: {
   // (it scrolls inside its own frame), a linked markdown document a few.
   // A long linked document (a file of a review of several files) renders as
   // many blocks as the root.
-  const count = (markdown === ROOT_MARKDOWN || markdown.startsWith(LONG_MARKDOWN)) && renderAs === 'markdown'
-    ? ROOT_BLOCKS
-    : renderAs === 'html' ? 0 : LINKED_BLOCKS;
+  const count =
+    (markdown === ROOT_MARKDOWN || markdown.startsWith(LONG_MARKDOWN)) && renderAs === 'markdown'
+      ? ROOT_BLOCKS
+      : renderAs === 'html'
+        ? 0
+        : LINKED_BLOCKS;
   return <Blocks viewport={props.viewport} count={count} />;
 }
 
 let root: Root | null = null;
 let viewport: HTMLElement | null = null;
 
-async function mount(passViewport = true): Promise<{ get: () => UseLinkedDocReturn; viewport: HTMLElement }> {
+async function mount(
+  passViewport = true,
+): Promise<{ get: () => UseLinkedDocReturn; viewport: HTMLElement }> {
   viewport = makeViewport();
   document.body.appendChild(viewport);
   root = createRoot(viewport);
   let latest: UseLinkedDocReturn | null = null;
   const vp = viewport;
   await act(async () => {
-    root!.render(<Harness viewport={vp} passViewport={passViewport} onLatest={(v) => { latest = v; }} />);
+    root!.render(
+      <Harness
+        viewport={vp}
+        passViewport={passViewport}
+        onLatest={(v) => {
+          latest = v;
+        }}
+      />,
+    );
   });
   return {
     get: () => {
-      if (!latest) throw new Error('hook was not mounted');
+      if (!latest) {
+        throw new Error('hook was not mounted');
+      }
       return latest;
     },
     viewport: vp,
@@ -147,15 +201,21 @@ async function mount(passViewport = true): Promise<{ get: () => UseLinkedDocRetu
 
 /** Let the restore's frames and its settle timers run. */
 async function settle(ms = 1200) {
-  await act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
 }
 
 /** Wait until `check` holds, up to `ms`. */
 async function until(check: () => boolean, ms = 1000) {
   const start = Date.now();
   while (!check()) {
-    if (Date.now() - start > ms) throw new Error('condition not met in time');
-    await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
+    if (Date.now() - start > ms) {
+      throw new Error('condition not met in time');
+    }
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+    });
   }
 }
 
@@ -168,12 +228,18 @@ function hostScroll(vp: HTMLElement, to: number) {
 async function hostSmoothScroll(vp: HTMLElement, to: number, ms: number, startDelay = 0) {
   hostAnimating = true;
   hostAnimationAborted = false;
-  await act(async () => { await new Promise((r) => setTimeout(r, startDelay)); });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, startDelay));
+  });
   const from = vp.scrollTop;
   const steps = 10;
   for (let i = 1; i <= steps && !hostAnimationAborted; i++) {
-    await act(async () => { await new Promise((r) => setTimeout(r, ms / steps)); });
-    if (hostAnimationAborted) break;
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, ms / steps));
+    });
+    if (hostAnimationAborted) {
+      break;
+    }
     hostScroll(vp, from + ((to - from) * i) / steps);
   }
   hostAnimating = false;
@@ -183,13 +249,19 @@ async function hostSmoothScroll(vp: HTMLElement, to: number, ms: number, startDe
 function topBlock(vp: HTMLElement): { id: string | null; top: number } {
   for (const el of vp.querySelectorAll<HTMLElement>('[data-block-id]')) {
     const rect = el.getBoundingClientRect();
-    if (rect.bottom > 1) return { id: el.getAttribute('data-block-id'), top: rect.top };
+    if (rect.bottom > 1) {
+      return { id: el.getAttribute('data-block-id'), top: rect.top };
+    }
   }
   return { id: null, top: 0 };
 }
 
 afterEach(async () => {
-  if (root) await act(async () => { root!.unmount(); });
+  if (root) {
+    await act(async () => {
+      root!.unmount();
+    });
+  }
   root = null;
   viewport?.remove();
   viewport = null;
@@ -222,7 +294,9 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
     // The HTML document fills the viewport; nothing in the main pane scrolls.
     expect(vp.scrollTop).toBe(0);
 
-    await act(async () => { get().back(); });
+    await act(async () => {
+      get().back();
+    });
     await settle();
 
     expect(topBlock(vp)).toEqual({ id: 'block-23', top: -50 });
@@ -241,7 +315,9 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
     // reading width): every block is now shorter, so 2350px is a different
     // place. The reader must still land on block-23.
     blockHeight = 80;
-    await act(async () => { get().back(); });
+    await act(async () => {
+      get().back();
+    });
     await settle();
 
     expect(topBlock(vp)).toEqual({ id: 'block-23', top: -50 });
@@ -253,7 +329,9 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
     vp.scrollTop = 2350;
     await openNotes(get);
     expect(vp.scrollTop).toBe(0);
-    await act(async () => { get().back(); });
+    await act(async () => {
+      get().back();
+    });
     // The first re-anchor lands; the reader scrolls before the later passes.
     await until(() => topBlock(vp).id === 'block-23');
     hostScroll(vp, 400);
@@ -266,7 +344,9 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
     vp.scrollTop = 2350;
     await openNotes(get);
     expect(vp.scrollTop).toBe(0);
-    await act(async () => { get().back(); });
+    await act(async () => {
+      get().back();
+    });
     await until(() => topBlock(vp).id === 'block-23');
     const at = vp.scrollTop;
     restoreWrites = 0;
@@ -284,7 +364,9 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
     vp.scrollTop = 2350;
     await openNotes(get);
     expect(vp.scrollTop).toBe(0);
-    await act(async () => { get().back(); });
+    await act(async () => {
+      get().back();
+    });
     await until(() => topBlock(vp).id === 'block-23');
     // The jump to a comment: the host cancels the restore, then smooth-scrolls
     // to the comment. Its first step lands after the restore's next pass
@@ -305,7 +387,9 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
     await openNotes(get);
     expect(vp.scrollTop).toBe(0);
     restoreWrites = 0;
-    await act(async () => { get().back({ restoreScroll: false }); });
+    await act(async () => {
+      get().back({ restoreScroll: false });
+    });
     await settle();
     expect(restoreWrites).toBe(0);
     expect(vp.scrollTop).toBe(0);
@@ -318,7 +402,9 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
     expect(vp.scrollTop).toBe(0);
     await openNotes(get, '/site/b.md');
     expect(get().filepath).toBe('/site/b.md');
-    await act(async () => { get().back(); });
+    await act(async () => {
+      get().back();
+    });
     await settle();
     expect(topBlock(vp)).toEqual({ id: 'block-23', top: -50 });
   });
@@ -329,7 +415,11 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
   async function openLong(get: () => UseLinkedDocReturn, options?: { restoreScroll?: boolean }) {
     await act(async () => {
       get().openLoaded(
-        { filepath: '/site/review-alpha.md', markdown: `${LONG_MARKDOWN} alpha`, renderAs: 'markdown' },
+        {
+          filepath: '/site/review-alpha.md',
+          markdown: `${LONG_MARKDOWN} alpha`,
+          renderAs: 'markdown',
+        },
         undefined,
         options,
       );
@@ -386,8 +476,12 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
     vp.scrollTop = 2350;
     await openNotes(get);
     expect(vp.scrollTop).toBe(0);
-    await act(async () => { get().back(); });
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      get().back();
+    });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
     restoreWrites = 0;
     await settle();
@@ -401,7 +495,9 @@ describe.if(hasDom)('useLinkedDoc back() scroll restore', () => {
       get().openLoaded({ filepath: '/site/notes.md', markdown: '# Notes', renderAs: 'markdown' });
     });
     expect(vp.scrollTop).toBe(0);
-    await act(async () => { get().back(); });
+    await act(async () => {
+      get().back();
+    });
     await settle();
     expect(vp.scrollTop).toBe(0);
   });

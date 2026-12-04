@@ -2,9 +2,24 @@ import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import katex from 'katex';
-import { InlineMarkdown, resetCrossRepoRefsWithoutRepo, resetDigitHexIssueRefs, setCrossRepoRefsWithoutRepo, setDigitHexIssueRefs, trimUrlTail } from './InlineMarkdown';
-import { CodePathValidationContext, type CodePathValidationContextValue } from './CodePathValidationContext';
-import { getMathRenderer, getMathRendererSource, resetMathRenderer, setMathRenderer } from '../utils/math';
+import {
+  InlineMarkdown,
+  resetCrossRepoRefsWithoutRepo,
+  resetDigitHexIssueRefs,
+  setCrossRepoRefsWithoutRepo,
+  setDigitHexIssueRefs,
+  trimUrlTail,
+} from './InlineMarkdown';
+import {
+  CodePathValidationContext,
+  type CodePathValidationContextValue,
+} from './CodePathValidationContext';
+import {
+  getMathRenderer,
+  getMathRendererSource,
+  resetMathRenderer,
+  setMathRenderer,
+} from '../utils/math';
 
 function renderInline(text: string): string {
   return renderToStaticMarkup(createElement(InlineMarkdown, { text }));
@@ -158,11 +173,13 @@ describe('bare URL autolinks keep underscores (Workspaces ids: ws_, doc_, prj_)'
     const html = renderInline(text);
     const elapsed = performance.now() - started;
     expect(html.split('<a ').length - 1).toBe(n);
-    expect(elapsed).toBeLessThan(2_000);
+    expect(elapsed).toBeLessThan(2000);
   });
 
   test('@ and # inside a URL stay in it', () => {
-    expect(linkHrefs(renderInline('at https://a.com/@user_1#top'))).toEqual(['https://a.com/@user_1#top']);
+    expect(linkHrefs(renderInline('at https://a.com/@user_1#top'))).toEqual([
+      'https://a.com/@user_1#top',
+    ]);
   });
 
   test('a URL inside underscore emphasis is linked whole inside the emphasis', () => {
@@ -197,12 +214,16 @@ describe('InlineMarkdown math', () => {
   beforeEach(() => setMathRenderer(katex));
   afterEach(() => {
     resetMathRenderer();
-    if (saved) setMathRenderer(saved, savedSource ?? 'host');
+    if (saved) {
+      setMathRenderer(saved, savedSource ?? 'host');
+    }
   });
 
   test('renders the TeX as text in the same wrapper while no renderer is registered', () => {
     resetMathRenderer();
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Area is $A=\\pi r^2$.' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Area is $A=\\pi r^2$.' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('math-inline');
     expect(html).toContain('data-math-tex="A=\\pi r^2"');
@@ -210,26 +231,34 @@ describe('InlineMarkdown math', () => {
   });
 
   test('renders inline math with KaTeX markup', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Area is $A=\\pi r^2$.' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Area is $A=\\pi r^2$.' }),
+    );
     expect(html).toContain('katex');
     expect(html).toContain('math-inline');
     expect(html).toContain('mord mathnormal');
   });
 
   test('does not render escaped dollar-delimited text as math', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Price is \\$5$ today' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Price is \\$5$ today' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('$5$ today');
   });
 
   test('does not treat spaced dollar text as inline math', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Keep $ not math $ here' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Keep $ not math $ here' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('$ not math $ here');
   });
 
   test('renders spaced dollar-delimited TeX as inline math', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: '$ \\varepsilon \\sim \\mathcal{N}(0,\\sigma^2) $' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: '$ \\varepsilon \\sim \\mathcal{N}(0,\\sigma^2) $' }),
+    );
     expect(html).toContain('katex');
     expect(html).toContain('math-inline');
     expect(html).toContain('data-math-tex="\\varepsilon \\sim \\mathcal{N}(0,\\sigma^2)"');
@@ -242,13 +271,17 @@ describe('InlineMarkdown math', () => {
   });
 
   test('does not treat spaced numeric dollar text as inline math', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Price is $ 5 $ today' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Price is $ 5 $ today' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('$ 5 $ today');
   });
 
   test('renders parenthesized inline math with KaTeX markup', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Area is \\(A=\\pi r^2\\).' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Area is \\(A=\\pi r^2\\).' }),
+    );
     expect(html).toContain('katex');
     expect(html).toContain('math-inline');
     expect(html).toContain('mord mathnormal');
@@ -261,19 +294,25 @@ describe('InlineMarkdown math', () => {
   });
 
   test('does not render a dollar-amount range as inline math', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'This costs $5-$10 depending on tier.' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'This costs $5-$10 depending on tier.' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('$5-$10 depending on tier.');
   });
 
   test('does not render comma-separated dollar amounts as inline math', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Budget: $50,000-$100,000 this year.' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Budget: $50,000-$100,000 this year.' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('$50,000-$100,000 this year.');
   });
 
   test('does not render per-unit dollar prices spanning prose as inline math', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Tier A is $5/mo and tier B is $10/mo.' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Tier A is $5/mo and tier B is $10/mo.' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('$5/mo and tier B is $10/mo.');
   });
@@ -282,28 +321,36 @@ describe('InlineMarkdown math', () => {
   // math, so the Inbox skill highlight (skillReferenceRanges) lost both names.
   test('does not turn the text between two $skill references into math', () => {
     const html = renderToStaticMarkup(
-      createElement(InlineMarkdown, { text: 'Go, then $write-better on the copy, and $readback after.' }),
+      createElement(InlineMarkdown, {
+        text: 'Go, then $write-better on the copy, and $readback after.',
+      }),
     );
     expect(html).not.toContain('katex');
     expect(html).toContain('$write-better on the copy, and $readback after.');
   });
 
   test('does not render "costs $5 and $10" as inline math', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'It costs $5 and $10 total.' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'It costs $5 and $10 total.' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('$5 and $10 total.');
   });
 
   test('still renders $x^2$ and $a + b$ as math', () => {
     for (const tex of ['x^2', 'a + b']) {
-      const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: `Take $${tex}$ here.` }));
+      const html = renderToStaticMarkup(
+        createElement(InlineMarkdown, { text: `Take $${tex}$ here.` }),
+      );
       expect(html).toContain('katex');
       expect(html).toContain(`data-math-tex="${tex}"`);
     }
   });
 
   test('still renders a leading-digit formula not abutting a later amount', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Coefficient $2x + 1$ grows.' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Coefficient $2x + 1$ grows.' }),
+    );
     expect(html).toContain('katex');
     expect(html).toContain('data-math-tex="2x + 1"');
   });
@@ -312,7 +359,11 @@ describe('InlineMarkdown math', () => {
 describe('issue and mention refs (#1596)', () => {
   const render = (repoHost?: string) =>
     renderToStaticMarkup(
-      createElement(InlineMarkdown, { text: 'Fixes #123, thanks @alice', githubRepo: 'group/sub/project', repoHost }),
+      createElement(InlineMarkdown, {
+        text: 'Fixes #123, thanks @alice',
+        githubRepo: 'group/sub/project',
+        repoHost,
+      }),
     );
 
   test('GitLab host links to its own issues and users', () => {
@@ -371,10 +422,19 @@ describe('digit-only #refs vs hex swatches (#1932)', () => {
 });
 
 describe('cross-repo owner/repo#N refs', () => {
-  type Opts = { githubRepo?: string; repoHost?: string; onOpenCodeFile?: (p: string) => void; validation?: CodePathValidationContextValue };
+  type Opts = {
+    githubRepo?: string;
+    repoHost?: string;
+    onOpenCodeFile?: (p: string) => void;
+    validation?: CodePathValidationContextValue;
+  };
   const render = (text: string, { validation, ...opts }: Opts = {}) => {
     const el = createElement(InlineMarkdown, { text, ...opts });
-    return renderToStaticMarkup(validation ? createElement(CodePathValidationContext.Provider, { value: validation }, el) : el);
+    return renderToStaticMarkup(
+      validation
+        ? createElement(CodePathValidationContext.Provider, { value: validation }, el)
+        : el,
+    );
   };
   const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   const GH = { githubRepo: 'acme/herdr', repoHost: 'github.com' };
@@ -389,14 +449,22 @@ describe('cross-repo owner/repo#N refs', () => {
   });
 
   test("links on the project's GitLab host with /-/issues", () => {
-    const html = render('See group/project#7.', { githubRepo: 'team/app', repoHost: 'gitlab.example.com' });
+    const html = render('See group/project#7.', {
+      githubRepo: 'team/app',
+      repoHost: 'gitlab.example.com',
+    });
     expect(hrefs(html)).toEqual(['https://gitlab.example.com/group/project/-/issues/7']);
   });
 
   test('a caller that names no repo, or an unknown self-hosted host, leaves it plain text', () => {
     expect(render('See owner/repo#5')).not.toContain('<a');
-    expect(hrefs(render('See owner/repo#5', { githubRepo: 'acme/web' }))).toEqual(['https://github.com/owner/repo/issues/5']);
-    const html = render('See owner/repo#5', { githubRepo: 'a/b', repoHost: 'git.internal.example' });
+    expect(hrefs(render('See owner/repo#5', { githubRepo: 'acme/web' }))).toEqual([
+      'https://github.com/owner/repo/issues/5',
+    ]);
+    const html = render('See owner/repo#5', {
+      githubRepo: 'a/b',
+      repoHost: 'git.internal.example',
+    });
     expect(html).not.toContain('<a');
     expect(html).toContain('owner/repo#5');
   });
@@ -408,10 +476,24 @@ describe('cross-repo owner/repo#N refs', () => {
       'https://github.com/my_org/repo/issues/2',
     ]);
     // A handler, and the validator says the path is not a file: still a ref.
-    const missing: CodePathValidationContextValue = { ready: true, validated: new Map([['vercel/next.js', { status: 'missing' }]]) as never };
-    expect(hrefs(render('Fixed in vercel/next.js#1', { ...GH, onOpenCodeFile: () => {}, validation: missing }))).toEqual(['https://github.com/vercel/next.js/issues/1']);
+    const missing: CodePathValidationContextValue = {
+      ready: true,
+      validated: new Map([['vercel/next.js', { status: 'missing' }]]) as never,
+    };
+    expect(
+      hrefs(
+        render('Fixed in vercel/next.js#1', {
+          ...GH,
+          onOpenCodeFile: () => {},
+          validation: missing,
+        }),
+      ),
+    ).toEqual(['https://github.com/vercel/next.js/issues/1']);
     // A handler and a file it knows (or cannot check): the code-file chip, as before.
-    const found: CodePathValidationContextValue = { ready: true, validated: new Map([['src/app.js', { status: 'found', resolved: 'src/app.js' }]]) as never };
+    const found: CodePathValidationContextValue = {
+      ready: true,
+      validated: new Map([['src/app.js', { status: 'found', resolved: 'src/app.js' }]]) as never,
+    };
     for (const validation of [found, undefined]) {
       const html = render('See src/app.js#12 now', { ...GH, onOpenCodeFile: () => {}, validation });
       expect(html).not.toContain('/issues/');
@@ -420,13 +502,26 @@ describe('cross-repo owner/repo#N refs', () => {
   });
 
   test('file paths with a fragment are not refs', () => {
-    for (const text of ['docs/guide.md#2', 'src/foo.ts#L10', 'src/foo.ts#10', 'packages/core/forge-refs.ts#12', '../repo#3', 'owner/repo.git#4']) {
+    for (const text of [
+      'docs/guide.md#2',
+      'src/foo.ts#L10',
+      'src/foo.ts#10',
+      'packages/core/forge-refs.ts#12',
+      '../repo#3',
+      'owner/repo.git#4',
+    ]) {
       expect(render(text, GH)).not.toContain('/issues/');
     }
   });
 
   test('schemeless hosts, addresses, prose pairs and names starting with punctuation are not refs', () => {
-    for (const text of ['example.com/page#1', 'john@owner/repo#1', 'and/or#1', '-owner/repo#7', '1/2#3']) {
+    for (const text of [
+      'example.com/page#1',
+      'john@owner/repo#1',
+      'and/or#1',
+      '-owner/repo#7',
+      '1/2#3',
+    ]) {
       expect(hrefs(render(text, GH))).toEqual([]);
     }
     // A `www.` address is a web link (GFM autolink), whole, never a ref.
@@ -450,7 +545,8 @@ describe('cross-repo owner/repo#N refs', () => {
 });
 
 describe('cross-repo refs where the caller names no repo (crossRepoRefsWithoutRepo)', () => {
-  const render = (text: string, opts: { githubRepo?: string; repoHost?: string } = {}) => renderToStaticMarkup(createElement(InlineMarkdown, { text, ...opts }));
+  const render = (text: string, opts: { githubRepo?: string; repoHost?: string } = {}) =>
+    renderToStaticMarkup(createElement(InlineMarkdown, { text, ...opts }));
   const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   beforeEach(resetCrossRepoRefsWithoutRepo);
   afterEach(resetCrossRepoRefsWithoutRepo);
@@ -469,18 +565,31 @@ describe('cross-repo refs where the caller names no repo (crossRepoRefsWithoutRe
 
   test("on: a caller that names its repo keeps that repo's forge (GitLab host, unknown host plain)", () => {
     setCrossRepoRefsWithoutRepo(true);
-    expect(hrefs(render('See group/project#7 and #3.', { githubRepo: 'team/app', repoHost: 'gitlab.example.com' }))).toEqual([
+    expect(
+      hrefs(
+        render('See group/project#7 and #3.', {
+          githubRepo: 'team/app',
+          repoHost: 'gitlab.example.com',
+        }),
+      ),
+    ).toEqual([
       'https://gitlab.example.com/group/project/-/issues/7',
       'https://gitlab.example.com/team/app/-/issues/3',
     ]);
-    expect(render('See owner/repo#5', { githubRepo: 'a/b', repoHost: 'git.internal.example' })).not.toContain('<a');
+    expect(
+      render('See owner/repo#5', { githubRepo: 'a/b', repoHost: 'git.internal.example' }),
+    ).not.toContain('<a');
   });
 
   test('{ host }: it links on that host by the forge rule; a host no link can be formed for leaves it plain', () => {
     setCrossRepoRefsWithoutRepo({ host: 'gitlab.example.com' });
-    expect(hrefs(render('See group/project#7 and #3.'))).toEqual(['https://gitlab.example.com/group/project/-/issues/7']);
+    expect(hrefs(render('See group/project#7 and #3.'))).toEqual([
+      'https://gitlab.example.com/group/project/-/issues/7',
+    ]);
     // A caller with its own repo keeps it.
-    expect(hrefs(render('See owner/repo#5', { githubRepo: 'acme/web', repoHost: 'github.com' }))).toEqual(['https://github.com/owner/repo/issues/5']);
+    expect(
+      hrefs(render('See owner/repo#5', { githubRepo: 'acme/web', repoHost: 'github.com' })),
+    ).toEqual(['https://github.com/owner/repo/issues/5']);
     setCrossRepoRefsWithoutRepo({ host: 'git.internal.example' });
     expect(render('See owner/repo#5')).not.toContain('<a');
     setCrossRepoRefsWithoutRepo(false);
@@ -489,7 +598,19 @@ describe('cross-repo refs where the caller names no repo (crossRepoRefsWithoutRe
 
   test('on: paths, versions, addresses, code and URLs are still not refs', () => {
     setCrossRepoRefsWithoutRepo(true);
-    for (const text of ['docs/guide.md#2', 'src/foo.ts#10', '../repo#3', 'owner/repo.git#4', 'v1.2.3/beta#4', 'node 20.1/x#2', 'example.com/page#1', 'john@owner/repo#1', 'and/or#1', '1/2#3', 'Run `gh pr view owner/repo#12`']) {
+    for (const text of [
+      'docs/guide.md#2',
+      'src/foo.ts#10',
+      '../repo#3',
+      'owner/repo.git#4',
+      'v1.2.3/beta#4',
+      'node 20.1/x#2',
+      'example.com/page#1',
+      'john@owner/repo#1',
+      'and/or#1',
+      '1/2#3',
+      'Run `gh pr view owner/repo#12`',
+    ]) {
       expect(hrefs(render(text))).toEqual([]);
     }
     const url = 'https://example.com/search?q=owner/repo#12';
@@ -499,7 +620,9 @@ describe('cross-repo refs where the caller names no repo (crossRepoRefsWithoutRe
 
 describe('code spans: a run of N backticks closes at the next run of exactly N', () => {
   test('a double-backtick span holds a single backtick', () => {
-    expect(renderInline('``use `x` here``')).toContain('<code class="px-1.5 py-0.5 rounded bg-muted text-sm font-mono">use `x` here</code>');
+    expect(renderInline('``use `x` here``')).toContain(
+      '<code class="px-1.5 py-0.5 rounded bg-muted text-sm font-mono">use `x` here</code>',
+    );
   });
 
   test('one space comes off each side, so a span can start and end with a backtick', () => {
@@ -525,7 +648,9 @@ describe('code spans: a run of N backticks closes at the next run of exactly N',
 describe('a link label is markdown too, without links inside it', () => {
   test('code in a label renders as code inside the link', () => {
     const html = renderInline('[`README.md`](https://example.com/readme)');
-    expect(html).toMatch(/<a [^>]*href="https:\/\/example.com\/readme"[^>]*><code [^>]*>README.md<\/code><\/a>/);
+    expect(html).toMatch(
+      /<a [^>]*href="https:\/\/example.com\/readme"[^>]*><code [^>]*>README.md<\/code><\/a>/,
+    );
     expect(html).not.toContain('`');
   });
 
@@ -535,11 +660,19 @@ describe('a link label is markdown too, without links inside it', () => {
   });
 
   test('emphasis in a label', () => {
-    expect(renderInline('[**bold** text](https://example.com)')).toMatch(/<a [^>]*><strong[^>]*>bold<\/strong> text<\/a>/);
+    expect(renderInline('[**bold** text](https://example.com)')).toMatch(
+      /<a [^>]*><strong[^>]*>bold<\/strong> text<\/a>/,
+    );
   });
 
   test('a URL, a ref or a nested link in a label stays text: one link, never a link in a link', () => {
-    for (const label of ['see https://x.com', 'issue #12', '[inner](https://inner.example)', '<https://x.com>', '@someone']) {
+    for (const label of [
+      'see https://x.com',
+      'issue #12',
+      '[inner](https://inner.example)',
+      '<https://x.com>',
+      '@someone',
+    ]) {
       const html = renderInline(`[${label}](https://example.com)`);
       expect(html.match(/<a /g)?.length).toBe(1);
     }

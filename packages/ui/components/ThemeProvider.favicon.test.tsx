@@ -17,12 +17,16 @@ let host: HTMLElement | null = null;
 const stored = new Map<string, string>();
 
 function getFaviconLink(): HTMLLinkElement | null {
-  if (!hasDom) return null;
+  if (!hasDom) {
+    return null;
+  }
   return document.head.querySelector<HTMLLinkElement>('link[rel="icon"]');
 }
 
 async function mount(manageFavicon = true): Promise<void> {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -60,7 +64,9 @@ describe('ThemeProvider favicon synchronization', () => {
     });
     if (hasDom) {
       const existing = getFaviconLink();
-      if (existing) existing.remove();
+      if (existing) {
+        existing.remove();
+      }
     }
   });
 
@@ -68,7 +74,9 @@ describe('ThemeProvider favicon synchronization', () => {
     if (hasDom) {
       await unmount();
       const existing = getFaviconLink();
-      if (existing) existing.remove();
+      if (existing) {
+        existing.remove();
+      }
     }
     resetStorageBackend();
   });
@@ -85,49 +93,55 @@ describe('ThemeProvider favicon synchronization', () => {
     expect(link?.getAttribute('sizes')).toBe('16x16 32x32 48x48');
   });
 
-  test.skipIf(!hasDom)('updates document link[rel="icon"] href, type, and sizes when faviconStyle changes', async () => {
-    // 'totman', the id people stored when the Face icon was the default, still draws the Face icon.
-    stored.set('plannotator-favicon', 'totman');
-    configStore.loadFromBackend();
+  test.skipIf(!hasDom)(
+    'updates document link[rel="icon"] href, type, and sizes when faviconStyle changes',
+    async () => {
+      // 'totman', the id people stored when the Face icon was the default, still draws the Face icon.
+      stored.set('plannotator-favicon', 'totman');
+      configStore.loadFromBackend();
 
-    await mount();
+      await mount();
 
-    const link = getFaviconLink();
-    expect(link).not.toBeNull();
-    expect(link?.href).toBe(FACE_FAVICON_PNG_DATA_URL);
-    expect(link?.type).toBe('image/png');
-    expect(link?.getAttribute('sizes')).toBe('64x64');
+      const link = getFaviconLink();
+      expect(link).not.toBeNull();
+      expect(link?.href).toBe(FACE_FAVICON_PNG_DATA_URL);
+      expect(link?.type).toBe('image/png');
+      expect(link?.getAttribute('sizes')).toBe('64x64');
 
-    await act(async () => {
-      configStore.set('faviconStyle', 'yellow');
-    });
+      await act(async () => {
+        configStore.set('faviconStyle', 'yellow');
+      });
 
-    const updatedLink = getFaviconLink();
-    expect(updatedLink?.href).toBe(YELLOW_FAVICON_ICO_DATA_URL);
-    expect(updatedLink?.type).toBe('image/x-icon');
-    expect(updatedLink?.getAttribute('sizes')).toBe('16x16 32x32 48x48');
+      const updatedLink = getFaviconLink();
+      expect(updatedLink?.href).toBe(YELLOW_FAVICON_ICO_DATA_URL);
+      expect(updatedLink?.type).toBe('image/x-icon');
+      expect(updatedLink?.getAttribute('sizes')).toBe('16x16 32x32 48x48');
 
-    await act(async () => {
-      configStore.set('faviconStyle', 'glass');
-    });
+      await act(async () => {
+        configStore.set('faviconStyle', 'glass');
+      });
 
-    const glassLink = getFaviconLink();
-    expect(glassLink?.href).toBe(FAVICON_ICO_DATA_URL);
-    expect(glassLink?.type).toBe('image/x-icon');
-    expect(glassLink?.getAttribute('sizes')).toBe('16x16 32x32 48x48');
-  });
+      const glassLink = getFaviconLink();
+      expect(glassLink?.href).toBe(FAVICON_ICO_DATA_URL);
+      expect(glassLink?.type).toBe('image/x-icon');
+      expect(glassLink?.getAttribute('sizes')).toBe('16x16 32x32 48x48');
+    },
+  );
 
-  test.skipIf(!hasDom)('classic, stored by anyone who chose P before it was removed, reads as unset: Glass', async () => {
-    stored.set('plannotator-favicon', 'classic');
-    configStore.loadFromBackend();
+  test.skipIf(!hasDom)(
+    'classic, stored by anyone who chose P before it was removed, reads as unset: Glass',
+    async () => {
+      stored.set('plannotator-favicon', 'classic');
+      configStore.loadFromBackend();
 
-    await mount();
+      await mount();
 
-    const link = getFaviconLink();
-    expect(link).not.toBeNull();
-    expect(link?.href).toBe(FAVICON_ICO_DATA_URL);
-    expect(link?.type).toBe('image/x-icon');
-  });
+      const link = getFaviconLink();
+      expect(link).not.toBeNull();
+      expect(link?.href).toBe(FAVICON_ICO_DATA_URL);
+      expect(link?.type).toBe('image/x-icon');
+    },
+  );
 });
 
 /**
@@ -149,14 +163,18 @@ describe('ThemeProvider favicon ownership is opt-in', () => {
       },
     });
     if (hasDom) {
-      for (const link of document.head.querySelectorAll('link[rel="icon"]')) link.remove();
+      for (const link of document.head.querySelectorAll('link[rel="icon"]')) {
+        link.remove();
+      }
     }
   });
 
   afterEach(async () => {
     if (hasDom) {
       await unmount();
-      for (const link of document.head.querySelectorAll('link[rel="icon"]')) link.remove();
+      for (const link of document.head.querySelectorAll('link[rel="icon"]')) {
+        link.remove();
+      }
     }
     resetStorageBackend();
   });

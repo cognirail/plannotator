@@ -31,14 +31,17 @@ let containers: HTMLElement[] = [];
 
 beforeEach(() => {
   resetSkillCatalogCache();
-  setSkillCatalogTransport(async () => [
-    {
-      name: 'plannotator-review',
-      root: 'claude',
-      humanOnly: true,
-      dir: '/skills/plannotator-review',
-    },
-  ] as SkillCatalogEntry[]);
+  setSkillCatalogTransport(
+    async () =>
+      [
+        {
+          name: 'plannotator-review',
+          root: 'claude',
+          humanOnly: true,
+          dir: '/skills/plannotator-review',
+        },
+      ] as SkillCatalogEntry[],
+  );
   setSkillContentTransport(async (name) => ({
     name,
     dir: `/skills/${name}`,
@@ -62,53 +65,56 @@ afterEach(async () => {
 });
 
 describe('skill-content priming effect', () => {
-  test.skipIf(!hasDom)('settles instead of re-render looping once a human-only skill is referenced', async () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    roots.push(root);
-    containers.push(container);
+  test.skipIf(!hasDom)(
+    'settles instead of re-render looping once a human-only skill is referenced',
+    async () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const root = createRoot(container);
+      roots.push(root);
+      containers.push(container);
 
-    const renderCount = { current: 0 };
+      const renderCount = { current: 0 };
 
-    function Harness() {
-      renderCount.current++;
-      const editableDocuments = useEditableDocuments();
-      // Mirrors App.tsx's getLinkedDocumentMarkdown → getDocAnnotations
-      // chain: a callback keyed on the hook's returned object ends up in the
-      // priming effect's dep array.
-      const getDocAnnotations = React.useCallback(
-        () => new Map<string, never>(),
-        [editableDocuments],
-      );
-      const [, setSkillContentGeneration] = React.useState(0);
-      React.useEffect(() => {
-        if (renderCount.current > RENDER_CAP) return;
-        let cancelled = false;
-        void getDocAnnotations();
-        primeSkillContentsForExport(['See $plannotator-review']).then((changed) => {
-          if (changed && !cancelled) setSkillContentGeneration((g) => g + 1);
-        });
-        return () => {
-          cancelled = true;
-        };
-      }, [getDocAnnotations]);
-      return null;
-    }
+      function Harness() {
+        renderCount.current++;
+        const editableDocuments = useEditableDocuments();
+        // Mirrors App.tsx's getLinkedDocumentMarkdown → getDocAnnotations
+        // chain: a callback keyed on the hook's returned object ends up in the
+        // priming effect's dep array.
+        const getDocAnnotations = React.useCallback(
+          () => new Map<string, never>(),
+          [editableDocuments],
+        );
+        const [, setSkillContentGeneration] = React.useState(0);
+        React.useEffect(() => {
+          if (renderCount.current > RENDER_CAP) return;
+          let cancelled = false;
+          void getDocAnnotations();
+          primeSkillContentsForExport(['See $plannotator-review']).then((changed) => {
+            if (changed && !cancelled) setSkillContentGeneration((g) => g + 1);
+          });
+          return () => {
+            cancelled = true;
+          };
+        }, [getDocAnnotations]);
+        return null;
+      }
 
-    await act(async () => {
-      root.render(<Harness />);
-    });
-    // Let several idle microtask/effect cycles pass; a looping app keeps
-    // committing here, a fixed one is already settled.
-    for (let i = 0; i < 5; i++) {
       await act(async () => {
-        await Promise.resolve();
+        root.render(<Harness />);
       });
-    }
+      // Let several idle microtask/effect cycles pass; a looping app keeps
+      // committing here, a fixed one is already settled.
+      for (let i = 0; i < 5; i++) {
+        await act(async () => {
+          await Promise.resolve();
+        });
+      }
 
-    // Expected: initial render + the single generation bump when the skill
-    // content first lands. Anything near RENDER_CAP is the loop.
-    expect(renderCount.current).toBeLessThanOrEqual(4);
-  });
+      // Expected: initial render + the single generation bump when the skill
+      // content first lands. Anything near RENDER_CAP is the loop.
+      expect(renderCount.current).toBeLessThanOrEqual(4);
+    },
+  );
 });

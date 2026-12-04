@@ -13,7 +13,7 @@ export { MERMAID_CONFIG, __setMermaidRuntimeLoaderForTests };
  * filled by a host that imported `utils/mermaid-eager`.
  */
 export const MermaidBlock = React.memo(
-  (props: DiagramBlockProps) => <DiagramBlock kind="mermaid" {...props} />,
+  (props: DiagramBlockProps) => <DiagramBlock kind='mermaid' {...props} />,
   (prev, next) =>
     prev.block.id === next.block.id &&
     prev.block.content === next.block.content &&

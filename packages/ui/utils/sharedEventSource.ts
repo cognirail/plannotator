@@ -56,7 +56,7 @@
 export const SHARED_EVENT_SOURCE_PREFIX = 'plannotator-sse:';
 
 /** How often a follower pings the tab that relays the stream. */
-export const PING_MS = 5_000;
+export const PING_MS = 5000;
 /** A follower whose ping has gone unanswered this long stands in for the leader. */
 export const SILENT_MS = 15_000;
 
@@ -112,16 +112,30 @@ type Role = 'leader' | 'deputy';
 /** What travels on the channel. `v` lets a later shape be ignored by an older tab. */
 type Wire =
   | { v: 1; kind: 'open'; conn: string; from: Role }
-  | { v: 1; kind: 'frame'; type: string; data: string; lastEventId: string; conn: string; from: Role }
+  | {
+      v: 1;
+      kind: 'frame';
+      type: string;
+      data: string;
+      lastEventId: string;
+      conn: string;
+      from: Role;
+    }
   | { v: 1; kind: 'error'; conn: string; from: Role }
   | { v: 1; kind: 'join'; types: string[] }
   | { v: 1; kind: 'ping' }
   | { v: 1; kind: 'pong'; from: Role };
 
 function browserEnv(): SharedEventSourceEnv {
-  const nav = typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { locks?: LockManagerLike });
+  const nav =
+    typeof navigator === 'undefined'
+      ? undefined
+      : (navigator as Navigator & { locks?: LockManagerLike });
   const locks = nav?.locks && typeof nav.locks.request === 'function' ? nav.locks : null;
-  const channel = typeof BroadcastChannel === 'function' ? (name: string) => new BroadcastChannel(name) as unknown as ChannelLike : null;
+  const channel =
+    typeof BroadcastChannel === 'function'
+      ? (name: string) => new BroadcastChannel(name) as unknown as ChannelLike
+      : null;
   return {
     locks,
     channel,
@@ -137,12 +151,19 @@ function newConnId(): string {
 }
 
 function messageEvent(type: string, data: string, lastEventId: string): MessageEvent {
-  if (typeof MessageEvent === 'function') return new MessageEvent(type, { data, lastEventId });
+  if (typeof MessageEvent === 'function') {
+    return new MessageEvent(type, { data, lastEventId });
+  }
   return { type, data, lastEventId } as MessageEvent;
 }
 
 function isWire(value: unknown): value is Wire {
-  return !!value && typeof value === 'object' && (value as { v?: unknown }).v === 1 && typeof (value as { kind?: unknown }).kind === 'string';
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    (value as { v?: unknown }).v === 1 &&
+    typeof (value as { kind?: unknown }).kind === 'string'
+  );
 }
 
 export class SharedEventSource implements EventSourceLike {
@@ -208,16 +229,22 @@ export class SharedEventSource implements EventSourceLike {
     this.stopPinging = this.clock.every(PING_MS, () => this.ping());
     // Handlers are set right after `new`: ask for the first frames once they are.
     queueMicrotask(() => {
-      if (this.closed || this.leading || !this.channel || !this.wantsFrames()) return;
+      if (this.closed || this.leading || !this.channel || !this.wantsFrames()) {
+        return;
+      }
       this.post({ v: 1, kind: 'join', types: [...this.types] });
     });
   }
 
   addEventListener(type: string, listener: (event: MessageEvent) => void): void {
     let set = this.listeners.get(type);
-    if (!set) this.listeners.set(type, (set = new Set()));
+    if (!set) {
+      this.listeners.set(type, (set = new Set()));
+    }
     set.add(listener);
-    if (type === 'message') return;
+    if (type === 'message') {
+      return;
+    }
     this.types.add(type);
     this.attach(type);
   }
@@ -227,7 +254,9 @@ export class SharedEventSource implements EventSourceLike {
   }
 
   close(): void {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     this.closed = true;
     this.closeSource();
     this.stopLeading?.();
@@ -248,7 +277,9 @@ export class SharedEventSource implements EventSourceLike {
   }
 
   private lead(): Promise<void> {
-    if (this.closed) return Promise.resolve();
+    if (this.closed) {
+      return Promise.resolve();
+    }
     this.stopDeputy?.();
     this.ownStream = false;
     this.leading = true;
@@ -268,24 +299,37 @@ export class SharedEventSource implements EventSourceLike {
    * handlers, the polling fallbacks and the client lease work as before.
    */
   private goAlone(): void {
-    if (this.closed || this.leading) return;
+    if (this.closed || this.leading) {
+      return;
+    }
     this.stopPinging?.();
     this.stopPinging = null;
     this.stopDeputy?.();
     this.channel?.close();
     this.channel = null;
-    if (!this.source) this.openSource();
+    if (!this.source) {
+      this.openSource();
+    }
   }
 
   /** A follower's ping; stands in for a leader silent for SILENT_MS. */
   private ping(): void {
-    if (this.closed || this.leading || !this.channel) return;
+    if (this.closed || this.leading || !this.channel) {
+      return;
+    }
     const now = this.clock.now();
-    if (!this.deputy && !this.ownStream && this.unansweredSince !== null && now - this.unansweredSince >= SILENT_MS) {
+    if (
+      !this.deputy &&
+      !this.ownStream &&
+      this.unansweredSince !== null &&
+      now - this.unansweredSince >= SILENT_MS
+    ) {
       this.unansweredSince = null;
       this.standIn();
     }
-    if (this.unansweredSince === null) this.unansweredSince = now;
+    if (this.unansweredSince === null) {
+      this.unansweredSince = now;
+    }
     this.post({ v: 1, kind: 'ping' });
   }
 
@@ -298,14 +342,20 @@ export class SharedEventSource implements EventSourceLike {
    */
   private standIn(): void {
     const locks = this.env.locks;
-    if (!locks) return;
+    if (!locks) {
+      return;
+    }
     const heardBefore = this.heard;
     try {
       locks
         .request(`${this.name}:deputy`, { ifAvailable: true }, (lock) => {
-          if (this.closed || this.leading || !this.channel || this.heard !== heardBefore) return Promise.resolve();
+          if (this.closed || this.leading || !this.channel || this.heard !== heardBefore) {
+            return Promise.resolve();
+          }
           if (lock === null) {
-            if (this.clock.now() - this.lastHeardAt >= 2 * SILENT_MS) this.openOwn();
+            if (this.clock.now() - this.lastHeardAt >= 2 * SILENT_MS) {
+              this.openOwn();
+            }
             return Promise.resolve();
           }
           this.ownStream = false;
@@ -315,7 +365,9 @@ export class SharedEventSource implements EventSourceLike {
             this.stopDeputy = () => {
               this.deputy = false;
               this.stopDeputy = null;
-              if (!this.leading) this.closeSource();
+              if (!this.leading) {
+                this.closeSource();
+              }
               resolve();
             };
           });
@@ -330,7 +382,9 @@ export class SharedEventSource implements EventSourceLike {
   private stepDown(): void {
     this.stopDeputy?.();
     this.following = null;
-    if (this.wantsFrames()) this.post({ v: 1, kind: 'join', types: [...this.types] });
+    if (this.wantsFrames()) {
+      this.post({ v: 1, kind: 'join', types: [...this.types] });
+    }
   }
 
   /** No relayer to hear and none to become: this tab's own stream, relayed to no one. */
@@ -344,7 +398,9 @@ export class SharedEventSource implements EventSourceLike {
   private leaveOwn(): void {
     this.ownStream = false;
     this.closeSource();
-    if (this.wantsFrames()) this.post({ v: 1, kind: 'join', types: [...this.types] });
+    if (this.wantsFrames()) {
+      this.post({ v: 1, kind: 'join', types: [...this.types] });
+    }
   }
 
   private openSource(): void {
@@ -361,18 +417,26 @@ export class SharedEventSource implements EventSourceLike {
     const conn = this.conn;
     source.onmessage = (event) => this.fromSource('message', event);
     source.onerror = () => {
-      if (this.source !== source) return;
+      if (this.source !== source) {
+        return;
+      }
       const role = this.role();
-      if (role) this.post({ v: 1, kind: 'error', conn, from: role });
+      if (role) {
+        this.post({ v: 1, kind: 'error', conn, from: role });
+      }
       this.deliverError();
     };
-    for (const type of this.types) this.attach(type);
+    for (const type of this.types) {
+      this.attach(type);
+    }
   }
 
   private closeSource(): void {
     const source = this.source;
     this.source = null;
-    if (!source) return;
+    if (!source) {
+      return;
+    }
     source.onmessage = null;
     source.onerror = null;
     source.close();
@@ -380,10 +444,14 @@ export class SharedEventSource implements EventSourceLike {
 
   private attach(type: string): void {
     const source = this.source;
-    if (!source || this.attached.has(type)) return;
+    if (!source || this.attached.has(type)) {
+      return;
+    }
     this.attached.add(type);
     source.addEventListener(type, (event) => {
-      if (this.source === source) this.fromSource(type, event);
+      if (this.source === source) {
+        this.fromSource(type, event);
+      }
     });
   }
 
@@ -392,21 +460,31 @@ export class SharedEventSource implements EventSourceLike {
     const lastEventId = event.lastEventId ?? '';
     const from = this.role();
     // A tab alone (refused the lock, or on its own stream) does not relay: other tabs have their leader.
-    if (from) this.post({ v: 1, kind: 'frame', type, data, lastEventId, conn: this.conn, from });
+    if (from) {
+      this.post({ v: 1, kind: 'frame', type, data, lastEventId, conn: this.conn, from });
+    }
     this.deliver(type, data, lastEventId);
   }
 
   private receive(value: unknown): void {
-    if (this.closed || !isWire(value)) return;
+    if (this.closed || !isWire(value)) {
+      return;
+    }
     const role = this.role();
     if (value.kind === 'ping') {
-      if (role) this.post({ v: 1, kind: 'pong', from: role });
+      if (role) {
+        this.post({ v: 1, kind: 'pong', from: role });
+      }
       return;
     }
     if (value.kind === 'join') {
-      if (!role || !Array.isArray(value.types)) return;
+      if (!role || !Array.isArray(value.types)) {
+        return;
+      }
       for (const type of value.types) {
-        if (typeof type !== 'string' || type === 'message') continue;
+        if (typeof type !== 'string' || type === 'message') {
+          continue;
+        }
         this.types.add(type);
         this.attach(type);
       }
@@ -414,7 +492,9 @@ export class SharedEventSource implements EventSourceLike {
       return;
     }
     // A leader hears only its own stream: anything else is an old leader's last frame, or a deputy's.
-    if (this.leading) return;
+    if (this.leading) {
+      return;
+    }
     // A relaying tab is alive (an answer, an announcement or a frame, stale or not).
     this.heard++;
     this.lastHeardAt = this.clock.now();
@@ -422,7 +502,9 @@ export class SharedEventSource implements EventSourceLike {
     const from = (value as { from?: unknown }).from;
     if (this.deputy) {
       // Relaying its own stream; the leader is back once it is heard.
-      if (from !== 'deputy') this.stepDown();
+      if (from !== 'deputy') {
+        this.stepDown();
+      }
       return;
     }
     if (this.ownStream) {
@@ -431,15 +513,28 @@ export class SharedEventSource implements EventSourceLike {
     }
     const conn = (value as { conn?: unknown }).conn;
     if (value.kind === 'open') {
-      if (typeof conn === 'string') this.following = conn;
+      if (typeof conn === 'string') {
+        this.following = conn;
+      }
       return;
     }
     // Only the connection last announced: a woken leader's queued frames, or
     // a stand-in's after the leader is back, were delivered already.
-    if (typeof conn !== 'string' || conn !== this.following) return;
-    if (value.kind === 'error') this.deliverError();
-    else if (value.kind === 'frame' && typeof value.type === 'string' && typeof value.data === 'string') {
-      this.deliver(value.type, value.data, typeof value.lastEventId === 'string' ? value.lastEventId : '');
+    if (typeof conn !== 'string' || conn !== this.following) {
+      return;
+    }
+    if (value.kind === 'error') {
+      this.deliverError();
+    } else if (
+      value.kind === 'frame' &&
+      typeof value.type === 'string' &&
+      typeof value.data === 'string'
+    ) {
+      this.deliver(
+        value.type,
+        value.data,
+        typeof value.lastEventId === 'string' ? value.lastEventId : '',
+      );
     }
   }
 
@@ -449,19 +544,27 @@ export class SharedEventSource implements EventSourceLike {
    * wait that long for its first frames. Joins that arrive together cost one.
    */
   private scheduleReopen(): void {
-    if (this.rejoin) return;
+    if (this.rejoin) {
+      return;
+    }
     this.rejoin = true;
     queueMicrotask(() => {
       this.rejoin = false;
-      if (this.closed || !this.role()) return;
+      if (this.closed || !this.role()) {
+        return;
+      }
       this.openSource();
     });
   }
 
   private deliver(type: string, data: string, lastEventId: string): void {
     const event = messageEvent(type, data, lastEventId);
-    if (type === 'message') this.onmessage?.(event);
-    for (const listener of [...(this.listeners.get(type) ?? [])]) listener(event);
+    if (type === 'message') {
+      this.onmessage?.(event);
+    }
+    for (const listener of [...(this.listeners.get(type) ?? [])]) {
+      listener(event);
+    }
   }
 
   private deliverError(): void {

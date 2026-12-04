@@ -46,7 +46,9 @@ describe('References panel closes the hover surface', () => {
     expect(direct).toHaveLength(1);
     // A token click (Cmd/Ctrl/Alt) first looks for one clear definition, as F12 does: that step closes the hover
     // before anything else too, and its References path is openReferences, which goes through the one handler.
-    expect(source).toContain('onCodeNavRequest: canUseLiveWorkspaceActions ? handleTokenNavClick : undefined');
+    expect(source).toContain(
+      'onCodeNavRequest: canUseLiveWorkspaceActions ? handleTokenNavClick : undefined',
+    );
     const start = source.indexOf('const definitionOrReferences = useCallback(');
     expect(start).toBeGreaterThan(0);
     const body = source.slice(start, source.indexOf('\n  }, [', start));

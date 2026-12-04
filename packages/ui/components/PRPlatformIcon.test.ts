@@ -9,10 +9,12 @@ import { GitHubIcon } from './GitHubIcon';
 import { GitLabIcon } from './GitLabIcon';
 import { BitbucketIcon, ForgejoIcon, PRPlatformIcon } from './PRPlatformIcon';
 
-const mark = (platform: string) => renderToStaticMarkup(createElement(PRPlatformIcon, { platform, className: 'm' }));
-const icon = (component: FC<{ className?: string }>) => renderToStaticMarkup(createElement(component, { className: 'm' }));
+const mark = (platform: string) =>
+  renderToStaticMarkup(createElement(PRPlatformIcon, { platform, className: 'm' }));
+const icon = (component: FC<{ className?: string }>) =>
+  renderToStaticMarkup(createElement(component, { className: 'm' }));
 
-test('each platform gets its own mark, and a Forgejo PR is never drawn with GitHub\'s', () => {
+test("each platform gets its own mark, and a Forgejo PR is never drawn with GitHub's", () => {
   expect(mark('github')).toBe(icon(GitHubIcon));
   expect(mark('gitlab')).toBe(icon(GitLabIcon));
   expect(mark('bitbucket')).toBe(icon(BitbucketIcon));

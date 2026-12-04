@@ -20,10 +20,17 @@ afterEach(() => {
   host?.remove();
   root = null;
   host = null;
-  if (hasDom) window.matchMedia = realMatchMedia!;
+  if (hasDom) {
+    window.matchMedia = realMatchMedia!;
+  }
 });
 
-const say = (id: string, role: ChatMessage['role'], text: string, state?: 'streaming' | 'done'): ChatMessage => ({
+const say = (
+  id: string,
+  role: ChatMessage['role'],
+  text: string,
+  state?: 'streaming' | 'done',
+): ChatMessage => ({
   id,
   role,
   parts: [{ type: 'text', text, state } as ChatMessage['parts'][number]],
@@ -34,7 +41,9 @@ function render(props: Partial<ChatTranscriptProps>) {
   host ??= document.createElement('div');
   document.body.appendChild(host);
   root ??= createRoot(host);
-  act(() => root!.render(<ChatTranscript messages={[]} status="ready" agentName="Claude" {...props} />));
+  act(() =>
+    root!.render(<ChatTranscript messages={[]} status='ready' agentName='Claude' {...props} />),
+  );
   return host;
 }
 
@@ -83,13 +92,13 @@ describe.if(hasDom)('messages and status are props', () => {
     expect(view.textContent).not.toContain('One');
   });
 
-  test('a system message is not drawn as anyone\'s turn', () => {
+  test("a system message is not drawn as anyone's turn", () => {
     render({ messages: [say('0', 'system', 'hidden'), say('1', 'user', 'Hi')] });
     expect(roles()).toEqual(['user']);
   });
 });
 
-describe.if(hasDom)('holding the answer\'s place', () => {
+describe.if(hasDom)("holding the answer's place", () => {
   test('from the send until the first part, whichever status it is in', () => {
     const asked = [say('1', 'user', 'Why?')];
     render({ messages: asked, status: 'submitted' });
@@ -97,13 +106,23 @@ describe.if(hasDom)('holding the answer\'s place', () => {
     expect(pendingRow()!.textContent).toContain('Claude');
 
     // The stream has started and pushed an empty assistant message.
-    render({ messages: [...asked, { id: '2', role: 'assistant', parts: [] }], status: 'submitted' });
+    render({
+      messages: [...asked, { id: '2', role: 'assistant', parts: [] }],
+      status: 'submitted',
+    });
     expect(pendingRow()).not.toBeNull();
     expect(roles()).toEqual(['user', 'assistant']);
 
     // Parts that paint nothing keep it up.
     render({
-      messages: [...asked, { id: '2', role: 'assistant', parts: [{ type: 'step-start' }, say('', 'assistant', '').parts[0]!] }],
+      messages: [
+        ...asked,
+        {
+          id: '2',
+          role: 'assistant',
+          parts: [{ type: 'step-start' }, say('', 'assistant', '').parts[0]!],
+        },
+      ],
       status: 'streaming',
     });
     expect(pendingRow()).not.toBeNull();
@@ -114,7 +133,10 @@ describe.if(hasDom)('holding the answer\'s place', () => {
     render({ messages: [...asked, say('2', 'assistant', 'B', 'streaming')], status: 'streaming' });
     expect(pendingRow()).toBeNull();
 
-    render({ messages: [...asked, { id: '2', role: 'assistant', parts: [{ type: 'tool-read' }] }], status: 'streaming' });
+    render({
+      messages: [...asked, { id: '2', role: 'assistant', parts: [{ type: 'tool-read' }] }],
+      status: 'streaming',
+    });
     expect(pendingRow()).toBeNull();
   });
 
@@ -135,7 +157,7 @@ describe.if(hasDom)('holding the answer\'s place', () => {
   });
 });
 
-describe.if(hasDom)('a person\'s words', () => {
+describe.if(hasDom)("a person's words", () => {
   test('HTML they typed reaches the page as the text they typed', () => {
     const view = render({ messages: [say('1', 'user', 'See <b>this</b>')] });
     expect(view.querySelector('b')).toBeNull();
@@ -148,7 +170,13 @@ describe.if(hasDom)('a DOM whose sanitizer does nothing', () => {
   // case the sanitizer's own proof is there for.
   test('agent text reaches the page as text, not as markup', () => {
     const view = render({
-      messages: [say('1', 'assistant', '<img src=x onerror="alert(1)"><script>alert(2)</script>\n\n[x](javascript:alert(3))')],
+      messages: [
+        say(
+          '1',
+          'assistant',
+          '<img src=x onerror="alert(1)"><script>alert(2)</script>\n\n[x](javascript:alert(3))',
+        ),
+      ],
     });
     expect(view.querySelector('img')).toBeNull();
     expect(view.querySelector('script')).toBeNull();
@@ -161,7 +189,7 @@ describe.if(hasDom)('text that overflows the markdown step', () => {
   test.each([
     ['an agent', 'assistant'],
     ['a person', 'user'],
-  ] as const)('from %s leaves the host\'s tree standing', (_who, role) => {
+  ] as const)("from %s leaves the host's tree standing", (_who, role) => {
     const view = render({
       messages: [say('1', role, '> '.repeat(100_000)), say('2', 'user', 'still here')],
       overlay: <div data-host-tree />,
@@ -184,7 +212,10 @@ describe.if(hasDom)('reduced motion', () => {
   test('a streaming turn paints whole sentences; a finished one paints in full', () => {
     reduced();
     const part = 'First sentence. Second sent';
-    const view = render({ messages: [say('1', 'assistant', part, 'streaming')], status: 'streaming' });
+    const view = render({
+      messages: [say('1', 'assistant', part, 'streaming')],
+      status: 'streaming',
+    });
     expect(view.textContent).toContain('First sentence.');
     expect(view.textContent).not.toContain('Second sent');
 
@@ -195,11 +226,17 @@ describe.if(hasDom)('reduced motion', () => {
   test('before the first sentence ends, the turn holds its place and shows no bare name', () => {
     reduced();
     const asked = [say('1', 'user', 'Why?')];
-    const view = render({ messages: [...asked, say('2', 'assistant', 'First sent', 'streaming')], status: 'streaming' });
+    const view = render({
+      messages: [...asked, say('2', 'assistant', 'First sent', 'streaming')],
+      status: 'streaming',
+    });
     expect(pendingRow()).not.toBeNull();
     expect(roles()).toEqual(['user', 'assistant']);
 
-    render({ messages: [...asked, say('2', 'assistant', 'First sentence. Sec', 'streaming')], status: 'streaming' });
+    render({
+      messages: [...asked, say('2', 'assistant', 'First sentence. Sec', 'streaming')],
+      status: 'streaming',
+    });
     expect(pendingRow()).toBeNull();
     expect(view.textContent).toContain('First sentence.');
   });
@@ -234,7 +271,10 @@ describe.if(hasDom)('reduced motion', () => {
     ['two messages', [say('2', 'user', 'And this'), say('3', 'user', 'And that')]],
   ])('%s queued after a streaming answer leave it streaming', (_name, queued) => {
     reduced();
-    const view = render({ messages: [say('1', 'assistant', halfDone, 'streaming'), ...queued], status: 'streaming' });
+    const view = render({
+      messages: [say('1', 'assistant', halfDone, 'streaming'), ...queued],
+      status: 'streaming',
+    });
     expect(view.textContent).toContain('One sentence done.');
     expect(view.textContent).not.toContain('half wr');
     expect(pendingRow()).toBeNull();
@@ -254,7 +294,11 @@ describe.if(hasDom)('reduced motion', () => {
   test('a new answer takes over from a turn that left its part streaming', () => {
     reduced();
     const view = render({
-      messages: [say('1', 'assistant', halfDone, 'streaming'), say('2', 'user', 'Go on'), say('3', 'assistant', 'New one. New tw', 'streaming')],
+      messages: [
+        say('1', 'assistant', halfDone, 'streaming'),
+        say('2', 'user', 'Go on'),
+        say('3', 'assistant', 'New one. New tw', 'streaming'),
+      ],
       status: 'streaming',
     });
     expect(view.textContent).toContain('half wr');
@@ -262,12 +306,14 @@ describe.if(hasDom)('reduced motion', () => {
     expect(view.textContent).not.toContain('New tw');
   });
 
-  test('a host\'s own ChatMarkdown shows what arrived once the turn has ended', () => {
+  test("a host's own ChatMarkdown shows what arrived once the turn has ended", () => {
     reduced();
     const { ChatMarkdown } = transcriptModule!;
     const view = render({
       messages: [say('1', 'assistant', 'First sent', 'streaming')],
-      renderPart: (part) => <ChatMarkdown text={(part as unknown as { text: string }).text} streaming />,
+      renderPart: (part) => (
+        <ChatMarkdown text={(part as unknown as { text: string }).text} streaming />
+      ),
     });
     expect(view.textContent).toContain('First sent');
   });
@@ -331,7 +377,8 @@ describe.if(hasDom)('what a host can add', () => {
           ],
         },
       ],
-      renderPart: (part) => (part.type === 'tool-read' ? <em data-tool>Read a file</em> : undefined),
+      renderPart: (part) =>
+        part.type === 'tool-read' ? <em data-tool>Read a file</em> : undefined,
     });
     expect(view.querySelector('[data-tool]')).not.toBeNull();
     expect(view.textContent).toContain('Words');
@@ -340,7 +387,9 @@ describe.if(hasDom)('what a host can add', () => {
 
   test('renderPart returning null leaves no empty box to take up a gap', () => {
     const view = render({
-      messages: [{ id: '1', role: 'assistant', parts: [{ type: 'tool-read' }, { type: 'tool-write' }] }],
+      messages: [
+        { id: '1', role: 'assistant', parts: [{ type: 'tool-read' }, { type: 'tool-write' }] },
+      ],
       renderPart: (part) => (part.type === 'tool-read' ? null : <em data-tool>Wrote</em>),
     });
     const box = view.querySelector('[data-tool]')!.parentElement!;
@@ -350,7 +399,9 @@ describe.if(hasDom)('what a host can add', () => {
   test('renderPart is told which message and which part it is drawing', () => {
     const seen: [string, number][] = [];
     render({
-      messages: [{ id: 'm1', role: 'assistant', parts: [{ type: 'tool-read' }, { type: 'tool-write' }] }],
+      messages: [
+        { id: 'm1', role: 'assistant', parts: [{ type: 'tool-read' }, { type: 'tool-write' }] },
+      ],
       renderPart: (part, { message, index }) => {
         seen.push([message.id, index]);
         return <span>{part.type}</span>;
@@ -386,17 +437,25 @@ describe.if(hasDom)('what a host can add', () => {
 
   test('a part says it is not annotatable when told so, and says nothing unasked', () => {
     const { ChatMarkdown } = transcriptModule!;
-    const view = render({ empty: <ChatMarkdown text="Words" annotatable={false} /> });
-    expect(view.querySelector('[data-annotatable]')?.getAttribute('data-annotatable')).toBe('false');
-    render({ empty: <ChatMarkdown text="Words" /> });
+    const view = render({ empty: <ChatMarkdown text='Words' annotatable={false} /> });
+    expect(view.querySelector('[data-annotatable]')?.getAttribute('data-annotatable')).toBe(
+      'false',
+    );
+    render({ empty: <ChatMarkdown text='Words' /> });
     expect(view.querySelector('[data-annotatable]')).toBeNull();
   });
 
   test('renderMessage draws a whole row between messages; null draws nothing', () => {
     const view = render({
-      messages: [say('1', 'user', 'Hi'), say('fold', 'system', ''), say('3', 'assistant', 'skip me')],
+      messages: [
+        say('1', 'user', 'Hi'),
+        say('fold', 'system', ''),
+        say('3', 'assistant', 'skip me'),
+      ],
       renderMessage: (message) => {
-        if (message.role === 'system') return <hr data-fold />;
+        if (message.role === 'system') {
+          return <hr data-fold />;
+        }
         return message.id === '3' ? null : undefined;
       },
     });
@@ -428,7 +487,7 @@ describe.if(hasDom)('what a host can add', () => {
     expect(part.dataset.messageRole).toBe('assistant');
   });
 
-  test('the host\'s scrollRef is the pane, and its overlay rides inside it', () => {
+  test("the host's scrollRef is the pane, and its overlay rides inside it", () => {
     const ref = React.createRef<HTMLDivElement>();
     render({ scrollRef: ref, overlay: <div data-overlay /> });
     expect(ref.current?.querySelector('[data-overlay]')).not.toBeNull();

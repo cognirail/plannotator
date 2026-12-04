@@ -31,25 +31,25 @@
  * Bun-free and Node-safe: vendored into the Pi extension.
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 
 /** The marker's name. Only the exact value "1" counts. */
-export const ASK_AI_CHILD_ENV = "PLANNOTATOR_ASK_AI_CHILD";
+export const ASK_AI_CHILD_ENV = 'PLANNOTATOR_ASK_AI_CHILD';
 
 /** What `askAiChildEnv` lays over the env it copies. */
 export const ASK_AI_CHILD_SWITCHES: Readonly<Record<string, string>> = {
-	PLANNOTATOR_INBOX_TOOL: "0",
-	PLANNOTATOR_AGENT_TOOL: "0",
-	[ASK_AI_CHILD_ENV]: "1",
+  PLANNOTATOR_INBOX_TOOL: '0',
+  PLANNOTATOR_AGENT_TOOL: '0',
+  [ASK_AI_CHILD_ENV]: '1',
 };
 
 /** A copy of `env` (default: the LIVE process.env) with Plannotator's integration off. */
 export function askAiChildEnv(
-	env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Record<string, string | undefined> {
-	return { ...env, ...ASK_AI_CHILD_SWITCHES };
+  return { ...env, ...ASK_AI_CHILD_SWITCHES };
 }
 
 /**
@@ -63,20 +63,23 @@ export function askAiChildEnv(
  * keep that true.
  */
 export function withAskAiChildEnv<T>(start: () => T): T {
-	const saved = Object.keys(ASK_AI_CHILD_SWITCHES).map((key) => [key, process.env[key]] as const);
-	Object.assign(process.env, ASK_AI_CHILD_SWITCHES);
-	try {
-		return start();
-	} finally {
-		for (const [key, value] of saved) {
-			if (value === undefined) delete process.env[key];
-			else process.env[key] = value;
-		}
-	}
+  const saved = Object.keys(ASK_AI_CHILD_SWITCHES).map((key) => [key, process.env[key]] as const);
+  Object.assign(process.env, ASK_AI_CHILD_SWITCHES);
+  try {
+    return start();
+  } finally {
+    for (const [key, value] of saved) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
 }
 
 /** The Inbox MCP server Plannotator connects to Codex (`INBOX_MCP_SERVER_NAME` in packages/server/inbox-agents.ts). */
-const CODEX_INBOX_SERVER = "plannotator-inbox";
+const CODEX_INBOX_SERVER = 'plannotator-inbox';
 
 /**
  * The global `-c` override every `codex app-server` that Ask AI starts gets,
@@ -105,12 +108,13 @@ const CODEX_INBOX_SERVER = "plannotator-inbox";
  * shim.
  */
 export function codexAskAiConfigArgs(configTexts: string | null | readonly string[]): string[] {
-  const texts = configTexts === null ? [] : typeof configTexts === "string" ? [configTexts] : configTexts;
+  const texts =
+    configTexts === null ? [] : typeof configTexts === 'string' ? [configTexts] : configTexts;
   if (texts.some((text) => codexInboxEntryHasUrl(text))) {
-    return ["-c", `mcp_servers.${CODEX_INBOX_SERVER}.enabled=false`];
+    return ['-c', `mcp_servers.${CODEX_INBOX_SERVER}.enabled=false`];
   }
   return [
-    "-c",
+    '-c',
     `mcp_servers.${CODEX_INBOX_SERVER}={command='plannotator',args=['inbox','mcp'],env={PLANNOTATOR_ASK_AI_CHILD='1'},enabled=false}`,
   ];
 }
@@ -124,12 +128,20 @@ export function codexAskAiConfigArgs(configTexts: string | null | readonly strin
 export function codexOneShotConfigArgs(configTexts: readonly string[]): string[] {
   const names = new Set<string>();
   for (const text of configTexts) {
-    for (const m of text.matchAll(/^\s*\[\s*mcp_servers\.(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))\s*[.\]]/gm)) {
+    for (const m of text.matchAll(
+      /^\s*\[\s*mcp_servers\.(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))\s*[.\]]/gm,
+    )) {
       const name = m[1] ?? m[2] ?? m[3]!;
-      if (/^[A-Za-z0-9_-]+$/.test(name)) names.add(name);
+      if (/^[A-Za-z0-9_-]+$/.test(name)) {
+        names.add(name);
+      }
     }
   }
-  return ["-c", "web_search='disabled'", ...[...names].flatMap((name) => ["-c", `mcp_servers.${name}.enabled=false`])];
+  return [
+    '-c',
+    "web_search='disabled'",
+    ...[...names].flatMap((name) => ['-c', `mcp_servers.${name}.enabled=false`]),
+  ];
 }
 
 /**
@@ -142,23 +154,31 @@ export function codexOneShotConfigArgs(configTexts: readonly string[]): string[]
  * read twice. This is Codex's own walk (codex-rs/config `discover_project_root`
  * and `discover_project_layers`), with its default `project_root_markers`.
  */
-export function readCodexConfigTexts(cwd: string, env: Readonly<Record<string, string | undefined>> = process.env): string[] {
+export function readCodexConfigTexts(
+  cwd: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string[] {
   const start = resolve(cwd);
   const home = env.CODEX_HOME?.trim();
-  const codexHome = home ? resolve(start, home) : join(homedir(), ".codex");
+  const codexHome = home ? resolve(start, home) : join(homedir(), '.codex');
   const dirs: string[] = [];
   for (let dir = start; ; dir = dirname(dir)) {
     dirs.push(dir);
-    if (isGitRoot(dir)) break;
+    if (isGitRoot(dir)) {
+      break;
+    }
     if (dirname(dir) === dir) {
       dirs.length = 1;
       break;
     }
   }
-  const folders = [codexHome, ...dirs.map((dir) => join(dir, ".codex")).filter((dot) => dot !== codexHome)];
+  const folders = [
+    codexHome,
+    ...dirs.map((dir) => join(dir, '.codex')).filter((dot) => dot !== codexHome),
+  ];
   return folders.flatMap((folder) => {
     try {
-      return [readFileSync(join(folder, "config.toml"), "utf8")];
+      return [readFileSync(join(folder, 'config.toml'), 'utf8')];
     } catch {
       return [];
     }
@@ -168,8 +188,8 @@ export function readCodexConfigTexts(cwd: string, env: Readonly<Record<string, s
 /** Whether `dir` holds a `.git` that Codex takes as the project root marker. */
 function isGitRoot(dir: string): boolean {
   try {
-    const git = statSync(join(dir, ".git"));
-    return git.isFile() || (git.isDirectory() && existsSync(join(dir, ".git", "HEAD")));
+    const git = statSync(join(dir, '.git'));
+    return git.isFile() || (git.isDirectory() && existsSync(join(dir, '.git', 'HEAD')));
   } catch {
     return false;
   }
@@ -183,10 +203,14 @@ function tomlKeyPath(text: string): string[] | null {
   while (at < text.length) {
     part.lastIndex = at;
     const match = part.exec(text);
-    if (!match) return null;
+    if (!match) {
+      return null;
+    }
     parts.push(match[1] ?? match[2] ?? match[3]!);
     at = part.lastIndex;
-    if (match[4] !== ".") break;
+    if (match[4] !== '.') {
+      break;
+    }
   }
   return parts.length > 0 && at >= text.length ? parts : null;
 }
@@ -194,15 +218,19 @@ function tomlKeyPath(text: string): string[] | null {
 /** The first key of each top-level member of an inline table (`{ url = "…", env = { … } }`). */
 function inlineTableKeys(value: string): string[] {
   let inner = value.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""').trim();
-  if (!inner.startsWith("{")) return [];
-  const close = inner.lastIndexOf("}");
+  if (!inner.startsWith('{')) {
+    return [];
+  }
+  const close = inner.lastIndexOf('}');
   inner = inner.slice(1, close < 0 ? undefined : close);
   // Drop nested tables and arrays, innermost first, so only top-level members remain.
   const nested = /[{[][^{}[\]]*[}\]]/;
-  while (nested.test(inner)) inner = inner.replace(new RegExp(nested.source, "g"), "");
+  while (nested.test(inner)) {
+    inner = inner.replace(new RegExp(nested.source, 'g'), '');
+  }
   return inner
-    .split(",")
-    .map((member) => tomlKeyPath(member.slice(0, Math.max(0, member.indexOf("="))))?.[0])
+    .split(',')
+    .map((member) => tomlKeyPath(member.slice(0, Math.max(0, member.indexOf('='))))?.[0])
     .filter((key): key is string => key !== undefined);
 }
 
@@ -216,18 +244,26 @@ export function codexInboxEntryHasUrl(configText: string): boolean {
   let table: string[] = [];
   for (const raw of configText.split(/\r?\n/)) {
     const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
-    const header = /^\[\[?([^\]]*)\]\]?\s*(?:#.*)?$/.exec(line);
-    if (header) {
-      table = tomlKeyPath(header[1]!) ?? [""];
+    if (!line || line.startsWith('#')) {
       continue;
     }
-    const eq = line.indexOf("=");
+    const header = /^\[\[?([^\]]*)\]\]?\s*(?:#.*)?$/.exec(line);
+    if (header) {
+      table = tomlKeyPath(header[1]!) ?? [''];
+      continue;
+    }
+    const eq = line.indexOf('=');
     const key = eq > 0 ? tomlKeyPath(line.slice(0, eq)) : null;
-    if (!key) continue;
+    if (!key) {
+      continue;
+    }
     const path = [...table, ...key];
-    if (path[0] !== "mcp_servers" || path[1] !== CODEX_INBOX_SERVER) continue;
-    if (path.length > 2 ? path[2] === "url" : inlineTableKeys(line.slice(eq + 1)).includes("url")) return true;
+    if (path[0] !== 'mcp_servers' || path[1] !== CODEX_INBOX_SERVER) {
+      continue;
+    }
+    if (path.length > 2 ? path[2] === 'url' : inlineTableKeys(line.slice(eq + 1)).includes('url')) {
+      return true;
+    }
   }
   return false;
 }

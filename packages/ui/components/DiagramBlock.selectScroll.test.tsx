@@ -26,15 +26,40 @@ const diagramEntry = hasDom ? await import('./diagram') : null;
 const FIXTURES = join(import.meta.dir, '..', 'test-setup', 'fixtures', 'diagrams');
 const CAPTURE_ID = 'diagram-fixture';
 const SVG = readFileSync(join(FIXTURES, '06-flowchart-review-decision.svg'), 'utf8');
-const GEOMETRY = JSON.parse(readFileSync(join(FIXTURES, '06-flowchart-review-decision.geometry.json'), 'utf8')) as {
-  elements: Record<string, { bbox: { x: number; y: number; width: number; height: number }; ctm: DOMMatrix }>;
+const GEOMETRY = JSON.parse(
+  readFileSync(join(FIXTURES, '06-flowchart-review-decision.geometry.json'), 'utf8'),
+) as {
+  elements: Record<
+    string,
+    { bbox: { x: number; y: number; width: number; height: number }; ctm: DOMMatrix }
+  >;
 };
-const CAPTURED = Object.entries(GEOMETRY.elements).map(([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const);
-const MARKDOWN = ['# Harbor rollout', '', '```mermaid', 'flowchart LR', '  U([Reviewer]) --> D{Approve?}', '  D -->|Yes| M[(Merge)]', '  D -->|No| R[Revise]', '```', '', 'After the diagram.'].join('\n');
+const CAPTURED = Object.entries(GEOMETRY.elements).map(
+  ([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const,
+);
+const MARKDOWN = [
+  '# Harbor rollout',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  U([Reviewer]) --> D{Approve?}',
+  '  D -->|Yes| M[(Merge)]',
+  '  D -->|No| R[Revise]',
+  '```',
+  '',
+  'After the diagram.',
+].join('\n');
 
-const svgProto = (hasDom ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement).prototype : {}) as unknown as Record<string, unknown>;
+const svgProto = (hasDom
+  ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement)
+      .prototype
+  : {}) as unknown as Record<string, unknown>;
 const elementProto = (hasDom ? Element.prototype : {}) as unknown as Record<string, unknown>;
-const saved = { getBBox: svgProto['getBBox'], getScreenCTM: svgProto['getScreenCTM'], scrollIntoView: elementProto['scrollIntoView'] };
+const saved = {
+  getBBox: svgProto['getBBox'],
+  getScreenCTM: svgProto['getScreenCTM'],
+  scrollIntoView: elementProto['scrollIntoView'],
+};
 const actFlag = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
 const savedActFlag = actFlag.IS_REACT_ACT_ENVIRONMENT;
 const savedConsoleError = console.error;
@@ -44,23 +69,34 @@ const noop = (): void => {};
 let scrolled: Element[] = [];
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser = diagramSvg!.installInertDiagramSvgParser();
   mermaid!.setMermaidRuntime(
-    { initialize: noop, render: (id: string) => Promise.resolve({ svg: SVG.replaceAll(CAPTURE_ID, id) }) } as unknown as Parameters<typeof import('../utils/mermaid').setMermaidRuntime>[0],
+    {
+      initialize: noop,
+      render: (id: string) => Promise.resolve({ svg: SVG.replaceAll(CAPTURE_ID, id) }),
+    } as unknown as Parameters<typeof import('../utils/mermaid').setMermaidRuntime>[0],
     'host',
   );
   elementProto['setPointerCapture'] ??= noop;
   elementProto['releasePointerCapture'] ??= noop;
   elementProto['hasPointerCapture'] ??= () => false;
-  elementProto['scrollIntoView'] = function (this: Element) { scrolled.push(this); };
+  elementProto['scrollIntoView'] = function (this: Element) {
+    scrolled.push(this);
+  };
   svgProto['getBBox'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { x: 0, y: 0, width: 452, height: 182 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { x: 0, y: 0, width: 452, height: 182 };
+    }
     const found = CAPTURED.find(([suffix]) => this.id.endsWith(suffix));
     return found ? { ...found[1].bbox } : { x: 0, y: 0, width: 0, height: 0 };
   };
   svgProto['getScreenCTM'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    }
     return CAPTURED.find(([suffix]) => this.id.endsWith(suffix))?.[1].ctm ?? null;
   };
   actFlag.IS_REACT_ACT_ENVIRONMENT = false;
@@ -68,7 +104,9 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   console.error = savedConsoleError;
   actFlag.IS_REACT_ACT_ENVIRONMENT = savedActFlag;
   svgProto['getBBox'] = saved.getBBox;
@@ -91,7 +129,9 @@ afterEach(() => {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(read: () => boolean, what: string): Promise<void> {
   for (let i = 0; i < 120; i++) {
-    if (read()) return;
+    if (read()) {
+      return;
+    }
     await sleep(25);
   }
   throw new Error(`timed out waiting for ${what}`);
@@ -102,9 +142,22 @@ function draw(selected: string | null, scroll?: boolean) {
   const blocks = parserModule!.parseMarkdownToBlocks(MARKDOWN);
   const fenceId = blocks.find((b) => b.type === 'code')!.id;
   const comment: Annotation = {
-    id: 'harbor-1', blockId: fenceId, startOffset: 0, endOffset: 0, type: AnnotationType.COMMENT,
-    text: 'Bob Tully: who approves at night?', originalText: 'Approve?', createdA: 1,
-    diagramAnchor: { v: 1, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: null },
+    id: 'harbor-1',
+    blockId: fenceId,
+    startOffset: 0,
+    endOffset: 0,
+    type: AnnotationType.COMMENT,
+    text: 'Bob Tully: who approves at night?',
+    originalText: 'Approve?',
+    createdA: 1,
+    diagramAnchor: {
+      v: 1,
+      family: 'flowchart',
+      kind: 'node',
+      id: 'D',
+      label: 'Approve?',
+      sourceLine: null,
+    },
   };
   if (!host) {
     host = document.createElement('div');
@@ -112,13 +165,24 @@ function draw(selected: string | null, scroll?: boolean) {
     root = createRoot(host);
   }
   root!.render(
-    <Viewer blocks={blocks} markdown={MARKDOWN} annotations={[comment]} onAddAnnotation={noop} onSelectAnnotation={noop}
-      selectedAnnotationId={selected} mode="selection" taterMode={false} stickyActions={false} disableCodePathValidation
-      diagramScrollOnSelect={scroll} />,
+    <Viewer
+      blocks={blocks}
+      markdown={MARKDOWN}
+      annotations={[comment]}
+      onAddAnnotation={noop}
+      onSelectAnnotation={noop}
+      selectedAnnotationId={selected}
+      mode='selection'
+      taterMode={false}
+      stickyActions={false}
+      disableCodePathValidation
+      diagramScrollOnSelect={scroll}
+    />,
   );
 }
 /** The diagram block's own element: the one that holds the diagram canvas. */
-const scrolledBlock = () => scrolled.filter((el) => el.querySelector('[data-diagram-overlay]') !== null);
+const scrolledBlock = () =>
+  scrolled.filter((el) => el.querySelector('[data-diagram-overlay]') !== null);
 
 describe.if(hasDom)('a diagram comment selected from outside the diagram', () => {
   test('scrolls the block into view by default, and not when the host turns that off', async () => {
@@ -134,14 +198,24 @@ describe.if(hasDom)('a diagram comment selected from outside the diagram', () =>
     draw(null, false);
     await until(() => host!.querySelector('[data-diagram-badge="harbor-1"]') !== null, 'the badge');
     draw('harbor-1', false);
-    await until(() => host!.querySelector('[data-diagram-mark="harbor-1"] > div')?.className.split(/\s+/).includes('border-primary') === true, 'the selected ring');
+    await until(
+      () =>
+        host!
+          .querySelector('[data-diagram-mark="harbor-1"] > div')
+          ?.className.split(/\s+/)
+          .includes('border-primary') === true,
+      'the selected ring',
+    );
     await sleep(150);
     expect(scrolledBlock()).toHaveLength(0);
   });
 
   test('diagramMarksInContainer finds the comment’s ring, and its pulse waits for motion-safe', async () => {
     draw('harbor-1');
-    await until(() => diagramEntry!.diagramMarksInContainer(host!, 'harbor-1').length > 0, 'the ring');
+    await until(
+      () => diagramEntry!.diagramMarksInContainer(host!, 'harbor-1').length > 0,
+      'the ring',
+    );
     const [ring] = diagramEntry!.diagramMarksInContainer(host!, 'harbor-1');
     // The ring sits on node D (see DiagramViewer.test.tsx for the numbers), so a card can be laid level with it.
     expect(Number.parseFloat(ring!.style.top)).toBeCloseTo(34.3 - 3, 0);

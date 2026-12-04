@@ -19,8 +19,12 @@ type Listener = () => void;
 function deepMerge(target: Record<string, unknown>, source: Record<string, unknown>): void {
   for (const key of Object.keys(source)) {
     if (
-      typeof target[key] === 'object' && target[key] !== null && !Array.isArray(target[key]) &&
-      typeof source[key] === 'object' && source[key] !== null && !Array.isArray(source[key])
+      typeof target[key] === 'object' &&
+      target[key] !== null &&
+      !Array.isArray(target[key]) &&
+      typeof source[key] === 'object' &&
+      source[key] !== null &&
+      !Array.isArray(source[key])
     ) {
       deepMerge(target[key] as Record<string, unknown>, source[key] as Record<string, unknown>);
     } else {
@@ -40,11 +44,15 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  */
 function deletePaths(target: Record<string, unknown>, shape: Record<string, unknown>): void {
   for (const key of Object.keys(shape)) {
-    if (!(key in target)) continue;
+    if (!(key in target)) {
+      continue;
+    }
     if (isPlainObject(target[key]) && isPlainObject(shape[key])) {
       const child = target[key] as Record<string, unknown>;
       deletePaths(child, shape[key] as Record<string, unknown>);
-      if (Object.keys(child).length === 0) delete target[key];
+      if (Object.keys(child).length === 0) {
+        delete target[key];
+      }
     } else {
       delete target[key];
     }
@@ -67,7 +75,9 @@ const defaultServerSync: ServerSyncFn = (payload) => {
 
 /** Infer the value type from a SettingDef */
 type SettingValue<K extends SettingName> = SettingsMap[K] extends { defaultValue: infer D }
-  ? D extends (...args: unknown[]) => infer R ? R : D
+  ? D extends (...args: unknown[]) => infer R
+    ? R
+    : D
   : never;
 
 class ConfigStore {
@@ -96,13 +106,16 @@ class ConfigStore {
    * same default-seeding writes, on first settings access instead of at import.
    */
   private ensureLoaded(): void {
-    if (this.loaded) return;
+    if (this.loaded) {
+      return;
+    }
     this.loaded = true;
     for (const [name, def] of Object.entries(SETTINGS)) {
       const fromCookie = def.fromCookie();
-      const defaultVal = typeof def.defaultValue === 'function'
-        ? (def.defaultValue as () => unknown)()
-        : def.defaultValue;
+      const defaultVal =
+        typeof def.defaultValue === 'function'
+          ? (def.defaultValue as () => unknown)()
+          : def.defaultValue;
       const resolved = fromCookie ?? defaultVal;
       this.values.set(name, resolved);
       // Persist generated defaults to cookie so the value is stable across calls
@@ -185,7 +198,9 @@ class ConfigStore {
    */
   seed<K extends SettingName>(key: K, value: SettingValue<K>): void {
     this.ensureLoaded();
-    if (this.serverOverridden.has(key)) return;
+    if (this.serverOverridden.has(key)) {
+      return;
+    }
     const def = SETTINGS[key];
     this.values.set(key, value);
     def.toCookie(value as never);
@@ -250,7 +265,9 @@ class ConfigStore {
 
   private notify(): void {
     this.version++;
-    for (const fn of this.listeners) fn();
+    for (const fn of this.listeners) {
+      fn();
+    }
   }
 
   private scheduleServerSync(): void {
@@ -264,7 +281,9 @@ class ConfigStore {
       this.pagehideFlushRegistered = true;
       window.addEventListener('pagehide', () => this.flushServerSync());
     }
-    if (this.serverSyncTimer) clearTimeout(this.serverSyncTimer);
+    if (this.serverSyncTimer) {
+      clearTimeout(this.serverSyncTimer);
+    }
     this.serverSyncTimer = setTimeout(() => this.flushServerSync(), 300);
   }
 
@@ -273,7 +292,9 @@ class ConfigStore {
       clearTimeout(this.serverSyncTimer);
       this.serverSyncTimer = null;
     }
-    if (Object.keys(this.pendingServerWrites).length === 0) return;
+    if (Object.keys(this.pendingServerWrites).length === 0) {
+      return;
+    }
     const payload = { ...this.pendingServerWrites };
     this.pendingServerWrites = {};
     this.serverSync(payload);

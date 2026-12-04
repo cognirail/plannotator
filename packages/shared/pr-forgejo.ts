@@ -20,9 +20,9 @@
  * Runtime-agnostic: `fetch` only. Vendored to Pi.
  */
 
-import { join } from "path";
-import { getPlannotatorDataDir } from "./data-dir";
-import { getForgejoOrigin } from "./pr-types";
+import { join } from 'path';
+import { getPlannotatorDataDir } from './data-dir';
+import { getForgejoOrigin } from './pr-types';
 import type {
   ForgejoPRRef,
   PRContext,
@@ -35,24 +35,27 @@ import type {
   PRReviewThread,
   PRRuntime,
   PRTreeResult,
-} from "./pr-types";
+} from './pr-types';
 
 /** Scopes a Forgejo token needs for PR review. */
-export const FORGEJO_TOKEN_SCOPES = ["read:repository", "write:repository", "read:issue"] as const;
+export const FORGEJO_TOKEN_SCOPES = ['read:repository', 'write:repository', 'read:issue'] as const;
 
 export class ForgejoApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
     super(message);
-    this.name = "ForgejoApiError";
+    this.name = 'ForgejoApiError';
   }
 }
 
 function missingTokenMessage(origin: string): string {
   // The config file this process reads: PLANNOTATOR_DATA_DIR moves it from ~/.plannotator.
-  const configPath = join(getPlannotatorDataDir(), "config.json");
+  const configPath = join(getPlannotatorDataDir(), 'config.json');
   return (
     `${origin} needs an access token for this. Create one on the instance (Settings, Applications) with the scopes ` +
-    `${FORGEJO_TOKEN_SCOPES.join(", ")}, then add it under forgejoTokens in ${configPath} ` +
+    `${FORGEJO_TOKEN_SCOPES.join(', ')}, then add it under forgejoTokens in ${configPath} ` +
     `(\`{ "forgejoTokens": { "${origin}": "<token>" } }\`), or set PLANNOTATOR_FORGEJO_TOKEN and PLANNOTATOR_FORGEJO_URL=${origin}`
   );
 }
@@ -74,7 +77,7 @@ export const FORGEJO_LIMITS = {
 /** How much of a refusal's body is read for Forgejo's own message; the rest is dropped, not an error. */
 const ERROR_BODY_MAX_BYTES = 64 * 1024;
 
-const TIMEOUT_MESSAGE = "The Forgejo server took too long to answer.";
+const TIMEOUT_MESSAGE = 'The Forgejo server took too long to answer.';
 
 function sizeWords(bytes: number): string {
   const mb = 1024 * 1024;
@@ -83,7 +86,10 @@ function sizeWords(bytes: number): string {
 
 /** A body over its cap. `size` is what was declared or read before the read stopped. */
 class ForgejoTooLargeError extends ForgejoApiError {
-  constructor(readonly size: number, max: number) {
+  constructor(
+    readonly size: number,
+    max: number,
+  ) {
     super(`The Forgejo server sent more than ${sizeWords(max)}.`, 413);
   }
 }
@@ -112,7 +118,7 @@ function context(runtime: PRRuntime, ref: ForgejoPRRef): FjContext {
 
 /** Encode a repo-relative file path, segment by segment. */
 function encodePath(path: string): string {
-  return path.split("/").map(encodeURIComponent).join("/");
+  return path.split('/').map(encodeURIComponent).join('/');
 }
 
 function repoPath(ref: ForgejoPRRef): string {
@@ -135,12 +141,20 @@ interface FjResponse {
 
 /** Forgejo's own error text from a JSON `{ message, url }` body, capped, without a trailing period (callers add their own). */
 function errorDetail(res: FjResponse): string {
-  const clean = (message: string) => message.trim().slice(0, 300).replace(/[.\s]+$/, "");
+  const clean = (message: string) =>
+    message
+      .trim()
+      .slice(0, 300)
+      .replace(/[.\s]+$/, '');
   const text = res.text();
   try {
     const parsed = JSON.parse(text) as { message?: unknown };
-    if (typeof parsed.message === "string" && parsed.message) return clean(parsed.message);
-  } catch { /* not JSON */ }
+    if (typeof parsed.message === 'string' && parsed.message) {
+      return clean(parsed.message);
+    }
+  } catch {
+    /* not JSON */
+  }
   return clean(text);
 }
 
@@ -149,7 +163,7 @@ function failure(res: FjResponse, what: string, ctx: FjContext): ForgejoApiError
   if (res.status === 401) {
     return new ForgejoApiError(
       ctx.token
-        ? `Forgejo rejected the token for ${ctx.origin} (HTTP 401) while trying to ${what}${detail ? `: ${detail}` : ""}. It may be expired or revoked.`
+        ? `Forgejo rejected the token for ${ctx.origin} (HTTP 401) while trying to ${what}${detail ? `: ${detail}` : ''}. It may be expired or revoked.`
         : missingTokenMessage(ctx.origin),
       401,
     );
@@ -158,11 +172,14 @@ function failure(res: FjResponse, what: string, ctx: FjContext): ForgejoApiError
     // An instance that requires sign-in answers every anonymous API call with 403 ("Only signed in user is
     // allowed to call APIs"): with no token the fix is to add one, not to widen its scopes.
     if (!ctx.token) {
-      return new ForgejoApiError(`Forgejo refused to ${what} (HTTP 403)${detail ? `: ${detail}` : ""}. ${missingTokenMessage(ctx.origin)}`, 403);
+      return new ForgejoApiError(
+        `Forgejo refused to ${what} (HTTP 403)${detail ? `: ${detail}` : ''}. ${missingTokenMessage(ctx.origin)}`,
+        403,
+      );
     }
     return new ForgejoApiError(
-      `Forgejo refused to ${what} (HTTP 403)${detail ? `: ${detail}` : ""}. ` +
-        `The token needs the scopes ${FORGEJO_TOKEN_SCOPES.join(", ")} and access to this repository.`,
+      `Forgejo refused to ${what} (HTTP 403)${detail ? `: ${detail}` : ''}. ` +
+        `The token needs the scopes ${FORGEJO_TOKEN_SCOPES.join(', ')} and access to this repository.`,
       403,
     );
   }
@@ -170,7 +187,7 @@ function failure(res: FjResponse, what: string, ctx: FjContext): ForgejoApiError
     // Forgejo answers 404, not 401 or 403, for a repository it will not show you: a private one, or any
     // repository to a restricted account that has not been added to it, public ones included.
     return new ForgejoApiError(
-      `Could not ${what}: not found (HTTP 404)${detail ? `: ${detail}` : ""}.` +
+      `Could not ${what}: not found (HTTP 404)${detail ? `: ${detail}` : ''}.` +
         (ctx.token
           ? " It may not exist, or the token's account may not be able to see it: a private repository, or a restricted account that has not been added to the repository (a restricted account cannot see public repositories either)."
           : ` If the repository is private, ${missingTokenMessage(ctx.origin)}`),
@@ -178,11 +195,20 @@ function failure(res: FjResponse, what: string, ctx: FjContext): ForgejoApiError
     );
   }
   if (res.status === 429) {
-    const retryAfter = Number(res.headers.get("retry-after"));
-    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? `in ${Math.ceil(retryAfter)}s` : "in a minute";
-    return new ForgejoApiError(`Forgejo rate-limited the request to ${what} (HTTP 429). Try again ${wait}.`, 429);
+    const retryAfter = Number(res.headers.get('retry-after'));
+    const wait =
+      Number.isFinite(retryAfter) && retryAfter > 0
+        ? `in ${Math.ceil(retryAfter)}s`
+        : 'in a minute';
+    return new ForgejoApiError(
+      `Forgejo rate-limited the request to ${what} (HTTP 429). Try again ${wait}.`,
+      429,
+    );
   }
-  return new ForgejoApiError(`Failed to ${what}: Forgejo HTTP ${res.status}${detail ? `: ${detail}` : ""}`, res.status);
+  return new ForgejoApiError(
+    `Failed to ${what}: Forgejo HTTP ${res.status}${detail ? `: ${detail}` : ''}`,
+    res.status,
+  );
 }
 
 /**
@@ -198,8 +224,12 @@ async function readBody(
   const reader = res.body?.getReader();
   if (!reader) {
     const bytes = new Uint8Array(await race(res.arrayBuffer()));
-    if (bytes.byteLength <= maxBytes) return bytes;
-    if (truncate) return bytes.slice(0, maxBytes);
+    if (bytes.byteLength <= maxBytes) {
+      return bytes;
+    }
+    if (truncate) {
+      return bytes.slice(0, maxBytes);
+    }
     throw new ForgejoTooLargeError(bytes.byteLength, maxBytes);
   }
   const chunks: Uint8Array[] = [];
@@ -207,12 +237,16 @@ async function readBody(
   try {
     for (;;) {
       const { done, value } = await race(reader.read());
-      if (done) break;
+      if (done) {
+        break;
+      }
       total += value.byteLength;
       chunks.push(value);
       if (total > maxBytes) {
         await reader.cancel().catch(() => {});
-        if (!truncate) throw new ForgejoTooLargeError(total, maxBytes);
+        if (!truncate) {
+          throw new ForgejoTooLargeError(total, maxBytes);
+        }
         break;
       }
     }
@@ -224,7 +258,9 @@ async function readBody(
   const bytes = new Uint8Array(kept);
   let offset = 0;
   for (const chunk of chunks) {
-    if (offset >= kept) break;
+    if (offset >= kept) {
+      break;
+    }
     const part = chunk.subarray(0, kept - offset);
     bytes.set(part, offset);
     offset += part.byteLength;
@@ -245,52 +281,68 @@ async function request(
   pathOrUrl: string,
   init: { method?: string; body?: unknown; accept?: string; maxBytes?: number } = {},
 ): Promise<FjResponse> {
-  let url = pathOrUrl.startsWith("/") ? `${ctx.apiBase}${pathOrUrl}` : pathOrUrl;
+  let url = pathOrUrl.startsWith('/') ? `${ctx.apiBase}${pathOrUrl}` : pathOrUrl;
   if (new URL(url).origin !== ctx.apiOrigin) {
     throw new ForgejoApiError(`Refusing to send a Forgejo request to ${new URL(url).origin}`, 400);
   }
   const maxBytes = init.maxBytes ?? FORGEJO_LIMITS.jsonMaxBytes;
-  const headers: Record<string, string> = { Accept: init.accept ?? "application/json" };
-  if (ctx.token) headers.Authorization = `token ${ctx.token}`;
-  let method = init.method ?? "GET";
+  const headers: Record<string, string> = { Accept: init.accept ?? 'application/json' };
+  if (ctx.token) {
+    headers.Authorization = `token ${ctx.token}`;
+  }
+  let method = init.method ?? 'GET';
   let body = init.body !== undefined ? JSON.stringify(init.body) : undefined;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   const controller = new AbortController();
   const timedOut = new Promise<never>((_, reject) => {
-    controller.signal.addEventListener("abort", () => reject(new ForgejoApiError(TIMEOUT_MESSAGE, 504)), { once: true });
+    controller.signal.addEventListener(
+      'abort',
+      () => reject(new ForgejoApiError(TIMEOUT_MESSAGE, 504)),
+      { once: true },
+    );
   });
   timedOut.catch(() => {});
   const timer = setTimeout(() => controller.abort(), FORGEJO_LIMITS.timeoutMs);
   const race = <T>(p: Promise<T>): Promise<T> => Promise.race([p, timedOut]);
   try {
     for (let hop = 0; hop < 5; hop++) {
-      const res = await race(ctx.fetch(url, { method, headers, body, redirect: "manual", signal: controller.signal }));
-      const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      const res = await race(
+        ctx.fetch(url, { method, headers, body, redirect: 'manual', signal: controller.signal }),
+      );
+      const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
       if (location) {
         await res.body?.cancel().catch(() => {});
         const next = new URL(location, url);
         if (next.origin !== ctx.apiOrigin) {
           // The same host on the other scheme (an http link to an https-only server): say which link to use.
-          const scheme = next.protocol.replace(/:$/, "");
-          if (next.host === new URL(ctx.apiOrigin).host && (scheme === "https" || scheme === "http")) {
+          const scheme = next.protocol.replace(/:$/, '');
+          if (
+            next.host === new URL(ctx.apiOrigin).host &&
+            (scheme === 'https' || scheme === 'http')
+          ) {
             throw new ForgejoApiError(
               `Forgejo redirected off the API origin to ${next.origin} because this server answers on ${scheme}. Use the PR's link that starts ${next.origin}/ instead.`,
               res.status,
             );
           }
-          throw new ForgejoApiError(`Forgejo redirected off the API origin to ${next.origin}`, res.status);
+          throw new ForgejoApiError(
+            `Forgejo redirected off the API origin to ${next.origin}`,
+            res.status,
+          );
         }
-        if (res.status === 303 && method !== "GET" && method !== "HEAD") {
-          method = "GET";
+        if (res.status === 303 && method !== 'GET' && method !== 'HEAD') {
+          method = 'GET';
           body = undefined;
-          delete headers["Content-Type"];
+          delete headers['Content-Type'];
         }
         url = next.toString();
         continue;
       }
       if (res.ok) {
-        const declared = Number(res.headers.get("content-length"));
+        const declared = Number(res.headers.get('content-length'));
         if (Number.isFinite(declared) && declared > maxBytes) {
           await res.body?.cancel().catch(() => {});
           throw new ForgejoTooLargeError(declared, maxBytes);
@@ -308,9 +360,11 @@ async function request(
         json: <T>() => JSON.parse(text()) as T,
       };
     }
-    throw new ForgejoApiError("Too many Forgejo redirects", 508);
+    throw new ForgejoApiError('Too many Forgejo redirects', 508);
   } catch (err) {
-    if (controller.signal.aborted && !(err instanceof ForgejoApiError)) throw new ForgejoApiError(TIMEOUT_MESSAGE, 504);
+    if (controller.signal.aborted && !(err instanceof ForgejoApiError)) {
+      throw new ForgejoApiError(TIMEOUT_MESSAGE, 504);
+    }
     throw err;
   } finally {
     clearTimeout(timer);
@@ -319,14 +373,16 @@ async function request(
 
 async function json<T>(ctx: FjContext, path: string, what: string): Promise<T> {
   const res = await request(ctx, path);
-  if (!res.ok) throw failure(res, what, ctx);
+  if (!res.ok) {
+    throw failure(res, what, ctx);
+  }
   return res.json<T>();
 }
 
 /** True when a `Link` header offers a next page, wherever its URL points (only its presence is read). */
 function hasNextLink(res: FjResponse): boolean {
-  const link = res.headers.get("link");
-  return !!link && link.split(",").some((part) => /;\s*rel="next"/.test(part));
+  const link = res.headers.get('link');
+  return !!link && link.split(',').some((part) => /;\s*rel="next"/.test(part));
 }
 
 /** Items asked for per page; an instance may clamp it to its own maximum. */
@@ -341,19 +397,30 @@ const PAGE_LIMIT = 50;
  * or when there is no total and the `Link` header offers no next page (a lone
  * page has neither). Capped at `maxPages`.
  */
-async function paginate<T>(ctx: FjContext, path: string, what: string, maxPages = 20): Promise<T[]> {
+async function paginate<T>(
+  ctx: FjContext,
+  path: string,
+  what: string,
+  maxPages = 20,
+): Promise<T[]> {
   const out: T[] = [];
-  const sep = path.includes("?") ? "&" : "?";
+  const sep = path.includes('?') ? '&' : '?';
   for (let page = 1; page <= maxPages; page++) {
     const res = await request(ctx, `${path}${sep}limit=${PAGE_LIMIT}&page=${page}`);
-    if (!res.ok) throw failure(res, what, ctx);
+    if (!res.ok) {
+      throw failure(res, what, ctx);
+    }
     const body = res.json<unknown>();
     const items = Array.isArray(body) ? (body as T[]) : [];
-    if (items.length === 0) break;
+    if (items.length === 0) {
+      break;
+    }
     out.push(...items);
-    const total = Number(res.headers.get("x-total-count"));
-    if (res.headers.get("x-total-count") !== null && Number.isFinite(total)) {
-      if (out.length >= total) break;
+    const total = Number(res.headers.get('x-total-count'));
+    if (res.headers.get('x-total-count') !== null && Number.isFinite(total)) {
+      if (out.length >= total) {
+        break;
+      }
     } else if (!hasNextLink(res)) {
       break;
     }
@@ -386,9 +453,9 @@ interface FjPullRequest {
   merge_base?: string;
   html_url?: string;
   user?: FjUser | null;
-  labels?: Array<{ name?: string; color?: string }>;
+  labels?: { name?: string; color?: string }[];
   requested_reviewers?: FjUser[] | null;
-  requested_reviewers_teams?: Array<{ name?: string }> | null;
+  requested_reviewers_teams?: { name?: string }[] | null;
   base?: { ref?: string; sha?: string; repo?: FjRepoRef | null };
   head?: { ref?: string; sha?: string; repo?: FjRepoRef | null };
 }
@@ -445,18 +512,22 @@ interface FjStatus {
  */
 export function latestForgejoStatuses(history: FjStatus[]): FjStatus[] {
   const newer = (a: FjStatus, b: FjStatus) =>
-    (a.id ?? 0) !== (b.id ?? 0) ? (a.id ?? 0) > (b.id ?? 0) : (a.updated_at ?? a.created_at ?? "") > (b.updated_at ?? b.created_at ?? "");
+    (a.id ?? 0) !== (b.id ?? 0)
+      ? (a.id ?? 0) > (b.id ?? 0)
+      : (a.updated_at ?? a.created_at ?? '') > (b.updated_at ?? b.created_at ?? '');
   const latest = new Map<string, FjStatus>();
   for (const status of history) {
-    const key = status.context ?? "";
+    const key = status.context ?? '';
     const seen = latest.get(key);
-    if (!seen || newer(status, seen)) latest.set(key, status);
+    if (!seen || newer(status, seen)) {
+      latest.set(key, status);
+    }
   }
   return [...latest.values()];
 }
 
 function userName(u: FjUser | undefined | null): string {
-  return u?.login || u?.username || "";
+  return u?.login || u?.username || '';
 }
 
 /**
@@ -467,12 +538,14 @@ function userName(u: FjUser | undefined | null): string {
  * relative URL is dropped too.
  */
 function linkOn(origin: string | null, value: string | undefined | null): string {
-  if (typeof value !== "string" || !value.trim()) return "";
+  if (typeof value !== 'string' || !value.trim()) {
+    return '';
+  }
   try {
     const url = origin ? new URL(value, `${origin}/`) : new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -490,16 +563,22 @@ function avatarOf(u: FjUser | undefined | null, origin: string | null): string |
  */
 export async function checkFjAuth(runtime: PRRuntime, ref: ForgejoPRRef): Promise<void> {
   const ctx = context(runtime, ref);
-  if (!ctx.token) return;
+  if (!ctx.token) {
+    return;
+  }
   const res = await request(ctx, repoPath(ref));
-  if (!res.ok) throw failure(res, "read the repository", ctx);
+  if (!res.ok) {
+    throw failure(res, 'read the repository', ctx);
+  }
 }
 
 export async function getFjUser(runtime: PRRuntime, ref: ForgejoPRRef): Promise<string | null> {
   try {
     const ctx = context(runtime, ref);
-    if (!ctx.token) return null;
-    const user = await json<FjUser>(ctx, "/user", "read the current user");
+    if (!ctx.token) {
+      return null;
+    }
+    const user = await json<FjUser>(ctx, '/user', 'read the current user');
     return userName(user) || null;
   } catch {
     return null;
@@ -520,19 +599,21 @@ export async function fetchFjPR(
   const ctx = context(runtime, ref);
   const prPath = `${repoPath(ref)}/pulls/${ref.number}`;
   const [pr, diffRes] = await Promise.all([
-    json<FjPullRequest>(ctx, prPath, "fetch PR metadata"),
-    request(ctx, `${prPath}.diff`, { accept: "text/plain", maxBytes: FORGEJO_LIMITS.diffMaxBytes }),
+    json<FjPullRequest>(ctx, prPath, 'fetch PR metadata'),
+    request(ctx, `${prPath}.diff`, { accept: 'text/plain', maxBytes: FORGEJO_LIMITS.diffMaxBytes }),
   ]);
   const headSha = pr.head?.sha;
   const baseSha = pr.base?.sha;
   if (!headSha || !baseSha) {
-    throw new Error("PR has no head or base commit — its source branch may have been deleted.");
+    throw new Error('PR has no head or base commit — its source branch may have been deleted.');
   }
-  if (!diffRes.ok) throw failure(diffRes, "fetch the PR diff", ctx);
+  if (!diffRes.ok) {
+    throw failure(diffRes, 'fetch the PR diff', ctx);
+  }
   const rawPatch = diffRes.text();
 
   let patchIncomplete = false;
-  if (typeof pr.changed_files === "number") {
+  if (typeof pr.changed_files === 'number') {
     const got = countPatchFiles(rawPatch);
     if (got < pr.changed_files) {
       console.error(
@@ -545,22 +626,24 @@ export async function fetchFjPR(
   const baseRepo = pr.base?.repo?.full_name;
   const headRepo = pr.head?.repo?.full_name;
   const metadata: PRMetadata = {
-    platform: "forgejo",
+    platform: 'forgejo',
     host: ref.host,
     ...(ref.scheme ? { scheme: ref.scheme } : {}),
     owner: ref.owner,
     repo: ref.repo,
     number: ref.number,
-    title: pr.title ?? "",
+    title: pr.title ?? '',
     author: userName(pr.user),
-    baseBranch: pr.base?.ref ?? "",
-    headBranch: pr.head?.ref ?? "",
+    baseBranch: pr.base?.ref ?? '',
+    headBranch: pr.head?.ref ?? '',
     ...(pr.base?.repo?.default_branch ? { defaultBranch: pr.base.repo.default_branch } : {}),
     baseSha,
     headSha,
     ...(pr.merge_base ? { mergeBaseSha: pr.merge_base } : {}),
     // Informational: a fork's head is fetched from refs/pull/N/head on the base repository either way.
-    ...(headRepo && baseRepo && headRepo.toLowerCase() !== baseRepo.toLowerCase() ? { sourceRepo: headRepo } : {}),
+    ...(headRepo && baseRepo && headRepo.toLowerCase() !== baseRepo.toLowerCase()
+      ? { sourceRepo: headRepo }
+      : {}),
     // Built from the URL the review was opened on, not from `html_url`: that is the instance's configured
     // ROOT_URL, which a proxy can make differ, and the artifact fetch must stay on the origin the token is for.
     url: webUrl(ref),
@@ -571,27 +654,35 @@ export async function fetchFjPR(
 // --- PR Context ---
 
 function prState(pr: FjPullRequest): string {
-  if (pr.merged === true) return "MERGED";
-  return (pr.state ?? "").toLowerCase() === "closed" ? "CLOSED" : "OPEN";
+  if (pr.merged === true) {
+    return 'MERGED';
+  }
+  return (pr.state ?? '').toLowerCase() === 'closed' ? 'CLOSED' : 'OPEN';
 }
 
 /** Forgejo review states → the GitHub-shaped ones the UI reads. PENDING and REQUEST_REVIEW are not reviews yet. */
 function reviewState(review: FjReview): string | null {
-  if (review.dismissed === true) return "DISMISSED";
-  switch ((review.state ?? "").toUpperCase()) {
-    case "APPROVED": return "APPROVED";
-    case "REQUEST_CHANGES": return "CHANGES_REQUESTED";
-    case "COMMENT": return "COMMENTED";
-    default: return null;
+  if (review.dismissed === true) {
+    return 'DISMISSED';
+  }
+  switch ((review.state ?? '').toUpperCase()) {
+    case 'APPROVED':
+      return 'APPROVED';
+    case 'REQUEST_CHANGES':
+      return 'CHANGES_REQUESTED';
+    case 'COMMENT':
+      return 'COMMENTED';
+    default:
+      return null;
   }
 }
 
 const CHECK_CONCLUSION: Record<string, string> = {
-  success: "SUCCESS",
-  failure: "FAILURE",
-  error: "FAILURE",
-  warning: "NEUTRAL",
-  skipped: "SKIPPED",
+  success: 'SUCCESS',
+  failure: 'FAILURE',
+  error: 'FAILURE',
+  warning: 'NEUTRAL',
+  skipped: 'SKIPPED',
 };
 
 /**
@@ -609,35 +700,44 @@ export function mapForgejoThreads(
   origin: string | null = null,
 ): PRReviewThread[] {
   const threads = new Map<string, PRReviewThread & { createdAt: string }>();
-  const sorted = [...raw].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id - b.id);
+  const sorted = [...raw].sort(
+    (a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '') || a.id - b.id,
+  );
   for (const c of sorted) {
-    const path = c.path ?? "";
+    const path = c.path ?? '';
     const right = (c.position ?? 0) > 0;
     const anchor = right ? (c.position ?? 0) : (c.original_position ?? 0);
-    if (!path || anchor <= 0) continue;
-    const side: "LEFT" | "RIGHT" = right ? "RIGHT" : "LEFT";
+    if (!path || anchor <= 0) {
+      continue;
+    }
+    const side: 'LEFT' | 'RIGHT' = right ? 'RIGHT' : 'LEFT';
     const key = `${path}\u0000${side}\u0000${anchor}`;
     const comment = {
       id: String(c.id),
       author: userName(c.user),
       ...(avatarOf(c.user, origin) ? { avatarUrl: avatarOf(c.user, origin) } : {}),
-      body: c.body ?? "",
-      createdAt: c.created_at ?? "",
+      body: c.body ?? '',
+      createdAt: c.created_at ?? '',
       url: linkOn(origin, c.html_url),
       ...(c.diff_hunk ? { diffHunk: c.diff_hunk } : {}),
     };
     const existing = threads.get(key);
     if (existing) {
       existing.comments.push(comment);
-      if (c.resolver) existing.isResolved = true;
-      if (c.pull_request_review_id !== undefined && !staleReviews.has(c.pull_request_review_id)) existing.isOutdated = false;
+      if (c.resolver) {
+        existing.isResolved = true;
+      }
+      if (c.pull_request_review_id !== undefined && !staleReviews.has(c.pull_request_review_id)) {
+        existing.isOutdated = false;
+      }
       continue;
     }
     const extra = c.extra_lines_count ?? 0;
     threads.set(key, {
       id: String(c.id),
       isResolved: !!c.resolver,
-      isOutdated: c.pull_request_review_id !== undefined && staleReviews.has(c.pull_request_review_id),
+      isOutdated:
+        c.pull_request_review_id !== undefined && staleReviews.has(c.pull_request_review_id),
       path,
       line: extra > 0 ? anchor + extra : anchor,
       startLine: extra > 0 ? anchor : null,
@@ -652,16 +752,29 @@ export function mapForgejoThreads(
 }
 
 /** One request per review that has inline comments, a few at a time. */
-async function fetchReviewComments(ctx: FjContext, prPath: string, reviews: FjReview[]): Promise<FjReviewComment[]> {
+async function fetchReviewComments(
+  ctx: FjContext,
+  prPath: string,
+  reviews: FjReview[],
+): Promise<FjReviewComment[]> {
   const withComments = reviews.filter((r) => (r.comments_count ?? 0) > 0).slice(0, 100);
   const out: FjReviewComment[] = [];
   for (let i = 0; i < withComments.length; i += 5) {
     const batch = await Promise.all(
-      withComments.slice(i, i + 5).map((r) =>
-        paginate<FjReviewComment>(ctx, `${prPath}/reviews/${r.id}/comments`, "fetch review comments", 5).catch(() => []),
-      ),
+      withComments
+        .slice(i, i + 5)
+        .map((r) =>
+          paginate<FjReviewComment>(
+            ctx,
+            `${prPath}/reviews/${r.id}/comments`,
+            'fetch review comments',
+            5,
+          ).catch(() => []),
+        ),
     );
-    for (const comments of batch) out.push(...comments);
+    for (const comments of batch) {
+      out.push(...comments);
+    }
   }
   return out;
 }
@@ -672,70 +785,98 @@ const FJ_STATUS_MAX_PAGES = 10;
 export async function fetchFjPRContext(runtime: PRRuntime, ref: ForgejoPRRef): Promise<PRContext> {
   const ctx = context(runtime, ref);
   const prPath = `${repoPath(ref)}/pulls/${ref.number}`;
-  const pr = await json<FjPullRequest>(ctx, prPath, "fetch PR context");
+  const pr = await json<FjPullRequest>(ctx, prPath, 'fetch PR context');
   const [issueComments, reviews, statuses] = await Promise.all([
-    paginate<FjIssueComment>(ctx, `${repoPath(ref)}/issues/${ref.number}/comments`, "fetch PR comments").catch(() => []),
-    paginate<FjReview>(ctx, `${prPath}/reviews`, "fetch PR reviews").catch(() => []),
+    paginate<FjIssueComment>(
+      ctx,
+      `${repoPath(ref)}/issues/${ref.number}/comments`,
+      'fetch PR comments',
+    ).catch(() => []),
+    paginate<FjReview>(ctx, `${prPath}/reviews`, 'fetch PR reviews').catch(() => []),
     pr.head?.sha
-      ? paginate<FjStatus>(ctx, `${repoPath(ref)}/commits/${encodeURIComponent(pr.head.sha)}/statuses`, "fetch PR statuses", FJ_STATUS_MAX_PAGES).catch(() => [])
+      ? paginate<FjStatus>(
+          ctx,
+          `${repoPath(ref)}/commits/${encodeURIComponent(pr.head.sha)}/statuses`,
+          'fetch PR statuses',
+          FJ_STATUS_MAX_PAGES,
+        ).catch(() => [])
       : Promise.resolve([] as FjStatus[]),
   ]);
   const reviewComments = await fetchReviewComments(ctx, prPath, reviews).catch(() => []);
   const staleReviews = new Set(reviews.filter((r) => r.stale === true).map((r) => r.id));
 
-  const mappedReviews: PRContext["reviews"] = [];
+  const mappedReviews: PRContext['reviews'] = [];
   const latestDecision = new Map<string, string>();
-  for (const r of [...reviews].sort((a, b) => (a.submitted_at ?? "").localeCompare(b.submitted_at ?? ""))) {
+  for (const r of [...reviews].sort((a, b) =>
+    (a.submitted_at ?? '').localeCompare(b.submitted_at ?? ''),
+  )) {
     const state = reviewState(r);
-    if (!state) continue;
+    if (!state) {
+      continue;
+    }
     const avatarUrl = avatarOf(r.user, ctx.origin);
     mappedReviews.push({
       id: String(r.id),
       author: userName(r.user),
       ...(avatarUrl ? { avatarUrl } : {}),
       state,
-      body: r.body ?? "",
-      submittedAt: r.submitted_at ?? "",
+      body: r.body ?? '',
+      submittedAt: r.submitted_at ?? '',
       ...(linkOn(ctx.origin, r.html_url) ? { url: linkOn(ctx.origin, r.html_url) } : {}),
     });
     // A comment-only review does not change a person's standing; a dismissed one clears it.
-    if (state === "APPROVED" || state === "CHANGES_REQUESTED") latestDecision.set(userName(r.user), state);
-    else if (state === "DISMISSED") latestDecision.delete(userName(r.user));
+    if (state === 'APPROVED' || state === 'CHANGES_REQUESTED') {
+      latestDecision.set(userName(r.user), state);
+    } else if (state === 'DISMISSED') {
+      latestDecision.delete(userName(r.user));
+    }
   }
   const decisions = [...latestDecision.values()];
-  const reviewDecision = decisions.includes("CHANGES_REQUESTED") ? "CHANGES_REQUESTED" : decisions.includes("APPROVED") ? "APPROVED" : "";
+  const reviewDecision = decisions.includes('CHANGES_REQUESTED')
+    ? 'CHANGES_REQUESTED'
+    : decisions.includes('APPROVED')
+      ? 'APPROVED'
+      : '';
 
-  const requestedReviewers: NonNullable<PRContext["requestedReviewers"]> = [
-    ...(pr.requested_reviewers ?? []).map((u) => ({ login: userName(u), ...(avatarOf(u, ctx.origin) ? { avatarUrl: avatarOf(u, ctx.origin) } : {}) })),
-    ...(pr.requested_reviewers_teams ?? []).filter((t) => t.name).map((t) => ({ login: t.name as string, isTeam: true })),
+  const requestedReviewers: NonNullable<PRContext['requestedReviewers']> = [
+    ...(pr.requested_reviewers ?? []).map((u) => ({
+      login: userName(u),
+      ...(avatarOf(u, ctx.origin) ? { avatarUrl: avatarOf(u, ctx.origin) } : {}),
+    })),
+    ...(pr.requested_reviewers_teams ?? [])
+      .filter((t) => t.name)
+      .map((t) => ({ login: t.name as string, isTeam: true })),
   ].filter((r) => r.login);
 
   return {
-    body: pr.body ?? "",
+    body: pr.body ?? '',
     state: prState(pr),
     isDraft: pr.draft === true,
-    labels: (pr.labels ?? []).map((l) => ({ name: l.name ?? "", color: (l.color ?? "").replace(/^#/, "") })).filter((l) => l.name),
+    labels: (pr.labels ?? [])
+      .map((l) => ({ name: l.name ?? '', color: (l.color ?? '').replace(/^#/, '') }))
+      .filter((l) => l.name),
     reviewDecision,
-    mergeable: pr.mergeable === true ? "MERGEABLE" : pr.mergeable === false ? "CONFLICTING" : "UNKNOWN",
-    mergeStateStatus: "UNKNOWN",
+    mergeable:
+      pr.mergeable === true ? 'MERGEABLE' : pr.mergeable === false ? 'CONFLICTING' : 'UNKNOWN',
+    mergeStateStatus: 'UNKNOWN',
     comments: issueComments.map((c) => ({
       id: String(c.id),
       author: userName(c.user),
       ...(avatarOf(c.user, ctx.origin) ? { avatarUrl: avatarOf(c.user, ctx.origin) } : {}),
-      body: c.body ?? "",
-      createdAt: c.created_at ?? "",
+      body: c.body ?? '',
+      createdAt: c.created_at ?? '',
       url: linkOn(ctx.origin, c.html_url),
     })),
     reviews: mappedReviews,
     reviewThreads: mapForgejoThreads(reviewComments, staleReviews, ctx.origin),
     checks: latestForgejoStatuses(statuses).map((s) => {
-      const state = (s.status ?? "").toLowerCase();
-      const complete = state !== "pending";
+      const state = (s.status ?? '').toLowerCase();
+      const complete = state !== 'pending';
       return {
-        name: s.context ?? "",
-        status: complete ? "COMPLETED" : "IN_PROGRESS",
+        name: s.context ?? '',
+        status: complete ? 'COMPLETED' : 'IN_PROGRESS',
         conclusion: complete ? (CHECK_CONCLUSION[state] ?? state.toUpperCase()) : null,
-        workflowName: "",
+        workflowName: '',
         detailsUrl: linkOn(ctx.origin, s.target_url),
       };
     }),
@@ -754,7 +895,11 @@ function rawFilePath(ref: ForgejoPRRef, sha: string, filePath: string): string {
 const FJ_TREE_MAX_PAGES = 100;
 
 /** Every file of one commit through the git trees API, paged. Past the page budget the list is partial. */
-export async function fetchFjTree(runtime: PRRuntime, ref: ForgejoPRRef, sha: string): Promise<PRTreeResult | null> {
+export async function fetchFjTree(
+  runtime: PRRuntime,
+  ref: ForgejoPRRef,
+  sha: string,
+): Promise<PRTreeResult | null> {
   try {
     const ctx = context(runtime, ref);
     const paths: string[] = [];
@@ -764,15 +909,19 @@ export async function fetchFjTree(runtime: PRRuntime, ref: ForgejoPRRef, sha: st
         truncated = true;
         break;
       }
-      const body = await json<{ tree?: Array<{ type?: string; path?: string }>; truncated?: boolean }>(
+      const body = await json<{ tree?: { type?: string; path?: string }[]; truncated?: boolean }>(
         ctx,
         `${repoPath(ref)}/git/trees/${encodeURIComponent(sha)}?recursive=true&per_page=1000&page=${page}`,
-        "list files",
+        'list files',
       );
       for (const entry of body.tree ?? []) {
-        if (entry.type === "blob" && typeof entry.path === "string") paths.push(entry.path);
+        if (entry.type === 'blob' && typeof entry.path === 'string') {
+          paths.push(entry.path);
+        }
       }
-      if (body.truncated !== true) break;
+      if (body.truncated !== true) {
+        break;
+      }
     }
     return { paths, truncated };
   } catch {
@@ -788,8 +937,13 @@ export async function fetchFjFileContent(
 ): Promise<string | null> {
   try {
     const ctx = context(runtime, ref);
-    const res = await request(ctx, rawFilePath(ref, sha, filePath), { accept: "*/*", maxBytes: FORGEJO_LIMITS.diffMaxBytes });
-    if (!res.ok) return null;
+    const res = await request(ctx, rawFilePath(ref, sha, filePath), {
+      accept: '*/*',
+      maxBytes: FORGEJO_LIMITS.diffMaxBytes,
+    });
+    if (!res.ok) {
+      return null;
+    }
     return res.text();
   } catch {
     return null;
@@ -807,27 +961,33 @@ export async function fetchFjFileBytes(
   const ctx = context(runtime, ref);
   let res: FjResponse;
   try {
-    res = await request(ctx, rawFilePath(ref, sha, filePath), { accept: "*/*", maxBytes });
+    res = await request(ctx, rawFilePath(ref, sha, filePath), { accept: '*/*', maxBytes });
   } catch (err) {
-    if (err instanceof ForgejoTooLargeError) return { kind: "too-large", size: err.size };
+    if (err instanceof ForgejoTooLargeError) {
+      return { kind: 'too-large', size: err.size };
+    }
     throw err;
   }
-  if (res.status === 404) return { kind: "missing" };
-  if (!res.ok) throw failure(res, "read file contents", ctx);
-  return { kind: "ok", bytes: res.bytes() };
+  if (res.status === 404) {
+    return { kind: 'missing' };
+  }
+  if (!res.ok) {
+    throw failure(res, 'read file contents', ctx);
+  }
+  return { kind: 'ok', bytes: res.bytes() };
 }
 
 // --- Submit Review ---
 
 /** Forgejo's review event for each decision. Anything else makes Forgejo save a pending review that is never submitted. */
 const REVIEW_EVENT: Record<PRReviewAction, string> = {
-  approve: "APPROVED",
-  comment: "COMMENT",
-  request_changes: "REQUEST_CHANGES",
+  approve: 'APPROVED',
+  comment: 'COMMENT',
+  request_changes: 'REQUEST_CHANGES',
 };
 
 /** Used when a review has inline comments but no summary: request-changes needs a body. */
-const BODY_PLACEHOLDER = "See inline comments.";
+const BODY_PLACEHOLDER = 'See inline comments.';
 
 /**
  * The `comments[]` entry Forgejo expects for one line comment: `new_position`
@@ -838,14 +998,15 @@ const BODY_PLACEHOLDER = "See inline comments.";
  */
 export function forgejoInlineAnchor(comment: PRReviewFileComment): Record<string, unknown> {
   const startSide = comment.start_side ?? comment.side;
-  const ranged = comment.start_line != null && comment.start_line !== comment.line && startSide === comment.side;
+  const ranged =
+    comment.start_line != null && comment.start_line !== comment.line && startSide === comment.side;
   const first = ranged ? Math.min(comment.start_line as number, comment.line) : comment.line;
   const extra = ranged ? Math.abs(comment.line - (comment.start_line as number)) : 0;
   return {
     path: comment.path,
     body: comment.body,
-    new_position: comment.side === "LEFT" ? 0 : first,
-    old_position: comment.side === "LEFT" ? first : 0,
+    new_position: comment.side === 'LEFT' ? 0 : first,
+    old_position: comment.side === 'LEFT' ? first : 0,
     extra_lines_count: extra,
   };
 }
@@ -867,16 +1028,24 @@ export async function submitFjPRReview(
   fileComments: PRReviewFileComment[],
 ): Promise<PRReviewSubmissionResult> {
   const ctx = context(runtime, ref);
-  if (!ctx.token) throw new ForgejoApiError(missingTokenMessage(ctx.origin), 401);
-  let summary = body.trim();
-  if (!summary && action === "request_changes" && fileComments.length === 0) {
-    throw new ForgejoApiError("Forgejo needs a comment to request changes: write a summary or add an inline comment.", 422);
+  if (!ctx.token) {
+    throw new ForgejoApiError(missingTokenMessage(ctx.origin), 401);
   }
-  if (!summary && (action === "request_changes" || (action === "comment" && fileComments.length > 0))) {
+  let summary = body.trim();
+  if (!summary && action === 'request_changes' && fileComments.length === 0) {
+    throw new ForgejoApiError(
+      'Forgejo needs a comment to request changes: write a summary or add an inline comment.',
+      422,
+    );
+  }
+  if (
+    !summary &&
+    (action === 'request_changes' || (action === 'comment' && fileComments.length > 0))
+  ) {
     summary = BODY_PLACEHOLDER;
   }
   const res = await request(ctx, `${repoPath(ref)}/pulls/${ref.number}/reviews`, {
-    method: "POST",
+    method: 'POST',
     body: {
       event: REVIEW_EVENT[action],
       body: summary,
@@ -885,10 +1054,15 @@ export async function submitFjPRReview(
     },
   });
   if (!res.ok) {
-    const what = action === "approve" ? "approve the PR" : action === "request_changes" ? "request changes on the PR" : "post the review";
+    const what =
+      action === 'approve'
+        ? 'approve the PR'
+        : action === 'request_changes'
+          ? 'request changes on the PR'
+          : 'post the review';
     throw failure(res, what, ctx);
   }
-  return { status: "complete" };
+  return { status: 'complete' };
 }
 
 // --- PR List ---
@@ -897,16 +1071,23 @@ export async function fetchFjPRList(runtime: PRRuntime, ref: ForgejoPRRef): Prom
   try {
     const ctx = context(runtime, ref);
     const res = await request(ctx, `${repoPath(ref)}/pulls?state=all&sort=recentupdate&limit=30`);
-    if (!res.ok) return [];
+    if (!res.ok) {
+      return [];
+    }
     const list = res.json<FjPullRequest[]>();
     return (Array.isArray(list) ? list : []).map((pr) => ({
       id: String(pr.number),
       number: pr.number,
-      title: pr.title ?? "",
+      title: pr.title ?? '',
       author: userName(pr.user),
       url: webUrl({ ...ref, number: pr.number }),
-      baseBranch: pr.base?.ref ?? "",
-      state: pr.merged === true ? "merged" : (pr.state ?? "").toLowerCase() === "closed" ? "closed" : "open",
+      baseBranch: pr.base?.ref ?? '',
+      state:
+        pr.merged === true
+          ? 'merged'
+          : (pr.state ?? '').toLowerCase() === 'closed'
+            ? 'closed'
+            : 'open',
     }));
   } catch {
     return [];

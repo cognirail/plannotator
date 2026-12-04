@@ -29,7 +29,9 @@ const realEventSource = (globalThis as Record<string, unknown>).EventSource;
 
 afterEach(() => {
   resetFileTreeBackend();
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
   if (realEventSource !== undefined) {
     (globalThis as Record<string, unknown>).EventSource = realEventSource;
   } else {
@@ -57,7 +59,9 @@ async function mountHook(): Promise<{
   return {
     result: resultRef,
     unmount: async () => {
-      await act(async () => { root.unmount(); });
+      await act(async () => {
+        root.unmount();
+      });
       host.remove();
     },
   };
@@ -99,38 +103,47 @@ describe('FileTreeBackend seam', () => {
     await session.unmount();
   });
 
-  test.skipIf(!hasDom)('resetFileTreeBackend restores the default (does not call the fake)', async () => {
-    suppressEventSource();
-    const fakeCalls: string[] = [];
-    const fakeBackend: FileTreeBackend = {
-      loadTree: async (path: string) => { fakeCalls.push(path); return new Response('{}', { status: 200 }); },
-      loadVaultTree: async () => new Response('{}', { status: 200 }),
-      watchTrees: () => undefined,
-    };
+  test.skipIf(!hasDom)(
+    'resetFileTreeBackend restores the default (does not call the fake)',
+    async () => {
+      suppressEventSource();
+      const fakeCalls: string[] = [];
+      const fakeBackend: FileTreeBackend = {
+        loadTree: async (path: string) => {
+          fakeCalls.push(path);
+          return new Response('{}', { status: 200 });
+        },
+        loadVaultTree: async () => new Response('{}', { status: 200 }),
+        watchTrees: () => undefined,
+      };
 
-    setFileTreeBackend(fakeBackend);
-    resetFileTreeBackend();
+      setFileTreeBackend(fakeBackend);
+      resetFileTreeBackend();
 
-    // After reset, the default backend calls fetch(/api/reference/files...).
-    const fetchCalls: string[] = [];
-    const realFetch = globalThis.fetch;
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-      fetchCalls.push(String(input));
-      return new Response(JSON.stringify({ tree: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    }) as typeof fetch;
+      // After reset, the default backend calls fetch(/api/reference/files...).
+      const fetchCalls: string[] = [];
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        fetchCalls.push(String(input));
+        return new Response(JSON.stringify({ tree: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }) as typeof fetch;
 
-    const session = await mountHook();
+      const session = await mountHook();
 
-    await act(async () => {
-      await (session.result.current!.fetchTree('/some/dir') as unknown as Promise<void>);
-    });
+      await act(async () => {
+        await (session.result.current!.fetchTree('/some/dir') as unknown as Promise<void>);
+      });
 
-    globalThis.fetch = realFetch;
+      globalThis.fetch = realFetch;
 
-    // The fake was NOT consulted; the default backend hit /api/reference/files.
-    expect(fakeCalls).toHaveLength(0);
-    expect(fetchCalls.some((u) => u.includes('/api/reference/files'))).toBe(true);
+      // The fake was NOT consulted; the default backend hit /api/reference/files.
+      expect(fakeCalls).toHaveLength(0);
+      expect(fetchCalls.some((u) => u.includes('/api/reference/files'))).toBe(true);
 
-    await session.unmount();
-  });
+      await session.unmount();
+    },
+  );
 });

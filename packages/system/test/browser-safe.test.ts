@@ -15,21 +15,48 @@ function specifiers(text: string): string[] {
     /\bimport\s*\(\s*(['"`])([^'"`]+)\1\s*\)/g,
     /\brequire\s*\(\s*(['"`])([^'"`]+)\1\s*\)/g,
   ];
-  for (const re of patterns) for (const m of text.matchAll(re)) out.push(m[2]!);
+  for (const re of patterns) {
+    for (const m of text.matchAll(re)) {
+      out.push(m[2]!);
+    }
+  }
   return out;
 }
 
-const NODE_BUILTINS = ['fs', 'path', 'child_process', 'os', 'crypto', 'url', 'util', 'stream', 'process', 'module'];
+const NODE_BUILTINS = [
+  'fs',
+  'path',
+  'child_process',
+  'os',
+  'crypto',
+  'url',
+  'util',
+  'stream',
+  'process',
+  'module',
+];
 
 function graph(entry: string, seen = new Set<string>(), bad: string[] = []): string[] {
-  if (seen.has(entry)) return bad;
+  if (seen.has(entry)) {
+    return bad;
+  }
   seen.add(entry);
   const text = readFileSync(entry, 'utf8');
-  if (/\bBun\./.test(text) || /\bprocess\./.test(text)) bad.push(`${entry}: uses Bun or process`);
-  if (/\bimport\s*\(\s*[^'"`\s)]/.test(text)) bad.push(`${entry}: imports a computed path`);
+  if (/\bBun\./.test(text) || /\bprocess\./.test(text)) {
+    bad.push(`${entry}: uses Bun or process`);
+  }
+  if (/\bimport\s*\(\s*[^'"`\s)]/.test(text)) {
+    bad.push(`${entry}: imports a computed path`);
+  }
   for (const spec of specifiers(text)) {
-    if (spec.startsWith('.')) graph(resolve(dirname(entry), spec), seen, bad);
-    else if (spec.startsWith('node:') || spec === 'bun' || spec.startsWith('bun:') || NODE_BUILTINS.includes(spec.split('/')[0]!)) {
+    if (spec.startsWith('.')) {
+      graph(resolve(dirname(entry), spec), seen, bad);
+    } else if (
+      spec.startsWith('node:') ||
+      spec === 'bun' ||
+      spec.startsWith('bun:') ||
+      NODE_BUILTINS.includes(spec.split('/')[0]!)
+    ) {
       bad.push(`${entry}: imports ${spec}`);
     }
   }
@@ -58,6 +85,13 @@ describe('the browser entry', () => {
       `const r = require('os');`,
       `import type { T } from 'bun:test';`,
     ].join('\n');
-    expect(specifiers(text).sort()).toEqual(['./x.ts', 'bun:test', 'child_process', 'node:fs', 'node:path', 'os']);
+    expect(specifiers(text).sort()).toEqual([
+      './x.ts',
+      'bun:test',
+      'child_process',
+      'node:fs',
+      'node:path',
+      'os',
+    ]);
   });
 });

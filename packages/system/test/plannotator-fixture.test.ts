@@ -23,7 +23,14 @@ describe('the plannotator fixture', () => {
     const { model } = await load(drawingDir);
     const cited = citations(model!);
     expect(cited.length).toBeGreaterThan(0);
-    const bad = cited.map((c) => c.path).filter((p) => p.includes('\\') || /^\s|\s$/.test(p) || p.split('/').some((s) => s === '' || s === '.' || s === '..'));
+    const bad = cited
+      .map((c) => c.path)
+      .filter(
+        (p) =>
+          p.includes('\\') ||
+          /^\s|\s$/.test(p) ||
+          p.split('/').some((s) => s === '' || s === '.' || s === '..'),
+      );
     expect(bad).toEqual([]);
   });
 });

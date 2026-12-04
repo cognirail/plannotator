@@ -18,34 +18,61 @@ const parserModule = hasDom ? await import('../utils/parser') : null;
 const nativeProvider = hasDom ? await import('./diagram/NativeDiagramProvider') : null;
 
 const NATIVE_SOURCE = JSON.stringify({
-  id: 'route', title: 'Service route', columns: [
-    { id: 'client', title: 'Client', sections: [{ id: 'queue', title: 'Queue', content: 'Requests' }] },
+  id: 'route',
+  title: 'Service route',
+  columns: [
+    {
+      id: 'client',
+      title: 'Client',
+      sections: [{ id: 'queue', title: 'Queue', content: 'Requests' }],
+    },
     { id: 'server', title: 'Server' },
   ],
   links: [{ id: 'request', from: 'client', to: 'server', label: 'Request' }],
 });
-const MARKDOWN = ['Every request waits in the queue before the server takes it.', '', '```plannotator-diagram', NATIVE_SOURCE, '```', ''].join('\n');
+const MARKDOWN = [
+  'Every request waits in the queue before the server takes it.',
+  '',
+  '```plannotator-diagram',
+  NATIVE_SOURCE,
+  '```',
+  '',
+].join('\n');
 
-type ViewerProps = React.ComponentProps<typeof import('./Viewer')['Viewer']>;
-type HostOptions = Partial<Pick<ViewerProps, 'nativeDiagramNotes' | 'onHostDraft' | 'onNativeDiagramHostDraft' | 'commentsReadOnly'>>;
+type ViewerProps = React.ComponentProps<(typeof import('./Viewer'))['Viewer']>;
+type HostOptions = Partial<
+  Pick<
+    ViewerProps,
+    'nativeDiagramNotes' | 'onHostDraft' | 'onNativeDiagramHostDraft' | 'commentsReadOnly'
+  >
+>;
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
 async function until<T>(read: () => T | null | undefined, what: string): Promise<T> {
   for (let i = 0; i < 100; i++) {
     const value = read();
-    if (value) return value;
+    if (value) {
+      return value;
+    }
     await settle();
   }
   throw new Error(`timed out waiting for ${what}`);
@@ -64,13 +91,15 @@ async function mount(options: HostOptions, added: Annotation[] = []): Promise<HT
           blocks={parserModule!.parseMarkdownToBlocks(MARKDOWN)}
           markdown={MARKDOWN}
           annotations={[]}
-          onAddAnnotation={(a) => { added.push(a); }}
+          onAddAnnotation={(a) => {
+            added.push(a);
+          }}
           onEditAnnotation={() => {}}
           onDeleteAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="drag"
+          mode='selection'
+          inputMethod='drag'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -80,12 +109,17 @@ async function mount(options: HostOptions, added: Annotation[] = []): Promise<HT
     );
   });
   await settle();
-  await until(() => host!.querySelector('[data-diagram-block="plannotator-diagram"] [data-native-hit]'), 'the native diagram');
+  await until(
+    () => host!.querySelector('[data-diagram-block="plannotator-diagram"] [data-native-hit]'),
+    'the native diagram',
+  );
   return host;
 }
 
 const buttonNamed = (scope: ParentNode, name: string) =>
-  [...scope.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.getAttribute('aria-label') === name || b.textContent === name) ?? null;
+  [...scope.querySelectorAll<HTMLButtonElement>('button')].find(
+    (b) => b.getAttribute('aria-label') === name || b.textContent === name,
+  ) ?? null;
 
 /** Press a part of the drawing; its card (with Comment, when offered) opens. */
 async function openPart(el: HTMLElement, name: string): Promise<HTMLElement> {
@@ -96,25 +130,37 @@ async function openPart(el: HTMLElement, name: string): Promise<HTMLElement> {
 }
 
 async function closeCard(card: HTMLElement): Promise<void> {
-  await act(async () => card.querySelector<HTMLElement>('[aria-label="Close references"]')?.click());
+  await act(async () =>
+    card.querySelector<HTMLElement>('[aria-label="Close references"]')?.click(),
+  );
   await settle();
 }
 
 const article = () => document.querySelector<HTMLElement>('article')!;
-const toolbarNames = () => [...document.querySelectorAll<HTMLButtonElement>('.annotation-toolbar button')].map((b) => b.getAttribute('aria-label') ?? b.title);
+const toolbarNames = () =>
+  [...document.querySelectorAll<HTMLButtonElement>('.annotation-toolbar button')].map(
+    (b) => b.getAttribute('aria-label') ?? b.title,
+  );
 
 /** Select `phrase` in the page's text and let the viewer hear the pointer go up. */
 async function select(phrase: string): Promise<void> {
   const walker = document.createTreeWalker(article(), NodeFilter.SHOW_TEXT);
   let node: Text | null = null;
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent?.includes(phrase)) { node = n as Text; break; }
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.textContent?.includes(phrase)) {
+      node = n as Text;
+      break;
+    }
+  }
   const at = node!.textContent!.indexOf(phrase);
   const range = document.createRange();
   range.setStart(node!, at);
   range.setEnd(node!, at + phrase.length);
   window.getSelection()!.removeAllRanges();
   window.getSelection()!.addRange(range);
-  await act(async () => { article().dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true })); });
+  await act(async () => {
+    article().dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  });
   await settle();
 }
 
@@ -122,7 +168,10 @@ describe.if(hasDom)('Viewer onNativeDiagramHostDraft', () => {
   test('a part’s Comment drafts to the host, and a text selection still gets the Viewer’s own comment box', async () => {
     const drafts: (HostDraft | null)[] = [];
     const added: Annotation[] = [];
-    const el = await mount({ nativeDiagramNotes: 'host', onNativeDiagramHostDraft: (d) => drafts.push(d) }, added);
+    const el = await mount(
+      { nativeDiagramNotes: 'host', onNativeDiagramHostDraft: (d) => drafts.push(d) },
+      added,
+    );
 
     const card = await openPart(el, 'panel Server');
     await act(async () => buttonNamed(card, 'Comment')!.click());
@@ -131,7 +180,11 @@ describe.if(hasDom)('Viewer onNativeDiagramHostDraft', () => {
     const draft = drafts[0]!;
     expect(draft.intent).toBe('compose');
     expect(draft.label).toBe('Server');
-    expect(draft.annotation.blockId).toBe(el.querySelector('[data-diagram-block="plannotator-diagram"]')!.getAttribute('data-block-id')!);
+    expect(draft.annotation.blockId).toBe(
+      el
+        .querySelector('[data-diagram-block="plannotator-diagram"]')!
+        .getAttribute('data-block-id')!,
+    );
     expect(draft.annotation.diagramAnchor).toBeDefined();
     // Host-owned notes: no editor opens in the drawing.
     expect(el.querySelector('.ndr-card textarea')).toBeNull();
@@ -147,7 +200,11 @@ describe.if(hasDom)('Viewer onNativeDiagramHostDraft', () => {
   test('with onHostDraft as well, onHostDraft gets the part’s draft as before and this one gets nothing', async () => {
     const page: (HostDraft | null)[] = [];
     const scoped: (HostDraft | null)[] = [];
-    const el = await mount({ nativeDiagramNotes: 'host', onHostDraft: (d) => page.push(d), onNativeDiagramHostDraft: (d) => scoped.push(d) });
+    const el = await mount({
+      nativeDiagramNotes: 'host',
+      onHostDraft: (d) => page.push(d),
+      onNativeDiagramHostDraft: (d) => scoped.push(d),
+    });
     const card = await openPart(el, 'panel Server');
     await act(async () => buttonNamed(card, 'Comment')!.click());
     await settle();
@@ -157,7 +214,11 @@ describe.if(hasDom)('Viewer onNativeDiagramHostDraft', () => {
 
   test('under commentsReadOnly a part offers no Comment and nothing is drafted', async () => {
     const drafts: (HostDraft | null)[] = [];
-    const el = await mount({ nativeDiagramNotes: 'host', commentsReadOnly: true, onNativeDiagramHostDraft: (d) => drafts.push(d) });
+    const el = await mount({
+      nativeDiagramNotes: 'host',
+      commentsReadOnly: true,
+      onNativeDiagramHostDraft: (d) => drafts.push(d),
+    });
     const card = await openPart(el, 'panel Server');
     expect(buttonNamed(card, 'Comment')).toBeNull();
     expect(drafts).toEqual([]);

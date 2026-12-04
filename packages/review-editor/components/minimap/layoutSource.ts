@@ -24,31 +24,60 @@ export interface CodeViewLike {
   getHeight(): number;
   getItem(id: string): { collapsed?: boolean } | undefined;
   subscribeToScroll(listener: (scrollTop: number) => void): () => void;
-  scrollTo(target:
-    | { type: 'position'; position: number; behavior?: 'instant' }
-    | { type: 'line'; id: string; lineNumber: number; side?: 'additions' | 'deletions'; align?: 'center'; behavior?: 'instant' }): void;
+  scrollTo(
+    target:
+      | { type: 'position'; position: number; behavior?: 'instant' }
+      | {
+          type: 'line';
+          id: string;
+          lineNumber: number;
+          side?: 'additions' | 'deletions';
+          align?: 'center';
+          behavior?: 'instant';
+        },
+  ): void;
 }
 
-const CODE_VIEW_METHODS = ['getTopForItem', 'getScrollHeight', 'getScrollTop', 'getHeight', 'getItem', 'subscribeToScroll', 'scrollTo'] as const;
+const CODE_VIEW_METHODS = [
+  'getTopForItem',
+  'getScrollHeight',
+  'getScrollTop',
+  'getHeight',
+  'getItem',
+  'subscribeToScroll',
+  'scrollTo',
+] as const;
 
 function asCodeView(viewer: unknown): CodeViewLike | null {
-  if (viewer == null || typeof viewer !== 'object') return null;
+  if (viewer == null || typeof viewer !== 'object') {
+    return null;
+  }
   for (const name of CODE_VIEW_METHODS) {
-    if (typeof (viewer as Record<string, unknown>)[name] !== 'function') return null;
+    if (typeof (viewer as Record<string, unknown>)[name] !== 'function') {
+      return null;
+    }
   }
   return viewer as CodeViewLike;
 }
 
-export function codeViewLayoutSource(getViewer: () => unknown, ids: readonly string[], options: { paddingBottom: number }): DiffLayoutSource {
+export function codeViewLayoutSource(
+  getViewer: () => unknown,
+  ids: readonly string[],
+  options: { paddingBottom: number },
+): DiffLayoutSource {
   const viewer = () => asCodeView(getViewer());
   return {
     items() {
       const v = viewer();
-      if (v == null || ids.length === 0) return null;
+      if (v == null || ids.length === 0) {
+        return null;
+      }
       const tops: number[] = [];
       for (const id of ids) {
         const top = v.getTopForItem(id);
-        if (top == null || !Number.isFinite(top)) return null;
+        if (top == null || !Number.isFinite(top)) {
+          return null;
+        }
         tops.push(top);
       }
       const end = tops[0] + v.getScrollHeight();
@@ -61,7 +90,9 @@ export function codeViewLayoutSource(getViewer: () => unknown, ids: readonly str
     },
     contentHeight() {
       const v = viewer();
-      if (v == null || ids.length === 0) return 0;
+      if (v == null || ids.length === 0) {
+        return 0;
+      }
       return (v.getTopForItem(ids[0]) ?? 0) + v.getScrollHeight() + options.paddingBottom;
     },
     viewportHeight: () => viewer()?.getHeight() ?? 0,
@@ -71,8 +102,17 @@ export function codeViewLayoutSource(getViewer: () => unknown, ids: readonly str
     },
     revealLine(id, line, side) {
       const v = viewer();
-      if (v == null) return false;
-      v.scrollTo({ type: 'line', id, lineNumber: line, side: side === 'old' ? 'deletions' : 'additions', align: 'center', behavior: 'instant' });
+      if (v == null) {
+        return false;
+      }
+      v.scrollTo({
+        type: 'line',
+        id,
+        lineNumber: line,
+        side: side === 'old' ? 'deletions' : 'additions',
+        align: 'center',
+        behavior: 'instant',
+      });
       return true;
     },
     subscribeScroll(listener) {
@@ -88,11 +128,16 @@ export interface ScrollElementModel {
   offsetTop: number;
 }
 
-export function scrollElementLayoutSource(getElement: () => HTMLElement | null, model: () => ScrollElementModel | null): DiffLayoutSource {
+export function scrollElementLayoutSource(
+  getElement: () => HTMLElement | null,
+  model: () => ScrollElementModel | null,
+): DiffLayoutSource {
   return {
     items() {
       const m = model();
-      if (m == null) return null;
+      if (m == null) {
+        return null;
+      }
       let top = m.offsetTop;
       return m.ids.map((id) => {
         const collapsed = m.isCollapsed(id);
@@ -107,19 +152,26 @@ export function scrollElementLayoutSource(getElement: () => HTMLElement | null, 
     scrollTop: () => getElement()?.scrollTop ?? 0,
     scrollTo(top) {
       const el = getElement();
-      if (el) el.scrollTop = Math.max(0, top);
+      if (el) {
+        el.scrollTop = Math.max(0, top);
+      }
     },
     revealLine: () => false,
     subscribeScroll(listener) {
       const el = getElement();
-      if (!el) return () => {};
+      if (!el) {
+        return () => {};
+      }
       el.addEventListener('scroll', listener, { passive: true });
       return () => el.removeEventListener('scroll', listener);
     },
   };
 }
 
-export function withFallback(primary: DiffLayoutSource, fallback: DiffLayoutSource): DiffLayoutSource {
+export function withFallback(
+  primary: DiffLayoutSource,
+  fallback: DiffLayoutSource,
+): DiffLayoutSource {
   let usePrimary = true;
   const pick = () => (usePrimary ? primary : fallback);
   return {

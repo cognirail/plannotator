@@ -13,12 +13,16 @@ import type { Block } from '../types';
 const hasDom = typeof document !== 'undefined';
 const tocModule = hasDom ? await import('./TableOfContents') : null;
 
-const mountedRoots: Array<{ unmount: () => void }> = [];
+const mountedRoots: { unmount: () => void }[] = [];
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => {
-    for (const root of mountedRoots.splice(0)) root.unmount();
+    for (const root of mountedRoots.splice(0)) {
+      root.unmount();
+    }
   });
   document.body.replaceChildren();
 });
@@ -57,13 +61,17 @@ describe.if(hasDom)('TableOfContents linked-document header', () => {
     let backs = 0;
     const host = await mount({
       linkedDocFilepath: '/site/01-entry-point.html',
-      onLinkedDocBack: () => { backs += 1; },
+      onLinkedDocBack: () => {
+        backs += 1;
+      },
       backLabel: 'file',
     });
     const button = host.querySelector<HTMLButtonElement>('nav button');
     expect(button).not.toBeNull();
     expect(host.textContent).toContain('01-entry-point.html');
-    await act(async () => { button!.click(); });
+    await act(async () => {
+      button!.click();
+    });
     expect(backs).toBe(1);
   });
 

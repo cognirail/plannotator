@@ -44,8 +44,7 @@ function PreviousKey({ keyLabel, opacity }: PreviousKeyProps) {
         fontFamily: HUD_MONO_FONT,
         fontSize: keyLabel.length > 1 ? 9 : 14,
         fontWeight: 850,
-      }}
-    >
+      }}>
       {keyLabel}
     </div>
   );
@@ -72,20 +71,15 @@ function ActiveKey({ keyLabel, pressed }: ActiveKeyProps) {
         background: pressed
           ? 'linear-gradient(180deg, #eee9ff, #a78bfa)'
           : 'linear-gradient(180deg, #292535, #15121d)',
-        border: pressed
-          ? '1px solid rgba(255,255,255,0.92)'
-          : '1px solid rgba(196,181,253,0.34)',
-        borderBottom: pressed
-          ? '4px solid #6750a4'
-          : '4px solid rgba(0,0,0,0.82)',
+        border: pressed ? '1px solid rgba(255,255,255,0.92)' : '1px solid rgba(196,181,253,0.34)',
+        borderBottom: pressed ? '4px solid #6750a4' : '4px solid rgba(0,0,0,0.82)',
         boxShadow: pressed
           ? '0 0 32px rgba(167,139,250,0.72), 0 8px 24px rgba(0,0,0,0.42)'
           : '0 0 20px rgba(167,139,250,0.17), 0 8px 24px rgba(0,0,0,0.42)',
         fontFamily: HUD_MONO_FONT,
         fontSize: keyLabel.length > 1 ? 13 : 29,
         fontWeight: 900,
-      }}
-    >
+      }}>
       {keyLabel}
     </div>
   );
@@ -97,11 +91,7 @@ interface VimKeyMapGroupProps {
   readonly activeActionId: VimHudCommand['actionId'] | null;
 }
 
-function VimKeyMapGroup({
-  group,
-  phase,
-  activeActionId,
-}: VimKeyMapGroupProps) {
+function VimKeyMapGroup({ group, phase, activeActionId }: VimKeyMapGroupProps) {
   const active = isVimHudLegendGroupActive(group.id, phase);
 
   return (
@@ -112,9 +102,7 @@ function VimKeyMapGroup({
       style={{
         padding: '11px 12px 9px',
         borderRadius: 13,
-        border: active
-          ? '1px solid rgba(196,181,253,0.34)'
-          : '1px solid rgba(255,255,255,0.075)',
+        border: active ? '1px solid rgba(196,181,253,0.34)' : '1px solid rgba(255,255,255,0.075)',
         color: '#f5f0ff',
         background: active
           ? 'linear-gradient(180deg, rgba(97,71,148,0.25), rgba(24,19,34,0.24))'
@@ -122,8 +110,7 @@ function VimKeyMapGroup({
         boxShadow: active
           ? 'inset 0 1px 0 rgba(255,255,255,0.06), 0 0 24px rgba(139,92,246,0.08)'
           : 'inset 0 1px 0 rgba(255,255,255,0.035)',
-      }}
-    >
+      }}>
       <div
         style={{
           display: 'flex',
@@ -131,8 +118,7 @@ function VimKeyMapGroup({
           justifyContent: 'space-between',
           gap: 8,
           marginBottom: 7,
-        }}
-      >
+        }}>
         <div style={{ minWidth: 0 }}>
           <div
             style={{
@@ -143,8 +129,7 @@ function VimKeyMapGroup({
               letterSpacing: '0.14em',
               lineHeight: 1.1,
               textTransform: 'uppercase',
-            }}
-          >
+            }}>
             {group.title}
           </div>
           <div
@@ -154,8 +139,7 @@ function VimKeyMapGroup({
               fontSize: 10,
               fontWeight: 590,
               lineHeight: 1.25,
-            }}
-          >
+            }}>
             {group.description}
           </div>
         </div>
@@ -171,8 +155,7 @@ function VimKeyMapGroup({
               fontSize: 7,
               fontWeight: 900,
               letterSpacing: '0.11em',
-            }}
-          >
+            }}>
             NOW
           </span>
         )}
@@ -181,8 +164,7 @@ function VimKeyMapGroup({
       <div style={{ display: 'grid', gap: 3 }}>
         {group.items.map((item) => {
           const isNavigationGroup = group.id === 'structure' || group.id === 'text';
-          const isLatestAction = item.actionId === activeActionId
-            && (!isNavigationGroup || active);
+          const isLatestAction = item.actionId === activeActionId && (!isNavigationGroup || active);
           return (
             <div
               key={`${group.id}-${item.actionId}`}
@@ -196,11 +178,8 @@ function VimKeyMapGroup({
                 gap: 7,
                 borderRadius: 7,
                 color: isLatestAction ? '#f7f3ff' : '#bbb4c4',
-                background: isLatestAction
-                  ? 'rgba(167,139,250,0.095)'
-                  : 'transparent',
-              }}
-            >
+                background: isLatestAction ? 'rgba(167,139,250,0.095)' : 'transparent',
+              }}>
               <kbd
                 style={{
                   minWidth: 29,
@@ -227,8 +206,7 @@ function VimKeyMapGroup({
                   fontWeight: 850,
                   lineHeight: 1,
                   whiteSpace: 'nowrap',
-                }}
-              >
+                }}>
                 {item.key}
               </kbd>
               <span
@@ -237,8 +215,7 @@ function VimKeyMapGroup({
                   fontSize: 10,
                   fontWeight: isLatestAction ? 680 : 580,
                   lineHeight: 1.15,
-                }}
-              >
+                }}>
                 {item.description}
               </span>
             </div>
@@ -283,7 +260,9 @@ export function VimKeyHud({
 
   useLayoutEffect(() => {
     if (!command) {
-      if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
+      if (releaseTimerRef.current) {
+        clearTimeout(releaseTimerRef.current);
+      }
       releaseTimerRef.current = null;
       setHistory((current) => (current.length === 0 ? current : []));
       setPressedSequence(null);
@@ -291,26 +270,28 @@ export function VimKeyHud({
     }
 
     setHistory((current) => {
-      if (current.at(-1)?.sequence === command.sequence) return current;
+      if (current.at(-1)?.sequence === command.sequence) {
+        return current;
+      }
       return [...current, command].slice(-4);
     });
     setPressedSequence(command.sequence);
-    if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
+    if (releaseTimerRef.current) {
+      clearTimeout(releaseTimerRef.current);
+    }
     releaseTimerRef.current = setTimeout(() => {
-      setPressedSequence((current) => (
-        current === command.sequence ? null : current
-      ));
+      setPressedSequence((current) => (current === command.sequence ? null : current));
     }, PRESSED_DURATION_MS);
 
     return () => {
-      if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
+      if (releaseTimerRef.current) {
+        clearTimeout(releaseTimerRef.current);
+      }
       releaseTimerRef.current = null;
     };
   }, [command]);
 
-  const previous = history
-    .filter((entry) => entry.sequence !== command?.sequence)
-    .slice(-3);
+  const previous = history.filter((entry) => entry.sequence !== command?.sequence).slice(-3);
   const keyLabel = command?.key ?? '·';
   const description = command?.description ?? 'Move by document meaning';
   const inputLabel = inputMethod === 'pinpoint' ? 'PINPOINT' : 'SELECT';
@@ -319,12 +300,12 @@ export function VimKeyHud({
     <div
       data-vim-key-hud
       data-expanded={expanded ? 'true' : 'false'}
-      role="region"
-      aria-label="Vim keyboard HUD"
+      role='region'
+      aria-label='Vim keyboard HUD'
       onBlur={(event) => {
         if (
-          event.relatedTarget instanceof Node
-          && event.currentTarget.contains(event.relatedTarget)
+          event.relatedTarget instanceof Node &&
+          event.currentTarget.contains(event.relatedTarget)
         ) {
           return;
         }
@@ -335,12 +316,8 @@ export function VimKeyHud({
         right: 'min(48px, 4vw)',
         bottom: 150,
         zIndex: 120,
-        width: expanded
-          ? 'min(860px, calc(100vw - 32px))'
-          : 'min(650px, calc(100vw - 32px))',
-        height: expanded
-          ? 'min(560px, calc(100dvh - 174px))'
-          : 88,
+        width: expanded ? 'min(860px, calc(100vw - 32px))' : 'min(650px, calc(100vw - 32px))',
+        height: expanded ? 'min(560px, calc(100dvh - 174px))' : 88,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'stretch',
@@ -350,12 +327,12 @@ export function VimKeyHud({
         color: '#f7f4ff',
         background: 'linear-gradient(180deg, rgba(43,35,59,0.46), rgba(13,11,20,0.34))',
         border: '1px solid rgba(196,181,253,0.25)',
-        boxShadow: '0 22px 58px rgba(0,0,0,0.52), 0 0 32px rgba(167,139,250,0.1), inset 0 1px 0 rgba(255,255,255,0.07)',
+        boxShadow:
+          '0 22px 58px rgba(0,0,0,0.52), 0 0 32px rgba(167,139,250,0.1), inset 0 1px 0 rgba(255,255,255,0.07)',
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
         pointerEvents: 'none',
-      }}
-    >
+      }}>
       <div
         data-vim-hud-summary
         style={{
@@ -364,11 +341,10 @@ export function VimKeyHud({
           display: 'flex',
           flex: '0 0 auto',
           alignItems: 'center',
-        }}
-      >
+        }}>
         <div
           data-vim-hud-history
-          aria-hidden="true"
+          aria-hidden='true'
           style={{
             width: 112,
             display: 'flex',
@@ -376,19 +352,14 @@ export function VimKeyHud({
             alignItems: 'center',
             justifyContent: 'flex-end',
             gap: 5,
-          }}
-        >
+          }}>
           {previous.map((entry, index) => (
-            <PreviousKey
-              key={entry.sequence}
-              keyLabel={entry.key}
-              opacity={0.28 + index * 0.24}
-            />
+            <PreviousKey key={entry.sequence} keyLabel={entry.key} opacity={0.28 + index * 0.24} />
           ))}
         </div>
 
         <div
-          aria-hidden="true"
+          aria-hidden='true'
           style={{
             width: 1,
             height: 46,
@@ -398,18 +369,14 @@ export function VimKeyHud({
           }}
         />
 
-        <ActiveKey
-          keyLabel={keyLabel}
-          pressed={command?.sequence === pressedSequence}
-        />
+        <ActiveKey keyLabel={keyLabel} pressed={command?.sequence === pressedSequence} />
 
         <div
           style={{
             minWidth: 0,
             flex: 1,
             marginLeft: 16,
-          }}
-        >
+          }}>
           <div
             style={{
               display: 'flex',
@@ -420,10 +387,9 @@ export function VimKeyHud({
               fontSize: 10,
               fontWeight: 850,
               letterSpacing: '0.16em',
-            }}
-          >
+            }}>
             <span
-              aria-hidden="true"
+              aria-hidden='true'
               style={{
                 width: 6,
                 height: 6,
@@ -433,7 +399,9 @@ export function VimKeyHud({
                 boxShadow: '0 0 13px rgba(167,139,250,0.88)',
               }}
             />
-            <span data-vim-hud-phase>{phase} / {inputLabel}</span>
+            <span data-vim-hud-phase>
+              {phase} / {inputLabel}
+            </span>
           </div>
           <div
             data-vim-hud-command
@@ -446,25 +414,20 @@ export function VimKeyHud({
               lineHeight: 1.08,
               whiteSpace: 'nowrap',
               textOverflow: 'ellipsis',
-            }}
-          >
+            }}>
             {description}
           </div>
-          <span
-            role="status"
-            aria-live="polite"
-            className="sr-only"
-          >
+          <span role='status' aria-live='polite' className='sr-only'>
             {phase} {inputLabel}: {keyLabel}, {description}
           </span>
         </div>
 
         {onHide && (
           <button
-            type="button"
+            type='button'
             data-vim-key-panel-hide
-            aria-label="Hide Vim key panel"
-            title="Hide key panel (keep target reticle)"
+            aria-label='Hide Vim key panel'
+            title='Hide key panel (keep target reticle)'
             onPointerDown={(event) => {
               // Preserve document ownership for pointer users. Keyboard
               // activation is handed back by the owner after hiding.
@@ -485,17 +448,16 @@ export function VimKeyHud({
               background: 'rgba(17,14,24,0.2)',
               cursor: 'pointer',
               pointerEvents: 'auto',
-            }}
-          >
-            <EyeOff size={15} strokeWidth={1.8} aria-hidden="true" />
+            }}>
+            <EyeOff size={15} strokeWidth={1.8} aria-hidden='true' />
           </button>
         )}
 
         <button
-          type="button"
+          type='button'
           data-vim-key-map-toggle
           aria-expanded={expanded}
-          aria-controls="vim-hud-key-map"
+          aria-controls='vim-hud-key-map'
           aria-label={expanded ? 'Collapse Vim key map' : 'Expand Vim key map'}
           onPointerDown={(event) => {
             // Keep keyboard ownership on the document/iframe while the pointer
@@ -503,7 +465,7 @@ export function VimKeyHud({
             event.preventDefault();
           }}
           onClick={() => onExpandedChange(!expanded)}
-          className="vim-key-hud__map-toggle"
+          className='vim-key-hud__map-toggle'
           style={{
             width: 92,
             minWidth: 44,
@@ -518,14 +480,11 @@ export function VimKeyHud({
             border: '1px solid rgba(196,181,253,0.18)',
             borderRadius: 11,
             color: '#afa5bf',
-            background: expanded
-              ? 'rgba(167,139,250,0.13)'
-              : 'rgba(17,14,24,0.22)',
+            background: expanded ? 'rgba(167,139,250,0.13)' : 'rgba(17,14,24,0.22)',
             fontFamily: HUD_MONO_FONT,
             cursor: 'pointer',
             pointerEvents: 'auto',
-          }}
-        >
+          }}>
           <span
             style={{
               display: 'grid',
@@ -534,15 +493,12 @@ export function VimKeyHud({
               fontWeight: 850,
               letterSpacing: '0.1em',
               lineHeight: 1.35,
-            }}
-          >
+            }}>
             <span>VIM</span>
-            <span style={{ color: '#b39ce7' }}>
-              {expanded ? 'CLOSE' : 'KEY MAP'}
-            </span>
+            <span style={{ color: '#b39ce7' }}>{expanded ? 'CLOSE' : 'KEY MAP'}</span>
           </span>
           <kbd
-            aria-hidden="true"
+            aria-hidden='true'
             style={{
               width: 25,
               height: 25,
@@ -555,8 +511,7 @@ export function VimKeyHud({
               background: 'linear-gradient(180deg, rgba(64,55,78,0.9), rgba(27,23,35,0.9))',
               fontSize: 12,
               fontWeight: 900,
-            }}
-          >
+            }}>
             ?
           </kbd>
         </button>
@@ -564,7 +519,7 @@ export function VimKeyHud({
 
       {expanded && (
         <div
-          id="vim-hud-key-map"
+          id='vim-hud-key-map'
           data-vim-key-map
           style={{
             minHeight: 0,
@@ -574,8 +529,7 @@ export function VimKeyHud({
             paddingTop: 10,
             borderTop: '1px solid rgba(255,255,255,0.085)',
             pointerEvents: 'auto',
-          }}
-        >
+          }}>
           <div
             style={{
               display: 'flex',
@@ -584,8 +538,7 @@ export function VimKeyHud({
               justifyContent: 'space-between',
               gap: 16,
               padding: '2px 2px 10px',
-            }}
-          >
+            }}>
             <div>
               <div
                 style={{
@@ -593,8 +546,7 @@ export function VimKeyHud({
                   fontSize: 14,
                   fontWeight: 760,
                   lineHeight: 1.15,
-                }}
-              >
+                }}>
                 Vim key map
               </div>
               <div
@@ -603,8 +555,7 @@ export function VimKeyHud({
                   color: '#92899e',
                   fontSize: 10,
                   fontWeight: 570,
-                }}
-              >
+                }}>
                 The highlighted section matches your current navigation level.
               </div>
             </div>
@@ -619,10 +570,9 @@ export function VimKeyHud({
                 fontSize: 9,
                 fontWeight: 850,
                 letterSpacing: '0.11em',
-              }}
-            >
+              }}>
               <span
-                aria-hidden="true"
+                aria-hidden='true'
                 style={{
                   width: 6,
                   height: 6,
@@ -636,7 +586,7 @@ export function VimKeyHud({
           </div>
 
           <div
-            className="vim-key-hud__map-scroll"
+            className='vim-key-hud__map-scroll'
             style={{
               minHeight: 0,
               flex: 1,
@@ -644,9 +594,8 @@ export function VimKeyHud({
               overscrollBehavior: 'contain',
               padding: '0 2px 4px',
               scrollbarGutter: 'stable',
-            }}
-          >
-            <div className="vim-key-hud__map-columns">
+            }}>
+            <div className='vim-key-hud__map-columns'>
               {KEY_MAP_COLUMNS.map((groupIds, columnIndex) => (
                 <div
                   key={columnIndex}
@@ -654,18 +603,15 @@ export function VimKeyHud({
                     display: 'grid',
                     alignContent: 'start',
                     gap: 9,
-                  }}
-                >
-                  {KEY_MAP_GROUPS
-                    .filter((group) => groupIds.includes(group.id))
-                    .map((group) => (
-                      <VimKeyMapGroup
-                        key={group.id}
-                        group={group}
-                        phase={phase}
-                        activeActionId={command?.actionId ?? null}
-                      />
-                    ))}
+                  }}>
+                  {KEY_MAP_GROUPS.filter((group) => groupIds.includes(group.id)).map((group) => (
+                    <VimKeyMapGroup
+                      key={group.id}
+                      group={group}
+                      phase={phase}
+                      activeActionId={command?.actionId ?? null}
+                    />
+                  ))}
                 </div>
               ))}
             </div>
@@ -683,8 +629,7 @@ export function VimKeyHud({
               fontSize: 8,
               fontWeight: 780,
               letterSpacing: '0.08em',
-            }}
-          >
+            }}>
             <span>PRESS ? TO CLOSE</span>
             <span>ESC BACKS OUT ONE LEVEL</span>
           </div>

@@ -16,7 +16,9 @@ export function newFileComment(input: {
 }): CodeAnnotation | null {
   const text = input.text.trim();
   const images = input.images?.length ? [...input.images] : undefined;
-  if (!text && !images) return null;
+  if (!text && !images) {
+    return null;
+  }
   return {
     id: input.id,
     type: 'comment',

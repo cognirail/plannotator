@@ -33,17 +33,23 @@ function fakeContext(): FakeContext {
       ctx.registrations += 1;
       tools.set(tool.name, tool);
       return new Promise((_resolve, reject) => {
-        options?.signal?.addEventListener('abort', () => {
-          tools.delete(tool.name);
-          reject(new DOMException('aborted', 'AbortError'));
-        }, { once: true });
+        options?.signal?.addEventListener(
+          'abort',
+          () => {
+            tools.delete(tool.name);
+            reject(new DOMException('aborted', 'AbortError'));
+          },
+          { once: true },
+        );
       });
     },
   };
   return ctx;
 }
 
-const originalDescriptor = hasDom ? Object.getOwnPropertyDescriptor(document, 'modelContext') : undefined;
+const originalDescriptor = hasDom
+  ? Object.getOwnPropertyDescriptor(document, 'modelContext')
+  : undefined;
 
 function installFake(ctx: FakeContext | null) {
   if (ctx) {
@@ -55,16 +61,43 @@ function installFake(ctx: FakeContext | null) {
   }
 }
 
-function Harness({ active, handler, onResult }: { active: boolean; handler: () => string; onResult: (r: { available: boolean; registered: boolean }) => void }) {
-  const build = React.useCallback(() => [
-    defineTool<Record<string, never>, string>({ name: 'echo', description: 'Echo.', execute: () => ok(handler()) }) as ToolSpec<never, unknown>,
-  ], [handler]);
-  const result = useToolset({ id: 'test', active, build, deps: [handler], hooks: { buildNudges: () => [] } });
+function Harness({
+  active,
+  handler,
+  onResult,
+}: {
+  active: boolean;
+  handler: () => string;
+  onResult: (r: { available: boolean; registered: boolean }) => void;
+}) {
+  const build = React.useCallback(
+    () => [
+      defineTool<Record<string, never>, string>({
+        name: 'echo',
+        description: 'Echo.',
+        execute: () => ok(handler()),
+      }) as ToolSpec<never, unknown>,
+    ],
+    [handler],
+  );
+  const result = useToolset({
+    id: 'test',
+    active,
+    build,
+    deps: [handler],
+    hooks: { buildNudges: () => [] },
+  });
   onResult(result);
   return null;
 }
 
-async function mount(el: React.ReactElement): Promise<{ root: Root; rerender: (next: React.ReactElement) => Promise<void>; unmount: () => Promise<void> }> {
+async function mount(
+  el: React.ReactElement,
+): Promise<{
+  root: Root;
+  rerender: (next: React.ReactElement) => Promise<void>;
+  unmount: () => Promise<void>;
+}> {
   const host = document.createElement('div');
   document.body.appendChild(host);
   let root!: Root;
@@ -74,14 +107,25 @@ async function mount(el: React.ReactElement): Promise<{ root: Root; rerender: (n
   });
   return {
     root,
-    rerender: async (next) => { await act(async () => { root.render(next); }); },
-    unmount: async () => { await act(async () => { root.unmount(); }); host.remove(); },
+    rerender: async (next) => {
+      await act(async () => {
+        root.render(next);
+      });
+    },
+    unmount: async () => {
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    },
   };
 }
 
 afterEach(() => {
   resetWebMcpPolicy();
-  if (hasDom) installFake(null);
+  if (hasDom) {
+    installFake(null);
+  }
 });
 
 describe.skipIf(!hasDom)('useToolset', () => {
@@ -89,14 +133,32 @@ describe.skipIf(!hasDom)('useToolset', () => {
     const ctx = fakeContext();
     installFake(ctx);
     let last = { available: false, registered: false };
-    const view = await mount(<Harness active handler={() => 'one'} onResult={(r) => { last = r; }} />);
+    const view = await mount(
+      <Harness
+        active
+        handler={() => 'one'}
+        onResult={(r) => {
+          last = r;
+        }}
+      />,
+    );
     expect(last).toEqual({ available: true, registered: true });
     expect([...ctx.tools.keys()]).toEqual(['plannotator.echo']);
     const before = ctx.registrations;
 
-    await view.rerender(<Harness active handler={() => 'two'} onResult={(r) => { last = r; }} />);
+    await view.rerender(
+      <Harness
+        active
+        handler={() => 'two'}
+        onResult={(r) => {
+          last = r;
+        }}
+      />,
+    );
     expect(ctx.registrations).toBe(before);
-    const response = (await ctx.tools.get('plannotator.echo')!.execute({}, { signal: new AbortController().signal })) as { data: string };
+    const response = (await ctx.tools
+      .get('plannotator.echo')!
+      .execute({}, { signal: new AbortController().signal })) as { data: string };
     expect(response.data).toBe('two');
 
     await view.unmount();
@@ -108,13 +170,37 @@ describe.skipIf(!hasDom)('useToolset', () => {
     installFake(ctx);
     let last = { available: false, registered: false };
     const handler = () => 'x';
-    const view = await mount(<Harness active handler={handler} onResult={(r) => { last = r; }} />);
+    const view = await mount(
+      <Harness
+        active
+        handler={handler}
+        onResult={(r) => {
+          last = r;
+        }}
+      />,
+    );
     expect(ctx.tools.size).toBe(1);
-    await view.rerender(<Harness active={false} handler={handler} onResult={(r) => { last = r; }} />);
+    await view.rerender(
+      <Harness
+        active={false}
+        handler={handler}
+        onResult={(r) => {
+          last = r;
+        }}
+      />,
+    );
     expect(ctx.tools.size).toBe(0);
     expect(last.registered).toBe(false);
     expect(last.available).toBe(true);
-    await view.rerender(<Harness active handler={handler} onResult={(r) => { last = r; }} />);
+    await view.rerender(
+      <Harness
+        active
+        handler={handler}
+        onResult={(r) => {
+          last = r;
+        }}
+      />,
+    );
     expect([...ctx.tools.keys()]).toEqual(['plannotator.echo']);
     await view.unmount();
   });
@@ -124,7 +210,15 @@ describe.skipIf(!hasDom)('useToolset', () => {
     installFake(ctx);
     setWebMcpPolicy({ enabled: false });
     let last = { available: false, registered: false };
-    const view = await mount(<Harness active handler={() => 'x'} onResult={(r) => { last = r; }} />);
+    const view = await mount(
+      <Harness
+        active
+        handler={() => 'x'}
+        onResult={(r) => {
+          last = r;
+        }}
+      />,
+    );
     expect(ctx.registrations).toBe(0);
     expect(last).toEqual({ available: true, registered: false });
     await view.unmount();
@@ -140,7 +234,15 @@ describe.skipIf(!hasDom)('useToolset', () => {
     let last = { available: true, registered: true };
     let built = 0;
     function Probe() {
-      const result = useToolset({ id: 'probe', build: () => { built += 1; return []; }, deps: [], hooks: { buildNudges: () => [] } });
+      const result = useToolset({
+        id: 'probe',
+        build: () => {
+          built += 1;
+          return [];
+        },
+        deps: [],
+        hooks: { buildNudges: () => [] },
+      });
       last = result;
       return null;
     }

@@ -54,7 +54,9 @@ export interface DiagramAskAIInput {
 /** A fence that no backtick run in the source can close early. */
 function fenceFor(source: string): string {
   let longest = 0;
-  for (const run of source.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
+  for (const run of source.match(/`+/g) ?? []) {
+    longest = Math.max(longest, run.length);
+  }
   return '`'.repeat(Math.max(4, longest + 1));
 }
 
@@ -77,17 +79,27 @@ function sourceWindow(
 ): { first: number; last: number; body: string; excerpt: boolean } | null {
   let wholeFirst = 1;
   let wholeLast = lines.length;
-  while (wholeLast > 0 && (lines[wholeLast - 1] ?? '').trim() === '') wholeLast -= 1;
-  while (wholeFirst <= wholeLast && (lines[wholeFirst - 1] ?? '').trim() === '') wholeFirst += 1;
-  if (wholeLast === 0 || wholeFirst > wholeLast) return null;
+  while (wholeLast > 0 && (lines[wholeLast - 1] ?? '').trim() === '') {
+    wholeLast -= 1;
+  }
+  while (wholeFirst <= wholeLast && (lines[wholeFirst - 1] ?? '').trim() === '') {
+    wholeFirst += 1;
+  }
+  if (wholeLast === 0 || wholeFirst > wholeLast) {
+    return null;
+  }
 
-  const partLine = anchor.kind !== 'diagram' && anchor.sourceLine !== null ? anchor.sourceLine[0] - offset : null;
-  const center = partLine !== null && partLine >= wholeFirst && partLine <= wholeLast ? partLine : wholeFirst;
+  const partLine =
+    anchor.kind !== 'diagram' && anchor.sourceLine !== null ? anchor.sourceLine[0] - offset : null;
+  const center =
+    partLine !== null && partLine >= wholeFirst && partLine <= wholeLast ? partLine : wholeFirst;
 
   let centerText = lines[center - 1] ?? '';
   let truncated = false;
   if (centerText.length > MAX_ASK_AI_DIAGRAM_SOURCE_CHARS) {
-    centerText = centerText.slice(0, MAX_ASK_AI_DIAGRAM_SOURCE_CHARS - TRUNCATION_MARKER.length) + TRUNCATION_MARKER;
+    centerText =
+      centerText.slice(0, MAX_ASK_AI_DIAGRAM_SOURCE_CHARS - TRUNCATION_MARKER.length) +
+      TRUNCATION_MARKER;
     truncated = true;
   }
   let chars = centerText.length;
@@ -100,8 +112,9 @@ function sourceWindow(
     if (growDown) {
       const next = last + 1;
       const cost = (lines[next - 1] ?? '').length + 1;
-      if (next > wholeLast || chars + cost > MAX_ASK_AI_DIAGRAM_SOURCE_CHARS) growDown = false;
-      else {
+      if (next > wholeLast || chars + cost > MAX_ASK_AI_DIAGRAM_SOURCE_CHARS) {
+        growDown = false;
+      } else {
         last = next;
         chars += cost;
         count += 1;
@@ -110,15 +123,20 @@ function sourceWindow(
     if (growUp && count < MAX_ASK_AI_DIAGRAM_SOURCE_LINES) {
       const next = first - 1;
       const cost = (lines[next - 1] ?? '').length + 1;
-      if (next < wholeFirst || chars + cost > MAX_ASK_AI_DIAGRAM_SOURCE_CHARS) growUp = false;
-      else {
+      if (next < wholeFirst || chars + cost > MAX_ASK_AI_DIAGRAM_SOURCE_CHARS) {
+        growUp = false;
+      } else {
         first = next;
         chars += cost;
         count += 1;
       }
     }
   }
-  const body = [...lines.slice(first - 1, center - 1), centerText, ...lines.slice(center, last)].join('\n');
+  const body = [
+    ...lines.slice(first - 1, center - 1),
+    centerText,
+    ...lines.slice(center, last),
+  ].join('\n');
   return { first, last, body, excerpt: truncated || first > wholeFirst || last < wholeLast };
 }
 
@@ -128,7 +146,9 @@ export function diagramIdentityForAskAI(input: DiagramAskAIInput): string {
   const out: string[] = [diagramAnchorLocationLine(anchor)];
   for (const extra of input.additionalTargets ?? []) {
     const text = diagramTargetText(extra);
-    out.push(`Also: ${diagramTargetName(extra)}${text !== '' && text !== extra.id ? ` "${text}"` : ''}`);
+    out.push(
+      `Also: ${diagramTargetName(extra)}${text !== '' && text !== extra.id ? ` "${text}"` : ''}`,
+    );
   }
   out.push(`Diagram type: ${ENGINE_LABELS[kind]} (${anchor.family})`);
 
@@ -153,7 +173,10 @@ export function diagramAskAIContext(input: DiagramAskAIInput): CommentAskAIConte
   const engine = ENGINE_LABELS[kind];
   return {
     kind: 'selection',
-    label: anchor.kind === 'diagram' ? `${engine} diagram` : `${engine} diagram ${diagramTargetName(anchor)}`,
+    label:
+      anchor.kind === 'diagram'
+        ? `${engine} diagram`
+        : `${engine} diagram ${diagramTargetName(anchor)}`,
     text: diagramTargetText(anchor),
     ...(input.sourcePath !== undefined ? { sourcePath: input.sourcePath } : {}),
     detail: diagramIdentityForAskAI(input),

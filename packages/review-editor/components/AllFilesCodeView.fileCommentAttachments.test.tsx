@@ -18,7 +18,8 @@ import { restoreCommentDraft } from '@plannotator/ui/components/CommentPopover';
 import type { DiffFile } from '../types';
 
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -31,13 +32,24 @@ mock.module('../hooks/usePierreTheme', () => ({
   usePierreTheme: () => ({ type: 'light', css: '' }),
 }));
 
-type Item = { id: string; type: 'diff'; version?: number; annotations: unknown[]; fileDiff: unknown };
+type Item = {
+  id: string;
+  type: 'diff';
+  version?: number;
+  annotations: unknown[];
+  fileDiff: unknown;
+};
 let items = new Map<string, Item>();
 let renderCustomHeader: (item: Item) => React.ReactNode = () => null;
 
 mock.module('@pierre/diffs/react', () => ({
   CodeView: React.forwardRef(function MockCodeView(
-    props: { initialItems?: Item[]; containerRef?: React.Ref<HTMLDivElement>; className?: string; renderCustomHeader: typeof renderCustomHeader },
+    props: {
+      initialItems?: Item[];
+      containerRef?: React.Ref<HTMLDivElement>;
+      className?: string;
+      renderCustomHeader: typeof renderCustomHeader;
+    },
     ref: React.ForwardedRef<unknown>,
   ) {
     const seeded = useRef(false);
@@ -79,7 +91,12 @@ mock.module('@pierre/diffs/react', () => ({
 
 mock.module('./ToolbarHost', () => ({
   ToolbarHost: React.forwardRef(function MockToolbarHost(_props, ref) {
-    useImperativeHandle(ref, () => ({ handleLineSelectionEnd: () => {}, openLineAnnotation: () => {}, handleTokenClick: () => {}, startEdit: () => {} }));
+    useImperativeHandle(ref, () => ({
+      handleLineSelectionEnd: () => {},
+      openLineAnnotation: () => {},
+      handleTokenClick: () => {},
+      startEdit: () => {},
+    }));
     return null;
   }),
 }));
@@ -91,13 +108,21 @@ const roots: { root: Root; box: HTMLElement }[] = [];
 
 const file: DiffFile = {
   path: 'src/harvest.ts',
-  patch: 'diff --git a/src/harvest.ts b/src/harvest.ts\n--- a/src/harvest.ts\n+++ b/src/harvest.ts\n@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n',
+  patch:
+    'diff --git a/src/harvest.ts b/src/harvest.ts\n--- a/src/harvest.ts\n+++ b/src/harvest.ts\n@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n',
   additions: 1,
   deletions: 1,
   status: 'modified',
 };
-const picture: ImageAttachment = { path: '/tmp/plannotator/upload-1/shed-roof.png', name: 'shed-roof' };
-const logFile: ImageAttachment = { path: '/tmp/plannotator/upload-2/harvest.log', name: 'harvest.log', kind: 'file' };
+const picture: ImageAttachment = {
+  path: '/tmp/plannotator/upload-1/shed-roof.png',
+  name: 'shed-roof',
+};
+const logFile: ImageAttachment = {
+  path: '/tmp/plannotator/upload-2/harvest.log',
+  name: 'harvest.log',
+  kind: 'file',
+};
 
 async function mount(node: React.ReactElement): Promise<HTMLElement> {
   const box = document.createElement('div');
@@ -115,7 +140,7 @@ function view(props: Partial<React.ComponentProps<typeof AllFilesCodeView>>) {
   return (
     <AllFilesCodeView
       files={[file]}
-      diffStyle="unified"
+      diffStyle='unified'
       annotations={[]}
       selectedAnnotationId={null}
       scrollTargetAnnotation={null}
@@ -145,29 +170,57 @@ afterAll(() => {
 
 describe.if(hasDom)("the all-files view's file comment box keeps its attachments (DOM)", () => {
   test('Save hands the review the file, the words and both attachments', async () => {
-    restoreCommentDraft('file:::src/harvest.ts', 'Bob Tully: the log shows the late crate.', [picture, logFile]);
+    restoreCommentDraft('file:::src/harvest.ts', 'Bob Tully: the log shows the late crate.', [
+      picture,
+      logFile,
+    ]);
     const added: { filePath: string; text: string; images?: ImageAttachment[] }[] = [];
-    await mount(view({ onAddFileCommentForFile: (filePath, text, images) => { added.push({ filePath, text, images }); } }));
+    await mount(
+      view({
+        onAddFileCommentForFile: (filePath, text, images) => {
+          added.push({ filePath, text, images });
+        },
+      }),
+    );
     const header = await mount(<>{renderCustomHeader(items.get('src/harvest.ts')!)}</>);
 
-    const commentButton = header.querySelector<HTMLButtonElement>('button[aria-label="Comment on this file"]');
+    const commentButton = header.querySelector<HTMLButtonElement>(
+      'button[aria-label="Comment on this file"]',
+    );
     expect(commentButton).not.toBeNull();
     await act(async () => commentButton!.click());
-    const save = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === 'Save' && !b.disabled);
+    const save = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find(
+      (b) => b.textContent?.trim() === 'Save' && !b.disabled,
+    );
     expect(save).toBeDefined();
     await act(async () => save!.click());
 
-    expect(added).toEqual([{ filePath: 'src/harvest.ts', text: 'Bob Tully: the log shows the late crate.', images: [picture, logFile] }]);
+    expect(added).toEqual([
+      {
+        filePath: 'src/harvest.ts',
+        text: 'Bob Tully: the log shows the late crate.',
+        images: [picture, logFile],
+      },
+    ]);
   });
 
   test("the file's saved comment shows its picture and its file in the header's slot", async () => {
     const saved: CodeAnnotation = {
-      id: 'c1', type: 'comment', scope: 'file', filePath: 'src/harvest.ts', lineStart: 1, lineEnd: 1, side: 'new',
-      images: [picture, logFile], createdAt: 1,
+      id: 'c1',
+      type: 'comment',
+      scope: 'file',
+      filePath: 'src/harvest.ts',
+      lineStart: 1,
+      lineEnd: 1,
+      side: 'new',
+      images: [picture, logFile],
+      createdAt: 1,
     };
     await mount(view({ annotations: [saved] }));
     const header = await mount(<>{renderCustomHeader(items.get('src/harvest.ts')!)}</>);
-    const names = Array.from(header.querySelectorAll('[data-annotation-id="c1"] [data-file-comment-attachments] [title]')).map((n) => n.getAttribute('title'));
+    const names = Array.from(
+      header.querySelectorAll('[data-annotation-id="c1"] [data-file-comment-attachments] [title]'),
+    ).map((n) => n.getAttribute('title'));
     expect(names).toEqual(['shed-roof', 'harvest.log']);
   });
 });

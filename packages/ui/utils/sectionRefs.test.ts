@@ -69,11 +69,17 @@ describe('parseSectionRefs', () => {
 
   test('takes the longest heading title that matches', () => {
     const nested = buildSectionRefIndex([heading('a', '3.1'), heading('b', '3.1 Scope')]);
-    expect(parseSectionRefs('#3.1 Scope', nested)).toEqual([{ label: '3.1 Scope', anchor: '3-1-scope' }]);
+    expect(parseSectionRefs('#3.1 Scope', nested)).toEqual([
+      { label: '3.1 Scope', anchor: '3-1-scope' },
+    ]);
   });
 
   test('a title shared by two headings links to neither', () => {
-    const dup = buildSectionRefIndex([heading('a', 'Notes'), heading('b', 'Notes'), heading('c', 'End')]);
+    const dup = buildSectionRefIndex([
+      heading('a', 'Notes'),
+      heading('b', 'Notes'),
+      heading('c', 'End'),
+    ]);
     expect(parseSectionRefs('#Notes', dup)).toEqual(['#Notes']);
     expect(parseSectionRefs('#End', dup)).toHaveLength(1);
   });

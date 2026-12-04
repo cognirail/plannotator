@@ -1,5 +1,5 @@
-import { classifyFindingPlacement } from "@plannotator/shared/external-annotation";
-import { toRelativePath } from "./path-utils";
+import { classifyFindingPlacement } from '@plannotator/shared/external-annotation';
+import { toRelativePath } from './path-utils';
 
 /**
  * Shared review-finding model + transform.
@@ -14,7 +14,7 @@ import { toRelativePath } from "./path-utils";
  * code_location — and it maps separately.)
  */
 
-export type ReviewSeverity = "important" | "nit" | "pre_existing";
+export type ReviewSeverity = 'important' | 'nit' | 'pre_existing';
 
 export interface ReviewFinding {
   severity: ReviewSeverity;
@@ -52,18 +52,20 @@ export function transformSeverityFindings(
   pathTransform?: (path: string) => string,
 ): ReviewAnnotationInput[] {
   return findings.map((f) => {
-    const rawFile = typeof f.file === "string" ? f.file : "";
+    const rawFile = typeof f.file === 'string' ? f.file : '';
     const filePath = rawFile
-      ? (pathTransform ? pathTransform(toRelativePath(rawFile, cwd)) : toRelativePath(rawFile, cwd))
-      : "";
+      ? pathTransform
+        ? pathTransform(toRelativePath(rawFile, cwd))
+        : toRelativePath(rawFile, cwd)
+      : '';
     const placement = classifyFindingPlacement(filePath, f.line, f.end_line);
     return {
       source,
       filePath: placement.filePath,
       lineStart: placement.lineStart,
       lineEnd: placement.lineEnd,
-      type: "comment",
-      side: "new",
+      type: 'comment',
+      side: 'new',
       scope: placement.scope,
       text: `[${f.severity}] ${f.description}`,
       severity: f.severity,

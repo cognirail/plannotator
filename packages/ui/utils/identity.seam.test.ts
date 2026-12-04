@@ -30,7 +30,10 @@ describe('IdentityProvider seam', () => {
   it('routes getIdentity() through the fake provider', () => {
     const calls: string[] = [];
     const fake = {
-      getIdentity: () => { calls.push('getIdentity'); return 'workspace-user@example.com'; },
+      getIdentity: () => {
+        calls.push('getIdentity');
+        return 'workspace-user@example.com';
+      },
       isCurrentUser: (_author: string | undefined) => false,
     };
 
@@ -43,7 +46,7 @@ describe('IdentityProvider seam', () => {
   });
 
   it('routes isCurrentUser() through the fake provider', () => {
-    const checked: Array<string | undefined> = [];
+    const checked: (string | undefined)[] = [];
     const fake = {
       getIdentity: () => 'user@example.com',
       isCurrentUser: (author: string | undefined) => {

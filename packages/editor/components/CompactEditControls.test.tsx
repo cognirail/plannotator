@@ -7,9 +7,9 @@ describe('CompactEditControls', () => {
   test('keeps source-file Save and Cancel in a normal-flow touch row', () => {
     const html = renderToStaticMarkup(
       <CompactEditControls
-        documentTitle="notes.md"
+        documentTitle='notes.md'
         sourceBacked
-        saveStatus="dirty"
+        saveStatus='dirty'
         cancelMode
         confirmDiscard={false}
         onSave={() => {}}
@@ -29,7 +29,7 @@ describe('CompactEditControls', () => {
   test('uses Done for plan edits and a clear second-step discard label', () => {
     const plan = renderToStaticMarkup(
       <CompactEditControls
-        documentTitle="Plan"
+        documentTitle='Plan'
         sourceBacked={false}
         saveStatus={undefined}
         cancelMode={false}
@@ -40,9 +40,9 @@ describe('CompactEditControls', () => {
     );
     const discard = renderToStaticMarkup(
       <CompactEditControls
-        documentTitle="notes.md"
+        documentTitle='notes.md'
         sourceBacked
-        saveStatus="dirty"
+        saveStatus='dirty'
         cancelMode
         confirmDiscard
         onSave={() => {}}

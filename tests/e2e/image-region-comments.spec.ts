@@ -50,7 +50,10 @@ h1{margin:0 0 4px;font-size:30px}p{margin:0 0 30px;color:#52525b}
 </div>`;
 
 async function sheetPng(browser: Browser): Promise<Buffer> {
-  const maker = await browser.newContext({ viewport: { width: 1832, height: 726 }, deviceScaleFactor: 2 });
+  const maker = await browser.newContext({
+    viewport: { width: 1832, height: 726 },
+    deviceScaleFactor: 2,
+  });
   const page = await maker.newPage();
   await page.setContent(SHEET);
   const bytes = await page.screenshot();
@@ -83,7 +86,10 @@ interface Session {
 }
 
 /** A CLI session in a scratch folder: `annotate <doc>`, or plan review (`plannotator` reading a PermissionRequest on stdin). */
-async function start(kind: 'annotate' | 'plan', browser: Browser): Promise<Session & { root: string }> {
+async function start(
+  kind: 'annotate' | 'plan',
+  browser: Browser,
+): Promise<Session & { root: string }> {
   expect(existsSync(binary), `build the binary first: ${binary}`).toBe(true);
   const root = inboxScratch('plannotator-image-regions-e2e-');
   const dataDir = join(root, 'data');
@@ -108,7 +114,11 @@ async function start(kind: 'annotate' | 'plan', browser: Browser): Promise<Sessi
   if (kind === 'annotate') {
     const doc = join(root, 'PLAN.md');
     writeFileSync(doc, DOC('figures/status-colors.png'));
-    child = spawn(binary, ['annotate', doc], { env, cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
+    child = spawn(binary, ['annotate', doc], {
+      env,
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
   } else {
     child = spawn(binary, [], { env, cwd: root, stdio: ['pipe', 'pipe', 'ignore'] });
     child.stdin!.end(
@@ -126,8 +136,12 @@ async function start(kind: 'annotate' | 'plan', browser: Browser): Promise<Sessi
   child.stdout!.on('data', (chunk) => {
     out += String(chunk);
   });
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
@@ -146,7 +160,11 @@ async function start(kind: 'annotate' | 'plan', browser: Browser): Promise<Sessi
   return { url, child, root, stdout: () => out, close };
 }
 
-async function open(browser: Browser, url: string, options: Parameters<Browser['newContext']>[0] = {}): Promise<{ context: BrowserContext; page: Page }> {
+async function open(
+  browser: Browser,
+  url: string,
+  options: Parameters<Browser['newContext']>[0] = {},
+): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
   await context.addCookies(
     [
@@ -175,7 +193,12 @@ async function stageGeometry(page: Page) {
 }
 
 /** Drag a box over image pixels (x0, y0) to (x1, y1) with the mouse. */
-async function drawBox(page: Page, from: [number, number], to: [number, number], mid?: () => Promise<void>) {
+async function drawBox(
+  page: Page,
+  from: [number, number],
+  to: [number, number],
+  mid?: () => Promise<void>,
+) {
   const { at } = await stageGeometry(page);
   const a = at(...from);
   const b = at(...to);
@@ -187,7 +210,9 @@ async function drawBox(page: Page, from: [number, number], to: [number, number],
   await page.mouse.up();
 }
 
-test('annotate: draw a box, comment, see it drawn and listed, zoom to it from the drawer, survive a reload, reach the agent', async ({ browser }) => {
+test('annotate: draw a box, comment, see it drawn and listed, zoom to it from the drawer, survive a reload, reach the agent', async ({
+  browser,
+}) => {
   const session = await start('annotate', browser);
   try {
     for (const scheme of ['light', 'dark'] as const) {
@@ -212,7 +237,16 @@ test('annotate: draw a box, comment, see it drawn and listed, zoom to it from th
       const before = scheme === 'light' ? 0 : 1;
       await expect(viewer.locator('[data-region-count]')).toHaveText(String(before));
       // Light: the "paused" chip; dark: the Legend (image pixels at 2×).
-      const target: [[number, number], [number, number]] = scheme === 'light' ? [[1240, 300], [1660, 470]] : [[2380, 290], [2750, 730]];
+      const target: [[number, number], [number, number]] =
+        scheme === 'light'
+          ? [
+              [1240, 300],
+              [1660, 470],
+            ]
+          : [
+              [2380, 290],
+              [2750, 730],
+            ];
       await drawBox(page, target[0], target[1], async () => {
         await expect(viewer.locator('[data-region-draft]')).toBeVisible();
         await expect(viewer.locator('[data-region-size]')).toHaveText(/^\d+ × \d+$/);
@@ -224,13 +258,25 @@ test('annotate: draw a box, comment, see it drawn and listed, zoom to it from th
       // Beside the box, not over it.
       const pendingBox = (await viewer.locator('[data-region-pending]').boundingBox())!;
       const composerBox = (await composer.boundingBox())!;
-      expect(composerBox.x >= pendingBox.x + pendingBox.width || composerBox.x + composerBox.width <= pendingBox.x).toBe(true);
-      const text = scheme === 'light' ? 'The paused chip should be grey, not orange.' : 'The legend still lists Blocked; we removed that state in v2.0.';
+      expect(
+        composerBox.x >= pendingBox.x + pendingBox.width ||
+          composerBox.x + composerBox.width <= pendingBox.x,
+      ).toBe(true);
+      const text =
+        scheme === 'light'
+          ? 'The paused chip should be grey, not orange.'
+          : 'The legend still lists Blocked; we removed that state in v2.0.';
       await composer.locator('textarea').fill(text);
       await shot(page, `desk-composer-${scheme}`);
       // The draft autosave is debounced: wait for it to land, so the next
       // session's Restore finds it (it is not flushed when the page closes).
-      const draftSaved = page.waitForResponse((r) => r.url().endsWith('/api/draft') && r.request().method() === 'POST' && r.ok() && (r.request().postData() ?? '').includes(text));
+      const draftSaved = page.waitForResponse(
+        (r) =>
+          r.url().endsWith('/api/draft') &&
+          r.request().method() === 'POST' &&
+          r.ok() &&
+          (r.request().postData() ?? '').includes(text),
+      );
       await composer.getByRole('button', { name: 'Save' }).click();
       await draftSaved;
       await expect(composer).toBeHidden();
@@ -255,7 +301,9 @@ test('annotate: draw a box, comment, see it drawn and listed, zoom to it from th
       const zoomBefore = await viewer.locator('[data-lightbox-zoom]').textContent();
       await card.click();
       await expect(viewer.locator('[data-region-selected]')).toHaveCount(1);
-      await expect.poll(() => viewer.locator('[data-lightbox-zoom]').textContent()).not.toBe(zoomBefore);
+      await expect
+        .poll(() => viewer.locator('[data-lightbox-zoom]').textContent())
+        .not.toBe(zoomBefore);
       await shot(page, `desk-drawer-${scheme}`);
       // Escape from the drawer closes it, then the viewer.
       await card.focus();
@@ -277,7 +325,9 @@ test('annotate: draw a box, comment, see it drawn and listed, zoom to it from th
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     await page.getByRole('button', { name: /^Annotations/ }).click();
     const output = page.locator('pre').filter({ hasText: 'Region:' });
-    await expect(output).toContainText('Feedback on a region of the image figures/status-colors.png');
+    await expect(output).toContainText(
+      'Feedback on a region of the image figures/status-colors.png',
+    );
     await expect(output).toContainText('Image: figures/status-colors.png (line 8)');
     await expect(output).toContainText(/Region: x=\d+ y=\d+ w=\d+ h=\d+ \(of 3664×1452\)/);
     await expect(output).toContainText('> The paused chip should be grey, not orange.');
@@ -288,7 +338,9 @@ test('annotate: draw a box, comment, see it drawn and listed, zoom to it from th
   }
 });
 
-test('plan review: a region comment reaches the agent when feedback is sent', async ({ browser }) => {
+test('plan review: a region comment reaches the agent when feedback is sent', async ({
+  browser,
+}) => {
   const session = await start('plan', browser);
   try {
     const { context, page } = await open(browser, session.url);
@@ -314,11 +366,19 @@ test('plan review: a region comment reaches the agent when feedback is sent', as
   }
 });
 
-test('phone: the switch sits at the bottom, one finger draws, the composer and the drawer are sheets', async ({ browser }) => {
+test('phone: the switch sits at the bottom, one finger draws, the composer and the drawer are sheets', async ({
+  browser,
+}) => {
   for (const scheme of ['light', 'dark'] as const) {
     const session = await start('annotate', browser);
     try {
-      const { context, page } = await open(browser, session.url, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme });
+      const { context, page } = await open(browser, session.url, {
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+        colorScheme: scheme,
+      });
       await page.locator('article img.cursor-zoom-in').click();
       const viewer = page.locator('[data-image-lightbox]');
       const strip = viewer.locator('[data-region-strip]');
@@ -328,7 +388,9 @@ test('phone: the switch sits at the bottom, one finger draws, the composer and t
       // At the bottom of the stage, in thumb reach.
       expect(stripBox.y).toBeGreaterThan(stageBox.y + stageBox.height / 2);
       await viewer.getByRole('radio', { name: 'Region' }).tap();
-      await expect(viewer.locator('[data-region-hint]')).toHaveText('One finger draws · two fingers move the image');
+      await expect(viewer.locator('[data-region-hint]')).toHaveText(
+        'One finger draws · two fingers move the image',
+      );
       // In Region a tap beside the image does not close the viewer (in Move it does, #2067).
       await page.touchscreen.tap(stageBox.x + stageBox.width / 2, stageBox.y + 90);
       await page.waitForTimeout(400);
@@ -338,16 +400,24 @@ test('phone: the switch sits at the bottom, one finger draws, the composer and t
       const a = at(scheme === 'light' ? 1240 : 2400, 300);
       const b = at(scheme === 'light' ? 1700 : 3000, 900);
       const cdp = await context.newCDPSession(page);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x, y: a.y }] });
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: a.x, y: a.y }],
+      });
       for (let i = 1; i <= 6; i += 1) {
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + ((b.x - a.x) * i) / 6, y: a.y + ((b.y - a.y) * i) / 6 }] });
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: a.x + ((b.x - a.x) * i) / 6, y: a.y + ((b.y - a.y) * i) / 6 }],
+        });
       }
       await expect(viewer.locator('[data-region-draft]')).toBeVisible();
       await shot(page, `phone-draw-${scheme}`);
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       const composer = page.locator('[data-comment-popover]');
       await expect(composer).toBeVisible();
-      await composer.locator('textarea').fill(scheme === 'light' ? 'Paused should read as waiting.' : 'Done is too saturated.');
+      await composer
+        .locator('textarea')
+        .fill(scheme === 'light' ? 'Paused should read as waiting.' : 'Done is too saturated.');
       await shot(page, `phone-composer-${scheme}`);
       await composer.getByRole('button', { name: 'Save' }).click();
       await expect(viewer.locator('[data-region-box]')).toHaveCount(1);

@@ -14,7 +14,9 @@ export function useActiveSection(
   useEffect(() => {
     const contentContainer = containerRef.current ?? scrollElement;
     const viewport = scrollElement ?? contentContainer;
-    if (!contentContainer || !viewport) return;
+    if (!contentContainer || !viewport) {
+      return;
+    }
 
     const refresh = () => {
       // Read current nodes, not a count-keyed snapshot: another document can
@@ -25,17 +27,24 @@ export function useActiveSection(
       const readingLine = getScrollViewportRect(viewport).top + CONTENTS_ACTIVATION_OFFSET;
       let current: HTMLElement | null = null;
       for (const heading of headings) {
-        if (heading.getClientRects().length === 0) continue;
+        if (heading.getClientRects().length === 0) {
+          continue;
+        }
         current ??= heading;
-        if (heading.getBoundingClientRect().top <= readingLine) current = heading;
-        else break;
+        if (heading.getBoundingClientRect().top <= readingLine) {
+          current = heading;
+        } else {
+          break;
+        }
       }
       setActiveId(current?.dataset.blockId ?? null);
     };
 
     let frame: number | null = null;
     const scheduleRefresh = () => {
-      if (frame !== null) return;
+      if (frame !== null) {
+        return;
+      }
       frame = requestAnimationFrame(() => {
         frame = null;
         refresh();
@@ -44,15 +53,23 @@ export function useActiveSection(
     refresh();
     const removeScrollListener = addScrollViewportListener(viewport, scheduleRefresh);
     window.addEventListener('resize', scheduleRefresh);
-    const resizeObserver = typeof ResizeObserver === 'undefined'
-      ? null : new ResizeObserver(scheduleRefresh);
+    const resizeObserver =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleRefresh);
     resizeObserver?.observe(contentContainer);
-    if (viewport !== contentContainer) resizeObserver?.observe(viewport);
+    if (viewport !== contentContainer) {
+      resizeObserver?.observe(viewport);
+    }
     const mutationObserver = new MutationObserver(scheduleRefresh);
-    mutationObserver.observe(contentContainer, { childList: true, characterData: true, subtree: true });
+    mutationObserver.observe(contentContainer, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
 
     return () => {
-      if (frame !== null) cancelAnimationFrame(frame);
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+      }
       removeScrollListener();
       window.removeEventListener('resize', scheduleRefresh);
       resizeObserver?.disconnect();

@@ -19,26 +19,26 @@ export interface PlanDenyFeedbackOptions {
 
 export interface AnnotateFileFeedbackOptions {
   filePath: string;
-  fileHeader?: "File" | "Folder" | string;
+  fileHeader?: 'File' | 'Folder' | string;
 }
 
 export const planDenyFeedback = (
   feedback: string,
-  toolName: string = "ExitPlanMode",
+  toolName: string = 'ExitPlanMode',
   options?: PlanDenyFeedbackOptions,
 ): string => {
   const planFileRule = options?.planFilePath
     ? `- Your plan is saved at: ${options.planFilePath}\n  You can edit this file to make targeted changes, then pass its path to ${toolName}.\n`
-    : "";
+    : '';
 
-  return `YOUR PLAN WAS NOT APPROVED.\n\nYou MUST revise the plan to address ALL of the feedback below before calling ${toolName} again.\n\nRules:\n${planFileRule}- Do not resubmit the same plan unchanged.\n- Do NOT change the plan title (first # heading) unless the user explicitly asks you to.\n\n${feedback || "Plan changes requested"}`;
+  return `YOUR PLAN WAS NOT APPROVED.\n\nYou MUST revise the plan to address ALL of the feedback below before calling ${toolName} again.\n\nRules:\n${planFileRule}- Do not resubmit the same plan unchanged.\n- Do NOT change the plan title (first # heading) unless the user explicitly asks you to.\n\n${feedback || 'Plan changes requested'}`;
 };
 
 export const annotateFileFeedback = (
   feedback: string,
   options: AnnotateFileFeedbackOptions,
 ): string => {
-  const fileHeader = options.fileHeader ?? "File";
+  const fileHeader = options.fileHeader ?? 'File';
   return `# Markdown Annotations\n\n${fileHeader}: ${options.filePath}\n\n${feedback}\n\nPlease address the annotation feedback above.`;
 };
 
@@ -72,9 +72,9 @@ export interface AnnotateFeedbackTemplates {
 }
 
 export type ClipboardFeedbackContext =
-  | { mode: "plan-review" }
-  | { mode: "annotate-file"; template?: string; filePath: string; fileHeader?: string }
-  | { mode: "annotate-message"; template?: string };
+  | { mode: 'plan-review' }
+  | { mode: 'annotate-file'; template?: string; filePath: string; fileHeader?: string }
+  | { mode: 'annotate-message'; template?: string };
 
 /**
  * Mode-aware wrapper for the clipboard Copy paths (#1107).
@@ -90,12 +90,12 @@ export const wrapFeedbackForClipboard = (
   feedback: string,
   context: ClipboardFeedbackContext,
 ): string => {
-  if (context.mode === "annotate-file") {
+  if (context.mode === 'annotate-file') {
     if (context.template) {
       return applyFeedbackTemplate(context.template, {
         feedback,
         filePath: context.filePath,
-        fileHeader: context.fileHeader ?? "File",
+        fileHeader: context.fileHeader ?? 'File',
       });
     }
     return annotateFileFeedback(feedback, {
@@ -103,7 +103,7 @@ export const wrapFeedbackForClipboard = (
       fileHeader: context.fileHeader,
     });
   }
-  if (context.mode === "annotate-message") {
+  if (context.mode === 'annotate-message') {
     if (context.template) {
       return applyFeedbackTemplate(context.template, { feedback });
     }

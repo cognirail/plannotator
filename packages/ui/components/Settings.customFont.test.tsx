@@ -21,19 +21,25 @@ async function openEditorTab(): Promise<void> {
   root = createRoot(host);
   await act(async () => {
     root!.render(
-      <Settings taterMode={false} onTaterModeChange={() => {}} mode="review" externalOpen />,
+      <Settings taterMode={false} onTaterModeChange={() => {}} mode='review' externalOpen />,
     );
   });
-  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
-    .find((button) => button.textContent?.trim() === 'Reviews');
-  if (!tab) throw new Error('review display tab did not render');
+  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+    (button) => button.textContent?.trim() === 'Reviews',
+  );
+  if (!tab) {
+    throw new Error('review display tab did not render');
+  }
   await act(async () => tab.click());
 }
 
 function fontSelect(): HTMLSelectElement {
-  const select = Array.from(document.querySelectorAll<HTMLSelectElement>('select'))
-    .find((el) => Array.from(el.options).some((opt) => opt.textContent === 'Custom…'));
-  if (!select) throw new Error('code font select not found');
+  const select = Array.from(document.querySelectorAll<HTMLSelectElement>('select')).find((el) =>
+    Array.from(el.options).some((opt) => opt.textContent === 'Custom…'),
+  );
+  if (!select) {
+    throw new Error('code font select not found');
+  }
   return select;
 }
 
@@ -59,11 +65,15 @@ async function type(input: HTMLInputElement, value: string): Promise<void> {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 beforeEach(() => {
-  if (hasDom) configStore.set('diffFontFamily', '');
+  if (hasDom) {
+    configStore.set('diffFontFamily', '');
+  }
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;

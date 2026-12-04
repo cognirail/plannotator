@@ -32,12 +32,14 @@ export const Canvas: React.FC<CanvasProps> = ({
   const render = useCallback(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    if (!canvas || !ctx) {
+      return;
+    }
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Render completed strokes
-    strokes.forEach(stroke => renderStroke(ctx, stroke));
+    strokes.forEach((stroke) => renderStroke(ctx, stroke));
 
     // Render current stroke
     if (currentStroke) {
@@ -54,7 +56,9 @@ export const Canvas: React.FC<CanvasProps> = ({
   const handleImageLoad = () => {
     const img = imageRef.current;
     const canvas = canvasRef.current;
-    if (!img || !canvas) return;
+    if (!img || !canvas) {
+      return;
+    }
 
     // Match canvas to displayed image size
     canvas.width = img.clientWidth;
@@ -67,7 +71,9 @@ export const Canvas: React.FC<CanvasProps> = ({
   // Get point from pointer event relative to canvas
   const getPoint = (e: React.PointerEvent): Point => {
     const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0 };
+    if (!canvas) {
+      return { x: 0, y: 0 };
+    }
 
     const rect = canvas.getBoundingClientRect();
     return {
@@ -85,29 +91,33 @@ export const Canvas: React.FC<CanvasProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDrawing.current) return;
+    if (!isDrawing.current) {
+      return;
+    }
     onStrokeMove(getPoint(e));
   };
 
   const handlePointerUp = () => {
-    if (!isDrawing.current) return;
+    if (!isDrawing.current) {
+      return;
+    }
     isDrawing.current = false;
     onStrokeEnd();
   };
 
   return (
-    <div ref={containerRef} className="relative inline-block">
+    <div ref={containerRef} className='relative inline-block'>
       <img
         ref={imageRef}
         src={imageSrc}
-        alt="Annotate"
+        alt='Annotate'
         onLoad={handleImageLoad}
-        className="max-w-[85vw] max-h-[70vh] rounded-lg"
+        className='max-w-[85vw] max-h-[70vh] rounded-lg'
         draggable={false}
       />
       <canvas
         ref={canvasRef}
-        className="absolute inset-0 cursor-crosshair touch-none"
+        className='absolute inset-0 cursor-crosshair touch-none'
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

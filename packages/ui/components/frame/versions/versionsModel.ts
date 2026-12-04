@@ -1,20 +1,20 @@
-export const NO_NAME_RECORDED = "No name recorded";
+export const NO_NAME_RECORDED = 'No name recorded';
 
 export const FOLD_GAP_MS = 30 * 60_000;
 
 export type VersionAuthor =
-  | { readonly kind: "person"; readonly name: string; readonly key: string }
+  | { readonly kind: 'person'; readonly name: string; readonly key: string }
   | {
-      readonly kind: "agent";
+      readonly kind: 'agent';
       readonly id: string;
       readonly agentKind: string;
       readonly name: string;
       readonly line: string;
     }
-  | { readonly kind: "unnamed" }
-  | { readonly kind: "pending" }
+  | { readonly kind: 'unnamed' }
+  | { readonly kind: 'pending' }
   /** No author line at all, for a host whose versions mostly have no person's name. */
-  | { readonly kind: "none" };
+  | { readonly kind: 'none' };
 
 export interface FrameVersionEntry {
   readonly key: string;
@@ -34,13 +34,13 @@ export interface FrameVersionEntry {
 
 export interface VersionDecision {
   readonly label: string;
-  readonly tone: "positive" | "negative" | "neutral";
+  readonly tone: 'positive' | 'negative' | 'neutral';
 }
 
 export type VersionItem =
-  | { readonly kind: "one"; readonly entry: FrameVersionEntry }
+  | { readonly kind: 'one'; readonly entry: FrameVersionEntry }
   | {
-      readonly kind: "fold";
+      readonly kind: 'fold';
       readonly key: string;
       readonly entries: readonly FrameVersionEntry[];
       readonly open: boolean;
@@ -48,32 +48,42 @@ export type VersionItem =
     };
 
 export function authorWords(author: VersionAuthor): string {
-  if (author.kind === "person") return author.name;
-  if (author.kind === "agent") {
-    return author.line === "" ? author.name : `${author.name} ${author.line}`;
+  if (author.kind === 'person') {
+    return author.name;
   }
-  if (author.kind === "pending" || author.kind === "none") return "";
+  if (author.kind === 'agent') {
+    return author.line === '' ? author.name : `${author.name} ${author.line}`;
+  }
+  if (author.kind === 'pending' || author.kind === 'none') {
+    return '';
+  }
   return NO_NAME_RECORDED;
 }
 
 function foldKey(author: VersionAuthor): string | null {
-  if (author.kind === "person") return author.key;
-  if (author.kind === "agent") return `agent:${author.id}`;
+  if (author.kind === 'person') {
+    return author.key;
+  }
+  if (author.kind === 'agent') {
+    return `agent:${author.id}`;
+  }
   return null;
 }
 
-export function versionTitle(entry: Pick<FrameVersionEntry, "number">): string {
-  return entry.number === null ? "Earlier version" : `Version ${entry.number}`;
+export function versionTitle(entry: Pick<FrameVersionEntry, 'number'>): string {
+  return entry.number === null ? 'Earlier version' : `Version ${entry.number}`;
 }
 
-export function versionTag(entry: Pick<FrameVersionEntry, "number">): string {
-  return entry.number === null ? "Earlier" : `v${entry.number}`;
+export function versionTag(entry: Pick<FrameVersionEntry, 'number'>): string {
+  return entry.number === null ? 'Earlier' : `v${entry.number}`;
 }
 
 export function foldTag(entries: readonly FrameVersionEntry[]): string {
   const newest = entries[0]?.number ?? null;
   const oldest = entries.at(-1)?.number ?? null;
-  if (newest === null || oldest === null) return `${entries.length} saves`;
+  if (newest === null || oldest === null) {
+    return `${entries.length} saves`;
+  }
   return `v${oldest} to v${newest}`;
 }
 
@@ -84,7 +94,9 @@ export function compareEntry(entries: readonly FrameVersionEntry[]): FrameVersio
 export function foldTitle(entries: readonly FrameVersionEntry[]): string {
   const newest = entries[0]?.number ?? null;
   const oldest = entries.at(-1)?.number ?? null;
-  if (newest === null || oldest === null) return `${entries.length} versions`;
+  if (newest === null || oldest === null) {
+    return `${entries.length} versions`;
+  }
   return `Versions ${oldest} to ${newest}`;
 }
 
@@ -106,14 +118,16 @@ export function versionItems(
     if (run.length >= 2) {
       const key = foldKeyOf(run);
       items.push({
-        kind: "fold",
+        kind: 'fold',
         key,
         entries: run,
         open: run.some((entry) => opened.has(entry.key)),
         holdsViewing: run.some((entry) => entry.viewing),
       });
     } else {
-      for (const entry of run) items.push({ kind: "one", entry });
+      for (const entry of run) {
+        items.push({ kind: 'one', entry });
+      }
     }
     run = [];
   };
@@ -124,9 +138,14 @@ export function versionItems(
       folds(entry) &&
       foldKey(entry.author) === foldKey(last.author) &&
       Date.parse(last.createdAt) - Date.parse(entry.createdAt) <= FOLD_GAP_MS;
-    if (!joins) flush();
-    if (folds(entry)) run.push(entry);
-    else items.push({ kind: "one", entry });
+    if (!joins) {
+      flush();
+    }
+    if (folds(entry)) {
+      run.push(entry);
+    } else {
+      items.push({ kind: 'one', entry });
+    }
   }
   flush();
   return items;
@@ -134,7 +153,9 @@ export function versionItems(
 
 export function foldHoldingViewing(items: readonly VersionItem[]): string | null {
   for (const item of items) {
-    if (item.kind === "fold" && item.holdsViewing) return item.key;
+    if (item.kind === 'fold' && item.holdsViewing) {
+      return item.key;
+    }
   }
   return null;
 }

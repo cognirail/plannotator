@@ -19,7 +19,12 @@ const PATCH = [
   ' keep',
 ].join('\n');
 
-const METRICS: RowMetrics = { headerHeight: 32, lineHeight: 20, separatorHeight: 20, paddingBottom: 8 };
+const METRICS: RowMetrics = {
+  headerHeight: 32,
+  lineHeight: 20,
+  separatorHeight: 20,
+  paddingBottom: 8,
+};
 
 function files(split: boolean): Map<string, MinimapFile> {
   const model = buildFileRowModel(PATCH, { split, expandUnchanged: false });
@@ -40,7 +45,12 @@ describe('minimap marker positions', () => {
       METRICS,
       700,
     );
-    const bands = changeBands(layout, METRICS).map(({ kind, top, height, dim }) => ({ kind, top, height, dim }));
+    const bands = changeBands(layout, METRICS).map(({ kind, top, height, dim }) => ({
+      kind,
+      top,
+      height,
+      dim,
+    }));
     expect(bands).toEqual([
       { kind: 'add', top: 100 + 32 + 60, height: 40, dim: false },
       { kind: 'del', top: 100 + 32 + 40, height: 20, dim: false },
@@ -50,7 +60,12 @@ describe('minimap marker positions', () => {
   });
 
   test('split: a deletion and its addition share a row', () => {
-    const layout = placeFiles([{ id: 'a', top: 0, height: 32 + 120 + 8, collapsed: false }], files(true), METRICS, 400);
+    const layout = placeFiles(
+      [{ id: 'a', top: 0, height: 32 + 120 + 8, collapsed: false }],
+      files(true),
+      METRICS,
+      400,
+    );
     const bands = changeBands(layout, METRICS);
     expect(bands.map((b) => [b.kind, b.top, b.height])).toEqual([
       ['add', 32 + 40, 40],
@@ -59,16 +74,34 @@ describe('minimap marker positions', () => {
   });
 
   test('a collapsed file draws no change bands, and a comment on it marks the header', () => {
-    const layout = placeFiles([{ id: 'a', top: 50, height: 32, collapsed: true }], files(false), METRICS, 400);
+    const layout = placeFiles(
+      [{ id: 'a', top: 50, height: 32, collapsed: true }],
+      files(false),
+      METRICS,
+      400,
+    );
     expect(changeBands(layout, METRICS)).toEqual([]);
-    expect(markBands(layout, [{ itemId: 'a', kind: 'comment', side: 'new', lineStart: 11, lineEnd: 11 }], METRICS)).toEqual([
-      { kind: 'comment', top: 50, height: 32, dim: false },
-    ]);
+    expect(
+      markBands(
+        layout,
+        [{ itemId: 'a', kind: 'comment', side: 'new', lineStart: 11, lineEnd: 11 }],
+        METRICS,
+      ),
+    ).toEqual([{ kind: 'comment', top: 50, height: 32, dim: false }]);
   });
 
   test('a comment lands on its line, and a point in the strip resolves back to that line', () => {
-    const layout = placeFiles([{ id: 'a', top: 0, height: 180, collapsed: false }], files(false), METRICS, 400);
-    const [comment] = markBands(layout, [{ itemId: 'a', kind: 'comment', side: 'new', lineStart: 12, lineEnd: 12 }], METRICS);
+    const layout = placeFiles(
+      [{ id: 'a', top: 0, height: 180, collapsed: false }],
+      files(false),
+      METRICS,
+      400,
+    );
+    const [comment] = markBands(
+      layout,
+      [{ itemId: 'a', kind: 'comment', side: 'new', lineStart: 12, lineEnd: 12 }],
+      METRICS,
+    );
     expect(comment.top).toBe(32 + 80);
     const hit = hitTest(layout, comment.top + 5, METRICS);
     expect(hit?.file.id).toBe('a');
@@ -93,13 +126,20 @@ describe('minimap marker positions', () => {
 
   test('a +80/−80 file reads clearly heavier than a +2/−2 file when both are a few pixels tall on the strip', () => {
     const changed = (n: number) =>
-      buildFileRowModel(['@@ -1,' + n + ' +1,' + n + ' @@', ...Array.from({ length: n }, () => '-old'), ...Array.from({ length: n }, () => '+new')].join('\n'), { split: true, expandUnchanged: false });
+      buildFileRowModel(
+        [
+          '@@ -1,' + n + ' +1,' + n + ' @@',
+          ...Array.from({ length: n }, () => '-old'),
+          ...Array.from({ length: n }, () => '+new'),
+        ].join('\n'),
+        { split: true, expandUnchanged: false },
+      );
     const light = changed(2);
     const heavy = changed(80);
     const layout = placeFiles(
       [
         { id: 'light', top: 0, height: 32 + 2 * 20 + 8, collapsed: false },
-        { id: 'heavy', top: 2_000, height: 32 + 80 * 20 + 8, collapsed: false },
+        { id: 'heavy', top: 2000, height: 32 + 80 * 20 + 8, collapsed: false },
       ],
       new Map([
         ['light', { id: 'light', path: 'light.ts', model: light, viewed: false }],
@@ -108,7 +148,10 @@ describe('minimap marker positions', () => {
       METRICS,
       100_000,
     );
-    const column = rasterize(changeBands(layout, METRICS, 400 / 100_000), 100_000, 800, { smoothRadius: 3, minSegmentBins: 2 }).get('add')!;
+    const column = rasterize(changeBands(layout, METRICS, 400 / 100_000), 100_000, 800, {
+      smoothRadius: 3,
+      minSegmentBins: 2,
+    }).get('add')!;
     const peak = (from: number, to: number) => Math.max(...column.slice(from, to));
     const lightAlpha = densityAlpha(peak(0, 2));
     const heavyAlpha = densityAlpha(peak(16, 24));
@@ -119,11 +162,11 @@ describe('minimap marker positions', () => {
   test('in one big file a dense hunk outshines an isolated one-line change', () => {
     const column = rasterize(
       [
-        { kind: 'add', top: 10_000, height: 8_000, dim: false },
+        { kind: 'add', top: 10_000, height: 8000, dim: false },
         { kind: 'add', top: 60_000, height: 20, dim: false },
       ],
       100_000,
-      1_000,
+      1000,
       { smoothRadius: 3 },
     ).get('add')!;
     const dense = densityAlpha(Math.max(...column.slice(100, 180)));
@@ -137,19 +180,26 @@ describe('minimap marker positions', () => {
     const small = '@@ -10,3 +10,4 @@\n a\n+b\n c\n d';
     expect(hasBigFile([small, big])).toBe(true);
     expect(hasBigFile([small])).toBe(false);
-    expect(minimapShows('auto', 2_400, 800, false)).toBe(false);
-    expect(minimapShows('auto', 2_401, 800, false)).toBe(true);
-    expect(minimapShows('auto', 1_200, 800, true)).toBe(true);
+    expect(minimapShows('auto', 2400, 800, false)).toBe(false);
+    expect(minimapShows('auto', 2401, 800, false)).toBe(true);
+    expect(minimapShows('auto', 1200, 800, true)).toBe(true);
     expect(minimapShows('auto', 700, 800, true)).toBe(false);
     expect(minimapShows('always', 700, 800, false)).toBe(true);
     expect(minimapShows('off', 90_000, 800, true)).toBe(false);
   });
 
   test('a whole-file strip marks the changed lines of its own side, and a wedge where the other side changed', () => {
-    const patch = ['@@ -10,4 +10,5 @@', ' a', '-old', '+new one', '+new two', ' b', ' c'].join('\n');
+    const patch = ['@@ -10,4 +10,5 @@', ' a', '-old', '+new one', '+new two', ' b', ' c'].join(
+      '\n',
+    );
     const current = buildWholeFileRowModel(patch, 'new', 500);
     expect(current.rows).toBe(500);
-    expect([10, 11, 12, 13].map((line) => current.flags[line - 1] & ROW_ADD)).toEqual([0, ROW_ADD, ROW_ADD, 0]);
+    expect([10, 11, 12, 13].map((line) => current.flags[line - 1] & ROW_ADD)).toEqual([
+      0,
+      ROW_ADD,
+      ROW_ADD,
+      0,
+    ]);
     expect(current.flags[13 - 1] & ROW_DEL).toBe(ROW_DEL);
     const original = buildWholeFileRowModel(patch, 'old', 500);
     expect(original.flags[11 - 1] & ROW_DEL).toBe(ROW_DEL);
@@ -161,8 +211,17 @@ describe('minimap marker positions', () => {
     const dpr = 2;
     const width = 13 * dpr;
     const height = 400 * dpr;
-    const layout = placeFiles([{ id: 'a', top: 0, height: 20_000, collapsed: false }], files(false), METRICS, 20_000);
-    const bands = markBands(layout, [{ itemId: 'a', kind: 'moved', side: 'new', lineStart: 10, lineEnd: 10 }], METRICS);
+    const layout = placeFiles(
+      [{ id: 'a', top: 0, height: 20_000, collapsed: false }],
+      files(false),
+      METRICS,
+      20_000,
+    );
+    const bands = markBands(
+      layout,
+      [{ itemId: 'a', kind: 'moved', side: 'new', lineStart: 10, lineEnd: 10 }],
+      METRICS,
+    );
     const painted = new Map<number, { color: string; alpha: number }>();
     const ctx = {
       fillStyle: '',
@@ -170,11 +229,28 @@ describe('minimap marker positions', () => {
       setTransform() {},
       clearRect() {},
       fillRect(x: number, y: number, w: number, h: number) {
-        for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) painted.set(py * width + px, { color: this.fillStyle, alpha: this.globalAlpha });
+        for (let py = y; py < y + h; py++) {
+          for (let px = x; px < x + w; px++) {
+            painted.set(py * width + px, { color: this.fillStyle, alpha: this.globalAlpha });
+          }
+        }
       },
     };
-    const colors: MinimapColors = { add: 'green', del: 'red', mark: 'blue', line: 'grey', other: 'slate' };
-    drawMinimap(ctx as unknown as CanvasRenderingContext2D, { width, height, dpr, coverage: rasterize(bands, layout.contentHeight, height, { minSegmentBins: dpr }), boundaries: [], colors });
+    const colors: MinimapColors = {
+      add: 'green',
+      del: 'red',
+      mark: 'blue',
+      line: 'grey',
+      other: 'slate',
+    };
+    drawMinimap(ctx as unknown as CanvasRenderingContext2D, {
+      width,
+      height,
+      dpr,
+      coverage: rasterize(bands, layout.contentHeight, height, { minSegmentBins: dpr }),
+      boundaries: [],
+      colors,
+    });
     const rows = new Set<number>();
     for (const [index, pixel] of painted) {
       const x = index % width;
@@ -187,4 +263,3 @@ describe('minimap marker positions', () => {
     expect(rows.size).toBeGreaterThanOrEqual(SEMANTIC_MIN_HEIGHT * dpr);
   });
 });
-

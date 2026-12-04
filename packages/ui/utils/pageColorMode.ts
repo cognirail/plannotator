@@ -27,14 +27,23 @@ function parseColor(value: string): [number, number, number, number] | null {
   const v = value.trim().toLowerCase();
   const fn = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/.exec(v);
   if (fn) {
-    const alpha = fn[4] === undefined ? 1 : fn[4].endsWith('%') ? Number.parseFloat(fn[4]) / 100 : Number(fn[4]);
+    const alpha =
+      fn[4] === undefined
+        ? 1
+        : fn[4].endsWith('%')
+          ? Number.parseFloat(fn[4]) / 100
+          : Number(fn[4]);
     return [Number(fn[1]) / 255, Number(fn[2]) / 255, Number(fn[3]) / 255, alpha];
   }
   const hex = /^#([0-9a-f]{3,8})$/.exec(v);
   if (hex) {
     let h = hex[1]!;
-    if (h.length === 3 || h.length === 4) h = [...h].map((c) => c + c).join('');
-    if (h.length !== 6 && h.length !== 8) return null;
+    if (h.length === 3 || h.length === 4) {
+      h = [...h].map((c) => c + c).join('');
+    }
+    if (h.length !== 6 && h.length !== 8) {
+      return null;
+    }
     const n = (i: number) => Number.parseInt(h.slice(i, i + 2), 16) / 255;
     return [n(0), n(2), n(4), h.length === 8 ? n(6) : 1];
   }
@@ -47,9 +56,17 @@ function luminance([r, g, b]: readonly number[]): number {
 }
 
 function schemeOf(value: string | undefined | null): PageColorMode | 'both' | null {
-  const words = (value ?? '').trim().toLowerCase().split(/\s+/).filter((w) => w === 'light' || w === 'dark');
-  if (words.length === 0) return null;
-  if (words.includes('light') && words.includes('dark')) return 'both';
+  const words = (value ?? '')
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w === 'light' || w === 'dark');
+  if (words.length === 0) {
+    return null;
+  }
+  if (words.includes('light') && words.includes('dark')) {
+    return 'both';
+  }
   return words[0] as PageColorMode;
 }
 
@@ -58,24 +75,46 @@ const MODE_ATTRIBUTES = ['data-theme', 'data-color-mode'] as const;
 const WATCHED = ['class', 'style', ...MODE_ATTRIBUTES];
 
 /** The page's mode right now (see the module doc for the order). */
-export function readPageColorMode(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): PageColorMode {
-  if (!doc) return 'light';
+export function readPageColorMode(
+  doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+): PageColorMode {
+  if (!doc) {
+    return 'light';
+  }
   const html = doc.documentElement;
-  if (html.classList.contains('light')) return 'light';
-  if (html.classList.contains('dark')) return 'dark';
+  if (html.classList.contains('light')) {
+    return 'light';
+  }
+  if (html.classList.contains('dark')) {
+    return 'dark';
+  }
   for (const attribute of MODE_ATTRIBUTES) {
     const value = html.getAttribute(attribute)?.trim().toLowerCase();
-    if (value === 'light' || value === 'dark') return value;
+    if (value === 'light' || value === 'dark') {
+      return value;
+    }
   }
-  if (Array.from(html.classList).some((cls) => cls.startsWith('theme-'))) return 'dark';
+  if (Array.from(html.classList).some((cls) => cls.startsWith('theme-'))) {
+    return 'dark';
+  }
   const view = doc.defaultView;
-  const computed = (el: Element) => (view && typeof view.getComputedStyle === 'function' ? view.getComputedStyle(el) : null);
-  const scheme = schemeOf(html.style.colorScheme) ?? schemeOf(computed(html)?.colorScheme) ?? schemeOf(computed(html)?.getPropertyValue('color-scheme'));
-  if (scheme === 'light' || scheme === 'dark') return scheme;
+  const computed = (el: Element) =>
+    view && typeof view.getComputedStyle === 'function' ? view.getComputedStyle(el) : null;
+  const scheme =
+    schemeOf(html.style.colorScheme) ??
+    schemeOf(computed(html)?.colorScheme) ??
+    schemeOf(computed(html)?.getPropertyValue('color-scheme'));
+  if (scheme === 'light' || scheme === 'dark') {
+    return scheme;
+  }
   for (const el of [doc.body, html]) {
-    if (!el) continue;
+    if (!el) {
+      continue;
+    }
     const bg = parseColor(computed(el)?.backgroundColor ?? '');
-    if (bg && bg[3] > 0.5) return luminance(bg) > 0.4 ? 'light' : 'dark';
+    if (bg && bg[3] > 0.5) {
+      return luminance(bg) > 0.4 ? 'light' : 'dark';
+    }
   }
   if (scheme === 'both' && view && typeof view.matchMedia === 'function') {
     return view.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -89,20 +128,31 @@ let stop: (() => void) | null = null;
 
 function refresh(): void {
   const next = readPageColorMode();
-  if (next === cached) return;
+  if (next === cached) {
+    return;
+  }
   cached = next;
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 function start(): void {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined') {
+    return;
+  }
   const observer = typeof MutationObserver === 'function' ? new MutationObserver(refresh) : null;
   const watch = () => {
     observer?.observe(document.documentElement, { attributes: true, attributeFilter: WATCHED });
-    if (document.body) observer?.observe(document.body, { attributes: true, attributeFilter: WATCHED });
+    if (document.body) {
+      observer?.observe(document.body, { attributes: true, attributeFilter: WATCHED });
+    }
   };
   watch();
-  const media = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const media =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
   media?.addEventListener?.('change', refresh);
   stop = () => {
     observer?.disconnect();

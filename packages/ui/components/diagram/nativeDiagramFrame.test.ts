@@ -20,11 +20,15 @@ const MESSAGE_MAX = 512;
 test('the frame is as tall as the drawing at the frame’s width, plus the margin and the controls band', () => {
   // The harbor drawing as the renderer draws it (1353 x 721) and a wide one, in a message, beside a thread, on a phone.
   const harborDrawn = { width: 1353, height: 721 };
-  expect(widths.map(w => frameFit(w, harborDrawn).height)).toEqual([425, 258, 250]);
-  expect(widths.map(w => frameHeight(w, harborDrawn, MESSAGE_MAX))).toEqual([425, 258, 250]);
-  expect(widths.map(w => frameFit(w, shapes.wide).height)).toEqual([241, 161, 158]);
+  expect(widths.map((w) => frameFit(w, harborDrawn).height)).toEqual([425, 258, 250]);
+  expect(widths.map((w) => frameHeight(w, harborDrawn, MESSAGE_MAX))).toEqual([425, 258, 250]);
+  expect(widths.map((w) => frameFit(w, shapes.wide).height)).toEqual([241, 161, 158]);
   // Flatter than the minimum beside a thread and on a phone: the frame keeps room for a note.
-  expect(widths.map(w => frameHeight(w, shapes.wide, MESSAGE_MAX))).toEqual([241, FRAME_MIN_HEIGHT, FRAME_MIN_HEIGHT]);
+  expect(widths.map((w) => frameHeight(w, shapes.wide, MESSAGE_MAX))).toEqual([
+    241,
+    FRAME_MIN_HEIGHT,
+    FRAME_MIN_HEIGHT,
+  ]);
   // A tall drawing stops at the message's maximum.
   expect(frameHeight(686, shapes.tall, MESSAGE_MAX)).toBe(MESSAGE_MAX);
   // The old frame was a fixed 512 px whatever the shape: a wide drawing in a message now takes well under half of it.
@@ -41,9 +45,16 @@ test('the drawing opens fitted to the frame’s width, with the same margin at i
       expect(right).toBeCloseTo(FRAME_FIT.pad, 5);
       expect(view.y).toBeGreaterThanOrEqual(FRAME_FIT.pad);
       // Nothing of the drawing reaches the band the zoom strip and Ask AI stand in.
-      expect(view.y + content.height * view.scale).toBeLessThanOrEqual(height - FRAME_FIT.bottom + 0.5);
+      expect(view.y + content.height * view.scale).toBeLessThanOrEqual(
+        height - FRAME_FIT.bottom + 0.5,
+      );
       // A frame at its minimum centres the drawing between the top margin and the band.
-      if (height === FRAME_MIN_HEIGHT) expect(view.y - FRAME_FIT.pad).toBeCloseTo(height - FRAME_FIT.bottom - (view.y + content.height * view.scale), 5);
+      if (height === FRAME_MIN_HEIGHT) {
+        expect(view.y - FRAME_FIT.pad).toBeCloseTo(
+          height - FRAME_FIT.bottom - (view.y + content.height * view.scale),
+          5,
+        );
+      }
     }
   }
 });
@@ -64,13 +75,17 @@ test('Fit, once asked for, shows the whole of a drawing taller than its frame, i
     const whole = fitWidthInHost({ width, height }, shapes.tall, FRAME_FIT, true);
     expect(first.y + shapes.tall.height * first.scale).toBeGreaterThan(height - FRAME_FIT.bottom);
     expect(whole.y).toBeGreaterThanOrEqual(FRAME_FIT.pad);
-    expect(whole.y + shapes.tall.height * whole.scale).toBeLessThanOrEqual(height - FRAME_FIT.bottom + 0.5);
+    expect(whole.y + shapes.tall.height * whole.scale).toBeLessThanOrEqual(
+      height - FRAME_FIT.bottom + 0.5,
+    );
     expect(whole.x).toBeGreaterThanOrEqual(FRAME_FIT.pad);
   }
   // A drawing the frame already hugs looks the same either way: Fit does not jump.
   for (const width of widths) {
     const height = frameHeight(width, shapes.harbor, MESSAGE_MAX);
-    expect(fitWidthInHost({ width, height }, shapes.harbor, FRAME_FIT, true)).toEqual(fitWidthInHost({ width, height }, shapes.harbor, FRAME_FIT));
+    expect(fitWidthInHost({ width, height }, shapes.harbor, FRAME_FIT, true)).toEqual(
+      fitWidthInHost({ width, height }, shapes.harbor, FRAME_FIT),
+    );
   }
 });
 

@@ -5,18 +5,30 @@ const PROXY_PATH = '/api/pr-artifact-content';
 
 export function writtenMediaUrl(element: Element): string | null {
   const written = element.getAttribute('data-image-src');
-  if (written) return written;
-  const raw = element.tagName === 'A'
-    ? element.getAttribute('href')
-    : element.getAttribute('src') ?? element.querySelector('source[src]')?.getAttribute('src') ?? null;
-  if (!raw) return null;
+  if (written) {
+    return written;
+  }
+  const raw =
+    element.tagName === 'A'
+      ? element.getAttribute('href')
+      : (element.getAttribute('src') ??
+        element.querySelector('source[src]')?.getAttribute('src') ??
+        null);
+  if (!raw) {
+    return null;
+  }
   try {
-    const url = new URL(raw, /^https?:$/.test(window.location.protocol) ? window.location.href : 'http://page.invalid');
-    if (url.pathname === PROXY_PATH && (raw.startsWith('/') || url.origin === window.location.origin)) {
+    const url = new URL(
+      raw,
+      /^https?:$/.test(window.location.protocol) ? window.location.href : 'http://page.invalid',
+    );
+    if (
+      url.pathname === PROXY_PATH &&
+      (raw.startsWith('/') || url.origin === window.location.origin)
+    ) {
       return url.searchParams.get('url') ?? raw;
     }
-  } catch {
-  }
+  } catch {}
   return raw;
 }
 
@@ -27,9 +39,15 @@ export function mediaArtifact(
   metadata: PRMetadata | null,
 ): PRArtifact | null {
   const url = writtenMediaUrl(element);
-  if (url === null) return null;
+  if (url === null) {
+    return null;
+  }
   const artifact = findPRArtifactByUrl(artifacts, metadata, url);
-  if (artifact === null) return null;
-  if (element.tagName === 'A' && artifact.kind !== 'video') return null;
+  if (artifact === null) {
+    return null;
+  }
+  if (element.tagName === 'A' && artifact.kind !== 'video') {
+    return null;
+  }
   return artifact;
 }

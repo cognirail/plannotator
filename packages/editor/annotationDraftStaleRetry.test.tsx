@@ -23,7 +23,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createAnnotateDraftSession, type AnnotateDraftSession } from '@plannotator/shared/annotate-draft';
+import {
+  createAnnotateDraftSession,
+  type AnnotateDraftSession,
+} from '@plannotator/shared/annotate-draft';
 import { contentHash } from '@plannotator/shared/draft';
 import { useAnnotationDraft } from '@plannotator/ui/hooks/useAnnotationDraft';
 import { AnnotationType, type Annotation } from '@plannotator/ui/types';
@@ -59,7 +62,13 @@ const comment = (id: string): Annotation => ({
 let flushPendingSave: () => void = () => {};
 
 function Harness({ annotations }: { annotations: Annotation[] }) {
-  ({ flushPendingSave } = useAnnotationDraft({ annotations, globalAttachments: [], isApiMode: true, isSharedSession: false, submitted: false }));
+  ({ flushPendingSave } = useAnnotationDraft({
+    annotations,
+    globalAttachments: [],
+    isApiMode: true,
+    isSharedSession: false,
+    submitted: false,
+  }));
   return null;
 }
 
@@ -89,7 +98,13 @@ function serve(session: AnnotateDraftSession): number[] {
     const loaded = session.load();
     return loaded.found
       ? Response.json(loaded.draft)
-      : new Response(null, { status: 204, headers: loaded.draftGeneration === null ? {} : { "Plannotator-Draft-Generation": String(loaded.draftGeneration) } });
+      : new Response(null, {
+          status: 204,
+          headers:
+            loaded.draftGeneration === null
+              ? {}
+              : { 'Plannotator-Draft-Generation': String(loaded.draftGeneration) },
+        });
   }) as typeof fetch;
   return posted;
 }
@@ -98,7 +113,9 @@ async function mountHarness(): Promise<void> {
   const host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => { root?.render(<Harness annotations={[]} />); });
+  await act(async () => {
+    root?.render(<Harness annotations={[]} />);
+  });
   await tick(50);
 }
 
@@ -108,7 +125,12 @@ describe.if(hasDom)('session draft saves the server refuses', () => {
     const sessionA = createAnnotateDraftSession({ contentKey: contentHash('v1'), filePath });
     const sessionB = createAnnotateDraftSession({ contentKey: contentHash('v2'), filePath });
     // A saved at generation 20; B restores from that path copy.
-    sessionA.save({ annotations: [comment('from-a')], globalAttachments: [], draftGeneration: 20, ts: 1 });
+    sessionA.save({
+      annotations: [comment('from-a')],
+      globalAttachments: [],
+      draftGeneration: 20,
+      ts: 1,
+    });
     const posted = serve(sessionB);
     await mountHarness();
 
@@ -116,7 +138,9 @@ describe.if(hasDom)('session draft saves the server refuses', () => {
     sessionA.settle(25);
 
     // B's reviewer adds a comment: the save at 21 is refused, then retried above 25.
-    await act(async () => { root?.render(<Harness annotations={[comment('from-b')]} />); });
+    await act(async () => {
+      root?.render(<Harness annotations={[comment('from-b')]} />);
+    });
     await tick(700);
 
     expect(posted[0]).toBe(21);
@@ -137,7 +161,9 @@ describe.if(hasDom)('session draft saves the server refuses', () => {
     // Another tab of this review sent the decision.
     session.settle(6);
 
-    await act(async () => { root?.render(<Harness annotations={[comment('already-sent')]} />); });
+    await act(async () => {
+      root?.render(<Harness annotations={[comment('already-sent')]} />);
+    });
     await tick(700);
 
     expect(posted).toHaveLength(1);
@@ -153,14 +179,19 @@ describe.if(hasDom)('session draft saves the server refuses', () => {
 
     // The reviewer types; the debounced save has not fired yet when the
     // agent closes the session (App flushes on the session-closed event).
-    await act(async () => { root?.render(<Harness annotations={[comment('typed-at-close')]} />); });
+    await act(async () => {
+      root?.render(<Harness annotations={[comment('typed-at-close')]} />);
+    });
     session.closeKeepingDraft();
-    await act(async () => { flushPendingSave(); });
+    await act(async () => {
+      flushPendingSave();
+    });
     await tick(50);
 
     expect(posted).toHaveLength(1);
     const kept = createAnnotateDraftSession({ contentKey: contentHash('v2'), filePath }).load();
     expect(kept.found).toBe(true);
-    if (kept.found) expect((kept.draft.annotations as Annotation[]).map((a) => a.id)).toEqual(['typed-at-close']);
+    if (kept.found)
+      expect((kept.draft.annotations as Annotation[]).map((a) => a.id)).toEqual(['typed-at-close']);
   });
 });

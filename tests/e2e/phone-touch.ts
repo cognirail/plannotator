@@ -46,7 +46,12 @@ export function png(width: number, height: number, hue: [number, number, number]
       rows[at + 2] = Math.round(hue[2] * (0.45 + 0.55 * t) * band);
     }
   }
-  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 export interface Point {
@@ -55,9 +60,15 @@ export interface Point {
 }
 
 /** Two real fingers (Chromium only, the DevTools protocol): down at `from`, moved to `to` together, lifted. */
-export async function pinch(page: Page, from: [Point, Point], to: [Point, Point], moves = 12): Promise<void> {
+export async function pinch(
+  page: Page,
+  from: [Point, Point],
+  to: [Point, Point],
+  moves = 12,
+): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
-  const at = (t: number) => from.map((a, id) => ({ id, x: a.x + (to[id]!.x - a.x) * t, y: a.y + (to[id]!.y - a.y) * t }));
+  const at = (t: number) =>
+    from.map((a, id) => ({ id, x: a.x + (to[id]!.x - a.x) * t, y: a.y + (to[id]!.y - a.y) * t }));
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
   for (let i = 1; i <= moves; i++) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / moves) });
@@ -70,7 +81,13 @@ export async function pinch(page: Page, from: [Point, Point], to: [Point, Point]
 /** A real long press (Chromium only, the browser's own gesture): it selects the word under it, as on Android. */
 export async function longPress(page: Page, at: Point, duration = 1_000): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.synthesizeTapGesture', { x: at.x, y: at.y, duration, tapCount: 1, gestureSourceType: 'touch' });
+  await cdp.send('Input.synthesizeTapGesture', {
+    x: at.x,
+    y: at.y,
+    duration,
+    tapCount: 1,
+    gestureSourceType: 'touch',
+  });
   await cdp.detach();
 }
 
@@ -93,10 +110,18 @@ export async function finger(page: Page, browserName: 'chromium' | 'webkit'): Pr
         // busy runner that delivers a move late would otherwise turn a flick into a slow drag. The times start 16 ms
         // back, so none is ahead of the clock: the i-th move, stamped 16 × (i - 1) ms after now, follows i - 1 waits.
         const t0 = Date.now() / 1000 - 0.016;
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: t0 });
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x, y }],
+          timestamp: t0,
+        });
         for (let i = 1; i <= moves; i++) {
           at = { x: x + (dx * i) / moves, y: y + (dy * i) / moves };
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at], timestamp: t0 + (i * 16) / 1000 });
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [at],
+            timestamp: t0 + (i * 16) / 1000,
+          });
           await page.waitForTimeout(16);
         }
       },
@@ -136,7 +161,9 @@ export async function finger(page: Page, browserName: 'chromium' | 'webkit'): Pr
     },
     async up() {
       await page.evaluate(() => {
-        const { target, x, y } = (window as unknown as { __finger: { target: Element; x: number; y: number } }).__finger;
+        const { target, x, y } = (
+          window as unknown as { __finger: { target: Element; x: number; y: number } }
+        ).__finger;
         const point = { identifier: 1, clientX: x, clientY: y, pageX: x, pageY: y, target };
         const event = new Event('touchend', { bubbles: true, cancelable: true, composed: true });
         Object.defineProperty(event, 'touches', { value: [] });
@@ -146,4 +173,3 @@ export async function finger(page: Page, browserName: 'chromium' | 'webkit'): Pr
     },
   };
 }
-

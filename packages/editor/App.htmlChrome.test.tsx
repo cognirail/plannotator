@@ -11,27 +11,27 @@
  * Sidebar/panel halves of the persisted state round-trip; the pen reports the
  * armed-by-default Interact/Annotate state.
  */
-import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import React, { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import {
   resetStorageBackend,
   setStorageBackend,
   type StorageBackend,
-} from "@plannotator/ui/utils/storage";
+} from '@plannotator/ui/utils/storage';
 
-const hasDom = typeof document !== "undefined";
+const hasDom = typeof document !== 'undefined';
 
 if (hasDom) {
-  document.cookie = "plannotator-look-feel-announcement-seen=2; path=/";
-  document.cookie = "plannotator-announce-tui-herdr-seen=1; path=/";
-  document.cookie = "plannotator-announce-inbox-seen=1; path=/";
-  document.cookie = "plannotator-vim-mode-announcement-seen=2; path=/";
-  document.cookie = "plannotator-plan-ai-announcement-seen=1; path=/";
+  document.cookie = 'plannotator-look-feel-announcement-seen=2; path=/';
+  document.cookie = 'plannotator-announce-tui-herdr-seen=1; path=/';
+  document.cookie = 'plannotator-announce-inbox-seen=1; path=/';
+  document.cookie = 'plannotator-vim-mode-announcement-seen=2; path=/';
+  document.cookie = 'plannotator-plan-ai-announcement-seen=1; path=/';
 }
 
-const appModule = hasDom ? await import("./App") : null;
-const App = appModule?.default as typeof import("./App")["default"];
+const appModule = hasDom ? await import('./App') : null;
+const App = appModule?.default as (typeof import('./App'))['default'];
 const originalFetch = globalThis.fetch;
 const originalEventSource = globalThis.EventSource;
 const originalMatchMedia = hasDom ? window.matchMedia : undefined;
@@ -40,7 +40,7 @@ const originalMatchMedia = hasDom ? window.matchMedia : undefined;
 // Coarse-pointer matches put the app in its compact touch layout.
 function coarseMatchMedia(query: string): MediaQueryList {
   return {
-    matches: query.includes("pointer: coarse"),
+    matches: query.includes('pointer: coarse'),
     media: query,
     onchange: null,
     addListener: () => {},
@@ -51,7 +51,7 @@ function coarseMatchMedia(query: string): MediaQueryList {
   } as unknown as MediaQueryList;
 }
 
-const RAW_HTML = "<h1>Rendered page</h1><p>Body copy.</p>";
+const RAW_HTML = '<h1>Rendered page</h1><p>Body copy.</p>';
 
 // In-memory storage backend (the codebase-standard persistence-test pattern):
 // keeps values across mounts within a test, so a remount simulates the next
@@ -64,11 +64,11 @@ const memoryBackend: StorageBackend = {
 };
 
 function seedAnnouncementsSeen(): void {
-  memory.set("plannotator-look-feel-announcement-seen", "2");
-  memory.set("plannotator-announce-tui-herdr-seen", "1");
-  memory.set("plannotator-announce-inbox-seen", "1");
-  memory.set("plannotator-vim-mode-announcement-seen", "2");
-  memory.set("plannotator-plan-ai-announcement-seen", "1");
+  memory.set('plannotator-look-feel-announcement-seen', '2');
+  memory.set('plannotator-announce-tui-herdr-seen', '1');
+  memory.set('plannotator-announce-inbox-seen', '1');
+  memory.set('plannotator-vim-mode-announcement-seen', '2');
+  memory.set('plannotator-plan-ai-announcement-seen', '1');
 }
 
 class SilentEventSource {
@@ -92,7 +92,9 @@ class SilentEventSource {
 
   addEventListener(): void {}
   close(): void {}
-  dispatchEvent(): boolean { return true; }
+  dispatchEvent(): boolean {
+    return true;
+  }
   removeEventListener(): void {}
 }
 
@@ -100,11 +102,11 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 const htmlAnnotatePlan = {
-  plan: "",
-  origin: "codex",
-  mode: "annotate",
-  filePath: "/tmp/page.html",
-  renderAs: "html",
+  plan: '',
+  origin: 'codex',
+  mode: 'annotate',
+  filePath: '/tmp/page.html',
+  renderAs: 'html',
   rawHtml: RAW_HTML,
   sharingEnabled: false,
   serverConfig: {},
@@ -112,35 +114,36 @@ const htmlAnnotatePlan = {
 
 const annotateFetch: typeof fetch = async (input) => {
   const rawUrl = input instanceof Request ? input.url : String(input);
-  if (rawUrl.startsWith("https://api.github.com/")) return new Response(null, { status: 404 });
+  if (rawUrl.startsWith('https://api.github.com/')) return new Response(null, { status: 404 });
 
-  const url = new URL(rawUrl, "http://localhost");
-  if (url.pathname === "/api/plan") return Response.json(htmlAnnotatePlan);
-  if (url.pathname === "/api/ai/capabilities") return Response.json({ available: false, providers: [] });
-  if (url.pathname === "/api/draft") return Response.json({ error: "Not found" }, { status: 404 });
+  const url = new URL(rawUrl, 'http://localhost');
+  if (url.pathname === '/api/plan') return Response.json(htmlAnnotatePlan);
+  if (url.pathname === '/api/ai/capabilities')
+    return Response.json({ available: false, providers: [] });
+  if (url.pathname === '/api/draft') return Response.json({ error: 'Not found' }, { status: 404 });
   return Response.json({});
 };
 
 // A session whose file has a saved previous version: /api/plan carries the
 // rendered diff, and the root's /api/doc read (what Refresh performs) carries
 // the diff recomputed against the bytes just read.
-const DIFF_HTML = "<h1>Rendered <ins>page</ins></h1><p>Body copy.</p>";
-const REFRESHED_HTML = "<h1>Rendered page</h1><p>Body copy, edited.</p>";
-const REFRESHED_DIFF_HTML = "<h1>Rendered page</h1><p>Body copy<ins>, edited</ins>.</p>";
+const DIFF_HTML = '<h1>Rendered <ins>page</ins></h1><p>Body copy.</p>';
+const REFRESHED_HTML = '<h1>Rendered page</h1><p>Body copy, edited.</p>';
+const REFRESHED_DIFF_HTML = '<h1>Rendered page</h1><p>Body copy<ins>, edited</ins>.</p>';
 const versionedPlan = {
   ...htmlAnnotatePlan,
   diffHtml: DIFF_HTML,
-  previousPlan: "<h1>Rendered</h1><p>Body copy.</p>",
-  versionInfo: { version: 2, totalVersions: 2, project: "test" },
+  previousPlan: '<h1>Rendered</h1><p>Body copy.</p>',
+  versionInfo: { version: 2, totalVersions: 2, project: 'test' },
 };
 const versionedFetch: typeof fetch = async (input) => {
   const rawUrl = input instanceof Request ? input.url : String(input);
-  const url = new URL(rawUrl, "http://localhost");
-  if (url.pathname === "/api/plan") return Response.json(versionedPlan);
-  if (url.pathname === "/api/doc" && url.searchParams.get("path") === htmlAnnotatePlan.filePath) {
+  const url = new URL(rawUrl, 'http://localhost');
+  if (url.pathname === '/api/plan') return Response.json(versionedPlan);
+  if (url.pathname === '/api/doc' && url.searchParams.get('path') === htmlAnnotatePlan.filePath) {
     return Response.json({
       rawHtml: REFRESHED_HTML,
-      renderAs: "html",
+      renderAs: 'html',
       filepath: htmlAnnotatePlan.filePath,
       diffHtml: REFRESHED_DIFF_HTML,
       previousPlan: versionedPlan.previousPlan,
@@ -155,37 +158,39 @@ const versionedFetch: typeof fetch = async (input) => {
 // of the persisted chrome do not apply here — but the eye does.
 const folderAnnotatePlan = {
   ...htmlAnnotatePlan,
-  mode: "annotate-folder",
-  filePath: "/tmp/docs",
+  mode: 'annotate-folder',
+  filePath: '/tmp/docs',
 };
 
 const folderFetch: typeof fetch = async (input) => {
   const rawUrl = input instanceof Request ? input.url : String(input);
-  const url = new URL(rawUrl, "http://localhost");
-  if (url.pathname === "/api/plan") return Response.json(folderAnnotatePlan);
+  const url = new URL(rawUrl, 'http://localhost');
+  if (url.pathname === '/api/plan') return Response.json(folderAnnotatePlan);
   return annotateFetch(input);
 };
 
 function diffToggle(): HTMLButtonElement | undefined {
-  return Array.from(document.querySelectorAll("button"))
-    .find((button) => /changes vs previous version/.test(button.title));
+  return Array.from(document.querySelectorAll('button')).find((button) =>
+    /changes vs previous version/.test(button.title),
+  );
 }
 
 function refreshButton(): HTMLButtonElement | null {
-  return document.querySelector<HTMLButtonElement>("[data-html-refresh]");
+  return document.querySelector<HTMLButtonElement>('[data-html-refresh]');
 }
 
 function findButtonByText(label: string): HTMLButtonElement | undefined {
-  return Array.from(document.querySelectorAll("button"))
-    .find((button) => button.textContent?.trim() === label);
+  return Array.from(document.querySelectorAll('button')).find(
+    (button) => button.textContent?.trim() === label,
+  );
 }
 
 function penToggle(): HTMLButtonElement | null {
-  return document.querySelector<HTMLButtonElement>("[data-html-annotate-toggle]");
+  return document.querySelector<HTMLButtonElement>('[data-html-annotate-toggle]');
 }
 
 function toolsToggle(): HTMLButtonElement | null {
-  return document.querySelector<HTMLButtonElement>("[data-html-tools-toggle]");
+  return document.querySelector<HTMLButtonElement>('[data-html-tools-toggle]');
 }
 
 function floatingCluster(): HTMLElement | null {
@@ -208,7 +213,7 @@ async function mountHtmlAnnotate(fetchImpl: typeof fetch = annotateFetch): Promi
   // SAFETY: the App only uses EventSource's constructor, handlers, and close;
   // this test double implements those browser-facing members without I/O.
   globalThis.EventSource = SilentEventSource as unknown as typeof EventSource;
-  host = document.createElement("div");
+  host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
@@ -217,11 +222,11 @@ async function mountHtmlAnnotate(fetchImpl: typeof fetch = annotateFetch): Promi
   for (let attempt = 0; attempt < 20 && !penToggle(); attempt += 1) {
     await settle();
   }
-  if (!penToggle()) throw new Error("HTML surface did not finish mounting (pen toggle missing)");
+  if (!penToggle()) throw new Error('HTML surface did not finish mounting (pen toggle missing)');
 }
 
 function armedRing(): HTMLElement | null {
-  return document.querySelector<HTMLElement>("[data-annotate-armed-ring]");
+  return document.querySelector<HTMLElement>('[data-annotate-armed-ring]');
 }
 
 /** Compact mounts wait on the armed ring: neither the pen nor the eye toggle
@@ -230,7 +235,7 @@ async function mountCompactHtmlAnnotate(fetchImpl: typeof fetch = annotateFetch)
   globalThis.fetch = fetchImpl;
   // SAFETY: the App only uses EventSource's constructor, handlers, and close.
   globalThis.EventSource = SilentEventSource as unknown as typeof EventSource;
-  host = document.createElement("div");
+  host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
@@ -239,18 +244,20 @@ async function mountCompactHtmlAnnotate(fetchImpl: typeof fetch = annotateFetch)
   for (let attempt = 0; attempt < 20 && !armedRing(); attempt += 1) {
     await settle();
   }
-  if (!armedRing()) throw new Error("compact HTML surface did not finish mounting (armed ring missing)");
+  if (!armedRing())
+    throw new Error('compact HTML surface did not finish mounting (armed ring missing)');
 }
 
 async function openOptionsMenu(): Promise<void> {
   const trigger = document.querySelector<HTMLButtonElement>('button[aria-label="Options"]');
-  if (!trigger) throw new Error("Options menu trigger missing");
+  if (!trigger) throw new Error('Options menu trigger missing');
   await act(async () => trigger.click());
 }
 
 function findMenuItem(label: string): HTMLButtonElement | undefined {
-  return Array.from(document.querySelectorAll("button"))
-    .find((button) => button.textContent?.includes(label));
+  return Array.from(document.querySelectorAll('button')).find((button) =>
+    button.textContent?.includes(label),
+  );
 }
 
 async function unmountHtmlAnnotate(): Promise<void> {
@@ -276,8 +283,8 @@ afterAll(() => {
   resetStorageBackend();
 });
 
-describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
-  test("tools default HIDDEN: no tongue tabs or cluster, and the eye renders its hidden state", async () => {
+describe.if(hasDom)('HTML annotate chrome (tools toggle + pen toggle)', () => {
+  test('tools default HIDDEN: no tongue tabs or cluster, and the eye renders its hidden state', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     await mountHtmlAnnotate();
@@ -286,50 +293,60 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     expect(floatingCluster()).toBeNull();
     // The eye is the way back, and it reports "hidden" from the first paint.
     expect(toolsToggle()).not.toBeNull();
-    expect(toolsToggle()!.getAttribute("aria-pressed")).toBe("true");
+    expect(toolsToggle()!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  test("Show tools brings ALL floating chrome back; Hide removes it again with no residual artifact", async () => {
+  test('Show tools brings ALL floating chrome back; Hide removes it again with no residual artifact', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     await mountHtmlAnnotate();
 
     const toggle = toolsToggle();
-    if (!toggle) throw new Error("tools toggle missing");
+    if (!toggle) throw new Error('tools toggle missing');
     await act(async () => toggle.click());
 
     expect(sidebarTabs()).not.toBeNull();
     expect(floatingCluster()).not.toBeNull();
-    expect(toolsToggle()!.getAttribute("aria-pressed")).toBe("false");
+    expect(toolsToggle()!.getAttribute('aria-pressed')).toBe('false');
 
     await act(async () => toolsToggle()!.click());
     expect(sidebarTabs()).toBeNull();
     expect(floatingCluster()).toBeNull();
     // No leftover pill/expander: the toggle in the header is the only way back.
     expect(toolsToggle()).not.toBeNull();
-    expect(toolsToggle()!.getAttribute("aria-pressed")).toBe("true");
+    expect(toolsToggle()!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  test("a fresh cookie recording toolsHidden:false still shows the tools (the default never overrides an explicit choice)", async () => {
+  test('a fresh cookie recording toolsHidden:false still shows the tools (the default never overrides an explicit choice)', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     memory.set(
-      "plannotator-html-chrome",
-      JSON.stringify({ toolsHidden: false, sidebarOpen: false, panelOpen: false, savedAt: Date.now() }),
+      'plannotator-html-chrome',
+      JSON.stringify({
+        toolsHidden: false,
+        sidebarOpen: false,
+        panelOpen: false,
+        savedAt: Date.now(),
+      }),
     );
     await mountHtmlAnnotate();
     await settle();
 
     expect(floatingCluster()).not.toBeNull();
-    expect(toolsToggle()!.getAttribute("aria-pressed")).toBe("false");
+    expect(toolsToggle()!.getAttribute('aria-pressed')).toBe('false');
   });
 
-  test("a cookie recording toolsHidden:true restores hidden, and the header toggle is the way back", async () => {
+  test('a cookie recording toolsHidden:true restores hidden, and the header toggle is the way back', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     memory.set(
-      "plannotator-html-chrome",
-      JSON.stringify({ toolsHidden: true, sidebarOpen: false, panelOpen: false, savedAt: Date.now() }),
+      'plannotator-html-chrome',
+      JSON.stringify({
+        toolsHidden: true,
+        sidebarOpen: false,
+        panelOpen: false,
+        savedAt: Date.now(),
+      }),
     );
     await mountHtmlAnnotate();
     await settle();
@@ -338,7 +355,7 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     expect(floatingCluster()).toBeNull();
     const toggle = toolsToggle();
     expect(toggle).not.toBeNull();
-    expect(toggle!.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle!.getAttribute('aria-pressed')).toBe('true');
     await act(async () => toggle!.click());
     expect(sidebarTabs()).not.toBeNull();
   });
@@ -356,13 +373,13 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     expect(toolsToggle()).toBeNull();
 
     await openOptionsMenu();
-    const show = findMenuItem("Show tools");
+    const show = findMenuItem('Show tools');
     if (!show) throw new Error('compact menu is missing the "Show tools" action');
     await act(async () => show.click());
     expect(floatingCluster()).not.toBeNull();
   });
 
-  test("compact touch layout: annotate mode is disarmable through the Options menu (no pen, no keyboard needed)", async () => {
+  test('compact touch layout: annotate mode is disarmable through the Options menu (no pen, no keyboard needed)', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     window.matchMedia = coarseMatchMedia as typeof window.matchMedia;
@@ -374,20 +391,20 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     expect(armedRing()).not.toBeNull();
 
     await openOptionsMenu();
-    const interact = findMenuItem("Interact with page");
+    const interact = findMenuItem('Interact with page');
     if (!interact) throw new Error('compact menu is missing the "Interact with page" action');
     await act(async () => interact.click());
     expect(armedRing()).toBeNull();
 
     // And back: the same slot re-arms.
     await openOptionsMenu();
-    const annotate = findMenuItem("Annotate page");
+    const annotate = findMenuItem('Annotate page');
     if (!annotate) throw new Error('compact menu is missing the "Annotate page" action');
     await act(async () => annotate.click());
     expect(armedRing()).not.toBeNull();
   });
 
-  test("compact touch layout: Refresh from disk is offered through the Options menu (the header refresh is absent)", async () => {
+  test('compact touch layout: Refresh from disk is offered through the Options menu (the header refresh is absent)', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     window.matchMedia = coarseMatchMedia as typeof window.matchMedia;
@@ -398,18 +415,24 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     expect(refreshButton()).toBeNull();
 
     await openOptionsMenu();
-    const refresh = findMenuItem("Refresh from disk");
+    const refresh = findMenuItem('Refresh from disk');
     if (!refresh) throw new Error('compact menu is missing the "Refresh from disk" action');
     expect(refresh.disabled).toBe(false);
     await act(async () => refresh.click());
-    for (let attempt = 0; attempt < 20 && !document.querySelector('iframe[srcdoc*="edited"]'); attempt += 1) {
+    for (
+      let attempt = 0;
+      attempt < 20 && !document.querySelector('iframe[srcdoc*="edited"]');
+      attempt += 1
+    ) {
       await settle();
     }
     // The refreshed bytes reached the viewer.
-    expect(document.querySelector<HTMLIFrameElement>("iframe[srcdoc]")?.getAttribute("srcdoc")).toContain("Body copy, edited.");
+    expect(
+      document.querySelector<HTMLIFrameElement>('iframe[srcdoc]')?.getAttribute('srcdoc'),
+    ).toContain('Body copy, edited.');
   });
 
-  test("the restore commit never writes stale pre-restore values to the cookie", async () => {
+  test('the restore commit never writes stale pre-restore values to the cookie', async () => {
     // The chrome writer runs in the same commit as the restore effect, before
     // the restored state has landed. If it saved there, a returning user's
     // remembered state would be transiently inverted in the cookie — and a
@@ -420,7 +443,7 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     setStorageBackend({
       getItem: (key) => memory.get(key) ?? null,
       setItem: (key, value) => {
-        if (key === "plannotator-html-chrome") chromeWrites.push(value);
+        if (key === 'plannotator-html-chrome') chromeWrites.push(value);
         memory.set(key, value);
       },
       removeItem: (key) => void memory.delete(key),
@@ -428,7 +451,7 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     seedAnnouncementsSeen();
     const rememberedState = { toolsHidden: false, sidebarOpen: true, panelOpen: false };
     memory.set(
-      "plannotator-html-chrome",
+      'plannotator-html-chrome',
       JSON.stringify({ ...rememberedState, savedAt: Date.now() }),
     );
     await mountHtmlAnnotate();
@@ -442,33 +465,40 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     for (const write of chromeWrites) {
       expect(semantic(write)).toEqual(rememberedState);
     }
-    expect(semantic(memory.get("plannotator-html-chrome")!)).toEqual(rememberedState);
+    expect(semantic(memory.get('plannotator-html-chrome')!)).toEqual(rememberedState);
   });
 
-  test("the sidebar is still reachable by keyboard (Mod+B) while tools are hidden", async () => {
+  test('the sidebar is still reachable by keyboard (Mod+B) while tools are hidden', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     memory.set(
-      "plannotator-html-chrome",
-      JSON.stringify({ toolsHidden: true, sidebarOpen: false, panelOpen: false, savedAt: Date.now() }),
+      'plannotator-html-chrome',
+      JSON.stringify({
+        toolsHidden: true,
+        sidebarOpen: false,
+        panelOpen: false,
+        savedAt: Date.now(),
+      }),
     );
     await mountHtmlAnnotate();
     await settle();
     expect(sidebarTabs()).toBeNull();
 
     await act(async () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", metaKey: true, bubbles: true }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'b', metaKey: true, bubbles: true }),
+      );
     });
     await settle();
 
-    expect(findButtonByText("Contents")).not.toBeUndefined();
+    expect(findButtonByText('Contents')).not.toBeUndefined();
   });
 
-  test("the sidebar-open half of the persisted chrome still restores", async () => {
+  test('the sidebar-open half of the persisted chrome still restores', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     memory.set(
-      "plannotator-html-chrome",
+      'plannotator-html-chrome',
       JSON.stringify({ sidebarOpen: true, panelOpen: false, savedAt: Date.now() }),
     );
     await mountHtmlAnnotate();
@@ -476,45 +506,54 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
 
     // Open sidebar renders the full tab strip (Contents label), and the
     // collapsed flags are gone.
-    expect(findButtonByText("Contents")).not.toBeUndefined();
+    expect(findButtonByText('Contents')).not.toBeUndefined();
   });
 
-  test("Refresh keeps the version-diff toggle available (the server recomputes the diff for the root document)", async () => {
+  test('Refresh keeps the version-diff toggle available (the server recomputes the diff for the root document)', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     // The version-diff toggle lives in the floating cluster over the page,
     // which an HTML surface hides by default — this test is about refresh, so
     // start from a session whose reviewer had the tools showing.
     memory.set(
-      "plannotator-html-chrome",
-      JSON.stringify({ toolsHidden: false, sidebarOpen: false, panelOpen: false, savedAt: Date.now() }),
+      'plannotator-html-chrome',
+      JSON.stringify({
+        toolsHidden: false,
+        sidebarOpen: false,
+        panelOpen: false,
+        savedAt: Date.now(),
+      }),
     );
     await mountHtmlAnnotate(versionedFetch);
     await settle();
 
     // The toggle is offered on load, in normal (non-diff) mode.
     expect(diffToggle()).not.toBeUndefined();
-    expect(diffToggle()!.title).toBe("Show changes vs previous version");
+    expect(diffToggle()!.title).toBe('Show changes vs previous version');
 
     // Enter the diff view, then refresh: the view returns to normal mode and
     // the toggle is still there (it used to disappear for the session).
     await act(async () => diffToggle()!.click());
-    expect(diffToggle()!.title).toBe("Hide changes vs previous version");
+    expect(diffToggle()!.title).toBe('Hide changes vs previous version');
 
     const refresh = refreshButton();
-    if (!refresh) throw new Error("refresh button missing");
+    if (!refresh) throw new Error('refresh button missing');
     await act(async () => refresh.click());
-    for (let attempt = 0; attempt < 20 && refreshButton()?.getAttribute("aria-disabled") !== "false"; attempt += 1) {
+    for (
+      let attempt = 0;
+      attempt < 20 && refreshButton()?.getAttribute('aria-disabled') !== 'false';
+      attempt += 1
+    ) {
       await settle();
     }
 
     expect(diffToggle()).not.toBeUndefined();
-    expect(diffToggle()!.title).toBe("Show changes vs previous version");
+    expect(diffToggle()!.title).toBe('Show changes vs previous version');
     // And the recomputed diff is what a second toggle renders.
     await act(async () => diffToggle()!.click());
     await settle();
-    const frame = document.querySelector<HTMLIFrameElement>("iframe[srcdoc]");
-    expect(frame?.getAttribute("srcdoc")).toContain("<ins>, edited</ins>");
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[srcdoc]');
+    expect(frame?.getAttribute('srcdoc')).toContain('<ins>, edited</ins>');
   });
 
   test("an Unanchored chip from one refresh clears when the next refresh's restore report is empty", async () => {
@@ -526,20 +565,25 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     seedAnnouncementsSeen();
     const draftedFetch: typeof fetch = async (input) => {
       const rawUrl = input instanceof Request ? input.url : String(input);
-      const url = new URL(rawUrl, "http://localhost");
-      if (url.pathname === "/api/draft" && (!(input instanceof Request) || input.method === "GET")) {
+      const url = new URL(rawUrl, 'http://localhost');
+      if (
+        url.pathname === '/api/draft' &&
+        (!(input instanceof Request) || input.method === 'GET')
+      ) {
         return Response.json({
-          annotations: [{
-            id: "X",
-            blockId: "",
-            startOffset: 0,
-            endOffset: 0,
-            type: "COMMENT",
-            text: "pinned note",
-            originalText: "Body copy.",
-            createdA: 1,
-            htmlAnchor: { selector: "p", tagName: "p", text: "Body copy." },
-          }],
+          annotations: [
+            {
+              id: 'X',
+              blockId: '',
+              startOffset: 0,
+              endOffset: 0,
+              type: 'COMMENT',
+              text: 'pinned note',
+              originalText: 'Body copy.',
+              createdA: 1,
+              htmlAnchor: { selector: 'p', tagName: 'p', text: 'Body copy.' },
+            },
+          ],
           codeAnnotations: [],
           globalAttachments: [],
         });
@@ -549,11 +593,11 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     await mountHtmlAnnotate(draftedFetch);
     await settle();
     // The draft arrives behind the "Draft Recovered" dialog; restore it.
-    for (let attempt = 0; attempt < 20 && !findButtonByText("Restore"); attempt += 1) {
+    for (let attempt = 0; attempt < 20 && !findButtonByText('Restore'); attempt += 1) {
       await settle();
     }
-    const restore = findButtonByText("Restore");
-    if (!restore) throw new Error("draft restore dialog missing");
+    const restore = findButtonByText('Restore');
+    if (!restore) throw new Error('draft restore dialog missing');
     await act(async () => restore.click());
     await settle();
     // The chip lives on the panel card; the HTML surface opens with the
@@ -563,22 +607,28 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     await settle();
     expect(document.querySelector('[data-annotation-id="X"]')).not.toBeNull();
     const chip = () => document.querySelector('[data-annotation-unanchored]');
-    const frame = () => document.querySelector<HTMLIFrameElement>("iframe[srcdoc]");
+    const frame = () => document.querySelector<HTMLIFrameElement>('iframe[srcdoc]');
     const report = async (ids: string[]) => {
       const iframe = frame();
-      if (!iframe?.contentWindow) throw new Error("HTML iframe missing");
+      if (!iframe?.contentWindow) throw new Error('HTML iframe missing');
       await act(async () => {
-        window.dispatchEvent(new MessageEvent("message", {
-          source: iframe.contentWindow,
-          data: { type: "plannotator-bridge-unanchored", ids },
-        }));
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            source: iframe.contentWindow,
+            data: { type: 'plannotator-bridge-unanchored', ids },
+          }),
+        );
       });
     };
     const refresh = async () => {
       const button = refreshButton();
-      if (!button) throw new Error("refresh button missing");
+      if (!button) throw new Error('refresh button missing');
       await act(async () => button.click());
-      for (let attempt = 0; attempt < 20 && refreshButton()?.getAttribute("aria-disabled") !== "false"; attempt += 1) {
+      for (
+        let attempt = 0;
+        attempt < 20 && refreshButton()?.getAttribute('aria-disabled') !== 'false';
+        attempt += 1
+      ) {
         await settle();
       }
     };
@@ -586,7 +636,7 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
 
     // Refresh 1: the remounted viewer's bridge reports X unanchored.
     await refresh();
-    await report(["X"]);
+    await report(['X']);
     expect(chip()).not.toBeNull();
 
     // Refresh 2: the page anchors everything; the report is the empty set.
@@ -595,83 +645,95 @@ describe.if(hasDom)("HTML annotate chrome (tools toggle + pen toggle)", () => {
     expect(chip()).toBeNull();
   });
 
-  test("Mod+Shift+A toggles annotate mode in BOTH directions (the way back in after Esc)", async () => {
+  test('Mod+Shift+A toggles annotate mode in BOTH directions (the way back in after Esc)', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     await mountHtmlAnnotate();
 
     const press = async () => {
       await act(async () => {
-        window.dispatchEvent(new KeyboardEvent("keydown", {
-          key: "a", metaKey: true, shiftKey: true, bubbles: true,
-        }));
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'a',
+            metaKey: true,
+            shiftKey: true,
+            bubbles: true,
+          }),
+        );
       });
     };
 
-    expect(penToggle()!.getAttribute("aria-pressed")).toBe("true");
+    expect(penToggle()!.getAttribute('aria-pressed')).toBe('true');
     await press();
-    expect(penToggle()!.getAttribute("aria-pressed")).toBe("false");
+    expect(penToggle()!.getAttribute('aria-pressed')).toBe('false');
     // The direction Esc cannot provide: the chord re-arms.
     await press();
-    expect(penToggle()!.getAttribute("aria-pressed")).toBe("true");
+    expect(penToggle()!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  test("Mod+Shift+X flips the tools, from the parent document and from inside the iframe", async () => {
+  test('Mod+Shift+X flips the tools, from the parent document and from inside the iframe', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     await mountHtmlAnnotate();
 
     const pressInParent = async () => {
       await act(async () => {
-        window.dispatchEvent(new KeyboardEvent("keydown", {
-          key: "x", metaKey: true, shiftKey: true, bubbles: true,
-        }));
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'x',
+            metaKey: true,
+            shiftKey: true,
+            bubbles: true,
+          }),
+        );
       });
     };
     // What the bridge posts when the same chord is pressed with focus inside
     // the sandboxed page (the parent's listener never sees that keystroke).
     const pressInFrame = async () => {
-      const iframe = document.querySelector<HTMLIFrameElement>("iframe[srcdoc]");
-      if (!iframe?.contentWindow) throw new Error("HTML iframe missing");
+      const iframe = document.querySelector<HTMLIFrameElement>('iframe[srcdoc]');
+      if (!iframe?.contentWindow) throw new Error('HTML iframe missing');
       await act(async () => {
-        window.dispatchEvent(new MessageEvent("message", {
-          source: iframe.contentWindow,
-          data: { type: "plannotator-bridge-tools-toggle" },
-        }));
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            source: iframe.contentWindow,
+            data: { type: 'plannotator-bridge-tools-toggle' },
+          }),
+        );
       });
     };
 
     expect(floatingCluster()).toBeNull();
     await pressInParent();
     expect(floatingCluster()).not.toBeNull();
-    expect(toolsToggle()!.getAttribute("aria-pressed")).toBe("false");
+    expect(toolsToggle()!.getAttribute('aria-pressed')).toBe('false');
 
     await pressInFrame();
     expect(floatingCluster()).toBeNull();
-    expect(toolsToggle()!.getAttribute("aria-pressed")).toBe("true");
+    expect(toolsToggle()!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  test("the pen toggle starts ARMED (aria-pressed) on a static HTML session and click flips it to Interact", async () => {
+  test('the pen toggle starts ARMED (aria-pressed) on a static HTML session and click flips it to Interact', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     await mountHtmlAnnotate();
 
     const pen = penToggle();
-    if (!pen) throw new Error("pen toggle missing");
-    expect(pen.getAttribute("aria-pressed")).toBe("true");
+    if (!pen) throw new Error('pen toggle missing');
+    expect(pen.getAttribute('aria-pressed')).toBe('true');
 
     await act(async () => pen.click());
-    expect(penToggle()!.getAttribute("aria-pressed")).toBe("false");
+    expect(penToggle()!.getAttribute('aria-pressed')).toBe('false');
 
     await act(async () => penToggle()!.click());
-    expect(penToggle()!.getAttribute("aria-pressed")).toBe("true");
+    expect(penToggle()!.getAttribute('aria-pressed')).toBe('true');
   });
 });
 
-describe.if(hasDom)("HTML chrome in a folder annotate session", () => {
+describe.if(hasDom)('HTML chrome in a folder annotate session', () => {
   function persistedChrome(): Record<string, unknown> {
-    const raw = memory.get("plannotator-html-chrome");
-    if (!raw) throw new Error("no persisted chrome record");
+    const raw = memory.get('plannotator-html-chrome');
+    if (!raw) throw new Error('no persisted chrome record');
     const { toolsHidden, sidebarOpen, panelOpen } = JSON.parse(raw) as Record<string, unknown>;
     return { toolsHidden, sidebarOpen, panelOpen };
   }
@@ -683,22 +745,32 @@ describe.if(hasDom)("HTML chrome in a folder annotate session", () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     memory.set(
-      "plannotator-html-chrome",
-      JSON.stringify({ toolsHidden: false, sidebarOpen: false, panelOpen: false, savedAt: Date.now() }),
+      'plannotator-html-chrome',
+      JSON.stringify({
+        toolsHidden: false,
+        sidebarOpen: false,
+        panelOpen: false,
+        savedAt: Date.now(),
+      }),
     );
     await mountHtmlAnnotate(folderFetch);
     await settle();
 
     expect(floatingCluster()).not.toBeNull();
-    expect(toolsToggle()!.getAttribute("aria-pressed")).toBe("false");
+    expect(toolsToggle()!.getAttribute('aria-pressed')).toBe('false');
   });
 
-  test("the eye persists, and a folder session never records its own sidebar/panel state", async () => {
+  test('the eye persists, and a folder session never records its own sidebar/panel state', async () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     memory.set(
-      "plannotator-html-chrome",
-      JSON.stringify({ toolsHidden: false, sidebarOpen: true, panelOpen: true, savedAt: Date.now() }),
+      'plannotator-html-chrome',
+      JSON.stringify({
+        toolsHidden: false,
+        sidebarOpen: true,
+        panelOpen: true,
+        savedAt: Date.now(),
+      }),
     );
     await mountHtmlAnnotate(folderFetch);
     await settle();
@@ -711,7 +783,7 @@ describe.if(hasDom)("HTML chrome in a folder annotate session", () => {
     expect(persistedChrome()).toEqual({ toolsHidden: true, sidebarOpen: true, panelOpen: true });
   });
 
-  test("annotation activity re-stamps the record without recording the folder sidebar", async () => {
+  test('annotation activity re-stamps the record without recording the folder sidebar', async () => {
     // Annotating re-stamps the record so the preference does not expire for
     // an active reviewer. That re-stamp used to write the live chrome raw,
     // bypassing the merge: one comment in a folder session (whose file
@@ -721,26 +793,33 @@ describe.if(hasDom)("HTML chrome in a folder annotate session", () => {
     setStorageBackend(memoryBackend);
     seedAnnouncementsSeen();
     memory.set(
-      "plannotator-html-chrome",
-      JSON.stringify({ toolsHidden: false, sidebarOpen: false, panelOpen: false, savedAt: Date.now() }),
+      'plannotator-html-chrome',
+      JSON.stringify({
+        toolsHidden: false,
+        sidebarOpen: false,
+        panelOpen: false,
+        savedAt: Date.now(),
+      }),
     );
     await mountHtmlAnnotate(folderFetch);
     await settle();
 
-    const commentButton = findButtonByText("Comment");
-    if (!commentButton) throw new Error("the floating cluster did not render its Comment button");
+    const commentButton = findButtonByText('Comment');
+    if (!commentButton) throw new Error('the floating cluster did not render its Comment button');
     await act(async () => commentButton.click());
     await settle();
 
-    const input = document.querySelector<HTMLTextAreaElement>('[data-comment-popover="true"] textarea');
-    if (!input) throw new Error("the global comment composer did not open");
+    const input = document.querySelector<HTMLTextAreaElement>(
+      '[data-comment-popover="true"] textarea',
+    );
+    if (!input) throw new Error('the global comment composer did not open');
     await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
-      setter.call(input, "one comment from a folder session");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+      setter.call(input, 'one comment from a folder session');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const submit = findButtonByText("Add");
-    if (!submit) throw new Error("the global comment composer has no submit control");
+    const submit = findButtonByText('Add');
+    if (!submit) throw new Error('the global comment composer has no submit control');
     await act(async () => submit.click());
     await settle();
 

@@ -30,8 +30,10 @@ export interface ThreadableAnnotation {
 
 /** The id `item` points at when that target could be a parent: present, and not itself. */
 function replyTarget<T extends ThreadableAnnotation>(item: T, byId: Map<string, T>): string | null {
-  const target = typeof item.inReplyTo === "string" ? item.inReplyTo : null;
-  if (!target || target === item.id || !byId.has(target)) return null;
+  const target = typeof item.inReplyTo === 'string' ? item.inReplyTo : null;
+  if (!target || target === item.id || !byId.has(target)) {
+    return null;
+  }
   return target;
 }
 
@@ -44,10 +46,14 @@ export function resolveReplyParents<T extends ThreadableAnnotation>(
   items: readonly T[],
 ): Map<string, string | null> {
   const byId = new Map<string, T>();
-  for (const item of items) byId.set(item.id, item);
+  for (const item of items) {
+    byId.set(item.id, item);
+  }
   const parents = new Map<string, string | null>();
   for (const item of items) {
-    if (parents.has(item.id)) continue;
+    if (parents.has(item.id)) {
+      continue;
+    }
     // Walk the chain until it reaches an already classified id, a root, or
     // an id already on this walk (a cycle). Ids on the walk are remembered
     // with their position so the cycle segment can be told from the run-in.
@@ -56,7 +62,9 @@ export function resolveReplyParents<T extends ThreadableAnnotation>(
     let current: T | undefined = item;
     let cycleStart = -1;
     while (current) {
-      if (parents.has(current.id)) break;
+      if (parents.has(current.id)) {
+        break;
+      }
       const seen = position.get(current.id);
       if (seen !== undefined) {
         cycleStart = seen;
@@ -76,7 +84,9 @@ export function resolveReplyParents<T extends ThreadableAnnotation>(
     const replyEnd = cycleStart === -1 ? path.length : cycleStart;
     for (let i = 0; i < path.length; i++) {
       const node = path[i];
-      if (parents.has(node.id)) continue;
+      if (parents.has(node.id)) {
+        continue;
+      }
       parents.set(node.id, i < replyEnd ? replyTarget(node, byId) : null);
     }
   }
@@ -93,10 +103,14 @@ export function resolveThreadRootTimestamps<T extends ThreadableAnnotation & { c
   parents: ReadonlyMap<string, string | null> = resolveReplyParents(items),
 ): Map<string, number> {
   const byId = new Map<string, T>();
-  for (const item of items) byId.set(item.id, item);
+  for (const item of items) {
+    byId.set(item.id, item);
+  }
   const rootTs = new Map<string, number>();
   for (const item of items) {
-    if (rootTs.has(item.id)) continue;
+    if (rootTs.has(item.id)) {
+      continue;
+    }
     const path: string[] = [];
     let current: T | undefined = item;
     let ts: number | undefined;
@@ -115,7 +129,9 @@ export function resolveThreadRootTimestamps<T extends ThreadableAnnotation & { c
       current = byId.get(parent);
     }
     const resolved = ts ?? item.createdA;
-    for (const id of path) rootTs.set(id, resolved);
+    for (const id of path) {
+      rootTs.set(id, resolved);
+    }
   }
   return rootTs;
 }
@@ -132,15 +148,19 @@ export function validateReplyTarget(
   id: string,
   inReplyTo: unknown,
 ): string | null {
-  if (inReplyTo === undefined || inReplyTo === null) return null;
-  if (typeof inReplyTo !== "string" || inReplyTo.length === 0) {
+  if (inReplyTo === undefined || inReplyTo === null) {
+    return null;
+  }
+  if (typeof inReplyTo !== 'string' || inReplyTo.length === 0) {
     return 'invalid "inReplyTo": must be the id of an existing annotation';
   }
   if (inReplyTo === id) {
     return 'invalid "inReplyTo": an annotation cannot reply to itself';
   }
   const byId = new Map<string, ThreadableAnnotation>();
-  for (const item of all) byId.set(item.id, item);
+  for (const item of all) {
+    byId.set(item.id, item);
+  }
   if (!byId.has(inReplyTo)) {
     return `invalid "inReplyTo": no annotation with id "${inReplyTo}"`;
   }
@@ -152,9 +172,11 @@ export function validateReplyTarget(
     if (current.id === id) {
       return 'invalid "inReplyTo": the reply chain would form a cycle';
     }
-    if (seen.has(current.id)) break; // pre-existing cycle elsewhere; not ours to close
+    if (seen.has(current.id)) {
+      break;
+    } // pre-existing cycle elsewhere; not ours to close
     seen.add(current.id);
-    const next = typeof current.inReplyTo === "string" ? current.inReplyTo : null;
+    const next = typeof current.inReplyTo === 'string' ? current.inReplyTo : null;
     current = next ? byId.get(next) : undefined;
   }
   return null;

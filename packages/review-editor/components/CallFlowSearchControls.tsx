@@ -25,23 +25,24 @@ export function CallFlowSearchControls({
 }) {
   return (
     <form
-      className="call-flow-search"
-      role="search"
+      className='call-flow-search'
+      role='search'
       onSubmit={(event) => {
         event.preventDefault();
         onMoveMatch(1);
-      }}
-    >
-      <label className="call-flow-search-field">
-        <Search aria-hidden="true" size={13} strokeWidth={1.75} />
-        <span className="sr-only">{label}</span>
+      }}>
+      <label className='call-flow-search-field'>
+        <Search aria-hidden='true' size={13} strokeWidth={1.75} />
+        <span className='sr-only'>{label}</span>
         <input
           ref={inputRef}
-          type="search"
+          type='search'
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={(event) => {
-            if (holdsImeEscape(event)) return;
+            if (holdsImeEscape(event)) {
+              return;
+            }
             if (event.key === 'Escape') {
               event.preventDefault();
               onClose();
@@ -51,42 +52,39 @@ export function CallFlowSearchControls({
             }
           }}
           placeholder={placeholder}
-          autoComplete="off"
+          autoComplete='off'
           spellCheck={false}
           data-1p-ignore
-          data-lpignore="true"
+          data-lpignore='true'
         />
       </label>
-      <span className="call-flow-search-count" aria-live="polite">
+      <span className='call-flow-search-count' aria-live='polite'>
         {matchCount === 0 ? '0/0' : `${Math.min(currentMatchIndex + 1, matchCount)}/${matchCount}`}
       </span>
       <button
-        type="button"
-        className="call-flow-icon-button"
+        type='button'
+        className='call-flow-icon-button'
         onClick={() => onMoveMatch(-1)}
         disabled={matchCount === 0}
-        aria-label="Previous match"
-        title="Previous match (Shift+Enter)"
-      >
-        <ChevronUp aria-hidden="true" size={14} />
+        aria-label='Previous match'
+        title='Previous match (Shift+Enter)'>
+        <ChevronUp aria-hidden='true' size={14} />
       </button>
       <button
-        type="button"
-        className="call-flow-icon-button"
+        type='button'
+        className='call-flow-icon-button'
         onClick={() => onMoveMatch(1)}
         disabled={matchCount === 0}
-        aria-label="Next match"
-        title="Next match (Enter)"
-      >
-        <ChevronDown aria-hidden="true" size={14} />
+        aria-label='Next match'
+        title='Next match (Enter)'>
+        <ChevronDown aria-hidden='true' size={14} />
       </button>
       <button
-        type="button"
-        className="call-flow-icon-button"
+        type='button'
+        className='call-flow-icon-button'
         onClick={onClose}
-        aria-label="Close search"
-      >
-        <X aria-hidden="true" size={14} />
+        aria-label='Close search'>
+        <X aria-hidden='true' size={14} />
       </button>
     </form>
   );

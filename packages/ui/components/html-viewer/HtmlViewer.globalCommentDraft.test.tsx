@@ -17,16 +17,22 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 async function mountViewer(rawHtml: string, added: Annotation[]) {
   const HtmlViewer = htmlViewerModule!.HtmlViewer;
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   host?.remove();
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -39,8 +45,8 @@ async function mountViewer(rawHtml: string, added: Annotation[]) {
         onAddAnnotation={(ann) => added.push(ann)}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
-        inputMethod="pinpoint"
+        mode='selection'
+        inputMethod='pinpoint'
       />,
     );
   });
@@ -48,25 +54,36 @@ async function mountViewer(rawHtml: string, added: Annotation[]) {
 
 async function openGlobalComposer(): Promise<HTMLTextAreaElement> {
   const button = host!.querySelector<HTMLButtonElement>('button[title="Add global comment"]');
-  if (!button) throw new Error('Global comment button missing');
-  await act(async () => { button.click(); });
+  if (!button) {
+    throw new Error('Global comment button missing');
+  }
+  await act(async () => {
+    button.click();
+  });
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('composer textarea missing');
+  if (!el) {
+    throw new Error('composer textarea missing');
+  }
   return el;
 }
 
 async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(el, value);
-    else el.value = value;
+    if (setter) {
+      setter.call(el, value);
+    } else {
+      el.value = value;
+    }
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
 
 async function press(el: HTMLTextAreaElement, key: string, init: KeyboardEventInit = {}) {
   await act(async () => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    );
   });
 }
 
@@ -79,13 +96,19 @@ describe.if(hasDom)('HtmlViewer global comment draft', () => {
     await mountViewer(PAGE_A, added);
 
     await type(await openGlobalComposer(), 'the header is too loud');
-    await press(document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!, 'Escape');
+    await press(
+      document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!,
+      'Escape',
+    );
     expect(document.querySelector('[data-comment-popover]')).toBeNull();
 
     // Another page's global comment starts empty.
     await mountViewer(PAGE_B, added);
     expect((await openGlobalComposer()).value).toBe('');
-    await press(document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!, 'Escape');
+    await press(
+      document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!,
+      'Escape',
+    );
 
     // Back on the first page the words come back.
     await mountViewer(PAGE_A, added);

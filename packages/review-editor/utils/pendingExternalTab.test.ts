@@ -23,7 +23,7 @@ function fakeTab(): PendingTabWindow & { closeCalls: number } {
 }
 
 function recordingOpener(result: () => PendingTabWindow | null) {
-  const calls: Array<[string | undefined, string | undefined, string | undefined]> = [];
+  const calls: [string | undefined, string | undefined, string | undefined][] = [];
   const opener: TabOpener = {
     open(url, target, features) {
       calls.push([url, target, features]);
@@ -44,7 +44,11 @@ describe('pending "View on platform" tab (#1583)', () => {
 
   test('a blocked popup yields no placeholder instead of throwing', () => {
     expect(openPendingTab(recordingOpener(() => null).opener, 'GitHub')).toBeNull();
-    const throwing: TabOpener = { open() { throw new Error('blocked'); } };
+    const throwing: TabOpener = {
+      open() {
+        throw new Error('blocked');
+      },
+    };
     expect(openPendingTab(throwing, 'GitHub')).toBeNull();
   });
 
@@ -61,8 +65,15 @@ describe('pending "View on platform" tab (#1583)', () => {
 
   test('without a placeholder (popup refused, VS Code bridge) success falls back to open()', () => {
     const { opener, calls } = recordingOpener(() => null);
-    settlePendingTab(null, ['https://github.com/o/r/pull/2', 'https://github.com/o/r/pull/3'], opener);
-    expect(calls.map(([url]) => url)).toEqual(['https://github.com/o/r/pull/2', 'https://github.com/o/r/pull/3']);
+    settlePendingTab(
+      null,
+      ['https://github.com/o/r/pull/2', 'https://github.com/o/r/pull/3'],
+      opener,
+    );
+    expect(calls.map(([url]) => url)).toEqual([
+      'https://github.com/o/r/pull/2',
+      'https://github.com/o/r/pull/3',
+    ]);
   });
 
   test('a placeholder the user already closed is not navigated', () => {

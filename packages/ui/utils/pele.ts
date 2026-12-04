@@ -63,7 +63,9 @@ export const PELE_IN_BUILD: boolean = DIAGRAM_ENGINE_MODE !== 'mermaid';
 function importPele(): Promise<PeleRuntime> {
   return PELE_IN_BUILD
     ? import('pele/lazy').then(peleRuntimeFrom)
-    : Promise.reject(new Error("Pele is not part of this build: DIAGRAM_ENGINE_MODE is 'mermaid'."));
+    : Promise.reject(
+        new Error("Pele is not part of this build: DIAGRAM_ENGINE_MODE is 'mermaid'."),
+      );
 }
 
 let loader: () => Promise<PeleRuntime> = importPele;
@@ -80,7 +82,9 @@ export function loadPeleRuntime(): Promise<PeleRuntime> {
 }
 
 /** Test hook: stand in for the import (a failing chunk, a counting loader). */
-export function __setPeleRuntimeLoaderForTests(next: (() => Promise<PeleRuntime>) | undefined): void {
+export function __setPeleRuntimeLoaderForTests(
+  next: (() => Promise<PeleRuntime>) | undefined,
+): void {
   loader = next ?? importPele;
   runtimePromise = undefined;
 }
@@ -145,14 +149,18 @@ export function renderPeleSource(
 }
 
 export function canvasMeasurer(fonts: PeleFonts): TextMeasurer | undefined {
-  if (typeof document === 'undefined') return undefined;
+  if (typeof document === 'undefined') {
+    return undefined;
+  }
   let context: CanvasRenderingContext2D | null = null;
   try {
     context = document.createElement('canvas').getContext('2d');
   } catch {
     return undefined;
   }
-  if (context === null || typeof context.measureText !== 'function') return undefined;
+  if (context === null || typeof context.measureText !== 'function') {
+    return undefined;
+  }
   const ctx = context;
   return {
     width(text, size, style) {

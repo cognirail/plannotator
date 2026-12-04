@@ -57,26 +57,37 @@ export interface ResolvedGuideSections {
 /** Resolve guide refs against the current patch while preserving generated
  * order. First placement wins globally; stale refs remain in chapter chips but
  * are omitted from CodeView items. */
-export function resolveGuideSectionFiles(guide: CodeGuideData, files: DiffFile[]): ResolvedGuideSections {
+export function resolveGuideSectionFiles(
+  guide: CodeGuideData,
+  files: DiffFile[],
+): ResolvedGuideSections {
   const filesByPath = new Map(files.map((file) => [file.path, file]));
   const seen = new Set<string>();
   const sectionFiles = guide.sections.map((section) => {
     const resolved: DiffFile[] = [];
     for (const ref of section.diffs) {
-      if (seen.has(ref.file)) continue;
+      if (seen.has(ref.file)) {
+        continue;
+      }
       seen.add(ref.file);
       const file = filesByPath.get(ref.file);
-      if (file) resolved.push(file);
+      if (file) {
+        resolved.push(file);
+      }
     }
     return resolved;
   });
 
   const unplacedFiles: DiffFile[] = [];
   for (const filePath of guide.unplacedFiles ?? []) {
-    if (seen.has(filePath)) continue;
+    if (seen.has(filePath)) {
+      continue;
+    }
     seen.add(filePath);
     const file = filesByPath.get(filePath);
-    if (file) unplacedFiles.push(file);
+    if (file) {
+      unplacedFiles.push(file);
+    }
   }
 
   return { sectionFiles, unplacedFiles };
@@ -111,25 +122,32 @@ export const GuideView: React.FC<GuideViewProps> = ({
   const addGlobalComment = host.globalComments?.onAdd;
   const resolved = useMemo(() => resolveGuideSectionFiles(guide, host.files), [guide, host.files]);
   // Only the guide's own files register shells; in-app the review may hold many more.
-  const guideFileCount = resolved.sectionFiles.reduce((n, files) => n + files.length, 0) + resolved.unplacedFiles.length;
+  const guideFileCount =
+    resolved.sectionFiles.reduce((n, files) => n + files.length, 0) + resolved.unplacedFiles.length;
   const hasUnplaced = (guide.unplacedFiles?.length ?? 0) > 0;
   // The header counts sections, so the cards do too: "Everything else" is unnumbered.
   const cardTotal = guide.sections.length;
   const reviewedCount = reviewed.filter(Boolean).length;
-  const effectiveFocusedFile = focusedFile
-    ?? resolved.sectionFiles.find((files) => files.length > 0)?.[0]?.path
-    ?? resolved.unplacedFiles[0]?.path
-    ?? null;
+  const effectiveFocusedFile =
+    focusedFile ??
+    resolved.sectionFiles.find((files) => files.length > 0)?.[0]?.path ??
+    resolved.unplacedFiles[0]?.path ??
+    null;
 
   const localRevealTokenRef = useRef(0);
-  const [localRevealTarget, setLocalRevealTarget] = useState<{ filePath: string; token: number } | null>(null);
+  const [localRevealTarget, setLocalRevealTarget] = useState<{
+    filePath: string;
+    token: number;
+  } | null>(null);
   const externalRevealTarget = host.revealFile
     ? { filePath: host.revealFile.path, token: host.revealFile.token }
     : null;
   const revealTarget = externalRevealTarget ?? localRevealTarget;
 
   useEffect(() => {
-    if (!revealTarget) return;
+    if (!revealTarget) {
+      return;
+    }
     onFocusFile(revealTarget.filePath);
     // Token identifies a navigation event; callback identity must not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -154,7 +172,9 @@ export const GuideView: React.FC<GuideViewProps> = ({
   // mounts, and the target viewer becomes active before line navigation runs.
   const activeSearchMatch = host.activeSearchMatch;
   useEffect(() => {
-    if (!activeSearchMatch) return;
+    if (!activeSearchMatch) {
+      return;
+    }
     handleRequestReveal(activeSearchMatch.filePath);
   }, [activeSearchMatch?.id, activeSearchMatch?.filePath, handleRequestReveal]);
 
@@ -163,7 +183,10 @@ export const GuideView: React.FC<GuideViewProps> = ({
   // Everything else (symbols, files outside the guide) stays plain text: the
   // chain has no language server and no file to open outside the change.
   const guideFilePaths = useMemo(
-    () => new Set([...resolved.sectionFiles.flat(), ...resolved.unplacedFiles].map((file) => file.path)),
+    () =>
+      new Set(
+        [...resolved.sectionFiles.flat(), ...resolved.unplacedFiles].map((file) => file.path),
+      ),
     [resolved],
   );
   const viewRef = useRef<HTMLDivElement>(null);
@@ -174,28 +197,41 @@ export const GuideView: React.FC<GuideViewProps> = ({
         handleRequestReveal(first.path);
         return;
       }
-      viewRef.current?.querySelector(`[data-guide-section="${index}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      viewRef.current
+        ?.querySelector(`[data-guide-section="${index}"]`)
+        ?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     },
     [resolved, handleRequestReveal],
   );
   const renderLink = useCallback<GuideLinkRenderer>(
     (href, label, key) => {
       const parsed = parseGuideLink(href);
-      if (!parsed?.ok) return host.renderLink?.(href, label, key) ?? null;
+      if (!parsed?.ok) {
+        return host.renderLink?.(href, label, key) ?? null;
+      }
       const link = parsed.link;
       let onClick: (() => void) | null = null;
-      if (link.kind === 'chapter' && link.chapter <= guide.sections.length) onClick = () => jumpToChapter(link.chapter - 1);
-      if (link.kind === 'code' && guideFilePaths.has(link.path)) onClick = () => handleRequestReveal(link.path);
-      if (!onClick) return host.renderLink?.(href, label, key) ?? null;
+      if (link.kind === 'chapter' && link.chapter <= guide.sections.length) {
+        onClick = () => jumpToChapter(link.chapter - 1);
+      }
+      if (link.kind === 'code' && guideFilePaths.has(link.path)) {
+        onClick = () => handleRequestReveal(link.path);
+      }
+      if (!onClick) {
+        return host.renderLink?.(href, label, key) ?? null;
+      }
       return (
         <button
           key={key}
-          type="button"
+          type='button'
           onClick={onClick}
           data-guide-link={href}
-          title={link.kind === 'chapter' ? `Go to chapter ${link.chapter}` : `Go to ${link.kind === 'code' ? link.path : ''}`}
-          className="text-primary underline-offset-2 hover:underline"
-        >
+          title={
+            link.kind === 'chapter'
+              ? `Go to chapter ${link.chapter}`
+              : `Go to ${link.kind === 'code' ? link.path : ''}`
+          }
+          className='text-primary underline-offset-2 hover:underline'>
           {label}
         </button>
       );
@@ -208,7 +244,8 @@ export const GuideView: React.FC<GuideViewProps> = ({
       hasUnplaced
         ? {
             title: 'Everything else',
-            overview: "Changed files the guide didn't place into a section — shown so nothing is silently left out.",
+            overview:
+              "Changed files the guide didn't place into a section — shown so nothing is silently left out.",
             diffs: (guide.unplacedFiles ?? []).map((file) => ({ file })),
           }
         : null,
@@ -216,26 +253,50 @@ export const GuideView: React.FC<GuideViewProps> = ({
   );
 
   // The thread's heading holds the actions itself, on its title's line.
-  const actions = !threadHeading && (headerActions || addGlobalComment) ? (
-    <>
-      {addGlobalComment && <GuideGlobalCommentButton onAdd={addGlobalComment} />}
-      {headerActions}
-    </>
-  ) : null;
+  const actions =
+    !threadHeading && (headerActions || addGlobalComment) ? (
+      <>
+        {addGlobalComment && <GuideGlobalCommentButton onAdd={addGlobalComment} />}
+        {headerActions}
+      </>
+    ) : null;
   // The first card drawn: the first section, or "Everything else" when the guide has none.
-  const firstCardIndex = guide.sections.length > 0 ? 0 : unplacedSection ? guide.sections.length : -1;
-  const firstCardTab = bare && firstCardIndex >= 0 ? host.renderSectionTab?.(firstCardIndex, { folded: false, diffs: 1, title: '' }) : null;
-  const actionsOnTab = !!actions && !actionsHost && firstCardTab !== null && firstCardTab !== undefined && firstCardTab !== false;
+  const firstCardIndex =
+    guide.sections.length > 0 ? 0 : unplacedSection ? guide.sections.length : -1;
+  const firstCardTab =
+    bare && firstCardIndex >= 0
+      ? host.renderSectionTab?.(firstCardIndex, { folded: false, diffs: 1, title: '' })
+      : null;
+  const actionsOnTab =
+    !!actions &&
+    !actionsHost &&
+    firstCardTab !== null &&
+    firstCardTab !== undefined &&
+    firstCardTab !== false;
 
   return (
-    <GuideViewportProvider className={threadHeading ? 'gv-guide' : bare ? 'w-full px-4 pt-3.5 pb-6' : 'w-full px-3 py-5 sm:px-6 sm:py-6 lg:px-10 lg:py-8'} eager={guideFileCount <= GUIDE_EAGER_MOUNT_MAX_FILES} rootRef={rootRef}>
+    <GuideViewportProvider
+      className={
+        threadHeading
+          ? 'gv-guide'
+          : bare
+            ? 'w-full px-4 pt-3.5 pb-6'
+            : 'w-full px-3 py-5 sm:px-6 sm:py-6 lg:px-10 lg:py-8'
+      }
+      eager={guideFileCount <= GUIDE_EAGER_MOUNT_MAX_FILES}
+      rootRef={rootRef}>
       {/* Header actions sit in a row above the title on narrow screens and float beside it from md up (desktop unchanged). */}
       {/* The host's global comments add their button to the same row, ahead of the host's own controls. Bare (no title
           to float beside), the row stays above the content at every width. */}
       {/* Bare, with a tab on the first card (the Inbox's Split | Unified), the actions sit on the tab's row instead. */}
       {actions && !actionsOnTab && actionsHost && createPortal(actions, actionsHost)}
       {actions && !actionsOnTab && !actionsHost && (
-        <div className={bare ? 'mb-3 flex items-center justify-end gap-2' : 'mb-3 flex items-center justify-end gap-2 md:float-right md:mb-0 md:ml-6'}>
+        <div
+          className={
+            bare
+              ? 'mb-3 flex items-center justify-end gap-2'
+              : 'mb-3 flex items-center justify-end gap-2 md:float-right md:mb-0 md:ml-6'
+          }>
           {actions}
         </div>
       )}
@@ -245,7 +306,11 @@ export const GuideView: React.FC<GuideViewProps> = ({
           facts={[
             ...(engineLabel ? `Written by ${engineLabel}`.split(' · ') : []),
             ...(guide.moved ? ['Generated on a different version of this branch'] : []),
-            ...(typeof sourceLine === 'string' ? sourceLine.split(' · ').filter(Boolean) : sourceLine ? [sourceLine] : []),
+            ...(typeof sourceLine === 'string'
+              ? sourceLine.split(' · ').filter(Boolean)
+              : sourceLine
+                ? [sourceLine]
+                : []),
           ]}
           actions={
             (headActions || headerActions || addGlobalComment) && (
@@ -258,54 +323,64 @@ export const GuideView: React.FC<GuideViewProps> = ({
           }
         />
       )}
-      {!bare && !threadHeading && <div className="max-w-[72ch]">
-        <h1 className="text-[22px] font-semibold tracking-tight text-foreground [text-wrap:balance]">{guide.title}</h1>
-        {guide.intent && (
-          <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{renderInlineMarkdown(guide.intent)}</p>
-        )}
-        <p className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground/60">
-          <span>
-            {guide.sections.length} section{guide.sections.length !== 1 ? 's' : ''}
-            {showReviewed && reviewedCount > 0 && ` · ${reviewedCount}/${guide.sections.length} reviewed`}
-            {engineLabel && ` · generated by ${engineLabel}`}
-          </span>
-          {guide.saved && (
-            <span
-              className="rounded border border-border/50 bg-muted/40 px-1.5 py-px text-[10px] text-muted-foreground"
-              title="This guide is persisted and will be available the next time this review opens"
-            >
-              Saved
-            </span>
+      {!bare && !threadHeading && (
+        <div className='max-w-[72ch]'>
+          <h1 className='text-[22px] font-semibold tracking-tight text-foreground [text-wrap:balance]'>
+            {guide.title}
+          </h1>
+          {guide.intent && (
+            <p className='mt-1.5 text-[13px] leading-relaxed text-muted-foreground'>
+              {renderInlineMarkdown(guide.intent)}
+            </p>
           )}
-        </p>
-        {sourceLine && (
-          <p className="mt-1.5 font-mono text-[11px] text-muted-foreground/60">{sourceLine}</p>
-        )}
-        {guide.moved && (
-          <p className="mt-1.5 font-mono text-[11px] text-muted-foreground/50">
-            Generated on a different version of this branch
-            {onRegenerate && (
-              <>
-                {' · '}
-                <button
-                  type="button"
-                  onClick={onRegenerate}
-                  className="underline-offset-2 hover:text-foreground hover:underline"
-                >
-                  Regenerate
-                </button>
-              </>
+          <p className='mt-2 flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground/60'>
+            <span>
+              {guide.sections.length} section{guide.sections.length !== 1 ? 's' : ''}
+              {showReviewed &&
+                reviewedCount > 0 &&
+                ` · ${reviewedCount}/${guide.sections.length} reviewed`}
+              {engineLabel && ` · generated by ${engineLabel}`}
+            </span>
+            {guide.saved && (
+              <span
+                className='rounded border border-border/50 bg-muted/40 px-1.5 py-px text-[10px] text-muted-foreground'
+                title='This guide is persisted and will be available the next time this review opens'>
+                Saved
+              </span>
             )}
           </p>
-        )}
-      </div>}
+          {sourceLine && (
+            <p className='mt-1.5 font-mono text-[11px] text-muted-foreground/60'>{sourceLine}</p>
+          )}
+          {guide.moved && (
+            <p className='mt-1.5 font-mono text-[11px] text-muted-foreground/50'>
+              Generated on a different version of this branch
+              {onRegenerate && (
+                <>
+                  {' · '}
+                  <button
+                    type='button'
+                    onClick={onRegenerate}
+                    className='underline-offset-2 hover:text-foreground hover:underline'>
+                    Regenerate
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      )}
 
       {host.globalComments && <GuideGlobalCommentList globalComments={host.globalComments} />}
 
-      {guide.overview && <GuideOverview overview={guide.overview} renderLink={renderLink} plain={threadHeading} />}
+      {guide.overview && (
+        <GuideOverview overview={guide.overview} renderLink={renderLink} plain={threadHeading} />
+      )}
       {!guide.overview?.diagram && overviewFigure}
 
-      <div ref={viewRef} className={threadHeading ? 'gv-chapters' : bare ? 'space-y-4' : 'mt-6 space-y-4'}>
+      <div
+        ref={viewRef}
+        className={threadHeading ? 'gv-chapters' : bare ? 'space-y-4' : 'mt-6 space-y-4'}>
         {guide.sections.map((section, index) => (
           <GuideSectionCard
             key={`${section.title}:${index}`}
@@ -339,7 +414,9 @@ export const GuideView: React.FC<GuideViewProps> = ({
             onActivate={onFocusFile}
             onRequestReveal={handleRequestReveal}
             fitFileHeights={fit}
-            {...(actionsOnTab && firstCardIndex === guide.sections.length ? { tabLead: actions } : {})}
+            {...(actionsOnTab && firstCardIndex === guide.sections.length
+              ? { tabLead: actions }
+              : {})}
           />
         )}
       </div>

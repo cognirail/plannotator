@@ -35,14 +35,15 @@ interface CapturedFileDiffProps {
 }
 
 let lastFileDiffProps: CapturedFileDiffProps | null = null;
-let toolbarSelections: Array<SelectedLineRange | null> = [];
+let toolbarSelections: (SelectedLineRange | null)[] = [];
 
 // Spread-captured before the mock replaces the module record — a bare namespace
 // handle would be a live view of the record `mock.module` rewrites, so the
 // afterAll restore would silently re-install this file's stub as itself. Same
 // idiom (and the same reason) as AllFilesCodeView.lifecycle.test.tsx.
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -101,20 +102,26 @@ const SECOND_DRAG: SelectedLineRange = { start: 1, end: 3, side: 'additions' };
 
 /** Stands in for App: mirrors published selections back down as
  *  `pendingSelection`, which is the loop the repaint depends on. */
-function Harness({ compactTouchLayout, onSelection }: {
+function Harness({
+  compactTouchLayout,
+  onSelection,
+}: {
   compactTouchLayout: boolean;
   onSelection: (range: SelectedLineRange | null) => void;
 }) {
   const [pendingSelection, setPendingSelection] = useState<SelectedLineRange | null>(null);
-  const handleLineSelection = useCallback((range: SelectedLineRange | null) => {
-    onSelection(range);
-    setPendingSelection(range);
-  }, [onSelection]);
+  const handleLineSelection = useCallback(
+    (range: SelectedLineRange | null) => {
+      onSelection(range);
+      setPendingSelection(range);
+    },
+    [onSelection],
+  );
   return (
     <DiffViewer
       patch={PATCH}
-      filePath="calc.ts"
-      diffStyle="unified"
+      filePath='calc.ts'
+      diffStyle='unified'
       annotations={[]}
       selectedAnnotationId={null}
       scrollTargetAnnotation={null}
@@ -140,7 +147,7 @@ describe.if(hasDom)('DiffViewer compact-touch line selection (DOM)', () => {
       new Response(JSON.stringify({ oldContent: null, newContent: null }), {
         headers: { 'content-type': 'application/json' },
       })) as typeof fetch;
-    const selections: Array<SelectedLineRange | null> = [];
+    const selections: (SelectedLineRange | null)[] = [];
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -157,7 +164,9 @@ describe.if(hasDom)('DiffViewer compact-touch line selection (DOM)', () => {
   }
 
   function pierre() {
-    if (lastFileDiffProps == null) throw new Error('FileDiff never rendered');
+    if (lastFileDiffProps == null) {
+      throw new Error('FileDiff never rendered');
+    }
     return lastFileDiffProps;
   }
 
@@ -264,13 +273,14 @@ describe.if(hasDom)('DiffViewer compact-touch line selection (DOM)', () => {
     host!.appendChild(line4);
 
     const originalGetSelection = window.getSelection;
-    window.getSelection = () => ({
-      isCollapsed: false,
-      toString: () => 'line 2\nline 3\nline 4',
-      anchorNode: line2,
-      focusNode: line4,
-      removeAllRanges: () => {},
-    } as unknown as Selection);
+    window.getSelection = () =>
+      ({
+        isCollapsed: false,
+        toString: () => 'line 2\nline 3\nline 4',
+        anchorNode: line2,
+        focusNode: line4,
+        removeAllRanges: () => {},
+      }) as unknown as Selection;
 
     try {
       const diffContainer = host!.querySelector('[data-diff-content]') as HTMLElement;
@@ -293,13 +303,14 @@ describe.if(hasDom)('DiffViewer compact-touch line selection (DOM)', () => {
     await mount(false);
 
     const originalGetSelection = window.getSelection;
-    window.getSelection = () => ({
-      isCollapsed: true,
-      toString: () => '',
-      anchorNode: null,
-      focusNode: null,
-      removeAllRanges: () => {},
-    } as unknown as Selection);
+    window.getSelection = () =>
+      ({
+        isCollapsed: true,
+        toString: () => '',
+        anchorNode: null,
+        focusNode: null,
+        removeAllRanges: () => {},
+      }) as unknown as Selection;
 
     try {
       const diffContainer = host!.querySelector('[data-diff-content]') as HTMLElement;

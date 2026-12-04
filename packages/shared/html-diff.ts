@@ -1,4 +1,4 @@
-import { diffArrays } from "diff";
+import { diffArrays } from 'diff';
 
 /**
  * Tag-aware HTML diff utility.
@@ -21,7 +21,7 @@ import { diffArrays } from "diff";
  */
 
 /** Token classification produced by {@link tokenize}. */
-type TokenKind = "tag" | "word" | "space";
+type TokenKind = 'tag' | 'word' | 'space';
 
 interface Token {
   kind: TokenKind;
@@ -50,7 +50,7 @@ const TOKEN_RE = new RegExp(
     `<!--[\\s\\S]*?-->|` +
     `<${TAG_INNER}>|` +
     `\\s+|[^<\\s]+`,
-  "gi",
+  'gi',
 );
 
 /**
@@ -63,15 +63,17 @@ const TOKEN_RE = new RegExp(
 function tokenize(html: string): Token[] {
   const tokens: Token[] = [];
   const matches = html.match(TOKEN_RE);
-  if (!matches) return tokens;
+  if (!matches) {
+    return tokens;
+  }
   for (const value of matches) {
     let kind: TokenKind;
-    if (value[0] === "<") {
-      kind = "tag";
+    if (value[0] === '<') {
+      kind = 'tag';
     } else if (/^\s+$/.test(value)) {
-      kind = "space";
+      kind = 'space';
     } else {
-      kind = "word";
+      kind = 'word';
     }
     tokens.push({ kind, value });
   }
@@ -80,12 +82,12 @@ function tokenize(html: string): Token[] {
 
 /** True for word/space tokens (i.e. everything that is not a tag). */
 function isText(token: Token): boolean {
-  return token.kind !== "tag";
+  return token.kind !== 'tag';
 }
 
 /** True if every token in the run is whitespace (or the run is empty). */
 function isAllWhitespace(tokens: Token[]): boolean {
-  return tokens.every((t) => t.kind === "space");
+  return tokens.every((t) => t.kind === 'space');
 }
 
 /**
@@ -115,7 +117,9 @@ export function htmlDiff(oldHtml: string, newHtml: string): string {
 
     if (!part.added && !part.removed) {
       // Equal run: emit verbatim.
-      for (const t of tokens) out.push(t.value);
+      for (const t of tokens) {
+        out.push(t.value);
+      }
       continue;
     }
 
@@ -125,11 +129,15 @@ export function htmlDiff(oldHtml: string, newHtml: string): string {
       // avoid noisy <del> wrappers around invisible content.
       let buffer: Token[] = [];
       const flush = () => {
-        if (buffer.length === 0) return;
+        if (buffer.length === 0) {
+          return;
+        }
         if (!isAllWhitespace(buffer)) {
           out.push('<del class="plannotator-diff">');
-          for (const t of buffer) out.push(t.value);
-          out.push("</del>");
+          for (const t of buffer) {
+            out.push(t.value);
+          }
+          out.push('</del>');
         }
         // else: removed whitespace-only run is dropped.
         buffer = [];
@@ -151,14 +159,20 @@ export function htmlDiff(oldHtml: string, newHtml: string): string {
     // contiguous text runs in a single <ins>, keeping tags outside the wrapper.
     let buffer: Token[] = [];
     const flush = () => {
-      if (buffer.length === 0) return;
+      if (buffer.length === 0) {
+        return;
+      }
       if (isAllWhitespace(buffer)) {
         // Added whitespace-only run: emit verbatim, no <ins> noise.
-        for (const t of buffer) out.push(t.value);
+        for (const t of buffer) {
+          out.push(t.value);
+        }
       } else {
         out.push('<ins class="plannotator-diff">');
-        for (const t of buffer) out.push(t.value);
-        out.push("</ins>");
+        for (const t of buffer) {
+          out.push(t.value);
+        }
+        out.push('</ins>');
       }
       buffer = [];
     };
@@ -173,5 +187,5 @@ export function htmlDiff(oldHtml: string, newHtml: string): string {
     flush();
   }
 
-  return out.join("");
+  return out.join('');
 }

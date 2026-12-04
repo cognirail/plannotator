@@ -11,8 +11,8 @@
  * so both runtimes share it.
  */
 
-import { readRepoFile } from "./repo-file";
-import { decodeRepoFileBytes, type RepoFileRead } from "./repo-files";
+import { readRepoFile } from './repo-file';
+import { decodeRepoFileBytes, type RepoFileRead } from './repo-files';
 
 /**
  * Read one working-tree file. `root` is the repository (or a workspace
@@ -20,27 +20,33 @@ import { decodeRepoFileBytes, type RepoFileRead } from "./repo-files";
  * file read from git is (`decodeRepoFileBytes`: a NUL or invalid UTF-8 is a
  * binary file), so the answer does not depend on where the file came from.
  */
-export async function readRepoWorkingTreeFile(root: string, path: string, maxBytes: number): Promise<RepoFileRead> {
+export async function readRepoWorkingTreeFile(
+  root: string,
+  path: string,
+  maxBytes: number,
+): Promise<RepoFileRead> {
   let bytes: Uint8Array | null = null;
   const result = await readRepoFile(root, path, {
     maxBytes,
     decode: (read) => {
       bytes = read;
-      return "";
+      return '';
     },
   });
   if (!result.ok) {
     switch (result.reason) {
-      case "too-large":
-        return { kind: "too-large", size: result.size ?? maxBytes + 1 };
-      case "not-found":
-        return { kind: "missing" };
+      case 'too-large':
+        return { kind: 'too-large', size: result.size ?? maxBytes + 1 };
+      case 'not-found':
+        return { kind: 'missing' };
       // Not a regular file, or a path the guard refuses: nothing to show.
       default:
-        return { kind: "unavailable" };
+        return { kind: 'unavailable' };
     }
   }
-  if (!bytes) return { kind: "unavailable" };
+  if (!bytes) {
+    return { kind: 'unavailable' };
+  }
   const decoded = decodeRepoFileBytes(bytes);
-  return "content" in decoded ? { kind: "text", content: decoded.content } : { kind: "binary" };
+  return 'content' in decoded ? { kind: 'text', content: decoded.content } : { kind: 'binary' };
 }

@@ -31,9 +31,13 @@ function isAgentToolHost(value: unknown): value is AgentToolHost {
 
 /** Reads the agent tool fields out of a `serverConfig` payload, or undefined when the server reports no tool host. */
 export function parseAgentToolSetting(serverConfig: unknown): AgentToolSetting | undefined {
-  if (typeof serverConfig !== 'object' || serverConfig === null) return undefined;
+  if (typeof serverConfig !== 'object' || serverConfig === null) {
+    return undefined;
+  }
   const sc = serverConfig as Record<string, unknown>;
-  if (!isAgentToolHost(sc.agentToolHost) || typeof sc.agentToolEnabled !== 'boolean') return undefined;
+  if (!isAgentToolHost(sc.agentToolHost) || typeof sc.agentToolEnabled !== 'boolean') {
+    return undefined;
+  }
   return {
     host: sc.agentToolHost,
     enabled: sc.agentToolEnabled,
@@ -68,11 +72,15 @@ export async function saveAgentToolSetting(
   } catch {
     throw new Error('Could not reach Plannotator. Nothing was changed.');
   }
-  if (response.ok) return;
+  if (response.ok) {
+    return;
+  }
   let detail = '';
   try {
     const body = (await response.json()) as { error?: unknown };
-    if (typeof body.error === 'string') detail = body.error;
+    if (typeof body.error === 'string') {
+      detail = body.error;
+    }
   } catch {
     // No JSON body: the status line below is all there is.
   }
@@ -109,7 +117,11 @@ export function agentToolAppliesWhen(host: AgentToolHost): string {
  * schema only when the model reads it.
  */
 export function agentToolCostNote(host: AgentToolHost): string {
-  if (host === 'claude-code') return 'Claude Code loads it only when needed.';
-  if (host === 'oh-my-pi') return 'Oh My Pi lists it in one short line (about 50 tokens) and loads the rest only when needed.';
+  if (host === 'claude-code') {
+    return 'Claude Code loads it only when needed.';
+  }
+  if (host === 'oh-my-pi') {
+    return 'Oh My Pi lists it in one short line (about 50 tokens) and loads the rest only when needed.';
+  }
   return 'Adds about 800 tokens to every request.';
 }

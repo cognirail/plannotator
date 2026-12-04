@@ -55,19 +55,31 @@ type PasteLike = Pick<ClipboardEvent, 'defaultPrevented' | 'clipboardData' | 'ta
 };
 
 function plainTextField(target: EventTarget | null | undefined): PlainTextField | null {
-  if (!target || typeof (target as Node).nodeType !== 'number') return null;
+  if (!target || typeof (target as Node).nodeType !== 'number') {
+    return null;
+  }
   const el = target as Element;
   const view = el.ownerDocument?.defaultView;
-  if (!view) return null;
-  if (el instanceof view.HTMLTextAreaElement) return el;
-  if (el instanceof view.HTMLInputElement && TEXT_INPUT_TYPES.has(el.type)) return el;
+  if (!view) {
+    return null;
+  }
+  if (el instanceof view.HTMLTextAreaElement) {
+    return el;
+  }
+  if (el instanceof view.HTMLInputElement && TEXT_INPUT_TYPES.has(el.type)) {
+    return el;
+  }
   return null;
 }
 
 function carriesFiles(data: DataTransfer): boolean {
-  if ((data.files?.length ?? 0) > 0) return true;
+  if ((data.files?.length ?? 0) > 0) {
+    return true;
+  }
   for (const item of Array.from(data.items ?? [])) {
-    if (item.kind === 'file') return true;
+    if (item.kind === 'file') {
+      return true;
+    }
   }
   return false;
 }
@@ -79,10 +91,14 @@ function focused(field: PlainTextField): boolean {
 
 /** Cut to `room` UTF-16 units without splitting a surrogate pair. */
 function truncate(text: string, room: number): string {
-  if (text.length <= room) return text;
+  if (text.length <= room) {
+    return text;
+  }
   let cut = room;
   const last = text.charCodeAt(cut - 1);
-  if (cut > 0 && last >= 0xd800 && last <= 0xdbff) cut -= 1;
+  if (cut > 0 && last >= 0xd8_00 && last <= 0xdb_ff) {
+    cut -= 1;
+  }
   return text.slice(0, cut);
 }
 
@@ -90,31 +106,60 @@ function truncate(text: string, room: number): string {
  * What the page should insert for this paste, or null to leave it to the
  * browser. Pure apart from reading the event and the field.
  */
-export function plainTextPasteInsertion(event: PasteLike, composing = false): PasteInsertion | null {
-  if (event.defaultPrevented || composing) return null;
+export function plainTextPasteInsertion(
+  event: PasteLike,
+  composing = false,
+): PasteInsertion | null {
+  if (event.defaultPrevented || composing) {
+    return null;
+  }
   const data = event.clipboardData;
-  if (!data) return null;
+  if (!data) {
+    return null;
+  }
   const path = event.composedPath?.() ?? [];
   const field = plainTextField(path[0] ?? event.target);
-  if (!field) return null;
-  if (field.readOnly || field.disabled) return null;
-  if (field.closest(NATIVE_PASTE)) return null;
-  if (!focused(field)) return null;
-  if (carriesFiles(data)) return null;
+  if (!field) {
+    return null;
+  }
+  if (field.readOnly || field.disabled) {
+    return null;
+  }
+  if (field.closest(NATIVE_PASTE)) {
+    return null;
+  }
+  if (!focused(field)) {
+    return null;
+  }
+  if (carriesFiles(data)) {
+    return null;
+  }
   let text = data.getData('text/plain');
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   // What Chrome does with line breaks: a textarea keeps each as \n, a one-line input turns each into a space.
   text = text.replace(/\r\n?/g, '\n');
-  if (field.tagName !== 'TEXTAREA') text = text.replace(/\n/g, ' ');
-  if (!text) return null;
+  if (field.tagName !== 'TEXTAREA') {
+    text = text.replace(/\n/g, ' ');
+  }
+  if (!text) {
+    return null;
+  }
   const start = field.selectionStart;
   const end = field.selectionEnd;
-  if (start === null || end === null) return null;
+  if (start === null || end === null) {
+    return null;
+  }
   if (field.maxLength >= 0) {
     const room = field.maxLength - (field.value.length - (end - start));
-    if (room <= 0) return null; // the browser inserts nothing either
+    if (room <= 0) {
+      return null;
+    } // the browser inserts nothing either
     text = truncate(text, room);
-    if (!text) return null;
+    if (!text) {
+      return null;
+    }
   }
   return { field, text, start, end };
 }
@@ -128,7 +173,9 @@ export function plainTextPasteInsertion(event: PasteLike, composing = false): Pa
 export function endTypingRun(field: PlainTextField): void {
   const start = field.selectionStart;
   const end = field.selectionEnd;
-  if (start === null || end === null) return;
+  if (start === null || end === null) {
+    return;
+  }
   try {
     field.setSelectionRange(start, end, field.selectionDirection ?? undefined);
   } catch {
@@ -142,7 +189,8 @@ export function insertPastedText({ field, text, start, end }: PasteInsertion): v
   let inserted = false;
   endTypingRun(field);
   try {
-    inserted = typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text) === true;
+    inserted =
+      typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text) === true;
   } catch {
     inserted = false;
   }
@@ -165,7 +213,10 @@ export function insertPastedText({ field, text, start, end }: PasteInsertion): v
 export interface PasteEngineNavigator {
   userAgent?: string;
   platform?: string;
-  userAgentData?: { brands?: ReadonlyArray<{ brand: string; version: string }>; platform?: string } | null;
+  userAgentData?: {
+    brands?: readonly { brand: string; version: string }[];
+    platform?: string;
+  } | null;
 }
 
 /** The Chromium majors with the bug: 155 added the check, 157 ships the fix. */
@@ -183,19 +234,29 @@ const AFFECTED_CHROMIUM = new Set([155, 156]);
  * WebKit and says `CriOS/`).
  */
 export function chromiumPasteBugAffected(nav: PasteEngineNavigator | undefined | null): boolean {
-  if (!nav) return false;
+  if (!nav) {
+    return false;
+  }
   const ua = nav.userAgent ?? '';
   const data = nav.userAgentData ?? null;
   let major = Number.NaN;
   const brand = data?.brands?.find((b) => b.brand === 'Chromium');
-  if (brand) major = Number.parseInt(brand.version, 10);
+  if (brand) {
+    major = Number.parseInt(brand.version, 10);
+  }
   if (Number.isNaN(major)) {
     const match = /Chrome\/(\d+)/.exec(ua);
-    if (match) major = Number.parseInt(match[1]!, 10);
+    if (match) {
+      major = Number.parseInt(match[1]!, 10);
+    }
   }
-  if (!AFFECTED_CHROMIUM.has(major)) return false;
+  if (!AFFECTED_CHROMIUM.has(major)) {
+    return false;
+  }
   // Client hints name the platform when present; else navigator.platform or the UA string.
-  if (data?.platform) return /^mac/i.test(data.platform);
+  if (data?.platform) {
+    return /^mac/i.test(data.platform);
+  }
   return /^mac/i.test(nav.platform ?? '') || /Macintosh|Mac OS X/.test(ua);
 }
 
@@ -218,10 +279,14 @@ export interface PlainTextPasteOptions {
  * runs first and can claim the paste. Does nothing outside the affected
  * engine (`chromiumPasteBugAffected`).
  */
-export function installPlainTextPaste(win: Window = window, options: PlainTextPasteOptions = {}): () => void {
+export function installPlainTextPaste(
+  win: Window = window,
+  options: PlainTextPasteOptions = {},
+): () => void {
   const doc = win.document;
   const engine = chromiumPasteBugAffected(win.navigator as unknown as PasteEngineNavigator);
-  const forced = () => (win as unknown as Record<string, unknown>)[FORCE_PLAIN_TEXT_PASTE_FLAG] === true;
+  const forced = () =>
+    (win as unknown as Record<string, unknown>)[FORCE_PLAIN_TEXT_PASTE_FLAG] === true;
   const enabled = () => options.enabled ?? (engine || forced());
   let composing = false;
   const onCompositionStart = () => {
@@ -233,10 +298,16 @@ export function installPlainTextPaste(win: Window = window, options: PlainTextPa
     composing = false;
   };
   const onPaste = (event: ClipboardEvent) => {
-    if (!enabled()) return;
-    if (!event.isTrusted && !options.allowUntrusted) return; // a script's paste event inserts nothing
+    if (!enabled()) {
+      return;
+    }
+    if (!event.isTrusted && !options.allowUntrusted) {
+      return;
+    } // a script's paste event inserts nothing
     const insertion = plainTextPasteInsertion(event, composing);
-    if (!insertion) return;
+    if (!insertion) {
+      return;
+    }
     event.preventDefault();
     insertPastedText(insertion);
   };

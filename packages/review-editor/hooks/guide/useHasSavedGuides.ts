@@ -8,12 +8,16 @@ import { useEffect, useState } from 'react';
 export function useHasSavedGuides(enabled: boolean): boolean {
   const [has, setHas] = useState(false);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     let alive = true;
     fetch('/api/guides')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: unknown) => {
-        if (alive) setHas(Array.isArray(data) && data.length > 0);
+        if (alive) {
+          setHas(Array.isArray(data) && data.length > 0);
+        }
       })
       .catch(() => {});
     return () => {

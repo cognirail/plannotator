@@ -52,11 +52,7 @@ describe('buildHeadingSlugMap', () => {
   });
 
   test('suffixes duplicates with -1, -2, ...', () => {
-    const map = buildHeadingSlugMap([
-      h('a', 'Summary'),
-      h('b', 'Summary'),
-      h('c', 'Summary'),
-    ]);
+    const map = buildHeadingSlugMap([h('a', 'Summary'), h('b', 'Summary'), h('c', 'Summary')]);
     expect(map.get('a')).toBe('summary');
     expect(map.get('b')).toBe('summary-1');
     expect(map.get('c')).toBe('summary-2');

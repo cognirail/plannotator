@@ -39,7 +39,9 @@ export interface GuideStore {
 
 /** True when `meta.expiresAt` is set and already in the past. Shared by every store's lazy-expiry check. */
 export function isStoredGuideExpired(meta: StoredGuideMeta, now: number = Date.now()): boolean {
-  if (!meta.expiresAt) return false;
+  if (!meta.expiresAt) {
+    return false;
+  }
   const at = Date.parse(meta.expiresAt);
   return Number.isFinite(at) && at <= now;
 }

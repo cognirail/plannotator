@@ -4,7 +4,7 @@ import {
   STRICT_GATE_ERROR_EXIT_CODE,
   writeAnnotateResultFile,
   type AnnotateOutcome,
-} from "./strict-annotate-result";
+} from './strict-annotate-result';
 
 export interface CompleteAnnotateCommandOptions {
   waitForDecision: () => Promise<AnnotateOutcome>;
@@ -12,10 +12,7 @@ export interface CompleteAnnotateCommandOptions {
   stopServer: () => void;
   requireApproval: boolean;
   resultFile?: string;
-  writeResultFile?: (
-    resultFile: string,
-    serialized: string,
-  ) => Promise<void>;
+  writeResultFile?: (resultFile: string, serialized: string) => Promise<void>;
   writeStdout?: (output: string) => Promise<void>;
   emitLegacyOutcome: (result: AnnotateOutcome) => void;
   exit?: (code: number) => void;
@@ -25,8 +22,11 @@ export interface CompleteAnnotateCommandOptions {
 export function writeStdout(output: string): Promise<void> {
   return new Promise((resolve, reject) => {
     process.stdout.write(output, (error) => {
-      if (error) reject(error);
-      else resolve();
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
     });
   });
 }

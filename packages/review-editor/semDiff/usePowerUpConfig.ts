@@ -8,7 +8,10 @@
  * another server, the settings read.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { POWER_UP_CHANGED_EVENT, type PowerUpProvider } from '@plannotator/ui/components/settings/PowerUpSettings';
+import {
+  POWER_UP_CHANGED_EVENT,
+  type PowerUpProvider,
+} from '@plannotator/ui/components/settings/PowerUpSettings';
 import type { SemDiffClient } from './semDiffClient';
 import type { PowerUpConfig } from './powerUp';
 
@@ -42,26 +45,48 @@ export interface PowerUpConfigState {
 }
 
 const readSettingsFromPage = (): Promise<unknown> =>
-  fetch(POWER_UP_SETTINGS_PATH, { headers: { Accept: 'application/json' } }).then((res) => (res.ok ? res.json() : null));
+  fetch(POWER_UP_SETTINGS_PATH, { headers: { Accept: 'application/json' } }).then((res) =>
+    res.ok ? res.json() : null,
+  );
 
-export function usePowerUpConfig({ client, on, rejected, readSettings = readSettingsFromPage }: PowerUpConfigOptions): PowerUpConfigState {
-  const [settings, setSettings] = useState<PowerUpSettingsRead>({ configured: false, provider: null, revision: 0 });
+export function usePowerUpConfig({
+  client,
+  on,
+  rejected,
+  readSettings = readSettingsFromPage,
+}: PowerUpConfigOptions): PowerUpConfigState {
+  const [settings, setSettings] = useState<PowerUpSettingsRead>({
+    configured: false,
+    provider: null,
+    revision: 0,
+  });
   const read = useRef(readSettings);
   read.current = readSettings;
   useEffect(() => {
-    if (!client) return;
+    if (!client) {
+      return;
+    }
     let request = 0;
     const load = () => {
       const id = ++request;
       read
         .current()
         .then((data) => {
-          if (id !== request || !data || typeof data !== 'object') return;
-          const answer = data as { configured?: unknown; provider?: PowerUpProvider | null; endpoint?: unknown; source?: unknown };
+          if (id !== request || !data || typeof data !== 'object') {
+            return;
+          }
+          const answer = data as {
+            configured?: unknown;
+            provider?: PowerUpProvider | null;
+            endpoint?: unknown;
+            source?: unknown;
+          };
           setSettings((previous) => ({
             configured: answer.configured === true,
             provider: answer.provider ?? null,
-            ...(typeof answer.endpoint === 'string' && answer.endpoint ? { endpoint: answer.endpoint } : {}),
+            ...(typeof answer.endpoint === 'string' && answer.endpoint
+              ? { endpoint: answer.endpoint }
+              : {}),
             ...(answer.source === 'env' ? { source: 'env' as const } : {}),
             revision: previous.revision + 1,
           }));
@@ -78,7 +103,13 @@ export function usePowerUpConfig({ client, on, rejected, readSettings = readSett
   const [retries, setRetries] = useState(0);
   const active = client != null && on && settings.configured;
   const powerUp = useMemo<PowerUpConfig>(
-    () => ({ active, rejected, provider: settings.provider, settingsRevision: settings.revision, retry: retries }),
+    () => ({
+      active,
+      rejected,
+      provider: settings.provider,
+      settingsRevision: settings.revision,
+      retry: retries,
+    }),
     [active, rejected, settings.provider, settings.revision, retries],
   );
   const retry = useCallback(() => setRetries((n) => n + 1), []);

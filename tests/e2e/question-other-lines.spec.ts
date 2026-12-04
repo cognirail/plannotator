@@ -17,7 +17,14 @@
  *
  * Build the binary first (see inbox.spec.ts).
  */
-import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -67,7 +74,10 @@ async function messages(threadId: string): Promise<Message[]> {
   return ((await response.json()) as { thread: { messages: Message[] } }).thread.messages;
 }
 async function ask(thread: string): Promise<string> {
-  const sent = await world.claude.send({ project_path: world.project, subject: 'Sync conflicts', thread, body: BODY }, { wakes: true });
+  const sent = await world.claude.send(
+    { project_path: world.project, subject: 'Sync conflicts', thread, body: BODY },
+    { wakes: true },
+  );
   return sent.thread_id as string;
 }
 
@@ -78,7 +88,9 @@ async function measure(field: Locator) {
     // The row holds the mark; the field sits in a box of its own there, with the host's tools (the Inbox's mic).
     let row = el.parentElement!;
     while (!row.querySelector(':scope > [data-question-control]')) row = row.parentElement!;
-    const mark = row.querySelector<HTMLElement>(':scope > [data-question-control]')!.getBoundingClientRect();
+    const mark = row
+      .querySelector<HTMLElement>(':scope > [data-question-control]')!
+      .getBoundingClientRect();
     const style = getComputedStyle(el);
     return {
       height: box.height,
@@ -108,17 +120,28 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     PLANNOTATOR_INBOX_CONNECT: '0',
     PLANNOTATOR_UPDATE_CHECK: '0',
   };
-  const started = spawnSync(binary, ['inbox', '--background'], { env, encoding: 'utf8', timeout: 60_000 });
+  const started = spawnSync(binary, ['inbox', '--background'], {
+    env,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
   expect(started.status, started.stderr).toBe(0);
   const url = started.stdout.trim();
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+  });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const project = scratchProject(join(root, 'src'), 'sync');
   const claude = await SimAgent.connect({ binary, env, name: 'Claude Code', host: 'claude-code' });
   world = { dataDir, url, project, claude, context, page, errors };
-  await fetch(`http://127.0.0.1:${registry().port}/api/inbox/settings`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notifications: { dismissed: true } }) });
+  await fetch(`http://127.0.0.1:${registry().port}/api/inbox/settings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notifications: { dismissed: true } }),
+  });
 });
 
 test.afterAll(async () => {
@@ -154,7 +177,9 @@ test('desktop: one line tall until it holds more, Shift+Enter and Enter make lin
   await page.keyboard.press('Enter');
   await page.keyboard.type('Purge it after a week.');
   const threeLines = await measure(other);
-  await expect(other).toHaveValue('Keep the loser locally.\nShow it under History.\nPurge it after a week.');
+  await expect(other).toHaveValue(
+    'Keep the loser locally.\nShow it under History.\nPurge it after a week.',
+  );
   // A line at a time, the mark beside the first line.
   const step = twoLines.height - oneLine.height;
   expect(step).toBeGreaterThan(10);
@@ -170,17 +195,41 @@ test('desktop: one line tall until it holds more, Shift+Enter and Enter make lin
   await expect(multiOther).toHaveValue('JSON lines\nfor the audit team');
 
   // Saved, then sent: what the agent reads.
-  await expect.poll(async () => JSON.stringify((await (await fetch(`http://127.0.0.1:${registry().port}/api/inbox/threads/${threadId}`)).json()).thread.messages[0].questions.map((q: { answer: { other?: string } | null }) => q.answer?.other ?? null))).toBe(
-    JSON.stringify(['Keep the loser locally.\nShow it under History.\nPurge it after a week.', 'JSON lines\nfor the audit team']),
-  );
-  await page.locator('section.ib-pane .ib-pfoot').getByRole('button', { name: 'Send', exact: true }).click();
-  await expect.poll(async () => (await messages(threadId)).filter((m) => m.author.kind === 'person').length).toBe(1);
+  await expect
+    .poll(async () =>
+      JSON.stringify(
+        (
+          await (
+            await fetch(`http://127.0.0.1:${registry().port}/api/inbox/threads/${threadId}`)
+          ).json()
+        ).thread.messages[0].questions.map(
+          (q: { answer: { other?: string } | null }) => q.answer?.other ?? null,
+        ),
+      ),
+    )
+    .toBe(
+      JSON.stringify([
+        'Keep the loser locally.\nShow it under History.\nPurge it after a week.',
+        'JSON lines\nfor the audit team',
+      ]),
+    );
+  await page
+    .locator('section.ib-pane .ib-pfoot')
+    .getByRole('button', { name: 'Send', exact: true })
+    .click();
+  await expect
+    .poll(async () => (await messages(threadId)).filter((m) => m.author.kind === 'person').length)
+    .toBe(1);
   const reply = (await messages(threadId)).find((m) => m.author.kind === 'person')!.body;
-  expect(reply).toContain('Answer: Other:\n> Keep the loser locally.\n> Show it under History.\n> Purge it after a week.\n\n');
+  expect(reply).toContain(
+    'Answer: Other:\n> Keep the loser locally.\n> Show it under History.\n> Purge it after a week.\n\n',
+  );
   expect(reply).toContain('Answer:\n- CSV\n- Other:\n  > JSON lines\n  > for the audit team');
 
   // The answered card shows the lines.
-  await expect(cards.nth(0).getByRole('textbox', { name: /Other answer/ })).toHaveValue('Keep the loser locally.\nShow it under History.\nPurge it after a week.');
+  await expect(cards.nth(0).getByRole('textbox', { name: /Other answer/ })).toHaveValue(
+    'Keep the loser locally.\nShow it under History.\nPurge it after a week.',
+  );
   expect(world.errors).toEqual([]);
 });
 
@@ -192,7 +241,9 @@ test('desktop: a very long answer stops growing at the cap and scrolls inside', 
   await expect(cards).toHaveCount(2);
   const other = cards.nth(0).getByRole('textbox', { name: /Other answer/ });
   await other.click();
-  await page.keyboard.insertText(Array.from({ length: 30 }, (_, i) => `Line ${i + 1} of a very long answer.`).join('\n'));
+  await page.keyboard.insertText(
+    Array.from({ length: 30 }, (_, i) => `Line ${i + 1} of a very long answer.`).join('\n'),
+  );
   const capped = await measure(other);
   expect(capped.maxHeight).toBeGreaterThan(0);
   expect(Math.abs(capped.height - capped.maxHeight)).toBeLessThanOrEqual(0.5);
@@ -201,9 +252,17 @@ test('desktop: a very long answer stops growing at the cap and scrolls inside', 
   expect(world.errors).toEqual([]);
 });
 
-test('a phone: one line is the 40 px field it was, and a second line grows it', async ({ browser }) => {
+test('a phone: one line is the 40 px field it was, and a second line grows it', async ({
+  browser,
+}) => {
   const threadId = await ask('sync-phone');
-  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light' });
+  const phone = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: 'light',
+  });
   try {
     const page = await phone.newPage();
     await page.goto(`${world.url}#thread=${threadId}`);

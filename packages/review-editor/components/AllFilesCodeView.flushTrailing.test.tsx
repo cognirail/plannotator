@@ -12,7 +12,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { DiffFile } from '../types';
 
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 /** The stand-in's host element for its one item, as Pierre's `<diffs-container>`. */
 let itemHost: HTMLElement | null = null;
@@ -35,16 +36,32 @@ mock.module('../hooks/usePierreTheme', () => ({
 type Item = { id: string; type: 'diff'; collapsed?: boolean; fileDiff: unknown };
 mock.module('@pierre/diffs/react', () => ({
   CodeView: React.forwardRef(function MockCodeView(
-    props: { initialItems?: Item[]; className?: string; containerRef?: React.Ref<HTMLDivElement>; options?: { onPostRender?: (node: HTMLElement, instance: unknown, phase: string, context: { item: Item }) => void; loadDiffFiles?: (fileDiff: unknown) => Promise<unknown> } },
+    props: {
+      initialItems?: Item[];
+      className?: string;
+      containerRef?: React.Ref<HTMLDivElement>;
+      options?: {
+        onPostRender?: (
+          node: HTMLElement,
+          instance: unknown,
+          phase: string,
+          context: { item: Item },
+        ) => void;
+        loadDiffFiles?: (fileDiff: unknown) => Promise<unknown>;
+      };
+    },
     ref: React.ForwardedRef<unknown>,
   ) {
     const itemsRef = useRef(new Map((props.initialItems ?? []).map((item) => [item.id, item])));
     const element = useRef(document.createElement('div'));
     itemHost = element.current;
     renderAgain = () => {
-      for (const item of itemsRef.current.values()) props.options?.onPostRender?.(element.current, {}, 'update', { item });
+      for (const item of itemsRef.current.values()) {
+        props.options?.onPostRender?.(element.current, {}, 'update', { item });
+      }
     };
-    clickArrow = () => props.options!.loadDiffFiles!([...itemsRef.current.values()][0]!.fileDiff);    useImperativeHandle(ref, () => ({
+    clickArrow = () => props.options!.loadDiffFiles!([...itemsRef.current.values()][0]!.fileDiff);
+    useImperativeHandle(ref, () => ({
       addItems: () => {},
       getItem: (id: string) => itemsRef.current.get(id),
       updateItem: () => true,
@@ -54,7 +71,12 @@ mock.module('@pierre/diffs/react', () => ({
       getSelectedLines: () => null,
       clearSelectedLines: () => {},
       getInstance: () => ({
-        getRenderedItems: () => [...itemsRef.current.values()].map((item) => ({ id: item.id, item, element: element.current })),
+        getRenderedItems: () =>
+          [...itemsRef.current.values()].map((item) => ({
+            id: item.id,
+            item,
+            element: element.current,
+          })),
         getScrollTop: () => 0,
         getScrollHeight: () => 0,
         getHeight: () => 0,
@@ -63,7 +85,9 @@ mock.module('@pierre/diffs/react', () => ({
       }),
     }));
     useEffect(() => {
-      for (const item of itemsRef.current.values()) props.options?.onPostRender?.(element.current, {}, 'mount', { item });
+      for (const item of itemsRef.current.values()) {
+        props.options?.onPostRender?.(element.current, {}, 'mount', { item });
+      }
       // Once, as the item first renders.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -79,7 +103,12 @@ mock.module('@pierre/diffs/react', () => ({
 
 mock.module('./ToolbarHost', () => ({
   ToolbarHost: React.forwardRef(function MockToolbarHost(_props, ref) {
-    useImperativeHandle(ref, () => ({ handleLineSelectionEnd: () => {}, openLineAnnotation: () => {}, handleTokenClick: () => {}, startEdit: () => {} }));
+    useImperativeHandle(ref, () => ({
+      handleLineSelectionEnd: () => {},
+      openLineAnnotation: () => {},
+      handleTokenClick: () => {},
+      startEdit: () => {},
+    }));
     return null;
   }),
 }));
@@ -95,14 +124,20 @@ const OLD = ['one', 'two', 'three', 'four', 'five'];
 const NEW = ['one', 'two', 'THREE', 'four', 'five'];
 const file: DiffFile = {
   path: 'a.ts',
-  patch: 'diff --git a/a.ts b/a.ts\nindex 1111111..2222222 100644\n--- a/a.ts\n+++ b/a.ts\n@@ -1,5 +1,5 @@\n one\n two\n-three\n+THREE\n four\n five\n',
+  patch:
+    'diff --git a/a.ts b/a.ts\nindex 1111111..2222222 100644\n--- a/a.ts\n+++ b/a.ts\n@@ -1,5 +1,5 @@\n one\n two\n-three\n+THREE\n four\n five\n',
   additions: 1,
   deletions: 1,
   status: 'modified',
 };
 const text = (lines: string[]) => `${lines.join('\n')}\n`;
 
-async function render(read: (file: DiffFile, signal: AbortSignal) => Promise<{ oldContent: string | null; newContent: string | null } | null>) {
+async function render(
+  read: (
+    file: DiffFile,
+    signal: AbortSignal,
+  ) => Promise<{ oldContent: string | null; newContent: string | null } | null>,
+) {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -110,7 +145,7 @@ async function render(read: (file: DiffFile, signal: AbortSignal) => Promise<{ o
     root!.render(
       <AllFilesCodeView
         files={[file]}
-        diffStyle="unified"
+        diffStyle='unified'
         annotations={[]}
         selectedAnnotationId={null}
         scrollTargetAnnotation={null}
@@ -133,7 +168,9 @@ async function render(read: (file: DiffFile, signal: AbortSignal) => Promise<{ o
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 25)));
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -151,7 +188,10 @@ describe.if(hasDom)('flush files: the row after the last hunk', () => {
     const reads: string[] = [];
     await render(async (asked) => {
       reads.push(asked.path);
-      return { oldContent: text([...OLD, 'six', 'seven']), newContent: text([...NEW, 'six', 'seven']) };
+      return {
+        oldContent: text([...OLD, 'six', 'seven']),
+        newContent: text([...NEW, 'six', 'seven']),
+      };
     });
     await settle();
     expect(reads).toEqual([]);

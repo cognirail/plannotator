@@ -1,5 +1,12 @@
-import { apiArgs, encodeProject } from "./pr-gitlab";
-import type { GitlabMRRef, PRListItem, PRMetadata, PRRuntime, PRStackNode, PRStackTree } from "./pr-types";
+import { apiArgs, encodeProject } from './pr-gitlab';
+import type {
+  GitlabMRRef,
+  PRListItem,
+  PRMetadata,
+  PRRuntime,
+  PRStackNode,
+  PRStackTree,
+} from './pr-types';
 
 interface GlMRSummary {
   iid: number;
@@ -13,16 +20,26 @@ interface GlMRSummary {
 
 const STACK_MAX_DEPTH = 10;
 
-function listState(state: string): PRListItem["state"] {
-  if (state === "merged") return "merged";
-  if (state === "opened" || state === "locked") return "open";
-  return "closed";
+function listState(state: string): PRListItem['state'] {
+  if (state === 'merged') {
+    return 'merged';
+  }
+  if (state === 'opened' || state === 'locked') {
+    return 'open';
+  }
+  return 'closed';
 }
 
-async function queryMRs(runtime: PRRuntime, ref: GitlabMRRef, query: string): Promise<GlMRSummary[]> {
+async function queryMRs(
+  runtime: PRRuntime,
+  ref: GitlabMRRef,
+  query: string,
+): Promise<GlMRSummary[]> {
   const endpoint = `projects/${encodeProject(ref.projectPath)}/merge_requests?${query}`;
-  const result = await runtime.runCommand("glab", apiArgs(ref.host, endpoint));
-  if (result.exitCode !== 0) return [];
+  const result = await runtime.runCommand('glab', apiArgs(ref.host, endpoint));
+  if (result.exitCode !== 0) {
+    return [];
+  }
   try {
     const parsed = JSON.parse(result.stdout);
     return Array.isArray(parsed) ? parsed : [];
@@ -34,12 +51,13 @@ async function queryMRs(runtime: PRRuntime, ref: GitlabMRRef, query: string): Pr
 async function stackMR(
   runtime: PRRuntime,
   ref: GitlabMRRef,
-  side: "source_branch" | "target_branch",
+  side: 'source_branch' | 'target_branch',
   branch: string,
 ): Promise<GlMRSummary | undefined> {
-  const mrs = (await queryMRs(runtime, ref, `${side}=${encodeURIComponent(branch)}&state=all&per_page=20`))
-    .filter((mr) => mr.state === "opened" || mr.state === "merged");
-  return mrs.find((mr) => mr.state === "opened") ?? mrs[0];
+  const mrs = (
+    await queryMRs(runtime, ref, `${side}=${encodeURIComponent(branch)}&state=all&per_page=20`)
+  ).filter((mr) => mr.state === 'opened' || mr.state === 'merged');
+  return mrs.find((mr) => mr.state === 'opened') ?? mrs[0];
 }
 
 function stackNode(mr: GlMRSummary): PRStackNode {
@@ -54,15 +72,23 @@ function stackNode(mr: GlMRSummary): PRStackNode {
   };
 }
 
-export async function fetchGlMRStack(runtime: PRRuntime, ref: GitlabMRRef, metadata: PRMetadata): Promise<PRStackTree | null> {
-  if (metadata.platform !== "gitlab") return null;
+export async function fetchGlMRStack(
+  runtime: PRRuntime,
+  ref: GitlabMRRef,
+  metadata: PRMetadata,
+): Promise<PRStackTree | null> {
+  if (metadata.platform !== 'gitlab') {
+    return null;
+  }
   const defaultBranch = metadata.defaultBranch;
-  if (!defaultBranch) return null;
+  if (!defaultBranch) {
+    return null;
+  }
 
   const ancestors: PRStackNode[] = [];
   let nextSource = metadata.baseBranch;
   for (let i = 0; i < STACK_MAX_DEPTH && nextSource !== defaultBranch; i++) {
-    const mr = await stackMR(runtime, ref, "source_branch", nextSource);
+    const mr = await stackMR(runtime, ref, 'source_branch', nextSource);
     if (!mr) {
       ancestors.push({ branch: nextSource, isCurrent: false, isDefaultBranch: false });
       break;
@@ -74,8 +100,10 @@ export async function fetchGlMRStack(runtime: PRRuntime, ref: GitlabMRRef, metad
   const descendants: PRStackNode[] = [];
   let nextTarget = metadata.headBranch;
   for (let i = 0; i < STACK_MAX_DEPTH; i++) {
-    const mr = await stackMR(runtime, ref, "target_branch", nextTarget);
-    if (!mr) break;
+    const mr = await stackMR(runtime, ref, 'target_branch', nextTarget);
+    if (!mr) {
+      break;
+    }
     descendants.push(stackNode(mr));
     nextTarget = mr.source_branch;
   }
@@ -98,12 +126,12 @@ export async function fetchGlMRStack(runtime: PRRuntime, ref: GitlabMRRef, metad
 }
 
 export async function fetchGlMRList(runtime: PRRuntime, ref: GitlabMRRef): Promise<PRListItem[]> {
-  const mrs = await queryMRs(runtime, ref, "state=all&order_by=updated_at&sort=desc&per_page=30");
+  const mrs = await queryMRs(runtime, ref, 'state=all&order_by=updated_at&sort=desc&per_page=30');
   return mrs.map((mr) => ({
     id: String(mr.iid),
     number: mr.iid,
     title: mr.title,
-    author: mr.author?.username ?? "",
+    author: mr.author?.username ?? '',
     url: mr.web_url,
     baseBranch: mr.target_branch,
     state: listState(mr.state),

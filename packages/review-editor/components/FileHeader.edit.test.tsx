@@ -88,9 +88,7 @@ describe.if(hasDom)('FileHeader edit affordance (DOM)', () => {
     expect(viewedBtn).not.toBeUndefined();
     expect(commentBtn).not.toBeUndefined();
     for (const btn of [viewedBtn!, commentBtn!]) {
-      expect(
-        btn.compareDocumentPosition(editBtn!) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      expect(btn.compareDocumentPosition(editBtn!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     const after = buttons.slice(buttons.indexOf(editBtn!) + 1);
     for (const btn of after) {
@@ -105,7 +103,7 @@ describe.if(hasDom)('FileHeader edit affordance (DOM)', () => {
       <FileHeader
         {...baseProps}
         onEditFile={() => started++}
-        editDisabledReason="Full file content unavailable"
+        editDisabledReason='Full file content unavailable'
       />,
     );
     const btn = el.querySelector<HTMLButtonElement>('[data-testid="edit-session-start"]');
@@ -131,13 +129,13 @@ describe.if(hasDom)('FileHeader edit affordance (DOM)', () => {
         {...baseProps}
         filePath={longPath}
         compactTouchLayout
-        status="modified"
+        status='modified'
         onToggleViewed={() => {}}
         onStage={() => {}}
         canStage
         onFileComment={() => {}}
         onEditFile={() => {}}
-        collapseToggle={<button type="button" aria-label="Collapse diff" />}
+        collapseToggle={<button type='button' aria-label='Collapse diff' />}
       />,
     );
 
@@ -150,17 +148,33 @@ describe.if(hasDom)('FileHeader edit affordance (DOM)', () => {
     expect(compactPath?.className).toContain('[direction:rtl]');
     expect(header.textContent).toContain('+1');
     expect(header.textContent).toContain('−1');
-    expect(Array.from(header.querySelectorAll('button')).map((button) => button.getAttribute('aria-label'))).toEqual(['Collapse diff', 'Mark as viewed', 'File actions']);
+    expect(
+      Array.from(header.querySelectorAll('button')).map((button) =>
+        button.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Collapse diff', 'Mark as viewed', 'File actions']);
     expect(header.querySelector('[data-testid="edit-session-start"]')).toBeNull();
     const more = header.querySelector<HTMLButtonElement>('button[aria-label="File actions"]')!;
     await act(async () => {
-      more.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }));
+      more.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
+      );
       more.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
       more.click();
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    const items = Array.from(document.querySelectorAll('[role="menuitem"]')).map((item) => item.textContent?.trim());
-    expect(items).toEqual(expect.arrayContaining(['Comment on this file', 'Stage this file (git add)', 'Edit to suggest a change', 'Copy path', 'Copy file diff']));
+    const items = Array.from(document.querySelectorAll('[role="menuitem"]')).map((item) =>
+      item.textContent?.trim(),
+    );
+    expect(items).toEqual(
+      expect.arrayContaining([
+        'Comment on this file',
+        'Stage this file (git add)',
+        'Edit to suggest a change',
+        'Copy path',
+        'Copy file diff',
+      ]),
+    );
   });
 });
 
@@ -188,13 +202,19 @@ describe.if(hasDom)('EditSessionHud (DOM)', () => {
     let cancelled = 0;
     const { store, set } = makeStore(0);
     const el = await mount(
-      <EditSessionHud onComplete={() => completed++} onCancel={() => cancelled++} dirtyStore={store} />,
+      <EditSessionHud
+        onComplete={() => completed++}
+        onCancel={() => cancelled++}
+        dirtyStore={store}
+      />,
     );
     expect(el.querySelector('[data-testid="edit-session-hud"]')).not.toBeNull();
     expect(el.querySelector('[data-history-owner="edit-session"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="edit-session-badge"]')).not.toBeNull();
     expect(el.textContent).toContain('Experimental');
-    expect(el.querySelector('[data-testid="edit-session-dirty"]')!.textContent).toBe('No changes yet');
+    expect(el.querySelector('[data-testid="edit-session-dirty"]')!.textContent).toBe(
+      'No changes yet',
+    );
 
     await act(async () => set(1));
     expect(el.querySelector('[data-testid="edit-session-dirty"]')!.textContent).toBe('1 change');

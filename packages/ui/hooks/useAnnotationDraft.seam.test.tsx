@@ -29,10 +29,15 @@ const hasDom = typeof document !== 'undefined';
 
 afterEach(() => {
   resetDraftTransport();
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
-function makeFakeTransport(): { transport: DraftTransport; state: { loaded: number; saved: object[] } } {
+function makeFakeTransport(): {
+  transport: DraftTransport;
+  state: { loaded: number; saved: object[] };
+} {
   const state = { loaded: 0, saved: [] as object[] };
   const transport: DraftTransport = {
     load: async () => {
@@ -61,7 +66,13 @@ const ANNOTATION: Annotation = {
 type HookOptions = Parameters<typeof useAnnotationDraft>[0];
 type HookResult = ReturnType<typeof useAnnotationDraft>;
 
-function Harness({ opts, resultRef }: { opts: HookOptions; resultRef: { current: HookResult | null } }) {
+function Harness({
+  opts,
+  resultRef,
+}: {
+  opts: HookOptions;
+  resultRef: { current: HookResult | null };
+}) {
   resultRef.current = useAnnotationDraft(opts);
   return null;
 }
@@ -81,7 +92,9 @@ async function mountHook(opts: HookOptions): Promise<{
   return {
     result: resultRef,
     unmount: async () => {
-      await act(async () => { root.unmount(); });
+      await act(async () => {
+        root.unmount();
+      });
       host.remove();
     },
   };
@@ -110,132 +123,143 @@ describe('DraftTransport seam', () => {
     await session.unmount();
   });
 
-  test.skipIf(!hasDom)('fake.save() is called when scheduleDraftSave fires with annotations', async () => {
-    const { transport, state } = makeFakeTransport();
-    setDraftTransport(transport);
+  test.skipIf(!hasDom)(
+    'fake.save() is called when scheduleDraftSave fires with annotations',
+    async () => {
+      const { transport, state } = makeFakeTransport();
+      setDraftTransport(transport);
 
-    const session = await mountHook({
-      annotations: [ANNOTATION],
-      globalAttachments: [],
-      isApiMode: true,
-      isSharedSession: false,
-      submitted: false,
-    });
+      const session = await mountHook({
+        annotations: [ANNOTATION],
+        globalAttachments: [],
+        isApiMode: true,
+        isSharedSession: false,
+        submitted: false,
+      });
 
-    await tick(50); // let the mount-load settle + hasMountedRef = true
+      await tick(50); // let the mount-load settle + hasMountedRef = true
 
-    await act(async () => {
-      session.result.current!.scheduleDraftSave();
-    });
+      await act(async () => {
+        session.result.current!.scheduleDraftSave();
+      });
 
-    // scheduleDraftSave has a 500 ms debounce; wait for it to fire.
-    await tick(600);
+      // scheduleDraftSave has a 500 ms debounce; wait for it to fire.
+      await tick(600);
 
-    expect(state.saved.length).toBeGreaterThanOrEqual(1);
+      expect(state.saved.length).toBeGreaterThanOrEqual(1);
 
-    await session.unmount();
-  });
+      await session.unmount();
+    },
+  );
 
-  test.skipIf(!hasDom)('resetDraftTransport restores the default (does not call the fake)', async () => {
-    const { transport, state } = makeFakeTransport();
-    setDraftTransport(transport);
-    resetDraftTransport();
+  test.skipIf(!hasDom)(
+    'resetDraftTransport restores the default (does not call the fake)',
+    async () => {
+      const { transport, state } = makeFakeTransport();
+      setDraftTransport(transport);
+      resetDraftTransport();
 
-    // After reset, the default transport hits /api/draft — install a fetch spy.
-    const fetchCalls: string[] = [];
-    const realFetch = globalThis.fetch;
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-      fetchCalls.push(String(input));
-      return new Response(null, { status: 204 });
-    }) as typeof fetch;
+      // After reset, the default transport hits /api/draft — install a fetch spy.
+      const fetchCalls: string[] = [];
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        fetchCalls.push(String(input));
+        return new Response(null, { status: 204 });
+      }) as typeof fetch;
 
-    const session = await mountHook({
-      annotations: [],
-      globalAttachments: [],
-      isApiMode: true,
-      isSharedSession: false,
-      submitted: false,
-    });
+      const session = await mountHook({
+        annotations: [],
+        globalAttachments: [],
+        isApiMode: true,
+        isSharedSession: false,
+        submitted: false,
+      });
 
-    await tick(50);
+      await tick(50);
 
-    globalThis.fetch = realFetch;
+      globalThis.fetch = realFetch;
 
-    // Fake was NOT called; the default transport hit /api/draft.
-    expect(state.loaded).toBe(0);
-    expect(fetchCalls.some((u) => u.includes('/api/draft'))).toBe(true);
+      // Fake was NOT called; the default transport hit /api/draft.
+      expect(state.loaded).toBe(0);
+      expect(fetchCalls.some((u) => u.includes('/api/draft'))).toBe(true);
 
-    await session.unmount();
-  });
+      await session.unmount();
+    },
+  );
 
-  test.skipIf(!hasDom)('multi-target HTML annotations round-trip the draft transport verbatim', async () => {
-    const MULTI_ANNOTATION: Annotation = {
-      id: 'ann-multi-1',
-      blockId: '',
-      startOffset: 0,
-      endOffset: 0,
-      type: AnnotationType.COMMENT,
-      text: 'Unify these',
-      originalText: 'Primary chip',
-      createdA: Date.now(),
-      htmlAnchor: { selector: 'p.primary', tagName: 'p', text: 'Primary chip' },
-      htmlAdditionalTargets: [
-        {
-          label: 'Button',
-          text: 'Create',
-          anchor: { selector: 'span.btn', tagName: 'span', text: 'Create' },
-        },
-        { label: 'rowchip', text: 'adopted by 1' }, // fail-closed target, no anchor
-      ],
-    };
+  test.skipIf(!hasDom)(
+    'multi-target HTML annotations round-trip the draft transport verbatim',
+    async () => {
+      const MULTI_ANNOTATION: Annotation = {
+        id: 'ann-multi-1',
+        blockId: '',
+        startOffset: 0,
+        endOffset: 0,
+        type: AnnotationType.COMMENT,
+        text: 'Unify these',
+        originalText: 'Primary chip',
+        createdA: Date.now(),
+        htmlAnchor: { selector: 'p.primary', tagName: 'p', text: 'Primary chip' },
+        htmlAdditionalTargets: [
+          {
+            label: 'Button',
+            text: 'Create',
+            anchor: { selector: 'span.btn', tagName: 'span', text: 'Create' },
+          },
+          { label: 'rowchip', text: 'adopted by 1' }, // fail-closed target, no anchor
+        ],
+      };
 
-    // Save side: the annotation (with its targets) appears in the save body.
-    const { transport, state } = makeFakeTransport();
-    setDraftTransport(transport);
-    const session = await mountHook({
-      annotations: [MULTI_ANNOTATION],
-      globalAttachments: [],
-      isApiMode: true,
-      isSharedSession: false,
-      submitted: false,
-    });
-    await tick(50);
-    await act(async () => {
-      session.result.current!.scheduleDraftSave();
-    });
-    await tick(600);
-    expect(state.saved.length).toBeGreaterThanOrEqual(1);
-    const savedBody = state.saved.at(-1) as { annotations: Annotation[] };
-    expect(savedBody.annotations[0]!.htmlAdditionalTargets)
-      .toEqual(MULTI_ANNOTATION.htmlAdditionalTargets);
-    await session.unmount();
+      // Save side: the annotation (with its targets) appears in the save body.
+      const { transport, state } = makeFakeTransport();
+      setDraftTransport(transport);
+      const session = await mountHook({
+        annotations: [MULTI_ANNOTATION],
+        globalAttachments: [],
+        isApiMode: true,
+        isSharedSession: false,
+        submitted: false,
+      });
+      await tick(50);
+      await act(async () => {
+        session.result.current!.scheduleDraftSave();
+      });
+      await tick(600);
+      expect(state.saved.length).toBeGreaterThanOrEqual(1);
+      const savedBody = state.saved.at(-1) as { annotations: Annotation[] };
+      expect(savedBody.annotations[0]!.htmlAdditionalTargets).toEqual(
+        MULTI_ANNOTATION.htmlAdditionalTargets,
+      );
+      await session.unmount();
 
-    // Restore side: a stored draft hands the targets back untouched.
-    const restoreTransport: DraftTransport = {
-      load: async () => ({
-        data: {
-          annotations: [MULTI_ANNOTATION],
-          globalAttachments: [],
-          ts: Date.now(),
-        },
-        generation: 1,
-      }),
-      save: async () => {},
-      remove: async () => {},
-    };
-    setDraftTransport(restoreTransport);
-    const restoreSession = await mountHook({
-      annotations: [],
-      globalAttachments: [],
-      isApiMode: true,
-      isSharedSession: false,
-      submitted: false,
-    });
-    await tick(50);
-    expect(restoreSession.result.current!.draftBanner?.count).toBe(1);
-    const restored = restoreSession.result.current!.restoreDraft();
-    expect(restored.annotations[0]!.htmlAdditionalTargets)
-      .toEqual(MULTI_ANNOTATION.htmlAdditionalTargets);
-    await restoreSession.unmount();
-  });
+      // Restore side: a stored draft hands the targets back untouched.
+      const restoreTransport: DraftTransport = {
+        load: async () => ({
+          data: {
+            annotations: [MULTI_ANNOTATION],
+            globalAttachments: [],
+            ts: Date.now(),
+          },
+          generation: 1,
+        }),
+        save: async () => {},
+        remove: async () => {},
+      };
+      setDraftTransport(restoreTransport);
+      const restoreSession = await mountHook({
+        annotations: [],
+        globalAttachments: [],
+        isApiMode: true,
+        isSharedSession: false,
+        submitted: false,
+      });
+      await tick(50);
+      expect(restoreSession.result.current!.draftBanner?.count).toBe(1);
+      const restored = restoreSession.result.current!.restoreDraft();
+      expect(restored.annotations[0]!.htmlAdditionalTargets).toEqual(
+        MULTI_ANNOTATION.htmlAdditionalTargets,
+      );
+      await restoreSession.unmount();
+    },
+  );
 });

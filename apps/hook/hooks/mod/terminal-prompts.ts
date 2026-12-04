@@ -19,70 +19,86 @@
  * 2.1.326 has no `tool.run` at all) the prompt would read as "asking" for the whole run of the approved tool. There, no permission is told
  * at all (an under-claim). A question needs no `tool.run`: it ends when its call settles.
  */
-import type { InboxBlockedKind } from './inbox-contract'
+import type { InboxBlockedKind } from './inbox-contract';
 
 /** How long a prompt must be up before the Inbox hears of it. */
-export const TERMINAL_PROMPT_SETTLE_MS = 1_500
+export const TERMINAL_PROMPT_SETTLE_MS = 1500;
 
 /** Claude Code's question tool: its call shows the person a question in the terminal. */
-export const ASK_QUESTION_TOOL = 'AskUserQuestion'
+export const ASK_QUESTION_TOOL = 'AskUserQuestion';
 
 interface Prompt {
-  kind: InboxBlockedKind
+  kind: InboxBlockedKind;
   /** The loop it belongs to: a subagent's id, or '' for the main loop. */
-  loop: string
-  since: number
+  loop: string;
+  since: number;
 }
 
 export class TerminalPrompts {
-  private readonly prompts = new Map<string, Prompt>()
+  private readonly prompts = new Map<string, Prompt>();
   /** `tool.run` reached the mod in this process: the end of a permission is seen, so it may be told. */
-  private runSeen = false
+  private runSeen = false;
 
   /** `tool.check` said `ask` for this call (a question's own check keeps it a question). */
   asked(callId: string, agentId: string | undefined, now: number): void {
-    if (this.prompts.has(callId)) return
-    this.prompts.set(callId, { kind: 'permission', loop: agentId ?? '', since: now })
+    if (this.prompts.has(callId)) {
+      return;
+    }
+    this.prompts.set(callId, { kind: 'permission', loop: agentId ?? '', since: now });
   }
 
   /** An `AskUserQuestion` call started. */
   question(callId: string, agentId: string | undefined, now: number): void {
-    this.prompts.set(callId, { kind: 'question', loop: agentId ?? '', since: this.prompts.get(callId)?.since ?? now })
+    this.prompts.set(callId, {
+      kind: 'question',
+      loop: agentId ?? '',
+      since: this.prompts.get(callId)?.since ?? now,
+    });
   }
 
   /** The call was allowed and runs now: a permission prompt is over (a question is answered as the call settles). */
   ran(callId: string): void {
-    this.runSeen = true
-    if (this.prompts.get(callId)?.kind === 'permission') this.prompts.delete(callId)
+    this.runSeen = true;
+    if (this.prompts.get(callId)?.kind === 'permission') {
+      this.prompts.delete(callId);
+    }
   }
 
   /** The call settled (its result, a refusal or an error): nothing of it waits any more. */
   settled(callId: string): void {
-    this.prompts.delete(callId)
+    this.prompts.delete(callId);
   }
 
   /** The loop asked the model again: whatever it waited on was answered. */
   stepped(agentId: string | undefined): void {
-    const loop = agentId ?? ''
-    for (const [id, prompt] of this.prompts) if (prompt.loop === loop) this.prompts.delete(id)
+    const loop = agentId ?? '';
+    for (const [id, prompt] of this.prompts) {
+      if (prompt.loop === loop) {
+        this.prompts.delete(id);
+      }
+    }
   }
 
   /** The main turn ended (or was stopped): nothing waits. */
   ended(): void {
-    this.prompts.clear()
+    this.prompts.clear();
   }
 
   /** What the Inbox hears now: a permission prompt before a question, each only once it has held SETTLE_MS. */
   kind(now: number): InboxBlockedKind | null {
-    let out: InboxBlockedKind | null = null
+    let out: InboxBlockedKind | null = null;
     for (const prompt of this.prompts.values()) {
-      if (now - prompt.since < TERMINAL_PROMPT_SETTLE_MS) continue
-      if (prompt.kind === 'permission') {
-        if (this.runSeen) return 'permission'
-        continue
+      if (now - prompt.since < TERMINAL_PROMPT_SETTLE_MS) {
+        continue;
       }
-      out = 'question'
+      if (prompt.kind === 'permission') {
+        if (this.runSeen) {
+          return 'permission';
+        }
+        continue;
+      }
+      out = 'question';
     }
-    return out
+    return out;
   }
 }

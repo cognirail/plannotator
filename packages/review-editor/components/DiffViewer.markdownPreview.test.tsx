@@ -17,7 +17,8 @@ import type { CodeAnnotation, SelectedLineRange } from '@plannotator/ui/types';
 import { setExtraMarkdownExtensions } from '@plannotator/ui/utils/markdownExtensions';
 import { markdownPreviewImageUrl } from '../utils/markdownPreview';
 
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -45,7 +46,9 @@ const PREVIEW = '[data-markdown-preview]';
 
 function contentLines(content: string): string[] {
   const lines = content.split('\n');
-  if (lines[lines.length - 1] === '') lines.pop();
+  if (lines[lines.length - 1] === '') {
+    lines.pop();
+  }
   return lines;
 }
 
@@ -102,9 +105,9 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
   function view(props: ViewProps) {
     return (
       <DiffViewer
-        patch=""
-        filePath="README.md"
-        diffStyle="unified"
+        patch=''
+        filePath='README.md'
+        diffStyle='unified'
         annotations={[]}
         selectedAnnotationId={null}
         scrollTargetAnnotation={null}
@@ -127,7 +130,9 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
         return new Response(JSON.stringify({ error: 'Diff snapshot is stale' }), { status: 409 });
       }
       if (url.startsWith('/api/file-content') && contents !== 'fail') {
-        return new Response(JSON.stringify(contents), { headers: { 'content-type': 'application/json' } });
+        return new Response(JSON.stringify(contents), {
+          headers: { 'content-type': 'application/json' },
+        });
       }
       return new Response('not found', { status: 404 });
     }) as typeof fetch;
@@ -164,18 +169,31 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
     });
     const target = on
       ? 'source'
-      : document.querySelector('[data-markdown-view-option="changes"]') ? 'changes' : 'read';
+      : document.querySelector('[data-markdown-view-option="changes"]')
+        ? 'changes'
+        : 'read';
     await act(async () => {
       document.querySelector<HTMLElement>(`[data-markdown-view-option="${target}"]`)!.click();
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
-    if (on) return;
-    const start = Date.now();
-    while (el.querySelector('[data-markdown-preview-view="pending"]') || !el.querySelector(PREVIEW)) {
-      if (Date.now() - start > 3000) throw new Error('the preview did not mount');
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    if (on) {
+      return;
     }
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    const start = Date.now();
+    while (
+      el.querySelector('[data-markdown-preview-view="pending"]') ||
+      !el.querySelector(PREVIEW)
+    ) {
+      if (Date.now() - start > 3000) {
+        throw new Error('the preview did not mount');
+      }
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
   }
 
   const imageUrl = (doc: string, src: string, side: 'old' | 'new' = 'new') =>
@@ -190,7 +208,9 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
   }
 
   function linkByText(el: HTMLElement, text: string): HTMLAnchorElement | undefined {
-    return Array.from(el.querySelectorAll<HTMLAnchorElement>('a')).find((a) => a.textContent?.trim() === text);
+    return Array.from(el.querySelectorAll<HTMLAnchorElement>('a')).find(
+      (a) => a.textContent?.trim() === text,
+    );
   }
 
   afterEach(async () => {
@@ -216,13 +236,16 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
 
   test('links never navigate the tab: review files open in the review, other local links are inert', async () => {
     const opened: string[] = [];
-    const el = await render({
-      patch: addedPatch('docs/README.md', LINKS_DOC),
-      filePath: 'docs/README.md',
-      status: 'added',
-      reviewFilePaths: new Set(['docs/README.md', 'docs/setup.md']),
-      onOpenReviewFile: (path) => opened.push(path),
-    }, { oldContent: null, newContent: LINKS_DOC });
+    const el = await render(
+      {
+        patch: addedPatch('docs/README.md', LINKS_DOC),
+        filePath: 'docs/README.md',
+        status: 'added',
+        reviewFilePaths: new Set(['docs/README.md', 'docs/setup.md']),
+        onOpenReviewFile: (path) => opened.push(path),
+      },
+      { oldContent: null, newContent: LINKS_DOC },
+    );
     await togglePreview(el);
     expect(el.querySelector(PREVIEW)).not.toBeNull();
 
@@ -232,8 +255,9 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
     expect(opened).toEqual(['docs/setup.md']);
 
     // Any other local path renders inert: no href, nothing to follow.
-    const outside = Array.from(el.querySelectorAll('[data-local-link="unavailable"]'))
-      .find((node) => node.textContent === 'outside');
+    const outside = Array.from(el.querySelectorAll('[data-local-link="unavailable"]')).find(
+      (node) => node.textContent === 'outside',
+    );
     expect(outside).toBeDefined();
     expect(outside!.getAttribute('title')).toBe('Not in this review');
     expect(linkByText(el, 'outside')).toBeUndefined();
@@ -256,12 +280,15 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
   test('the header Comment button opens the file composer while the preview shows', async () => {
     const doc = '# Notes\n';
     const comments: string[] = [];
-    const el = await render({
-      patch: addedPatch('notes.md', doc),
-      filePath: 'notes.md',
-      status: 'added',
-      onAddFileComment: (text) => comments.push(text),
-    }, { oldContent: null, newContent: doc });
+    const el = await render(
+      {
+        patch: addedPatch('notes.md', doc),
+        filePath: 'notes.md',
+        status: 'added',
+        onAddFileComment: (text) => comments.push(text),
+      },
+      { oldContent: null, newContent: doc },
+    );
     await togglePreview(el);
     expect(isPreviewOn(el)).toBe(true);
 
@@ -276,12 +303,26 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
   test('navigation that targets diff lines switches the file back to the diff', async () => {
     const doc = '# Title\n\nBody\n';
     const lineComment: CodeAnnotation = {
-      id: 'line-1', type: 'comment', scope: 'line', filePath: 'doc.md',
-      lineStart: 1, lineEnd: 1, side: 'new', text: 'on a line', createdAt: 1,
+      id: 'line-1',
+      type: 'comment',
+      scope: 'line',
+      filePath: 'doc.md',
+      lineStart: 1,
+      lineEnd: 1,
+      side: 'new',
+      text: 'on a line',
+      createdAt: 1,
     } as CodeAnnotation;
     const fileComment: CodeAnnotation = {
-      id: 'file-1', type: 'comment', scope: 'file', filePath: 'doc.md',
-      lineStart: 0, lineEnd: 0, side: 'new', text: 'on the file', createdAt: 1,
+      id: 'file-1',
+      type: 'comment',
+      scope: 'file',
+      filePath: 'doc.md',
+      lineStart: 0,
+      lineEnd: 0,
+      side: 'new',
+      text: 'on the file',
+      createdAt: 1,
     } as CodeAnnotation;
     const base: ViewProps = {
       patch: addedPatch('doc.md', doc),
@@ -307,7 +348,15 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
     await rerender({
       ...base,
       scrollTargetAnnotation: { id: 'line-1', token: 2 },
-      activeSearchMatch: { id: 'm1', filePath: 'doc.md', side: 'new', lineNumber: 3, text: 'Body', matchStart: 0, matchEnd: 4 } as never,
+      activeSearchMatch: {
+        id: 'm1',
+        filePath: 'doc.md',
+        side: 'new',
+        lineNumber: 3,
+        text: 'Body',
+        matchStart: 0,
+        matchEnd: 4,
+      } as never,
     });
     expect(isPreviewOn(el)).toBe(false);
 
@@ -318,7 +367,15 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
     await rerender({
       ...base,
       scrollTargetAnnotation: { id: 'line-1', token: 2 },
-      activeSearchMatch: { id: 'm1', filePath: 'doc.md', side: 'new', lineNumber: 3, text: 'Body', matchStart: 0, matchEnd: 4 } as never,
+      activeSearchMatch: {
+        id: 'm1',
+        filePath: 'doc.md',
+        side: 'new',
+        lineNumber: 3,
+        text: 'Body',
+        matchStart: 0,
+        matchEnd: 4,
+      } as never,
       pendingSelection: range,
     });
     expect(isPreviewOn(el)).toBe(false);
@@ -326,15 +383,18 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
 
   test('turning the preview on drops a live line selection instead of bouncing back', async () => {
     const doc = '# Title\n';
-    const selections: Array<SelectedLineRange | null> = [];
-    const el = await render({
-      patch: addedPatch('doc.md', doc),
-      filePath: 'doc.md',
-      status: 'added',
-      isFocused: true,
-      pendingSelection: { start: 1, end: 1, side: 'additions' },
-      onLineSelection: (range) => selections.push(range),
-    }, { oldContent: null, newContent: doc });
+    const selections: (SelectedLineRange | null)[] = [];
+    const el = await render(
+      {
+        patch: addedPatch('doc.md', doc),
+        filePath: 'doc.md',
+        status: 'added',
+        isFocused: true,
+        pendingSelection: { start: 1, end: 1, side: 'additions' },
+        onLineSelection: (range) => selections.push(range),
+      },
+      { oldContent: null, newContent: doc },
+    );
     await togglePreview(el);
     expect(selections).toContain(null);
     expect(isPreviewOn(el)).toBe(true);
@@ -342,62 +402,101 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
 
   test('a deleted file previews the old document, its images read from the old side', async () => {
     const doc = '# Retired guide\n\n![diagram](img/flow.png)\n';
-    const el = await render({
-      patch: deletedPatch('docs/old.md', doc),
-      filePath: 'docs/old.md',
-      status: 'deleted',
-      imagePreviewAvailable: true,
-      imageSnapshotId: 'snap-1',
-    }, { oldContent: doc, newContent: null });
+    const el = await render(
+      {
+        patch: deletedPatch('docs/old.md', doc),
+        filePath: 'docs/old.md',
+        status: 'deleted',
+        imagePreviewAvailable: true,
+        imageSnapshotId: 'snap-1',
+      },
+      { oldContent: doc, newContent: null },
+    );
     await togglePreview(el);
     expect(el.querySelector(`${PREVIEW} h1`)?.textContent).toBe('Retired guide');
-    expect(el.querySelector(`${PREVIEW} img[alt="diagram"]`)?.getAttribute('src'))
-      .toBe(imageUrl('docs/old.md', 'img/flow.png', 'old'));
+    expect(el.querySelector(`${PREVIEW} img[alt="diagram"]`)?.getAttribute('src')).toBe(
+      imageUrl('docs/old.md', 'img/flow.png', 'old'),
+    );
   });
 
   test('stale or missing full contents say so instead of rendering', async () => {
     const doc = '# Fresh\n';
     // Edited on disk since the diff was captured, to the same length: the
     // line-count guard used for hunk expansion cannot see it; the preview must.
-    const stale = await render({
-      patch: addedPatch('doc.md', doc), filePath: 'doc.md', status: 'added',
-    }, { oldContent: null, newContent: '# Edited since the diff\n' });
+    const stale = await render(
+      {
+        patch: addedPatch('doc.md', doc),
+        filePath: 'doc.md',
+        status: 'added',
+      },
+      { oldContent: null, newContent: '# Edited since the diff\n' },
+    );
     await togglePreview(stale);
     expect(stale.querySelector(`${PREVIEW} h1`)).toBeNull();
-    expect(stale.querySelector('[data-markdown-preview-state]')?.getAttribute('data-markdown-preview-state')).toBe('stale');
+    expect(
+      stale
+        .querySelector('[data-markdown-preview-state]')
+        ?.getAttribute('data-markdown-preview-state'),
+    ).toBe('stale');
     await act(async () => root!.unmount());
     root = null;
     host?.remove();
 
-    const failed = await render({
-      patch: addedPatch('doc.md', doc), filePath: 'doc.md', status: 'added',
-    }, 'fail');
+    const failed = await render(
+      {
+        patch: addedPatch('doc.md', doc),
+        filePath: 'doc.md',
+        status: 'added',
+      },
+      'fail',
+    );
     await togglePreview(failed);
     expect(failed.querySelector(`${PREVIEW} h1`)).toBeNull();
-    expect(failed.querySelector('[data-markdown-preview-state]')?.getAttribute('data-markdown-preview-state')).toBe('unavailable');
+    expect(
+      failed
+        .querySelector('[data-markdown-preview-state]')
+        ?.getAttribute('data-markdown-preview-state'),
+    ).toBe('unavailable');
     await act(async () => root!.unmount());
     root = null;
     host?.remove();
 
     // The whole diff is stale (the server refuses the snapshot with 409).
-    const staleDiff = await render({
-      patch: addedPatch('doc.md', doc), filePath: 'doc.md', status: 'added', reviewSnapshotId: 'old',
-    }, 'stale-snapshot');
+    const staleDiff = await render(
+      {
+        patch: addedPatch('doc.md', doc),
+        filePath: 'doc.md',
+        status: 'added',
+        reviewSnapshotId: 'old',
+      },
+      'stale-snapshot',
+    );
     await togglePreview(staleDiff);
-    expect(staleDiff.querySelector('[data-markdown-preview-state]')?.getAttribute('data-markdown-preview-state')).toBe('stale');
+    expect(
+      staleDiff
+        .querySelector('[data-markdown-preview-state]')
+        ?.getAttribute('data-markdown-preview-state'),
+    ).toBe('stale');
   });
 
   test('in-page #anchors scroll to the slugged heading in the preview', async () => {
     const doc = '# Top\n\nGo to [part two](#section-two).\n\n## Section two\n\nHere.\n';
-    const el = await render({
-      patch: addedPatch('doc.md', doc), filePath: 'doc.md', status: 'added',
-    }, { oldContent: null, newContent: doc });
+    const el = await render(
+      {
+        patch: addedPatch('doc.md', doc),
+        filePath: 'doc.md',
+        status: 'added',
+      },
+      { oldContent: null, newContent: doc },
+    );
     await togglePreview(el);
     const heading = el.querySelector(`${PREVIEW} h2`)!;
     expect(heading.id).toBe('section-two');
     let scrolled: Element | null = null;
     const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (this: Element) { scrolled = this; };
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled = this;
+    };
     try {
       expect(click(linkByText(el, 'part two')!).defaultPrevented).toBe(true);
     } finally {
@@ -419,21 +518,31 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
       '![absent](/tmp/x.png)',
       '',
     ].join('\n');
-    const el = await render({
-      patch: addedPatch('docs/README.md', doc), filePath: 'docs/README.md', status: 'added',
-      imagePreviewAvailable: true, imageSnapshotId: 'snap-1',
-    }, { oldContent: null, newContent: doc });
+    const el = await render(
+      {
+        patch: addedPatch('docs/README.md', doc),
+        filePath: 'docs/README.md',
+        status: 'added',
+        imagePreviewAvailable: true,
+        imageSnapshotId: 'snap-1',
+      },
+      { oldContent: null, newContent: doc },
+    );
     await togglePreview(el);
     const preview = el.querySelector(PREVIEW)!;
     expect(preview.querySelector('[srcset]')).toBeNull();
     expect(preview.querySelector('source')).toBeNull();
     expect(preview.querySelector('video')).toBeNull();
-    expect(preview.querySelector('img[alt="themed"]')?.getAttribute('src')).toBe(imageUrl('docs/README.md', 'img/light.png'));
+    expect(preview.querySelector('img[alt="themed"]')?.getAttribute('src')).toBe(
+      imageUrl('docs/README.md', 'img/light.png'),
+    );
     // Every remaining image goes through the per-revision route or is a placeholder.
     for (const img of Array.from(preview.querySelectorAll('img'))) {
       expect(img.getAttribute('src')!.startsWith('/api/review-markdown-image?')).toBe(true);
     }
-    const labels = Array.from(preview.querySelectorAll('[data-image-unavailable]')).map((n) => n.textContent);
+    const labels = Array.from(preview.querySelectorAll('[data-image-unavailable]')).map(
+      (n) => n.textContent,
+    );
     expect(labels).toContain('Video');
 
     // An image the server refuses (an absolute path, say) shows the
@@ -443,7 +552,9 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
       absent.dispatchEvent(new Event('error'));
     });
     expect(preview.querySelector('img[alt="absent"]')).toBeNull();
-    expect(Array.from(preview.querySelectorAll('[data-image-unavailable]')).map((n) => n.textContent)).toContain('absent');
+    expect(
+      Array.from(preview.querySelectorAll('[data-image-unavailable]')).map((n) => n.textContent),
+    ).toContain('absent');
     const raw = preview.querySelector<HTMLImageElement>('img[alt="hi-dpi"]')!;
     raw.dispatchEvent(new Event('error'));
     expect(preview.querySelector('img[alt="hi-dpi"]')).toBeNull();
@@ -458,16 +569,20 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
       '<p><img src="img/b.png" alt="raw"></p>',
       '',
     ].join('\n');
-    const el = await render({
-      patch: addedPatch('docs/guide/README.md', doc),
-      filePath: 'docs/guide/README.md',
-      status: 'added',
-      imagePreviewAvailable: true,
-      imageSnapshotId: 'snap-1',
-    }, { oldContent: null, newContent: doc });
+    const el = await render(
+      {
+        patch: addedPatch('docs/guide/README.md', doc),
+        filePath: 'docs/guide/README.md',
+        status: 'added',
+        imagePreviewAvailable: true,
+        imageSnapshotId: 'snap-1',
+      },
+      { oldContent: null, newContent: doc },
+    );
     await togglePreview(el);
 
-    const src = (alt: string) => el.querySelector<HTMLImageElement>(`${PREVIEW} img[alt="${alt}"]`)?.getAttribute('src');
+    const src = (alt: string) =>
+      el.querySelector<HTMLImageElement>(`${PREVIEW} img[alt="${alt}"]`)?.getAttribute('src');
     // The server resolves each against the document's folder at that side
     // and serves only what the document references.
     expect(src('near')).toBe(imageUrl('docs/guide/README.md', 'img/a.png'));
@@ -479,59 +594,99 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
 
   test('without server image support, repository images show placeholders', async () => {
     const doc = '# Shots\n\n![near](img/a.png)\n\n<p><img src="img/b.png" alt="raw"></p>\n';
-    const el = await render({
-      patch: addedPatch('docs/README.md', doc),
-      filePath: 'docs/README.md',
-      status: 'added',
-      imagePreviewAvailable: false,
-    }, { oldContent: null, newContent: doc });
+    const el = await render(
+      {
+        patch: addedPatch('docs/README.md', doc),
+        filePath: 'docs/README.md',
+        status: 'added',
+        imagePreviewAvailable: false,
+      },
+      { oldContent: null, newContent: doc },
+    );
     await togglePreview(el);
     expect(el.querySelector(`${PREVIEW} img`)).toBeNull();
-    const placeholders = Array.from(el.querySelectorAll(`${PREVIEW} [data-image-unavailable]`)).map((n) => n.textContent);
+    const placeholders = Array.from(el.querySelectorAll(`${PREVIEW} [data-image-unavailable]`)).map(
+      (n) => n.textContent,
+    );
     expect(placeholders.sort()).toEqual(['near', 'raw']);
   });
 
   test('the toggle appears only where a preview can work', async () => {
     const doc = '# A\n';
     // Static patch: no full file behind the diff.
-    let el = await render({
-      patch: addedPatch('a.md', doc), filePath: 'a.md', status: 'added', contextExpansionAvailable: false,
-    }, { oldContent: null, newContent: doc });
+    let el = await render(
+      {
+        patch: addedPatch('a.md', doc),
+        filePath: 'a.md',
+        status: 'added',
+        contextExpansionAvailable: false,
+      },
+      { oldContent: null, newContent: doc },
+    );
     expect(el.querySelector(TOGGLE)).toBeNull();
 
     // A rename away from Markdown previews nothing.
     await rerender({
-      patch: addedPatch('a.txt', doc), filePath: 'a.txt', oldPath: 'a.md', status: 'renamed',
+      patch: addedPatch('a.txt', doc),
+      filePath: 'a.txt',
+      oldPath: 'a.md',
+      status: 'renamed',
     });
     expect(el.querySelector(TOGGLE)).toBeNull();
 
     // `.markdown` is Markdown.
-    await rerender({ patch: addedPatch('a.markdown', doc), filePath: 'a.markdown', status: 'added' });
+    await rerender({
+      patch: addedPatch('a.markdown', doc),
+      filePath: 'a.markdown',
+      status: 'added',
+    });
     expect(el.querySelector(TOGGLE)).not.toBeNull();
 
     // So is an extension listed in `markdownExtensions`.
-    await rerender({ patch: addedPatch('book.livemd', doc), filePath: 'book.livemd', status: 'added' });
+    await rerender({
+      patch: addedPatch('book.livemd', doc),
+      filePath: 'book.livemd',
+      status: 'added',
+    });
     expect(el.querySelector(TOGGLE)).toBeNull();
     setExtraMarkdownExtensions(['.livemd']);
-    await rerender({ patch: addedPatch('book.livemd', doc), filePath: 'book.livemd', status: 'added', isFocused: true });
+    await rerender({
+      patch: addedPatch('book.livemd', doc),
+      filePath: 'book.livemd',
+      status: 'added',
+      isFocused: true,
+    });
     expect(el.querySelector(TOGGLE)).not.toBeNull();
 
     // An added file has no Changes view: rendered means Read.
     await togglePreview(el);
     el = host!;
     expect(el.querySelector(TOGGLE)?.getAttribute('data-markdown-view')).toBe('read');
-    expect(el.querySelector('[data-markdown-preview-view]')?.getAttribute('data-markdown-preview-view')).toBe('whole');
+    expect(
+      el.querySelector('[data-markdown-preview-view]')?.getAttribute('data-markdown-preview-view'),
+    ).toBe('whole');
 
     // A server that does not advertise the preview shows no switch.
-    await rerender({ patch: addedPatch('a.md', doc), filePath: 'a.md', status: 'added', markdownPreviewSupported: false });
+    await rerender({
+      patch: addedPatch('a.md', doc),
+      filePath: 'a.md',
+      status: 'added',
+      markdownPreviewSupported: false,
+    });
     expect(el.querySelector(TOGGLE)).toBeNull();
   });
 
   test('while All files holds the file in an edit session, its menu here is disabled and says why', async () => {
     const doc = '# A\n';
-    const el = await render({
-      patch: addedPatch('a.md', doc), filePath: 'a.md', status: 'added', markdownViewDisabledReason: 'Finish editing first',
-    }, { oldContent: null, newContent: doc });
+    const el = await render(
+      {
+        patch: addedPatch('a.md', doc),
+        filePath: 'a.md',
+        status: 'added',
+        markdownViewDisabledReason: 'Finish editing first',
+      },
+      { oldContent: null, newContent: doc },
+    );
     const button = el.querySelector<HTMLButtonElement>(TOGGLE)!;
     expect(button.disabled).toBe(true);
     expect(button.getAttribute('title')).toBe('Finish editing first');
@@ -552,7 +707,10 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
       ' ',
       '',
     ].join('\n');
-    const el = await render({ patch, filePath: 'big.md', status: 'modified' }, { oldContent: oldDoc, newContent: newDoc });
+    const el = await render(
+      { patch, filePath: 'big.md', status: 'modified' },
+      { oldContent: oldDoc, newContent: newDoc },
+    );
     await togglePreview(el);
     expect(el.querySelector('[data-markdown-preview-large]')).not.toBeNull();
     expect(el.querySelector(`${PREVIEW} h1`)).toBeNull();
@@ -572,10 +730,20 @@ describe.if(hasDom)('Markdown preview (DOM)', () => {
       '',
     ].join('\n');
     const fileComment = {
-      id: 'file-1', type: 'comment', scope: 'file', filePath: 'assets/logo.png',
-      lineStart: 0, lineEnd: 0, side: 'new', text: 'on the file', createdAt: 1,
+      id: 'file-1',
+      type: 'comment',
+      scope: 'file',
+      filePath: 'assets/logo.png',
+      lineStart: 0,
+      lineEnd: 0,
+      side: 'new',
+      text: 'on the file',
+      createdAt: 1,
     } as CodeAnnotation;
-    const el = await render({ patch, filePath: 'assets/logo.png', annotations: [fileComment] }, { oldContent: null, newContent: null });
+    const el = await render(
+      { patch, filePath: 'assets/logo.png', annotations: [fileComment] },
+      { oldContent: null, newContent: null },
+    );
     const notice = el.querySelector('[data-binary-file-notice]')!;
     const banner = el.querySelector('[data-annotation-id="file-1"]')!;
     expect(notice).not.toBeNull();

@@ -9,7 +9,8 @@ import { placeChooser } from './selectionChooserPlace';
 const bounds = { top: 0, bottom: 900, left: 0, right: 1440 };
 const bar = { width: 220, height: 28 };
 
-const clear = (place: { top: number }, lines: { top: number; bottom: number }) => place.top + bar.height <= lines.top || place.top >= lines.bottom;
+const clear = (place: { top: number }, lines: { top: number; bottom: number }) =>
+  place.top + bar.height <= lines.top || place.top >= lines.bottom;
 
 describe('placeChooser', () => {
   test('under the last line, at the start of its code, when there is room', () => {

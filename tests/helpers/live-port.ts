@@ -4,9 +4,9 @@
  * and every busy port is a real listener the test starts and closes.
  */
 
-import { connect, createServer } from "node:net";
-import { networkInterfaces } from "node:os";
-import { closeServer, occupyConsecutivePorts } from "./ports";
+import { connect, createServer } from 'node:net';
+import { networkInterfaces } from 'node:os';
+import { closeServer, occupyConsecutivePorts } from './ports';
 
 export { closeServer, occupyConsecutivePorts };
 
@@ -21,7 +21,10 @@ export async function reserveFreePort(): Promise<number> {
  * `count` consecutive loopback ports where the first `busy` are held by real
  * listeners and the rest are free. Call `release()` when done.
  */
-export async function partlyBusyRange(count: number, busy: number): Promise<{
+export async function partlyBusyRange(
+  count: number,
+  busy: number,
+): Promise<{
   start: number;
   end: number;
   release: () => Promise<void>;
@@ -45,8 +48,8 @@ export function accepts(host: string, port: number, timeoutMs = 1000): Promise<b
       resolve(result);
     };
     const timer = setTimeout(() => done(false), timeoutMs);
-    socket.once("connect", () => done(true));
-    socket.once("error", () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
   });
 }
 
@@ -54,8 +57,8 @@ export function accepts(host: string, port: number, timeoutMs = 1000): Promise<b
 export function canBind(port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const server = createServer();
-    server.once("error", () => resolve(false));
-    server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
+    server.once('error', () => resolve(false));
+    server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
   });
 }
 
@@ -63,7 +66,7 @@ export function canBind(port: number): Promise<boolean> {
 export function nonLoopbackIPv4(): string | null {
   for (const addresses of Object.values(networkInterfaces())) {
     for (const address of addresses ?? []) {
-      if (address.family === "IPv4" && !address.internal) return address.address;
+      if (address.family === 'IPv4' && !address.internal) return address.address;
     }
   }
   return null;
@@ -79,10 +82,10 @@ export async function deniedLowPort(): Promise<number | null> {
   for (const port of [1023, 1022, 1021]) {
     const code = await new Promise<string | null>((resolve) => {
       const server = createServer();
-      server.once("error", (error: NodeJS.ErrnoException) => resolve(error.code ?? "unknown"));
-      server.listen(port, "127.0.0.1", () => server.close(() => resolve(null)));
+      server.once('error', (error: NodeJS.ErrnoException) => resolve(error.code ?? 'unknown'));
+      server.listen(port, '127.0.0.1', () => server.close(() => resolve(null)));
     });
-    if (code === "EACCES") return port;
+    if (code === 'EACCES') return port;
     if (code === null) return null;
   }
   return null;

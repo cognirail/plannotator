@@ -9,7 +9,11 @@ import { buildCodeNavRequest, buildTokenHoverRequest } from './buildCodeNavReque
  * where a caret would be).
  */
 export type TokenTargetKind = 'enter' | 'leave' | 'click';
-export type TokenTargetHandler = (kind: TokenTargetKind, props: DiffTokenEventBaseProps, filePath: string) => void;
+export type TokenTargetHandler = (
+  kind: TokenTargetKind,
+  props: DiffTokenEventBaseProps,
+  filePath: string,
+) => void;
 
 export interface TokenTargetTracker {
   report: TokenTargetHandler;
@@ -21,7 +25,9 @@ function requestFor(props: DiffTokenEventBaseProps, filePath: string): CodeNavRe
   // A stitched identifier when the token is part of one; else the token as
   // Cmd+click sends it, unless it is only punctuation.
   const stitched = buildTokenHoverRequest(props, filePath);
-  if (stitched) return stitched;
+  if (stitched) {
+    return stitched;
+  }
   const plain = buildCodeNavRequest(props, filePath);
   return /[\p{L}\p{N}_$]/u.test(plain.symbol) ? { ...plain, symbol: plain.symbol.trim() } : null;
 }
@@ -36,8 +42,11 @@ export function createTokenTargetTracker(): TokenTargetTracker {
         return;
       }
       const request = requestFor(props, filePath);
-      if (kind === 'enter') pointed = request;
-      else clicked = request ?? clicked;
+      if (kind === 'enter') {
+        pointed = request;
+      } else {
+        clicked = request ?? clicked;
+      }
     },
     current: () => pointed ?? clicked,
     clear() {

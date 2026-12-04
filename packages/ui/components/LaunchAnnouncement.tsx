@@ -38,8 +38,14 @@ export interface LaunchClient {
 }
 
 async function post<T>(path: string, body: unknown = {}): Promise<T> {
-  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`${path}: ${res.status}`);
+  }
   return (await res.json()) as T;
 }
 
@@ -47,7 +53,8 @@ async function post<T>(path: string, body: unknown = {}): Promise<T> {
 export const launchHttpClient: LaunchClient = {
   claim: () => post('/api/launch-switch/claim'),
   shown: (campaign) => post('/api/launch-switch/shown', { campaign }),
-  answer: (answer, campaign) => post('/api/launch-switch/answer', { answer, campaign }).catch(() => undefined),
+  answer: (answer, campaign) =>
+    post('/api/launch-switch/answer', { answer, campaign }).catch(() => undefined),
 };
 
 /** The longest a load waits for the claim before it counts as no (the others then go on as before). */
@@ -61,7 +68,9 @@ type DialogComponent = ComponentType<LaunchDialogProps>;
 let loadedDialog: DialogComponent | null = null;
 let loadingDialog: Promise<DialogComponent> | null = null;
 export function loadLaunchDialog(): Promise<DialogComponent> {
-  if (loadedDialog) return Promise.resolve(loadedDialog);
+  if (loadedDialog) {
+    return Promise.resolve(loadedDialog);
+  }
   return (loadingDialog ??= import('./LaunchDialog').then(
     (mod) => (loadedDialog = mod.LaunchDialog),
     (cause: unknown) => {
@@ -72,13 +81,20 @@ export function loadLaunchDialog(): Promise<DialogComponent> {
 }
 
 /** The art, preloaded: true once it has loaded (and decoded) within `waitMs`, false when it fails or is slower. */
-export function preloadLaunchArt(src: string, waitMs: number = LAUNCH_ART_WAIT_MS): Promise<boolean> {
-  if (typeof Image === 'undefined') return Promise.resolve(false);
+export function preloadLaunchArt(
+  src: string,
+  waitMs: number = LAUNCH_ART_WAIT_MS,
+): Promise<boolean> {
+  if (typeof Image === 'undefined') {
+    return Promise.resolve(false);
+  }
   return new Promise((resolve) => {
     const img = new Image();
     let done = false;
     const end = (ok: boolean) => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
       clearTimeout(timer);
       resolve(ok);
@@ -87,8 +103,14 @@ export function preloadLaunchArt(src: string, waitMs: number = LAUNCH_ART_WAIT_M
     img.referrerPolicy = 'no-referrer';
     img.onload = () => {
       // Decoded before it is used, so the band paints with its picture in the first frame.
-      if (typeof img.decode === 'function') img.decode().then(() => end(true), () => end(true));
-      else end(true);
+      if (typeof img.decode === 'function') {
+        img.decode().then(
+          () => end(true),
+          () => end(true),
+        );
+      } else {
+        end(true);
+      }
     };
     img.onerror = () => end(false);
     img.src = src;
@@ -97,9 +119,17 @@ export function preloadLaunchArt(src: string, waitMs: number = LAUNCH_ART_WAIT_M
 
 /** A claim the page can act on: a campaign and an https launch link (the server's parser already checked both). */
 function usable(claim: unknown): claim is Extract<LaunchClaim, { show: true }> {
-  if (!claim || typeof claim !== 'object') return false;
+  if (!claim || typeof claim !== 'object') {
+    return false;
+  }
   const c = claim as Record<string, unknown>;
-  return c.show === true && typeof c.campaign === 'string' && launchArtUrl(c.campaign) !== null && typeof c.url === 'string' && c.url.startsWith('https://');
+  return (
+    c.show === true &&
+    typeof c.campaign === 'string' &&
+    launchArtUrl(c.campaign) !== null &&
+    typeof c.url === 'string' &&
+    c.url.startsWith('https://')
+  );
 }
 
 export interface LaunchAnnouncementInput {
@@ -142,7 +172,9 @@ type Stage = 'none' | 'reclaiming' | 'drawn' | 'refused' | 'failed';
 function AfterPaint({ run }: { run: () => void }) {
   const ran = useRef(false);
   useEffect(() => {
-    if (ran.current) return;
+    if (ran.current) {
+      return;
+    }
     ran.current = true;
     if (typeof requestAnimationFrame !== 'function') {
       setTimeout(run, 0);
@@ -182,30 +214,45 @@ export function useLaunchAnnouncement({
   // The claim: once, when the page is ready and the gates hold. Past the wait, a yes is ignored where the first-run
   // window applies; the Inbox takes it whenever it comes.
   useEffect(() => {
-    if (!ready || !eligible || claim !== 'idle') return;
+    if (!ready || !eligible || claim !== 'idle') {
+      return;
+    }
     setClaim('asking');
     let settled = false;
     const late = setTimeout(() => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       setClaim('late');
     }, claimWaitMs);
     api.current
       .claim()
-      .then((answer) => (usable(answer) ? answer : 'no' as const), () => 'no' as const)
+      .then(
+        (answer) => (usable(answer) ? answer : ('no' as const)),
+        () => 'no' as const,
+      )
       .then((answer) => {
         const wasLate = settled;
         settled = true;
         clearTimeout(late);
-        if (wasLate && (firstRunWindow || answer === 'no')) return;
-        setClaim(answer === 'no' ? 'no' : { show: true, campaign: answer.campaign, url: answer.url, at: Date.now() });
+        if (wasLate && (firstRunWindow || answer === 'no')) {
+          return;
+        }
+        setClaim(
+          answer === 'no'
+            ? 'no'
+            : { show: true, campaign: answer.campaign, url: answer.url, at: Date.now() },
+        );
       });
     // No cleanup: the claim is the page's, once; a re-render never asks again.
   }, [ready, eligible, claim, claimWaitMs, firstRunWindow]);
 
   // A page that stays open for days (the Inbox): a claim that said no asks again the next time the gates hold.
   useEffect(() => {
-    if (!firstRunWindow && !eligible && (claim === 'no' || claim === 'late')) setClaim('idle');
+    if (!firstRunWindow && !eligible && (claim === 'no' || claim === 'late')) {
+      setClaim('idle');
+    }
   }, [firstRunWindow, eligible, claim]);
 
   const due = typeof claim === 'object' ? claim : null;
@@ -213,7 +260,9 @@ export function useLaunchAnnouncement({
   // On a yes: the dialog's code and its art, both settled before it may open.
   const campaign = due?.campaign ?? null;
   useEffect(() => {
-    if (campaign === null || prep !== 'none') return;
+    if (campaign === null || prep !== 'none') {
+      return;
+    }
     setPrep('loading');
     const art = launchArtUrl(campaign);
     void Promise.all([
@@ -227,7 +276,8 @@ export function useLaunchAnnouncement({
 
   const prepared = typeof prep === 'object' ? prep : null;
   // Only while the page is still ready: a gate that closed after the claim (another dialog drew meanwhile) holds it.
-  const mayOpen = ready && due !== null && prepared !== null && eligible && !blocked && stage === 'none';
+  const mayOpen =
+    ready && due !== null && prepared !== null && eligible && !blocked && stage === 'none';
   const windowOpen = useFirstRunAnnouncementWindow({
     // Pending from the start, so the reader's first move before the claim answers still closes the window.
     pending: firstRunWindow && claim !== 'no' && claim !== 'late' && prep !== 'failed',
@@ -238,31 +288,40 @@ export function useLaunchAnnouncement({
 
   // Open it; a yes that has waited long is asked again first.
   useEffect(() => {
-    if (!opensNow || !due) return;
+    if (!opensNow || !due) {
+      return;
+    }
     if (Date.now() - due.at < reclaimAfterMs) {
       setStage('drawn');
       return;
     }
     setStage('reclaiming');
     api.current.claim().then(
-      (answer) => setStage(usable(answer) && answer.campaign === due.campaign ? 'drawn' : 'refused'),
+      (answer) =>
+        setStage(usable(answer) && answer.campaign === due.campaign ? 'drawn' : 'refused'),
       () => setStage('refused'),
     );
   }, [opensNow, due, reclaimAfterMs]);
 
   const drawn = stage === 'drawn';
   useEffect(() => {
-    if (drawn) drawnRef.current?.();
+    if (drawn) {
+      drawnRef.current?.();
+    }
   }, [drawn]);
 
   // Painted: stamp it. Another surface that stamped it at the same moment keeps it, and this one closes.
   const stampNow = useRef(() => {});
   stampNow.current = () => {
-    if (stamped.current || !due) return;
+    if (stamped.current || !due) {
+      return;
+    }
     stamped.current = true;
     api.current.shown(due.campaign).then(
       (answer) => {
-        if (answer?.show === false) setStage('refused');
+        if (answer?.show === false) {
+          setStage('refused');
+        }
       },
       () => undefined,
     );
@@ -270,7 +329,8 @@ export function useLaunchAnnouncement({
   const afterPaint = useRef(() => stampNow.current());
 
   const waiting = eligible && (claim === 'idle' || claim === 'asking');
-  const takes = due !== null && eligible && prep !== 'failed' && stage !== 'refused' && stage !== 'failed';
+  const takes =
+    due !== null && eligible && prep !== 'failed' && stage !== 'refused' && stage !== 'failed';
   const holds = waiting || takes || drawn;
   const open = drawn && !closed;
 

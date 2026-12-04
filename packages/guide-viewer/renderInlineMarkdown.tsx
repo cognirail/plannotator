@@ -7,7 +7,11 @@ import { GUIDE_LINK_TARGET_SOURCE } from '@plannotator/core/guide-links';
  * can act on the link return a control; `null` falls back to the label as
  * plain text, which is also what happens when no renderer is given.
  */
-export type GuideLinkRenderer = (href: string, label: React.ReactNode, key: number) => React.ReactNode | null;
+export type GuideLinkRenderer = (
+  href: string,
+  label: React.ReactNode,
+  key: number,
+) => React.ReactNode | null;
 
 /**
  * A host's own wrap for an inline code span that names a code file (`src/a.ts:12`): `text` is the span's words, `code`
@@ -36,7 +40,10 @@ export interface InlineMarkdownOptions {
  * fenced code blocks (```...```). Enough for review comments. Guide links
  * (`code:`, `symbol:`, `chapter:`) go through `opts.renderLink`.
  */
-export function renderInlineMarkdown(text: string, opts?: InlineMarkdownOptions): React.ReactNode[] {
+export function renderInlineMarkdown(
+  text: string,
+  opts?: InlineMarkdownOptions,
+): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   let key = 0;
 
@@ -50,9 +57,9 @@ export function renderInlineMarkdown(text: string, opts?: InlineMarkdownOptions)
       const newlineIdx = inner.indexOf('\n');
       const code = newlineIdx >= 0 ? inner.slice(newlineIdx + 1) : inner;
       nodes.push(
-        <pre key={key++} className="inline-code-block">
+        <pre key={key++} className='inline-code-block'>
           <code>{code.trim()}</code>
-        </pre>
+        </pre>,
       );
     } else {
       // Process inline markdown
@@ -64,7 +71,12 @@ export function renderInlineMarkdown(text: string, opts?: InlineMarkdownOptions)
   return nodes;
 }
 
-function renderInline(text: string, startKey: number, opts?: InlineMarkdownOptions, inLink = false): React.ReactNode[] {
+function renderInline(
+  text: string,
+  startKey: number,
+  opts?: InlineMarkdownOptions,
+  inLink = false,
+): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   let key = startKey;
 
@@ -72,7 +84,9 @@ function renderInline(text: string, startKey: number, opts?: InlineMarkdownOptio
   // The last alternative is a guide link: [label](code:…|symbol:…|chapter:…),
   // its target read as guide-links reads it (balanced parentheses allowed).
   const regex = new RegExp(
-    String.raw`(\[([^\]]+)\]\(${URL_DESTINATION}\)|` + '`[^`]+`' + String.raw`|\*\*[^*]+\*\*|(?<!\w)_([^_\s](?:[\s\S]*?[^_\s])?)_(?!\w)|\*[^*]+\*|https?:\/\/[^\s<)\]]+|\[([^\]]+)\]\((${GUIDE_LINK_TARGET_SOURCE})\))`,
+    String.raw`(\[([^\]]+)\]\(${URL_DESTINATION}\)|` +
+      '`[^`]+`' +
+      String.raw`|\*\*[^*]+\*\*|(?<!\w)_([^_\s](?:[\s\S]*?[^_\s])?)_(?!\w)|\*[^*]+\*|https?:\/\/[^\s<)\]]+|\[([^\]]+)\]\((${GUIDE_LINK_TARGET_SOURCE})\))`,
     'g',
   );
   let lastIndex = 0;
@@ -85,15 +99,25 @@ function renderInline(text: string, startKey: number, opts?: InlineMarkdownOptio
     // Text before match (drop the trailing '!' that marks an image).
     if (match.index > lastIndex) {
       let before = text.slice(lastIndex, match.index);
-      if (isImage && before.endsWith('!')) before = before.slice(0, -1);
-      if (before) nodes.push(before);
+      if (isImage && before.endsWith('!')) {
+        before = before.slice(0, -1);
+      }
+      if (before) {
+        nodes.push(before);
+      }
     }
 
     const token = match[0];
     if (match[5] !== undefined && match[6] !== undefined) {
       const label = renderInline(match[5], 0, undefined, true);
       const rendered = opts?.renderLink?.(match[6], label, key);
-      nodes.push(rendered ?? <span key={key} data-guide-link={match[6]}>{label}</span>);
+      nodes.push(
+        rendered ?? (
+          <span key={key} data-guide-link={match[6]}>
+            {label}
+          </span>
+        ),
+      );
       key++;
     } else if (match[1] && match[2] && match[3]) {
       if (isImage) {
@@ -103,23 +127,38 @@ function renderInline(text: string, startKey: number, opts?: InlineMarkdownOptio
             key={key++}
             src={opts?.resolveImageSrc?.(match[3]) ?? match[3]}
             alt={match[2]}
-            loading="lazy"
-            className="max-w-full h-auto rounded my-1"
-            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-          />
+            loading='lazy'
+            className='max-w-full h-auto rounded my-1'
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = 'none';
+            }}
+          />,
         );
       } else {
         // Markdown link: [text](url)
         nodes.push(
-          <a key={key++} href={match[3]} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+          <a
+            key={key++}
+            href={match[3]}
+            target='_blank'
+            rel='noopener noreferrer'
+            className='text-primary hover:underline'>
             {match[2]}
-          </a>
+          </a>,
         );
       }
     } else if (token.startsWith('`')) {
       // A span inside a guide link's label is that link's words: the link decides what a click does.
-      const code = <code className="inline-code">{token.slice(1, -1)}</code>;
-      nodes.push(inLink ? <React.Fragment key={key++}>{code}</React.Fragment> : <GuideCodeSpan key={key++} text={token.slice(1, -1)}>{code}</GuideCodeSpan>);
+      const code = <code className='inline-code'>{token.slice(1, -1)}</code>;
+      nodes.push(
+        inLink ? (
+          <React.Fragment key={key++}>{code}</React.Fragment>
+        ) : (
+          <GuideCodeSpan key={key++} text={token.slice(1, -1)}>
+            {code}
+          </GuideCodeSpan>
+        ),
+      );
     } else if (token.startsWith('**')) {
       nodes.push(<strong key={key++}>{token.slice(2, -2)}</strong>);
     } else if (token.startsWith('_')) {
@@ -131,9 +170,15 @@ function renderInline(text: string, startKey: number, opts?: InlineMarkdownOptio
       // Bare URL. Marked as a ref written in prose (`@plannotator/ui` utils/refCardClick's REF_CARD_PROSE_ATTR): with
       // click to pin on, a click on a pasted issue / PR URL opens its card; any other link follows its href.
       nodes.push(
-        <a key={key++} href={token} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all" data-ref-card-prose="">
+        <a
+          key={key++}
+          href={token}
+          target='_blank'
+          rel='noopener noreferrer'
+          className='text-primary hover:underline break-all'
+          data-ref-card-prose=''>
           {token}
-        </a>
+        </a>,
       );
     }
 

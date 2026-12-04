@@ -32,16 +32,16 @@
 export const ANNOTATE_CLIENT_LEASE_GRACE_MS = 30_000;
 
 /** Default SSE heartbeat interval used by server transports. */
-export const ANNOTATE_CLIENT_LEASE_HEARTBEAT_MS = 5_000;
+export const ANNOTATE_CLIENT_LEASE_HEARTBEAT_MS = 5000;
 
 /** SSE route path shared by the Bun and Pi annotate servers and the editor client. */
-export const ANNOTATE_CLIENT_LEASE_STREAM_PATH = "/api/annotate/client-lease";
+export const ANNOTATE_CLIENT_LEASE_STREAM_PATH = '/api/annotate/client-lease';
 
 /** First byte written once a client-lease stream is open and has acquired the tracker. */
-export const ANNOTATE_CLIENT_LEASE_READY_COMMENT = ": ready\n\n";
+export const ANNOTATE_CLIENT_LEASE_READY_COMMENT = ': ready\n\n';
 
 /** Keep-alive comment written every heartbeat interval. */
-export const ANNOTATE_CLIENT_LEASE_HEARTBEAT_COMMENT = ": heartbeat\n\n";
+export const ANNOTATE_CLIENT_LEASE_HEARTBEAT_COMMENT = ': heartbeat\n\n';
 
 export type AnnotateClientLeaseTimerHandle = unknown;
 
@@ -91,7 +91,8 @@ export function createAnnotateClientLeaseTracker(
 ): AnnotateClientLeaseTracker {
   const graceMs = options.graceMs ?? ANNOTATE_CLIENT_LEASE_GRACE_MS;
   const setTimer = options.setTimer ?? ((callback, ms) => setTimeout(callback, ms));
-  const clearTimer = options.clearTimer ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+  const clearTimer =
+    options.clearTimer ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
 
   let active = 0;
   let cancelled = false;
@@ -110,7 +111,9 @@ export function createAnnotateClientLeaseTracker(
     clearGraceTimer();
     graceTimer = setTimer(() => {
       graceTimer = null;
-      if (cancelled || expired || active > 0) return;
+      if (cancelled || expired || active > 0) {
+        return;
+      }
       expired = true;
       onExpire();
     }, graceMs);
@@ -118,7 +121,9 @@ export function createAnnotateClientLeaseTracker(
 
   return {
     acquire() {
-      if (cancelled || expired) return () => {};
+      if (cancelled || expired) {
+        return () => {};
+      }
 
       active += 1;
       // A (re)connect always cancels a pending expiry — including the very
@@ -127,13 +132,19 @@ export function createAnnotateClientLeaseTracker(
 
       let released = false;
       return () => {
-        if (released) return;
+        if (released) {
+          return;
+        }
         released = true;
         // Always account for the disconnect, so activeCount() stays truthful
         // after cancellation; only the expiry scheduling is suppressed.
         active = Math.max(0, active - 1);
-        if (cancelled || expired) return;
-        if (active === 0) scheduleExpiry();
+        if (cancelled || expired) {
+          return;
+        }
+        if (active === 0) {
+          scheduleExpiry();
+        }
       };
     },
     cancel() {
@@ -142,7 +153,9 @@ export function createAnnotateClientLeaseTracker(
     },
     closeSessions() {
       // close() unregisters, so iterate a snapshot.
-      for (const session of [...sessions]) session.close();
+      for (const session of [...sessions]) {
+        session.close();
+      }
     },
     activeCount() {
       return active;
@@ -208,7 +221,9 @@ export function createAnnotateClientLeaseStreamSession(
   let heartbeat: AnnotateClientLeaseTimerHandle | null = null;
 
   function close(): void {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
     closed = true;
     if (heartbeat !== null) {
       clearHeartbeat(heartbeat);
@@ -235,7 +250,9 @@ export function createAnnotateClientLeaseStreamSession(
   }
 
   heartbeat = setHeartbeat(() => {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
     try {
       options.write(ANNOTATE_CLIENT_LEASE_HEARTBEAT_COMMENT);
     } catch {

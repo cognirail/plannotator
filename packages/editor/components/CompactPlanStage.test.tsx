@@ -27,19 +27,22 @@ describe.if(hasDom)('CompactPlanStage', () => {
     await act(async () => {
       root?.render(
         <CompactPlanStage
-          id="test-stage"
-          title="Annotations"
-          subtitle="plan.md"
-          onClose={() => { closeCount += 1; }}
-        >
-          <button type="button">First action</button>
-          <button type="button">Last action</button>
+          id='test-stage'
+          title='Annotations'
+          subtitle='plan.md'
+          onClose={() => {
+            closeCount += 1;
+          }}>
+          <button type='button'>First action</button>
+          <button type='button'>Last action</button>
         </CompactPlanStage>,
       );
     });
 
     const stage = document.querySelector<HTMLElement>('[data-pn-compact-plan-stage="true"]');
-    const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close Annotations"]');
+    const close = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Close Annotations"]',
+    );
     const buttons = Array.from(stage?.querySelectorAll<HTMLButtonElement>('button') ?? []);
     if (!stage || !close) throw new Error('Compact stage did not render');
 
@@ -72,9 +75,14 @@ describe.if(hasDom)('CompactPlanStage', () => {
     root = createRoot(host);
     await act(async () => {
       root?.render(
-        <CompactPlanStage id="editing-stage" title="Annotations" onClose={() => { closeCount += 1; }}>
+        <CompactPlanStage
+          id='editing-stage'
+          title='Annotations'
+          onClose={() => {
+            closeCount += 1;
+          }}>
           <textarea
-            aria-label="Edit annotation"
+            aria-label='Edit annotation'
             onKeyDown={(event) => {
               if (event.key === 'Escape') event.preventDefault();
             }}

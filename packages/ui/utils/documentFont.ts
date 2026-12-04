@@ -45,7 +45,9 @@ export const DOCUMENT_FONT_PROPERTY = '--doc-font-family';
  */
 export function documentFontStack(value: string | undefined): string {
   const name = value ? normalizeFontFamilyName(value) : '';
-  if (!name) return '';
+  if (!name) {
+    return '';
+  }
   if (Object.hasOwn(DOCUMENT_FONT_PRESETS, name)) {
     return DOCUMENT_FONT_PRESETS[name as keyof typeof DOCUMENT_FONT_PRESETS];
   }

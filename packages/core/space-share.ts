@@ -8,16 +8,17 @@
  * person's approval last. What went up is kept beside the plan (`SpaceShareRecord`, `<pln_id>/share.json`), so a
  * later Update plans only what is new, and a run that stopped midway goes on from the step after the last one kept.
  */
-import { parseDiagramAnchor } from "./diagram-anchor";
-import type { PlanArtifact, PlanComment, PlanDocumentKind } from "./plans";
-import { ulid } from "./ulid";
+import { parseDiagramAnchor } from './diagram-anchor';
+import type { PlanArtifact, PlanComment, PlanDocumentKind } from './plans';
+import { ulid } from './ulid';
 
 // ─────────────────────────────── What a hosted space takes ───────────────────────────────
 
 /** The page kinds a hosted space has. A picture or a table is a file there, never a page. */
-export const SPACE_PAGE_KINDS = ["markdown", "html", "mermaid", "graphviz"] as const;
+export const SPACE_PAGE_KINDS = ['markdown', 'html', 'mermaid', 'graphviz'] as const;
 export type SpacePageKind = (typeof SPACE_PAGE_KINDS)[number];
-export const isSpacePageKind = (kind: PlanDocumentKind): kind is SpacePageKind => (SPACE_PAGE_KINDS as readonly string[]).includes(kind);
+export const isSpacePageKind = (kind: PlanDocumentKind): kind is SpacePageKind =>
+  (SPACE_PAGE_KINDS as readonly string[]).includes(kind);
 
 /** A Markdown or diagram page, in bytes. */
 export const SPACE_TEXT_MAX = 1_572_864;
@@ -35,19 +36,35 @@ export const SPACE_COMMENT_REQUEST_MAX = 32 * 1024;
 const SPACE_COMMENT_CALL_ROOM = 256;
 export const SPACE_NAME_MAX = 120;
 
-export const spacePageMax = (kind: SpacePageKind) => (kind === "html" ? SPACE_HTML_MAX : SPACE_TEXT_MAX);
+export const spacePageMax = (kind: SpacePageKind) =>
+  kind === 'html' ? SPACE_HTML_MAX : SPACE_TEXT_MAX;
 
-const PAGE_EXTENSION: Record<SpacePageKind, string> = { markdown: "md", html: "html", mermaid: "mmd", graphviz: "dot" };
-const KIND_OF_EXTENSION: Record<string, SpacePageKind> = { md: "markdown", markdown: "markdown", html: "html", htm: "html", mmd: "mermaid", mermaid: "mermaid", dot: "graphviz", gv: "graphviz" };
+const PAGE_EXTENSION: Record<SpacePageKind, string> = {
+  markdown: 'md',
+  html: 'html',
+  mermaid: 'mmd',
+  graphviz: 'dot',
+};
+const KIND_OF_EXTENSION: Record<string, SpacePageKind> = {
+  md: 'markdown',
+  markdown: 'markdown',
+  html: 'html',
+  htm: 'html',
+  mmd: 'mermaid',
+  mermaid: 'mermaid',
+  dot: 'graphviz',
+  gv: 'graphviz',
+};
 
 const extensionOf = (path: string) => {
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 };
 
 /** The page kind a path's extension names (a hosted space takes such a path only as a page), or null: a file. */
-export const spacePageKindOfPath = (path: string): SpacePageKind | null => KIND_OF_EXTENSION[extensionOf(path)] ?? null;
+export const spacePageKindOfPath = (path: string): SpacePageKind | null =>
+  KIND_OF_EXTENSION[extensionOf(path)] ?? null;
 
 const utf8Length = (text: string) => new TextEncoder().encode(text).length;
 
@@ -56,32 +73,59 @@ const utf8Length = (text: string) => new TextEncoder().encode(text).length;
  * control character, none of `\ ? # %`, each name at most 255 bytes.
  */
 export function isSpacePath(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0) return false;
-  if (/[\\?#%\u0000-\u001f\u007f]/.test(value)) return false;
-  return value.split("/").every((name) => name.length > 0 && name !== "." && name !== ".." && name.toLowerCase() !== ".git" && utf8Length(name) <= 255);
+  if (typeof value !== 'string' || value.length === 0) {
+    return false;
+  }
+  if (/[\\?#%\u0000-\u001f\u007f]/.test(value)) {
+    return false;
+  }
+  return value
+    .split('/')
+    .every(
+      (name) =>
+        name.length > 0 &&
+        name !== '.' &&
+        name !== '..' &&
+        name.toLowerCase() !== '.git' &&
+        utf8Length(name) <= 255,
+    );
 }
 
-const foldPath = (path: string) => path.normalize("NFC").toLowerCase();
+const foldPath = (path: string) => path.normalize('NFC').toLowerCase();
 
 /**
  * The path a page goes up at: its own `doc_path` when a hosted space takes it for that kind, else its title as a file
  * name with the kind's extension; never one already `taken` (compared as a disk that folds case would).
  */
-export function spacePagePath(doc: { doc_path: string | null; title: string }, extension: string, kind: SpacePageKind | null, taken: ReadonlySet<string>): string {
+export function spacePagePath(
+  doc: { doc_path: string | null; title: string },
+  extension: string,
+  kind: SpacePageKind | null,
+  taken: ReadonlySet<string>,
+): string {
   const own = doc.doc_path;
-  if (own && isSpacePath(own) && (kind ? spacePageKindOfPath(own) === kind : spacePageKindOfPath(own) === null) && !taken.has(foldPath(own))) return own;
-  const words = (doc.title || "")
-    .replace(/[\\/?#%<>:"|*\u0000-\u001f\u007f]+/g, " ")
-    .replace(/\s+/g, " ")
+  if (
+    own &&
+    isSpacePath(own) &&
+    (kind ? spacePageKindOfPath(own) === kind : spacePageKindOfPath(own) === null) &&
+    !taken.has(foldPath(own))
+  ) {
+    return own;
+  }
+  const words = (doc.title || '')
+    .replace(/[\\/?#%<>:"|*\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
-    .replace(/^\.+/, "")
-    .replace(/[. ]+$/, "")
+    .replace(/^\.+/, '')
+    .replace(/[. ]+$/, '')
     .slice(0, 80)
     .trim();
-  const base = words || "plan";
+  const base = words || 'plan';
   for (let n = 1; ; n++) {
     const path = `${n === 1 ? base : `${base} ${n}`}.${extension}`;
-    if (!taken.has(foldPath(path))) return path;
+    if (!taken.has(foldPath(path))) {
+      return path;
+    }
   }
 }
 
@@ -90,29 +134,38 @@ export function spacePagePath(doc: { doc_path: string | null; title: string }, e
  * `?`, an over-long name) written as `-` or cut, never one already `taken`. The file keeps its name on this computer.
  */
 export function spaceFilePath(assetPath: string, taken: ReadonlySet<string>): string {
-  if (isSpacePath(assetPath) && !taken.has(foldPath(assetPath))) return assetPath;
-  const names = assetPath.split("/").map((name) => {
-    let safe = name.replace(/[\\?#%\u0000-\u001f\u007f]+/g, "-");
-    if (safe === "." || safe === ".." || safe.toLowerCase() === ".git") safe = `-${safe.slice(1)}`;
-    while (utf8Length(safe) > 255) safe = safe.slice(1);
-    return safe || "-";
+  if (isSpacePath(assetPath) && !taken.has(foldPath(assetPath))) {
+    return assetPath;
+  }
+  const names = assetPath.split('/').map((name) => {
+    let safe = name.replace(/[\\?#%\u0000-\u001f\u007f]+/g, '-');
+    if (safe === '.' || safe === '..' || safe.toLowerCase() === '.git') {
+      safe = `-${safe.slice(1)}`;
+    }
+    while (utf8Length(safe) > 255) {
+      safe = safe.slice(1);
+    }
+    return safe || '-';
   });
   const last = names.pop()!;
-  const dot = last.lastIndexOf(".");
-  const [stem, extension] = dot > 0 ? [last.slice(0, dot), last.slice(dot)] : [last, ""];
+  const dot = last.lastIndexOf('.');
+  const [stem, extension] = dot > 0 ? [last.slice(0, dot), last.slice(dot)] : [last, ''];
   for (let n = 1; ; n++) {
-    const path = [...names, `${n === 1 ? stem : `${stem} ${n}`}${extension}`].join("/");
-    if (!taken.has(foldPath(path))) return path;
+    const path = [...names, `${n === 1 ? stem : `${stem} ${n}`}${extension}`].join('/');
+    if (!taken.has(foldPath(path))) {
+      return path;
+    }
   }
 }
 
 /** A hosted space's id, made here so a create tried twice is one space. */
 export const newSpaceId = (now?: number): string => `ws_${ulid(now)}`;
-export const isSpaceId = (value: unknown): value is string => typeof value === "string" && /^ws_[0-9A-HJKMNP-TV-Z]{26}$/.test(value);
+export const isSpaceId = (value: unknown): value is string =>
+  typeof value === 'string' && /^ws_[0-9A-HJKMNP-TV-Z]{26}$/.test(value);
 
 // ─────────────────────────────── The record of what went up ───────────────────────────────
 
-export type SpaceShareMode = "all" | "newest";
+export type SpaceShareMode = 'all' | 'newest';
 
 /** One version that went up: its number here, the version the space answered with, and the hash of what was sent. */
 export interface SpaceSharePushed {
@@ -123,7 +176,7 @@ export interface SpaceSharePushed {
 
 export interface SpaceSharePage {
   /** `page`: a page of the space. `file`: a picture or a table, kept there as a file. */
-  lane: "page" | "file";
+  lane: 'page' | 'file';
   /** The hosted page's (or file's) id; null until the call that makes it answered. */
   remote_id: string | null;
   doc_path: string;
@@ -182,7 +235,13 @@ export interface SpaceShareRecord {
    * The approval sent with the last Keep (the space's sign-in page records it with the claim) and what the page did
    * with it: `recorded`, `moved` (the page had moved on there: not recorded) or `none`. Kept for the panel; not shown yet.
    */
-  keep_approval?: { outcome: "recorded" | "moved" | "none"; document_id: string; version_number: number; version: string; at: string };
+  keep_approval?: {
+    outcome: 'recorded' | 'moved' | 'none';
+    document_id: string;
+    version_number: number;
+    version: string;
+    at: string;
+  };
   /** The first share that finished, and the last run that did. */
   shared_at: string | null;
   updated_at: string;
@@ -190,7 +249,7 @@ export interface SpaceShareRecord {
   job: {
     done: number;
     total: number;
-    ended: "failed" | "stopped" | "over_limit" | null;
+    ended: 'failed' | 'stopped' | 'over_limit' | null;
     /** The space was not there for this caller: only a new space can go on. */
     gone?: boolean;
     /** A write was not allowed: the space has an owner now. Keep this space finds out whether it is this person. */
@@ -200,12 +259,21 @@ export interface SpaceShareRecord {
   } | null;
 }
 
-export function newSpaceShareRecord(input: { host: string; space_id: string; name: string; mode: SpaceShareMode; kept: boolean; signed?: boolean; as_new?: boolean; at: string }): SpaceShareRecord {
+export function newSpaceShareRecord(input: {
+  host: string;
+  space_id: string;
+  name: string;
+  mode: SpaceShareMode;
+  kept: boolean;
+  signed?: boolean;
+  as_new?: boolean;
+  at: string;
+}): SpaceShareRecord {
   return {
     v: 1,
     host: input.host,
     space_id: input.space_id,
-    name: input.name.trim().slice(0, SPACE_NAME_MAX) || "Plan",
+    name: input.name.trim().slice(0, SPACE_NAME_MAX) || 'Plan',
     seed: null,
     created: false,
     share_url: null,
@@ -225,24 +293,29 @@ export function newSpaceShareRecord(input: { host: string; space_id: string; nam
   };
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** A record as read back from disk; anything else is no record (the plan reads as never shared). */
 export function isSpaceShareRecord(value: unknown): value is SpaceShareRecord {
-  if (!isObject(value)) return false;
+  if (!isObject(value)) {
+    return false;
+  }
   return (
     value.v === 1 &&
-    typeof value.host === "string" &&
+    typeof value.host === 'string' &&
     isSpaceId(value.space_id) &&
-    typeof value.name === "string" &&
-    typeof value.created === "boolean" &&
-    (value.share_url === null || typeof value.share_url === "string") &&
-    (value.mode === "all" || value.mode === "newest") &&
-    typeof value.kept === "boolean" &&
+    typeof value.name === 'string' &&
+    typeof value.created === 'boolean' &&
+    (value.share_url === null || typeof value.share_url === 'string') &&
+    (value.mode === 'all' || value.mode === 'newest') &&
+    typeof value.kept === 'boolean' &&
     isObject(value.pages) &&
     isObject(value.files) &&
     isObject(value.comments) &&
-    (value.seed === null || (isObject(value.seed) && (value.seed.at === undefined || typeof value.seed.at === "string"))) &&
+    (value.seed === null ||
+      (isObject(value.seed) &&
+        (value.seed.at === undefined || typeof value.seed.at === 'string'))) &&
     (value.as_new === undefined || value.as_new === true)
   );
 }
@@ -268,8 +341,11 @@ export interface SpaceImported {
  * A Spaces server without this shape refuses it (`422 validation_error`: unknown fields are refused), so a share needs
  * one with it. Nothing checks for that: the switch stays off until the server it points at has it.
  */
-export function spaceImportedFields(_origin: SpaceImported | null, sharedAt: string): { actor: { kind: "imported"; at: string } } {
-  return { actor: { kind: "imported", at: sharedAt } };
+export function spaceImportedFields(
+  _origin: SpaceImported | null,
+  sharedAt: string,
+): { actor: { kind: 'imported'; at: string } } {
+  return { actor: { kind: 'imported', at: sharedAt } };
 }
 
 /**
@@ -278,14 +354,26 @@ export function spaceImportedFields(_origin: SpaceImported | null, sharedAt: str
  * naming a key the person already has answers that space. Null when it would not be a key the service takes.
  */
 export const SPACE_EXTERNAL_KEY_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
-export function spaceExternalKey(planId: string | null | undefined, signedIn: boolean, asNewSpace: string | null = null): string | null {
-  if (!signedIn || typeof planId !== "string") return null;
-  const key = asNewSpace ? `${planId}:${asNewSpace.replace(/^ws_/, "")}` : planId;
+export function spaceExternalKey(
+  planId: string | null | undefined,
+  signedIn: boolean,
+  asNewSpace: string | null = null,
+): string | null {
+  if (!signedIn || typeof planId !== 'string') {
+    return null;
+  }
+  const key = asNewSpace ? `${planId}:${asNewSpace.replace(/^ws_/, '')}` : planId;
   return SPACE_EXTERNAL_KEY_RE.test(key) ? key : null;
 }
 
 /** A comment's origin: the person's display name when one is kept, its agent fields, and when it was made. */
-export const spaceImportedOfComment = (comment: PlanComment): SpaceImported => ({ author_label: comment.author_label, agent_host: comment.agent_host, agent_session: comment.agent_session, agent_name: comment.agent_name, at: comment.created_at });
+export const spaceImportedOfComment = (comment: PlanComment): SpaceImported => ({
+  author_label: comment.author_label,
+  agent_host: comment.agent_host,
+  agent_session: comment.agent_session,
+  agent_name: comment.agent_name,
+  at: comment.created_at,
+});
 
 // ─────────────────────────────── The space on this computer ───────────────────────────────
 
@@ -315,16 +403,16 @@ export interface LocalSpace {
 
 export type SpaceShareStep =
   /** Make the space, with `doc`'s version `version` as its first page (`doc` null: an empty space). */
-  | { kind: "create"; doc: string | null; version: number | null }
-  | { kind: "page-add"; doc: string; version: number }
-  | { kind: "page-save"; doc: string; version: number }
+  | { kind: 'create'; doc: string | null; version: number | null }
+  | { kind: 'page-add'; doc: string; version: number }
+  | { kind: 'page-save'; doc: string; version: number }
   /** A picture or table page, as a file. */
-  | { kind: "page-file"; doc: string; version: number }
-  | { kind: "file"; path: string }
+  | { kind: 'page-file'; doc: string; version: number }
+  | { kind: 'file'; path: string }
   /** A file a hosted space takes only as a page (its extension is a page's). */
-  | { kind: "file-page"; path: string }
-  | { kind: "comment"; id: string }
-  | { kind: "reply"; id: string; parent: string };
+  | { kind: 'file-page'; path: string }
+  | { kind: 'comment'; id: string }
+  | { kind: 'reply'; id: string; parent: string };
 
 /** The Details view: what goes up, and what stays on this computer. A row with nothing in it is not shown. */
 export interface SpaceShareDetails {
@@ -357,7 +445,8 @@ export interface SpaceSharePlan {
   file_paths: Record<string, string>;
 }
 
-const annotationOf = (comment: PlanComment): Record<string, unknown> => (isObject(comment.anchor) ? comment.anchor : {});
+const annotationOf = (comment: PlanComment): Record<string, unknown> =>
+  isObject(comment.anchor) ? comment.anchor : {};
 
 /**
  * A picture's reference as it may go up: a web address, or a reference relative to the page that stays inside the
@@ -365,14 +454,25 @@ const annotationOf = (comment: PlanComment): Record<string, unknown> => (isObjec
  * other address, or `..` that climbs out of the plan.
  */
 export function spaceImageSrc(src: unknown): string | null {
-  if (typeof src !== "string" || src.length === 0) return null;
-  if (/^https?:\/\//i.test(src)) return src;
-  if (/^[\/\\~]/.test(src) || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(src)) return null;
+  if (typeof src !== 'string' || src.length === 0) {
+    return null;
+  }
+  if (/^https?:\/\//i.test(src)) {
+    return src;
+  }
+  if (/^[\/\\~]/.test(src) || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(src)) {
+    return null;
+  }
   let depth = 0;
   for (const name of src.split(/[\/\\]/)) {
-    if (name === "..") depth--;
-    else if (name !== "" && name !== ".") depth++;
-    if (depth < 0) return null;
+    if (name === '..') {
+      depth--;
+    } else if (name !== '' && name !== '.') {
+      depth++;
+    }
+    if (depth < 0) {
+      return null;
+    }
   }
   return src;
 }
@@ -390,53 +490,119 @@ export function spaceCommentAnchor(comment: PlanComment): Record<string, unknown
   // description or anything added later. A space nobody kept is open to its link.
   const a = annotationOf(comment);
   const out: Record<string, unknown> = {};
-  const copy = (from: Record<string, unknown>, to: Record<string, unknown>, strings: string[], numbers: string[], booleans: string[] = []) => {
-    for (const key of strings) if (typeof from[key] === "string") to[key] = from[key];
-    for (const key of numbers) if (typeof from[key] === "number" && Number.isFinite(from[key])) to[key] = from[key];
-    for (const key of booleans) if (typeof from[key] === "boolean") to[key] = from[key];
+  const copy = (
+    from: Record<string, unknown>,
+    to: Record<string, unknown>,
+    strings: string[],
+    numbers: string[],
+    booleans: string[] = [],
+  ) => {
+    for (const key of strings) {
+      if (typeof from[key] === 'string') {
+        to[key] = from[key];
+      }
+    }
+    for (const key of numbers) {
+      if (typeof from[key] === 'number' && Number.isFinite(from[key])) {
+        to[key] = from[key];
+      }
+    }
+    for (const key of booleans) {
+      if (typeof from[key] === 'boolean') {
+        to[key] = from[key];
+      }
+    }
     return to;
   };
-  const lines = (value: unknown) => (value === null || typeof value === "number" || (Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === "number")) ? value : undefined);
+  const lines = (value: unknown) =>
+    value === null ||
+    typeof value === 'number' ||
+    (Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === 'number'))
+      ? value
+      : undefined;
   const objects = (value: unknown) => (Array.isArray(value) ? value.filter(isObject) : []);
-  const diagramTarget = (d: Record<string, unknown>) => copy(d, {}, ["family", "kind", "id", "from", "to", "label"], []);
+  const diagramTarget = (d: Record<string, unknown>) =>
+    copy(d, {}, ['family', 'kind', 'id', 'from', 'to', 'label'], []);
   const htmlAnchor = (h: Record<string, unknown>) => {
-    const anchor = copy(h, {}, ["selector", "tagName", "text"], []);
-    if (isObject(h.point)) anchor.point = copy(h.point, {}, [], ["x", "y"]);
+    const anchor = copy(h, {}, ['selector', 'tagName', 'text'], []);
+    if (isObject(h.point)) {
+      anchor.point = copy(h.point, {}, [], ['x', 'y']);
+    }
     return anchor;
   };
-  copy(a, out, ["id", "type", "text", "originalText", "blockId"], ["startOffset", "endOffset"]);
-  if (a.diffContext === "added" || a.diffContext === "removed" || a.diffContext === "modified") out.diffContext = a.diffContext;
-  for (const key of ["startMeta", "endMeta"]) if (isObject(a[key])) out[key] = copy(a[key] as Record<string, unknown>, {}, ["parentTagName"], ["parentIndex", "textOffset"]);
+  copy(a, out, ['id', 'type', 'text', 'originalText', 'blockId'], ['startOffset', 'endOffset']);
+  if (a.diffContext === 'added' || a.diffContext === 'removed' || a.diffContext === 'modified') {
+    out.diffContext = a.diffContext;
+  }
+  for (const key of ['startMeta', 'endMeta']) {
+    if (isObject(a[key])) {
+      out[key] = copy(
+        a[key] as Record<string, unknown>,
+        {},
+        ['parentTagName'],
+        ['parentIndex', 'textOffset'],
+      );
+    }
+  }
   if (isObject(a.diagramAnchor)) {
-    const anchor = { ...copy(a.diagramAnchor, {}, [], ["v"]), ...diagramTarget(a.diagramAnchor) };
-    if (lines(a.diagramAnchor.sourceLine) !== undefined) anchor.sourceLine = a.diagramAnchor.sourceLine;
+    const anchor = { ...copy(a.diagramAnchor, {}, [], ['v']), ...diagramTarget(a.diagramAnchor) };
+    if (lines(a.diagramAnchor.sourceLine) !== undefined) {
+      anchor.sourceLine = a.diagramAnchor.sourceLine;
+    }
     const point = parseDiagramAnchor(a.diagramAnchor)?.point;
-    if (point) anchor.point = point;
+    if (point) {
+      anchor.point = point;
+    }
     out.diagramAnchor = anchor;
   }
-  if (Array.isArray(a.diagramAdditionalTargets)) out.diagramAdditionalTargets = objects(a.diagramAdditionalTargets).map(diagramTarget);
-  if (isObject(a.htmlAnchor)) out.htmlAnchor = htmlAnchor(a.htmlAnchor);
+  if (Array.isArray(a.diagramAdditionalTargets)) {
+    out.diagramAdditionalTargets = objects(a.diagramAdditionalTargets).map(diagramTarget);
+  }
+  if (isObject(a.htmlAnchor)) {
+    out.htmlAnchor = htmlAnchor(a.htmlAnchor);
+  }
   // An extra HTML target: its label, text and element anchor; never its element description.
-  if (Array.isArray(a.htmlAdditionalTargets))
+  if (Array.isArray(a.htmlAdditionalTargets)) {
     out.htmlAdditionalTargets = objects(a.htmlAdditionalTargets).map((t) => {
-      const target = copy(t, {}, ["label", "text"], []);
-      if (isObject(t.anchor)) target.anchor = htmlAnchor(t.anchor);
+      const target = copy(t, {}, ['label', 'text'], []);
+      if (isObject(t.anchor)) {
+        target.anchor = htmlAnchor(t.anchor);
+      }
       return target;
     });
-  if (Array.isArray(a.mathTargets)) out.mathTargets = objects(a.mathTargets).map((m) => copy(m, {}, ["blockId", "tex"], [], ["displayMode"]));
+  }
+  if (Array.isArray(a.mathTargets)) {
+    out.mathTargets = objects(a.mathTargets).map((m) =>
+      copy(m, {}, ['blockId', 'tex'], [], ['displayMode']),
+    );
+  }
   if (isObject(a.imageRegion)) {
     const r = a.imageRegion;
-    const region = copy(r, {}, [], ["v", "naturalWidth", "naturalHeight"]);
+    const region = copy(r, {}, [], ['v', 'naturalWidth', 'naturalHeight']);
     const src = spaceImageSrc(r.src);
-    if (src !== null) region.src = src;
-    if (lines(r.sourceLine) !== undefined) region.sourceLine = r.sourceLine;
-    if (isObject(r.box)) region.box = copy(r.box, {}, [], ["x", "y", "w", "h"]);
+    if (src !== null) {
+      region.src = src;
+    }
+    if (lines(r.sourceLine) !== undefined) {
+      region.sourceLine = r.sourceLine;
+    }
+    if (isObject(r.box)) {
+      region.box = copy(r.box, {}, [], ['x', 'y', 'w', 'h']);
+    }
     out.imageRegion = region;
   }
   if (isObject(a.questionAnswer)) {
     const q = a.questionAnswer;
-    const answer = copy(q, {}, ["key", "kind", "prompt", "other", "text", "note"], ["v", "sourceLine"], ["skipped", "by_reply"]);
-    if (Array.isArray(q.selected)) answer.selected = q.selected.filter((label) => typeof label === "string");
+    const answer = copy(
+      q,
+      {},
+      ['key', 'kind', 'prompt', 'other', 'text', 'note'],
+      ['v', 'sourceLine'],
+      ['skipped', 'by_reply'],
+    );
+    if (Array.isArray(q.selected)) {
+      answer.selected = q.selected.filter((label) => typeof label === 'string');
+    }
     out.questionAnswer = answer;
   }
   return out;
@@ -451,30 +617,60 @@ const picturesOf = (comment: PlanComment) => {
  * The calls a share or an Update makes, in order, from the plan as it is and the record of what went up. Pure: the
  * same plan and record give the same steps, so a run that stopped goes on where it was.
  */
-export function planSpaceShare(local: LocalSpace, record: SpaceShareRecord | null, options: { mode: SpaceShareMode; signedIn: boolean }): SpaceSharePlan {
+export function planSpaceShare(
+  local: LocalSpace,
+  record: SpaceShareRecord | null,
+  options: { mode: SpaceShareMode; signedIn: boolean },
+): SpaceSharePlan {
   const mode = record?.mode ?? options.mode;
   // Before the space is made, a signed-in share will make it the person's own.
   const kept = record?.created ? record.kept : options.signedIn;
   const steps: SpaceShareStep[] = [];
-  const details: SpaceShareDetails = { pages: 0, files: 0, comments: 0, approval: null, not: { sent_comments: 0, pictures: 0, original_dates: false, files_over: 0, pages_over: 0, long_comments: 0, older_approvals: local.older_approvals } };
+  const details: SpaceShareDetails = {
+    pages: 0,
+    files: 0,
+    comments: 0,
+    approval: null,
+    not: {
+      sent_comments: 0,
+      pictures: 0,
+      original_dates: false,
+      files_over: 0,
+      pages_over: 0,
+      long_comments: 0,
+      older_approvals: local.older_approvals,
+    },
+  };
   const changed = new Set<string>();
   let fileBytes = 0;
 
   // Paths: a recorded one stays; a file keeps its own path where the space takes it; a new page never takes a
   // file's path or another page's.
   const taken = new Set<string>();
-  for (const page of Object.values(record?.pages ?? {})) taken.add(foldPath(page.doc_path));
+  for (const page of Object.values(record?.pages ?? {})) {
+    taken.add(foldPath(page.doc_path));
+  }
   const filePaths: Record<string, string> = {};
-  for (const artifact of [...local.artifacts].sort((a, b) => Number(isSpacePath(b.asset_path)) - Number(isSpacePath(a.asset_path)))) {
-    const path = record?.files[artifact.asset_path]?.remote_path ?? (record?.files[artifact.asset_path] ? artifact.asset_path : spaceFilePath(artifact.asset_path, taken));
+  for (const artifact of [...local.artifacts].sort(
+    (a, b) => Number(isSpacePath(b.asset_path)) - Number(isSpacePath(a.asset_path)),
+  )) {
+    const path =
+      record?.files[artifact.asset_path]?.remote_path ??
+      (record?.files[artifact.asset_path]
+        ? artifact.asset_path
+        : spaceFilePath(artifact.asset_path, taken));
     taken.add(foldPath(path));
     filePaths[artifact.asset_path] = path;
   }
   const paths: Record<string, string> = {};
-  const docs = [...local.documents].sort((a, b) => Number(b.id === local.primary_doc_id) - Number(a.id === local.primary_doc_id));
+  const docs = [...local.documents].sort(
+    (a, b) => Number(b.id === local.primary_doc_id) - Number(a.id === local.primary_doc_id),
+  );
   for (const doc of docs) {
     const kind = isSpacePageKind(doc.kind) ? doc.kind : null;
-    const path = record?.pages[doc.id]?.doc_path ?? spacePagePath(doc, kind ? PAGE_EXTENSION[kind] : (doc.file_extension ?? "bin"), kind, taken);
+    const path =
+      record?.pages[doc.id]?.doc_path ??
+      spacePagePath(doc, kind ? PAGE_EXTENSION[kind] : (doc.file_extension ?? 'bin'), kind, taken);
     taken.add(foldPath(path));
     paths[doc.id] = path;
   }
@@ -483,7 +679,7 @@ export function planSpaceShare(local: LocalSpace, record: SpaceShareRecord | nul
   const up = new Map<string, Set<string>>();
   let created = record?.created ?? false;
   const createStep = (doc: string | null, version: number | null) => {
-    steps.push({ kind: "create", doc, version });
+    steps.push({ kind: 'create', doc, version });
     created = true;
   };
   let primarySaved = false;
@@ -494,33 +690,58 @@ export function planSpaceShare(local: LocalSpace, record: SpaceShareRecord | nul
     const hashes = new Set<string>((page?.pushed ?? []).map((p) => p.hash));
     up.set(doc.id, hashes);
     const head = doc.versions[doc.versions.length - 1];
-    if (!head) continue;
+    if (!head) {
+      continue;
+    }
     const pushedMax = Math.max(0, ...(page?.pushed ?? []).map((p) => p.local));
-    const fresh = (mode === "all" ? doc.versions : [head]).filter((v) => v.version_number > pushedMax);
+    const fresh = (mode === 'all' ? doc.versions : [head]).filter(
+      (v) => v.version_number > pushedMax,
+    );
     const max = kind ? spacePageMax(kind) : SPACE_FILE_MAX;
     const going = page?.stopped ? [] : fresh.filter((v) => v.size <= max);
-    if (fresh.some((v) => v.size > max)) kind ? details.not.pages_over++ : details.not.files_over++;
-    if (pushedMax > 0 || going.length > 0) kind ? details.pages++ : details.files++;
+    if (fresh.some((v) => v.size > max)) {
+      kind ? details.not.pages_over++ : details.not.files_over++;
+    }
+    if (pushedMax > 0 || going.length > 0) {
+      kind ? details.pages++ : details.files++;
+    }
     // A file's every kept version counts against what a space may hold.
-    if (!kind) fileBytes += doc.versions.filter((v) => going.includes(v) || page?.pushed.some((p) => p.local === v.version_number)).reduce((n, v) => n + v.size, 0);
+    if (!kind) {
+      fileBytes += doc.versions
+        .filter((v) => going.includes(v) || page?.pushed.some((p) => p.local === v.version_number))
+        .reduce((n, v) => n + v.size, 0);
+    }
     let made = !!page?.remote_id;
     for (const v of going) {
       if (kind) {
-        if (!created && doc.id === local.primary_doc_id) createStep(doc.id, v.version_number);
-        else {
-          if (!created) createStep(null, null);
-          steps.push({ kind: made ? "page-save" : "page-add", doc: doc.id, version: v.version_number });
+        if (!created && doc.id === local.primary_doc_id) {
+          createStep(doc.id, v.version_number);
+        } else {
+          if (!created) {
+            createStep(null, null);
+          }
+          steps.push({
+            kind: made ? 'page-save' : 'page-add',
+            doc: doc.id,
+            version: v.version_number,
+          });
         }
         made = true;
-        if (doc.id === local.primary_doc_id) primarySaved = true;
+        if (doc.id === local.primary_doc_id) {
+          primarySaved = true;
+        }
       } else {
-        if (!created) createStep(null, null);
-        steps.push({ kind: "page-file", doc: doc.id, version: v.version_number });
+        if (!created) {
+          createStep(null, null);
+        }
+        steps.push({ kind: 'page-file', doc: doc.id, version: v.version_number });
       }
       hashes.add(v.version);
       changed.add(`doc:${doc.id}`);
     }
-    if (pushedMax > 0 || going.length > 0) details.not.original_dates = true;
+    if (pushedMax > 0 || going.length > 0) {
+      details.not.original_dates = true;
+    }
   }
 
   for (const artifact of local.artifacts) {
@@ -531,10 +752,16 @@ export function planSpaceShare(local: LocalSpace, record: SpaceShareRecord | nul
       continue;
     }
     details.files++;
-    if (!asPage) fileBytes += artifact.size;
-    if (record?.files[artifact.asset_path]?.content_hash === artifact.content_hash) continue;
-    if (!created) createStep(null, null);
-    steps.push({ kind: asPage ? "file-page" : "file", path: artifact.asset_path });
+    if (!asPage) {
+      fileBytes += artifact.size;
+    }
+    if (record?.files[artifact.asset_path]?.content_hash === artifact.content_hash) {
+      continue;
+    }
+    if (!created) {
+      createStep(null, null);
+    }
+    steps.push({ kind: asPage ? 'file-page' : 'file', path: artifact.asset_path });
     changed.add(`file:${artifact.asset_path}`);
   }
 
@@ -542,42 +769,67 @@ export function planSpaceShare(local: LocalSpace, record: SpaceShareRecord | nul
   const byAnnotation = new Map<string, PlanComment>();
   for (const comment of local.comments) {
     const id = annotationOf(comment).id;
-    if (typeof id === "string") byAnnotation.set(id, comment);
+    if (typeof id === 'string') {
+      byAnnotation.set(id, comment);
+    }
   }
   const going = new Set<string>();
-  const ordered = [...local.comments].sort((a, b) => Number(typeof annotationOf(a).inReplyTo === "string") - Number(typeof annotationOf(b).inReplyTo === "string") || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  const ordered = [...local.comments].sort(
+    (a, b) =>
+      Number(typeof annotationOf(a).inReplyTo === 'string') -
+        Number(typeof annotationOf(b).inReplyTo === 'string') ||
+      a.created_at.localeCompare(b.created_at) ||
+      a.id.localeCompare(b.id),
+  );
   for (const comment of ordered) {
     if (comment.sent) {
       details.not.sent_comments++;
       continue;
     }
     const target = comment.target;
-    if (target.kind !== "document") continue;
+    if (target.kind !== 'document') {
+      continue;
+    }
     const page = record?.pages[target.document_id];
     const doc = local.documents.find((d) => d.id === target.document_id);
-    if (!doc || !isSpacePageKind(doc.kind) || page?.lane === "file") continue;
-    if (!up.get(doc.id)?.has(target.document_version)) continue;
+    if (!doc || !isSpacePageKind(doc.kind) || page?.lane === 'file') {
+      continue;
+    }
+    if (!up.get(doc.id)?.has(target.document_version)) {
+      continue;
+    }
     const known = record?.comments[comment.id];
-    if (known && "left" in known) continue;
+    if (known && 'left' in known) {
+      continue;
+    }
     const anchor = spaceCommentAnchor(comment);
     if (
       utf8Length(comment.body) > SPACE_COMMENT_BODY_MAX ||
       utf8Length(JSON.stringify(anchor)) > SPACE_COMMENT_ANCHOR_MAX ||
       // The whole call too: the words escaped as JSON may weigh more than they do as text.
-      utf8Length(JSON.stringify({ anchor, body: comment.body })) + SPACE_COMMENT_CALL_ROOM > SPACE_COMMENT_REQUEST_MAX
+      utf8Length(JSON.stringify({ anchor, body: comment.body })) + SPACE_COMMENT_CALL_ROOM >
+        SPACE_COMMENT_REQUEST_MAX
     ) {
       details.not.long_comments++;
       continue;
     }
     const replyTo = annotationOf(comment).inReplyTo;
-    const parent = typeof replyTo === "string" ? byAnnotation.get(replyTo) : null;
+    const parent = typeof replyTo === 'string' ? byAnnotation.get(replyTo) : null;
     // A reply goes only under a comment that is in the space too.
-    if (typeof replyTo === "string" && !(parent && going.has(parent.id))) continue;
+    if (typeof replyTo === 'string' && !(parent && going.has(parent.id))) {
+      continue;
+    }
     going.add(comment.id);
     details.comments++;
     details.not.pictures += picturesOf(comment);
-    if (known) continue;
-    steps.push(parent ? { kind: "reply", id: comment.id, parent: parent.id } : { kind: "comment", id: comment.id });
+    if (known) {
+      continue;
+    }
+    steps.push(
+      parent
+        ? { kind: 'reply', id: comment.id, parent: parent.id }
+        : { kind: 'comment', id: comment.id },
+    );
     changed.add(`comment:${comment.id}`);
   }
 
@@ -588,11 +840,28 @@ export function planSpaceShare(local: LocalSpace, record: SpaceShareRecord | nul
   const primary = local.documents.find((d) => d.id === local.primary_doc_id);
   if (approval && primary && isSpacePageKind(primary.kind) && kept) {
     const head = primary.versions.find((v) => v.version_number === approval.version_number);
-    const recorded = record?.approval?.document_id === approval.document_id && record.approval.version_number === approval.version_number;
-    if (head && recorded && !primarySaved && up.get(primary.id)?.has(head.version) && !record?.pages[primary.id]?.stopped) details.approval = approval.version_number;
+    const recorded =
+      record?.approval?.document_id === approval.document_id &&
+      record.approval.version_number === approval.version_number;
+    if (
+      head &&
+      recorded &&
+      !primarySaved &&
+      up.get(primary.id)?.has(head.version) &&
+      !record?.pages[primary.id]?.stopped
+    ) {
+      details.approval = approval.version_number;
+    }
   }
 
-  return { steps, details, changes: changed.size, file_bytes: fileBytes, paths, file_paths: filePaths };
+  return {
+    steps,
+    details,
+    changes: changed.size,
+    file_bytes: fileBytes,
+    paths,
+    file_paths: filePaths,
+  };
 }
 
 /**
@@ -600,14 +869,33 @@ export function planSpaceShare(local: LocalSpace, record: SpaceShareRecord | nul
  * newest version, when that version is the one the space holds (the last that went up, the page not changed there).
  * Null when there is none to send, or the space is not known yet (nothing made, or someone else kept it).
  */
-export function spaceKeepApproval(local: LocalSpace, record: SpaceShareRecord | null): { document_id: string; version_number: number; remote_document: string; remote_version: string } | null {
+export function spaceKeepApproval(
+  local: LocalSpace,
+  record: SpaceShareRecord | null,
+): {
+  document_id: string;
+  version_number: number;
+  remote_document: string;
+  remote_version: string;
+} | null {
   const approval = local.approval;
-  if (!approval || !record || !record.created || record.refused) return null;
+  if (!approval || !record || !record.created || record.refused) {
+    return null;
+  }
   const page = record.pages[approval.document_id];
-  if (!page || page.lane !== "page" || !page.remote_id || page.stopped) return null;
+  if (!page || page.lane !== 'page' || !page.remote_id || page.stopped) {
+    return null;
+  }
   const last = page.pushed[page.pushed.length - 1];
-  if (!last || last.local !== approval.version_number || !last.remote) return null;
-  return { document_id: approval.document_id, version_number: approval.version_number, remote_document: page.remote_id, remote_version: last.remote };
+  if (!last || last.local !== approval.version_number || !last.remote) {
+    return null;
+  }
+  return {
+    document_id: approval.document_id,
+    version_number: approval.version_number,
+    remote_document: page.remote_id,
+    remote_version: last.remote,
+  };
 }
 
 // ─────────────────────────────── What the page is told ───────────────────────────────
@@ -622,7 +910,7 @@ export interface SpaceShareStatus {
    * the person stopped it. `over_limit`: more than a space nobody kept may hold. `refused`: someone else kept it.
    * `gone`: the space is no longer there for this computer.
    */
-  phase: "none" | "sharing" | "shared" | "failed" | "stopped" | "over_limit" | "refused" | "gone";
+  phase: 'none' | 'sharing' | 'shared' | 'failed' | 'stopped' | 'over_limit' | 'refused' | 'gone';
   /** Steps done of all, while a run is going or after one that did not finish. */
   progress: { done: number; total: number } | null;
   /** The space asked to wait: the seconds left. */
@@ -637,12 +925,12 @@ export interface SpaceShareStatus {
    * `comment` (kept after it was shared: holders of the link still read and comment) or `private` (made signed in:
    * only the person).
    */
-  access: "edit" | "comment" | "private";
+  access: 'edit' | 'comment' | 'private';
   signed_in: boolean;
   /** The signed-in person's name, when the space told it. */
   who: string | null;
   /** `waiting`: the browser is open for the sign-in. `remote`: this Inbox runs where no browser can come back to. */
-  keep: "waiting" | "remote" | null;
+  keep: 'waiting' | 'remote' | null;
   mode: SpaceShareMode;
   /** The most versions any page has: the switch shows only above 1. */
   versions: number;
@@ -666,12 +954,36 @@ export interface SpaceShareStatus {
 }
 
 /** What the top bar's button reads, and whether it carries a mark. */
-export function spaceShareButton(status: SpaceShareStatus | null): { label: "Share" | "Sharing" | "Shared" | "Update"; state: "idle" | "busy" | "shared" | "update" | "look" | "failed" } {
-  if (!status || status.phase === "none") return { label: "Share", state: "idle" };
-  if (status.phase === "sharing") return { label: "Sharing", state: "busy" };
+export function spaceShareButton(status: SpaceShareStatus | null): {
+  label: 'Share' | 'Sharing' | 'Shared' | 'Update';
+  state: 'idle' | 'busy' | 'shared' | 'update' | 'look' | 'failed';
+} {
+  if (!status || status.phase === 'none') {
+    return { label: 'Share', state: 'idle' };
+  }
+  if (status.phase === 'sharing') {
+    return { label: 'Sharing', state: 'busy' };
+  }
   // Waiting for Keep, a stopped page, or someone else's by now: it needs a look, and never reads Update.
-  if (status.phase === "refused" || status.stopped_pages.length > 0 || (status.phase === "shared" && status.needs_keep)) return { label: "Shared", state: "look" };
-  if (status.phase === "failed" || status.phase === "stopped" || status.phase === "over_limit" || status.phase === "gone") return status.shared_once ? { label: "Shared", state: "look" } : { label: "Share", state: "failed" };
-  if (status.changes > 0) return { label: "Update", state: "update" };
-  return { label: "Shared", state: "shared" };
+  if (
+    status.phase === 'refused' ||
+    status.stopped_pages.length > 0 ||
+    (status.phase === 'shared' && status.needs_keep)
+  ) {
+    return { label: 'Shared', state: 'look' };
+  }
+  if (
+    status.phase === 'failed' ||
+    status.phase === 'stopped' ||
+    status.phase === 'over_limit' ||
+    status.phase === 'gone'
+  ) {
+    return status.shared_once
+      ? { label: 'Shared', state: 'look' }
+      : { label: 'Share', state: 'failed' };
+  }
+  if (status.changes > 0) {
+    return { label: 'Update', state: 'update' };
+  }
+  return { label: 'Shared', state: 'shared' };
 }

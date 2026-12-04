@@ -1,11 +1,11 @@
 function copyTextWithFallback(text: string, focusOwner?: HTMLElement): boolean {
-  const activeElement = document.activeElement instanceof HTMLElement
-    ? document.activeElement
-    : null;
+  const activeElement =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const selection = window.getSelection();
   const savedRanges = selection
     ? Array.from({ length: selection.rangeCount }, (_, index) =>
-        selection.getRangeAt(index).cloneRange())
+        selection.getRangeAt(index).cloneRange(),
+      )
     : [];
   let copied = false;
 
@@ -13,7 +13,9 @@ function copyTextWithFallback(text: string, focusOwner?: HTMLElement): boolean {
     // Without clipboardData there is nothing to write into; leave the native
     // copy untouched (preventDefault would only suppress it) and stay
     // unsuccessful so the textarea path below runs.
-    if (!event.clipboardData) return;
+    if (!event.clipboardData) {
+      return;
+    }
     event.preventDefault();
     event.clipboardData.setData('text/plain', text);
     copied = true;
@@ -66,10 +68,7 @@ function copyTextWithFallback(text: string, focusOwner?: HTMLElement): boolean {
  * Copy text without stealing focus or discarding the host document's native
  * selection. Falls back to the copy event for restricted browser contexts.
  */
-export function copyTextPreservingFocus(
-  text: string,
-  focusOwner: HTMLElement,
-): void {
+export function copyTextPreservingFocus(text: string, focusOwner: HTMLElement): void {
   try {
     const clipboardWrite = navigator.clipboard?.writeText(text);
     if (clipboardWrite) {

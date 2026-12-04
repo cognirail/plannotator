@@ -44,10 +44,19 @@ export function loadOpenInApps(url: string): Promise<OpenInAppsAnswer> {
     };
     load = fetch(url)
       .then(async (response) => {
-        if (!response.ok) return unavailable();
+        if (!response.ok) {
+          return unavailable();
+        }
         const data = (await response.json()) as Partial<OpenInAppsAnswer>;
-        const platform = data.platform === 'mac' || data.platform === 'win' || data.platform === 'linux' ? data.platform : undefined;
-        const answer: OpenInAppsAnswer = { available: data.available === true, apps: Array.isArray(data.apps) ? data.apps : [], ...(platform ? { platform } : {}) };
+        const platform =
+          data.platform === 'mac' || data.platform === 'win' || data.platform === 'linux'
+            ? data.platform
+            : undefined;
+        const answer: OpenInAppsAnswer = {
+          available: data.available === true,
+          apps: Array.isArray(data.apps) ? data.apps : [],
+          ...(platform ? { platform } : {}),
+        };
         answered.set(url, answer);
         return answer;
       })
@@ -62,14 +71,24 @@ export function loadOpenInApps(url: string): Promise<OpenInAppsAnswer> {
  * reads nothing (and answers null). A new `retryKey` asks again after a read
  * that did not answer; a kept answer comes back at once.
  */
-export function useOpenInApps(url: string, enabled = true, retryKey?: string): OpenInAppsAnswer | null {
+export function useOpenInApps(
+  url: string,
+  enabled = true,
+  retryKey?: string,
+): OpenInAppsAnswer | null {
   const [answer, setAnswer] = useState<OpenInAppsAnswer | null>(() => answered.get(url) ?? null);
   useEffect(() => {
-    if (!enabled) return;
-    if (answered.get(url) && answered.get(url) === answer) return;
+    if (!enabled) {
+      return;
+    }
+    if (answered.get(url) && answered.get(url) === answer) {
+      return;
+    }
     let cancelled = false;
     void loadOpenInApps(url).then((next) => {
-      if (!cancelled) setAnswer(next);
+      if (!cancelled) {
+        setAnswer(next);
+      }
     });
     return () => {
       cancelled = true;

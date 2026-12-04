@@ -25,8 +25,11 @@ afterEach(() => {
   host?.remove();
   root = null;
   host = null;
-  if (realResizeObserver) globalThis.ResizeObserver = realResizeObserver;
-  else delete (globalThis as Record<string, unknown>).ResizeObserver;
+  if (realResizeObserver) {
+    globalThis.ResizeObserver = realResizeObserver;
+  } else {
+    delete (globalThis as Record<string, unknown>).ResizeObserver;
+  }
 });
 
 /** A frame with a real size, which happy-dom cannot lay out: fires once on observe. */
@@ -49,7 +52,7 @@ function mount(store: Store, props: Partial<ChatFrameProps> = {}, frame = sizedF
   root = createRoot(frame);
   act(() => {
     root!.render(
-      <ChatFrame store={store} label="Chat" {...props}>
+      <ChatFrame store={store} label='Chat' {...props}>
         {props.children ?? (() => <p data-body>body</p>)}
       </ChatFrame>,
     );
@@ -60,7 +63,8 @@ function mount(store: Store, props: Partial<ChatFrameProps> = {}, frame = sizedF
 const win = () => document.querySelector<HTMLElement>('[data-chat-window]');
 const handle = () => document.querySelector<HTMLElement>('[data-chat-drag-handle]');
 const grip = () => document.querySelector<HTMLButtonElement>('[data-chat-resize-grip]');
-const button = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+const button = (name: string) =>
+  document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
 
 function press(el: Element, init: KeyboardEventInit) {
   act(() => {
@@ -75,7 +79,14 @@ function pointer(
   clientY: number,
   { button = 0, pointerId = 1, isPrimary = true, ctrlKey = false } = {},
 ) {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button, ctrlKey });
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX,
+    clientY,
+    button,
+    ctrlKey,
+  });
   Object.defineProperty(event, 'pointerId', { value: pointerId });
   Object.defineProperty(event, 'isPrimary', { value: isPrimary });
   act(() => {
@@ -99,7 +110,9 @@ function drag(el: HTMLElement, from: [number, number], to: [number, number]) {
 function sweep(el: HTMLElement, from: [number, number], ...moves: [number, number][]) {
   capturable(el);
   pointer(el, 'pointerdown', ...from);
-  for (const point of moves) pointer(el, 'pointermove', ...point);
+  for (const point of moves) {
+    pointer(el, 'pointermove', ...point);
+  }
   pointer(el, 'pointerup', ...moves.at(-1)!);
 }
 
@@ -234,7 +247,13 @@ describe.if(hasDom)('window limits', () => {
 
   test('a link in the header keeps its own press', () => {
     const store = openStore();
-    mount(store, { header: () => <a href="#tab" data-link>Tab</a> });
+    mount(store, {
+      header: () => (
+        <a href='#tab' data-link>
+          Tab
+        </a>
+      ),
+    });
     const link = document.querySelector<HTMLElement>('[data-link]')!;
     capturable(handle()!);
     pointer(link, 'pointerdown', 500, 500);
@@ -250,7 +269,9 @@ describe.if(hasDom)('window limits', () => {
     expect([store.winW, store.winH]).toEqual([436, 624]);
     press(grip()!, { key: 'Home' });
     expect([store.winW, store.winH]).toEqual([420, 560]);
-    for (let i = 0; i < 12; i += 1) press(grip()!, { key: 'ArrowRight', shiftKey: true });
+    for (let i = 0; i < 12; i += 1) {
+      press(grip()!, { key: 'ArrowRight', shiftKey: true });
+    }
     expect(store.winW).toBe(360);
   });
 
@@ -312,7 +333,10 @@ describe.if(hasDom)('a frame that changes size changes the picture, not the choi
   const big = { w: 800, h: 700, right: 500, bottom: 100 };
 
   function floating(reports: unknown[]) {
-    return openStore({ initialGeometry: big, onGeometryChange: (geometry) => reports.push(geometry) });
+    return openStore({
+      initialGeometry: big,
+      onGeometryChange: (geometry) => reports.push(geometry),
+    });
   }
 
   test('a saved window opening in a smaller frame draws fitted and stays as saved', () => {
@@ -491,7 +515,7 @@ describe.if(hasDom)('optional fullscreen and drag', () => {
   });
 });
 
-describe.if(hasDom)('minimize and close are the host\'s to hear', () => {
+describe.if(hasDom)("minimize and close are the host's to hear", () => {
   test('minimize minimizes, then tells the host, and the window goes', () => {
     const store = openStore();
     let minimizedWhenCalled: boolean | null = null;
@@ -501,7 +525,7 @@ describe.if(hasDom)('minimize and close are the host\'s to hear', () => {
     expect(win()).toBeNull();
   });
 
-  test('× appears only with onClose, and closing is the host\'s: the store stays open', () => {
+  test("× appears only with onClose, and closing is the host's: the store stays open", () => {
     const store = openStore();
     let closed = 0;
     mount(store);
@@ -518,7 +542,7 @@ describe.if(hasDom)('minimize and close are the host\'s to hear', () => {
     const store = openStore();
     act(() => store.setWindowOffsets(200, 100));
     mount(store, {
-      header: () => createPortal(<div role="menuitem" data-portaled />, document.body),
+      header: () => createPortal(<div role='menuitem' data-portaled />, document.body),
     });
     const row = document.querySelector('[data-portaled]')!;
     act(() => {
@@ -527,7 +551,7 @@ describe.if(hasDom)('minimize and close are the host\'s to hear', () => {
     expect([store.winRight, store.winBottom]).toEqual([200, 100]);
   });
 
-  test('a host\'s data attributes reach the root', () => {
+  test("a host's data attributes reach the root", () => {
     const store = openStore();
     mount(store, { rootProps: { 'data-host-window': '', 'data-drop-active': 'true' } });
     expect(win()!.hasAttribute('data-host-window')).toBe(true);
@@ -575,7 +599,7 @@ describe.if(hasDom)('no launcher', () => {
     const store = openStore();
     host = sizedFrame(1200, 800);
     root = createRoot(host);
-    act(() => root!.render(<ChatFrame store={store} label="Chat" />));
+    act(() => root!.render(<ChatFrame store={store} label='Chat' />));
     expect(win()).toBeNull();
   });
 
@@ -587,7 +611,7 @@ describe.if(hasDom)('no launcher', () => {
     act(() =>
       root!.render(
         <ChatFrameLauncher store={store}>
-          <button type="button" data-chat-launcher />
+          <button type='button' data-chat-launcher />
         </ChatFrameLauncher>,
       ),
     );
@@ -604,11 +628,11 @@ describe.if(hasDom)('focus return', () => {
     const ref = useRef<HTMLElement | null>(null);
     return (
       <>
-        <ChatFrame store={store} label="Chat" windowRef={ref}>
+        <ChatFrame store={store} label='Chat' windowRef={ref}>
           {() => <textarea data-composer />}
         </ChatFrame>
         <ChatFrameLauncher store={store}>
-          <button type="button" data-chat-launcher>
+          <button type='button' data-chat-launcher>
             Open
           </button>
         </ChatFrameLauncher>
@@ -661,7 +685,7 @@ describe.if(hasDom)('focus return', () => {
   });
 });
 
-describe.if(hasDom)('the keyboard map is the host\'s to opt into', () => {
+describe.if(hasDom)("the keyboard map is the host's to opt into", () => {
   const mod = platformModule?.isMac ? { metaKey: true } : { ctrlKey: true };
 
   test('off by default: a frame alone listens to no key', () => {
@@ -745,12 +769,19 @@ describe.if(hasDom)('the keyboard map is the host\'s to opt into', () => {
 
   test.each([
     ['a composing Escape', { isComposing: true }],
-    ['Safari\'s keyCode 229', { keyCode: 229 }],
+    ["Safari's keyCode 229", { keyCode: 229 }],
   ])('%s belongs to the input method and leaves the window open', (_name, init) => {
     const store = openStore();
     mountKeys({ store });
-    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init });
-    if ('keyCode' in init) Object.defineProperty(event, 'keyCode', { value: init.keyCode });
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    if ('keyCode' in init) {
+      Object.defineProperty(event, 'keyCode', { value: init.keyCode });
+    }
     act(() => {
       document.body.dispatchEvent(event);
     });

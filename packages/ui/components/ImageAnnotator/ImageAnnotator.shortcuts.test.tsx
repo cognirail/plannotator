@@ -9,7 +9,9 @@ let host: HTMLDivElement | null = null;
 
 function selectedTool(title: string): boolean {
   const button = host?.querySelector<HTMLButtonElement>(`button[title="${title}"]`);
-  if (!button) throw new Error(`missing ${title} tool button`);
+  if (!button) {
+    throw new Error(`missing ${title} tool button`);
+  }
   return button.className.includes('bg-primary');
 }
 
@@ -30,9 +32,9 @@ describe('ImageAnnotator shortcut ownership', () => {
     await act(async () => {
       root?.render(
         <ImageAnnotator
-          imageSrc="data:image/png;base64,"
+          imageSrc='data:image/png;base64,'
           isOpen
-          initialName="v"
+          initialName='v'
           onAccept={async () => {}}
           onClose={() => {}}
         />,
@@ -40,27 +42,33 @@ describe('ImageAnnotator shortcut ownership', () => {
     });
 
     const input = host.querySelector<HTMLInputElement>('input[placeholder="Image name..."]');
-    if (!input) throw new Error('image name input did not render');
+    if (!input) {
+      throw new Error('image name input did not render');
+    }
     expect(selectedTool('Pen (1)')).toBe(true);
 
     await act(async () => {
-      input.dispatchEvent(new KeyboardEvent('keydown', {
-        key: '2',
-        code: 'Digit2',
-        bubbles: true,
-        cancelable: true,
-      }));
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: '2',
+          code: 'Digit2',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
     expect(selectedTool('Pen (1)')).toBe(true);
     expect(selectedTool('Arrow (2)')).toBe(false);
 
     await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', {
-        key: '2',
-        code: 'Digit2',
-        bubbles: true,
-        cancelable: true,
-      }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: '2',
+          code: 'Digit2',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
     expect(selectedTool('Pen (1)')).toBe(false);
     expect(selectedTool('Arrow (2)')).toBe(true);

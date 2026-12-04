@@ -26,8 +26,12 @@ async function mount(node: ReactElement): Promise<void> {
 afterEach(async () => {
   const finished = root;
   root = null;
-  if (finished !== null) await act(async () => finished.unmount());
-  if (hasDom) document.body.innerHTML = '';
+  if (finished !== null) {
+    await act(async () => finished.unmount());
+  }
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 const button = () => document.querySelector<HTMLButtonElement>('[data-comments-view]')!;
@@ -36,13 +40,23 @@ describe.skipIf(!hasDom)('the comments view control', () => {
   test('opens a menu of the three views with the current one checked, and a choice reaches the host', async () => {
     const { CommentsViewControl } = controlModule!;
     const chosen: CommentsView[] = [];
-    await mount(<CommentsViewControl view="beside" count={3} onChoose={(next) => chosen.push(next)} />);
+    await mount(
+      <CommentsViewControl view='beside' count={3} onChoose={(next) => chosen.push(next)} />,
+    );
     expect(button().getAttribute('data-comments-view')).toBe('beside');
     expect((button().textContent ?? '').endsWith('3')).toBe(true);
     await act(async () => button().click());
     const options = [...document.querySelectorAll<HTMLElement>('[data-comments-view-option]')];
-    expect(options.map((option) => option.getAttribute('data-comments-view-option'))).toEqual(['beside', 'list', 'hidden']);
-    expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
+    expect(options.map((option) => option.getAttribute('data-comments-view-option'))).toEqual([
+      'beside',
+      'list',
+      'hidden',
+    ]);
+    expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
     await act(async () => options[2]!.click());
     expect(chosen).toEqual(['hidden']);
   });
@@ -51,7 +65,7 @@ describe.skipIf(!hasDom)('the comments view control', () => {
     const { CommentsViewControl } = controlModule!;
     await mount(
       <CommentsViewControl
-        view="beside"
+        view='beside'
         count={3}
         onChoose={() => undefined}
         labels={{ comments: 'Fern API notes', beside: 'Beside the API text' }}
@@ -66,11 +80,19 @@ describe.skipIf(!hasDom)('the comments view control', () => {
     const { CommentsViewControl } = controlModule!;
     await mount(
       <>
-        <CommentsViewControl view="hidden" count={3} onChoose={() => undefined} />
-        <CommentsViewControl view="list" count={0} onChoose={() => undefined} pending labels={{ pending: 'Comments come later' }} />
+        <CommentsViewControl view='hidden' count={3} onChoose={() => undefined} />
+        <CommentsViewControl
+          view='list'
+          count={0}
+          onChoose={() => undefined}
+          pending
+          labels={{ pending: 'Comments come later' }}
+        />
       </>,
     );
-    const [hidden, pending] = [...document.querySelectorAll<HTMLButtonElement>('[data-comments-view]')];
+    const [hidden, pending] = [
+      ...document.querySelectorAll<HTMLButtonElement>('[data-comments-view]'),
+    ];
     expect(/\d/.test(hidden!.textContent ?? '')).toBe(false);
     expect(/\d/.test(pending!.textContent ?? '')).toBe(false);
     expect(pending!.disabled).toBe(true);

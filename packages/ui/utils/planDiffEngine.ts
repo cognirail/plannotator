@@ -10,19 +10,19 @@
  * inner, same shape as `git diff --word-diff`.
  */
 
-import { diffLines, diffWordsWithSpace, type Change } from "diff";
-import { parseMarkdownToBlocks } from "./parser";
-import type { Block } from "../types";
+import { diffLines, diffWordsWithSpace, type Change } from 'diff';
+import { parseMarkdownToBlocks } from './parser';
+import type { Block } from '../types';
 
-const normalizeLineEndings = (text: string): string => text.replace(/\r\n?/g, "\n");
+const normalizeLineEndings = (text: string): string => text.replace(/\r\n?/g, '\n');
 
 export interface InlineDiffToken {
-  type: "added" | "removed" | "unchanged";
+  type: 'added' | 'removed' | 'unchanged';
   value: string;
 }
 
 export interface InlineDiffWrap {
-  type: "heading" | "paragraph" | "list-item";
+  type: 'heading' | 'paragraph' | 'list-item';
   /** For headings */
   level?: number;
   /** For list items */
@@ -34,7 +34,7 @@ export interface InlineDiffWrap {
 
 export interface PlanDiffBlock {
   /** What kind of change this block represents */
-  type: "added" | "removed" | "modified" | "unchanged";
+  type: 'added' | 'removed' | 'modified' | 'unchanged';
   /** The content for this block (new content for added/modified, old content for removed, full content for unchanged) */
   content: string;
   /** For 'modified' blocks: the old content that was replaced */
@@ -68,9 +68,9 @@ export interface PlanDiffStats {
  * Count lines in a string (handles trailing newline correctly).
  */
 function countLines(text: string): number {
-  const lines = text.split("\n");
+  const lines = text.split('\n');
   // diffLines often includes a trailing empty string from the final newline
-  if (lines.length > 0 && lines[lines.length - 1] === "") {
+  if (lines.length > 0 && lines[lines.length - 1] === '') {
     return lines.length - 1;
   }
   return lines.length;
@@ -81,45 +81,46 @@ function countLines(text: string): number {
  * (1-based): leading and trailing blank lines are not counted. Empty when the
  * chunk has no non-blank line.
  */
-function trimmedLineRange(
-  value: string,
-  start: number
-): { start?: number; end?: number } {
-  const lines = value.split("\n");
-  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+function trimmedLineRange(value: string, start: number): { start?: number; end?: number } {
+  const lines = value.split('\n');
+  if (lines.length > 0 && lines[lines.length - 1] === '') {
+    lines.pop();
+  }
   let first = 0;
-  while (first < lines.length && lines[first].trim() === "") first++;
-  if (first >= lines.length) return {};
+  while (first < lines.length && lines[first].trim() === '') {
+    first++;
+  }
+  if (first >= lines.length) {
+    return {};
+  }
   let last = lines.length - 1;
-  while (last > first && lines[last].trim() === "") last--;
+  while (last > first && lines[last].trim() === '') {
+    last--;
+  }
   return { start: start + first, end: start + last };
 }
 
-function oldRange(value: string, start: number): Pick<PlanDiffBlock, "oldStart" | "oldEnd"> {
+function oldRange(value: string, start: number): Pick<PlanDiffBlock, 'oldStart' | 'oldEnd'> {
   const r = trimmedLineRange(value, start);
   return r.start === undefined ? {} : { oldStart: r.start, oldEnd: r.end };
 }
 
-function newRange(value: string, start: number): Pick<PlanDiffBlock, "newStart" | "newEnd"> {
+function newRange(value: string, start: number): Pick<PlanDiffBlock, 'newStart' | 'newEnd'> {
   const r = trimmedLineRange(value, start);
   return r.start === undefined ? {} : { newStart: r.start, newEnd: r.end };
 }
 
-const INLINE_DIFFABLE_TYPES = new Set<Block["type"]>([
-  "paragraph",
-  "heading",
-  "list-item",
-]);
+const INLINE_DIFFABLE_TYPES = new Set<Block['type']>(['paragraph', 'heading', 'list-item']);
 
 function structuralFieldsMatch(a: Block, b: Block): boolean {
-  if (a.type !== b.type) return false;
-  if (a.type === "heading") return a.level === b.level;
-  if (a.type === "list-item") {
-    return (
-      a.ordered === b.ordered &&
-      a.level === b.level &&
-      a.checked === b.checked
-    );
+  if (a.type !== b.type) {
+    return false;
+  }
+  if (a.type === 'heading') {
+    return a.level === b.level;
+  }
+  if (a.type === 'list-item') {
+    return a.ordered === b.ordered && a.level === b.level && a.checked === b.checked;
   }
   return true; // paragraph
 }
@@ -130,8 +131,8 @@ function structuralFieldsMatch(a: Block, b: Block): boolean {
 // transitions between word and non-word chars, so any non-word character
 // inside the sentinel would cause the tokenizer to fragment it mid-diff
 // and defeat the round-trip. Collision with real plan text is implausible.
-const SENTINEL_PREFIX = "__PLDIFFCODE";
-const SENTINEL_SUFFIX = "PLDIFFCODE__";
+const SENTINEL_PREFIX = '__PLDIFFCODE';
+const SENTINEL_SUFFIX = 'PLDIFFCODE__';
 const SENTINEL_PATTERN = /__PLDIFFCODE\d+PLDIFFCODE__/g;
 const CODE_SPAN_PATTERN = /`[^`]+`/g;
 
@@ -152,7 +153,7 @@ function sentinelFor(id: number): string {
 function substituteCodeSpans(
   text: string,
   codeMap: Map<string, string>,
-  codeToId: Map<string, number>
+  codeToId: Map<string, number>,
 ): string {
   return text.replace(CODE_SPAN_PATTERN, (match) => {
     let id = codeToId.get(match);
@@ -165,11 +166,10 @@ function substituteCodeSpans(
   });
 }
 
-function restoreCodeSpans(
-  value: string,
-  codeMap: Map<string, string>
-): string {
-  if (codeMap.size === 0) return value;
+function restoreCodeSpans(value: string, codeMap: Map<string, string>): string {
+  if (codeMap.size === 0) {
+    return value;
+  }
   return value.replace(SENTINEL_PATTERN, (m) => codeMap.get(m) ?? m);
 }
 
@@ -183,8 +183,8 @@ function restoreCodeSpans(
 // means URL-only changes render as old-link-struck + new-link-green, each
 // rendered as a real, clickable anchor. Tradeoff: word-level highlighting
 // inside link anchor text goes away — the whole link is the diff unit.
-const LINK_SENTINEL_PREFIX = "__PLDIFFLINK";
-const LINK_SENTINEL_SUFFIX = "PLDIFFLINK__";
+const LINK_SENTINEL_PREFIX = '__PLDIFFLINK';
+const LINK_SENTINEL_SUFFIX = 'PLDIFFLINK__';
 const LINK_SENTINEL_PATTERN = /__PLDIFFLINK\d+PLDIFFLINK__/g;
 const LINK_PATTERN = /\[[^\]]+\]\([^)]+\)/g;
 
@@ -195,7 +195,7 @@ function linkSentinelFor(id: number): string {
 function substituteLinks(
   text: string,
   linkMap: Map<string, string>,
-  linkToId: Map<string, number>
+  linkToId: Map<string, number>,
 ): string {
   return text.replace(LINK_PATTERN, (match) => {
     let id = linkToId.get(match);
@@ -208,11 +208,10 @@ function substituteLinks(
   });
 }
 
-function restoreLinks(
-  value: string,
-  linkMap: Map<string, string>
-): string {
-  if (linkMap.size === 0) return value;
+function restoreLinks(value: string, linkMap: Map<string, string>): string {
+  if (linkMap.size === 0) {
+    return value;
+  }
   return value.replace(LINK_SENTINEL_PATTERN, (m) => linkMap.get(m) ?? m);
 }
 
@@ -230,8 +229,8 @@ function restoreLinks(
 // closer so nested fences (e.g., 4-backtick outer wrapping a 3-backtick
 // example) are matched atomically — the inner closer has fewer backticks
 // than \1 and is correctly skipped by the lazy content scanner.
-const FENCE_SENTINEL_PREFIX = "__PLDIFFFENCE";
-const FENCE_SENTINEL_SUFFIX = "PLDIFFFENCE__";
+const FENCE_SENTINEL_PREFIX = '__PLDIFFFENCE';
+const FENCE_SENTINEL_SUFFIX = 'PLDIFFFENCE__';
 const FENCE_SENTINEL_PATTERN = /__PLDIFFFENCE\d+PLDIFFFENCE__/g;
 const FENCE_BLOCK_PATTERN = /^(`{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm;
 
@@ -242,7 +241,7 @@ function fenceSentinelFor(id: number): string {
 function substituteFencedBlocks(
   text: string,
   fenceMap: Map<string, string>,
-  fenceToId: Map<string, number>
+  fenceToId: Map<string, number>,
 ): string {
   return text.replace(FENCE_BLOCK_PATTERN, (match) => {
     let id = fenceToId.get(match);
@@ -269,10 +268,12 @@ const QUOTED_FENCE_LINE = /^[ \t]*(?:>[ \t]?)+[ \t]*`{3,}/m;
 function substituteQuotedFenceRuns(
   text: string,
   fenceMap: Map<string, string>,
-  fenceToId: Map<string, number>
+  fenceToId: Map<string, number>,
 ): string {
   return text.replace(QUOTE_RUN_PATTERN, (match) => {
-    if (!QUOTED_FENCE_LINE.test(match)) return match;
+    if (!QUOTED_FENCE_LINE.test(match)) {
+      return match;
+    }
     let id = fenceToId.get(match);
     if (id === undefined) {
       id = fenceToId.size;
@@ -283,11 +284,10 @@ function substituteQuotedFenceRuns(
   });
 }
 
-function restoreFencedBlocks(
-  value: string,
-  fenceMap: Map<string, string>
-): string {
-  if (fenceMap.size === 0) return value;
+function restoreFencedBlocks(value: string, fenceMap: Map<string, string>): string {
+  if (fenceMap.size === 0) {
+    return value;
+  }
   return value.replace(FENCE_SENTINEL_PATTERN, (m) => fenceMap.get(m) ?? m);
 }
 
@@ -315,28 +315,28 @@ function restoreFencedBlocks(
 //
 // Longest-first ordering (`**`/`__`/`~~` before `*`/`_`) prevents single
 // delimiters from eating the inside of a double-delim pair.
-const PAIR_SENTINEL_PREFIX = "PLDIFFEMPH";
+const PAIR_SENTINEL_PREFIX = 'PLDIFFEMPH';
 const PAIR_SENTINEL_PATTERN = /PLDIFFEMPH\d+ZZ/g;
 
-const PAIR_PATTERNS: Array<{ delim: string; regex: RegExp }> = [
+const PAIR_PATTERNS: { delim: string; regex: RegExp }[] = [
   // Triples first so `***foo***` (bold+italic) atomizes as one token
   // instead of being split into `**` pair plus a leftover `*`.
-  { delim: "***", regex: /(?<!\w)\*\*\*(\S(?:[\s\S]*?\S)?)\*\*\*(?!\w)/g },
+  { delim: '***', regex: /(?<!\w)\*\*\*(\S(?:[\s\S]*?\S)?)\*\*\*(?!\w)/g },
   {
-    delim: "___",
+    delim: '___',
     regex: /(?<![A-Za-z0-9])___(\S(?:[\s\S]*?\S)?)___(?![A-Za-z0-9])/g,
   },
-  { delim: "**", regex: /(?<!\w)\*\*(\S(?:[\s\S]*?\S)?)\*\*(?!\w)/g },
+  { delim: '**', regex: /(?<!\w)\*\*(\S(?:[\s\S]*?\S)?)\*\*(?!\w)/g },
   // `__` with word-boundary guard to protect intraword underscores
   // (e.g., `my__var__name`). Same for `_` below.
   {
-    delim: "__",
+    delim: '__',
     regex: /(?<![A-Za-z0-9])__(\S(?:[\s\S]*?\S)?)__(?![A-Za-z0-9])/g,
   },
-  { delim: "~~", regex: /(?<!\w)~~(\S(?:[\s\S]*?\S)?)~~(?!\w)/g },
-  { delim: "*", regex: /(?<!\w)\*(\S(?:[^*]*?\S)?)\*(?!\w)/g },
+  { delim: '~~', regex: /(?<!\w)~~(\S(?:[\s\S]*?\S)?)~~(?!\w)/g },
+  { delim: '*', regex: /(?<!\w)\*(\S(?:[^*]*?\S)?)\*(?!\w)/g },
   {
-    delim: "_",
+    delim: '_',
     regex: /(?<![A-Za-z0-9])_(\S(?:[^_]*?\S)?)_(?![A-Za-z0-9])/g,
   },
 ];
@@ -348,7 +348,7 @@ function pairSentinelFor(id: number): string {
 function substituteEmphasisPairs(
   text: string,
   pairMap: Map<string, string>,
-  pairToId: Map<string, number>
+  pairToId: Map<string, number>,
 ): string {
   for (const { regex } of PAIR_PATTERNS) {
     text = text.replace(regex, (match) => {
@@ -364,11 +364,10 @@ function substituteEmphasisPairs(
   return text;
 }
 
-function restoreEmphasisPairs(
-  value: string,
-  pairMap: Map<string, string>
-): string {
-  if (pairMap.size === 0) return value;
+function restoreEmphasisPairs(value: string, pairMap: Map<string, string>): string {
+  if (pairMap.size === 0) {
+    return value;
+  }
   return value.replace(PAIR_SENTINEL_PATTERN, (m) => pairMap.get(m) ?? m);
 }
 
@@ -387,7 +386,7 @@ function restoreEmphasisPairs(
 // Runs AFTER the code/link/emphasis sentinel passes so hyphens inside
 // those constructs (e.g. `**state-of-the-art**`, `[link-text](url)`)
 // are already hidden and not re-processed here.
-const HYPHEN_SENTINEL = "PLDIFFHYZZ";
+const HYPHEN_SENTINEL = 'PLDIFFHYZZ';
 const HYPHEN_SENTINEL_PATTERN = /PLDIFFHYZZ/g;
 const HYPHEN_INFIX_PATTERN = /(?<=\w)-(?=\w)/g;
 
@@ -396,7 +395,7 @@ function substituteHyphens(text: string): string {
 }
 
 function restoreHyphens(value: string): string {
-  return value.replace(HYPHEN_SENTINEL_PATTERN, "-");
+  return value.replace(HYPHEN_SENTINEL_PATTERN, '-');
 }
 
 // Coalescing pass (Commit 2). After `diffWordsWithSpace` and sentinel
@@ -415,15 +414,14 @@ function restoreHyphens(value: string): string {
 // Coalesce when a dirty run has ≥2 change sites (asymmetric counts allowed).
 // Single-site dirty runs pass through so isolated swaps keep word-level
 // highlighting.
-const THIN_UNCHANGED_RE =
-  /^[\s,.;:—–"'‘’“”]+$/;
+const THIN_UNCHANGED_RE = /^[\s,.;:—–"'‘’“”]+$/;
 
 function isChangeToken(t: InlineDiffToken): boolean {
-  return t.type !== "unchanged";
+  return t.type !== 'unchanged';
 }
 
 function isThinUnchangedToken(t: InlineDiffToken): boolean {
-  return t.type === "unchanged" && THIN_UNCHANGED_RE.test(t.value);
+  return t.type === 'unchanged' && THIN_UNCHANGED_RE.test(t.value);
 }
 
 function coalesceChangeTokens(tokens: InlineDiffToken[]): InlineDiffToken[] {
@@ -437,22 +435,18 @@ function coalesceChangeTokens(tokens: InlineDiffToken[]): InlineDiffToken[] {
     }
     // Scan first change site.
     let lastChangeEnd = i;
-    while (
-      lastChangeEnd + 1 < tokens.length &&
-      isChangeToken(tokens[lastChangeEnd + 1])
-    ) {
+    while (lastChangeEnd + 1 < tokens.length && isChangeToken(tokens[lastChangeEnd + 1])) {
       lastChangeEnd++;
     }
     let siteCount = 1;
     while (true) {
       let scan = lastChangeEnd + 1;
-      while (scan < tokens.length && isThinUnchangedToken(tokens[scan])) scan++;
+      while (scan < tokens.length && isThinUnchangedToken(tokens[scan])) {
+        scan++;
+      }
       if (scan < tokens.length && isChangeToken(tokens[scan])) {
         let newEnd = scan;
-        while (
-          newEnd + 1 < tokens.length &&
-          isChangeToken(tokens[newEnd + 1])
-        ) {
+        while (newEnd + 1 < tokens.length && isChangeToken(tokens[newEnd + 1])) {
           newEnd++;
         }
         lastChangeEnd = newEnd;
@@ -462,22 +456,29 @@ function coalesceChangeTokens(tokens: InlineDiffToken[]): InlineDiffToken[] {
       }
     }
     if (siteCount >= 2) {
-      let removedText = "";
-      let addedText = "";
+      let removedText = '';
+      let addedText = '';
       for (let j = i; j <= lastChangeEnd; j++) {
         const t = tokens[j];
-        if (t.type === "removed") removedText += t.value;
-        else if (t.type === "added") addedText += t.value;
-        else {
+        if (t.type === 'removed') {
+          removedText += t.value;
+        } else if (t.type === 'added') {
+          addedText += t.value;
+        } else {
           removedText += t.value;
           addedText += t.value;
         }
       }
-      if (removedText.length > 0)
-        out.push({ type: "removed", value: removedText });
-      if (addedText.length > 0) out.push({ type: "added", value: addedText });
+      if (removedText.length > 0) {
+        out.push({ type: 'removed', value: removedText });
+      }
+      if (addedText.length > 0) {
+        out.push({ type: 'added', value: addedText });
+      }
     } else {
-      for (let j = i; j <= lastChangeEnd; j++) out.push(tokens[j]);
+      for (let j = i; j <= lastChangeEnd; j++) {
+        out.push(tokens[j]);
+      }
     }
     i = lastChangeEnd + 1;
   }
@@ -485,19 +486,19 @@ function coalesceChangeTokens(tokens: InlineDiffToken[]): InlineDiffToken[] {
 }
 
 function wrapFromBlock(block: Block): InlineDiffWrap {
-  if (block.type === "heading") {
-    return { type: "heading", level: block.level };
+  if (block.type === 'heading') {
+    return { type: 'heading', level: block.level };
   }
-  if (block.type === "list-item") {
+  if (block.type === 'list-item') {
     return {
-      type: "list-item",
+      type: 'list-item',
       ordered: block.ordered,
       listLevel: block.level,
       checked: block.checked,
       orderedStart: block.orderedStart,
     };
   }
-  return { type: "paragraph" };
+  return { type: 'paragraph' };
 }
 
 /**
@@ -508,18 +509,24 @@ function wrapFromBlock(block: Block): InlineDiffWrap {
  */
 export function computeInlineDiff(
   oldContent: string,
-  newContent: string
+  newContent: string,
 ): { tokens: InlineDiffToken[]; wrap: InlineDiffWrap } | null {
   const oldBlocks = parseMarkdownToBlocks(oldContent);
   const newBlocks = parseMarkdownToBlocks(newContent);
 
-  if (oldBlocks.length !== 1 || newBlocks.length !== 1) return null;
+  if (oldBlocks.length !== 1 || newBlocks.length !== 1) {
+    return null;
+  }
 
   const [a] = oldBlocks;
   const [b] = newBlocks;
 
-  if (!INLINE_DIFFABLE_TYPES.has(a.type)) return null;
-  if (!structuralFieldsMatch(a, b)) return null;
+  if (!INLINE_DIFFABLE_TYPES.has(a.type)) {
+    return null;
+  }
+  if (!structuralFieldsMatch(a, b)) {
+    return null;
+  }
 
   // Atomic passes before word-diffing (longest-lived sentinels first):
   //   1. Inline code spans — protect backtick-wrapped content so diff markers
@@ -559,13 +566,10 @@ export function computeInlineDiff(
 
   const changes = diffWordsWithSpace(substA, substB);
   const rawTokens: InlineDiffToken[] = changes.map((c) => ({
-    type: c.added ? "added" : c.removed ? "removed" : "unchanged",
+    type: c.added ? 'added' : c.removed ? 'removed' : 'unchanged',
     value: restoreCodeSpans(
-      restoreLinks(
-        restoreEmphasisPairs(restoreHyphens(c.value), pairMap),
-        linkMap
-      ),
-      codeMap
+      restoreLinks(restoreEmphasisPairs(restoreHyphens(c.value), pairMap), linkMap),
+      codeMap,
     ),
   }));
 
@@ -598,12 +602,14 @@ export const CODE_INLINE_DIFF_LIMIT = 8 * 1024;
  * raw text instead: every character of both sides survives in the tokens.
  */
 export function computeCodeInlineDiff(oldText: string, newText: string): InlineDiffToken[] | null {
-  if (oldText.length + newText.length > CODE_INLINE_DIFF_LIMIT) return null;
+  if (oldText.length + newText.length > CODE_INLINE_DIFF_LIMIT) {
+    return null;
+  }
   // A chunk ends with its line's newline; diffing without it keeps a token from
   // straddling the end of the block.
-  const strip = (text: string) => text.replace(/\n$/, "");
+  const strip = (text: string) => text.replace(/\n$/, '');
   return diffWordsWithSpace(strip(oldText), strip(newText)).map((c) => ({
-    type: c.added ? "added" : c.removed ? "removed" : "unchanged",
+    type: c.added ? 'added' : c.removed ? 'removed' : 'unchanged',
     value: c.value,
   }));
 }
@@ -619,7 +625,7 @@ export function computeCodeInlineDiff(oldText: string, newText: string): InlineD
  */
 export function computePlanDiff(
   oldText: string,
-  newText: string
+  newText: string,
 ): { blocks: PlanDiffBlock[]; stats: PlanDiffStats } {
   const oldLines = normalizeLineEndings(oldText);
   const newLines = normalizeLineEndings(newText);
@@ -664,7 +670,7 @@ export function computePlanDiff(
       // Adjacent remove + add = modification
       const inline = computeInlineDiff(change.value, next.value);
       blocks.push({
-        type: "modified",
+        type: 'modified',
         content: next.value,
         oldContent: change.value,
         lines: countLines(next.value),
@@ -680,7 +686,7 @@ export function computePlanDiff(
       i++; // skip the next (add) since we consumed it
     } else if (change.added) {
       blocks.push({
-        type: "added",
+        type: 'added',
         content: change.value,
         lines: countLines(change.value),
         ...newRange(change.value, newLine),
@@ -689,7 +695,7 @@ export function computePlanDiff(
       stats.additions += countLines(change.value);
     } else if (change.removed) {
       blocks.push({
-        type: "removed",
+        type: 'removed',
         content: change.value,
         lines: countLines(change.value),
         ...oldRange(change.value, oldLine),
@@ -698,7 +704,7 @@ export function computePlanDiff(
       stats.deletions += countLines(change.value);
     } else {
       blocks.push({
-        type: "unchanged",
+        type: 'unchanged',
         content: change.value,
         lines: countLines(change.value),
         ...oldRange(change.value, oldLine),
@@ -716,7 +722,7 @@ export function computePlanDiff(
 
 /** A run of unchanged sections hidden behind one row. */
 export interface PlanDiffFold {
-  kind: "fold";
+  kind: 'fold';
   /** Stable for the same diff: `fold-<block index>-<first hidden piece>`. */
   key: string;
   /** The hidden sections, each an 'unchanged' block with its own ranges. */
@@ -731,18 +737,16 @@ export interface PlanDiffFold {
   newEnd?: number;
 }
 
-export type PlanDiffSegment =
-  | { kind: "block"; block: PlanDiffBlock; index: number }
-  | PlanDiffFold;
+export type PlanDiffSegment = { kind: 'block'; block: PlanDiffBlock; index: number } | PlanDiffFold;
 
 const MAX_FOLD_HEADINGS = 3;
 
 /** Heading text without inline markdown markers. */
 function plainHeadingText(text: string): string {
   return text
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[*_`~]/g, "")
-    .replace(/\s+/g, " ")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -763,31 +767,41 @@ function splitUnchangedChunk(block: PlanDiffBlock): UnchangedPiece[] {
   const parsed = parseMarkdownToBlocks(content);
   if (parsed.length <= 1) {
     const only = parsed[0];
-    return [only?.type === "heading" ? { piece: block, heading: plainHeadingText(only.content) } : { piece: block }];
+    return [
+      only?.type === 'heading'
+        ? { piece: block, heading: plainHeadingText(only.content) }
+        : { piece: block },
+    ];
   }
 
   // Character offset of the start of each 1-based line.
   const lineOffsets: number[] = [0];
   for (let i = 0; i < content.length; i++) {
-    if (content[i] === "\n") lineOffsets.push(i + 1);
+    if (content[i] === '\n') {
+      lineOffsets.push(i + 1);
+    }
   }
   const lineCount = countLines(content);
   const starts = Array.from(
-    new Set(parsed.map((b) => b.startLine).filter((line) => line >= 1 && line <= lineCount))
+    new Set(parsed.map((b) => b.startLine).filter((line) => line >= 1 && line <= lineCount)),
   ).sort((a, b) => a - b);
-  if (starts.length === 0) return [{ piece: block }];
+  if (starts.length === 0) {
+    return [{ piece: block }];
+  }
   starts[0] = 1;
 
   // The chunk's untrimmed first line on each side (its ranges are trimmed).
-  const contentLines = content.split("\n");
+  const contentLines = content.split('\n');
   let leadingBlank = 0;
-  while (leadingBlank < contentLines.length && contentLines[leadingBlank].trim() === "") leadingBlank++;
+  while (leadingBlank < contentLines.length && contentLines[leadingBlank].trim() === '') {
+    leadingBlank++;
+  }
   const oldBase = block.oldStart !== undefined ? block.oldStart - leadingBlank : undefined;
   const newBase = block.newStart !== undefined ? block.newStart - leadingBlank : undefined;
 
   const headingByStart = new Map<number, string>();
   for (const b of parsed) {
-    if (b.type === "heading" && !headingByStart.has(b.startLine)) {
+    if (b.type === 'heading' && !headingByStart.has(b.startLine)) {
       headingByStart.set(b.startLine, plainHeadingText(b.content));
     }
   }
@@ -795,10 +809,11 @@ function splitUnchangedChunk(block: PlanDiffBlock): UnchangedPiece[] {
   return starts.map((startLine, i) => {
     const nextStart = starts[i + 1];
     const from = lineOffsets[startLine - 1] ?? content.length;
-    const to = nextStart !== undefined ? lineOffsets[nextStart - 1] ?? content.length : content.length;
+    const to =
+      nextStart !== undefined ? (lineOffsets[nextStart - 1] ?? content.length) : content.length;
     const pieceContent = content.slice(from, to);
     const piece: PlanDiffBlock = {
-      type: "unchanged",
+      type: 'unchanged',
       content: pieceContent,
       lines: countLines(pieceContent),
       ...(oldBase !== undefined ? oldRange(pieceContent, oldBase + startLine - 1) : {}),
@@ -812,7 +827,9 @@ function splitUnchangedChunk(block: PlanDiffBlock): UnchangedPiece[] {
 }
 
 /** The span of several pieces' ranges on each side. */
-function spanOf(pieces: PlanDiffBlock[]): Pick<PlanDiffBlock, "oldStart" | "oldEnd" | "newStart" | "newEnd"> {
+function spanOf(
+  pieces: PlanDiffBlock[],
+): Pick<PlanDiffBlock, 'oldStart' | 'oldEnd' | 'newStart' | 'newEnd'> {
   const withOld = pieces.filter((p) => p.oldStart !== undefined);
   const withNew = pieces.filter((p) => p.newStart !== undefined);
   return {
@@ -827,9 +844,11 @@ function spanOf(pieces: PlanDiffBlock[]): Pick<PlanDiffBlock, "oldStart" | "oldE
 
 /** Consecutive pieces as one unchanged block (kept together so list numbering stays continuous). */
 function joinPieces(pieces: PlanDiffBlock[]): PlanDiffBlock {
-  if (pieces.length === 1) return pieces[0];
-  const content = pieces.map((p) => p.content).join("");
-  return { type: "unchanged", content, lines: countLines(content), ...spanOf(pieces) };
+  if (pieces.length === 1) {
+    return pieces[0];
+  }
+  const content = pieces.map((p) => p.content).join('');
+  return { type: 'unchanged', content, lines: countLines(content), ...spanOf(pieces) };
 }
 
 /**
@@ -843,15 +862,15 @@ function joinPieces(pieces: PlanDiffBlock[]): PlanDiffBlock {
  */
 export function foldUnchangedPlanDiff(
   blocks: PlanDiffBlock[],
-  options: { context?: number; minHidden?: number } = {}
+  options: { context?: number; minHidden?: number } = {},
 ): PlanDiffSegment[] {
   const context = Math.max(0, options.context ?? 1);
   const minHidden = Math.max(1, options.minHidden ?? 2);
   const segments: PlanDiffSegment[] = [];
 
   blocks.forEach((block, index) => {
-    if (block.type !== "unchanged") {
-      segments.push({ kind: "block", block, index });
+    if (block.type !== 'unchanged') {
+      segments.push({ kind: 'block', block, index });
       return;
     }
     const pieces = splitUnchangedChunk(block);
@@ -859,16 +878,20 @@ export function foldUnchangedPlanDiff(
     const tail = index < blocks.length - 1 ? Math.min(context, pieces.length - head) : 0;
     const hidden = pieces.length - head - tail;
     if (hidden < minHidden) {
-      segments.push({ kind: "block", block, index });
+      segments.push({ kind: 'block', block, index });
       return;
     }
     if (head > 0) {
-      segments.push({ kind: "block", block: joinPieces(pieces.slice(0, head).map((p) => p.piece)), index });
+      segments.push({
+        kind: 'block',
+        block: joinPieces(pieces.slice(0, head).map((p) => p.piece)),
+        index,
+      });
     }
     const folded = pieces.slice(head, head + hidden);
     const foldPieces = folded.map((p) => p.piece);
     segments.push({
-      kind: "fold",
+      kind: 'fold',
       key: `fold-${index}-${head}`,
       pieces: foldPieces,
       sectionCount: foldPieces.length,
@@ -880,7 +903,7 @@ export function foldUnchangedPlanDiff(
     });
     if (tail > 0) {
       segments.push({
-        kind: "block",
+        kind: 'block',
         block: joinPieces(pieces.slice(head + hidden).map((p) => p.piece)),
         index,
       });

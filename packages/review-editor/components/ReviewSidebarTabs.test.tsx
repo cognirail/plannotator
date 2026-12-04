@@ -9,7 +9,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -39,7 +41,8 @@ async function mount(element: React.ReactElement) {
   return host;
 }
 
-const tab = (el: HTMLElement, id: string) => el.querySelector<HTMLButtonElement>(`[data-review-sidebar-tab="${id}"]`)!;
+const tab = (el: HTMLElement, id: string) =>
+  el.querySelector<HTMLButtonElement>(`[data-review-sidebar-tab="${id}"]`)!;
 const active = (el: HTMLElement) => el.querySelector('output')?.getAttribute('data-active');
 
 describe.skipIf(!hasDom)('Comments, AI and Agents as tabs in the right panel', () => {
@@ -48,19 +51,31 @@ describe.skipIf(!hasDom)('Comments, AI and Agents as tabs in the right panel', (
     expect(tab(el, 'annotations').getAttribute('aria-selected')).toBe('true');
     await act(async () => tab(el, 'agents').click());
     expect(active(el)).toBe('agents');
-    expect([...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.reviewSidebarTab)).toEqual(['agents']);
+    expect(
+      [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+        .filter((b) => b.tabIndex === 0)
+        .map((b) => b.dataset.reviewSidebarTab),
+    ).toEqual(['agents']);
   });
 
   test('Left and Right reach AI and Agents from the keyboard, wrapping', async () => {
     const el = await mount(<Harness />);
     const list = el.querySelector('[role="tablist"]')!;
-    await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
+    await act(async () =>
+      list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
+    );
     expect(active(el)).toBe('ai');
-    await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
+    await act(async () =>
+      list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
+    );
     expect(active(el)).toBe('agents');
-    await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
+    await act(async () =>
+      list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
+    );
     expect(active(el)).toBe('annotations');
-    await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })));
+    await act(async () =>
+      list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })),
+    );
     expect(active(el)).toBe('agents');
   });
 
@@ -79,19 +94,34 @@ describe.skipIf(!hasDom)('Comments, AI and Agents as tabs in the right panel', (
   test('a row with tabs hidden past its edge fades that edge, and every tab keeps a 24 px hit area', async () => {
     const realScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth');
     const realClient = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
-    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get() { return this.getAttribute?.('role') === 'tablist' ? 400 : 0; } });
-    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return this.getAttribute?.('role') === 'tablist' ? 240 : 0; } });
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+      configurable: true,
+      get() {
+        return this.getAttribute?.('role') === 'tablist' ? 400 : 0;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get() {
+        return this.getAttribute?.('role') === 'tablist' ? 240 : 0;
+      },
+    });
     try {
       const el = await mount(<Harness />);
       const list = el.querySelector<HTMLElement>('[role="tablist"]')!;
       expect(list.hasAttribute('data-hidden-end')).toBe(true);
       expect(list.hasAttribute('data-hidden-start')).toBe(false);
-      expect(list.style.maskImage || list.style.getPropertyValue('mask-image')).toContain('transparent');
+      expect(list.style.maskImage || list.style.getPropertyValue('mask-image')).toContain(
+        'transparent',
+      );
       expect(tab(el, 'ai').className).toContain('min-w-6');
     } finally {
-      if (realScroll) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', realScroll);
-      if (realClient) Object.defineProperty(HTMLElement.prototype, 'clientWidth', realClient);
+      if (realScroll) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollWidth', realScroll);
+      }
+      if (realClient) {
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', realClient);
+      }
     }
   });
 });
-

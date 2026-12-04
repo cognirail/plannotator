@@ -13,13 +13,31 @@ import { NativeDiagramReview } from './NativeDiagramReview';
 import { resetCommentDrafts } from '../../utils/commentDraftStore';
 
 const hasDom = typeof document !== 'undefined';
-const file = { kind: 'file', title: 'Configuration', path: 'src/config.ts', start: 8, end: 12 } as const;
+const file = {
+  kind: 'file',
+  title: 'Configuration',
+  path: 'src/config.ts',
+  start: 8,
+  end: 12,
+} as const;
 const link = { kind: 'link', title: 'Protocol', url: 'https://example.org/protocol' } as const;
 const spec: DiagramSpec = {
-  id: 'review', title: 'Service route', columns: [
-    { id: 'client', title: 'Client', refs: [file, link], sections: [{ id: 'queue', title: 'Queue', content: 'Requests' }] },
-    { id: 'server', title: 'Server', refs: [{ ...file, url: 'https://example.org/versions/a/src/config.ts' }] },
-  ], groups: [{ id: 'cluster', label: 'Cluster', members: ['server'] }],
+  id: 'review',
+  title: 'Service route',
+  columns: [
+    {
+      id: 'client',
+      title: 'Client',
+      refs: [file, link],
+      sections: [{ id: 'queue', title: 'Queue', content: 'Requests' }],
+    },
+    {
+      id: 'server',
+      title: 'Server',
+      refs: [{ ...file, url: 'https://example.org/versions/a/src/config.ts' }],
+    },
+  ],
+  groups: [{ id: 'cluster', label: 'Cluster', members: ['server'] }],
   links: [{ id: 'request', from: 'client', to: 'server', label: 'Request' }],
 };
 const source = JSON.stringify(spec);
@@ -27,30 +45,58 @@ const source = JSON.stringify(spec);
 describe.if(hasDom)('native diagram review: resetCommentDrafts', () => {
   let root: Root;
   let host: HTMLElement;
-  afterEach(async () => { if (root) await act(async () => root.unmount()); host?.remove(); });
+  afterEach(async () => {
+    if (root) {
+      await act(async () => root.unmount());
+    }
+    host?.remove();
+  });
   async function show() {
-    host = document.createElement('div'); document.body.appendChild(host);
+    host = document.createElement('div');
+    document.body.appendChild(host);
     root = createRoot(host);
-    await act(async () => { root.render(<NativeDiagramReview source={source} onCreateComment={() => {}} onAskAI={async () => true} />); });
+    await act(async () => {
+      root.render(
+        <NativeDiagramReview
+          source={source}
+          onCreateComment={() => {}}
+          onAskAI={async () => true}
+        />,
+      );
+    });
     const until = Date.now() + 4000;
     while (!host.querySelector('[data-native-focus]') && Date.now() < until) {
-      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
     }
   }
   function button(text: string) {
-    const found = [...host.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === text || b.textContent === text);
-    if (!found) throw new Error(`Missing button "${text}" in ${host.textContent}`);
+    const found = [...host.querySelectorAll('button')].find(
+      (b) => b.getAttribute('aria-label') === text || b.textContent === text,
+    );
+    if (!found) {
+      throw new Error(`Missing button "${text}" in ${host.textContent}`);
+    }
     return found;
   }
-  async function click(text: string) { await act(async () => button(text).click()); }
+  async function click(text: string) {
+    await act(async () => button(text).click());
+  }
   async function type(text: string) {
     const input = host.querySelector('textarea')!;
     const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
-    await act(async () => { set.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => {
+      set.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
   }
-  const escape = () => act(async () => {
-    host.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  });
+  const escape = () =>
+    act(async () => {
+      host
+        .querySelector('textarea')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
 
   test('a part comment kept by Escape is gone after the reset; one open at the reset empties', async () => {
     await show();

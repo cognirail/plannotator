@@ -43,7 +43,9 @@ type Workflow = {
 };
 
 function workflow(file: string): Workflow {
-  return Bun.YAML.parse(readFileSync(join(repoRoot, '.github/workflows', file), 'utf8')) as Workflow;
+  return Bun.YAML.parse(
+    readFileSync(join(repoRoot, '.github/workflows', file), 'utf8'),
+  ) as Workflow;
 }
 
 const needsOf = (job: Job) => (job.needs === undefined ? [] : [job.needs].flat());
@@ -60,7 +62,8 @@ describe('CI tiers', () => {
       if (paths) expect(paths).toContain(`.github/workflows/${file}`);
       else {
         expect(wf.jobs.gate, `${file}: a path gate`).toBeDefined();
-        for (const [id, job] of Object.entries(wf.jobs)) if (id !== 'gate') expect(needsOf(job), `${file}: ${id}`).toContain('gate');
+        for (const [id, job] of Object.entries(wf.jobs))
+          if (id !== 'gate') expect(needsOf(job), `${file}: ${id}`).toContain('gate');
       }
     });
   }
@@ -90,7 +93,9 @@ describe('CI tiers', () => {
 
   describe(`${E2E}: the full browser suite`, () => {
     const wf = workflow(E2E);
-    const labelChecks = E2E_LABELS.map((label) => `contains(github.event.pull_request.labels.*.name, '${label}')`);
+    const labelChecks = E2E_LABELS.map(
+      (label) => `contains(github.event.pull_request.labels.*.name, '${label}')`,
+    );
 
     test('runs on a PR only with ci:e2e or ci:e2e-all, never for ci:full, and its gate needs every PR job', () => {
       expect(wf.on.pull_request?.types).toContain('labeled');
@@ -107,15 +112,23 @@ describe('CI tiers', () => {
       }
     });
 
-    test('runs on main every two hours, only when the head job finds no full run of main\'s head, and by hand', () => {
+    test("runs on main every two hours, only when the head job finds no full run of main's head, and by hand", () => {
       expect(wf.on.push?.branches ?? []).not.toContain('main');
-      expect(wf.on.schedule?.map((s) => s.cron)).toEqual([expect.stringMatching(/^\d+ \*\/2 \* \* \*$/)]);
+      expect(wf.on.schedule?.map((s) => s.cron)).toEqual([
+        expect.stringMatching(/^\d+ \*\/2 \* \* \*$/),
+      ]);
       expect('workflow_dispatch' in wf.on).toBe(true);
       expect(wf.jobs.head!.if).toBe("github.event_name == 'schedule'");
-      expect(wf.jobs.head!.steps?.some((step) => step.run?.trim() === 'bun run scripts/ci-e2e-main.ts head')).toBe(true);
+      expect(
+        wf.jobs.head!.steps?.some(
+          (step) => step.run?.trim() === 'bun run scripts/ci-e2e-main.ts head',
+        ),
+      ).toBe(true);
       for (const id of ['build', 'plan']) {
         expect(needsOf(wf.jobs[id]!), id).toEqual(['head']);
-        expect(wf.jobs[id]!.if, id).toContain("github.event_name == 'schedule' && needs.head.outputs.run != 'false'");
+        expect(wf.jobs[id]!.if, id).toContain(
+          "github.event_name == 'schedule' && needs.head.outputs.run != 'false'",
+        );
         expect(wf.jobs[id]!.if, id).toContain("github.event_name == 'workflow_dispatch'");
       }
     });
@@ -126,7 +139,9 @@ describe('CI tiers', () => {
       expect(blame.if).toContain("needs.inbox-window-e2e.result == 'failure'");
       expect(blame.if).toContain("github.ref == 'refs/heads/main'");
       expect(blame.if).toContain("github.event_name != 'pull_request'");
-      expect(blame.steps?.some((step) => step.run?.trim() === 'bun run scripts/ci-e2e-main.ts blame')).toBe(true);
+      expect(
+        blame.steps?.some((step) => step.run?.trim() === 'bun run scripts/ci-e2e-main.ts blame'),
+      ).toBe(true);
     });
   });
 

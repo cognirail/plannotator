@@ -15,7 +15,11 @@
 import { describe, expect, test } from 'bun:test';
 import type { CodeAnnotation } from '@plannotator/ui/types';
 import { prBlobPermalink, type PRMetadata } from '@plannotator/shared/pr-types';
-import { buildReviewSubmission, OUTSIDE_DIFF_BODY_HEADING, OUTSIDE_DIFF_QUOTE_MAX_LINES } from '../components/ReviewSubmissionDialog';
+import {
+  buildReviewSubmission,
+  OUTSIDE_DIFF_BODY_HEADING,
+  OUTSIDE_DIFF_QUOTE_MAX_LINES,
+} from '../components/ReviewSubmissionDialog';
 import { exportReviewFeedback, OUTSIDE_DIFF_ANNOTATION_LABEL } from './exportFeedback';
 import { canPostInline, reanchorCodeAnnotations } from '@plannotator/ui/utils/codeAnnotationAnchor';
 import { wholeFileMarks, wholeFileMarksCss } from './wholeFileMarks';
@@ -98,27 +102,68 @@ describe('a PR review: comments outside the diff go in the review body', () => {
       lineStart: 1,
       lineEnd: 500,
       outsideDiff: true,
-      anchorText: Array.from({ length: 500 }, (_, i) => `const line${i + 1} = ${i + 1};`).join('\n'),
+      anchorText: Array.from({ length: 500 }, (_, i) => `const line${i + 1} = ${i + 1};`).join(
+        '\n',
+      ),
     });
-    const { targets } = buildReviewSubmission([long], [], PR, new Set(), undefined, undefined, 'github', (p, a, b) => prBlobPermalink(github, p, a, b));
+    const { targets } = buildReviewSubmission(
+      [long],
+      [],
+      PR,
+      new Set(),
+      undefined,
+      undefined,
+      'github',
+      (p, a, b) => prBlobPermalink(github, p, a, b),
+    );
     const body = targets[0].fileScopedBody;
-    expect(body).toContain(`const line${OUTSIDE_DIFF_QUOTE_MAX_LINES} = ${OUTSIDE_DIFF_QUOTE_MAX_LINES};\n…\n`);
+    expect(body).toContain(
+      `const line${OUTSIDE_DIFF_QUOTE_MAX_LINES} = ${OUTSIDE_DIFF_QUOTE_MAX_LINES};\n…\n`,
+    );
     expect(body).not.toContain(`const line${OUTSIDE_DIFF_QUOTE_MAX_LINES + 1} =`);
     expect(body).toContain('#L1-L500');
   });
 
   test('each comment links to lines at its own PR head (a stacked review)', () => {
     const lower = 'https://github.com/acme/app/pull/6';
-    const fromLower = comment({ id: 'low', prUrl: lower, prNumber: 6, outsideDiff: true, anchorText: 'x', filePath: 'a.ts', lineStart: 2, lineEnd: 2 });
-    const heads: Record<string, PRMetadata> = { [PR]: github, [lower]: { ...github, url: lower, number: 6, headSha: 'lowerhead' } as unknown as PRMetadata };
-    const { targets } = buildReviewSubmission([fromLower], [], PR, new Set(), undefined, undefined, 'github',
-      (p, a, b, annotation) => prBlobPermalink(heads[annotation?.prUrl ?? PR], p, a, b));
+    const fromLower = comment({
+      id: 'low',
+      prUrl: lower,
+      prNumber: 6,
+      outsideDiff: true,
+      anchorText: 'x',
+      filePath: 'a.ts',
+      lineStart: 2,
+      lineEnd: 2,
+    });
+    const heads: Record<string, PRMetadata> = {
+      [PR]: github,
+      [lower]: { ...github, url: lower, number: 6, headSha: 'lowerhead' } as unknown as PRMetadata,
+    };
+    const { targets } = buildReviewSubmission(
+      [fromLower],
+      [],
+      PR,
+      new Set(),
+      undefined,
+      undefined,
+      'github',
+      (p, a, b, annotation) => prBlobPermalink(heads[annotation?.prUrl ?? PR], p, a, b),
+    );
     const lowerTarget = targets.find((t) => t.prUrl === lower) ?? targets[0];
     expect(lowerTarget.fileScopedBody).toContain('/blob/lowerhead/a.ts#L2');
   });
 
   test('a review with no comment outside the diff says nothing about them', () => {
-    const { targets } = buildReviewSubmission([inline], [], PR, new Set(['src/a.ts']), undefined, undefined, 'github');
+    const { targets } = buildReviewSubmission(
+      [inline],
+      [],
+      PR,
+      new Set(['src/a.ts']),
+      undefined,
+      undefined,
+      'github',
+    );
     expect(targets[0].outsideDiffCount).toBeUndefined();
     expect(targets[0].fileScopedBody).toBe('');
   });
@@ -131,11 +176,30 @@ describe('a PR review: comments outside the diff go in the review body', () => {
 
 describe('permalinks per platform', () => {
   test('GitHub, GitLab and Bitbucket line links', () => {
-    expect(prBlobPermalink(github, 'a b/c.ts', 3, 3)).toBe('https://github.com/acme/app/blob/abc123def/a%20b/c.ts#L3');
-    const gitlab = { platform: 'gitlab', host: 'gitlab.example.com', projectPath: 'g/p', iid: 2, headSha: 'f00' } as unknown as PRMetadata;
-    expect(prBlobPermalink(gitlab, 'x.ts', 4, 6)).toBe('https://gitlab.example.com/g/p/-/blob/f00/x.ts#L4-6');
-    const bitbucket = { platform: 'bitbucket', host: 'bitbucket.org', workspace: 'w', repo: 'r', number: 1, headSha: 'beef' } as unknown as PRMetadata;
-    expect(prBlobPermalink(bitbucket, 'x.ts', 4, 6)).toBe('https://bitbucket.org/w/r/src/beef/x.ts#lines-4:6');
+    expect(prBlobPermalink(github, 'a b/c.ts', 3, 3)).toBe(
+      'https://github.com/acme/app/blob/abc123def/a%20b/c.ts#L3',
+    );
+    const gitlab = {
+      platform: 'gitlab',
+      host: 'gitlab.example.com',
+      projectPath: 'g/p',
+      iid: 2,
+      headSha: 'f00',
+    } as unknown as PRMetadata;
+    expect(prBlobPermalink(gitlab, 'x.ts', 4, 6)).toBe(
+      'https://gitlab.example.com/g/p/-/blob/f00/x.ts#L4-6',
+    );
+    const bitbucket = {
+      platform: 'bitbucket',
+      host: 'bitbucket.org',
+      workspace: 'w',
+      repo: 'r',
+      number: 1,
+      headSha: 'beef',
+    } as unknown as PRMetadata;
+    expect(prBlobPermalink(bitbucket, 'x.ts', 4, 6)).toBe(
+      'https://bitbucket.org/w/r/src/beef/x.ts#lines-4:6',
+    );
   });
 });
 
@@ -153,10 +217,19 @@ describe('to the agent', () => {
 describe('a diff re-check leaves it alone', () => {
   test('never marked Outdated by a new patch', () => {
     const files: DiffFile[] = [
-      { path: 'src/a.ts', patch: '@@ -1,1 +1,1 @@\n-a\n+b', additions: 1, deletions: 1, status: 'modified' },
+      {
+        path: 'src/a.ts',
+        patch: '@@ -1,1 +1,1 @@\n-a\n+b',
+        additions: 1,
+        deletions: 1,
+        status: 'modified',
+      },
     ];
     const stamped = { ...outside, anchorSnapshot: 'old-snapshot' };
-    const result = reanchorCodeAnnotations([stamped], files, { currentSnapshot: 'new-snapshot', patchChanged: true });
+    const result = reanchorCodeAnnotations([stamped], files, {
+      currentSnapshot: 'new-snapshot',
+      patchChanged: true,
+    });
     expect(result[0].outdated).toBeUndefined();
   });
 });

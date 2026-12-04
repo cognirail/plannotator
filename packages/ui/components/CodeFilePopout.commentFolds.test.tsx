@@ -46,8 +46,12 @@ mock.module('@pierre/diffs/react', () => ({
     const { lineAnnotations = [], renderAnnotation } = props;
     return (
       <div>
-        <div data-stub-line="7">const a = 1;</div>
-        {lineAnnotations.map((a, i) => <div key={i} data-row={a.lineNumber}>{renderAnnotation?.(a)}</div>)}
+        <div data-stub-line='7'>const a = 1;</div>
+        {lineAnnotations.map((a, i) => (
+          <div key={i} data-row={a.lineNumber}>
+            {renderAnnotation?.(a)}
+          </div>
+        ))}
       </div>
     );
   },
@@ -59,12 +63,16 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   lastProps = {};
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 afterAll(() => {
@@ -93,7 +101,12 @@ async function view(props: ViewProps): Promise<(next: ViewProps) => Promise<void
   host = document.createElement('div');
   document.body.appendChild(host);
   const draw = (p: ViewProps) => (
-    <CodeFileView filepath="src/retry/worker.ts" contents={'const a = 1;\n'.repeat(60)} commentCard="plain" {...p} />
+    <CodeFileView
+      filepath='src/retry/worker.ts'
+      contents={'const a = 1;\n'.repeat(60)}
+      commentCard='plain'
+      {...p}
+    />
   );
   await act(async () => {
     root = createRoot(host!);
@@ -104,23 +117,36 @@ async function view(props: ViewProps): Promise<(next: ViewProps) => Promise<void
   };
 }
 
-const bubble = (line: number) => host!.querySelector<HTMLButtonElement>(`[data-code-comment-bubble="${line}"]`);
-const reveal = (line: number) => host!.querySelector<HTMLElement>(`[data-code-comment-fold="${line}"] [data-code-comment-reveal]`)!;
-const isOpen = (line: number) => bubble(line)?.getAttribute('aria-expanded') === 'true' && reveal(line).hasAttribute('data-open');
+const bubble = (line: number) =>
+  host!.querySelector<HTMLButtonElement>(`[data-code-comment-bubble="${line}"]`);
+const reveal = (line: number) =>
+  host!.querySelector<HTMLElement>(
+    `[data-code-comment-fold="${line}"] [data-code-comment-reveal]`,
+  )!;
+const isOpen = (line: number) =>
+  bubble(line)?.getAttribute('aria-expanded') === 'true' && reveal(line).hasAttribute('data-open');
 const fileArea = () => host!.firstElementChild as HTMLElement;
 const composer = () => document.querySelector('[data-comment-popover]');
-const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
 const click = async (el: HTMLElement | null) => {
-  if (!el) throw new Error('nothing to click');
+  if (!el) {
+    throw new Error('nothing to click');
+  }
   await act(async () => el.click());
 };
 const cardButton = (id: string, title: string) =>
-  host!.querySelector<HTMLButtonElement>(`[data-code-annotation-id="${id}"] button[title="${title}"]`);
+  host!.querySelector<HTMLButtonElement>(
+    `[data-code-annotation-id="${id}"] button[title="${title}"]`,
+  );
 
 /** Pierre reporting a line click from a click on `target` (its listener reads the event while it is dispatched). */
 async function lineClickFrom(target: HTMLElement, lineNumber: number) {
   await act(async () => {
-    const listener = (event: Event) => lastProps.options!.onLineClick!({ lineNumber, lineElement: target, event });
+    const listener = (event: Event) =>
+      lastProps.options!.onLineClick!({ lineNumber, lineElement: target, event });
     target.addEventListener('click', listener, { once: true });
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
   });
@@ -149,24 +175,32 @@ describe.if(hasDom)('CodeFileView comment folds', () => {
     expect(reveal(42).style.height).toBe('0px');
     expect(bubble(42)!.getAttribute('aria-controls')).toBe(reveal(42).id);
     // The row is kept as tall as its fold, so an open card never covers the next lines.
-    expect(lastProps.options!.unsafeCSS).toMatch(/\[data-line-annotation\]\s*\{[^}]*height:\s*max-content/);
+    expect(lastProps.options!.unsafeCSS).toMatch(
+      /\[data-line-annotation\]\s*\{[^}]*height:\s*max-content/,
+    );
   });
 
-  test('a file that takes comments has the bubble\'s gutter before its first comment, so the code never shifts', async () => {
-    const redraw = await view({ annotations: [], commentMarkers: 'bubble', onAddAnnotation: () => {} });
+  test("a file that takes comments has the bubble's gutter before its first comment, so the code never shifts", async () => {
+    const redraw = await view({
+      annotations: [],
+      commentMarkers: 'bubble',
+      onAddAnnotation: () => {},
+    });
     const before = lastProps.options!.unsafeCSS;
     expect(before).toMatch(/\[data-column-number\]\s*\{\s*padding-left/);
     await redraw({ annotations: [A], commentMarkers: 'bubble', onAddAnnotation: () => {} });
     expect(lastProps.options!.unsafeCSS).toBe(before);
   });
 
-  test('the bubble opens and closes its fold; the card\'s Hide closes it too', async () => {
+  test("the bubble opens and closes its fold; the card's Hide closes it too", async () => {
     await view({ annotations: [A, B], commentMarkers: 'bubble' });
     await click(bubble(42));
     expect(isOpen(42)).toBe(true);
     expect(reveal(42).hasAttribute('inert')).toBe(false);
     // One Hide per fold.
-    expect(host!.querySelectorAll('[data-code-comment-fold="42"] [data-code-comment-hide]').length).toBe(1);
+    expect(
+      host!.querySelectorAll('[data-code-comment-fold="42"] [data-code-comment-hide]').length,
+    ).toBe(1);
     await click(bubble(42));
     expect(isOpen(42)).toBe(false);
     await click(bubble(42));
@@ -183,7 +217,9 @@ describe.if(hasDom)('CodeFileView comment folds', () => {
     });
     const redraw = await view(props([A, B, RANGE]));
     await click(bubble(42));
-    const hide = host!.querySelector<HTMLButtonElement>('[data-code-comment-fold="42"] [data-code-comment-hide]')!;
+    const hide = host!.querySelector<HTMLButtonElement>(
+      '[data-code-comment-fold="42"] [data-code-comment-hide]',
+    )!;
     hide.focus();
     await click(hide);
     expect(isOpen(42)).toBe(false);
@@ -224,7 +260,9 @@ describe.if(hasDom)('CodeFileView comment folds', () => {
 
     // A line's own click still opens the composer.
     const line = host!.querySelector<HTMLElement>('[data-stub-line]')!;
-    await act(async () => { line.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })); });
+    await act(async () => {
+      line.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    });
     await lineClickFrom(line, 7);
     expect(composer()).not.toBeNull();
   });
@@ -249,8 +287,17 @@ describe.if(hasDom)('CodeFileView comment folds', () => {
 
   test('choosing a comment opens its fold; folding it away lets go of it once closed', async () => {
     const chosen: (string | null)[] = [];
-    const redraw = await view({ annotations: [A, RANGE], commentMarkers: 'bubble', onSelectAnnotation: (id) => chosen.push(id) });
-    await redraw({ annotations: [A, RANGE], commentMarkers: 'bubble', selectedAnnotationId: 'r', onSelectAnnotation: (id) => chosen.push(id) });
+    const redraw = await view({
+      annotations: [A, RANGE],
+      commentMarkers: 'bubble',
+      onSelectAnnotation: (id) => chosen.push(id),
+    });
+    await redraw({
+      annotations: [A, RANGE],
+      commentMarkers: 'bubble',
+      selectedAnnotationId: 'r',
+      onSelectAnnotation: (id) => chosen.push(id),
+    });
     expect(isOpen(52)).toBe(true);
     expect(isOpen(42)).toBe(false);
     await click(bubble(52));
@@ -259,10 +306,19 @@ describe.if(hasDom)('CodeFileView comment folds', () => {
     expect(chosen).toEqual([null]);
   });
 
-  test('an edit put back opens its comment\'s fold, its edit box holding those words', async () => {
+  test("an edit put back opens its comment's fold, its edit box holding those words", async () => {
     const onEditAnnotation = () => {};
-    const redraw = await view({ annotations: [A, RANGE], commentMarkers: 'bubble', onEditAnnotation });
-    await redraw({ annotations: [A, RANGE], commentMarkers: 'bubble', onEditAnnotation, reopenEdit: { id: 'r', text: 'Retry only the 409.' } });
+    const redraw = await view({
+      annotations: [A, RANGE],
+      commentMarkers: 'bubble',
+      onEditAnnotation,
+    });
+    await redraw({
+      annotations: [A, RANGE],
+      commentMarkers: 'bubble',
+      onEditAnnotation,
+      reopenEdit: { id: 'r', text: 'Retry only the 409.' },
+    });
     expect(isOpen(52)).toBe(true);
     expect(isOpen(42)).toBe(false);
     expect(reveal(52).querySelector('textarea')?.value).toBe('Retry only the 409.');
@@ -270,7 +326,12 @@ describe.if(hasDom)('CodeFileView comment folds', () => {
 
   test('a view gone before its fold closed never lets go of the comment afterwards', async () => {
     const chosen: (string | null)[] = [];
-    await view({ annotations: [RANGE], commentMarkers: 'bubble', selectedAnnotationId: 'r', onSelectAnnotation: (id) => chosen.push(id) });
+    await view({
+      annotations: [RANGE],
+      commentMarkers: 'bubble',
+      selectedAnnotationId: 'r',
+      onSelectAnnotation: (id) => chosen.push(id),
+    });
     await click(bubble(52));
     await act(async () => root!.unmount());
     root = null;
@@ -292,9 +353,13 @@ describe.if(hasDom)('CodeFileView comment folds', () => {
 
     // The pointer over the file is where the composer opens (the file area remembers it).
     await act(async () => {
-      fileArea().dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 200, bubbles: true }));
+      fileArea().dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 100, clientY: 200, bubbles: true }),
+      );
     });
-    await act(async () => { lastProps.options!.onLineSelectionEnd!({ start: 50, end: 52 }); });
+    await act(async () => {
+      lastProps.options!.onLineSelectionEnd!({ start: 50, end: 52 });
+    });
     const area = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     await act(async () => {
@@ -302,7 +367,14 @@ describe.if(hasDom)('CodeFileView comment folds', () => {
       area.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => {
-      area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true }));
+      area.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
     expect(added.map((a) => [a.lineStart, a.lineEnd])).toEqual([[50, 52]]);
     await redraw(props([A, RANGE]));

@@ -16,7 +16,7 @@ export const EMBED_LIVE_MAX = 12;
 export const EMBED_LOAD_TIMEOUT_MS = 8000;
 
 let loading = 0;
-const waiting: Array<() => void> = [];
+const waiting: (() => void)[] = [];
 
 /** Wait for a load permit; call the release it resolves to once the frame has loaded. */
 export function acquireEmbedLoad(): Promise<() => void> {
@@ -25,7 +25,9 @@ export function acquireEmbedLoad(): Promise<() => void> {
       loading += 1;
       let released = false;
       const release = () => {
-        if (released) return;
+        if (released) {
+          return;
+        }
         released = true;
         loading -= 1;
         waiting.shift()?.();
@@ -33,8 +35,11 @@ export function acquireEmbedLoad(): Promise<() => void> {
       setTimeout(release, EMBED_LOAD_TIMEOUT_MS);
       resolve(release);
     };
-    if (loading < EMBED_CONCURRENT_LOADS) grant();
-    else waiting.push(grant);
+    if (loading < EMBED_CONCURRENT_LOADS) {
+      grant();
+    } else {
+      waiting.push(grant);
+    }
   });
 }
 
@@ -43,14 +48,18 @@ const liveListeners = new Set<() => void>();
 
 /** Take a live slot; false when `EMBED_LIVE_MAX` are already live (unless `force`, the person's own ask). */
 export function claimEmbedLive(force = false): boolean {
-  if (!force && live >= EMBED_LIVE_MAX) return false;
+  if (!force && live >= EMBED_LIVE_MAX) {
+    return false;
+  }
   live += 1;
   return true;
 }
 
 export function releaseEmbedLive(): void {
   live = Math.max(0, live - 1);
-  for (const listener of [...liveListeners]) listener();
+  for (const listener of [...liveListeners]) {
+    listener();
+  }
 }
 
 /** Called when a live slot frees up, so a waiting embed can try again. */
@@ -71,7 +80,9 @@ export function resetEmbedGateForTests(): void {
 function scrollParentOf(el: Element): Element | null {
   for (let node = el.parentElement; node; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY;
-    if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') return node;
+    if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') {
+      return node;
+    }
   }
   return null;
 }
@@ -84,9 +95,13 @@ function scrollParentOf(el: Element): Element | null {
 export function useNearViewport(ref: RefObject<Element | null>): boolean {
   const [near, setNear] = useState(false);
   useEffect(() => {
-    if (near) return;
+    if (near) {
+      return;
+    }
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     if (typeof IntersectionObserver === 'undefined') {
       setNear(true);
       return;

@@ -14,7 +14,10 @@
  */
 
 import { useSyncExternalStore } from 'react';
-import { SERVER_SESSION_FIELD, SERVER_SESSION_MISMATCH_CODE } from '@plannotator/core/server-session';
+import {
+  SERVER_SESSION_FIELD,
+  SERVER_SESSION_MISMATCH_CODE,
+} from '@plannotator/core/server-session';
 
 let nonce: string | null = null;
 let replaced = false;
@@ -22,7 +25,9 @@ const listeners = new Set<() => void>();
 
 /** Adopt the nonce a payload advertised (absent from an older server: no guard). */
 export function adoptServerSession(value: unknown): void {
-  if (typeof value === 'string' && value) nonce = value;
+  if (typeof value === 'string' && value) {
+    nonce = value;
+  }
 }
 
 /** The nonce this tab holds, or null when the server never advertised one. */
@@ -37,28 +42,38 @@ export function withServerSession<T extends object>(body: T): T & { serverSessio
 
 /** A decision URL with the nonce as a query parameter (exit posts carry no body). */
 export function withServerSessionQuery(url: string): string {
-  if (!nonce) return url;
+  if (!nonce) {
+    return url;
+  }
   return `${url}${url.includes('?') ? '&' : '?'}${SERVER_SESSION_FIELD}=${encodeURIComponent(nonce)}`;
 }
 
 /** Whether a decision response is the server's session-mismatch refusal. Records it when it is. */
 export async function noteServerSessionMismatch(res: Response): Promise<boolean> {
-  if (res.status !== 409) return false;
+  if (res.status !== 409) {
+    return false;
+  }
   let code: unknown;
   try {
     code = ((await res.clone().json()) as { code?: unknown } | null)?.code;
   } catch {
     return false;
   }
-  if (code !== SERVER_SESSION_MISMATCH_CODE) return false;
+  if (code !== SERVER_SESSION_MISMATCH_CODE) {
+    return false;
+  }
   markServerSessionReplaced();
   return true;
 }
 
 export function markServerSessionReplaced(): void {
-  if (replaced) return;
+  if (replaced) {
+    return;
+  }
   replaced = true;
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 export function isServerSessionReplaced(): boolean {
@@ -81,5 +96,7 @@ export function useServerSessionReplaced(): boolean {
 export function __resetServerSessionForTests(): void {
   nonce = null;
   replaced = false;
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }

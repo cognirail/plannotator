@@ -31,7 +31,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -58,8 +60,8 @@ async function mountViewer(
         onAddAnnotation={(ann) => added.push(ann)}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
-        inputMethod="drag"
+        mode='comment'
+        inputMethod='drag'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -85,30 +87,47 @@ function keydown(target: HTMLElement, key: string, init: KeyboardEventInit = {})
  */
 async function openSelectionComposer(container: HTMLElement): Promise<void> {
   const article = container.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
-  if (!article) throw new Error('Vim article missing');
-  await act(async () => { article.focus(); });
-  await act(async () => { keydown(article, 'm'); });
-  await act(async () => { keydown(article, 'x'); });
+  if (!article) {
+    throw new Error('Vim article missing');
+  }
+  await act(async () => {
+    article.focus();
+  });
+  await act(async () => {
+    keydown(article, 'm');
+  });
+  await act(async () => {
+    keydown(article, 'x');
+  });
 }
 
 /** Open the GLOBAL composer (Viewer's second CommentPopover mount). */
 async function openGlobalComposer(container: HTMLElement): Promise<void> {
   const button = container.querySelector<HTMLButtonElement>('button[title="Add global comment"]');
-  if (!button) throw new Error('Global comment button missing');
-  await act(async () => { button.click(); });
+  if (!button) {
+    throw new Error('Global comment button missing');
+  }
+  await act(async () => {
+    button.click();
+  });
 }
 
 function textarea(): HTMLTextAreaElement {
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('CommentPopover textarea did not render');
+  if (!el) {
+    throw new Error('CommentPopover textarea did not render');
+  }
   return el;
 }
 
 async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(el, value);
-    else el.value = value;
+    if (setter) {
+      setter.call(el, value);
+    } else {
+      el.value = value;
+    }
     el.selectionStart = el.selectionEnd = value.length;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new KeyboardEvent('keyup', { key: value.slice(-1) || 'a', bubbles: true }));
@@ -117,7 +136,9 @@ async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
 
 async function press(el: HTMLTextAreaElement, key: string, init: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-  await act(async () => { el.dispatchEvent(event); });
+  await act(async () => {
+    el.dispatchEvent(event);
+  });
   return event;
 }
 
@@ -195,7 +216,9 @@ describe.if(hasDom)('Viewer mentionSource', () => {
     await press(globalEl, 'Enter', { metaKey: true });
 
     expect(added).toHaveLength(2);
-    for (const ann of added) expect('mentions' in (ann as object)).toBe(false);
+    for (const ann of added) {
+      expect('mentions' in (ann as object)).toBe(false);
+    }
   });
 
   test('the default Viewer renders no mention DOM at all', async () => {

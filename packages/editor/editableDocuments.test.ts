@@ -73,7 +73,9 @@ describe('reconcileEditableDocumentDiskSnapshot', () => {
 
     expect(canApplyEditableDocumentDiskSnapshot(doc, 'sha256:after')).toBe(true);
     expect(canApplyEditableDocumentDiskSnapshot(doc, 'sha256:before')).toBe(false);
-    expect(canApplyEditableDocumentDiskSnapshot({ ...doc, saveStatus: 'saving' }, 'sha256:after')).toBe(false);
+    expect(
+      canApplyEditableDocumentDiskSnapshot({ ...doc, saveStatus: 'saving' }, 'sha256:after'),
+    ).toBe(false);
     expect(canApplyEditableDocumentDiskSnapshot(null, 'sha256:after')).toBe(false);
   });
 
@@ -275,11 +277,37 @@ describe('canRestoreEditableDocumentDraft', () => {
       sessionOpenHash: source.hash,
     });
 
-    expect(canRestoreEditableDocumentDraft({ ...cleanDoc, currentText: 'live\n' }, source, 'after\n')).toBe(false);
-    expect(canRestoreEditableDocumentDraft({ ...cleanDoc, diskBaseline: 'newer\n', currentText: 'newer\n' }, source, 'after\n')).toBe(false);
-    expect(canRestoreEditableDocumentDraft({ ...cleanDoc, saveStatus: 'missing', missingOnDisk: true }, source, 'after\n')).toBe(false);
-    expect(canRestoreEditableDocumentDraft({ ...cleanDoc, saveStatus: 'saved', savedChange: record().savedChange }, source, 'after\n')).toBe(false);
-    expect(canRestoreEditableDocumentDraft({ ...cleanDoc, sourceSave: sourceSave('sha256:external') }, source, 'after\n')).toBe(false);
+    expect(
+      canRestoreEditableDocumentDraft({ ...cleanDoc, currentText: 'live\n' }, source, 'after\n'),
+    ).toBe(false);
+    expect(
+      canRestoreEditableDocumentDraft(
+        { ...cleanDoc, diskBaseline: 'newer\n', currentText: 'newer\n' },
+        source,
+        'after\n',
+      ),
+    ).toBe(false);
+    expect(
+      canRestoreEditableDocumentDraft(
+        { ...cleanDoc, saveStatus: 'missing', missingOnDisk: true },
+        source,
+        'after\n',
+      ),
+    ).toBe(false);
+    expect(
+      canRestoreEditableDocumentDraft(
+        { ...cleanDoc, saveStatus: 'saved', savedChange: record().savedChange },
+        source,
+        'after\n',
+      ),
+    ).toBe(false);
+    expect(
+      canRestoreEditableDocumentDraft(
+        { ...cleanDoc, sourceSave: sourceSave('sha256:external') },
+        source,
+        'after\n',
+      ),
+    ).toBe(false);
   });
 });
 

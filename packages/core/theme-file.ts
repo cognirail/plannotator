@@ -122,13 +122,63 @@ export const CUSTOM_THEME_LIMIT = 32;
  * keeps the two lists equal). A custom theme can never take one of these ids.
  */
 export const BUILT_IN_THEME_IDS: readonly string[] = [
-  'plannotator', 'plannotator-graphite', 'plannotator-modern', 'simple', 'claude-plus', 'adwaita', 'andromeeda',
-  'aurora-x', 'ayu-dark', 'caffeine', 'catppuccin', 'cursor-hc', 'cursor', 'colorblind', 'tritanopia', 'dark-plus', 'doom-64',
-  'dracula', 'everforest', 'everforest-hard', 'everforest-soft', 'github', 'gruvbox', 'houston', 'kanagawa-dragon',
-  'kanagawa-lotus', 'kanagawa-wave', 'laserwave', 'material', 'cursor-midnight', 'min', 'monokai-pro', 'night-owl',
-  'nightfox', 'nord', 'one-dark-pro', 'one-light', 'paulmillr', 'plastic', 'poimandres', 'quantum-rose', 'red', 'rose-pine',
-  'slack', 'snazzy-light', 'soft-pop', 'solar-dusk', 'solarized', 'synthwave-84', 'terminal', 'tinacious',
-  'tokyo-night', 'tokyo-night-moon', 'vesper', 'vitesse', 'vitesse-black', 'neutral',
+  'plannotator',
+  'plannotator-graphite',
+  'plannotator-modern',
+  'simple',
+  'claude-plus',
+  'adwaita',
+  'andromeeda',
+  'aurora-x',
+  'ayu-dark',
+  'caffeine',
+  'catppuccin',
+  'cursor-hc',
+  'cursor',
+  'colorblind',
+  'tritanopia',
+  'dark-plus',
+  'doom-64',
+  'dracula',
+  'everforest',
+  'everforest-hard',
+  'everforest-soft',
+  'github',
+  'gruvbox',
+  'houston',
+  'kanagawa-dragon',
+  'kanagawa-lotus',
+  'kanagawa-wave',
+  'laserwave',
+  'material',
+  'cursor-midnight',
+  'min',
+  'monokai-pro',
+  'night-owl',
+  'nightfox',
+  'nord',
+  'one-dark-pro',
+  'one-light',
+  'paulmillr',
+  'plastic',
+  'poimandres',
+  'quantum-rose',
+  'red',
+  'rose-pine',
+  'slack',
+  'snazzy-light',
+  'soft-pop',
+  'solar-dusk',
+  'solarized',
+  'synthwave-84',
+  'terminal',
+  'tinacious',
+  'tokyo-night',
+  'tokyo-night-moon',
+  'vesper',
+  'vitesse',
+  'vitesse-black',
+  'neutral',
 ];
 /**
  * The built-ins that draw only one half (`modeSupport` in themeRegistry.ts; its
@@ -136,18 +186,50 @@ export const BUILT_IN_THEME_IDS: readonly string[] = [
  * reads it, so it never writes a half a page cannot draw.
  */
 const BUILT_IN_DARK_ONLY: ReadonlySet<string> = new Set([
-  'andromeeda', 'aurora-x', 'ayu-dark', 'cursor-hc', 'dracula', 'houston', 'kanagawa-dragon', 'kanagawa-wave',
-  'laserwave', 'cursor-midnight', 'monokai-pro', 'night-owl', 'nightfox', 'nord', 'one-dark-pro', 'paulmillr', 'plastic',
-  'poimandres', 'red', 'synthwave-84', 'terminal', 'tokyo-night-moon', 'vesper', 'vitesse-black',
+  'andromeeda',
+  'aurora-x',
+  'ayu-dark',
+  'cursor-hc',
+  'dracula',
+  'houston',
+  'kanagawa-dragon',
+  'kanagawa-wave',
+  'laserwave',
+  'cursor-midnight',
+  'monokai-pro',
+  'night-owl',
+  'nightfox',
+  'nord',
+  'one-dark-pro',
+  'paulmillr',
+  'plastic',
+  'poimandres',
+  'red',
+  'synthwave-84',
+  'terminal',
+  'tokyo-night-moon',
+  'vesper',
+  'vitesse-black',
 ]);
 const BUILT_IN_LIGHT_ONLY: ReadonlySet<string> = new Set([
-  'kanagawa-lotus', 'one-light', 'snazzy-light', 'tinacious',
+  'kanagawa-lotus',
+  'one-light',
+  'snazzy-light',
+  'tinacious',
 ]);
 
 /** A built-in's mode support, as the registry says it; undefined for an id that is not a built-in. */
-export function builtInThemeModeSupport(id: string): 'both' | 'dark-only' | 'light-only' | undefined {
-  if (!BUILT_IN_THEME_IDS.includes(id)) return undefined;
-  return BUILT_IN_DARK_ONLY.has(id) ? 'dark-only' : BUILT_IN_LIGHT_ONLY.has(id) ? 'light-only' : 'both';
+export function builtInThemeModeSupport(
+  id: string,
+): 'both' | 'dark-only' | 'light-only' | undefined {
+  if (!BUILT_IN_THEME_IDS.includes(id)) {
+    return undefined;
+  }
+  return BUILT_IN_DARK_ONLY.has(id)
+    ? 'dark-only'
+    : BUILT_IN_LIGHT_ONLY.has(id)
+      ? 'light-only'
+      : 'both';
 }
 
 /**
@@ -234,15 +316,27 @@ const ALPHA_SLASH = `(?:${SP}/${SP}(${NUM_OR_PCT}))?`;
 const ALPHA_COMMA = `(?:${SP},${SP}(${NUM_OR_PCT}))?`;
 
 const HEX_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const RGB_COMMA_RE = new RegExp(`^rgba?\\(${SP}(${NUM_OR_PCT})${SP},${SP}(${NUM_OR_PCT})${SP},${SP}(${NUM_OR_PCT})${ALPHA_COMMA}${SP}\\)$`);
-const RGB_SPACE_RE = new RegExp(`^rgba?\\(${SP}(${NUM_OR_PCT}) +(${NUM_OR_PCT}) +(${NUM_OR_PCT})${ALPHA_SLASH}${SP}\\)$`);
-const HSL_COMMA_RE = new RegExp(`^hsla?\\(${SP}(${HUE})${SP},${SP}(${PCT})${SP},${SP}(${PCT})${ALPHA_COMMA}${SP}\\)$`);
-const HSL_SPACE_RE = new RegExp(`^hsla?\\(${SP}(${HUE}) +(${PCT}) +(${PCT})${ALPHA_SLASH}${SP}\\)$`);
-const OKLCH_RE = new RegExp(`^oklch\\(${SP}(${NUM_OR_PCT}) +(${NUM_OR_PCT}) +(${HUE})${ALPHA_SLASH}${SP}\\)$`);
+const RGB_COMMA_RE = new RegExp(
+  `^rgba?\\(${SP}(${NUM_OR_PCT})${SP},${SP}(${NUM_OR_PCT})${SP},${SP}(${NUM_OR_PCT})${ALPHA_COMMA}${SP}\\)$`,
+);
+const RGB_SPACE_RE = new RegExp(
+  `^rgba?\\(${SP}(${NUM_OR_PCT}) +(${NUM_OR_PCT}) +(${NUM_OR_PCT})${ALPHA_SLASH}${SP}\\)$`,
+);
+const HSL_COMMA_RE = new RegExp(
+  `^hsla?\\(${SP}(${HUE})${SP},${SP}(${PCT})${SP},${SP}(${PCT})${ALPHA_COMMA}${SP}\\)$`,
+);
+const HSL_SPACE_RE = new RegExp(
+  `^hsla?\\(${SP}(${HUE}) +(${PCT}) +(${PCT})${ALPHA_SLASH}${SP}\\)$`,
+);
+const OKLCH_RE = new RegExp(
+  `^oklch\\(${SP}(${NUM_OR_PCT}) +(${NUM_OR_PCT}) +(${HUE})${ALPHA_SLASH}${SP}\\)$`,
+);
 
 /** True when `value` is exactly one colour this format accepts, and nothing else. */
 export function isThemeColour(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length === 0 || value.length > THEME_COLOUR_MAX) return false;
+  if (typeof value !== 'string' || value.length === 0 || value.length > THEME_COLOUR_MAX) {
+    return false;
+  }
   return (
     HEX_RE.test(value) ||
     RGB_COMMA_RE.test(value) ||
@@ -274,7 +368,8 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   return [f(0), f(8), f(4)];
 }
 
-const linearToSrgb = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+const linearToSrgb = (c: number) =>
+  c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
 const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 
 function oklabToRgb(L: number, A: number, B: number): [number, number, number] {
@@ -314,16 +409,25 @@ export function oklabToRgba(L: number, A: number, B: number, alpha = 1): Rgba {
 
 /** Parse a colour this format accepts; null for anything else. */
 export function parseThemeColour(value: unknown): Rgba | null {
-  if (!isThemeColour(value)) return null;
+  if (!isThemeColour(value)) {
+    return null;
+  }
   if (value.startsWith('#')) {
     let hex = value.slice(1);
-    if (hex.length <= 4) hex = [...hex].map((c) => c + c).join('');
+    if (hex.length <= 4) {
+      hex = [...hex].map((c) => c + c).join('');
+    }
     const byte = (i: number) => Number.parseInt(hex.slice(i, i + 2), 16) / 255;
     return { r: byte(0), g: byte(2), b: byte(4), a: hex.length === 8 ? byte(6) : 1 };
   }
   let m = RGB_COMMA_RE.exec(value) ?? RGB_SPACE_RE.exec(value);
   if (m) {
-    return { r: clamp01(unitOrPct(m[1]!, 255)), g: clamp01(unitOrPct(m[2]!, 255)), b: clamp01(unitOrPct(m[3]!, 255)), a: alphaOf(m[4]) };
+    return {
+      r: clamp01(unitOrPct(m[1]!, 255)),
+      g: clamp01(unitOrPct(m[2]!, 255)),
+      b: clamp01(unitOrPct(m[3]!, 255)),
+      a: alphaOf(m[4]),
+    };
   }
   m = HSL_COMMA_RE.exec(value) ?? HSL_SPACE_RE.exec(value);
   if (m) {
@@ -342,14 +446,19 @@ export function parseThemeColour(value: unknown): Rgba | null {
 
 /** `#rrggbb` (or `#rrggbbaa` when not opaque) of an sRGB colour. */
 export function rgbaToHex({ r, g, b, a }: Rgba): string {
-  const byte = (n: number) => Math.round(clamp01(n) * 255).toString(16).padStart(2, '0');
+  const byte = (n: number) =>
+    Math.round(clamp01(n) * 255)
+      .toString(16)
+      .padStart(2, '0');
   return `#${byte(r)}${byte(g)}${byte(b)}${a < 1 ? byte(a) : ''}`;
 }
 
 /** `top` drawn over `ground` (both sRGB; the result is opaque when the ground is). */
 export function compositeOver(top: Rgba, ground: Rgba): Rgba {
   const a = top.a + ground.a * (1 - top.a);
-  if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+  if (a === 0) {
+    return { r: 0, g: 0, b: 0, a: 0 };
+  }
   const mix = (t: number, g: number) => (t * top.a + g * ground.a * (1 - top.a)) / a;
   return { r: mix(top.r, ground.r), g: mix(top.g, ground.g), b: mix(top.b, ground.b), a };
 }
@@ -376,9 +485,13 @@ export interface ThemeFileProblem {
   message: string;
 }
 
-export type ThemeFileResult = { ok: true; theme: ThemeFile } | { ok: false; problem: ThemeFileProblem };
+export type ThemeFileResult =
+  { ok: true; theme: ThemeFile } | { ok: false; problem: ThemeFileProblem };
 
-const KNOWN_TOKENS: ReadonlySet<string> = new Set<string>([...THEME_TOKENS, ...OPTIONAL_THEME_TOKENS]);
+const KNOWN_TOKENS: ReadonlySet<string> = new Set<string>([
+  ...THEME_TOKENS,
+  ...OPTIONAL_THEME_TOKENS,
+]);
 const SYNTAX_KEY = 'syntax';
 const RULE_KEYS: ReadonlySet<string> = new Set(['scope', 'foreground', 'background', 'fontStyle']);
 /**
@@ -397,15 +510,29 @@ export function isSyntaxColour(value: unknown): value is string {
 
 /** A font style: "" or space-separated, each of THEME_FONT_STYLES at most once. */
 export function isSyntaxFontStyle(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
-  if (value === '') return true;
+  if (typeof value !== 'string') {
+    return false;
+  }
+  if (value === '') {
+    return true;
+  }
   const parts = value.split(' ');
-  return parts.length <= THEME_FONT_STYLES.length && new Set(parts).size === parts.length && parts.every((p) => (THEME_FONT_STYLES as readonly string[]).includes(p));
+  return (
+    parts.length <= THEME_FONT_STYLES.length &&
+    new Set(parts).size === parts.length &&
+    parts.every((p) => (THEME_FONT_STYLES as readonly string[]).includes(p))
+  );
 }
 
 /** One scope selector string. */
 export function isSyntaxScope(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= THEME_SCOPE_MAX && SCOPE_RE.test(value) && /[A-Za-z]/.test(value);
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= THEME_SCOPE_MAX &&
+    SCOPE_RE.test(value) &&
+    /[A-Za-z]/.test(value)
+  );
 }
 
 /**
@@ -413,42 +540,94 @@ export function isSyntaxScope(value: unknown): value is string {
  * known keys, every value checked) or the first problem, naming its field
  * (`dark.syntax[3].foreground`).
  */
-export function validateSyntaxRules(value: unknown, field: string): { ok: true; rules: ThemeSyntaxRule[] } | { ok: false; problem: ThemeFileProblem } {
-  const no = (f: string, message: string) => ({ ok: false as const, problem: { field: f, message } });
-  if (!Array.isArray(value)) return no(field, 'a list of code colour rules, like [{ "scope": "comment", "foreground": "#6a737d" }].');
-  if (value.length > THEME_SYNTAX_RULES_MAX) return no(field, `${value.length} rules; at most ${THEME_SYNTAX_RULES_MAX}.`);
+export function validateSyntaxRules(
+  value: unknown,
+  field: string,
+): { ok: true; rules: ThemeSyntaxRule[] } | { ok: false; problem: ThemeFileProblem } {
+  const no = (f: string, message: string) => ({
+    ok: false as const,
+    problem: { field: f, message },
+  });
+  if (!Array.isArray(value)) {
+    return no(
+      field,
+      'a list of code colour rules, like [{ "scope": "comment", "foreground": "#6a737d" }].',
+    );
+  }
+  if (value.length > THEME_SYNTAX_RULES_MAX) {
+    return no(field, `${value.length} rules; at most ${THEME_SYNTAX_RULES_MAX}.`);
+  }
   const rules: ThemeSyntaxRule[] = [];
   for (let i = 0; i < value.length; i++) {
     const at = `${field}[${i}]`;
     const rule = value[i];
-    if (!isPlainObject(rule)) return no(at, 'a rule is an object: { "scope", "foreground", "background", "fontStyle" }.');
+    if (!isPlainObject(rule)) {
+      return no(at, 'a rule is an object: { "scope", "foreground", "background", "fontStyle" }.');
+    }
     for (const key of Object.keys(rule)) {
-      if (!RULE_KEYS.has(key)) return no(`${at}.${key}`, 'not a rule field (scope, foreground, background, fontStyle).');
+      if (!RULE_KEYS.has(key)) {
+        return no(`${at}.${key}`, 'not a rule field (scope, foreground, background, fontStyle).');
+      }
     }
     const { scope, foreground, background, fontStyle } = rule;
     const scopes = Array.isArray(scope) ? scope : [scope];
-    if (scopes.length === 0 || scopes.length > THEME_SCOPES_PER_RULE_MAX || !scopes.every(isSyntaxScope)) {
-      return no(`${at}.scope`, `${shown(Array.isArray(scope) ? scopes.find((x) => !isSyntaxScope(x)) ?? scope : scope)} is not a scope: letters, digits and . _ - , : > | & ( ) * + and spaces, at most ${THEME_SCOPE_MAX}; a list holds at most ${THEME_SCOPES_PER_RULE_MAX}.`);
+    if (
+      scopes.length === 0 ||
+      scopes.length > THEME_SCOPES_PER_RULE_MAX ||
+      !scopes.every(isSyntaxScope)
+    ) {
+      return no(
+        `${at}.scope`,
+        `${shown(Array.isArray(scope) ? (scopes.find((x) => !isSyntaxScope(x)) ?? scope) : scope)} is not a scope: letters, digits and . _ - , : > | & ( ) * + and spaces, at most ${THEME_SCOPE_MAX}; a list holds at most ${THEME_SCOPES_PER_RULE_MAX}.`,
+      );
     }
-    const out: ThemeSyntaxRule = { scope: Array.isArray(scope) ? [...(scope as string[])] : (scope as string) };
-    for (const [key, v] of [['foreground', foreground], ['background', background]] as const) {
-      if (v === undefined) continue;
-      if (!isSyntaxColour(v)) return no(`${at}.${key}`, `${shown(v)} is not a code colour. Use #rgb, #rrggbb or #rrggbbaa.`);
+    const out: ThemeSyntaxRule = {
+      scope: Array.isArray(scope) ? [...(scope as string[])] : (scope as string),
+    };
+    for (const [key, v] of [
+      ['foreground', foreground],
+      ['background', background],
+    ] as const) {
+      if (v === undefined) {
+        continue;
+      }
+      if (!isSyntaxColour(v)) {
+        return no(
+          `${at}.${key}`,
+          `${shown(v)} is not a code colour. Use #rgb, #rrggbb or #rrggbbaa.`,
+        );
+      }
       out[key] = v;
     }
     if (fontStyle !== undefined) {
-      if (!isSyntaxFontStyle(fontStyle)) return no(`${at}.fontStyle`, `${shown(fontStyle)} is not a font style: "", or any of ${THEME_FONT_STYLES.join(', ')} separated by spaces.`);
+      if (!isSyntaxFontStyle(fontStyle)) {
+        return no(
+          `${at}.fontStyle`,
+          `${shown(fontStyle)} is not a font style: "", or any of ${THEME_FONT_STYLES.join(', ')} separated by spaces.`,
+        );
+      }
       out.fontStyle = fontStyle;
     }
-    if (out.foreground === undefined && out.background === undefined && out.fontStyle === undefined) {
+    if (
+      out.foreground === undefined &&
+      out.background === undefined &&
+      out.fontStyle === undefined
+    ) {
       return no(at, 'a rule sets a foreground, a background or a fontStyle.');
     }
     rules.push(out);
   }
   return { ok: true, rules };
 }
-const TOP_LEVEL_KEYS: ReadonlySet<string> = new Set([THEME_FILE_MARKER, 'id', 'name', 'dark', 'light']);
-const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const TOP_LEVEL_KEYS: ReadonlySet<string> = new Set([
+  THEME_FILE_MARKER,
+  'id',
+  'name',
+  'dark',
+  'light',
+]);
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 /**
@@ -459,16 +638,28 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
  * combining grapheme joiner, the Mongolian vowel separator and the
  * interlinear annotation marks.
  */
-export const INVISIBLE_NAME_CHARS = /[\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb]/g;
+export const INVISIBLE_NAME_CHARS =
+  /[\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb]/g;
 
 /** Show a refused value in a message: short, quoted, control characters visible. */
 function shown(value: unknown): string {
-  if (typeof value !== 'string') return value === null ? 'null' : Array.isArray(value) ? 'a list' : typeof value === 'object' ? 'an object' : String(value);
+  if (typeof value !== 'string') {
+    return value === null
+      ? 'null'
+      : Array.isArray(value)
+        ? 'a list'
+        : typeof value === 'object'
+          ? 'an object'
+          : String(value);
+  }
   const text = JSON.stringify(value.length > 40 ? `${value.slice(0, 40)}…` : value);
   return text;
 }
 
-const refuse = (field: string, message: string): ThemeFileResult => ({ ok: false, problem: { field, message } });
+const refuse = (field: string, message: string): ThemeFileResult => ({
+  ok: false,
+  problem: { field, message },
+});
 
 /** Is `id` a built-in palette's id? */
 export function isBuiltInThemeId(id: string): boolean {
@@ -482,59 +673,106 @@ export function isBuiltInThemeId(id: string): boolean {
  * The first problem found is returned, naming its field.
  */
 export function validateThemeFile(input: unknown): ThemeFileResult {
-  if (!isPlainObject(input)) return refuse('(file)', 'a theme file is one JSON object.');
+  if (!isPlainObject(input)) {
+    return refuse('(file)', 'a theme file is one JSON object.');
+  }
   if (input[THEME_FILE_MARKER] !== THEME_FILE_VERSION) {
-    return refuse(THEME_FILE_MARKER, `must be ${THEME_FILE_VERSION} (this says the file is a Plannotator theme).`);
+    return refuse(
+      THEME_FILE_MARKER,
+      `must be ${THEME_FILE_VERSION} (this says the file is a Plannotator theme).`,
+    );
   }
   for (const key of Object.keys(input)) {
-    if (!TOP_LEVEL_KEYS.has(key)) return refuse(key, 'not a theme file field (plannotatorTheme, id, name, dark, light).');
+    if (!TOP_LEVEL_KEYS.has(key)) {
+      return refuse(key, 'not a theme file field (plannotatorTheme, id, name, dark, light).');
+    }
   }
   const { id, name } = input;
   if (typeof id !== 'string' || !THEME_ID_PATTERN.test(id)) {
-    return refuse('id', `${shown(id)} is not a theme id: lowercase letters, digits and dashes, starting with a letter or digit, at most 64.`);
+    return refuse(
+      'id',
+      `${shown(id)} is not a theme id: lowercase letters, digits and dashes, starting with a letter or digit, at most 64.`,
+    );
   }
-  if (isBuiltInThemeId(id)) return refuse('id', `"${id}" is a built-in theme; pick another id.`);
-  if (typeof name !== 'string' || name.trim().length === 0 || name.length > THEME_NAME_MAX || CONTROL_CHARS.test(name) || new RegExp(INVISIBLE_NAME_CHARS.source).test(name)) {
-    return refuse('name', `${shown(name)} is not a theme name: 1 to ${THEME_NAME_MAX} characters on one line, with no invisible or text-direction characters.`);
+  if (isBuiltInThemeId(id)) {
+    return refuse('id', `"${id}" is a built-in theme; pick another id.`);
+  }
+  if (
+    typeof name !== 'string' ||
+    name.trim().length === 0 ||
+    name.length > THEME_NAME_MAX ||
+    CONTROL_CHARS.test(name) ||
+    new RegExp(INVISIBLE_NAME_CHARS.source).test(name)
+  ) {
+    return refuse(
+      'name',
+      `${shown(name)} is not a theme name: 1 to ${THEME_NAME_MAX} characters on one line, with no invisible or text-direction characters.`,
+    );
   }
   const theme: ThemeFile = { plannotatorTheme: 1, id, name: name.trim() };
   for (const half of ['dark', 'light'] as const) {
     const tokens = input[half];
-    if (tokens === undefined) continue;
-    if (!isPlainObject(tokens)) return refuse(half, 'an object of colours, like { "background": "#101418" }.');
+    if (tokens === undefined) {
+      continue;
+    }
+    if (!isPlainObject(tokens)) {
+      return refuse(half, 'an object of colours, like { "background": "#101418" }.');
+    }
     const out: ThemeFileHalfTokens = {};
     for (const [key, value] of Object.entries(tokens)) {
       if (key === SYNTAX_KEY) {
         const checked = validateSyntaxRules(value, `${half}.${SYNTAX_KEY}`);
-        if (!checked.ok) return { ok: false, problem: (checked as { problem: ThemeFileProblem }).problem };
-        if ((checked as { rules: ThemeSyntaxRule[] }).rules.length > 0) out.syntax = (checked as { rules: ThemeSyntaxRule[] }).rules;
+        if (!checked.ok) {
+          return { ok: false, problem: (checked as { problem: ThemeFileProblem }).problem };
+        }
+        if ((checked as { rules: ThemeSyntaxRule[] }).rules.length > 0) {
+          out.syntax = (checked as { rules: ThemeSyntaxRule[] }).rules;
+        }
         continue;
       }
       if (!KNOWN_TOKENS.has(key)) {
-        const hint = key.startsWith('--') && KNOWN_TOKENS.has(key.slice(2)) ? ` Write it without the leading --: "${key.slice(2)}".` : '';
-        return refuse(`${half}.${key}`, `not a theme colour.${hint || ` The colours: ${THEME_TOKENS.join(', ')}, and optionally ${OPTIONAL_THEME_TOKENS.join(', ')}; code colours go in "syntax".`}`);
+        const hint =
+          key.startsWith('--') && KNOWN_TOKENS.has(key.slice(2))
+            ? ` Write it without the leading --: "${key.slice(2)}".`
+            : '';
+        return refuse(
+          `${half}.${key}`,
+          `not a theme colour.${hint || ` The colours: ${THEME_TOKENS.join(', ')}, and optionally ${OPTIONAL_THEME_TOKENS.join(', ')}; code colours go in "syntax".`}`,
+        );
       }
       if (!isThemeColour(value)) {
-        return refuse(`${half}.${key}`, `${shown(value)} is not a colour. Use #rrggbb, rgb(), hsl() or oklch() with plain numbers.`);
+        return refuse(
+          `${half}.${key}`,
+          `${shown(value)} is not a colour. Use #rrggbb, rgb(), hsl() or oklch() with plain numbers.`,
+        );
       }
       out[key as ThemeToken] = value;
     }
     theme[half] = out;
   }
-  if (!theme.dark && !theme.light) return refuse('dark', 'a theme needs a "dark" half, a "light" half, or both.');
+  if (!theme.dark && !theme.light) {
+    return refuse('dark', 'a theme needs a "dark" half, a "light" half, or both.');
+  }
   return { ok: true, theme };
 }
 
 // --- Resolution and CSS -----------------------------------------------------
 
 /** Which halves a theme draws, as the registry says it (`modeSupport`). */
-export function themeFileModeSupport(theme: Pick<ThemeFile, 'dark' | 'light'>): 'both' | 'dark-only' | 'light-only' {
-  if (theme.dark && theme.light) return 'both';
+export function themeFileModeSupport(
+  theme: Pick<ThemeFile, 'dark' | 'light'>,
+): 'both' | 'dark-only' | 'light-only' {
+  if (theme.dark && theme.light) {
+    return 'both';
+  }
   return theme.dark ? 'dark-only' : 'light-only';
 }
 
 /** One half's full token table: the file's colours, and the default theme's for the rest (code colours are not tokens). */
-export function resolveThemeHalf(tokens: ThemeFileHalfTokens | undefined, half: ThemeFileHalf): ThemeTokens {
+export function resolveThemeHalf(
+  tokens: ThemeFileHalfTokens | undefined,
+  half: ThemeFileHalf,
+): ThemeTokens {
   const { syntax: _syntax, ...colours } = tokens ?? {};
   return { ...DEFAULT_THEME_TOKENS[half], ...colours };
 }
@@ -552,11 +790,17 @@ export interface ThemeSyntaxHalf {
 }
 
 /** A theme's code colours, per half that has them (`/plannotator-themes.js?syntax=<id>`). */
-export function themeSyntaxPayload(theme: ThemeFile): Partial<Record<ThemeFileHalf, ThemeSyntaxHalf>> {
+export function themeSyntaxPayload(
+  theme: ThemeFile,
+): Partial<Record<ThemeFileHalf, ThemeSyntaxHalf>> {
   const out: Partial<Record<ThemeFileHalf, ThemeSyntaxHalf>> = {};
   for (const half of themeSyntaxHalves(theme)) {
     const tokens = resolveThemeHalf(theme[half], half);
-    out[half] = { foreground: tokens.foreground, background: tokens.background, rules: theme[half]!.syntax! };
+    out[half] = {
+      foreground: tokens.foreground,
+      background: tokens.background,
+      rules: theme[half]!.syntax!,
+    };
   }
   return out;
 }
@@ -567,12 +811,27 @@ export function themeSyntaxPayload(theme: ThemeFile): Partial<Record<ThemeFileHa
  * passes the validators or the whole half is refused (null). The highlighter
  * colours whatever no rule names in the half's foreground.
  */
-export function syntaxTextMateTheme(name: string, half: ThemeFileHalf, value: unknown): { name: string; type: ThemeFileHalf; colors: Record<string, string>; tokenColors: unknown[] } | null {
-  if (!isPlainObject(value)) return null;
+export function syntaxTextMateTheme(
+  name: string,
+  half: ThemeFileHalf,
+  value: unknown,
+): {
+  name: string;
+  type: ThemeFileHalf;
+  colors: Record<string, string>;
+  tokenColors: unknown[];
+} | null {
+  if (!isPlainObject(value)) {
+    return null;
+  }
   const { foreground, background, rules } = value;
-  if (!isThemeColour(foreground) || !isThemeColour(background)) return null;
+  if (!isThemeColour(foreground) || !isThemeColour(background)) {
+    return null;
+  }
   const checked = validateSyntaxRules(rules, 'syntax');
-  if (!checked.ok) return null;
+  if (!checked.ok) {
+    return null;
+  }
   const kept = (checked as { rules: ThemeSyntaxRule[] }).rules;
   const fg = isSyntaxColour(foreground) ? foreground : rgbaToHex(parseThemeColour(foreground)!);
   const bg = isSyntaxColour(background) ? background : rgbaToHex(parseThemeColour(background)!);
@@ -596,8 +855,12 @@ export function missingThemeTokens(tokens: Partial<ThemeTokens> | undefined): Th
 function cssBlock(selector: string, tokens: ThemeTokens): string {
   const lines: string[] = [];
   for (const [key, value] of Object.entries(tokens)) {
-    if (!KNOWN_TOKENS.has(key)) throw new Error(`theme css: ${key} is not a theme colour`);
-    if (!isThemeColour(value)) throw new Error(`theme css: ${key} is not a colour`);
+    if (!KNOWN_TOKENS.has(key)) {
+      throw new Error(`theme css: ${key} is not a theme colour`);
+    }
+    if (!isThemeColour(value)) {
+      throw new Error(`theme css: ${key} is not a colour`);
+    }
     lines.push(`  --${key}: ${value};`);
   }
   return `${selector} {\n${lines.join('\n')}\n}`;
@@ -610,11 +873,17 @@ function cssBlock(selector: string, tokens: ThemeTokens): string {
  * id or colour, so a value that slipped past validation never reaches a page.
  */
 export function themeFileCss(theme: ThemeFile): string {
-  if (!THEME_ID_PATTERN.test(theme.id) || isBuiltInThemeId(theme.id)) throw new Error(`theme css: bad id ${JSON.stringify(theme.id)}`);
+  if (!THEME_ID_PATTERN.test(theme.id) || isBuiltInThemeId(theme.id)) {
+    throw new Error(`theme css: bad id ${JSON.stringify(theme.id)}`);
+  }
   const base = `.theme-${theme.id}`;
   const app = `${base} {\n${APP_FONT_AND_RADIUS.map((line) => `  ${line};`).join('\n')}\n}`;
   if (theme.dark && theme.light) {
-    return [app, cssBlock(base, resolveThemeHalf(theme.dark, 'dark')), cssBlock(`${base}.light`, resolveThemeHalf(theme.light, 'light'))].join('\n');
+    return [
+      app,
+      cssBlock(base, resolveThemeHalf(theme.dark, 'dark')),
+      cssBlock(`${base}.light`, resolveThemeHalf(theme.light, 'light')),
+    ].join('\n');
   }
   const only: ThemeFileHalf = theme.dark ? 'dark' : 'light';
   return [app, cssBlock(base, resolveThemeHalf(theme[only], only))].join('\n');
@@ -640,7 +909,13 @@ export interface CustomThemeInfo {
 }
 
 function swatchesOf(tokens: ThemeTokens): ThemeSwatches {
-  return { primary: tokens.primary, secondary: tokens.secondary, accent: tokens.accent, background: tokens.background, foreground: tokens.foreground };
+  return {
+    primary: tokens.primary,
+    secondary: tokens.secondary,
+    accent: tokens.accent,
+    background: tokens.background,
+    foreground: tokens.foreground,
+  };
 }
 
 /** The registry entry for a theme file (a one-half theme shows the same swatches for both). */
@@ -649,21 +924,51 @@ export function customThemeInfo(theme: ThemeFile): CustomThemeInfo {
   const dark = theme.dark ? swatchesOf(resolveThemeHalf(theme.dark, 'dark')) : undefined;
   const light = theme.light ? swatchesOf(resolveThemeHalf(theme.light, 'light')) : undefined;
   const syntax = themeSyntaxHalves(theme);
-  return { id: theme.id, name: theme.name, modeSupport, colors: { dark: (dark ?? light)!, light: (light ?? dark)! }, ...(syntax.length > 0 ? { syntax } : {}) };
+  return {
+    id: theme.id,
+    name: theme.name,
+    modeSupport,
+    colors: { dark: (dark ?? light)!, light: (light ?? dark)! },
+    ...(syntax.length > 0 ? { syntax } : {}),
+  };
 }
 
 /** Validate one registry entry as the page receives it (the page checks again: it is data from a script). */
 export function isCustomThemeInfo(value: unknown): value is CustomThemeInfo {
-  if (!isPlainObject(value)) return false;
+  if (!isPlainObject(value)) {
+    return false;
+  }
   const { id, name, modeSupport, colors, syntax } = value;
-  if (typeof id !== 'string' || !THEME_ID_PATTERN.test(id) || isBuiltInThemeId(id)) return false;
-  if (syntax !== undefined && !(Array.isArray(syntax) && syntax.length <= 2 && syntax.every((h) => h === 'dark' || h === 'light'))) return false;
-  if (typeof name !== 'string' || name.length === 0 || name.length > THEME_NAME_MAX) return false;
-  if (modeSupport !== 'both' && modeSupport !== 'dark-only' && modeSupport !== 'light-only') return false;
-  if (!isPlainObject(colors)) return false;
+  if (typeof id !== 'string' || !THEME_ID_PATTERN.test(id) || isBuiltInThemeId(id)) {
+    return false;
+  }
+  if (
+    syntax !== undefined &&
+    !(
+      Array.isArray(syntax) &&
+      syntax.length <= 2 &&
+      syntax.every((h) => h === 'dark' || h === 'light')
+    )
+  ) {
+    return false;
+  }
+  if (typeof name !== 'string' || name.length === 0 || name.length > THEME_NAME_MAX) {
+    return false;
+  }
+  if (modeSupport !== 'both' && modeSupport !== 'dark-only' && modeSupport !== 'light-only') {
+    return false;
+  }
+  if (!isPlainObject(colors)) {
+    return false;
+  }
   return (['dark', 'light'] as const).every((half) => {
     const sw = colors[half];
-    return isPlainObject(sw) && (['primary', 'secondary', 'accent', 'background', 'foreground'] as const).every((k) => isThemeColour(sw[k]));
+    return (
+      isPlainObject(sw) &&
+      (['primary', 'secondary', 'accent', 'background', 'foreground'] as const).every((k) =>
+        isThemeColour(sw[k]),
+      )
+    );
   });
 }
 
@@ -671,11 +976,15 @@ export function isCustomThemeInfo(value: unknown): value is CustomThemeInfo {
 export function bodyTextContrast(theme: ThemeFile): { half: ThemeFileHalf; ratio: number }[] {
   const out: { half: ThemeFileHalf; ratio: number }[] = [];
   for (const half of ['dark', 'light'] as const) {
-    if (!theme[half]) continue;
+    if (!theme[half]) {
+      continue;
+    }
     const tokens = resolveThemeHalf(theme[half], half);
     const fg = parseThemeColour(tokens.foreground);
     const bg = parseThemeColour(tokens.background);
-    if (fg && bg) out.push({ half, ratio: contrastRatio(fg, bg) });
+    if (fg && bg) {
+      out.push({ half, ratio: contrastRatio(fg, bg) });
+    }
   }
   return out;
 }

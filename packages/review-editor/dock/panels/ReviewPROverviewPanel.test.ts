@@ -34,7 +34,16 @@ describe('getPRDiscussionCount', () => {
         { id: 'body', author: 'd', state: 'COMMENTED', body: 'note', submittedAt: '' },
       ],
       reviewThreads: [
-        { id: 'empty', isResolved: false, isOutdated: false, path: 'a.ts', line: 1, startLine: null, diffSide: 'RIGHT', comments: [] },
+        {
+          id: 'empty',
+          isResolved: false,
+          isOutdated: false,
+          path: 'a.ts',
+          line: 1,
+          startLine: null,
+          diffSide: 'RIGHT',
+          comments: [],
+        },
         {
           id: 'thread',
           isResolved: false,

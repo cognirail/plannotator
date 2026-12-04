@@ -28,7 +28,9 @@ const MAX_REJECTED = 150;
 export function readPowerUpRejected(): readonly string[] {
   try {
     const parsed = JSON.parse(storage.getItem(REJECTED_KEY) ?? '[]') as unknown;
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string' && /^[0-9a-f]{16}$/.test(id)) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string' && /^[0-9a-f]{16}$/.test(id))
+      : [];
   } catch {
     return [];
   }

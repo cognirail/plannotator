@@ -16,23 +16,99 @@
  * browser-safe.
  */
 
-import { checkGhAuth, getGhUser, fetchGhPR, fetchGhPRContext, fetchGhRequestedReviewers, fetchGhPRFileContent, fetchGhPRFileBytes, submitGhPRReview, foldFileLevelComments, fetchGhPRViewedFiles, markGhFilesViewed, fetchGhPRStack, fetchGhPRList, fetchGhPRTree, upsertGhDescriptionSection, upsertGhMarkedComment } from "./pr-github";
-import { checkGlAuth, getGlUser, fetchGlMR, fetchGlMRContext, fetchGlFileContent, fetchGlFileBytes, submitGlMRReview, fetchGlTree, upsertGlDescriptionSection, upsertGlMarkedNote } from "./pr-gitlab";
-import { fetchGlMRList, fetchGlMRStack } from "./pr-gitlab-stack";
-import { checkBbAuth, getBbUser, fetchBbPR, fetchBbPRContext, fetchBbFileContent, fetchBbFileBytes, submitBbPRReview, fetchBbPRList, fetchBbTree } from "./pr-bitbucket";
-import { checkFjAuth, getFjUser, fetchFjPR, fetchFjPRContext, fetchFjFileContent, fetchFjFileBytes, submitFjPRReview, fetchFjPRList, fetchFjTree } from "./pr-forgejo";
-import { ensureGhPRAccess, ghScopedRuntime } from "./pr-github-account";
-import type { PRMarkedCommentInput, PRMarkedResult, PRMarkedSectionInput } from "./pr-marked";
-import type { BitbucketPRRef, ForgejoPRRef, GithubPRRef, GitlabMRRef, Platform, PRAuthResult, PRFileBytesResult, PRRuntime, PRRef, PRMetadata, PRContext, PRReviewFileComment, PRReviewFileLevelComment, PRReviewAction, PRReviewSubmissionResult, PRStackTree, PRListItem, PRTreeResult } from "./pr-types";
+import {
+  checkGhAuth,
+  getGhUser,
+  fetchGhPR,
+  fetchGhPRContext,
+  fetchGhRequestedReviewers,
+  fetchGhPRFileContent,
+  fetchGhPRFileBytes,
+  submitGhPRReview,
+  foldFileLevelComments,
+  fetchGhPRViewedFiles,
+  markGhFilesViewed,
+  fetchGhPRStack,
+  fetchGhPRList,
+  fetchGhPRTree,
+  upsertGhDescriptionSection,
+  upsertGhMarkedComment,
+} from './pr-github';
+import {
+  checkGlAuth,
+  getGlUser,
+  fetchGlMR,
+  fetchGlMRContext,
+  fetchGlFileContent,
+  fetchGlFileBytes,
+  submitGlMRReview,
+  fetchGlTree,
+  upsertGlDescriptionSection,
+  upsertGlMarkedNote,
+} from './pr-gitlab';
+import { fetchGlMRList, fetchGlMRStack } from './pr-gitlab-stack';
+import {
+  checkBbAuth,
+  getBbUser,
+  fetchBbPR,
+  fetchBbPRContext,
+  fetchBbFileContent,
+  fetchBbFileBytes,
+  submitBbPRReview,
+  fetchBbPRList,
+  fetchBbTree,
+} from './pr-bitbucket';
+import {
+  checkFjAuth,
+  getFjUser,
+  fetchFjPR,
+  fetchFjPRContext,
+  fetchFjFileContent,
+  fetchFjFileBytes,
+  submitFjPRReview,
+  fetchFjPRList,
+  fetchFjTree,
+} from './pr-forgejo';
+import { ensureGhPRAccess, ghScopedRuntime } from './pr-github-account';
+import type { PRMarkedCommentInput, PRMarkedResult, PRMarkedSectionInput } from './pr-marked';
+import type {
+  BitbucketPRRef,
+  ForgejoPRRef,
+  GithubPRRef,
+  GitlabMRRef,
+  Platform,
+  PRAuthResult,
+  PRFileBytesResult,
+  PRRuntime,
+  PRRef,
+  PRMetadata,
+  PRContext,
+  PRReviewFileComment,
+  PRReviewFileLevelComment,
+  PRReviewAction,
+  PRReviewSubmissionResult,
+  PRStackTree,
+  PRListItem,
+  PRTreeResult,
+} from './pr-types';
 
 // Re-export the browser-safe surface so server callers can keep using
 // pr-provider as a single facade. Browser code imports from pr-types
 // directly to avoid pulling pr-github / pr-gitlab into the client bundle.
-export * from "./pr-types";
+export * from './pr-types';
 // GitLab's JSON diff entries as one unified patch (the Inbox's stack diff reads a compare through it).
-export { entryMissingContent as glEntryMissingContent, parsePaginatedArray, reconstructPatch as reconstructGitlabPatch, type GitLabDiffEntry } from "./pr-gitlab";
-export { entryMissingContent as ghEntryMissingContent, reconstructGhPatch, type GitHubFileEntry } from "./pr-github";
-export { fetchBbPRCard } from "./pr-bitbucket";
+export {
+  entryMissingContent as glEntryMissingContent,
+  parsePaginatedArray,
+  reconstructPatch as reconstructGitlabPatch,
+  type GitLabDiffEntry,
+} from './pr-gitlab';
+export {
+  entryMissingContent as ghEntryMissingContent,
+  reconstructGhPatch,
+  type GitHubFileEntry,
+} from './pr-github';
+export { fetchBbPRCard } from './pr-bitbucket';
 
 // --- Provider contract ---
 
@@ -44,10 +120,24 @@ export interface PRProvider<R extends PRRef = PRRef> {
    */
   checkAuth(runtime: PRRuntime, ref: R): Promise<PRAuthResult | void>;
   getUser(runtime: PRRuntime, ref: R): Promise<string | null>;
-  fetchPR(runtime: PRRuntime, ref: R): Promise<{ metadata: PRMetadata; rawPatch: string; patchIncomplete?: boolean }>;
+  fetchPR(
+    runtime: PRRuntime,
+    ref: R,
+  ): Promise<{ metadata: PRMetadata; rawPatch: string; patchIncomplete?: boolean }>;
   fetchContext(runtime: PRRuntime, ref: R): Promise<PRContext>;
-  fetchFileContent(runtime: PRRuntime, ref: R, sha: string, filePath: string): Promise<string | null>;
-  fetchFileBytes(runtime: PRRuntime, ref: R, sha: string, filePath: string, maxBytes: number): Promise<PRFileBytesResult>;
+  fetchFileContent(
+    runtime: PRRuntime,
+    ref: R,
+    sha: string,
+    filePath: string,
+  ): Promise<string | null>;
+  fetchFileBytes(
+    runtime: PRRuntime,
+    ref: R,
+    sha: string,
+    filePath: string,
+    maxBytes: number,
+  ): Promise<PRFileBytesResult>;
   submitReview(
     runtime: PRRuntime,
     ref: R,
@@ -59,7 +149,13 @@ export interface PRProvider<R extends PRRef = PRRef> {
   ): Promise<PRReviewSubmissionResult>;
   /** Server-side per-file viewed state. Absent: no viewed sync. */
   fetchViewedFiles?(runtime: PRRuntime, ref: R): Promise<Record<string, boolean>>;
-  markFilesViewed?(runtime: PRRuntime, ref: R, prNodeId: string, filePaths: string[], viewed: boolean): Promise<void>;
+  markFilesViewed?(
+    runtime: PRRuntime,
+    ref: R,
+    prNodeId: string,
+    filePaths: string[],
+    viewed: boolean,
+  ): Promise<void>;
   /** Stack discovery. Absent: the client falls back to a branch-inferred stack. */
   fetchStack?(runtime: PRRuntime, ref: R, metadata: PRMetadata): Promise<PRStackTree | null>;
   /** Recent PRs for the switcher. Absent: an empty list. */
@@ -70,9 +166,17 @@ export interface PRProvider<R extends PRRef = PRRef> {
    * The person's own comment that starts with a marker line, edited in place, else posted (pr-marked.ts; the Inbox's
    * Post decisions). Absent: the platform can't take one (Bitbucket today).
    */
-  upsertMarkedComment?(runtime: PRRuntime, ref: R, input: PRMarkedCommentInput): Promise<PRMarkedResult>;
+  upsertMarkedComment?(
+    runtime: PRRuntime,
+    ref: R,
+    input: PRMarkedCommentInput,
+  ): Promise<PRMarkedResult>;
   /** A section of the PR's description between two markers, replaced in place or added at the end. Absent: not offered. */
-  upsertDescriptionSection?(runtime: PRRuntime, ref: R, input: PRMarkedSectionInput): Promise<PRMarkedResult>;
+  upsertDescriptionSection?(
+    runtime: PRRuntime,
+    ref: R,
+    input: PRMarkedSectionInput,
+  ): Promise<PRMarkedResult>;
 }
 
 const githubProvider: PRProvider<GithubPRRef> = {
@@ -120,7 +224,14 @@ const bitbucketProvider: PRProvider<BitbucketPRRef> = {
   fetchFileContent: fetchBbFileContent,
   fetchFileBytes: fetchBbFileBytes,
   submitReview: (runtime, ref, headSha, action, body, fileComments, fileLevelComments) =>
-    submitBbPRReview(runtime, ref, headSha, action, foldFileLevelComments(body, fileLevelComments), fileComments),
+    submitBbPRReview(
+      runtime,
+      ref,
+      headSha,
+      action,
+      foldFileLevelComments(body, fileLevelComments),
+      fileComments,
+    ),
   fetchList: fetchBbPRList,
   fetchTree: fetchBbTree,
 };
@@ -134,7 +245,14 @@ const forgejoProvider: PRProvider<ForgejoPRRef> = {
   fetchFileBytes: fetchFjFileBytes,
   // File-level comments fold into the body: the review post anchors line comments only.
   submitReview: (runtime, ref, headSha, action, body, fileComments, fileLevelComments) =>
-    submitFjPRReview(runtime, ref, headSha, action, foldFileLevelComments(body, fileLevelComments), fileComments),
+    submitFjPRReview(
+      runtime,
+      ref,
+      headSha,
+      action,
+      foldFileLevelComments(body, fileLevelComments),
+      fileComments,
+    ),
   fetchList: fetchFjPRList,
   fetchTree: fetchFjTree,
 };
@@ -159,7 +277,7 @@ export function getPRProvider(ref: PRRef): PRProvider {
  * (chosen by `checkAuth`); otherwise the runtime as given.
  */
 function runtimeFor(runtime: PRRuntime, ref: PRRef): PRRuntime {
-  return ref.platform === "github" ? ghScopedRuntime(runtime, ref) : runtime;
+  return ref.platform === 'github' ? ghScopedRuntime(runtime, ref) : runtime;
 }
 
 // --- Dispatch Functions ---
@@ -179,10 +297,7 @@ export async function fetchPR(
   return getPRProvider(ref).fetchPR(runtimeFor(runtime, ref), ref);
 }
 
-export async function fetchPRContext(
-  runtime: PRRuntime,
-  ref: PRRef,
-): Promise<PRContext> {
+export async function fetchPRContext(runtime: PRRuntime, ref: PRRef): Promise<PRContext> {
   return getPRProvider(ref).fetchContext(runtimeFor(runtime, ref), ref);
 }
 
@@ -190,10 +305,18 @@ export async function fetchPRContext(
  * The context with who is asked to review. GitLab's context has them already; GitHub's take a read of their own, which
  * the code review app does not need (it never draws them), so its context stays one read shorter.
  */
-export async function fetchPRContextWithReviewers(runtime: PRRuntime, ref: PRRef): Promise<PRContext> {
-  if (ref.platform !== "github") return fetchPRContext(runtime, ref);
+export async function fetchPRContextWithReviewers(
+  runtime: PRRuntime,
+  ref: PRRef,
+): Promise<PRContext> {
+  if (ref.platform !== 'github') {
+    return fetchPRContext(runtime, ref);
+  }
   const scoped = runtimeFor(runtime, ref);
-  const [context, requestedReviewers] = await Promise.all([getPRProvider(ref).fetchContext(scoped, ref), fetchGhRequestedReviewers(scoped, ref)]);
+  const [context, requestedReviewers] = await Promise.all([
+    getPRProvider(ref).fetchContext(scoped, ref),
+    fetchGhRequestedReviewers(scoped, ref),
+  ]);
   return { ...context, requestedReviewers };
 }
 
@@ -237,7 +360,15 @@ export async function submitPRReview(
   fileComments: PRReviewFileComment[],
   fileLevelComments: PRReviewFileLevelComment[] = [],
 ): Promise<PRReviewSubmissionResult> {
-  return getPRProvider(ref).submitReview(runtimeFor(runtime, ref), ref, headSha, action, body, fileComments, fileLevelComments);
+  return getPRProvider(ref).submitReview(
+    runtimeFor(runtime, ref),
+    ref,
+    headSha,
+    action,
+    body,
+    fileComments,
+    fileLevelComments,
+  );
 }
 
 /**
@@ -266,7 +397,9 @@ export async function markPRFilesViewed(
   viewed: boolean,
 ): Promise<void> {
   const provider = getPRProvider(ref);
-  if (provider.markFilesViewed) return provider.markFilesViewed(runtimeFor(runtime, ref), ref, prNodeId, filePaths, viewed);
+  if (provider.markFilesViewed) {
+    return provider.markFilesViewed(runtimeFor(runtime, ref), ref, prNodeId, filePaths, viewed);
+  }
 }
 
 /**
@@ -285,10 +418,7 @@ export async function fetchPRStack(
   return provider.fetchStack ? provider.fetchStack(runtimeFor(runtime, ref), ref, metadata) : null;
 }
 
-export async function fetchPRList(
-  runtime: PRRuntime,
-  ref: PRRef,
-): Promise<PRListItem[]> {
+export async function fetchPRList(runtime: PRRuntime, ref: PRRef): Promise<PRListItem[]> {
   const provider = getPRProvider(ref);
   return provider.fetchList ? provider.fetchList(runtimeFor(runtime, ref), ref) : [];
 }
@@ -299,15 +429,27 @@ export function canPostMarkedText(ref: PRRef): boolean {
 }
 
 /** Post or update the person's marked comment (a GitLab note) on a PR. Throws on a platform without one. */
-export async function upsertPRMarkedComment(runtime: PRRuntime, ref: PRRef, input: PRMarkedCommentInput): Promise<PRMarkedResult> {
+export async function upsertPRMarkedComment(
+  runtime: PRRuntime,
+  ref: PRRef,
+  input: PRMarkedCommentInput,
+): Promise<PRMarkedResult> {
   const provider = getPRProvider(ref);
-  if (!provider.upsertMarkedComment) throw new Error(`Posting a comment on ${ref.platform} is not supported yet.`);
+  if (!provider.upsertMarkedComment) {
+    throw new Error(`Posting a comment on ${ref.platform} is not supported yet.`);
+  }
   return provider.upsertMarkedComment(runtimeFor(runtime, ref), ref, input);
 }
 
 /** Put a marked section in a PR's description. Throws on a platform without one. */
-export async function upsertPRDescriptionSection(runtime: PRRuntime, ref: PRRef, input: PRMarkedSectionInput): Promise<PRMarkedResult> {
+export async function upsertPRDescriptionSection(
+  runtime: PRRuntime,
+  ref: PRRef,
+  input: PRMarkedSectionInput,
+): Promise<PRMarkedResult> {
   const provider = getPRProvider(ref);
-  if (!provider.upsertDescriptionSection) throw new Error(`Editing a description on ${ref.platform} is not supported yet.`);
+  if (!provider.upsertDescriptionSection) {
+    throw new Error(`Editing a description on ${ref.platform} is not supported yet.`);
+  }
   return provider.upsertDescriptionSection(runtimeFor(runtime, ref), ref, input);
 }

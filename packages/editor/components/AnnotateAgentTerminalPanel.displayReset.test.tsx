@@ -96,8 +96,9 @@ describe.if(hasDom)('agent terminal Display popover reset', () => {
       onSideChange: (side) => sideChanges.push(side),
     });
 
-    const rightOption = Array.from(document.querySelectorAll('button'))
-      .find((button) => button.textContent?.trim() === 'Right');
+    const rightOption = Array.from(document.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Right',
+    );
     if (!rightOption) throw new Error('Position "Right" option missing');
     await act(async () => rightOption.click());
 

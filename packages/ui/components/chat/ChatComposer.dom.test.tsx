@@ -13,10 +13,12 @@ const composerModule = hasDom ? await import('./ChatComposer') : null;
 
 let root: Root | null = null;
 let host: HTMLDivElement | null = null;
-const cleanups: Array<() => void> = [];
+const cleanups: (() => void)[] = [];
 
 afterEach(() => {
-  for (const cleanup of cleanups.splice(0)) cleanup();
+  for (const cleanup of cleanups.splice(0)) {
+    cleanup();
+  }
   act(() => root?.unmount());
   host?.remove();
   root = null;
@@ -32,15 +34,18 @@ function render(node: React.ReactNode) {
 
 function composer(props: Partial<ChatComposerProps> = {}) {
   const { ChatComposer } = composerModule!;
-  render(<ChatComposer value="hello" onChange={() => {}} onSend={() => {}} {...props} />);
+  render(<ChatComposer value='hello' onChange={() => {}} onSend={() => {}} {...props} />);
 }
 
 const field = () => document.querySelector('textarea')!;
-const button = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+const button = (name: string) =>
+  document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
 
 function keyDown(init: KeyboardEventInit & { keyCode?: number }) {
   const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
-  if (init.keyCode !== undefined) Object.defineProperty(event, 'keyCode', { value: init.keyCode });
+  if (init.keyCode !== undefined) {
+    Object.defineProperty(event, 'keyCode', { value: init.keyCode });
+  }
   act(() => {
     field().dispatchEvent(event);
   });
@@ -113,7 +118,7 @@ describe.if(hasDom)('the submit key stays in the box', () => {
     expect(heard).toEqual([]);
   });
 
-  test('Safari\'s Enter after a composition (keyCode 229, not composing) does not send', () => {
+  test("Safari's Enter after a composition (keyCode 229, not composing) does not send", () => {
     let sent = 0;
     composer({ onSend: () => (sent += 1) });
     const heard = listenAbove();
@@ -123,7 +128,7 @@ describe.if(hasDom)('the submit key stays in the box', () => {
     expect(heard).toEqual([]);
   });
 
-  test('other keys are the page\'s, so Escape can still reach it', () => {
+  test("other keys are the page's, so Escape can still reach it", () => {
     composer();
     const heard = listenAbove();
     keyDown({ key: 'Escape' });
@@ -181,7 +186,9 @@ describe.if(hasDom)('slots and states', () => {
     composer({ below: <span data-context>docs/plan.md</span>, toolbar: <span data-tool /> });
     const context = document.querySelector('[data-context]')!;
     const row = document.querySelector('[data-chat-composer-toolbar]')!;
-    expect(field().compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      field().compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(context.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(row.querySelector('[data-tool]')).not.toBeNull();
   });
@@ -211,7 +218,7 @@ describe.if(hasDom)('slots and states', () => {
     expect(sent).toBe(1);
   });
 
-  test('pasted files go to the host when it takes them, and stay the browser\'s when not', () => {
+  test("pasted files go to the host when it takes them, and stay the browser's when not", () => {
     const file = new File(['x'], 'a.txt', { type: 'text/plain' });
     const paste = () => {
       const event = new Event('paste', { bubbles: true, cancelable: true });

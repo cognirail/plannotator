@@ -23,8 +23,9 @@ describe('compact Plan foreground state', () => {
   });
 
   test('returns to the artifact when the header toggles the active tab', () => {
-    expect(toggleCompactPlanNavigator({ type: 'navigator', tab: 'versions' }, 'versions'))
-      .toBe(COMPACT_PLAN_ARTIFACT);
+    expect(toggleCompactPlanNavigator({ type: 'navigator', tab: 'versions' }, 'versions')).toBe(
+      COMPACT_PLAN_ARTIFACT,
+    );
   });
 
   test('keeps the remembered desktop panel out of compact arrival', () => {

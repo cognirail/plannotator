@@ -31,7 +31,9 @@ export function createThrottle(options: ThrottleOptions): Throttle {
         hits.delete(key);
         if (hits.size >= maxKeys) {
           const oldest = hits.keys().next().value;
-          if (oldest !== undefined) hits.delete(oldest);
+          if (oldest !== undefined) {
+            hits.delete(oldest);
+          }
         }
         hits.set(key, { start: at, count: 1 });
         return limit >= 1;

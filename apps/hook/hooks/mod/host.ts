@@ -7,34 +7,34 @@
  */
 
 export interface ProcessResult {
-  exitCode: number
-  stdout: string
-  stderr: string
+  exitCode: number;
+  stdout: string;
+  stderr: string;
 }
 
 export interface HttpResult {
-  status: number
-  ok: boolean
-  text: string
+  status: number;
+  ok: boolean;
+  text: string;
 }
 
 export interface TranscriptMessage {
-  role: 'user' | 'assistant'
-  text: string
+  role: 'user' | 'assistant';
+  text: string;
 }
 
 /** What this process loaded: the Inbox poll's `plugin` field. */
 export interface LoadedPluginInfo {
   /** plugin.json's version; null when unreadable. */
-  version: string | null
+  version: string | null;
   /** The plugin's folder (`$.plugin.root`); null when it could not be read. */
-  root: string | null
+  root: string | null;
   /** When the module loaded, ms since the epoch. */
-  loaded_at: number
+  loaded_at: number;
 }
 
 export interface TimerHandle {
-  cancel: () => void
+  cancel: () => void;
 }
 
 /**
@@ -47,50 +47,60 @@ export interface TimerHandle {
  */
 export class PromptDropped extends Error {
   constructor(readonly reason: string) {
-    super(reason)
-    this.name = 'PromptDropped'
+    super(reason);
+    this.name = 'PromptDropped';
   }
 }
 
 /** `$.prompt.submit`'s answer read: any `drop` rejects with `PromptDropped`; anything else is a prompt that went in. */
 export async function submitOrThrow(submit: () => Promise<unknown>): Promise<void> {
-  const result = (await submit()) as { drop?: unknown } | null | undefined
+  const result = (await submit()) as { drop?: unknown } | null | undefined;
   // Any `drop` the engine set (not undefined, null or false) is a refusal; only a string reason is kept as words.
-  if (result && typeof result === 'object' && 'drop' in result && result.drop !== undefined && result.drop !== null && result.drop !== false) {
-    throw new PromptDropped(typeof result.drop === 'string' ? result.drop : '')
+  if (
+    result &&
+    typeof result === 'object' &&
+    'drop' in result &&
+    result.drop !== undefined &&
+    result.drop !== null &&
+    result.drop !== false
+  ) {
+    throw new PromptDropped(typeof result.drop === 'string' ? result.drop : '');
   }
 }
 
 export interface Host {
-  now(): Promise<number>
+  now(): Promise<number>;
   /**
    * `$.clock.sleep`: counts against a hook's 10 s budget while it waits, so
    * never used inside one, except as a short bound raced against a `$` call
    * (inbox.ts `within`), aborted through `signal` the moment that call settles.
    */
-  sleep(ms: number, signal?: AbortSignal): Promise<void>
+  sleep(ms: number, signal?: AbortSignal): Promise<void>;
   /**
    * Resolve once any of `paths` exists, or after `timeoutMs`. Waits inside a
    * `$.process.run` call, which (unlike a `$.clock` wait) does not count
    * against a hook's budget.
    */
-  waitForAny(paths: readonly string[], timeoutMs: number): Promise<void>
-  every(ms: number, fn: () => void): TimerHandle
-  run(argv: readonly string[], init?: { cwd?: string; env?: Record<string, string>; stdin?: string; timeoutMs?: number }): Promise<ProcessResult>
-  readFile(path: string): Promise<string>
-  writeFile(path: string, text: string): Promise<void>
-  exists(path: string): Promise<boolean>
+  waitForAny(paths: readonly string[], timeoutMs: number): Promise<void>;
+  every(ms: number, fn: () => void): TimerHandle;
+  run(
+    argv: readonly string[],
+    init?: { cwd?: string; env?: Record<string, string>; stdin?: string; timeoutMs?: number },
+  ): Promise<ProcessResult>;
+  readFile(path: string): Promise<string>;
+  writeFile(path: string, text: string): Promise<void>;
+  exists(path: string): Promise<boolean>;
   /** Size in bytes, or null when the path is not a regular file. */
-  fileSize(path: string): Promise<number | null>
-  storeGet(key: string): Promise<unknown>
-  storeSet(key: string, value: unknown): Promise<void>
+  fileSize(path: string): Promise<number | null>;
+  storeGet(key: string): Promise<unknown>;
+  storeSet(key: string, value: unknown): Promise<void>;
   /**
    * `$.prompt.submit`: runs once the session is idle, read under the plugin's
    * name. Resolves once the turn was taken. Rejects with `PromptDropped` when
    * the engine refused the prompt (no turn started: try again after the
    * person's next input), and with any other error when it failed.
    */
-  submit(text: string): Promise<void>
+  submit(text: string): Promise<void>;
   /**
    * `$.session.append` of a user-role row (the model reads it; the person
    * does not see it as typed): in a running turn it is in the turn's next
@@ -99,14 +109,14 @@ export interface Host {
    * refused, or the engine has no `$.session.append`. Optional for hosts
    * (tests) that model an engine without it.
    */
-  appendUserRow?(text: string): Promise<void>
+  appendUserRow?(text: string): Promise<void>;
   /**
    * Whether this engine has `$.session.append` (a build that documents it;
    * `claude plugin validate` refuses reading `$.session.append` as a value,
    * so it is decided from the engine's version). Absent or false: Send now
    * is never advertised.
    */
-  sessionAppendAvailable?(): Promise<boolean>
+  sessionAppendAvailable?(): Promise<boolean>;
   /**
    * The plugin this process loaded: its plugin.json version, its folder
    * (`$.plugin.root`) and when the module loaded (ms). Read once per process.
@@ -114,39 +124,42 @@ export interface Host {
    * load a newer plugin. The engine's host always answers (with null parts
    * when a read failed); optional for test hosts, which then send nothing.
    */
-  loadedPlugin?(): Promise<LoadedPluginInfo | null>
+  loadedPlugin?(): Promise<LoadedPluginInfo | null>;
   /**
    * The prompt box's text now (`$.prompt.read()`; `''` where no box is drawn).
    * Optional: without it Plannotator never reloads itself (auto-reload.ts).
    */
-  readPrompt?(): Promise<string>
+  readPrompt?(): Promise<string>;
   /**
    * `$.command.run({ command: 'reload-plugins', args: 'plannotator' })`: queued
    * by the engine and run once the session is idle; rejects when the engine
    * refused it before it ran. Called only from a timer, never from a hook a
    * turn waits on. Optional: without it Plannotator never reloads itself.
    */
-  runReload?(): Promise<unknown>
+  runReload?(): Promise<unknown>;
   /** Claude Code's own version (`$.session.version()`'s `base`); null when unknown. Optional. */
-  engineVersion?(): Promise<string | null>
+  engineVersion?(): Promise<string | null>;
   /** `$.session.append` of a notice the transcript shows and the model never reads. */
-  appendNotice?(text: string): Promise<void>
+  appendNotice?(text: string): Promise<void>;
   /**
    * `$.env.set` of PLANNOTATOR_SESSION_PROJECT (INBOX_SESSION_PROJECT_ENV in
    * inbox.ts), which every process the session starts from then on inherits.
    * Optional: a test host without it exports nothing.
    */
-  setSessionProject?(value: string): Promise<void>
-  suggest(text: string): Promise<void>
-  status(text: string | undefined): void
-  log(text: string): void
-  toast(text: string): void
-  messages(): Promise<TranscriptMessage[]>
+  setSessionProject?(value: string): Promise<void>;
+  suggest(text: string): Promise<void>;
+  status(text: string | undefined): void;
+  log(text: string): void;
+  toast(text: string): void;
+  messages(): Promise<TranscriptMessage[]>;
   /** `body` absent for a GET. */
-  fetch(url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<HttpResult>
-  abortTurn(turnId: string): Promise<void>
-  randomHex(bytes: number): string
+  fetch(
+    url: string,
+    init: { method: string; headers: Record<string, string>; body?: string },
+  ): Promise<HttpResult>;
+  abortTurn(turnId: string): Promise<void>;
+  randomHex(bytes: number): string;
   /** A line in the mod's debug log (PLANNOTATOR_MOD_DEBUG=1); a no-op otherwise. */
-  debug(text: string): void
-  sha256(text: string): Promise<string>
+  debug(text: string): void;
+  sha256(text: string): Promise<string>;
 }

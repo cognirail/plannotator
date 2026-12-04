@@ -1,4 +1,7 @@
-import { compileReviewFileFilter, type ReviewFileFilter } from '@plannotator/shared/review-file-filter';
+import {
+  compileReviewFileFilter,
+  type ReviewFileFilter,
+} from '@plannotator/shared/review-file-filter';
 
 export interface RepoFileFilterRequest {
   id: number;
@@ -24,7 +27,9 @@ self.onmessage = async ({ data }: MessageEvent<RepoFileFilterRequest>) => {
   const { id, filter } = data;
   latestRequest = id;
 
-  if (data.paths) paths = data.paths;
+  if (data.paths) {
+    paths = data.paths;
+  }
 
   const source = paths;
   const matches = compileReviewFileFilter(filter);
@@ -39,13 +44,17 @@ self.onmessage = async ({ data }: MessageEvent<RepoFileFilterRequest>) => {
 
     for (let index = start; index < end; index++) {
       const path = source[index];
-      if (matches(path)) matching.push(path);
+      if (matches(path)) {
+        matching.push(path);
+      }
     }
 
     if (end < source.length) {
       // A newer filter request may have arrived while we scanned this batch.
       await yieldToEventLoop();
-      if (id !== latestRequest) return;
+      if (id !== latestRequest) {
+        return;
+      }
     }
   }
 

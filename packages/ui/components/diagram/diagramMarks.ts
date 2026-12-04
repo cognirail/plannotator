@@ -11,7 +11,11 @@ import { escapeAttributeValue } from '../comments/paintedMarks';
  * `(c, id) => { const marks = paintedMarksInContainer(c, id); return marks.length ? marks : diagramMarksInContainer(c, id); }`.
  */
 export function diagramMarksInContainer(container: HTMLElement, id: string): HTMLElement[] {
-  return [...container.querySelectorAll<HTMLElement>(`[data-diagram-mark="${escapeAttributeValue(id)}"] > div`)];
+  return [
+    ...container.querySelectorAll<HTMLElement>(
+      `[data-diagram-mark="${escapeAttributeValue(id)}"] > div`,
+    ),
+  ];
 }
 
 /**
@@ -23,10 +27,15 @@ export function diagramMarksInContainer(container: HTMLElement, id: string): HTM
  *
  * For `CommentsBeside`'s `marksOf`: `(c, id) => { const pin = nativeDiagramPinInContainer(c, id); return pin ? [pin] : []; }`.
  */
-export function nativeDiagramPinInContainer(container: ParentNode, commentId: string): HTMLElement | null {
+export function nativeDiagramPinInContainer(
+  container: ParentNode,
+  commentId: string,
+): HTMLElement | null {
   // Compared, not put into a selector: any id works, whatever characters it holds.
   for (const pin of container.querySelectorAll<HTMLElement>('[data-native-comment]')) {
-    if (pin.getAttribute('data-native-comment') === commentId) return pin;
+    if (pin.getAttribute('data-native-comment') === commentId) {
+      return pin;
+    }
   }
   return null;
 }

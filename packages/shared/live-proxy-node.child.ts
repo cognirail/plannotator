@@ -17,25 +17,25 @@
  * exits by itself with code 3 once nothing is left open.
  */
 
-import { startLiveAppProxyNode } from "./live-proxy-node";
+import { startLiveAppProxyNode } from './live-proxy-node';
 
 const targetUrl = process.env.LIVE_PROXY_TARGET;
 if (!targetUrl) {
-  throw new Error("LIVE_PROXY_TARGET is required");
+  throw new Error('LIVE_PROXY_TARGET is required');
 }
 
 try {
   const proxy = await startLiveAppProxyNode({
     targetUrl,
-    editorOrigins: (process.env.LIVE_PROXY_EDITOR_ORIGINS ?? "").split(",").filter(Boolean),
-    bridgeJs: process.env.LIVE_PROXY_BRIDGE ?? "// bridge",
+    editorOrigins: (process.env.LIVE_PROXY_EDITOR_ORIGINS ?? '').split(',').filter(Boolean),
+    bridgeJs: process.env.LIVE_PROXY_BRIDGE ?? '// bridge',
   });
-  process.stdout.write(JSON.stringify({ port: proxy.port }) + "\n");
+  process.stdout.write(JSON.stringify({ port: proxy.port }) + '\n');
 } catch (error) {
   // A failed start is reported, and the process is left to end by itself:
   // it exits only if the failed start left no listener (or other handle)
   // open, which is what the port tests check.
   const { name, message } = error instanceof Error ? error : new Error(String(error));
-  process.stdout.write(JSON.stringify({ error: { name, message } }) + "\n");
+  process.stdout.write(JSON.stringify({ error: { name, message } }) + '\n');
   process.exitCode = 3;
 }

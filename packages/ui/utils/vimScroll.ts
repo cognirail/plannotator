@@ -1,7 +1,4 @@
-import {
-  getScrollViewportRect,
-  offsetScrollViewport,
-} from '../hooks/useScrollViewport';
+import { getScrollViewportRect, offsetScrollViewport } from '../hooks/useScrollViewport';
 
 /**
  * Keep the Vim cursor clear of the HUD bands that hug the viewport edges.
@@ -59,7 +56,9 @@ export function computeVimScrollDelta(
   const safeBottom = viewport.height - band.bottomMargin;
 
   // Behind the top HUD → scroll up just enough to reach the top margin.
-  if (relativeTop < safeTop) return relativeTop - safeTop;
+  if (relativeTop < safeTop) {
+    return relativeTop - safeTop;
+  }
 
   // Behind the bottom HUD → scroll down, but never past the point where the
   // target's top would slip under the top margin.
@@ -101,11 +100,15 @@ function vimHudBandTop(element: HTMLElement): number | undefined {
   const tops: number[] = [];
   if (keyHud && keyHud.getAttribute('data-expanded') !== 'true') {
     const rect = keyHud.getBoundingClientRect();
-    if (rect.height > 0) tops.push(rect.top);
+    if (rect.height > 0) {
+      tops.push(rect.top);
+    }
   }
   if (badge) {
     const rect = badge.getBoundingClientRect();
-    if (rect.height > 0) tops.push(rect.top);
+    if (rect.height > 0) {
+      tops.push(rect.top);
+    }
   }
   return tops.length > 0 ? Math.min(...tops) : undefined;
 }
@@ -138,30 +141,34 @@ export function scrollVimTargetIntoView(
 
   const viewportRect = getScrollViewportRect(viewport);
   const targetRect = element.getBoundingClientRect();
-  if (targetRect.height === 0 && targetRect.width === 0) return;
+  if (targetRect.height === 0 && targetRect.width === 0) {
+    return;
+  }
 
   const margin = resolveVimScrollMargin(viewportRect.height);
   const stickyBottom = viewport
     .querySelector<HTMLElement>('[data-viewer-document-header], [data-sticky-actions]')
     ?.getBoundingClientRect().bottom;
-  const topMargin = stickyBottom !== undefined
-    ? Math.max(margin, stickyBottom - viewportRect.top + 8)
-    : margin;
+  const topMargin =
+    stickyBottom !== undefined ? Math.max(margin, stickyBottom - viewportRect.top + 8) : margin;
 
   // Mirror of the top band: keep the caret above the floating HUD by the same
   // 8px gap. The HUD rect wins over the ratio band whenever it is larger (the
   // key HUD needs ~238px, well past the 160px clamp) and is allowed to shrink
   // past it when only the small mode pill floats (floor: the minimum margin).
   const hudTop = vimHudBandTop(element);
-  const bottomMargin = hudTop !== undefined
-    ? Math.max(VIM_SCROLL_MARGIN_MIN, viewportRect.bottom - hudTop + 8)
-    : margin;
+  const bottomMargin =
+    hudTop !== undefined
+      ? Math.max(VIM_SCROLL_MARGIN_MIN, viewportRect.bottom - hudTop + 8)
+      : margin;
 
   const delta = computeVimScrollDelta(
     { top: viewportRect.top, height: viewportRect.height },
     { top: targetRect.top, bottom: targetRect.bottom },
     { topMargin, bottomMargin },
   );
-  if (delta === 0) return;
+  if (delta === 0) {
+    return;
+  }
   offsetScrollViewport(viewport, delta);
 }

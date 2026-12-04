@@ -11,11 +11,16 @@ describe('shareFragmentValue', () => {
     const payload = await compress({ p: '# Plan', a: [] });
     for (const tail of [').', '.', ',', ';', ':', ']', '>', '"', "'"]) {
       expect(shareFragmentValue(`abc-DEF_123${tail}`)).toBe('abc-DEF_123');
-      expect(await decompress(shareFragmentValue(`${payload}${tail}`))).toEqual({ p: '# Plan', a: [] });
+      expect(await decompress(shareFragmentValue(`${payload}${tail}`))).toEqual({
+        p: '# Plan',
+        a: [],
+      });
     }
   });
 
   test('a value that is not base64url keeps every character', () => {
-    for (const value of ['abc-DEF_123', 'a+b/c=.', 'notes (v2).', '']) expect(shareFragmentValue(value)).toBe(value);
+    for (const value of ['abc-DEF_123', 'a+b/c=.', 'notes (v2).', '']) {
+      expect(shareFragmentValue(value)).toBe(value);
+    }
   });
 });

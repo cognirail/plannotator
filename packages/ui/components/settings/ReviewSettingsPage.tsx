@@ -34,8 +34,18 @@ import type { TokenHoverDelay } from '@plannotator/core/token-hover';
 import type { PackageChangesSetting } from '../../hooks/usePackageChangesSetting';
 import { loadDiffFont } from '../../utils/diffFonts';
 import { monoFontStack, normalizeCssFontSize } from '../../utils/cssFontFamily';
-import { DIFF_BACKGROUND_STRENGTH_OPTIONS, DIFF_CHANGE_MARK_OPTIONS, DIFF_CHANGED_WORDS_OPTIONS, DIFF_MINIMAP_OPTIONS } from '../DiffDisplayOptions';
-import { DIFF_TAB_SIZE_MAX, DIFF_TAB_SIZE_MIN, clampDiffTabSize, offersBackgroundStrength } from '../diffDisplayModel';
+import {
+  DIFF_BACKGROUND_STRENGTH_OPTIONS,
+  DIFF_CHANGE_MARK_OPTIONS,
+  DIFF_CHANGED_WORDS_OPTIONS,
+  DIFF_MINIMAP_OPTIONS,
+} from '../DiffDisplayOptions';
+import {
+  DIFF_TAB_SIZE_MAX,
+  DIFF_TAB_SIZE_MIN,
+  clampDiffTabSize,
+  offersBackgroundStrength,
+} from '../diffDisplayModel';
 import { FontFamilyField } from './FontFamilyField';
 import { PowerUpRows, usePowerUpSettings, type OpinionFetch } from './PowerUpSettings';
 import {
@@ -64,16 +74,31 @@ import {
   type TokenHoverDelayOption,
 } from './reviewSettingsWords';
 
-export type { ReviewSettingChange, ReviewSettingsRows, ReviewSettingsSectionId } from './reviewSettingsControls';
+export type {
+  ReviewSettingChange,
+  ReviewSettingsRows,
+  ReviewSettingsSectionId,
+} from './reviewSettingsControls';
 
 const JJ_REVIEW_DEFAULTS: VcsReviewSettingsDescriptor = {
   id: 'jj',
   label: FILES_WORDS.jj,
   defaultDiffType: 'jj-current',
-  diffOptions: JJ_DEFAULT_DIFF_TYPE_OPTIONS.map(({ value, label, description }) => ({ id: value, label, description })),
+  diffOptions: JJ_DEFAULT_DIFF_TYPE_OPTIONS.map(({ value, label, description }) => ({
+    id: value,
+    label,
+    description,
+  })),
 };
 
-const ALL_ROWS: ReviewSettingsRows = { hideWhitespace: true, minimap: true, hoverCards: true, defaultDiffViews: true, autoViewed: true, callFlow: true };
+const ALL_ROWS: ReviewSettingsRows = {
+  hideWhitespace: true,
+  minimap: true,
+  hoverCards: true,
+  defaultDiffViews: true,
+  autoViewed: true,
+  callFlow: true,
+};
 
 export interface ReviewSettingsPageProps {
   controls: ReviewSettingsControls;
@@ -95,7 +120,10 @@ export interface ReviewSettingsPageProps {
   initialSection?: ReviewSettingsSectionId;
 }
 
-function describe<T extends string>(options: ReadonlyArray<{ value: T; description: string }>, value: string): string | undefined {
+function describe<T extends string>(
+  options: readonly { value: T; description: string }[],
+  value: string,
+): string | undefined {
   return options.find((opt) => opt.value === value)?.description;
 }
 
@@ -103,25 +131,35 @@ function describe<T extends string>(options: ReadonlyArray<{ value: T; descripti
 function useShownOnce(ref: React.RefObject<HTMLElement | null>): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
-    if (shown) return;
+    if (shown) {
+      return;
+    }
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setShown(true);
       return;
     }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setShown(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: '200px 0px' });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShown(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px 0px' },
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, [ref, shown]);
   return shown;
 }
 
-function DiffDisplaySection({ controls, set, rows, isCompactTouchLayout }: {
+function DiffDisplaySection({
+  controls,
+  set,
+  rows,
+  isCompactTouchLayout,
+}: {
   controls: ReviewSettingsControls;
   set: ReviewSettingChange;
   rows: ReviewSettingsRows;
@@ -145,33 +183,73 @@ function DiffDisplaySection({ controls, set, rows, isCompactTouchLayout }: {
   const tokenHoverDelay = useConfigValue('tokenHoverDelay');
   return (
     <Section
-      id="display"
+      id='display'
       first
       title={SECTION_WORDS.display.title}
-      description={isCompactTouchLayout ? SECTION_WORDS.display.compactDescription : SECTION_WORDS.display.description}
-    >
+      description={
+        isCompactTouchLayout
+          ? SECTION_WORDS.display.compactDescription
+          : SECTION_WORDS.display.description
+      }>
       {!isCompactTouchLayout && (
         <Row title={DISPLAY_WORDS.layout}>
-          <Segmented label={DISPLAY_WORDS.layout} value={diffStyle} options={DISPLAY_WORDS.layoutOptions} onChange={(v) => set('diffStyle', v)} />
+          <Segmented
+            label={DISPLAY_WORDS.layout}
+            value={diffStyle}
+            options={DISPLAY_WORDS.layoutOptions}
+            onChange={(v) => set('diffStyle', v)}
+          />
         </Row>
       )}
-      <Switch label={DISPLAY_WORDS.wrap} checked={overflow === 'wrap'} onChange={(v) => set('diffOverflow', v ? 'wrap' : 'scroll')} />
-      <Switch label={DISPLAY_WORDS.lineNumbers} checked={showLineNumbers} onChange={(v) => set('diffShowLineNumbers', v)} />
-      <Switch label={DISPLAY_WORDS.backgrounds} checked={showBackground} onChange={(v) => set('diffShowBackground', v)} />
+      <Switch
+        label={DISPLAY_WORDS.wrap}
+        checked={overflow === 'wrap'}
+        onChange={(v) => set('diffOverflow', v ? 'wrap' : 'scroll')}
+      />
+      <Switch
+        label={DISPLAY_WORDS.lineNumbers}
+        checked={showLineNumbers}
+        onChange={(v) => set('diffShowLineNumbers', v)}
+      />
+      <Switch
+        label={DISPLAY_WORDS.backgrounds}
+        checked={showBackground}
+        onChange={(v) => set('diffShowBackground', v)}
+      />
       {offersBackgroundStrength(showBackground) && (
         <Row title={DISPLAY_WORDS.backgroundStrength}>
-          <Segmented label={DISPLAY_WORDS.backgroundStrength} value={intensity} options={DIFF_BACKGROUND_STRENGTH_OPTIONS} onChange={(v) => set('diffLineBgIntensity', v)} />
+          <Segmented
+            label={DISPLAY_WORDS.backgroundStrength}
+            value={intensity}
+            options={DIFF_BACKGROUND_STRENGTH_OPTIONS}
+            onChange={(v) => set('diffLineBgIntensity', v)}
+          />
         </Row>
       )}
       <Row title={DISPLAY_WORDS.changeMarks}>
-        <Segmented label={DISPLAY_WORDS.changeMarks} value={indicators} options={DIFF_CHANGE_MARK_OPTIONS} onChange={(v) => set('diffIndicators', v)} />
+        <Segmented
+          label={DISPLAY_WORDS.changeMarks}
+          value={indicators}
+          options={DIFF_CHANGE_MARK_OPTIONS}
+          onChange={(v) => set('diffIndicators', v)}
+        />
       </Row>
       <Row title={DISPLAY_WORDS.changedWords}>
-        <Segmented label={DISPLAY_WORDS.changedWords} value={lineDiffType} options={DIFF_CHANGED_WORDS_OPTIONS} onChange={(v) => set('diffLineDiffType', v)} />
+        <Segmented
+          label={DISPLAY_WORDS.changedWords}
+          value={lineDiffType}
+          options={DIFF_CHANGED_WORDS_OPTIONS}
+          onChange={(v) => set('diffLineDiffType', v)}
+        />
       </Row>
       {rows.minimap && (
         <Row title={DISPLAY_WORDS.minimap}>
-          <Segmented label={DISPLAY_WORDS.minimap} value={minimap} options={DIFF_MINIMAP_OPTIONS} onChange={(v) => set('diffMinimap', v)} />
+          <Segmented
+            label={DISPLAY_WORDS.minimap}
+            value={minimap}
+            options={DIFF_MINIMAP_OPTIONS}
+            onChange={(v) => set('diffMinimap', v)}
+          />
         </Row>
       )}
       <Row title={DISPLAY_WORDS.tabSize}>
@@ -185,9 +263,17 @@ function DiffDisplaySection({ controls, set, rows, isCompactTouchLayout }: {
           increaseLabel={DISPLAY_WORDS.increaseTabSize}
         />
       </Row>
-      <Switch label={DISPLAY_WORDS.wholeFile} checked={expandUnchanged} onChange={(v) => set('diffExpandUnchanged', v)} />
+      <Switch
+        label={DISPLAY_WORDS.wholeFile}
+        checked={expandUnchanged}
+        onChange={(v) => set('diffExpandUnchanged', v)}
+      />
       {rows.hideWhitespace && (
-        <Switch label={DISPLAY_WORDS.hideWhitespace} checked={hideWhitespace} onChange={(v) => set('diffHideWhitespace', v)} />
+        <Switch
+          label={DISPLAY_WORDS.hideWhitespace}
+          checked={hideWhitespace}
+          onChange={(v) => set('diffHideWhitespace', v)}
+        />
       )}
       <Row wide title={FONT_WORDS.label} hint={FONT_WORDS.description}>
         <FontFamilyField
@@ -203,7 +289,7 @@ function DiffDisplaySection({ controls, set, rows, isCompactTouchLayout }: {
           customPlaceholder={FONT_WORDS.customPlaceholder}
           notFoundText={FONT_WORDS.notFoundText}
           loadFont={loadDiffFont}
-          previewClassName="font-mono"
+          previewClassName='font-mono'
         />
       </Row>
       <Row wide title={FONT_WORDS.sizeLabel} hint={FONT_WORDS.sizeDescription}>
@@ -214,7 +300,11 @@ function DiffDisplaySection({ controls, set, rows, isCompactTouchLayout }: {
           value={diffFontSize ? parseInt(diffFontSize) : 13}
           onChange={(n) => set('diffFontSize', `${n}px`)}
           valueText={normalizeCssFontSize(diffFontSize) || FONT_WORDS.sizeAuto}
-          reset={diffFontSize ? { label: FONT_WORDS.sizeReset, onReset: () => set('diffFontSize', '') } : undefined}
+          reset={
+            diffFontSize
+              ? { label: FONT_WORDS.sizeReset, onReset: () => set('diffFontSize', '') }
+              : undefined
+          }
         />
       </Row>
       {/* Hover cards (internally tokenHover*): one trigger choice rather than a
@@ -224,7 +314,12 @@ function DiffDisplaySection({ controls, set, rows, isCompactTouchLayout }: {
       {rows.hoverCards && (
         <>
           <Row title={HOVER_WORDS.label} hint={HOVER_WORDS.description}>
-            <Segmented label={HOVER_WORDS.label} value={tokenHoverTrigger} options={TOKEN_HOVER_TRIGGER_OPTIONS} onChange={(v) => set('tokenHoverTrigger', v)} />
+            <Segmented
+              label={HOVER_WORDS.label}
+              value={tokenHoverTrigger}
+              options={TOKEN_HOVER_TRIGGER_OPTIONS}
+              onChange={(v) => set('tokenHoverTrigger', v)}
+            />
           </Row>
           <Row title={HOVER_WORDS.delay}>
             <Segmented
@@ -242,14 +337,22 @@ function DiffDisplaySection({ controls, set, rows, isCompactTouchLayout }: {
 }
 
 /** Show moved & renamed code. While Semantic changes is off it stays, greyed, and says why. */
-export function MovedCodeSwitch({ controls, onChange = writeReviewSettingToStore }: { controls: ReviewSettingsControls; onChange?: ReviewSettingChange }) {
+export function MovedCodeSwitch({
+  controls,
+  onChange = writeReviewSettingToStore,
+}: {
+  controls: ReviewSettingsControls;
+  onChange?: ReviewSettingChange;
+}) {
   const { Switch } = controls;
   const semanticDiffEnabled = useConfigValue('semanticDiffEnabled');
   const semantic = useConfigValue('diffSemantic');
   return (
     <Switch
       label={SEMANTIC_WORDS.moved}
-      description={semanticDiffEnabled ? SEMANTIC_WORDS.movedDescription : SEMANTIC_WORDS.offWhileMasterOff}
+      description={
+        semanticDiffEnabled ? SEMANTIC_WORDS.movedDescription : SEMANTIC_WORDS.offWhileMasterOff
+      }
       checked={semantic && semanticDiffEnabled}
       disabled={!semanticDiffEnabled}
       onChange={(on) => onChange('diffSemantic', on)}
@@ -262,7 +365,13 @@ export function MovedCodeSwitch({ controls, onChange = writeReviewSettingToStore
  * under it stays usable while the switch is greyed, so a key can be added or
  * removed with Semantic changes off.
  */
-export function PowerUpSection({ controls, opinionRoute, opinionFetch, load = true, onChange = writeReviewSettingToStore }: {
+export function PowerUpSection({
+  controls,
+  opinionRoute,
+  opinionFetch,
+  load = true,
+  onChange = writeReviewSettingToStore,
+}: {
   controls: ReviewSettingsControls;
   opinionRoute: string;
   /** Sends the requests to `opinionRoute`. Default: the window's fetch. */
@@ -282,21 +391,27 @@ export function PowerUpSection({ controls, opinionRoute, opinionFetch, load = tr
   const disabled = !configured || !semantic || !semanticDiffEnabled;
   return (
     <Section
-      id="powerUp"
+      id='powerUp'
       title={POWER_UP_WORDS.label}
       toggle={{
         checked: powerUp && !disabled,
         disabled,
         onChange: (on) => onChange('diffPowerUp', on),
-        description: semanticDiffEnabled ? powerUpDescription(configured) : SEMANTIC_WORDS.offWhileMasterOff,
-      }}
-    >
+        description: semanticDiffEnabled
+          ? powerUpDescription(configured)
+          : SEMANTIC_WORDS.offWhileMasterOff,
+      }}>
       <PowerUpRows state={state} motion={motion} controls={controls} onChange={onChange} />
     </Section>
   );
 }
 
-function FilesSection({ controls, set, rows, sinceBaseUnavailable }: {
+function FilesSection({
+  controls,
+  set,
+  rows,
+  sinceBaseUnavailable,
+}: {
   controls: ReviewSettingsControls;
   set: ReviewSettingChange;
   rows: ReviewSettingsRows;
@@ -311,7 +426,7 @@ function FilesSection({ controls, set, rows, sinceBaseUnavailable }: {
   const store = useMemo(() => ({ get: configStore.get.bind(configStore), set }), [set]);
   const jjDefaultDiffType = getProviderReviewDefaultDiffType(JJ_REVIEW_DEFAULTS, store);
   return (
-    <Section id="files" title={SECTION_WORDS.files.title}>
+    <Section id='files' title={SECTION_WORDS.files.title}>
       {/* Never write `reviewAutoViewed` directly — setReviewAutoViewed also
           consumes the first-time notice, since an explicit toggle is proof
           the reviewer already found the switch. */}
@@ -325,7 +440,7 @@ function FilesSection({ controls, set, rows, sinceBaseUnavailable }: {
       )}
       {rows.defaultDiffViews && (
         <>
-          <Group id="git" title={FILES_WORDS.git}>
+          <Group id='git' title={FILES_WORDS.git}>
             {/* A GLOBAL preference: never hide the options because the CURRENT
                 repo can't serve them; just say so. */}
             <Row
@@ -333,17 +448,29 @@ function FilesSection({ controls, set, rows, sinceBaseUnavailable }: {
               hint={
                 <>
                   {FILES_WORDS.groupingDescription}
-                  {sinceBaseUnavailable && <Note tone="warning">{FILES_WORDS.groupingUnavailable}</Note>}
+                  {sinceBaseUnavailable && (
+                    <Note tone='warning'>{FILES_WORDS.groupingUnavailable}</Note>
+                  )}
                 </>
-              }
-            >
+              }>
               {/* No Commits option: the Commits view is session-only. */}
-              <Segmented label={FILES_WORDS.grouping} value={reviewPanelView} options={FILES_WORDS.groupingOptions} onChange={(v) => setReviewPanelView(v, undefined, store)} />
+              <Segmented
+                label={FILES_WORDS.grouping}
+                value={reviewPanelView}
+                options={FILES_WORDS.groupingOptions}
+                onChange={(v) => setReviewPanelView(v, undefined, store)}
+              />
             </Row>
             <Row
               title={FILES_WORDS.diffView}
-              hint={<>{FILES_WORDS.diffViewDescription}<span className="mt-1 block" data-default-diff-description="git">{describe(DEFAULT_DIFF_TYPE_OPTIONS, defaultDiffType)}</span></>}
-            >
+              hint={
+                <>
+                  {FILES_WORDS.diffViewDescription}
+                  <span className='mt-1 block' data-default-diff-description='git'>
+                    {describe(DEFAULT_DIFF_TYPE_OPTIONS, defaultDiffType)}
+                  </span>
+                </>
+              }>
               {/* Coupling (sections ⟺ since-base) lives in the shared setter —
                   never write the pair by hand (see config/reviewView). */}
               <Select
@@ -354,11 +481,17 @@ function FilesSection({ controls, set, rows, sinceBaseUnavailable }: {
               />
             </Row>
           </Group>
-          <Group id="jj" title={FILES_WORDS.jj}>
+          <Group id='jj' title={FILES_WORDS.jj}>
             <Row
               title={FILES_WORDS.diffView}
-              hint={<>{FILES_WORDS.jjDiffViewDescription}<span className="mt-1 block" data-default-diff-description="jj">{describe(JJ_DEFAULT_DIFF_TYPE_OPTIONS, jjDefaultDiffType)}</span></>}
-            >
+              hint={
+                <>
+                  {FILES_WORDS.jjDiffViewDescription}
+                  <span className='mt-1 block' data-default-diff-description='jj'>
+                    {describe(JJ_DEFAULT_DIFF_TYPE_OPTIONS, jjDefaultDiffType)}
+                  </span>
+                </>
+              }>
               {/* Its own saved value: Git modes mean nothing in a jj repo, and jj has
                   no Git status view, so nothing here is coupled to the Git half. */}
               <Select
@@ -396,76 +529,97 @@ export function ReviewSettingsPage({
   const powerUpShown = useShownOnce(powerUpRef);
 
   useEffect(() => {
-    if (!initialSection) return;
-    const target = rootRef.current?.querySelector<HTMLElement>(`[data-review-settings-section="${initialSection}"]`);
+    if (!initialSection) {
+      return;
+    }
+    const target = rootRef.current?.querySelector<HTMLElement>(
+      `[data-review-settings-section="${initialSection}"]`,
+    );
     target?.scrollIntoView?.({ block: 'start' });
   }, [initialSection]);
 
   return (
-    <div ref={rootRef} className="space-y-4" data-review-settings="">
-      <div data-review-settings-section="display">
-        <DiffDisplaySection controls={controls} set={set} rows={shownRows} isCompactTouchLayout={isCompactTouchLayout} />
+    <div ref={rootRef} className='space-y-4' data-review-settings=''>
+      <div data-review-settings-section='display'>
+        <DiffDisplaySection
+          controls={controls}
+          set={set}
+          rows={shownRows}
+          isCompactTouchLayout={isCompactTouchLayout}
+        />
       </div>
 
-      <div data-review-settings-section="semantic" data-semantic-diffs-settings="">
+      <div data-review-settings-section='semantic' data-semantic-diffs-settings=''>
         <Section
-          id="semantic"
+          id='semantic'
           title={SEMANTIC_WORDS.master}
           toggle={{
             checked: semanticDiffEnabled,
             onChange: (on) => set('semanticDiffEnabled', on),
             description: SEMANTIC_WORDS.masterDescription,
-          }}
-        >
+          }}>
           <MovedCodeSwitch controls={controls} onChange={set} />
         </Section>
       </div>
 
-      <div ref={powerUpRef} data-review-settings-section="powerUp" data-power-up-settings="">
-        <PowerUpSection controls={controls} opinionRoute={opinionRoute} opinionFetch={opinionFetch} load={powerUpShown} onChange={set} />
+      <div ref={powerUpRef} data-review-settings-section='powerUp' data-power-up-settings=''>
+        <PowerUpSection
+          controls={controls}
+          opinionRoute={opinionRoute}
+          opinionFetch={opinionFetch}
+          load={powerUpShown}
+          onChange={set}
+        />
       </div>
 
       {shownRows.callFlow && (
-        <div data-review-settings-section="callFlow">
+        <div data-review-settings-section='callFlow'>
           <Section
-            id="callFlow"
+            id='callFlow'
             title={CALL_FLOW_WORDS.label}
             toggle={{
               checked: callFlowEnabled,
               onChange: (on) => set('callFlowEnabled', on),
               description: SECTION_WORDS.callFlow.description,
-            }}
-          >
+            }}>
             <Note>{SECTION_WORDS.callFlow.note}</Note>
           </Section>
         </div>
       )}
 
       {packageChangesSetting && (
-        <div data-review-settings-section="packages">
+        <div data-review-settings-section='packages'>
           <Section
-            id="packages"
+            id='packages'
             title={PACKAGE_WORDS.card}
             toggle={{
               checked: packageChangesSetting.card,
               onChange: (on) => packageChangesSetting.setCard(on),
               description: SECTION_WORDS.packages.description,
-            }}
-          >
+            }}>
             <controls.Switch
               label={PACKAGE_WORDS.lookup}
               checked={packageChangesSetting.lookup}
               onChange={(on) => void packageChangesSetting.setLookup(on)}
               disabled={packageChangesSetting.lookupEnv === false}
-              description={packageChangesSetting.lookupEnv === false ? PACKAGE_WORDS.lookupEnvOff : PACKAGE_WORDS.lookupDescription}
+              description={
+                packageChangesSetting.lookupEnv === false
+                  ? PACKAGE_WORDS.lookupEnvOff
+                  : PACKAGE_WORDS.lookupDescription
+              }
             />
           </Section>
         </div>
       )}
 
       {(shownRows.autoViewed || shownRows.defaultDiffViews) && (
-        <div data-review-settings-section="files">
-          <FilesSection controls={controls} set={set} rows={shownRows} sinceBaseUnavailable={sinceBaseUnavailable} />
+        <div data-review-settings-section='files'>
+          <FilesSection
+            controls={controls}
+            set={set}
+            rows={shownRows}
+            sinceBaseUnavailable={sinceBaseUnavailable}
+          />
         </div>
       )}
     </div>

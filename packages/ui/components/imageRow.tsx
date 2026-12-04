@@ -32,7 +32,9 @@ const IMAGES = new RegExp(`${LINKED_IMAGE.source}|${IMAGE.source}`, 'g');
 
 /** How many images `text` holds when it holds nothing else but white space; else 0. */
 export function imageOnlyCount(text: string): number {
-  if (!text.includes('![')) return 0;
+  if (!text.includes('![')) {
+    return 0;
+  }
   let count = 0;
   const rest = text.replace(IMAGES, () => {
     count += 1;
@@ -54,8 +56,13 @@ const ROW_CLASS =
 const SINGLE_CLASS = '[&_img]:max-h-[min(30rem,70vh)] [&_img]:w-auto [&_img]:object-contain';
 
 /** Classes and attributes for the element holding `text`; empty when it is not images only, or rows are off (ImageRowsContext). */
-export function imageRowProps(text: string, enabled = true): { className: string; 'data-image-row'?: number } {
+export function imageRowProps(
+  text: string,
+  enabled = true,
+): { className: string; 'data-image-row'?: number } {
   const count = enabled ? imageOnlyCount(text) : 0;
-  if (count === 0) return { className: '' };
+  if (count === 0) {
+    return { className: '' };
+  }
   return { className: count > 1 ? ROW_CLASS : SINGLE_CLASS, 'data-image-row': count };
 }

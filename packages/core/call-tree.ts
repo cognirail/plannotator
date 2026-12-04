@@ -10,13 +10,13 @@
  * file adds, removes or moves a call.
  */
 
-export const CALL_TREE_SCHEMA = "plannotator.callTree/1" as const;
+export const CALL_TREE_SCHEMA = 'plannotator.callTree/1' as const;
 
-export type CallTreeNodeStatus = "same" | "added" | "removed";
-export type CallTreeNodeKind = "call" | "branch";
+export type CallTreeNodeStatus = 'same' | 'added' | 'removed';
+export type CallTreeNodeKind = 'call' | 'branch';
 
 /** Who wrote a row's words or a note. Absent: computed by analysis. */
-export type CallTreeProvenance = "agent";
+export type CallTreeProvenance = 'agent';
 
 export interface CallTreeNote {
   text: string;
@@ -54,7 +54,7 @@ export interface CallTreeDoc {
   /** Stable path of the root inside its entry tree (the Call flow tab's row path format). */
   rootPath: string;
   /** Who drew the calls. */
-  source: "calldiff";
+  source: 'calldiff';
   from?: string;
   to?: string;
   root: CallTreeNode;
@@ -68,10 +68,12 @@ export interface CallTreeSourceTree {
 
 /** The called name of a call label: `textMeasure.measureHtml(html)` -> `measureHtml`. */
 export function calleeName(label: string): string {
-  const open = label.indexOf("(");
+  const open = label.indexOf('(');
   let head = (open === -1 ? label : label.slice(0, open)).trim();
-  if (head.startsWith("new ")) head = head.slice(4);
-  const dot = head.lastIndexOf(".");
+  if (head.startsWith('new ')) {
+    head = head.slice(4);
+  }
+  const dot = head.lastIndexOf('.');
   return dot === -1 ? head : head.slice(dot + 1);
 }
 
@@ -87,7 +89,7 @@ export function callTreeFromEntry(
     entry: tree.entry,
     trail: [],
     rootPath: `${tree.entry}:${index}`,
-    source: "calldiff",
+    source: 'calldiff',
     ...(range?.from ? { from: range.from } : {}),
     ...(range?.to ? { to: range.to } : {}),
     root: tree.tree,
@@ -123,12 +125,21 @@ export interface CallTreeLocation {
   childIndexes: number[];
 }
 
-function inRange(line: number | undefined, start: number | undefined, end: number | undefined): boolean {
-  return line !== undefined && start !== undefined && end !== undefined && line >= start && line <= end;
+function inRange(
+  line: number | undefined,
+  start: number | undefined,
+  end: number | undefined,
+): boolean {
+  return (
+    line !== undefined && start !== undefined && end !== undefined && line >= start && line <= end
+  );
 }
 
 function sameFile(node: CallTreeNode, hunk: CallTreeHunk): boolean {
-  return node.file !== undefined && (node.file === hunk.file || (hunk.oldFile !== undefined && node.file === hunk.oldFile));
+  return (
+    node.file !== undefined &&
+    (node.file === hunk.file || (hunk.oldFile !== undefined && node.file === hunk.oldFile))
+  );
 }
 
 /** A call written inside the range: removed calls live on the old side, the rest on the new side. */
@@ -137,8 +148,10 @@ function writtenIn(
   hunk: CallTreeHunk,
   range: { newStart?: number; newEnd?: number; oldStart?: number; oldEnd?: number },
 ): boolean {
-  if (!sameFile(node, hunk)) return false;
-  return node.status === "removed"
+  if (!sameFile(node, hunk)) {
+    return false;
+  }
+  return node.status === 'removed'
     ? inRange(node.line, range.oldStart, range.oldEnd)
     : inRange(node.line, range.newStart, range.newEnd);
 }
@@ -157,24 +170,37 @@ export function findCallTreeRoot(
   fn?: CallTreeFunctionRange,
 ): CallTreeLocation | null {
   const fnRange = fn && (fn.newStart !== undefined || fn.oldStart !== undefined) ? fn : undefined;
-  const hunkRange = { newStart: hunk.newStart, newEnd: hunk.newEnd, oldStart: hunk.oldStart, oldEnd: hunk.oldEnd };
+  const hunkRange = {
+    newStart: hunk.newStart,
+    newEnd: hunk.newEnd,
+    oldStart: hunk.oldStart,
+    oldEnd: hunk.oldEnd,
+  };
 
-  const search = (accept: (node: CallTreeNode, isEntryRoot: boolean) => boolean): CallTreeLocation | null => {
+  const search = (
+    accept: (node: CallTreeNode, isEntryRoot: boolean) => boolean,
+  ): CallTreeLocation | null => {
     let best: CallTreeLocation | null = null;
     trees.forEach((tree, treeIndex) => {
       // Breadth-first per entry, so the first hit is the shallowest in that entry.
-      const queue: Array<{ node: CallTreeNode; path: CallTreeNode[]; childIndexes: number[] }> = [
+      const queue: { node: CallTreeNode; path: CallTreeNode[]; childIndexes: number[] }[] = [
         { node: tree.tree, path: [tree.tree], childIndexes: [] },
       ];
       for (let head = 0; head < queue.length; head++) {
         const item = queue[head]!;
-        if (best && item.path.length >= best.path.length) break;
+        if (best && item.path.length >= best.path.length) {
+          break;
+        }
         if (accept(item.node, item.path.length === 1)) {
           best = { treeIndex, path: item.path, childIndexes: item.childIndexes };
           break;
         }
         item.node.children.forEach((child, index) => {
-          queue.push({ node: child, path: [...item.path, child], childIndexes: [...item.childIndexes, index] });
+          queue.push({
+            node: child,
+            path: [...item.path, child],
+            childIndexes: [...item.childIndexes, index],
+          });
         });
       }
     });
@@ -184,15 +210,20 @@ export function findCallTreeRoot(
   if (fnRange) {
     const found = search((node, isEntryRoot) => {
       const named = calleeName(node.label) === fnRange.name;
-      if (named && node.children.some((child) => writtenIn(child, hunk, fnRange))) return true;
+      if (named && node.children.some((child) => writtenIn(child, hunk, fnRange))) {
+        return true;
+      }
       return isEntryRoot && named && writtenIn(node, hunk, fnRange);
     });
-    if (found) return found;
+    if (found) {
+      return found;
+    }
   }
-  const found = search((node, isEntryRoot) => (
-    node.children.some((child) => writtenIn(child, hunk, hunkRange))
-    || (isEntryRoot && writtenIn(node, hunk, hunkRange))
-  ));
+  const found = search(
+    (node, isEntryRoot) =>
+      node.children.some((child) => writtenIn(child, hunk, hunkRange)) ||
+      (isEntryRoot && writtenIn(node, hunk, hunkRange)),
+  );
   return found ? liftOutOfCallArguments(found, hunk, hunkRange) : null;
 }
 
@@ -211,13 +242,23 @@ function liftOutOfCallArguments(
   let { path, childIndexes } = location;
   while (path.length > 1) {
     const root = path[path.length - 1]!;
-    if (!root.file || !root.line || !root.endLine || root.endLine <= root.line) break;
+    if (!root.file || !root.line || !root.endLine || root.endLine <= root.line) {
+      break;
+    }
     const inHunk = root.children.filter((child) => writtenIn(child, hunk, range));
-    const allInsideCall = inHunk.length > 0 && inHunk.every((child) => (
-      child.status !== "removed" && child.file === root.file && child.line !== undefined
-      && child.line >= root.line! && child.line <= root.endLine!
-    ));
-    if (!allInsideCall) break;
+    const allInsideCall =
+      inHunk.length > 0 &&
+      inHunk.every(
+        (child) =>
+          child.status !== 'removed' &&
+          child.file === root.file &&
+          child.line !== undefined &&
+          child.line >= root.line! &&
+          child.line <= root.endLine!,
+      );
+    if (!allInsideCall) {
+      break;
+    }
     path = path.slice(0, -1);
     childIndexes = childIndexes.slice(0, -1);
   }
@@ -242,7 +283,7 @@ export function callTreeAt(
     entry: tree.entry,
     trail: location.path.slice(0, -1).map((node) => calleeName(node.label)),
     rootPath,
-    source: "calldiff",
+    source: 'calldiff',
     ...(options.from ? { from: options.from } : {}),
     ...(options.to ? { to: options.to } : {}),
     root,
@@ -252,7 +293,7 @@ export function callTreeAt(
 // --- Rows ----------------------------------------------------------------------
 
 /** One drawn tree-line cell left of a row: a continuing line or blank. */
-export type CallTreeGuide = "pipe" | "blank";
+export type CallTreeGuide = 'pipe' | 'blank';
 
 export interface CallTreeRow {
   /** Unique, stable path (the Call flow tab's row path format). */
@@ -263,16 +304,16 @@ export interface CallTreeRow {
   /** Tree-line cells for the ancestors' columns. */
   guides: CallTreeGuide[];
   /** The connector into this row; none for the root. */
-  branch: "tee" | "elbow" | null;
+  branch: 'tee' | 'elbow' | null;
   /** Children this row would show (after the Changes only filter). */
   childCount: number;
   folded: boolean;
   /** The same call with the same calls below it is already drawn above: not expanded again. */
   repeat: boolean;
   /** A changed call whose own line changed, drawn as a red or green band. */
-  band: "added" | "removed" | null;
+  band: 'added' | 'removed' | null;
   /** A changed call under a band of the same kind: keeps the small dot only. */
-  dot: "added" | "removed" | null;
+  dot: 'added' | 'removed' | null;
   /** The nearest calling row's file (for the `:line`-only location). */
   callerFile?: string;
   /** The row or something below it changed. */
@@ -300,8 +341,10 @@ export interface CallTreeRowOptions {
  */
 export function callTreeNodeMatches(node: CallTreeNode, query: string): boolean {
   const normalized = query.trim().toLocaleLowerCase();
-  if (!normalized) return false;
-  return `${node.label}\n${node.file ?? ""}`.toLocaleLowerCase().includes(normalized);
+  if (!normalized) {
+    return false;
+  }
+  return `${node.label}\n${node.file ?? ''}`.toLocaleLowerCase().includes(normalized);
 }
 
 const searchCache = new WeakMap<CallTreeNode, { query: string; below: Set<CallTreeNode> }>();
@@ -309,21 +352,29 @@ const searchCache = new WeakMap<CallTreeNode, { query: string; below: Set<CallTr
 /** Nodes that match or have a match below them, computed once per tree and query (iteratively). */
 function searchFacts(root: CallTreeNode, query: string): Set<CallTreeNode> {
   const cached = searchCache.get(root);
-  if (cached && cached.query === query) return cached.below;
+  if (cached && cached.query === query) {
+    return cached.below;
+  }
   const order: CallTreeNode[] = [];
   const stack: CallTreeNode[] = [root];
   const seen = new Set<CallTreeNode>();
   while (stack.length > 0) {
     const node = stack.pop()!;
-    if (seen.has(node)) continue;
+    if (seen.has(node)) {
+      continue;
+    }
     seen.add(node);
     order.push(node);
-    for (const child of node.children) stack.push(child);
+    for (const child of node.children) {
+      stack.push(child);
+    }
   }
   const below = new Set<CallTreeNode>();
   for (let index = order.length - 1; index >= 0; index--) {
     const node = order[index]!;
-    if (callTreeNodeMatches(node, query) || node.children.some((child) => below.has(child))) below.add(node);
+    if (callTreeNodeMatches(node, query) || node.children.some((child) => below.has(child))) {
+      below.add(node);
+    }
   }
   searchCache.set(root, { query, below });
   return below;
@@ -339,7 +390,9 @@ const factsCache = new WeakMap<CallTreeNode, TreeFacts>();
 /** Change presence and a structural signature per node, computed once per tree (iteratively: trees can be deep). */
 function treeFacts(root: CallTreeNode): TreeFacts {
   const cached = factsCache.get(root);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const hasChange = new Map<CallTreeNode, boolean>();
   const signature = new Map<CallTreeNode, number>();
   const interned = new Map<string, number>();
@@ -348,21 +401,27 @@ function treeFacts(root: CallTreeNode): TreeFacts {
   const seen = new Set<CallTreeNode>();
   while (stack.length > 0) {
     const node = stack.pop()!;
-    if (seen.has(node)) continue;
+    if (seen.has(node)) {
+      continue;
+    }
     seen.add(node);
     order.push(node);
-    for (const child of node.children) stack.push(child);
+    for (const child of node.children) {
+      stack.push(child);
+    }
   }
   for (let index = order.length - 1; index >= 0; index--) {
     const node = order[index]!;
-    let changed = node.status !== "same";
+    let changed = node.status !== 'same';
     const parts: string[] = [];
     for (const child of node.children) {
-      if (hasChange.get(child)) changed = true;
-      parts.push(`${signature.get(child)}@${child.file ?? ""}:${child.line ?? ""}`);
+      if (hasChange.get(child)) {
+        changed = true;
+      }
+      parts.push(`${signature.get(child)}@${child.file ?? ''}:${child.line ?? ''}`);
     }
     hasChange.set(node, changed);
-    const text = `${node.kind ?? "call"}|${node.status}|${calleeName(node.label)}|${parts.join(",")}`;
+    const text = `${node.kind ?? 'call'}|${node.status}|${calleeName(node.label)}|${parts.join(',')}`;
     let id = interned.get(text);
     if (id === undefined) {
       id = interned.size;
@@ -390,20 +449,27 @@ function foldedByDefault(depth: number, hasChange: boolean): boolean {
  * and repeats hide their children; Changes only drops rows with no change
  * below them (never the root).
  */
-export function buildCallTreeRows(doc: CallTreeDoc, options: CallTreeRowOptions = {}): CallTreeRow[] {
+export function buildCallTreeRows(
+  doc: CallTreeDoc,
+  options: CallTreeRowOptions = {},
+): CallTreeRow[] {
   const { hasChange, signature } = treeFacts(doc.root);
   const folds = options.folds;
   const changesOnly = options.changesOnly === true;
-  const query = options.query?.trim() ?? "";
+  const query = options.query?.trim() ?? '';
   const searching = query.length > 0;
   const matchBelow = searching ? searchFacts(doc.root, query) : null;
   const rows: CallTreeRow[] = [];
   const expandedSignatures = new Set<number>();
-  const visibleChildren = (node: CallTreeNode): Array<[CallTreeNode, number]> => {
-    const out: Array<[CallTreeNode, number]> = [];
+  const visibleChildren = (node: CallTreeNode): [CallTreeNode, number][] => {
+    const out: [CallTreeNode, number][] = [];
     node.children.forEach((child, index) => {
-      if (changesOnly && !hasChange.get(child)) return;
-      if (matchBelow && !matchBelow.has(child)) return;
+      if (changesOnly && !hasChange.get(child)) {
+        return;
+      }
+      if (matchBelow && !matchBelow.has(child)) {
+        return;
+      }
       out.push([child, index]);
     });
     return out;
@@ -415,19 +481,21 @@ export function buildCallTreeRows(doc: CallTreeDoc, options: CallTreeRowOptions 
     depth: number;
     parent?: { node: CallTreeNode; id: string };
     guides: CallTreeGuide[];
-    branch: CallTreeRow["branch"];
+    branch: CallTreeRow['branch'];
     callerFile?: string;
     /** Status of the nearest banded or dotted changed ancestor chain. */
     parentStatus: CallTreeNodeStatus | null;
   }
-  const stack: Frame[] = [{
-    node: doc.root,
-    id: doc.rootPath,
-    depth: 0,
-    guides: [],
-    branch: null,
-    parentStatus: null,
-  }];
+  const stack: Frame[] = [
+    {
+      node: doc.root,
+      id: doc.rootPath,
+      depth: 0,
+      guides: [],
+      branch: null,
+      parentStatus: null,
+    },
+  ];
   while (stack.length > 0) {
     const frame = stack.pop()!;
     const { node, depth } = frame;
@@ -436,8 +504,11 @@ export function buildCallTreeRows(doc: CallTreeDoc, options: CallTreeRowOptions 
     const sig = signature.get(node)!;
     // While searching every kept row leads to a match, so none is a repeat and all are open.
     const repeat = !searching && kids.length > 0 && expandedSignatures.has(sig);
-    const folded = !repeat && kids.length > 0 && (folds?.get(frame.id) ?? (searching ? false : foldedByDefault(depth, changed)));
-    const ownChange = node.status === "same" ? null : node.status;
+    const folded =
+      !repeat &&
+      kids.length > 0 &&
+      (folds?.get(frame.id) ?? (searching ? false : foldedByDefault(depth, changed)));
+    const ownChange = node.status === 'same' ? null : node.status;
     const band = ownChange && frame.parentStatus !== ownChange ? ownChange : null;
     rows.push({
       id: frame.id,
@@ -455,11 +526,12 @@ export function buildCallTreeRows(doc: CallTreeDoc, options: CallTreeRowOptions 
       hasChange: changed,
       match: searching && callTreeNodeMatches(node, query),
     });
-    if (repeat || folded || kids.length === 0) continue;
+    if (repeat || folded || kids.length === 0) {
+      continue;
+    }
     expandedSignatures.add(sig);
-    const childGuides: CallTreeGuide[] = depth === 0
-      ? []
-      : [...frame.guides, frame.branch === "tee" ? "pipe" : "blank"];
+    const childGuides: CallTreeGuide[] =
+      depth === 0 ? [] : [...frame.guides, frame.branch === 'tee' ? 'pipe' : 'blank'];
     const callerFile = node.file ?? frame.callerFile;
     // Push in reverse so the first child is drawn first.
     for (let index = kids.length - 1; index >= 0; index--) {
@@ -470,9 +542,9 @@ export function buildCallTreeRows(doc: CallTreeDoc, options: CallTreeRowOptions 
         depth: depth + 1,
         parent: { node, id: frame.id },
         guides: childGuides,
-        branch: index === kids.length - 1 ? "elbow" : "tee",
+        branch: index === kids.length - 1 ? 'elbow' : 'tee',
         ...(callerFile ? { callerFile } : {}),
-        parentStatus: node.status === "same" ? null : node.status,
+        parentStatus: node.status === 'same' ? null : node.status,
       });
     }
   }

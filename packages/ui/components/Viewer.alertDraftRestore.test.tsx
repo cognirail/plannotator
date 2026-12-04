@@ -36,14 +36,9 @@ const hasDom = typeof document !== 'undefined';
 // Viewer pulls in web-highlighter, whose UMD bundle reads `window` at
 // module-eval time; import lazily (same pattern as Viewer.crossBlockRestore).
 const viewerMod = hasDom ? await import('./Viewer') : null;
-const Viewer = viewerMod?.Viewer as typeof import('./Viewer')['Viewer'];
+const Viewer = viewerMod?.Viewer as (typeof import('./Viewer'))['Viewer'];
 
-const ALERT = [
-  '> [!TIP]',
-  '> **Browser quirks**',
-  '>',
-  '> Safari clamps the selection.',
-];
+const ALERT = ['> [!TIP]', '> **Browser quirks**', '>', '> Safari clamps the selection.'];
 
 const MARKDOWN = [
   'Lead paragraph before the alert.',
@@ -83,7 +78,7 @@ async function mount(): Promise<React.RefObject<ViewerHandle | null>> {
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
+        mode='comment'
         taterMode={false}
         disableCodePathValidation
       />,
@@ -94,36 +89,51 @@ async function mount(): Promise<React.RefObject<ViewerHandle | null>> {
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 const articleRoot = (): HTMLElement => {
   const article = document.querySelector<HTMLElement>('article[data-print-region="article"]');
-  if (!article) throw new Error('Viewer did not render its annotation container');
+  if (!article) {
+    throw new Error('Viewer did not render its annotation container');
+  }
   return article;
 };
 
 /** The two rendered alerts, in document order. */
 const alerts = (): HTMLElement[] => {
-  const found = Array.from(articleRoot().querySelectorAll<HTMLElement>('[data-block-type="alert"]'));
-  if (found.length !== 2) throw new Error(`Fixture no longer renders two alerts (got ${found.length})`);
+  const found = Array.from(
+    articleRoot().querySelectorAll<HTMLElement>('[data-block-type="alert"]'),
+  );
+  if (found.length !== 2) {
+    throw new Error(`Fixture no longer renders two alerts (got ${found.length})`);
+  }
   return found;
 };
 
 /** The text node under `scope` matching `selector` that holds `needle`. */
 const textNodeWith = (scope: HTMLElement, selector: string, needle: string): Text => {
-  const holder = Array.from(scope.querySelectorAll(selector))
-    .find((el) => (el.textContent ?? '').includes(needle));
-  if (!holder) throw new Error(`Fixture no longer renders "${needle}" under ${selector}`);
+  const holder = Array.from(scope.querySelectorAll(selector)).find((el) =>
+    (el.textContent ?? '').includes(needle),
+  );
+  if (!holder) {
+    throw new Error(`Fixture no longer renders "${needle}" under ${selector}`);
+  }
   const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
   let node: Node | null;
   while ((node = walker.nextNode())) {
-    if ((node.textContent ?? '').includes(needle)) return node as Text;
+    if ((node.textContent ?? '').includes(needle)) {
+      return node as Text;
+    }
   }
   throw new Error(`Fixture no longer holds "${needle}" in one text node`);
 };
@@ -136,12 +146,16 @@ const textNodeWith = (scope: HTMLElement, selector: string, needle: string): Tex
  */
 function metaFor(node: Text, offset: number) {
   const parent = node.parentElement;
-  if (!parent) throw new Error('Fixture text node has no parent element');
+  if (!parent) {
+    throw new Error('Fixture text node has no parent element');
+  }
   let preceding = 0;
   const walker = document.createTreeWalker(parent, NodeFilter.SHOW_TEXT);
   let current: Node | null;
   while ((current = walker.nextNode())) {
-    if (current === node) break;
+    if (current === node) {
+      break;
+    }
     preceding += (current.textContent ?? '').length;
   }
   return {
@@ -152,9 +166,11 @@ function metaFor(node: Text, offset: number) {
 }
 
 const paintedText = (id: string): string =>
-  Array.from(document.querySelectorAll<HTMLElement>(
-    `[data-bind-id="${id}"], [data-highlight-id="${id}"]`,
-  )).map((el) => el.textContent ?? '').join('');
+  Array.from(
+    document.querySelectorAll<HTMLElement>(`[data-bind-id="${id}"], [data-highlight-id="${id}"]`),
+  )
+    .map((el) => el.textContent ?? '')
+    .join('');
 
 describe('Viewer restore of an alert-title draft', () => {
   test.skipIf(!hasDom)('paints title and body of the alert the positions name', async () => {
@@ -182,7 +198,9 @@ describe('Viewer restore of an alert-title draft', () => {
       startMeta: metaFor(title, 0),
       endMeta: metaFor(body, bodyText.length),
     };
-    await act(async () => { ref.current!.applySharedAnnotations([draft]); });
+    await act(async () => {
+      ref.current!.applySharedAnnotations([draft]);
+    });
 
     expect(paintedText(draft.id)).toBe(`${titleText}${bodyText}`);
     expect(paintedText(draft.id)).not.toContain('Tip:');
@@ -214,7 +232,9 @@ describe('Viewer restore of an alert-title draft', () => {
       startMeta: metaFor(title, 0),
       endMeta: metaFor(body, bodyText.length),
     };
-    await act(async () => { ref.current!.applySharedAnnotations([draft]); });
+    await act(async () => {
+      ref.current!.applySharedAnnotations([draft]);
+    });
 
     expect(paintedText(draft.id)).toBe('');
   });

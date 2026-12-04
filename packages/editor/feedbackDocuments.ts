@@ -23,7 +23,12 @@ import {
   type MessageAnnotationEntry,
 } from '@plannotator/ui/utils/parser';
 import { parseAsciidocToBlocks } from '@plannotator/ui/utils/asciidocParser';
-import { codeDocumentLanguage, documentRenderKindForPath, isDiagramRenderKind, shouldStripFrontmatter } from '@plannotator/shared/annotatable';
+import {
+  codeDocumentLanguage,
+  documentRenderKindForPath,
+  isDiagramRenderKind,
+  shouldStripFrontmatter,
+} from '@plannotator/shared/annotatable';
 
 /**
  * Blocks for a document body rendered as `renderAs`: a diagram source
@@ -45,7 +50,12 @@ export const blocksForRenderAs = (
 
 /** Blocks for a document identified by path, with that path's frontmatter rule. */
 export const blocksForDocument = (filepath: string, text: string): Block[] =>
-  blocksForRenderAs(text, documentRenderKindForPath(filepath) ?? 'markdown', shouldStripFrontmatter(filepath), filepath);
+  blocksForRenderAs(
+    text,
+    documentRenderKindForPath(filepath) ?? 'markdown',
+    shouldStripFrontmatter(filepath),
+    filepath,
+  );
 
 /**
  * Merge local annotations with SSE-delivered external ones, dropping
@@ -53,18 +63,21 @@ export const blocksForDocument = (filepath: string, text: string): Block[] =>
  * wins by ID. When IDs differ across sessions, the source, type, quote and
  * comment text must match before dropping the restored copy.
  */
-export function mergeExternalAnnotations(local: Annotation[], external: Annotation[]): Annotation[] {
+export function mergeExternalAnnotations(
+  local: Annotation[],
+  external: Annotation[],
+): Annotation[] {
   if (external.length === 0) return local;
   const kept = local.filter((a) => {
     if (!a.source) return true;
-    return !external.some((ext) =>
-      ext.source === a.source &&
-      (ext.id === a.id || (
-        ext.type === a.type &&
-        ext.originalText === a.originalText &&
-        ext.text === a.text &&
-        ext.inReplyTo === a.inReplyTo
-      ))
+    return !external.some(
+      (ext) =>
+        ext.source === a.source &&
+        (ext.id === a.id ||
+          (ext.type === a.type &&
+            ext.originalText === a.originalText &&
+            ext.text === a.text &&
+            ext.inReplyTo === a.inReplyTo)),
     );
   });
   return [...kept, ...external];
@@ -113,7 +126,12 @@ export function resolveFeedbackSections(input: FeedbackSectionsInput): FeedbackS
     annotations = mergeExternalAnnotations(root.annotations, input.externalAnnotations);
     globalAttachments = root.globalAttachments;
     const markdown = root.markdown ?? '';
-    blocks = blocksForRenderAs(markdown, root.renderAs, shouldStripFrontmatter(input.sourceFilePath), input.sourceFilePath);
+    blocks = blocksForRenderAs(
+      markdown,
+      root.renderAs,
+      shouldStripFrontmatter(input.sourceFilePath),
+      input.sourceFilePath,
+    );
   }
 
   const order = input.bundleOrder ?? null;
@@ -123,14 +141,13 @@ export function resolveFeedbackSections(input: FeedbackSectionsInput): FeedbackS
     return index === -1 ? order.length : index;
   };
   // Stable sort: unlisted documents keep their opening order after the files.
-  const entries = order
-    ? [...documents].sort(([a], [b]) => rank(a) - rank(b))
-    : [...documents];
+  const entries = order ? [...documents].sort(([a], [b]) => rank(a) - rank(b)) : [...documents];
   const linkedDocuments = new Map<string, LinkedDocAnnotationEntry>();
   for (const [filepath, entry] of entries) {
-    linkedDocuments.set(filepath, entry.markdown
-      ? { ...entry, blocks: blocksForDocument(filepath, entry.markdown) }
-      : entry);
+    linkedDocuments.set(
+      filepath,
+      entry.markdown ? { ...entry, blocks: blocksForDocument(filepath, entry.markdown) } : entry,
+    );
   }
 
   return {
@@ -163,9 +180,11 @@ export function mergeExternalsIntoMessageEntries(
   if (externalAnnotations.length === 0 || entries.length === 0) return entries;
   const found = entries.findIndex((entry) => entry.messageId === currentMessageId);
   const index = found === -1 ? 0 : found;
-  return entries.map((entry, i) => i === index
-    ? { ...entry, annotations: mergeExternalAnnotations(entry.annotations, externalAnnotations) }
-    : entry);
+  return entries.map((entry, i) =>
+    i === index
+      ? { ...entry, annotations: mergeExternalAnnotations(entry.annotations, externalAnnotations) }
+      : entry,
+  );
 }
 
 /**

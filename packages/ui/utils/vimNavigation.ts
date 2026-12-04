@@ -62,11 +62,7 @@ export interface VimVisualBlockState {
 
 /** Any Vim state that can be restored after an annotation UI closes. */
 export type VimRestorableState =
-  | VimBlockState
-  | VimInlineState
-  | VimTextState
-  | VimVisualState
-  | VimVisualBlockState;
+  VimBlockState | VimInlineState | VimTextState | VimVisualState | VimVisualBlockState;
 
 /** Annotation UI owns the keyboard while this state is active. */
 export interface VimActionState {
@@ -81,9 +77,7 @@ export interface VimActionState {
  * anchors from existing in contradictory combinations.
  */
 export type VimSelectionState =
-  | { readonly phase: 'inactive' }
-  | VimRestorableState
-  | VimActionState;
+  { readonly phase: 'inactive' } | VimRestorableState | VimActionState;
 
 /** Return a fresh state with no semantic or text target. */
 export function createInitialVimSelectionState(): { readonly phase: 'inactive' } {
@@ -96,7 +90,9 @@ function getBlockElements(container: HTMLElement): HTMLElement[] {
 
   container.querySelectorAll<HTMLElement>('[data-block-id]').forEach((element) => {
     const blockId = element.dataset.blockId;
-    if (!blockId || seen.has(blockId) || element.tagName === 'HR') return;
+    if (!blockId || seen.has(blockId) || element.tagName === 'HR') {
+      return;
+    }
     seen.add(blockId);
     result.push(element);
   });
@@ -105,7 +101,9 @@ function getBlockElements(container: HTMLElement): HTMLElement[] {
 }
 
 function getBlockText(block: HTMLElement): string {
-  return getAnnotatableTextNodes(block).map((node) => node.data).join('');
+  return getAnnotatableTextNodes(block)
+    .map((node) => node.data)
+    .join('');
 }
 
 function getPositionAtBlockBoundary(
@@ -113,9 +111,13 @@ function getPositionAtBlockBoundary(
   boundary: 'start' | 'end',
 ): VimTextPosition | null {
   const blockId = block.dataset.blockId;
-  if (!blockId) return null;
+  if (!blockId) {
+    return null;
+  }
   const textLength = getBlockText(block).length;
-  if (textLength === 0) return null;
+  if (textLength === 0) {
+    return null;
+  }
   return {
     blockId,
     textOffset: boundary === 'start' ? 0 : textLength,
@@ -124,15 +126,14 @@ function getPositionAtBlockBoundary(
 
 function findBlock(container: HTMLElement, blockId: string): HTMLElement | null {
   for (const element of getBlockElements(container)) {
-    if (element.dataset.blockId === blockId) return element;
+    if (element.dataset.blockId === blockId) {
+      return element;
+    }
   }
   return null;
 }
 
-function getViewportCenterY(
-  container: HTMLElement,
-  scrollViewport?: HTMLElement | null,
-): number {
+function getViewportCenterY(container: HTMLElement, scrollViewport?: HTMLElement | null): number {
   const rect = scrollViewport
     ? getScrollViewportRect(scrollViewport)
     : container.getBoundingClientRect();
@@ -147,8 +148,9 @@ export function findInitialTextPosition(
   const centerY = getViewportCenterY(container, scrollViewport);
   const candidates = getBlockElements(container)
     .map((block) => ({ block, position: getPositionAtBlockBoundary(block, 'start') }))
-    .filter((candidate): candidate is { block: HTMLElement; position: VimTextPosition } =>
-      candidate.position !== null,
+    .filter(
+      (candidate): candidate is { block: HTMLElement; position: VimTextPosition } =>
+        candidate.position !== null,
     );
 
   candidates.sort((left, right) => {
@@ -168,10 +170,14 @@ export function resolveTextPosition(
   position: VimTextPosition,
 ): { node: Text; offset: number } | null {
   const block = findBlock(container, position.blockId);
-  if (!block) return null;
+  if (!block) {
+    return null;
+  }
 
   const nodes = getAnnotatableTextNodes(block);
-  if (nodes.length === 0) return null;
+  if (nodes.length === 0) {
+    return null;
+  }
 
   let remaining = Math.max(0, position.textOffset);
   for (const [index, node] of nodes.entries()) {
@@ -192,37 +198,38 @@ export function resolveTextPosition(
   return { node: lastNode, offset: lastNode.length };
 }
 
-function normalizeDomPoint(
-  node: Node,
-  offset: number,
-): { node: Text; offset: number } | null {
+function normalizeDomPoint(node: Node, offset: number): { node: Text; offset: number } | null {
   if (node instanceof Text) {
     return { node, offset: Math.max(0, Math.min(offset, node.length)) };
   }
-  if (!(node instanceof Element)) return null;
+  if (!(node instanceof Element)) {
+    return null;
+  }
 
   // A DOM point whose offset equals `childNodes.length` sits after the final
   // child. Treating it as the start of that child moves a line/document-end
   // cursor backward when Selection.modify() returns an element endpoint.
-  const childAtOffset = offset < node.childNodes.length
-    ? node.childNodes[Math.max(0, offset)]
-    : undefined;
+  const childAtOffset =
+    offset < node.childNodes.length ? node.childNodes[Math.max(0, offset)] : undefined;
   if (childAtOffset) {
     const nextWalker = document.createTreeWalker(childAtOffset, NodeFilter.SHOW_TEXT);
-    const nextCandidate = childAtOffset instanceof Text
-      ? childAtOffset
-      : nextWalker.nextNode();
+    const nextCandidate = childAtOffset instanceof Text ? childAtOffset : nextWalker.nextNode();
     const nextText = nextCandidate instanceof Text ? nextCandidate : null;
-    if (nextText) return { node: nextText, offset: 0 };
+    if (nextText) {
+      return { node: nextText, offset: 0 };
+    }
   }
 
   const previousChild = node.childNodes[Math.max(0, offset - 1)];
-  if (!previousChild) return null;
-  const previousTexts = previousChild instanceof Text
-    ? [previousChild]
-    : previousChild instanceof Element
-      ? getAnnotatableTextNodes(previousChild)
-      : [];
+  if (!previousChild) {
+    return null;
+  }
+  const previousTexts =
+    previousChild instanceof Text
+      ? [previousChild]
+      : previousChild instanceof Element
+        ? getAnnotatableTextNodes(previousChild)
+        : [];
   const previousText = previousTexts[previousTexts.length - 1];
   return previousText ? { node: previousText, offset: previousText.length } : null;
 }
@@ -234,11 +241,15 @@ export function serializeTextPosition(
   offset: number,
 ): VimTextPosition | null {
   const point = normalizeDomPoint(node, offset);
-  if (!point) return null;
+  if (!point) {
+    return null;
+  }
 
   const block = point.node.parentElement?.closest<HTMLElement>('[data-block-id]');
   const blockId = block?.dataset.blockId;
-  if (!block || !blockId || !container.contains(block)) return null;
+  if (!block || !blockId || !container.contains(block)) {
+    return null;
+  }
 
   let textOffset = 0;
   for (const textNode of getAnnotatableTextNodes(block)) {
@@ -258,7 +269,9 @@ function compareTextPositions(
   left: VimTextPosition,
   right: VimTextPosition,
 ): number {
-  if (left.blockId === right.blockId) return left.textOffset - right.textOffset;
+  if (left.blockId === right.blockId) {
+    return left.textOffset - right.textOffset;
+  }
   const blocks = getBlockElements(container);
   const leftIndex = blocks.findIndex((block) => block.dataset.blockId === left.blockId);
   const rightIndex = blocks.findIndex((block) => block.dataset.blockId === right.blockId);
@@ -273,7 +286,9 @@ export function createRangeBetweenTextPositions(
 ): Range | null {
   const anchorPoint = resolveTextPosition(container, anchor);
   const cursorPoint = resolveTextPosition(container, cursor);
-  if (!anchorPoint || !cursorPoint) return null;
+  if (!anchorPoint || !cursorPoint) {
+    return null;
+  }
 
   const anchorFirst = compareTextPositions(container, anchor, cursor) <= 0;
   const start = anchorFirst ? anchorPoint : cursorPoint;
@@ -296,7 +311,9 @@ export function getTextElementBounds(
   const nodes = getAnnotatableTextNodes(element);
   const first = nodes[0];
   const last = nodes.at(-1);
-  if (!first || !last) return null;
+  if (!first || !last) {
+    return null;
+  }
   const start = serializeTextPosition(container, first, 0);
   const end = serializeTextPosition(container, last, last.length);
   return start && end
@@ -314,11 +331,15 @@ export function applyNativeTextSelection(
   anchor: VimTextPosition | null,
 ): Selection | null {
   const cursorPoint = resolveTextPosition(container, cursor);
-  if (!cursorPoint) return null;
+  if (!cursorPoint) {
+    return null;
+  }
 
   const selection = window.getSelection();
   selection?.removeAllRanges();
-  if (!selection) return null;
+  if (!selection) {
+    return null;
+  }
 
   if (!anchor) {
     const range = document.createRange();
@@ -329,7 +350,9 @@ export function applyNativeTextSelection(
   }
 
   const anchorPoint = resolveTextPosition(container, anchor);
-  if (!anchorPoint) return null;
+  if (!anchorPoint) {
+    return null;
+  }
   selection.setBaseAndExtent(
     anchorPoint.node,
     anchorPoint.offset,
@@ -344,11 +367,7 @@ function segmentBoundaries(text: string, granularity: 'grapheme' | 'word'): numb
   return Array.from(segmenter.segment(text), (segment) => segment.index);
 }
 
-function moveWithinBlock(
-  text: string,
-  offset: number,
-  motion: VimTextMotion,
-): number | null {
+function moveWithinBlock(text: string, offset: number, motion: VimTextMotion): number | null {
   const safeOffset = Math.max(0, Math.min(offset, text.length));
 
   if (motion === 'left' || motion === 'right') {
@@ -359,25 +378,27 @@ function moveWithinBlock(
     return boundaries.find((boundary) => boundary > safeOffset) ?? null;
   }
 
-  if (
-    motion === 'word-forward'
-    || motion === 'word-backward'
-    || motion === 'word-end'
-  ) {
+  if (motion === 'word-forward' || motion === 'word-backward' || motion === 'word-end') {
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
     const words = Array.from(segmenter.segment(text)).filter((segment) => segment.isWordLike);
     if (motion === 'word-backward') {
       return words.filter((word) => word.index < safeOffset).at(-1)?.index ?? null;
     }
     if (motion === 'word-end') {
-      const word = words.find((candidate) => candidate.index + candidate.segment.length > safeOffset);
+      const word = words.find(
+        (candidate) => candidate.index + candidate.segment.length > safeOffset,
+      );
       return word ? word.index + word.segment.length : null;
     }
     return words.find((word) => word.index > safeOffset)?.index ?? null;
   }
 
-  if (motion === 'line-start') return 0;
-  if (motion === 'line-end') return text.length;
+  if (motion === 'line-start') {
+    return 0;
+  }
+  if (motion === 'line-end') {
+    return text.length;
+  }
   return null;
 }
 
@@ -389,7 +410,9 @@ export function moveTextPosition(
   scrollViewport?: HTMLElement | null,
 ): VimTextPosition {
   const currentBlock = findBlock(container, position.blockId);
-  if (!currentBlock) return findInitialTextPosition(container, scrollViewport) ?? position;
+  if (!currentBlock) {
+    return findInitialTextPosition(container, scrollViewport) ?? position;
+  }
   const currentText = getBlockText(currentBlock);
   const nextOffset = moveWithinBlock(currentText, position.textOffset, motion);
   if (nextOffset !== null) {
@@ -397,7 +420,9 @@ export function moveTextPosition(
   }
 
   const blocks = getBlockElements(container).filter((block) => getBlockText(block).length > 0);
-  if (blocks.length === 0) return position;
+  if (blocks.length === 0) {
+    return position;
+  }
   if (motion === 'document-start') {
     return getPositionAtBlockBoundary(blocks[0], 'start') ?? position;
   }
@@ -406,7 +431,9 @@ export function moveTextPosition(
   }
 
   const blockIndex = blocks.indexOf(currentBlock);
-  if (blockIndex < 0) return findInitialTextPosition(container, scrollViewport) ?? position;
+  if (blockIndex < 0) {
+    return findInitialTextPosition(container, scrollViewport) ?? position;
+  }
   if (motion === 'block-backward' || motion === 'block-forward') {
     const delta = motion === 'block-backward' ? -1 : 1;
     const nextBlock = blocks[Math.max(0, Math.min(blocks.length - 1, blockIndex + delta))];
@@ -415,6 +442,8 @@ export function moveTextPosition(
 
   const direction = motion === 'left' || motion === 'word-backward' ? -1 : 1;
   const adjacent = blocks[blockIndex + direction];
-  if (!adjacent) return position;
+  if (!adjacent) {
+    return position;
+  }
   return getPositionAtBlockBoundary(adjacent, direction < 0 ? 'end' : 'start') ?? position;
 }

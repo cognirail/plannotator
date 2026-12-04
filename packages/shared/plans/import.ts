@@ -38,8 +38,8 @@
  *   A snapshot written over by a later decision (the same slug and status) is a new decision.
  * - Snapshots saved to a custom folder (a browser setting the server never keeps) are not found.
  */
-import { readdirSync, readFileSync, statSync, type Dirent } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync, statSync, type Dirent } from 'node:fs';
+import { join } from 'node:path';
 import {
   gitBlobSha,
   NO_ACTOR,
@@ -51,8 +51,8 @@ import {
   type PlanEvent,
   type PlanRecord,
   type PlanVersion,
-} from "@plannotator/core/plans";
-import { planFolders, type PlanLegacyMap, type PlanStore } from "./store";
+} from '@plannotator/core/plans';
+import { planFolders, type PlanLegacyMap, type PlanStore } from './store';
 
 export interface PlanImportReport {
   plans_created: number;
@@ -119,7 +119,7 @@ const VERSION_FILE = /^(\d+)\.md$/;
 const DATED_SLUG = /^(.*)-(\d{4}-\d{2}-\d{2})$/;
 const SNAPSHOT_FILE = /^(.+)-(approved|denied)\.md$/;
 /** How a decision snapshot's notes follow the plan (`saveFinalSnapshot`). */
-const SNAPSHOT_NOTES = "\n\n---\n\n";
+const SNAPSHOT_NOTES = '\n\n---\n\n';
 
 function folders(dir: string): string[] {
   let entries: Dirent[];
@@ -128,7 +128,10 @@ function folders(dir: string): string[] {
   } catch {
     return [];
   }
-  return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
 }
 
 function numberedFiles(dir: string): { name: string; n: number }[] {
@@ -141,7 +144,9 @@ function numberedFiles(dir: string): { name: string; n: number }[] {
   const out: { name: string; n: number }[] = [];
   for (const name of names) {
     const match = VERSION_FILE.exec(name);
-    if (match) out.push({ name, n: Number.parseInt(match[1]!, 10) });
+    if (match) {
+      out.push({ name, n: Number.parseInt(match[1]!, 10) });
+    }
   }
   return out.sort((a, b) => a.n - b.n);
 }
@@ -155,10 +160,10 @@ const mtimeOf = (path: string): Date | null => {
 };
 
 type SourceRead =
-  | { kind: "read"; bytes: Uint8Array; at: Date; signature: string }
-  | { kind: "empty"; signature: string }
-  | { kind: "unsettled" }
-  | { kind: "unreadable" };
+  | { kind: 'read'; bytes: Uint8Array; at: Date; signature: string }
+  | { kind: 'empty'; signature: string }
+  | { kind: 'unsettled' }
+  | { kind: 'unreadable' };
 
 /**
  * A source file read whole, only once it has settled: modified at least `PLAN_IMPORT_SETTLE_MS` before `now` (a write
@@ -171,40 +176,65 @@ function readSettled(path: string, now: () => number): SourceRead {
   let after: ReturnType<typeof statSync>;
   try {
     before = statSync(path);
-    if (Math.abs(now() - before.mtimeMs) < PLAN_IMPORT_SETTLE_MS) return { kind: "unsettled" };
+    if (Math.abs(now() - before.mtimeMs) < PLAN_IMPORT_SETTLE_MS) {
+      return { kind: 'unsettled' };
+    }
     bytes = new Uint8Array(readFileSync(path));
     after = statSync(path);
   } catch {
-    return { kind: "unreadable" };
+    return { kind: 'unreadable' };
   }
-  if (after.size !== before.size || after.mtimeMs !== before.mtimeMs || bytes.length !== before.size) return { kind: "unsettled" };
+  if (
+    after.size !== before.size ||
+    after.mtimeMs !== before.mtimeMs ||
+    bytes.length !== before.size
+  ) {
+    return { kind: 'unsettled' };
+  }
   const signature = `${before.size}:${before.mtimeMs}`;
-  return bytes.length === 0 ? { kind: "empty", signature } : { kind: "read", bytes, at: before.mtime, signature };
+  return bytes.length === 0
+    ? { kind: 'empty', signature }
+    : { kind: 'read', bytes, at: before.mtime, signature };
 }
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
-const titleOfSlug = (slug: string) => (DATED_SLUG.exec(slug)?.[1] ?? slug).replace(/-+/g, " ").trim() || "Untitled plan";
-const IMPORTED_BY = { ...NO_ACTOR, author_via: "plan-review" };
+const titleOfSlug = (slug: string) =>
+  (DATED_SLUG.exec(slug)?.[1] ?? slug).replace(/-+/g, ' ').trim() || 'Untitled plan';
+const IMPORTED_BY = { ...NO_ACTOR, author_via: 'plan-review' };
 
 const AGENT_FIELD_MAX = 200;
 /**
  * The agent session plan review recorded beside a history version (`NNN.agent.json`, packages/shared/storage.ts), as
  * the version's agent; nothing when there is none or it does not read as one.
  */
-function versionAgent(dir: string, n: number): { agent_host?: string; agent_session?: string; agent_name?: string | null } {
+function versionAgent(
+  dir: string,
+  n: number,
+): { agent_host?: string; agent_session?: string; agent_name?: string | null } {
   try {
-    const raw = JSON.parse(readFileSync(join(dir, `${String(n).padStart(3, "0")}.agent.json`), "utf8")) as Record<string, unknown> | null;
-    const ok = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= AGENT_FIELD_MAX;
-    if (!raw || !ok(raw.host) || !ok(raw.session)) return {};
-    return { agent_host: raw.host, agent_session: raw.session, agent_name: ok(raw.name) ? raw.name : null };
+    const raw = JSON.parse(
+      readFileSync(join(dir, `${String(n).padStart(3, '0')}.agent.json`), 'utf8'),
+    ) as Record<string, unknown> | null;
+    const ok = (v: unknown): v is string =>
+      typeof v === 'string' && v.length > 0 && v.length <= AGENT_FIELD_MAX;
+    if (!raw || !ok(raw.host) || !ok(raw.session)) {
+      return {};
+    }
+    return {
+      agent_host: raw.host,
+      agent_session: raw.session,
+      agent_name: ok(raw.name) ? raw.name : null,
+    };
   } catch {
     return {};
   }
 }
 
 /** A decision snapshot's status and a feedback decision mean the same outcome. */
-function sameOutcome(snapshot: "approved" | "denied", decision: PlanDecisionKind): boolean {
-  return snapshot === "approved" ? decision === "approved" || decision === "approved-with-notes" : decision === "denied" || decision === "feedback";
+function sameOutcome(snapshot: 'approved' | 'denied', decision: PlanDecisionKind): boolean {
+  return snapshot === 'approved'
+    ? decision === 'approved' || decision === 'approved-with-notes'
+    : decision === 'denied' || decision === 'feedback';
 }
 
 /**
@@ -212,23 +242,31 @@ function sameOutcome(snapshot: "approved" | "denied", decision: PlanDecisionKind
  * and after each plan while it repairs and rebuilds, so the server can run it in the background without holding the
  * event loop (`importPlanLibraryInSteps`).
  */
-export function* planImportSteps(store: PlanStore, options: PlanImportOptions, report: PlanImportReport = emptyReport()): Generator<void, PlanImportReport> {
+export function* planImportSteps(
+  store: PlanStore,
+  options: PlanImportOptions,
+  report: PlanImportReport = emptyReport(),
+): Generator<void, PlanImportReport> {
   const { dataDir } = options;
   const now = options.now ?? Date.now;
-  if (options.repair) report.index_repaired = yield* store.repairIndexSteps();
+  if (options.repair) {
+    report.index_repaired = yield* store.repairIndexSteps();
+  }
   const map = store.legacyMap();
   /** Decisions without history whose plan a crash left unfinished: snapshot key → plan id. */
   const unfinished = new Map<string, string>();
   yield* rebuildMap(store, dataDir, map, unfinished);
   let dirty = false;
   const save = () => {
-    if (!dirty) return;
+    if (!dirty) {
+      return;
+    }
     store.saveLegacyMap(map);
     dirty = false;
   };
 
   // 1. History chains → plans and versions.
-  const historyRoot = join(dataDir, "history");
+  const historyRoot = join(dataDir, 'history');
   let sinceSave = 0;
   for (const project of folders(historyRoot)) {
     for (const slug of folders(join(historyRoot, project))) {
@@ -236,7 +274,9 @@ export function* planImportSteps(store: PlanStore, options: PlanImportOptions, r
         report.annotate_chains++;
         continue;
       }
-      if (yield* importChain(store, map, report, historyRoot, project, slug, now)) dirty = true;
+      if (yield* importChain(store, map, report, historyRoot, project, slug, now)) {
+        dirty = true;
+      }
       if (++sinceSave >= 100) {
         save();
         sinceSave = 0;
@@ -249,23 +289,34 @@ export function* planImportSteps(store: PlanStore, options: PlanImportOptions, r
   // 2. Feedback archive lines → decisions (before the snapshots, so a decision kept by both is the line's). Lines that
   // waited are tried again only when this run added versions: nothing else can give them a place to land.
   const historyChanged = report.versions_added > 0;
-  const feedbackRoot = join(dataDir, "feedback");
+  const feedbackRoot = join(dataDir, 'feedback');
   for (const project of folders(feedbackRoot)) {
-    if (yield* importFeedback(store, map, report, dataDir, project, historyChanged)) dirty = true;
+    if (yield* importFeedback(store, map, report, dataDir, project, historyChanged)) {
+      dirty = true;
+    }
     yield;
   }
   save();
 
   // 3. Decision snapshots → decisions, or plans of their own.
-  const snapshotsDir = join(dataDir, "plans");
+  const snapshotsDir = join(dataDir, 'plans');
   let names: string[] = [];
   try {
-    names = readdirSync(snapshotsDir).filter((name) => SNAPSHOT_FILE.test(name) && !name.endsWith(".annotations.md") && !name.endsWith(".diff.md")).sort();
+    names = readdirSync(snapshotsDir)
+      .filter(
+        (name) =>
+          SNAPSHOT_FILE.test(name) &&
+          !name.endsWith('.annotations.md') &&
+          !name.endsWith('.diff.md'),
+      )
+      .sort();
   } catch {
     // No snapshots folder: nothing to read (and never one to create).
   }
   for (const name of names) {
-    if (importSnapshot(store, map, unfinished, report, snapshotsDir, name, now)) dirty = true;
+    if (importSnapshot(store, map, unfinished, report, snapshotsDir, name, now)) {
+      dirty = true;
+    }
     yield;
   }
   save();
@@ -277,17 +328,24 @@ export function importPlanLibrary(store: PlanStore, options: PlanImportOptions):
   const steps = planImportSteps(store, options);
   for (;;) {
     const next = steps.next();
-    if (next.done) return next.value;
+    if (next.done) {
+      return next.value;
+    }
   }
 }
 
 /** The import with a pause between steps, for a server that keeps answering while it runs. */
-export async function importPlanLibraryInSteps(store: PlanStore, options: PlanImportOptions & { pause?: () => Promise<void> }): Promise<PlanImportReport> {
+export async function importPlanLibraryInSteps(
+  store: PlanStore,
+  options: PlanImportOptions & { pause?: () => Promise<void> },
+): Promise<PlanImportReport> {
   const pause = options.pause ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
   const steps = planImportSteps(store, options);
   for (;;) {
     const next = steps.next();
-    if (next.done) return next.value;
+    if (next.done) {
+      return next.value;
+    }
     await pause();
   }
 }
@@ -297,22 +355,37 @@ export async function importPlanLibraryInSteps(store: PlanStore, options: PlanIm
  * A decision without history counts as done only once its plan holds the decision; until then it is `unfinished`, and
  * its snapshot finishes that plan rather than making another.
  */
-function* rebuildMap(store: PlanStore, dataDir: string, map: PlanLegacyMap, unfinished: Map<string, string>): Generator<void> {
-  const known = new Set<string>([...Object.values(map.chains).map((c) => c.plan), ...Object.values(map.snapshots).map((s) => s.plan)]);
+function* rebuildMap(
+  store: PlanStore,
+  dataDir: string,
+  map: PlanLegacyMap,
+  unfinished: Map<string, string>,
+): Generator<void> {
+  const known = new Set<string>([
+    ...Object.values(map.chains).map((c) => c.plan),
+    ...Object.values(map.snapshots).map((s) => s.plan),
+  ]);
   for (const id of planFolders(dataDir)) {
-    if (known.has(id)) continue;
+    if (known.has(id)) {
+      continue;
+    }
     const plan = store.get(id);
     if (plan?.legacy) {
       for (const chain of plan.legacy.chains) {
         const key = `${chain.project}/${chain.slug}`;
-        if (!map.chains[key]) map.chains[key] = { plan: id, versions: 0, last: 0 };
+        if (!map.chains[key]) {
+          map.chains[key] = { plan: id, versions: 0, last: 0 };
+        }
       }
       if (plan.legacy.chains.length === 0) {
         const events = store.events(id);
         for (const key of plan.legacy.snapshots) {
           const event = events.find((e) => e.legacy === key);
-          if (event) map.snapshots[key] = { plan: id, event: event.id };
-          else unfinished.set(key, id);
+          if (event) {
+            map.snapshots[key] = { plan: id, event: event.id };
+          } else {
+            unfinished.set(key, id);
+          }
         }
       }
     }
@@ -336,40 +409,51 @@ function* importChain(
   const dirMtime = mtimeOf(dir)?.getTime();
   // Nothing added since the last read (adding a file changes its folder's time; a chain is only marked read once every
   // file in it was read settled, so a file still being written then is never skipped this way).
-  if (entry && dirMtime !== undefined && entry.dir_mtime === dirMtime) return false;
+  if (entry && dirMtime !== undefined && entry.dir_mtime === dirMtime) {
+    return false;
+  }
   const files = numberedFiles(dir);
   if (files.length === 0) {
     report.empty_chains++;
     return false;
   }
-  if (files.some((file, i) => file.n !== i + 1)) report.gaps.push(key);
+  if (files.some((file, i) => file.n !== i + 1)) {
+    report.gaps.push(key);
+  }
 
   let plan: PlanRecord | null = entry ? store.get(entry.plan) : null;
   const legacyOf = (name: string) => `history/${project}/${slug}/${name}`;
   const known = new Set(plan ? store.versions(plan.id).map((v) => v.legacy) : []);
   // Versions follow file numbers, never arrival: a file numbered below the newest one taken is never taken after it.
-  const taken = Math.max(0, ...files.filter((file) => known.has(legacyOf(file.name))).map((file) => file.n));
+  const taken = Math.max(
+    0,
+    ...files.filter((file) => known.has(legacyOf(file.name))).map((file) => file.n),
+  );
   let complete = true;
   let newest: { text: string; at: string } | null = null;
   let added = 0;
   for (const [i, file] of files.entries()) {
     const legacy = legacyOf(file.name);
-    if (known.has(legacy)) continue;
+    if (known.has(legacy)) {
+      continue;
+    }
     if (file.n < taken) {
       report.late_files.push(legacy);
       continue;
     }
     const read = readSettled(join(dir, file.name), now);
-    if (read.kind === "unreadable" || read.kind === "unsettled") {
+    if (read.kind === 'unreadable' || read.kind === 'unsettled') {
       // Stop here, so the order is kept; the next run reads it again.
-      (read.kind === "unreadable" ? report.unreadable : report.unsettled).push(legacy);
+      (read.kind === 'unreadable' ? report.unreadable : report.unsettled).push(legacy);
       complete = false;
       break;
     }
-    if (read.kind === "empty") {
+    if (read.kind === 'empty') {
       report.empty_files.push(legacy);
       // A later file was written: plan review writes in order, so this write is over and it is no version.
-      if (i < files.length - 1) continue;
+      if (i < files.length - 1) {
+        continue;
+      }
       // The newest file: a write that truncated it and stalled (a laptop asleep mid-write) fills it in place later,
       // which does not change the folder's time. Wait for it in its place, with the chain not marked read.
       complete = false;
@@ -380,9 +464,9 @@ function* importChain(
     if (!plan) {
       const name = planHeadingOf(text) ?? titleOfSlug(slug);
       plan = store.createPlan({
-        id: entry?.plan ?? planId("pln", read.at.getTime()),
+        id: entry?.plan ?? planId('pln', read.at.getTime()),
         name,
-        project_name: project === "_unknown" ? null : project,
+        project_name: project === '_unknown' ? null : project,
         created_at: at,
         created_by: IMPORTED_BY,
         legacy: { chains: [{ project, slug }], snapshots: [] },
@@ -390,19 +474,32 @@ function* importChain(
       }).plan;
       report.plans_created++;
     }
-    store.addVersion(plan.id, plan.primary_doc_id, { bytes: read.bytes, committed_at: at, source: "plan-review", ...IMPORTED_BY, ...versionAgent(dir, file.n), legacy });
+    store.addVersion(plan.id, plan.primary_doc_id, {
+      bytes: read.bytes,
+      committed_at: at,
+      source: 'plan-review',
+      ...IMPORTED_BY,
+      ...versionAgent(dir, file.n),
+      legacy,
+    });
     report.versions_added++;
     newest = { text, at };
-    if (++added % VERSIONS_PER_STEP === 0) yield;
+    if (++added % VERSIONS_PER_STEP === 0) {
+      yield;
+    }
   }
   if (!plan) {
     // Nothing to make a plan of yet (its first file is being written or cannot be read, or every file is empty).
-    if (complete) report.empty_chains++;
+    if (complete) {
+      report.empty_chains++;
+    }
     return false;
   }
   if (newest) {
     const heading = planHeadingOf(newest.text);
-    if (heading && heading !== plan.name) store.updatePlan(plan.id, { name: heading }, newest.at);
+    if (heading && heading !== plan.name) {
+      store.updatePlan(plan.id, { name: heading }, newest.at);
+    }
   }
   const next = {
     plan: plan.id,
@@ -412,7 +509,15 @@ function* importChain(
     ...(complete && dirMtime !== undefined ? { dir_mtime: dirMtime } : {}),
   };
   // Unchanged (a chain waiting on a file, read again on every pickup): the map is not written again for it.
-  if (entry && entry.plan === next.plan && entry.versions === next.versions && entry.last === next.last && entry.dir_mtime === next.dir_mtime) return false;
+  if (
+    entry &&
+    entry.plan === next.plan &&
+    entry.versions === next.versions &&
+    entry.last === next.last &&
+    entry.dir_mtime === next.dir_mtime
+  ) {
+    return false;
+  }
   map.chains[key] = next;
   return true;
 }
@@ -437,27 +542,37 @@ function* importFeedback(
   let buf: Buffer;
   try {
     const size = statSync(path).size;
-    if (prior && prior.size === size && !(retry && prior.pending.length > 0)) return false;
+    if (prior && prior.size === size && !(retry && prior.pending.length > 0)) {
+      return false;
+    }
     buf = readFileSync(path);
   } catch {
     return false;
   }
-  const state = prior && buf.length >= prior.read ? prior : { size: 0, read: 0, pending: [] as [number, number][] };
+  const state =
+    prior && buf.length >= prior.read
+      ? prior
+      : { size: 0, read: 0, pending: [] as [number, number][] };
   const ranges: [number, number][] = retry ? [...state.pending] : [];
   const pending: [number, number][] = retry ? [] : [...state.pending];
   const end = buf.lastIndexOf(0x0a) + 1;
-  for (let at = state.read; at < end; ) {
+  for (let at = state.read; at < end;) {
     const nl = buf.indexOf(0x0a, at);
     ranges.push([at, nl]);
     at = nl + 1;
   }
 
-  const plans = new Map<string, { plan: PlanRecord; events: PlanEvent[]; versions: PlanVersion[] }>();
+  const plans = new Map<
+    string,
+    { plan: PlanRecord; events: PlanEvent[]; versions: PlanVersion[] }
+  >();
   const planCached = (id: string) => {
     let cached = plans.get(id);
     if (!cached) {
       const plan = store.get(id);
-      if (!plan) return null;
+      if (!plan) {
+        return null;
+      }
       cached = { plan, events: store.events(id), versions: store.versions(id) };
       plans.set(id, cached);
     }
@@ -469,20 +584,37 @@ function* importFeedback(
   };
   let handled = 0;
   for (const range of ranges) {
-    if (++handled % FEEDBACK_LINES_PER_STEP === 0) yield;
+    if (++handled % FEEDBACK_LINES_PER_STEP === 0) {
+      yield;
+    }
     const bytes = buf.subarray(range[0], range[1]);
-    const raw = bytes.toString("utf8");
-    if (!raw.trim()) continue;
-    let record: { surface?: unknown; decision?: unknown; ts?: unknown; feedback?: unknown; recordFile?: unknown; target?: { slug?: unknown; planVersion?: unknown } };
+    const raw = bytes.toString('utf8');
+    if (!raw.trim()) {
+      continue;
+    }
+    let record: {
+      surface?: unknown;
+      decision?: unknown;
+      ts?: unknown;
+      feedback?: unknown;
+      recordFile?: unknown;
+      target?: { slug?: unknown; planVersion?: unknown };
+    };
     try {
       record = JSON.parse(raw);
     } catch {
       continue; // a torn line, as the archive's own reader skips it
     }
-    if (!record || typeof record !== "object" || record.surface !== "plan") continue;
-    if (!PLAN_DECISION_KINDS.includes(record.decision as PlanDecisionKind)) continue;
-    const slug = typeof record.target?.slug === "string" ? record.target.slug : null;
-    if (!slug) continue;
+    if (!record || typeof record !== 'object' || record.surface !== 'plan') {
+      continue;
+    }
+    if (!PLAN_DECISION_KINDS.includes(record.decision as PlanDecisionKind)) {
+      continue;
+    }
+    const slug = typeof record.target?.slug === 'string' ? record.target.slug : null;
+    if (!slug) {
+      continue;
+    }
     const planOfLine = map.chains[`${project}/${slug}`]?.plan;
     const cached = planOfLine ? planCached(planOfLine) : null;
     if (!cached) {
@@ -490,29 +622,42 @@ function* importFeedback(
       continue;
     }
     const key = `${rel}#${sha1Hex(bytes)}`;
-    if (cached.events.some((event) => event.legacy === key)) continue;
-    const n = typeof record.target?.planVersion === "number" ? record.target.planVersion : null;
-    const historyFile = n === null ? null : `history/${project}/${slug}/${String(n).padStart(3, "0")}.md`;
+    if (cached.events.some((event) => event.legacy === key)) {
+      continue;
+    }
+    const n = typeof record.target?.planVersion === 'number' ? record.target.planVersion : null;
+    const historyFile =
+      n === null ? null : `history/${project}/${slug}/${String(n).padStart(3, '0')}.md`;
     const version = historyFile ? cached.versions.find((v) => v.legacy === historyFile) : undefined;
     if (historyFile && !version && sizeOf(join(dataDir, historyFile)) > 0) {
       wait(range); // the version it names is on disk but not imported yet: it lands there later, not on no version
       continue;
     }
-    const at = typeof record.ts === "string" && !Number.isNaN(Date.parse(record.ts)) ? record.ts : (mtimeOf(path) ?? new Date()).toISOString();
+    const at =
+      typeof record.ts === 'string' && !Number.isNaN(Date.parse(record.ts))
+        ? record.ts
+        : (mtimeOf(path) ?? new Date()).toISOString();
     const { plan } = cached;
     const event = store.addEvent(plan.id, {
-      kind: "decision",
+      kind: 'decision',
       at,
       ...IMPORTED_BY,
-      subject: { document_id: plan.primary_doc_id, version_number: version?.version_number ?? null },
+      subject: {
+        document_id: plan.primary_doc_id,
+        version_number: version?.version_number ?? null,
+      },
       decision: {
         document_id: plan.primary_doc_id,
         version: version?.version ?? null,
         version_number: version?.version_number ?? null,
         decision: record.decision as PlanDecisionKind,
         at,
-        feedback: typeof record.feedback === "string" && record.feedback ? record.feedback : null,
-        feedback_record: { file: rel, line_sha: key.slice(rel.length + 1), record_file: typeof record.recordFile === "string" ? record.recordFile : null },
+        feedback: typeof record.feedback === 'string' && record.feedback ? record.feedback : null,
+        feedback_record: {
+          file: rel,
+          line_sha: key.slice(rel.length + 1),
+          record_file: typeof record.recordFile === 'string' ? record.recordFile : null,
+        },
         snapshot: null,
       },
       legacy: key,
@@ -520,7 +665,11 @@ function* importFeedback(
     cached.events.push(event);
     report.decisions_added++;
   }
-  map.feedback_files[rel] = { size: buf.length, read: Math.max(end, state.read), pending: pending.sort((a, b) => a[0] - b[0]) };
+  map.feedback_files[rel] = {
+    size: buf.length,
+    read: Math.max(end, state.read),
+    pending: pending.sort((a, b) => a[0] - b[0]),
+  };
   return true;
 }
 
@@ -545,32 +694,46 @@ function importSnapshot(
   const path = join(dir, name);
   try {
     const stat = statSync(path);
-    if (map.snapshot_files[name] === `${stat.size}:${stat.mtimeMs}`) return false;
+    if (map.snapshot_files[name] === `${stat.size}:${stat.mtimeMs}`) {
+      return false;
+    }
   } catch {
     report.unreadable.push(`plans/${name}`);
     return false;
   }
   const read = readSettled(path, now);
-  if (read.kind === "unreadable" || read.kind === "unsettled") {
+  if (read.kind === 'unreadable' || read.kind === 'unsettled') {
     // Not recorded as read: the next run reads it again.
-    (read.kind === "unreadable" ? report.unreadable : report.unsettled).push(`plans/${name}`);
+    (read.kind === 'unreadable' ? report.unreadable : report.unsettled).push(`plans/${name}`);
     return false;
   }
   const done = () => {
     map.snapshot_files[name] = read.signature;
     return true;
   };
-  if (read.kind === "empty") {
+  if (read.kind === 'empty') {
     report.empty_files.push(`plans/${name}`);
     return done();
   }
   const { bytes, at } = read;
   const sha = gitBlobSha(bytes);
   const key = `plans/${name}#${sha}`;
-  if (map.snapshots[key]) return done();
-  const [, slug, status] = SNAPSHOT_FILE.exec(name) as unknown as [string, string, "approved" | "denied"];
+  if (map.snapshots[key]) {
+    return done();
+  }
+  const [, slug, status] = SNAPSHOT_FILE.exec(name) as unknown as [
+    string,
+    string,
+    'approved' | 'denied',
+  ];
   const text = decode(bytes);
-  const decided = { decision: status as PlanDecisionKind, at: at.toISOString(), feedback: null, feedback_record: null, snapshot: `plans/${name}` };
+  const decided = {
+    decision: status as PlanDecisionKind,
+    at: at.toISOString(),
+    feedback: null,
+    feedback_record: null,
+    snapshot: `plans/${name}`,
+  };
   const match = unfinished.has(key) ? null : matchSnapshot(store, map, slug, text, at);
 
   if (match) {
@@ -580,7 +743,13 @@ function importSnapshot(
       map.snapshots[key] = { plan: match.plan, event: kept.id };
       return done();
     }
-    const same = events.find((event) => event.kind === "decision" && event.decision && event.decision.version_number === match.n && sameOutcome(status, event.decision.decision));
+    const same = events.find(
+      (event) =>
+        event.kind === 'decision' &&
+        event.decision &&
+        event.decision.version_number === match.n &&
+        sameOutcome(status, event.decision.decision),
+    );
     if (same) {
       map.snapshots[key] = { plan: match.plan, event: null };
       report.duplicate_snapshots++;
@@ -588,11 +757,16 @@ function importSnapshot(
     }
     const plan = store.get(match.plan)!;
     const event = store.addEvent(match.plan, {
-      kind: "decision",
+      kind: 'decision',
       at: at.toISOString(),
       ...IMPORTED_BY,
       subject: { document_id: plan.primary_doc_id, version_number: match.n },
-      decision: { document_id: plan.primary_doc_id, version: match.sha, version_number: match.n, ...decided },
+      decision: {
+        document_id: plan.primary_doc_id,
+        version: match.sha,
+        version_number: match.n,
+        ...decided,
+      },
       legacy: key,
     });
     map.snapshots[key] = { plan: match.plan, event: event.id };
@@ -607,7 +781,7 @@ function importSnapshot(
   if (!plan) {
     const title = planHeadingOf(text) ?? titleOfSlug(slug);
     plan = store.createPlan({
-      id: planId("pln", at.getTime()),
+      id: planId('pln', at.getTime()),
       name: title,
       created_at: at.toISOString(),
       created_by: IMPORTED_BY,
@@ -620,19 +794,32 @@ function importSnapshot(
   }
   unfinished.delete(key);
   const versionLegacy = `plans/${name}`;
-  let version = store.versions(plan.id).find((v) => v.legacy === versionLegacy && v.version === sha);
+  let version = store
+    .versions(plan.id)
+    .find((v) => v.legacy === versionLegacy && v.version === sha);
   if (!version) {
-    version = store.addVersion(plan.id, plan.primary_doc_id, { bytes, committed_at: at.toISOString(), source: "plan-review", ...IMPORTED_BY, legacy: versionLegacy });
+    version = store.addVersion(plan.id, plan.primary_doc_id, {
+      bytes,
+      committed_at: at.toISOString(),
+      source: 'plan-review',
+      ...IMPORTED_BY,
+      legacy: versionLegacy,
+    });
     report.versions_added++;
   }
   let event = store.events(plan.id).find((e) => e.legacy === key);
   if (!event) {
     event = store.addEvent(plan.id, {
-      kind: "decision",
+      kind: 'decision',
       at: at.toISOString(),
       ...IMPORTED_BY,
       subject: { document_id: plan.primary_doc_id, version_number: version.version_number },
-      decision: { document_id: plan.primary_doc_id, version: version.version, version_number: version.version_number, ...decided },
+      decision: {
+        document_id: plan.primary_doc_id,
+        version: version.version,
+        version_number: version.version_number,
+        ...decided,
+      },
       legacy: key,
     });
     report.decisions_added++;
@@ -646,7 +833,13 @@ function importSnapshot(
  * earlier start date, which a chain continued across days has), the newest version whose text the snapshot is, or
  * begins with before its notes. Among chains, the one whose version was saved last before the snapshot.
  */
-function matchSnapshot(store: PlanStore, map: PlanLegacyMap, slug: string, text: string, at: Date): { plan: string; n: number; sha: string } | null {
+function matchSnapshot(
+  store: PlanStore,
+  map: PlanLegacyMap,
+  slug: string,
+  text: string,
+  at: Date,
+): { plan: string; n: number; sha: string } | null {
   const dated = DATED_SLUG.exec(slug);
   const base = dated?.[1] ?? slug;
   const date = dated?.[2] ?? null;
@@ -656,25 +849,39 @@ function matchSnapshot(store: PlanStore, map: PlanLegacyMap, slug: string, text:
   const better = (candidate: string, current: string): boolean => {
     const a = candidate <= when;
     const b = current <= when;
-    if (a !== b) return a;
+    if (a !== b) {
+      return a;
+    }
     return a ? candidate > current : candidate < current;
   };
   for (const [key, chain] of Object.entries(map.chains)) {
-    const chainSlug = key.slice(key.indexOf("/") + 1);
+    const chainSlug = key.slice(key.indexOf('/') + 1);
     const chainDated = DATED_SLUG.exec(chainSlug);
-    const sameHeading = chainSlug === slug || (chainDated !== null && chainDated[1] === base && (date === null || chainDated[2]! <= date));
-    if (!sameHeading) continue;
+    const sameHeading =
+      chainSlug === slug ||
+      (chainDated !== null && chainDated[1] === base && (date === null || chainDated[2]! <= date));
+    if (!sameHeading) {
+      continue;
+    }
     const versions = store.versions(chain.plan);
     for (let i = versions.length - 1; i >= 0; i--) {
       const v = versions[i]!;
       // Plan review decides on what the agent submitted: never on the person's own version (an edit, or a Restore
       // holding an older version's text), which would put an old approval on the newest.
-      if (v.source === "person") continue;
+      if (v.source === 'person') {
+        continue;
+      }
       const bytes = store.versionBytes(chain.plan, v.document_id, v.version_number);
-      if (!bytes) continue;
+      if (!bytes) {
+        continue;
+      }
       const own = decode(bytes);
-      if (text !== own && !text.startsWith(own + SNAPSHOT_NOTES)) continue;
-      if (!best || better(v.committed_at, best.at)) best = { plan: chain.plan, n: v.version_number, sha: v.version, at: v.committed_at };
+      if (text !== own && !text.startsWith(own + SNAPSHOT_NOTES)) {
+        continue;
+      }
+      if (!best || better(v.committed_at, best.at)) {
+        best = { plan: chain.plan, n: v.version_number, sha: v.version, at: v.committed_at };
+      }
       break;
     }
   }

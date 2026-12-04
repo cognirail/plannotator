@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import type { DraftEditedDocument } from '@plannotator/ui/hooks/useAnnotationDraft';
 import { pickRestoredSingleFileDraftToDisplay } from './draftRestoreSelection';
 
-function draft(key: string, scope: 'single-file' | 'folder-file' = 'single-file'): DraftEditedDocument {
+function draft(
+  key: string,
+  scope: 'single-file' | 'folder-file' = 'single-file',
+): DraftEditedDocument {
   return {
     key,
     sourceSave: {
@@ -31,13 +34,15 @@ describe('pickRestoredSingleFileDraftToDisplay', () => {
   });
 
   test('shows the only restored single-file draft when nothing is active', () => {
-    expect(
-      pickRestoredSingleFileDraftToDisplay([draft('a')], ['a'], null)?.key,
-    ).toBe('a');
+    expect(pickRestoredSingleFileDraftToDisplay([draft('a')], ['a'], null)?.key).toBe('a');
   });
 
   test('does not guess across multiple drafts or folder files', () => {
-    expect(pickRestoredSingleFileDraftToDisplay([draft('a'), draft('b')], ['a', 'b'], null)).toBeUndefined();
-    expect(pickRestoredSingleFileDraftToDisplay([draft('a', 'folder-file')], ['a'], null)).toBeUndefined();
+    expect(
+      pickRestoredSingleFileDraftToDisplay([draft('a'), draft('b')], ['a', 'b'], null),
+    ).toBeUndefined();
+    expect(
+      pickRestoredSingleFileDraftToDisplay([draft('a', 'folder-file')], ['a'], null),
+    ).toBeUndefined();
   });
 });

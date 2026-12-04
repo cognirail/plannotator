@@ -38,9 +38,15 @@ export interface SliceRule {
  */
 export const SLICE_NO_BROWSER: { paths: string[]; why: string }[] = [
   { paths: ['docs/**', '**/*.md', 'apps/marketing/**'], why: 'docs' },
-  { paths: ['**/*.test.ts', '**/*.test.tsx', 'tests/dom-test-list.txt', 'tests/*.json'], why: 'unit and DOM tests' },
+  {
+    paths: ['**/*.test.ts', '**/*.test.tsx', 'tests/dom-test-list.txt', 'tests/*.json'],
+    why: 'unit and DOM tests',
+  },
   { paths: ['tests/e2e/shard-times.json'], why: 'shard timing data' },
-  { paths: ['apps/pi-extension/**', 'apps/opencode-plugin/**'], why: 'the specs drive only the compiled Bun binary' },
+  {
+    paths: ['apps/pi-extension/**', 'apps/opencode-plugin/**'],
+    why: 'the specs drive only the compiled Bun binary',
+  },
 ];
 
 /**
@@ -123,34 +129,97 @@ export const SLICE_RULES: SliceRule[] = [
   {
     name: 'annotate',
     paths: ['packages/server/annotate*', 'packages/shared/annotate*', 'apps/hook/server/annotate*'],
-    specs: ['annotate-*.spec.ts', 'config-file-render.spec.ts', 'session-title.spec.ts', 'folder-session-header.spec.ts', 'doc-badges-fit.spec.ts'],
+    specs: [
+      'annotate-*.spec.ts',
+      'config-file-render.spec.ts',
+      'session-title.spec.ts',
+      'folder-session-header.spec.ts',
+      'doc-badges-fit.spec.ts',
+    ],
   },
   {
     name: 'plan review and the document editor',
-    paths: ['packages/editor/**', 'packages/shared/plan-review*', 'packages/server/draft.ts', 'packages/shared/draft.ts'],
-    specs: ['plan-*.spec.ts', 'grid-paper-fill.spec.ts', 'image-region-comments.spec.ts', 'toolstrip-*.spec.ts', 'doc-badges-fit.spec.ts'],
+    paths: [
+      'packages/editor/**',
+      'packages/shared/plan-review*',
+      'packages/server/draft.ts',
+      'packages/shared/draft.ts',
+    ],
+    specs: [
+      'plan-*.spec.ts',
+      'grid-paper-fill.spec.ts',
+      'image-region-comments.spec.ts',
+      'toolstrip-*.spec.ts',
+      'doc-badges-fit.spec.ts',
+    ],
   },
 
   // --- Smaller areas named by their specs ---
-  { name: 'ref cards', paths: ['packages/server/ref-cards*', 'packages/shared/ref-cards*', 'packages/core/forge-ref*', 'packages/ui/components/RefHoverCard*', 'packages/ui/utils/refCard*', 'packages/inbox/pulls/refCardReviews*'], specs: ['ref-cards-review.spec.ts', 'inbox-ref-cards.spec.ts', 'inbox-open-in-refs.spec.ts', 'ref-card-click.spec.ts'] },
-  { name: 'question card', paths: ['packages/ui/components/blocks/Question*', 'packages/ui/components/Question*'], specs: ['question-*.spec.ts'] },
-  { name: 'chat window and Ask AI', paths: ['packages/ui/components/chat/**', 'packages/ai/**'], specs: ['chat-window.spec.ts', 'ask-ai-sanitize.spec.ts', 'annotate-ai-history.spec.ts'] },
-  { name: 'Pele diagram labels', paths: ['packages/ui/utils/pele*', 'packages/ui/utils/diagram-anchor-pele.ts', 'packages/ui/utils/diagram-engine.ts', 'packages/ui/utils/diagram-render.ts'], specs: ['pele-labels.spec.ts'] },
+  {
+    name: 'ref cards',
+    paths: [
+      'packages/server/ref-cards*',
+      'packages/shared/ref-cards*',
+      'packages/core/forge-ref*',
+      'packages/ui/components/RefHoverCard*',
+      'packages/ui/utils/refCard*',
+      'packages/inbox/pulls/refCardReviews*',
+    ],
+    specs: [
+      'ref-cards-review.spec.ts',
+      'inbox-ref-cards.spec.ts',
+      'inbox-open-in-refs.spec.ts',
+      'ref-card-click.spec.ts',
+    ],
+  },
+  {
+    name: 'question card',
+    paths: ['packages/ui/components/blocks/Question*', 'packages/ui/components/Question*'],
+    specs: ['question-*.spec.ts'],
+  },
+  {
+    name: 'chat window and Ask AI',
+    paths: ['packages/ui/components/chat/**', 'packages/ai/**'],
+    specs: ['chat-window.spec.ts', 'ask-ai-sanitize.spec.ts', 'annotate-ai-history.spec.ts'],
+  },
+  {
+    name: 'Pele diagram labels',
+    paths: [
+      'packages/ui/utils/pele*',
+      'packages/ui/utils/diagram-anchor-pele.ts',
+      'packages/ui/utils/diagram-engine.ts',
+      'packages/ui/utils/diagram-render.ts',
+    ],
+    specs: ['pele-labels.spec.ts'],
+  },
   {
     // The switch decides which engine draws a fence in the built apps; these specs expect Pele where it draws and Mermaid where a fence falls back.
     name: 'diagram engine switch',
     paths: ['packages/ui/utils/diagram-engine.ts', 'packages/ui/utils/pele.ts'],
-    specs: ['review-diagrams.spec.ts', 'inbox-mermaid-failure-webkit.spec.ts', 'inbox-thread-diagram-comments.spec.ts', 'vscode-guides-sanitize.spec.ts'],
+    specs: [
+      'review-diagrams.spec.ts',
+      'inbox-mermaid-failure-webkit.spec.ts',
+      'inbox-thread-diagram-comments.spec.ts',
+      'vscode-guides-sanitize.spec.ts',
+    ],
   },
   { name: 'phone surface', paths: ['packages/inbox/surface/**'], specs: ['surface.spec.ts'] },
   {
     name: 'VS Code Guides webview',
-    paths: ['apps/vscode-extension/src/guides/**', 'apps/vscode-extension/scripts/esbuild.config.ts', 'apps/vscode-extension/package.json'],
+    paths: [
+      'apps/vscode-extension/src/guides/**',
+      'apps/vscode-extension/scripts/esbuild.config.ts',
+      'apps/vscode-extension/package.json',
+    ],
     specs: ['vscode-guides-*.spec.ts'],
   },
   {
     name: 'diagram engine (Mermaid, its math labels, the label sanitizer)',
-    paths: ['packages/ui/utils/diagram-render.ts', 'packages/ui/utils/mermaid*.ts', 'packages/ui/utils/math*.ts'],
+    paths: [
+      'packages/ui/utils/diagram-render.ts',
+      'packages/ui/utils/mermaid*.ts',
+      'packages/ui/utils/math*.ts',
+    ],
     specs: ['diagram-*.spec.ts', 'vscode-guides-sanitize.spec.ts'],
   },
   {
@@ -216,14 +285,28 @@ export const SLICE_RULES: SliceRule[] = [
   {
     name: 'Inbox: pull request pages',
     stopgap: true,
-    paths: ['packages/inbox/prs/**', 'packages/inbox/threadPulls/**', 'packages/server/inbox-pull*', 'packages/server/inbox-machine-pulls*'],
-    specs: ['inbox-pull-*.spec.ts', 'inbox-thread-pulls-*.spec.ts', 'inbox-bitbucket-pulls.spec.ts'],
+    paths: [
+      'packages/inbox/prs/**',
+      'packages/inbox/threadPulls/**',
+      'packages/server/inbox-pull*',
+      'packages/server/inbox-machine-pulls*',
+    ],
+    specs: [
+      'inbox-pull-*.spec.ts',
+      'inbox-thread-pulls-*.spec.ts',
+      'inbox-bitbucket-pulls.spec.ts',
+    ],
   },
   {
     name: 'Inbox: compose and new message',
     stopgap: true,
     paths: ['packages/inbox/compose/**', 'packages/server/inbox-compose*'],
-    specs: ['inbox-compose*.spec.ts', 'inbox-new-message.spec.ts', 'inbox-phone-compose-send.spec.ts', 'inbox-fullscreen-composer.spec.ts'],
+    specs: [
+      'inbox-compose*.spec.ts',
+      'inbox-new-message.spec.ts',
+      'inbox-phone-compose-send.spec.ts',
+      'inbox-fullscreen-composer.spec.ts',
+    ],
   },
   {
     name: 'Inbox: launching agents',
@@ -231,7 +314,12 @@ export const SLICE_RULES: SliceRule[] = [
     paths: ['packages/server/inbox-launch*', 'packages/inbox/components/Launch*'],
     specs: ['inbox-launch-*.spec.ts', 'inbox-remote-launch-picker.spec.ts'],
   },
-  { name: 'Inbox: board', stopgap: true, paths: ['packages/inbox/board/**'], specs: ['inbox-board*.spec.ts'] },
+  {
+    name: 'Inbox: board',
+    stopgap: true,
+    paths: ['packages/inbox/board/**'],
+    specs: ['inbox-board*.spec.ts'],
+  },
   {
     name: 'Inbox: machines, phones and accounts',
     stopgap: true,
@@ -258,15 +346,43 @@ export const SLICE_RULES: SliceRule[] = [
       'packages/server/inbox-machine-files*',
       'packages/inbox/linkedReads*',
     ],
-    specs: ['inbox-machines.spec.ts', 'inbox-machine-update.spec.ts', 'inbox-phones.spec.ts', 'inbox-accounts*.spec.ts', 'inbox-snooze-machines.spec.ts', 'inbox-reply-drafts-machines.spec.ts', 'inbox-machines-agent-read.spec.ts', 'inbox-cloud-*.spec.ts', 'inbox-routines-machines.spec.ts', 'inbox-artifact-pins-machines.spec.ts', 'inbox-linked-reads-machines.spec.ts', 'inbox-canvas-machines.spec.ts'],
+    specs: [
+      'inbox-machines.spec.ts',
+      'inbox-machine-update.spec.ts',
+      'inbox-phones.spec.ts',
+      'inbox-accounts*.spec.ts',
+      'inbox-snooze-machines.spec.ts',
+      'inbox-reply-drafts-machines.spec.ts',
+      'inbox-machines-agent-read.spec.ts',
+      'inbox-cloud-*.spec.ts',
+      'inbox-routines-machines.spec.ts',
+      'inbox-artifact-pins-machines.spec.ts',
+      'inbox-linked-reads-machines.spec.ts',
+      'inbox-canvas-machines.spec.ts',
+    ],
   },
-  { name: 'Inbox: guided reviews', stopgap: true, paths: ['packages/inbox/guide/**', 'packages/server/inbox-guides*'], specs: ['inbox-guides.spec.ts', 'inbox-request-guide.spec.ts'] },
-  { name: 'Inbox: Ask window', stopgap: true, paths: ['packages/inbox/ask/**', 'packages/server/inbox-ask*'], specs: ['inbox-ask-window.spec.ts', 'inbox-reask.spec.ts'] },
-  { name: 'Inbox: search', stopgap: true, paths: ['packages/inbox/search/**'], specs: ['inbox-search*.spec.ts', 'inbox-feedback-search*.spec.ts'] },
+  {
+    name: 'Inbox: guided reviews',
+    stopgap: true,
+    paths: ['packages/inbox/guide/**', 'packages/server/inbox-guides*'],
+    specs: ['inbox-guides.spec.ts', 'inbox-request-guide.spec.ts'],
+  },
+  {
+    name: 'Inbox: Ask window',
+    stopgap: true,
+    paths: ['packages/inbox/ask/**', 'packages/server/inbox-ask*'],
+    specs: ['inbox-ask-window.spec.ts', 'inbox-reask.spec.ts'],
+  },
+  {
+    name: 'Inbox: search',
+    stopgap: true,
+    paths: ['packages/inbox/search/**'],
+    specs: ['inbox-search*.spec.ts', 'inbox-feedback-search*.spec.ts'],
+  },
   {
     // Every Inbox spec reads the store and the server; these are the short ones that walk a message's life
     // (an agent writes through `plannotator inbox mcp`, the window shows, reads, archives, acks, replies, restarts).
-    name: 'Inbox: the store, the server and the agents\' write path',
+    name: "Inbox: the store, the server and the agents' write path",
     stopgap: true,
     paths: ['packages/shared/inbox/**', 'packages/server/inbox.ts', 'packages/server/inbox-mcp*'],
     specs: [
@@ -287,7 +403,14 @@ export const SLICE_RULES: SliceRule[] = [
   {
     name: 'Inbox (no closer rule)',
     fallback: true,
-    paths: ['packages/inbox/**', 'apps/inbox/**', 'packages/server/inbox*', 'packages/shared/inbox/**', 'packages/core/inbox*', 'apps/hook/server/inbox*'],
+    paths: [
+      'packages/inbox/**',
+      'apps/inbox/**',
+      'packages/server/inbox*',
+      'packages/shared/inbox/**',
+      'packages/core/inbox*',
+      'apps/hook/server/inbox*',
+    ],
     smoke: ['inbox'],
   },
   {

@@ -8,17 +8,25 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
 });
 
-async function render(props: { commentCount: number; agentRunning: boolean; aiUnread: boolean }): Promise<HTMLButtonElement> {
+async function render(props: {
+  commentCount: number;
+  agentRunning: boolean;
+  aiUnread: boolean;
+}): Promise<HTMLButtonElement> {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root!.render(<ReviewPanelToggle isOpen={false} onToggle={() => {}} {...props} />));
+  await act(async () =>
+    root!.render(<ReviewPanelToggle isOpen={false} onToggle={() => {}} {...props} />),
+  );
   return host.querySelector<HTMLButtonElement>('[data-review-panel-toggle]')!;
 }
 

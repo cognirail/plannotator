@@ -10,14 +10,26 @@ import { GUIDE_SNAPSHOT_FIXTURES } from '../../../packages/core/guide-format-fix
 import type { ViewerManifest } from './manifest-plugin';
 
 const args = process.argv.slice(2);
-const opt = (name: string, dflt: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
+const opt = (name: string, dflt: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : dflt;
+};
 const base = opt('--base', 'https://guides.show/v1/');
 const outDir = path.resolve(import.meta.dirname, '..', opt('--out', 'dist/samples'));
-const manifest = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../dist/viewer/manifest.json'), 'utf8')) as ViewerManifest;
+const manifest = JSON.parse(
+  readFileSync(path.resolve(import.meta.dirname, '../dist/viewer/manifest.json'), 'utf8'),
+) as ViewerManifest;
 mkdirSync(outDir, { recursive: true });
 for (const { name, snapshot } of GUIDE_SNAPSHOT_FIXTURES) {
   const html = createGuideHtml(snapshot, {
-    viewer: { baseUrl: base, js: manifest.js, css: manifest.css, jsIntegrity: manifest.jsIntegrity, cssIntegrity: manifest.cssIntegrity, langs: manifest.langs },
+    viewer: {
+      baseUrl: base,
+      js: manifest.js,
+      css: manifest.css,
+      jsIntegrity: manifest.jsIntegrity,
+      cssIntegrity: manifest.cssIntegrity,
+      langs: manifest.langs,
+    },
   });
   const file = path.join(outDir, `${name}-${guideExportFilename(snapshot.guide.title)}`);
   writeFileSync(file, html);

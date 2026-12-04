@@ -6,9 +6,13 @@ export interface WholeFileText {
 }
 
 function lineCount(text: string | null): number {
-  if (!text) return 0;
+  if (!text) {
+    return 0;
+  }
   let lines = 1;
-  for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) lines += 1;
+  for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) {
+    lines += 1;
+  }
   return text.endsWith('\n') ? lines - 1 : lines;
 }
 
@@ -44,11 +48,17 @@ export function createKeptWholeFiles(): KeptWholeFiles {
     read(itemId, generation, readFresh) {
       const entry = kept.get(itemId);
       kept.delete(itemId);
-      if (entry && entry.generation === generation) return Promise.resolve(entry.text);
+      if (entry && entry.generation === generation) {
+        return Promise.resolve(entry.text);
+      }
       return readFresh();
     },
     keepOnly(generation) {
-      for (const [itemId, entry] of kept) if (entry.generation !== generation) kept.delete(itemId);
+      for (const [itemId, entry] of kept) {
+        if (entry.generation !== generation) {
+          kept.delete(itemId);
+        }
+      }
     },
   };
 }

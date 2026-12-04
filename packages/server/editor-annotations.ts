@@ -6,7 +6,7 @@
  * server stops. No disk persistence.
  */
 
-import type { EditorAnnotation } from "@plannotator/shared/types";
+import type { EditorAnnotation } from '@plannotator/shared/types';
 
 export type { EditorAnnotation };
 
@@ -20,12 +20,12 @@ export function createEditorAnnotationHandler(): EditorAnnotationHandler {
   return {
     async handle(req: Request, url: URL): Promise<Response | null> {
       // GET /api/editor-annotations — return all
-      if (url.pathname === "/api/editor-annotations" && req.method === "GET") {
+      if (url.pathname === '/api/editor-annotations' && req.method === 'GET') {
         return Response.json({ annotations });
       }
 
       // POST /api/editor-annotation — add one
-      if (url.pathname === "/api/editor-annotation" && req.method === "POST") {
+      if (url.pathname === '/api/editor-annotation' && req.method === 'POST') {
         try {
           const body = (await req.json()) as {
             filePath?: string;
@@ -36,7 +36,7 @@ export function createEditorAnnotationHandler(): EditorAnnotationHandler {
           };
 
           if (!body.filePath || !body.selectedText || !body.lineStart || !body.lineEnd) {
-            return Response.json({ error: "Missing required fields" }, { status: 400 });
+            return Response.json({ error: 'Missing required fields' }, { status: 400 });
           }
 
           const annotation: EditorAnnotation = {
@@ -52,15 +52,15 @@ export function createEditorAnnotationHandler(): EditorAnnotationHandler {
           annotations.push(annotation);
           return Response.json({ id: annotation.id });
         } catch {
-          return Response.json({ error: "Invalid JSON" }, { status: 400 });
+          return Response.json({ error: 'Invalid JSON' }, { status: 400 });
         }
       }
 
       // DELETE /api/editor-annotation?id=xxx — remove one
-      if (url.pathname === "/api/editor-annotation" && req.method === "DELETE") {
-        const id = url.searchParams.get("id");
+      if (url.pathname === '/api/editor-annotation' && req.method === 'DELETE') {
+        const id = url.searchParams.get('id');
         if (!id) {
-          return Response.json({ error: "Missing id parameter" }, { status: 400 });
+          return Response.json({ error: 'Missing id parameter' }, { status: 400 });
         }
         const idx = annotations.findIndex((a) => a.id === id);
         if (idx !== -1) {

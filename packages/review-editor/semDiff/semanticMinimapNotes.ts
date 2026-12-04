@@ -19,13 +19,22 @@ const KIND_OF: Partial<Record<SemanticDiffOperation['type'], SemanticMinimapKind
   reformatted: 'reformatted',
 };
 
-export function semanticMinimapNotes(filePath: string, operations: readonly SemanticDiffOperation[]): SemanticMinimapNote[] {
+export function semanticMinimapNotes(
+  filePath: string,
+  operations: readonly SemanticDiffOperation[],
+): SemanticMinimapNote[] {
   const notes: SemanticMinimapNote[] = [];
   for (const op of operations) {
     const kind = KIND_OF[op.type];
-    if (!kind) continue;
-    for (const range of op.lines.old) notes.push({ filePath, side: 'old', lineStart: range.start, lineEnd: range.end, kind });
-    for (const range of op.lines.new) notes.push({ filePath, side: 'new', lineStart: range.start, lineEnd: range.end, kind });
+    if (!kind) {
+      continue;
+    }
+    for (const range of op.lines.old) {
+      notes.push({ filePath, side: 'old', lineStart: range.start, lineEnd: range.end, kind });
+    }
+    for (const range of op.lines.new) {
+      notes.push({ filePath, side: 'new', lineStart: range.start, lineEnd: range.end, kind });
+    }
   }
   return notes;
 }

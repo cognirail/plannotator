@@ -32,12 +32,18 @@ function checks(): { file: string; id: string; text: string }[] {
 }
 
 describe('the flow checks', () => {
-  test('every check cites the window, or says it is the phone\'s own', () => {
+  test("every check cites the window, or says it is the phone's own", () => {
     const all = checks();
     expect(all.length).toBeGreaterThan(0);
     const bad = all
-      .filter(({ text }) => !(CITED.test(text) || (text.endsWith('(phone only)') && text.includes('phone differs:'))))
-      .map(({ file, id }) => `${file} [${id}]: end it with (path:line), or say "phone differs:" and end with (phone only)`);
+      .filter(
+        ({ text }) =>
+          !(CITED.test(text) || (text.endsWith('(phone only)') && text.includes('phone differs:'))),
+      )
+      .map(
+        ({ file, id }) =>
+          `${file} [${id}]: end it with (path:line), or say "phone differs:" and end with (phone only)`,
+      );
     expect(bad).toEqual([]);
   });
 });

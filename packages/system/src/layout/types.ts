@@ -5,7 +5,19 @@ export type Pt = [number, number];
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /** How a part is drawn on a sheet. */
-export type Variant = 'plate' | 'box' | 'node' | 'chip' | 'card' | 'bar' | 'row' | 'rowx' | 'lane' | 'tile' | 'tilefor' | 'window';
+export type Variant =
+  | 'plate'
+  | 'box'
+  | 'node'
+  | 'chip'
+  | 'card'
+  | 'bar'
+  | 'row'
+  | 'rowx'
+  | 'lane'
+  | 'tile'
+  | 'tilefor'
+  | 'window';
 
 /** A change's mark on a part or a line: null when the sheet carries no change, or the thing is untouched. */
 export type ChangeStatus = 'added' | 'changed' | 'removed' | null;
@@ -86,7 +98,17 @@ export type Edge = {
 /** Drawn things that are not parts and not model lines: lifelines, payloads, steps, decisions, ticks. */
 export type Figure = {
   id: string;
-  type: 'lifeline' | 'vline' | 'arrow' | 'diamond' | 'tick' | 'text' | 'step' | 'term' | 'load' | 'payload';
+  type:
+    | 'lifeline'
+    | 'vline'
+    | 'arrow'
+    | 'diamond'
+    | 'tick'
+    | 'text'
+    | 'step'
+    | 'term'
+    | 'load'
+    | 'payload';
   under?: boolean;
   x?: number;
   y?: number;
@@ -119,7 +141,14 @@ export type Figure = {
 
 export type Letter = { l: string; x: number; y: number; on: string };
 export type Split = { x: number; y0: number; y1: number; left: string; right: string; ty: number };
-export type CalloutBox = Rect & { id: string; title: string[]; full: string | null; text: string[]; side: string; to: string };
+export type CalloutBox = Rect & {
+  id: string;
+  title: string[];
+  full: string | null;
+  text: string[];
+  side: string;
+  to: string;
+};
 
 export type SheetLayout = {
   id: string;

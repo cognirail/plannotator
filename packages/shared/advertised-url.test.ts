@@ -1,17 +1,17 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { isLocalOnlyAdvertisedUrl, resolveAdvertisedSessionUrl } from "./advertised-url";
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { isLocalOnlyAdvertisedUrl, resolveAdvertisedSessionUrl } from './advertised-url';
 
 const ENV_KEYS = [
-  "PLANNOTATOR_DATA_DIR",
-  "PLANNOTATOR_PORT",
-  "PLANNOTATOR_PUBLIC_URL",
-  "PLANNOTATOR_URL_HOST",
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_PUBLIC_URL',
+  'PLANNOTATOR_URL_HOST',
 ] as const;
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
-const DATA_DIR = mkdtempSync(join(tmpdir(), "plannotator-advertised-url-"));
+const DATA_DIR = mkdtempSync(join(tmpdir(), 'plannotator-advertised-url-'));
 
 beforeEach(() => {
   for (const key of ENV_KEYS) {
@@ -32,43 +32,43 @@ afterAll(() => {
   rmSync(DATA_DIR, { recursive: true, force: true });
 });
 
-describe("resolveAdvertisedSessionUrl", () => {
-  test("defaults to the bound localhost port", () => {
-    expect(resolveAdvertisedSessionUrl(19432, true)).toBe("http://localhost:19432");
+describe('resolveAdvertisedSessionUrl', () => {
+  test('defaults to the bound localhost port', () => {
+    expect(resolveAdvertisedSessionUrl(19432, true)).toBe('http://localhost:19432');
   });
 
-  test("uses the public origin only on the first port of a range", () => {
-    process.env.PLANNOTATOR_PORT = "19432-19463";
-    process.env.PLANNOTATOR_PUBLIC_URL = "https://plannotator.example.com";
-    process.env.PLANNOTATOR_URL_HOST = "my-machine.tailnet.ts.net";
+  test('uses the public origin only on the first port of a range', () => {
+    process.env.PLANNOTATOR_PORT = '19432-19463';
+    process.env.PLANNOTATOR_PUBLIC_URL = 'https://plannotator.example.com';
+    process.env.PLANNOTATOR_URL_HOST = 'my-machine.tailnet.ts.net';
 
-    expect(resolveAdvertisedSessionUrl(19432, true)).toBe("https://plannotator.example.com");
-    expect(resolveAdvertisedSessionUrl(19433, true)).toBe("http://my-machine.tailnet.ts.net:19433");
+    expect(resolveAdvertisedSessionUrl(19432, true)).toBe('https://plannotator.example.com');
+    expect(resolveAdvertisedSessionUrl(19433, true)).toBe('http://my-machine.tailnet.ts.net:19433');
 
-    process.env.PLANNOTATOR_URL_HOST = "";
-    expect(resolveAdvertisedSessionUrl(19434, true)).toBe("http://localhost:19434");
+    process.env.PLANNOTATOR_URL_HOST = '';
+    expect(resolveAdvertisedSessionUrl(19434, true)).toBe('http://localhost:19434');
   });
 
   // A proxy can't target a random port, so the port-less origin would point nowhere.
-  test("a random port (PLANNOTATOR_PORT=0) advertises the real port, not the public origin", () => {
-    process.env.PLANNOTATOR_PORT = "0";
-    process.env.PLANNOTATOR_PUBLIC_URL = "https://plannotator.example.com";
-    expect(resolveAdvertisedSessionUrl(52113, true)).toBe("http://localhost:52113");
+  test('a random port (PLANNOTATOR_PORT=0) advertises the real port, not the public origin', () => {
+    process.env.PLANNOTATOR_PORT = '0';
+    process.env.PLANNOTATOR_PUBLIC_URL = 'https://plannotator.example.com';
+    expect(resolveAdvertisedSessionUrl(52113, true)).toBe('http://localhost:52113');
   });
 
-  test("resolves only the override that applies to the bound port", () => {
-    const spy = spyOn(process.stderr, "write").mockReturnValue(true);
+  test('resolves only the override that applies to the bound port', () => {
+    const spy = spyOn(process.stderr, 'write').mockReturnValue(true);
     try {
-      process.env.PLANNOTATOR_PUBLIC_URL = "https://plannotator.example.com";
-      process.env.PLANNOTATOR_URL_HOST = "https://invalid.example/path";
-      expect(resolveAdvertisedSessionUrl(19432, true)).toBe("https://plannotator.example.com");
+      process.env.PLANNOTATOR_PUBLIC_URL = 'https://plannotator.example.com';
+      process.env.PLANNOTATOR_URL_HOST = 'https://invalid.example/path';
+      expect(resolveAdvertisedSessionUrl(19432, true)).toBe('https://plannotator.example.com');
       expect(spy.mock.calls).toEqual([]);
 
-      process.env.PLANNOTATOR_PORT = "19432-19463";
-      process.env.PLANNOTATOR_PUBLIC_URL = "https://invalid.example/path";
-      process.env.PLANNOTATOR_URL_HOST = "my-machine.tailnet.ts.net";
+      process.env.PLANNOTATOR_PORT = '19432-19463';
+      process.env.PLANNOTATOR_PUBLIC_URL = 'https://invalid.example/path';
+      process.env.PLANNOTATOR_URL_HOST = 'my-machine.tailnet.ts.net';
       expect(resolveAdvertisedSessionUrl(19433, true)).toBe(
-        "http://my-machine.tailnet.ts.net:19433",
+        'http://my-machine.tailnet.ts.net:19433',
       );
       expect(spy.mock.calls).toEqual([]);
     } finally {
@@ -76,39 +76,39 @@ describe("resolveAdvertisedSessionUrl", () => {
     }
   });
 
-  test("ignores display overrides for a local session", () => {
-    process.env.PLANNOTATOR_PUBLIC_URL = "https://plannotator.example.com";
-    expect(resolveAdvertisedSessionUrl(1234, false)).toBe("http://localhost:1234");
+  test('ignores display overrides for a local session', () => {
+    process.env.PLANNOTATOR_PUBLIC_URL = 'https://plannotator.example.com';
+    expect(resolveAdvertisedSessionUrl(1234, false)).toBe('http://localhost:1234');
   });
 
-  test("keeps a bracketed IPv6 host and the bound port", () => {
-    process.env.PLANNOTATOR_URL_HOST = "[fd7a::1]";
-    expect(resolveAdvertisedSessionUrl(9999, true)).toBe("http://[fd7a::1]:9999");
+  test('keeps a bracketed IPv6 host and the bound port', () => {
+    process.env.PLANNOTATOR_URL_HOST = '[fd7a::1]';
+    expect(resolveAdvertisedSessionUrl(9999, true)).toBe('http://[fd7a::1]:9999');
   });
 });
 
-describe("isLocalOnlyAdvertisedUrl", () => {
-  test("recognizes loopback aliases and unspecified bind addresses", () => {
+describe('isLocalOnlyAdvertisedUrl', () => {
+  test('recognizes loopback aliases and unspecified bind addresses', () => {
     for (const url of [
-      "http://localhost:19432",
-      "http://foo.localhost:19432",
-      "http://127.0.0.2:19432",
-      "http://127.1:19432",
-      "http://0.0.0.0:19432",
-      "http://[::1]:19432",
-      "http://[::]:19432",
-      "http://[::ffff:127.0.0.2]:19432",
-      "not a URL",
+      'http://localhost:19432',
+      'http://foo.localhost:19432',
+      'http://127.0.0.2:19432',
+      'http://127.1:19432',
+      'http://0.0.0.0:19432',
+      'http://[::1]:19432',
+      'http://[::]:19432',
+      'http://[::ffff:127.0.0.2]:19432',
+      'not a URL',
     ]) {
       expect(isLocalOnlyAdvertisedUrl(url)).toBe(true);
     }
   });
 
-  test("does not classify network hostnames as local-only", () => {
+  test('does not classify network hostnames as local-only', () => {
     for (const url of [
-      "https://plannotator.example.com",
-      "http://my-machine.tailnet.ts.net:19433",
-      "http://127.example.com:19433",
+      'https://plannotator.example.com',
+      'http://my-machine.tailnet.ts.net:19433',
+      'http://127.example.com:19433',
     ]) {
       expect(isLocalOnlyAdvertisedUrl(url)).toBe(false);
     }

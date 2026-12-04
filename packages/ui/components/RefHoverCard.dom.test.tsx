@@ -21,14 +21,23 @@ let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   act(() => root?.unmount());
   root = null;
   container?.remove();
   container = null;
 });
 
-const TARGET: ForgeRef = { platform: 'github', host: 'github.com', owner: 'acme', repo: 'widgets', number: 12, kind: 'pull' };
+const TARGET: ForgeRef = {
+  platform: 'github',
+  host: 'github.com',
+  owner: 'acme',
+  repo: 'widgets',
+  number: 12,
+  kind: 'pull',
+};
 
 const BODY = [
   'A markdown [mdlink](https://evil.example/md) here.',
@@ -70,7 +79,13 @@ async function mount(): Promise<HTMLElement> {
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
-    root?.render(<RefCardView target={TARGET} href="https://github.com/acme/widgets/pull/12" result={result(BODY)} />);
+    root?.render(
+      <RefCardView
+        target={TARGET}
+        href='https://github.com/acme/widgets/pull/12'
+        result={result(BODY)}
+      />,
+    );
   });
   // Let any passive effect and observer callback run.
   await act(async () => {
@@ -80,15 +95,22 @@ async function mount(): Promise<HTMLElement> {
 }
 
 function link(c: HTMLElement, text: string): HTMLElement {
-  const a = [...c.querySelectorAll('[data-ref-card-scroll] a')].find((el) => el.textContent === text);
-  if (!a) throw new Error(`no link "${text}"`);
+  const a = [...c.querySelectorAll('[data-ref-card-scroll] a')].find(
+    (el) => el.textContent === text,
+  );
+  if (!a) {
+    throw new Error(`no link "${text}"`);
+  }
   return a as HTMLElement;
 }
 
-const confirmText = (c: HTMLElement) => c.querySelector('[data-ref-card-confirm]')?.textContent ?? null;
+const confirmText = (c: HTMLElement) =>
+  c.querySelector('[data-ref-card-confirm]')?.textContent ?? null;
 
 async function cancel(c: HTMLElement) {
-  const btn = [...c.querySelectorAll('[data-ref-card-confirm] button')].find((b) => b.textContent === 'Cancel') as HTMLButtonElement | undefined;
+  const btn = [...c.querySelectorAll('[data-ref-card-confirm] button')].find(
+    (b) => b.textContent === 'Cancel',
+  ) as HTMLButtonElement | undefined;
   await act(async () => btn?.click());
 }
 
@@ -104,11 +126,26 @@ describe.if(hasDom)('ref card body links', () => {
   });
 
   const gestures: [string, (a: HTMLElement) => Event][] = [
-    ['a plain click', () => new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })],
-    ['a middle click', () => new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })],
-    ['a Ctrl-click', () => new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true })],
-    ['a Cmd-click', () => new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true })],
-    ['Enter', () => new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' })],
+    [
+      'a plain click',
+      () => new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+    ],
+    [
+      'a middle click',
+      () => new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }),
+    ],
+    [
+      'a Ctrl-click',
+      () => new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true }),
+    ],
+    [
+      'a Cmd-click',
+      () => new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true }),
+    ],
+    [
+      'Enter',
+      () => new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }),
+    ],
   ];
 
   for (const [name, make] of gestures) {
@@ -147,7 +184,13 @@ describe.if(hasDom)('ref card body links', () => {
     root = createRoot(container);
     const body = `[looks fine](${url})`;
     await act(async () => {
-      root?.render(<RefCardView target={TARGET} href="https://github.com/acme/widgets/pull/12" result={result(body)} />);
+      root?.render(
+        <RefCardView
+          target={TARGET}
+          href='https://github.com/acme/widgets/pull/12'
+          result={result(body)}
+        />,
+      );
     });
     const c = container;
     await act(async () => {

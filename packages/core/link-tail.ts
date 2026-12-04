@@ -26,8 +26,10 @@ export const LINK_BASE64URL = /^[A-Za-z0-9_-]+$/;
 export function withoutLinkTail(value: string, grammar: RegExp): string;
 export function withoutLinkTail(value: string | null, grammar: RegExp): string | null;
 export function withoutLinkTail(value: string | null, grammar: RegExp): string | null {
-  if (value === null || grammar.test(value) || !LINK_TAIL.test(value)) return value;
-  const kept = value.replace(LINK_TAIL, "");
+  if (value === null || grammar.test(value) || !LINK_TAIL.test(value)) {
+    return value;
+  }
+  const kept = value.replace(LINK_TAIL, '');
   return grammar.test(kept) ? kept : value;
 }
 

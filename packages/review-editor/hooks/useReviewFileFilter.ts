@@ -33,7 +33,9 @@ function createReviewFileFilterInput(onApply: (filter: ReviewFileFilter) => void
 
   function publish(next: FilterInputSnapshot) {
     snapshot = next;
-    for (const listener of listeners) listener();
+    for (const listener of listeners) {
+      listener();
+    }
   }
 
   function cancel() {
@@ -56,7 +58,9 @@ function createReviewFileFilterInput(onApply: (filter: ReviewFileFilter) => void
     },
 
     updateField(field: keyof ReviewFileFilter, value: string) {
-      if (snapshot.draft[field] === value) return;
+      if (snapshot.draft[field] === value) {
+        return;
+      }
 
       const draft = { ...snapshot.draft, [field]: value };
       publish({ ...snapshot, draft });

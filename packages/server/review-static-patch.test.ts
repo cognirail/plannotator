@@ -19,18 +19,18 @@
  * A VCS session is checked alongside each case: the advert is absent there
  * (absent reads as "vcs"), so nothing about an ordinary review changed.
  */
-import { afterEach, describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { startReviewServer as startBunReviewServer } from "./review";
-import { startReviewServer as startPiReviewServer } from "../../apps/pi-extension/server";
-import { getVcsContext } from "./vcs";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startReviewServer as startBunReviewServer } from './review';
+import { startReviewServer as startPiReviewServer } from '../../apps/pi-extension/server';
+import { getVcsContext } from './vcs';
 
-const MINIMAL_HTML = "<html><body>Plannotator</body></html>";
-const PATCH = "diff --git a/src/parse.ts b/src/parse.ts\n@@ -1 +1 @@\n-a\n+b\n";
+const MINIMAL_HTML = '<html><body>Plannotator</body></html>';
+const PATCH = 'diff --git a/src/parse.ts b/src/parse.ts\n@@ -1 +1 @@\n-a\n+b\n';
 
 const tempDirs: string[] = [];
 const savedEnv: Record<string, string | undefined> = {};
@@ -46,39 +46,39 @@ function makeTempDir(prefix: string): string {
 }
 
 function useTempDataDir(): void {
-  saveEnv("PLANNOTATOR_DATA_DIR");
-  process.env.PLANNOTATOR_DATA_DIR = makeTempDir("plannotator-static-patch-");
+  saveEnv('PLANNOTATOR_DATA_DIR');
+  process.env.PLANNOTATOR_DATA_DIR = makeTempDir('plannotator-static-patch-');
 }
 
 async function reservePiPort() {
   const server = createServer();
   await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
   });
   const address = server.address();
-  const port = typeof address === "object" && address ? address.port : 0;
+  const port = typeof address === 'object' && address ? address.port : 0;
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  saveEnv("PLANNOTATOR_PORT");
+  saveEnv('PLANNOTATOR_PORT');
   process.env.PLANNOTATOR_PORT = String(port);
 }
 
 function git(cwd: string, args: string[]): void {
-  const result = spawnSync("git", args, { cwd, encoding: "utf-8" });
+  const result = spawnSync('git', args, { cwd, encoding: 'utf-8' });
   if (result.status !== 0) {
-    throw new Error(result.stderr || `git ${args.join(" ")} failed`);
+    throw new Error(result.stderr || `git ${args.join(' ')} failed`);
   }
 }
 
 function initRepo(): string {
-  const repoDir = makeTempDir("plannotator-static-patch-repo-");
-  git(repoDir, ["init", "-q"]);
-  git(repoDir, ["branch", "-M", "main"]);
-  git(repoDir, ["config", "user.email", "test@example.com"]);
-  git(repoDir, ["config", "user.name", "Test"]);
-  writeFileSync(join(repoDir, "README.md"), "# repo\n");
-  git(repoDir, ["add", "README.md"]);
-  git(repoDir, ["commit", "-q", "-m", "initial"]);
+  const repoDir = makeTempDir('plannotator-static-patch-repo-');
+  git(repoDir, ['init', '-q']);
+  git(repoDir, ['branch', '-M', 'main']);
+  git(repoDir, ['config', 'user.email', 'test@example.com']);
+  git(repoDir, ['config', 'user.name', 'Test']);
+  writeFileSync(join(repoDir, 'README.md'), '# repo\n');
+  git(repoDir, ['add', 'README.md']);
+  git(repoDir, ['commit', '-q', '-m', 'initial']);
   return repoDir;
 }
 
@@ -92,18 +92,18 @@ afterEach(() => {
 });
 
 for (const [runtime, startServer] of [
-  ["Bun", startBunReviewServer],
-  ["Pi", startPiReviewServer],
+  ['Bun', startBunReviewServer],
+  ['Pi', startPiReviewServer],
 ] as const) {
   describe(`static patch review server (${runtime})`, () => {
-    test("advertises sourceKind + diffType and 400s every working-tree endpoint", async () => {
+    test('advertises sourceKind + diffType and 400s every working-tree endpoint', async () => {
       useTempDataDir();
-      if (runtime === "Pi") await reservePiPort();
+      if (runtime === 'Pi') await reservePiPort();
       const server = await startServer({
         rawPatch: PATCH,
-        gitRef: "reading.diff",
-        diffType: "static-patch",
-        origin: runtime === "Pi" ? "pi" : "claude-code",
+        gitRef: 'reading.diff',
+        diffType: 'static-patch',
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
         htmlContent: MINIMAL_HTML,
       });
       try {
@@ -114,8 +114,8 @@ for (const [runtime, startServer] of [
           repoInfo?: unknown;
           rawPatch?: string;
         };
-        expect(diff.sourceKind).toBe("patch");
-        expect(diff.diffType).toBe("static-patch");
+        expect(diff.sourceKind).toBe('patch');
+        expect(diff.diffType).toBe('static-patch');
         expect(diff.gitContext).toBeUndefined();
         // Whatever repo the server process sits in is not the patch's origin:
         // advertising it would put an unrelated repo and branch in the header.
@@ -123,29 +123,28 @@ for (const [runtime, startServer] of [
         expect(diff.rawPatch).toBe(PATCH);
 
         const gitAdd = await fetch(`${server.url}/api/git-add`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ filePath: "src/parse.ts" }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filePath: 'src/parse.ts' }),
         });
         expect(gitAdd.status).toBe(400);
 
-        const fileContent = await fetch(
-          `${server.url}/api/file-content?path=src/parse.ts`,
-        );
+        const fileContent = await fetch(`${server.url}/api/file-content?path=src/parse.ts`);
         expect(fileContent.status).toBe(400);
 
         // The path in the patch may well exist under the server's cwd by
         // coincidence; opening it would show a file from an unrelated tree.
         const openIn = await fetch(`${server.url}/api/open-in`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ filePath: "src/parse.ts", base: null, appId: "reveal" }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filePath: 'src/parse.ts', base: null, appId: 'reveal' }),
         });
         expect(openIn.status).toBe(400);
 
-        const apps = (await fetch(`${server.url}/api/open-in/apps`).then((r) =>
-          r.json(),
-        )) as { available?: boolean; apps?: unknown[] };
+        const apps = (await fetch(`${server.url}/api/open-in/apps`).then((r) => r.json())) as {
+          available?: boolean;
+          apps?: unknown[];
+        };
         expect(apps.available).toBe(false);
         expect(apps.apps).toEqual([]);
       } finally {
@@ -153,17 +152,17 @@ for (const [runtime, startServer] of [
       }
     });
 
-    test("an ordinary VCS review carries no advert and keeps file access", async () => {
+    test('an ordinary VCS review carries no advert and keeps file access', async () => {
       useTempDataDir();
       const repoDir = initRepo();
-      const gitContext = await getVcsContext(repoDir, "git");
-      if (runtime === "Pi") await reservePiPort();
+      const gitContext = await getVcsContext(repoDir, 'git');
+      if (runtime === 'Pi') await reservePiPort();
       const server = await startServer({
         rawPatch: PATCH,
-        gitRef: "Working tree",
-        diffType: "uncommitted",
+        gitRef: 'Working tree',
+        diffType: 'uncommitted',
         gitContext,
-        origin: runtime === "Pi" ? "pi" : "claude-code",
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
         htmlContent: MINIMAL_HTML,
       });
       try {

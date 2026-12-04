@@ -25,10 +25,12 @@ import { CLICK_WORD_WAIT_MS } from '../hooks/useClickWord';
 
 const hasDom = typeof document !== 'undefined';
 const viewerMod = hasDom ? await import('./Viewer') : null;
-const Viewer = viewerMod?.Viewer as typeof import('./Viewer')['Viewer'];
+const Viewer = viewerMod?.Viewer as (typeof import('./Viewer'))['Viewer'];
 const policy = hasDom ? await import('../utils/clickAWordPolicy') : null;
 
-const MARKDOWN = ['# Notes', '', 'The retry loop is slow.', '', 'Cache keys collide often.'].join('\n');
+const MARKDOWN = ['# Notes', '', 'The retry loop is slow.', '', 'Cache keys collide often.'].join(
+  '\n',
+);
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
@@ -37,7 +39,9 @@ type CaretDoc = { caretRangeFromPoint?: unknown; caretPositionFromPoint?: unknow
 let saved: { range: unknown; position: unknown; rects: unknown } | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -65,10 +69,17 @@ interface Options {
 
 async function mount(options: Options = {}) {
   const doc = document as unknown as CaretDoc;
-  saved = { range: doc.caretRangeFromPoint, position: doc.caretPositionFromPoint, rects: Range.prototype.getClientRects };
+  saved = {
+    range: doc.caretRangeFromPoint,
+    position: doc.caretPositionFromPoint,
+    rects: Range.prototype.getClientRects,
+  };
   doc.caretRangeFromPoint = undefined;
-  doc.caretPositionFromPoint = () => (caret ? { offsetNode: caret.node, offset: caret.offset } : null);
-  (Range.prototype as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [{ left: 0, right: 0, top: 0, bottom: 0 }];
+  doc.caretPositionFromPoint = () =>
+    caret ? { offsetNode: caret.node, offset: caret.offset } : null;
+  (Range.prototype as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [
+    { left: 0, right: 0, top: 0, bottom: 0 },
+  ];
 
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -96,32 +107,63 @@ async function mount(options: Options = {}) {
       />,
     );
   });
-  if (options.annotations) await act(async () => { ref.current!.applySharedAnnotations(options.annotations!); });
-  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  if (options.annotations) {
+    await act(async () => {
+      ref.current!.applySharedAnnotations(options.annotations!);
+    });
+  }
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
   const article = host.querySelector('article') as HTMLElement;
   const paragraph = (needle: string) =>
-    Array.from(article.querySelectorAll<HTMLElement>('[data-block-id]')).find((el) => el.textContent?.includes(needle))!;
+    Array.from(article.querySelectorAll<HTMLElement>('[data-block-id]')).find((el) =>
+      el.textContent?.includes(needle),
+    )!;
   /** The text node holding `word`, and the offset of a letter inside it. */
   const at = (word: string) => {
     const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
     let node: Node | null;
     while ((node = walker.nextNode())) {
       const index = (node.textContent ?? '').indexOf(word);
-      if (index >= 0) return { node, offset: index + 1 };
+      if (index >= 0) {
+        return { node, offset: index + 1 };
+      }
     }
     throw new Error(`no "${word}" in the document`);
   };
-  const marks = () => Array.from(article.querySelectorAll('mark')).map((m) => m.textContent ?? '').join('|');
+  const marks = () =>
+    Array.from(article.querySelectorAll('mark'))
+      .map((m) => m.textContent ?? '')
+      .join('|');
   const toolbar = () => document.querySelector('.annotation-toolbar');
   return { article, paragraph, at, marks, toolbar, added, selected };
 }
 
 const pointer = (type: string, init: Record<string, unknown> = {}): Event => {
-  const base = { bubbles: true, cancelable: true, button: 0, clientX: 0, clientY: 0, pointerType: 'mouse', ...init };
-  return typeof PointerEvent === 'function' ? new PointerEvent(type, base) : new MouseEvent(type, base);
+  const base = {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: 0,
+    clientY: 0,
+    pointerType: 'mouse',
+    ...init,
+  };
+  return typeof PointerEvent === 'function'
+    ? new PointerEvent(type, base)
+    : new MouseEvent(type, base);
 };
 const mouse = (type: string, init: MouseEventInit = {}) =>
-  new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: 0, clientY: 0, detail: 1, ...init });
+  new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: 0,
+    clientY: 0,
+    detail: 1,
+    ...init,
+  });
 
 /** One real click's events on `target`, the caret under the pointer at `position`. */
 const click = async (target: Element, position: { node: Node; offset: number }, detail = 1) => {
@@ -138,11 +180,19 @@ const click = async (target: Element, position: { node: Node; offset: number }, 
 const copyAt = (target: EventTarget) => {
   const data = new Map<string, string>();
   const event = new Event('copy', { bubbles: true, cancelable: true }) as ClipboardEvent;
-  Object.defineProperty(event, 'clipboardData', { value: { setData: (k: string, v: string) => data.set(k, v), getData: (k: string) => data.get(k) ?? '' } });
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      setData: (k: string, v: string) => data.set(k, v),
+      getData: (k: string) => data.get(k) ?? '',
+    },
+  });
   target.dispatchEvent(event);
   return { prevented: event.defaultPrevented, plain: data.get('text/plain') };
 };
-const wait = (ms = CLICK_WORD_WAIT_MS + 80) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+const wait = (ms = CLICK_WORD_WAIT_MS + 80) =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
 
 describe.if(hasDom)('Viewer: click a word (Select)', () => {
   test('one click on a word highlights that word and opens the toolbar', async () => {
@@ -203,8 +253,14 @@ describe.if(hasDom)('Viewer: click a word (Select)', () => {
 
   test('a click on an existing highlight opens it and adds nothing', async () => {
     const existing: Annotation = {
-      id: 'annCache', blockId: '', startOffset: 0, endOffset: 10, type: AnnotationType.COMMENT,
-      text: 'which keys?', originalText: 'Cache keys', createdA: 1,
+      id: 'annCache',
+      blockId: '',
+      startOffset: 0,
+      endOffset: 10,
+      type: AnnotationType.COMMENT,
+      text: 'which keys?',
+      originalText: 'Cache keys',
+      createdA: 1,
     };
     const { article, marks, selected } = await mount({ annotations: [existing] });
     const mark = article.querySelector('mark') as HTMLElement;
@@ -228,7 +284,15 @@ describe.if(hasDom)('Viewer: click a word (Select)', () => {
     const selections = [
       () => window.getSelection()!.setBaseAndExtent(position.node, 4, position.node, 9),
       // Chromium ends a triple click at offset 0 of the next block.
-      () => window.getSelection()!.setBaseAndExtent(document.createTreeWalker(p, NodeFilter.SHOW_TEXT).nextNode()!, 0, paragraph('Cache'), 0),
+      () =>
+        window
+          .getSelection()!
+          .setBaseAndExtent(
+            document.createTreeWalker(p, NodeFilter.SHOW_TEXT).nextNode()!,
+            0,
+            paragraph('Cache'),
+            0,
+          ),
     ];
     for (const [index, select] of selections.entries()) {
       const detail = index + 2;
@@ -240,7 +304,9 @@ describe.if(hasDom)('Viewer: click a word (Select)', () => {
         p.dispatchEvent(mouse('mouseup', { detail }));
         p.dispatchEvent(mouse('click', { detail }));
       });
-      if (index === 0) expect(marks()).toBe('retry');
+      if (index === 0) {
+        expect(marks()).toBe('retry');
+      }
     }
     await wait();
 
@@ -276,7 +342,9 @@ describe.if(hasDom)('Viewer: click a word (Select)', () => {
     expect(toolbar()).not.toBeNull();
     expect(copyAt(document.body)).toEqual({ prevented: true, plain: 'retry' });
 
-    const comment = document.querySelector<HTMLButtonElement>('.annotation-toolbar button.text-annotation-comment')!;
+    const comment = document.querySelector<HTMLButtonElement>(
+      '.annotation-toolbar button.text-annotation-comment',
+    )!;
     await act(async () => comment.click());
     await wait(30);
     const area = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!;
@@ -317,7 +385,7 @@ describe.if(hasDom)('Viewer: where a click on a word makes nothing', () => {
     expect(marks()).toBe('');
   });
 
-  test('the Viewer\'s own prop wins over the host-wide switch', async () => {
+  test("the Viewer's own prop wins over the host-wide switch", async () => {
     policy!.setClickAWord(false);
     const { paragraph, at, marks } = await mount({ clickAWord: true });
     await click(paragraph('retry'), at('retry'));

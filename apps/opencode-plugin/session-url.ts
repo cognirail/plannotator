@@ -17,18 +17,18 @@
 export function announceSessionUrl(client: any, label: string, url: string): void {
   const message = `Open ${label}: ${url}`;
   try {
-    void client?.app?.log?.({ level: "info", message: `[Plannotator] ${message}` });
+    void client?.app?.log?.({ level: 'info', message: `[Plannotator] ${message}` });
   } catch {
     // OpenCode logging is best-effort.
   }
   // Best-effort: older hosts without /tui/show-toast just no-op.
   try {
     const result = client?.tui?.showToast?.({
-      body: { title: "Plannotator", message, variant: "info" },
+      body: { title: 'Plannotator', message, variant: 'info' },
     });
     // A fetch-level failure (host restarting) rejects the SDK promise; swallow
     // it so a cosmetic toast can never surface an unhandled rejection.
-    if (result && typeof result.catch === "function") result.catch(() => {});
+    if (result && typeof result.catch === 'function') result.catch(() => {});
   } catch {
     // Toast delivery is best-effort.
   }

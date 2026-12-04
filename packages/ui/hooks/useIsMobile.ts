@@ -9,18 +9,16 @@ export const COMPACT_TOUCH_LAYOUT_MAX_WIDTH = 1024;
  * The primary pointer is intentional: `any-pointer: coarse` also matches
  * touchscreen laptops whose primary mouse or trackpad needs the desktop shell.
  */
-export const COMPACT_TOUCH_LAYOUT_MEDIA_QUERY =
-  `(max-width: ${COMPACT_TOUCH_LAYOUT_MAX_WIDTH}px) and (pointer: coarse)`;
+export const COMPACT_TOUCH_LAYOUT_MEDIA_QUERY = `(max-width: ${COMPACT_TOUCH_LAYOUT_MAX_WIDTH}px) and (pointer: coarse)`;
 
-export const PHONE_REVIEW_LAYOUT_MEDIA_QUERY =
-  `(max-width: 639px), (max-width: ${COMPACT_TOUCH_LAYOUT_MAX_WIDTH}px) and (max-height: 500px) and (pointer: coarse)`;
+export const PHONE_REVIEW_LAYOUT_MEDIA_QUERY = `(max-width: 639px), (max-width: ${COMPACT_TOUCH_LAYOUT_MAX_WIDTH}px) and (max-height: 500px) and (pointer: coarse)`;
 
 const CompactLayoutQuery = createContext(COMPACT_TOUCH_LAYOUT_MEDIA_QUERY);
 export const CompactLayoutQueryProvider = CompactLayoutQuery.Provider;
 
 export function useIsMobile(breakpoint = 768): boolean {
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' ? window.innerWidth < breakpoint : false
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < breakpoint : false,
   );
 
   useEffect(() => {

@@ -55,7 +55,10 @@ const DOCUMENT_POSITION_PRECEDING = 2;
  * The index of the last heading at or before `node`, by document order;
  * 0 when it is before them all. `headings` are in document order.
  */
-export function sectionIndexOf(headings: readonly DocumentPositioned[], node: DocumentPositioned): number {
+export function sectionIndexOf(
+  headings: readonly DocumentPositioned[],
+  node: DocumentPositioned,
+): number {
   let low = 0;
   let high = headings.length - 1;
   let found = 0;
@@ -63,7 +66,9 @@ export function sectionIndexOf(headings: readonly DocumentPositioned[], node: Do
     const middle = (low + high) >> 1;
     const heading = headings[middle]!;
     // The heading is the node, contains it, or comes before it.
-    const atOrBefore = heading === node || (node.compareDocumentPosition(heading) & DOCUMENT_POSITION_PRECEDING) !== 0;
+    const atOrBefore =
+      heading === node ||
+      (node.compareDocumentPosition(heading) & DOCUMENT_POSITION_PRECEDING) !== 0;
     if (atOrBefore) {
       found = middle;
       low = middle + 1;
@@ -87,9 +92,13 @@ export function placeContentsRailMarks(
   ids: ReadonlySet<string>,
 ): Map<string, ContentsRailMarkPlace> {
   const places = new Map<string, ContentsRailMarkPlace>();
-  if (headings.length === 0) return places;
+  if (headings.length === 0) {
+    return places;
+  }
   for (const { id, node } of highlights) {
-    if (!ids.has(id) || places.has(id)) continue;
+    if (!ids.has(id) || places.has(id)) {
+      continue;
+    }
     const section = sectionIndexOf(headings, node);
     places.set(id, { itemIndex: itemIndexes[section] ?? 0, order: places.size });
   }
@@ -131,40 +140,58 @@ export function groupContentsRailMarks(
       path.push(current);
       const parent = parents.get(current) ?? null;
       // resolveReplyParents leaves no cycle: every chain ends at a root.
-      if (parent === null) root = current;
-      else current = parent;
+      if (parent === null) {
+        root = current;
+      } else {
+        current = parent;
+      }
     }
-    for (const entry of path) rootOf.set(entry, root);
+    for (const entry of path) {
+      rootOf.set(entry, root);
+    }
     return root;
   };
   const threadPlace = new Map<string, ContentsRailMarkPlace>();
   for (const annotation of annotations) {
     const root = rootIdOf(annotation.id);
     const place = places.get(annotation.id);
-    if (place === undefined) continue;
+    if (place === undefined) {
+      continue;
+    }
     const held = threadPlace.get(root);
     // The root's own place wins; else the earliest placed reply's.
-    if (held === undefined || annotation.id === root || (places.get(root) === undefined && place.order < held.order)) {
+    if (
+      held === undefined ||
+      annotation.id === root ||
+      (places.get(root) === undefined && place.order < held.order)
+    ) {
       threadPlace.set(root, place);
     }
   }
   const globals: Annotation[] = [];
-  const placed: Array<{ annotation: Annotation; place: ContentsRailMarkPlace }> = [];
+  const placed: { annotation: Annotation; place: ContentsRailMarkPlace }[] = [];
   for (const annotation of annotations) {
-    if (rootOf.get(annotation.id) !== annotation.id) continue;
+    if (rootOf.get(annotation.id) !== annotation.id) {
+      continue;
+    }
     if (annotation.type === AnnotationType.GLOBAL_COMMENT) {
       globals.push(annotation);
       continue;
     }
     const place = threadPlace.get(annotation.id);
-    if (place !== undefined) placed.push({ annotation, place });
+    if (place !== undefined) {
+      placed.push({ annotation, place });
+    }
   }
   placed.sort((a, b) => a.place.order - b.place.order);
   const byItem = new Map<number, Annotation[]>();
   for (const { annotation, place } of placed) {
     const list = byItem.get(place.itemIndex);
-    if (list === undefined) byItem.set(place.itemIndex, [annotation]);
-    else list.push(annotation);
+    if (list === undefined) {
+      byItem.set(place.itemIndex, [annotation]);
+    } else {
+      list.push(annotation);
+    }
   }
   return { globals, byItem, rootOf };
 }
@@ -200,22 +227,36 @@ export function layoutContentsRailMarks(
     const marks: Annotation[] = rowIndex === firstRow ? [...groups.globals] : [];
     for (let item = row.rangeStart; item <= row.rangeEnd; item++) {
       const list = groups.byItem.get(item);
-      if (list !== undefined) marks.push(...list);
+      if (list !== undefined) {
+        marks.push(...list);
+      }
     }
-    if (marks.length <= cap) return { shown: marks, more: 0, total: marks.length };
+    if (marks.length <= cap) {
+      return { shown: marks, more: 0, total: marks.length };
+    }
     if (!open) {
       // Closed: the third dot is the "more".
       const shownCount = cap - 1;
-      return { shown: marks.slice(0, shownCount), more: marks.length - shownCount, total: marks.length };
+      return {
+        shown: marks.slice(0, shownCount),
+        more: marks.length - shownCount,
+        total: marks.length,
+      };
     }
     let shownCount = cap;
     while (
       shownCount > 1 &&
-      shownCount * CONTENTS_RAIL_OPEN_MARK_WIDTH + contentsRailMoreWidth(marks.length - shownCount) > CONTENTS_RAIL_OPEN_MARKS_SPAN
+      shownCount * CONTENTS_RAIL_OPEN_MARK_WIDTH +
+        contentsRailMoreWidth(marks.length - shownCount) >
+        CONTENTS_RAIL_OPEN_MARKS_SPAN
     ) {
       shownCount--;
     }
-    return { shown: marks.slice(0, shownCount), more: marks.length - shownCount, total: marks.length };
+    return {
+      shown: marks.slice(0, shownCount),
+      more: marks.length - shownCount,
+      total: marks.length,
+    };
   });
 }
 
@@ -227,7 +268,9 @@ const KIND_WORD: Record<AnnotationType, string> = {
 
 function clip(text: string, limit: number): string {
   const flat = text.replace(/\s+/g, ' ').trim();
-  if (flat.length <= limit) return flat;
+  if (flat.length <= limit) {
+    return flat;
+  }
   const cut = flat.slice(0, limit - 1);
   const atWord = cut.lastIndexOf(' ');
   return `${(atWord > limit / 2 ? cut.slice(0, atWord) : cut).trimEnd()}…`;
@@ -246,8 +289,10 @@ function commentStart(text: string, limit = 60): string {
 /** A mark's accessible name: `Comment, "Four workers to start": Four is a guess…` (kind, quote, the comment's start). */
 export function contentsRailMarkName(annotation: Annotation): string {
   const word = KIND_WORD[annotation.type] ?? 'Comment';
-  const kind = annotation.type === AnnotationType.GLOBAL_COMMENT ? globalCommentLabel('type', word) : word;
-  const quote = annotation.type === AnnotationType.GLOBAL_COMMENT ? '' : annotation.originalText.trim();
+  const kind =
+    annotation.type === AnnotationType.GLOBAL_COMMENT ? globalCommentLabel('type', word) : word;
+  const quote =
+    annotation.type === AnnotationType.GLOBAL_COMMENT ? '' : annotation.originalText.trim();
   const text = annotation.type === AnnotationType.DELETION ? '' : (annotation.text ?? '').trim();
   return `${kind}${quote ? `, "${clip(quote, 48)}"` : ''}${text ? `: ${commentStart(text)}` : ''}`;
 }

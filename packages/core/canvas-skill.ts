@@ -21,6 +21,9 @@ The person asked for a canvas on this thread. Draw what would help with what you
 }
 
 /** `/canvas`'s text for that thread; undefined for another name, or with no thread to name. */
-export function canvasSkill(name: string, threadId: string | undefined): { body: string } | undefined {
+export function canvasSkill(
+  name: string,
+  threadId: string | undefined,
+): { body: string } | undefined {
   return name === CANVAS_SKILL.name && threadId ? { body: canvasSkillBody(threadId) } : undefined;
 }

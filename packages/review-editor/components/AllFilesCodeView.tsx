@@ -1,12 +1,30 @@
 import { CodeViewMinimap } from './minimap/CodeViewMinimap';
 import type { MinimapNote } from './minimap/DiffMinimapSlot';
-import { COMPACT_FILE_HEADER_HEIGHT, COMPACT_HUNK_SEPARATOR_HEIGHT, FILE_HEADER_HEIGHT, HUNK_SEPARATOR_HEIGHT } from '../utils/diffChromeMetrics';
-import React, { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  COMPACT_FILE_HEADER_HEIGHT,
+  COMPACT_HUNK_SEPARATOR_HEIGHT,
+  FILE_HEADER_HEIGHT,
+  HUNK_SEPARATOR_HEIGHT,
+} from '../utils/diffChromeMetrics';
+import React, {
+  memo,
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ContextNoteAnchor } from '../utils/contextNoteAnchor';
 import { createPortal } from 'react-dom';
 import { RegionBoundary } from '@plannotator/ui/components/RegionBoundary';
 import { revealFirstChange } from '../utils/revealFirstChange';
-import { DEFAULT_CODE_VIEW_FILE_METRICS, getSingularPatch, hydratePartialDiff, processFile } from '@pierre/diffs';
+import {
+  DEFAULT_CODE_VIEW_FILE_METRICS,
+  getSingularPatch,
+  hydratePartialDiff,
+  processFile,
+} from '@pierre/diffs';
 import type {
   CodeViewItem,
   CodeViewLineSelection,
@@ -18,7 +36,14 @@ import type {
   SelectedLineRange,
   VirtualFileMetrics,
 } from '@pierre/diffs';
-import { CodeView, EditProvider, type CodeViewAnnotationArgs, type CodeViewHandle, useStableCallback, useWorkerPool } from '@pierre/diffs/react';
+import {
+  CodeView,
+  EditProvider,
+  type CodeViewAnnotationArgs,
+  type CodeViewHandle,
+  useStableCallback,
+  useWorkerPool,
+} from '@pierre/diffs/react';
 import type { DiffTokenEventBaseProps } from '@pierre/diffs';
 import type {
   CodeAnnotation,
@@ -49,7 +74,14 @@ import { fileKind } from '@plannotator/core/file-kind';
 import { packageFileKind } from '@plannotator/core/package-changes';
 import { getFileKindOrder } from '../utils/fileKindTree';
 import { buildCodeNavRequest } from '../utils/buildCodeNavRequest';
-import { getDiffSelection, getLineNumberFromNode, getSideFromNode, snapshotDiffSelection, rangeForGutterClick, type DiffSelectionSnapshot } from '../utils/diffSelection';
+import {
+  getDiffSelection,
+  getLineNumberFromNode,
+  getSideFromNode,
+  snapshotDiffSelection,
+  rangeForGutterClick,
+  type DiffSelectionSnapshot,
+} from '../utils/diffSelection';
 import { isContentConsistentWithPatch } from '../utils/patchConsistency';
 import { isLineRangeInPatch } from '../utils/patchParser';
 import { hashString } from '../utils/hashString';
@@ -68,15 +100,32 @@ import {
   type ChangePlacement,
   type DiffChange,
 } from '../utils/changeNavigation';
-import { isContentlessBinaryPatch, isImagePreviewCandidate, isOversizedReviewStubPatch } from '@plannotator/shared/diff-paths';
+import {
+  isContentlessBinaryPatch,
+  isImagePreviewCandidate,
+  isOversizedReviewStubPatch,
+} from '@plannotator/shared/diff-paths';
 import { OversizedFileNotice } from './OversizedFileNotice';
 import { ToolbarHost, type ToolbarHostHandle } from './ToolbarHost';
 import type { DiffSelectionActions } from './SelectionChooser';
 import { FileHeader } from './FileHeader';
-import { createKeptWholeFiles, warmsUpAtRest, wholeFileLines, type WholeFileText } from '../utils/wholeFileText';
+import {
+  createKeptWholeFiles,
+  warmsUpAtRest,
+  wholeFileLines,
+  type WholeFileText,
+} from '../utils/wholeFileText';
 import { loadReviewFileContents } from '../utils/loadReviewFileContents';
-import { collectHeaderHeightHints, headerHeightFor, type HeaderHeightHint } from '../utils/headerHeightHints';
-import { ReviewStateProvider, useReviewStateOptional, type ReviewState } from '../dock/ReviewStateContext';
+import {
+  collectHeaderHeightHints,
+  headerHeightFor,
+  type HeaderHeightHint,
+} from '../utils/headerHeightHints';
+import {
+  ReviewStateProvider,
+  useReviewStateOptional,
+  type ReviewState,
+} from '../dock/ReviewStateContext';
 import { DiffBottomBar } from './DiffBottomBar';
 import { hasFirstCodePainted, markFirstCodePainted } from '../utils/firstCodePaint';
 import { BinaryFileNotice } from './BinaryFileNotice';
@@ -85,7 +134,11 @@ import { changeNotice } from '../utils/changeNotice';
 import { GeneratedFileNotice } from './GeneratedFileNotice';
 import { EditSessionHud } from './EditSessionHud';
 import { FileCommentBanner } from './FileCommentBanner';
-import { annotationMatchesPrScope, isFileScopedAnnotation, lineRangeForAnnotation } from '../utils/annotationScope';
+import {
+  annotationMatchesPrScope,
+  isFileScopedAnnotation,
+  lineRangeForAnnotation,
+} from '../utils/annotationScope';
 import { openInLineForDiff } from '../utils/openInLine';
 import { useEditSession } from '../edit/useEditSession';
 import type { EditSelectionAnnotationRequest, EditSelectionComment } from '../edit/useEditSession';
@@ -102,7 +155,14 @@ import {
   type HostFileNote,
   type HostLineNote,
 } from './hostLineNotes';
-import { dropHostLineMarks, HOST_LINE_MARKS_CSS, keepHostLineMarks, NO_HOST_LINE_MARKS, type HostLineMark, type OnHostLineMark } from './hostLineMarks';
+import {
+  dropHostLineMarks,
+  HOST_LINE_MARKS_CSS,
+  keepHostLineMarks,
+  NO_HOST_LINE_MARKS,
+  type HostLineMark,
+  type OnHostLineMark,
+} from './hostLineMarks';
 import { applyFileLanguageFixes } from '../utils/highlightLanguage';
 import type { AIChatEntry } from '../hooks/useAIChat';
 import type { ReviewSearchMatch } from '../utils/reviewSearch';
@@ -260,7 +320,11 @@ export interface AllFilesCodeViewProps {
    * file. Null, a side left null, or text that no longer fits the patch takes
    * the arrows away and leaves the file as the patch shows it. Absent: as before.
    */
-  fetchFileContent?: (file: DiffFile, signal: AbortSignal, how?: { background?: boolean }) => Promise<{ oldContent: string | null; newContent: string | null } | null>;
+  fetchFileContent?: (
+    file: DiffFile,
+    signal: AbortSignal,
+    how?: { background?: boolean },
+  ) => Promise<{ oldContent: string | null; newContent: string | null } | null>;
   /**
    * Before/After image preview for a hunkless image chunk (#1598), rendered in
    * place of the binary notice. A render prop rather than a flag so the
@@ -281,7 +345,11 @@ export interface AllFilesCodeViewProps {
    * guides.show) that leave it unset never fetch or draw it.
    */
   renderPackageChanges?: (args: { file: DiffFile; onHeightChange: () => void }) => React.ReactNode;
-  renderImageViewControl?: (args: { file: DiffFile; iconOnly: boolean; touch: boolean }) => React.ReactNode;
+  renderImageViewControl?: (args: {
+    file: DiffFile;
+    iconOnly: boolean;
+    touch: boolean;
+  }) => React.ReactNode;
   headerHeightHint?: HeaderHeightHint;
   /**
    * Rendered Markdown previews. A previewed Markdown file shows its card in
@@ -296,7 +364,11 @@ export interface AllFilesCodeViewProps {
      *  made in a rendered view: that view). */
     show: (filePath: string, view: MarkdownFileView) => void;
     /** The file's Source / Changes / Read control, drawn in its header. */
-    renderViewControl: (args: { file: DiffFile; iconOnly: boolean; touch: boolean }) => React.ReactNode;
+    renderViewControl: (args: {
+      file: DiffFile;
+      iconOnly: boolean;
+      touch: boolean;
+    }) => React.ReactNode;
     /** The file the edit session holds (null when none): its view must not change mid-edit. */
     onEditingFileChange?: (filePath: string | null) => void;
     /**
@@ -393,7 +465,11 @@ export interface AllFilesCodeViewProps {
   onTokenHoverLeave?: () => void;
   /** The token under the pointer, and the last one clicked: where code
    *  review's F12 looks. The portable viewer passes none. */
-  onTokenTarget?: (kind: 'enter' | 'leave' | 'click', props: DiffTokenEventBaseProps, filePath: string) => void;
+  onTokenTarget?: (
+    kind: 'enter' | 'leave' | 'click',
+    props: DiffTokenEventBaseProps,
+    filePath: string,
+  ) => void;
   // File-tree active-file highlight follows scroll. The second argument
   // reports whether the newly active item is COLLAPSED, which auto-mark-viewed
   // needs (a folded card shows no content, so time parked on it is not
@@ -594,9 +670,7 @@ export function projectFileAIMarkers(
   return aiMessages
     .filter(
       ({ question }) =>
-        question.filePath === filePath &&
-        question.lineStart != null &&
-        question.lineEnd != null,
+        question.filePath === filePath && question.lineStart != null && question.lineEnd != null,
     )
     .map(({ question, response }) => ({
       side: question.side === 'new' ? ('additions' as const) : ('deletions' as const),
@@ -638,8 +712,15 @@ export function projectFileAnnotations(
   const markers = projectFileAIMarkers(aiMessages, filePath);
   const hostNotes = projectHostLineNotes(hostLineNotes, filePath);
   // No context notes: the same array as before context notes existed.
-  if (contextNotes.length === 0) return [...hostNotes, ...reviewAnnotations, ...markers];
-  return [...hostNotes, ...projectFileContextNotes(contextNotes, filePath), ...reviewAnnotations, ...markers];
+  if (contextNotes.length === 0) {
+    return [...hostNotes, ...reviewAnnotations, ...markers];
+  }
+  return [
+    ...hostNotes,
+    ...projectFileContextNotes(contextNotes, filePath),
+    ...reviewAnnotations,
+    ...markers,
+  ];
 }
 
 function buildItemIdentity(
@@ -682,7 +763,9 @@ function buildItemIdentity(
 
   for (const index of visualOrder) {
     const file = files[index];
-    if (!file) continue;
+    if (!file) {
+      continue;
+    }
     // getSingularPatch throws when a patch doesn't parse to exactly one file.
     // The legacy per-file surface isolated such failures to one FileDiff; here
     // one bad patch must not take down the whole all-files surface — skip the
@@ -703,12 +786,21 @@ function buildItemIdentity(
     fileDiff.cacheKey = `${id}#${patchHashes[index] ?? ''}`;
     // Seed annotations at build time so the first render (and any remount via
     // fileSetKey) already paints existing annotations without an extra update.
-    const fileAnnotations = projectFileAnnotations(annotations, aiMessages, file.path, prUrl, prDiffScope, contextNotes, hostLineNotes);
+    const fileAnnotations = projectFileAnnotations(
+      annotations,
+      aiMessages,
+      file.path,
+      prUrl,
+      prDiffScope,
+      contextNotes,
+      hostLineNotes,
+    );
     // Generated files (#1317) seed collapsed like GitHub's diff view, unless
     // the user already expanded them this session. A view-state seed only —
     // the item carries the full fileDiff either way.
-    const seedFileCollapsed = seedCollapsed
-      || (generatedFiles?.has(file.path) === true && expandedGeneratedFiles?.has(file.path) !== true);
+    const seedFileCollapsed =
+      seedCollapsed ||
+      (generatedFiles?.has(file.path) === true && expandedGeneratedFiles?.has(file.path) !== true);
     items.push({
       id,
       type: 'diff',
@@ -723,8 +815,11 @@ function buildItemIdentity(
       filePathToItemId.set(file.path, id);
     }
     const twins = filePathToItemIds.get(file.path);
-    if (twins) twins.push(id);
-    else filePathToItemIds.set(file.path, [id]);
+    if (twins) {
+      twins.push(id);
+    } else {
+      filePathToItemIds.set(file.path, [id]);
+    }
     itemIdToFilePath.set(id, file.path);
     itemIdToFile.set(id, file);
   }
@@ -737,11 +832,20 @@ function buildItemIdentity(
  * hunks, so Pierre draws nothing under the header slot that holds the
  * preview. A distinct cacheKey keeps highlight caches apart.
  */
-function reviewStateMatchesIgnoringFocus(previous: ReviewState | null, next: ReviewState | null): boolean {
-  if (previous === next) return true;
-  if (previous == null || next == null) return false;
+function reviewStateMatchesIgnoringFocus(
+  previous: ReviewState | null,
+  next: ReviewState | null,
+): boolean {
+  if (previous === next) {
+    return true;
+  }
+  if (previous == null || next == null) {
+    return false;
+  }
   const keys = Object.keys(next) as (keyof ReviewState)[];
-  if (keys.length !== Object.keys(previous).length) return false;
+  if (keys.length !== Object.keys(previous).length) {
+    return false;
+  }
   return keys.every((key) => key === 'focusedFileIndex' || previous[key] === next[key]);
 }
 
@@ -758,7 +862,10 @@ const FileHeaderSlot = memo(
     useEffect(() => startTransition(() => setSettled(true)), []);
     return <>{render(item, settled)}</>;
   },
-  (previous, next) => previous.item === next.item && previous.version === next.version && previous.inputs === next.inputs,
+  (previous, next) =>
+    previous.item === next.item &&
+    previous.version === next.version &&
+    previous.inputs === next.inputs,
 );
 
 function markdownPreviewFileDiff(full: FileDiffMetadata): FileDiffMetadata {
@@ -794,20 +901,42 @@ const READER_INPUT_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as
 const RESTORE_SCROLL_WINDOW_MS = 300;
 
 /** Input types that take no typing: a key pressed on one can move the list. */
-const NON_TEXT_INPUT_TYPES = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']);
+const NON_TEXT_INPUT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+]);
 
 /** Typing into a field (the file filter, a comment) is not moving the list. */
 function isTextEntryTarget(event: Event): boolean {
   const target = event.composedPath()[0] ?? event.target;
-  if (!(target instanceof HTMLElement)) return false;
-  if (target instanceof HTMLInputElement) return !NON_TEXT_INPUT_TYPES.has(target.type);
-  return target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target instanceof HTMLInputElement) {
+    return !NON_TEXT_INPUT_TYPES.has(target.type);
+  }
+  return (
+    target.isContentEditable ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  );
 }
 
 /** The one VirtualizedFileDiff method the image-header sizing needs. */
-type HeaderMetricsTarget = { setMetrics(metrics?: Partial<VirtualFileMetrics>, force?: boolean): void };
+type HeaderMetricsTarget = {
+  setMetrics(metrics?: Partial<VirtualFileMetrics>, force?: boolean): void;
+};
 const isHeaderMetricsTarget = (value: unknown): value is HeaderMetricsTarget =>
-  typeof value === 'object' && value !== null && typeof (value as HeaderMetricsTarget).setMetrics === 'function';
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as HeaderMetricsTarget).setMetrics === 'function';
 
 // A file in a box as tall as its layout (`scrollsWithPage`). The box holds the padding, so the code draws what the
 // layout counts; under the last row only Pierre's own room for its sideways scrollbar (itemMetrics' paddingBottom).
@@ -834,8 +963,8 @@ const WARM_UP_REST_MS = 150;
 const WARM_UP_STEP_MS = 120;
 // How long revealing a comment on a closed line waits for its file's whole text.
 const REVEAL_WAIT_MS = 30_000;
-const LINE_TARGET_FLASH_MS = 1_600;
-const REVEAL_ON_ARRIVAL_MS = 2_000;
+const LINE_TARGET_FLASH_MS = 1600;
+const REVEAL_ON_ARRIVAL_MS = 2000;
 
 const inStepRoots = new WeakSet<ShadowRoot>();
 
@@ -856,31 +985,57 @@ function restartPowerUpStream(): void {
 function stampPowerUpPhase(rows: Iterable<Element>): void {
   const now = document.timeline.currentTime;
   const phase = `${-((typeof now === 'number' ? now : performance.now()) % POWER_UP_PERIOD_MS)}ms`;
-  for (const row of rows) (row as HTMLElement).style.setProperty('--pu-phase', phase);
+  for (const row of rows) {
+    (row as HTMLElement).style.setProperty('--pu-phase', phase);
+  }
 }
 
 function keepPowerUpInStep(node: HTMLElement): void {
   const root = node.shadowRoot;
-  if (!root || inStepRoots.has(root)) return;
+  if (!root || inStepRoots.has(root)) {
+    return;
+  }
   inStepRoots.add(root);
   streamRoots.add(root);
   stampPowerUpPhase(root.querySelectorAll(POWER_UP_ROW));
   new MutationObserver((records) => {
-    if (streamState.scrolling) return;
+    if (streamState.scrolling) {
+      return;
+    }
     const rows: Element[] = [];
     for (const record of records) {
       if (record.type === 'attributes') {
-        if (record.oldValue === null && record.target instanceof Element && record.target.matches(POWER_UP_ROW)) rows.push(record.target);
+        if (
+          record.oldValue === null &&
+          record.target instanceof Element &&
+          record.target.matches(POWER_UP_ROW)
+        ) {
+          rows.push(record.target);
+        }
         continue;
       }
       for (const added of record.addedNodes) {
-        if (!(added instanceof Element)) continue;
-        if (added.matches(POWER_UP_ROW)) rows.push(added);
-        if (added.firstElementChild) rows.push(...added.querySelectorAll(POWER_UP_ROW));
+        if (!(added instanceof Element)) {
+          continue;
+        }
+        if (added.matches(POWER_UP_ROW)) {
+          rows.push(added);
+        }
+        if (added.firstElementChild) {
+          rows.push(...added.querySelectorAll(POWER_UP_ROW));
+        }
       }
     }
-    if (rows.length > 0) stampPowerUpPhase(rows);
-  }).observe(root, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['data-semantic-origin'] });
+    if (rows.length > 0) {
+      stampPowerUpPhase(rows);
+    }
+  }).observe(root, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: ['data-semantic-origin'],
+  });
 }
 
 const EMPTY_AI_MESSAGES: AIChatEntry[] = [];
@@ -893,7 +1048,10 @@ const SETTLE_FRAMES = 10;
 const SWAP_LEAD_MS = 100;
 
 function stickyHeaderHeight(node: HTMLElement | undefined): number {
-  return node?.shadowRoot?.querySelector('[data-diffs-header]')?.getBoundingClientRect().height || FILE_HEADER_HEIGHT;
+  return (
+    node?.shadowRoot?.querySelector('[data-diffs-header]')?.getBoundingClientRect().height ||
+    FILE_HEADER_HEIGHT
+  );
 }
 
 /**
@@ -903,7 +1061,7 @@ function stickyHeaderHeight(node: HTMLElement | undefined): number {
  * box are not in it (the toolbar's draft store keeps them by file and lines), so they are there when the box opens again.
  */
 export const AllFilesCodeView: React.FC<AllFilesCodeViewProps> = (props) => (
-  <RegionBoundary name="Diff" onRetry={() => props.onLineSelection(null)}>
+  <RegionBoundary name='Diff' onRetry={() => props.onLineSelection(null)}>
     <AllFilesCodeViewBody {...props} />
   </RegionBoundary>
 );
@@ -1021,7 +1179,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // header-custom slot, no [data-title] element), so that rule is moot either
   // way — we keep `true` to be explicit that the built-in title is irrelevant
   // here (our FileHeader owns all header chrome).
-  const separatorHeight = compactTouchLayout ? COMPACT_HUNK_SEPARATOR_HEIGHT : HUNK_SEPARATOR_HEIGHT;
+  const separatorHeight = compactTouchLayout
+    ? COMPACT_HUNK_SEPARATOR_HEIGHT
+    : HUNK_SEPARATOR_HEIGHT;
   const pierreTheme = usePierreTheme({
     fontFamily,
     fontSize,
@@ -1040,7 +1200,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const restoringRef = useRef(false);
   const scrollSpeedRef = useRef({ pxPerMs: 0, at: 0 });
   const engage = useCallback(() => {
-    if (restoringRef.current) return;
+    if (restoringRef.current) {
+      return;
+    }
     engagedRef.current = true;
     readingRef.current?.engage();
   }, []);
@@ -1057,25 +1219,28 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     pageScrollRef.current = el && scrollsWithPageRef.current ? scrollWithPage(el) : null;
   }, []);
   // Every named jump goes through the handle; with the page as the scroller it says so first.
-  const attachViewer = useCallback((viewer: CodeViewHandle<DiffAnnotationMetadata> | null) => {
-    viewerRef.current =
-      viewer && scrollsWithPageRef.current
-        ? {
-            ...viewer,
-            scrollTo: (target) => {
-              engage();
-              pageScrollRef.current?.expectJump();
-              return viewer.scrollTo(target);
-            },
-          }
-        : viewer && {
-            ...viewer,
-            scrollTo: (target) => {
-              engage();
-              return viewer.scrollTo(target);
-            },
-          };
-  }, [engage]);
+  const attachViewer = useCallback(
+    (viewer: CodeViewHandle<DiffAnnotationMetadata> | null) => {
+      viewerRef.current =
+        viewer && scrollsWithPageRef.current
+          ? {
+              ...viewer,
+              scrollTo: (target) => {
+                engage();
+                pageScrollRef.current?.expectJump();
+                return viewer.scrollTo(target);
+              },
+            }
+          : viewer && {
+              ...viewer,
+              scrollTo: (target) => {
+                engage();
+                return viewer.scrollTo(target);
+              },
+            };
+    },
+    [engage],
+  );
   // Measured height of the leading content (commit description card) — becomes
   // CodeView's layout.paddingTop so the virtualized items start below it and
   // the card scrolls away with the content like normal document flow.
@@ -1083,7 +1248,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const leadingElRef = useRef<HTMLDivElement | null>(null);
   const attachLeadingEl = useCallback((el: HTMLDivElement | null) => {
     leadingElRef.current = el;
-    if (el) setLeadingHeight(el.offsetHeight);
+    if (el) {
+      setLeadingHeight(el.offsetHeight);
+    }
   }, []);
   useEffect(() => {
     const el = leadingElRef.current;
@@ -1105,22 +1272,37 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // A flush file's hidden trailing row (flushFiles, below): its room is given back, from the report as from the page.
   const [trailingUnread, setTrailingUnread] = useState(false);
   useEffect(() => {
-    if (!scrollEl || !reportsContentHeight || typeof ResizeObserver === 'undefined') return;
+    if (!scrollEl || !reportsContentHeight || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     let last = -1;
     let list: Element | null = null;
     const report = () => {
-      if (!list) return;
+      if (!list) {
+        return;
+      }
       const style = getComputedStyle(list);
-      const height = Math.ceil((list as HTMLElement).offsetHeight + parseFloat(style.marginTop || '0') + parseFloat(style.marginBottom || '0')) - (trailingUnread ? separatorHeight : 0);
-      if (height <= 0 || height === last) return;
+      const height =
+        Math.ceil(
+          (list as HTMLElement).offsetHeight +
+            parseFloat(style.marginTop || '0') +
+            parseFloat(style.marginBottom || '0'),
+        ) - (trailingUnread ? separatorHeight : 0);
+      if (height <= 0 || height === last) {
+        return;
+      }
       last = height;
       contentHeightRef.current?.(height);
     };
     const sizes = new ResizeObserver(report);
     const bind = () => {
       const next = scrollEl.firstElementChild;
-      if (next === list) return;
-      if (list) sizes.unobserve(list);
+      if (next === list) {
+        return;
+      }
+      if (list) {
+        sizes.unobserve(list);
+      }
       list = next;
       if (list) {
         sizes.observe(list);
@@ -1173,15 +1355,22 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const restoreRafRef = useRef<number | null>(null);
   const restoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const endViewScroll = useCallback(() => {
-    if (restoreTimerRef.current != null) clearTimeout(restoreTimerRef.current);
+    if (restoreTimerRef.current != null) {
+      clearTimeout(restoreTimerRef.current);
+    }
     restoreTimerRef.current = null;
     viewScrollRef.current = false;
     restoreScrollSeenRef.current = false;
   }, []);
-  useEffect(() => () => {
-    if (restoreRafRef.current != null) cancelAnimationFrame(restoreRafRef.current);
-    endViewScroll();
-  }, [endViewScroll]);
+  useEffect(
+    () => () => {
+      if (restoreRafRef.current != null) {
+        cancelAnimationFrame(restoreRafRef.current);
+      }
+      endViewScroll();
+    },
+    [endViewScroll],
+  );
   // Whether a scroll that counts has happened on this file set (see
   // viewScrollRef). Gates the at-bottom signal and new pass candidates.
   const readerScrolledRef = useRef(false);
@@ -1189,15 +1378,25 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // gets no window key listener from this view.
   const tracksReaderInput = onFileScrolledPast != null && !readOnly;
   useEffect(() => {
-    if (!tracksReaderInput) return;
+    if (!tracksReaderInput) {
+      return;
+    }
     const readerMoved = (event: Event) => {
-      if (!viewScrollRef.current || !restoreScrollSeenRef.current) return;
-      if (event.type === 'keydown' && isTextEntryTarget(event)) return;
+      if (!viewScrollRef.current || !restoreScrollSeenRef.current) {
+        return;
+      }
+      if (event.type === 'keydown' && isTextEntryTarget(event)) {
+        return;
+      }
       endViewScroll();
     };
-    for (const type of READER_INPUT_EVENTS) window.addEventListener(type, readerMoved, { capture: true, passive: true });
+    for (const type of READER_INPUT_EVENTS) {
+      window.addEventListener(type, readerMoved, { capture: true, passive: true });
+    }
     return () => {
-      for (const type of READER_INPUT_EVENTS) window.removeEventListener(type, readerMoved, { capture: true });
+      for (const type of READER_INPUT_EVENTS) {
+        window.removeEventListener(type, readerMoved, { capture: true });
+      }
     };
   }, [tracksReaderInput, endViewScroll]);
 
@@ -1216,7 +1415,10 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // File-scoped comment popover anchor (P3). Anchored by the FileHeader button
   // ref handed through the render slot — NOT by querying the recycled/portaled
   // header DOM (CodeView reuses header elements, so a DOM lookup is unreliable).
-  const [fileCommentAnchor, setFileCommentAnchor] = useState<{ el: HTMLElement; filePath: string } | null>(null);
+  const [fileCommentAnchor, setFileCommentAnchor] = useState<{
+    el: HTMLElement;
+    filePath: string;
+  } | null>(null);
   // Per-file-comment-button ref map so the `c` keyboard shortcut can anchor the
   // popover without DOM querying. Eagerly populated/cleared by FileHeader's
   // fileCommentButtonRef callback as header slots mount/unmount (clicking also
@@ -1246,8 +1448,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     [kindOrderGenerated],
   );
   const visualOrder = useMemo(() => {
-    if (fileOrder === 'list') return files.map((_, index) => index);
-    if (fileOrder === 'kind') return getFileKindOrder(files, kindOrderGenerated);
+    if (fileOrder === 'list') {
+      return files.map((_, index) => index);
+    }
+    if (fileOrder === 'kind') {
+      return getFileKindOrder(files, kindOrderGenerated);
+    }
     const tree = buildFileTree(files);
     return getVisualFileOrder(tree);
     // The generated set is content-keyed (kindOrderKey): an equal set from a
@@ -1298,20 +1504,21 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     [generatedFiles],
   );
   const identity = useMemo<ItemIdentity>(
-    () => buildItemIdentity(
-      files,
-      visualOrder,
-      annotationsRef.current,
-      aiMessagesRef.current,
-      prUrl,
-      prDiffScope,
-      patchHashes,
-      seedCollapsed === true,
-      generatedFiles,
-      expandedGeneratedRef.current,
-      contextNotesRef.current,
-      hostLineNotesRef.current,
-    ),
+    () =>
+      buildItemIdentity(
+        files,
+        visualOrder,
+        annotationsRef.current,
+        aiMessagesRef.current,
+        prUrl,
+        prDiffScope,
+        patchHashes,
+        seedCollapsed === true,
+        generatedFiles,
+        expandedGeneratedRef.current,
+        contextNotesRef.current,
+        hostLineNotesRef.current,
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [files, visualOrder, prUrl, prDiffScope, patchHashes, seedCollapsed, generatedKey],
   );
@@ -1324,12 +1531,18 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const ids = new Set<string>();
     if (renderImagePreview) {
       for (const [id, file] of itemIdToFile) {
-        if (isImagePreviewCandidate(file.patch, file.path, file.oldPath)) ids.add(id);
+        if (isImagePreviewCandidate(file.patch, file.path, file.oldPath)) {
+          ids.add(id);
+        }
       }
     }
     // Package changes cards are measured the same way.
     if (renderPackageChanges) {
-      for (const [id, file] of itemIdToFile) if (packageFileKind(file.path)) ids.add(id);
+      for (const [id, file] of itemIdToFile) {
+        if (packageFileKind(file.path)) {
+          ids.add(id);
+        }
+      }
     }
     return ids;
   }, [itemIdToFile, renderImagePreview, renderPackageChanges]);
@@ -1341,9 +1554,13 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const isPreviewable = markdownPreview?.isPreviewable;
   const previewItemIds = useMemo(() => {
     const ids = new Set<string>();
-    if (!previewedPaths || !isPreviewable) return ids;
+    if (!previewedPaths || !isPreviewable) {
+      return ids;
+    }
     for (const [id, file] of itemIdToFile) {
-      if (previewedPaths.has(file.path) && isPreviewable(file)) ids.add(id);
+      if (previewedPaths.has(file.path) && isPreviewable(file)) {
+        ids.add(id);
+      }
     }
     return ids;
   }, [itemIdToFile, previewedPaths, isPreviewable]);
@@ -1357,25 +1574,48 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const map = new Map<string, HostFileNote[]>();
     for (const note of hostFileNotes) {
       const list = map.get(note.filePath);
-      if (list) list.push(note);
-      else map.set(note.filePath, [note]);
+      if (list) {
+        list.push(note);
+      } else {
+        map.set(note.filePath, [note]);
+      }
     }
     return map;
   }, [hostFileNotes]);
   const hostFileNotesByPathRef = useRef(hostFileNotesByPath);
   hostFileNotesByPathRef.current = hostFileNotesByPath;
   const headerHeightHints = useMemo(
-    () => collectHeaderHeightHints([...itemIdToFile].map(([itemId, file]) => [itemId, file.path] as const), headerHeightHint),
+    () =>
+      collectHeaderHeightHints(
+        [...itemIdToFile].map(([itemId, file]) => [itemId, file.path] as const),
+        headerHeightHint,
+      ),
     [itemIdToFile, headerHeightHint],
   );
   const headerHeightHintsRef = useRef(headerHeightHints);
   headerHeightHintsRef.current = headerHeightHints;
   const measuredHeaderItemIds = useMemo(() => {
-    if (previewItemIds.size === 0 && hostFileNotesByPath.size === 0 && headerHeightHints.size === 0) return imagePreviewItemIds;
+    if (
+      previewItemIds.size === 0 &&
+      hostFileNotesByPath.size === 0 &&
+      headerHeightHints.size === 0
+    ) {
+      return imagePreviewItemIds;
+    }
     const ids = new Set([...imagePreviewItemIds, ...previewItemIds, ...headerHeightHints.keys()]);
-    for (const path of hostFileNotesByPath.keys()) for (const id of filePathToItemIds.get(path) ?? []) ids.add(id);
+    for (const path of hostFileNotesByPath.keys()) {
+      for (const id of filePathToItemIds.get(path) ?? []) {
+        ids.add(id);
+      }
+    }
     return ids;
-  }, [imagePreviewItemIds, previewItemIds, hostFileNotesByPath, filePathToItemIds, headerHeightHints]);
+  }, [
+    imagePreviewItemIds,
+    previewItemIds,
+    hostFileNotesByPath,
+    filePathToItemIds,
+    headerHeightHints,
+  ]);
   const imagePreviewItemIdsRef = useRef(measuredHeaderItemIds);
   imagePreviewItemIdsRef.current = measuredHeaderItemIds;
 
@@ -1390,7 +1630,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const semClientRef = useRef(semDiffClient ?? null);
   semClientRef.current = semDiffClient ?? null;
   const semStateRef = useRef(new Map<string, SemanticFileState>());
-  const semTextsRef = useRef(new Map<string, { file: DiffFile; oldText: string; newText: string; generation: string; signal: AbortSignal }>());
+  const semTextsRef = useRef(
+    new Map<
+      string,
+      { file: DiffFile; oldText: string; newText: string; generation: string; signal: AbortSignal }
+    >(),
+  );
   const arrowLoadedRef = useRef(new Set<string>());
   const pendingSummaryRef = useRef(new Map<string, SemDiffResult['summary']>());
   const retiredControllersRef = useRef<{ controller: AbortController; generation: string }[]>([]);
@@ -1403,7 +1648,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const powerUpFilesRef = useRef(new Map<string, PowerUpFileState>());
   const powerUpRef = useRef(powerUp ?? null);
   powerUpRef.current = powerUp ?? null;
-  const semDiffsRef = useRef(new Map<string, { plain: FileDiffMetadata; semantic: FileDiffMetadata }>());
+  const semDiffsRef = useRef(
+    new Map<string, { plain: FileDiffMetadata; semantic: FileDiffMetadata }>(),
+  );
   // Stable identity of the current diff. Changes whenever the file set or any
   // file's patch CONTENT changes (diff type / base / whitespace / PR switch),
   // and is used as the CodeView `key` to force a remount + fresh seed.
@@ -1422,8 +1669,18 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     // The user's expandedGenerated set is deliberately NOT in the key —
     // expansion is live item state, and remounting on expand would lose
     // scroll/selection state.
-    () => `${fileOrder ?? 'tree'}:${seedCollapsed ? 'c' : 'e'}:g${generatedKey ? hashString(generatedKey) : ''}:${prUrl ?? ''}:${prDiffScope ?? ''}:${reviewSnapshotId ?? ''}:${files.length}:${files.map((f, i) => `${f.path}#${patchHashes[i]}`).join('|')}`,
-    [files, patchHashes, prUrl, prDiffScope, reviewSnapshotId, fileOrder, seedCollapsed, generatedKey],
+    () =>
+      `${fileOrder ?? 'tree'}:${seedCollapsed ? 'c' : 'e'}:g${generatedKey ? hashString(generatedKey) : ''}:${prUrl ?? ''}:${prDiffScope ?? ''}:${reviewSnapshotId ?? ''}:${files.length}:${files.map((f, i) => `${f.path}#${patchHashes[i]}`).join('|')}`,
+    [
+      files,
+      patchHashes,
+      prUrl,
+      prDiffScope,
+      reviewSnapshotId,
+      fileOrder,
+      seedCollapsed,
+      generatedKey,
+    ],
   );
   const fileSetKey = `${contentKey}:${semDiffClient ? 'sem' : 'plain'}`;
   const restoredContentKeyRef = useRef(contentKey);
@@ -1432,32 +1689,54 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const page = scrollsWithPageRef.current ? pageScrollRef.current?.page : scrollEl;
     const reading = page ? joinReading(page) : null;
     readingRef.current = reading;
-    if (scrollsWithPageRef.current && page && page.scrollTop > 0) engage();
+    if (scrollsWithPageRef.current && page && page.scrollTop > 0) {
+      engage();
+    }
     const engaged = engage;
     const focused = (event: FocusEvent) => {
       const target = event.composedPath()[0];
-      if (target instanceof HTMLElement && (target.isContentEditable || target instanceof HTMLTextAreaElement)) engaged();
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target instanceof HTMLTextAreaElement)
+      ) {
+        engaged();
+      }
     };
     const types = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-    for (const type of types) document.addEventListener(type, engaged, { capture: true, passive: true });
+    for (const type of types) {
+      document.addEventListener(type, engaged, { capture: true, passive: true });
+    }
     document.addEventListener('focusin', focused, true);
     const moves = page === document.documentElement ? window : page;
     let last = { top: page?.scrollTop ?? 0, at: performance.now() };
     const moved = () => {
-      if (!page) return;
+      if (!page) {
+        return;
+      }
       const now = { top: page.scrollTop, at: performance.now() };
       const gap = now.at - last.at;
-      scrollSpeedRef.current = { pxPerMs: Math.abs(now.top - last.top) / (gap > SCROLL_SPEED_FRESH_MS ? FRAME_MS : Math.max(1, gap)), at: now.at };
+      scrollSpeedRef.current = {
+        pxPerMs:
+          Math.abs(now.top - last.top) /
+          (gap > SCROLL_SPEED_FRESH_MS ? FRAME_MS : Math.max(1, gap)),
+        at: now.at,
+      };
       last = now;
-      if (now.top > 0) engage();
+      if (now.top > 0) {
+        engage();
+      }
     };
     moves?.addEventListener('scroll', moved, { passive: true });
     return () => {
-      for (const type of types) document.removeEventListener(type, engaged, { capture: true });
+      for (const type of types) {
+        document.removeEventListener(type, engaged, { capture: true });
+      }
       document.removeEventListener('focusin', focused, true);
       moves?.removeEventListener('scroll', moved);
       reading?.leave();
-      if (readingRef.current === reading) readingRef.current = null;
+      if (readingRef.current === reading) {
+        readingRef.current = null;
+      }
     };
   }, [fileSetKey, scrollEl, engage]);
 
@@ -1478,7 +1757,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     semTextsRef.current = new Map();
     powerUpFilesRef.current = new Map();
     for (const item of identity.items) {
-      if (item.type !== 'diff' || !previewItemIds.has(item.id)) continue;
+      if (item.type !== 'diff' || !previewItemIds.has(item.id)) {
+        continue;
+      }
       fullDiffsRef.current.set(item.id, item.fileDiff);
       item.fileDiff = markdownPreviewFileDiff(item.fileDiff);
       previewAppliedRef.current.add(item.id);
@@ -1487,16 +1768,13 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
   // Visual-order list of file paths (for [/] stepping). Derived from items so it
   // matches CodeView's rendered order exactly.
-  const orderedItemIds = useMemo(
-    () => identity.items.map((item) => item.id),
-    [identity.items],
-  );
+  const orderedItemIds = useMemo(() => identity.items.map((item) => item.id), [identity.items]);
 
   // Path -> DiffFile lookup for the on-demand content augmentation (P5). The
   // post-render callback resolves item.id -> path -> DiffFile to know which
   // file's patch/oldPath to fetch + reparse.
   const activePatch = useMemo(
-    () => (activeFilePath ? files.find((f) => f.path === activeFilePath)?.patch ?? '' : ''),
+    () => (activeFilePath ? (files.find((f) => f.path === activeFilePath)?.patch ?? '') : ''),
     [files, activeFilePath],
   );
 
@@ -1506,13 +1784,20 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // matches. Matches are file-keyed (filePath); resolve to itemId via the bridge.
   const matchesByItemId = useMemo(() => {
     const map = new Map<string, ReviewSearchMatch[]>();
-    if (searchMatches.length === 0) return map;
+    if (searchMatches.length === 0) {
+      return map;
+    }
     for (const match of searchMatches) {
       const itemId = filePathToItemId.get(match.filePath);
-      if (itemId == null) continue;
+      if (itemId == null) {
+        continue;
+      }
       const group = map.get(itemId);
-      if (group) group.push(match);
-      else map.set(itemId, [match]);
+      if (group) {
+        group.push(match);
+      } else {
+        map.set(itemId, [match]);
+      }
     }
     return map;
   }, [searchMatches, filePathToItemId]);
@@ -1545,7 +1830,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
         // pairs pendingSelection with activeFilePath, which hasn't committed
         // yet.
         const itemId = filePathToItemId.get(filePath);
-        if (itemId != null) setSelectedLines({ id: itemId, range });
+        if (itemId != null) {
+          setSelectedLines({ id: itemId, range });
+        }
         // Publish the new range alongside the new active file so the
         // pendingSelection mirror effect never sees the PREVIOUS file's range
         // paired with the new activeFilePath (one-frame wrong highlight).
@@ -1581,7 +1868,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       decorations?: ConventionalDecoration[],
       tokenMeta?: TokenAnnotationMeta,
     ) => {
-      if (!activeFilePath) return;
+      if (!activeFilePath) {
+        return;
+      }
       onAddAnnotationForFile(
         activeFilePath,
         type,
@@ -1599,10 +1888,14 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // Ask AI + AI history routed by THIS surface's active file (the file the
   // toolbar selection lives in) — never by the single-file panel's focus index.
   const handleAskAIForActiveFile = useMemo(() => {
-    if (!onAskAIForFile) return undefined;
+    if (!onAskAIForFile) {
+      return undefined;
+    }
     return (question: string) => {
       const filePath = activeFilePathRef.current;
-      if (filePath) onAskAIForFile(filePath, question);
+      if (filePath) {
+        onAskAIForFile(filePath, question);
+      }
     };
   }, [onAskAIForFile]);
 
@@ -1622,7 +1915,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // closure.
   const handleEditAnnotation = useStableCallback((id: string) => {
     const ann = annotationsRef.current.find((a) => a.id === id);
-    if (!ann) return;
+    if (!ann) {
+      return;
+    }
     toolbarHostRef.current?.startEdit(ann);
   });
   // Same for Explain: the portal'd card keeps whatever handler it was given, so
@@ -1637,10 +1932,15 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const fileCommentsByPath = useMemo(() => {
     const map = new Map<string, CodeAnnotation[]>();
     for (const a of annotations) {
-      if (!isFileScopedAnnotation(a) || !annotationMatchesPrScope(a, prUrl, prDiffScope)) continue;
+      if (!isFileScopedAnnotation(a) || !annotationMatchesPrScope(a, prUrl, prDiffScope)) {
+        continue;
+      }
       const arr = map.get(a.filePath);
-      if (arr) arr.push(a);
-      else map.set(a.filePath, [a]);
+      if (arr) {
+        arr.push(a);
+      } else {
+        map.set(a.filePath, [a]);
+      }
     }
     return map;
   }, [annotations, prUrl, prDiffScope]);
@@ -1655,8 +1955,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // route by the OWNING item, not an active-file side channel.
   const renderAnnotation = useStableCallback(
     (...[annotation, , item]: CodeViewAnnotationArgs<DiffAnnotationMetadata>) => {
-      if (!('side' in annotation) || item.type !== 'diff') return null;
-      if (!annotation.metadata) return null;
+      if (!('side' in annotation) || item.type !== 'diff') {
+        return null;
+      }
+      if (!annotation.metadata) {
+        return null;
+      }
       if (annotation.metadata.kind === 'host-note') {
         const id = annotation.metadata.annotationId;
         return hostLineNotesRef.current.find((note) => note.id === id)?.render() ?? null;
@@ -1664,7 +1968,11 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       if (annotation.metadata.kind === 'context-note') {
         const id = annotation.metadata.contextNoteId;
         const drawn = id && renderContextNote ? renderContextNote(id) : null;
-        return drawn ? <div className="context-note-slot" data-context-note={id}>{drawn}</div> : null;
+        return drawn ? (
+          <div className='context-note-slot' data-context-note={id}>
+            {drawn}
+          </div>
+        ) : null;
       }
       if (annotation.metadata.kind === 'ai-marker') {
         return (
@@ -1712,7 +2020,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       const restoreId = filePathToItemId.get(previousVisible);
       if (restoreId != null) {
         // A second remount in the same frame replaces the first one's restore.
-        if (restoreRafRef.current != null) cancelAnimationFrame(restoreRafRef.current);
+        if (restoreRafRef.current != null) {
+          cancelAnimationFrame(restoreRafRef.current);
+        }
         restoreRafRef.current = requestAnimationFrame(() => {
           restoreRafRef.current = null;
           if (tracksReaderInput) {
@@ -1771,14 +2081,22 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     // dedup guard ignores them and isStale() blocks their writes — so this
     // sweep is pure cleanup.
     keptWholeFilesRef.current.keepOnly(fileSetKey);
-    for (const key of arrowLoadedRef.current) if (!key.startsWith(`${fileSetKey}::`)) arrowLoadedRef.current.delete(key);
+    for (const key of arrowLoadedRef.current) {
+      if (!key.startsWith(`${fileSetKey}::`)) {
+        arrowLoadedRef.current.delete(key);
+      }
+    }
     retiredControllersRef.current = retiredControllersRef.current.filter((entry) => {
-      if (entry.generation === fileSetKey) return true;
+      if (entry.generation === fileSetKey) {
+        return true;
+      }
       entry.controller.abort();
       return false;
     });
     for (const [itemId, entry] of augmentRef.current) {
-      if (entry.generation === fileSetKey) continue;
+      if (entry.generation === fileSetKey) {
+        continue;
+      }
       entry.controller.abort();
       augmentRef.current.delete(itemId);
     }
@@ -1799,16 +2117,18 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // and clicking it re-collapsed the file the user just opened.
   const syncAllCollapsedMirror = useStableCallback(() => {
     const handle = viewerRef.current;
-    if (handle == null) return;
-    const anyExpanded = identity.items.some(
-      ({ id }) => handle.getItem(id)?.collapsed !== true,
-    );
+    if (handle == null) {
+      return;
+    }
+    const anyExpanded = identity.items.some(({ id }) => handle.getItem(id)?.collapsed !== true);
     setAllCollapsed(!anyExpanded);
   });
 
   const reportFileCollapsed = useStableCallback((itemId: string, collapsed: boolean) => {
     const filePath = itemIdToFilePath.get(itemId);
-    if (!filePath) return;
+    if (!filePath) {
+      return;
+    }
     onFileCollapsedChange?.(filePath, collapsed);
     // Generated files (#1317): let the owner track explicit expansion so it
     // survives remounts. Every collapse mutation funnels through here —
@@ -1816,19 +2136,25 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     // strip, and the navigation-driven expansions (guide outline, search
     // match, sidebar comment) — so the owner's set always mirrors the live
     // item state.
-    if (generatedFiles?.has(filePath)) onGeneratedFileCollapsedChange?.(filePath, collapsed);
+    if (generatedFiles?.has(filePath)) {
+      onGeneratedFileCollapsedChange?.(filePath, collapsed);
+    }
   });
 
   const toggleItemCollapsed = useStableCallback((itemId: string) => {
     const handle = viewerRef.current;
     const viewer = handle?.getInstance();
     const item = handle?.getItem(itemId);
-    if (handle == null || viewer == null || item == null) return;
+    if (handle == null || viewer == null || item == null) {
+      return;
+    }
 
     // Collapsing a file that is mid-edit ends its session first (Pierre would
     // otherwise end it implicitly; routing through finishIfEditing keeps the
     // suggestion capture + pristine restore on our one code path).
-    if (item.collapsed !== true) editSession.finishIfEditing(itemId);
+    if (item.collapsed !== true) {
+      editSession.finishIfEditing(itemId);
+    }
 
     // If the item top is above scrollTop, re-anchor after the update so the
     // collapsing file stays in view (it would otherwise shift the content
@@ -1836,7 +2162,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const itemTop = viewer.getTopForItem(itemId);
     item.collapsed = item.collapsed !== true;
     item.version = (item.version ?? 0) + 1;
-    if (!handle.updateItem(item)) return;
+    if (!handle.updateItem(item)) {
+      return;
+    }
     syncAllCollapsedMirror();
     reportFileCollapsed(itemId, item.collapsed === true);
 
@@ -1850,7 +2178,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const collapseItem = useStableCallback((itemId: string) => {
     const handle = viewerRef.current;
     const item = handle?.getItem(itemId);
-    if (handle == null || item == null || item.collapsed === true) return;
+    if (handle == null || item == null || item.collapsed === true) {
+      return;
+    }
     editSession.finishIfEditing(itemId);
     item.collapsed = true;
     item.version = (item.version ?? 0) + 1;
@@ -1865,12 +2195,16 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
   const readerItemId = useStableCallback((): string | null => {
     const viewer = viewerRef.current?.getInstance();
-    if (viewer == null) return null;
+    if (viewer == null) {
+      return null;
+    }
     const scrollTop = viewer.getScrollTop();
     let best: string | null = null;
     for (const rendered of viewer.getRenderedItems()) {
       const top = viewer.getTopForItem(rendered.id);
-      if (top != null && top <= scrollTop + 1) best = rendered.id;
+      if (top != null && top <= scrollTop + 1) {
+        best = rendered.id;
+      }
     }
     return best ?? viewer.getRenderedItems()[0]?.id ?? null;
   });
@@ -1878,35 +2212,52 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const foldAnchorRef = useRef<{ id: string; scrollTop: number } | null>(null);
   const setAllItemsCollapsed = useStableCallback((collapsed: boolean) => {
     const handle = viewerRef.current;
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
     const kept = foldAnchorRef.current;
     foldAnchorRef.current = null;
     const viewer = handle.getInstance();
-    const anchor = !collapsed && kept && viewer?.getScrollTop() === kept.scrollTop ? kept.id : readerItemId();
+    const anchor =
+      !collapsed && kept && viewer?.getScrollTop() === kept.scrollTop ? kept.id : readerItemId();
     for (const { id } of identity.items) {
       const item = handle.getItem(id);
-      if (item == null || (item.collapsed === true) === collapsed) continue;
-      if (collapsed) editSession.finishIfEditing(id);
+      if (item == null || (item.collapsed === true) === collapsed) {
+        continue;
+      }
+      if (collapsed) {
+        editSession.finishIfEditing(id);
+      }
       item.collapsed = collapsed;
       item.version = (item.version ?? 0) + 1;
       handle.updateItem(item);
       reportFileCollapsed(id, collapsed);
     }
     const target = anchor ?? identity.items[0]?.id;
-    if (!target || viewer == null) return;
+    if (!target || viewer == null) {
+      return;
+    }
     viewer.scrollTo({ type: 'item', id: target, align: 'start' });
-    if (!collapsed) return;
+    if (!collapsed) {
+      return;
+    }
     const settled = { id: target, scrollTop: -1 };
     foldAnchorRef.current = settled;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (foldAnchorRef.current === settled) settled.scrollTop = viewer.getScrollTop();
-    }));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (foldAnchorRef.current === settled) {
+          settled.scrollTop = viewer.getScrollTop();
+        }
+      }),
+    );
   });
 
   const pendingAllCollapsedRef = useRef<boolean | null>(null);
   useEffect(() => {
     const pending = pendingAllCollapsedRef.current;
-    if (!workerPoolReady || pending == null) return;
+    if (!workerPoolReady || pending == null) {
+      return;
+    }
     pendingAllCollapsedRef.current = null;
     setAllItemsCollapsed(pending);
   }, [workerPoolReady, setAllItemsCollapsed]);
@@ -1922,9 +2273,7 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     }
     // If anything is open, collapse all; otherwise expand all. Computed from
     // live item state so it stays correct after manual per-file toggles.
-    const anyExpanded = identity.items.some(
-      ({ id }) => handle.getItem(id)?.collapsed !== true,
-    );
+    const anyExpanded = identity.items.some(({ id }) => handle.getItem(id)?.collapsed !== true);
     setAllItemsCollapsed(anyExpanded);
     setAllCollapsed(anyExpanded);
     onCollapseAllPressed?.(anyExpanded);
@@ -1953,7 +2302,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const refreshItem = useCallback((itemId: string) => {
     const handle = viewerRef.current;
     const item = handle?.getItem(itemId);
-    if (handle == null || item == null) return;
+    if (handle == null || item == null) {
+      return;
+    }
     item.version = (item.version ?? 0) + 1;
     handle.updateItem(item);
   }, []);
@@ -1988,9 +2339,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const syncHeaderMetrics = useCallback(
     (itemId: string) => {
       const instance = headerMetricsInstancesRef.current.get(itemId);
-      if (instance == null) return;
+      if (instance == null) {
+        return;
+      }
       const base = itemMetricsRef.current;
-      const baseHeight = base.diffHeaderHeight ?? DEFAULT_CODE_VIEW_FILE_METRICS?.diffHeaderHeight ?? 0;
+      const baseHeight =
+        base.diffHeaderHeight ?? DEFAULT_CODE_VIEW_FILE_METRICS?.diffHeaderHeight ?? 0;
       const height = headerHeightFor(itemId, {
         measured: measuredHeaderHeightsRef.current,
         measuredOnce: measuredHeaderOnceRef.current,
@@ -2001,7 +2355,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       // Nothing to do when this exact height is already applied over the
       // current shared metrics, or when the item never had an override and
       // still matches the shared header height.
-      if (applied ? applied.height === height && applied.base === base : height === baseHeight) return;
+      if (applied ? applied.height === height && applied.base === base : height === baseHeight) {
+        return;
+      }
       // Same shape as CodeView's own per-item metrics (its defaults first),
       // with only the header height replaced.
       instance.setMetrics({ ...DEFAULT_CODE_VIEW_FILE_METRICS, ...base, diffHeaderHeight: height });
@@ -2009,7 +2365,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       // setMetrics only marks the instance dirty; the version bump makes
       // CodeView re-lay out from this item down.
       refreshItem(itemId);
-      if (relayoutQueuedRef.current) return;
+      if (relayoutQueuedRef.current) {
+        return;
+      }
       relayoutQueuedRef.current = true;
       queueMicrotask(() => {
         relayoutQueuedRef.current = false;
@@ -2025,20 +2383,29 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const getHeaderMeasureRef = useCallback(
     (itemId: string) => {
       let callback = headerMeasureRefs.current.get(itemId);
-      if (callback) return callback;
+      if (callback) {
+        return callback;
+      }
       callback = (el: HTMLElement | null) => {
         headerObserversRef.current.get(itemId)?.disconnect();
         headerObserversRef.current.delete(itemId);
-        if (el == null || typeof ResizeObserver === 'undefined') return;
+        if (el == null || typeof ResizeObserver === 'undefined') {
+          return;
+        }
         const report = () => {
           const height = Math.ceil(el.getBoundingClientRect().height);
           // 0 means hidden (an inactive dock panel), not a real size: keep
           // the last measurement instead of collapsing the card.
-          if (height <= 0) return;
+          if (height <= 0) {
+            return;
+          }
           const baseHeight = itemMetricsRef.current.diffHeaderHeight ?? 0;
           measuredHeaderOnceRef.current.add(itemId);
-          if (height === baseHeight) measuredHeaderHeightsRef.current.delete(itemId);
-          else measuredHeaderHeightsRef.current.set(itemId, height);
+          if (height === baseHeight) {
+            measuredHeaderHeightsRef.current.delete(itemId);
+          } else {
+            measuredHeaderHeightsRef.current.set(itemId, height);
+          }
           syncHeaderMetrics(itemId);
         };
         const observer = new ResizeObserver(report);
@@ -2055,7 +2422,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   useEffect(() => {
     const observers = headerObserversRef.current;
     return () => {
-      for (const observer of observers.values()) observer.disconnect();
+      for (const observer of observers.values()) {
+        observer.disconnect();
+      }
       observers.clear();
     };
   }, []);
@@ -2091,13 +2460,22 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   fetchFileContentRef.current = fetchFileContent;
   const keptWholeFilesRef = useRef(createKeptWholeFiles());
   // Shared with the semantic diff's read of the same file (#4147).
-  const readWholeFileFromReview = useStableCallback((file: DiffFile, signal: AbortSignal): Promise<WholeFileText | null> =>
-    loadReviewFileContents(
-      { path: file.path, oldPath: file.oldPath, base: reviewBaseRef.current, snapshot: reviewSnapshotIdRef.current, patch: file.patch },
-      signal,
-    ),
+  const readWholeFileFromReview = useStableCallback(
+    (file: DiffFile, signal: AbortSignal): Promise<WholeFileText | null> =>
+      loadReviewFileContents(
+        {
+          path: file.path,
+          oldPath: file.oldPath,
+          base: reviewBaseRef.current,
+          snapshot: reviewSnapshotIdRef.current,
+          patch: file.patch,
+        },
+        signal,
+      ),
   );
-  const wholeFileReader = fetchFileContent ?? (!readOnly && contextExpansionAvailable ? readWholeFileFromReview : undefined);
+  const wholeFileReader =
+    fetchFileContent ??
+    (!readOnly && contextExpansionAvailable ? readWholeFileFromReview : undefined);
   const wholeFileReaderRef = useRef(wholeFileReader);
   wholeFileReaderRef.current = wholeFileReader;
   const itemIdToFileRef = useRef(itemIdToFile);
@@ -2146,39 +2524,80 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const highlightPoolRef = useRef(highlightPool);
   highlightPoolRef.current = highlightPool;
   const scheduleWarmUp = useCallback((delay: number) => {
-    if (warmUpTimerRef.current != null) clearTimeout(warmUpTimerRef.current);
+    if (warmUpTimerRef.current != null) {
+      clearTimeout(warmUpTimerRef.current);
+    }
     warmUpTimerRef.current = setTimeout(() => warmUpVisibleFile(), delay);
   }, []);
   const warmUpVisibleFile = useStableCallback(() => {
     warmUpTimerRef.current = null;
     const restingFor = Date.now() - lastScrollTsRef.current;
-    if (restingFor < WARM_UP_REST_MS) return scheduleWarmUp(WARM_UP_REST_MS - restingFor + 10);
+    if (restingFor < WARM_UP_REST_MS) {
+      return scheduleWarmUp(WARM_UP_REST_MS - restingFor + 10);
+    }
     const poolStats = highlightPoolRef.current?.getStats();
-    if (poolStats != null && poolStats.queuedTasks + poolStats.activeTasks > 0) return scheduleWarmUp(WARM_UP_STEP_MS);
+    if (poolStats != null && poolStats.queuedTasks + poolStats.activeTasks > 0) {
+      return scheduleWarmUp(WARM_UP_STEP_MS);
+    }
     const viewer = viewerRef.current?.getInstance();
     const scroller = scrollRef.current;
-    if (viewer == null || scroller == null) return;
+    if (viewer == null || scroller == null) {
+      return;
+    }
     const port = scroller.getBoundingClientRect();
     const viewTop = Math.max(port.top, 0);
     const viewBottom = Math.min(port.bottom, window.innerHeight);
     const generation = fileSetKeyRef.current;
     const pool = highlightPoolRef.current;
-    if (pool == null || !pool.isWorkingPool()) return;
-    let next: { id: string; lines: number; fileDiff: FileDiffMetadata; text: WholeFileText } | null = null;
-    for (const rendered of viewer.getRenderedItems()) {
-      if (rendered.type !== 'diff' || rendered.item.fileDiff.isPartial !== true || rendered.item.fileDiff.cacheKey == null) continue;
-      if (warmedUpRef.current.get(rendered.id) === generation || previewAppliedRef.current.has(rendered.id)) continue;
-      const box = rendered.element?.getBoundingClientRect();
-      if (box == null || box.bottom <= viewTop || box.top >= viewBottom) continue;
-      const text = keptWholeFilesRef.current.peek(rendered.id, generation);
-      if (text == null || text.oldContent == null || text.newContent == null || !warmsUpAtRest(text)) continue;
-      const lines = wholeFileLines(text);
-      if (next == null || lines < next.lines) next = { id: rendered.id, lines, fileDiff: rendered.item.fileDiff, text };
+    if (pool == null || !pool.isWorkingPool()) {
+      return;
     }
-    if (next == null) return;
+    let next: {
+      id: string;
+      lines: number;
+      fileDiff: FileDiffMetadata;
+      text: WholeFileText;
+    } | null = null;
+    for (const rendered of viewer.getRenderedItems()) {
+      if (
+        rendered.type !== 'diff' ||
+        rendered.item.fileDiff.isPartial !== true ||
+        rendered.item.fileDiff.cacheKey == null
+      ) {
+        continue;
+      }
+      if (
+        warmedUpRef.current.get(rendered.id) === generation ||
+        previewAppliedRef.current.has(rendered.id)
+      ) {
+        continue;
+      }
+      const box = rendered.element?.getBoundingClientRect();
+      if (box == null || box.bottom <= viewTop || box.top >= viewBottom) {
+        continue;
+      }
+      const text = keptWholeFilesRef.current.peek(rendered.id, generation);
+      if (
+        text == null ||
+        text.oldContent == null ||
+        text.newContent == null ||
+        !warmsUpAtRest(text)
+      ) {
+        continue;
+      }
+      const lines = wholeFileLines(text);
+      if (next == null || lines < next.lines) {
+        next = { id: rendered.id, lines, fileDiff: rendered.item.fileDiff, text };
+      }
+    }
+    if (next == null) {
+      return;
+    }
     warmedUpRef.current.set(next.id, generation);
     const file = itemIdToFileRef.current.get(next.id);
-    if (file == null) return scheduleWarmUp(WARM_UP_STEP_MS);
+    if (file == null) {
+      return scheduleWarmUp(WARM_UP_STEP_MS);
+    }
     try {
       const whole = hydratePartialDiff('clone', next.fileDiff, {
         oldFile: { name: file.oldPath || file.path, contents: next.text.oldContent ?? '' },
@@ -2190,9 +2609,14 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     }
     scheduleWarmUp(WARM_UP_STEP_MS);
   });
-  useEffect(() => () => {
-    if (warmUpTimerRef.current != null) clearTimeout(warmUpTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (warmUpTimerRef.current != null) {
+        clearTimeout(warmUpTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const AUGMENT_APPLY_IDLE_MS = 150;
   const pendingAugmentAppliesRef = useRef(new Map<string, () => void>());
@@ -2201,20 +2625,35 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     augmentFlushTimerRef.current = null;
     const idleFor = Date.now() - lastScrollTsRef.current;
     if (idleFor < AUGMENT_APPLY_IDLE_MS) {
-      augmentFlushTimerRef.current = setTimeout(flushAugmentApplies, AUGMENT_APPLY_IDLE_MS - idleFor + 10);
+      augmentFlushTimerRef.current = setTimeout(
+        flushAugmentApplies,
+        AUGMENT_APPLY_IDLE_MS - idleFor + 10,
+      );
       return;
     }
     const applies = [...pendingAugmentAppliesRef.current.values()];
     pendingAugmentAppliesRef.current.clear();
-    for (const apply of applies) apply();
+    for (const apply of applies) {
+      apply();
+    }
   }, []);
-  const queueAugmentApply = useCallback((itemId: string, apply: () => void) => {
-    pendingAugmentAppliesRef.current.set(itemId, apply);
-    if (augmentFlushTimerRef.current == null) augmentFlushTimerRef.current = setTimeout(flushAugmentApplies, AUGMENT_APPLY_IDLE_MS);
-  }, [flushAugmentApplies]);
-  useEffect(() => () => {
-    if (augmentFlushTimerRef.current != null) clearTimeout(augmentFlushTimerRef.current);
-  }, []);
+  const queueAugmentApply = useCallback(
+    (itemId: string, apply: () => void) => {
+      pendingAugmentAppliesRef.current.set(itemId, apply);
+      if (augmentFlushTimerRef.current == null) {
+        augmentFlushTimerRef.current = setTimeout(flushAugmentApplies, AUGMENT_APPLY_IDLE_MS);
+      }
+    },
+    [flushAugmentApplies],
+  );
+  useEffect(
+    () => () => {
+      if (augmentFlushTimerRef.current != null) {
+        clearTimeout(augmentFlushTimerRef.current);
+      }
+    },
+    [],
+  );
   const landingsRef = useRef(new Map<string, () => boolean>());
   const landingFrameRef = useRef<number | null>(null);
   const landInFrame = useCallback((itemId: string, decide: () => boolean) => {
@@ -2223,47 +2662,108 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       landingFrameRef.current = null;
       const decisions = [...landingsRef.current.values()];
       landingsRef.current.clear();
-      if (decisions.map((decide) => decide()).includes(true)) viewerRef.current?.getInstance()?.render(true);
+      if (decisions.map((decide) => decide()).includes(true)) {
+        viewerRef.current?.getInstance()?.render(true);
+      }
     });
   }, []);
-  useEffect(() => () => {
-    if (landingFrameRef.current != null) cancelAnimationFrame(landingFrameRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (landingFrameRef.current != null) {
+        cancelAnimationFrame(landingFrameRef.current);
+      }
+    },
+    [],
+  );
 
-  const [semanticNotes, setSemanticNotes] = useState<ReadonlyMap<string, SemanticMinimapNote[]>>(new Map());
-  const openHeldFolds = useStableCallback((itemId: string, fileDiff: FileDiffMetadata, annotations: readonly { side: string; lineNumber: number }[] | undefined): FileDiffMetadata => {
-    const folds = (fileDiff as { semanticFolds?: readonly { old: { start: number; end: number } }[] }).semanticFolds;
-    if (!folds?.length) return fileDiff;
-    const held = (annotations ?? []).filter((a) => a.side === 'deletions').map((a) => [a.lineNumber, a.lineNumber]);
-    const path = itemIdToFileRef.current.get(itemId)?.path;
-    for (const a of annotationsRef.current) if (a.filePath === path && a.side === 'old' && (a.scope ?? 'line') === 'line') held.push([a.lineStart, a.lineEnd]);
-    const pick = selectedLinesRef.current;
-    if (pick?.id === itemId) {
-      const { start, end, side, endSide } = pick.range;
-      if (side === 'deletions') held.push([start, (endSide ?? side) === 'deletions' ? end : start]);
-      else if (endSide === 'deletions') held.push([end, end]);
-    }
-    const kept = folds.filter((fold) => !held.some(([from, to]) => Math.min(from!, to!) <= fold.old.end && Math.max(from!, to!) >= fold.old.start));
-    if (kept.length === folds.length) return fileDiff;
-    return { ...fileDiff, semanticFolds: kept.length > 0 ? kept : undefined, cacheKey: `${fileDiff.cacheKey ?? itemId}:open${folds.map((fold) => (kept.includes(fold) ? '' : fold.old.start)).join('.')}` };
-  });
+  const [semanticNotes, setSemanticNotes] = useState<ReadonlyMap<string, SemanticMinimapNote[]>>(
+    new Map(),
+  );
+  const openHeldFolds = useStableCallback(
+    (
+      itemId: string,
+      fileDiff: FileDiffMetadata,
+      annotations: readonly { side: string; lineNumber: number }[] | undefined,
+    ): FileDiffMetadata => {
+      const folds = (
+        fileDiff as { semanticFolds?: readonly { old: { start: number; end: number } }[] }
+      ).semanticFolds;
+      if (!folds?.length) {
+        return fileDiff;
+      }
+      const held = (annotations ?? [])
+        .filter((a) => a.side === 'deletions')
+        .map((a) => [a.lineNumber, a.lineNumber]);
+      const path = itemIdToFileRef.current.get(itemId)?.path;
+      for (const a of annotationsRef.current) {
+        if (a.filePath === path && a.side === 'old' && (a.scope ?? 'line') === 'line') {
+          held.push([a.lineStart, a.lineEnd]);
+        }
+      }
+      const pick = selectedLinesRef.current;
+      if (pick?.id === itemId) {
+        const { start, end, side, endSide } = pick.range;
+        if (side === 'deletions') {
+          held.push([start, (endSide ?? side) === 'deletions' ? end : start]);
+        } else if (endSide === 'deletions') {
+          held.push([end, end]);
+        }
+      }
+      const kept = folds.filter(
+        (fold) =>
+          !held.some(
+            ([from, to]) =>
+              Math.min(from!, to!) <= fold.old.end && Math.max(from!, to!) >= fold.old.start,
+          ),
+      );
+      if (kept.length === folds.length) {
+        return fileDiff;
+      }
+      return {
+        ...fileDiff,
+        semanticFolds: kept.length > 0 ? kept : undefined,
+        cacheKey: `${fileDiff.cacheKey ?? itemId}:open${folds.map((fold) => (kept.includes(fold) ? '' : fold.old.start)).join('.')}`,
+      };
+    },
+  );
   const showSemantic = useStableCallback((itemId: string, on: boolean) => {
     const pair = semDiffsRef.current.get(itemId);
     const handle = viewerRef.current;
     const item = handle?.getItem(itemId);
-    if (!pair || handle == null || item == null || item.type !== 'diff') return;
-    if (itemId === editSession.editingItemIdRef.current) return;
+    if (!pair || handle == null || item == null || item.type !== 'diff') {
+      return;
+    }
+    if (itemId === editSession.editingItemIdRef.current) {
+      return;
+    }
     const state = semStateRef.current.get(itemId);
     const pending = pendingSummaryRef.current.get(itemId);
     pendingSummaryRef.current.delete(itemId);
-    if (state && state.status !== 'working') semStateRef.current.set(itemId, { status: on ? 'semantic' : 'off', summary: pending ?? state.summary });
+    if (state && state.status !== 'working') {
+      semStateRef.current.set(itemId, {
+        status: on ? 'semantic' : 'off',
+        summary: pending ?? state.summary,
+      });
+    }
     const next = on ? openHeldFolds(itemId, pair.semantic, item.annotations) : pair.plain;
     const notePath = itemIdToFilePath.get(itemId);
     setSemanticNotes((current) => {
-      if (!on && !current.has(itemId)) return current;
+      if (!on && !current.has(itemId)) {
+        return current;
+      }
       const map = new Map(current);
-      if (on && notePath) map.set(itemId, semanticMinimapNotes(notePath, (pair.semantic as { semanticOperations?: readonly SemanticDiffOperation[] }).semanticOperations ?? []));
-      else map.delete(itemId);
+      if (on && notePath) {
+        map.set(
+          itemId,
+          semanticMinimapNotes(
+            notePath,
+            (pair.semantic as { semanticOperations?: readonly SemanticDiffOperation[] })
+              .semanticOperations ?? [],
+          ),
+        );
+      } else {
+        map.delete(itemId);
+      }
       return map;
     });
     if (previewAppliedRef.current.has(itemId)) {
@@ -2276,14 +2776,24 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     handle.updateItem(item);
   });
 
-  const heldLengthRef = useRef<((keep?: boolean) => { px: number; height: number } | null) | null>(null);
+  const heldLengthRef = useRef<((keep?: boolean) => { px: number; height: number } | null) | null>(
+    null,
+  );
   const toggleInPlace = useStableCallback((itemId: string, on: boolean) => {
     const root = scrollRef.current;
-    const page = root && (scrollsWithPageRef.current ? pageScrollRef.current?.page ?? null : root);
+    const page =
+      root && (scrollsWithPageRef.current ? (pageScrollRef.current?.page ?? null) : root);
     const node = itemNodeRef.current.get(itemId);
-    const most = page ? Math.ceil(node?.isConnected ? node.getBoundingClientRect().height : page.clientHeight) : 0;
+    const most = page
+      ? Math.ceil(node?.isConnected ? node.getBoundingClientRect().height : page.clientHeight)
+      : 0;
     const held = heldLengthRef.current?.(true) ?? null;
-    if (root && page && (held || (page.scrollTop > 0 && page.scrollHeight - page.scrollTop - page.clientHeight < most))) {
+    if (
+      root &&
+      page &&
+      (held ||
+        (page.scrollTop > 0 && page.scrollHeight - page.scrollTop - page.clientHeight < most))
+    ) {
       const height = held?.height ?? page.scrollHeight;
       let px = (held?.px ?? 0) + most;
       root.style.paddingBottom = `${px}px`;
@@ -2299,26 +2809,39 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
           frame = requestAnimationFrame(settle);
           return;
         }
-        px = Math.min(px, Math.max(0, Math.max(height, page.scrollTop + page.clientHeight) - natural));
+        px = Math.min(
+          px,
+          Math.max(0, Math.max(height, page.scrollTop + page.clientHeight) - natural),
+        );
         root.style.paddingBottom = px > 0 ? `${px}px` : '';
         settled = true;
       };
       frame = requestAnimationFrame(settle);
       const moves = page === document.documentElement ? window : page;
       const check = () => {
-        if (settled && px > 0 && page.scrollTop + page.clientHeight <= page.scrollHeight - px) heldLengthRef.current?.();
+        if (settled && px > 0 && page.scrollTop + page.clientHeight <= page.scrollHeight - px) {
+          heldLengthRef.current?.();
+        }
       };
       const gesture = () => {
-        if (settled && px === 0) heldLengthRef.current?.();
+        if (settled && px === 0) {
+          heldLengthRef.current?.();
+        }
       };
       const gestures = ['wheel', 'touchstart', 'keydown'] as const;
       moves.addEventListener('scroll', check, { passive: true });
-      for (const type of gestures) document.addEventListener(type, gesture, { capture: true, passive: true });
+      for (const type of gestures) {
+        document.addEventListener(type, gesture, { capture: true, passive: true });
+      }
       heldLengthRef.current = (keep = false) => {
         cancelAnimationFrame(frame);
         moves.removeEventListener('scroll', check);
-        for (const type of gestures) document.removeEventListener(type, gesture, { capture: true });
-        if (!keep) root.style.paddingBottom = '';
+        for (const type of gestures) {
+          document.removeEventListener(type, gesture, { capture: true });
+        }
+        if (!keep) {
+          root.style.paddingBottom = '';
+        }
         heldLengthRef.current = null;
         return settled && px === 0 ? null : { px, height };
       };
@@ -2328,135 +2851,217 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   useEffect(() => () => void heldLengthRef.current?.(), [fileSetKey]);
 
   const allMinimapMarks = useMemo(
-    () => (semanticNotes.size === 0 ? minimapMarks : [...(minimapMarks ?? []), ...[...semanticNotes.values()].flat()]),
+    () =>
+      semanticNotes.size === 0
+        ? minimapMarks
+        : [...(minimapMarks ?? []), ...[...semanticNotes.values()].flat()],
     [minimapMarks, semanticNotes],
   );
 
   const semanticWasEnabledRef = useRef(semanticEnabled);
   const semanticAskedForRef = useRef(new Set<string>());
   useEffect(() => {
-    if (semanticEnabled && !semanticWasEnabledRef.current) semanticAskedForRef.current = new Set([...itemNodeRef.current.keys()].filter((itemId) => !semDiffsRef.current.has(itemId)).map((itemId) => `${fileSetKeyRef.current}::${itemId}`));
+    if (semanticEnabled && !semanticWasEnabledRef.current) {
+      semanticAskedForRef.current = new Set(
+        [...itemNodeRef.current.keys()]
+          .filter((itemId) => !semDiffsRef.current.has(itemId))
+          .map((itemId) => `${fileSetKeyRef.current}::${itemId}`),
+      );
+    }
     semanticWasEnabledRef.current = semanticEnabled;
-    for (const itemId of semDiffsRef.current.keys()) showSemantic(itemId, semanticEnabled);
-    for (const itemId of semStateRef.current.keys()) if (!semDiffsRef.current.has(itemId) || itemId === editSession.editingItemIdRef.current) refreshItem(itemId);
+    for (const itemId of semDiffsRef.current.keys()) {
+      showSemantic(itemId, semanticEnabled);
+    }
+    for (const itemId of semStateRef.current.keys()) {
+      if (!semDiffsRef.current.has(itemId) || itemId === editSession.editingItemIdRef.current) {
+        refreshItem(itemId);
+      }
+    }
   }, [semanticEnabled, showSemantic, refreshItem]);
 
   const reportPowerUp = useStableCallback(() => {
-    if (!onPowerUpStatus) return;
+    if (!onPowerUpStatus) {
+      return;
+    }
     let asking = 0;
     let links = 0;
     let answered = 0;
     let unavailable: PowerUpFileState['state'] | null = null;
     for (const entry of powerUpFilesRef.current.values()) {
-      if (entry.state === 'asking') asking++;
-      else if (entry.state === 'ok') {
+      if (entry.state === 'asking') {
+        asking++;
+      } else if (entry.state === 'ok') {
         answered++;
         links += entry.links.length;
-      } else unavailable ??= entry.state;
+      } else {
+        unavailable ??= entry.state;
+      }
     }
     onPowerUpStatus({ asking, answered, links, unavailable });
   });
 
   const swapsUnseen = useStableCallback((itemId: string, secondOpinion: boolean) => {
     const scroller = scrollRef.current;
-    const page = scroller && (scrollsWithPageRef.current ? pageScrollRef.current?.page ?? null : scroller);
-    const engaged = engagedRef.current || readingRef.current?.engaged() === true || (page?.scrollTop ?? 0) > 0;
-    const asked = !secondOpinion && semanticAskedForRef.current.delete(`${fileSetKeyRef.current}::${itemId}`);
-    if (!engaged || asked) return true;
-    if (!page) return false;
-    const pageBox = page === document.documentElement ? { top: 0, bottom: window.innerHeight } : page.getBoundingClientRect();
+    const page =
+      scroller && (scrollsWithPageRef.current ? (pageScrollRef.current?.page ?? null) : scroller);
+    const engaged =
+      engagedRef.current || readingRef.current?.engaged() === true || (page?.scrollTop ?? 0) > 0;
+    const asked =
+      !secondOpinion && semanticAskedForRef.current.delete(`${fileSetKeyRef.current}::${itemId}`);
+    if (!engaged || asked) {
+      return true;
+    }
+    if (!page) {
+      return false;
+    }
+    const pageBox =
+      page === document.documentElement
+        ? { top: 0, bottom: window.innerHeight }
+        : page.getBoundingClientRect();
     const viewTop = Math.max(0, pageBox.top);
     const viewBottom = Math.min(window.innerHeight, pageBox.bottom);
     const ownBox = scroller.getBoundingClientRect();
-    if (viewBottom <= viewTop || ownBox.width === 0 || ownBox.height === 0) return false;
-    if (page.scrollHeight - page.scrollTop - page.clientHeight <= viewBottom - viewTop) return false;
+    if (viewBottom <= viewTop || ownBox.width === 0 || ownBox.height === 0) {
+      return false;
+    }
+    if (page.scrollHeight - page.scrollTop - page.clientHeight <= viewBottom - viewTop) {
+      return false;
+    }
     const node = itemNodeRef.current.get(itemId);
-    const anyNode = node?.isConnected ? node : [...itemNodeRef.current.values()].find((candidate) => candidate.isConnected);
-    const speed = performance.now() - scrollSpeedRef.current.at < SCROLL_SPEED_FRESH_MS ? scrollSpeedRef.current.pxPerMs : 0;
+    const anyNode = node?.isConnected
+      ? node
+      : [...itemNodeRef.current.values()].find((candidate) => candidate.isConnected);
+    const speed =
+      performance.now() - scrollSpeedRef.current.at < SCROLL_SPEED_FRESH_MS
+        ? scrollSpeedRef.current.pxPerMs
+        : 0;
     const margin = Math.max(stickyHeaderHeight(anyNode), speed * SWAP_LEAD_MS);
-    if (node?.isConnected) return node.getBoundingClientRect().top >= viewBottom + margin;
+    if (node?.isConnected) {
+      return node.getBoundingClientRect().top >= viewBottom + margin;
+    }
     const viewer = viewerRef.current?.getInstance();
     const top = viewer?.getTopForItem(itemId);
-    return top != null && viewer != null && top >= viewer.getScrollTop() + viewer.getHeight() + margin;
+    return (
+      top != null && viewer != null && top >= viewer.getScrollTop() + viewer.getHeight() + margin
+    );
   });
 
-  const applySemanticResult = useStableCallback((
-    itemId: string,
-    file: DiffFile,
-    oldText: string,
-    newText: string,
-    generation: string,
-    stale: () => boolean,
-    result: SemDiffResult,
-    onDropped: () => void,
-    swap = true,
-    signal?: AbortSignal,
-    secondOpinion = false,
-  ) => {
-    queueAugmentApply(itemId, () => {
-      if (stale()) {
-        if (fileSetKeyRef.current === generation && semTextsRef.current.get(itemId)?.signal === signal && semStateRef.current.get(itemId)?.status === 'working') onDropped();
-        return;
-      }
-      const liveHandle = viewerRef.current;
-      const item = liveHandle?.getItem(itemId);
-      if (liveHandle == null || item == null || item.type !== 'diff' || itemId === editSession.editingItemIdRef.current) {
-        onDropped();
-        return;
-      }
-      let semantic: FileDiffMetadata | null | undefined;
-      try {
-        semantic = processFile(result.patch, {
-          oldFile: { name: file.oldPath || file.path, contents: oldText },
-          newFile: { name: file.path, contents: newText },
-        });
-      } catch {
-        semantic = null;
-      }
-      if (!semantic || semantic.isPartial) {
-        onDropped();
-        return;
-      }
-      const links = result.secondOpinion?.links ?? [];
-      const powered = powerUpRef.current?.active === true;
-      const operations = result.semanticOperations.map((op, index) =>
-        links.some((link) => link.operationIndex === index) ? { ...op, origin: 'second-opinion' } : powered ? { ...op, origin: 'engine' } : op,
-      );
-      Object.assign(semantic, { semanticOperations: operations, semanticFolds: result.semanticFolds });
-      semantic.cacheKey = `${generation}::${itemId}#semantic${links.length > 0 ? `:${links.map((link) => link.candidateId).join(',')}` : ''}`;
-      const previous = semDiffsRef.current.get(itemId);
-      const plain = previous?.plain ?? (previewAppliedRef.current.has(itemId) ? fullDiffsRef.current.get(itemId) ?? item.fileDiff : item.fileDiff);
-      const landed = { plain, semantic };
-      semDiffsRef.current.set(itemId, landed);
-      landInFrame(itemId, () => {
-        if (stale() || semDiffsRef.current.get(itemId) !== landed) return false;
-        const drawnSemantic = previous != null && semStateRef.current.get(itemId)?.status === 'semantic';
-        if (swap && !arrowLoadedRef.current.has(`${generation}::${itemId}`) && swapsUnseen(itemId, secondOpinion)) {
-          semStateRef.current.set(itemId, { status: 'off', summary: result.summary });
-          pendingSummaryRef.current.delete(itemId);
-          showSemantic(itemId, semanticEnabledRef.current);
-          return true;
+  const applySemanticResult = useStableCallback(
+    (
+      itemId: string,
+      file: DiffFile,
+      oldText: string,
+      newText: string,
+      generation: string,
+      stale: () => boolean,
+      result: SemDiffResult,
+      onDropped: () => void,
+      swap = true,
+      signal?: AbortSignal,
+      secondOpinion = false,
+    ) => {
+      queueAugmentApply(itemId, () => {
+        if (stale()) {
+          if (
+            fileSetKeyRef.current === generation &&
+            semTextsRef.current.get(itemId)?.signal === signal &&
+            semStateRef.current.get(itemId)?.status === 'working'
+          ) {
+            onDropped();
+          }
+          return;
         }
-        if (drawnSemantic) pendingSummaryRef.current.set(itemId, result.summary);
-        else semStateRef.current.set(itemId, { status: 'off', summary: result.summary });
-        refreshItem(itemId);
-        return false;
+        const liveHandle = viewerRef.current;
+        const item = liveHandle?.getItem(itemId);
+        if (
+          liveHandle == null ||
+          item == null ||
+          item.type !== 'diff' ||
+          itemId === editSession.editingItemIdRef.current
+        ) {
+          onDropped();
+          return;
+        }
+        let semantic: FileDiffMetadata | null | undefined;
+        try {
+          semantic = processFile(result.patch, {
+            oldFile: { name: file.oldPath || file.path, contents: oldText },
+            newFile: { name: file.path, contents: newText },
+          });
+        } catch {
+          semantic = null;
+        }
+        if (!semantic || semantic.isPartial) {
+          onDropped();
+          return;
+        }
+        const links = result.secondOpinion?.links ?? [];
+        const powered = powerUpRef.current?.active === true;
+        const operations = result.semanticOperations.map((op, index) =>
+          links.some((link) => link.operationIndex === index)
+            ? { ...op, origin: 'second-opinion' }
+            : powered
+              ? { ...op, origin: 'engine' }
+              : op,
+        );
+        Object.assign(semantic, {
+          semanticOperations: operations,
+          semanticFolds: result.semanticFolds,
+        });
+        semantic.cacheKey = `${generation}::${itemId}#semantic${links.length > 0 ? `:${links.map((link) => link.candidateId).join(',')}` : ''}`;
+        const previous = semDiffsRef.current.get(itemId);
+        const plain =
+          previous?.plain ??
+          (previewAppliedRef.current.has(itemId)
+            ? (fullDiffsRef.current.get(itemId) ?? item.fileDiff)
+            : item.fileDiff);
+        const landed = { plain, semantic };
+        semDiffsRef.current.set(itemId, landed);
+        landInFrame(itemId, () => {
+          if (stale() || semDiffsRef.current.get(itemId) !== landed) {
+            return false;
+          }
+          const drawnSemantic =
+            previous != null && semStateRef.current.get(itemId)?.status === 'semantic';
+          if (
+            swap &&
+            !arrowLoadedRef.current.has(`${generation}::${itemId}`) &&
+            swapsUnseen(itemId, secondOpinion)
+          ) {
+            semStateRef.current.set(itemId, { status: 'off', summary: result.summary });
+            pendingSummaryRef.current.delete(itemId);
+            showSemantic(itemId, semanticEnabledRef.current);
+            return true;
+          }
+          if (drawnSemantic) {
+            pendingSummaryRef.current.set(itemId, result.summary);
+          } else {
+            semStateRef.current.set(itemId, { status: 'off', summary: result.summary });
+          }
+          refreshItem(itemId);
+          return false;
+        });
       });
-    });
-  });
+    },
+  );
 
   const runPowerUp = useStableCallback((itemId: string) => {
     const client = semClientRef.current;
     const texts = semTextsRef.current.get(itemId);
     const powerUp = powerUpRef.current;
-    if (!client || !texts || !powerUp?.active) return;
+    if (!client || !texts || !powerUp?.active) {
+      return;
+    }
     const { file, oldText, newText, generation, signal } = texts;
-    const stale = () => signal.aborted || fileSetKeyRef.current !== generation || powerUpRef.current !== powerUp;
+    const stale = () =>
+      signal.aborted || fileSetKeyRef.current !== generation || powerUpRef.current !== powerUp;
     const hadLinks = (powerUpFilesRef.current.get(itemId)?.links.length ?? 0) > 0;
     powerUpFilesRef.current.set(itemId, { state: 'asking', links: [] });
     reportPowerUp();
     void client.diff(file.path, oldText, newText, signal, powerUp).then((result) => {
-      if (stale()) return;
+      if (stale()) {
+        return;
+      }
       const report = result?.secondOpinion;
       if (!result || !report) {
         powerUpFilesRef.current.set(itemId, { state: 'failed', links: [] });
@@ -2470,40 +3075,77 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       }
       powerUpFilesRef.current.set(itemId, { state: 'ok', links: report.links });
       reportPowerUp();
-      if (report.links.length === 0 && !hadLinks && !semDiffsRef.current.has(itemId)) return;
-      applySemanticResult(itemId, file, oldText, newText, generation, stale, result, () => {}, true, undefined, true);
+      if (report.links.length === 0 && !hadLinks && !semDiffsRef.current.has(itemId)) {
+        return;
+      }
+      applySemanticResult(
+        itemId,
+        file,
+        oldText,
+        newText,
+        generation,
+        stale,
+        result,
+        () => {},
+        true,
+        undefined,
+        true,
+      );
     });
   });
 
-  const runSemantic = useStableCallback((
-    itemId: string,
-    file: DiffFile,
-    oldText: string | null,
-    newText: string | null,
-    generation: string,
-    signal: AbortSignal,
-    swap = true,
-  ) => {
-    const client = semClientRef.current;
-    if (!client || oldText == null || newText == null || !client.supports(file.path)) return;
-    const stale = () => signal.aborted || fileSetKeyRef.current !== generation;
-    semTextsRef.current.set(itemId, { file, oldText, newText, generation, signal });
-    semStateRef.current.set(itemId, { status: 'working' });
-    refreshItem(itemId);
-    const settleEmpty = () => {
-      semStateRef.current.delete(itemId);
-      refreshItem(itemId);
-    };
-    void client.diff(file.path, oldText, newText, signal).then((result) => {
-      if (stale()) {
-        if (semTextsRef.current.get(itemId)?.signal === signal && semStateRef.current.get(itemId)?.status === 'working') settleEmpty();
+  const runSemantic = useStableCallback(
+    (
+      itemId: string,
+      file: DiffFile,
+      oldText: string | null,
+      newText: string | null,
+      generation: string,
+      signal: AbortSignal,
+      swap = true,
+    ) => {
+      const client = semClientRef.current;
+      if (!client || oldText == null || newText == null || !client.supports(file.path)) {
         return;
       }
-      if (!result) settleEmpty();
-      else applySemanticResult(itemId, file, oldText, newText, generation, stale, result, settleEmpty, swap, signal);
-      runPowerUp(itemId);
-    });
-  });
+      const stale = () => signal.aborted || fileSetKeyRef.current !== generation;
+      semTextsRef.current.set(itemId, { file, oldText, newText, generation, signal });
+      semStateRef.current.set(itemId, { status: 'working' });
+      refreshItem(itemId);
+      const settleEmpty = () => {
+        semStateRef.current.delete(itemId);
+        refreshItem(itemId);
+      };
+      void client.diff(file.path, oldText, newText, signal).then((result) => {
+        if (stale()) {
+          if (
+            semTextsRef.current.get(itemId)?.signal === signal &&
+            semStateRef.current.get(itemId)?.status === 'working'
+          ) {
+            settleEmpty();
+          }
+          return;
+        }
+        if (!result) {
+          settleEmpty();
+        } else {
+          applySemanticResult(
+            itemId,
+            file,
+            oldText,
+            newText,
+            generation,
+            stale,
+            result,
+            settleEmpty,
+            swap,
+            signal,
+          );
+        }
+        runPowerUp(itemId);
+      });
+    },
+  );
 
   const rejectedKey = powerUp?.rejected.join(',') ?? '';
   const powerUpActive = powerUp?.active === true;
@@ -2511,8 +3153,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const powerUpStreamRef = useRef(powerUpStream);
   powerUpStreamRef.current = powerUpStream;
   useEffect(() => {
-    if (!powerUpStream) return;
-    for (const node of scrollRef.current?.querySelectorAll<HTMLElement>('diffs-container') ?? []) keepPowerUpInStep(node);
+    if (!powerUpStream) {
+      return;
+    }
+    for (const node of scrollRef.current?.querySelectorAll<HTMLElement>('diffs-container') ?? []) {
+      keepPowerUpInStep(node);
+    }
     restartPowerUpStream();
   }, [powerUpStream]);
   const powerUpRetry = powerUp?.retry ?? 0;
@@ -2527,10 +3173,13 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       const restoring = new Set<string>();
       for (const [itemId, entry] of powerUpFilesRef.current) {
         const texts = semTextsRef.current.get(itemId);
-        if (entry.links.length === 0 || !client || !texts) continue;
+        if (entry.links.length === 0 || !client || !texts) {
+          continue;
+        }
         restoring.add(itemId);
         const { file, oldText, newText, generation, signal } = texts;
-        const stale = () => signal.aborted || fileSetKeyRef.current !== generation || powerUpRef.current !== config;
+        const stale = () =>
+          signal.aborted || fileSetKeyRef.current !== generation || powerUpRef.current !== config;
         if (powerUpActive) {
           showSemantic(itemId, false);
           semDiffsRef.current.delete(itemId);
@@ -2538,63 +3187,128 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
           refreshItem(itemId);
         }
         void client.diff(file.path, oldText, newText, signal).then((result) => {
-          if (stale()) return;
-          if (result) applySemanticResult(itemId, file, oldText, newText, generation, stale, result, () => {}, true, undefined, true);
-          if (powerUpActive) runPowerUp(itemId);
+          if (stale()) {
+            return;
+          }
+          if (result) {
+            applySemanticResult(
+              itemId,
+              file,
+              oldText,
+              newText,
+              generation,
+              stale,
+              result,
+              () => {},
+              true,
+              undefined,
+              true,
+            );
+          }
+          if (powerUpActive) {
+            runPowerUp(itemId);
+          }
         });
       }
       powerUpFilesRef.current = new Map();
       reportPowerUp();
       if (powerUpActive) {
-        for (const itemId of semTextsRef.current.keys()) if (!restoring.has(itemId)) runPowerUp(itemId);
+        for (const itemId of semTextsRef.current.keys()) {
+          if (!restoring.has(itemId)) {
+            runPowerUp(itemId);
+          }
+        }
       }
       return;
     }
     for (const [itemId, entry] of powerUpFilesRef.current) {
-      if (entry.state !== 'ok' || entry.links.some((link) => powerUpRef.current?.rejected.includes(link.candidateId))) runPowerUp(itemId);
+      if (
+        entry.state !== 'ok' ||
+        entry.links.some((link) => powerUpRef.current?.rejected.includes(link.candidateId))
+      ) {
+        runPowerUp(itemId);
+      }
     }
-    for (const itemId of semTextsRef.current.keys()) if (!powerUpFilesRef.current.has(itemId)) runPowerUp(itemId);
+    for (const itemId of semTextsRef.current.keys()) {
+      if (!powerUpFilesRef.current.has(itemId)) {
+        runPowerUp(itemId);
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rejectedKey, powerUpActive, powerUpRetry, settingsRevision]);
 
-  const prefetchWholeFile = useCallback((itemId: string) => {
-    const hostRead = fetchFileContentRef.current;
-    const semClient = semClientRef.current;
-    if (hostRead && (!semClient || !semanticEnabledRef.current)) return;
-    const augmentState = augmentRef.current;
-    const generation = fileSetKeyRef.current;
-    const existing = augmentState.get(itemId);
-    if (existing) {
-      if (existing.generation === generation) return;
-      existing.controller.abort();
-    }
-    const file = itemIdToFileRef.current.get(itemId);
-    if (file == null) return;
-    const controller = new AbortController();
-    const bothSides = file.status === 'modified' || file.status === 'renamed';
-    const reads = hostRead ? bothSides && semClient != null && semClient.supports(file.path) : bothSides && !readOnlyRef.current && contextExpansionAvailableRef.current;
-    if (!reads) {
-      augmentState.set(itemId, { status: 'done', controller, generation });
-      return;
-    }
-    augmentState.set(itemId, { status: 'pending', controller, generation });
-    const isStale = () => controller.signal.aborted || fileSetKeyRef.current !== generation;
-    (hostRead ? hostRead(file, controller.signal, { background: true }) : readWholeFileFromReview(file, controller.signal)).then(
-      (data) => {
-        if (isStale()) return;
-        if (data) keptWholeFilesRef.current.keep(itemId, generation, data);
-        augmentState.set(itemId, { status: 'done', controller, generation });
-        if (warmUpTimerRef.current == null) scheduleWarmUp(WARM_UP_REST_MS);
-        if (data?.oldContent != null && data.newContent != null && isContentConsistentWithPatch(file.patch, data.oldContent, data.newContent)) {
-          runSemantic(itemId, file, data.oldContent, data.newContent, generation, controller.signal);
+  const prefetchWholeFile = useCallback(
+    (itemId: string) => {
+      const hostRead = fetchFileContentRef.current;
+      const semClient = semClientRef.current;
+      if (hostRead && (!semClient || !semanticEnabledRef.current)) {
+        return;
+      }
+      const augmentState = augmentRef.current;
+      const generation = fileSetKeyRef.current;
+      const existing = augmentState.get(itemId);
+      if (existing) {
+        if (existing.generation === generation) {
+          return;
         }
-      },
-      () => {
-        if (!isStale()) augmentState.set(itemId, { status: 'error', controller, generation });
-        else if (augmentState.get(itemId)?.controller === controller) augmentState.delete(itemId);
-      },
-    );
-  }, [readWholeFileFromReview, scheduleWarmUp, runSemantic]);
+        existing.controller.abort();
+      }
+      const file = itemIdToFileRef.current.get(itemId);
+      if (file == null) {
+        return;
+      }
+      const controller = new AbortController();
+      const bothSides = file.status === 'modified' || file.status === 'renamed';
+      const reads = hostRead
+        ? bothSides && semClient != null && semClient.supports(file.path)
+        : bothSides && !readOnlyRef.current && contextExpansionAvailableRef.current;
+      if (!reads) {
+        augmentState.set(itemId, { status: 'done', controller, generation });
+        return;
+      }
+      augmentState.set(itemId, { status: 'pending', controller, generation });
+      const isStale = () => controller.signal.aborted || fileSetKeyRef.current !== generation;
+      (hostRead
+        ? hostRead(file, controller.signal, { background: true })
+        : readWholeFileFromReview(file, controller.signal)
+      ).then(
+        (data) => {
+          if (isStale()) {
+            return;
+          }
+          if (data) {
+            keptWholeFilesRef.current.keep(itemId, generation, data);
+          }
+          augmentState.set(itemId, { status: 'done', controller, generation });
+          if (warmUpTimerRef.current == null) {
+            scheduleWarmUp(WARM_UP_REST_MS);
+          }
+          if (
+            data?.oldContent != null &&
+            data.newContent != null &&
+            isContentConsistentWithPatch(file.patch, data.oldContent, data.newContent)
+          ) {
+            runSemantic(
+              itemId,
+              file,
+              data.oldContent,
+              data.newContent,
+              generation,
+              controller.signal,
+            );
+          }
+        },
+        () => {
+          if (!isStale()) {
+            augmentState.set(itemId, { status: 'error', controller, generation });
+          } else if (augmentState.get(itemId)?.controller === controller) {
+            augmentState.delete(itemId);
+          }
+        },
+      );
+    },
+    [readWholeFileFromReview, scheduleWarmUp, runSemantic],
+  );
 
   // A host's reader, for the arrows: Pierre shows them on a partial diff once it has a loader, and calls it on the first
   // click. It parks the click's opening, swaps in the whole file and highlights that off the main thread.
@@ -2603,49 +3317,89 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   wholeFileGoneRef.current = wholeFileGone;
   useEffect(() => setWholeFileGone(false), [fileSetKey]);
   const wholeFileFailedRef = useRef(0);
-  const loadWholeFile = useStableCallback((fileDiff: FileDiffMetadata): Promise<FileDiffLoadedFiles> => {
-    const generation = fileSetKeyRef.current;
-    const entry = [...itemIdToFileRef.current].find(([, candidate]) => candidate.path === fileDiff.name);
-    const read = wholeFileReaderRef.current;
-    // No text to open: no arrows, and a promise that stays open, since Pierre logs a rejection and throws on an empty answer.
-    const none = () => {
-      if (fetchFileContentRef.current && fileSetKeyRef.current === generation) setWholeFileGone(true);
-      return new Promise<never>(() => {});
-    };
-    if (!entry || !read) return none();
-    const [itemId, file] = entry;
-    if (previewAppliedRef.current.has(itemId)) return new Promise<never>(() => {});
-    const controller = new AbortController();
-    const prior = augmentRef.current.get(itemId);
-    if (prior?.status === 'pending') prior.controller.abort();
-    else if (prior) retiredControllersRef.current.push({ controller: prior.controller, generation: prior.generation });
-    augmentRef.current.set(itemId, { status: 'pending', controller, generation });
-    // The arrows say a read is on its way (SCROLLS_WITH_PAGE_CSS): the click's rows arrive with it.
-    const shown = viewerRef.current?.getInstance()?.getRenderedItems().find((candidate) => candidate.id === itemId)?.element;
-    shown?.setAttribute('data-reading-whole-file', '');
-    return keptWholeFilesRef.current.read(itemId, generation, () => read(file, controller.signal)).finally(() => shown?.removeAttribute('data-reading-whole-file')).then(
-      (data) => {
-        augmentRef.current.set(itemId, { status: 'done', controller, generation });
-        if (data?.oldContent == null || data.newContent == null) return none();
-        // The file may have moved on since this diff was captured: whole text that no longer fits would break the layout.
-        if (!isContentConsistentWithPatch(file.patch, data.oldContent, data.newContent)) return none();
-        if (semTextsRef.current.get(itemId)?.generation !== generation) runSemantic(itemId, file, data.oldContent, data.newContent, generation, viewRunsRef.current.signal);
-        return {
-          oldFile: { name: file.oldPath || file.path, contents: data.oldContent },
-          newFile: { name: file.path, contents: data.newContent },
-        };
-      },
-      // The read failed: the arrows stay, and Pierre's next click asks again. Nobody is waiting on one this view let go of.
-      (cause: unknown) => {
-        augmentRef.current.set(itemId, { status: 'done', controller, generation });
-        if (controller.signal.aborted || fileSetKeyRef.current !== generation) return new Promise<never>(() => {});
-        wholeFileFailedRef.current += 1;
-        throw cause;
-      },
-    );
-  });
+  const loadWholeFile = useStableCallback(
+    (fileDiff: FileDiffMetadata): Promise<FileDiffLoadedFiles> => {
+      const generation = fileSetKeyRef.current;
+      const entry = [...itemIdToFileRef.current].find(
+        ([, candidate]) => candidate.path === fileDiff.name,
+      );
+      const read = wholeFileReaderRef.current;
+      // No text to open: no arrows, and a promise that stays open, since Pierre logs a rejection and throws on an empty answer.
+      const none = () => {
+        if (fetchFileContentRef.current && fileSetKeyRef.current === generation) {
+          setWholeFileGone(true);
+        }
+        return new Promise<never>(() => {});
+      };
+      if (!entry || !read) {
+        return none();
+      }
+      const [itemId, file] = entry;
+      if (previewAppliedRef.current.has(itemId)) {
+        return new Promise<never>(() => {});
+      }
+      const controller = new AbortController();
+      const prior = augmentRef.current.get(itemId);
+      if (prior?.status === 'pending') {
+        prior.controller.abort();
+      } else if (prior) {
+        retiredControllersRef.current.push({
+          controller: prior.controller,
+          generation: prior.generation,
+        });
+      }
+      augmentRef.current.set(itemId, { status: 'pending', controller, generation });
+      // The arrows say a read is on its way (SCROLLS_WITH_PAGE_CSS): the click's rows arrive with it.
+      const shown = viewerRef.current
+        ?.getInstance()
+        ?.getRenderedItems()
+        .find((candidate) => candidate.id === itemId)?.element;
+      shown?.setAttribute('data-reading-whole-file', '');
+      return keptWholeFilesRef.current
+        .read(itemId, generation, () => read(file, controller.signal))
+        .finally(() => shown?.removeAttribute('data-reading-whole-file'))
+        .then(
+          (data) => {
+            augmentRef.current.set(itemId, { status: 'done', controller, generation });
+            if (data?.oldContent == null || data.newContent == null) {
+              return none();
+            }
+            // The file may have moved on since this diff was captured: whole text that no longer fits would break the layout.
+            if (!isContentConsistentWithPatch(file.patch, data.oldContent, data.newContent)) {
+              return none();
+            }
+            if (semTextsRef.current.get(itemId)?.generation !== generation) {
+              runSemantic(
+                itemId,
+                file,
+                data.oldContent,
+                data.newContent,
+                generation,
+                viewRunsRef.current.signal,
+              );
+            }
+            return {
+              oldFile: { name: file.oldPath || file.path, contents: data.oldContent },
+              newFile: { name: file.path, contents: data.newContent },
+            };
+          },
+          // The read failed: the arrows stay, and Pierre's next click asks again. Nobody is waiting on one this view let go of.
+          (cause: unknown) => {
+            augmentRef.current.set(itemId, { status: 'done', controller, generation });
+            if (controller.signal.aborted || fileSetKeyRef.current !== generation) {
+              return new Promise<never>(() => {});
+            }
+            wholeFileFailedRef.current += 1;
+            throw cause;
+          },
+        );
+    },
+  );
   // Only a file with both sides has anything to open.
-  const opensWholeFiles = !!wholeFileReader && !wholeFileGone && files.some((file) => file.status === 'modified' || file.status === 'renamed');
+  const opensWholeFiles =
+    !!wholeFileReader &&
+    !wholeFileGone &&
+    files.some((file) => file.status === 'modified' || file.status === 'renamed');
   // Flush, one file per viewer (the PR page): while its whole text is unread, Pierre would close the file with a
   // "More unchanged context may be available" row (a loader, a partial diff). It is hidden and its room given back.
   const flushesFiles = flushFiles && scrollsWithPage && files.length === 1;
@@ -2668,36 +3422,62 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const markExpanded = useStableCallback((itemId: string) => {
     arrowLoadedRef.current.add(`${fileSetKeyRef.current}::${itemId}`);
   });
-  const revealClosedLines = useStableCallback((itemId: string, ann: CodeAnnotation | null, range: SelectedLineRange, onDone: () => void): (() => void) | null => {
-    const file = itemIdToFileRef.current.get(itemId);
-    const side = range.side === 'deletions' ? 'old' : 'new';
-    if (!file || !wholeFileReaderRef.current || (ann && isFileScopedAnnotation(ann))) return null;
-    if (isLineRangeInPatch(file.patch, Math.min(range.start, range.end), Math.max(range.start, range.end), side)) return null;
-    markExpanded(itemId);
-    let frame = 0;
-    let asked = false;
-    const failures = wholeFileFailedRef.current;
-    const deadline = performance.now() + REVEAL_WAIT_MS;
-    const step = () => {
-      const viewer = viewerRef.current?.getInstance();
-      const rendered = viewer?.getRenderedItems().find((candidate) => candidate.id === itemId);
-      const instance = rendered?.type === 'diff' ? rendered.instance : null;
-      const fileDiff = rendered?.type === 'diff' ? rendered.item.fileDiff : null;
-      if (wholeFileGoneRef.current || wholeFileFailedRef.current !== failures || performance.now() > deadline) return onDone();
-      if (instance && fileDiff && !fileDiff.isPartial) {
-        for (const line of [range.start, range.end]) instance.revealLine(newLineOf(fileDiff, line, side));
-        return onDone();
+  const revealClosedLines = useStableCallback(
+    (
+      itemId: string,
+      ann: CodeAnnotation | null,
+      range: SelectedLineRange,
+      onDone: () => void,
+    ): (() => void) | null => {
+      const file = itemIdToFileRef.current.get(itemId);
+      const side = range.side === 'deletions' ? 'old' : 'new';
+      if (!file || !wholeFileReaderRef.current || (ann && isFileScopedAnnotation(ann))) {
+        return null;
       }
-      // The arrows' own path, opening nothing yet: it starts the read.
-      if (instance && fileDiff && !asked) {
-        asked = true;
-        instance.expandHunk(0, 'up', 0);
+      if (
+        isLineRangeInPatch(
+          file.patch,
+          Math.min(range.start, range.end),
+          Math.max(range.start, range.end),
+          side,
+        )
+      ) {
+        return null;
       }
+      markExpanded(itemId);
+      let frame = 0;
+      let asked = false;
+      const failures = wholeFileFailedRef.current;
+      const deadline = performance.now() + REVEAL_WAIT_MS;
+      const step = () => {
+        const viewer = viewerRef.current?.getInstance();
+        const rendered = viewer?.getRenderedItems().find((candidate) => candidate.id === itemId);
+        const instance = rendered?.type === 'diff' ? rendered.instance : null;
+        const fileDiff = rendered?.type === 'diff' ? rendered.item.fileDiff : null;
+        if (
+          wholeFileGoneRef.current ||
+          wholeFileFailedRef.current !== failures ||
+          performance.now() > deadline
+        ) {
+          return onDone();
+        }
+        if (instance && fileDiff && !fileDiff.isPartial) {
+          for (const line of [range.start, range.end]) {
+            instance.revealLine(newLineOf(fileDiff, line, side));
+          }
+          return onDone();
+        }
+        // The arrows' own path, opening nothing yet: it starts the read.
+        if (instance && fileDiff && !asked) {
+          asked = true;
+          instance.expandHunk(0, 'up', 0);
+        }
+        frame = requestAnimationFrame(step);
+      };
       frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  });
+      return () => cancelAnimationFrame(frame);
+    },
+  );
 
   // (Re)apply search marks for ONE item's node. Called on every render of that
   // item (onPostRender mount/update) so marks survive CodeView's element
@@ -2706,7 +3486,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // state through refs so the stable onPostRender callback stays identity-stable.
   const applyItemHighlights = useCallback((node: HTMLElement, itemId: string) => {
     const matches = matchesByItemIdRef.current.get(itemId) ?? [];
-    applyItemSearchHighlights(node, searchQueryRef.current, matches, activeSearchMatchIdRef.current);
+    applyItemSearchHighlights(
+      node,
+      searchQueryRef.current,
+      matches,
+      activeSearchMatchIdRef.current,
+    );
   }, []);
 
   // CodeView fires onPostRender for an item whenever it enters / updates within
@@ -2732,7 +3517,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
   const revealWhenDrawn = useStableCallback((itemId: string) => {
     const until = revealOnArrivalRef.current.get(itemId);
-    if (until == null) return;
+    if (until == null) {
+      return;
+    }
     if (performance.now() > until) {
       revealOnArrivalRef.current.delete(itemId);
       return;
@@ -2748,36 +3535,78 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   });
 
   const revealOnArrival = useStableCallback((itemId: string) => {
-    if (guideMount) return;
+    if (guideMount) {
+      return;
+    }
     const waiting = revealOnArrivalRef.current.has(itemId);
     revealOnArrivalRef.current.set(itemId, performance.now() + REVEAL_ON_ARRIVAL_MS);
-    if (!waiting) requestAnimationFrame(() => revealWhenDrawn(itemId));
+    if (!waiting) {
+      requestAnimationFrame(() => revealWhenDrawn(itemId));
+    }
   });
 
   useEffect(() => {
-    if (!scrollEl || !opensWholeFiles) return;
+    if (!scrollEl || !opensWholeFiles) {
+      return;
+    }
     let tapStart: { itemId: string; x: number; y: number } | null = null;
     const readAheadOfExpand = (event: Event) => {
-      if (event.type === 'pointermove' && event instanceof PointerEvent && event.movementX === 0 && event.movementY === 0) return;
+      if (
+        event.type === 'pointermove' &&
+        event instanceof PointerEvent &&
+        event.movementX === 0 &&
+        event.movementY === 0
+      ) {
+        return;
+      }
       const path = event.composedPath();
-      if (!path.some((node) => node instanceof Element && (node.hasAttribute('data-expand-button') || node.hasAttribute('data-unmodified-lines')))) return;
-      const host = path.find((node): node is HTMLElement => node instanceof HTMLElement && node.tagName === 'DIFFS-CONTAINER');
+      if (
+        !path.some(
+          (node) =>
+            node instanceof Element &&
+            (node.hasAttribute('data-expand-button') || node.hasAttribute('data-unmodified-lines')),
+        )
+      ) {
+        return;
+      }
+      const host = path.find(
+        (node): node is HTMLElement =>
+          node instanceof HTMLElement && node.tagName === 'DIFFS-CONTAINER',
+      );
       const itemId = host ? nodeToItemIdRef.current.get(host) : undefined;
-      if (itemId == null) return;
+      if (itemId == null) {
+        return;
+      }
       if (event.type === 'click') {
         markExpanded(itemId);
         return;
       }
       const touch = (event as TouchEvent).changedTouches?.[0];
-      if (event.type === 'touchstart') tapStart = touch ? { itemId, x: touch.clientX, y: touch.clientY } : null;
-      else if (event.type === 'touchend') {
-        if (tapStart?.itemId === itemId && touch && Math.hypot(touch.clientX - tapStart.x, touch.clientY - tapStart.y) < 10) markExpanded(itemId);
+      if (event.type === 'touchstart') {
+        tapStart = touch ? { itemId, x: touch.clientX, y: touch.clientY } : null;
+      } else if (event.type === 'touchend') {
+        if (
+          tapStart?.itemId === itemId &&
+          touch &&
+          Math.hypot(touch.clientX - tapStart.x, touch.clientY - tapStart.y) < 10
+        ) {
+          markExpanded(itemId);
+        }
         tapStart = null;
         return;
-      } else if (event instanceof KeyboardEvent && (event.key === 'Enter' || event.key === ' ')) markExpanded(itemId);
-      if (fetchFileContentRef.current && !semanticEnabledRef.current) return;
-      const rendered = viewerRef.current?.getInstance()?.getRenderedItems().find((candidate) => candidate.id === itemId);
-      if (rendered?.type !== 'diff' || rendered.item.fileDiff.isPartial !== true) return;
+      } else if (event instanceof KeyboardEvent && (event.key === 'Enter' || event.key === ' ')) {
+        markExpanded(itemId);
+      }
+      if (fetchFileContentRef.current && !semanticEnabledRef.current) {
+        return;
+      }
+      const rendered = viewerRef.current
+        ?.getInstance()
+        ?.getRenderedItems()
+        .find((candidate) => candidate.id === itemId);
+      if (rendered?.type !== 'diff' || rendered.item.fileDiff.isPartial !== true) {
+        return;
+      }
       rendered.instance.expandHunk(0, 'up', 0);
     };
     const stopKeepingClicks = keepArrowClicks(scrollEl);
@@ -2799,20 +3628,34 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   }, [scrollEl, opensWholeFiles]);
 
   useEffect(() => {
-    if (!semanticEnabled) return;
-    for (const itemId of itemNodeRef.current.keys()) if (!semDiffsRef.current.has(itemId)) prefetchWholeFile(itemId);
+    if (!semanticEnabled) {
+      return;
+    }
+    for (const itemId of itemNodeRef.current.keys()) {
+      if (!semDiffsRef.current.has(itemId)) {
+        prefetchWholeFile(itemId);
+      }
+    }
   }, [semanticEnabled, prefetchWholeFile]);
 
   // The host's line marks (hostLineMarks.ts): this view's file's, kept on its lines each time the file draws, and
   // again on every drawn file when they change.
   const onlyPath = files.length === 1 ? files[0]!.path : null;
-  const lineMarks = useMemo(() => (onlyPath ? hostLineMarks.filter((mark) => mark.filePath === onlyPath) : NO_HOST_LINE_MARKS), [hostLineMarks, onlyPath]);
+  const lineMarks = useMemo(
+    () =>
+      onlyPath ? hostLineMarks.filter((mark) => mark.filePath === onlyPath) : NO_HOST_LINE_MARKS,
+    [hostLineMarks, onlyPath],
+  );
   const lineMarksRef = useRef(lineMarks);
   lineMarksRef.current = lineMarks;
   const onHostLineMarkRef = useRef(onHostLineMark);
   onHostLineMarkRef.current = onHostLineMark;
   useEffect(() => {
-    for (const node of itemNodeRef.current.values()) if (node.shadowRoot) keepHostLineMarks(node.shadowRoot, lineMarks, onHostLineMarkRef.current);
+    for (const node of itemNodeRef.current.values()) {
+      if (node.shadowRoot) {
+        keepHostLineMarks(node.shadowRoot, lineMarks, onHostLineMarkRef.current);
+      }
+    }
   }, [lineMarks, onHostLineMark]);
 
   const handlePostRender = useStableCallback(
@@ -2822,13 +3665,21 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       phase: PostRenderPhase,
       context: CodeViewItem<DiffAnnotationMetadata>,
     ) => {
-      if (context.type !== 'diff') return;
-      if (!hasFirstCodePainted()) requestAnimationFrame(() => setTimeout(markFirstCodePainted, 0));
+      if (context.type !== 'diff') {
+        return;
+      }
+      if (!hasFirstCodePainted()) {
+        requestAnimationFrame(() => setTimeout(markFirstCodePainted, 0));
+      }
       if (phase === 'unmount') {
         clearItemSearchHighlights(node);
-        if (node.shadowRoot) dropHostLineMarks(node.shadowRoot);
+        if (node.shadowRoot) {
+          dropHostLineMarks(node.shadowRoot);
+        }
         nodeToItemIdRef.current.delete(node);
-        if (itemNodeRef.current.get(context.id) === node) itemNodeRef.current.delete(context.id);
+        if (itemNodeRef.current.get(context.id) === node) {
+          itemNodeRef.current.delete(context.id);
+        }
         return;
       }
       // Image-preview items take a per-item header height (see
@@ -2845,17 +3696,27 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       // CodeView recycles elements across items.
       nodeToItemIdRef.current.set(node, context.id);
       itemNodeRef.current.set(context.id, node);
-      if (heldSelectionIdRef.current === context.id && context.fileDiff.isPartial !== true) setWholeAfterHold((n) => n + 1);
-      if (flushesFiles) syncTrailingRow(node, context);
-      if (powerUpStreamRef.current) keepPowerUpInStep(node);
-      if (node.shadowRoot) keepHostLineMarks(node.shadowRoot, lineMarksRef.current, onHostLineMarkRef.current);
+      if (heldSelectionIdRef.current === context.id && context.fileDiff.isPartial !== true) {
+        setWholeAfterHold((n) => n + 1);
+      }
+      if (flushesFiles) {
+        syncTrailingRow(node, context);
+      }
+      if (powerUpStreamRef.current) {
+        keepPowerUpInStep(node);
+      }
+      if (node.shadowRoot) {
+        keepHostLineMarks(node.shadowRoot, lineMarksRef.current, onHostLineMarkRef.current);
+      }
       prefetchWholeFile(context.id);
       const itemId = context.id;
       requestAnimationFrame(() => applyItemHighlights(node, itemId));
       if (!guideMount && !hasScrolledRef.current && !firstChangeShownRef.current.has(itemId)) {
         firstChangeShownRef.current.add(itemId);
         requestAnimationFrame(() => {
-          if (!hasScrolledRef.current) revealFirstChange(node);
+          if (!hasScrolledRef.current) {
+            revealFirstChange(node);
+          }
         });
       }
     },
@@ -2872,20 +3733,32 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     requestAnimationFrame(() => {
       const root = scrollRef.current;
       const selection = getDiffSelection(root);
-      if (!selection || selection.isCollapsed || !selection.toString().trim()) return;
+      if (!selection || selection.isCollapsed || !selection.toString().trim()) {
+        return;
+      }
       const anchorLine = getLineNumberFromNode(selection.anchorNode);
       const focusLine = getLineNumberFromNode(selection.focusNode);
-      if (anchorLine == null || focusLine == null) return;
+      if (anchorLine == null || focusLine == null) {
+        return;
+      }
       // Single-line drags keep native copy behavior (same rule as DiffViewer).
-      if (anchorLine === focusLine) return;
+      if (anchorLine === focusLine) {
+        return;
+      }
       const rootNode = selection.anchorNode?.getRootNode();
       const host = rootNode instanceof ShadowRoot ? rootNode.host : null;
       const itemId = host instanceof HTMLElement ? nodeToItemIdRef.current.get(host) : undefined;
-      if (itemId == null) return;
+      if (itemId == null) {
+        return;
+      }
       // Text drags inside an active editor are the editor's own selection.
-      if (itemId === editSession.editingItemIdRef.current) return;
+      if (itemId === editSession.editingItemIdRef.current) {
+        return;
+      }
       const filePath = itemIdToFilePath.get(itemId);
-      if (filePath == null) return;
+      if (filePath == null) {
+        return;
+      }
       routeSelectionToToolbar(
         {
           start: Math.min(anchorLine, focusLine),
@@ -2902,7 +3775,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // element scrollRef points at, dropping any previously-attached listener.
   useEffect(() => {
     const root = scrollRef.current;
-    if (!root) return;
+    if (!root) {
+      return;
+    }
     let clearTimer: ReturnType<typeof setTimeout> | null = null;
     const onPointerDown = () => {
       if (clearTimer) {
@@ -2925,7 +3800,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const handler = () => handleContentTextSelection();
     root.addEventListener('mouseup', handler, true);
     return () => {
-      if (clearTimer) clearTimeout(clearTimer);
+      if (clearTimer) {
+        clearTimeout(clearTimer);
+      }
       root.removeEventListener('pointerdown', onPointerDown, true);
       root.removeEventListener('pointercancel', onCancel, true);
       root.removeEventListener('pointerup', onPointerUp, true);
@@ -2938,8 +3815,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   useEffect(() => {
     const augmentState = augmentRef.current;
     return () => {
-      for (const { controller } of augmentState.values()) controller.abort();
-      for (const { controller } of retiredControllersRef.current.splice(0)) controller.abort();
+      for (const { controller } of augmentState.values()) {
+        controller.abort();
+      }
+      for (const { controller } of retiredControllersRef.current.splice(0)) {
+        controller.abort();
+      }
       augmentState.clear();
     };
   }, []);
@@ -2952,12 +3833,18 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // rAF defers one frame so any pending CodeView render settles first.
   useEffect(() => {
     const handle = viewerRef.current;
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
     const raf = requestAnimationFrame(() => {
       const viewer = viewerRef.current?.getInstance();
-      if (viewer == null) return;
+      if (viewer == null) {
+        return;
+      }
       for (const rendered of viewer.getRenderedItems()) {
-        if (rendered.type !== 'diff' || rendered.element == null) continue;
+        if (rendered.type !== 'diff' || rendered.element == null) {
+          continue;
+        }
         applyItemHighlights(rendered.element, rendered.id);
       }
     });
@@ -2969,7 +3856,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // of rebuilding every item's marks. Mirrors DiffViewer's swap effect.
   useEffect(() => {
     const container = scrollRef.current;
-    if (container == null) return;
+    if (container == null) {
+      return;
+    }
     swapActiveSearchHighlight(container, activeSearchMatchId);
   }, [activeSearchMatchId]);
 
@@ -2989,22 +3878,32 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // while previewed) and republish only that item.
   useEffect(() => {
     const handle = viewerRef.current;
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
     const applied = previewAppliedRef.current;
     for (const { id } of identity.items) {
       const want = previewItemIds.has(id);
-      if (want === applied.has(id)) continue;
+      if (want === applied.has(id)) {
+        continue;
+      }
       const item = handle.getItem(id);
-      if (item == null || item.type !== 'diff') continue;
+      if (item == null || item.type !== 'diff') {
+        continue;
+      }
       if (want) {
         // Never swap the document out from under an edit session.
-        if (id === editSession.editingItemIdRef.current) continue;
+        if (id === editSession.editingItemIdRef.current) {
+          continue;
+        }
         fullDiffsRef.current.set(id, item.fileDiff);
         item.fileDiff = markdownPreviewFileDiff(item.fileDiff);
         applied.add(id);
       } else {
         const full = fullDiffsRef.current.get(id);
-        if (full) item.fileDiff = full;
+        if (full) {
+          item.fileDiff = full;
+        }
         fullDiffsRef.current.delete(id);
         applied.delete(id);
         // The header slot is back to the fixed FileHeader height.
@@ -3012,7 +3911,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       }
       item.version = (item.version ?? 0) + 1;
       handle.updateItem(item);
-      if (!want) syncHeaderMetrics(id);
+      if (!want) {
+        syncHeaderMetrics(id);
+      }
     }
     // editingItemId: a swap held back for the editing file runs once it ends.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3022,22 +3923,32 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // in the diff text).
   // The file in an edit session always shows its diff (the swap never takes
   // it out from under the editor), so a hit there scrolls, whatever its view.
-  const activeMatchItemId = activeSearchMatch != null ? filePathToItemId.get(activeSearchMatch.filePath) ?? '' : '';
-  const activeMatchPreviewed = activeSearchMatch != null
-    && previewItemIds.has(activeMatchItemId)
-    && activeMatchItemId !== editSession.editingItemId;
+  const activeMatchItemId =
+    activeSearchMatch != null ? (filePathToItemId.get(activeSearchMatch.filePath) ?? '') : '';
+  const activeMatchPreviewed =
+    activeSearchMatch != null &&
+    previewItemIds.has(activeMatchItemId) &&
+    activeMatchItemId !== editSession.editingItemId;
 
   useEffect(() => {
-    if (!isActive) return;
-    if (activeSearchMatch == null) return;
+    if (!isActive) {
+      return;
+    }
+    if (activeSearchMatch == null) {
+      return;
+    }
     const itemId = filePathToItemId.get(activeSearchMatch.filePath);
-    if (itemId == null) return;
+    if (itemId == null) {
+      return;
+    }
     if (activeMatchPreviewed) {
       markdownPreviewRef.current?.show(activeSearchMatch.filePath, 'source');
       return;
     }
     const handle = viewerRef.current;
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
 
     const item = handle.getItem(itemId);
     if (item != null && item.collapsed === true) {
@@ -3056,11 +3967,20 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const lineNumber = activeSearchMatch.lineNumber;
     const raf = requestAnimationFrame(() => {
       const viewer = viewerRef.current;
-      if (viewer == null) return;
+      if (viewer == null) {
+        return;
+      }
       viewer.scrollTo({ type: 'line', id: itemId, lineNumber, side, align: 'center' });
     });
     return () => cancelAnimationFrame(raf);
-  }, [activeSearchMatch, filePathToItemId, isActive, syncAllCollapsedMirror, reportFileCollapsed, activeMatchPreviewed]);
+  }, [
+    activeSearchMatch,
+    filePathToItemId,
+    isActive,
+    syncAllCollapsedMirror,
+    reportFileCollapsed,
+    activeMatchPreviewed,
+  ]);
 
   // --- Annotations through CodeView item state (P4) ---------------------------
 
@@ -3076,7 +3996,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     ) => {
       const handle = viewerRef.current;
       const item = handle?.getItem(itemId);
-      if (handle == null || item == null || item.type !== 'diff') return;
+      if (handle == null || item == null || item.type !== 'diff') {
+        return;
+      }
       item.annotations = projectFileAnnotations(
         allAnnotations,
         allAIMessages,
@@ -3100,30 +4022,54 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const handle = viewerRef.current;
     const prev = prevAnnotationsRef.current;
     prevAnnotationsRef.current = annotations;
-    if (handle == null || prev === annotations) return;
+    if (handle == null || prev === annotations) {
+      return;
+    }
 
     const signatures = (list: CodeAnnotation[]) => {
       const map = new Map<string, string>();
       for (const a of list) {
         const scope = a.scope ?? 'line';
-        if (scope !== 'line' && scope !== 'file') continue;
-        if (!annotationMatchesPrScope(a, prUrl, prDiffScope)) continue;
+        if (scope !== 'line' && scope !== 'file') {
+          continue;
+        }
+        if (!annotationMatchesPrScope(a, prUrl, prDiffScope)) {
+          continue;
+        }
         // File comments carry different render-affecting fields than line notes
         // (no line/side/suggestion; they DO surface source + profile badges).
-        const sig = scope === 'file'
-          ? JSON.stringify([
-              'F', a.id, a.text ?? '', a.source ?? '', a.author ?? '',
-              a.reviewProfileLabel ?? '', a.conventionalLabel ?? '',
-              (a.decorations ?? []).join(','), a.createdAt ?? 0, a.reasoning ?? '',
-              (a.images ?? []).map((image) => image.path),
-            ])
-          : JSON.stringify([
-              a.id, a.lineEnd, a.side, a.type,
-              a.text ?? '', a.suggestedCode ?? '', a.originalCode ?? '',
-              a.conventionalLabel ?? '', (a.decorations ?? []).join(','),
-              a.severity ?? '', a.reasoning ?? '', a.author ?? '',
-              a.reviewProfileLabel ?? '', a.source ?? '', a.createdAt ?? 0,
-            ]);
+        const sig =
+          scope === 'file'
+            ? JSON.stringify([
+                'F',
+                a.id,
+                a.text ?? '',
+                a.source ?? '',
+                a.author ?? '',
+                a.reviewProfileLabel ?? '',
+                a.conventionalLabel ?? '',
+                (a.decorations ?? []).join(','),
+                a.createdAt ?? 0,
+                a.reasoning ?? '',
+                (a.images ?? []).map((image) => image.path),
+              ])
+            : JSON.stringify([
+                a.id,
+                a.lineEnd,
+                a.side,
+                a.type,
+                a.text ?? '',
+                a.suggestedCode ?? '',
+                a.originalCode ?? '',
+                a.conventionalLabel ?? '',
+                (a.decorations ?? []).join(','),
+                a.severity ?? '',
+                a.reasoning ?? '',
+                a.author ?? '',
+                a.reviewProfileLabel ?? '',
+                a.source ?? '',
+                a.createdAt ?? 0,
+              ]);
         map.set(a.filePath, `${map.get(a.filePath) ?? ''}${sig}\n`);
       }
       return map;
@@ -3133,10 +4079,14 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const prevSig = signatures(prev);
     const changedPaths = new Set<string>();
     nextSig.forEach((sig, path) => {
-      if (prevSig.get(path) !== sig) changedPaths.add(path);
+      if (prevSig.get(path) !== sig) {
+        changedPaths.add(path);
+      }
     });
     prevSig.forEach((_sig, path) => {
-      if (!nextSig.has(path)) changedPaths.add(path);
+      if (!nextSig.has(path)) {
+        changedPaths.add(path);
+      }
     });
 
     for (const path of changedPaths) {
@@ -3154,13 +4104,19 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const prev = prevAIMessagesRef.current;
     // If the worker-pool gate still hides CodeView, retain the old snapshot.
     // The workerPoolReady dependency replays this sync once the handle exists.
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
     prevAIMessagesRef.current = aiMessages;
-    if (prev === aiMessages) return;
+    if (prev === aiMessages) {
+      return;
+    }
 
     const changedPaths = new Set<string>();
     for (const { question } of [...prev, ...aiMessages]) {
-      if (question.filePath) changedPaths.add(question.filePath);
+      if (question.filePath) {
+        changedPaths.add(question.filePath);
+      }
     }
     for (const path of changedPaths) {
       for (const itemId of filePathToItemIds.get(path) ?? []) {
@@ -3176,24 +4132,39 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const handle = viewerRef.current;
     const prev = prevHostLineNotesRef.current;
     // If the worker-pool gate still hides CodeView, retain the old snapshot; workerPoolReady replays this sync.
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
     prevHostLineNotesRef.current = hostLineNotes;
-    if (prev === hostLineNotes) return;
+    if (prev === hostLineNotes) {
+      return;
+    }
     const nextSig = hostLineNoteSignatures(hostLineNotes);
     const prevSig = hostLineNoteSignatures(prev);
     const changedPaths = new Set<string>();
     nextSig.forEach((sig, path) => {
-      if (prevSig.get(path) !== sig) changedPaths.add(path);
+      if (prevSig.get(path) !== sig) {
+        changedPaths.add(path);
+      }
     });
     prevSig.forEach((_sig, path) => {
-      if (!nextSig.has(path)) changedPaths.add(path);
+      if (!nextSig.has(path)) {
+        changedPaths.add(path);
+      }
     });
     for (const path of changedPaths) {
       for (const itemId of filePathToItemIds.get(path) ?? []) {
         syncItemAnnotations(path, itemId, annotations, aiMessages);
       }
     }
-  }, [hostLineNotes, annotations, aiMessages, filePathToItemIds, syncItemAnnotations, workerPoolReady]);
+  }, [
+    hostLineNotes,
+    annotations,
+    aiMessages,
+    filePathToItemIds,
+    syncItemAnnotations,
+    workerPoolReady,
+  ]);
 
   // The host's notes on whole files: only headers whose notes moved are drawn again. A file left with none goes back to
   // the fixed header height.
@@ -3201,17 +4172,25 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   useEffect(() => {
     const handle = viewerRef.current;
     const prev = prevHostFileNotesRef.current;
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
     prevHostFileNotesRef.current = hostFileNotes;
-    if (prev === hostFileNotes) return;
+    if (prev === hostFileNotes) {
+      return;
+    }
     const nextSig = hostFileNoteSignatures(hostFileNotes);
     const prevSig = hostFileNoteSignatures(prev);
     const changedPaths = new Set<string>();
     nextSig.forEach((sig, path) => {
-      if (prevSig.get(path) !== sig) changedPaths.add(path);
+      if (prevSig.get(path) !== sig) {
+        changedPaths.add(path);
+      }
     });
     prevSig.forEach((_sig, path) => {
-      if (!nextSig.has(path)) changedPaths.add(path);
+      if (!nextSig.has(path)) {
+        changedPaths.add(path);
+      }
     });
     for (const path of changedPaths) {
       for (const itemId of filePathToItemIds.get(path) ?? []) {
@@ -3229,29 +4208,49 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   useEffect(() => {
     const handle = viewerRef.current;
     const prev = prevContextNotesRef.current;
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
     prevContextNotesRef.current = contextNotes;
-    if (prev === contextNotes) return;
+    if (prev === contextNotes) {
+      return;
+    }
     const sig = (list: readonly ContextNoteAnchor[]) => {
       const map = new Map<string, string>();
-      for (const n of list) map.set(n.filePath, `${map.get(n.filePath) ?? ''}${n.id}:${n.side}:${n.lineStart}-${n.lineEnd}\n`);
+      for (const n of list) {
+        map.set(
+          n.filePath,
+          `${map.get(n.filePath) ?? ''}${n.id}:${n.side}:${n.lineStart}-${n.lineEnd}\n`,
+        );
+      }
       return map;
     };
     const before = sig(prev);
     const after = sig(contextNotes);
     const changedPaths = new Set<string>();
     after.forEach((s, path) => {
-      if (before.get(path) !== s) changedPaths.add(path);
+      if (before.get(path) !== s) {
+        changedPaths.add(path);
+      }
     });
     before.forEach((_s, path) => {
-      if (!after.has(path)) changedPaths.add(path);
+      if (!after.has(path)) {
+        changedPaths.add(path);
+      }
     });
     for (const path of changedPaths) {
       for (const itemId of filePathToItemIds.get(path) ?? []) {
         syncItemAnnotations(path, itemId, annotations, aiMessages);
       }
     }
-  }, [contextNotes, annotations, aiMessages, filePathToItemIds, syncItemAnnotations, workerPoolReady]);
+  }, [
+    contextNotes,
+    annotations,
+    aiMessages,
+    filePathToItemIds,
+    syncItemAnnotations,
+    workerPoolReady,
+  ]);
 
   // --- Header actions ---------------------------------------------------------
 
@@ -3300,16 +4299,19 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     }
 
     const changedPaths = new Set<string>();
-    const collectSetDelta = (
-      next: Set<string> | undefined,
-      prev: Set<string> | undefined,
-    ) => {
-      if (next === prev) return;
+    const collectSetDelta = (next: Set<string> | undefined, prev: Set<string> | undefined) => {
+      if (next === prev) {
+        return;
+      }
       next?.forEach((p) => {
-        if (!prev?.has(p)) changedPaths.add(p);
+        if (!prev?.has(p)) {
+          changedPaths.add(p);
+        }
       });
       prev?.forEach((p) => {
-        if (!next?.has(p)) changedPaths.add(p);
+        if (!next?.has(p)) {
+          changedPaths.add(p);
+        }
       });
     };
 
@@ -3321,14 +4323,22 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     // stagingFile / stageError are single-file scalars: the file that just
     // started/stopped staging (or whose error appeared/cleared) needs a refresh.
     if (stagingFile !== prevStagingRef.current) {
-      if (stagingFile) changedPaths.add(stagingFile);
-      if (prevStagingRef.current) changedPaths.add(prevStagingRef.current);
+      if (stagingFile) {
+        changedPaths.add(stagingFile);
+      }
+      if (prevStagingRef.current) {
+        changedPaths.add(prevStagingRef.current);
+      }
     }
     if (stageError !== prevStageErrorRef.current) {
       // stageError is shown on the file currently/last staging, so refresh that
       // file in both the appear and clear directions.
-      if (stagingFile) changedPaths.add(stagingFile);
-      if (prevStagingRef.current) changedPaths.add(prevStagingRef.current);
+      if (stagingFile) {
+        changedPaths.add(stagingFile);
+      }
+      if (prevStagingRef.current) {
+        changedPaths.add(prevStagingRef.current);
+      }
     }
 
     prevViewedRef.current = viewedFiles;
@@ -3356,9 +4366,13 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       prevShowStageRef.current !== showStageControls;
     prevShowViewedRef.current = showViewedControls;
     prevShowStageRef.current = showStageControls;
-    if (!changed || viewerRef.current == null) return;
+    if (!changed || viewerRef.current == null) {
+      return;
+    }
     for (const itemIds of filePathToItemIds.values()) {
-      for (const itemId of itemIds) refreshItem(itemId);
+      for (const itemId of itemIds) {
+        refreshItem(itemId);
+      }
     }
   }, [showViewedControls, showStageControls, filePathToItemIds, refreshItem]);
 
@@ -3370,23 +4384,29 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     : '';
   const prevExplainKeyRef = useRef(explainKey);
   useEffect(() => {
-    if (prevExplainKeyRef.current === explainKey) return;
+    if (prevExplainKeyRef.current === explainKey) {
+      return;
+    }
     prevExplainKeyRef.current = explainKey;
     const paths = new Set<string>();
-    for (const a of annotationsRef.current) if (a.source && a.filePath) paths.add(a.filePath);
+    for (const a of annotationsRef.current) {
+      if (a.source && a.filePath) {
+        paths.add(a.filePath);
+      }
+    }
     for (const path of paths) {
-      for (const itemId of filePathToItemIds.get(path) ?? []) refreshItem(itemId);
+      for (const itemId of filePathToItemIds.get(path) ?? []) {
+        refreshItem(itemId);
+      }
     }
   }, [explainKey, filePathToItemIds, refreshItem]);
 
   // --- Line selection through CodeView (replaces geometry-based inference) ---
 
-  const handleSelectedLinesChange = useStableCallback(
-    (selection: CodeViewLineSelection | null) => {
-      setSelectedLines(selection);
-      onLineSelection(selection ? selection.range : null);
-    },
-  );
+  const handleSelectedLinesChange = useStableCallback((selection: CodeViewLineSelection | null) => {
+    setSelectedLines(selection);
+    onLineSelection(selection ? selection.range : null);
+  });
 
   // Mirror ref so the pendingSelection effect below can compare against the
   // live CodeView selection without re-running on every drag delta.
@@ -3396,14 +4416,23 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const [wholeAfterHold, setWholeAfterHold] = useState(0);
   const drawnSelectedLines = useMemo(() => {
     heldSelectionIdRef.current = null;
-    if (selectedLines == null) return null;
+    if (selectedLines == null) {
+      return null;
+    }
     const file = itemIdToFile.get(selectedLines.id);
-    if (!file) return selectedLines;
+    if (!file) {
+      return selectedLines;
+    }
     const { start, end, side, endSide } = selectedLines.range;
-    const drawn = (line: number, lineSide: typeof side) => isLineRangeInPatch(file.patch, line, line, lineSide === 'deletions' ? 'old' : 'new');
-    if (drawn(start, side) && drawn(end, endSide ?? side)) return selectedLines;
+    const drawn = (line: number, lineSide: typeof side) =>
+      isLineRangeInPatch(file.patch, line, line, lineSide === 'deletions' ? 'old' : 'new');
+    if (drawn(start, side) && drawn(end, endSide ?? side)) {
+      return selectedLines;
+    }
     const item = viewerRef.current?.getItem(selectedLines.id);
-    if (item?.type === 'diff' && item.fileDiff.isPartial !== true) return selectedLines;
+    if (item?.type === 'diff' && item.fileDiff.isPartial !== true) {
+      return selectedLines;
+    }
     heldSelectionIdRef.current = selectedLines.id;
     return null;
   }, [selectedLines, itemIdToFile, wholeAfterHold]);
@@ -3426,7 +4455,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // effect so the two can't diverge.
   const lineSelectionForAnnotation = useStableCallback(
     (ann: CodeAnnotation | null | undefined): CodeViewLineSelection | null => {
-      if (!ann || isFileScopedAnnotation(ann)) return null;
+      if (!ann || isFileScopedAnnotation(ann)) {
+        return null;
+      }
       const itemId = filePathToItemId.get(ann.filePath);
       return itemId != null ? { id: itemId, range: lineRangeForAnnotation(ann) } : null;
     },
@@ -3457,7 +4488,8 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     }
     // A host that paints lines before anyone touched this view (the Inbox's guide card, one file: a picture's
     // part opened these lines) has no active file yet: its only file is the one.
-    const owner = activeFilePath ?? (filePathToItemId.size === 1 ? [...filePathToItemId.keys()][0]! : null);
+    const owner =
+      activeFilePath ?? (filePathToItemId.size === 1 ? [...filePathToItemId.keys()][0]! : null);
     if (owner) {
       const itemId = filePathToItemId.get(owner);
       if (itemId != null) {
@@ -3472,16 +4504,24 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       range: SelectedLineRange | null,
       item: CodeViewItem<DiffAnnotationMetadata>,
     ) => {
-      if (range == null || item.type !== 'diff') return;
+      if (range == null || item.type !== 'diff') {
+        return;
+      }
       // The file being edited owns its pointer interactions — opening the
       // annotation toolbar over an active editor would fight its focus.
-      if (item.id === editSession.editingItemIdRef.current) return;
+      if (item.id === editSession.editingItemIdRef.current) {
+        return;
+      }
       const filePath = itemIdToFilePath.get(item.id);
-      if (filePath == null) return;
-      if (resolveLineSelectionBehavior({
-        source,
-        compactTouchLayout: compactTouchLayout === true,
-      }) === 'preserve-selection') {
+      if (filePath == null) {
+        return;
+      }
+      if (
+        resolveLineSelectionBehavior({
+          source,
+          compactTouchLayout: compactTouchLayout === true,
+        }) === 'preserve-selection'
+      ) {
         pendingToolbarRange.current = null;
         setActiveFilePath(filePath);
         setSelectedLines({ id: item.id, range });
@@ -3504,7 +4544,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       selectionSnapshotRef.current = null;
       let effectiveRange = range;
       if (snapshot) {
-        const snapshotItemId = snapshot.host ? nodeToItemIdRef.current.get(snapshot.host) : undefined;
+        const snapshotItemId = snapshot.host
+          ? nodeToItemIdRef.current.get(snapshot.host)
+          : undefined;
         if (!snapshot.host || !snapshotItemId || snapshotItemId === item.id) {
           effectiveRange = rangeForGutterClick(range, snapshot);
         }
@@ -3518,35 +4560,57 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // the legacy all-files view). File identity comes from the owning item, not an
   // active-file side channel. Only wired when onCodeNavRequest is provided.
   const handleTokenClick = useStableCallback(
-    (props: DiffTokenEventBaseProps, event: MouseEvent, item: CodeViewItem<DiffAnnotationMetadata>) => {
+    (
+      props: DiffTokenEventBaseProps,
+      event: MouseEvent,
+      item: CodeViewItem<DiffAnnotationMetadata>,
+    ) => {
       if (onTokenTarget && item.type === 'diff') {
         const clickedPath = itemIdToFilePath.get(item.id);
-        if (clickedPath != null) onTokenTarget('click', props, clickedPath);
+        if (clickedPath != null) {
+          onTokenTarget('click', props, clickedPath);
+        }
       }
-      if (!onCodeNavRequest || item.type !== 'diff') return;
+      if (!onCodeNavRequest || item.type !== 'diff') {
+        return;
+      }
       // Alt is an unadvertised alias for the same path as Cmd/Ctrl (the host
       // opens one clear definition at once, else the References panel).
-      if (!(event.metaKey || event.ctrlKey || event.altKey)) return;
+      if (!(event.metaKey || event.ctrlKey || event.altKey)) {
+        return;
+      }
       const filePath = itemIdToFilePath.get(item.id);
-      if (filePath == null) return;
+      if (filePath == null) {
+        return;
+      }
       onCodeNavRequest(buildCodeNavRequest(props, filePath));
     },
   );
 
   const handleTokenEnter = useStableCallback(
-    (props: DiffTokenEventBaseProps, event: PointerEvent, item: CodeViewItem<DiffAnnotationMetadata>) => {
+    (
+      props: DiffTokenEventBaseProps,
+      event: PointerEvent,
+      item: CodeViewItem<DiffAnnotationMetadata>,
+    ) => {
       if (onCodeNavRequest && (event.metaKey || event.ctrlKey)) {
         props.tokenElement.classList.add('pn-token-nav');
       }
       if (onTokenTarget && item.type === 'diff') {
         const pointedPath = itemIdToFilePath.get(item.id);
-        if (pointedPath != null) onTokenTarget('enter', props, pointedPath);
+        if (pointedPath != null) {
+          onTokenTarget('enter', props, pointedPath);
+        }
       }
-      if (!onTokenHoverEnter || item.type !== 'diff') return;
+      if (!onTokenHoverEnter || item.type !== 'diff') {
+        return;
+      }
       // File identity comes from the owning item, exactly as handleTokenClick
       // resolves it — never from an active-file side channel.
       const filePath = itemIdToFilePath.get(item.id);
-      if (filePath == null) return;
+      if (filePath == null) {
+        return;
+      }
       // The hovered-token treatment (underline + pointer cursor), the same one
       // DiffViewer paints and the one the announcement dialog's try-it shows.
       // This view is the DEFAULT review surface, so leaving it out meant the
@@ -3572,9 +4636,13 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
   const reportVisibleFile = useStableCallback(() => {
     const viewer = viewerRef.current?.getInstance();
-    if (viewer == null) return;
+    if (viewer == null) {
+      return;
+    }
     const rendered = viewer.getRenderedItems();
-    if (rendered.length === 0) return;
+    if (rendered.length === 0) {
+      return;
+    }
     const scrollTop = viewer.getScrollTop();
     const isCollapsed = (itemId: string) => viewerRef.current?.getItem(itemId)?.collapsed === true;
     // The active file is the last rendered item whose top is at or above the
@@ -3583,8 +4651,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     let bestId = rendered[0].id;
     for (const renderedItem of rendered) {
       const top = viewer.getTopForItem(renderedItem.id);
-      if (top == null) continue;
-      if (top <= scrollTop + 50) bestId = renderedItem.id;
+      if (top == null) {
+        continue;
+      }
+      if (top <= scrollTop + 50) {
+        bestId = renderedItem.id;
+      }
     }
     // At-bottom override (legacy parity): a short final file pinned at the
     // container bottom never gets its top above scrollTop+threshold, so the
@@ -3592,8 +4664,7 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     // one. Uses CodeView's cached accessors — raw container.scrollHeight /
     // clientHeight reads here forced a synchronous layout on EVERY scroll
     // event, right after the frame's DOM writes (measurable jank).
-    const atBottom =
-      viewer.getScrollTop() + viewer.getHeight() >= viewer.getScrollHeight() - 2;
+    const atBottom = viewer.getScrollTop() + viewer.getHeight() >= viewer.getScrollHeight() - 2;
     if (atBottom) {
       bestId = rendered[rendered.length - 1].id;
     }
@@ -3623,8 +4694,12 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       const candidateIndex = orderedItemIds.indexOf(candidateId);
       const currentIndex = orderedItemIds.indexOf(bestId);
       const candidatePath = itemIdToFilePath.get(candidateId);
-      if (candidateIndex === -1 || candidatePath == null || currentIndex <= candidateIndex
-          || isCollapsed(candidateId)) {
+      if (
+        candidateIndex === -1 ||
+        candidatePath == null ||
+        currentIndex <= candidateIndex ||
+        isCollapsed(candidateId)
+      ) {
         passCandidateItemRef.current = null;
       } else {
         // Successor top comes from getTopForItem, which is defined for every
@@ -3642,8 +4717,13 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     // scroll by the reader having happened, because a diff shorter than the
     // viewport is at-bottom from the mount seed onwards, and a restore onto a
     // shorter list lands there by itself.
-    if (atBottom && readerScrolledRef.current && path != null && onFileScrolledPast
-        && !isCollapsed(bestId)) {
+    if (
+      atBottom &&
+      readerScrolledRef.current &&
+      path != null &&
+      onFileScrolledPast &&
+      !isCollapsed(bestId)
+    ) {
       onFileScrolledPast(path);
     }
   });
@@ -3660,7 +4740,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       if (streamRestTimerRef.current == null) {
         streamState.scrolling = true;
         scroller.style.setProperty('--pu-content', 'none');
-      } else clearTimeout(streamRestTimerRef.current);
+      } else {
+        clearTimeout(streamRestTimerRef.current);
+      }
       streamRestTimerRef.current = setTimeout(() => {
         streamRestTimerRef.current = null;
         streamState.scrolling = false;
@@ -3670,21 +4752,33 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     }
     scheduleWarmUp(WARM_UP_REST_MS);
     hasScrolledRef.current = true;
-    if (viewScrollRef.current) restoreScrollSeenRef.current = true;
-    else readerScrolledRef.current = true;
+    if (viewScrollRef.current) {
+      restoreScrollSeenRef.current = true;
+    } else {
+      readerScrolledRef.current = true;
+    }
     onScrollPositionChange?.(position);
-    if (scrollReportRafRef.current != null) return;
+    if (scrollReportRafRef.current != null) {
+      return;
+    }
     scrollReportRafRef.current = requestAnimationFrame(() => {
       scrollReportRafRef.current = null;
       reportVisibleFile();
     });
   });
 
-  useEffect(() => () => {
-    if (scrollReportRafRef.current != null) cancelAnimationFrame(scrollReportRafRef.current);
-    if (streamRestTimerRef.current != null) clearTimeout(streamRestTimerRef.current);
-    streamState.scrolling = false;
-  }, []);
+  useEffect(
+    () => () => {
+      if (scrollReportRafRef.current != null) {
+        cancelAnimationFrame(scrollReportRafRef.current);
+      }
+      if (streamRestTimerRef.current != null) {
+        clearTimeout(streamRestTimerRef.current);
+      }
+      streamState.scrolling = false;
+    },
+    [],
+  );
 
   // CodeView's onScroll only fires on actual scroll, so seed the initial
   // active-file highlight once the viewer has rendered its first window. rAF
@@ -3701,7 +4795,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // renders may expose a newer live ref value, but must not snap active scrolling.
   const hasRestoredInitialScrollRef = useRef(false);
   useEffect(() => {
-    if (hasRestoredInitialScrollRef.current || initialScrollPosition <= 0) return;
+    if (hasRestoredInitialScrollRef.current || initialScrollPosition <= 0) {
+      return;
+    }
     hasRestoredInitialScrollRef.current = true;
     const raf = requestAnimationFrame(() => {
       restoringRef.current = true;
@@ -3716,12 +4812,17 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
   // --- [/]/z/v/a/c/x navigation + header actions driven by CodeView ----------
 
-  const scrollToItem = useCallback((itemId: string) => {
-    const viewer = viewerRef.current;
-    if (viewer == null) return;
-    viewer.scrollTo({ type: 'item', id: itemId, align: 'start' });
-    revealOnArrival(itemId);
-  }, [revealOnArrival]);
+  const scrollToItem = useCallback(
+    (itemId: string) => {
+      const viewer = viewerRef.current;
+      if (viewer == null) {
+        return;
+      }
+      viewer.scrollTo({ type: 'item', id: itemId, align: 'start' });
+      revealOnArrival(itemId);
+    },
+    [revealOnArrival],
+  );
 
   // File-level navigation for surfaces whose lightweight navigation UI lives
   // outside CodeView (Guided Review's outline). Expand before scrolling so a
@@ -3729,14 +4830,20 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // rAF waits for CodeView's initial seed/remount to publish the imperative
   // handle; token semantics allow the same file to be requested repeatedly.
   useEffect(() => {
-    if (!fileScrollTarget) return;
+    if (!fileScrollTarget) {
+      return;
+    }
     engage();
     const itemId = filePathToItemId.get(fileScrollTarget.filePath);
-    if (itemId == null) return;
+    if (itemId == null) {
+      return;
+    }
     const raf = requestAnimationFrame(() => {
       const handle = viewerRef.current;
       const item = handle?.getItem(itemId);
-      if (handle == null || item == null) return;
+      if (handle == null || item == null) {
+        return;
+      }
       if (item.collapsed === true) {
         item.collapsed = false;
         item.version = (item.version ?? 0) + 1;
@@ -3745,11 +4852,21 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
         reportFileCollapsed(itemId, false);
       }
       // With the page as the scroller the host moves it to the file; this would fight that move.
-      if (!scrollsWithPageRef.current) handle.scrollTo({ type: 'item', id: itemId, align: 'start' });
+      if (!scrollsWithPageRef.current) {
+        handle.scrollTo({ type: 'item', id: itemId, align: 'start' });
+      }
       revealOnArrival(itemId);
     });
     return () => cancelAnimationFrame(raf);
-  }, [fileScrollTarget?.filePath, fileScrollTarget?.token, fileSetKey, filePathToItemId, syncAllCollapsedMirror, reportFileCollapsed, engage]);
+  }, [
+    fileScrollTarget?.filePath,
+    fileScrollTarget?.token,
+    fileSetKey,
+    filePathToItemId,
+    syncAllCollapsedMirror,
+    reportFileCollapsed,
+    engage,
+  ]);
 
   // --- Selected-annotation highlight + navigation ----------------------------
 
@@ -3773,17 +4890,25 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     // newly-selected file: renderAnnotation only re-runs on updateItem, so a bare
     // selection-state change wouldn't otherwise reach the portal'd cards.
     const filesToRefresh = new Set<string>();
-    if (prevSelectedFileRef.current) filesToRefresh.add(prevSelectedFileRef.current);
-    if (newFile) filesToRefresh.add(newFile);
+    if (prevSelectedFileRef.current) {
+      filesToRefresh.add(prevSelectedFileRef.current);
+    }
+    if (newFile) {
+      filesToRefresh.add(newFile);
+    }
     prevSelectedFileRef.current = newFile;
     for (const path of filesToRefresh) {
-      for (const itemId of filePathToItemIds.get(path) ?? []) refreshItem(itemId);
+      for (const itemId of filePathToItemIds.get(path) ?? []) {
+        refreshItem(itemId);
+      }
     }
 
     // An active compose (toolbar open) owns selectedLines — clicking/deselecting a
     // comment must not clobber the in-progress range highlight. Mirrors
     // single-file DiffViewer's `pendingSelection ?? selectedAnnotationRange`.
-    if (pendingSelectionRef.current != null) return;
+    if (pendingSelectionRef.current != null) {
+      return;
+    }
 
     // Replay the selected line comment's range as the controlled highlight (the
     // same state a drag paints); file-scoped / deselection clears it.
@@ -3797,10 +4922,14 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // selection. rAF defers the scroll a frame so the expand's layout has settled.
   const handledLineTargetRef = useRef<AllFilesLineTarget | null>(null);
   useEffect(() => {
-    if (!lineTarget || handledLineTargetRef.current === lineTarget) return;
+    if (!lineTarget || handledLineTargetRef.current === lineTarget) {
+      return;
+    }
     const itemId = filePathToItemId.get(lineTarget.path);
     const handle = viewerRef.current;
-    if (itemId == null || handle == null) return;
+    if (itemId == null || handle == null) {
+      return;
+    }
     const item = handle.getItem(itemId);
     if (item != null && item.collapsed === true) {
       item.collapsed = false;
@@ -3817,31 +4946,48 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
         handledLineTargetRef.current = lineTarget;
         viewerRef.current?.scrollTo({ type: 'range', id: itemId, range });
         revealOnArrival(itemId);
-        if (pendingSelectionRef.current != null) return;
+        if (pendingSelectionRef.current != null) {
+          return;
+        }
         const flash: CodeViewLineSelection = { id: itemId, range };
         setSelectedLines(flash);
-        clear = setTimeout(() => setSelectedLines((current) => (current === flash ? null : current)), LINE_TARGET_FLASH_MS);
+        clear = setTimeout(
+          () => setSelectedLines((current) => (current === flash ? null : current)),
+          LINE_TARGET_FLASH_MS,
+        );
       });
     };
     const stopOpening = revealClosedLines(itemId, null, range, jump);
-    if (!stopOpening) jump();
+    if (!stopOpening) {
+      jump();
+    }
     return () => {
       stopOpening?.();
       cancelAnimationFrame(raf);
-      if (clear) clearTimeout(clear);
+      if (clear) {
+        clearTimeout(clear);
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lineTarget, filePathToItemId]);
 
   const handledScrollTargetRef = useRef<AnnotationScrollTarget | null>(null);
   useEffect(() => {
-    if (!scrollTargetAnnotation) return;
-    if (handledScrollTargetRef.current === scrollTargetAnnotation) return;
+    if (!scrollTargetAnnotation) {
+      return;
+    }
+    if (handledScrollTargetRef.current === scrollTargetAnnotation) {
+      return;
+    }
     const ann = annotationsRef.current.find((a) => a.id === scrollTargetAnnotation.id);
-    if (!ann) return;
+    if (!ann) {
+      return;
+    }
     const itemId = filePathToItemId.get(ann.filePath);
     const handle = viewerRef.current;
-    if (itemId == null || handle == null) return;
+    if (itemId == null || handle == null) {
+      return;
+    }
     // A comment made in a Markdown preview lives in the preview; a line
     // comment lives in the source diff. Switch first; this runs again once
     // the item swapped.
@@ -3872,14 +5018,21 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const jump = () => {
       raf = requestAnimationFrame(() => {
         const viewer = viewerRef.current;
-        if (viewer == null) return;
-        if (isFile) viewer.scrollTo({ type: 'item', id: itemId, align: 'start' });
-        else viewer.scrollTo({ type: 'range', id: itemId, range });
+        if (viewer == null) {
+          return;
+        }
+        if (isFile) {
+          viewer.scrollTo({ type: 'item', id: itemId, align: 'start' });
+        } else {
+          viewer.scrollTo({ type: 'range', id: itemId, range });
+        }
         revealOnArrival(itemId);
       });
     };
     const stopOpening = revealClosedLines(itemId, ann, range, jump);
-    if (!stopOpening) jump();
+    if (!stopOpening) {
+      jump();
+    }
     return () => {
       stopOpening?.();
       cancelAnimationFrame(raf);
@@ -3895,9 +5048,13 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const jumpChange = useStableCallback((direction: 'next' | 'prev'): boolean => {
     const handle = viewerRef.current;
     const viewer = handle?.getInstance();
-    if (handle == null || viewer == null) return false;
+    if (handle == null || viewer == null) {
+      return false;
+    }
     const container = viewer.getContainerElement() ?? scrollRef.current;
-    if (container == null) return false;
+    if (container == null) {
+      return false;
+    }
     const view = container.getBoundingClientRect();
     const scrolled = viewer.getScrollTop();
     const readingLine = readingLineFor(view, direction, {
@@ -3907,40 +5064,72 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
     const renderedElements = new Map<string, HTMLElement>();
     for (const rendered of viewer.getRenderedItems()) {
-      if (rendered.type === 'diff' && rendered.element != null) renderedElements.set(rendered.id, rendered.element);
+      if (rendered.type === 'diff' && rendered.element != null) {
+        renderedElements.set(rendered.id, rendered.element);
+      }
     }
     let firstRendered = Infinity;
     orderedItemIds.forEach((id, index) => {
-      if (renderedElements.has(id) && index < firstRendered) firstRendered = index;
+      if (renderedElements.has(id) && index < firstRendered) {
+        firstRendered = index;
+      }
     });
 
-    const spots: Array<{ itemId: string; change: DiffChange; placement: ChangePlacement; el: HTMLElement | null }> = [];
+    const spots: {
+      itemId: string;
+      change: DiffChange;
+      placement: ChangePlacement;
+      el: HTMLElement | null;
+    }[] = [];
     orderedItemIds.forEach((itemId, index) => {
       const item = handle.getItem(itemId);
-      if (item == null || item.type !== 'diff' || item.collapsed === true) return;
+      if (item == null || item.type !== 'diff' || item.collapsed === true) {
+        return;
+      }
       const changes = listDiffChanges(item.fileDiff?.hunks);
-      if (changes.length === 0) return;
+      if (changes.length === 0) {
+        return;
+      }
       const element = renderedElements.get(itemId);
       let rows: { min: number; max: number } | null | undefined;
       for (const change of changes) {
         if (element == null) {
-          spots.push({ itemId, change, placement: index < firstRendered ? 'before' : 'after', el: null });
+          spots.push({
+            itemId,
+            change,
+            placement: index < firstRendered ? 'before' : 'after',
+            el: null,
+          });
           continue;
         }
         const el = findChangeElement(element, change);
         if (el != null) {
-          spots.push({ itemId, change, placement: placementOf(el.getBoundingClientRect(), readingLine), el });
+          spots.push({
+            itemId,
+            change,
+            placement: placementOf(el.getBoundingClientRect(), readingLine),
+            el,
+          });
           continue;
         }
         // A row of a rendered file outside its rendered lines.
-        if (rows === undefined) rows = renderedUnifiedRange(element);
-        const placement: ChangePlacement = rows != null
-          ? (change.unifiedIndex < rows.min ? 'before' : 'after')
-          : (element.getBoundingClientRect().bottom <= readingLine ? 'before' : 'after');
+        if (rows === undefined) {
+          rows = renderedUnifiedRange(element);
+        }
+        const placement: ChangePlacement =
+          rows != null
+            ? change.unifiedIndex < rows.min
+              ? 'before'
+              : 'after'
+            : element.getBoundingClientRect().bottom <= readingLine
+              ? 'before'
+              : 'after';
         spots.push({ itemId, change, placement, el: null });
       }
     });
-    if (spots.length === 0) return false;
+    if (spots.length === 0) {
+      return false;
+    }
 
     const cursor = changeCursorRef.current;
     let current: number | null = null;
@@ -3949,11 +5138,19 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
         (spot) => spot.itemId === cursor.itemId && spot.change.unifiedIndex === cursor.unifiedIndex,
       );
       const rect = index === -1 ? null : spots[index].el?.getBoundingClientRect();
-      if (rect && rect.bottom > view.top && rect.top < view.bottom) current = index;
+      if (rect && rect.bottom > view.top && rect.top < view.bottom) {
+        current = index;
+      }
     }
-    const target = resolveChangeJump(spots.map((spot) => spot.placement), direction, current);
+    const target = resolveChangeJump(
+      spots.map((spot) => spot.placement),
+      direction,
+      current,
+    );
     // No change that way: leave the key to anyone else.
-    if (target == null) return false;
+    if (target == null) {
+      return false;
+    }
     const spot = spots[target];
     changeCursorRef.current = { itemId: spot.itemId, unifiedIndex: spot.change.unifiedIndex };
     handle.scrollTo({
@@ -3967,7 +5164,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   });
 
   useEffect(() => {
-    if (!isActive || readOnly || commentOnly) return;
+    if (!isActive || readOnly || commentOnly) {
+      return;
+    }
     const handler = (e: KeyboardEvent) => {
       // composedPath()[0] pierces shadow DOM: window-level e.target retargets
       // to the shadow HOST (e.g. <diffs-container>), which would hide a
@@ -3979,22 +5178,29 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
           el.tagName === 'TEXTAREA' ||
           el.tagName === 'SELECT' ||
           el.isContentEditable)
-      )
+      ) {
         return;
+      }
       // N / Shift+N — the next / previous change (the only Shift key here).
       const changeDirection = changeJumpDirection(e);
       if (changeDirection) {
-        if (jumpChange(changeDirection)) e.preventDefault();
+        if (jumpChange(changeDirection)) {
+          e.preventDefault();
+        }
         return;
       }
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (orderedItemIds.length === 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      if (orderedItemIds.length === 0) {
+        return;
+      }
 
       // The item the user is currently reading (active-file tracking).
       const currentId = visibleFileRef.current
-        ? filePathToItemId.get(visibleFileRef.current) ?? null
+        ? (filePathToItemId.get(visibleFileRef.current) ?? null)
         : null;
-      const currentPath = currentId ? itemIdToFilePath.get(currentId) ?? null : null;
+      const currentPath = currentId ? (itemIdToFilePath.get(currentId) ?? null) : null;
 
       // x — collapse/expand the current file.
       if (e.key === 'x' && currentId) {
@@ -4009,13 +5215,14 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       // just collapsed), falling back to the nearest one after it.
       if (e.key === 'z') {
         const collapsedIds = orderedItemIds.filter((id) => isItemCollapsed(id));
-        if (collapsedIds.length === 0) return;
+        if (collapsedIds.length === 0) {
+          return;
+        }
         e.preventDefault();
         const currentIdx = currentId ? orderedItemIds.indexOf(currentId) : -1;
         const target =
-          [...collapsedIds]
-            .reverse()
-            .find((id) => orderedItemIds.indexOf(id) <= currentIdx) ?? collapsedIds[0];
+          [...collapsedIds].reverse().find((id) => orderedItemIds.indexOf(id) <= currentIdx) ??
+          collapsedIds[0];
         toggleItemCollapsed(target);
         scrollToItem(target);
         return;
@@ -4028,7 +5235,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       if (e.key === 'c' && currentPath && onAddFileCommentForFile) {
         e.preventDefault();
         const btn = fileCommentButtonRefs.current.get(currentPath);
-        if (btn?.isConnected) setFileCommentAnchor({ el: btn, filePath: currentPath });
+        if (btn?.isConnected) {
+          setFileCommentAnchor({ el: btn, filePath: currentPath });
+        }
         return;
       }
 
@@ -4041,19 +5250,26 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
       // a — stage/unstage the current file (per-file gate: never a committed
       // file in since-base mode).
-      if (e.key === 'a' && currentPath && (canStagePath ? canStagePath(currentPath) : canStageFiles)) {
+      if (
+        e.key === 'a' &&
+        currentPath &&
+        (canStagePath ? canStagePath(currentPath) : canStageFiles)
+      ) {
         e.preventDefault();
         onStage?.(currentPath);
         return;
       }
 
-      if (e.key !== '[' && e.key !== ']') return;
+      if (e.key !== '[' && e.key !== ']') {
+        return;
+      }
       e.preventDefault();
 
       const currentIdx = currentId ? orderedItemIds.indexOf(currentId) : -1;
       let targetIdx: number;
       if (e.key === ']') {
-        targetIdx = currentIdx < orderedItemIds.length - 1 ? currentIdx + 1 : orderedItemIds.length - 1;
+        targetIdx =
+          currentIdx < orderedItemIds.length - 1 ? currentIdx + 1 : orderedItemIds.length - 1;
       } else {
         targetIdx = currentIdx > 0 ? currentIdx - 1 : 0;
       }
@@ -4082,9 +5298,10 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
   // --- Markdown view: the editing file, and the file a view key acts on ------
 
-  const editingFilePath = editSession.editingItemId != null
-    ? itemIdToFilePath.get(editSession.editingItemId) ?? null
-    : null;
+  const editingFilePath =
+    editSession.editingItemId != null
+      ? (itemIdToFilePath.get(editSession.editingItemId) ?? null)
+      : null;
   const onEditingFileChange = markdownPreview?.onEditingFileChange;
   useEffect(() => {
     onEditingFileChange?.(editingFilePath);
@@ -4096,13 +5313,17 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const resolveViewTarget = useStableCallback((): string | null => {
     const viewer = viewerRef.current?.getInstance();
     const isPreviewable = markdownPreviewRef.current?.isPreviewable;
-    if (viewer == null || !isPreviewable) return null;
+    if (viewer == null || !isPreviewable) {
+      return null;
+    }
     // Only files in the viewport count (rendered items include overscan), so
     // P never switches a file the person cannot see.
     const container = viewer.getContainerElement();
     const view = container?.getBoundingClientRect();
     const rendered = viewer.getRenderedItems().filter((item) => {
-      if (!view) return true;
+      if (!view) {
+        return true;
+      }
       const rect = item.element.getBoundingClientRect();
       return rect.bottom > view.top + 1 && rect.top < view.bottom - 1;
     });
@@ -4114,7 +5335,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
     const active = document.activeElement;
     if (active && active !== document.body) {
       const holder = rendered.find((item) => item.element.contains(active));
-      if (holder) return markdownPathOf(holder.id);
+      if (holder) {
+        return markdownPathOf(holder.id);
+      }
     }
     // 2. The file under the pointer.
     const pointer = pointerRef.current;
@@ -4123,18 +5346,24 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
         const rect = item.element.getBoundingClientRect();
         return pointer.y >= rect.top && pointer.y < rect.bottom;
       });
-      if (under) return markdownPathOf(under.id);
+      if (under) {
+        return markdownPathOf(under.id);
+      }
     }
     // 3. The top-most Markdown file in the viewport.
     for (const item of rendered) {
       const path = markdownPathOf(item.id);
-      if (path) return path;
+      if (path) {
+        return path;
+      }
     }
     return null;
   });
   const registerViewTarget = markdownPreview?.registerViewTarget;
   useEffect(() => {
-    if (!registerViewTarget) return;
+    if (!registerViewTarget) {
+      return;
+    }
     registerViewTarget(resolveViewTarget);
     return () => registerViewTarget(null);
   }, [registerViewTarget, resolveViewTarget]);
@@ -4144,214 +5373,289 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   const fileHeaderInputs = useMemo(
     () => ({}),
     [
-      itemIdToFilePath, itemIdToFile, markdownPreview, previewItemIds, fileCommentsByPath, renderImagePreview, editEnabled,
-      editSession.editingItemId, measuredHeaderItemIds, compactTouchLayout, headerKeepsFolder, readOnly, commentOnly, fileOpenIn,
-      viewedFiles, generatedFiles, onToggleViewed, showViewedControls, stagedFiles, stagingFile, onStage, canStagePath,
-      canStageFiles, showStageControls, stageError, onAddFileCommentForFile, hostFileNotesByPath, renderPackageChanges,
-      selectedAnnotationId, onSelectAnnotation, onEditAnnotation, onDeleteAnnotation, explainHandler, agentFindingSources,
+      itemIdToFilePath,
+      itemIdToFile,
+      markdownPreview,
+      previewItemIds,
+      fileCommentsByPath,
+      renderImagePreview,
+      editEnabled,
+      editSession.editingItemId,
+      measuredHeaderItemIds,
+      compactTouchLayout,
+      headerKeepsFolder,
+      readOnly,
+      commentOnly,
+      fileOpenIn,
+      viewedFiles,
+      generatedFiles,
+      onToggleViewed,
+      showViewedControls,
+      stagedFiles,
+      stagingFile,
+      onStage,
+      canStagePath,
+      canStageFiles,
+      showStageControls,
+      stageError,
+      onAddFileCommentForFile,
+      hostFileNotesByPath,
+      renderPackageChanges,
+      selectedAnnotationId,
+      onSelectAnnotation,
+      onEditAnnotation,
+      onDeleteAnnotation,
+      explainHandler,
+      agentFindingSources,
       isAILoading,
     ],
   );
   const renderCustomHeader = useStableCallback((item: CodeViewItem<DiffAnnotationMetadata>) => (
-    <FileHeaderSlot item={item} version={item.version ?? 0} inputs={fileHeaderInputs} render={renderFileHeaderContent} />
+    <FileHeaderSlot
+      item={item}
+      version={item.version ?? 0}
+      inputs={fileHeaderInputs}
+      render={renderFileHeaderContent}
+    />
   ));
 
-  const renderFileHeaderContent = useStableCallback((item: CodeViewItem<DiffAnnotationMetadata>, settled: boolean) => {
-    if (item.type !== 'diff') return null;
-    const filePath = itemIdToFilePath.get(item.id);
-    if (filePath == null) return null;
-    // Resolve by item id (NOT files.find by path): duplicate display paths each
-    // have their own DiffFile, and a path lookup would render the FIRST file's
-    // stats on every duplicate's header.
-    const file = itemIdToFile.get(item.id);
-    if (file == null) return null;
+  const renderFileHeaderContent = useStableCallback(
+    (item: CodeViewItem<DiffAnnotationMetadata>, settled: boolean) => {
+      if (item.type !== 'diff') {
+        return null;
+      }
+      const filePath = itemIdToFilePath.get(item.id);
+      if (filePath == null) {
+        return null;
+      }
+      // Resolve by item id (NOT files.find by path): duplicate display paths each
+      // have their own DiffFile, and a path lookup would render the FIRST file's
+      // stats on every duplicate's header.
+      const file = itemIdToFile.get(item.id);
+      if (file == null) {
+        return null;
+      }
 
-    const collapsed = item.collapsed === true;
-    const previewControl = markdownPreview;
-    const previewable = !!previewControl && previewControl.isPreviewable(file);
-    const previewed = previewable && previewItemIdsRef.current.has(item.id);
-    const allFileComments = fileCommentsByPath.get(filePath) ?? [];
-    // Comments made in the preview are highlighted in it.
-    const fileComments = previewed ? allFileComments.filter((comment) => !comment.markdownPreview) : allFileComments;
-    const isOversizedStub = isOversizedReviewStubPatch(file.patch);
-    const isBinaryNotice = !isOversizedStub && isContentlessBinaryPatch(file.patch);
-    const notice = isOversizedStub || isBinaryNotice ? null : changeNotice(file.patch);
-    const remeasure = () => refreshItem(item.id);
-    const imagePreview = !collapsed && renderImagePreview && isImagePreviewCandidate(file.patch, file.path, file.oldPath)
-      ? renderImagePreview({
-          file,
-          fallback: isOversizedStub
-            ? <OversizedFileNotice onHeightChange={remeasure} />
-            : isBinaryNotice ? <BinaryFileNotice onHeightChange={remeasure} /> : null,
-          tooLargeFallback: isOversizedStub ? <OversizedFileNotice onHeightChange={remeasure} /> : undefined,
-          onHeightChange: remeasure,
-        })
-      : null;
-    // Edit-to-suggestion affordance (flag-gated). Slot portals republish on
-    // updateItem BEFORE React commits state, so read the session's refs.
-    const isEditingThis = editEnabled && editSession.editingItemIdRef.current === item.id;
-    const editDisabledReason = editEnabled
-      ? (previewed ? 'Switch to Source to edit this file' : editSession.editUnavailableRef.current.get(filePath) ?? null)
-      : null;
+      const collapsed = item.collapsed === true;
+      const previewControl = markdownPreview;
+      const previewable = !!previewControl && previewControl.isPreviewable(file);
+      const previewed = previewable && previewItemIdsRef.current.has(item.id);
+      const allFileComments = fileCommentsByPath.get(filePath) ?? [];
+      // Comments made in the preview are highlighted in it.
+      const fileComments = previewed
+        ? allFileComments.filter((comment) => !comment.markdownPreview)
+        : allFileComments;
+      const isOversizedStub = isOversizedReviewStubPatch(file.patch);
+      const isBinaryNotice = !isOversizedStub && isContentlessBinaryPatch(file.patch);
+      const notice = isOversizedStub || isBinaryNotice ? null : changeNotice(file.patch);
+      const remeasure = () => refreshItem(item.id);
+      const imagePreview =
+        !collapsed &&
+        renderImagePreview &&
+        isImagePreviewCandidate(file.patch, file.path, file.oldPath)
+          ? renderImagePreview({
+              file,
+              fallback: isOversizedStub ? (
+                <OversizedFileNotice onHeightChange={remeasure} />
+              ) : isBinaryNotice ? (
+                <BinaryFileNotice onHeightChange={remeasure} />
+              ) : null,
+              tooLargeFallback: isOversizedStub ? (
+                <OversizedFileNotice onHeightChange={remeasure} />
+              ) : undefined,
+              onHeightChange: remeasure,
+            })
+          : null;
+      // Edit-to-suggestion affordance (flag-gated). Slot portals republish on
+      // updateItem BEFORE React commits state, so read the session's refs.
+      const isEditingThis = editEnabled && editSession.editingItemIdRef.current === item.id;
+      const editDisabledReason = editEnabled
+        ? previewed
+          ? 'Switch to Source to edit this file'
+          : (editSession.editUnavailableRef.current.get(filePath) ?? null)
+        : null;
 
-    return (
-      <div
-        className="flex flex-col"
-        // Image-preview items report their real header height to the
-        // virtualizer (see syncHeaderMetrics); other headers are fixed height.
-        ref={imagePreviewItemIdsRef.current.has(item.id) ? getHeaderMeasureRef(item.id) : undefined}
-      >
-        <FileHeader
-        compactTouchLayout={compactTouchLayout}
-        keepsFolder={headerKeepsFolder}
-        readOnly={readOnly || commentOnly || !settled}
-        openIn={fileOpenIn?.(filePath)}
-        filePath={filePath}
-        patch={file.patch}
-        // Read at the click: this file's picked lines (a selection or the
-        // picked comment's, both painted as selectedLines), else its first change.
-        openInLine={() => {
-          const picked = selectedLinesRef.current;
-          return openInLineForDiff(file.patch, picked?.id === item.id ? picked.range : null);
-        }}
-        status={file.status}
-        oldPath={file.oldPath}
-        onEditFile={editEnabled ? () => editSession.startEdit(item.id) : undefined}
-        isEditing={isEditingThis}
-        editDisabledReason={editDisabledReason}
-        isViewed={viewedFiles?.has(filePath)}
-        isGenerated={generatedFiles?.has(filePath) === true}
-        isTest={fileKind(filePath, generatedFiles) === 'test'}
-        renderMarkdownView={previewable
-          ? (fit) => previewControl!.renderViewControl({ file, ...fit })
-          : imagePreview && renderImageViewControl
-          ? (fit) => renderImageViewControl({ file, ...fit })
-          : undefined}
-        onToggleViewed={onToggleViewed ? () => handleToggleViewedAndCollapse(filePath, item.id) : undefined}
-        showViewedControl={showViewedControls}
-        viewedKeyHint={!readOnly && !commentOnly}
-        isStaged={stagedFiles?.has(filePath)}
-        isStaging={stagingFile === filePath}
-        onStage={onStage ? () => onStage(filePath) : undefined}
-        canStage={canStagePath ? canStagePath(filePath) : canStageFiles}
-        showStageControl={showStageControls}
-        stageError={stagingFile === filePath ? stageError : null}
-        onFileComment={onAddFileCommentForFile ? (anchorEl) => handleFileComment(filePath, anchorEl) : undefined}
-        // Eager registration so the `c` shortcut can anchor the popover for a
-        // file whose button was never clicked. Detach (null) deletes the entry
-        // — React detaches the old ref before attaching the new one in the
-        // same commit, so a slot republish never leaves the map stale.
-        fileCommentButtonRef={
-          onAddFileCommentForFile
-            ? (el) => {
-                if (el) fileCommentButtonRefs.current.set(filePath, el);
-                else fileCommentButtonRefs.current.delete(filePath);
-              }
-            : undefined
-        }
-        collapseToggle={
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleItemCollapsed(item.id);
+      return (
+        <div
+          className='flex flex-col'
+          // Image-preview items report their real header height to the
+          // virtualizer (see syncHeaderMetrics); other headers are fixed height.
+          ref={
+            imagePreviewItemIdsRef.current.has(item.id) ? getHeaderMeasureRef(item.id) : undefined
+          }>
+          <FileHeader
+            compactTouchLayout={compactTouchLayout}
+            keepsFolder={headerKeepsFolder}
+            readOnly={readOnly || commentOnly || !settled}
+            openIn={fileOpenIn?.(filePath)}
+            filePath={filePath}
+            patch={file.patch}
+            // Read at the click: this file's picked lines (a selection or the
+            // picked comment's, both painted as selectedLines), else its first change.
+            openInLine={() => {
+              const picked = selectedLinesRef.current;
+              return openInLineForDiff(file.patch, picked?.id === item.id ? picked.range : null);
             }}
-            data-pn-touch-target={compactTouchLayout || undefined}
-            data-pn-touch-target-icon={compactTouchLayout || undefined}
-            className="flex items-center justify-center w-6 h-6 rounded hover:bg-foreground/10 transition-colors flex-shrink-0"
-            title={collapsed ? 'Expand diff' : 'Collapse diff'}
-            data-file-collapse-toggle={collapsed ? 'collapsed' : 'expanded'}
-          >
-            <svg
-              className={`w-3 h-3 transition-transform ${collapsed ? '' : 'rotate-90'}`}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        }
-        onCollapseToggle={() => toggleItemCollapsed(item.id)}
-        semantic={(() => {
-          const semState = semStateRef.current.get(item.id);
-          if (!semState || !semanticEnabledRef.current) return undefined;
-          return { state: semState, onToggle: () => toggleInPlace(item.id, semState.status !== 'semantic') };
-        })()}
-        />
-        {/* A collapsed generated file must read as an intentional fold, never
+            status={file.status}
+            oldPath={file.oldPath}
+            onEditFile={editEnabled ? () => editSession.startEdit(item.id) : undefined}
+            isEditing={isEditingThis}
+            editDisabledReason={editDisabledReason}
+            isViewed={viewedFiles?.has(filePath)}
+            isGenerated={generatedFiles?.has(filePath) === true}
+            isTest={fileKind(filePath, generatedFiles) === 'test'}
+            renderMarkdownView={
+              previewable
+                ? (fit) => previewControl!.renderViewControl({ file, ...fit })
+                : imagePreview && renderImageViewControl
+                  ? (fit) => renderImageViewControl({ file, ...fit })
+                  : undefined
+            }
+            onToggleViewed={
+              onToggleViewed ? () => handleToggleViewedAndCollapse(filePath, item.id) : undefined
+            }
+            showViewedControl={showViewedControls}
+            viewedKeyHint={!readOnly && !commentOnly}
+            isStaged={stagedFiles?.has(filePath)}
+            isStaging={stagingFile === filePath}
+            onStage={onStage ? () => onStage(filePath) : undefined}
+            canStage={canStagePath ? canStagePath(filePath) : canStageFiles}
+            showStageControl={showStageControls}
+            stageError={stagingFile === filePath ? stageError : null}
+            onFileComment={
+              onAddFileCommentForFile
+                ? (anchorEl) => handleFileComment(filePath, anchorEl)
+                : undefined
+            }
+            // Eager registration so the `c` shortcut can anchor the popover for a
+            // file whose button was never clicked. Detach (null) deletes the entry
+            // — React detaches the old ref before attaching the new one in the
+            // same commit, so a slot republish never leaves the map stale.
+            fileCommentButtonRef={
+              onAddFileCommentForFile
+                ? (el) => {
+                    if (el) {
+                      fileCommentButtonRefs.current.set(filePath, el);
+                    } else {
+                      fileCommentButtonRefs.current.delete(filePath);
+                    }
+                  }
+                : undefined
+            }
+            collapseToggle={
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleItemCollapsed(item.id);
+                }}
+                data-pn-touch-target={compactTouchLayout || undefined}
+                data-pn-touch-target-icon={compactTouchLayout || undefined}
+                className='flex items-center justify-center w-6 h-6 rounded hover:bg-foreground/10 transition-colors flex-shrink-0'
+                title={collapsed ? 'Expand diff' : 'Collapse diff'}
+                data-file-collapse-toggle={collapsed ? 'collapsed' : 'expanded'}>
+                <svg
+                  className={`w-3 h-3 transition-transform ${collapsed ? '' : 'rotate-90'}`}
+                  fill='none'
+                  viewBox='0 0 24 24'
+                  stroke='currentColor'
+                  strokeWidth={2}>
+                  <path strokeLinecap='round' strokeLinejoin='round' d='M9 5l7 7-7 7' />
+                </svg>
+              </button>
+            }
+            onCollapseToggle={() => toggleItemCollapsed(item.id)}
+            semantic={(() => {
+              const semState = semStateRef.current.get(item.id);
+              if (!semState || !semanticEnabledRef.current) {
+                return undefined;
+              }
+              return {
+                state: semState,
+                onToggle: () => toggleInPlace(item.id, semState.status !== 'semantic'),
+              };
+            })()}
+          />
+          {/* A collapsed generated file must read as an intentional fold, never
             a failed render: an explicit placeholder strip with the counts,
             clickable through the SAME toggle funnel as the chevron. */}
-        {collapsed && generatedFiles?.has(filePath) === true && (
-          <GeneratedFileNotice
-            additions={file.additions}
-            deletions={file.deletions}
-            onExpand={() => toggleItemCollapsed(item.id)}
-            onHeightChange={() => refreshItem(item.id)}
-          />
-        )}
-        {/* A hunkless image chunk previews its Before/After images (#1598)
+          {collapsed && generatedFiles?.has(filePath) === true && (
+            <GeneratedFileNotice
+              additions={file.additions}
+              deletions={file.deletions}
+              onExpand={() => toggleItemCollapsed(item.id)}
+              onHeightChange={() => refreshItem(item.id)}
+            />
+          )}
+          {/* A hunkless image chunk previews its Before/After images (#1598)
             when the host opts in; the notices below are its fallback. */}
-        {imagePreview}
-        {/* Package changes under a manifest's header. A lockfile's card stays
+          {imagePreview}
+          {/* Package changes under a manifest's header. A lockfile's card stays
             visible while the file is folded (lockfiles seed collapsed as
             generated files): the card is the readable part of it. */}
-        {renderPackageChanges && (!collapsed || packageFileKind(filePath)?.role === 'lockfile') && packageFileKind(filePath)
-          ? renderPackageChanges({ file, onHeightChange: remeasure })
-          : null}
-        {/* Files over the review size cap arrive as a contents-free stub, so
+          {renderPackageChanges &&
+          (!collapsed || packageFileKind(filePath)?.role === 'lockfile') &&
+          packageFileKind(filePath)
+            ? renderPackageChanges({ file, onHeightChange: remeasure })
+            : null}
+          {/* Files over the review size cap arrive as a contents-free stub, so
             Pierre renders nothing below the header. Explain why rather than
             leaving a bare header that reads as a broken diff. */}
-        {!collapsed && !imagePreview && isOversizedStub && (
-          <OversizedFileNotice onHeightChange={() => refreshItem(item.id)} />
-        )}
-        {/* The general fallback under that specific case: any OTHER hunkless
+          {!collapsed && !imagePreview && isOversizedStub && (
+            <OversizedFileNotice onHeightChange={() => refreshItem(item.id)} />
+          )}
+          {/* The general fallback under that specific case: any OTHER hunkless
             binary chunk draws nothing either. Gated on the marker so a
             marker-carrying stub is explained exactly once, by the line above. */}
-        {!collapsed && !imagePreview && isBinaryNotice && (
-          <BinaryFileNotice onHeightChange={() => refreshItem(item.id)} />
-        )}
-        {!collapsed && !imagePreview && notice && <ChangeNotice text={notice} onHeightChange={() => refreshItem(item.id)} />}
-        {/* EXPERIMENTAL edit-session HUD: session controls + state in a slim
+          {!collapsed && !imagePreview && isBinaryNotice && (
+            <BinaryFileNotice onHeightChange={() => refreshItem(item.id)} />
+          )}
+          {!collapsed && !imagePreview && notice && (
+            <ChangeNotice text={notice} onHeightChange={() => refreshItem(item.id)} />
+          )}
+          {/* EXPERIMENTAL edit-session HUD: session controls + state in a slim
             strip below the header, above the file content. Appears/disappears
             with session start/end, which both go through a version-bumped
             updateItem, so the slot height is re-measured on each transition. */}
-        {isEditingThis && (
-          <EditSessionHud
-            onComplete={editSession.completeEdit}
-            onCancel={editSession.cancelEdit}
-            dirtyStore={editSession.dirtyStore}
-          />
-        )}
-        {/* The host's notes on the whole file (the PR page: others' comments on it), above the person's own, shown
+          {isEditingThis && (
+            <EditSessionHud
+              onComplete={editSession.completeEdit}
+              onCancel={editSession.cancelEdit}
+              dirtyStore={editSession.dirtyStore}
+            />
+          )}
+          {/* The host's notes on the whole file (the PR page: others' comments on it), above the person's own, shown
             only when the file is expanded. The header is measured while a file has any (measuredHeaderItemIds). */}
-        {!collapsed && (hostFileNotesByPathRef.current.get(filePath) ?? []).map((note) => (
-          <div key={note.id} data-host-file-note={note.id}>{note.render()}</div>
-        ))}
-        {/* File-scoped comments live in the header (below the path), shown only
+          {!collapsed &&
+            (hostFileNotesByPathRef.current.get(filePath) ?? []).map((note) => (
+              <div key={note.id} data-host-file-note={note.id}>
+                {note.render()}
+              </div>
+            ))}
+          {/* File-scoped comments live in the header (below the path), shown only
             when the file is expanded. They ride the sticky header — fine for a
             short guide note; long ones scroll within the banner. */}
-        {!collapsed && fileComments.length > 0 && (
-          <FileCommentBanner
-            comments={fileComments}
-            selectedAnnotationId={selectedAnnotationId}
-            onSelect={onSelectAnnotation}
-            onEdit={onEditAnnotation}
-            onDelete={onDeleteAnnotation}
-            onExplain={explainHandler}
-            agentFindingSources={agentFindingSources}
-            explainDisabled={isAILoading}
-            // Re-measure the item when a comment expands/collapses/edits — the
-            // custom-header height isn't auto-observed, so without this the
-            // content below would overlap until an unrelated refresh.
-            onHeightChange={() => refreshItem(item.id)}
-          />
-        )}
-        {/* The rendered Markdown, in place of the (hunkless) diff rows. */}
-        {!collapsed && previewed && previewControl!.render({ file, onHeightChange: remeasure })}
-      </div>
-    );
-  });
+          {!collapsed && fileComments.length > 0 && (
+            <FileCommentBanner
+              comments={fileComments}
+              selectedAnnotationId={selectedAnnotationId}
+              onSelect={onSelectAnnotation}
+              onEdit={onEditAnnotation}
+              onDelete={onDeleteAnnotation}
+              onExplain={explainHandler}
+              agentFindingSources={agentFindingSources}
+              explainDisabled={isAILoading}
+              // Re-measure the item when a comment expands/collapses/edits — the
+              // custom-header height isn't auto-observed, so without this the
+              // content below would overlap until an unrelated refresh.
+              onHeightChange={() => refreshItem(item.id)}
+            />
+          )}
+          {/* The rendered Markdown, in place of the (hunkless) diff rows. */}
+          {!collapsed && previewed && previewControl!.render({ file, onHeightChange: remeasure })}
+        </div>
+      );
+    },
+  );
 
   // Pass-through allowlist only (CODE_VIEW_DIFF_OPTION_KEYS). hunkSeparators,
   // stickyHeaders, itemMetrics, and the selection callbacks are CodeView-level
@@ -4365,7 +5669,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // (fontPx * 1.5) or virtualization/scroll estimates drift. With no custom
   // size, Pierre's default lineHeight estimate is correct — leave it unset.
   const customLineHeight = useMemo(() => {
-    if (!fontSize) return undefined;
+    if (!fontSize) {
+      return undefined;
+    }
     const px = parseFloat(fontSize);
     return Number.isFinite(px) && px > 0 ? Math.round(px * 1.5) : undefined;
   }, [fontSize]);
@@ -4374,20 +5680,27 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // as the PR page draws): the header is that much taller from the first layout, so measuring it finds nothing to fix
   // and the file is not drawn a second time. Otherwise 0, and the measured header height covers them.
   const hostHeaderExtra = useMemo(() => {
-    if (hostFileNotes.length === 0 || files.length === 0) return 0;
+    if (hostFileNotes.length === 0 || files.length === 0) {
+      return 0;
+    }
     let shared: number | null = null;
     for (const file of files) {
       const notes = hostFileNotesByPath.get(file.path) ?? [];
-      if (notes.some((note) => note.height === undefined)) return 0;
+      if (notes.some((note) => note.height === undefined)) {
+        return 0;
+      }
       const sum = notes.reduce((total, note) => total + note.height!, 0);
-      if (shared !== null && sum !== shared) return 0;
+      if (shared !== null && sum !== shared) {
+        return 0;
+      }
       shared = sum;
     }
     return shared ?? 0;
   }, [hostFileNotes, hostFileNotesByPath, files]);
   const itemMetrics = useMemo<Partial<VirtualFileMetrics>>(
     () => ({
-      diffHeaderHeight: (compactTouchLayout ? COMPACT_FILE_HEADER_HEIGHT : FILE_HEADER_HEIGHT) + hostHeaderExtra,
+      diffHeaderHeight:
+        (compactTouchLayout ? COMPACT_FILE_HEADER_HEIGHT : FILE_HEADER_HEIGHT) + hostHeaderExtra,
       // The 32 is the line-info row's; a simple one's height is the library's own.
       ...(hunkSeparators === 'line-info' && { hunkSeparatorHeight: separatorHeight }),
       // Counted, every open file was laid out 8px taller per gap than it is. In a box as tall as the layout the rows
@@ -4445,7 +5758,9 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
       // leadingHeight reserves space for the leading-content portal (commit
       // description card) so items start below it and it scrolls with them.
       // Scrolling with the page, the box around the viewer holds the padding: rows laid out edge to edge have no slack to float in.
-      layout: scrollsWithPage ? { gap: 0, paddingTop: 0, paddingBottom: 0 } : { gap: 0, paddingTop: leadingHeight, paddingBottom: 8 },
+      layout: scrollsWithPage
+        ? { gap: 0, paddingTop: 0, paddingBottom: 0 }
+        : { gap: 0, paddingTop: leadingHeight, paddingBottom: 8 },
       itemMetrics,
       // Opt-in safety net for the hand-maintained itemMetrics above: Pierre
       // compares its virtualization estimates against measured DOM heights and
@@ -4532,12 +5847,16 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
   // items outside the window too, once CodeView has run its reset.
   const lastItemMetricsRef = useRef(itemMetrics);
   useEffect(() => {
-    if (lastItemMetricsRef.current === itemMetrics) return;
+    if (lastItemMetricsRef.current === itemMetrics) {
+      return;
+    }
     lastItemMetricsRef.current = itemMetrics;
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
         appliedHeaderMetricsRef.current = new WeakMap();
-        for (const itemId of headerMetricsInstancesRef.current.keys()) syncHeaderMetrics(itemId);
+        for (const itemId of headerMetricsInstancesRef.current.keys()) {
+          syncHeaderMetrics(itemId);
+        }
       });
     });
     return () => cancelAnimationFrame(frame);
@@ -4545,13 +5864,15 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
   const reviewState = useReviewStateOptional();
   const steadyReviewStateRef = useRef(reviewState);
-  if (!reviewStateMatchesIgnoringFocus(steadyReviewStateRef.current, reviewState)) steadyReviewStateRef.current = reviewState;
+  if (!reviewStateMatchesIgnoringFocus(steadyReviewStateRef.current, reviewState)) {
+    steadyReviewStateRef.current = reviewState;
+  }
   const steadyReviewState = steadyReviewStateRef.current;
 
   // After all hooks: hold the surface until the worker pool can take the
   // first tokenization wave (≈100-300ms once per session; instant after).
   if (!workerPoolReady) {
-    return <div className="relative h-full" />;
+    return <div className='relative h-full' />;
   }
 
   const codeView = (
@@ -4595,19 +5916,38 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
 
   return (
     <div
-      className="relative h-full"
+      className='relative h-full'
       // The hidden trailing row's room, given back (flushFiles): the next file's header meets the last code row.
       style={flushesFiles && trailingUnread ? { marginBottom: -separatorHeight } : undefined}
       data-history-owner={editSession.editingItemId ? 'edit-session' : undefined}
-      onPointerMove={markdownPreview ? (event) => { pointerRef.current = { x: event.clientX, y: event.clientY }; } : undefined}
-      onPointerLeave={markdownPreview ? () => { pointerRef.current = null; } : undefined}
-    >
+      onPointerMove={
+        markdownPreview
+          ? (event) => {
+              pointerRef.current = { x: event.clientX, y: event.clientY };
+            }
+          : undefined
+      }
+      onPointerLeave={
+        markdownPreview
+          ? () => {
+              pointerRef.current = null;
+            }
+          : undefined
+      }>
       {/* EditProvider only mounts when the experimental flag is on; its
           factory declines attaches until the lazy editor chunk has loaded
           (the chunk loads on first Edit click, never before). */}
       {(() => {
-        const viewer = editEnabled ? <EditProvider createEditor={editSession.createEditor}>{codeView}</EditProvider> : codeView;
-        return steadyReviewState ? <ReviewStateProvider value={steadyReviewState}>{viewer}</ReviewStateProvider> : viewer;
+        const viewer = editEnabled ? (
+          <EditProvider createEditor={editSession.createEditor}>{codeView}</EditProvider>
+        ) : (
+          codeView
+        );
+        return steadyReviewState ? (
+          <ReviewStateProvider value={steadyReviewState}>{viewer}</ReviewStateProvider>
+        ) : (
+          viewer
+        );
       })()}
       {diffOverflow !== 'wrap' && <DiffBottomBar root={scrollEl} />}
       {minimapOn && (
@@ -4632,31 +5972,32 @@ const AllFilesCodeViewBody: React.FC<AllFilesCodeViewProps> = ({
           container at content-top: absolutely positioned children of a scroller
           are part of its scrollable overflow, so the card scrolls away with
           the diff. layout.paddingTop (measured height) keeps items below it. */}
-      {leadingContent && scrollEl &&
+      {leadingContent &&
+        scrollEl &&
         createPortal(
-          <div ref={attachLeadingEl} className="absolute top-0 left-0 right-0">
+          <div ref={attachLeadingEl} className='absolute top-0 left-0 right-0'>
             {leadingContent}
           </div>,
           scrollEl,
         )}
 
       {!readOnly && (
-      <ToolbarHost
-        ref={toolbarHostRef}
-        patch={activePatch}
-        filePath={activeFilePath ?? ''}
-        isFocused={true}
-        onLineSelection={onLineSelection}
-        onAddAnnotation={handleAddAnnotation}
-        onEditAnnotation={onEditAnnotation}
-        aiAvailable={aiAvailable}
-        onAskAI={handleAskAIForActiveFile}
-        isAILoading={isAILoading}
-        onViewAIResponse={onViewAIResponse}
-        aiHistoryMessages={aiHistoryForActiveFile}
-        askOnly={askOnly && !!aiAvailable}
-        selectionActions={selectionActions}
-      />
+        <ToolbarHost
+          ref={toolbarHostRef}
+          patch={activePatch}
+          filePath={activeFilePath ?? ''}
+          isFocused={true}
+          onLineSelection={onLineSelection}
+          onAddAnnotation={handleAddAnnotation}
+          onEditAnnotation={onEditAnnotation}
+          aiAvailable={aiAvailable}
+          onAskAI={handleAskAIForActiveFile}
+          isAILoading={isAILoading}
+          onViewAIResponse={onViewAIResponse}
+          aiHistoryMessages={aiHistoryForActiveFile}
+          askOnly={askOnly && !!aiAvailable}
+          selectionActions={selectionActions}
+        />
       )}
 
       {!readOnly && fileCommentAnchor && onAddFileCommentForFile && (

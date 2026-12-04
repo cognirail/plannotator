@@ -52,35 +52,58 @@ describe('mentionMatches', () => {
   const trigger = (query: string) => ({ query, from: 0, to: query.length + 1 });
 
   test('an empty query offers every user', () => {
-    expect(mentionMatches([marcus, dana], trigger(''), new Set()).map((p) => p.id))
-      .toEqual(['user_1', 'user_2']);
+    expect(mentionMatches([marcus, dana], trigger(''), new Set()).map((p) => p.id)).toEqual([
+      'user_1',
+      'user_2',
+    ]);
   });
 
   test('agents are never taggable in a comment', () => {
-    expect(mentionMatches([marcus, bot], trigger(''), new Set()).map((p) => p.id))
-      .toEqual(['user_1']);
+    expect(mentionMatches([marcus, bot], trigger(''), new Set()).map((p) => p.id)).toEqual([
+      'user_1',
+    ]);
   });
 
   test('a query filters on label OR detail', () => {
-    expect(mentionMatches([marcus, dana], trigger('chen'), new Set()).map((p) => p.id))
-      .toEqual(['user_1']);
-    expect(mentionMatches([marcus, dana], trigger('dana@'), new Set()).map((p) => p.id))
-      .toEqual(['user_2']);
+    expect(mentionMatches([marcus, dana], trigger('chen'), new Set()).map((p) => p.id)).toEqual([
+      'user_1',
+    ]);
+    expect(mentionMatches([marcus, dana], trigger('dana@'), new Set()).map((p) => p.id)).toEqual([
+      'user_2',
+    ]);
   });
 
   test('a host that tags agents says so with `kinds` (the Inbox), and may match on names only', () => {
     const pi = person({ id: 'pi-1', label: 'Pi', detail: 'infra · idle', kind: 'agent' });
-    expect(mentionMatches([marcus, bot, pi], trigger(''), new Set(), ['agent']).map((p) => p.id)).toEqual(['cred_1', 'pi-1']);
-    expect(mentionMatches([marcus, bot, pi], trigger(''), new Set(), ['user', 'agent']).map((p) => p.id)).toEqual(['user_1', 'cred_1', 'pi-1']);
+    expect(
+      mentionMatches([marcus, bot, pi], trigger(''), new Set(), ['agent']).map((p) => p.id),
+    ).toEqual(['cred_1', 'pi-1']);
+    expect(
+      mentionMatches([marcus, bot, pi], trigger(''), new Set(), ['user', 'agent']).map((p) => p.id),
+    ).toEqual(['user_1', 'cred_1', 'pi-1']);
     // "i" is in Pi's detail ("infra · idle") and in the bot's label; with matchDetail false only labels count.
-    expect(mentionMatches([bot, pi], trigger('infra'), new Set(), ['agent']).map((p) => p.id)).toEqual(['pi-1']);
-    expect(mentionMatches([bot, pi], trigger('infra'), new Set(), ['agent'], false).map((p) => p.id)).toEqual([]);
+    expect(
+      mentionMatches([bot, pi], trigger('infra'), new Set(), ['agent']).map((p) => p.id),
+    ).toEqual(['pi-1']);
+    expect(
+      mentionMatches([bot, pi], trigger('infra'), new Set(), ['agent'], false).map((p) => p.id),
+    ).toEqual([]);
   });
 
-  test('a name the host\'s person gave (`alsoKnownAs`) finds the row, even on names only; the row leads with it and the token keeps the label', () => {
-    const pi = person({ id: 'pi-1', label: 'Pi', detail: 'Pi · idle', kind: 'agent', alsoKnownAs: ['Rollback helper'] });
-    expect(mentionMatches([bot, pi], trigger('rollback'), new Set(), ['agent'], false).map((p) => p.id)).toEqual(['pi-1']);
-    expect(mentionMatches([bot, pi], trigger('pi'), new Set(), ['agent'], false).map((p) => p.id)).toEqual(['pi-1']);
+  test("a name the host's person gave (`alsoKnownAs`) finds the row, even on names only; the row leads with it and the token keeps the label", () => {
+    const pi = person({
+      id: 'pi-1',
+      label: 'Pi',
+      detail: 'Pi · idle',
+      kind: 'agent',
+      alsoKnownAs: ['Rollback helper'],
+    });
+    expect(
+      mentionMatches([bot, pi], trigger('rollback'), new Set(), ['agent'], false).map((p) => p.id),
+    ).toEqual(['pi-1']);
+    expect(
+      mentionMatches([bot, pi], trigger('pi'), new Set(), ['agent'], false).map((p) => p.id),
+    ).toEqual(['pi-1']);
     expect(mentionMatches([bot], trigger('rollback'), new Set(), ['agent'], false)).toEqual([]);
     expect(mentionName(pi)).toBe('Rollback helper');
     expect(mentionName(bot)).toBe('Reviewer Agent');
@@ -88,8 +111,9 @@ describe('mentionMatches', () => {
   });
 
   test('someone already tagged in this draft is not offered again', () => {
-    expect(mentionMatches([marcus, dana], trigger(''), new Set(['user_1'])).map((p) => p.id))
-      .toEqual(['user_2']);
+    expect(
+      mentionMatches([marcus, dana], trigger(''), new Set(['user_1'])).map((p) => p.id),
+    ).toEqual(['user_2']);
   });
 });
 
@@ -127,13 +151,31 @@ describe('survivingMentions', () => {
 
   test('with no longer tagged token, a tag survives exactly as the substring rule kept it', () => {
     // The rule before: a token anywhere in the text. Nothing it kept may be dropped.
-    const before = (text: string, tagged: readonly MentionPerson[]) => tagged.filter((p) => text.includes(mentionToken(p)));
+    const before = (text: string, tagged: readonly MentionPerson[]) =>
+      tagged.filter((p) => text.includes(mentionToken(p)));
     const ann = person({ id: 'ann', label: 'Ann' });
     const paren = person({ id: 'p', label: 'Review (Claude Code)' });
-    const texts = ['@Ann你好', '@Annさん', '@Anns', '@Ann2', '@Ann, hi', '(@Ann).', 'cc @Ann', '@Ann🎉', '🎉@Ann🎉', '@Ann_x', 'no tag here', '@Review (Claude Code)x', '@Review (Claude Code).'];
+    const texts = [
+      '@Ann你好',
+      '@Annさん',
+      '@Anns',
+      '@Ann2',
+      '@Ann, hi',
+      '(@Ann).',
+      'cc @Ann',
+      '@Ann🎉',
+      '🎉@Ann🎉',
+      '@Ann_x',
+      'no tag here',
+      '@Review (Claude Code)x',
+      '@Review (Claude Code).',
+    ];
     for (const text of texts) {
       for (const tagged of [[ann], [paren], [ann, paren]]) {
-        expect(survivingMentions(text, tagged).map((p) => p.id), text).toEqual(before(text, tagged).map((p) => p.id));
+        expect(
+          survivingMentions(text, tagged).map((p) => p.id),
+          text,
+        ).toEqual(before(text, tagged).map((p) => p.id));
       }
     }
     expect(survivingMentions('@Ann你好', [ann]).map((p) => p.id)).toEqual(['ann']);

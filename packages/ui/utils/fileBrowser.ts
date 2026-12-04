@@ -21,7 +21,9 @@ export function getFileBrowserSettings(): FileBrowserSettings {
   if (dirsRaw) {
     try {
       directories = JSON.parse(dirsRaw);
-    } catch { /* ignore corrupt cookie */ }
+    } catch {
+      /* ignore corrupt cookie */
+    }
   }
   return {
     enabled: storage.getItem(STORAGE_KEY_ENABLED) === 'true',

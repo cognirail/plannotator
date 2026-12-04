@@ -52,8 +52,8 @@ Use submit_plan to submit the completed plan for user review. Do not proceed wit
 implementation until the plan is approved.
 </system-reminder>`;
 
-const WRAPPER_START = "<system-reminder>";
-const WRAPPER_END = "</system-reminder>";
+const WRAPPER_START = '<system-reminder>';
+const WRAPPER_END = '</system-reminder>';
 
 /** A line naming OpenCode's plan directory: `<anything>/.opencode/plan` or `.../plans`, alone on its line. */
 const PLAN_DIRECTORY_LINE = /^\S.*[\\/]\.opencode[\\/]plans?[\\/]?$/;
@@ -91,7 +91,7 @@ function planDirectoryOf(text: string): string | undefined {
 export function openCode2PlanReminder(directory: string | undefined): string {
   const saveRule = directory
     ? `\n\nIf the user explicitly asks you to save a plan file, write it only in:\n${directory}`
-    : "";
+    : '';
   return `${WRAPPER_START}
 # Plan Mode - System Reminder
 
@@ -106,22 +106,23 @@ ${WRAPPER_END}`;
 /** The text to send in place of `text`, or undefined when it is not a Plan mode reminder Plannotator rewrites. */
 export function planReminderReplacement(text: string): string | undefined {
   if (isOpenCode2PlanReminder(text)) return openCode2PlanReminder(planDirectoryOf(text));
-  if (wrapped(text) && text.includes("STRICTLY FORBIDDEN")) return STRICT_PLAN_REMINDER_REPLACEMENT;
+  if (wrapped(text) && text.includes('STRICTLY FORBIDDEN')) return STRICT_PLAN_REMINDER_REPLACEMENT;
   return undefined;
 }
 
 /** Rewrite every Plan mode reminder among a request's user messages, in place. */
 export function replacePlanModeReminders(messages: unknown[]): void {
   for (const message of messages) {
-    if (!message || typeof message !== "object" || Reflect.get(message, "role") !== "user") continue;
-    const content = Reflect.get(message, "content");
+    if (!message || typeof message !== 'object' || Reflect.get(message, 'role') !== 'user')
+      continue;
+    const content = Reflect.get(message, 'content');
     if (!Array.isArray(content)) continue;
     for (const part of content) {
-      if (!part || typeof part !== "object" || Reflect.get(part, "type") !== "text") continue;
-      const text = Reflect.get(part, "text");
-      if (typeof text !== "string") continue;
+      if (!part || typeof part !== 'object' || Reflect.get(part, 'type') !== 'text') continue;
+      const text = Reflect.get(part, 'text');
+      if (typeof text !== 'string') continue;
       const replacement = planReminderReplacement(text);
-      if (replacement !== undefined && replacement !== text) Reflect.set(part, "text", replacement);
+      if (replacement !== undefined && replacement !== text) Reflect.set(part, 'text', replacement);
     }
   }
 }

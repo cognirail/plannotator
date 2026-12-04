@@ -44,4 +44,3 @@ export function fakeTailscale(dir: string): string {
   chmodSync(script, 0o755);
   return dir;
 }
-

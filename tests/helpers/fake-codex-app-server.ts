@@ -7,8 +7,8 @@
  * Runs under Bun and node (the Inbox's world for the e2e spec starts it through the same PATH). POSIX only: a `.cmd`
  * shim is not worth a fake.
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface FakeCodexState {
   /** `account/read`'s `account`; null is signed out. */
@@ -26,9 +26,9 @@ export interface FakeCodexState {
 }
 
 export type FakeCodexCall =
-  | { event: "start"; pid: number; argv: string[]; marker: string | null; home: string | null }
-  | { event: "call"; pid: number; method: string; params: Record<string, unknown> }
-  | { event: "stop"; pid: number };
+  | { event: 'start'; pid: number; argv: string[]; marker: string | null; home: string | null }
+  | { event: 'call'; pid: number; method: string; params: Record<string, unknown> }
+  | { event: 'stop'; pid: number };
 
 export interface FakeCodex {
   bin: string;
@@ -77,18 +77,21 @@ function answer(msg) {
 `;
 
 export function installFakeCodex(root: string, state: FakeCodexState = {}): FakeCodex {
-  const bin = join(root, "bin");
+  const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
   const file = (name: string) => join(bin, name);
-  const set = (next: FakeCodexState) => writeFileSync(file("state.json"), JSON.stringify(next));
+  const set = (next: FakeCodexState) => writeFileSync(file('state.json'), JSON.stringify(next));
   set(state);
-  writeFileSync(file("fake-codex.cjs"), SCRIPT);
-  writeFileSync(file("codex"), `#!/bin/sh\nexec "${process.execPath}" "${file("fake-codex.cjs")}" "$@"\n`);
-  chmodSync(file("codex"), 0o755);
+  writeFileSync(file('fake-codex.cjs'), SCRIPT);
+  writeFileSync(
+    file('codex'),
+    `#!/bin/sh\nexec "${process.execPath}" "${file('fake-codex.cjs')}" "$@"\n`,
+  );
+  chmodSync(file('codex'), 0o755);
   const calls = (): FakeCodexCall[] =>
-    existsSync(file("calls.jsonl"))
-      ? readFileSync(file("calls.jsonl"), "utf8")
-          .split("\n")
+    existsSync(file('calls.jsonl'))
+      ? readFileSync(file('calls.jsonl'), 'utf8')
+          .split('\n')
           // A line is whole only once its newline is written: the last piece is "" or a line still being appended.
           .slice(0, -1)
           .filter(Boolean)
@@ -98,11 +101,17 @@ export function installFakeCodex(root: string, state: FakeCodexState = {}): Fake
     bin,
     set,
     calls,
-    methods: () => calls().flatMap((call) => (call.event === "call" && call.method !== "initialize" ? [call.method] : [])),
-    starts: () => calls().filter((call) => call.event === "start").length,
+    methods: () =>
+      calls().flatMap((call) =>
+        call.event === 'call' && call.method !== 'initialize' ? [call.method] : [],
+      ),
+    starts: () => calls().filter((call) => call.event === 'start').length,
     allStopped: () => {
       const logged = calls();
-      return logged.filter((call) => call.event === "start").length === logged.filter((call) => call.event === "stop").length;
+      return (
+        logged.filter((call) => call.event === 'start').length ===
+        logged.filter((call) => call.event === 'stop').length
+      );
     },
   };
 }

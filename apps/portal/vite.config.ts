@@ -11,7 +11,9 @@ function faviconPlugin(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const pathname = new URL(req.url ?? '/', 'http://localhost').pathname;
-        if (pathname !== '/favicon.png' && pathname !== '/favicon.ico') return next();
+        if (pathname !== '/favicon.png' && pathname !== '/favicon.ico') {
+          return next();
+        }
 
         const ico = pathname === '/favicon.ico';
         res.setHeader('Content-Type', ico ? 'image/x-icon' : 'image/png');
@@ -52,14 +54,17 @@ export default defineConfig({
       'shiki/wasm': path.resolve(__dirname, '../../build/shiki-wasm-stub.ts'),
       // Highlights, Pierre's second highlighter (WASM), never runs: Plannotator
       // highlights with Shiki. See build/pierre-highlights-stub.ts.
-      '@pierre/highlights/themes/loader': path.resolve(__dirname, '../../build/pierre-highlights-stub.ts'),
+      '@pierre/highlights/themes/loader': path.resolve(
+        __dirname,
+        '../../build/pierre-highlights-stub.ts',
+      ),
       '@pierre/highlights': path.resolve(__dirname, '../../build/pierre-highlights-stub.ts'),
       '@pierre/patches': path.resolve(__dirname, '../../build/pierre-patches-stub.ts'),
       '@': path.resolve(__dirname, '.'),
       '@plannotator/ui': path.resolve(__dirname, '../../packages/ui'),
       '@plannotator/editor/styles': path.resolve(__dirname, '../../packages/editor/index.css'),
       '@plannotator/editor': path.resolve(__dirname, '../../packages/editor/App.tsx'),
-    }
+    },
   },
   build: {
     target: 'esnext',

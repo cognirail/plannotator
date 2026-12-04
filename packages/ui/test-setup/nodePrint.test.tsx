@@ -19,7 +19,9 @@ test.skipIf(!hasDom)('a React-rendered node prints as one short line', async () 
       <ul>
         {Array.from({ length: 50 }, (_, i) => (
           <li key={i}>
-            <button aria-label={`Item ${i}`} onClick={() => {}}>{i}</button>
+            <button aria-label={`Item ${i}`} onClick={() => {}}>
+              {i}
+            </button>
           </li>
         ))}
       </ul>,

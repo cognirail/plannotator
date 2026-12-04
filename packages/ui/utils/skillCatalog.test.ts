@@ -133,7 +133,9 @@ describe('resetSkillCatalogCache', () => {
 
 describe('skillCatalogTransport seam', () => {
   test('a host transport replaces the default fetch, with the same normalization', async () => {
-    const calls = stubFetch(() => Response.json({ skills: [{ name: 'via-fetch', root: 'claude' }] }));
+    const calls = stubFetch(() =>
+      Response.json({ skills: [{ name: 'via-fetch', root: 'claude' }] }),
+    );
     setSkillCatalogTransport(async () => [
       { name: 'host-skill', root: 'claude', humanOnly: false },
       { name: '', root: 'claude', humanOnly: false } as SkillCatalogEntry, // dropped
@@ -220,10 +222,13 @@ describe('primeSkillContentsForExport', () => {
   });
 
   test('edge-triggered: a later prime that lands a NEW skill reports true exactly once', async () => {
-    setSkillCatalogTransport(async () => [
-      { name: 'alpha', root: 'claude', humanOnly: true, dir: '/skills/alpha' },
-      { name: 'beta', root: 'claude', humanOnly: true, dir: '/skills/beta' },
-    ] as SkillCatalogEntry[]);
+    setSkillCatalogTransport(
+      async () =>
+        [
+          { name: 'alpha', root: 'claude', humanOnly: true, dir: '/skills/alpha' },
+          { name: 'beta', root: 'claude', humanOnly: true, dir: '/skills/beta' },
+        ] as SkillCatalogEntry[],
+    );
     setSkillContentTransport(async (name) => ({
       name,
       dir: `/skills/${name}`,
@@ -284,7 +289,9 @@ describe('primeSkillContentsForExport', () => {
     );
     const pending = primeSkillContentsForExport(['$plannotator-review']);
     // The content request starts after the (async) catalog fetch resolves.
-    while (!resolveContent) await Bun.sleep(0);
+    while (!resolveContent) {
+      await Bun.sleep(0);
+    }
 
     resetSkillCatalogCache();
     resolveContent({
@@ -311,7 +318,9 @@ describe('primeSkillContentsForExport', () => {
 describe('setSkillCatalogExportRegistration (a host that composes one block per message)', () => {
   test('off: the picker still gets the catalog, and a comment exports its `$name` as plain text', async () => {
     setSkillCatalogExportRegistration(false);
-    setSkillCatalogTransport(async () => [{ name: 'write-better', root: 'claude', humanOnly: false }]);
+    setSkillCatalogTransport(async () => [
+      { name: 'write-better', root: 'claude', humanOnly: false },
+    ]);
     expect((await fetchSkillCatalog()).map((s) => s.name)).toEqual(['write-better']);
     expect(skillReferenceExportBlock('use $write-better')).toBe('');
     // A cache reset is not a reconfiguration: the host's choice stands.
@@ -321,7 +330,9 @@ describe('setSkillCatalogExportRegistration (a host that composes one block per 
   });
 
   test('on (the default): the export lists the reference', async () => {
-    setSkillCatalogTransport(async () => [{ name: 'write-better', root: 'claude', humanOnly: false }]);
+    setSkillCatalogTransport(async () => [
+      { name: 'write-better', root: 'claude', humanOnly: false },
+    ]);
     await fetchSkillCatalog();
     expect(skillReferenceExportBlock('use $write-better')).toContain('- `write-better`');
   });

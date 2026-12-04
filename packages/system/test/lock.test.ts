@@ -1,5 +1,12 @@
 import { afterEach, expect, test } from 'bun:test';
-import { chmodSync, existsSync, readFileSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  readFileSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { takeLock } from '../src/node/index.ts';
 import { tempDir } from './helpers.ts';
@@ -13,7 +20,7 @@ const lockPath = () => {
   cleanups.push(t.done);
   return join(t.dir, 'tick.lock');
 };
-const DEAD = 99999999;
+const DEAD = 99_999_999;
 const ago = (ms: number) => new Date(Date.now() - ms);
 const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 /** Timings for tests: a stale heartbeat is one older than a second, looked at again 50 ms later. */
@@ -43,7 +50,9 @@ test('takers of a dead lock at once: exactly one gets it', async () => {
   const path = lockPath();
   for (let round = 0; round < 50; round++) {
     writeFileSync(path, String(DEAD));
-    const got = (await Promise.all(Array.from({ length: 8 }, () => takeLock(path, FAST)))).filter((r) => r !== null);
+    const got = (await Promise.all(Array.from({ length: 8 }, () => takeLock(path, FAST)))).filter(
+      (r) => r !== null,
+    );
     expect(got).toHaveLength(1);
     await got[0]!();
   }
@@ -57,14 +66,23 @@ test('two takers that both read the same dead lock: the break guard lets only on
   let order = 0;
   const bothThere = async () => {
     arrived++;
-    for (let i = 0; i < 20 && arrived < 2; i++) await sleep(10);
+    for (let i = 0; i < 20 && arrived < 2; i++) {
+      await sleep(10);
+    }
   };
   const beforeBreak = async () => {
     const me = order++;
     await bothThere();
-    if (me === 1) await sleep(50);
+    if (me === 1) {
+      await sleep(50);
+    }
   };
-  const got = (await Promise.all([takeLock(path, { ...FAST, beforeBreak }), takeLock(path, { ...FAST, beforeBreak })])).filter((r) => r !== null);
+  const got = (
+    await Promise.all([
+      takeLock(path, { ...FAST, beforeBreak }),
+      takeLock(path, { ...FAST, beforeBreak }),
+    ])
+  ).filter((r) => r !== null);
   expect(got).toHaveLength(1);
   await got[0]!();
 });
@@ -97,7 +115,9 @@ test('a live holder whose heartbeat lands more than one beat late (a busy wake, 
   expect(holder).not.toBeNull();
   utimesSync(path, ago(10_000), ago(10_000)); // as after a Mac's sleep: the next beat is 150 ms away
   // the taker expects a beat every 50 ms; the second look waits two and a half beats and more, not one
-  expect(await takeLock(path, { heartbeatMs: 50, settleMs: 10, staleSettleMs: 400, staleMs: 1000 })).toBeNull();
+  expect(
+    await takeLock(path, { heartbeatMs: 50, settleMs: 10, staleSettleMs: 400, staleMs: 1000 }),
+  ).toBeNull();
   expect(holder!.lost).toBe(false);
   await holder!();
 });
@@ -109,7 +129,9 @@ test('a holder whose lock another taker broke is told: lost, its signal aborted,
   expect(holder!.lost).toBe(false);
   const other = JSON.stringify({ token: 'another-holder', pid: process.pid });
   writeFileSync(path, other);
-  for (let i = 0; i < 50 && !holder!.lost; i++) await sleep(10);
+  for (let i = 0; i < 50 && !holder!.lost; i++) {
+    await sleep(10);
+  }
   expect(holder!.lost).toBe(true);
   expect(holder!.signal.aborted).toBe(true);
   expect(await holder!.check()).toBe(false);
@@ -120,7 +142,9 @@ test('a holder whose lock another taker broke is told: lost, its signal aborted,
 test('on a file system with no hard links (FAT, exFAT, SMB) the lock is made by an exclusive create, and still held once', async () => {
   const path = lockPath();
   const link = async () => {
-    throw Object.assign(new Error('ENOTSUP: operation not supported on socket, link'), { code: 'ENOTSUP' });
+    throw Object.assign(new Error('ENOTSUP: operation not supported on socket, link'), {
+      code: 'ENOTSUP',
+    });
   };
   const first = await takeLock(path, { ...FAST, link });
   expect(first).not.toBeNull();
@@ -135,7 +159,9 @@ test("a taker removes the temp lock files of takers that died mid-take, and keep
   const dead = join(dirname(path), `tick.lock.tmp-${DEAD}-0a1b2c`);
   const deadGuard = join(dirname(path), `tick.lock.break.tmp-${DEAD}-0a1b2c`);
   const live = join(dirname(path), `tick.lock.tmp-${process.pid}-0a1b2c`);
-  for (const f of [dead, deadGuard, live]) writeFileSync(f, '{}');
+  for (const f of [dead, deadGuard, live]) {
+    writeFileSync(f, '{}');
+  }
   const release = await takeLock(path, FAST);
   expect(release).not.toBeNull();
   expect(existsSync(dead)).toBe(false);
@@ -147,7 +173,9 @@ test("a taker removes the temp lock files of takers that died mid-take, and keep
 test('on a file system whose link() fails with another code (Windows FAT: EISDIR), the lock still falls back to an exclusive create', async () => {
   const path = lockPath();
   const link = async () => {
-    throw Object.assign(new Error('EISDIR: illegal operation on a directory, link'), { code: 'EISDIR' });
+    throw Object.assign(new Error('EISDIR: illegal operation on a directory, link'), {
+      code: 'EISDIR',
+    });
   };
   const first = await takeLock(path, { ...FAST, link });
   expect(first).not.toBeNull();

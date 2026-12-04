@@ -110,10 +110,29 @@ describe('fileKind', () => {
   });
 
   test('docs: prose, project notes by name, and docs folders; not text files or code beside them', () => {
-    for (const path of ['README.md', 'packages/ui/README', 'CHANGELOG.md', 'LICENSE', 'LICENSE-MIT', 'apps/marketing/src/content/docs/install.mdx', 'docs/agent-guides/inbox.md', 'guide/intro.rst', 'doc/diagram.svg', 'SECURITY.md', 'packages/ui/AGENTS.md']) {
+    for (const path of [
+      'README.md',
+      'packages/ui/README',
+      'CHANGELOG.md',
+      'LICENSE',
+      'LICENSE-MIT',
+      'apps/marketing/src/content/docs/install.mdx',
+      'docs/agent-guides/inbox.md',
+      'guide/intro.rst',
+      'doc/diagram.svg',
+      'SECURITY.md',
+      'packages/ui/AGENTS.md',
+    ]) {
       expect(fileKind(path)).toBe('docs');
     }
-    for (const path of ['requirements.txt', 'CMakeLists.txt', 'src/docsify.ts', 'packages/docs-site/src/index.ts', 'src/readme-parser.ts', 'licenses.json']) {
+    for (const path of [
+      'requirements.txt',
+      'CMakeLists.txt',
+      'src/docsify.ts',
+      'packages/docs-site/src/index.ts',
+      'src/readme-parser.ts',
+      'licenses.json',
+    ]) {
       expect(fileKind(path)).toBe('code');
     }
   });
@@ -121,7 +140,14 @@ describe('fileKind', () => {
 
 describe('groupByFileKind', () => {
   test('code, docs, tests, generated; items keep their order inside a kind; empty kinds left out', () => {
-    const paths = ['bun.lock', 'README.md', 'src/b.test.ts', 'src/z.ts', 'src/a.test.ts', 'src/a.ts'];
+    const paths = [
+      'bun.lock',
+      'README.md',
+      'src/b.test.ts',
+      'src/z.ts',
+      'src/a.test.ts',
+      'src/a.ts',
+    ];
     const groups = groupByFileKind(paths, (p) => p);
     expect(groups.map((g) => g.kind)).toEqual(['code', 'docs', 'test', 'generated']);
     expect(groups[0].items).toEqual(['src/z.ts', 'src/a.ts']);

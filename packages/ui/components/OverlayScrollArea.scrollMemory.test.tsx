@@ -13,9 +13,15 @@ async function mount() {
   root = createRoot(host);
   const positions = new Map<string, number>();
   async function render(tab: string | null, enabled = true) {
-    await act(async () => root?.render(tab === null ? null : <OverlayScrollArea
-      scrollMemory={enabled ? { positions, key: tab } : undefined}
-    ><div>{tab} rows</div></OverlayScrollArea>));
+    await act(async () =>
+      root?.render(
+        tab === null ? null : (
+          <OverlayScrollArea scrollMemory={enabled ? { positions, key: tab } : undefined}>
+            <div>{tab} rows</div>
+          </OverlayScrollArea>
+        ),
+      ),
+    );
     return host!.firstElementChild as HTMLElement;
   }
   return render;
@@ -27,7 +33,9 @@ function scroll(node: HTMLElement, top: number) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;

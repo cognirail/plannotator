@@ -45,7 +45,12 @@ export interface HostLineMark {
 export type HostLineMarkEvent = 'enter' | 'leave' | 'focus' | 'blur' | 'press';
 
 /** The host hears its marks: `focus` only for focus no press brought (the keyboard's), `enter`/`leave` never for touch. */
-export type OnHostLineMark = (id: string, event: HostLineMarkEvent, button: HTMLButtonElement, related: EventTarget | null) => void;
+export type OnHostLineMark = (
+  id: string,
+  event: HostLineMarkEvent,
+  button: HTMLButtonElement,
+  related: EventTarget | null,
+) => void;
 
 export const NO_HOST_LINE_MARKS: readonly HostLineMark[] = [];
 
@@ -59,8 +64,15 @@ export const HOST_LINE_MARK_ATTR = 'data-host-line-mark';
 export function hostLineSelectors(side: 'old' | 'new', line: number): string[] {
   const n = Math.trunc(line);
   return side === 'new'
-    ? [`[data-additions] [data-line="${n}"]`, `[data-unified] [data-line="${n}"]:not([data-line-type="change-deletion"])`]
-    : [`[data-deletions] [data-line="${n}"]`, `[data-unified] [data-line-type="change-deletion"][data-line="${n}"]`, `[data-unified] [data-alt-line="${n}"]`];
+    ? [
+        `[data-additions] [data-line="${n}"]`,
+        `[data-unified] [data-line="${n}"]:not([data-line-type="change-deletion"])`,
+      ]
+    : [
+        `[data-deletions] [data-line="${n}"]`,
+        `[data-unified] [data-line-type="change-deletion"][data-line="${n}"]`,
+        `[data-unified] [data-alt-line="${n}"]`,
+      ];
 }
 
 const W = `${LINE_MARK_WIDTH}px`;
@@ -95,17 +107,24 @@ function makeButton(mark: HostLineMark, keeper: Keeper): HTMLButtonElement {
   button.type = 'button';
   const id = mark.id;
   idOf.set(button, id);
-  const tell = (event: HostLineMarkEvent, related: EventTarget | null = null) => keeper.onMark.current?.(id, event, button, related);
+  const tell = (event: HostLineMarkEvent, related: EventTarget | null = null) =>
+    keeper.onMark.current?.(id, event, button, related);
   button.addEventListener('pointerenter', (e) => {
-    if (e.pointerType !== 'touch') tell('enter', e.relatedTarget);
+    if (e.pointerType !== 'touch') {
+      tell('enter', e.relatedTarget);
+    }
   });
   button.addEventListener('pointerleave', (e) => {
-    if (e.pointerType !== 'touch') tell('leave', e.relatedTarget);
+    if (e.pointerType !== 'touch') {
+      tell('leave', e.relatedTarget);
+    }
   });
   // Focus that a pointer's press brought is the press's (`press` follows); any other is keyboard focus.
   let pressing = false;
   button.addEventListener('focus', (e) => {
-    if (!pressing) tell('focus', e.relatedTarget);
+    if (!pressing) {
+      tell('focus', e.relatedTarget);
+    }
   });
   button.addEventListener('blur', (e) => {
     pressing = false;
@@ -120,7 +139,9 @@ function makeButton(mark: HostLineMark, keeper: Keeper): HTMLButtonElement {
   for (const type of ['pointerdown', 'mousedown', 'mouseup', 'pointerup', 'touchstart'] as const) {
     button.addEventListener(type, (e) => {
       e.stopPropagation();
-      if (type === 'pointerdown' || type === 'mousedown' || type === 'touchstart') pressing = true;
+      if (type === 'pointerdown' || type === 'mousedown' || type === 'touchstart') {
+        pressing = true;
+      }
     });
   }
   return button;
@@ -128,11 +149,19 @@ function makeButton(mark: HostLineMark, keeper: Keeper): HTMLButtonElement {
 
 function dress(button: HTMLButtonElement, mark: HostLineMark): void {
   const at = `${mark.side}:${Math.trunc(mark.line)}`;
-  if (button.getAttribute(HOST_LINE_MARK_ATTR) !== at) button.setAttribute(HOST_LINE_MARK_ATTR, at);
-  if (button.getAttribute('aria-label') !== mark.label) button.setAttribute('aria-label', mark.label);
+  if (button.getAttribute(HOST_LINE_MARK_ATTR) !== at) {
+    button.setAttribute(HOST_LINE_MARK_ATTR, at);
+  }
+  if (button.getAttribute('aria-label') !== mark.label) {
+    button.setAttribute('aria-label', mark.label);
+  }
   if (mark.popup) {
-    if (button.getAttribute('aria-haspopup') !== mark.popup) button.setAttribute('aria-haspopup', mark.popup);
-    if (!button.hasAttribute('aria-expanded')) button.setAttribute('aria-expanded', 'false');
+    if (button.getAttribute('aria-haspopup') !== mark.popup) {
+      button.setAttribute('aria-haspopup', mark.popup);
+    }
+    if (!button.hasAttribute('aria-expanded')) {
+      button.setAttribute('aria-expanded', 'false');
+    }
   } else if (button.hasAttribute('aria-haspopup')) {
     button.removeAttribute('aria-haspopup');
     button.removeAttribute('aria-expanded');
@@ -149,11 +178,15 @@ function apply(root: ShadowRoot, keeper: Keeper): void {
   // One line per mark (its first match), one mark per line: a button lives in one place, so nothing moves it back and forth.
   const placed = new Set<string>();
   for (const mark of keeper.marks) {
-    if (placed.has(mark.id)) continue;
+    if (placed.has(mark.id)) {
+      continue;
+    }
     const line = hostLineSelectors(mark.side, mark.line)
       .map((selector) => root.querySelector(selector))
       .find((found) => found && !want.has(found));
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     want.set(line, mark);
     placed.add(mark.id);
   }
@@ -161,7 +194,15 @@ function apply(root: ShadowRoot, keeper: Keeper): void {
   for (const button of root.querySelectorAll<HTMLButtonElement>(`[${HOST_LINE_MARK_ATTR}]`)) {
     const id = idOf.get(button);
     const line = button.parentElement;
-    if (!id || keeper.buttons.get(id) !== button || !ids.has(id) || !line || want.get(line)?.id !== id) button.remove();
+    if (
+      !id ||
+      keeper.buttons.get(id) !== button ||
+      !ids.has(id) ||
+      !line ||
+      want.get(line)?.id !== id
+    ) {
+      button.remove();
+    }
   }
   for (const [line, mark] of want) {
     let button = keeper.buttons.get(mark.id);
@@ -170,23 +211,40 @@ function apply(root: ShadowRoot, keeper: Keeper): void {
       keeper.buttons.set(mark.id, button);
     }
     dress(button, mark);
-    if (button.parentElement !== line || line.lastElementChild !== button) line.appendChild(button);
+    if (button.parentElement !== line || line.lastElementChild !== button) {
+      line.appendChild(button);
+    }
   }
-  for (const id of keeper.buttons.keys()) if (!ids.has(id)) keeper.buttons.delete(id);
+  for (const id of keeper.buttons.keys()) {
+    if (!ids.has(id)) {
+      keeper.buttons.delete(id);
+    }
+  }
 }
 
 /**
  * Keeps the marks' buttons on their lines in one file's diff (`root`, the file's shadow root; `marks`, that file's),
  * and again each time Pierre draws its lines. No marks: takes any away and stops watching.
  */
-export function keepHostLineMarks(root: ShadowRoot, marks: readonly HostLineMark[], onMark: OnHostLineMark | undefined): void {
+export function keepHostLineMarks(
+  root: ShadowRoot,
+  marks: readonly HostLineMark[],
+  onMark: OnHostLineMark | undefined,
+): void {
   let keeper = keepers.get(root);
   if (marks.length === 0) {
-    if (keeper) dropHostLineMarks(root);
+    if (keeper) {
+      dropHostLineMarks(root);
+    }
     return;
   }
   if (!keeper) {
-    const made: Keeper = { marks, onMark: { current: onMark }, buttons: new Map(), observer: new MutationObserver(() => apply(root, made)) };
+    const made: Keeper = {
+      marks,
+      onMark: { current: onMark },
+      buttons: new Map(),
+      observer: new MutationObserver(() => apply(root, made)),
+    };
     keeper = made;
     keepers.set(root, keeper);
     keeper.observer.observe(root, { childList: true, subtree: true });
@@ -199,8 +257,12 @@ export function keepHostLineMarks(root: ShadowRoot, marks: readonly HostLineMark
 /** Takes a file's marks away (the view let its element go). */
 export function dropHostLineMarks(root: ShadowRoot): void {
   const keeper = keepers.get(root);
-  if (!keeper) return;
+  if (!keeper) {
+    return;
+  }
   keeper.observer.disconnect();
   keepers.delete(root);
-  for (const button of keeper.buttons.values()) button.remove();
+  for (const button of keeper.buttons.values()) {
+    button.remove();
+  }
 }

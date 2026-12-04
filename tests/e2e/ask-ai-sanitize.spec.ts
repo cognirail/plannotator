@@ -19,15 +19,32 @@ test('Ask AI output is sanitized and never throws', async ({ page }) => {
   const entry = join(dir, 'entry.ts');
   const out = join(dir, 'bundle.js');
   // A React element's props hold the sanitized markup, or the fallback text.
-  writeFileSync(entry, `import { renderChatMarkdown } from ${JSON.stringify(module)};
-(window as any).render = (t: string) => { const p = (renderChatMarkdown(t) as any).props; return { html: p.dangerouslySetInnerHTML?.__html ?? null, text: p.children ?? null }; };`);
-  execFileSync('bun', ['build', entry, '--target=browser', '--define', 'process.env.NODE_ENV="production"', '--outfile', out]);
+  writeFileSync(
+    entry,
+    `import { renderChatMarkdown } from ${JSON.stringify(module)};
+(window as any).render = (t: string) => { const p = (renderChatMarkdown(t) as any).props; return { html: p.dangerouslySetInnerHTML?.__html ?? null, text: p.children ?? null }; };`,
+  );
+  execFileSync('bun', [
+    'build',
+    entry,
+    '--target=browser',
+    '--define',
+    'process.env.NODE_ENV="production"',
+    '--outfile',
+    out,
+  ]);
 
   await page.setContent('<body></body>');
   await page.addScriptTag({ path: out });
-  const render = (t: string) => page.evaluate((s) => (window as any).render(s) as { html: string | null; text: string | null }, t);
+  const render = (t: string) =>
+    page.evaluate(
+      (s) => (window as any).render(s) as { html: string | null; text: string | null },
+      t,
+    );
 
-  const raw = await render('<p class="fixed inset-0" data-x="1" aria-label="y">kept</p>\n\n<a href="https://docs.example.test/a" class="z-50" data-k="v" aria-hidden="true">link</a>');
+  const raw = await render(
+    '<p class="fixed inset-0" data-x="1" aria-label="y">kept</p>\n\n<a href="https://docs.example.test/a" class="z-50" data-k="v" aria-hidden="true">link</a>',
+  );
   expect(raw.html).toContain('kept');
   expect(raw.html).toContain('href="https://docs.example.test/a"');
   expect(raw.html).not.toMatch(/class=|data-|aria-/);

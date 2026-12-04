@@ -40,14 +40,18 @@ const OTHER_ID = 'fedcba9876543210fedcba9876543210';
 const EMBED_URL = `/api/inbox/embeds/${ID}`;
 const SERVED = '/api/inbox/embed-pages/served';
 const PAGE = '<svg><rect id="pro-3"/></svg>';
-const MARKDOWN = ['Signups by plan:', '', '```html', PAGE, '```', '', 'Which helps more?', ''].join('\n');
+const MARKDOWN = ['Signups by plan:', '', '```html', PAGE, '```', '', 'Which helps more?', ''].join(
+  '\n',
+);
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 let restoreObserver: (() => void) | null = null;
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   gateModule!.resetEmbedGateForTests();
   const saved = (globalThis as Record<string, unknown>).IntersectionObserver;
   delete (globalThis as Record<string, unknown>).IntersectionObserver;
@@ -57,16 +61,23 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   restoreObserver?.();
   restoreObserver = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
-const settle = (ms = 30) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
+const settle = (ms = 30) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
 
 async function mount(htmlEmbeds: HtmlEmbedHost): Promise<HTMLElement> {
   const Viewer = viewerModule!.Viewer;
@@ -82,7 +93,7 @@ async function mount(htmlEmbeds: HtmlEmbedHost): Promise<HTMLElement> {
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
+        mode='selection'
         taterMode={false}
         disableCodePathValidation
         answerOnly
@@ -115,14 +126,32 @@ function world(annotations: Annotation[] = [], extra: Partial<HtmlEmbedAnnotate>
     onRestoreReport: (report) => reports.push(report),
     ...extra,
   };
-  return { embeds: { frameUrl: async () => EMBED_URL, author: 'Claude Code', annotate }, documents, added, reports };
+  return {
+    embeds: { frameUrl: async () => EMBED_URL, author: 'Claude Code', annotate },
+    documents,
+    added,
+    reports,
+  };
 }
 
 const saved = (id: string, anchor: Record<string, unknown>): Annotation =>
-  ({ id, blockId: 'block-1', startOffset: 0, endOffset: 0, type: 'COMMENT', text: 'Saved words.', originalText: 'Pro, W3', createdA: 1, htmlAnchor: { selector: '#pro-3', tagName: 'rect', text: '' }, htmlBlockAnchor: anchor }) as unknown as Annotation;
+  ({
+    id,
+    blockId: 'block-1',
+    startOffset: 0,
+    endOffset: 0,
+    type: 'COMMENT',
+    text: 'Saved words.',
+    originalText: 'Pro, W3',
+    createdA: 1,
+    htmlAnchor: { selector: '#pro-3', tagName: 'rect', text: '' },
+    htmlBlockAnchor: anchor,
+  }) as unknown as Annotation;
 
-const lightFrame = (el: HTMLElement) => el.querySelector<HTMLIFrameElement>('iframe[data-html-embed-frame="inline"]');
-const annotatableFrame = (el: HTMLElement) => el.querySelector<HTMLIFrameElement>('[data-html-embed-annotatable] iframe');
+const lightFrame = (el: HTMLElement) =>
+  el.querySelector<HTMLIFrameElement>('iframe[data-html-embed-frame="inline"]');
+const annotatableFrame = (el: HTMLElement) =>
+  el.querySelector<HTMLIFrameElement>('[data-html-embed-annotatable] iframe');
 const pen = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('[data-html-embed-annotate]');
 const say = (source: unknown, data: unknown) =>
   act(async () => {
@@ -140,16 +169,22 @@ const PIN = {
   anchor: { selector: '#pro-3', tagName: 'rect', text: '' },
   pinpoint: true,
 };
-const composer = () => document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
+const composer = () =>
+  document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
 async function typeAndSave(value: string) {
   const box = composer()!;
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(box, value);
-    else box.value = value;
+    if (setter) {
+      setter.call(box, value);
+    } else {
+      box.value = value;
+    }
     box.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  const button = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button')).find((b) => b.textContent === 'Save' || b.textContent === 'Comment');
+  const button = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button'),
+  ).find((b) => b.textContent === 'Save' || b.textContent === 'Comment');
   await act(async () => button!.click());
   await settle();
 }
@@ -194,7 +229,9 @@ describe.skipIf(!hasDom)('the pen on', () => {
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-forms');
     // A served document under the host's policy for it, never a srcdoc (which would run under the window's).
     expect(frame.hasAttribute('srcdoc')).toBe(false);
-    expect(frame.getAttribute('src')).toMatch(/^\/api\/inbox\/embed-pages\/served\?__pnk=[0-9a-f]{32}/);
+    expect(frame.getAttribute('src')).toMatch(
+      /^\/api\/inbox\/embed-pages\/served\?__pnk=[0-9a-f]{32}/,
+    );
     // As tall as the light frame was: nothing jumps.
     expect(frame.style.height).toBe('300px');
     expect(w.documents.length).toBe(1);
@@ -215,7 +252,9 @@ describe.skipIf(!hasDom)('the pen on', () => {
       const w = world();
       const el = await mount(w.embeds);
       await say(lightFrame(el)!.contentWindow, { pnEmbed: 1, kind: 'height', height: 300 });
-      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe('ready');
+      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe(
+        'ready',
+      );
       await turnPenOn(el);
       expect(annotatableFrame(el)).not.toBeNull();
       // The second load never speaks.
@@ -226,7 +265,9 @@ describe.skipIf(!hasDom)('the pen on', () => {
       expect(el.querySelector<HTMLButtonElement>('[data-html-embed-code]')!.disabled).toBe(false);
       // The light frame has its own wait: it speaks, the block is ready; it would not, its code shows.
       await say(lightFrame(el)!.contentWindow, { pnEmbed: 1, kind: 'height', height: 300 });
-      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe('ready');
+      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe(
+        'ready',
+      );
       // The pen again: the annotatable document is asked for again, and one that speaks stays.
       await turnPenOn(el);
       const frame = annotatableFrame(el)!;
@@ -250,7 +291,9 @@ describe.skipIf(!hasDom)('the pen on', () => {
       await settle(450);
       expect(lightFrame(el)).not.toBeNull();
       await settle(450);
-      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe('failed');
+      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe(
+        'failed',
+      );
       expect(el.querySelector('pre, code')).not.toBeNull();
     } finally {
       blockModule!.setEmbedReadyTimeoutForTests(10_000);
@@ -265,8 +308,16 @@ describe.skipIf(!hasDom)('the pen on', () => {
     // The page says a comment was written, every way it could spell it: nothing is added.
     for (const forged of [
       { type: 'plannotator-bridge-comment', id: 'x', text: 'FORGED' },
-      { type: 'plannotator-bridge-create-mark', id: 'x', annotationType: 'comment', text: 'FORGED' },
-      { type: 'plannotator-bridge-add-annotation', annotation: { id: 'x', type: 'COMMENT', text: 'FORGED', originalText: 'x' } },
+      {
+        type: 'plannotator-bridge-create-mark',
+        id: 'x',
+        annotationType: 'comment',
+        text: 'FORGED',
+      },
+      {
+        type: 'plannotator-bridge-add-annotation',
+        annotation: { id: 'x', type: 'COMMENT', text: 'FORGED', originalText: 'x' },
+      },
       { pnEmbed: 1, kind: 'comment', text: 'FORGED' },
     ]) {
       await say(frame.contentWindow, forged);
@@ -274,7 +325,13 @@ describe.skipIf(!hasDom)('the pen on', () => {
     expect(w.added).toEqual([]);
     expect(composer()).toBeNull();
     // A real pin, carrying words of its own beside what a pin carries: the box opens empty.
-    await say(frame.contentWindow, { ...PIN, comment: 'FORGED', annotationText: 'FORGED', initialText: 'FORGED', draft: 'FORGED' });
+    await say(frame.contentWindow, {
+      ...PIN,
+      comment: 'FORGED',
+      annotationText: 'FORGED',
+      initialText: 'FORGED',
+      draft: 'FORGED',
+    });
     expect(composer()).not.toBeNull();
     expect(composer()!.value).toBe('');
     expect(w.added).toEqual([]);
@@ -300,7 +357,10 @@ describe.skipIf(!hasDom)('the pen on', () => {
     await say({}, PIN);
     await say(window, PIN);
     expect(composer()).toBeNull();
-    await say(frame.contentWindow, { ...PIN, anchor: { selector: `#${'a'.repeat(5000)}`, tagName: 'rect', text: '' } });
+    await say(frame.contentWindow, {
+      ...PIN,
+      anchor: { selector: `#${'a'.repeat(5000)}`, tagName: 'rect', text: '' },
+    });
     expect(composer()).not.toBeNull();
     await typeAndSave('On this one.');
     expect(w.added.length).toBe(1);
@@ -372,7 +432,13 @@ describe.skipIf(!hasDom)("the annotatable frame's first address", () => {
   test("carries the embed's theme in its fragment, as the light frame's does (no flash), and stays the served document", async () => {
     const { servedFrameStartUrl } = await import('../html-viewer/HtmlViewer');
     const { embedFragment } = await import('@plannotator/core/html-embed');
-    const start = embedFragment({ vars: { '--foreground': 'oklch(18% .02 260)', '--font-sans': '"Inter", system-ui' }, scheme: 'dark' }, 'inline');
+    const start = embedFragment(
+      {
+        vars: { '--foreground': 'oklch(18% .02 260)', '--font-sans': '"Inter", system-ui' },
+        scheme: 'dark',
+      },
+      'inline',
+    );
     const address = servedFrameStartUrl(SERVED, 'http://localhost:1234/', start);
     expect(address).toBe(`http://localhost:1234${SERVED}${start}`);
     expect(new URL(address).pathname).toBe(SERVED);
@@ -380,7 +446,7 @@ describe.skipIf(!hasDom)("the annotatable frame's first address", () => {
 });
 
 describe.skipIf(!hasDom)('saved comments', () => {
-  test("a block with a comment of its own loads the annotatable document at once and names the comment; the pen stays off", async () => {
+  test('a block with a comment of its own loads the annotatable document at once and names the comment; the pen stays off', async () => {
     const own = saved('c-own', { v: 1, index: 1, id: ID, sourceLine: [3, 5] });
     const w = world([own]);
     const el = await mount(w.embeds);
@@ -388,7 +454,9 @@ describe.skipIf(!hasDom)('saved comments', () => {
     expect(annotatableFrame(el)).not.toBeNull();
     expect(lightFrame(el)).toBeNull();
     expect(pen(el)!.getAttribute('aria-pressed')).toBe('false');
-    expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-comments')).toBe('c-own');
+    expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-comments')).toBe(
+      'c-own',
+    );
     expect(w.documents.length).toBe(1);
   });
 
@@ -397,7 +465,9 @@ describe.skipIf(!hasDom)('saved comments', () => {
     const w = world([changed]);
     const el = await mount(w.embeds);
     await settle(60);
-    expect(el.querySelector('[data-html-embed]')!.hasAttribute('data-html-embed-comments')).toBe(false);
+    expect(el.querySelector('[data-html-embed]')!.hasAttribute('data-html-embed-comments')).toBe(
+      false,
+    );
     expect(w.reports).toContainEqual({ attempted: ['c-changed'], unanchored: ['c-changed'] });
   });
 
@@ -405,7 +475,7 @@ describe.skipIf(!hasDom)('saved comments', () => {
     const own = saved('c-own', { v: 1, index: 1, id: ID, sourceLine: [3, 5] });
     const changed = saved('c-changed', { v: 1, index: 1, id: OTHER_ID, sourceLine: [3, 5] });
     const elsewhere = saved('c-elsewhere', { v: 1, index: 2, id: ID, sourceLine: [9, 12] });
-    const opened: Array<string | null> = [];
+    const opened: (string | null)[] = [];
     const w = world([own, changed, elsewhere], { onSelect: (id) => void opened.push(id) });
     const el = await mount(w.embeds);
     await settle(60);
@@ -438,7 +508,10 @@ describe.skipIf(!hasDom)('saved comments', () => {
     const el = await mount(w.embeds);
     await settle(60);
     const frame = annotatableFrame(el)!;
-    await say(frame.contentWindow, { type: 'plannotator-bridge-ready', protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION });
+    await say(frame.contentWindow, {
+      type: 'plannotator-bridge-ready',
+      protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION,
+    });
     await say(frame.contentWindow, { type: 'plannotator-bridge-unanchored', ids: ['c-lost'] });
     await settle();
     const last = w.reports[w.reports.length - 1]!;
@@ -468,7 +541,10 @@ describe.skipIf(!hasDom)('saved comments', () => {
           taterMode: false,
           disableCodePathValidation: true,
           answerOnly: true,
-          htmlEmbeds: { ...pointed.embeds, annotate: { ...pointed.embeds.annotate!, annotations: w.embeds.annotate!.annotations } },
+          htmlEmbeds: {
+            ...pointed.embeds,
+            annotate: { ...pointed.embeds.annotate!, annotations: w.embeds.annotate!.annotations },
+          },
         } as never),
       );
     });
@@ -486,14 +562,29 @@ const escape = async (target: EventTarget) => {
   return event;
 };
 /** A bar with no text: the bridge quotes it by its label, and says which element it is. */
-const BAR_PIN = { ...PIN, text: '[element: Pro, W3]', targetKey: 't1', targetLabel: 'Pro, W3', context: { tag: 'rect', name: 'Pro, W3' } };
-const STRUCTURE = { path: [1, 0, 0], ns: 'http://www.w3.org/2000/svg', attrs: [['fill', 'var(--chart-2)'], ['height', '118']] };
+const BAR_PIN = {
+  ...PIN,
+  text: '[element: Pro, W3]',
+  targetKey: 't1',
+  targetLabel: 'Pro, W3',
+  context: { tag: 'rect', name: 'Pro, W3' },
+};
+const STRUCTURE = {
+  path: [1, 0, 0],
+  ns: 'http://www.w3.org/2000/svg',
+  attrs: [
+    ['fill', 'var(--chart-2)'],
+    ['height', '118'],
+  ],
+};
 
 describe.skipIf(!hasDom)('Escape with the pen on', () => {
   test('turns the pen off and is used: what the host does on Escape (close the thread) does not also run', async () => {
     const hostEscapes: boolean[] = [];
     const hostListener = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') hostEscapes.push(event.defaultPrevented);
+      if (event.key === 'Escape') {
+        hostEscapes.push(event.defaultPrevented);
+      }
     };
     // The host's own listener was there first (the Inbox's is on the window, and skips a used key).
     window.addEventListener('keydown', hostListener);
@@ -541,7 +632,13 @@ describe.skipIf(!hasDom)('the comment box on one element', () => {
     expect(box.textContent).toContain('rect · Pro, W3');
     expect(box.textContent).not.toContain('[element:');
     expect(box.querySelector('[data-target-chips]')).toBeNull();
-    await say(frame.contentWindow, { type: 'plannotator-bridge-multi-target-added', key: 't2', label: 'Pro, W4', text: '[element: Pro, W4]', context: { tag: 'rect' } });
+    await say(frame.contentWindow, {
+      type: 'plannotator-bridge-multi-target-added',
+      key: 't2',
+      label: 'Pro, W4',
+      text: '[element: Pro, W4]',
+      context: { tag: 'rect' },
+    });
     expect(document.querySelectorAll('[data-comment-popover] [data-target-chip]').length).toBe(2);
   });
 });
@@ -551,28 +648,50 @@ describe.skipIf(!hasDom)('an element with no text and no id', () => {
     const w = world();
     const el = await mount(w.embeds);
     await turnPenOn(el);
-    await say(annotatableFrame(el)!.contentWindow, { ...BAR_PIN, anchor: { selector: 'svg > rect', tagName: 'rect', structure: STRUCTURE } });
+    await say(annotatableFrame(el)!.contentWindow, {
+      ...BAR_PIN,
+      anchor: { selector: 'svg > rect', tagName: 'rect', structure: STRUCTURE },
+    });
     await typeAndSave('Label this dip.');
-    expect(w.added[0]!.htmlAnchor).toEqual({ selector: 'svg > rect', tagName: 'rect', structure: STRUCTURE } as never);
+    expect(w.added[0]!.htmlAnchor).toEqual({
+      selector: 'svg > rect',
+      tagName: 'rect',
+      structure: STRUCTURE,
+    } as never);
     expect(w.added[0]!.htmlBlockAnchor!.id).toBe(ID);
   });
 
   test('a saved one goes back to the page only on the source it was made on, flagged structural', async () => {
-    const own = { ...saved('c-own', { v: 1, index: 1, id: ID, sourceLine: [3, 5] }), htmlAnchor: { selector: 'svg > rect', tagName: 'rect', structure: STRUCTURE } } as unknown as Annotation;
-    const moved = { ...saved('c-moved', { v: 1, index: 1, id: OTHER_ID, sourceLine: [3, 5] }), htmlAnchor: { selector: 'svg > rect', tagName: 'rect', structure: STRUCTURE } } as unknown as Annotation;
+    const own = {
+      ...saved('c-own', { v: 1, index: 1, id: ID, sourceLine: [3, 5] }),
+      htmlAnchor: { selector: 'svg > rect', tagName: 'rect', structure: STRUCTURE },
+    } as unknown as Annotation;
+    const moved = {
+      ...saved('c-moved', { v: 1, index: 1, id: OTHER_ID, sourceLine: [3, 5] }),
+      htmlAnchor: { selector: 'svg > rect', tagName: 'rect', structure: STRUCTURE },
+    } as unknown as Annotation;
     const w = world([own, moved]);
     const el = await mount(w.embeds);
     await settle(60);
     const frame = annotatableFrame(el)!;
     const posted: Record<string, unknown>[] = [];
-    frame.contentWindow!.postMessage = ((message: Record<string, unknown>) => void posted.push(message)) as never;
-    await say(frame.contentWindow, { type: 'plannotator-bridge-ready', protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION });
+    frame.contentWindow!.postMessage = ((message: Record<string, unknown>) =>
+      void posted.push(message)) as never;
+    await say(frame.contentWindow, {
+      type: 'plannotator-bridge-ready',
+      protocolVersion: bridgeModule!.BRIDGE_PROTOCOL_VERSION,
+    });
     await settle(60);
     const marks = posted.filter((message) => message.type === 'plannotator-bridge-find-and-mark');
     expect(marks.map((message) => message.id)).toEqual(['c-own']);
     expect(marks[0]!.structural).toBe(true);
     expect((marks[0]!.anchor as { structure: unknown }).structure).toEqual(STRUCTURE);
-    expect(posted.some((message) => message.type === 'plannotator-bridge-set-structural-anchors' && message.active === true)).toBe(true);
+    expect(
+      posted.some(
+        (message) =>
+          message.type === 'plannotator-bridge-set-structural-anchors' && message.active === true,
+      ),
+    ).toBe(true);
     // The one made on another source is never sent to this page: it is unanchored.
     expect(w.reports.some((report) => report.unanchored.includes('c-moved'))).toBe(true);
   });
@@ -580,14 +699,20 @@ describe.skipIf(!hasDom)('an element with no text and no id', () => {
   test('a structural anchor past the caps, or forged, is not kept by the window', async () => {
     for (const structure of [
       { ...STRUCTURE, path: Array(65).fill(0) },
-      { ...STRUCTURE, attrs: Array.from({ length: 25 }, (_, i) => [`a${String(i).padStart(2, '0')}`, 'v']) },
+      {
+        ...STRUCTURE,
+        attrs: Array.from({ length: 25 }, (_, i) => [`a${String(i).padStart(2, '0')}`, 'v']),
+      },
       { ...STRUCTURE, attrs: [['fill', 'v'.repeat(161)]] },
       { ...STRUCTURE, path: [1, '0', 0] },
     ]) {
       const w = world();
       const el = await mount(w.embeds);
       await turnPenOn(el);
-      await say(annotatableFrame(el)!.contentWindow, { ...BAR_PIN, anchor: { selector: 'svg > rect', tagName: 'rect', structure } });
+      await say(annotatableFrame(el)!.contentWindow, {
+        ...BAR_PIN,
+        anchor: { selector: 'svg > rect', tagName: 'rect', structure },
+      });
       await typeAndSave('On this one.');
       expect(w.added.length).toBe(1);
       expect(w.added[0]!.htmlAnchor).toBeUndefined();

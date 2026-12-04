@@ -5,12 +5,12 @@
  * repository. No `vscode`.
  */
 
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, join, relative } from "node:path";
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { isAbsolute, join, relative } from 'node:path';
 
 function inside(root: string, path: string): boolean {
   const rel = relative(root, path);
-  return rel === "" ? false : !rel.startsWith("..") && !isAbsolute(rel);
+  return rel === '' ? false : !rel.startsWith('..') && !isAbsolute(rel);
 }
 
 /**
@@ -19,11 +19,15 @@ function inside(root: string, path: string): boolean {
  * the way that points outside), or is not a regular file.
  */
 export function realFileInside(root: string, path: string): string | null {
-  if (!path || isAbsolute(path) || path.split(/[\\/]/).includes("..") || path.includes("\0")) return null;
+  if (!path || isAbsolute(path) || path.split(/[\\/]/).includes('..') || path.includes('\0')) {
+    return null;
+  }
   try {
     const realRoot = realpathSync(root);
     const real = realpathSync(join(root, path));
-    if (!inside(realRoot, real)) return null;
+    if (!inside(realRoot, real)) {
+      return null;
+    }
     return lstatSync(real).isFile() ? real : null;
   } catch {
     return null;
@@ -37,8 +41,15 @@ export function realFileInside(root: string, path: string): string | null {
  * A deleted file's head is empty and a head revision is git's, so neither
  * leaves.
  */
-export function headLeavesRepo(sides: { head: { kind: "fs"; root: string } | { kind: "rev"; rev: string } }, file: { path: string; status?: string }): boolean {
-  return sides.head.kind === "fs" && file.status !== "deleted" && !realFileInside(sides.head.root, file.path);
+export function headLeavesRepo(
+  sides: { head: { kind: 'fs'; root: string } | { kind: 'rev'; rev: string } },
+  file: { path: string; status?: string },
+): boolean {
+  return (
+    sides.head.kind === 'fs' &&
+    file.status !== 'deleted' &&
+    !realFileInside(sides.head.root, file.path)
+  );
 }
 
 /**
@@ -47,9 +58,13 @@ export function headLeavesRepo(sides: { head: { kind: "fs"; root: string } | { k
  */
 export function readOwnFile(root: string, path: string): Buffer | null {
   const real = realFileInside(root, path);
-  if (!real) return null;
+  if (!real) {
+    return null;
+  }
   try {
-    if (lstatSync(join(root, path)).isSymbolicLink()) return null;
+    if (lstatSync(join(root, path)).isSymbolicLink()) {
+      return null;
+    }
     return readFileSync(real);
   } catch {
     return null;
@@ -63,7 +78,8 @@ export function readOwnFile(root: string, path: string): Buffer | null {
  * what is there.
  */
 export function headRefusal(root: string, path: string): string {
-  const leaves = !path || isAbsolute(path) || path.split(/[\\/]/).includes("..") || path.includes("\0");
+  const leaves =
+    !path || isAbsolute(path) || path.split(/[\\/]/).includes('..') || path.includes('\0');
   if (!leaves) {
     try {
       lstatSync(join(root, path));

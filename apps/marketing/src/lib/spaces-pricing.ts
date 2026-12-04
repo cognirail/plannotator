@@ -5,7 +5,12 @@
 export type BillingInterval = 'month' | 'year';
 export type PricedPlan = 'free' | 'team_5' | 'team_10' | 'team_unlimited';
 
-export const PRICED_PLAN_ORDER: readonly PricedPlan[] = ['free', 'team_5', 'team_10', 'team_unlimited'];
+export const PRICED_PLAN_ORDER: readonly PricedPlan[] = [
+  'free',
+  'team_5',
+  'team_10',
+  'team_unlimited',
+];
 
 const GIB = 1_073_741_824;
 
@@ -19,11 +24,23 @@ interface PricedPlanFacts {
 
 export const PRICED_PLANS: Readonly<Record<PricedPlan, PricedPlanFacts>> = {
   free: { name: 'Free', cents: null, memberLimit: 3, guestLimit: 3, uploadBytes: 10 * GIB },
-  team_5: { name: 'Team 5', cents: { month: 2900, year: 31900 }, memberLimit: 5, guestLimit: null, uploadBytes: 100 * GIB },
-  team_10: { name: 'Team 10', cents: { month: 5900, year: 64900 }, memberLimit: 10, guestLimit: null, uploadBytes: 200 * GIB },
+  team_5: {
+    name: 'Team 5',
+    cents: { month: 2900, year: 31_900 },
+    memberLimit: 5,
+    guestLimit: null,
+    uploadBytes: 100 * GIB,
+  },
+  team_10: {
+    name: 'Team 10',
+    cents: { month: 5900, year: 64_900 },
+    memberLimit: 10,
+    guestLimit: null,
+    uploadBytes: 200 * GIB,
+  },
   team_unlimited: {
     name: 'Team Unlimited',
-    cents: { month: 11900, year: 130900 },
+    cents: { month: 11_900, year: 130_900 },
     memberLimit: null,
     guestLimit: null,
     uploadBytes: 1024 * GIB,
@@ -34,7 +51,8 @@ export const YEARLY_PERCENT_OFF = '8 percent off';
 export const YEARLY_SAVING = `one month free, ${YEARLY_PERCENT_OFF}`;
 export const REFUND_WINDOW_DAYS = 14;
 export const UNLIMITED_FACTS = ['Unlimited agents', 'Unlimited guests'] as const;
-const AGENTS_UNLIMITED_WORDS = 'Agents are unlimited and free on every plan, and do not count as members.';
+const AGENTS_UNLIMITED_WORDS =
+  'Agents are unlimited and free on every plan, and do not count as members.';
 
 export const INTERVAL_WORDS: Readonly<Record<BillingInterval, string>> = {
   month: 'a month',
@@ -90,11 +108,11 @@ export const CLOSING_LINE = 'Bring your team.';
 export const QUESTIONS_HEADING = 'Questions.';
 
 // The Yearly side of the switch carries the saving next to its label, whichever side is chosen.
-export const BILLING_INTERVALS: ReadonlyArray<{
+export const BILLING_INTERVALS: readonly {
   readonly interval: BillingInterval;
   readonly label: string;
   readonly off?: string;
-}> = [
+}[] = [
   { interval: 'month', label: 'Monthly' },
   { interval: 'year', label: 'Yearly', off: YEARLY_PERCENT_OFF },
 ];
@@ -115,7 +133,9 @@ function bothPrices(plan: PricedPlan): string {
 
 function holds(plan: PricedPlan, at: number): string {
   const limit = PRICED_PLANS[plan].memberLimit ?? 0;
-  return at === 0 ? `${PRICED_PLANS[plan].name} holds up to ${limit} members` : `${PRICED_PLANS[plan].name} up to ${limit}`;
+  return at === 0
+    ? `${PRICED_PLANS[plan].name} holds up to ${limit} members`
+    : `${PRICED_PLANS[plan].name} up to ${limit}`;
 }
 
 export interface PlanPrice {
@@ -169,11 +189,13 @@ export const QUESTIONS: readonly PricingQuestion[] = [
   },
   {
     question: 'What counts as storage?',
-    answer: 'Only uploaded files. Pages and their history are never counted. At the limit uploads stop and nothing is deleted.',
+    answer:
+      'Only uploaded files. Pages and their history are never counted. At the limit uploads stop and nothing is deleted.',
   },
   {
     question: 'What if we stop paying?',
-    answer: 'Nothing is locked or deleted. New uploads are refused while the team is over the free amount.',
+    answer:
+      'Nothing is locked or deleted. New uploads are refused while the team is over the free amount.',
   },
   {
     question: 'Can we get a refund?',

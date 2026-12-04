@@ -23,15 +23,15 @@
  * file blocks are skipped.
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
-import { homedir } from "node:os";
-import type { RenderedMessage } from "./session-log";
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+import type { RenderedMessage } from './session-log';
 
 /** DSH_HOME as DSH resolves it: a blank value counts as unset. */
 export function resolveDshHome(env: Record<string, string | undefined> = process.env): string {
   const raw = env.DSH_HOME?.trim();
-  return raw ? raw : join(homedir(), ".dsh");
+  return raw ? raw : join(homedir(), '.dsh');
 }
 
 /**
@@ -41,15 +41,20 @@ export function resolveDshHome(env: Record<string, string | undefined> = process
  * are escaped whole.
  */
 export function encodeDshSegment(raw: string): string {
-  if (raw === ".") return "~002E";
-  if (raw === "..") return "~002E~002E";
-  let out = "";
+  if (raw === '.') {
+    return '~002E';
+  }
+  if (raw === '..') {
+    return '~002E~002E';
+  }
+  let out = '';
   for (let i = 0; i < raw.length; i++) {
     const code = raw.charCodeAt(i);
     const ch = String.fromCharCode(code);
-    out += ch !== "~" && /^[A-Za-z0-9._-]$/.test(ch)
-      ? ch
-      : "~" + code.toString(16).toUpperCase().padStart(4, "0");
+    out +=
+      ch !== '~' && /^[A-Za-z0-9._-]$/.test(ch)
+        ? ch
+        : '~' + code.toString(16).toUpperCase().padStart(4, '0');
   }
   return out;
 }
@@ -57,7 +62,9 @@ export function encodeDshSegment(raw: string): string {
 const SESSION_LOG_NAME = /^session(?:\.v([1-9][0-9]*))?\.jsonl(?:\.zstd)?$/;
 
 /** The newest-generation log in one session directory, or null when it has none. */
-function newestGenerationLog(sessionDir: string): { path: string; version: number; mtimeMs: number } | null {
+function newestGenerationLog(
+  sessionDir: string,
+): { path: string; version: number; mtimeMs: number } | null {
   let best: { path: string; version: number; mtimeMs: number } | null = null;
   let names: string[];
   try {
@@ -67,7 +74,9 @@ function newestGenerationLog(sessionDir: string): { path: string; version: numbe
   }
   for (const name of names) {
     const match = SESSION_LOG_NAME.exec(name);
-    if (!match) continue;
+    if (!match) {
+      continue;
+    }
     const version = match[1] ? Number(match[1]) : 0;
     const path = join(sessionDir, name);
     let mtimeMs: number;
@@ -91,8 +100,10 @@ export function findDshSessionLog(
   sessionId: string,
   opts: { dshHome?: string } = {},
 ): string | null {
-  if (!sessionId) return null;
-  const sessionsRoot = join(opts.dshHome ?? resolveDshHome(), "sessions");
+  if (!sessionId) {
+    return null;
+  }
+  const sessionsRoot = join(opts.dshHome ?? resolveDshHome(), 'sessions');
   const segment = encodeDshSegment(sessionId);
   let projects: string[];
   try {
@@ -103,7 +114,9 @@ export function findDshSessionLog(
   let best: { path: string; mtimeMs: number } | null = null;
   for (const project of projects) {
     const log = newestGenerationLog(join(sessionsRoot, project, segment));
-    if (log && (!best || log.mtimeMs > best.mtimeMs)) best = log;
+    if (log && (!best || log.mtimeMs > best.mtimeMs)) {
+      best = log;
+    }
   }
   return best?.path ?? null;
 }
@@ -113,12 +126,17 @@ const ZSTD_FRAME_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
 /** Decode one run of whole zstd frames; throws when the run is not one. */
 export type DshFrameDecoder = (frames: Uint8Array) => string;
 
-const decodeZstd: DshFrameDecoder = (frames) => Buffer.from(Bun.zstdDecompressSync(frames)).toString("utf-8");
+const decodeZstd: DshFrameDecoder = (frames) =>
+  Buffer.from(Bun.zstdDecompressSync(frames)).toString('utf-8');
 
 /** Where each frame after the first may start: every later frame magic, in order. */
 function laterFrameStarts(bytes: Buffer): number[] {
   const starts: number[] = [];
-  for (let at = bytes.indexOf(ZSTD_FRAME_MAGIC, 1); at !== -1; at = bytes.indexOf(ZSTD_FRAME_MAGIC, at + 1)) {
+  for (
+    let at = bytes.indexOf(ZSTD_FRAME_MAGIC, 1);
+    at !== -1;
+    at = bytes.indexOf(ZSTD_FRAME_MAGIC, at + 1)
+  ) {
     starts.push(at);
   }
   return starts;
@@ -157,14 +175,18 @@ export function decompressDshLog(bytes: Buffer, decode: DshFrameDecoder = decode
   };
 
   const whole = tryDecode(0, bytes.length);
-  if (whole !== undefined) return whole;
+  if (whole !== undefined) {
+    return whole;
+  }
 
   // One run of frames; the run that ends the file may also end in a frame
   // being written or a 1-3 byte partial magic, so its cut tails are tried.
   const decodeRun = (start: number, end: number): string | undefined => {
     let text = tryDecode(start, end);
     if (text === undefined && end === bytes.length) {
-      for (let cut = 1; cut <= 3 && end - cut > start && text === undefined; cut++) text = tryDecode(start, end - cut);
+      for (let cut = 1; cut <= 3 && end - cut > start && text === undefined; cut++) {
+        text = tryDecode(start, end - cut);
+      }
     }
     return text;
   };
@@ -187,8 +209,10 @@ export function decompressDshLog(bytes: Buffer, decode: DshFrameDecoder = decode
       }
     }
   }
-  if (parts.length === 0) throw lastError;
-  return parts.join("");
+  if (parts.length === 0) {
+    throw lastError;
+  }
+  return parts.join('');
 }
 
 /**
@@ -199,9 +223,11 @@ function readDshSessionText(logPath: string): string | null {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const bytes = readFileSync(logPath);
-      return logPath.endsWith(".zstd") ? decompressDshLog(bytes) : bytes.toString("utf-8");
+      return logPath.endsWith('.zstd') ? decompressDshLog(bytes) : bytes.toString('utf-8');
     } catch {
-      if (attempt === 0) Bun.sleepSync(100);
+      if (attempt === 0) {
+        Bun.sleepSync(100);
+      }
     }
   }
   return null;
@@ -226,7 +252,9 @@ interface DshSessionRow {
 
 /** A row's epoch-millisecond `time` as ISO 8601, when it is one. */
 function isoTime(value: unknown): string | undefined {
-  if (typeof value !== "number") return undefined;
+  if (typeof value !== 'number') {
+    return undefined;
+  }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
@@ -236,41 +264,53 @@ function isoTime(value: unknown): string | undefined {
  * log, newest-first. A message's text blocks are joined with newlines; a
  * message with no text (tool calls or reasoning only) is skipped.
  */
-export function getRecentDshMessages(
-  logPath: string,
-  limit: number,
-): RenderedMessage[] {
-  if (limit <= 0) return [];
+export function getRecentDshMessages(logPath: string, limit: number): RenderedMessage[] {
+  if (limit <= 0) {
+    return [];
+  }
   const text = readDshSessionText(logPath);
-  if (text === null) return [];
-  const lines = text.split("\n");
+  if (text === null) {
+    return [];
+  }
+  const lines = text.split('\n');
 
   const messages: RenderedMessage[] = [];
   const seen = new Set<string>();
   for (let i = lines.length - 1; i >= 0 && messages.length < limit; i--) {
     const line = lines[i].trim();
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     let row: DshSessionRow;
     try {
       row = JSON.parse(line);
     } catch {
       continue;
     }
-    if (row.type !== "assistant/message") continue;
+    if (row.type !== 'assistant/message') {
+      continue;
+    }
     const message = row.data?.message;
-    if (!message || message.role !== "assistant" || !Array.isArray(message.content)) continue;
+    if (!message || message.role !== 'assistant' || !Array.isArray(message.content)) {
+      continue;
+    }
     const texts = (message.content as DshContentBlock[])
-      .filter((block) => block?.type === "text" && typeof block.text === "string")
+      .filter((block) => block?.type === 'text' && typeof block.text === 'string')
       .map((block) => block.text as string)
       .filter((blockText) => blockText.trim());
-    if (texts.length === 0) continue;
-    const messageId = typeof message.id === "string" && message.id ? message.id : `dsh-msg-${i + 1}`;
-    if (seen.has(messageId)) continue;
+    if (texts.length === 0) {
+      continue;
+    }
+    const messageId =
+      typeof message.id === 'string' && message.id ? message.id : `dsh-msg-${i + 1}`;
+    if (seen.has(messageId)) {
+      continue;
+    }
     seen.add(messageId);
     const timestamp = isoTime(row.time);
     messages.push({
       messageId,
-      text: texts.join("\n"),
+      text: texts.join('\n'),
       lineNumbers: [i + 1],
       ...(timestamp && { timestamp }),
     });

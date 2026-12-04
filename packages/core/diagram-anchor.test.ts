@@ -34,10 +34,25 @@ const edge: DiagramTarget = { family: 'flowchart', kind: 'edge', from: 'D', to: 
 describe('the wire codec', () => {
   test('the anchor value round-trips through JSON and the parser', () => {
     const value = buildDiagramAnchorValue(node, [4, 4]);
-    expect(value).toEqual({ v: 1, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: [4, 4] });
+    expect(value).toEqual({
+      v: 1,
+      family: 'flowchart',
+      kind: 'node',
+      id: 'D',
+      label: 'Approve?',
+      sourceLine: [4, 4],
+    });
     expect(parseDiagramAnchor(JSON.parse(JSON.stringify(value)))).toEqual(value);
     const edgeValue = buildDiagramAnchorValue({ ...edge, label: '' }, null);
-    expect(edgeValue).toEqual({ v: 1, family: 'flowchart', kind: 'edge', from: 'D', to: 'M', label: '', sourceLine: null });
+    expect(edgeValue).toEqual({
+      v: 1,
+      family: 'flowchart',
+      kind: 'edge',
+      from: 'D',
+      to: 'M',
+      label: '',
+      sourceLine: null,
+    });
     expect(parseDiagramAnchor(edgeValue)).toEqual(edgeValue);
   });
 
@@ -45,12 +60,29 @@ describe('the wire codec', () => {
     const wire = buildDiagramAnchor(node, [2, 2], [edge]);
     expect(wire).toEqual({
       originalText: 'Approve?',
-      diagram: { v: 1, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: [2, 2] },
-      diagramAdditionalTargets: [{ family: 'flowchart', kind: 'edge', from: 'D', to: 'M', label: 'Yes' }],
+      diagram: {
+        v: 1,
+        family: 'flowchart',
+        kind: 'node',
+        id: 'D',
+        label: 'Approve?',
+        sourceLine: [2, 2],
+      },
+      diagramAdditionalTargets: [
+        { family: 'flowchart', kind: 'edge', from: 'D', to: 'M', label: 'Yes' },
+      ],
     });
     expect(buildDiagramAnchor({ ...edge, label: '' }, null, [])).toEqual({
       originalText: 'D → M',
-      diagram: { v: 1, family: 'flowchart', kind: 'edge', from: 'D', to: 'M', label: '', sourceLine: null },
+      diagram: {
+        v: 1,
+        family: 'flowchart',
+        kind: 'edge',
+        from: 'D',
+        to: 'M',
+        label: '',
+        sourceLine: null,
+      },
     });
   });
 
@@ -62,7 +94,9 @@ describe('the wire codec', () => {
     expect(parseDiagramAnchor({ v: 1, family: 'flowchart', kind: 'edge', from: 'D' })).toBeNull();
     expect(parseDiagramAnchor({ v: 1, family: 'plantuml', kind: 'node', id: 'D' })).toBeNull();
     // A bad sourceLine drops to null; the target survives.
-    expect(parseDiagramAnchor({ v: 1, family: 'flowchart', kind: 'node', id: 'D', sourceLine: [0] })).toEqual({
+    expect(
+      parseDiagramAnchor({ v: 1, family: 'flowchart', kind: 'node', id: 'D', sourceLine: [0] }),
+    ).toEqual({
       v: 1,
       family: 'flowchart',
       kind: 'node',
@@ -74,8 +108,15 @@ describe('the wire codec', () => {
 
   test('caps oversized strings and the additional targets, and drops junk entries', () => {
     const long = 'x'.repeat(1000);
-    expect(parseDiagramAnchor({ v: 1, family: 'graphviz', kind: 'node', id: long, label: long })?.id).toHaveLength(400);
-    const many = Array.from({ length: 20 }, (_, i) => ({ family: 'flowchart', kind: 'node', id: `N${i}`, label: '' }));
+    expect(
+      parseDiagramAnchor({ v: 1, family: 'graphviz', kind: 'node', id: long, label: long })?.id,
+    ).toHaveLength(400);
+    const many = Array.from({ length: 20 }, (_, i) => ({
+      family: 'flowchart',
+      kind: 'node',
+      id: `N${i}`,
+      label: '',
+    }));
     expect(parseDiagramAdditionalTargets(many, 16)).toHaveLength(16);
     expect(parseDiagramAdditionalTargets([null, 4, { kind: 'node' }, edge], 16)).toEqual([edge]);
     expect(parseDiagramAdditionalTargets('nope', 16)).toEqual([]);
@@ -93,14 +134,27 @@ describe('the wire codec', () => {
     expect(diagramTargetText({ ...edge, label: '' })).toBe('D → M');
     expect(diagramTargetName(node)).toBe('node D');
     expect(diagramTargetName(edge)).toBe('edge D → M');
-    expect(diagramTargetName({ family: 'state', kind: 'edge', id: 'edge3', label: '' })).toBe('edge edge3');
-    // The export line names the label, the id in parentheses, and the line.
-    expect(diagramAnchorLocationLine(buildDiagramAnchorValue(node, [4, 4]))).toBe('Diagram node Approve? (D), line 4');
-    expect(diagramAnchorLocationLine(buildDiagramAnchorValue(edge, [5, 6]))).toBe('Diagram edge Yes (D → M), lines 5–6');
-    expect(diagramAnchorLocationLine(buildDiagramAnchorValue({ ...edge, label: '' }, null))).toBe('Diagram edge D → M');
-    expect(diagramAnchorLocationLine(buildDiagramAnchorValue({ family: 'graphviz', kind: 'node', id: 'Ship', label: 'Ship' }, [3, 3]))).toBe(
-      'Diagram node Ship, line 3',
+    expect(diagramTargetName({ family: 'state', kind: 'edge', id: 'edge3', label: '' })).toBe(
+      'edge edge3',
     );
+    // The export line names the label, the id in parentheses, and the line.
+    expect(diagramAnchorLocationLine(buildDiagramAnchorValue(node, [4, 4]))).toBe(
+      'Diagram node Approve? (D), line 4',
+    );
+    expect(diagramAnchorLocationLine(buildDiagramAnchorValue(edge, [5, 6]))).toBe(
+      'Diagram edge Yes (D → M), lines 5–6',
+    );
+    expect(diagramAnchorLocationLine(buildDiagramAnchorValue({ ...edge, label: '' }, null))).toBe(
+      'Diagram edge D → M',
+    );
+    expect(
+      diagramAnchorLocationLine(
+        buildDiagramAnchorValue(
+          { family: 'graphviz', kind: 'node', id: 'Ship', label: 'Ship' },
+          [3, 3],
+        ),
+      ),
+    ).toBe('Diagram node Ship, line 3');
   });
 });
 
@@ -116,16 +170,36 @@ describe('diagramSourceLine', () => {
   ].join('\n');
 
   test('finds the first line that names a node, both ends of an edge, or a subgraph', () => {
-    expect(diagramSourceLine(source, { family: 'flowchart', kind: 'node', id: 'D', label: '' })).toEqual([2, 2]);
-    expect(diagramSourceLine(source, { family: 'flowchart', kind: 'node', id: 'R', label: '' })).toEqual([4, 4]);
-    expect(diagramSourceLine(source, { family: 'flowchart', kind: 'edge', from: 'D', to: 'R', label: '' })).toEqual([4, 4]);
-    expect(diagramSourceLine(source, { family: 'flowchart', kind: 'cluster', id: 'Later', label: '' })).toEqual([5, 5]);
+    expect(
+      diagramSourceLine(source, { family: 'flowchart', kind: 'node', id: 'D', label: '' }),
+    ).toEqual([2, 2]);
+    expect(
+      diagramSourceLine(source, { family: 'flowchart', kind: 'node', id: 'R', label: '' }),
+    ).toEqual([4, 4]);
+    expect(
+      diagramSourceLine(source, {
+        family: 'flowchart',
+        kind: 'edge',
+        from: 'D',
+        to: 'R',
+        label: '',
+      }),
+    ).toEqual([4, 4]);
+    expect(
+      diagramSourceLine(source, { family: 'flowchart', kind: 'cluster', id: 'Later', label: '' }),
+    ).toEqual([5, 5]);
   });
 
   test('matches whole tokens only (D is not DR) and answers null for a part not in the text', () => {
-    expect(diagramSourceLine(source, { family: 'flowchart', kind: 'node', id: 'DR', label: '' })).toEqual([6, 6]);
-    expect(diagramSourceLine(source, { family: 'flowchart', kind: 'node', id: 'Z', label: '' })).toBeNull();
-    expect(diagramSourceLine(source, { family: 'state', kind: 'edge', id: 'edge2', label: '' })).toBeNull();
+    expect(
+      diagramSourceLine(source, { family: 'flowchart', kind: 'node', id: 'DR', label: '' }),
+    ).toEqual([6, 6]);
+    expect(
+      diagramSourceLine(source, { family: 'flowchart', kind: 'node', id: 'Z', label: '' }),
+    ).toBeNull();
+    expect(
+      diagramSourceLine(source, { family: 'state', kind: 'edge', id: 'edge2', label: '' }),
+    ).toBeNull();
     // Plain string scanning: an id with a regex metacharacter is a token,
     // not a pattern.
     expect(lineMentions('  A.b(1) --> C', 'A.b(1)')).toBe(true);
@@ -135,10 +209,38 @@ describe('diagramSourceLine', () => {
   test('two relationships with the same ends: the line that carries the label, else the first', () => {
     // What regresses: a comment on the second `User --> Order` points the
     // gutter mark and an agent's grep at the first one's line.
-    const twins = ['classDiagram', '  User --> Order : places', '  User "1" --> "*" Order : owns'].join('\n');
-    expect(diagramSourceLine(twins, { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'owns' })).toEqual([3, 3]);
-    expect(diagramSourceLine(twins, { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'places' })).toEqual([2, 2]);
-    expect(diagramSourceLine(twins, { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'renamed' })).toEqual([2, 2]);
+    const twins = [
+      'classDiagram',
+      '  User --> Order : places',
+      '  User "1" --> "*" Order : owns',
+    ].join('\n');
+    expect(
+      diagramSourceLine(twins, {
+        family: 'class',
+        kind: 'edge',
+        from: 'User',
+        to: 'Order',
+        label: 'owns',
+      }),
+    ).toEqual([3, 3]);
+    expect(
+      diagramSourceLine(twins, {
+        family: 'class',
+        kind: 'edge',
+        from: 'User',
+        to: 'Order',
+        label: 'places',
+      }),
+    ).toEqual([2, 2]);
+    expect(
+      diagramSourceLine(twins, {
+        family: 'class',
+        kind: 'edge',
+        from: 'User',
+        to: 'Order',
+        label: 'renamed',
+      }),
+    ).toEqual([2, 2]);
   });
 });
 
@@ -160,13 +262,27 @@ describe('the sequence family and the whole-diagram kind (additive within v: 1)'
   test('sequence ordinals map to the n-th statement of their kind; an actor to the first line that names it', () => {
     // What regresses: the pane's gutter mark and an agent's grep land on the
     // wrong message because `msg-2` was looked up as a token, not an ordinal.
-    expect(diagramSourceLine(source, { family: 'sequence', kind: 'edge', id: 'msg-1', label: '' })).toEqual([4, 4]);
-    expect(diagramSourceLine(source, { family: 'sequence', kind: 'edge', id: 'msg-2', label: '' })).toEqual([7, 7]);
-    expect(diagramSourceLine(source, { family: 'sequence', kind: 'edge', id: 'msg-3', label: '' })).toEqual([9, 9]);
-    expect(diagramSourceLine(source, { family: 'sequence', kind: 'edge', id: 'msg-4', label: '' })).toBeNull();
-    expect(diagramSourceLine(source, { family: 'sequence', kind: 'node', id: 'note-1', label: '' })).toEqual([5, 5]);
-    expect(diagramSourceLine(source, { family: 'sequence', kind: 'cluster', id: 'frame-1', label: '' })).toEqual([6, 6]);
-    expect(diagramSourceLine(source, { family: 'sequence', kind: 'node', id: 'S', label: 'Server' })).toEqual([3, 3]);
+    expect(
+      diagramSourceLine(source, { family: 'sequence', kind: 'edge', id: 'msg-1', label: '' }),
+    ).toEqual([4, 4]);
+    expect(
+      diagramSourceLine(source, { family: 'sequence', kind: 'edge', id: 'msg-2', label: '' }),
+    ).toEqual([7, 7]);
+    expect(
+      diagramSourceLine(source, { family: 'sequence', kind: 'edge', id: 'msg-3', label: '' }),
+    ).toEqual([9, 9]);
+    expect(
+      diagramSourceLine(source, { family: 'sequence', kind: 'edge', id: 'msg-4', label: '' }),
+    ).toBeNull();
+    expect(
+      diagramSourceLine(source, { family: 'sequence', kind: 'node', id: 'note-1', label: '' }),
+    ).toEqual([5, 5]);
+    expect(
+      diagramSourceLine(source, { family: 'sequence', kind: 'cluster', id: 'frame-1', label: '' }),
+    ).toEqual([6, 6]);
+    expect(
+      diagramSourceLine(source, { family: 'sequence', kind: 'node', id: 'S', label: 'Server' }),
+    ).toEqual([3, 3]);
   });
 
   test('frames are numbered as both engines draw them: a nested frame first, a rect background not at all', () => {
@@ -189,7 +305,13 @@ describe('the sequence family and the whole-diagram kind (additive within v: 1)'
       '    B-xA: fail',
       '  end',
     ].join('\n');
-    const frame = (n: number) => diagramSourceLine(nested, { family: 'sequence', kind: 'cluster', id: `frame-${n}`, label: '' });
+    const frame = (n: number) =>
+      diagramSourceLine(nested, {
+        family: 'sequence',
+        kind: 'cluster',
+        id: `frame-${n}`,
+        label: '',
+      });
     expect([frame(1), frame(2), frame(3), frame(4)]).toEqual([[7, 7], [5, 5], [11, 11], null]);
   });
 
@@ -217,14 +339,24 @@ describe('the sequence family and the whole-diagram kind (additive within v: 1)'
       '    C->>A: four',
       '  end',
     ].join('\n');
-    const frame = (n: number) => diagramSourceLine(source, { family: 'sequence', kind: 'cluster', id: `frame-${n}`, label: '' });
+    const frame = (n: number) =>
+      diagramSourceLine(source, {
+        family: 'sequence',
+        kind: 'cluster',
+        id: `frame-${n}`,
+        label: '',
+      });
     expect([frame(1), frame(2), frame(3), frame(4)]).toEqual([[8, 8], [7, 7], [15, 15], null]);
   });
 
   test('a whole-diagram anchor has no id, spans the source, and round-trips', () => {
     // What regresses: a click that resolves no part does nothing, or the
     // parser refuses the id-less anchor and the comment lists as unanchored.
-    const whole: DiagramTarget = { family: 'sequence', kind: 'diagram', label: diagramFirstSourceLine(source) };
+    const whole: DiagramTarget = {
+      family: 'sequence',
+      kind: 'diagram',
+      label: diagramFirstSourceLine(source),
+    };
     expect(whole.label).toBe('sequenceDiagram');
     expect(diagramSourceLine(source, whole)).toEqual([1, 10]);
     const value = buildDiagramAnchorValue(whole, [12, 21]);
@@ -238,10 +370,20 @@ describe('the sequence family and the whole-diagram kind (additive within v: 1)'
   });
 });
 
-test("a native pin keeps its stable part and position inside that part", () => {
-  const anchor = { v: 1, family: "plannotator-diagram", kind: "edge", id: "dispatch", label: "Queue orders", sourceLine: null, point: { kind: "link", x: 0.75, y: 0.2 } };
+test('a native pin keeps its stable part and position inside that part', () => {
+  const anchor = {
+    v: 1,
+    family: 'plannotator-diagram',
+    kind: 'edge',
+    id: 'dispatch',
+    label: 'Queue orders',
+    sourceLine: null,
+    point: { kind: 'link', x: 0.75, y: 0.2 },
+  };
   expect(parseDiagramAnchor(JSON.parse(JSON.stringify(anchor)))).toEqual(anchor);
-  expect(diagramAnchorLocationLine(parseDiagramAnchor(anchor)!)).toBe("Diagram link Queue orders (dispatch)");
+  expect(diagramAnchorLocationLine(parseDiagramAnchor(anchor)!)).toBe(
+    'Diagram link Queue orders (dispatch)',
+  );
   expect(parseDiagramAnchor({ ...anchor, point: { ...anchor.point, x: 1.1 } })).toBeNull();
   expect(parseDiagramAnchor({ ...anchor, point: undefined })).toBeNull();
 });

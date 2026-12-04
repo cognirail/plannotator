@@ -23,17 +23,36 @@ describe('where the comment cards sit', () => {
   test('a card is 282 wide in a 300 gutter, and the text keeps its place and full width whenever the page holds the text, its own side room and the gutter', () => {
     expect(BESIDE_GUTTER).toBe(300);
     expect(BESIDE_CARD).toBe(282);
-    expect(besideGeometry(896 + 128 + 300, 896, 128)).toEqual({ ...beside, tight: false, crowded: false });
+    expect(besideGeometry(896 + 128 + 300, 896, 128)).toEqual({
+      ...beside,
+      tight: false,
+      crowded: false,
+    });
   });
 
   test('when the page is a little short the text moves left to 24 px of side room with 16 px before the gutter and keeps its full width', () => {
-    expect(besideGeometry(896 + 128 + 299, 896, 128)).toEqual({ ...beside, tight: true, crowded: false });
-    expect(besideGeometry(896 + 40 + 300, 896, 128)).toEqual({ ...beside, tight: true, crowded: false });
+    expect(besideGeometry(896 + 128 + 299, 896, 128)).toEqual({
+      ...beside,
+      tight: true,
+      crowded: false,
+    });
+    expect(besideGeometry(896 + 40 + 300, 896, 128)).toEqual({
+      ...beside,
+      tight: true,
+      crowded: false,
+    });
   });
 
   test('a page that cannot hold both even then is crowded; the text then narrows beside the gutter down to 480 wide, and below that it is the sheet, so a card never lies over the text', () => {
-    expect(besideGeometry(896 + 40 + 299, 896, 128)).toEqual({ ...beside, tight: true, crowded: true });
-    expect(besideGeometry(BESIDE_TEXT_FLOOR + 40 + 300, 896, 128)).toMatchObject({ mode: 'beside', crowded: true });
+    expect(besideGeometry(896 + 40 + 299, 896, 128)).toEqual({
+      ...beside,
+      tight: true,
+      crowded: true,
+    });
+    expect(besideGeometry(BESIDE_TEXT_FLOOR + 40 + 300, 896, 128)).toMatchObject({
+      mode: 'beside',
+      crowded: true,
+    });
     expect(besideGeometry(BESIDE_TEXT_FLOOR + 40 + 299, 896, 128)).toEqual({
       mode: 'sheet',
       gutter: 0,
@@ -43,7 +62,11 @@ describe('where the comment cards sit', () => {
   });
 
   test('no lane is kept between the text and the cards: a page 44 px short of its full side room is tight, not crowded', () => {
-    expect(besideGeometry(896 + 83 + 300, 896, 100)).toEqual({ ...beside, tight: true, crowded: false });
+    expect(besideGeometry(896 + 83 + 300, 896, 100)).toEqual({
+      ...beside,
+      tight: true,
+      crowded: false,
+    });
     expect(besideGeometry(896 + 39 + 300, 896, 100)).toMatchObject({ crowded: true });
   });
 
@@ -95,7 +118,11 @@ describe('where the comment cards sit', () => {
       { id: 'first', anchorTop: 100, height: 40 },
       { id: 'third', anchorTop: 200, height: 40 },
     ];
-    expect([...stackBeside(same, { gap: 8, activeId: null, minTop: 0 }).keys()]).toEqual(['first', 'second', 'third']);
+    expect([...stackBeside(same, { gap: 8, activeId: null, minTop: 0 }).keys()]).toEqual([
+      'first',
+      'second',
+      'third',
+    ]);
     expect(same.map((item) => item.id)).toEqual(['second', 'first', 'third']);
   });
 });
@@ -108,7 +135,10 @@ describe('the count on the comments control', () => {
 });
 
 describe("the layout's stylesheet", () => {
-  const css = readFileSync(join(import.meta.dir, 'comments.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readFileSync(join(import.meta.dir, 'comments.css'), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
 
   test('keys off the card and the layout, never the panel, and defines no theme token', () => {
     expect(css.includes('data-annotation-panel')).toBe(false);
@@ -119,6 +149,8 @@ describe("the layout's stylesheet", () => {
   test('every lit highlight colour can be replaced by a host variable', () => {
     const lit = css.split('}').filter((rule) => rule.includes('data-comment-lit'));
     expect(lit.length).toBe(4);
-    for (const rule of lit) expect(/background: var\(--comments-mark-(near|active),/.test(rule)).toBe(true);
+    for (const rule of lit) {
+      expect(/background: var\(--comments-mark-(near|active),/.test(rule)).toBe(true);
+    }
   });
 });

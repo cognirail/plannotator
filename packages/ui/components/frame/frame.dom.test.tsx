@@ -52,7 +52,12 @@ function mount(node: ReactNode) {
 const NOW = Date.now();
 const at = (minutesAgo: number) => new Date(NOW - minutesAgo * 60_000).toISOString();
 
-function entry(number: number, minutesAgo: number, name: string, viewing: boolean): FrameVersionEntry {
+function entry(
+  number: number,
+  minutesAgo: number,
+  name: string,
+  viewing: boolean,
+): FrameVersionEntry {
   return {
     key: `v${number}`,
     version: `v${number}`,
@@ -81,7 +86,7 @@ function renderPanel(viewing: number) {
   const { VersionsPanel } = versionsModule!;
   return mount(
     <VersionsPanel
-      status="success"
+      status='success'
       entries={versions(viewing)}
       place={{ rowLink: (row) => <a href={`#${row.version}`} /> }}
       onRetry={() => {}}
@@ -95,13 +100,17 @@ describe.skipIf(!hasDom)('VersionsPanel folds', () => {
     const fold = frame.querySelector('[data-version-fold]');
     expect(fold).not.toBeNull();
     expect(fold!.hasAttribute('data-version-fold-open')).toBe(false);
-    const rows = [...frame.querySelectorAll('[data-version-row]')].map((row) => row.getAttribute('data-version'));
+    const rows = [...frame.querySelectorAll('[data-version-row]')].map((row) =>
+      row.getAttribute('data-version'),
+    );
     expect(rows).toEqual(['v5', 'v2']);
   });
 
   test('the fold holding the version on screen opens itself and marks that row current', () => {
     const frame = renderPanel(3);
-    expect(frame.querySelector('[data-version-fold]')!.hasAttribute('data-version-fold-open')).toBe(true);
+    expect(frame.querySelector('[data-version-fold]')!.hasAttribute('data-version-fold-open')).toBe(
+      true,
+    );
     const onScreen = frame.querySelector('[data-version-row][data-version="v3"] a');
     expect(onScreen?.getAttribute('aria-current')).toBe('true');
   });
@@ -110,47 +119,79 @@ describe.skipIf(!hasDom)('VersionsPanel folds', () => {
     const place = { rowLink: (row: FrameVersionEntry) => <a href={`#${row.version}`} /> };
     const entries = versions(5);
     const panel = (comparing: { from: string; to: string } | null) => (
-      <VersionsPanel status="success" entries={entries} place={place} onRetry={() => {}} comparing={comparing} />
+      <VersionsPanel
+        status='success'
+        entries={entries}
+        place={place}
+        onRetry={() => {}}
+        comparing={comparing}
+      />
     );
     const frame = mount(panel(null));
     expect(frame.querySelectorAll('[data-version-compared]').length).toBe(0);
     const selectedBefore = frame.querySelector('[data-version="v5"] a')!.className;
     act(() => root!.render(panel({ from: 'v3', to: 'v5' })));
-    const compared = [...frame.querySelectorAll('[data-version-compared]')].map((row) => row.getAttribute('data-version'));
+    const compared = [...frame.querySelectorAll('[data-version-compared]')].map((row) =>
+      row.getAttribute('data-version'),
+    );
     expect(compared.sort()).toEqual(['v3', 'v5']);
-    expect(frame.querySelector('[data-version-fold]')!.hasAttribute('data-version-fold-open')).toBe(true);
+    expect(frame.querySelector('[data-version-fold]')!.hasAttribute('data-version-fold-open')).toBe(
+      true,
+    );
     expect(frame.querySelector('[data-version="v3"] a')!.className).toBe(selectedBefore);
     expect(frame.querySelectorAll('[aria-current="true"]').length).toBe(1);
-    expect(frame.querySelector('[data-version="v3"] a')!.getAttribute('aria-label')).toContain('Version 3, compared');
-    expect(frame.querySelector('[data-version="v5"] a')!.getAttribute('aria-label')).not.toContain('compared');
+    expect(frame.querySelector('[data-version="v3"] a')!.getAttribute('aria-label')).toContain(
+      'Version 3, compared',
+    );
+    expect(frame.querySelector('[data-version="v5"] a')!.getAttribute('aria-label')).not.toContain(
+      'compared',
+    );
     const toggle = frame.querySelector<HTMLButtonElement>('[data-version-fold-toggle]')!;
     expect(toggle.getAttribute('aria-label')).not.toContain('compared');
     act(() => toggle.click());
-    expect(frame.querySelector('[data-version-fold]')!.hasAttribute('data-version-fold-open')).toBe(false);
-    expect(frame.querySelector('[data-version-fold-toggle]')!.getAttribute('aria-label')).toContain('Version 3 compared');
+    expect(frame.querySelector('[data-version-fold]')!.hasAttribute('data-version-fold-open')).toBe(
+      false,
+    );
+    expect(frame.querySelector('[data-version-fold-toggle]')!.getAttribute('aria-label')).toContain(
+      'Version 3 compared',
+    );
   });
 
   test('an author of kind "none" draws no author line and is not named; "unnamed" still says so', () => {
     const { VersionsPanel } = versionsModule!;
     const place = { rowLink: (row: FrameVersionEntry) => <a href={`#${row.version}`} /> };
     const none = { ...entry(2, 60 * 26, 'Maya Chen', false), author: { kind: 'none' } as const };
-    const unnamed = { ...entry(1, 60 * 30, 'Maya Chen', false), author: { kind: 'unnamed' } as const };
+    const unnamed = {
+      ...entry(1, 60 * 30, 'Maya Chen', false),
+      author: { kind: 'unnamed' } as const,
+    };
     const frame = mount(
-      <VersionsPanel status="success" entries={[entry(5, 4, 'Maya Chen', true), none, unnamed]} place={place} onRetry={() => {}} />,
+      <VersionsPanel
+        status='success'
+        entries={[entry(5, 4, 'Maya Chen', true), none, unnamed]}
+        place={place}
+        onRetry={() => {}}
+      />,
     );
     const row = frame.querySelector('[data-version="v2"]')!;
     expect(row.querySelector('[data-version-author]')).toBeNull();
     expect(row.querySelector('a')!.getAttribute('aria-label')).not.toMatch(/name|Maya/);
     expect(row.querySelector('a')!.children.length).toBe(1);
-    expect(frame.querySelector('[data-version="v1"] [data-version-unnamed]')!.textContent).toBe('No name recorded');
+    expect(frame.querySelector('[data-version="v1"] [data-version-unnamed]')!.textContent).toBe(
+      'No name recorded',
+    );
   });
 
   test('an opened fold stays open when "Show older versions" adds an older save to it', () => {
     const { VersionsPanel } = versionsModule!;
     const place = { rowLink: (row: FrameVersionEntry) => <a href={`#${row.version}`} /> };
-    const first = [entry(5, 4, 'Maya Chen', true), entry(4, 50, 'Alex Rivera', false), entry(3, 62, 'Alex Rivera', false)];
+    const first = [
+      entry(5, 4, 'Maya Chen', true),
+      entry(4, 50, 'Alex Rivera', false),
+      entry(3, 62, 'Alex Rivera', false),
+    ];
     const panel = (entries: FrameVersionEntry[]) => (
-      <VersionsPanel status="success" entries={entries} place={place} onRetry={() => {}} />
+      <VersionsPanel status='success' entries={entries} place={place} onRetry={() => {}} />
     );
     const frame = mount(panel(first));
     const fold = frame.querySelector('[data-version-fold]')!;
@@ -167,13 +208,19 @@ describe.skipIf(!hasDom)('VersionsPanel folds', () => {
 
 describe.skipIf(!hasDom)('ReservedRailColumn storage', () => {
   function memory(values: Record<string, string>): RailStorage {
-    return { getItem: (key) => values[key] ?? null, setItem: (key, value) => void (values[key] = value) };
+    return {
+      getItem: (key) => values[key] ?? null,
+      setItem: (key, value) => void (values[key] = value),
+    };
   }
 
   test('a rail the host stored as closed reserves no column, under the host key', () => {
     const { ReservedRailColumn } = slotModule!;
     const frame = mount(
-      <ReservedRailColumn storage={memory({ 'host-rail-open': '0' })} storageKeys={{ open: 'host-rail-open' }} />,
+      <ReservedRailColumn
+        storage={memory({ 'host-rail-open': '0' })}
+        storageKeys={{ open: 'host-rail-open' }}
+      />,
     );
     expect(frame.querySelector('[data-rail-reserved]')).toBeNull();
   });
@@ -181,7 +228,10 @@ describe.skipIf(!hasDom)('ReservedRailColumn storage', () => {
   test('a flag under another key is not read: the column is reserved at the default width', () => {
     const { ReservedRailColumn } = slotModule!;
     const frame = mount(
-      <ReservedRailColumn storage={memory({ 'plannotator-frame-rail-open': '0' })} storageKeys={{ open: 'host-rail-open' }} />,
+      <ReservedRailColumn
+        storage={memory({ 'plannotator-frame-rail-open': '0' })}
+        storageKeys={{ open: 'host-rail-open' }}
+      />,
     );
     const column = frame.querySelector<HTMLElement>('[data-rail-reserved]');
     expect(column?.style.width).toBe('306px');
@@ -191,16 +241,23 @@ describe.skipIf(!hasDom)('ReservedRailColumn storage', () => {
 describe.skipIf(!hasDom)('FrameGround colors', () => {
   test('fixed colours unless the host asks for theme colours', () => {
     const { FrameGround } = boxModule!;
-    const ground = () => document.querySelector('[data-frame-ground]')!.getAttribute('data-frame-colors');
+    const ground = () =>
+      document.querySelector('[data-frame-ground]')!.getAttribute('data-frame-colors');
     mount(<FrameGround>page</FrameGround>);
     expect(ground()).toBe('fixed');
-    act(() => root!.render(<FrameGround colors="theme">page</FrameGround>));
+    act(() => root!.render(<FrameGround colors='theme'>page</FrameGround>));
     expect(ground()).toBe('theme');
   });
 });
 
-function memoryStorage(values: Record<string, string> = {}): RailStorage & { values: Record<string, string> } {
-  return { values, getItem: (key) => values[key] ?? null, setItem: (key, value) => void (values[key] = value) };
+function memoryStorage(
+  values: Record<string, string> = {},
+): RailStorage & { values: Record<string, string> } {
+  return {
+    values,
+    getItem: (key) => values[key] ?? null,
+    setItem: (key, value) => void (values[key] = value),
+  };
 }
 
 function press(element: Element, key: string) {
@@ -213,7 +270,7 @@ describe.skipIf(!hasDom)('FrameGround embedded', () => {
   test('as="div" renders no <main>, fills its container, and keeps tone and colours', () => {
     const { FrameGround } = boxModule!;
     const frame = mount(
-      <FrameGround as="div" tone="tinted" colors="theme">
+      <FrameGround as='div' tone='tinted' colors='theme'>
         page
       </FrameGround>,
     );
@@ -242,8 +299,13 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
     const storage = memoryStorage();
     const changes: boolean[] = [];
     const frame = mount(
-      <div data-frame-row="">
-        <DocumentRailShell head={head} defaults={{ open: true }} open={false} onOpenChange={(next) => changes.push(next)} storage={storage}>
+      <div data-frame-row=''>
+        <DocumentRailShell
+          head={head}
+          defaults={{ open: true }}
+          open={false}
+          onOpenChange={(next) => changes.push(next)}
+          storage={storage}>
           rows
         </DocumentRailShell>
       </div>,
@@ -260,7 +322,11 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
   test('arrow keys on the edge resize the rail, within its limits', () => {
     const { DocumentRailShell } = shellModule!;
     const frame = mount(
-      <DocumentRailShell head={head} defaults={{ open: true }} storageKeys={{ width: 'test-frame-rail-width' }} storage={memoryStorage()}>
+      <DocumentRailShell
+        head={head}
+        defaults={{ open: true }}
+        storageKeys={{ width: 'test-frame-rail-width' }}
+        storage={memoryStorage()}>
         rows
       </DocumentRailShell>,
     );
@@ -268,7 +334,9 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
     expect(edge.getAttribute('aria-valuenow')).toBe('306');
     press(edge, 'ArrowRight');
     expect(frame.querySelector('[role="separator"]')!.getAttribute('aria-valuenow')).toBe('316');
-    expect(frame.querySelector('[role="separator"]')!.getAttribute('aria-valuetext')).toBe('316 pixels wide');
+    expect(frame.querySelector('[role="separator"]')!.getAttribute('aria-valuetext')).toBe(
+      '316 pixels wide',
+    );
     press(frame.querySelector('[role="separator"]')!, 'End');
     expect(frame.querySelector('[role="separator"]')!.getAttribute('aria-valuenow')).toBe('400');
   });
@@ -308,7 +376,10 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
     withReducedMotion(async () => {
       const { DocumentRailShell } = shellModule!;
       const frame = mount(
-        <DocumentRailShell head={<button type="button">Filter</button>} defaults={{ open: false }} storage={memoryStorage()}>
+        <DocumentRailShell
+          head={<button type='button'>Filter</button>}
+          defaults={{ open: false }}
+          storage={memoryStorage()}>
           rows
         </DocumentRailShell>,
       );
@@ -324,7 +395,12 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
     withReducedMotion(async () => {
       const { DocumentRailShell } = shellModule!;
       const rail = (open: boolean) => (
-        <DocumentRailShell head={<button type="button">Filter</button>} defaults={{ open: false }} open={open} onOpenChange={() => {}} storage={memoryStorage()}>
+        <DocumentRailShell
+          head={<button type='button'>Filter</button>}
+          defaults={{ open: false }}
+          open={open}
+          onOpenChange={() => {}}
+          storage={memoryStorage()}>
           rows
         </DocumentRailShell>
       );
@@ -347,7 +423,11 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
     withReducedMotion(async () => {
       const { DocumentRailShell } = shellModule!;
       const frame = mount(
-        <DocumentRailShell head={<button type="button">Filter</button>} defaults={{ open: true }} fitsForWidth={() => false} storage={memoryStorage()}>
+        <DocumentRailShell
+          head={<button type='button'>Filter</button>}
+          defaults={{ open: true }}
+          fitsForWidth={() => false}
+          storage={memoryStorage()}>
           rows
         </DocumentRailShell>,
       );
@@ -370,7 +450,12 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
     withReducedMotion(async () => {
       const { DocumentRailShell } = shellModule!;
       const shell = (fit: boolean) => (
-        <DocumentRailShell head={head} defaults={{ open: false }} fitsForWidth={() => fit} narrowRail="host" storage={memoryStorage()}>
+        <DocumentRailShell
+          head={head}
+          defaults={{ open: false }}
+          fitsForWidth={() => fit}
+          narrowRail='host'
+          storage={memoryStorage()}>
           rows
         </DocumentRailShell>
       );
@@ -379,7 +464,10 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
       expect(frame.querySelector('[data-document-rail]')).toBeNull();
       act(() => root!.render(shell(true)));
       expect(frame.querySelector('[aria-label="Show files"]')).not.toBeNull();
-      expectFocusNotOn(frame.querySelector('[aria-label="Show files"]'), 'the returned Show files tab');
+      expectFocusNotOn(
+        frame.querySelector('[aria-label="Show files"]'),
+        'the returned Show files tab',
+      );
     }));
 
   test('a rail that does not fit says so, and the rail sheet is then offered at a desktop width', () => {
@@ -387,16 +475,31 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
     const { RailSheet } = sheetModule!;
     const fits: boolean[] = [];
     mount(
-      <DocumentRailShell head={head} defaults={{ open: true }} fitsForWidth={() => false} onFitChange={(value) => fits.push(value)} storage={memoryStorage()}>
+      <DocumentRailShell
+        head={head}
+        defaults={{ open: true }}
+        fitsForWidth={() => false}
+        onFitChange={(value) => fits.push(value)}
+        storage={memoryStorage()}>
         rows
       </DocumentRailShell>,
     );
     expect(fits.at(-1)).toBe(false);
     act(() => root!.unmount());
     host!.remove();
-    const wide = mount(<RailSheet head={head} closeKey="a">rows</RailSheet>);
+    const wide = mount(
+      <RailSheet head={head} closeKey='a'>
+        rows
+      </RailSheet>,
+    );
     expect(wide.querySelector('[aria-label="Open the sidebar"]')).toBeNull();
-    act(() => root!.render(<RailSheet head={head} closeKey="a" docked={false}>rows</RailSheet>));
+    act(() =>
+      root!.render(
+        <RailSheet head={head} closeKey='a' docked={false}>
+          rows
+        </RailSheet>,
+      ),
+    );
     expect(wide.querySelector('[aria-label="Open the sidebar"]')).not.toBeNull();
   });
 });
@@ -404,7 +507,9 @@ describe.skipIf(!hasDom)('DocumentRailShell', () => {
 describe.skipIf(!hasDom)('rail heading and rows', () => {
   test('a heading without a filter handler draws no Filter button', () => {
     const { FilesRailHeading } = railModule!;
-    const frame = mount(<FilesRailHeading label="Artifacts" count={2} countTitle={(n) => `${n} artifacts`} />);
+    const frame = mount(
+      <FilesRailHeading label='Artifacts' count={2} countTitle={(n) => `${n} artifacts`} />,
+    );
     expect(frame.querySelector('[aria-label="Filter files"]')).toBeNull();
     expect(frame.querySelector('[title="2 artifacts"]')).not.toBeNull();
   });
@@ -413,20 +518,22 @@ describe.skipIf(!hasDom)('rail heading and rows', () => {
     const { FileRow } = railModule!;
     const frame = mount(
       <FileRow
-        id="p1"
-        name="porto-launch-plan.md"
-        title="porto-launch-plan.md"
+        id='p1'
+        name='porto-launch-plan.md'
+        title='porto-launch-plan.md'
         depth={0}
         active={false}
         icon={fileIcon({ path: 'porto-launch-plan.md' })}
-        link={<a href="#p1" />}
+        link={<a href='#p1' />}
         openCommentCount={2}
         trailing={<span>Main</span>}
       />,
     );
     const link = frame.querySelector('[data-file-row-link]')!;
     expect(link.lastElementChild?.hasAttribute('data-file-row-trailing')).toBe(true);
-    expect(link.lastElementChild?.previousElementSibling?.hasAttribute('data-page-comment-count')).toBe(true);
+    expect(
+      link.lastElementChild?.previousElementSibling?.hasAttribute('data-page-comment-count'),
+    ).toBe(true);
   });
 });
 
@@ -434,15 +541,20 @@ describe.skipIf(!hasDom)('versions: decisions, notes, footer, no authors', () =>
   test('a decision shows with its tone and is read in the row name; a note and the footer show outside the rows', () => {
     const { VersionsPanel } = versionsModule!;
     const entries = versions(5).map((row) =>
-      row.number === 4 ? { ...row, decision: { label: 'Changes asked', tone: 'negative' as const } } : row,
+      row.number === 4
+        ? { ...row, decision: { label: 'Changes asked', tone: 'negative' as const } }
+        : row,
     );
     const frame = mount(
       <VersionsPanel
-        status="success"
+        status='success'
         entries={[entries[0]!, entries[1]!]}
-        place={{ rowLink: (row) => <a href={`#${row.version}`} />, note: (row) => (row.number === 5 ? 'Sent to the venue' : null) }}
+        place={{
+          rowLink: (row) => <a href={`#${row.version}`} />,
+          note: (row) => (row.number === 5 ? 'Sent to the venue' : null),
+        }}
         onRetry={() => {}}
-        footer={<span data-test-footer="">Older versions are kept for a year</span>}
+        footer={<span data-test-footer=''>Older versions are kept for a year</span>}
       />,
     );
     const decision = frame.querySelector('[data-version-decision]')!;
@@ -458,12 +570,24 @@ describe.skipIf(!hasDom)('versions: decisions, notes, footer, no authors', () =>
     const { VersionsPanel } = versionsModule!;
     const unnamed = versions(5).map((row) => ({ ...row, author: { kind: 'unnamed' as const } }));
     const frame = mount(
-      <VersionsPanel status="success" entries={unnamed} place={{ rowLink: (row) => <a href={`#${row.version}`} />, authors: false }} onRetry={() => {}} />,
+      <VersionsPanel
+        status='success'
+        entries={unnamed}
+        place={{ rowLink: (row) => <a href={`#${row.version}`} />, authors: false }}
+        onRetry={() => {}}
+      />,
     );
     expect(frame.querySelector('[data-version-author]')).toBeNull();
     expect(frame.textContent).not.toContain('No name recorded');
     act(() =>
-      root!.render(<VersionsPanel status="success" entries={unnamed} place={{ rowLink: (row) => <a href={`#${row.version}`} /> }} onRetry={() => {}} />),
+      root!.render(
+        <VersionsPanel
+          status='success'
+          entries={unnamed}
+          place={{ rowLink: (row) => <a href={`#${row.version}`} /> }}
+          onRetry={() => {}}
+        />,
+      ),
     );
     expect(frame.textContent).toContain('No name recorded');
   });
@@ -471,10 +595,26 @@ describe.skipIf(!hasDom)('versions: decisions, notes, footer, no authors', () =>
   test("the host's version actions sit between Compare and Copy link", () => {
     const { VersionActions } = versionsModule!;
     const frame = mount(
-      <VersionActions version="v4" number={4} currentNumber={5} canCompare onCompare={() => {}} onCopyLink={() => {}} actions={<button type="button" data-test-action="">Restore</button>} />,
+      <VersionActions
+        version='v4'
+        number={4}
+        currentNumber={5}
+        canCompare
+        onCompare={() => {}}
+        onCopyLink={() => {}}
+        actions={
+          <button type='button' data-test-action=''>
+            Restore
+          </button>
+        }
+      />,
     );
     const order = [...frame.querySelector('[data-version-actions]')!.children].map((child) =>
-      child.hasAttribute('data-version-compare') ? 'compare' : child.hasAttribute('data-test-action') ? 'host' : 'copy',
+      child.hasAttribute('data-version-compare')
+        ? 'compare'
+        : child.hasAttribute('data-test-action')
+          ? 'host'
+          : 'copy',
     );
     expect(order).toEqual(['compare', 'host', 'copy']);
   });
@@ -483,15 +623,28 @@ describe.skipIf(!hasDom)('versions: decisions, notes, footer, no authors', () =>
 describe.skipIf(!hasDom)('ReadingLine', () => {
   function order(frame: HTMLElement): string[] {
     const line = frame.querySelector('[data-reading-line]')!;
-    const marks = line.querySelectorAll('[data-reading-start], [data-reading-versions], [data-test-approved]');
+    const marks = line.querySelectorAll(
+      '[data-reading-start], [data-reading-versions], [data-test-approved]',
+    );
     return [...marks].map((mark) =>
-      mark.hasAttribute('data-reading-start') ? 'start' : mark.hasAttribute('data-reading-versions') ? 'version' : 'approved',
+      mark.hasAttribute('data-reading-start')
+        ? 'start'
+        : mark.hasAttribute('data-reading-versions')
+          ? 'version'
+          : 'approved',
     );
   }
 
   test('the newest reads "v6 · newest"; its name starts with those words and goes on as a sentence; no "Reading"', () => {
     const { ReadingLine } = readingModule!;
-    const frame = mount(<ReadingLine shownNumber={6} currentNumber={6} versionsOpen={false} onToggleVersions={() => {}} />);
+    const frame = mount(
+      <ReadingLine
+        shownNumber={6}
+        currentNumber={6}
+        versionsOpen={false}
+        onToggleVersions={() => {}}
+      />,
+    );
     const toggle = frame.querySelector('[data-reading-versions]')!;
     expect(toggle.textContent).toBe('v6 · newest');
     expect(toggle.getAttribute('aria-label')).toBe('v6 · newest, version 6, the newest. Versions');
@@ -506,12 +659,14 @@ describe.skipIf(!hasDom)('ReadingLine', () => {
         currentNumber={6}
         versionsOpen={false}
         onToggleVersions={() => {}}
-        older={{ back: <a href="#v6" />, restore: null }}
-        versionAt="start"
+        older={{ back: <a href='#v6' />, restore: null }}
+        versionAt='start'
       />,
     );
     const toggle = frame.querySelector('[data-reading-versions]')!;
-    expect(toggle.getAttribute('aria-label')).toBe('v1 of 6, version 1 of 6, an older version. Versions');
+    expect(toggle.getAttribute('aria-label')).toBe(
+      'v1 of 6, version 1 of 6, an older version. Versions',
+    );
     expect(toggle.getAttribute('aria-label')!.startsWith(toggle.textContent!)).toBe(true);
     expect(toggle.parentElement!.textContent).toBe('v1 of 6·You are looking at an older version.');
     expect(frame.textContent).not.toContain('Reading');
@@ -525,14 +680,16 @@ describe.skipIf(!hasDom)('ReadingLine', () => {
         currentNumber={4}
         versionsOpen={false}
         onToggleVersions={() => {}}
-        older={{ back: <a href="#v4" />, restore: null }}
+        older={{ back: <a href='#v4' />, restore: null }}
         count={4}
       />,
     );
     const toggle = frame.querySelector('[data-reading-versions]')!;
     expect(toggle.textContent).toBe('v2 of 4');
     expect(toggle.querySelector('[data-reading-versions-count]')).toBeNull();
-    expect(toggle.getAttribute('aria-label')).toBe('v2 of 4, version 2 of 4, an older version. Versions');
+    expect(toggle.getAttribute('aria-label')).toBe(
+      'v2 of 4, version 2 of 4, an older version. Versions',
+    );
   });
 
   test('an older version with no number says it is older once, and its toggle reads "Versions"', () => {
@@ -543,8 +700,8 @@ describe.skipIf(!hasDom)('ReadingLine', () => {
         currentNumber={6}
         versionsOpen={false}
         onToggleVersions={() => {}}
-        older={{ back: <a href="#v6" />, restore: null }}
-        versionAt="start"
+        older={{ back: <a href='#v6' />, restore: null }}
+        versionAt='start'
       />,
     );
     const toggle = frame.querySelector('[data-reading-versions]')!;
@@ -557,10 +714,19 @@ describe.skipIf(!hasDom)('ReadingLine', () => {
   test('comparing words and a count replace and join the version words on the toggle', () => {
     const { ReadingLine } = readingModule!;
     const frame = mount(
-      <ReadingLine shownNumber={6} currentNumber={6} versionsOpen={false} onToggleVersions={() => {}} comparing="Comparing v2 with v6" count={6} />,
+      <ReadingLine
+        shownNumber={6}
+        currentNumber={6}
+        versionsOpen={false}
+        onToggleVersions={() => {}}
+        comparing='Comparing v2 with v6'
+        count={6}
+      />,
     );
     const toggle = frame.querySelector('[data-reading-versions]')!;
-    expect(toggle.querySelector('[data-reading-comparing]')!.textContent).toBe('Comparing v2 with v6');
+    expect(toggle.querySelector('[data-reading-comparing]')!.textContent).toBe(
+      'Comparing v2 with v6',
+    );
     expect(toggle.querySelector('[data-reading-versions-count]')!.textContent).toBe('6');
     expect(toggle.getAttribute('aria-label')).toBe('Comparing v2 with v6. 6 versions');
   });
@@ -568,7 +734,15 @@ describe.skipIf(!hasDom)('ReadingLine', () => {
   test('start placement: the version first, the approval after it', () => {
     const { ReadingLine } = readingModule!;
     const frame = mount(
-      <ReadingLine shownNumber={5} currentNumber={5} versionsOpen={false} onToggleVersions={() => {}} approved={<span data-test-approved="">Approved</span>} start={<span>Porto launch plan</span>} versionAt="start" />,
+      <ReadingLine
+        shownNumber={5}
+        currentNumber={5}
+        versionsOpen={false}
+        onToggleVersions={() => {}}
+        approved={<span data-test-approved=''>Approved</span>}
+        start={<span>Porto launch plan</span>}
+        versionAt='start'
+      />,
     );
     expect(order(frame)).toEqual(['start', 'version', 'approved']);
     expect(frame.querySelector('[data-reading-version-end]')).toBeNull();
@@ -577,7 +751,14 @@ describe.skipIf(!hasDom)('ReadingLine', () => {
   test('end placement, the default: the start slot and the approval on the start side, the version at the end', () => {
     const { ReadingLine } = readingModule!;
     const frame = mount(
-      <ReadingLine shownNumber={5} currentNumber={5} versionsOpen={false} onToggleVersions={() => {}} approved={<span data-test-approved="">Approved</span>} start={<span>Porto launch plan</span>} />,
+      <ReadingLine
+        shownNumber={5}
+        currentNumber={5}
+        versionsOpen={false}
+        onToggleVersions={() => {}}
+        approved={<span data-test-approved=''>Approved</span>}
+        start={<span>Porto launch plan</span>}
+      />,
     );
     expect(order(frame)).toEqual(['start', 'approved', 'version']);
     const end = frame.querySelector('[data-reading-version-end]')!;
@@ -590,19 +771,23 @@ describe.skipIf(!hasDom)('ReadingLine', () => {
 describe.skipIf(!hasDom)('Breadcrumbs without a file', () => {
   test('the collection is the current page and no file crumb is drawn', () => {
     const { Breadcrumbs } = crumbsModule!;
-    const frame = mount(<Breadcrumbs collectionName="Porto launch plan" collectionLink={<a href="#porto" />} />);
+    const frame = mount(
+      <Breadcrumbs collectionName='Porto launch plan' collectionLink={<a href='#porto' />} />,
+    );
     const current = frame.querySelectorAll('[aria-current="page"]');
     expect(current.length).toBe(1);
     expect(current[0]!.tagName).toBe('A');
-    expect([...frame.querySelectorAll('span')].some((span) => span.textContent === '/')).toBe(false);
+    expect([...frame.querySelectorAll('span')].some((span) => span.textContent === '/')).toBe(
+      false,
+    );
   });
   test('only a link crumb underlines on hover; a plain-text crumb does not', async () => {
     const { Breadcrumbs } = crumbsModule!;
     const { compile } = await import('tailwindcss');
     const frame = mount(
       <>
-        <Breadcrumbs collectionName="Linked" collectionLink={<a href="#linked" />} />
-        <Breadcrumbs collectionName="Plain" collectionLink={<span />} />
+        <Breadcrumbs collectionName='Linked' collectionLink={<a href='#linked' />} />
+        <Breadcrumbs collectionName='Plain' collectionLink={<span />} />
       </>,
     );
     const linked = frame.querySelector<HTMLElement>('a[aria-label="Linked"]')!;
@@ -619,7 +804,13 @@ describe.skipIf(!hasDom)('Breadcrumbs without a file', () => {
 
   test('with a file, the file crumb is the current page and not a tab stop, since it does nothing', () => {
     const { Breadcrumbs } = crumbsModule!;
-    const frame = mount(<Breadcrumbs collectionName="Porto launch plan" collectionLink={<a href="#porto" />} path="plans/brief.md" />);
+    const frame = mount(
+      <Breadcrumbs
+        collectionName='Porto launch plan'
+        collectionLink={<a href='#porto' />}
+        path='plans/brief.md'
+      />,
+    );
     const current = frame.querySelectorAll<HTMLElement>('[aria-current="page"]');
     expect(current.length).toBe(1);
     expect(current[0]!.textContent).toBe('brief.md');
@@ -631,15 +822,21 @@ describe.skipIf(!hasDom)('Breadcrumbs without a file', () => {
 describe.skipIf(!hasDom)('PagesRailHead meta', () => {
   test('a meta line shows under the back link, outside it; none by default and none while loading', () => {
     const { PagesRailHead } = headModule!;
-    const meta = <span title="Shared with Alex Rivera">Shared with Alex Rivera</span>;
-    const frame = mount(<PagesRailHead label="Porto launch plan" backLink={<a href="#porto" />} meta={meta} />);
+    const meta = <span title='Shared with Alex Rivera'>Shared with Alex Rivera</span>;
+    const frame = mount(
+      <PagesRailHead label='Porto launch plan' backLink={<a href='#porto' />} meta={meta} />,
+    );
     const line = frame.querySelector('[data-pages-rail-meta]')!;
     expect(line.textContent).toBe('Shared with Alex Rivera');
     expect(line.closest('a')).toBeNull();
     expect(line.previousElementSibling?.hasAttribute('data-pages-back-link')).toBe(true);
-    act(() => root!.render(<PagesRailHead label="Porto launch plan" backLink={<a href="#porto" />} />));
+    act(() =>
+      root!.render(<PagesRailHead label='Porto launch plan' backLink={<a href='#porto' />} />),
+    );
     expect(frame.querySelector('[data-pages-rail-meta]')).toBeNull();
-    act(() => root!.render(<PagesRailHead label={null} backLink={<a href="#porto" />} meta={meta} />));
+    act(() =>
+      root!.render(<PagesRailHead label={null} backLink={<a href='#porto' />} meta={meta} />),
+    );
     expect(frame.querySelector('[data-pages-rail-meta]')).toBeNull();
   });
 });
@@ -660,7 +857,10 @@ describe.skipIf(!hasDom)('useCombinedMotionValue', () => {
     }
     let combined: { get: () => number } | null = null;
     function Harness({ scale, values }: { scale: number; values: (typeof a)[] }) {
-      combined = useCombinedMotionValue(values, (latest) => latest.reduce((sum, next) => sum + next, 0) * scale);
+      combined = useCombinedMotionValue(
+        values,
+        (latest) => latest.reduce((sum, next) => sum + next, 0) * scale,
+      );
       return null;
     }
     mount(<Harness scale={1} values={[a, b]} />);

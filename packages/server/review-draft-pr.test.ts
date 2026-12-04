@@ -16,7 +16,13 @@ import { startReviewServer } from './review';
 import { setPRCommandRuntimeForTests } from './pr';
 import { createFakePRRuntime, type FakePRRuntime } from '../../tests/helpers/fake-pr-runtime';
 
-const ENV_KEYS = ['PLANNOTATOR_AI', 'PLANNOTATOR_DATA_DIR', 'PLANNOTATOR_PORT', 'PLANNOTATOR_REMOTE', 'PLANNOTATOR_BROWSER'] as const;
+const ENV_KEYS = [
+  'PLANNOTATOR_AI',
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_REMOTE',
+  'PLANNOTATOR_BROWSER',
+] as const;
 const saved: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> = {};
 const tempDirs: string[] = [];
 let prCommands: FakePRRuntime | null = null;
@@ -36,8 +42,10 @@ const prMetadata: PRMetadata = {
   url: 'https://github.invalid/acme/widgets/pull/42',
 };
 
-const PATCH_BEFORE_PUSH = 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n';
-const PATCH_AFTER_PUSH = 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+c\n';
+const PATCH_BEFORE_PUSH =
+  'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n';
+const PATCH_AFTER_PUSH =
+  'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+c\n';
 
 function makeTempDir(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
@@ -87,7 +95,20 @@ async function withSession(
 }
 
 const draftBody = (generation: number) => ({
-  codeAnnotations: [{ id: 'c1', type: 'comment', scope: 'line', filePath: 'src/a.ts', lineStart: 1, lineEnd: 1, side: 'new', text: 'unsent', anchorText: 'b', createdAt: 1 }],
+  codeAnnotations: [
+    {
+      id: 'c1',
+      type: 'comment',
+      scope: 'line',
+      filePath: 'src/a.ts',
+      lineStart: 1,
+      lineEnd: 1,
+      side: 'new',
+      text: 'unsent',
+      anchorText: 'b',
+      createdAt: 1,
+    },
+  ],
   draftGeneration: generation,
   ts: 1,
 });
@@ -129,13 +150,14 @@ describe('PR review drafts across a push', () => {
       sandbox();
       await withSession(PATCH_BEFORE_PUSH, prMetadata, (url) => saveDraft(url, 3));
       await withSession(PATCH_AFTER_PUSH, prMetadata, async (url) => {
-        const res = decision === 'feedback'
-          ? await fetch(`${url}/api/feedback`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ feedback: 'x', annotations: [], draftGeneration: 4 }),
-            })
-          : await fetch(`${url}/api/exit?draftGeneration=4`, { method: 'POST' });
+        const res =
+          decision === 'feedback'
+            ? await fetch(`${url}/api/feedback`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ feedback: 'x', annotations: [], draftGeneration: 4 }),
+              })
+            : await fetch(`${url}/api/exit?draftGeneration=4`, { method: 'POST' });
         expect(res.status).toBe(200);
       });
       for (const patch of [PATCH_BEFORE_PUSH, PATCH_AFTER_PUSH]) {
@@ -166,7 +188,7 @@ describe('PR review drafts across a push', () => {
     await withSession(PATCH_AFTER_PUSH, prMetadata, async (url) => {
       const res = await fetch(`${url}/api/draft`);
       expect(res.status).toBe(204);
-      expect(Number(res.headers.get("Plannotator-Draft-Generation"))).toBe(4);
+      expect(Number(res.headers.get('Plannotator-Draft-Generation'))).toBe(4);
     });
   });
 });
@@ -193,15 +215,19 @@ describe('reviews without a Git identity', () => {
   });
 });
 
-
 // ---------------------------------------------------------------------------
 // In-place switches (#1590 review items 1 and 2). /api/pr-switch fetches the
 // target PR through the server's `prFetcher` test seam, so no platform CLI or
 // network is involved; the PRs live on an unresolvable host.
 // ---------------------------------------------------------------------------
 
-const PATCH_PR_43 = 'diff --git a/src/b.ts b/src/b.ts\n--- a/src/b.ts\n+++ b/src/b.ts\n@@ -1 +1 @@\n-x\n+y\n';
-const pr43: PRMetadata = { ...prMetadata, number: 43, url: 'https://github.invalid/acme/widgets/pull/43' };
+const PATCH_PR_43 =
+  'diff --git a/src/b.ts b/src/b.ts\n--- a/src/b.ts\n+++ b/src/b.ts\n@@ -1 +1 @@\n-x\n+y\n';
+const pr43: PRMetadata = {
+  ...prMetadata,
+  number: 43,
+  url: 'https://github.invalid/acme/widgets/pull/43',
+};
 const fakeFetcher = async (ref: { number?: number }) => {
   if (ref.number !== 43) throw new Error('unexpected PR');
   return { metadata: pr43, rawPatch: PATCH_PR_43 };
@@ -226,7 +252,9 @@ async function withSwitchableSession(
   }
 }
 
-async function switchTo43(url: string): Promise<{ draftState?: { found: boolean; draftGeneration: number | null } }> {
+async function switchTo43(
+  url: string,
+): Promise<{ draftState?: { found: boolean; draftGeneration: number | null } }> {
   const res = await fetch(`${url}/api/pr-switch`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -292,7 +320,6 @@ describe('in-place PR switches', () => {
     });
   });
 });
-
 
 // The decision names its target as the server shows it at decision time
 // (#1729 review): feedback written after an in-place switch to PR #43 must

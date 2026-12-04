@@ -14,38 +14,46 @@ function target(
 
 describe('Vim HUD reticle labels', () => {
   test('names semantic targets without leaking their full text', () => {
-    expect(getVimReticleLabel(
-      { phase: 'block', targetKey: 'target' },
-      target('block', 'heading: "Implementation plan"'),
-      null,
-    )).toBe('BLOCK · HEADING');
-    expect(getVimReticleLabel(
-      { phase: 'inline', targetKey: 'target' },
-      target('inline', 'bold: "production-grade"'),
-      null,
-    )).toBe('INLINE · BOLD');
+    expect(
+      getVimReticleLabel(
+        { phase: 'block', targetKey: 'target' },
+        target('block', 'heading: "Implementation plan"'),
+        null,
+      ),
+    ).toBe('BLOCK · HEADING');
+    expect(
+      getVimReticleLabel(
+        { phase: 'inline', targetKey: 'target' },
+        target('inline', 'bold: "production-grade"'),
+        null,
+      ),
+    ).toBe('INLINE · BOLD');
   });
 
   test('describes caret and Visual motions using their handled context', () => {
-    expect(getVimReticleLabel(
-      {
-        phase: 'text',
-        targetKey: 'target',
-        cursor: { blockId: 'block', textOffset: 0 },
-      },
-      null,
-      createVimHudCommand(1, 'refine', 'l', 'block'),
-    )).toBe('CURSOR · INLINE TEXT');
-    expect(getVimReticleLabel(
-      {
-        phase: 'visual',
-        targetKey: 'target',
-        anchor: { blockId: 'block', textOffset: 0 },
-        cursor: { blockId: 'block', textOffset: 4 },
-      },
-      null,
-      createVimHudCommand(2, 'wordEnd', 'e', 'visual'),
-    )).toBe('VISUAL · EXACT TOKEN');
+    expect(
+      getVimReticleLabel(
+        {
+          phase: 'text',
+          targetKey: 'target',
+          cursor: { blockId: 'block', textOffset: 0 },
+        },
+        null,
+        createVimHudCommand(1, 'refine', 'l', 'block'),
+      ),
+    ).toBe('CURSOR · INLINE TEXT');
+    expect(
+      getVimReticleLabel(
+        {
+          phase: 'visual',
+          targetKey: 'target',
+          anchor: { blockId: 'block', textOffset: 0 },
+          cursor: { blockId: 'block', textOffset: 4 },
+        },
+        null,
+        createVimHudCommand(2, 'wordEnd', 'e', 'visual'),
+      ),
+    ).toBe('VISUAL · EXACT TOKEN');
   });
 
   test('keeps motion compositor-only and disables it for reduced motion', () => {

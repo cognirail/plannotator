@@ -36,11 +36,17 @@ export function usePlanLookDialog(gridEnabled: boolean): PlanLookDialog {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const check = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
       const grid = planLookAnsweredElsewhere();
-      if (grid !== null) adopt(grid);
+      if (grid !== null) {
+        adopt(grid);
+      }
     };
     document.addEventListener('visibilitychange', check);
     window.addEventListener('focus', check);

@@ -1,24 +1,28 @@
-import * as vscode from "vscode";
-import * as path from "path";
-import { buildWrapperThemeScript } from "./vscode-theme";
+import * as vscode from 'vscode';
+import * as path from 'path';
+import { buildWrapperThemeScript } from './vscode-theme';
 
 // Messages the app iframe sends up to the extension host (see the clipboard
 // bridge injected in cookie-proxy.ts).
-type ClipboardWriteMessage = { type: "plannotator-clipboard-write"; text: string };
-type ClipboardReadMessage = { type: "plannotator-clipboard-read"; id: number };
+type ClipboardWriteMessage = { type: 'plannotator-clipboard-write'; text: string };
+type ClipboardReadMessage = { type: 'plannotator-clipboard-read'; id: number };
 // External links (PR pages, release notes): the nested app iframe inherits the
 // webview's sandbox, which has no allow-popups, so window.open and
 // target=_blank links are dead there. The cookie-proxy bridge routes absolute
 // http(s) URLs up here instead (#1583).
-type OpenExternalMessage = { type: "plannotator-open-external"; url: string };
+type OpenExternalMessage = { type: 'plannotator-open-external'; url: string };
 type WebviewMessage = ClipboardWriteMessage | ClipboardReadMessage | OpenExternalMessage;
 
 /** The http(s) URL an open-external message may open, or null. */
 export function externalUrlToOpen(raw: unknown): string | null {
-  if (typeof raw !== "string" || raw.length > 4096) return null;
+  if (typeof raw !== 'string' || raw.length > 4096) {
+    return null;
+  }
   try {
     const url = new URL(raw);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return null;
+    }
     return url.toString();
   } catch {
     return null;
@@ -27,7 +31,7 @@ export function externalUrlToOpen(raw: unknown): string | null {
 
 export class PanelManager {
   private panels: Set<vscode.WebviewPanel> = new Set();
-  private extensionPath: string = "";
+  private extensionPath: string = '';
 
   setExtensionPath(p: string): void {
     this.extensionPath = p;
@@ -38,28 +42,28 @@ export class PanelManager {
     const resolvedUrl = resolved.toString();
 
     const panel = vscode.window.createWebviewPanel(
-      "plannotator",
-      "Plannotator",
+      'plannotator',
+      'Plannotator',
       vscode.ViewColumn.One,
       { enableScripts: true, retainContextWhenHidden: true },
     );
-    panel.iconPath = vscode.Uri.file(
-      path.join(this.extensionPath, "images", "icon.png"),
-    );
+    panel.iconPath = vscode.Uri.file(path.join(this.extensionPath, 'images', 'icon.png'));
     const origin = `${resolved.scheme}://${resolved.authority}`;
     panel.webview.html = getHtml(resolvedUrl, origin);
 
     const messageSub = panel.webview.onDidReceiveMessage(async (raw: unknown) => {
       const msg = raw as WebviewMessage;
-      if (msg.type === "plannotator-clipboard-write") {
-        await vscode.env.clipboard.writeText(msg.text ?? "");
-      } else if (msg.type === "plannotator-clipboard-read") {
+      if (msg.type === 'plannotator-clipboard-write') {
+        await vscode.env.clipboard.writeText(msg.text ?? '');
+      } else if (msg.type === 'plannotator-clipboard-read') {
         const text = await vscode.env.clipboard.readText();
-        panel.webview.postMessage({ type: "plannotator-clipboard-data", id: msg.id, text });
-      } else if (msg.type === "plannotator-open-external") {
+        panel.webview.postMessage({ type: 'plannotator-clipboard-data', id: msg.id, text });
+      } else if (msg.type === 'plannotator-open-external') {
         const target = externalUrlToOpen(msg.url);
         // VS Code asks before opening an untrusted domain.
-        if (target) await vscode.env.openExternal(vscode.Uri.parse(target));
+        if (target) {
+          await vscode.env.openExternal(vscode.Uri.parse(target));
+        }
       }
     });
 

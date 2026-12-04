@@ -5,7 +5,7 @@ export type SemanticFileState =
   | { status: 'semantic'; summary: ReviewSummary }
   | { status: 'off'; summary: ReviewSummary };
 
-const KINDS: Array<[keyof ReviewSummary['counts'], string]> = [
+const KINDS: [keyof ReviewSummary['counts'], string][] = [
   ['moved', 'moved'],
   ['movedWithEdit', 'moved & edited'],
   ['renamed', 'renamed'],
@@ -16,7 +16,9 @@ const KINDS: Array<[keyof ReviewSummary['counts'], string]> = [
 ];
 
 export function semanticNoteParts(summary: ReviewSummary): string[] {
-  return KINDS.filter(([kind]) => (summary.counts[kind] ?? 0) > 0).map(([kind, word]) => `${summary.counts[kind]} ${word}`);
+  return KINDS.filter(([kind]) => (summary.counts[kind] ?? 0) > 0).map(
+    ([kind, word]) => `${summary.counts[kind]} ${word}`,
+  );
 }
 
 export function semanticNoteCount(summary: ReviewSummary): number {

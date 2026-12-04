@@ -22,8 +22,11 @@ export function useTreeScope(): [TreeScope, (scope: TreeScope) => void] {
   const [scope, setScopeState] = useState<TreeScope>(readTreeScope);
   const setScope = useCallback((next: TreeScope) => {
     // Changes, the default, is the absence of the cookie.
-    if (next === 'all') storage.setItem(TREE_SCOPE_COOKIE, 'all');
-    else storage.removeItem(TREE_SCOPE_COOKIE);
+    if (next === 'all') {
+      storage.setItem(TREE_SCOPE_COOKIE, 'all');
+    } else {
+      storage.removeItem(TREE_SCOPE_COOKIE);
+    }
     setScopeState(next);
   }, []);
   return [scope, setScope];

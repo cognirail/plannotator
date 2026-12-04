@@ -10,22 +10,36 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LAUNCH_CAMPAIGNS } from '../../packages/shared/launch-switch';
 
-const doc = JSON.parse(readFileSync(join(import.meta.dir, 'public', 'launch.json'), 'utf8')) as { campaign: string };
+const doc = JSON.parse(readFileSync(join(import.meta.dir, 'public', 'launch.json'), 'utf8')) as {
+  campaign: string;
+};
 
 /** A WebP's canvas size from its first chunk (VP8, VP8L or VP8X), or null when the bytes are not a WebP. */
 function webpSize(b: Buffer): { width: number; height: number } | null {
-  if (b.length < 30 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') return null;
+  if (
+    b.length < 30 ||
+    b.toString('ascii', 0, 4) !== 'RIFF' ||
+    b.toString('ascii', 8, 12) !== 'WEBP'
+  ) {
+    return null;
+  }
   const chunk = b.toString('ascii', 12, 16);
   if (chunk === 'VP8 ') {
-    if (b[23] !== 0x9d || b[24] !== 0x01 || b[25] !== 0x2a) return null;
-    return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+    if (b[23] !== 0x9d || b[24] !== 0x01 || b[25] !== 0x2a) {
+      return null;
+    }
+    return { width: b.readUInt16LE(26) & 0x3f_ff, height: b.readUInt16LE(28) & 0x3f_ff };
   }
   if (chunk === 'VP8L') {
-    if (b[20] !== 0x2f) return null;
+    if (b[20] !== 0x2f) {
+      return null;
+    }
     const bits = b.readUInt32LE(21);
-    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+    return { width: (bits & 0x3f_ff) + 1, height: ((bits >> 14) & 0x3f_ff) + 1 };
   }
-  if (chunk === 'VP8X') return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 };
+  if (chunk === 'VP8X') {
+    return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 };
+  }
   return null;
 }
 

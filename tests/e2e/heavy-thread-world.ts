@@ -32,18 +32,37 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const THREAD = 'checkout-redesign';
 
 /** One more message from the agent into the thread, as it works (`arrive` for measureHeavyThread). */
-export async function arriveInHeavyThread(agent: SimAgent, project: string, i: number): Promise<void> {
-  await agent.send({ project_path: project, thread: THREAD, body: `Step ${MESSAGES + i + 1}: one more change to the checkout page.\n\n- the totals\n- the button` });
+export async function arriveInHeavyThread(
+  agent: SimAgent,
+  project: string,
+  i: number,
+): Promise<void> {
+  await agent.send({
+    project_path: project,
+    thread: THREAD,
+    body: `Step ${MESSAGES + i + 1}: one more change to the checkout page.\n\n- the totals\n- the button`,
+  });
 }
 
 /** Writes the screenshots into `project`/shots and sends the thread as one agent. Returns the thread id. */
-export async function seedHeavyThread(binary: string, env: Record<string, string>, project: string): Promise<string> {
+export async function seedHeavyThread(
+  binary: string,
+  env: Record<string, string>,
+  project: string,
+): Promise<string> {
   mkdirSync(join(project, 'shots'), { recursive: true });
   const shots: string[] = [];
   for (let i = 0; i < SHOTS; i++) {
     const name = `shots/screen-${String(i + 1).padStart(2, '0')}.png`;
     // A different colour each: the bytes differ, so nothing is shared between two screenshots.
-    writeFileSync(join(project, name), png(SHOT_WIDTH, SHOT_HEIGHT, [40 + ((i * 53) % 200), 90 + ((i * 29) % 160), 220 - ((i * 17) % 180)]));
+    writeFileSync(
+      join(project, name),
+      png(SHOT_WIDTH, SHOT_HEIGHT, [
+        40 + ((i * 53) % 200),
+        90 + ((i * 29) % 160),
+        220 - ((i * 17) % 180),
+      ]),
+    );
     shots.push(name);
   }
   const agent = await SimAgent.connect({ binary, env, name: 'Claude Code', host: 'claude-code' });
@@ -147,7 +166,11 @@ async function scrollPane(page: RawPage, to: 'top' | 'bottom'): Promise<void> {
 
 /** How many string values in a heap snapshot are exactly `value`. */
 function countStrings(snapshot: string, value: string): number {
-  const snap = JSON.parse(snapshot) as { snapshot: { meta: { node_fields: string[]; node_types: unknown[] } }; nodes: number[]; strings: string[] };
+  const snap = JSON.parse(snapshot) as {
+    snapshot: { meta: { node_fields: string[]; node_types: unknown[] } };
+    nodes: number[];
+    strings: string[];
+  };
   const fields = snap.snapshot.meta.node_fields;
   const stride = fields.length;
   const typeAt = fields.indexOf('type');
@@ -155,12 +178,14 @@ function countStrings(snapshot: string, value: string): number {
   const stringType = (snap.snapshot.meta.node_types[typeAt] as string[]).indexOf('string');
   let count = 0;
   for (let i = 0; i < snap.nodes.length; i += stride) {
-    if (snap.nodes[i + typeAt] === stringType && snap.strings[snap.nodes[i + nameAt]!] === value) count++;
+    if (snap.nodes[i + typeAt] === stringType && snap.strings[snap.nodes[i + nameAt]!] === value)
+      count++;
   }
   return count;
 }
 
-const openThread = (page: RawPage, threadId: string) => page.evaluate(`void (window.location.hash = ${JSON.stringify(`thread=${threadId}`)})`);
+const openThread = (page: RawPage, threadId: string) =>
+  page.evaluate(`void (window.location.hash = ${JSON.stringify(`thread=${threadId}`)})`);
 const closeThread = (page: RawPage) => page.evaluate(`void (window.location.hash = '')`);
 
 /**
@@ -168,9 +193,15 @@ const closeThread = (page: RawPage) => page.evaluate(`void (window.location.hash
  * `arrive` sends ARRIVALS messages into it while it stays open, and the heap is read before and after. Then it is
  * closed, opened and closed twice more, and the heap is read each time it is closed.
  */
-export async function measureHeavyThread(page: RawPage, url: string, threadId: string, arrive: (i: number) => Promise<void>): Promise<HeavyThreadMeasure> {
+export async function measureHeavyThread(
+  page: RawPage,
+  url: string,
+  threadId: string,
+  arrive: (i: number) => Promise<void>,
+): Promise<HeavyThreadMeasure> {
   await page.goto(`${url.replace(/\/+$/, '')}/`);
-  if (!(await page.waitFor(`document.querySelector('.ib-lbody [data-thread-id]')`, 60_000))) throw new Error('the list never drew');
+  if (!(await page.waitFor(`document.querySelector('.ib-lbody [data-thread-id]')`, 60_000)))
+    throw new Error('the list never drew');
   await openThread(page, threadId);
   const newestOpen = `(() => { const a = [...document.querySelectorAll('[data-message-article]')]; return a.length > 0 && !a[a.length - 1].hasAttribute('data-folded'); })()`;
   if (!(await page.waitFor(newestOpen, 60_000))) throw new Error('the thread never drew');
@@ -178,13 +209,22 @@ export async function measureHeavyThread(page: RawPage, url: string, threadId: s
   const opened = await page.evaluate<Record<string, number>>(STATS);
   // Every message open, as a person who presses Expand all has it: the most the thread can hold.
   await page.evaluate(`document.querySelector('[data-expand-all]').click()`);
-  if (!(await page.waitFor(`document.querySelectorAll('[data-message-article]:not([data-folded])').length === ${MESSAGES}`, 60_000))) throw new Error('Expand all never opened the thread');
+  if (
+    !(await page.waitFor(
+      `document.querySelectorAll('[data-message-article]:not([data-folded])').length === ${MESSAGES}`,
+      60_000,
+    ))
+  )
+    throw new Error('Expand all never opened the thread');
   await pause(2_000);
   await scrollPane(page, 'bottom');
   await pause(1_000);
   await scrollPane(page, 'top');
   // Every picture the scroll reached has finished loading (or failed): a slow runner is not a smaller number.
-  await page.waitFor(`[...document.querySelectorAll('.ib-pbody img')].every((i) => i.complete)`, 60_000);
+  await page.waitFor(
+    `[...document.querySelectorAll('.ib-pbody img')].every((i) => i.complete)`,
+    60_000,
+  );
   await pause(1_000);
   const heap = await page.heapAfterGc();
   const stats = await page.evaluate<Record<string, number>>(STATS);
@@ -194,17 +234,26 @@ export async function measureHeavyThread(page: RawPage, url: string, threadId: s
     await pause(150);
   }
   const last = `Step ${MESSAGES + ARRIVALS}:`;
-  if (!(await page.waitFor(`[...document.querySelectorAll('.ib-body')].some((b) => b.textContent.includes(${JSON.stringify(last)}))`, 60_000))) throw new Error('the messages that came in were never drawn');
+  if (
+    !(await page.waitFor(
+      `[...document.querySelectorAll('.ib-body')].some((b) => b.textContent.includes(${JSON.stringify(last)}))`,
+      60_000,
+    ))
+  )
+    throw new Error('the messages that came in were never drawn');
   await pause(1_500);
   const arrivalsAfterMB = round1((await page.heapAfterGc()).jsHeapUsed / MB);
-  const when = await page.evaluate<string>(`document.querySelector('[data-message-article] [data-full-when]')?.textContent ?? ''`);
+  const when = await page.evaluate<string>(
+    `document.querySelector('[data-message-article] [data-full-when]')?.textContent ?? ''`,
+  );
   if (!when) throw new Error('no time on the first message');
   const snapshot = await page.heapSnapshot();
   const messageCopies = countStrings(snapshot, THREAD);
   const renderCopies = countStrings(snapshot, when);
   const closed = async () => {
     await closeThread(page);
-    if (!(await page.waitFor(`!document.querySelector('[data-message-article]')`, 30_000))) throw new Error('the thread never closed');
+    if (!(await page.waitFor(`!document.querySelector('[data-message-article]')`, 30_000)))
+      throw new Error('the thread never closed');
     await pause(1_500);
     return round1((await page.heapAfterGc()).jsHeapUsed / MB);
   };
@@ -212,7 +261,8 @@ export async function measureHeavyThread(page: RawPage, url: string, threadId: s
   for (let i = 0; i < 2; i++) {
     await openThread(page, threadId);
     // Read once, the thread now folds its older messages: any message drawn is the thread back.
-    if (!(await page.waitFor(`document.querySelector('[data-message-article]')`, 60_000))) throw new Error('the thread never drew again');
+    if (!(await page.waitFor(`document.querySelector('[data-message-article]')`, 60_000)))
+      throw new Error('the thread never drew again');
     await pause(1_500);
     await scrollPane(page, 'bottom');
     await scrollPane(page, 'top');

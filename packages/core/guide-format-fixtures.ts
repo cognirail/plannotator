@@ -8,7 +8,7 @@
  * Add fixtures; never edit or delete one that shipped.
  */
 
-import type { GuideSnapshot, GuideSnapshotV1, GuideSnapshotV2 } from "./guide-format";
+import type { GuideSnapshot, GuideSnapshotV1, GuideSnapshotV2 } from './guide-format';
 
 export const FIXTURE_PATCH_TS_JSON = `diff --git a/src/auth.ts b/src/auth.ts
 index 1111111..2222222 100644
@@ -35,48 +35,79 @@ index 3333333..4444444 100644
 
 /** v1, local since-base guide — the canonical minimal document. */
 export const FIXTURE_V1_LOCAL: GuideSnapshotV1 = {
-  kind: "plannotator-guided-review",
+  kind: 'plannotator-guided-review',
   version: 1,
-  exportedAt: "2026-08-15T20:00:00.000Z",
+  exportedAt: '2026-08-15T20:00:00.000Z',
   guide: {
-    title: "Auth token refresh",
-    intent: "Harden the refresh path and bump the package version.",
+    title: 'Auth token refresh',
+    intent: 'Harden the refresh path and bump the package version.',
     sections: [
       {
-        title: "Guard the refresh entry point",
-        overview: "The refresh function now rejects a missing token instead of echoing it back.",
-        diffs: [{ file: "src/auth.ts", summary: "Adds the guard and a trailing marker." }],
+        title: 'Guard the refresh entry point',
+        overview: 'The refresh function now rejects a missing token instead of echoing it back.',
+        diffs: [{ file: 'src/auth.ts', summary: 'Adds the guard and a trailing marker.' }],
       },
-      { title: "Housekeeping", overview: "Version bump only.", diffs: [{ file: "package.json", summary: "1.0.1" }] },
+      {
+        title: 'Housekeeping',
+        overview: 'Version bump only.',
+        diffs: [{ file: 'package.json', summary: '1.0.1' }],
+      },
     ],
     unplacedFiles: [],
     reviewed: [true, false],
   },
-  review: { rawPatch: FIXTURE_PATCH_TS_JSON, gitRef: "origin/main..HEAD", diffType: "since-base", base: "origin/main" },
-  source: { kind: "local", repo: "acme/demo", branch: "feat/refresh", headSha: "0123456789abcdef0123456789abcdef01234567" },
-  generator: { engine: "claude", model: "sonnet", generatedAt: "2026-08-15T19:58:00.000Z" },
+  review: {
+    rawPatch: FIXTURE_PATCH_TS_JSON,
+    gitRef: 'origin/main..HEAD',
+    diffType: 'since-base',
+    base: 'origin/main',
+  },
+  source: {
+    kind: 'local',
+    repo: 'acme/demo',
+    branch: 'feat/refresh',
+    headSha: '0123456789abcdef0123456789abcdef01234567',
+  },
+  generator: { engine: 'claude', model: 'sonnet', generatedAt: '2026-08-15T19:58:00.000Z' },
 };
 
 /** v1, PR guide with generator provenance including custom instructions and a theme hint. */
 export const FIXTURE_V1_PR: GuideSnapshotV1 = {
   ...FIXTURE_V1_LOCAL,
-  guide: { ...FIXTURE_V1_LOCAL.guide, title: "PR: auth token refresh" },
+  guide: { ...FIXTURE_V1_LOCAL.guide, title: 'PR: auth token refresh' },
   source: {
-    kind: "pr",
-    repo: "acme/demo",
-    branch: "feat/refresh",
-    headSha: "0123456789abcdef0123456789abcdef01234567",
-    pr: { url: "https://github.com/acme/demo/pull/42", number: 42, title: "Auth token refresh", platform: "github" },
+    kind: 'pr',
+    repo: 'acme/demo',
+    branch: 'feat/refresh',
+    headSha: '0123456789abcdef0123456789abcdef01234567',
+    pr: {
+      url: 'https://github.com/acme/demo/pull/42',
+      number: 42,
+      title: 'Auth token refresh',
+      platform: 'github',
+    },
   },
-  generator: { engine: "codex", model: "gpt-5.5", customInstructions: "Focus on security implications." },
-  theme: { palette: "plannotator" },
+  generator: {
+    engine: 'codex',
+    model: 'gpt-5.5',
+    customInstructions: 'Focus on security implications.',
+  },
+  theme: { palette: 'plannotator' },
 };
 
 /** v1, single-commit guide. */
 export const FIXTURE_V1_COMMIT: GuideSnapshotV1 = {
   ...FIXTURE_V1_LOCAL,
-  review: { rawPatch: FIXTURE_PATCH_TS_JSON, gitRef: "Commit 0123456 — Auth token refresh", diffType: "commit:0123456789abcdef0123456789abcdef01234567" },
-  source: { kind: "commit", repo: "acme/demo", commitSha: "0123456789abcdef0123456789abcdef01234567" },
+  review: {
+    rawPatch: FIXTURE_PATCH_TS_JSON,
+    gitRef: 'Commit 0123456 — Auth token refresh',
+    diffType: 'commit:0123456789abcdef0123456789abcdef01234567',
+  },
+  source: {
+    kind: 'commit',
+    repo: 'acme/demo',
+    commitSha: '0123456789abcdef0123456789abcdef01234567',
+  },
 };
 
 /** v1, multi-repo workspace guide (folder-prefixed paths). */
@@ -85,18 +116,21 @@ export const FIXTURE_V1_WORKSPACE: GuideSnapshotV1 = {
   guide: {
     ...FIXTURE_V1_LOCAL.guide,
     sections: [
-      { title: "API", overview: "Server side.", diffs: [{ file: "api/src/auth.ts" }] },
-      { title: "Web", overview: "Client side.", diffs: [{ file: "web/package.json" }] },
+      { title: 'API', overview: 'Server side.', diffs: [{ file: 'api/src/auth.ts' }] },
+      { title: 'Web', overview: 'Client side.', diffs: [{ file: 'web/package.json' }] },
     ],
     reviewed: [false, false],
   },
   review: {
     // Folder-prefixed paths, as multi-repo workspace reviews emit them.
-    rawPatch: FIXTURE_PATCH_TS_JSON.replaceAll("/src/auth.ts", "/api/src/auth.ts").replaceAll("/package.json", "/web/package.json"),
-    gitRef: "api | web",
-    diffType: "workspace-current",
+    rawPatch: FIXTURE_PATCH_TS_JSON.replaceAll('/src/auth.ts', '/api/src/auth.ts').replaceAll(
+      '/package.json',
+      '/web/package.json',
+    ),
+    gitRef: 'api | web',
+    diffType: 'workspace-current',
   },
-  source: { kind: "workspace", repo: "monorepo-parent" },
+  source: { kind: 'workspace', repo: 'monorepo-parent' },
   generator: undefined,
 };
 
@@ -108,10 +142,11 @@ export const FIXTURE_V2_OVERVIEW: GuideSnapshotV2 = {
     title: FIXTURE_V1_LOCAL.guide.title,
     intent: FIXTURE_V1_LOCAL.guide.intent,
     overview: {
-      text: "The guard in [`refresh`](symbol:src/auth.ts#refresh) runs first ([code](code:src/auth.ts#L2-L3)); the version bump is [chapter 2](chapter:2).",
+      text: 'The guard in [`refresh`](symbol:src/auth.ts#refresh) runs first ([code](code:src/auth.ts#L2-L3)); the version bump is [chapter 2](chapter:2).',
       diagram: {
-        kind: "mermaid",
-        source: 'flowchart LR\n  caller --> refresh\n  refresh --> guard\n  click refresh "symbol:refresh"\n  click guard "code:src/auth.ts#L2"',
+        kind: 'mermaid',
+        source:
+          'flowchart LR\n  caller --> refresh\n  refresh --> guard\n  click refresh "symbol:refresh"\n  click guard "code:src/auth.ts#L2"',
       },
     },
     sections: FIXTURE_V1_LOCAL.guide.sections,
@@ -127,7 +162,7 @@ export const FIXTURE_V2_PR_TEXT: GuideSnapshotV2 = {
   guide: {
     title: FIXTURE_V1_PR.guide.title,
     intent: FIXTURE_V1_PR.guide.intent,
-    overview: { text: "One guard and a version bump. Read [chapter 1](chapter:1) first." },
+    overview: { text: 'One guard and a version bump. Read [chapter 1](chapter:1) first.' },
     sections: FIXTURE_V1_PR.guide.sections,
     unplacedFiles: FIXTURE_V1_PR.guide.unplacedFiles,
     reviewed: FIXTURE_V1_PR.guide.reviewed,
@@ -142,8 +177,12 @@ export const FIXTURE_V2_HTML: GuideSnapshotV2 = {
     title: FIXTURE_V1_LOCAL.guide.title,
     intent: FIXTURE_V1_LOCAL.guide.intent,
     overview: {
-      text: "A custom picture of the refresh path.",
-      diagram: { kind: "html", source: '<svg viewBox="0 0 10 10"><a href="code:src/auth.ts"><rect width="10" height="10"/></a></svg>' },
+      text: 'A custom picture of the refresh path.',
+      diagram: {
+        kind: 'html',
+        source:
+          '<svg viewBox="0 0 10 10"><a href="code:src/auth.ts"><rect width="10" height="10"/></a></svg>',
+      },
     },
     sections: FIXTURE_V1_LOCAL.guide.sections,
     unplacedFiles: FIXTURE_V1_LOCAL.guide.unplacedFiles,
@@ -151,12 +190,15 @@ export const FIXTURE_V2_HTML: GuideSnapshotV2 = {
   },
 };
 
-export const GUIDE_SNAPSHOT_FIXTURES: ReadonlyArray<{ readonly name: string; readonly snapshot: GuideSnapshot }> = [
-  { name: "v1-local", snapshot: FIXTURE_V1_LOCAL },
-  { name: "v1-pr", snapshot: FIXTURE_V1_PR },
-  { name: "v1-commit", snapshot: FIXTURE_V1_COMMIT },
-  { name: "v1-workspace", snapshot: FIXTURE_V1_WORKSPACE },
-  { name: "v2-overview", snapshot: FIXTURE_V2_OVERVIEW },
-  { name: "v2-pr-text", snapshot: FIXTURE_V2_PR_TEXT },
-  { name: "v2-html", snapshot: FIXTURE_V2_HTML },
+export const GUIDE_SNAPSHOT_FIXTURES: readonly {
+  readonly name: string;
+  readonly snapshot: GuideSnapshot;
+}[] = [
+  { name: 'v1-local', snapshot: FIXTURE_V1_LOCAL },
+  { name: 'v1-pr', snapshot: FIXTURE_V1_PR },
+  { name: 'v1-commit', snapshot: FIXTURE_V1_COMMIT },
+  { name: 'v1-workspace', snapshot: FIXTURE_V1_WORKSPACE },
+  { name: 'v2-overview', snapshot: FIXTURE_V2_OVERVIEW },
+  { name: 'v2-pr-text', snapshot: FIXTURE_V2_PR_TEXT },
+  { name: 'v2-html', snapshot: FIXTURE_V2_HTML },
 ];

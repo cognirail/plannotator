@@ -5,9 +5,11 @@
  * still trusts the compromised eMudhra chain (see check-bun-runtime-trust.ts).
  * usage: bun scripts/require-bun.ts
  */
-import { MIN_BUN_VERSION } from "./check-bun-runtime-trust.ts";
+import { MIN_BUN_VERSION } from './check-bun-runtime-trust.ts';
 
 if (Bun.semver.order(Bun.version, MIN_BUN_VERSION) < 0) {
-  console.error(`Bun ${Bun.version} is too old to compile Plannotator: use Bun >= ${MIN_BUN_VERSION} (bun upgrade).`);
+  console.error(
+    `Bun ${Bun.version} is too old to compile Plannotator: use Bun >= ${MIN_BUN_VERSION} (bun upgrade).`,
+  );
   process.exit(1);
 }

@@ -26,7 +26,8 @@ let pierreRange: SelectedLineRange | null = null;
 let lastSelectedLines: SelectedLineRange | null | undefined;
 
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -44,7 +45,9 @@ mock.module('@pierre/diffs/react', () => ({
   FileDiff: function MockFileDiff({ selectedLines }: CapturedFileDiffProps) {
     lastSelectedLines = selectedLines;
     useLayoutEffect(() => {
-      if (selectedLines !== undefined) pierreRange = selectedLines;
+      if (selectedLines !== undefined) {
+        pierreRange = selectedLines;
+      }
     });
     return null;
   },
@@ -100,8 +103,8 @@ function Harness() {
   return (
     <DiffViewer
       patch={PATCH}
-      filePath="schedule.ts"
-      diffStyle="split"
+      filePath='schedule.ts'
+      diffStyle='split'
       annotations={[COMMENT]}
       selectedAnnotationId={selectedAnnotationId}
       scrollTargetAnnotation={null}
@@ -151,7 +154,10 @@ describe.if(hasDom)('DiffViewer hands Pierre a cleared range (DOM)', () => {
     mock.module('@pierre/diffs/react', () => realPierreDiffsReact);
   });
 
-  for (const [side, range] of [['new', NEW_LINE], ['old', OLD_LINE]] as const) {
+  for (const [side, range] of [
+    ['new', NEW_LINE],
+    ['old', OLD_LINE],
+  ] as const) {
     test(`closing the composer on the ${side} side clears Pierre's range`, async () => {
       await mount();
       await act(async () => setPending(range));

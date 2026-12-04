@@ -74,7 +74,10 @@ let latest: UseTokenHoverResult | null = null;
 function Harness({
   snapshotId = 'snapshot-1',
   options,
-}: { snapshotId?: string; options?: UseTokenHoverOptions }) {
+}: {
+  snapshotId?: string;
+  options?: UseTokenHoverOptions;
+}) {
   latest = useTokenHover(snapshotId, options);
   return null;
 }
@@ -149,7 +152,9 @@ async function modDownFromShadowEditor(): Promise<void> {
     value: () => [editable, host, document.body, document.documentElement, document, window],
   });
 
-  await act(async () => { window.dispatchEvent(event); });
+  await act(async () => {
+    window.dispatchEvent(event);
+  });
   host.remove();
 }
 
@@ -169,7 +174,9 @@ async function settle(index: number, data: CodeNavHoverResponse): Promise<void> 
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   pending = [];
   originalFetch = globalThis.fetch;
   globalThis.fetch = ((_url: string, init?: RequestInit) => {
@@ -189,7 +196,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   jest.useRealTimers();
   globalThis.fetch = originalFetch;
   if (root) {
@@ -207,10 +216,14 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
 
-    await act(async () => { jest.advanceTimersByTime(299); });
+    await act(async () => {
+      jest.advanceTimersByTime(299);
+    });
     expect(pending).toHaveLength(0);
 
-    await act(async () => { jest.advanceTimersByTime(2); });
+    await act(async () => {
+      jest.advanceTimersByTime(2);
+    });
     expect(pending).toHaveLength(1);
     expect(pending[0].request.symbol).toBe('charge');
   });
@@ -218,9 +231,13 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
   test('leaving before the dwell elapses spawns nothing at all', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(200); });
+    await act(async () => {
+      jest.advanceTimersByTime(200);
+    });
     await act(async () => latest!.onTokenHoverLeave());
-    await act(async () => { jest.advanceTimersByTime(1000); });
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
 
     expect(pending).toHaveLength(0);
   });
@@ -228,7 +245,9 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
   test('a new symbol supersedes and aborts the in-flight request', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(1);
 
     await act(async () => {
@@ -236,7 +255,9 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     });
     expect(pending[0].signal?.aborted).toBe(true);
 
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(2);
     expect(pending[1].request.symbol).toBe('withRetry');
   });
@@ -244,22 +265,30 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
   test('the card survives the leave grace and entering it cancels the close', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
     await act(async () => latest!.onTokenHoverLeave());
     // Still open partway through the grace, which is what makes the card's own
     // links reachable across the gap.
-    await act(async () => { jest.advanceTimersByTime(200); });
+    await act(async () => {
+      jest.advanceTimersByTime(200);
+    });
     expect(latest!.hover).not.toBeNull();
 
     await act(async () => latest!.onCardEnter());
-    await act(async () => { jest.advanceTimersByTime(5000); });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
     expect(latest!.hover).not.toBeNull();
 
     await act(async () => latest!.onCardLeave());
-    await act(async () => { jest.advanceTimersByTime(250); });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
     expect(latest!.hover).toBeNull();
   });
 
@@ -269,27 +298,37 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     // first, and Pierre's token leave (from pointerleave on its <pre>) after.
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
     await act(async () => latest!.onCardEnter());
     await act(async () => latest!.onTokenHoverLeave());
-    await act(async () => { jest.advanceTimersByTime(5000); });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
     expect(latest!.hover).not.toBeNull();
 
     // Leaving the card still closes it after the grace.
     await act(async () => latest!.onCardLeave());
-    await act(async () => { jest.advanceTimersByTime(249); });
+    await act(async () => {
+      jest.advanceTimersByTime(249);
+    });
     expect(latest!.hover).not.toBeNull();
-    await act(async () => { jest.advanceTimersByTime(1); });
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
     expect(latest!.hover).toBeNull();
   });
 
   test('entering the card keeps its content when another symbol was pending on the way', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover?.request.symbol).toBe('charge');
 
@@ -297,20 +336,26 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     // goes into the open card (enter first, the late token leave after).
     const other = { ...REQUEST, symbol: 'refund' };
     await act(async () => latest!.onTokenHoverEnter(other, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(2);
     await act(async () => latest!.onCardEnter());
     await act(async () => latest!.onTokenHoverLeave());
 
     expect(pending[1].signal?.aborted).toBe(true);
     await settle(1, hoverResponse({ symbol: 'refund' }));
-    await act(async () => { jest.advanceTimersByTime(5000); });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
     expect(latest!.hover?.request.symbol).toBe('charge');
 
     // Leaving the card and resting on the other symbol still opens its card.
     await act(async () => latest!.onCardLeave());
     await act(async () => latest!.onTokenHoverEnter(other, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(3);
     await settle(2, hoverResponse({ symbol: 'refund' }));
     expect(latest!.hover?.request.symbol).toBe('refund');
@@ -322,33 +367,47 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     // the card, so a later token leave must close as usual.
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     await act(async () => latest!.onCardEnter());
-    await act(async () => { jest.advanceTimersByTime(5000); });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
     expect(latest!.hover).not.toBeNull();
 
     const other = { ...REQUEST, symbol: 'refund' };
     await act(async () => latest!.onTokenHoverEnter(other, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(1, hoverResponse({ symbol: 'refund' }));
     expect(latest!.hover?.request.symbol).toBe('refund');
 
     await act(async () => latest!.onTokenHoverLeave());
-    await act(async () => { jest.advanceTimersByTime(250); });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
     expect(latest!.hover).toBeNull();
   });
 
   test('a re-hover inside the cache spawns no second request', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
 
     await act(async () => latest!.onTokenHoverLeave());
-    await act(async () => { jest.advanceTimersByTime(250); });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
 
     expect(pending).toHaveLength(1);
     expect(latest!.hover).not.toBeNull();
@@ -357,13 +416,18 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
   test('an unavailable backend renders nothing', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
-    await settle(0, hoverResponse({
-      backend: 'unavailable',
-      definition: null,
-      references: [],
-      referenceCount: 0,
-    }));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    await settle(
+      0,
+      hoverResponse({
+        backend: 'unavailable',
+        definition: null,
+        references: [],
+        referenceCount: 0,
+      }),
+    );
 
     expect(latest!.hover).toBeNull();
   });
@@ -371,12 +435,17 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
   test('an answer with no definition and one reference renders nothing', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
-    await settle(0, hoverResponse({
-      definition: null,
-      references: [{ filePath: 'src/other.js', line: 4, column: 2, snippet: 'charge(1)' }],
-      referenceCount: 1,
-    }));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    await settle(
+      0,
+      hoverResponse({
+        definition: null,
+        references: [{ filePath: 'src/other.js', line: 4, column: 2, snippet: 'charge(1)' }],
+        referenceCount: 1,
+      }),
+    );
 
     expect(latest!.hover).toBeNull();
   });
@@ -389,14 +458,18 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     await mount();
     const tokenX = token();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, tokenX));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover!.data.symbol).toBe('charge');
 
     const neighbour = { ...REQUEST, symbol: 'withRetry' };
     await act(async () => latest!.onTokenHoverLeave());
     await act(async () => latest!.onTokenHoverEnter(neighbour, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(2);
 
     // Back onto the still-open card's token, then the neighbour answers.
@@ -416,13 +489,19 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     await mount();
     const tokenX = token();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, tokenX));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(1);
 
     await act(async () => latest!.onTokenHoverLeave());
-    await act(async () => { jest.advanceTimersByTime(100); });
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
     await act(async () => latest!.onTokenHoverEnter(REQUEST, tokenX));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
 
     expect(pending).toHaveLength(1);
     expect(pending[0].signal?.aborted).toBe(false);
@@ -435,7 +514,9 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
   test('a below-threshold answer for another token closes the stale card', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
@@ -443,13 +524,18 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     await act(async () => {
       latest!.onTokenHoverEnter({ ...REQUEST, symbol: 'gateway' }, token());
     });
-    await act(async () => { jest.advanceTimersByTime(300); });
-    await settle(1, hoverResponse({
-      symbol: 'gateway',
-      definition: null,
-      references: [],
-      referenceCount: 0,
-    }));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    await settle(
+      1,
+      hoverResponse({
+        symbol: 'gateway',
+        definition: null,
+        references: [],
+        referenceCount: 0,
+      }),
+    );
 
     // The card described a token the pointer has left, and the token it is on
     // has nothing to say. Neither is a reason to keep showing the old one.
@@ -462,7 +548,9 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     await mount();
     const recycled = token();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, recycled));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     recycled.remove();
     await settle(0, hoverResponse());
 
@@ -472,7 +560,9 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
   test('scrolling inside the card leaves it open; scrolling the pane closes it', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
 
     // The signature block is a horizontal scroller: reading a long signature
@@ -500,24 +590,30 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
     // cached answer must never be served across a refresh.
     await mount('snapshot-1');
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(pending).toHaveLength(1);
 
     await act(async () => {
-      root!.render(<Harness snapshotId="snapshot-2" />);
+      root!.render(<Harness snapshotId='snapshot-2' />);
     });
     expect(latest!.hover).toBeNull();
 
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(2);
   });
 
   test('unmounting abandons the pending request', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(1);
 
     const current = root!;
@@ -530,7 +626,9 @@ describe.skipIf(!hasDom)('useTokenHover', () => {
   test('scrolling closes the card and abandons the pending request', async () => {
     await mount();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(1);
 
     await act(async () => {
@@ -552,7 +650,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
 
-    await act(async () => { jest.advanceTimersByTime(10_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(10_000);
+    });
     expect(pending).toHaveLength(0);
     expect(latest!.hover).toBeNull();
   });
@@ -562,7 +662,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
 
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(1);
     await settle(0, hoverResponse());
     expect(latest!.hover?.request.symbol).toBe('charge');
@@ -576,7 +678,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     expect(pending).toHaveLength(0);
 
     await modDown();
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
 
     expect(pending).toHaveLength(1);
   });
@@ -587,7 +691,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await act(async () => latest!.onTokenHoverLeave());
 
     await modDown();
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
 
     expect(pending).toHaveLength(0);
   });
@@ -596,14 +702,18 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
     await modUp();
     // The same leave grace, so the card's own reference links stay reachable.
     expect(latest!.hover).not.toBeNull();
-    await act(async () => { jest.advanceTimersByTime(250); });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
     expect(latest!.hover).toBeNull();
   });
 
@@ -611,12 +721,16 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     await act(async () => latest!.onCardEnter());
 
     await modUp();
-    await act(async () => { jest.advanceTimersByTime(1000); });
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
 
     expect(latest!.hover).not.toBeNull();
   });
@@ -634,7 +748,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     const textarea = document.createElement('textarea');
     document.body.appendChild(textarea);
     await modDownFrom(textarea);
-    await act(async () => { jest.advanceTimersByTime(1000); });
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
     textarea.remove();
 
     expect(pending).toHaveLength(0);
@@ -651,7 +767,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
 
     await modDownFromShadowEditor();
-    await act(async () => { jest.advanceTimersByTime(1000); });
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
 
     expect(pending).toHaveLength(0);
     expect(latest!.hover).toBeNull();
@@ -666,14 +784,18 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
     const textarea = document.createElement('textarea');
     document.body.appendChild(textarea);
     await modChord('v', textarea);
-    await act(async () => { jest.advanceTimersByTime(250); });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
     textarea.remove();
 
     expect(latest!.hover).toBeNull();
@@ -689,7 +811,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
 
     await modDown();
     await modChord('c');
-    await act(async () => { jest.advanceTimersByTime(5000); });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
 
     expect(pending).toHaveLength(0);
     expect(latest!.hover).toBeNull();
@@ -699,12 +823,16 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
     await modChord('c');
-    await act(async () => { jest.advanceTimersByTime(250); });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
 
     expect(latest!.hover).toBeNull();
   });
@@ -718,23 +846,31 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     await act(async () => latest!.onCardEnter());
 
     // Closed by a pane scroll, with the pointer still inside it.
-    await act(async () => { document.dispatchEvent(new Event('scroll')); });
+    await act(async () => {
+      document.dispatchEvent(new Event('scroll'));
+    });
     expect(latest!.hover).toBeNull();
 
     // A fresh card on another token, then a release.
     const second = { ...REQUEST, symbol: 'refund' };
     await act(async () => latest!.onTokenHoverEnter(second, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(1, hoverResponse({ symbol: 'refund' }));
     expect(latest!.hover).not.toBeNull();
 
     await modUp();
-    await act(async () => { jest.advanceTimersByTime(250); });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
 
     expect(latest!.hover).toBeNull();
   });
@@ -746,17 +882,23 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
-    await act(async () => { window.dispatchEvent(new Event('blur')); });
+    await act(async () => {
+      window.dispatchEvent(new Event('blur'));
+    });
     expect(latest!.hover).toBeNull();
 
     // Held is clear, so hovering again arms nothing until the key goes down
     // again: `pending` is still the ONE request from before the blur.
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(10_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(10_000);
+    });
     expect(pending).toHaveLength(1);
   });
 
@@ -771,7 +913,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     // The painter is the three lines App wires to this callback; what is under
     // test is that the hook reports both transitions with the right element.
     const paint = (armed: boolean, el: HTMLElement | null) => {
-      if (el) el.classList.toggle('pn-token-nav', armed);
+      if (el) {
+        el.classList.toggle('pn-token-nav', armed);
+      }
     };
     await mount('snapshot-1', { mode: 'modifier', onModifierGate: paint });
 
@@ -790,7 +934,9 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
     // Every disarm route, not just the release: a card that is dismissed by
     // Cmd+C or by Cmd+Tab must not leave the token underlined behind it.
     const paint = (armed: boolean, el: HTMLElement | null) => {
-      if (el) el.classList.toggle('pn-token-nav', armed);
+      if (el) {
+        el.classList.toggle('pn-token-nav', armed);
+      }
     };
     await mount('snapshot-1', { mode: 'modifier', onModifierGate: paint });
 
@@ -803,19 +949,25 @@ describe.skipIf(!hasDom)('useTokenHover trigger mode', () => {
 
     await modDown();
     expect(parked.classList.contains('pn-token-nav')).toBe(true);
-    await act(async () => { window.dispatchEvent(new Event('blur')); });
+    await act(async () => {
+      window.dispatchEvent(new Event('blur'));
+    });
     expect(parked.classList.contains('pn-token-nav')).toBe(false);
   });
 
   test('hover mode ignores the key entirely', async () => {
     await mount('snapshot-1', { mode: 'hover' });
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
     await modUp();
-    await act(async () => { jest.advanceTimersByTime(1000); });
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
 
     // No key listeners exist in this mode, so a stray keyup cannot close it.
     expect(latest!.hover).not.toBeNull();
@@ -839,7 +991,9 @@ describe.skipIf(!hasDom)('useTokenHover References handoff', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     await settle(0, hoverResponse());
     expect(latest!.hover).not.toBeNull();
 
@@ -855,11 +1009,15 @@ describe.skipIf(!hasDom)('useTokenHover References handoff', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(200); });
+    await act(async () => {
+      jest.advanceTimersByTime(200);
+    });
 
     await act(async () => latest!.close());
 
-    await act(async () => { jest.advanceTimersByTime(10_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(10_000);
+    });
     expect(pending).toHaveLength(0);
     expect(latest!.hover).toBeNull();
   });
@@ -868,13 +1026,17 @@ describe.skipIf(!hasDom)('useTokenHover References handoff', () => {
     await mount('snapshot-1', { mode: 'modifier' });
     await modDown();
     await act(async () => latest!.onTokenHoverEnter(REQUEST, token()));
-    await act(async () => { jest.advanceTimersByTime(300); });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
     expect(pending).toHaveLength(1);
 
     await act(async () => latest!.close());
     expect(pending[0].signal?.aborted).toBe(true);
 
-    await act(async () => { jest.advanceTimersByTime(10_000); });
+    await act(async () => {
+      jest.advanceTimersByTime(10_000);
+    });
     expect(latest!.hover).toBeNull();
   });
 });
@@ -889,10 +1051,14 @@ describe.skipIf(!hasDom)('useTokenHover delay', () => {
     // ignored `delayMs` would already have fired here; and 350+350 reaches
     // exactly 700, so one that never fires is caught below. Changing either
     // number in isolation silently guts the test — they are a pair.
-    await act(async () => { jest.advanceTimersByTime(350); });
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
     expect(pending).toHaveLength(0);
 
-    await act(async () => { jest.advanceTimersByTime(350); });
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
     expect(pending).toHaveLength(1);
   });
 });

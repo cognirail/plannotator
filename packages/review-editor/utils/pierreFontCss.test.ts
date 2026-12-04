@@ -18,7 +18,10 @@ describe('buildPierreFontCSS', () => {
     const line = css.split('\n').find((l) => l.includes('font-family'))!;
     // With every escape pair (\\x) removed, the value is exactly one string
     // followed by the generic: the injected quotes and braces stayed inside it.
-    const value = line.trim().replace(/^font-family: /, '').replace(/\\./g, '');
+    const value = line
+      .trim()
+      .replace(/^font-family: /, '')
+      .replace(/\\./g, '');
     expect(value).toMatch(/^"[^"\n]*", monospace !important;$/);
     expect(css).toContain('font-size: 14px !important;');
   });

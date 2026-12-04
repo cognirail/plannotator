@@ -17,7 +17,9 @@ async function mount(node: React.ReactElement) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -36,7 +38,7 @@ describe.if(hasDom)('FileHeader counts', () => {
       ' end',
       '',
     ].join('\n');
-    const el = await mount(<FileHeader filePath="notes.md" patch={patch} />);
+    const el = await mount(<FileHeader filePath='notes.md' patch={patch} />);
     expect(el.querySelector('[data-file-header-counts]')?.textContent).toBe('+1−1');
   });
 });

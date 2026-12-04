@@ -17,18 +17,27 @@ import type { Page } from '@playwright/test';
 export async function nextPostAnswer<T>(page: Page, pathname: string): Promise<() => Promise<T>> {
   await page.evaluate((watched) => {
     const own = window.fetch;
-    (window as unknown as { __e2eAnswer?: Promise<string> }).__e2eAnswer = new Promise<string>((resolve, reject) => {
-      window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-        const response = await own(input, init);
-        const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-        const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-        if (url.pathname === watched && method === 'POST') {
-          window.fetch = own;
-          response.clone().text().then(resolve, reject);
-        }
-        return response;
-      };
-    });
+    (window as unknown as { __e2eAnswer?: Promise<string> }).__e2eAnswer = new Promise<string>(
+      (resolve, reject) => {
+        window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+          const response = await own(input, init);
+          const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+          const method = (
+            init?.method ?? (input instanceof Request ? input.method : 'GET')
+          ).toUpperCase();
+          if (url.pathname === watched && method === 'POST') {
+            window.fetch = own;
+            response.clone().text().then(resolve, reject);
+          }
+          return response;
+        };
+      },
+    );
   }, pathname);
-  return async () => JSON.parse(await page.evaluate(() => (window as unknown as { __e2eAnswer: Promise<string> }).__e2eAnswer)) as T;
+  return async () =>
+    JSON.parse(
+      await page.evaluate(
+        () => (window as unknown as { __e2eAnswer: Promise<string> }).__e2eAnswer,
+      ),
+    ) as T;
 }

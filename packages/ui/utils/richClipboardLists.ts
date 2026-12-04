@@ -14,14 +14,23 @@ export function restoreClipboardLists(fragment: ParentNode): void {
     const levelText = node instanceof Element ? node.getAttribute('data-rich-list-level') : null;
     const kind = node instanceof Element ? node.getAttribute('data-rich-list-kind') : null;
     const level = levelText === null ? -1 : Number(levelText);
-    if (!(node instanceof Element) || !Number.isSafeInteger(level) || level < 0 || (kind !== 'ol' && kind !== 'ul')) {
+    if (
+      !(node instanceof Element) ||
+      !Number.isSafeInteger(level) ||
+      level < 0 ||
+      (kind !== 'ol' && kind !== 'ul')
+    ) {
       stack.length = 0;
-      if (node instanceof Element) restoreClipboardLists(node);
+      if (node instanceof Element) {
+        restoreClipboardLists(node);
+      }
       output.appendChild(node);
       continue;
     }
 
-    while (stack.length && stack[stack.length - 1].level > level) stack.pop();
+    while (stack.length && stack[stack.length - 1].level > level) {
+      stack.pop();
+    }
     let current = stack[stack.length - 1];
     if (current?.level === level && current.kind !== kind) {
       stack.pop();
@@ -48,7 +57,9 @@ export function restoreClipboardLists(fragment: ParentNode): void {
     if (checked === 'true' || checked === 'false') {
       item.appendChild(document.createTextNode(checked === 'true' ? '☑ ' : '☐ '));
     }
-    while (node.firstChild) item.appendChild(node.firstChild);
+    while (node.firstChild) {
+      item.appendChild(node.firstChild);
+    }
     current.list.appendChild(item);
     current.lastItem = item;
   }

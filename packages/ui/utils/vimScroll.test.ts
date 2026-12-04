@@ -121,11 +121,7 @@ describe.if(hasDom)('scrollVimTargetIntoView', () => {
   }
 
   // The HUD widgets are portaled to document.body, so tests mount them there.
-  function addHud(
-    attribute: string,
-    rect: Partial<DOMRect>,
-    expanded = false,
-  ): void {
+  function addHud(attribute: string, rect: Partial<DOMRect>, expanded = false): void {
     const hud = document.createElement('div');
     hud.setAttribute(attribute, '');
     if (attribute === 'data-vim-key-hud') {

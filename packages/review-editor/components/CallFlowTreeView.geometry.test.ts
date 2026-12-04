@@ -35,7 +35,9 @@ function declarations(css: string): Declaration[] {
     buffer = '';
     const selector = stack[stack.length - 1];
     const colon = text.indexOf(':');
-    if (!selector || selector.startsWith('@') || colon <= 0) return;
+    if (!selector || selector.startsWith('@') || colon <= 0) {
+      return;
+    }
     found.push({
       media: [...stack].reverse().find((prelude) => prelude.startsWith('@media')) ?? null,
       selectors: selector.split(',').map((part) => part.trim()),
@@ -71,21 +73,32 @@ interface Mode {
 }
 
 function mediaActive(media: string | null, mode: Mode): boolean {
-  if (!media) return true;
-  return (media.includes('pointer: coarse') && mode.coarse)
-    || (media.includes('max-width') && mode.narrow);
+  if (!media) {
+    return true;
+  }
+  return (
+    (media.includes('pointer: coarse') && mode.coarse) ||
+    (media.includes('max-width') && mode.narrow)
+  );
 }
 
 /** The `--call-flow-*` lengths in effect on a tree in this mode. */
 function resolveGeometry(all: readonly Declaration[], mode: Mode): Map<string, number> {
   const values = new Map<string, number>();
   for (const declaration of all) {
-    if (!declaration.name.startsWith('--call-flow-')) continue;
+    if (!declaration.name.startsWith('--call-flow-')) {
+      continue;
+    }
     const length = px(declaration.value);
-    if (length === null) continue;
-    const applies = declaration.selectors.includes('.call-flow-trees')
-      || (mode.compact && declaration.selectors.includes('.call-flow-trees-compact'));
-    if (!applies || !mediaActive(declaration.media, mode)) continue;
+    if (length === null) {
+      continue;
+    }
+    const applies =
+      declaration.selectors.includes('.call-flow-trees') ||
+      (mode.compact && declaration.selectors.includes('.call-flow-trees-compact'));
+    if (!applies || !mediaActive(declaration.media, mode)) {
+      continue;
+    }
     // Every selector here is one class, so the later declaration wins.
     values.set(declaration.name, length);
   }
@@ -107,15 +120,23 @@ const all = declarations(readFileSync(join(import.meta.dir, '..', 'index.css'), 
 const modes: Mode[] = [];
 for (const compact of [false, true]) {
   for (const coarse of [false, true]) {
-    for (const narrow of [false, true]) modes.push({ compact, coarse, narrow });
+    for (const narrow of [false, true]) {
+      modes.push({ compact, coarse, narrow });
+    }
   }
 }
-const label = (mode: Mode) => `${mode.compact ? 'Lens' : 'Dock'}, ${mode.coarse ? 'coarse' : 'fine'} pointer, ${mode.narrow ? 'narrow' : 'wide'}`;
+const label = (mode: Mode) =>
+  `${mode.compact ? 'Lens' : 'Dock'}, ${mode.coarse ? 'coarse' : 'fine'} pointer, ${mode.narrow ? 'narrow' : 'wide'}`;
 
 describe('Call Flow tree-line geometry', () => {
   test('the stylesheet declares the geometry the lines are drawn from', () => {
     const dock = resolveGeometry(all, { compact: false, coarse: false, narrow: false });
-    for (const name of ['--call-flow-indent', '--call-flow-toggle', '--call-flow-marker-cell', '--call-flow-row-height']) {
+    for (const name of [
+      '--call-flow-indent',
+      '--call-flow-toggle',
+      '--call-flow-marker-cell',
+      '--call-flow-row-height',
+    ]) {
       expect(dock.get(name)).toBeGreaterThan(0);
     }
   });
@@ -154,7 +175,11 @@ describe('Call Flow toggle touch area', () => {
   }
 
   test('a fine pointer gets no enlarged touch area', () => {
-    const area = ruleFor(all, 'button.call-flow-expand::after', { compact: false, coarse: false, narrow: false });
+    const area = ruleFor(all, 'button.call-flow-expand::after', {
+      compact: false,
+      coarse: false,
+      narrow: false,
+    });
     expect(area.size).toBe(0);
   });
 });

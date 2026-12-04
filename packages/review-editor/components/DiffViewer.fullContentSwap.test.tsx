@@ -34,7 +34,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { FileDiff as PierreFileDiff, getSingularPatch, processFile } from '@pierre/diffs';
 import { CodeView } from '@pierre/diffs/react';
 
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -107,9 +108,13 @@ function countExpandButtons(host: HTMLElement): number {
 }
 
 function renderedLines(host: HTMLElement): string {
-  return [...host.querySelectorAll('diffs-container')].flatMap((element) =>
-    [...(element.shadowRoot?.querySelectorAll('[data-line]') ?? [])].map((line) => line.textContent),
-  ).join('\n');
+  return [...host.querySelectorAll('diffs-container')]
+    .flatMap((element) =>
+      [...(element.shadowRoot?.querySelectorAll('[data-line]') ?? [])].map(
+        (line) => line.textContent,
+      ),
+    )
+    .join('\n');
 }
 
 /**
@@ -120,7 +125,9 @@ function renderedLines(host: HTMLElement): string {
  * has already cost one CI round trip to a mystery. Printed only on failure.
  */
 function renderDiagnostics(host: HTMLElement | null, label: string): string {
-  if (host == null) return `${label}: no host`;
+  if (host == null) {
+    return `${label}: no host`;
+  }
   const html = shadowHTML(host);
   const count = (needle: string) => (html.match(new RegExp(needle, 'g')) ?? []).length;
   return [
@@ -156,7 +163,9 @@ const WAIT_TURNS = 400;
 
 async function waitUntil(predicate: () => boolean, turns = WAIT_TURNS): Promise<boolean> {
   for (let i = 0; i < turns; i += 1) {
-    if (predicate()) return true;
+    if (predicate()) {
+      return true;
+    }
     await act(async () => {
       await sleep(25);
     });
@@ -168,8 +177,8 @@ function view(overrides: Partial<React.ComponentProps<typeof DiffViewer>> = {}) 
   return (
     <DiffViewer
       patch={PATCH}
-      filePath="calc.ts"
-      diffStyle="unified"
+      filePath='calc.ts'
+      diffStyle='unified'
       annotations={[]}
       selectedAnnotationId={null}
       scrollTargetAnnotation={null}
@@ -203,11 +212,18 @@ describe.if(hasDom)('DiffViewer full-content swap (DOM)', () => {
 
   test('full context waits for external contents without crashing the partial render', async () => {
     let release = () => {};
-    const gate = new Promise<void>((resolve) => { release = resolve; });
-    spyOn(globalThis, 'fetch').mockImplementation(Object.assign(async () => {
-      await gate;
-      return Response.json({ oldContent: OLD_CONTENTS, newContent: NEW_CONTENTS });
-    }, { preconnect: originalFetch.preconnect }));
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    spyOn(globalThis, 'fetch').mockImplementation(
+      Object.assign(
+        async () => {
+          await gate;
+          return Response.json({ oldContent: OLD_CONTENTS, newContent: NEW_CONTENTS });
+        },
+        { preconnect: originalFetch.preconnect },
+      ),
+    );
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -229,21 +245,30 @@ describe.if(hasDom)('DiffViewer full-content swap (DOM)', () => {
 
   test.each([
     { name: 'missing contents', status: 200, oldContent: null, newContent: null },
-    { name: 'stale contents', status: 200, oldContent: OLD_CONTENTS, newContent: `${NEW_CONTENTS}extra line\n` },
+    {
+      name: 'stale contents',
+      status: 200,
+      oldContent: OLD_CONTENTS,
+      newContent: `${NEW_CONTENTS}extra line\n`,
+    },
     { name: 'rejected snapshot', status: 409, oldContent: null, newContent: null },
-  ])('full context keeps a readable patch with $name', async ({ status, oldContent, newContent }) => {
-    spyOn(globalThis, 'fetch').mockImplementation(Object.assign(
-      async () => Response.json({ oldContent, newContent }, { status }),
-      { preconnect: originalFetch.preconnect },
-    ));
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    await act(async () => root!.render(view({ expandUnchanged: true })));
-    expect(await waitUntil(() => renderedLines(host!).includes('return a + b;'))).toBe(true);
-    expect(renderedLines(host!)).not.toContain('const head0');
-    expect(countExpandButtons(host!)).toBe(0);
-  });
+  ])(
+    'full context keeps a readable patch with $name',
+    async ({ status, oldContent, newContent }) => {
+      spyOn(globalThis, 'fetch').mockImplementation(
+        Object.assign(async () => Response.json({ oldContent, newContent }, { status }), {
+          preconnect: originalFetch.preconnect,
+        }),
+      );
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      await act(async () => root!.render(view({ expandUnchanged: true })));
+      expect(await waitUntil(() => renderedLines(host!).includes('return a + b;'))).toBe(true);
+      expect(renderedLines(host!)).not.toContain('const head0');
+      expect(countExpandButtons(host!)).toBe(0);
+    },
+  );
 
   test('All changes renders partial files with full context enabled', async () => {
     const fileDiff = getSingularPatch(PATCH);
@@ -256,7 +281,9 @@ describe.if(hasDom)('DiffViewer full-content swap (DOM)', () => {
         <CodeView
           containerRef={(element) => {
             // happy-dom has no layout. Give the real virtualizer a viewport.
-            if (element) element.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 800);
+            if (element) {
+              element.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 800);
+            }
           }}
           initialItems={[{ id: 'calc.ts', type: 'diff', fileDiff }]}
           options={{ expandUnchanged: true, diffStyle: 'unified', themeType: 'light' }}
@@ -276,7 +303,10 @@ describe.if(hasDom)('DiffViewer full-content swap (DOM)', () => {
     host = document.createElement('div');
     document.body.appendChild(host);
     try {
-      instance.render({ fileDiff: getSingularPatch(PATCH), fileContainer: host.appendChild(document.createElement('diffs-container')) });
+      instance.render({
+        fileDiff: getSingularPatch(PATCH),
+        fileContainer: host.appendChild(document.createElement('diffs-container')),
+      });
       expect(await waitUntil(() => renderedLines(host!).includes('const head0'))).toBe(true);
       expect(loadDiffFiles).toHaveBeenCalledTimes(1);
       await expect(instance.prepareForEditing()).resolves.toBeUndefined();
@@ -288,7 +318,10 @@ describe.if(hasDom)('DiffViewer full-content swap (DOM)', () => {
   test('partial diffs without a loader still cannot enter editing', async () => {
     const instance = new PierreFileDiff({ expandUnchanged: true });
     try {
-      instance.render({ fileDiff: getSingularPatch(PATCH), fileContainer: document.createElement('diffs-container') });
+      instance.render({
+        fileDiff: getSingularPatch(PATCH),
+        fileContainer: document.createElement('diffs-container'),
+      });
       await expect(instance.prepareForEditing()).rejects.toThrow('the diff is not ready to edit');
     } finally {
       instance.cleanUp();
@@ -353,7 +386,9 @@ describe.if(hasDom)('DiffViewer full-content swap (DOM)', () => {
       // came for. A tree without the fix still fails, because it never paints
       // chevrons at any point.
       const painted = await waitUntil(() => shadowHTML(host!).includes('data-separator'));
-      if (!painted) console.error(renderDiagnostics(host, 'partial diff never painted'));
+      if (!painted) {
+        console.error(renderDiagnostics(host, 'partial diff never painted'));
+      }
       // A partial diff is not expandable, so Pierre draws its gap bars without
       // chevrons. This is the state the stale render cache freezes forever.
       expect(countExpandButtons(host!)).toBe(0);
@@ -367,7 +402,9 @@ describe.if(hasDom)('DiffViewer full-content swap (DOM)', () => {
       // React tree: expansion chevrons in the gap bars. With the fix these
       // arrive in the first turn or two; without it they never arrive at all.
       const swapped = await waitUntil(() => countExpandButtons(host!) > 0);
-      if (!swapped) console.error(renderDiagnostics(host, 'augmented diff never painted'));
+      if (!swapped) {
+        console.error(renderDiagnostics(host, 'augmented diff never painted'));
+      }
       expect(swapped).toBe(true);
 
       // And the separator now advertises a real expand target, which is what

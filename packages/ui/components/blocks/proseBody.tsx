@@ -54,7 +54,9 @@ export function renderProseBody(args: {
   let key = 0;
 
   const flushPara = () => {
-    if (paraLines.length === 0) return;
+    if (paraLines.length === 0) {
+      return;
+    }
     const text = paraLines.join('\n');
     if (text.trim()) {
       out.push(
@@ -66,13 +68,17 @@ export function renderProseBody(args: {
     paraLines = [];
   };
   const flushList = () => {
-    if (!list) return;
+    if (!list) {
+      return;
+    }
     const Tag = list.ordered ? 'ol' : 'ul';
     const className = `${list.ordered ? 'list-decimal' : 'list-disc'} pl-5 ${listClassName} ${out.length > 0 ? 'mt-2' : ''}`;
     out.push(
       <Tag key={`l-${key++}`} className={className}>
         {list.items.map((item, i) => (
-          <li key={i} className="my-0.5">{inline(item)}</li>
+          <li key={i} className='my-0.5'>
+            {inline(item)}
+          </li>
         ))}
       </Tag>,
     );

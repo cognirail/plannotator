@@ -8,7 +8,7 @@ describe('compact Plan completion', () => {
   test('keeps the handoff in document flow with one explicit review action', () => {
     const html = renderToStaticMarkup(
       <CompactPlanCompletion
-        feedbackSummary="Two annotations are ready."
+        feedbackSummary='Two annotations are ready.'
         maxWidth={832}
         onOpenReview={() => {}}
       />,
@@ -23,10 +23,10 @@ describe('compact Plan completion', () => {
 
   test('follows the document: capped like it, or uncapped when Wide fills the space', () => {
     const capped = renderToStaticMarkup(
-      <CompactPlanCompletion feedbackSummary="" maxWidth={1040} onOpenReview={() => {}} />,
+      <CompactPlanCompletion feedbackSummary='' maxWidth={1040} onOpenReview={() => {}} />,
     );
     const filling = renderToStaticMarkup(
-      <CompactPlanCompletion feedbackSummary="" maxWidth={null} onOpenReview={() => {}} />,
+      <CompactPlanCompletion feedbackSummary='' maxWidth={null} onOpenReview={() => {}} />,
     );
 
     expect(capped).toContain('max-width:1040px');
@@ -37,13 +37,13 @@ describe('compact Plan completion', () => {
   test('promotes one incumbent decision without duplicating decision logic', () => {
     const html = renderToStaticMarkup(
       <CompactPlanReview
-        feedbackSummary="One annotation is ready."
+        feedbackSummary='One annotation is ready.'
         actions={[
           { id: 'exit', label: 'Close session', onSelect: () => {} },
           { id: 'feedback', label: 'Send feedback', onSelect: () => {} },
           { id: 'approve', label: 'Approve', onSelect: () => {} },
         ]}
-        primaryActionId="feedback"
+        primaryActionId='feedback'
         onOpenAnnotations={() => {}}
       />,
     );

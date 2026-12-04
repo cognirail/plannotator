@@ -26,11 +26,19 @@
  * Node-only (node:fs + global fetch), vendored to Pi.
  */
 
-import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { getPlannotatorDataDir } from "./data-dir";
-import { fetchTrustingThisComputer } from "./system-trusted-ca";
+import { createHash } from 'node:crypto';
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { getPlannotatorDataDir } from './data-dir';
+import { fetchTrustingThisComputer } from './system-trusted-ca';
 
 /**
  * The fetch the release check uses: the global one (read at call time, so a
@@ -87,7 +95,7 @@ export const RELEASE_CHECK_FAILURE_RECENT_MS = 90 * 60 * 1000;
 /** update.log is moved to update.log.1 (one generation kept) once it passes this. */
 export const UPDATE_LOG_MAX_BYTES = 1024 * 1024;
 /** Each request gives up after this. */
-const RELEASE_CHECK_TIMEOUT_MS = 8_000;
+const RELEASE_CHECK_TIMEOUT_MS = 8000;
 /**
  * One release's notes or images (by its tag): asked again no sooner than
  * this after an answer that carried nothing new (the release body is edited
@@ -112,16 +120,16 @@ export const UPDATE_HINT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** Release notes kept per version (the "What's New in" section onward). */
 export const RELEASE_NOTES_MAX_BYTES = 64 * 1024;
 
-const REPO = "backnotprop/plannotator";
+const REPO = 'backnotprop/plannotator';
 export const DEFAULT_RELEASE_API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 /** GitHub's "latest release" link: answers 302 to `/releases/tag/vX.Y.Z`. The primary source. */
 export const DEFAULT_RELEASE_PAGE_URL = `https://github.com/${REPO}/releases/latest`;
-export const INSTALL_SH_URL = "https://plannotator.ai/install.sh";
-export const INSTALL_PS1_URL = "https://plannotator.ai/install.ps1";
-export const PI_UPDATE_COMMAND = "pi update --extensions";
+export const INSTALL_SH_URL = 'https://plannotator.ai/install.sh';
+export const INSTALL_PS1_URL = 'https://plannotator.ai/install.ps1';
+export const PI_UPDATE_COMMAND = 'pi update --extensions';
 export const CLAUDE_PLUGIN_UPDATE_COMMANDS = [
-  "claude plugin marketplace update plannotator",
-  "claude plugin update plannotator@plannotator",
+  'claude plugin marketplace update plannotator',
+  'claude plugin update plannotator@plannotator',
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -130,9 +138,13 @@ export const CLAUDE_PLUGIN_UPDATE_COMMANDS = [
 
 /** Parse a stable `X.Y.Z` / `vX.Y.Z`; anything else (pre-release, junk) is null. */
 export function parseStableVersion(value: unknown): [number, number, number] | null {
-  if (typeof value !== "string") return null;
+  if (typeof value !== 'string') {
+    return null;
+  }
   const m = /^v?(\d{1,9})\.(\d{1,9})\.(\d{1,9})$/.exec(value.trim());
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   return [Number(m[1]), Number(m[2]), Number(m[3])];
 }
 
@@ -140,9 +152,13 @@ export function parseStableVersion(value: unknown): [number, number, number] | n
 export function compareStableVersions(a: string, b: string): number | null {
   const pa = parseStableVersion(a);
   const pb = parseStableVersion(b);
-  if (!pa || !pb) return null;
+  if (!pa || !pb) {
+    return null;
+  }
   for (let i = 0; i < 3; i++) {
-    if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
+    if (pa[i] !== pb[i]) {
+      return pa[i] > pb[i] ? 1 : -1;
+    }
   }
   return 0;
 }
@@ -155,11 +171,11 @@ export function isNewerStableVersion(latest: string, current: string): boolean {
 /** The canonical `X.Y.Z` for a stable version string, or null. */
 export function normalizeStableVersion(value: unknown): string | null {
   const parsed = parseStableVersion(value);
-  return parsed ? parsed.join(".") : null;
+  return parsed ? parsed.join('.') : null;
 }
 
 export function releaseUrlFor(version: string): string {
-  return `https://github.com/${REPO}/releases/tag/v${version.replace(/^v/, "")}`;
+  return `https://github.com/${REPO}/releases/tag/v${version.replace(/^v/, '')}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -211,7 +227,7 @@ export interface UpdateState {
     failedAt?: number;
     error?: string;
     /** Which source answered the last successful check. */
-    source?: "page" | "api";
+    source?: 'page' | 'api';
     /** The last time the API fallback was asked (at most once an hour). */
     apiAttemptedAt?: number;
     /**
@@ -251,7 +267,7 @@ export interface UpdateState {
     fromVersion: string;
     startedAt: number;
     /** `person`: Update now / `plannotator update`; absent: background auto-update. */
-    by?: "person";
+    by?: 'person';
   };
   /** The Inbox's "Remind me tomorrow", shared by every Inbox tab. */
   snooze?: { version: string; until: number };
@@ -283,7 +299,10 @@ export interface UpdateState {
    * per version, with the same claim and back-off as `notesFetch` (its
    * `inFlight` mark too). Only the Inbox writes it; nothing here fetches an image.
    */
-  releaseImagesFetch?: Record<string, Pick<NotesFetchRecord, "attemptedAt" | "failedAt" | "error" | "inFlight">>;
+  releaseImagesFetch?: Record<
+    string,
+    Pick<NotesFetchRecord, 'attemptedAt' | 'failedAt' | 'error' | 'inFlight'>
+  >;
   /**
    * Safe updates: installs of `version` whose download did not match the
    * checksum Plannotator fetched (install.sh exit 113), counted once each.
@@ -296,9 +315,9 @@ export interface UpdateState {
 
 export function updateCheckPaths(dataDir: string = getPlannotatorDataDir()) {
   return {
-    state: join(dataDir, "update-state.json"),
-    notes: join(dataDir, "update-notes"),
-    log: join(dataDir, "update.log"),
+    state: join(dataDir, 'update-state.json'),
+    notes: join(dataDir, 'update-notes'),
+    log: join(dataDir, 'update.log'),
   };
 }
 
@@ -319,8 +338,8 @@ const unwrittenLogged = new Set<string>();
 
 function readUpdateStateFile(path: string): UpdateState {
   try {
-    const raw = JSON.parse(readFileSync(path, "utf-8"));
-    return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as UpdateState) : {};
+    const raw = JSON.parse(readFileSync(path, 'utf-8'));
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as UpdateState) : {};
   } catch {
     return {};
   }
@@ -330,15 +349,22 @@ export function readUpdateState(dataDir?: string): UpdateState {
   const path = updateCheckPaths(dataDir).state;
   const disk = readUpdateStateFile(path);
   const unwritten = unwrittenStates.get(path);
-  if (!unwritten) return disk;
+  if (!unwritten) {
+    return disk;
+  }
   // The file as it is now, with this process's unwritten changes over it.
   const merged: Record<string, unknown> = { ...disk };
   const base = unwritten.base as Record<string, unknown>;
   const mine = unwritten.mine as Record<string, unknown>;
   for (const key of new Set([...Object.keys(base), ...Object.keys(mine)])) {
-    if (JSON.stringify(base[key]) === JSON.stringify(mine[key])) continue;
-    if (mine[key] === undefined) delete merged[key];
-    else merged[key] = structuredClone(mine[key]);
+    if (JSON.stringify(base[key]) === JSON.stringify(mine[key])) {
+      continue;
+    }
+    if (mine[key] === undefined) {
+      delete merged[key];
+    } else {
+      merged[key] = structuredClone(mine[key]);
+    }
   }
   return merged as UpdateState;
 }
@@ -354,8 +380,8 @@ export function writeUpdateState(state: UpdateState, dataDir?: string): void {
   const { state: path } = updateCheckPaths(dataDir);
   const tmp = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
   try {
-    mkdirSync(join(path, ".."), { recursive: true });
-    writeFileSync(tmp, JSON.stringify(state, null, 2) + "\n", "utf-8");
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n', 'utf-8');
     renameSync(tmp, path);
     unwrittenStates.delete(path);
     unwrittenLogged.delete(path);
@@ -365,7 +391,10 @@ export function writeUpdateState(state: UpdateState, dataDir?: string): void {
     } catch {}
     if (!unwrittenLogged.has(path)) {
       unwrittenLogged.add(path);
-      updateLog(`could not write update-state.json (${err instanceof Error ? err.message : String(err)}); keeping this process's changes in memory and trying again on the next write`, dataDir);
+      updateLog(
+        `could not write update-state.json (${err instanceof Error ? err.message : String(err)}); keeping this process's changes in memory and trying again on the next write`,
+        dataDir,
+      );
     }
     unwrittenStates.set(path, { base: readUpdateStateFile(path), mine: structuredClone(state) });
   }
@@ -379,19 +408,24 @@ export function forgetUnwrittenUpdateStateForTests(dataDir?: string): void {
 }
 
 /** Read, change, write: the change sees the file as it is now, not as a caller read it earlier. */
-export function patchUpdateState(change: (state: UpdateState) => UpdateState, dataDir?: string): UpdateState {
+export function patchUpdateState(
+  change: (state: UpdateState) => UpdateState,
+  dataDir?: string,
+): UpdateState {
   const next = change(readUpdateState(dataDir));
   writeUpdateState(next, dataDir);
   return next;
 }
 
-export function updateLog(message: string, dataDir?: string, tag = "update-check"): void {
+export function updateLog(message: string, dataDir?: string, tag = 'update-check'): void {
   try {
     const { log: path } = updateCheckPaths(dataDir);
-    mkdirSync(join(path, ".."), { recursive: true });
+    mkdirSync(join(path, '..'), { recursive: true });
     // Bounded: past the cap the log moves to update.log.1 (replacing the one before).
     try {
-      if (statSync(path).size > UPDATE_LOG_MAX_BYTES) renameSync(path, `${path}.1`);
+      if (statSync(path).size > UPDATE_LOG_MAX_BYTES) {
+        renameSync(path, `${path}.1`);
+      }
     } catch {}
     appendFileSync(path, `[${new Date().toISOString()}] ${tag}: ${message}\n`);
   } catch {
@@ -400,25 +434,41 @@ export function updateLog(message: string, dataDir?: string, tag = "update-check
 }
 
 /** The cached latest-release version when it is younger than `freshForMs` (10 min), else null. */
-export function cachedLatestTag(state: UpdateState, now: number, freshForMs: number = RELEASE_CHECK_INTERVAL_MS): string | null {
+export function cachedLatestTag(
+  state: UpdateState,
+  now: number,
+  freshForMs: number = RELEASE_CHECK_INTERVAL_MS,
+): string | null {
   const cached = state.latestRelease;
-  if (!cached || typeof cached !== "object") return null;
+  if (!cached || typeof cached !== 'object') {
+    return null;
+  }
   const at = cached.fetchedAt;
-  if (typeof at !== "number" || !Number.isFinite(at) || at > now) return null;
-  if (now - at >= freshForMs) return null;
+  if (typeof at !== 'number' || !Number.isFinite(at) || at > now) {
+    return null;
+  }
+  if (now - at >= freshForMs) {
+    return null;
+  }
   return normalizeStableVersion(cached.tag);
 }
 
 /** The last known latest release, however old: a failed check leaves the last known state in place. */
-export function knownLatestRelease(state: UpdateState): { version: string; fetchedAt: number; publishedAt?: string } | null {
+export function knownLatestRelease(
+  state: UpdateState,
+): { version: string; fetchedAt: number; publishedAt?: string } | null {
   const cached = state.latestRelease;
-  if (!cached || typeof cached !== "object") return null;
+  if (!cached || typeof cached !== 'object') {
+    return null;
+  }
   const version = normalizeStableVersion(cached.tag);
-  if (!version || typeof cached.fetchedAt !== "number") return null;
+  if (!version || typeof cached.fetchedAt !== 'number') {
+    return null;
+  }
   return {
     version,
     fetchedAt: cached.fetchedAt,
-    ...(typeof cached.publishedAt === "string" && { publishedAt: cached.publishedAt }),
+    ...(typeof cached.publishedAt === 'string' && { publishedAt: cached.publishedAt }),
   };
 }
 
@@ -429,8 +479,12 @@ export function knownLatestRelease(state: UpdateState): { version: string; fetch
  */
 export function isSnoozed(state: UpdateState, version: string, now: number): boolean {
   const snooze = state.snooze;
-  if (!snooze || typeof snooze.until !== "number" || !Number.isFinite(snooze.until)) return false;
-  if (normalizeStableVersion(snooze.version) !== normalizeStableVersion(version)) return false;
+  if (!snooze || typeof snooze.until !== 'number' || !Number.isFinite(snooze.until)) {
+    return false;
+  }
+  if (normalizeStableVersion(snooze.version) !== normalizeStableVersion(version)) {
+    return false;
+  }
   return snooze.until > now && snooze.until - now <= UPDATE_SNOOZE_MS;
 }
 
@@ -448,7 +502,9 @@ export interface ReleaseCheckFailing {
 export function releaseCheckFailing(state: UpdateState, now: number): ReleaseCheckFailing | null {
   const check = state.releaseCheck;
   const since = check?.failingSince;
-  if (typeof since !== "number" || !Number.isFinite(since) || since > now) return null;
+  if (typeof since !== 'number' || !Number.isFinite(since) || since > now) {
+    return null;
+  }
   // Only a run that is still going: the latest attempt failed (or is in
   // flight right after a failure), recently. A laptop that slept since its
   // last failure, or checks turned back on after weeks, has not failed yet:
@@ -456,20 +512,35 @@ export function releaseCheckFailing(state: UpdateState, now: number): ReleaseChe
   // An attempt claimed since (in flight, or its process gone mid-request)
   // changes nothing until it answers: a success clears `failingSince`.
   const failedAt = check?.failedAt;
-  if (typeof failedAt !== "number" || !Number.isFinite(failedAt) || failedAt > now) return null;
-  if (now - failedAt > RELEASE_CHECK_FAILURE_RECENT_MS) return null;
+  if (typeof failedAt !== 'number' || !Number.isFinite(failedAt) || failedAt > now) {
+    return null;
+  }
+  if (now - failedAt > RELEASE_CHECK_FAILURE_RECENT_MS) {
+    return null;
+  }
   // How long it has failed: up to its latest failure (gaps capped), then the
   // time since (under RELEASE_CHECK_FAILURE_RECENT_MS here). A state without
   // `failingFor` counts from `failingSince`.
   const upToFailure =
-    typeof check?.failingFor === "number" && Number.isFinite(check.failingFor) && check.failingFor >= 0
+    typeof check?.failingFor === 'number' &&
+    Number.isFinite(check.failingFor) &&
+    check.failingFor >= 0
       ? check.failingFor
       : Math.max(0, failedAt - since);
-  if (upToFailure + (now - failedAt) < RELEASE_CHECK_FAILING_AFTER_MS) return null;
+  if (upToFailure + (now - failedAt) < RELEASE_CHECK_FAILING_AFTER_MS) {
+    return null;
+  }
   // Another process (one that predates failingSince) may have succeeded since.
   const fetchedAt = state.latestRelease?.fetchedAt;
-  if (typeof fetchedAt === "number" && fetchedAt >= since && fetchedAt <= now) return null;
-  return { since, error: plainCheckError(typeof check?.error === "string" && check.error ? check.error : "the check failed") };
+  if (typeof fetchedAt === 'number' && fetchedAt >= since && fetchedAt <= now) {
+    return null;
+  }
+  return {
+    since,
+    error: plainCheckError(
+      typeof check?.error === 'string' && check.error ? check.error : 'the check failed',
+    ),
+  };
 }
 
 /**
@@ -488,18 +559,30 @@ export function plainCheckError(raw: string): string {
       const source = tagged?.[1];
       let error = tagged ? tagged[2] : part;
       const limited = /,\s*rate limited$/.test(error);
-      error = error.replace(/,\s*rate limited$/, "");
-      const who = source === "api" ? "GitHub API" : source === "page" ? "release page" : "GitHub";
-      if (error === "no release page source") return "";
-      if (error === "the check failed") return error;
-      if (limited || error === "HTTP 429") return `${who} rate-limited`;
-      if (/^not a stable version|not a stable release/.test(error)) return `${who} named no stable release`;
-      if (/^HTTP \d+$|^redirect to|^no tag_name/.test(error)) return `${who} didn't answer as expected`;
-      if (/tim(?:ed|e)\s*out|timeout|aborted/i.test(error)) return `${who} took too long to answer`;
+      error = error.replace(/,\s*rate limited$/, '');
+      const who = source === 'api' ? 'GitHub API' : source === 'page' ? 'release page' : 'GitHub';
+      if (error === 'no release page source') {
+        return '';
+      }
+      if (error === 'the check failed') {
+        return error;
+      }
+      if (limited || error === 'HTTP 429') {
+        return `${who} rate-limited`;
+      }
+      if (/^not a stable version|not a stable release/.test(error)) {
+        return `${who} named no stable release`;
+      }
+      if (/^HTTP \d+$|^redirect to|^no tag_name/.test(error)) {
+        return `${who} didn't answer as expected`;
+      }
+      if (/tim(?:ed|e)\s*out|timeout|aborted/i.test(error)) {
+        return `${who} took too long to answer`;
+      }
       return `couldn't reach ${source ? `the ${who}` : who}`;
     })
     .filter(Boolean);
-  return [...new Set(words)].join("; ") || "the check failed";
+  return [...new Set(words)].join('; ') || 'the check failed';
 }
 
 /**
@@ -509,23 +592,34 @@ export function plainCheckError(raw: string): string {
  * process's request still in flight. A stamp in the future (a clock that
  * moved back) never freezes checks.
  */
-export function isReleaseCheckDue(state: UpdateState, now: number, freshForMs: number = RELEASE_CHECK_INTERVAL_MS): boolean {
-  if (cachedLatestTag(state, now, freshForMs)) return false;
+export function isReleaseCheckDue(
+  state: UpdateState,
+  now: number,
+  freshForMs: number = RELEASE_CHECK_INTERVAL_MS,
+): boolean {
+  if (cachedLatestTag(state, now, freshForMs)) {
+    return false;
+  }
   const check = state.releaseCheck;
   const attempt = check?.attemptedAt;
-  if (typeof attempt !== "number" || !Number.isFinite(attempt) || attempt > now) return true;
+  if (typeof attempt !== 'number' || !Number.isFinite(attempt) || attempt > now) {
+    return true;
+  }
   // The page asked us to wait (capped, so a wrong header never holds it back for long).
   const pageRetryAt = check?.pageRetryAt;
   if (
-    typeof pageRetryAt === "number" &&
+    typeof pageRetryAt === 'number' &&
     pageRetryAt > now &&
     pageRetryAt - attempt <= RELEASE_PAGE_RATE_LIMITED_RETRY_MS
   ) {
     return false;
   }
   // After a failure: 10 minutes, whatever triggers it (a start or a reload too).
-  const failed = typeof check?.failedAt === "number" && check.failedAt >= attempt;
-  return now - attempt >= (failed ? RELEASE_CHECK_RETRY_MS : Math.min(freshForMs, RELEASE_CHECK_RETRY_MS));
+  const failed = typeof check?.failedAt === 'number' && check.failedAt >= attempt;
+  return (
+    now - attempt >=
+    (failed ? RELEASE_CHECK_RETRY_MS : Math.min(freshForMs, RELEASE_CHECK_RETRY_MS))
+  );
 }
 
 /**
@@ -536,12 +630,20 @@ export function isReleaseCheckDue(state: UpdateState, now: number, freshForMs: n
 export function isApiFallbackDue(state: UpdateState, now: number): boolean {
   const check = state.releaseCheck;
   const at = check?.apiAttemptedAt;
-  const valid = typeof at === "number" && Number.isFinite(at) && at <= now;
-  if (valid && now - at < RELEASE_API_FALLBACK_INTERVAL_MS) return false;
+  const valid = typeof at === 'number' && Number.isFinite(at) && at <= now;
+  if (valid && now - at < RELEASE_API_FALLBACK_INTERVAL_MS) {
+    return false;
+  }
   const retryAt = check?.apiRetryAt ?? check?.retryAt;
-  if (typeof retryAt === "number" && Number.isFinite(retryAt) && retryAt > now) {
-    const from = valid ? at : typeof check?.attemptedAt === "number" && check.attemptedAt <= now ? check.attemptedAt : now;
-    if (retryAt - from <= RELEASE_CHECK_RATE_LIMITED_RETRY_MS) return false;
+  if (typeof retryAt === 'number' && Number.isFinite(retryAt) && retryAt > now) {
+    const from = valid
+      ? at
+      : typeof check?.attemptedAt === 'number' && check.attemptedAt <= now
+        ? check.attemptedAt
+        : now;
+    if (retryAt - from <= RELEASE_CHECK_RATE_LIMITED_RETRY_MS) {
+      return false;
+    }
   }
   return true;
 }
@@ -564,7 +666,7 @@ export interface TldrLine {
 }
 
 /** The labels a TL;DR line may carry (the release skill's set), in their canonical spelling. */
-export const TLDR_LABELS = ["New", "Changed", "Fixed", "Removed", "Off by default"] as const;
+export const TLDR_LABELS = ['New', 'Changed', 'Fixed', 'Removed', 'Off by default'] as const;
 /** More lines than this are dropped (the release skill asks for 3 to 5). */
 export const TLDR_MAX_LINES = 8;
 const TLDR_MAX_TEXT = 300;
@@ -593,16 +695,18 @@ export interface ReleaseNotes {
 /** Cut a byte cap on a code point boundary. */
 function capUtf8(text: string, maxBytes: number): string {
   const bytes = new TextEncoder().encode(text);
-  if (bytes.length <= maxBytes) return text;
-  return new TextDecoder().decode(bytes.slice(0, maxBytes)).replace(/�+$/, "");
+  if (bytes.length <= maxBytes) {
+    return text;
+  }
+  return new TextDecoder().decode(bytes.slice(0, maxBytes)).replace(/�+$/, '');
 }
 
 /** A TL;DR line's words as plain text: links to their text, bold and italics markers dropped, `code` kept. */
 function tldrText(raw: string): string {
   return raw
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\*\*|__/g, "")
-    .replace(/\s+/g, " ")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|__/g, '')
+    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, TLDR_MAX_TEXT);
 }
@@ -617,55 +721,92 @@ function tldrText(raw: string): string {
  * or a TL;DR anywhere else, is not one: the notes stay as they are.
  */
 export function splitTldr(notes: string): { tldr: TldrLine[]; notes: string } {
-  const text = notes.replace(/\r\n/g, "\n").replace(/^\s+/, "");
+  const text = notes.replace(/\r\n/g, '\n').replace(/^\s+/, '');
   const head = /^#{2,4}[ \t]+TL;?DR[ \t]*:?[ \t]*(?:\n|$)/i.exec(text);
-  if (!head) return { tldr: [], notes };
-  const lines = text.slice(head[0].length).split("\n");
+  if (!head) {
+    return { tldr: [], notes };
+  }
+  const lines = text.slice(head[0].length).split('\n');
   const tldr: TldrLine[] = [];
   let i = 0;
   for (; i < lines.length; i++) {
     const line = lines[i]!;
-    if (line.trim() === "") continue;
+    if (line.trim() === '') {
+      continue;
+    }
     const item = /^\s{0,3}[-*+][ \t]+(.*)$/.exec(line);
-    if (!item) break;
-    const labelled = /^(?:\*\*|__)([^*_]{1,40}?)[ \t]*:?[ \t]*(?:\*\*|__)[ \t]*:?[ \t]*(.*)$/.exec(item[1]!);
-    const rawLabel = labelled ? labelled[1]!.trim() : "";
+    if (!item) {
+      break;
+    }
+    const labelled = /^(?:\*\*|__)([^*_]{1,40}?)[ \t]*:?[ \t]*(?:\*\*|__)[ \t]*:?[ \t]*(.*)$/.exec(
+      item[1]!,
+    );
+    const rawLabel = labelled ? labelled[1]!.trim() : '';
     const words = tldrText(labelled ? labelled[2]! : item[1]!);
-    if (!words) continue;
+    if (!words) {
+      continue;
+    }
     const known = TLDR_LABELS.find((l) => l.toLowerCase() === rawLabel.toLowerCase());
-    if (tldr.length < TLDR_MAX_LINES) tldr.push({ label: known ?? rawLabel, text: words });
+    if (tldr.length < TLDR_MAX_LINES) {
+      tldr.push({ label: known ?? rawLabel, text: words });
+    }
   }
-  if (tldr.length === 0) return { tldr: [], notes };
-  return { tldr, notes: lines.slice(i).join("\n").trim() };
+  if (tldr.length === 0) {
+    return { tldr: [], notes };
+  }
+  return { tldr, notes: lines.slice(i).join('\n').trim() };
 }
 
 /** A short, stable hash of a release body (ReleaseNotes.stamp). */
 export function releaseBodyStamp(body: unknown): string {
-  return createHash("sha256").update(typeof body === "string" ? body.replace(/\r\n/g, "\n") : "").digest("hex").slice(0, 16);
+  return createHash('sha256')
+    .update(typeof body === 'string' ? body.replace(/\r\n/g, '\n') : '')
+    .digest('hex')
+    .slice(0, 16);
 }
 
 /** The notes to save for a release GitHub answered with. */
-export function releaseNotesFrom(version: string, release: Pick<FetchedRelease, "publishedAt" | "body">): ReleaseNotes {
+export function releaseNotesFrom(
+  version: string,
+  release: Pick<FetchedRelease, 'publishedAt' | 'body'>,
+): ReleaseNotes {
   const { notes, highlights, tldr } = extractReleaseNotes(release.body);
-  return { version, ...(release.publishedAt && { publishedAt: release.publishedAt }), notes, highlights, tldr, stamp: releaseBodyStamp(release.body) };
+  return {
+    version,
+    ...(release.publishedAt && { publishedAt: release.publishedAt }),
+    notes,
+    highlights,
+    tldr,
+    stamp: releaseBodyStamp(release.body),
+  };
 }
 
 /** The part of a release body a person reads as "what's new". */
-export function extractReleaseNotes(body: unknown): { notes: string; highlights: ReleaseHighlight[]; tldr: TldrLine[] } {
-  if (typeof body !== "string") return { notes: "", highlights: [], tldr: [] };
-  const text = body.replace(/\r\n/g, "\n");
+export function extractReleaseNotes(body: unknown): {
+  notes: string;
+  highlights: ReleaseHighlight[];
+  tldr: TldrLine[];
+} {
+  if (typeof body !== 'string') {
+    return { notes: '', highlights: [], tldr: [] };
+  }
+  const text = body.replace(/\r\n/g, '\n');
   const highlights: ReleaseHighlight[] = [];
   for (const m of text.matchAll(/^\|\s*\[v?(\d+\.\d+\.\d+)\]\([^)]*\)\s*\|\s*(.+?)\s*\|\s*$/gm)) {
     const version = normalizeStableVersion(m[1]);
-    if (version && highlights.length < 50) highlights.push({ version, text: m[2]!.slice(0, 500) });
+    if (version && highlights.length < 50) {
+      highlights.push({ version, text: m[2]!.slice(0, 500) });
+    }
   }
   const start = text.search(/^## What's New in\b/m);
-  let notes = start >= 0 ? text.slice(start) : "";
+  let notes = start >= 0 ? text.slice(start) : '';
   if (notes) {
     // Drop the heading itself (the page carries its own) and the generic install block.
-    notes = notes.replace(/^## What's New in[^\n]*\n+/, "");
+    notes = notes.replace(/^## What's New in[^\n]*\n+/, '');
     const end = notes.search(/^## Install \/ Update\b/m);
-    if (end >= 0) notes = notes.slice(0, end);
+    if (end >= 0) {
+      notes = notes.slice(0, end);
+    }
   }
   const split = splitTldr(notes.trim());
   return { notes: capUtf8(split.notes, RELEASE_NOTES_MAX_BYTES), highlights, tldr: split.tldr };
@@ -678,40 +819,53 @@ function notesPath(version: string, dataDir?: string): string | null {
 
 export function writeReleaseNotes(notes: ReleaseNotes, dataDir?: string): void {
   const path = notesPath(notes.version, dataDir);
-  if (!path) return;
-  mkdirSync(join(path, ".."), { recursive: true });
+  if (!path) {
+    return;
+  }
+  mkdirSync(join(path, '..'), { recursive: true });
   const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify(notes) + "\n", "utf-8");
+  writeFileSync(tmp, JSON.stringify(notes) + '\n', 'utf-8');
   renameSync(tmp, path);
 }
 
 export function readReleaseNotes(version: string, dataDir?: string): ReleaseNotes | null {
   const path = notesPath(version, dataDir);
-  if (!path) return null;
+  if (!path) {
+    return null;
+  }
   try {
-    const raw = JSON.parse(readFileSync(path, "utf-8")) as Partial<ReleaseNotes>;
-    if (!raw || typeof raw.notes !== "string" || normalizeStableVersion(raw.version) === null) return null;
+    const raw = JSON.parse(readFileSync(path, 'utf-8')) as Partial<ReleaseNotes>;
+    if (!raw || typeof raw.notes !== 'string' || normalizeStableVersion(raw.version) === null) {
+      return null;
+    }
     // Notes saved before the TL;DR was read apart keep it at their top: read it from there.
     const split = Array.isArray(raw.tldr)
       ? {
           notes: raw.notes,
           tldr: raw.tldr
-            .filter((l): l is TldrLine => !!l && typeof l.label === "string" && typeof l.text === "string" && l.text.trim() !== "")
+            .filter(
+              (l): l is TldrLine =>
+                !!l &&
+                typeof l.label === 'string' &&
+                typeof l.text === 'string' &&
+                l.text.trim() !== '',
+            )
             .slice(0, TLDR_MAX_LINES)
             .map((l) => ({ label: l.label.slice(0, 40), text: l.text.slice(0, TLDR_MAX_TEXT) })),
         }
       : splitTldr(raw.notes);
     return {
       version: normalizeStableVersion(raw.version)!,
-      ...(typeof raw.publishedAt === "string" && { publishedAt: raw.publishedAt }),
+      ...(typeof raw.publishedAt === 'string' && { publishedAt: raw.publishedAt }),
       notes: capUtf8(split.notes, RELEASE_NOTES_MAX_BYTES),
       highlights: Array.isArray(raw.highlights)
         ? raw.highlights.filter(
-            (h): h is ReleaseHighlight => !!h && typeof h.version === "string" && typeof h.text === "string",
+            (h): h is ReleaseHighlight =>
+              !!h && typeof h.version === 'string' && typeof h.text === 'string',
           )
         : [],
       tldr: split.tldr,
-      ...(typeof raw.stamp === "string" && { stamp: raw.stamp }),
+      ...(typeof raw.stamp === 'string' && { stamp: raw.stamp }),
     };
   } catch {
     return null;
@@ -720,17 +874,19 @@ export function readReleaseNotes(version: string, dataDir?: string): ReleaseNote
 
 /** Notes a person can read: a stored file whose "What's New" part is empty counts as missing. */
 export function hasReleaseNotesContent(notes: ReleaseNotes | null): notes is ReleaseNotes {
-  return !!notes && notes.notes.trim() !== "";
+  return !!notes && notes.notes.trim() !== '';
 }
 
 /** The first paragraph of the notes, as plain-ish text, for a dialog's summary. */
 export function releaseSummary(notes: string): string {
   for (const para of notes.split(/\n{2,}/)) {
     const t = para.trim();
-    if (!t || /^(#|[-*]\s|\||```|<)/.test(t)) continue;
-    return t.replace(/\s+/g, " ").slice(0, 600);
+    if (!t || /^(#|[-*]\s|\||```|<)/.test(t)) {
+      continue;
+    }
+    return t.replace(/\s+/g, ' ').slice(0, 600);
   }
-  return "";
+  return '';
 }
 
 // ---------------------------------------------------------------------------
@@ -762,16 +918,22 @@ export type FetchReleaseResult =
  * parses to a time in the future.
  */
 export function rateLimitWaitMs(headers: Headers, now: number = Date.now()): number | undefined {
-  const retryAfter = headers.get("retry-after")?.trim();
+  const retryAfter = headers.get('retry-after')?.trim();
   if (retryAfter) {
-    if (/^\d+$/.test(retryAfter)) return Number(retryAfter) * 1000;
+    if (/^\d+$/.test(retryAfter)) {
+      return Number(retryAfter) * 1000;
+    }
     const at = Date.parse(retryAfter);
-    if (Number.isFinite(at) && at > now) return at - now;
+    if (Number.isFinite(at) && at > now) {
+      return at - now;
+    }
   }
-  const reset = headers.get("x-ratelimit-reset")?.trim();
+  const reset = headers.get('x-ratelimit-reset')?.trim();
   if (reset && /^\d+$/.test(reset)) {
     const at = Number(reset) * 1000;
-    if (at > now) return at - now;
+    if (at > now) {
+      return at - now;
+    }
   }
   return undefined;
 }
@@ -790,11 +952,17 @@ export function releaseApiUrl(env: NodeJS.ProcessEnv = process.env): string {
 export function isAllowedOverrideUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
-    if (url.username || url.password) return false;
-    if (url.protocol === "https:") return true;
-    if (url.protocol !== "http:") return false;
-    const host = url.hostname.replace(/^\[|\]$/g, "");
-    return host === "localhost" || host === "::1" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+    if (url.username || url.password) {
+      return false;
+    }
+    if (url.protocol === 'https:') {
+      return true;
+    }
+    if (url.protocol !== 'http:') {
+      return false;
+    }
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    return host === 'localhost' || host === '::1' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
   } catch {
     return false;
   }
@@ -808,9 +976,13 @@ export function isAllowedOverrideUrl(raw: string): boolean {
  */
 export function releasePageUrl(env: NodeJS.ProcessEnv = process.env): string | null {
   const raw = env.PLANNOTATOR_UPDATE_LATEST_URL?.trim();
-  if (raw && isAllowedOverrideUrl(raw)) return raw;
+  if (raw && isAllowedOverrideUrl(raw)) {
+    return raw;
+  }
   const api = env.PLANNOTATOR_UPDATE_API_URL?.trim();
-  if (api && isAllowedOverrideUrl(api)) return null;
+  if (api && isAllowedOverrideUrl(api)) {
+    return null;
+  }
   return DEFAULT_RELEASE_PAGE_URL;
 }
 
@@ -820,21 +992,38 @@ export function releasePageUrl(env: NodeJS.ProcessEnv = process.env): string | n
  * replaced by `tag/v<X.Y.Z>`: anything else (a pre-release, `/releases` for a
  * repository with none, a sign-in page, another host) is refused.
  */
-export function versionFromLatestRedirect(requestUrl: string, location: string | null | undefined): string | null {
-  if (!location) return null;
+export function versionFromLatestRedirect(
+  requestUrl: string,
+  location: string | null | undefined,
+): string | null {
+  if (!location) {
+    return null;
+  }
   try {
     const from = new URL(requestUrl);
     const to = new URL(location, from);
-    if (to.origin !== from.origin) return null;
-    const base = from.pathname.replace(/\/+$/, "");
-    if (!base.endsWith("/latest")) return null;
-    const prefix = `${base.slice(0, -"latest".length)}tag/`;
+    if (to.origin !== from.origin) {
+      return null;
+    }
+    const base = from.pathname.replace(/\/+$/, '');
+    if (!base.endsWith('/latest')) {
+      return null;
+    }
+    const prefix = `${base.slice(0, -'latest'.length)}tag/`;
     // GitHub may spell the owner or repository in another case; a mirror
     // (PLANNOTATOR_UPDATE_LATEST_URL) is read exactly as it answers.
-    const caseless = from.hostname === "github.com";
-    if (!(caseless ? to.pathname.toLowerCase().startsWith(prefix.toLowerCase()) : to.pathname.startsWith(prefix))) return null;
-    const tag = decodeURIComponent(to.pathname.slice(prefix.length)).replace(/\/+$/, "");
-    if (!/^v?\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(tag)) return null;
+    const caseless = from.hostname === 'github.com';
+    if (
+      !(caseless
+        ? to.pathname.toLowerCase().startsWith(prefix.toLowerCase())
+        : to.pathname.startsWith(prefix))
+    ) {
+      return null;
+    }
+    const tag = decodeURIComponent(to.pathname.slice(prefix.length)).replace(/\/+$/, '');
+    if (!/^v?\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(tag)) {
+      return null;
+    }
     return normalizeStableVersion(tag);
   } catch {
     return null;
@@ -850,27 +1039,46 @@ export async function fetchLatestFromPage(
   url: string | null = releasePageUrl(),
   fetchImpl: typeof fetch = releaseFetch(),
 ): Promise<FetchReleaseResult> {
-  if (!url) return { ok: false, error: "no release page source", skipped: true };
+  if (!url) {
+    return { ok: false, error: 'no release page source', skipped: true };
+  }
   try {
     const res = await fetchImpl(url, {
-      method: "HEAD",
-      redirect: "manual",
-      headers: { "user-agent": "plannotator-update-check" },
+      method: 'HEAD',
+      redirect: 'manual',
+      headers: { 'user-agent': 'plannotator-update-check' },
       signal: AbortSignal.timeout(RELEASE_CHECK_TIMEOUT_MS),
     });
     // A runtime that followed the redirect anyway: read where it landed.
     const version =
       res.status >= 300 && res.status < 400
-        ? versionFromLatestRedirect(url, res.headers.get("location"))
+        ? versionFromLatestRedirect(url, res.headers.get('location'))
         : res.ok && res.redirected
           ? versionFromLatestRedirect(url, res.url)
           : null;
-    if (version) return { ok: true, release: { tag: version } };
-    if (res.status === 429 || (res.status === 403 && (res.headers.has("retry-after") || res.headers.get("x-ratelimit-remaining") === "0"))) {
-      const wait = rateLimitWaitMs(res.headers);
-      return { ok: false, error: `HTTP ${res.status}`, rateLimited: true, ...(wait !== undefined && { retryAfterMs: wait }) };
+    if (version) {
+      return { ok: true, release: { tag: version } };
     }
-    return { ok: false, error: res.status >= 300 && res.status < 400 ? `redirect to ${String(res.headers.get("location")).slice(0, 120)}` : `HTTP ${res.status}` };
+    if (
+      res.status === 429 ||
+      (res.status === 403 &&
+        (res.headers.has('retry-after') || res.headers.get('x-ratelimit-remaining') === '0'))
+    ) {
+      const wait = rateLimitWaitMs(res.headers);
+      return {
+        ok: false,
+        error: `HTTP ${res.status}`,
+        rateLimited: true,
+        ...(wait !== undefined && { retryAfterMs: wait }),
+      };
+    }
+    return {
+      ok: false,
+      error:
+        res.status >= 300 && res.status < 400
+          ? `redirect to ${String(res.headers.get('location')).slice(0, 120)}`
+          : `HTTP ${res.status}`,
+    };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
@@ -881,7 +1089,10 @@ export async function fetchLatestFromPage(
  * its last segment (`latest`) replaced, so PLANNOTATOR_UPDATE_API_URL points
  * both requests at the same fake or mirror. Null for a version that is not X.Y.Z.
  */
-export function releaseTagApiUrl(version: string, env: NodeJS.ProcessEnv = process.env): string | null {
+export function releaseTagApiUrl(
+  version: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
   const v = normalizeStableVersion(version);
   return v ? new URL(`tags/v${v}`, releaseApiUrl(env)).toString() : null;
 }
@@ -890,27 +1101,45 @@ export function releaseTagApiUrl(version: string, env: NodeJS.ProcessEnv = proce
 async function fetchReleaseObject(
   url: string,
   fetchImpl: typeof fetch,
-): Promise<{ ok: true; release: FetchedRelease; draft: boolean; prerelease: boolean } | Extract<FetchReleaseResult, { ok: false }>> {
+): Promise<
+  | { ok: true; release: FetchedRelease; draft: boolean; prerelease: boolean }
+  | Extract<FetchReleaseResult, { ok: false }>
+> {
   try {
     const res = await fetchImpl(url, {
-      headers: { accept: "application/vnd.github+json", "user-agent": "plannotator-update-check" },
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'plannotator-update-check' },
       signal: AbortSignal.timeout(RELEASE_CHECK_TIMEOUT_MS),
     });
     if (res.status === 403 || res.status === 429) {
       const wait = rateLimitWaitMs(res.headers);
-      return { ok: false, error: `HTTP ${res.status}`, rateLimited: true, ...(wait !== undefined && { retryAfterMs: wait }) };
+      return {
+        ok: false,
+        error: `HTTP ${res.status}`,
+        rateLimited: true,
+        ...(wait !== undefined && { retryAfterMs: wait }),
+      };
     }
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
-    const body = (await res.json()) as { tag_name?: unknown; draft?: unknown; prerelease?: unknown; published_at?: unknown; body?: unknown };
-    if (typeof body.tag_name !== "string") return { ok: false, error: "no tag_name in the answer" };
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+    const body = (await res.json()) as {
+      tag_name?: unknown;
+      draft?: unknown;
+      prerelease?: unknown;
+      published_at?: unknown;
+      body?: unknown;
+    };
+    if (typeof body.tag_name !== 'string') {
+      return { ok: false, error: 'no tag_name in the answer' };
+    }
     return {
       ok: true,
       draft: body.draft === true,
       prerelease: body.prerelease === true,
       release: {
         tag: body.tag_name,
-        ...(typeof body.published_at === "string" && { publishedAt: body.published_at }),
-        ...(typeof body.body === "string" && { body: body.body }),
+        ...(typeof body.published_at === 'string' && { publishedAt: body.published_at }),
+        ...(typeof body.body === 'string' && { body: body.body }),
       },
     };
   } catch (err) {
@@ -927,18 +1156,31 @@ export async function fetchLatestRelease(
   fetchImpl: typeof fetch = releaseFetch(),
 ): Promise<FetchReleaseResult> {
   const result = await fetchReleaseObject(url, fetchImpl);
-  if (!result.ok) return result;
-  if (result.draft || result.prerelease) return { ok: false, error: "the latest release is not a stable release" };
+  if (!result.ok) {
+    return result;
+  }
+  if (result.draft || result.prerelease) {
+    return { ok: false, error: 'the latest release is not a stable release' };
+  }
   return { ok: true, release: result.release };
 }
 
 /** One unauthenticated GET of the release tagged `vX.Y.Z`, with the same client rules as the release check. */
-export async function fetchReleaseByTag(version: string, fetchImpl: typeof fetch = releaseFetch()): Promise<FetchReleaseResult> {
+export async function fetchReleaseByTag(
+  version: string,
+  fetchImpl: typeof fetch = releaseFetch(),
+): Promise<FetchReleaseResult> {
   const url = releaseTagApiUrl(version);
-  if (!url) return { ok: false, error: "not a stable version" };
+  if (!url) {
+    return { ok: false, error: 'not a stable version' };
+  }
   const result = await fetchReleaseObject(url, fetchImpl);
-  if (!result.ok) return result;
-  if (result.draft) return { ok: false, error: "the release is a draft" };
+  if (!result.ok) {
+    return result;
+  }
+  if (result.draft) {
+    return { ok: false, error: 'the release is a draft' };
+  }
   return { ok: true, release: result.release };
 }
 
@@ -952,13 +1194,14 @@ export const RELEASE_LIST_SIZE = 20;
  */
 export function releaseListApiUrl(env: NodeJS.ProcessEnv = process.env): string {
   const url = new URL(releaseApiUrl(env));
-  url.pathname = url.pathname.replace(/\/+$/, "").replace(/\/[^/]*$/, "");
+  url.pathname = url.pathname.replace(/\/+$/, '').replace(/\/[^/]*$/, '');
   url.search = `?per_page=${RELEASE_LIST_SIZE}`;
-  url.hash = "";
+  url.hash = '';
   return url.toString();
 }
 
-export type FetchReleaseListResult = { ok: true; releases: FetchedRelease[] } | Extract<FetchReleaseResult, { ok: false }>;
+export type FetchReleaseListResult =
+  { ok: true; releases: FetchedRelease[] } | Extract<FetchReleaseResult, { ok: false }>;
 
 /**
  * One unauthenticated GET of the newest releases, with the same client rules
@@ -966,30 +1209,54 @@ export type FetchReleaseListResult = { ok: true; releases: FetchedRelease[] } | 
  * pre-releases and tags that are not X.Y.Z are left out; the tags come back
  * canonical (`0.28.53`).
  */
-export async function fetchReleaseList(url: string = releaseListApiUrl(), fetchImpl: typeof fetch = releaseFetch()): Promise<FetchReleaseListResult> {
+export async function fetchReleaseList(
+  url: string = releaseListApiUrl(),
+  fetchImpl: typeof fetch = releaseFetch(),
+): Promise<FetchReleaseListResult> {
   try {
     const res = await fetchImpl(url, {
-      headers: { accept: "application/vnd.github+json", "user-agent": "plannotator-update-check" },
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'plannotator-update-check' },
       signal: AbortSignal.timeout(RELEASE_CHECK_TIMEOUT_MS * 2),
     });
     if (res.status === 403 || res.status === 429) {
       const wait = rateLimitWaitMs(res.headers);
-      return { ok: false, error: `HTTP ${res.status}`, rateLimited: true, ...(wait !== undefined && { retryAfterMs: wait }) };
+      return {
+        ok: false,
+        error: `HTTP ${res.status}`,
+        rateLimited: true,
+        ...(wait !== undefined && { retryAfterMs: wait }),
+      };
     }
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
     const body = (await res.json()) as unknown;
-    if (!Array.isArray(body)) return { ok: false, error: "the answer is not a list of releases" };
+    if (!Array.isArray(body)) {
+      return { ok: false, error: 'the answer is not a list of releases' };
+    }
     const releases: FetchedRelease[] = [];
     for (const item of body.slice(0, 100)) {
-      if (!item || typeof item !== "object") continue;
-      const r = item as { tag_name?: unknown; draft?: unknown; prerelease?: unknown; published_at?: unknown; body?: unknown };
-      if (r.draft === true || r.prerelease === true) continue;
+      if (!item || typeof item !== 'object') {
+        continue;
+      }
+      const r = item as {
+        tag_name?: unknown;
+        draft?: unknown;
+        prerelease?: unknown;
+        published_at?: unknown;
+        body?: unknown;
+      };
+      if (r.draft === true || r.prerelease === true) {
+        continue;
+      }
       const tag = normalizeStableVersion(r.tag_name);
-      if (!tag) continue;
+      if (!tag) {
+        continue;
+      }
       releases.push({
         tag,
-        ...(typeof r.published_at === "string" && { publishedAt: r.published_at }),
-        ...(typeof r.body === "string" && { body: r.body }),
+        ...(typeof r.published_at === 'string' && { publishedAt: r.published_at }),
+        ...(typeof r.body === 'string' && { body: r.body }),
       });
     }
     return { ok: true, releases };
@@ -1014,13 +1281,15 @@ export interface ReleaseCheckDeps {
 }
 
 export type ReleaseCheckOutcome =
-  | { outcome: "disabled" }
-  | { outcome: "fresh"; version: string | null }
-  | { outcome: "checked"; version: string }
-  | { outcome: "failed"; error: string };
+  | { outcome: 'disabled' }
+  | { outcome: 'fresh'; version: string | null }
+  | { outcome: 'checked'; version: string }
+  | { outcome: 'failed'; error: string };
 
 function formatWait(ms: number): string {
-  return ms >= 60 * 60 * 1000 ? `${Math.round((ms / 3_600_000) * 10) / 10}h` : `${Math.round(ms / 60_000)}m`;
+  return ms >= 60 * 60 * 1000
+    ? `${Math.round((ms / 3_600_000) * 10) / 10}h`
+    : `${Math.round(ms / 60_000)}m`;
 }
 
 /**
@@ -1030,37 +1299,53 @@ function formatWait(ms: number): string {
 export async function runReleaseCheck(deps: ReleaseCheckDeps): Promise<ReleaseCheckOutcome> {
   const dataDir = deps.dataDir;
   const now = (deps.now ?? Date.now)();
-  if (!deps.force && !deps.enabled()) return { outcome: "disabled" };
+  if (!deps.force && !deps.enabled()) {
+    return { outcome: 'disabled' };
+  }
   const freshForMs = deps.freshForMs ?? RELEASE_CHECK_INTERVAL_MS;
   let state: UpdateState;
-  let previous: UpdateState["releaseCheck"];
+  let previous: UpdateState['releaseCheck'];
   try {
     state = readUpdateState(dataDir);
     previous = state.releaseCheck;
     if (!deps.force && !isReleaseCheckDue(state, now, freshForMs)) {
-      return { outcome: "fresh", version: knownLatestRelease(state)?.version ?? null };
+      return { outcome: 'fresh', version: knownLatestRelease(state)?.version ?? null };
     }
     // Claim the attempt before the network call so concurrent starts ask once.
     // The API's own back-off is kept: it is separate from the page's cadence.
-    state = patchUpdateState((s) => ({ ...s, releaseCheck: { ...apiBackoff(s), ...failingStreak(s), attemptedAt: now } }), dataDir);
+    state = patchUpdateState(
+      (s) => ({ ...s, releaseCheck: { ...apiBackoff(s), ...failingStreak(s), attemptedAt: now } }),
+      dataDir,
+    );
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     updateLog(`could not write update-state.json: ${error}`, dataDir);
-    return { outcome: "failed", error };
+    return { outcome: 'failed', error };
   }
 
   // 1. The page: a redirect, no rate limit worth the name.
   const page = await (deps.fetchReleasePage ?? (() => fetchLatestFromPage()))();
-  let source: "page" | "api" = "page";
+  let source: 'page' | 'api' = 'page';
   let result: FetchReleaseResult = page;
   let pageError: string | null = null;
   if (!page.ok) {
     pageError = page.skipped ? null : page.error;
     // 2. The API, when the page failed and the API may be asked now.
     if (deps.force || isApiFallbackDue(state, now)) {
-      source = "api";
+      source = 'api';
       try {
-        patchUpdateState((s) => ({ ...s, releaseCheck: { ...apiBackoff(s), ...failingStreak(s), attemptedAt: now, apiAttemptedAt: now } }), dataDir);
+        patchUpdateState(
+          (s) => ({
+            ...s,
+            releaseCheck: {
+              ...apiBackoff(s),
+              ...failingStreak(s),
+              attemptedAt: now,
+              apiAttemptedAt: now,
+            },
+          }),
+          dataDir,
+        );
       } catch {}
       result = await (deps.fetchRelease ?? (() => fetchLatestRelease()))();
     } else if (page.skipped) {
@@ -1068,7 +1353,7 @@ export async function runReleaseCheck(deps: ReleaseCheckDeps): Promise<ReleaseCh
       // nothing was asked, so nothing failed. A run of failures waiting out
       // the API's back-off is still failing, though: say so (failedAt), so it
       // is not taken for a check that went quiet.
-      if (typeof previous?.failingSince === "number") {
+      if (typeof previous?.failingSince === 'number') {
         patchUpdateState(
           (s) => ({
             ...s,
@@ -1082,7 +1367,7 @@ export async function runReleaseCheck(deps: ReleaseCheckDeps): Promise<ReleaseCh
           dataDir,
         );
       }
-      return { outcome: "fresh", version: knownLatestRelease(state)?.version ?? null };
+      return { outcome: 'fresh', version: knownLatestRelease(state)?.version ?? null };
     }
   }
 
@@ -1090,23 +1375,40 @@ export async function runReleaseCheck(deps: ReleaseCheckDeps): Promise<ReleaseCh
   // is reduced to a canonical X.Y.Z before anything stores it.
   const version = result.ok ? normalizeStableVersion(result.release.tag) : null;
   if (!result.ok || !version) {
-    const error = result.ok ? `not a stable version: ${JSON.stringify(result.release.tag).slice(0, 80)}` : result.error;
-    const apiAsked = source === "api";
+    const error = result.ok
+      ? `not a stable version: ${JSON.stringify(result.release.tag).slice(0, 80)}`
+      : result.error;
+    const apiAsked = source === 'api';
     const rateLimited = apiAsked && !result.ok && result.rateLimited === true;
     const apiWait = rateLimited
       ? Math.min(
-          Math.max(!result.ok && result.retryAfterMs !== undefined ? result.retryAfterMs : RELEASE_CHECK_RATE_LIMITED_RETRY_MS, RELEASE_API_FALLBACK_INTERVAL_MS),
+          Math.max(
+            !result.ok && result.retryAfterMs !== undefined
+              ? result.retryAfterMs
+              : RELEASE_CHECK_RATE_LIMITED_RETRY_MS,
+            RELEASE_API_FALLBACK_INTERVAL_MS,
+          ),
           RELEASE_CHECK_RATE_LIMITED_RETRY_MS,
         )
       : 0;
-    const parts = [pageError && `page: ${pageError}`, apiAsked ? `api: ${error}${rateLimited ? ", rate limited" : ""}` : !pageError && error].filter(Boolean);
-    const summary = (parts.join("; ") || error).slice(0, 200);
+    const parts = [
+      pageError && `page: ${pageError}`,
+      apiAsked ? `api: ${error}${rateLimited ? ', rate limited' : ''}` : !pageError && error,
+    ].filter(Boolean);
+    const summary = (parts.join('; ') || error).slice(0, 200);
     // The release page asked us to wait (an office NAT can meet github.com's limits too).
     const pageWait =
       !page.ok && page.rateLimited === true
-        ? Math.min(Math.max(page.retryAfterMs ?? RELEASE_PAGE_RATE_LIMITED_RETRY_MS, RELEASE_CHECK_RETRY_MS), RELEASE_PAGE_RATE_LIMITED_RETRY_MS)
+        ? Math.min(
+            Math.max(
+              page.retryAfterMs ?? RELEASE_PAGE_RATE_LIMITED_RETRY_MS,
+              RELEASE_CHECK_RETRY_MS,
+            ),
+            RELEASE_PAGE_RATE_LIMITED_RETRY_MS,
+          )
         : 0;
-    const failedBefore = typeof previous?.failedAt === "number" && previous.failedAt >= previous.attemptedAt;
+    const failedBefore =
+      typeof previous?.failedAt === 'number' && previous.failedAt >= previous.attemptedAt;
     const failures = failedBefore ? (previous?.failures ?? 1) + 1 : 1;
     // One line per change of error, not one per check: an offline machine
     // would otherwise add a line every 10 minutes. Compared by the errors
@@ -1115,10 +1417,11 @@ export async function runReleaseCheck(deps: ReleaseCheckDeps): Promise<ReleaseCh
     if (!failedBefore || previous?.logged !== logged) {
       const notes = [
         rateLimited && `the API is not asked again for ${formatWait(apiWait)}`,
-        failedBefore && `${failures - 1} failed check${failures - 1 === 1 ? "" : "s"} before this one`,
+        failedBefore &&
+          `${failures - 1} failed check${failures - 1 === 1 ? '' : 's'} before this one`,
       ].filter(Boolean);
       updateLog(
-        `could not read the latest release (${summary}); next try in ${formatWait(pageWait || RELEASE_CHECK_RETRY_MS)}${notes.length ? `; ${notes.join("; ")}` : ""}`,
+        `could not read the latest release (${summary}); next try in ${formatWait(pageWait || RELEASE_CHECK_RETRY_MS)}${notes.length ? `; ${notes.join('; ')}` : ''}`,
         dataDir,
       );
     }
@@ -1142,51 +1445,64 @@ export async function runReleaseCheck(deps: ReleaseCheckDeps): Promise<ReleaseCh
         dataDir,
       );
     } catch {}
-    return { outcome: "failed", error };
+    return { outcome: 'failed', error };
   }
   const release = result.release;
-  if (typeof previous?.failedAt === "number" && previous.failedAt >= previous.attemptedAt) {
+  if (typeof previous?.failedAt === 'number' && previous.failedAt >= previous.attemptedAt) {
     const n = previous.failures ?? 1;
-    updateLog(`the latest release answered again (${version}) after ${n} failed check${n === 1 ? "" : "s"}`, dataDir);
+    updateLog(
+      `the latest release answered again (${version}) after ${n} failed check${n === 1 ? '' : 's'}`,
+      dataDir,
+    );
   }
-  if (source === "api") {
+  if (source === 'api') {
     try {
       writeReleaseNotes(releaseNotesFrom(version, release), dataDir);
     } catch (err) {
-      updateLog(`could not save the release notes: ${err instanceof Error ? err.message : String(err)}`, dataDir);
+      updateLog(
+        `could not save the release notes: ${err instanceof Error ? err.message : String(err)}`,
+        dataDir,
+      );
     }
   }
   try {
-    patchUpdateState(
-      (s) => {
-        // The page names no publish date: keep the one already known for this version.
-        const publishedAt =
-          release.publishedAt ?? (normalizeStableVersion(s.latestRelease?.tag) === version ? s.latestRelease?.publishedAt : undefined);
-        return {
-          ...s,
-          latestRelease: { tag: version, fetchedAt: now, ...(publishedAt && { publishedAt }) },
-          releaseCheck: { ...apiBackoff(s), attemptedAt: now, source },
-          // A newer version clears an older snooze.
-          ...(s.snooze && s.snooze.version !== version ? { snooze: undefined } : {}),
-        };
-      },
-      dataDir,
-    );
+    patchUpdateState((s) => {
+      // The page names no publish date: keep the one already known for this version.
+      const publishedAt =
+        release.publishedAt ??
+        (normalizeStableVersion(s.latestRelease?.tag) === version
+          ? s.latestRelease?.publishedAt
+          : undefined);
+      return {
+        ...s,
+        latestRelease: { tag: version, fetchedAt: now, ...(publishedAt && { publishedAt }) },
+        releaseCheck: { ...apiBackoff(s), attemptedAt: now, source },
+        // A newer version clears an older snooze.
+        ...(s.snooze && s.snooze.version !== version ? { snooze: undefined } : {}),
+      };
+    }, dataDir);
   } catch {}
-  return { outcome: "checked", version };
+  return { outcome: 'checked', version };
 }
 
 /** The current run of failures (and its error), carried across the claim of the next attempt. */
-function failingStreak(state: UpdateState): Pick<NonNullable<UpdateState["releaseCheck"]>, "failingSince" | "failingFor" | "error" | "failedAt"> {
+function failingStreak(
+  state: UpdateState,
+): Pick<
+  NonNullable<UpdateState['releaseCheck']>,
+  'failingSince' | 'failingFor' | 'error' | 'failedAt'
+> {
   const check = state.releaseCheck;
-  if (typeof check?.failingSince !== "number") return {};
+  if (typeof check?.failingSince !== 'number') {
+    return {};
+  }
   return {
     failingSince: check.failingSince,
-    ...(typeof check.failingFor === "number" && { failingFor: check.failingFor }),
-    ...(typeof check.error === "string" && { error: check.error }),
+    ...(typeof check.failingFor === 'number' && { failingFor: check.failingFor }),
+    ...(typeof check.error === 'string' && { error: check.error }),
     // When the run's last failure was (earlier than the new attempt, so the
     // back-off rules read the attempt as in flight, not failed).
-    ...(typeof check.failedAt === "number" && { failedAt: check.failedAt }),
+    ...(typeof check.failedAt === 'number' && { failedAt: check.failedAt }),
   };
 }
 
@@ -1201,30 +1517,47 @@ function failingStreak(state: UpdateState): Pick<NonNullable<UpdateState["releas
  */
 function failingRunOf(
   state: UpdateState,
-  previous: UpdateState["releaseCheck"],
+  previous: UpdateState['releaseCheck'],
   failedBefore: boolean,
   now: number,
 ): { failingSince: number; failingFor: number } {
   const check = state.releaseCheck;
   const recorded = check?.failingSince ?? previous?.failingSince;
   let since: number | null = null;
-  if (typeof recorded === "number" && Number.isFinite(recorded) && recorded <= now) since = recorded;
-  else if (failedBefore && typeof previous?.failedAt === "number" && previous.failedAt <= now) since = previous.failedAt;
-  if (since === null) return { failingSince: now, failingFor: 0 };
+  if (typeof recorded === 'number' && Number.isFinite(recorded) && recorded <= now) {
+    since = recorded;
+  } else if (failedBefore && typeof previous?.failedAt === 'number' && previous.failedAt <= now) {
+    since = previous.failedAt;
+  }
+  if (since === null) {
+    return { failingSince: now, failingFor: 0 };
+  }
   const lastFailure = check?.failedAt ?? previous?.failedAt;
-  const last = typeof lastFailure === "number" && Number.isFinite(lastFailure) && lastFailure >= since && lastFailure <= now ? lastFailure : since;
+  const last =
+    typeof lastFailure === 'number' &&
+    Number.isFinite(lastFailure) &&
+    lastFailure >= since &&
+    lastFailure <= now
+      ? lastFailure
+      : since;
   const before = check?.failingFor ?? previous?.failingFor;
-  const upToLast = typeof before === "number" && Number.isFinite(before) && before >= 0 ? before : last - since;
-  return { failingSince: since, failingFor: upToLast + Math.min(now - last, RELEASE_CHECK_FAILURE_RECENT_MS) };
+  const upToLast =
+    typeof before === 'number' && Number.isFinite(before) && before >= 0 ? before : last - since;
+  return {
+    failingSince: since,
+    failingFor: upToLast + Math.min(now - last, RELEASE_CHECK_FAILURE_RECENT_MS),
+  };
 }
 
 /** The API fallback's own back-off, carried across every write of `releaseCheck`. */
-function apiBackoff(state: UpdateState): Pick<NonNullable<UpdateState["releaseCheck"]>, "apiAttemptedAt" | "apiRetryAt"> {
+function apiBackoff(
+  state: UpdateState,
+): Pick<NonNullable<UpdateState['releaseCheck']>, 'apiAttemptedAt' | 'apiRetryAt'> {
   const check = state.releaseCheck;
   const retryAt = check?.apiRetryAt ?? check?.retryAt;
   return {
-    ...(typeof check?.apiAttemptedAt === "number" && { apiAttemptedAt: check.apiAttemptedAt }),
-    ...(typeof retryAt === "number" && { apiRetryAt: retryAt }),
+    ...(typeof check?.apiAttemptedAt === 'number' && { apiAttemptedAt: check.apiAttemptedAt }),
+    ...(typeof retryAt === 'number' && { apiRetryAt: retryAt }),
   };
 }
 
@@ -1232,11 +1565,19 @@ function apiBackoff(state: UpdateState): Pick<NonNullable<UpdateState["releaseCh
  * Fire-and-forget: returns at once, runs on a later unref'd tick, and logs
  * every failure. For hot paths (a session start, the Inbox's health tick).
  */
-export function scheduleReleaseCheck(deps: ReleaseCheckDeps, then?: (outcome: ReleaseCheckOutcome) => void): void {
+export function scheduleReleaseCheck(
+  deps: ReleaseCheckDeps,
+  then?: (outcome: ReleaseCheckOutcome) => void,
+): void {
   const timer = setTimeout(() => {
     runReleaseCheck(deps)
       .then((outcome) => then?.(outcome))
-      .catch((err) => updateLog(`check failed: ${err instanceof Error ? err.message : String(err)}`, deps.dataDir));
+      .catch((err) =>
+        updateLog(
+          `check failed: ${err instanceof Error ? err.message : String(err)}`,
+          deps.dataDir,
+        ),
+      );
   }, 0);
   (timer as { unref?: () => void }).unref?.();
 }
@@ -1252,7 +1593,11 @@ const NOTES_FETCH_REMEMBERED = 30;
 /** The record names a release young enough for the quick retry (a clock far off either way does not). */
 function isYoungRelease(record: NotesFetchRecord, now: number): boolean {
   const published = record.publishedAt;
-  return typeof published === "number" && Number.isFinite(published) && Math.abs(now - published) < RELEASE_NOTES_YOUNG_MS;
+  return (
+    typeof published === 'number' &&
+    Number.isFinite(published) &&
+    Math.abs(now - published) < RELEASE_NOTES_YOUNG_MS
+  );
 }
 
 /**
@@ -1261,7 +1606,7 @@ function isYoungRelease(record: NotesFetchRecord, now: number): boolean {
  */
 function releaseCheckAnsweredAfter(state: UpdateState, at: number, now: number): boolean {
   const answered = state.latestRelease?.fetchedAt;
-  return typeof answered === "number" && answered > at && answered <= now;
+  return typeof answered === 'number' && answered > at && answered <= now;
 }
 
 /**
@@ -1275,7 +1620,9 @@ function releaseCheckAnsweredAfter(state: UpdateState, at: number, now: number):
 export function isNotesFetchDue(state: UpdateState, version: string, now: number): boolean {
   const record = state.notesFetch?.[version];
   const at = record?.attemptedAt;
-  if (!record || typeof at !== "number" || !Number.isFinite(at) || at > now) return true;
+  if (!record || typeof at !== 'number' || !Number.isFinite(at) || at > now) {
+    return true;
+  }
   const wait = record.failedAt
     ? record.retryOnline && releaseCheckAnsweredAfter(state, record.failedAt, now)
       ? RELEASE_NOTES_PENDING_RETRY_MS
@@ -1298,10 +1645,10 @@ export interface ReleaseNotesFetchDeps {
 }
 
 export type ReleaseNotesFetchOutcome =
-  | { outcome: "present"; notes: ReleaseNotes }
-  | { outcome: "disabled" | "not-due" }
-  | { outcome: "fetched"; notes: ReleaseNotes }
-  | { outcome: "failed"; error: string };
+  | { outcome: 'present'; notes: ReleaseNotes }
+  | { outcome: 'disabled' | 'not-due' }
+  | { outcome: 'fetched'; notes: ReleaseNotes }
+  | { outcome: 'failed'; error: string };
 
 /**
  * The notes for one version, fetched by its tag when they are missing (a
@@ -1310,18 +1657,26 @@ export type ReleaseNotesFetchOutcome =
  * release body was edited). Saved to `update-notes/<version>.json` like the
  * release check's. Never throws.
  */
-export async function fetchReleaseNotesFor(deps: ReleaseNotesFetchDeps): Promise<ReleaseNotesFetchOutcome> {
+export async function fetchReleaseNotesFor(
+  deps: ReleaseNotesFetchDeps,
+): Promise<ReleaseNotesFetchOutcome> {
   const dataDir = deps.dataDir;
   const version = normalizeStableVersion(deps.version);
-  if (!version) return { outcome: "failed", error: "not a stable version" };
+  if (!version) {
+    return { outcome: 'failed', error: 'not a stable version' };
+  }
   const stored = readReleaseNotes(version, dataDir);
-  if (hasReleaseNotesContent(stored)) return { outcome: "present", notes: stored };
-  if (!deps.enabled()) return { outcome: "disabled" };
+  if (hasReleaseNotesContent(stored)) {
+    return { outcome: 'present', notes: stored };
+  }
+  if (!deps.enabled()) {
+    return { outcome: 'disabled' };
+  }
   const now = (deps.now ?? Date.now)();
   const record = (patch: NotesFetchRecord) =>
     patchUpdateState((s) => {
       const entries = Object.entries({ ...(s.notesFetch ?? {}), [version]: patch })
-        .filter(([, r]) => r && typeof r.attemptedAt === "number")
+        .filter(([, r]) => r && typeof r.attemptedAt === 'number')
         .sort((a, b) => b[1].attemptedAt - a[1].attemptedAt)
         .slice(0, NOTES_FETCH_REMEMBERED);
       return { ...s, notesFetch: Object.fromEntries(entries) };
@@ -1331,32 +1686,50 @@ export async function fetchReleaseNotesFor(deps: ReleaseNotesFetchDeps): Promise
   let state: UpdateState;
   try {
     state = readUpdateState(dataDir);
-    if (!deps.force && !isNotesFetchDue(state, version, now)) return { outcome: "not-due" };
+    if (!deps.force && !isNotesFetchDue(state, version, now)) {
+      return { outcome: 'not-due' };
+    }
     // Claim the attempt before the network call so concurrent processes ask
     // once. Marked in flight, so an attempt that never finished (the process
     // quit) is tried again on the quick cadence, not in a day.
     previous = state.notesFetch?.[version];
     pendingBefore = !!previous && !previous.failedAt && isYoungRelease(previous, now);
-    record({ attemptedAt: now, inFlight: true, ...(pendingBefore && { publishedAt: previous!.publishedAt }) });
+    record({
+      attemptedAt: now,
+      inFlight: true,
+      ...(pendingBefore && { publishedAt: previous!.publishedAt }),
+    });
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     updateLog(`could not write update-state.json: ${error}`, dataDir);
-    return { outcome: "failed", error };
+    return { outcome: 'failed', error };
   }
   const result = await (deps.fetchRelease ?? ((v: string) => fetchReleaseByTag(v)))(version);
   const tag = result.ok ? normalizeStableVersion(result.release.tag) : null;
   if (!result.ok || tag !== version) {
-    const error = result.ok ? `the release answered for ${JSON.stringify(result.release.tag).slice(0, 80)}` : result.error;
+    const error = result.ok
+      ? `the release answered for ${JSON.stringify(result.release.tag).slice(0, 80)}`
+      : result.error;
     // Maybe the network (a laptop waking, a VPN): asked again 15 minutes after,
     // once a release check answers. Not after a rate limit, and not when this
     // source failed before with a release check answering since (it keeps
     // failing while the network is up: 6 h).
-    const retryOnline = !(!result.ok && result.rateLimited) && !(previous?.failedAt && releaseCheckAnsweredAfter(state, previous.failedAt, now));
-    updateLog(`could not read the release notes for ${version} (${error}); next try in ${retryOnline ? "15m once online, else 6h" : "6h"}`, dataDir);
+    const retryOnline =
+      !(!result.ok && result.rateLimited) &&
+      !(previous?.failedAt && releaseCheckAnsweredAfter(state, previous.failedAt, now));
+    updateLog(
+      `could not read the release notes for ${version} (${error}); next try in ${retryOnline ? '15m once online, else 6h' : '6h'}`,
+      dataDir,
+    );
     try {
-      record({ attemptedAt: now, failedAt: now, error: error.slice(0, 200), ...(retryOnline && { retryOnline }) });
+      record({
+        attemptedAt: now,
+        failedAt: now,
+        error: error.slice(0, 200),
+        ...(retryOnline && { retryOnline }),
+      });
     } catch {}
-    return { outcome: "failed", error };
+    return { outcome: 'failed', error };
   }
   const release = result.release;
   const saved = releaseNotesFrom(version, release);
@@ -1364,19 +1737,28 @@ export async function fetchReleaseNotesFor(deps: ReleaseNotesFetchDeps): Promise
   try {
     writeReleaseNotes(saved, dataDir);
   } catch (err) {
-    updateLog(`could not save the release notes: ${err instanceof Error ? err.message : String(err)}`, dataDir);
+    updateLog(
+      `could not save the release notes: ${err instanceof Error ? err.message : String(err)}`,
+      dataDir,
+    );
   }
   if (!notes) {
     // GitHub's generated body, read before the written notes replaced it (or
     // a release with none): a young release is asked again in 15 minutes.
     const published = release.publishedAt ? Date.parse(release.publishedAt) : NaN;
-    const pending: NotesFetchRecord = { attemptedAt: now, ...(Number.isFinite(published) && { publishedAt: published }) };
+    const pending: NotesFetchRecord = {
+      attemptedAt: now,
+      ...(Number.isFinite(published) && { publishedAt: published }),
+    };
     try {
       record(pending);
     } catch {}
     // One line per version, not one per retry.
     if (isYoungRelease(pending, now) && !pendingBefore) {
-      updateLog(`the release notes for ${version} have no "What's New" part yet; next try in ${formatWait(RELEASE_NOTES_PENDING_RETRY_MS)}`, dataDir);
+      updateLog(
+        `the release notes for ${version} have no "What's New" part yet; next try in ${formatWait(RELEASE_NOTES_PENDING_RETRY_MS)}`,
+        dataDir,
+      );
     }
   } else {
     // Answered: no longer in flight (it matters only when the notes could not be saved).
@@ -1389,12 +1771,14 @@ export async function fetchReleaseNotesFor(deps: ReleaseNotesFetchDeps): Promise
     try {
       patchUpdateState((s) => {
         const latest = s.latestRelease;
-        if (!latest || latest.publishedAt || normalizeStableVersion(latest.tag) !== version) return s;
+        if (!latest || latest.publishedAt || normalizeStableVersion(latest.tag) !== version) {
+          return s;
+        }
         return { ...s, latestRelease: { ...latest, publishedAt: release.publishedAt } };
       }, dataDir);
     } catch {}
   }
-  return { outcome: "fetched", notes: saved };
+  return { outcome: 'fetched', notes: saved };
 }
 
 // ---------------------------------------------------------------------------
@@ -1408,33 +1792,35 @@ export async function fetchReleaseNotesFor(deps: ReleaseNotesFetchDeps): Promise
  * the strict allowlist: anything else in the file is dropped.
  */
 export const INSTALL_FLAG_SPELLINGS = {
-  minimal: { posix: "--minimal", powershell: "-Minimal" },
-  "no-minimal": { posix: "--no-minimal", powershell: "-NoMinimal" },
-  "verify-attestation": { posix: "--verify-attestation", powershell: "-VerifyAttestation" },
-  "skip-attestation": { posix: "--skip-attestation", powershell: "-SkipAttestation" },
-  "with-call-flow": { posix: "--with-call-flow", powershell: "-WithCallFlow" },
-  "with-t3": { posix: "--with-t3", powershell: null },
-  "without-t3": { posix: "--without-t3", powershell: null },
-  "skip-codex": { posix: "--skip-codex", powershell: "-SkipCodex" },
-  "skip-gemini": { posix: "--skip-gemini", powershell: "-SkipGemini" },
-  "skip-kiro": { posix: "--skip-kiro", powershell: "-SkipKiro" },
-  "skip-vibe": { posix: "--skip-vibe", powershell: "-SkipVibe" },
-  "skip-opencode": { posix: "--skip-opencode", powershell: "-SkipOpencode" },
-  "skip-qwen": { posix: "--skip-qwen", powershell: "-SkipQwen" },
-  "skip-skills": { posix: "--skip-skills", powershell: "-SkipSkills" },
-  "skip-claude-plugin": { posix: "--skip-claude-plugin", powershell: "-SkipClaudePlugin" },
+  minimal: { posix: '--minimal', powershell: '-Minimal' },
+  'no-minimal': { posix: '--no-minimal', powershell: '-NoMinimal' },
+  'verify-attestation': { posix: '--verify-attestation', powershell: '-VerifyAttestation' },
+  'skip-attestation': { posix: '--skip-attestation', powershell: '-SkipAttestation' },
+  'with-call-flow': { posix: '--with-call-flow', powershell: '-WithCallFlow' },
+  'with-t3': { posix: '--with-t3', powershell: null },
+  'without-t3': { posix: '--without-t3', powershell: null },
+  'skip-codex': { posix: '--skip-codex', powershell: '-SkipCodex' },
+  'skip-gemini': { posix: '--skip-gemini', powershell: '-SkipGemini' },
+  'skip-kiro': { posix: '--skip-kiro', powershell: '-SkipKiro' },
+  'skip-vibe': { posix: '--skip-vibe', powershell: '-SkipVibe' },
+  'skip-opencode': { posix: '--skip-opencode', powershell: '-SkipOpencode' },
+  'skip-qwen': { posix: '--skip-qwen', powershell: '-SkipQwen' },
+  'skip-skills': { posix: '--skip-skills', powershell: '-SkipSkills' },
+  'skip-claude-plugin': { posix: '--skip-claude-plugin', powershell: '-SkipClaudePlugin' },
 } as const;
 
 export type InstallFlagId = keyof typeof INSTALL_FLAG_SPELLINGS;
 
-const MUTUALLY_EXCLUSIVE: Array<[InstallFlagId, InstallFlagId]> = [
-  ["minimal", "no-minimal"],
-  ["verify-attestation", "skip-attestation"],
-  ["with-t3", "without-t3"],
+const MUTUALLY_EXCLUSIVE: [InstallFlagId, InstallFlagId][] = [
+  ['minimal', 'no-minimal'],
+  ['verify-attestation', 'skip-attestation'],
+  ['with-t3', 'without-t3'],
 ];
 
 function isInstallFlagId(value: unknown): value is InstallFlagId {
-  return typeof value === "string" && Object.prototype.hasOwnProperty.call(INSTALL_FLAG_SPELLINGS, value);
+  return (
+    typeof value === 'string' && Object.prototype.hasOwnProperty.call(INSTALL_FLAG_SPELLINGS, value)
+  );
 }
 
 export interface InstallFlagsRead {
@@ -1449,15 +1835,18 @@ export interface InstallFlagsRead {
  * mutually-exclusive pair (which no installer writes) drops both sides.
  */
 export function parseInstallFlags(raw: unknown): InstallFlagsRead {
-  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { flags?: unknown }).flags)) {
-    return { flags: [], problem: "install-flags.json is malformed" };
+  if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { flags?: unknown }).flags)) {
+    return { flags: [], problem: 'install-flags.json is malformed' };
   }
   const entries = (raw as { flags: unknown[] }).flags;
   const present = new Set<InstallFlagId>();
   let dropped = 0;
   for (const entry of entries) {
-    if (isInstallFlagId(entry)) present.add(entry);
-    else dropped++;
+    if (isInstallFlagId(entry)) {
+      present.add(entry);
+    } else {
+      dropped++;
+    }
   }
   for (const [a, b] of MUTUALLY_EXCLUSIVE) {
     if (present.has(a) && present.has(b)) {
@@ -1466,31 +1855,45 @@ export function parseInstallFlags(raw: unknown): InstallFlagsRead {
       dropped += 2;
     }
   }
-  const flags = (Object.keys(INSTALL_FLAG_SPELLINGS) as InstallFlagId[]).filter((id) => present.has(id));
+  const flags = (Object.keys(INSTALL_FLAG_SPELLINGS) as InstallFlagId[]).filter((id) =>
+    present.has(id),
+  );
   return dropped > 0
-    ? { flags, problem: `dropped ${dropped} unrecognized or conflicting install-flags.json entr${dropped === 1 ? "y" : "ies"}` }
+    ? {
+        flags,
+        problem: `dropped ${dropped} unrecognized or conflicting install-flags.json entr${dropped === 1 ? 'y' : 'ies'}`,
+      }
     : { flags };
 }
 
 /** Read install-flags.json; a missing or unreadable file means no flags. */
 export function readInstallFlags(dataDir?: string): InstallFlagsRead {
-  const path = join(dataDir ?? getPlannotatorDataDir(), "install-flags.json");
+  const path = join(dataDir ?? getPlannotatorDataDir(), 'install-flags.json');
   let text: string;
   try {
-    text = readFileSync(path, "utf-8");
+    text = readFileSync(path, 'utf-8');
   } catch {
-    return { flags: [], problem: "no install-flags.json; running the installer with default flags" };
+    return {
+      flags: [],
+      problem: 'no install-flags.json; running the installer with default flags',
+    };
   }
   try {
     return parseInstallFlags(JSON.parse(text));
   } catch {
-    return { flags: [], problem: "install-flags.json is malformed; running the installer with default flags" };
+    return {
+      flags: [],
+      problem: 'install-flags.json is malformed; running the installer with default flags',
+    };
   }
 }
 
 /** The flags spelled for the installer the platform runs. */
-export function installerFlagArgs(flags: readonly InstallFlagId[], platform: NodeJS.Platform): string[] {
-  const key = platform === "win32" ? "powershell" : "posix";
+export function installerFlagArgs(
+  flags: readonly InstallFlagId[],
+  platform: NodeJS.Platform,
+): string[] {
+  const key = platform === 'win32' ? 'powershell' : 'posix';
   return flags.filter(isInstallFlagId).flatMap((id) => {
     const spelling = INSTALL_FLAG_SPELLINGS[id][key];
     return spelling === null ? [] : [spelling];
@@ -1501,14 +1904,19 @@ export function installerFlagArgs(flags: readonly InstallFlagId[], platform: Nod
  * The install command a person runs by hand, carrying the remembered flags so
  * pasting it does not reset `install-flags.json` to the defaults.
  */
-export function installCommandFor(platform: NodeJS.Platform, flags: readonly InstallFlagId[] = []): string {
+export function installCommandFor(
+  platform: NodeJS.Platform,
+  flags: readonly InstallFlagId[] = [],
+): string {
   const args = installerFlagArgs(flags, platform);
-  if (platform === "win32") {
+  if (platform === 'win32') {
     return args.length > 0
-      ? `& ([scriptblock]::Create((irm ${INSTALL_PS1_URL}))) ${args.join(" ")}`
+      ? `& ([scriptblock]::Create((irm ${INSTALL_PS1_URL}))) ${args.join(' ')}`
       : `irm ${INSTALL_PS1_URL} | iex`;
   }
-  return args.length > 0 ? `curl -fsSL ${INSTALL_SH_URL} | bash -s -- ${args.join(" ")}` : `curl -fsSL ${INSTALL_SH_URL} | bash`;
+  return args.length > 0
+    ? `curl -fsSL ${INSTALL_SH_URL} | bash -s -- ${args.join(' ')}`
+    : `curl -fsSL ${INSTALL_SH_URL} | bash`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1522,7 +1930,7 @@ export function installCommandFor(platform: NodeJS.Platform, flags: readonly Ins
  *  - `pi`: the Pi extension (npm): `pi update --extensions`, then `/reload` in Pi.
  *  - `opencode`: the install script again (it clears OpenCode's plugin cache), then `opencode2 reload` (OpenCode 1: restart it).
  */
-export type UpdateAction = "script" | "copy" | "pi" | "opencode";
+export type UpdateAction = 'script' | 'copy' | 'pi' | 'opencode';
 
 export interface UpdateAdvert {
   version: string;
@@ -1542,15 +1950,22 @@ export function buildUpdateAdvert(input: {
   flags?: readonly InstallFlagId[];
 }): UpdateAdvert | null {
   const current = normalizeStableVersion(input.current);
-  if (!current) return null;
+  if (!current) {
+    return null;
+  }
   const latest = knownLatestRelease(input.state);
-  if (!latest || !isNewerStableVersion(latest.version, current)) return null;
+  if (!latest || !isNewerStableVersion(latest.version, current)) {
+    return null;
+  }
   return {
     version: latest.version,
     current,
     releaseUrl: releaseUrlFor(latest.version),
     action: input.action,
-    command: input.action === "pi" ? PI_UPDATE_COMMAND : installCommandFor(input.platform, input.flags ?? []),
+    command:
+      input.action === 'pi'
+        ? PI_UPDATE_COMMAND
+        : installCommandFor(input.platform, input.flags ?? []),
     ...(latest.publishedAt && { publishedAt: latest.publishedAt }),
   };
 }
@@ -1566,9 +1981,15 @@ export interface UpdateCheckFailingAdvert {
   command: string;
 }
 
-export function buildUpdateCheckFailing(state: UpdateState, now: number, command: string): UpdateCheckFailingAdvert | null {
+export function buildUpdateCheckFailing(
+  state: UpdateState,
+  now: number,
+  command: string,
+): UpdateCheckFailingAdvert | null {
   const failing = releaseCheckFailing(state, now);
-  return failing ? { since: new Date(failing.since).toISOString(), error: failing.error.slice(0, 200), command } : null;
+  return failing
+    ? { since: new Date(failing.since).toISOString(), error: failing.error.slice(0, 200), command }
+    : null;
 }
 
 /**
@@ -1584,25 +2005,40 @@ export function takeUpdateHint(input: {
   /** The running binary is the install script's. False (brew, nix, a copy): it updates the way it was installed. Default true. */
   managed?: boolean;
 }): string | null {
-  if (!input.enabled) return null;
+  if (!input.enabled) {
+    return null;
+  }
   const current = normalizeStableVersion(input.current);
-  if (!current) return null;
+  if (!current) {
+    return null;
+  }
   try {
     const state = readUpdateState(input.dataDir);
     const latest = knownLatestRelease(state);
     const newer = !!latest && isNewerStableVersion(latest.version, current);
     // Checking has failed for hours: say so, with the command that always works.
     const failing = newer ? null : releaseCheckFailing(state, input.now);
-    if (!newer && !failing) return null;
+    if (!newer && !failing) {
+      return null;
+    }
     const last = state.hintShownAt;
-    if (typeof last === "number" && last <= input.now && input.now - last < UPDATE_HINT_INTERVAL_MS) return null;
+    if (
+      typeof last === 'number' &&
+      last <= input.now &&
+      input.now - last < UPDATE_HINT_INTERVAL_MS
+    ) {
+      return null;
+    }
     patchUpdateState((s) => ({ ...s, hintShownAt: input.now }), input.dataDir);
     if (failing) {
-      const since = `${new Date(failing.since).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+      const since = `${new Date(failing.since).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
       if (input.managed === false) {
         return `Plannotator can't check for updates since ${since} (${failing.error}). This copy was not installed by the install script: update it the way you installed it.`;
       }
-      const command = installCommandFor(input.platform ?? process.platform, readInstallFlags(input.dataDir).flags);
+      const command = installCommandFor(
+        input.platform ?? process.platform,
+        readInstallFlags(input.dataDir).flags,
+      );
       return `Plannotator can't check for updates since ${since} (${failing.error}). To update: ${command}`;
     }
     return `Plannotator ${latest!.version} is available (you have ${current}). Update: plannotator update`;

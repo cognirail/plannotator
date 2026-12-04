@@ -28,20 +28,28 @@ const hasDom = typeof document !== 'undefined';
 // Viewer pulls in web-highlighter, whose UMD bundle reads `window` at
 // module-eval time; import lazily (same pattern as Viewer.diagramLazyRestore).
 const viewerMod = hasDom ? await import('./Viewer') : null;
-const Viewer = viewerMod?.Viewer as typeof import('./Viewer')['Viewer'];
+const Viewer = viewerMod?.Viewer as (typeof import('./Viewer'))['Viewer'];
 const panelMod = hasDom ? await import('./AnnotationPanel') : null;
-const AnnotationPanel = panelMod?.AnnotationPanel as typeof import('./AnnotationPanel')['AnnotationPanel'];
+const AnnotationPanel =
+  panelMod?.AnnotationPanel as (typeof import('./AnnotationPanel'))['AnnotationPanel'];
 const mermaidMod = hasDom ? await import('./MermaidBlock') : null;
-const setLoader = mermaidMod?.__setMermaidRuntimeLoaderForTests as
-  typeof import('./MermaidBlock')['__setMermaidRuntimeLoaderForTests'];
+const setLoader =
+  mermaidMod?.__setMermaidRuntimeLoaderForTests as (typeof import('./MermaidBlock'))['__setMermaidRuntimeLoaderForTests'];
 
 const FIXTURES = join(import.meta.dir, '..', 'test-setup', 'fixtures', 'diagrams');
 const CAPTURE_ID = 'diagram-fixture';
 const SVG = readFileSync(join(FIXTURES, '06-flowchart-review-decision.svg'), 'utf8');
-const GEOMETRY = JSON.parse(readFileSync(join(FIXTURES, '06-flowchart-review-decision.geometry.json'), 'utf8')) as {
-  elements: Record<string, { bbox: { x: number; y: number; width: number; height: number }; ctm: DOMMatrix }>;
+const GEOMETRY = JSON.parse(
+  readFileSync(join(FIXTURES, '06-flowchart-review-decision.geometry.json'), 'utf8'),
+) as {
+  elements: Record<
+    string,
+    { bbox: { x: number; y: number; width: number; height: number }; ctm: DOMMatrix }
+  >;
 };
-const CAPTURED = Object.entries(GEOMETRY.elements).map(([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const);
+const CAPTURED = Object.entries(GEOMETRY.elements).map(
+  ([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const,
+);
 
 const PROSE_AFTER = 'Some prose after the diagram.';
 const MARKDOWN = [
@@ -83,31 +91,54 @@ const HOSTILE: Annotation[] = [
   row('h-string', 'nope'),
   row('h-number', 7),
   row('h-empty-object', {}),
-  row('h-wrong-v', { v: 2, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: [7, 7] }),
-  row('h-unknown-family', { v: 1, family: 'not-a-family', kind: 'node', id: 'D', label: 'Approve?', sourceLine: [7, 7] }),
+  row('h-wrong-v', {
+    v: 2,
+    family: 'flowchart',
+    kind: 'node',
+    id: 'D',
+    label: 'Approve?',
+    sourceLine: [7, 7],
+  }),
+  row('h-unknown-family', {
+    v: 1,
+    family: 'not-a-family',
+    kind: 'node',
+    id: 'D',
+    label: 'Approve?',
+    sourceLine: [7, 7],
+  }),
 ];
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 let restoreParser: (() => void) | null = null;
-const svgProto = (hasDom ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement).prototype : {}) as unknown as Record<string, unknown>;
+const svgProto = (hasDom
+  ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement)
+      .prototype
+  : {}) as unknown as Record<string, unknown>;
 const elementProto = (hasDom ? Element.prototype : {}) as unknown as Record<string, unknown>;
 const saved = { getBBox: svgProto['getBBox'], getScreenCTM: svgProto['getScreenCTM'] };
 const noop = (): void => {};
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser = installInertDiagramSvgParser();
   elementProto['setPointerCapture'] ??= noop;
   elementProto['releasePointerCapture'] ??= noop;
   elementProto['hasPointerCapture'] ??= () => false;
   svgProto['getBBox'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { x: 0, y: 0, width: 452, height: 182 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { x: 0, y: 0, width: 452, height: 182 };
+    }
     const found = CAPTURED.find(([suffix]) => this.id.endsWith(suffix));
     return found === undefined ? { x: 0, y: 0, width: 0, height: 0 } : { ...found[1].bbox };
   };
   svgProto['getScreenCTM'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    }
     return CAPTURED.find(([suffix]) => this.id.endsWith(suffix))?.[1].ctm ?? null;
   };
   setLoader((async () => ({
@@ -117,7 +148,9 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   svgProto['getBBox'] = saved.getBBox;
   svgProto['getScreenCTM'] = saved.getScreenCTM;
   setLoader(undefined);
@@ -127,16 +160,22 @@ afterAll(() => {
 afterEach(async () => {
   if (root !== null) {
     const finished = root;
-    await act(async () => { finished.unmount(); });
+    await act(async () => {
+      finished.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 async function settle(ms = 25): Promise<void> {
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
 }
 
 describe.if(hasDom)('Viewer: an annotation carrying a malformed diagramAnchor', () => {
@@ -155,7 +194,7 @@ describe.if(hasDom)('Viewer: an annotation carrying a malformed diagramAnchor', 
             onAddAnnotation={() => {}}
             onSelectAnnotation={() => {}}
             selectedAnnotationId={null}
-            mode="comment"
+            mode='comment'
             taterMode={false}
             disableCodePathValidation
           />
@@ -178,7 +217,9 @@ describe.if(hasDom)('Viewer: an annotation carrying a malformed diagramAnchor', 
     expect(host!.querySelector('[data-diagram-block]')).not.toBeNull();
     // Every hostile row is still readable in the panel.
     for (const ann of HOSTILE) {
-      expect(host!.querySelector(`[data-annotation-panel] [data-annotation-id="${ann.id}"]`)).not.toBeNull();
+      expect(
+        host!.querySelector(`[data-annotation-panel] [data-annotation-id="${ann.id}"]`),
+      ).not.toBeNull();
     }
   });
 });

@@ -34,7 +34,7 @@ const hasDom = typeof document !== 'undefined';
 // pattern every DOM-gated sibling of this hook uses).
 const mod = hasDom ? await import('./useAnnotationHighlighter') : null;
 const useAnnotationHighlighter =
-  mod?.useAnnotationHighlighter as typeof import('./useAnnotationHighlighter')['useAnnotationHighlighter'];
+  mod?.useAnnotationHighlighter as (typeof import('./useAnnotationHighlighter'))['useAnnotationHighlighter'];
 type Report = import('./useAnnotationHighlighter').AnnotationRestoreReport;
 
 const FIRST = 'First paragraph alpha.';
@@ -72,8 +72,8 @@ function Harness({
   hookRef.current = hook as unknown as HookHandle;
   return (
     <div ref={containerRef}>
-      <p data-block-id="block-1">{FIRST}</p>
-      <p data-block-id="block-2">{SECOND}</p>
+      <p data-block-id='block-1'>{FIRST}</p>
+      <p data-block-id='block-2'>{SECOND}</p>
     </div>
   );
 }
@@ -84,7 +84,9 @@ let errorListener: ((event: Event) => void) | null = null;
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
@@ -93,7 +95,9 @@ afterEach(async () => {
     window.removeEventListener('error', errorListener);
     errorListener = null;
   }
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 interface Mounted {
@@ -104,7 +108,10 @@ interface Mounted {
   reports: Report[];
 }
 
-async function mount(mode: 'redline' | 'selection' | 'comment', annotations: Annotation[] = []): Promise<Mounted> {
+async function mount(
+  mode: 'redline' | 'selection' | 'comment',
+  annotations: Annotation[] = [],
+): Promise<Mounted> {
   host = document.createElement('div');
   document.body.appendChild(host);
   const added: Annotation[] = [];
@@ -122,7 +129,9 @@ async function mount(mode: 'redline' | 'selection' | 'comment', annotations: Ann
       />,
     );
   });
-  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
   // happy-dom reports an exception thrown inside a dispatched listener as an
   // `error` event on window rather than rethrowing to the dispatcher, which is
@@ -160,43 +169,49 @@ const pointerEnd = async (container: HTMLElement) => {
 };
 
 describe('useAnnotationHighlighter: a selection with nothing to quote (#881)', () => {
-  test.skipIf(!hasDom)('a whitespace-only selection at a block boundary creates nothing', async () => {
-    const { container, added, uncaught, hook } = await mount('comment');
-    const { first, second } = paragraphs(container);
+  test.skipIf(!hasDom)(
+    'a whitespace-only selection at a block boundary creates nothing',
+    async () => {
+      const { container, added, uncaught, hook } = await mount('comment');
+      const { first, second } = paragraphs(container);
 
-    // What a double-click just past the end of a block leaves behind: a
-    // non-collapsed selection that starts at the end of one block's text and
-    // ends at the start of the next one's, carrying only the break between.
-    const selection = select(first.firstChild!, FIRST.length, second.firstChild!, 0);
-    expect(selection.isCollapsed).toBe(false);
-    expect(selection.toString().trim()).toBe('');
+      // What a double-click just past the end of a block leaves behind: a
+      // non-collapsed selection that starts at the end of one block's text and
+      // ends at the start of the next one's, carrying only the break between.
+      const selection = select(first.firstChild!, FIRST.length, second.firstChild!, 0);
+      expect(selection.isCollapsed).toBe(false);
+      expect(selection.toString().trim()).toBe('');
 
-    await pointerEnd(container);
+      await pointerEnd(container);
 
-    expect(added).toEqual([]);
-    expect(hook.current!.commentPopover).toBeNull();
-    expect(hook.current!.toolbarState).toBeNull();
-    expect(hook.current!.quickLabelPicker).toBeNull();
-    // Before the guard the library painted one empty <mark> per block.
-    expect(container.querySelectorAll('mark').length).toBe(0);
-    expect(uncaught).toEqual([]);
-  });
+      expect(added).toEqual([]);
+      expect(hook.current!.commentPopover).toBeNull();
+      expect(hook.current!.toolbarState).toBeNull();
+      expect(hook.current!.quickLabelPicker).toBeNull();
+      // Before the guard the library painted one empty <mark> per block.
+      expect(container.querySelectorAll('mark').length).toBe(0);
+      expect(uncaught).toEqual([]);
+    },
+  );
 
-  test.skipIf(!hasDom)('a whitespace-only selection in redline mode creates no annotation', async () => {
-    // Redline commits on the spot, with no toolbar in between: the shortest
-    // path from the boundary gesture to a stored `originalText: "\n"`.
-    const { container, added, uncaught } = await mount('redline');
-    const { first, second } = paragraphs(container);
-    select(first.firstChild!, FIRST.length, second.firstChild!, 0);
+  test.skipIf(!hasDom)(
+    'a whitespace-only selection in redline mode creates no annotation',
+    async () => {
+      // Redline commits on the spot, with no toolbar in between: the shortest
+      // path from the boundary gesture to a stored `originalText: "\n"`.
+      const { container, added, uncaught } = await mount('redline');
+      const { first, second } = paragraphs(container);
+      select(first.firstChild!, FIRST.length, second.firstChild!, 0);
 
-    await pointerEnd(container);
+      await pointerEnd(container);
 
-    expect(added).toEqual([]);
-    expect(container.querySelectorAll('mark').length).toBe(0);
-    expect(uncaught).toEqual([]);
-  });
+      expect(added).toEqual([]);
+      expect(container.querySelectorAll('mark').length).toBe(0);
+      expect(uncaught).toEqual([]);
+    },
+  );
 
-  test.skipIf(!hasDom)('a boundary past an element\'s last child does not throw', async () => {
+  test.skipIf(!hasDom)("a boundary past an element's last child does not throw", async () => {
     const { container, added, uncaught } = await mount('selection');
     const { first } = paragraphs(container);
 
@@ -211,44 +226,52 @@ describe('useAnnotationHighlighter: a selection with nothing to quote (#881)', (
     expect(added).toEqual([]);
   });
 
-  test.skipIf(!hasDom)('a selection running past the document into its scroll wrapper does not throw', async () => {
-    // The shape a double-click past the end of the LAST block really produces
-    // in Chromium: the selection ends in an empty element OUTSIDE the
-    // annotation container (the scroll wrapper), so its common ancestor is
-    // outside too. The library's own listener does not check containment
-    // before serializing, so neither may the guard — this is the case a
-    // containment bail used to hand straight to the serializer.
-    const { container, added, uncaught } = await mount('selection');
-    const { second } = paragraphs(container);
-    const outside = document.createElement('div');
-    container.parentElement!.appendChild(outside);
-    expect(container.contains(outside)).toBe(false);
+  test.skipIf(!hasDom)(
+    'a selection running past the document into its scroll wrapper does not throw',
+    async () => {
+      // The shape a double-click past the end of the LAST block really produces
+      // in Chromium: the selection ends in an empty element OUTSIDE the
+      // annotation container (the scroll wrapper), so its common ancestor is
+      // outside too. The library's own listener does not check containment
+      // before serializing, so neither may the guard — this is the case a
+      // containment bail used to hand straight to the serializer.
+      const { container, added, uncaught } = await mount('selection');
+      const { second } = paragraphs(container);
+      const outside = document.createElement('div');
+      container.parentElement!.appendChild(outside);
+      expect(container.contains(outside)).toBe(false);
 
-    select(second.firstChild!, SECOND.length, outside, 0);
-    await pointerEnd(container);
+      select(second.firstChild!, SECOND.length, outside, 0);
+      await pointerEnd(container);
 
-    expect(uncaught).toEqual([]);
-    expect(added).toEqual([]);
-    expect(container.querySelectorAll('mark').length).toBe(0);
-  });
+      expect(uncaught).toEqual([]);
+      expect(added).toEqual([]);
+      expect(container.querySelectorAll('mark').length).toBe(0);
+    },
+  );
 
-  test.skipIf(!hasDom)('a triple-click on the last block highlights it when an empty element follows the document', async () => {
-    // Chromium's triple-click on the LAST block ends at offset 0 of the element
-    // after the document. The Inbox puts an empty layer there after every
-    // message, and that end could not be serialized, so the guard dropped the
-    // selection and a triple-click selected nothing.
-    const { container, uncaught, hook } = await mount('selection');
-    const { second } = paragraphs(container);
-    const empty = document.createElement('div');
-    container.parentElement!.appendChild(empty);
+  test.skipIf(!hasDom)(
+    'a triple-click on the last block highlights it when an empty element follows the document',
+    async () => {
+      // Chromium's triple-click on the LAST block ends at offset 0 of the element
+      // after the document. The Inbox puts an empty layer there after every
+      // message, and that end could not be serialized, so the guard dropped the
+      // selection and a triple-click selected nothing.
+      const { container, uncaught, hook } = await mount('selection');
+      const { second } = paragraphs(container);
+      const empty = document.createElement('div');
+      container.parentElement!.appendChild(empty);
 
-    select(second.firstChild!, 0, empty, 0);
-    await pointerEnd(container);
+      select(second.firstChild!, 0, empty, 0);
+      await pointerEnd(container);
 
-    expect(uncaught).toEqual([]);
-    expect([...container.querySelectorAll('mark')].map((mark) => mark.textContent).join('')).toBe(SECOND);
-    expect(hook.current!.toolbarState).not.toBeNull();
-  });
+      expect(uncaught).toEqual([]);
+      expect([...container.querySelectorAll('mark')].map((mark) => mark.textContent).join('')).toBe(
+        SECOND,
+      );
+      expect(hook.current!.toolbarState).not.toBeNull();
+    },
+  );
 
   test.skipIf(!hasDom)('a real selection still anchors exactly as it did', async () => {
     // The regression pin: the guards must be invisible to every selection that
@@ -273,27 +296,30 @@ describe('useAnnotationHighlighter: a selection with nothing to quote (#881)', (
     expect(uncaught).toEqual([]);
   });
 
-  test.skipIf(!hasDom)('a selection ending on an in-range element boundary still anchors', async () => {
-    // The other half of the serializability rule, and the reason it is a
-    // bounds check rather than "text boundaries only": Chromium ends an
-    // ordinary multi-block drag (and a triple-click) on an ELEMENT boundary
-    // whose offset is inside `childNodes`, which the library resolves and
-    // serializes fine. Narrowing the predicate to text nodes would silently
-    // drop those everyday selections.
-    const { container, added, uncaught } = await mount('redline');
-    const { first, second } = paragraphs(container);
-    const selection = select(first.firstChild!, 0, second, 0);
-    expect(selection.isCollapsed).toBe(false);
-    // Read before the gesture: committing in redline mode clears the selection.
-    const quote = selection.toString();
-    expect(quote.trim()).not.toBe('');
+  test.skipIf(!hasDom)(
+    'a selection ending on an in-range element boundary still anchors',
+    async () => {
+      // The other half of the serializability rule, and the reason it is a
+      // bounds check rather than "text boundaries only": Chromium ends an
+      // ordinary multi-block drag (and a triple-click) on an ELEMENT boundary
+      // whose offset is inside `childNodes`, which the library resolves and
+      // serializes fine. Narrowing the predicate to text nodes would silently
+      // drop those everyday selections.
+      const { container, added, uncaught } = await mount('redline');
+      const { first, second } = paragraphs(container);
+      const selection = select(first.firstChild!, 0, second, 0);
+      expect(selection.isCollapsed).toBe(false);
+      // Read before the gesture: committing in redline mode clears the selection.
+      const quote = selection.toString();
+      expect(quote.trim()).not.toBe('');
 
-    await pointerEnd(container);
+      await pointerEnd(container);
 
-    expect(added.length).toBe(1);
-    expect(added[0]!.originalText).toBe(quote);
-    expect(uncaught).toEqual([]);
-  });
+      expect(added.length).toBe(1);
+      expect(added[0]!.originalText).toBe(quote);
+      expect(uncaught).toEqual([]);
+    },
+  );
 });
 
 /** A draft written before the guard existed, or by any other producer. */
@@ -321,24 +347,27 @@ const REAL_ROW: Annotation = {
 };
 
 describe('useAnnotationHighlighter: restoring a stored blank quote (#881)', () => {
-  test.skipIf(!hasDom)('is skipped, not painted and not reported, while its neighbours restore', async () => {
-    const annotations = [BLANK_ROW, REAL_ROW];
-    const { container, uncaught, hook, reports } = await mount('comment', annotations);
+  test.skipIf(!hasDom)(
+    'is skipped, not painted and not reported, while its neighbours restore',
+    async () => {
+      const annotations = [BLANK_ROW, REAL_ROW];
+      const { container, uncaught, hook, reports } = await mount('comment', annotations);
 
-    await act(async () => {
-      hook.current!.applyAnnotations(annotations);
-      await new Promise((r) => setTimeout(r, 20));
-    });
+      await act(async () => {
+        hook.current!.applyAnnotations(annotations);
+        await new Promise((r) => setTimeout(r, 20));
+      });
 
-    const last = reports[reports.length - 1];
-    expect(last).toBeDefined();
-    expect(last!.attempted).not.toContain(BLANK_ROW.id);
-    expect(last!.unanchored).not.toContain(BLANK_ROW.id);
-    expect(container.querySelector(`[data-bind-id="${BLANK_ROW.id}"]`)).toBeNull();
-    // The valid row beside it is untouched by the skip.
-    expect(last!.attempted).toContain(REAL_ROW.id);
-    expect(last!.unanchored).not.toContain(REAL_ROW.id);
-    expect(container.querySelector(`[data-bind-id="${REAL_ROW.id}"]`)?.textContent).toBe(SECOND);
-    expect(uncaught).toEqual([]);
-  });
+      const last = reports[reports.length - 1];
+      expect(last).toBeDefined();
+      expect(last!.attempted).not.toContain(BLANK_ROW.id);
+      expect(last!.unanchored).not.toContain(BLANK_ROW.id);
+      expect(container.querySelector(`[data-bind-id="${BLANK_ROW.id}"]`)).toBeNull();
+      // The valid row beside it is untouched by the skip.
+      expect(last!.attempted).toContain(REAL_ROW.id);
+      expect(last!.unanchored).not.toContain(REAL_ROW.id);
+      expect(container.querySelector(`[data-bind-id="${REAL_ROW.id}"]`)?.textContent).toBe(SECOND);
+      expect(uncaught).toEqual([]);
+    },
+  );
 });

@@ -42,11 +42,13 @@ describe('validateSavedFileChanges', () => {
 
     expect(result.dropped).toEqual([]);
     expect(result.unverified).toEqual([]);
-    expect(result.valid).toEqual([{
-      ...change({ afterHash: undefined }),
-      sourceSave: freshSource,
-      afterHash: freshSource.hash,
-    }]);
+    expect(result.valid).toEqual([
+      {
+        ...change({ afterHash: undefined }),
+        sourceSave: freshSource,
+        afterHash: freshSource.hash,
+      },
+    ]);
   });
 
   test('drops confirmed stale, missing, and no-op edits without dropping unverified edits', async () => {

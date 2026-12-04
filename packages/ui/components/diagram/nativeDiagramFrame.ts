@@ -18,7 +18,11 @@ export const FRAME_MIN_HEIGHT = 192;
 export const FRAME_PAGE_GAP = 16;
 
 /** The scale that fits `content` to a frame `width` wide, and the height that hugs it. */
-export function frameFit(width: number, content: ContentSize, fit: FitWidth = FRAME_FIT): { scale: number; height: number } {
+export function frameFit(
+  width: number,
+  content: ContentSize,
+  fit: FitWidth = FRAME_FIT,
+): { scale: number; height: number } {
   // The canvas's own rule (fitWidthInHost), so the frame and the drawing in it always agree.
   const scale = fitWidthInHost({ width, height: 0 }, content, fit).scale;
   return { scale, height: Math.ceil(content.height * scale + fit.pad + fit.bottom) };
@@ -32,8 +36,12 @@ export function frameHeight(width: number, content: ContentSize, maxHeight = Inf
 function scrollParent(element: HTMLElement): HTMLElement | null {
   const view = element.ownerDocument.defaultView;
   for (let parent = element.parentElement; parent && view; parent = parent.parentElement) {
-    if (parent === element.ownerDocument.body || parent === element.ownerDocument.documentElement) return null;
-    if (/(auto|scroll|overlay)/.test(view.getComputedStyle(parent).overflowY)) return parent;
+    if (parent === element.ownerDocument.body || parent === element.ownerDocument.documentElement) {
+      return null;
+    }
+    if (/(auto|scroll|overlay)/.test(view.getComputedStyle(parent).overflowY)) {
+      return parent;
+    }
   }
   return null;
 }
@@ -41,13 +49,21 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
 /** The space its own boxes keep under the frame: the bottom margin, border and padding of it and of each box around it. */
 function spaceBelow(element: HTMLElement, parent: HTMLElement | null): number {
   const view = element.ownerDocument.defaultView;
-  if (!view) return 0;
+  if (!view) {
+    return 0;
+  }
   const px = (value: string) => parseFloat(value) || 0;
   let below = 0;
-  for (let box: HTMLElement | null = element; box && box !== element.ownerDocument.body; box = box.parentElement) {
+  for (
+    let box: HTMLElement | null = element;
+    box && box !== element.ownerDocument.body;
+    box = box.parentElement
+  ) {
     const style = view.getComputedStyle(box);
     below += px(style.paddingBottom);
-    if (box === parent) break;
+    if (box === parent) {
+      break;
+    }
     below += px(style.marginBottom) + px(style.borderBottomWidth);
   }
   return below;
@@ -67,7 +83,9 @@ export function pageRoom(element: HTMLElement): { room: number; watch: Element |
   // Where the frame starts on the page when nothing is scrolled, and the room from there to the window's bottom.
   const scrolled = parent?.scrollTop ?? 0;
   const windowRoom = (view?.innerHeight ?? 0) - (rect.top + scrolled + (view?.scrollY ?? 0)) - gap;
-  if (!parent) return { room: windowRoom, watch: null };
+  if (!parent) {
+    return { room: windowRoom, watch: null };
+  }
   const box = parent.getBoundingClientRect();
   const offset = rect.top - box.top - parent.clientTop + scrolled;
   return { room: Math.min(parent.clientHeight - offset - gap, windowRoom), watch: parent };

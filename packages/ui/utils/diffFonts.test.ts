@@ -15,7 +15,9 @@ let appended: HTMLLinkElement[] = [];
 let originalAppend: typeof document.head.appendChild | null = null;
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   appended = [];
   originalAppend = document.head.appendChild;
   document.head.appendChild = (<T extends Node>(node: T): T => {
@@ -25,7 +27,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  if (hasDom && originalAppend) document.head.appendChild = originalAppend;
+  if (hasDom && originalAppend) {
+    document.head.appendChild = originalAppend;
+  }
 });
 
 describe.if(hasDom)('loadDiffFont', () => {

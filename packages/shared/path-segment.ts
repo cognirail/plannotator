@@ -8,7 +8,7 @@
  */
 
 /** The 400 body text both review servers send for a path whose escapes are malformed. */
-export const MALFORMED_PATH_ERROR = "malformed URL encoding";
+export const MALFORMED_PATH_ERROR = 'malformed URL encoding';
 
 /** The segment decoded, or `null` when its percent-escapes are malformed. */
 export function decodePathSegment(segment: string): string | null {

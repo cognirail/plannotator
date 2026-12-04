@@ -14,7 +14,14 @@
  */
 import type { Page, Request, Route } from '@playwright/test';
 
-export const HOTEL = { latency: 400, jitterMs: 150, mbit: 1, loss: 0.03, stallMs: [1200, 3000] as const, dropMs: 6000 };
+export const HOTEL = {
+  latency: 400,
+  jitterMs: 150,
+  mbit: 1,
+  loss: 0.03,
+  stallMs: [1200, 3000] as const,
+  dropMs: 6000,
+};
 /** How long a loading mark may stay once nothing is on its way (a frame or two to draw, plus one jittered trip). */
 export const LOADING_DEADLINE_MS = 1500;
 /** How long the window has to match the server once the link is back. */
@@ -23,14 +30,18 @@ const CONVERGE_MS = 20_000;
 /** A small seeded generator, so a run's stalls and jitter repeat. */
 function rng(seed: number) {
   let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  return () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 }
 
 export interface HotelDeps {
   A: Page;
   base: string;
   log: (s: string) => void;
-  check: (id: string, title: string, fn: () => Promise<{ pass: boolean; ms?: number | null; detail?: unknown }>) => Promise<void>;
+  check: (
+    id: string,
+    title: string,
+    fn: () => Promise<{ pass: boolean; ms?: number | null; detail?: unknown }>,
+  ) => Promise<void>;
   add: (name: string, unit: 'ms' | 'count', x: number) => void;
   get: (path: string) => Promise<any>;
   post: (path: string, body: unknown) => Promise<{ status: number; text: string }>;
@@ -49,12 +60,18 @@ export interface HotelDeps {
 const stallTimes: { start: number; end: number | null }[] = [];
 
 /** Jitter on the latency, and the stalls loss makes, on page `p`; returns a stop. */
-export async function hotelLink(p: Page, deps: Pick<HotelDeps, 'setLatency'>, seed = 7): Promise<() => Promise<void>> {
+export async function hotelLink(
+  p: Page,
+  deps: Pick<HotelDeps, 'setLatency'>,
+  seed = 7,
+): Promise<() => Promise<void>> {
   const next = rng(seed);
   let on = true;
   const jitter = (async () => {
     while (on) {
-      await deps.setLatency(p, Math.round(HOTEL.latency - HOTEL.jitterMs + next() * 2 * HOTEL.jitterMs)).catch(() => {});
+      await deps
+        .setLatency(p, Math.round(HOTEL.latency - HOTEL.jitterMs + next() * 2 * HOTEL.jitterMs))
+        .catch(() => {});
       await new Promise((d) => setTimeout(d, 300));
     }
   })();
@@ -79,7 +96,9 @@ export async function hotelLink(p: Page, deps: Pick<HotelDeps, 'setLatency'>, se
 /** Every API request of the page (not the event stream) with when it went and when it ended. */
 function trackRequests(p: Page) {
   const out = new Map<Request, { start: number; end: number | null }>();
-  const isApi = (r: Request) => r.url().includes('/api/') && !(r.url().includes('/api/inbox/events') && !r.url().includes('once=1'));
+  const isApi = (r: Request) =>
+    r.url().includes('/api/') &&
+    !(r.url().includes('/api/inbox/events') && !r.url().includes('once=1'));
   p.on('request', (r) => isApi(r) && out.set(r, { start: Date.now(), end: null }));
   const done = (r: Request) => {
     const x = out.get(r);
@@ -88,7 +107,10 @@ function trackRequests(p: Page) {
   p.on('requestfinished', done);
   p.on('requestfailed', done);
   /** Whether a request was out at `t`, or ended within the deadline before it. */
-  return (t: number) => [...out.values(), ...stallTimes].some((x) => x.start <= t && (x.end === null || x.end + LOADING_DEADLINE_MS >= t));
+  return (t: number) =>
+    [...out.values(), ...stallTimes].some(
+      (x) => x.start <= t && (x.end === null || x.end + LOADING_DEADLINE_MS >= t),
+    );
 }
 
 /** In the page: each frame, which loading marks are on screen (by what they are), with the time. */
@@ -98,10 +120,14 @@ async function watchLoading(p: Page) {
     w.__hwLoading = [];
     const seen = () => {
       const marks: string[] = [];
-      const visible = (e: Element) => (e as HTMLElement).getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
-      for (const e of document.querySelectorAll('.ib-spin, [aria-busy="true"]')) if (visible(e)) marks.push(e.className || e.tagName);
+      const visible = (e: Element) =>
+        (e as HTMLElement).getClientRects().length > 0 &&
+        getComputedStyle(e).visibility !== 'hidden';
+      for (const e of document.querySelectorAll('.ib-spin, [aria-busy="true"]'))
+        if (visible(e)) marks.push(e.className || e.tagName);
       for (const e of document.querySelectorAll('body *')) {
-        if (e.children.length === 0 && /^Loading…$/.test(e.textContent?.trim() ?? '') && visible(e)) marks.push('Loading…');
+        if (e.children.length === 0 && /^Loading…$/.test(e.textContent?.trim() ?? '') && visible(e))
+          marks.push('Loading…');
       }
       return marks;
     };
@@ -179,45 +205,72 @@ export async function runHotel(d: HotelDeps): Promise<void> {
     let reached = -1;
     let last: unknown = null;
     let seen: unknown = null;
-    for (const end = back + CONVERGE_MS; Date.now() < end && (converged < 0 || reached < 0); ) {
+    for (const end = back + CONVERGE_MS; Date.now() < end && (converged < 0 || reached < 0);) {
       if (converged < 0) {
         const shown = await A.evaluate(
           ({ pane, row, arch }) => ({
             messages: document.querySelectorAll(`${pane} [data-message-article]`).length,
             readBold: document.querySelector(row)?.classList.contains('ib-u') ?? null,
-            archGone: !document.querySelector(arch) || document.querySelector(arch)!.hasAttribute('data-archived'),
+            archGone:
+              !document.querySelector(arch) ||
+              document.querySelector(arch)!.hasAttribute('data-archived'),
             noReload: (window as any).__hwNoReload === 1,
           }),
           { pane, row: d.rowSel(T.read), arch: d.rowSel(T.arch) },
         );
         last = shown;
-        if (shown.messages >= serverCount && shown.readBold !== true && shown.archGone && shown.noReload) converged = Date.now() - back;
+        if (
+          shown.messages >= serverCount &&
+          shown.readBold !== true &&
+          shown.archGone &&
+          shown.noReload
+        )
+          converged = Date.now() - back;
       }
       if (reached < 0) {
-        const draft = (await get(`/threads/${encodeURIComponent(T.hotel)}/draft`).catch(() => null))?.draft?.body ?? null;
-        const q = hasOther ? (((await server(T.hotel)).thread.messages[0].questions ?? []).find((x: any) => x.answer?.other !== undefined)?.answer?.other ?? null) : wantOther;
+        const draft =
+          (await get(`/threads/${encodeURIComponent(T.hotel)}/draft`).catch(() => null))?.draft
+            ?.body ?? null;
+        const q = hasOther
+          ? (((await server(T.hotel)).thread.messages[0].questions ?? []).find(
+              (x: any) => x.answer?.other !== undefined,
+            )?.answer?.other ?? null)
+          : wantOther;
         seen = { draft, other: q };
         if (draft === wantReply && q === wantOther) reached = Date.now() - back;
       }
       await A.waitForTimeout(100);
     }
     d.add('hotelConvergeAfterDrop', 'ms', converged);
-    await check('HW-3', 'Hotel WiFi: after a 6 s drop the window matches the server with no reload (messages, a read row, an archived row)', async () => ({
-      pass: converged >= 0,
-      ms: converged,
-      detail: { serverCount, shown: last },
-    }));
-    const onScreen = { reply: await reply.inputValue(), other: hasOther ? await A.inputValue(other) : wantOther };
+    await check(
+      'HW-3',
+      'Hotel WiFi: after a 6 s drop the window matches the server with no reload (messages, a read row, an archived row)',
+      async () => ({
+        pass: converged >= 0,
+        ms: converged,
+        detail: { serverCount, shown: last },
+      }),
+    );
+    const onScreen = {
+      reply: await reply.inputValue(),
+      other: hasOther ? await A.inputValue(other) : wantOther,
+    };
     d.add('hotelWordsOnServerAfterDrop', 'ms', reached);
-    await check('HW-2', 'Hotel WiFi: words typed in the reply box and in "Other" across a drop are never lost (screen and server)', async () => ({
-      pass: onScreen.reply === wantReply && onScreen.other === wantOther && reached >= 0,
-      ms: reached,
-      detail: { hasOther, onScreen, server: seen },
-    }));
+    await check(
+      'HW-2',
+      'Hotel WiFi: words typed in the reply box and in "Other" across a drop are never lost (screen and server)',
+      async () => ({
+        pass: onScreen.reply === wantReply && onScreen.other === wantOther && reached >= 0,
+        ms: reached,
+        detail: { hasOther, onScreen, server: seen },
+      }),
+    );
 
     // ---- HW-1: no loading mark outlives what it waits for. ----
     await A.evaluate(() => ((window as any).__hwStop = 1));
-    const frames: { t: number; marks: string[] }[] = await A.evaluate(() => (window as any).__hwLoading);
+    const frames: { t: number; marks: string[] }[] = await A.evaluate(
+      () => (window as any).__hwLoading,
+    );
     const stuck = frames.filter((f) => !outAt(f.t));
     const longest = (() => {
       let run = 0;
@@ -231,11 +284,21 @@ export async function runHotel(d: HotelDeps): Promise<void> {
       return best;
     })();
     d.add('hotelLoadingFrames', 'count', frames.length);
-    await check('HW-1', `Hotel WiFi: no spinner or "Loading…" stays up more than ${LOADING_DEADLINE_MS} ms after its request ended`, async () => ({
-      pass: stuck.length === 0,
-      ms: longest,
-      detail: { framesWithMarks: frames.length, framesWithNothingOut: stuck.length, marks: [...new Set(stuck.flatMap((f) => f.marks))].slice(0, 8), stuckAt: stuck.slice(0, 3).map((f) => f.t - t0), moments },
-    }));
+    await check(
+      'HW-1',
+      `Hotel WiFi: no spinner or "Loading…" stays up more than ${LOADING_DEADLINE_MS} ms after its request ended`,
+      async () => ({
+        pass: stuck.length === 0,
+        ms: longest,
+        detail: {
+          framesWithMarks: frames.length,
+          framesWithNothingOut: stuck.length,
+          marks: [...new Set(stuck.flatMap((f) => f.marks))].slice(0, 8),
+          stuckAt: stuck.slice(0, 3).map((f) => f.t - t0),
+          moments,
+        },
+      }),
+    );
   } finally {
     await stop();
   }

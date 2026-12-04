@@ -22,7 +22,9 @@ interface TableBlockProps {
 // needing a second parser.
 export const parseTableContent = (content: string): { headers: string[]; rows: string[][] } => {
   const lines = content.split('\n').filter((line) => line.trim());
-  if (lines.length === 0) return { headers: [], rows: [] };
+  if (lines.length === 0) {
+    return { headers: [], rows: [] };
+  }
 
   // Trim first: a table nested under a list item arrives indented, and the
   // outer pipes must be stripped from every row alike, header included.
@@ -38,7 +40,9 @@ export const parseTableContent = (content: string): { headers: string[]; rows: s
   const rows: string[][] = [];
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i].trim();
-    if (/^[\|\-:\s]+$/.test(line)) continue; // separator row
+    if (/^[\|\-:\s]+$/.test(line)) {
+      continue;
+    } // separator row
     rows.push(parseRow(line));
   }
   return { headers, rows };
@@ -57,7 +61,9 @@ const csvEscape = (value: string): string => {
 // directly with TanStack's visible (filter + sort applied) rows. A coloured
 // cell copies as its words (utils/authorColor).
 export const buildCsvFromRows = (headers: string[], rows: string[][]): string => {
-  const lines = [headers, ...rows].map((row) => row.map((cell) => csvEscape(stripAuthorColor(cell))).join(','));
+  const lines = [headers, ...rows].map((row) =>
+    row.map((cell) => csvEscape(stripAuthorColor(cell))).join(','),
+  );
   return lines.join('\n');
 };
 
@@ -100,59 +106,62 @@ export const TableBlock: React.FC<TableBlockProps> = ({
   const { headers, rows } = parseTableContent(block.content);
 
   const handleMouseEnter = () => {
-    if (containerRef.current && onHover) onHover(containerRef.current);
+    if (containerRef.current && onHover) {
+      onHover(containerRef.current);
+    }
   };
 
   return (
     <div
       ref={containerRef}
-      className="relative my-4"
+      className='relative my-4'
       data-block-id={block.id}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={onLeave}
-      {...sourceLineAttrs(block)}
-    >
-      <div className="overflow-x-auto">
-      <table className="min-w-full border-collapse text-sm [overflow-wrap:normal]">
-        <thead>
-          <tr className="border-b border-border">
-            {headers.map((header, i) => (
-              <th key={i} className="px-3 py-2 text-left font-semibold text-foreground/90 bg-muted/30">
-                <InlineMarkdown
-                  imageBaseDir={imageBaseDir}
-                  onImageClick={onImageClick}
-                  text={header}
-                  onOpenLinkedDoc={onOpenLinkedDoc}
-                  onOpenCodeFile={onOpenCodeFile}
-                  onNavigateAnchor={onNavigateAnchor}
-                  githubRepo={githubRepo}
-                  repoHost={repoHost}
-                />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIdx) => (
-            <tr key={rowIdx} className="border-b border-border/50 hover:bg-muted/20">
-              {row.map((cell, cellIdx) => (
-                <td key={cellIdx} className="px-3 py-2 text-foreground/80">
+      {...sourceLineAttrs(block)}>
+      <div className='overflow-x-auto'>
+        <table className='min-w-full border-collapse text-sm [overflow-wrap:normal]'>
+          <thead>
+            <tr className='border-b border-border'>
+              {headers.map((header, i) => (
+                <th
+                  key={i}
+                  className='px-3 py-2 text-left font-semibold text-foreground/90 bg-muted/30'>
                   <InlineMarkdown
                     imageBaseDir={imageBaseDir}
                     onImageClick={onImageClick}
-                    text={cell}
+                    text={header}
                     onOpenLinkedDoc={onOpenLinkedDoc}
                     onOpenCodeFile={onOpenCodeFile}
                     onNavigateAnchor={onNavigateAnchor}
                     githubRepo={githubRepo}
                     repoHost={repoHost}
                   />
-                </td>
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIdx) => (
+              <tr key={rowIdx} className='border-b border-border/50 hover:bg-muted/20'>
+                {row.map((cell, cellIdx) => (
+                  <td key={cellIdx} className='px-3 py-2 text-foreground/80'>
+                    <InlineMarkdown
+                      imageBaseDir={imageBaseDir}
+                      onImageClick={onImageClick}
+                      text={cell}
+                      onOpenLinkedDoc={onOpenLinkedDoc}
+                      onOpenCodeFile={onOpenCodeFile}
+                      onNavigateAnchor={onNavigateAnchor}
+                      githubRepo={githubRepo}
+                      repoHost={repoHost}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

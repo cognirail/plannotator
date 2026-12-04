@@ -10,10 +10,17 @@
  * shape before it runs anything.
  */
 
-import { classifyForgeHost, FORGE_SPECS, gitlabHostsSnapshot, normalizeForgeHost, readGitlabShortMr, type ForgePlatform } from "./forge-refs";
-import type { Problem } from "./problem";
+import {
+  classifyForgeHost,
+  FORGE_SPECS,
+  gitlabHostsSnapshot,
+  normalizeForgeHost,
+  readGitlabShortMr,
+  type ForgePlatform,
+} from './forge-refs';
+import type { Problem } from './problem';
 
-export type { ForgePlatform } from "./forge-refs";
+export type { ForgePlatform } from './forge-refs';
 
 /**
  * One issue or pull/merge request, as a link names it. On GitHub `kind` is a
@@ -28,7 +35,7 @@ export interface ForgeRef {
   owner: string;
   repo: string;
   number: number;
-  kind: "issue" | "pull";
+  kind: 'issue' | 'pull';
 }
 
 const NAME = /^[A-Za-z0-9_.-]{1,100}$/;
@@ -49,29 +56,41 @@ export function parseForgeRefUrl(href: string): ForgeRef | null {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.username || url.password) return null;
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    return null;
+  }
   const forge = forgeOfUrl(url);
-  if (!forge) return null;
+  if (!forge) {
+    return null;
+  }
   const { host, platform } = forge;
-  const parts = url.pathname.split("/").filter(Boolean);
+  const parts = url.pathname.split('/').filter(Boolean);
   let owner: string;
   let repo: string | undefined;
   let kindPart: string | undefined;
   let num: string | undefined;
-  if (platform !== "gitlab") {
+  if (platform !== 'gitlab') {
     [owner, repo, kindPart, num] = parts as [string, string?, string?, string?];
   } else {
-    const dash = parts.indexOf("-");
-    if (dash < 2) return null;
-    owner = parts.slice(0, dash - 1).join("/");
+    const dash = parts.indexOf('-');
+    if (dash < 2) {
+      return null;
+    }
+    owner = parts.slice(0, dash - 1).join('/');
     repo = parts[dash - 1];
     kindPart = parts[dash + 1];
     num = parts[dash + 2];
   }
-  if (!owner || !repo || !kindPart || !num || !NUMBER.test(num)) return null;
-  if (!owner.split("/").every((p) => NAME.test(p)) || !NAME.test(repo)) return null;
+  if (!owner || !repo || !kindPart || !num || !NUMBER.test(num)) {
+    return null;
+  }
+  if (!owner.split('/').every((p) => NAME.test(p)) || !NAME.test(repo)) {
+    return null;
+  }
   const kind = refKindOf(platform, kindPart);
-  if (!kind) return null;
+  if (!kind) {
+    return null;
+  }
   return { platform, host, owner, repo, number: Number(num), kind };
 }
 
@@ -83,37 +102,58 @@ export function parseForgeRefUrl(href: string): ForgeRef | null {
  */
 export function webForgeHost(hostname: string): string | null {
   const h = hostname.toLowerCase();
-  if (!/^[a-z0-9.-]+$/.test(h) || !h.includes(".")) return null;
-  if (/^(github\.com|gitlab\.com|bitbucket\.org)[.-]/.test(h)) return null;
+  if (!/^[a-z0-9.-]+$/.test(h) || !h.includes('.')) {
+    return null;
+  }
+  if (/^(github\.com|gitlab\.com|bitbucket\.org)[.-]/.test(h)) {
+    return null;
+  }
   return h;
 }
 
-const PUBLIC_FORGE_HOSTS: Readonly<Record<ForgePlatform, string>> = { github: "github.com", gitlab: "gitlab.com", bitbucket: "bitbucket.org" };
-const GITLAB_REF_PATHS = new Set(["merge_requests", "issues", "work_items"]);
+const PUBLIC_FORGE_HOSTS: Readonly<Record<ForgePlatform, string>> = {
+  github: 'github.com',
+  gitlab: 'gitlab.com',
+  bitbucket: 'bitbucket.org',
+};
+const GITLAB_REF_PATHS = new Set(['merge_requests', 'issues', 'work_items']);
 
 export function forgeOfUrl(url: URL): { host: string; platform: ForgePlatform } | null {
   const name = webForgeHost(url.hostname);
-  if (!name) return null;
-  if (url.port && Object.values(PUBLIC_FORGE_HOSTS).includes(name)) return null;
+  if (!name) {
+    return null;
+  }
+  if (url.port && Object.values(PUBLIC_FORGE_HOSTS).includes(name)) {
+    return null;
+  }
   const host = url.port ? `${name}:${url.port}` : name;
-  const parts = url.pathname.split("/").filter(Boolean);
-  const dash = parts.indexOf("-");
-  const platform = classifyForgeHost(host) ?? (dash >= 2 && GITLAB_REF_PATHS.has(parts[dash + 1] ?? "") ? "gitlab" : null);
+  const parts = url.pathname.split('/').filter(Boolean);
+  const dash = parts.indexOf('-');
+  const platform =
+    classifyForgeHost(host) ??
+    (dash >= 2 && GITLAB_REF_PATHS.has(parts[dash + 1] ?? '') ? 'gitlab' : null);
   return platform ? { host, platform } : null;
 }
 
-export function forgeHostTrusted(ref: Pick<ForgeRef, "platform" | "host">, signedIn: ReadonlySet<string>): boolean {
+export function forgeHostTrusted(
+  ref: Pick<ForgeRef, 'platform' | 'host'>,
+  signedIn: ReadonlySet<string>,
+): boolean {
   return ref.host === PUBLIC_FORGE_HOSTS[ref.platform] || signedIn.has(ref.host);
 }
 
-function refKindOf(platform: ForgePlatform, part: string): ForgeRef["kind"] | null {
+function refKindOf(platform: ForgePlatform, part: string): ForgeRef['kind'] | null {
   switch (platform) {
-    case "github":
-      return part === "issues" ? "issue" : part === "pull" || part === "pulls" ? "pull" : null;
-    case "gitlab":
-      return part === "issues" || part === "work_items" ? "issue" : part === "merge_requests" ? "pull" : null;
-    case "bitbucket":
-      return part === "issues" ? "issue" : part === "pull-requests" ? "pull" : null;
+    case 'github':
+      return part === 'issues' ? 'issue' : part === 'pull' || part === 'pulls' ? 'pull' : null;
+    case 'gitlab':
+      return part === 'issues' || part === 'work_items'
+        ? 'issue'
+        : part === 'merge_requests'
+          ? 'pull'
+          : null;
+    case 'bitbucket':
+      return part === 'issues' ? 'issue' : part === 'pull-requests' ? 'pull' : null;
   }
 }
 
@@ -122,14 +162,18 @@ function refKindOf(platform: ForgePlatform, part: string): ForgeRef["kind"] | nu
  * GitLab and Bitbucket number them apart (`:pull`, `:issue`). A ref card provider's ref (the Inbox's Linear issues, ui
  * `utils/refCardProviders`) names a platform with no spec here: no kind in its key.
  */
-export function forgeRefKey(ref: Pick<ForgeRef, "platform" | "host" | "owner" | "repo" | "number" | "kind">): string {
-  const kind = (FORGE_SPECS as Partial<typeof FORGE_SPECS>)[ref.platform]?.numbersByKind ? `:${ref.kind}` : "";
+export function forgeRefKey(
+  ref: Pick<ForgeRef, 'platform' | 'host' | 'owner' | 'repo' | 'number' | 'kind'>,
+): string {
+  const kind = (FORGE_SPECS as Partial<typeof FORGE_SPECS>)[ref.platform]?.numbersByKind
+    ? `:${ref.kind}`
+    : '';
   return `${ref.host}/${ref.owner}/${ref.repo}#${ref.number}${kind}`.toLowerCase();
 }
 
 /** How the forge itself writes the number: `!7` for a GitLab merge request, `#7` otherwise. */
-export function forgeRefLabel(ref: Pick<ForgeRef, "platform" | "kind" | "number">): string {
-  return `${ref.kind === "pull" ? FORGE_SPECS[ref.platform].pullMark : "#"}${ref.number}`;
+export function forgeRefLabel(ref: Pick<ForgeRef, 'platform' | 'kind' | 'number'>): string {
+  return `${ref.kind === 'pull' ? FORGE_SPECS[ref.platform].pullMark : '#'}${ref.number}`;
 }
 
 export interface ForgeRefPerson {
@@ -147,13 +191,13 @@ export interface ForgeRefLabel {
 export interface ForgeRefLinked {
   number: number;
   title: string;
-  state: "open" | "closed" | "merged";
+  state: 'open' | 'closed' | 'merged';
   url: string;
 }
 
 export interface ForgeRefChecks {
   /** The overall verdict; null when the forge reported none. */
-  state: "success" | "failure" | "pending" | null;
+  state: 'success' | 'failure' | 'pending' | null;
   passed: number;
   failed: number;
   pending: number;
@@ -163,14 +207,14 @@ export interface ForgeRefChecks {
 /** What the card shows. Text fields are untrusted (written by anyone who can comment on the repo). */
 export interface ForgeRefCardData {
   platform: ForgePlatform;
-  kind: "issue" | "pull";
+  kind: 'issue' | 'pull';
   /** `owner/repo`, or a GitLab project's full path. */
   repo: string;
   number: number;
   url: string;
   title: string;
   /** Issue: open | completed | not_planned | closed. Pull/merge request: open | draft | merged | closed. */
-  state: "open" | "draft" | "merged" | "closed" | "completed" | "not_planned";
+  state: 'open' | 'draft' | 'merged' | 'closed' | 'completed' | 'not_planned';
   author: ForgeRefPerson | null;
   createdAt: string;
   updatedAt: string;
@@ -192,7 +236,7 @@ export interface ForgeRefCardData {
     additions: number;
     deletions: number;
     files: number;
-    review: "approved" | "changes_requested" | "review_required" | null;
+    review: 'approved' | 'changes_requested' | 'review_required' | null;
     /** GitHub: the head commit's checks. GitLab: the head pipeline's jobs. Bitbucket: the head commit's build statuses. */
     checks: ForgeRefChecks | null;
   };
@@ -200,17 +244,17 @@ export interface ForgeRefCardData {
 
 export type ForgeRefCardError =
   /** No forge CLI (gh, glab) on this computer. */
-  | "cli_missing"
+  | 'cli_missing'
   /** The CLI is not signed in to that host. */
-  | "signed_out"
+  | 'signed_out'
   /** No signed-in account can see it (private, or the number is wrong). */
-  | "not_found"
+  | 'not_found'
   /** Rate limited: try later. */
-  | "rate_limited"
+  | 'rate_limited'
   /** A host this computer does not fetch from: the card is not shown. */
-  | "unsupported"
+  | 'unsupported'
   /** Anything else (offline, a timeout). */
-  | "unavailable";
+  | 'unavailable';
 
 export type ForgeRefCardResult =
   | { ok: true; data: ForgeRefCardData; fetchedAt: number }
@@ -242,15 +286,35 @@ export function parseForgePullRef(text: string, projectHost?: string | null): Fo
   const value = text.trim();
   if (/^https:\/\//i.test(value)) {
     const ref = parseForgeRefUrl(value);
-    return ref && ref.kind === "pull" ? ref : null;
+    return ref && ref.kind === 'pull' ? ref : null;
   }
   const github = SHORT_GITHUB_PULL.exec(value);
-  if (github && github[1] !== "." && github[1] !== ".." && github[2] !== "." && github[2] !== "..") {
-    return { platform: "github", host: "github.com", owner: github[1]!, repo: github[2]!, number: Number(github[3]), kind: "pull" };
+  if (
+    github &&
+    github[1] !== '.' &&
+    github[1] !== '..' &&
+    github[2] !== '.' &&
+    github[2] !== '..'
+  ) {
+    return {
+      platform: 'github',
+      host: 'github.com',
+      owner: github[1]!,
+      repo: github[2]!,
+      number: Number(github[3]),
+      kind: 'pull',
+    };
   }
   const gitlab = readGitlabShortMr(value);
   if (gitlab) {
-    return { platform: "gitlab", host: shortGitlabHost(projectHost), owner: gitlab.namespace, repo: gitlab.project, number: gitlab.number, kind: "pull" };
+    return {
+      platform: 'gitlab',
+      host: shortGitlabHost(projectHost),
+      owner: gitlab.namespace,
+      repo: gitlab.project,
+      number: gitlab.number,
+      kind: 'pull',
+    };
   }
   return null;
 }
@@ -263,16 +327,24 @@ export function parseForgePullRef(text: string, projectHost?: string | null): Fo
  */
 function shortGitlabHost(projectHost: string | null | undefined): string {
   const host = normalizeForgeHost(projectHost);
-  if (!host) return "gitlab.com";
+  if (!host) {
+    return 'gitlab.com';
+  }
   const platform = classifyForgeHost(host);
-  if (platform === "github" || platform === "bitbucket") return "gitlab.com";
-  if (platform === "gitlab") return host;
+  if (platform === 'github' || platform === 'bitbucket') {
+    return 'gitlab.com';
+  }
+  if (platform === 'gitlab') {
+    return host;
+  }
   const withPort = [...gitlabHostsSnapshot()].filter((known) => known.startsWith(`${host}:`));
   return withPort.length === 1 ? withPort[0]! : host;
 }
 
 /** A pull or merge request's web address. */
-export function forgePullUrl(ref: Pick<ForgeRef, "platform" | "host" | "owner" | "repo" | "number">): string {
+export function forgePullUrl(
+  ref: Pick<ForgeRef, 'platform' | 'host' | 'owner' | 'repo' | 'number'>,
+): string {
   return `https://${ref.host}/${ref.owner}/${ref.repo}/${FORGE_SPECS[ref.platform].pullPath}/${ref.number}`;
 }
 
@@ -281,9 +353,15 @@ export function forgePullUrl(ref: Pick<ForgeRef, "platform" | "host" | "owner" |
  * github.com, `group/project!45` on gitlab.com, the URL on any other host
  * and on Bitbucket (the short forms name only those two).
  */
-export function forgePullRefText(ref: Pick<ForgeRef, "platform" | "host" | "owner" | "repo" | "number">): string {
-  if (ref.platform === "github" && ref.host === "github.com") return `${ref.owner}/${ref.repo}#${ref.number}`;
-  if (ref.platform === "gitlab" && ref.host === "gitlab.com") return `${ref.owner}/${ref.repo}!${ref.number}`;
+export function forgePullRefText(
+  ref: Pick<ForgeRef, 'platform' | 'host' | 'owner' | 'repo' | 'number'>,
+): string {
+  if (ref.platform === 'github' && ref.host === 'github.com') {
+    return `${ref.owner}/${ref.repo}#${ref.number}`;
+  }
+  if (ref.platform === 'gitlab' && ref.host === 'gitlab.com') {
+    return `${ref.owner}/${ref.repo}!${ref.number}`;
+  }
   return forgePullUrl(ref);
 }
 
@@ -292,7 +370,11 @@ export function forgePullRefText(ref: Pick<ForgeRef, "platform" | "host" | "owne
  * github.com and gitlab.com (`gitlab.example.dev/group/project!45`). Never the URL: that is `forgePullRefText`'s, for
  * what an agent writes back.
  */
-export function forgePullRefShort(ref: Pick<ForgeRef, "platform" | "host" | "owner" | "repo" | "number">): string {
-  const text = `${ref.owner}/${ref.repo}${ref.platform === "gitlab" ? "!" : "#"}${ref.number}`;
-  return ref.host === (ref.platform === "gitlab" ? "gitlab.com" : "github.com") ? text : `${ref.host}/${text}`;
+export function forgePullRefShort(
+  ref: Pick<ForgeRef, 'platform' | 'host' | 'owner' | 'repo' | 'number'>,
+): string {
+  const text = `${ref.owner}/${ref.repo}${ref.platform === 'gitlab' ? '!' : '#'}${ref.number}`;
+  return ref.host === (ref.platform === 'gitlab' ? 'gitlab.com' : 'github.com')
+    ? text
+    : `${ref.host}/${text}`;
 }

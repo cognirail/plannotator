@@ -27,8 +27,12 @@ function installBackend(seed: Record<string, string> = {}): Map<string, string> 
   const values = new Map(Object.entries(seed));
   setStorageBackend({
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
   });
   return values;
 }
@@ -38,7 +42,7 @@ afterEach(() => {
 });
 
 describe('documentTextSize setting', () => {
-  test('nothing stored reads as unset, and the default is today\'s 15 px body text', () => {
+  test("nothing stored reads as unset, and the default is today's 15 px body text", () => {
     installBackend();
     expect(SETTINGS.documentTextSize.fromCookie()).toBeUndefined();
     installBackend({ [KEY]: '' });
@@ -110,8 +114,10 @@ describe.if(hasDom)('applyDocumentTextSize', () => {
 
 describe('the stylesheet', () => {
   test('every rule that reads the scale is gated on the attribute, so the default page is unchanged', () => {
-    const css = readFileSync(join(import.meta.dir, '..', 'theme.css'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const css = readFileSync(join(import.meta.dir, '..', 'theme.css'), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
     const rules = css.split('}').filter((rule) => rule.includes(DOCUMENT_TEXT_SCALE_PROPERTY));
     expect(rules.length).toBeGreaterThan(0);
     for (const rule of rules) {

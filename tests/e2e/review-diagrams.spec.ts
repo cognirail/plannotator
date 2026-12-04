@@ -112,8 +112,12 @@ async function review(after: string) {
     PLANNOTATOR_GIT_REMOTE_CHECK: '0',
   };
   const child: ChildProcess = spawn(binary, ['review'], { env, cwd, stdio: 'ignore' });
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
@@ -135,7 +139,12 @@ async function review(after: string) {
 /** Answers requests for the diagram engine file named `name` with a 404 while
  * `failing()` says so (by default only the first), then lets them through;
  * records each URL asked for (query included). */
-async function failEngineFile(page: Page, name: 'engine' | 'mermaid', asked: string[], failing?: () => boolean) {
+async function failEngineFile(
+  page: Page,
+  name: 'engine' | 'mermaid',
+  asked: string[],
+  failing?: () => boolean,
+) {
   await page.route(
     (u) => u.pathname.startsWith(`/assets/diagram-engine/${name}-`),
     async (route) => {
@@ -185,7 +194,10 @@ async function open(
     if ((await page.locator('.fixed.inset-0').count()) === 0) break;
     await page.keyboard.press('Escape');
   }
-  await page.locator('[data-review-sidebar] [data-item-type="file"][title$="doc.md"]').first().click();
+  await page
+    .locator('[data-review-sidebar] [data-item-type="file"][title$="doc.md"]')
+    .first()
+    .click();
   return { context, page, engineRequests };
 }
 
@@ -207,15 +219,26 @@ test.afterAll(async () => {
 test('Read view draws both diagrams, loading the engine and the Graphviz runtime once, and no Mermaid runtime', async () => {
   const session = await review(ARCHITECTURE);
   try {
-    const advert = ((await (await fetch(new URL('/api/diff', session.url))).json()) as { diagramEngine?: Record<string, string> }).diagramEngine;
+    const advert = (
+      (await (await fetch(new URL('/api/diff', session.url))).json()) as {
+        diagramEngine?: Record<string, string>;
+      }
+    ).diagramEngine;
     expect(Object.keys(advert ?? {}).sort()).toEqual(['engine', 'graphviz', 'mermaid']);
     // The page itself carries no diagram runtime.
     const html = await (await fetch(session.url)).text();
-    expect({ mermaid: html.includes('flowchart-v2'), graphviz: html.includes('viz_set_y_invert') }).toEqual({ mermaid: false, graphviz: false });
+    expect({
+      mermaid: html.includes('flowchart-v2'),
+      graphviz: html.includes('viz_set_y_invert'),
+    }).toEqual({ mermaid: false, graphviz: false });
 
     const { context, page, engineRequests } = await open(browser, session.url, 'read');
-    const mermaid = page.locator('[data-diagram-block="mermaid"] [data-diagram-inline] svg').first();
-    const graphviz = page.locator('[data-diagram-block="graphviz"] [data-diagram-inline] svg').first();
+    const mermaid = page
+      .locator('[data-diagram-block="mermaid"] [data-diagram-inline] svg')
+      .first();
+    const graphviz = page
+      .locator('[data-diagram-block="graphviz"] [data-diagram-inline] svg')
+      .first();
     await expect(mermaid).toBeVisible({ timeout: 30_000 });
     await expect(graphviz).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-diagram-block="mermaid"]').first()).toContainText('Reviewer');
@@ -227,7 +250,9 @@ test('Read view draws both diagrams, loading the engine and the Graphviz runtime
     // engine draws the Mermaid fence with Pele, which it holds: the Mermaid
     // runtime file is fetched only for a fence that falls back to it.
     expect([...engineRequests].sort()).toEqual([advert!.engine, advert!.graphviz].sort());
-    await expect(page.locator('[data-diagram-block="mermaid"] [data-diagram-inline] svg.pele').first()).toBeVisible();
+    await expect(
+      page.locator('[data-diagram-block="mermaid"] [data-diagram-inline] svg.pele').first(),
+    ).toBeVisible();
     await context.close();
   } finally {
     await session.close();
@@ -238,8 +263,12 @@ test('Changes view draws the diagrams in the rendered diff', async () => {
   const session = await review(ARCHITECTURE);
   try {
     const { context, page } = await open(browser, session.url, 'changes');
-    await expect(page.locator('[data-diagram-block="mermaid"] [data-diagram-inline] svg').first()).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('[data-diagram-block="graphviz"] [data-diagram-inline] svg').first()).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.locator('[data-diagram-block="mermaid"] [data-diagram-inline] svg').first(),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.locator('[data-diagram-block="graphviz"] [data-diagram-inline] svg').first(),
+    ).toBeVisible({ timeout: 30_000 });
     await shot(page, 'changes-view');
     await context.close();
   } finally {
@@ -251,7 +280,9 @@ test('a review without diagrams, and the Source view, never request the engine',
   const plain = await review(PLAIN);
   try {
     const { context, page, engineRequests } = await open(browser, plain.url, 'read');
-    await expect(page.getByText('No diagrams here, just words.').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('No diagrams here, just words.').first()).toBeVisible({
+      timeout: 15_000,
+    });
     await page.waitForTimeout(1_500);
     expect(engineRequests).toEqual([]);
     await context.close();
@@ -279,8 +310,12 @@ test('Retry after a failed engine load fetches the engine again and draws the di
   try {
     const asked: string[] = [];
     let offline = true;
-    const { context, page } = await open(browser, session.url, 'read', (p) => failEngineFile(p, 'engine', asked, () => offline));
-    const retry = page.locator('[data-review-diagram="failed"] [data-review-diagram-note] button').first();
+    const { context, page } = await open(browser, session.url, 'read', (p) =>
+      failEngineFile(p, 'engine', asked, () => offline),
+    );
+    const retry = page
+      .locator('[data-review-diagram="failed"] [data-review-diagram-note] button')
+      .first();
     await expect(retry).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('pre > code', { hasText: 'flowchart LR' }).first()).toBeVisible();
     // Each failed try asked for a URL of its own (a repeat would never reach
@@ -292,7 +327,9 @@ test('Retry after a failed engine load fetches the engine again and draws the di
 
     offline = false;
     await retry.click();
-    await expect(page.locator('[data-diagram-block="mermaid"] [data-diagram-inline] svg').first()).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.locator('[data-diagram-block="mermaid"] [data-diagram-inline] svg').first(),
+    ).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-diagram-block="mermaid"]').first()).toContainText('Reviewer');
     expect(asked).toHaveLength(failedTries + 1);
     expect(asked.at(-1)).toBe(`${asked[0]}?r=${failedTries}`);
@@ -311,9 +348,13 @@ test('a failed Mermaid runtime load is fetched again under a new URL and draws',
   const session = await review(FALLS_BACK);
   try {
     const asked: string[] = [];
-    const { context, page } = await open(browser, session.url, 'read', (p) => failEngineFile(p, 'mermaid', asked));
+    const { context, page } = await open(browser, session.url, 'read', (p) =>
+      failEngineFile(p, 'mermaid', asked),
+    );
     const block = page.locator('[data-diagram-block="mermaid"]').first();
-    await expect(block.locator('[data-diagram-inline] [data-diagram-svg] > svg:not(.pele)').first()).toBeVisible({ timeout: 30_000 });
+    await expect(
+      block.locator('[data-diagram-inline] [data-diagram-svg] > svg:not(.pele)').first(),
+    ).toBeVisible({ timeout: 30_000 });
     await expect(block.getByRole('button', { name: 'Retry' })).toHaveCount(0);
     expect(asked).toHaveLength(2);
     expect(asked[0]).toMatch(/^\/assets\/diagram-engine\/mermaid-[^?]+\.js$/);

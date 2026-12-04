@@ -188,15 +188,25 @@ function parseEngine(value: unknown): AgentEngine {
 }
 
 function parseReviewEngine(value: unknown): ReviewEngine {
-  if (value === 'cursor') return 'cursor';
-  if (value === 'opencode') return 'opencode';
-  if (value === 'pi') return 'pi';
-  if (value === 'copilot') return 'copilot';
+  if (value === 'cursor') {
+    return 'cursor';
+  }
+  if (value === 'opencode') {
+    return 'opencode';
+  }
+  if (value === 'pi') {
+    return 'pi';
+  }
+  if (value === 'copilot') {
+    return 'copilot';
+  }
   return parseEngine(value);
 }
 
 function parseMode(value: unknown): AgentMode | undefined {
-  if (value === 'review' || value === 'guide') return value;
+  if (value === 'review' || value === 'guide') {
+    return value;
+  }
   return undefined;
 }
 
@@ -207,7 +217,8 @@ export function parseReviewProfileByEngine(parsed: {
   reviewProfileId?: unknown;
 }): Record<ReviewEngine, string> {
   const byEngine = parsed.reviewProfileByEngine as Record<string, unknown> | undefined;
-  const legacy = typeof parsed.reviewProfileId === 'string' ? parsed.reviewProfileId : BUILTIN_DEFAULT_PROFILE;
+  const legacy =
+    typeof parsed.reviewProfileId === 'string' ? parsed.reviewProfileId : BUILTIN_DEFAULT_PROFILE;
   const out = {} as Record<ReviewEngine, string>;
   for (const engine of REVIEW_ENGINES) {
     out[engine] = typeof byEngine?.[engine] === 'string' ? (byEngine[engine] as string) : legacy;
@@ -217,7 +228,9 @@ export function parseReviewProfileByEngine(parsed: {
 
 function readCookie(): AgentSettingsState {
   const raw = getItem(COOKIE_KEY);
-  if (!raw) return initialState;
+  if (!raw) {
+    return initialState;
+  }
   try {
     const parsed = JSON.parse(raw);
     return {
@@ -228,32 +241,51 @@ function readCookie(): AgentSettingsState {
       claude: parseModelSection(parsed.claude, DEFAULT_CLAUDE_MODEL),
       codex: parseModelSection(parsed.codex, DEFAULT_CODEX_MODEL),
       cursor: {
-        model: typeof parsed.cursor?.model === 'string' ? parsed.cursor.model : DEFAULT_CURSOR_MODEL,
+        model:
+          typeof parsed.cursor?.model === 'string' ? parsed.cursor.model : DEFAULT_CURSOR_MODEL,
       },
       opencode: {
-        model: typeof parsed.opencode?.model === 'string' ? parsed.opencode.model : DEFAULT_OPENCODE_MODEL,
+        model:
+          typeof parsed.opencode?.model === 'string'
+            ? parsed.opencode.model
+            : DEFAULT_OPENCODE_MODEL,
       },
       pi: {
         model: typeof parsed.pi?.model === 'string' ? parsed.pi.model : DEFAULT_PI_MODEL,
-        thinking: typeof parsed.pi?.thinking === 'string' ? parsed.pi.thinking : DEFAULT_PI_THINKING,
+        thinking:
+          typeof parsed.pi?.thinking === 'string' ? parsed.pi.thinking : DEFAULT_PI_THINKING,
       },
       copilot: {
-        model: typeof parsed.copilot?.model === 'string' ? parsed.copilot.model : DEFAULT_COPILOT_MODEL,
+        model:
+          typeof parsed.copilot?.model === 'string' ? parsed.copilot.model : DEFAULT_COPILOT_MODEL,
       },
       guideClaude: parseModelSection(parsed.guideClaude, DEFAULT_GUIDE_CLAUDE_MODEL),
       guideCodex: parseModelSection(parsed.guideCodex, DEFAULT_GUIDE_CODEX_MODEL),
       guideCursor: {
-        model: typeof parsed.guideCursor?.model === 'string' ? parsed.guideCursor.model : DEFAULT_GUIDE_CURSOR_MODEL,
+        model:
+          typeof parsed.guideCursor?.model === 'string'
+            ? parsed.guideCursor.model
+            : DEFAULT_GUIDE_CURSOR_MODEL,
       },
       guideOpencode: {
-        model: typeof parsed.guideOpencode?.model === 'string' ? parsed.guideOpencode.model : DEFAULT_GUIDE_OPENCODE_MODEL,
+        model:
+          typeof parsed.guideOpencode?.model === 'string'
+            ? parsed.guideOpencode.model
+            : DEFAULT_GUIDE_OPENCODE_MODEL,
       },
       guidePi: {
-        model: typeof parsed.guidePi?.model === 'string' ? parsed.guidePi.model : DEFAULT_GUIDE_PI_MODEL,
-        thinking: typeof parsed.guidePi?.thinking === 'string' ? parsed.guidePi.thinking : DEFAULT_GUIDE_PI_THINKING,
+        model:
+          typeof parsed.guidePi?.model === 'string' ? parsed.guidePi.model : DEFAULT_GUIDE_PI_MODEL,
+        thinking:
+          typeof parsed.guidePi?.thinking === 'string'
+            ? parsed.guidePi.thinking
+            : DEFAULT_GUIDE_PI_THINKING,
       },
       guideCopilot: {
-        model: typeof parsed.guideCopilot?.model === 'string' ? parsed.guideCopilot.model : DEFAULT_GUIDE_COPILOT_MODEL,
+        model:
+          typeof parsed.guideCopilot?.model === 'string'
+            ? parsed.guideCopilot.model
+            : DEFAULT_GUIDE_COPILOT_MODEL,
       },
     };
   } catch {
@@ -267,12 +299,20 @@ function readCookie(): AgentSettingsState {
  * time (the saved cookie is never rewritten), and only once the catalog has
  * settled — before that the saved pick is used as-is.
  */
-export function effectiveModel(catalog: ModelCatalog | undefined, saved: string, surfaceDefault: string): string {
+export function effectiveModel(
+  catalog: ModelCatalog | undefined,
+  saved: string,
+  surfaceDefault: string,
+): string {
   return catalog?.settled ? resolveModelChoice(saved, catalog.models, surfaceDefault) : saved;
 }
 
 /** The effort a launch uses: clamped to what the effective model accepts ('' = none). */
-export function effectiveEffort(catalog: ModelCatalog | undefined, model: string, effort: string): string {
+export function effectiveEffort(
+  catalog: ModelCatalog | undefined,
+  model: string,
+  effort: string,
+): string {
   return catalog?.settled ? resolveEffortChoice(effort, catalog.models, model) : effort;
 }
 
@@ -281,9 +321,18 @@ export function effectiveEffort(catalog: ModelCatalog | undefined, model: string
  * DIFFERENT model that replaced a stale saved pick (the fast choice was made
  * for the old model). A saved '' is "the tool's default", not a replacement.
  */
-export function effectiveFast(catalog: ModelCatalog | undefined, savedModel: string, model: string, fast: boolean): boolean {
-  if (!fast || !catalog?.settled) return fast;
-  if (savedModel && savedModel !== model) return false;
+export function effectiveFast(
+  catalog: ModelCatalog | undefined,
+  savedModel: string,
+  model: string,
+  fast: boolean,
+): boolean {
+  if (!fast || !catalog?.settled) {
+    return fast;
+  }
+  if (savedModel && savedModel !== model) {
+    return false;
+  }
   const entry = catalog.models.find((m) => m.id === model);
   return entry ? entry.fastMode === true : fast;
 }
@@ -323,11 +372,15 @@ export function useAgentSettings(catalogs?: ModelCatalogs) {
 
   useEffect(() => {
     const json = JSON.stringify(state);
-    if (json === lastSyncedJsonRef.current) return;
+    if (json === lastSyncedJsonRef.current) {
+      return;
+    }
     lastSyncedJsonRef.current = json;
     setItem(COOKIE_KEY, json);
     for (const listener of settingsListeners) {
-      if (listener !== ownListenerRef.current) listener(state);
+      if (listener !== ownListenerRef.current) {
+        listener(state);
+      }
     }
   }, [state]);
 
@@ -420,7 +473,8 @@ export function useAgentSettings(catalogs?: ModelCatalogs) {
         const replaced = !!cur.model && !!shown.model && shown.model !== cur.model;
         const model = replaced ? shown.model : cur.model;
         const prev =
-          cur.perModel[model] ?? (replaced ? { reasoning: shown.reasoning, fast: shown.fast } : defaults);
+          cur.perModel[model] ??
+          (replaced ? { reasoning: shown.reasoning, fast: shown.fast } : defaults);
         return {
           ...s,
           [section]: {
@@ -439,25 +493,65 @@ export function useAgentSettings(catalogs?: ModelCatalogs) {
   const claudeCatalog = catalogs?.claude;
   const codexCatalog = catalogs?.codex;
   const claudeModel = effectiveModel(claudeCatalog, state.claude.model, DEFAULT_CLAUDE_MODEL);
-  const claudeEffort = effectiveEffort(claudeCatalog, claudeModel, state.claude.perModel[state.claude.model]?.effort ?? DEFAULT_CLAUDE_EFFORT);
+  const claudeEffort = effectiveEffort(
+    claudeCatalog,
+    claudeModel,
+    state.claude.perModel[state.claude.model]?.effort ?? DEFAULT_CLAUDE_EFFORT,
+  );
   const codexModel = effectiveModel(codexCatalog, state.codex.model, DEFAULT_CODEX_MODEL);
-  const codexReasoning = effectiveEffort(codexCatalog, codexModel, state.codex.perModel[state.codex.model]?.reasoning ?? DEFAULT_CODEX_REASONING);
-  const codexFast = effectiveFast(codexCatalog, state.codex.model, codexModel, state.codex.perModel[state.codex.model]?.fast ?? DEFAULT_CODEX_FAST);
-  const guideClaudeModel = effectiveModel(claudeCatalog, state.guideClaude.model, DEFAULT_GUIDE_CLAUDE_MODEL);
-  const guideClaudeEffort = effectiveEffort(claudeCatalog, guideClaudeModel, state.guideClaude.perModel[state.guideClaude.model]?.effort ?? DEFAULT_GUIDE_CLAUDE_EFFORT);
-  const guideCodexModel = effectiveModel(codexCatalog, state.guideCodex.model, PREFERRED_GUIDE_CODEX_MODEL);
-  const guideCodexReasoning = effectiveEffort(codexCatalog, guideCodexModel, state.guideCodex.perModel[state.guideCodex.model]?.reasoning ?? DEFAULT_GUIDE_CODEX_REASONING);
+  const codexReasoning = effectiveEffort(
+    codexCatalog,
+    codexModel,
+    state.codex.perModel[state.codex.model]?.reasoning ?? DEFAULT_CODEX_REASONING,
+  );
+  const codexFast = effectiveFast(
+    codexCatalog,
+    state.codex.model,
+    codexModel,
+    state.codex.perModel[state.codex.model]?.fast ?? DEFAULT_CODEX_FAST,
+  );
+  const guideClaudeModel = effectiveModel(
+    claudeCatalog,
+    state.guideClaude.model,
+    DEFAULT_GUIDE_CLAUDE_MODEL,
+  );
+  const guideClaudeEffort = effectiveEffort(
+    claudeCatalog,
+    guideClaudeModel,
+    state.guideClaude.perModel[state.guideClaude.model]?.effort ?? DEFAULT_GUIDE_CLAUDE_EFFORT,
+  );
+  const guideCodexModel = effectiveModel(
+    codexCatalog,
+    state.guideCodex.model,
+    PREFERRED_GUIDE_CODEX_MODEL,
+  );
+  const guideCodexReasoning = effectiveEffort(
+    codexCatalog,
+    guideCodexModel,
+    state.guideCodex.perModel[state.guideCodex.model]?.reasoning ?? DEFAULT_GUIDE_CODEX_REASONING,
+  );
   // Guide offers no fast toggle; a re-key carries whatever is stored.
-  const guideCodexFast = state.guideCodex.perModel[state.guideCodex.model]?.fast ?? DEFAULT_CODEX_FAST;
+  const guideCodexFast =
+    state.guideCodex.perModel[state.guideCodex.model]?.fast ?? DEFAULT_CODEX_FAST;
 
   const setCodexReasoning = useCallback(
     (reasoning: string) =>
-      patchCodex('codex', { reasoning }, { reasoning: DEFAULT_CODEX_REASONING, fast: DEFAULT_CODEX_FAST }, { model: codexModel, reasoning: codexReasoning, fast: codexFast }),
+      patchCodex(
+        'codex',
+        { reasoning },
+        { reasoning: DEFAULT_CODEX_REASONING, fast: DEFAULT_CODEX_FAST },
+        { model: codexModel, reasoning: codexReasoning, fast: codexFast },
+      ),
     [patchCodex, codexModel, codexReasoning, codexFast],
   );
   const setCodexFast = useCallback(
     (fast: boolean) =>
-      patchCodex('codex', { fast }, { reasoning: DEFAULT_CODEX_REASONING, fast: DEFAULT_CODEX_FAST }, { model: codexModel, reasoning: codexReasoning, fast: codexFast }),
+      patchCodex(
+        'codex',
+        { fast },
+        { reasoning: DEFAULT_CODEX_REASONING, fast: DEFAULT_CODEX_FAST },
+        { model: codexModel, reasoning: codexReasoning, fast: codexFast },
+      ),
     [patchCodex, codexModel, codexReasoning, codexFast],
   );
 
@@ -476,7 +570,12 @@ export function useAgentSettings(catalogs?: ModelCatalogs) {
 
   const setGuideCodexReasoning = useCallback(
     (reasoning: string) =>
-      patchCodex('guideCodex', { reasoning }, { reasoning: DEFAULT_GUIDE_CODEX_REASONING, fast: DEFAULT_CODEX_FAST }, { model: guideCodexModel, reasoning: guideCodexReasoning, fast: guideCodexFast }),
+      patchCodex(
+        'guideCodex',
+        { reasoning },
+        { reasoning: DEFAULT_GUIDE_CODEX_REASONING, fast: DEFAULT_CODEX_FAST },
+        { model: guideCodexModel, reasoning: guideCodexReasoning, fast: guideCodexFast },
+      ),
     [patchCodex, guideCodexModel, guideCodexReasoning, guideCodexFast],
   );
 

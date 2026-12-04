@@ -21,11 +21,15 @@ import { BRIDGE_PROTOCOL_VERSION, BRIDGE_SCRIPT } from './bridge-script';
 const hasDom = typeof document !== 'undefined';
 const htmlViewerModule = hasDom ? await import('./HtmlViewer') : null;
 
-const mountedRoots: Array<{ unmount: () => void }> = [];
+const mountedRoots: { unmount: () => void }[] = [];
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => {
-    for (const root of mountedRoots.splice(0)) root.unmount();
+    for (const root of mountedRoots.splice(0)) {
+      root.unmount();
+    }
   });
   document.body.replaceChildren();
 });
@@ -44,7 +48,9 @@ const kept: Annotation = {
 };
 
 describe.if(hasDom)('HtmlViewer reopenComment', () => {
-  async function mount(options: { ready?: boolean; readOnly?: boolean; onHostDraft?: (draft: unknown) => void } = {}) {
+  async function mount(
+    options: { ready?: boolean; readOnly?: boolean; onHostDraft?: (draft: unknown) => void } = {},
+  ) {
     const HtmlViewer = htmlViewerModule!.HtmlViewer;
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -56,30 +62,39 @@ describe.if(hasDom)('HtmlViewer reopenComment', () => {
       root.render(
         <HtmlViewer
           ref={handle}
-          rawHtml="<html><body><p>Pinpoint target</p></body></html>"
+          rawHtml='<html><body><p>Pinpoint target</p></body></html>'
           annotations={[]}
           onAddAnnotation={(ann) => added.push(ann)}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="pinpoint"
+          mode='selection'
+          inputMethod='pinpoint'
           readOnly={options.readOnly}
           {...(options.onHostDraft ? { onHostDraft: options.onHostDraft as never } : {})}
         />,
       );
     });
     const iframe = host.querySelector<HTMLIFrameElement>('iframe');
-    if (!iframe?.contentWindow) throw new Error('HTML iframe missing');
-    const posted: Array<Record<string, unknown>> = [];
-    (iframe.contentWindow as unknown as { postMessage: (data: unknown) => void }).postMessage = (data: unknown) => {
-      if (data && typeof data === 'object') posted.push(data as Record<string, unknown>);
+    if (!iframe?.contentWindow) {
+      throw new Error('HTML iframe missing');
+    }
+    const posted: Record<string, unknown>[] = [];
+    (iframe.contentWindow as unknown as { postMessage: (data: unknown) => void }).postMessage = (
+      data: unknown,
+    ) => {
+      if (data && typeof data === 'object') {
+        posted.push(data as Record<string, unknown>);
+      }
     };
     const fromBridge = (data: Record<string, unknown>) =>
       act(async () => {
         window.dispatchEvent(new MessageEvent('message', { source: iframe.contentWindow, data }));
       });
-    const ready = () => fromBridge({ type: 'plannotator-bridge-ready', protocolVersion: BRIDGE_PROTOCOL_VERSION });
-    if (options.ready !== false) await ready();
+    const ready = () =>
+      fromBridge({ type: 'plannotator-bridge-ready', protocolVersion: BRIDGE_PROTOCOL_VERSION });
+    if (options.ready !== false) {
+      await ready();
+    }
     const restores = () => posted.filter((m) => m.type === 'plannotator-bridge-restore-draft');
     return { handle, added, posted, restores, fromBridge, ready };
   }
@@ -93,7 +108,8 @@ describe.if(hasDom)('HtmlViewer reopenComment', () => {
     targetKey: 'ht-1',
     restoreId,
   });
-  const composerText = () => document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')?.value;
+  const composerText = () =>
+    document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')?.value;
 
   // Failure to catch: a kept comment that never comes back, or comes back empty.
   test('a pin comes back: the bridge is asked by anchor, and its answer opens the composer holding the words', async () => {
@@ -114,7 +130,12 @@ describe.if(hasDom)('HtmlViewer reopenComment', () => {
     expect(handle.current!.reopenComment!(selection)).toBe(true);
     expect('anchor' in restores()[0]!).toBe(false);
     expect(restores()[0]!.text).toBe('Pinpoint');
-    await fromBridge({ type: 'plannotator-bridge-selection', text: 'Pinpoint', rect: { top: 1, left: 1, width: 40, height: 12 }, restoreId: restores()[0]!.id });
+    await fromBridge({
+      type: 'plannotator-bridge-selection',
+      text: 'Pinpoint',
+      rect: { top: 1, left: 1, width: 40, height: 12 },
+      restoreId: restores()[0]!.id,
+    });
     expect(composerText()).toBe('Words not saved yet');
     expect(document.querySelector('.annotation-toolbar')).toBeNull();
   });
@@ -171,17 +192,28 @@ describe.if(hasDom)('HtmlViewer reopenComment', () => {
     expect(readOnly.handle.current!.reopenComment!(kept)).toBe(false);
     expect(readOnly.restores()).toHaveLength(0);
     const viewer = await mount();
-    expect(viewer.handle.current!.reopenComment!({ ...kept, type: AnnotationType.GLOBAL_COMMENT })).toBe(false);
-    expect(viewer.handle.current!.reopenComment!({ ...kept, htmlAnchor: undefined, originalText: '' })).toBe(false);
+    expect(
+      viewer.handle.current!.reopenComment!({ ...kept, type: AnnotationType.GLOBAL_COMMENT }),
+    ).toBe(false);
+    expect(
+      viewer.handle.current!.reopenComment!({ ...kept, htmlAnchor: undefined, originalText: '' }),
+    ).toBe(false);
     expect(viewer.restores()).toHaveLength(0);
   });
 
   // Failure to catch: a host that composes (a phone) getting a "selection" draft it would not open.
   test('a host that composes is handed the draft to compose', async () => {
-    const drafts: Array<{ intent: string; annotation: Annotation }> = [];
-    const { handle, restores, fromBridge } = await mount({ onHostDraft: (draft) => draft && drafts.push(draft as never) });
+    const drafts: { intent: string; annotation: Annotation }[] = [];
+    const { handle, restores, fromBridge } = await mount({
+      onHostDraft: (draft) => draft && drafts.push(draft as never),
+    });
     handle.current!.reopenComment!({ ...kept, htmlAnchor: undefined });
-    await fromBridge({ type: 'plannotator-bridge-selection', text: 'Pinpoint target', rect: { top: 1, left: 1, width: 40, height: 12 }, restoreId: restores()[0]!.id });
+    await fromBridge({
+      type: 'plannotator-bridge-selection',
+      text: 'Pinpoint target',
+      rect: { top: 1, left: 1, width: 40, height: 12 },
+      restoreId: restores()[0]!.id,
+    });
     expect(drafts.map((d) => d.intent)).toEqual(['compose']);
     expect(document.querySelector('[data-comment-popover]')).toBeNull();
   });
@@ -189,22 +221,32 @@ describe.if(hasDom)('HtmlViewer reopenComment', () => {
 
 function extractFunction(name: string): string {
   const start = BRIDGE_SCRIPT.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error(`bridge no longer defines ${name}`);
+  if (start < 0) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   let depth = 0;
   for (let i = BRIDGE_SCRIPT.indexOf('{', start); i < BRIDGE_SCRIPT.length; i += 1) {
-    if (BRIDGE_SCRIPT[i] === '{') depth += 1;
-    else if (BRIDGE_SCRIPT[i] === '}') {
+    if (BRIDGE_SCRIPT[i] === '{') {
+      depth += 1;
+    } else if (BRIDGE_SCRIPT[i] === '}') {
       depth -= 1;
-      if (depth === 0) return BRIDGE_SCRIPT.slice(start, i + 1);
+      if (depth === 0) {
+        return BRIDGE_SCRIPT.slice(start, i + 1);
+      }
     }
   }
   throw new Error(`unbalanced braces around ${name}`);
 }
 
 /** The shipped restoreDraft with fakes for what it calls. */
-function bridgeRestore(world: { element: unknown; range: unknown; annotate: boolean; select: boolean }) {
-  const calls: Array<{ fn: string; args: unknown[]; restoreId: unknown }> = [];
-  const posted: Array<Record<string, unknown>> = [];
+function bridgeRestore(world: {
+  element: unknown;
+  range: unknown;
+  annotate: boolean;
+  select: boolean;
+}) {
+  const calls: { fn: string; args: unknown[]; restoreId: unknown }[] = [];
+  const posted: Record<string, unknown>[] = [];
   const make = new Function(
     'world',
     'calls',
@@ -220,7 +262,11 @@ function bridgeRestore(world: { element: unknown; range: unknown; annotate: bool
      ${extractFunction('restoreDraft')}
      return { restoreDraft: restoreDraft, id: function () { return restoreDraftId; } };`,
   );
-  return { api: make(world, calls, posted) as { restoreDraft: (data: unknown) => void; id: () => unknown }, calls, posted };
+  return {
+    api: make(world, calls, posted) as { restoreDraft: (data: unknown) => void; id: () => unknown },
+    calls,
+    posted,
+  };
 }
 
 describe('the bridge answering restore-draft', () => {
@@ -228,8 +274,17 @@ describe('the bridge answering restore-draft', () => {
 
   // Failure to catch: the pin coming back at another spot of the element, or without the id the host waits for.
   test('an anchor that resolves is pinned again at its point, under the request id', () => {
-    const { api, calls, posted } = bridgeRestore({ element, range: null, annotate: true, select: false });
-    api.restoreDraft({ id: 'r1', anchor: { ...anchor, point: { x: 0.25, y: 0.5 } }, text: 'Pinpoint target' });
+    const { api, calls, posted } = bridgeRestore({
+      element,
+      range: null,
+      annotate: true,
+      select: false,
+    });
+    api.restoreDraft({
+      id: 'r1',
+      anchor: { ...anchor, point: { x: 0.25, y: 0.5 } },
+      text: 'Pinpoint target',
+    });
     const pinned = calls.find((c) => c.fn === 'annotate')!;
     expect(pinned.args).toEqual([element, true, { x: 150, y: 60 }]);
     expect(pinned.restoreId).toBe('r1');
@@ -240,7 +295,12 @@ describe('the bridge answering restore-draft', () => {
   // Failure to catch: an element replaced on the page losing a comment its words could still find.
   test('an anchor that no longer resolves falls back to selecting the words', () => {
     const range = { fake: true };
-    const { api, calls, posted } = bridgeRestore({ element: null, range, annotate: false, select: true });
+    const { api, calls, posted } = bridgeRestore({
+      element: null,
+      range,
+      annotate: false,
+      select: true,
+    });
     api.restoreDraft({ id: 'r2', anchor, text: 'Pinpoint target' });
     expect(calls.map((c) => c.fn)).toEqual(['resolve', 'find', 'addRange', 'select']);
     expect(calls.find((c) => c.fn === 'select')!.restoreId).toBe('r2');
@@ -249,7 +309,12 @@ describe('the bridge answering restore-draft', () => {
 
   // Failure to catch: the host waiting forever when nothing is there.
   test('nothing found says so', () => {
-    const { api, posted } = bridgeRestore({ element: null, range: null, annotate: false, select: false });
+    const { api, posted } = bridgeRestore({
+      element: null,
+      range: null,
+      annotate: false,
+      select: false,
+    });
     api.restoreDraft({ id: 'r3', anchor, text: 'Gone' });
     expect(posted).toEqual([{ type: 'plannotator-bridge-restore-draft-missing', id: 'r3' }]);
     api.restoreDraft({ text: 'no id' });

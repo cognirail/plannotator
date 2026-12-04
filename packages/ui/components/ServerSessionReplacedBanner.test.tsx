@@ -34,38 +34,52 @@ async function mount(onReload: () => void) {
 }
 
 function conflict(code: string): Response {
-  return new Response(JSON.stringify({ code, error: 'x' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify({ code, error: 'x' }), {
+    status: 409,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 describe('ServerSessionReplacedBanner', () => {
   afterEach(async () => {
-    if (root) await act(async () => root?.unmount());
+    if (root) {
+      await act(async () => root?.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
     __resetServerSessionForTests();
-    if (hasDom) document.body.replaceChildren();
+    if (hasDom) {
+      document.body.replaceChildren();
+    }
   });
 
-  test.skipIf(!hasDom)('a session_mismatch refusal shows the reload prompt; Reload reloads', async () => {
-    let reloads = 0;
-    await mount(() => { reloads += 1; });
-    expect(document.querySelector(BANNER)).toBeNull();
+  test.skipIf(!hasDom)(
+    'a session_mismatch refusal shows the reload prompt; Reload reloads',
+    async () => {
+      let reloads = 0;
+      await mount(() => {
+        reloads += 1;
+      });
+      expect(document.querySelector(BANNER)).toBeNull();
 
-    let replaced = false;
-    await act(async () => {
-      replaced = await noteServerSessionMismatch(conflict('session_mismatch'));
-    });
-    expect(replaced).toBe(true);
-    const banner = document.querySelector<HTMLElement>(BANNER);
-    expect(banner).not.toBeNull();
-    expect(banner?.getAttribute('role')).toBe('alert');
-    expect(banner?.textContent).toContain('This review was replaced');
+      let replaced = false;
+      await act(async () => {
+        replaced = await noteServerSessionMismatch(conflict('session_mismatch'));
+      });
+      expect(replaced).toBe(true);
+      const banner = document.querySelector<HTMLElement>(BANNER);
+      expect(banner).not.toBeNull();
+      expect(banner?.getAttribute('role')).toBe('alert');
+      expect(banner?.textContent).toContain('This review was replaced');
 
-    const reload = Array.from(banner?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim() === 'Reload');
-    await act(async () => reload?.click());
-    expect(reloads).toBe(1);
-  });
+      const reload = Array.from(banner?.querySelectorAll('button') ?? []).find(
+        (b) => b.textContent?.trim() === 'Reload',
+      );
+      await act(async () => reload?.click());
+      expect(reloads).toBe(1);
+    },
+  );
 
   test.skipIf(!hasDom)('a plan_revised 409 or a 200 does not show it', async () => {
     await mount(() => {});
@@ -76,11 +90,19 @@ describe('ServerSessionReplacedBanner', () => {
     expect(document.querySelector(BANNER)).toBeNull();
   });
 
-  test.skipIf(!hasDom)('decision bodies and exit URLs carry the adopted nonce, and nothing before one is adopted', () => {
-    expect(withServerSession({ feedback: 'x' })).toEqual({ feedback: 'x' });
-    expect(withServerSessionQuery('/api/exit')).toBe('/api/exit');
-    adoptServerSession('abc123');
-    expect(withServerSession({ feedback: 'x' })).toEqual({ feedback: 'x', serverSession: 'abc123' });
-    expect(withServerSessionQuery('/api/exit?draftGeneration=2')).toBe('/api/exit?draftGeneration=2&serverSession=abc123');
-  });
+  test.skipIf(!hasDom)(
+    'decision bodies and exit URLs carry the adopted nonce, and nothing before one is adopted',
+    () => {
+      expect(withServerSession({ feedback: 'x' })).toEqual({ feedback: 'x' });
+      expect(withServerSessionQuery('/api/exit')).toBe('/api/exit');
+      adoptServerSession('abc123');
+      expect(withServerSession({ feedback: 'x' })).toEqual({
+        feedback: 'x',
+        serverSession: 'abc123',
+      });
+      expect(withServerSessionQuery('/api/exit?draftGeneration=2')).toBe(
+        '/api/exit?draftGeneration=2&serverSession=abc123',
+      );
+    },
+  );
 });

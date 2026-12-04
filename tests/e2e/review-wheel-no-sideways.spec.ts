@@ -14,7 +14,9 @@ const WHEEL_STEP_PX = 1_200;
 const ROUTES = Array.from({ length: 160 }, (_, i) => `'route${i}'`).join(', ');
 
 const filler = (n: number, bump: number) =>
-  Array.from({ length: FILLER_LINES }, (_, i) => `export const value${n}_${i} = ${i + bump};`).join('\n') + '\n';
+  Array.from({ length: FILLER_LINES }, (_, i) => `export const value${n}_${i} = ${i + bump};`).join(
+    '\n',
+  ) + '\n';
 
 const routes = (last: string) => `export const header = 'routes';
 
@@ -67,8 +69,12 @@ async function review(): Promise<{ url: string; close: () => Promise<void> }> {
     PLANNOTATOR_GIT_REMOTE_CHECK: '0',
   };
   const child: ChildProcess = spawn(binary, ['review'], { env, cwd, stdio: 'ignore' });
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
@@ -113,7 +119,12 @@ async function open(browser: Browser, url: string) {
   return { context, page };
 }
 
-type Scrollers = { long: number; shifted: string[]; old: { x: number; y: number } | null; new: { x: number; y: number } | null };
+type Scrollers = {
+  long: number;
+  shifted: string[];
+  old: { x: number; y: number } | null;
+  new: { x: number; y: number } | null;
+};
 
 function scrollers(page: Page): Promise<Scrollers> {
   return page.evaluate(() => {
@@ -125,12 +136,14 @@ function scrollers(page: Page): Promise<Scrollers> {
       return bottom - top > 40 ? { x: box.left + box.width / 2, y: (top + bottom) / 2 } : null;
     };
     document.querySelectorAll('diffs-container').forEach((host) => {
-      host.shadowRoot?.querySelectorAll<HTMLElement>('code[data-deletions], code[data-additions]').forEach((code) => {
-        const side = code.hasAttribute('data-deletions') ? 'old' : 'new';
-        if (code.scrollWidth > code.clientWidth + 400) out.long++;
-        if (code.scrollLeft !== 0) out.shifted.push(`${side}=${code.scrollLeft}`);
-        out[side] ??= middle(code);
-      });
+      host.shadowRoot
+        ?.querySelectorAll<HTMLElement>('code[data-deletions], code[data-additions]')
+        .forEach((code) => {
+          const side = code.hasAttribute('data-deletions') ? 'old' : 'new';
+          if (code.scrollWidth > code.clientWidth + 400) out.long++;
+          if (code.scrollLeft !== 0) out.shifted.push(`${side}=${code.scrollLeft}`);
+          out[side] ??= middle(code);
+        });
     });
     return out;
   });
@@ -144,9 +157,15 @@ function shownColumns(page: Page): Promise<Column[]> {
     document.querySelectorAll('diffs-container').forEach((host) => {
       const box = host.getBoundingClientRect();
       if (box.width === 0 || box.bottom <= 0 || box.top >= innerHeight) return;
-      host.shadowRoot?.querySelectorAll<HTMLElement>('code[data-deletions], code[data-additions]').forEach((code) => {
-        out.push({ side: code.hasAttribute('data-deletions') ? 'old' : 'new', left: code.scrollLeft, long: code.scrollWidth > code.clientWidth + 400 });
-      });
+      host.shadowRoot
+        ?.querySelectorAll<HTMLElement>('code[data-deletions], code[data-additions]')
+        .forEach((code) => {
+          out.push({
+            side: code.hasAttribute('data-deletions') ? 'old' : 'new',
+            left: code.scrollLeft,
+            long: code.scrollWidth > code.clientWidth + 400,
+          });
+        });
     });
     return out;
   });
@@ -175,7 +194,9 @@ for (const side of ['old', 'new'] as const) {
     const session = await review();
     try {
       const { context, page } = await open(browser, session.url);
-      await expect.poll(async () => (await scrollers(page))[side], { timeout: 30_000 }).not.toBeNull();
+      await expect
+        .poll(async () => (await scrollers(page))[side], { timeout: 30_000 })
+        .not.toBeNull();
       await page.waitForTimeout(3_000);
       const atLoad = await scrollers(page);
       expect(atLoad.long, 'the long-line file is drawn only once scrolling brings it near').toBe(0);
@@ -206,8 +227,20 @@ test('after scrolling, a tree click opens the far-right file with its change in 
   try {
     const { context, page } = await open(browser, session.url);
     await scrollOnce(page);
-    await page.locator('[data-changes-tree] [data-type="item"][data-item-path$="z-routes.ts"]').first().click();
-    await expect.poll(async () => (await shownColumns(page)).filter((c) => c.long && c.left > 0).map((c) => c.side).sort(), { timeout: 15_000 }).toEqual(['new', 'old']);
+    await page
+      .locator('[data-changes-tree] [data-type="item"][data-item-path$="z-routes.ts"]')
+      .first()
+      .click();
+    await expect
+      .poll(
+        async () =>
+          (await shownColumns(page))
+            .filter((c) => c.long && c.left > 0)
+            .map((c) => c.side)
+            .sort(),
+        { timeout: 15_000 },
+      )
+      .toEqual(['new', 'old']);
     await page.getByRole('tab', { name: 'All changes' }).click();
     await page.waitForTimeout(1_000);
     const columns = await shownColumns(page);
@@ -231,7 +264,16 @@ test('after scrolling, next file (]) to the far-right file shows its change in A
       arrived = (await shownColumns(page)).filter((c) => c.long);
     }
     expect(arrived.length, 'next file reached the far-right file').toBeGreaterThan(0);
-    await expect.poll(async () => (await shownColumns(page)).filter((c) => c.long && c.left > 0).map((c) => c.side).sort(), { timeout: 5_000 }).toEqual(['new', 'old']);
+    await expect
+      .poll(
+        async () =>
+          (await shownColumns(page))
+            .filter((c) => c.long && c.left > 0)
+            .map((c) => c.side)
+            .sort(),
+        { timeout: 5_000 },
+      )
+      .toEqual(['new', 'old']);
     expect((await shownColumns(page)).filter((c) => !c.long && c.left !== 0)).toEqual([]);
     await context.close();
   } finally {

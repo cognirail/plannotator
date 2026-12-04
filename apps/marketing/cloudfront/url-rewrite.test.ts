@@ -5,10 +5,12 @@ type CloudFrontRequest = {
   uri: string;
 };
 
-type CloudFrontResult = CloudFrontRequest | {
-  statusCode: number;
-  headers: Record<string, { value: string }>;
-};
+type CloudFrontResult =
+  | CloudFrontRequest
+  | {
+      statusCode: number;
+      headers: Record<string, { value: string }>;
+    };
 
 const source = readFileSync(new URL('./url-rewrite.js', import.meta.url), 'utf8');
 const handler = new Function(`${source}; return handler;`)() as (event: {
@@ -60,9 +62,7 @@ describe('marketing CloudFront URL handling', () => {
     expect(result.headers.location.value).toBe(
       'https://docs.plannotator.ai/open-source/workflows/sharing',
     );
-    expect(run('/blog/sharing-plans-with-your-team/')).toEqual(
-      result,
-    );
+    expect(run('/blog/sharing-plans-with-your-team/')).toEqual(result);
   });
 
   test('keeps the existing static-site rewrite for non-migrated routes', () => {

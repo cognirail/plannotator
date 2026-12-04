@@ -42,7 +42,7 @@ const ANNOTATION: Annotation = {
   type: AnnotationType.COMMENT,
   text: 'ping',
   originalText: 'hello world',
-  createdA: 1700000000000,
+  createdA: 1_700_000_000_000,
   author: 'brave-yam-tater',
 };
 
@@ -50,7 +50,7 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 interface Edits {
-  updates: Array<Partial<Annotation>>;
+  updates: Partial<Annotation>[];
 }
 
 async function mountEditing(mentionSource: MentionSource | undefined, edits: Edits) {
@@ -66,37 +66,52 @@ async function mountEditing(mentionSource: MentionSource | undefined, edits: Edi
         selectedId={null}
         onSelect={() => {}}
         onDelete={() => {}}
-        onEdit={(_id, updates) => { edits.updates.push(updates); }}
+        onEdit={(_id, updates) => {
+          edits.updates.push(updates);
+        }}
         mentionSource={mentionSource}
       />,
     );
   });
   await act(async () => {});
   const pencil = document.querySelector<HTMLButtonElement>('button[title="Edit annotation"]');
-  if (!pencil) throw new Error('the card rendered no edit affordance');
-  await act(async () => { pencil.click(); });
+  if (!pencil) {
+    throw new Error('the card rendered no edit affordance');
+  }
+  await act(async () => {
+    pencil.click();
+  });
   await act(async () => {});
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 function editBox(): HTMLTextAreaElement {
   const el = document.querySelector<HTMLTextAreaElement>('[data-annotation-id] textarea');
-  if (!el) throw new Error('the card is not in edit mode');
+  if (!el) {
+    throw new Error('the card is not in edit mode');
+  }
   return el;
 }
 
 async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(el, value);
-    else el.value = value;
+    if (setter) {
+      setter.call(el, value);
+    } else {
+      el.value = value;
+    }
     el.selectionStart = el.selectionEnd = value.length;
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -104,14 +119,16 @@ async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
 
 async function press(el: HTMLTextAreaElement, key: string, init: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-  await act(async () => { el.dispatchEvent(event); });
+  await act(async () => {
+    el.dispatchEvent(event);
+  });
   return event;
 }
 
 const picker = () => document.querySelector('[data-mention-picker]');
 const options = () =>
-  Array.from(document.querySelectorAll('[data-mention-option]')).map(
-    (b) => b.getAttribute('data-mention-option')!,
+  Array.from(document.querySelectorAll('[data-mention-option]')).map((b) =>
+    b.getAttribute('data-mention-option')!,
   );
 
 describe.if(hasDom)('AnnotationPanel card edit box mentionSource', () => {
@@ -168,7 +185,9 @@ describe.if(hasDom)('AnnotationPanel card edit box mentionSource', () => {
     const el = editBox();
     await type(el, 'ping @mar');
     await press(el, 'ArrowDown');
-    expect(el.getAttribute('aria-activedescendant')).toBe(`${el.getAttribute('aria-controls')}-option-0`);
+    expect(el.getAttribute('aria-activedescendant')).toBe(
+      `${el.getAttribute('aria-controls')}-option-0`,
+    );
     const enter = await press(el, 'Enter');
     expect(enter.defaultPrevented).toBe(true);
     expect(el.value).toBe('ping @Marcus Chen ');
@@ -245,7 +264,9 @@ describe.if(hasDom)('AnnotationPanel card edit box mentionSource', () => {
     // The panel is presentation-only, so the annotation prop did not change;
     // what matters is that the second session starts with nobody picked.
     const pencil = document.querySelector<HTMLButtonElement>('button[title="Edit annotation"]')!;
-    await act(async () => { pencil.click(); });
+    await act(async () => {
+      pencil.click();
+    });
     await act(async () => {});
     el = editBox();
     await type(el, 'ping @Marcus Chen and more');
@@ -260,10 +281,13 @@ describe.if(hasDom)('AnnotationPanel card edit box mentionSource', () => {
     await type(el, 'ping @dan');
     await press(el, 'ArrowDown');
     await press(el, 'Enter');
-    const save = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-annotation-id] button'))
-      .find((b) => b.textContent === 'Save');
+    const save = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-annotation-id] button'),
+    ).find((b) => b.textContent === 'Save');
     expect(save).toBeDefined();
-    await act(async () => { save!.click(); });
+    await act(async () => {
+      save!.click();
+    });
     expect(edits.updates[0]).toEqual({ text: 'ping @Dana Ruiz ', mentions: ['user_2'] });
   });
 });

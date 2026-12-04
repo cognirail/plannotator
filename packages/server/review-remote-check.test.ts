@@ -25,20 +25,20 @@
  * `ls-remote` argv and then execs the real git, so a real remote (a local bare
  * repo) can answer while every network probe is still counted exactly.
  */
-import { afterEach, describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { startReviewServer as startBunReviewServer } from "./review";
-import { startReviewServer as startPiReviewServer } from "../../apps/pi-extension/server";
-import { getVcsContext, runVcsDiff } from "./vcs";
-import { REMOTE_BASE_CHECK_INTERVAL_MS } from "@plannotator/shared/review-core";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startReviewServer as startBunReviewServer } from './review';
+import { startReviewServer as startPiReviewServer } from '../../apps/pi-extension/server';
+import { getVcsContext, runVcsDiff } from './vcs';
+import { REMOTE_BASE_CHECK_INTERVAL_MS } from '@plannotator/shared/review-core';
 
 const RUNTIMES = [
-  ["Bun", startBunReviewServer],
-  ["Pi", startPiReviewServer],
+  ['Bun', startBunReviewServer],
+  ['Pi', startPiReviewServer],
 ] as const;
 
 const originalDataDir = process.env.PLANNOTATOR_DATA_DIR;
@@ -47,7 +47,7 @@ const originalPath = process.env.PATH;
 const tempDirs: string[] = [];
 
 const REAL_GIT = (() => {
-  const which = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf-8" });
+  const which = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf-8' });
   return which.stdout.trim();
 })();
 
@@ -58,8 +58,8 @@ function makeTempDir(prefix: string): string {
 }
 
 function git(cwd: string, args: string[]): string {
-  const result = spawnSync(REAL_GIT, args, { cwd, encoding: "utf-8" });
-  if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(" ")} failed`);
+  const result = spawnSync(REAL_GIT, args, { cwd, encoding: 'utf-8' });
+  if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(' ')} failed`);
   return result.stdout.trim();
 }
 
@@ -70,36 +70,36 @@ function git(cwd: string, args: string[]): string {
  * points at the previous commit.
  */
 function initRepoBehindRemote(): string {
-  const repoDir = makeTempDir("plannotator-remote-check-repo-");
-  const bareDir = makeTempDir("plannotator-remote-check-origin-");
-  spawnSync(REAL_GIT, ["init", "-q", "--bare", "-b", "main", bareDir], { encoding: "utf-8" });
-  git(repoDir, ["init", "-q"]);
-  git(repoDir, ["branch", "-M", "main"]);
-  git(repoDir, ["config", "user.email", "test@example.com"]);
-  git(repoDir, ["config", "user.name", "Test"]);
-  writeFileSync(join(repoDir, "README.md"), "# repo\n");
-  git(repoDir, ["add", "README.md"]);
-  git(repoDir, ["commit", "-q", "-m", "initial"]);
-  git(repoDir, ["remote", "add", "origin", bareDir]);
-  git(repoDir, ["push", "-q", "-u", "origin", "main"]);
-  const behindSha = git(repoDir, ["rev-parse", "HEAD"]);
-  writeFileSync(join(repoDir, "remote-only.txt"), "landed on the remote\n");
-  git(repoDir, ["add", "remote-only.txt"]);
-  git(repoDir, ["commit", "-q", "-m", "remote work"]);
-  git(repoDir, ["push", "-q", "origin", "main"]);
+  const repoDir = makeTempDir('plannotator-remote-check-repo-');
+  const bareDir = makeTempDir('plannotator-remote-check-origin-');
+  spawnSync(REAL_GIT, ['init', '-q', '--bare', '-b', 'main', bareDir], { encoding: 'utf-8' });
+  git(repoDir, ['init', '-q']);
+  git(repoDir, ['branch', '-M', 'main']);
+  git(repoDir, ['config', 'user.email', 'test@example.com']);
+  git(repoDir, ['config', 'user.name', 'Test']);
+  writeFileSync(join(repoDir, 'README.md'), '# repo\n');
+  git(repoDir, ['add', 'README.md']);
+  git(repoDir, ['commit', '-q', '-m', 'initial']);
+  git(repoDir, ['remote', 'add', 'origin', bareDir]);
+  git(repoDir, ['push', '-q', '-u', 'origin', 'main']);
+  const behindSha = git(repoDir, ['rev-parse', 'HEAD']);
+  writeFileSync(join(repoDir, 'remote-only.txt'), 'landed on the remote\n');
+  git(repoDir, ['add', 'remote-only.txt']);
+  git(repoDir, ['commit', '-q', '-m', 'remote work']);
+  git(repoDir, ['push', '-q', 'origin', 'main']);
   // Rewind only the tracking ref: the remote tip is now ahead of the baseline
   // the review diffs against, exactly like a teammate pushing mid-review.
-  git(repoDir, ["update-ref", "refs/remotes/origin/main", behindSha]);
-  git(repoDir, ["reset", "-q", "--hard", behindSha]);
-  writeFileSync(join(repoDir, "local-work.txt"), "in progress\n");
+  git(repoDir, ['update-ref', 'refs/remotes/origin/main', behindSha]);
+  git(repoDir, ['reset', '-q', '--hard', behindSha]);
+  writeFileSync(join(repoDir, 'local-work.txt'), 'in progress\n');
   return repoDir;
 }
 
 /** Puts a counting `git` shim first on PATH. Returns the invocation log path. */
 function installLsRemoteCounter(): string {
-  const binDir = makeTempDir("plannotator-remote-check-bin-");
-  const log = join(binDir, "ls-remote.log");
-  const shim = join(binDir, "git");
+  const binDir = makeTempDir('plannotator-remote-check-bin-');
+  const log = join(binDir, 'ls-remote.log');
+  const shim = join(binDir, 'git');
   writeFileSync(
     shim,
     `#!/bin/bash
@@ -111,32 +111,32 @@ for arg in "$@"; do
 done
 exec ${JSON.stringify(REAL_GIT)} "$@"
 `,
-    "utf-8",
+    'utf-8',
   );
   chmodSync(shim, 0o755);
-  process.env.PATH = `${binDir}:${process.env.PATH ?? ""}`;
+  process.env.PATH = `${binDir}:${process.env.PATH ?? ''}`;
   return log;
 }
 
 function lsRemoteCount(log: string): number {
   if (!existsSync(log)) return 0;
-  return readFileSync(log, "utf-8").split("\n").filter(Boolean).length;
+  return readFileSync(log, 'utf-8').split('\n').filter(Boolean).length;
 }
 
 async function reservePort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
   });
   const address = server.address();
-  const port = typeof address === "object" && address ? address.port : 0;
+  const port = typeof address === 'object' && address ? address.port : 0;
   await new Promise<void>((resolve) => server.close(() => resolve()));
   return port;
 }
 
-async function preparePiPort(runtime: "Bun" | "Pi"): Promise<void> {
-  if (runtime === "Pi") process.env.PLANNOTATOR_PORT = String(await reservePort());
+async function preparePiPort(runtime: 'Bun' | 'Pi'): Promise<void> {
+  if (runtime === 'Pi') process.env.PLANNOTATOR_PORT = String(await reservePort());
 }
 
 async function finishSession(server: {
@@ -144,9 +144,9 @@ async function finishSession(server: {
   waitForDecision: () => Promise<unknown>;
 }): Promise<void> {
   await fetch(`${server.url}/api/feedback`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ approved: false, feedback: "done", annotations: [] }),
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ approved: false, feedback: 'done', annotations: [] }),
   });
   await server.waitForDecision();
 }
@@ -195,28 +195,28 @@ afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-describe("review remote-check traffic", () => {
+describe('review remote-check traffic', () => {
   for (const [runtime, startServer] of RUNTIMES) {
     test(`${runtime}: an idle session issues no remote invocation beyond startup`, async () => {
       // Failure caught: the reported #1553 loop — the 5s freshness poll
       // carrying the 60s remote probe, so an untouched page keeps asking the
       // remote (and a hardware key) forever.
-      process.env.PLANNOTATOR_DATA_DIR = makeTempDir("plannotator-remote-check-data-");
+      process.env.PLANNOTATOR_DATA_DIR = makeTempDir('plannotator-remote-check-data-');
       await preparePiPort(runtime);
       const log = installLsRemoteCounter();
       const repoDir = initRepoBehindRemote();
-      const gitContext = await getVcsContext(repoDir, "git");
-      const diff = await runVcsDiff("since-base", "origin/main", repoDir);
+      const gitContext = await getVcsContext(repoDir, 'git');
+      const diff = await runVcsDiff('since-base', 'origin/main', repoDir);
 
       const server = await startServer({
         rawPatch: diff.patch,
         gitRef: diff.label,
         error: diff.error,
-        diffType: "since-base",
+        diffType: 'since-base',
         gitContext,
-        initialBase: "origin/main",
-        origin: runtime === "Pi" ? "pi" : "claude-code",
-        htmlContent: "<!doctype html><html><body>review</body></html>",
+        initialBase: 'origin/main',
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
+        htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       const realNow = Date.now;
       try {
@@ -236,7 +236,7 @@ describe("review remote-check traffic", () => {
         const behind: Array<boolean | undefined> = [];
         for (let i = 0; i < 12; i++) {
           const res = (await fetch(
-            `${server.url}/api/diff/fresh${snapshotId ? `?snapshot=${snapshotId}` : ""}`,
+            `${server.url}/api/diff/fresh${snapshotId ? `?snapshot=${snapshotId}` : ''}`,
           ).then((r) => r.json())) as FreshResponse;
           behind.push(res.baseBehindRemote);
           await Bun.sleep(20);
@@ -260,22 +260,22 @@ describe("review remote-check traffic", () => {
       // Failure caught: moving the probe off the freshness poll without giving
       // it a home — the staleness answer would then never refresh within a
       // session, and the "behind GitHub" banner could never appear or clear.
-      process.env.PLANNOTATOR_DATA_DIR = makeTempDir("plannotator-remote-check-data-");
+      process.env.PLANNOTATOR_DATA_DIR = makeTempDir('plannotator-remote-check-data-');
       await preparePiPort(runtime);
       const log = installLsRemoteCounter();
       const repoDir = initRepoBehindRemote();
-      const gitContext = await getVcsContext(repoDir, "git");
-      const diff = await runVcsDiff("since-base", "origin/main", repoDir);
+      const gitContext = await getVcsContext(repoDir, 'git');
+      const diff = await runVcsDiff('since-base', 'origin/main', repoDir);
 
       const server = await startServer({
         rawPatch: diff.patch,
         gitRef: diff.label,
         error: diff.error,
-        diffType: "since-base",
+        diffType: 'since-base',
         gitContext,
-        initialBase: "origin/main",
-        origin: runtime === "Pi" ? "pi" : "claude-code",
-        htmlContent: "<!doctype html><html><body>review</body></html>",
+        initialBase: 'origin/main',
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
+        htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       const realNow = Date.now;
       try {
@@ -284,9 +284,9 @@ describe("review remote-check traffic", () => {
         // A switch INSIDE the interval must not probe: the rate limit is what
         // keeps a reviewer clicking through diff types off the network.
         await fetch(`${server.url}/api/diff/switch`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ diffType: "uncommitted" }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ diffType: 'uncommitted' }),
         });
         await Bun.sleep(300);
         expect(lsRemoteCount(log)).toBe(afterStartup);
@@ -297,9 +297,9 @@ describe("review remote-check traffic", () => {
         const skew = REMOTE_BASE_CHECK_INTERVAL_MS + 5_000;
         Date.now = () => realNow() + skew;
         await fetch(`${server.url}/api/diff/switch`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ diffType: "since-base", base: "origin/main" }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ diffType: 'since-base', base: 'origin/main' }),
         });
         const probed = await waitFor(() => lsRemoteCount(log) > afterStartup, 10_000);
         Date.now = realNow;
@@ -317,35 +317,35 @@ describe("review remote-check traffic", () => {
       // Failure caught: an opt-out that only silences the periodic probe while
       // the startup ones still fire — the user asked for no remote contact and
       // would still get authentication prompts when the review opens.
-      process.env.PLANNOTATOR_DATA_DIR = makeTempDir("plannotator-remote-check-data-");
+      process.env.PLANNOTATOR_DATA_DIR = makeTempDir('plannotator-remote-check-data-');
       await preparePiPort(runtime);
       const log = installLsRemoteCounter();
       const repoDir = initRepoBehindRemote();
-      const gitContext = await getVcsContext(repoDir, "git");
-      const diff = await runVcsDiff("since-base", "origin/main", repoDir);
+      const gitContext = await getVcsContext(repoDir, 'git');
+      const diff = await runVcsDiff('since-base', 'origin/main', repoDir);
 
       const server = await startServer({
         rawPatch: diff.patch,
         gitRef: diff.label,
         error: diff.error,
-        diffType: "since-base",
+        diffType: 'since-base',
         gitContext,
-        initialBase: "origin/main",
+        initialBase: 'origin/main',
         gitRemoteCheck: false,
-        origin: runtime === "Pi" ? "pi" : "claude-code",
-        htmlContent: "<!doctype html><html><body>review</body></html>",
+        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
+        htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       const realNow = Date.now;
       try {
         const payload = await fetchDiff(server.url);
         // The base stays what LOCAL discovery resolved, and the banner value
         // is absent rather than false-but-unknown.
-        expect(payload.base).toBe("origin/main");
+        expect(payload.base).toBe('origin/main');
         expect(payload.baseBehindRemote).toBeUndefined();
 
         for (let i = 0; i < 6; i++) {
           const res = (await fetch(
-            `${server.url}/api/diff/fresh${payload.snapshotId ? `?snapshot=${payload.snapshotId}` : ""}`,
+            `${server.url}/api/diff/fresh${payload.snapshotId ? `?snapshot=${payload.snapshotId}` : ''}`,
           ).then((r) => r.json())) as FreshResponse;
           expect(res.baseBehindRemote).toBeUndefined();
           await Bun.sleep(20);
@@ -353,9 +353,9 @@ describe("review remote-check traffic", () => {
 
         Date.now = () => realNow() + REMOTE_BASE_CHECK_INTERVAL_MS + 5_000;
         await fetch(`${server.url}/api/diff/switch`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ diffType: "since-base", base: "origin/main" }),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ diffType: 'since-base', base: 'origin/main' }),
         });
         await Bun.sleep(400);
         Date.now = realNow;
@@ -364,7 +364,7 @@ describe("review remote-check traffic", () => {
 
         // An explicit Fetch is the user asking for the network, so it stays
         // reachable — the opt-out governs the automatic probes only.
-        const fetchBase = await fetch(`${server.url}/api/fetch-base`, { method: "POST" });
+        const fetchBase = await fetch(`${server.url}/api/fetch-base`, { method: 'POST' });
         expect(fetchBase.status).toBe(200);
         await finishSession(server);
       } finally {

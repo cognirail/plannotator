@@ -35,19 +35,27 @@ let host: HTMLElement | null = null;
 
 async function unmount() {
   const mounted = root;
-  if (mounted) await act(async () => mounted.unmount());
+  if (mounted) {
+    await act(async () => mounted.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const items = new Map<string, string>();
   storageModule!.setStorageBackend({
     getItem: (key) => items.get(key) ?? null,
-    setItem: (key, value) => { items.set(key, value); },
-    removeItem: (key) => { items.delete(key); },
+    setItem: (key, value) => {
+      items.set(key, value);
+    },
+    removeItem: (key) => {
+      items.delete(key);
+    },
   });
 });
 
@@ -69,18 +77,34 @@ async function mount(ui: React.ReactElement) {
 
 async function openLabelsTab() {
   const Settings = settingsModule!.Settings;
-  await mount(<Settings taterMode={false} onTaterModeChange={() => {}} mode="plan" origin="claude-code" externalOpen />);
-  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button'))
-    .find((b) => b.textContent?.trim() === 'Labels');
-  if (!tab) throw new Error('Labels tab did not render');
+  await mount(
+    <Settings
+      taterMode={false}
+      onTaterModeChange={() => {}}
+      mode='plan'
+      origin='claude-code'
+      externalOpen
+    />,
+  );
+  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).find(
+    (b) => b.textContent?.trim() === 'Labels',
+  );
+  if (!tab) {
+    throw new Error('Labels tab did not render');
+  }
   await act(async () => tab.click());
 }
 
 const rows = () => Array.from(document.querySelectorAll<HTMLElement>('[data-quick-label-row]'));
-const rowTexts = () => rows().map((r) => r.querySelector<HTMLInputElement>('[data-quick-label-text]')!.value);
+const rowTexts = () =>
+  rows().map((r) => r.querySelector<HTMLInputElement>('[data-quick-label-text]')!.value);
 const rowByText = (text: string) => {
-  const row = rows().find((r) => r.querySelector<HTMLInputElement>('[data-quick-label-text]')!.value === text);
-  if (!row) throw new Error(`no row "${text}" in ${JSON.stringify(rowTexts())}`);
+  const row = rows().find(
+    (r) => r.querySelector<HTMLInputElement>('[data-quick-label-text]')!.value === text,
+  );
+  if (!row) {
+    throw new Error(`no row "${text}" in ${JSON.stringify(rowTexts())}`);
+  }
   return row;
 };
 
@@ -97,9 +121,15 @@ async function click(el: Element) {
 }
 
 function pressAltDigit(digit: number) {
-  window.dispatchEvent(new KeyboardEvent('keydown', {
-    key: String(digit), code: `Digit${digit}`, altKey: true, bubbles: true, cancelable: true,
-  }));
+  window.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: String(digit),
+      code: `Digit${digit}`,
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
 }
 
 /** Apply Alt+N on a real annotation toolbar (which reads the saved list) and
@@ -113,7 +143,7 @@ async function labelForAltDigit(digit: number): Promise<QuickLabel | undefined> 
   await mount(
     <AnnotationToolbar
       element={anchor}
-      positionMode="center-above"
+      positionMode='center-above'
       onAnnotate={() => {}}
       onClose={() => {}}
       onQuickLabel={(label) => applied.push(label)}
@@ -139,9 +169,13 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
     expect(rowTexts().slice(0, 3)).toEqual(['Verify this', 'Clarify this', 'Missing overview']);
     const moved = rowByText('Verify this');
     expect(moved.querySelector('[data-quick-label-shortcut]')!.textContent).toMatch(/1$/);
-    expect(moved.querySelector<HTMLInputElement>('[data-quick-label-emoji]')!.value).toBe(verify.emoji);
+    expect(moved.querySelector<HTMLInputElement>('[data-quick-label-emoji]')!.value).toBe(
+      verify.emoji,
+    );
     // At the top the up button is disabled; focus stays on this row's controls.
-    expect(moved.querySelector<HTMLButtonElement>('[data-quick-label-move="up"]')!.disabled).toBe(true);
+    expect(moved.querySelector<HTMLButtonElement>('[data-quick-label-move="up"]')!.disabled).toBe(
+      true,
+    );
     expectFocusWithin(moved, "the moved label's row");
     await unmount();
 
@@ -152,7 +186,9 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
 
   test('an edited emoji is saved and a new annotation uses it; an invalid entry is not saved', async () => {
     await openLabelsTab();
-    const emojiInput = rowByText('Clarify this').querySelector<HTMLInputElement>('[data-quick-label-emoji]')!;
+    const emojiInput = rowByText('Clarify this').querySelector<HTMLInputElement>(
+      '[data-quick-label-emoji]',
+    )!;
 
     await typeInto(emojiInput, 'ab');
     expect(emojiInput.getAttribute('aria-invalid')).toBe('true');
@@ -177,8 +213,8 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
         onAddAnnotation={(ann) => added.push(ann)}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
-        inputMethod="drag"
+        mode='selection'
+        inputMethod='drag'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -187,9 +223,14 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
     const walker = document.createTreeWalker(host!, NodeFilter.SHOW_TEXT);
     let node: Text | null = null;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (n.textContent?.includes('rollout plan')) { node = n as Text; break; }
+      if (n.textContent?.includes('rollout plan')) {
+        node = n as Text;
+        break;
+      }
     }
-    if (!node) throw new Error('paragraph text not rendered');
+    if (!node) {
+      throw new Error('paragraph text not rendered');
+    }
     const start = node.textContent!.indexOf('rollout plan');
     const range = document.createRange();
     range.setStart(node, start);
@@ -217,8 +258,14 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
     await click(verifyRow.querySelector('[data-quick-label-tip-toggle]')!);
     expect(document.querySelectorAll('[data-quick-label-tip]')).toHaveLength(1);
 
-    await click(rowByText('Verify against the code').querySelector('[data-quick-label-move="up"]')!);
-    expect(rowTexts().slice(0, 3)).toEqual(['Clarify this', 'Verify against the code', 'Missing overview']);
+    await click(
+      rowByText('Verify against the code').querySelector('[data-quick-label-move="up"]')!,
+    );
+    expect(rowTexts().slice(0, 3)).toEqual([
+      'Clarify this',
+      'Verify against the code',
+      'Missing overview',
+    ]);
 
     // The tip editor moved with its row and still holds that label's tip.
     const movedRow = rowByText('Verify against the code');
@@ -245,10 +292,19 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
   });
 
   test('any number of labels: past twelve, + Add label still adds one, and it is saved', async () => {
-    labelsModule!.saveQuickLabels(Array.from({ length: 14 }, (_, i) => ({ id: `l${i}`, emoji: '🧪', text: `Label ${i + 1}`, color: 'blue' as const })));
+    labelsModule!.saveQuickLabels(
+      Array.from({ length: 14 }, (_, i) => ({
+        id: `l${i}`,
+        emoji: '🧪',
+        text: `Label ${i + 1}`,
+        color: 'blue' as const,
+      })),
+    );
     await openLabelsTab();
     expect(rows()).toHaveLength(14);
-    const add = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === '+ Add label');
+    const add = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+      (b) => b.textContent?.trim() === '+ Add label',
+    );
     expect(add).toBeDefined();
     await click(add!);
     expect(rows()).toHaveLength(15);
@@ -256,16 +312,32 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
   });
 
   test('labels with the same text render as distinct rows without key collisions', async () => {
-    const same = (emoji: string, color: string): QuickLabel => ({ id: 'same', emoji, text: 'Same', color });
-    labelsModule!.saveQuickLabels([same('🅰️', 'blue'), same('🅱️', 'red'), { id: 'other', emoji: '🧪', text: 'Other', color: 'green' }]);
+    const same = (emoji: string, color: string): QuickLabel => ({
+      id: 'same',
+      emoji,
+      text: 'Same',
+      color,
+    });
+    labelsModule!.saveQuickLabels([
+      same('🅰️', 'blue'),
+      same('🅱️', 'red'),
+      { id: 'other', emoji: '🧪', text: 'Other', color: 'green' },
+    ]);
 
     const errors: unknown[][] = [];
     const original = console.error;
-    console.error = (...args: unknown[]) => { errors.push(args); };
+    console.error = (...args: unknown[]) => {
+      errors.push(args);
+    };
     try {
       const QuickLabelDropdown = dropdownModule!.QuickLabelDropdown;
       const picked: QuickLabel[] = [];
-      await mount(<QuickLabelDropdown labels={labelsModule!.getQuickLabels()} onSelect={(l) => picked.push(l)} />);
+      await mount(
+        <QuickLabelDropdown
+          labels={labelsModule!.getQuickLabels()}
+          onSelect={(l) => picked.push(l)}
+        />,
+      );
       const buttons = Array.from(host!.querySelectorAll('button'));
       expect(buttons.map((b) => b.textContent)).toEqual(['🅰️Same1', '🅱️Same2', '🧪Other3']);
       await click(buttons[1]!);
@@ -277,7 +349,10 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
       // Open the tip editor on the SECOND "Same" and rename it: only it changes.
       const second = rows()[1]!;
       await click(second.querySelector('[data-quick-label-tip-toggle]')!);
-      await typeInto(second.querySelector<HTMLInputElement>('[data-quick-label-text]')!, 'Same again');
+      await typeInto(
+        second.querySelector<HTMLInputElement>('[data-quick-label-text]')!,
+        'Same again',
+      );
       expect(document.querySelectorAll('[data-quick-label-tip]')).toHaveLength(1);
       expect(rows()[1]!.querySelector('[data-quick-label-tip]')).not.toBeNull();
       expect(rowTexts()).toEqual(['Same', 'Same again', 'Other']);
@@ -285,7 +360,9 @@ describe.if(hasDom)('Settings → Labels: reorder and editable emoji (#1736)', (
     } finally {
       console.error = original;
     }
-    const keyWarnings = errors.filter((args) => args.some((a) => typeof a === 'string' && /same key/i.test(a)));
+    const keyWarnings = errors.filter((args) =>
+      args.some((a) => typeof a === 'string' && /same key/i.test(a)),
+    );
     expect(keyWarnings).toEqual([]);
   });
 });

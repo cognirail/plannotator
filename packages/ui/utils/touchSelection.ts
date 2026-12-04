@@ -70,7 +70,9 @@ export interface TouchHighlightTiming {
 export function touchHighlightDueAt(state: TouchHighlightTiming): number {
   const { fingerDown, lastTouchAt, liftAt, lastChangeAt } = state;
   const rest = lastChangeAt + TOUCH_HIGHLIGHT_REST_MS;
-  if (fingerDown) return Math.max(rest, lastTouchAt + TOUCH_FINGER_STALE_MS);
+  if (fingerDown) {
+    return Math.max(rest, lastTouchAt + TOUCH_FINGER_STALE_MS);
+  }
   // A lift counts for the changes that ended with it: the selection stopped
   // changing no later than just after the finger came up.
   if (liftAt !== null && lastChangeAt <= liftAt + TOUCH_HIGHLIGHT_LIFT_MS) {

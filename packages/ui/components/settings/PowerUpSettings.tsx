@@ -5,7 +5,11 @@
  * settings route, every control and the setting writer come from the host.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { writeReviewSettingToStore, type ReviewSettingChange, type ReviewSettingsControls } from './reviewSettingsControls';
+import {
+  writeReviewSettingToStore,
+  type ReviewSettingChange,
+  type ReviewSettingsControls,
+} from './reviewSettingsControls';
 import {
   POWER_UP_PROVIDER_NAMES,
   POWER_UP_WORDS,
@@ -97,7 +101,9 @@ const windowFetch: OpinionFetch = (route, init) => fetch(route, init);
 
 function hostOf(rawUrl: string): string | null {
   const trimmed = rawUrl.trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.host : null;
@@ -112,8 +118,12 @@ function activeEndpointFor(
   endpoint: string | null,
   customUrl: string,
 ): string | null {
-  if (!takesEndpoint(provider)) return null;
-  if (provider === 'custom') return hostOf(customUrl) ?? (savedProvider === 'custom' ? endpoint : null);
+  if (!takesEndpoint(provider)) {
+    return null;
+  }
+  if (provider === 'custom') {
+    return hostOf(customUrl) ?? (savedProvider === 'custom' ? endpoint : null);
+  }
   return savedProvider === 'custom' ? null : endpoint;
 }
 
@@ -123,8 +133,12 @@ function activeModelFor(
   modelName: string | null,
   customModel: string,
 ): string | null {
-  if (provider === 'custom') return customModel.trim() || null;
-  if (provider !== 'jev') return null;
+  if (provider === 'custom') {
+    return customModel.trim() || null;
+  }
+  if (provider !== 'jev') {
+    return null;
+  }
   return savedProvider === 'custom' ? null : modelName;
 }
 
@@ -141,19 +155,33 @@ function isKeyFieldFlagged(failure: Failure | null, empty: boolean): boolean {
 }
 
 function areInputsEmpty(provider: Provider, inputs: FormInputs): boolean {
-  if (provider === 'clef') return !inputs.accountId && !inputs.apiToken;
+  if (provider === 'clef') {
+    return !inputs.accountId && !inputs.apiToken;
+  }
   return !inputs.apiKey;
 }
 
 function areInputsComplete(provider: Provider, inputs: FormInputs): boolean {
-  if (provider === 'clef') return inputs.accountId.trim() !== '' && inputs.apiToken.trim() !== '';
-  if (provider === 'custom') return inputs.customUrl.trim() !== '' && inputs.apiKey.trim() !== '';
+  if (provider === 'clef') {
+    return inputs.accountId.trim() !== '' && inputs.apiToken.trim() !== '';
+  }
+  if (provider === 'custom') {
+    return inputs.customUrl.trim() !== '' && inputs.apiKey.trim() !== '';
+  }
   return inputs.apiKey.trim() !== '';
 }
 
-function missingFieldMessage(provider: Provider, endpoint: string | null, inputs: FormInputs): string {
-  if (provider === 'clef') return inputs.accountId.trim() ? POWER_UP_WORDS.addToken : POWER_UP_WORDS.addAccountId;
-  if (provider === 'custom') return inputs.customUrl.trim() ? POWER_UP_WORDS.addApiKey : POWER_UP_WORDS.addEndpoint;
+function missingFieldMessage(
+  provider: Provider,
+  endpoint: string | null,
+  inputs: FormInputs,
+): string {
+  if (provider === 'clef') {
+    return inputs.accountId.trim() ? POWER_UP_WORDS.addToken : POWER_UP_WORDS.addAccountId;
+  }
+  if (provider === 'custom') {
+    return inputs.customUrl.trim() ? POWER_UP_WORDS.addApiKey : POWER_UP_WORDS.addEndpoint;
+  }
   return missingKeyText(provider, endpoint);
 }
 
@@ -163,14 +191,22 @@ function fieldFailureMessage(
   endpoint: string | null,
   inputs: FormInputs,
 ): string | null {
-  if (!failure || failure === 'noAnswer') return null;
-  if (failure === 'missing') return missingFieldMessage(provider, endpoint, inputs);
+  if (!failure || failure === 'noAnswer') {
+    return null;
+  }
+  if (failure === 'missing') {
+    return missingFieldMessage(provider, endpoint, inputs);
+  }
   return failureText(provider, failure, endpoint);
 }
 
 function buildSaveBody(provider: Provider, inputs: FormInputs): Record<string, string> {
-  if (provider === 'jev' || provider === 'openai') return { provider, apiKey: inputs.apiKey };
-  if (provider === 'clef') return { provider, accountId: inputs.accountId, apiToken: inputs.apiToken };
+  if (provider === 'jev' || provider === 'openai') {
+    return { provider, apiKey: inputs.apiKey };
+  }
+  if (provider === 'clef') {
+    return { provider, accountId: inputs.accountId, apiToken: inputs.apiToken };
+  }
   const model = inputs.customModel.trim();
   const body: Record<string, string> = {
     provider,
@@ -178,7 +214,9 @@ function buildSaveBody(provider: Provider, inputs: FormInputs): Record<string, s
     auth: inputs.customAuth,
     apiKey: inputs.apiKey,
   };
-  if (model) body.model = model;
+  if (model) {
+    body.model = model;
+  }
   return body;
 }
 
@@ -189,15 +227,19 @@ function keyRowHint(
   saved: boolean,
   { Note }: ReviewSettingsControls,
 ): React.ReactNode {
-  if (check.kind === 'ok') return keyWorks(check.ms);
+  if (check.kind === 'ok') {
+    return keyWorks(check.ms);
+  }
   if (check.kind === 'error' && check.failure === 'noAnswer') {
     return (
-      <Note tone="warning" data-power-up-key-failure="noAnswer">
+      <Note tone='warning' data-power-up-key-failure='noAnswer'>
         {failureText(provider, check.failure, endpoint)}
       </Note>
     );
   }
-  if (check.kind === 'checking') return POWER_UP_WORDS.checking;
+  if (check.kind === 'checking') {
+    return POWER_UP_WORDS.checking;
+  }
   return saved ? POWER_UP_WORDS.keptHere : addKeyHint(provider, endpoint);
 }
 
@@ -265,11 +307,11 @@ function SaveActions({
   const { Button } = controls;
   return (
     <>
-      <Button type="submit" disabled={checking || showRemove} data-power-up-key-save="">
+      <Button type='submit' disabled={checking || showRemove} data-power-up-key-save=''>
         {saveButtonLabel(checking, saved, complete)}
       </Button>
       {showRemove && (
-        <Button type="button" onClick={onRemove} data-power-up-key-remove="">
+        <Button type='button' onClick={onRemove} data-power-up-key-remove=''>
           {POWER_UP_WORDS.remove}
         </Button>
       )}
@@ -277,26 +319,42 @@ function SaveActions({
   );
 }
 
-type FieldsProps = { form: PowerUpFormProps; checking: boolean; showRemove: boolean; controls: ReviewSettingsControls };
+type FieldsProps = {
+  form: PowerUpFormProps;
+  checking: boolean;
+  showRemove: boolean;
+  controls: ReviewSettingsControls;
+};
 
 function ApiKeyFields({ form, checking, showRemove, controls }: FieldsProps) {
   const flagged = isKeyFieldFlagged(form.failure, !form.inputs.apiKey);
   return (
-    <span className="flex items-end gap-1.5">
-      <span className="min-w-0 flex-1">
+    <span className='flex items-end gap-1.5'>
+      <span className='min-w-0 flex-1'>
         <KeyField
           controls={controls}
-          label={form.provider === 'jev' && form.activeEndpoint ? POWER_UP_WORDS.apiKey : PROVIDER_SETTINGS[form.provider].label}
+          label={
+            form.provider === 'jev' && form.activeEndpoint
+              ? POWER_UP_WORDS.apiKey
+              : PROVIDER_SETTINGS[form.provider].label
+          }
           value={form.inputs.apiKey}
           onChange={(apiKey) => form.onInput({ apiKey })}
           secret
           flagged={flagged}
-          message={flagged ? form.fieldMessage ?? undefined : undefined}
+          message={flagged ? (form.fieldMessage ?? undefined) : undefined}
           saved={form.saved}
           onFocus={form.onFocus}
         />
       </span>
-      <SaveActions controls={controls} checking={checking} saved={form.saved} complete={form.complete} showRemove={showRemove} onRemove={form.onRemove} />
+      <SaveActions
+        controls={controls}
+        checking={checking}
+        saved={form.saved}
+        complete={form.complete}
+        showRemove={showRemove}
+        onRemove={form.onRemove}
+      />
     </span>
   );
 }
@@ -305,8 +363,8 @@ function ClefKeyFields({ form, checking, showRemove, controls }: FieldsProps) {
   const missingAccount = form.failure === 'missing' && !form.inputs.accountId;
   const tokenFlagged = isKeyFieldFlagged(form.failure, !form.inputs.apiToken);
   return (
-    <span className="flex items-end gap-1.5">
-      <span className="min-w-0 flex-1">
+    <span className='flex items-end gap-1.5'>
+      <span className='min-w-0 flex-1'>
         <KeyField
           controls={controls}
           caption={POWER_UP_WORDS.accountIdCaption}
@@ -320,7 +378,7 @@ function ClefKeyFields({ form, checking, showRemove, controls }: FieldsProps) {
           onFocus={form.onFocus}
         />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className='min-w-0 flex-1'>
         <KeyField
           controls={controls}
           caption={POWER_UP_WORDS.tokenCaption}
@@ -329,22 +387,30 @@ function ClefKeyFields({ form, checking, showRemove, controls }: FieldsProps) {
           onChange={(apiToken) => form.onInput({ apiToken })}
           secret
           flagged={tokenFlagged}
-          message={tokenFlagged ? form.fieldMessage ?? undefined : undefined}
+          message={tokenFlagged ? (form.fieldMessage ?? undefined) : undefined}
           saved={form.saved}
           onFocus={form.onFocus}
         />
       </span>
-      <SaveActions controls={controls} checking={checking} saved={form.saved} complete={form.complete} showRemove={showRemove} onRemove={form.onRemove} />
+      <SaveActions
+        controls={controls}
+        checking={checking}
+        saved={form.saved}
+        complete={form.complete}
+        showRemove={showRemove}
+        onRemove={form.onRemove}
+      />
     </span>
   );
 }
 
 function CustomKeyFields({ form, checking, showRemove, controls }: FieldsProps) {
   const { Segmented, Field } = controls;
-  const urlFlagged = form.failure === 'invalidUrl' || (form.failure === 'missing' && !form.inputs.customUrl.trim());
+  const urlFlagged =
+    form.failure === 'invalidUrl' || (form.failure === 'missing' && !form.inputs.customUrl.trim());
   const keyFlagged = isKeyFieldFlagged(form.failure, !form.inputs.apiKey.trim());
   return (
-    <div className="flex flex-col gap-2">
+    <div className='flex flex-col gap-2'>
       <KeyField
         controls={controls}
         caption={POWER_UP_WORDS.endpointCaption}
@@ -353,15 +419,15 @@ function CustomKeyFields({ form, checking, showRemove, controls }: FieldsProps) 
         onChange={(customUrl) => form.onInput({ customUrl })}
         secret={false}
         flagged={urlFlagged}
-        message={urlFlagged ? form.fieldMessage ?? undefined : undefined}
+        message={urlFlagged ? (form.fieldMessage ?? undefined) : undefined}
         saved={false}
-        placeholder="https://..."
+        placeholder='https://...'
         onFocus={form.onFocus}
         wrap
       />
       {/* Captions on one line: the row aligns tops, and Auth's choice sits centred in a field's height. */}
-      <span className="flex items-start gap-1.5">
-        <span className="min-w-0 flex-1">
+      <span className='flex items-start gap-1.5'>
+        <span className='min-w-0 flex-1'>
           <KeyField
             controls={controls}
             caption={POWER_UP_WORDS.modelCaption}
@@ -371,13 +437,13 @@ function CustomKeyFields({ form, checking, showRemove, controls }: FieldsProps) 
             secret={false}
             flagged={false}
             saved={false}
-            placeholder="jev-1.14.0"
+            placeholder='jev-1.14.0'
             onFocus={form.onFocus}
           />
         </span>
-        <span className="shrink-0">
+        <span className='shrink-0'>
           <Field caption={POWER_UP_WORDS.authCaption} labelsControl={false}>
-            <span className="flex min-h-8 items-center">
+            <span className='flex min-h-8 items-center'>
               <Segmented
                 label={POWER_UP_WORDS.authLabel}
                 value={form.inputs.customAuth}
@@ -388,8 +454,8 @@ function CustomKeyFields({ form, checking, showRemove, controls }: FieldsProps) 
           </Field>
         </span>
       </span>
-      <span className="flex items-end gap-1.5">
-        <span className="min-w-0 flex-1">
+      <span className='flex items-end gap-1.5'>
+        <span className='min-w-0 flex-1'>
           <KeyField
             controls={controls}
             caption={POWER_UP_WORDS.apiKey}
@@ -398,20 +464,31 @@ function CustomKeyFields({ form, checking, showRemove, controls }: FieldsProps) 
             onChange={(apiKey) => form.onInput({ apiKey })}
             secret
             flagged={keyFlagged}
-            message={keyFlagged ? form.fieldMessage ?? undefined : undefined}
+            message={keyFlagged ? (form.fieldMessage ?? undefined) : undefined}
             saved={form.saved}
             onFocus={form.onFocus}
           />
         </span>
-        <SaveActions controls={controls} checking={checking} saved={form.saved} complete={form.complete} showRemove={showRemove} onRemove={form.onRemove} />
+        <SaveActions
+          controls={controls}
+          checking={checking}
+          saved={form.saved}
+          complete={form.complete}
+          showRemove={showRemove}
+          onRemove={form.onRemove}
+        />
       </span>
     </div>
   );
 }
 
 function ProviderFields(props: FieldsProps) {
-  if (props.form.provider === 'custom') return <CustomKeyFields {...props} />;
-  if (props.form.provider === 'clef') return <ClefKeyFields {...props} />;
+  if (props.form.provider === 'custom') {
+    return <CustomKeyFields {...props} />;
+  }
+  if (props.form.provider === 'clef') {
+    return <ClefKeyFields {...props} />;
+  }
   return <ApiKeyFields {...props} />;
 }
 
@@ -425,39 +502,63 @@ const PROVIDER_OPTIONS = (Object.keys(POWER_UP_PROVIDER_NAMES) as Provider[]).ma
   label: POWER_UP_PROVIDER_NAMES[value],
 }));
 
-function ManualProviderRows({ form, controls }: { form: PowerUpFormProps; controls: ReviewSettingsControls }) {
+function ManualProviderRows({
+  form,
+  controls,
+}: {
+  form: PowerUpFormProps;
+  controls: ReviewSettingsControls;
+}) {
   const { Row, Segmented, Note } = controls;
   const checking = form.check.kind === 'checking';
   const showRemove = form.saved && !form.complete;
   return (
     <>
       <Row title={POWER_UP_WORDS.model} hint={modelRowHint(form)}>
-        <Segmented label={POWER_UP_WORDS.model} value={form.provider} options={PROVIDER_OPTIONS} onChange={form.onSelectProvider} />
+        <Segmented
+          label={POWER_UP_WORDS.model}
+          value={form.provider}
+          options={PROVIDER_OPTIONS}
+          onChange={form.onSelectProvider}
+        />
       </Row>
       {/* The key form is wider than a row's end: it always sits under its title, at full width. */}
       <Row
         wide
         title={rowTitle(form.provider, form.activeEndpoint)}
-        hint={keyRowHint(form.check, form.provider, form.activeEndpoint, form.saved, controls)}
-      >
+        hint={keyRowHint(form.check, form.provider, form.activeEndpoint, form.saved, controls)}>
         <form
-          className="flex w-full flex-col gap-1"
+          className='flex w-full flex-col gap-1'
           data-power-up-key-set={form.saved ? '' : undefined}
           onSubmit={(e) => {
             e.preventDefault();
-            if (checking) return;
-            if (form.complete) form.onSave();
-            else form.onMissing();
-          }}
-          onBlur={(e) => {
-            if (savesOnBlur(form.provider) && !e.currentTarget.contains(e.relatedTarget as Node | null) && form.complete && !checking) {
+            if (checking) {
+              return;
+            }
+            if (form.complete) {
               form.onSave();
+            } else {
+              form.onMissing();
             }
           }}
-        >
-          <ProviderFields form={form} checking={checking} showRemove={showRemove} controls={controls} />
+          onBlur={(e) => {
+            if (
+              savesOnBlur(form.provider) &&
+              !e.currentTarget.contains(e.relatedTarget as Node | null) &&
+              form.complete &&
+              !checking
+            ) {
+              form.onSave();
+            }
+          }}>
+          <ProviderFields
+            form={form}
+            checking={checking}
+            showRemove={showRemove}
+            controls={controls}
+          />
           {form.fieldMessage && (
-            <Note tone="warning" id={KEY_MESSAGE_ID} data-power-up-key-failure="">
+            <Note tone='warning' id={KEY_MESSAGE_ID} data-power-up-key-failure=''>
               {form.fieldMessage}
             </Note>
           )}
@@ -467,7 +568,15 @@ function ManualProviderRows({ form, controls }: { form: PowerUpFormProps; contro
   );
 }
 
-function EnvProviderRows({ endpoint, modelName, controls }: { endpoint: string | null; modelName: string | null; controls: ReviewSettingsControls }) {
+function EnvProviderRows({
+  endpoint,
+  modelName,
+  controls,
+}: {
+  endpoint: string | null;
+  modelName: string | null;
+  controls: ReviewSettingsControls;
+}) {
   const { Row } = controls;
   const summary = customTargetSummary(endpoint, modelName) ?? POWER_UP_PROVIDER_NAMES.jev;
   return (
@@ -500,7 +609,14 @@ export interface PowerUpSettingsOptions {
  * opinion settings route. The route is read once, the first time `load` is
  * true, never on every open of a page that has not shown Power Up yet.
  */
-export function usePowerUpSettings(route: string, { load: shouldLoad = true, onChange = writeReviewSettingToStore, fetch: send = windowFetch }: PowerUpSettingsOptions = {}): PowerUpSettingsState {
+export function usePowerUpSettings(
+  route: string,
+  {
+    load: shouldLoad = true,
+    onChange = writeReviewSettingToStore,
+    fetch: send = windowFetch,
+  }: PowerUpSettingsOptions = {},
+): PowerUpSettingsState {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [configured, setConfigured] = useState(false);
   const [savedProvider, setSavedProvider] = useState<Provider | null>(null);
@@ -518,21 +634,28 @@ export function usePowerUpSettings(route: string, { load: shouldLoad = true, onC
     setInputs((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const hydrateCustom = useCallback((data: SettingsData) => {
-    if (data.provider !== 'custom') return;
-    const kept: CustomInputs = {
-      customUrl: data.url ?? '',
-      customModel: data.model ?? '',
-      customAuth: data.auth ?? 'bearer',
-    };
-    setSavedCustom(kept);
-    updateInputs(kept);
-  }, [updateInputs]);
+  const hydrateCustom = useCallback(
+    (data: SettingsData) => {
+      if (data.provider !== 'custom') {
+        return;
+      }
+      const kept: CustomInputs = {
+        customUrl: data.url ?? '',
+        customModel: data.model ?? '',
+        customAuth: data.auth ?? 'bearer',
+      };
+      setSavedCustom(kept);
+      updateInputs(kept);
+    },
+    [updateInputs],
+  );
 
   const load = useCallback(async () => {
     try {
       const res = await send(route);
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        throw new Error(String(res.status));
+      }
       const data = (await res.json()) as SettingsData;
       setAvailable(true);
       setConfigured(data.configured);
@@ -540,7 +663,9 @@ export function usePowerUpSettings(route: string, { load: shouldLoad = true, onC
       setEnvConfigured(data.source === 'env');
       setEndpoint(data.endpoint ?? null);
       setModelName(data.model ?? null);
-      if (data.provider) setProvider(data.provider);
+      if (data.provider) {
+        setProvider(data.provider);
+      }
       hydrateCustom(data);
       setEditing(!data.configured);
     } catch {
@@ -549,7 +674,9 @@ export function usePowerUpSettings(route: string, { load: shouldLoad = true, onC
   }, [hydrateCustom, route, send]);
 
   useEffect(() => {
-    if (shouldLoad) void load();
+    if (shouldLoad) {
+      void load();
+    }
   }, [load, shouldLoad]);
 
   const changed = () => window.dispatchEvent(new Event(POWER_UP_CHANGED_EVENT));
@@ -575,7 +702,8 @@ export function usePowerUpSettings(route: string, { load: shouldLoad = true, onC
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const reply = (await res.json()) as { ok: true; ms: number } | { ok: false; failure?: Failure };
+      const reply = (await res.json()) as
+        { ok: true; ms: number } | { ok: false; failure?: Failure };
       updateInputs({ apiKey: '', apiToken: '' });
       if (reply.ok === false) {
         setCheck({ kind: 'error', failure: reply.failure ?? 'noAnswer' });
@@ -584,7 +712,11 @@ export function usePowerUpSettings(route: string, { load: shouldLoad = true, onC
       setCheck({ kind: 'ok', ms: reply.ms });
       updateInputs({ accountId: '' });
       if (provider === 'custom') {
-        setSavedCustom({ customUrl: inputs.customUrl.trim(), customModel: inputs.customModel.trim(), customAuth: inputs.customAuth });
+        setSavedCustom({
+          customUrl: inputs.customUrl.trim(),
+          customModel: inputs.customModel.trim(),
+          customAuth: inputs.customAuth,
+        });
       }
       syncSavedMetadata(provider);
       setSavedProvider(provider);
@@ -600,7 +732,9 @@ export function usePowerUpSettings(route: string, { load: shouldLoad = true, onC
   const remove = async () => {
     try {
       const res = await send(route, { method: 'DELETE' });
-      if (!res.ok || !(await res.json()).ok) throw new Error('Could not remove key');
+      if (!res.ok || !(await res.json()).ok) {
+        throw new Error('Could not remove key');
+      }
     } catch {
       setCheck({ kind: 'error', failure: 'noAnswer' });
       return;
@@ -619,7 +753,8 @@ export function usePowerUpSettings(route: string, { load: shouldLoad = true, onC
 
   const activeEndpoint = activeEndpointFor(provider, savedProvider, endpoint, inputs.customUrl);
   const activeModel = activeModelFor(provider, savedProvider, modelName, inputs.customModel);
-  const saved = configured && savedProvider === provider && (!editing || areInputsEmpty(provider, inputs));
+  const saved =
+    configured && savedProvider === provider && (!editing || areInputsEmpty(provider, inputs));
   const failure = check.kind === 'error' ? check.failure : null;
   const form: PowerUpFormProps = {
     provider,
@@ -636,7 +771,9 @@ export function usePowerUpSettings(route: string, { load: shouldLoad = true, onC
     inputs,
     onInput: updateInputs,
     onSelectProvider: (next) => {
-      if (next === provider || check.kind === 'checking') return;
+      if (next === provider || check.kind === 'checking') {
+        return;
+      }
       setProvider(next);
       // What was typed for one model never carries over to another; a saved Custom endpoint comes back.
       setInputs({ ...EMPTY_INPUTS, ...savedCustom });
@@ -672,7 +809,11 @@ export function PowerUpRows({
   return (
     <>
       {envConfigured ? (
-        <EnvProviderRows endpoint={form.activeEndpoint} modelName={form.activeModel} controls={controls} />
+        <EnvProviderRows
+          endpoint={form.activeEndpoint}
+          modelName={form.activeModel}
+          controls={controls}
+        />
       ) : (
         <ManualProviderRows form={form} controls={controls} />
       )}
@@ -684,7 +825,7 @@ export function PowerUpRows({
           onChange={(v) => onChange('diffPowerUpMotion', v)}
         />
       </Row>
-      <Note data-power-up-footer="">
+      <Note data-power-up-footer=''>
         {form.savedProvider
           ? powerUpFooter(form.savedProvider, form.savedEndpoint)
           : powerUpFooter(form.provider, form.activeEndpoint)}

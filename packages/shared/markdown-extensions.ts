@@ -22,15 +22,15 @@
  */
 
 import {
-	buildAnnotatableDocRegex,
-	buildAnnotatableExtensionsHint,
-	buildAnnotatableTextRegex,
-	isAnnotatableDocPath as isAnnotatableDocPathWith,
-	isAnnotatableTextPath as isAnnotatableTextPathWith,
-	normalizeMarkdownExtensions,
-	shouldStripFrontmatter as shouldStripFrontmatterWith,
-} from "./annotatable";
-import { loadConfig, type PlannotatorConfig } from "./config";
+  buildAnnotatableDocRegex,
+  buildAnnotatableExtensionsHint,
+  buildAnnotatableTextRegex,
+  isAnnotatableDocPath as isAnnotatableDocPathWith,
+  isAnnotatableTextPath as isAnnotatableTextPathWith,
+  normalizeMarkdownExtensions,
+  shouldStripFrontmatter as shouldStripFrontmatterWith,
+} from './annotatable';
+import { loadConfig, type PlannotatorConfig } from './config';
 
 export { normalizeMarkdownExtensions };
 
@@ -40,7 +40,7 @@ export { normalizeMarkdownExtensions };
  * built-in extensions are deduplicated (see `normalizeMarkdownExtensions`).
  */
 export function resolveMarkdownExtensions(config: PlannotatorConfig): string[] {
-	return normalizeMarkdownExtensions(config.markdownExtensions);
+  return normalizeMarkdownExtensions(config.markdownExtensions);
 }
 
 let cached: string[] | null = null;
@@ -51,29 +51,33 @@ let cached: string[] | null = null;
  * directory walk. Pass an explicit config to bypass the memo entirely.
  */
 export function getExtraMarkdownExtensions(config?: PlannotatorConfig): string[] {
-	if (config) return resolveMarkdownExtensions(config);
-	if (cached === null) cached = resolveMarkdownExtensions(loadConfig());
-	return cached;
+  if (config) {
+    return resolveMarkdownExtensions(config);
+  }
+  if (cached === null) {
+    cached = resolveMarkdownExtensions(loadConfig());
+  }
+  return cached;
 }
 
 /** Drop the memo so the next read re-reads `config.json`. Tests only. */
 export function resetMarkdownExtensionsCache(): void {
-	cached = null;
+  cached = null;
 }
 
 /** Plain-text (markdown-rendered) matcher including the configured extras. */
 export function getAnnotatableTextRegex(): RegExp {
-	return buildAnnotatableTextRegex(getExtraMarkdownExtensions());
+  return buildAnnotatableTextRegex(getExtraMarkdownExtensions());
 }
 
 /** Plain-text + raw-HTML matcher including the configured extras. */
 export function getAnnotatableDocRegex(): RegExp {
-	return buildAnnotatableDocRegex(getExtraMarkdownExtensions());
+  return buildAnnotatableDocRegex(getExtraMarkdownExtensions());
 }
 
 /** Accepted-set hint for error messages, including the configured extras. */
 export function getAnnotatableExtensionsHint(): string {
-	return buildAnnotatableExtensionsHint(getExtraMarkdownExtensions());
+  return buildAnnotatableExtensionsHint(getExtraMarkdownExtensions());
 }
 
 /**
@@ -82,15 +86,15 @@ export function getAnnotatableExtensionsHint(): string {
  * core predicate of the same name — server code should import this one.
  */
 export function isAnnotatableTextPath(input: string): boolean {
-	return isAnnotatableTextPathWith(input, getExtraMarkdownExtensions());
+  return isAnnotatableTextPathWith(input, getExtraMarkdownExtensions());
 }
 
 /** True when annotate can open `input` at all, honoring the configured extras. */
 export function isAnnotatableDocPath(input: string): boolean {
-	return isAnnotatableDocPathWith(input, getExtraMarkdownExtensions());
+  return isAnnotatableDocPathWith(input, getExtraMarkdownExtensions());
 }
 
 /** Frontmatter stripping decision honoring the configured extras (extras are markdown). */
 export function shouldStripFrontmatter(path: string | null | undefined): boolean {
-	return shouldStripFrontmatterWith(path, getExtraMarkdownExtensions());
+  return shouldStripFrontmatterWith(path, getExtraMarkdownExtensions());
 }

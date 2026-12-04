@@ -19,7 +19,10 @@ import { inboxScratch, removeInboxScratch } from './inbox-scratch';
 
 const repo = resolve(__dirname, '../..');
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repo, '.local/plannotator'));
-const proofDir = join(resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')), 'toolstrip-rtl');
+const proofDir = join(
+  resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')),
+  'toolstrip-rtl',
+);
 
 async function labelsBesideIcons(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -38,7 +41,9 @@ async function labelsBesideIcons(page: Page): Promise<string[]> {
       const after = rtl ? l.right <= i.left + 0.5 : l.left >= i.right - 0.5;
       const inside = l.left >= b.left - 0.5 && l.right <= b.right + 0.5;
       if (!after || !inside) {
-        problems.push(`${label.textContent}: button ${b.left.toFixed(1)}-${b.right.toFixed(1)}, icon ${i.left.toFixed(1)}-${i.right.toFixed(1)}, label ${l.left.toFixed(1)}-${l.right.toFixed(1)}`);
+        problems.push(
+          `${label.textContent}: button ${b.left.toFixed(1)}-${b.right.toFixed(1)}, icon ${i.left.toFixed(1)}-${i.right.toFixed(1)}, label ${l.left.toFixed(1)}-${l.right.toFixed(1)}`,
+        );
       }
     }
     if (checked === 0) problems.push('no expanded toolstrip button found');
@@ -46,7 +51,10 @@ async function labelsBesideIcons(page: Page): Promise<string[]> {
   });
 }
 
-test('Annotate: the toolstrip label sits after its icon, left to right and right to left', async ({ page, browserName }) => {
+test('Annotate: the toolstrip label sits after its icon, left to right and right to left', async ({
+  page,
+  browserName,
+}) => {
   expect(existsSync(binary), `build the binary first: ${binary}`).toBe(true);
   mkdirSync(proofDir, { recursive: true });
   const root = inboxScratch('plannotator-toolstrip-rtl-');
@@ -68,8 +76,13 @@ test('Annotate: the toolstrip label sits after its icon, left to right and right
   let url = '';
   try {
     child = spawn(binary, ['annotate', doc], { env, cwd: root, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string })
+      .url;
     // The first-run dialogs (plan look, terminal tools, Ask this session, the agent tool) already answered.
     await page.context().addCookies(
       [
@@ -84,15 +97,28 @@ test('Annotate: the toolstrip label sits after its icon, left to right and right
     await expect(page.locator('article')).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     for (const dir of ['ltr', 'rtl'] as const) {
-      await page.evaluate((d) => { document.documentElement.dir = d; }, dir);
+      await page.evaluate((d) => {
+        document.documentElement.dir = d;
+      }, dir);
       // Expand an inactive button too. The pointer, not hover(): the sticky lane above
       // the document holds the same buttons.
-      const box = await page.locator('button[aria-pressed="false"]:visible', { hasText: 'Comment' }).last().boundingBox();
+      const box = await page
+        .locator('button[aria-pressed="false"]:visible', { hasText: 'Comment' })
+        .last()
+        .boundingBox();
       expect(box, `${dir}: the Comment button is on screen`).not.toBeNull();
       await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
       await page.waitForTimeout(450);
-      await page.screenshot({ path: join(proofDir, `annotate-toolstrip-${browserName}-${dir}.png`), clip: { x: 0, y: 0, width: 1440, height: 260 } });
-      expect.soft(await labelsBesideIcons(page), `${browserName} ${dir}: a label covers its icon or leaves its button`).toEqual([]);
+      await page.screenshot({
+        path: join(proofDir, `annotate-toolstrip-${browserName}-${dir}.png`),
+        clip: { x: 0, y: 0, width: 1440, height: 260 },
+      });
+      expect
+        .soft(
+          await labelsBesideIcons(page),
+          `${browserName} ${dir}: a label covers its icon or leaves its button`,
+        )
+        .toEqual([]);
       await page.mouse.move(2, 2);
     }
   } finally {

@@ -108,8 +108,10 @@ export function usePlanRevisions(options: UsePlanRevisionsOptions): UsePlanRevis
   // The initial payload arrives after mount.
   useEffect(() => {
     if (initialRevision === null) return;
-    if (appliedRef.current === null || initialRevision > appliedRef.current) appliedRef.current = initialRevision;
-    if (latestRef.current === null || initialRevision > latestRef.current) latestRef.current = initialRevision;
+    if (appliedRef.current === null || initialRevision > appliedRef.current)
+      appliedRef.current = initialRevision;
+    if (latestRef.current === null || initialRevision > latestRef.current)
+      latestRef.current = initialRevision;
   }, [initialRevision]);
 
   const tryApply = useCallback(async () => {
@@ -152,7 +154,8 @@ export function usePlanRevisions(options: UsePlanRevisionsOptions): UsePlanRevis
       const current = appliedRef.current;
       if (current !== null && data.planRevision <= current) return;
       appliedRef.current = data.planRevision;
-      if (latestRef.current === null || data.planRevision > latestRef.current) latestRef.current = data.planRevision;
+      if (latestRef.current === null || data.planRevision > latestRef.current)
+        latestRef.current = data.planRevision;
       onApplyRef.current({
         plan: data.plan,
         previousPlan: data.previousPlan ?? null,
@@ -170,9 +173,12 @@ export function usePlanRevisions(options: UsePlanRevisionsOptions): UsePlanRevis
 
   const tryApplyRef = useRef(tryApply);
   tryApplyRef.current = tryApply;
-  useEffect(() => () => {
-    if (composerRetryRef.current !== null) clearTimeout(composerRetryRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (composerRetryRef.current !== null) clearTimeout(composerRetryRef.current);
+    },
+    [],
+  );
 
   const check = useCallback(async () => {
     if (appliedRef.current === null) return;
@@ -180,7 +186,10 @@ export function usePlanRevisions(options: UsePlanRevisionsOptions): UsePlanRevis
       const res = await fetch('/api/plan/revision');
       if (!res.ok) return;
       const data = (await res.json()) as { revision?: unknown };
-      if (typeof data.revision === 'number' && (latestRef.current === null || data.revision > latestRef.current)) {
+      if (
+        typeof data.revision === 'number' &&
+        (latestRef.current === null || data.revision > latestRef.current)
+      ) {
         latestRef.current = data.revision;
       }
     } catch {

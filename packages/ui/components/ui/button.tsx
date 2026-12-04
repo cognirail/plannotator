@@ -1,8 +1,8 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button";
-import { cva, type VariantProps } from "class-variance-authority";
-import type * as React from "react";
+import { Button as ButtonPrimitive } from '@base-ui/react/button';
+import { cva, type VariantProps } from 'class-variance-authority';
+import type * as React from 'react';
 
-import { cn } from "../../lib/utils";
+import { cn } from '../../lib/utils';
 
 /**
  * Button — the canonical action primitive (shared by the frontend shell and the
@@ -18,28 +18,32 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary/90",
+        default:
+          'bg-primary text-primary-foreground shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-primary/90',
         destructive:
-          "bg-destructive text-white shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
-        success: "bg-success text-success-foreground shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-success/90",
+          'bg-destructive text-white shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40',
+        success:
+          'bg-success text-success-foreground shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-success/90',
         outline:
-          "border border-input bg-background shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-secondary/80",
-        ghost: "[@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 [@media(hover:hover)_and_(pointer:fine)]:hover:underline",
+          'border border-input bg-background shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:text-accent-foreground',
+        secondary:
+          'bg-secondary text-secondary-foreground shadow-xs [@media(hover:hover)_and_(pointer:fine)]:hover:bg-secondary/80',
+        ghost:
+          '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:text-accent-foreground',
+        link: 'text-primary underline-offset-4 [@media(hover:hover)_and_(pointer:fine)]:hover:underline',
       },
       size: {
-        default: "h-9 px-4 py-2",
-        xxs: "h-6 rounded-md gap-1.5 px-2.5",
-        xs: "h-7 rounded-md gap-1.5 px-2.5",
-        sm: "h-8 rounded-md gap-1.5 px-3",
-        lg: "h-10 rounded-md px-6",
-        icon: "size-9",
+        default: 'h-9 px-4 py-2',
+        xxs: 'h-6 rounded-md gap-1.5 px-2.5',
+        xs: 'h-7 rounded-md gap-1.5 px-2.5',
+        sm: 'h-8 rounded-md gap-1.5 px-3',
+        lg: 'h-10 rounded-md px-6',
+        icon: 'size-9',
       },
     },
     defaultVariants: {
-      variant: "default",
-      size: "default",
+      variant: 'default',
+      size: 'default',
     },
   },
 );
@@ -62,19 +66,18 @@ function Button({
   return (
     <ButtonPrimitive
       {...props}
-      data-slot="button"
-      data-pn-touch-target="true"
-      data-pn-touch-target-icon={size === "icon" ? "true" : undefined}
-      className={cn(buttonVariants({ variant, size, className }))}
-    >
+      data-slot='button'
+      data-pn-touch-target='true'
+      data-pn-touch-target-icon={size === 'icon' ? 'true' : undefined}
+      className={cn(buttonVariants({ variant, size, className }))}>
       {iconLeft ? (
-        <span data-slot="button-icon" data-side="left" aria-hidden="true" className="shrink-0">
+        <span data-slot='button-icon' data-side='left' aria-hidden='true' className='shrink-0'>
           {iconLeft}
         </span>
       ) : null}
       {children}
       {iconRight ? (
-        <span data-slot="button-icon" data-side="right" aria-hidden="true" className="shrink-0">
+        <span data-slot='button-icon' data-side='right' aria-hidden='true' className='shrink-0'>
           {iconRight}
         </span>
       ) : null}

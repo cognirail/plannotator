@@ -8,7 +8,7 @@
  *
  * `answer` overrides the reply for a command, e.g. a canned `gh api user`.
  */
-import type { CommandResult, PRRuntime } from "../../packages/shared/pr-types";
+import type { CommandResult, PRRuntime } from '../../packages/shared/pr-types';
 
 export interface FakePRCommand {
   cmd: string;
@@ -22,8 +22,8 @@ export interface FakePRRuntime {
 }
 
 const NOT_SIGNED_IN: CommandResult = {
-  stdout: "",
-  stderr: "fake PR runtime: not signed in (tests never run the real CLI)\n",
+  stdout: '',
+  stderr: 'fake PR runtime: not signed in (tests never run the real CLI)\n',
   exitCode: 1,
 };
 

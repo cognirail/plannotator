@@ -13,9 +13,19 @@ import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
 const { Viewer } = (hasDom ? await import('./Viewer') : {}) as typeof import('./Viewer');
-const { parseMarkdownToBlocks } = (hasDom ? await import('../utils/parser') : {}) as typeof import('../utils/parser');
+const { parseMarkdownToBlocks } = (
+  hasDom ? await import('../utils/parser') : {}
+) as typeof import('../utils/parser');
 
-const PLAN = ['# Plan', '', 'Lands after !123 and #7; guard with `if (!1)` first.', '', '```js', 'if (!2) return;', '```'].join('\n');
+const PLAN = [
+  '# Plan',
+  '',
+  'Lands after !123 and #7; guard with `if (!1)` first.',
+  '',
+  '```js',
+  'if (!2) return;',
+  '```',
+].join('\n');
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
@@ -27,7 +37,11 @@ afterEach(() => {
   host = null;
 });
 
-async function render(repoInfo: { display: string; host: string; branch: string }): Promise<string[][]> {
+async function render(repoInfo: {
+  display: string;
+  host: string;
+  branch: string;
+}): Promise<string[][]> {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -40,7 +54,7 @@ async function render(repoInfo: { display: string; host: string; branch: string 
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
+        mode='selection'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -48,18 +62,28 @@ async function render(repoInfo: { display: string; host: string; branch: string 
       />,
     );
   });
-  return [...host.querySelectorAll<HTMLAnchorElement>('a[href]')].map((a) => [a.textContent ?? '', a.getAttribute('href') ?? '']);
+  return [...host.querySelectorAll<HTMLAnchorElement>('a[href]')].map((a) => [
+    a.textContent ?? '',
+    a.getAttribute('href') ?? '',
+  ]);
 }
 
-test.skipIf(!hasDom)("a GitLab project's plan links !123 to its merge request; !1 in code stays code", async () => {
-  const links = await render({ display: 'harbor-group/harbor', host: 'gitlab.harbor.dev', branch: 'main' });
-  expect(links).toEqual([
-    ['!123', 'https://gitlab.harbor.dev/harbor-group/harbor/-/merge_requests/123'],
-    ['#7', 'https://gitlab.harbor.dev/harbor-group/harbor/-/issues/7'],
-  ]);
-  expect(host!.querySelector('code')?.textContent).toBe('if (!1)');
-  expect(host!.textContent).toContain('if (!2) return;');
-});
+test.skipIf(!hasDom)(
+  "a GitLab project's plan links !123 to its merge request; !1 in code stays code",
+  async () => {
+    const links = await render({
+      display: 'harbor-group/harbor',
+      host: 'gitlab.harbor.dev',
+      branch: 'main',
+    });
+    expect(links).toEqual([
+      ['!123', 'https://gitlab.harbor.dev/harbor-group/harbor/-/merge_requests/123'],
+      ['#7', 'https://gitlab.harbor.dev/harbor-group/harbor/-/issues/7'],
+    ]);
+    expect(host!.querySelector('code')?.textContent).toBe('if (!1)');
+    expect(host!.textContent).toContain('if (!2) return;');
+  },
+);
 
 test.skipIf(!hasDom)("a GitHub project's plan links only the #7", async () => {
   const links = await render({ display: 'fern/fern-api', host: 'github.com', branch: 'main' });

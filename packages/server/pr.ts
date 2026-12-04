@@ -5,9 +5,9 @@
  * Pre-binds a Bun-based runtime so consumers get a clean API.
  */
 
-import { childEnv } from "@plannotator/shared/child-env";
-import { refRunnerKill } from "@plannotator/shared/ref-cards";
-import { loadConfig, resolveForgejoToken } from "@plannotator/shared/config";
+import { childEnv } from '@plannotator/shared/child-env';
+import { refRunnerKill } from '@plannotator/shared/ref-cards';
+import { loadConfig, resolveForgejoToken } from '@plannotator/shared/config';
 import type {
   PRRef,
   PRMetadata,
@@ -20,7 +20,7 @@ import type {
   PRStackTree,
   PRListItem,
   PRAuthResult,
-} from "@plannotator/shared/pr-types";
+} from '@plannotator/shared/pr-types';
 import {
   parsePRUrl as parsePRUrlCore,
   parseFileLevelComments as parseFileLevelCommentsCore,
@@ -32,7 +32,7 @@ import {
   getDisplayRepo,
   getCliName,
   getCliInstallUrl,
-} from "@plannotator/shared/pr-types";
+} from '@plannotator/shared/pr-types';
 import {
   checkAuth as checkAuthCore,
   getUser as getUserCore,
@@ -46,28 +46,55 @@ import {
   markPRFilesViewed as markPRFilesViewedCore,
   fetchPRStack as fetchPRStackCore,
   fetchPRList as fetchPRListCore,
-} from "@plannotator/shared/pr-provider";
+} from '@plannotator/shared/pr-provider';
 
-export type { PRAuthResult, PRRef, PRMetadata, PRContext, PRReviewFileComment, PRReviewFileLevelComment, PRReviewSubmissionResult, PRStackTree, PRListItem } from "@plannotator/shared/pr-types";
-export { prRefFromMetadata, isSameProject, getPlatformLabel, getMRLabel, getMRNumberLabel, getDisplayRepo, getCliName, getCliInstallUrl, getPRNumber, getPRPlatformCapabilities, getPRHeadFetchSpec, getPRCloneCommand } from "@plannotator/shared/pr-types";
-export type { GithubPRMetadata } from "@plannotator/shared/pr-types";
+export type {
+  PRAuthResult,
+  PRRef,
+  PRMetadata,
+  PRContext,
+  PRReviewFileComment,
+  PRReviewFileLevelComment,
+  PRReviewSubmissionResult,
+  PRStackTree,
+  PRListItem,
+} from '@plannotator/shared/pr-types';
+export {
+  prRefFromMetadata,
+  isSameProject,
+  getPlatformLabel,
+  getMRLabel,
+  getMRNumberLabel,
+  getDisplayRepo,
+  getCliName,
+  getCliInstallUrl,
+  getPRNumber,
+  getPRPlatformCapabilities,
+  getPRHeadFetchSpec,
+  getPRCloneCommand,
+} from '@plannotator/shared/pr-types';
+export type { GithubPRMetadata } from '@plannotator/shared/pr-types';
 
 const bunCommandRuntime: PRRuntime = {
   async runCommand(cmd, args, options) {
     const signal = options?.signal;
     // With a signal, its own process group (POSIX), so an abort also ends what the command started.
-    const group = !!signal && process.platform !== "win32";
+    const group = !!signal && process.platform !== 'win32';
     const proc = Bun.spawn([cmd, ...args], {
       // The live env, plus (never replacing it) another gh account's token (#2157).
       env: childEnv(options?.env),
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
       detached: group,
       windowsHide: true,
     });
-    const stop = () => refRunnerKill((sig) => (group ? process.kill(-proc.pid, sig) : proc.kill(sig)));
-    if (signal?.aborted) stop();
-    else signal?.addEventListener("abort", stop, { once: true });
+    const stop = () =>
+      refRunnerKill((sig) => (group ? process.kill(-proc.pid, sig) : proc.kill(sig)));
+    if (signal?.aborted) {
+      stop();
+    } else {
+      signal?.addEventListener('abort', stop, { once: true });
+    }
 
     try {
       const [stdout, stderr, exitCode] = await Promise.all([
@@ -78,16 +105,16 @@ const bunCommandRuntime: PRRuntime = {
 
       return { stdout, stderr, exitCode };
     } finally {
-      signal?.removeEventListener("abort", stop);
+      signal?.removeEventListener('abort', stop);
     }
   },
 
   async runCommandWithInput(cmd, args, input, options) {
     const proc = Bun.spawn([cmd, ...args], {
       env: childEnv(options?.env),
-      stdout: "pipe",
-      stderr: "pipe",
-      stdin: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
+      stdin: 'pipe',
       windowsHide: true,
     });
 
@@ -110,10 +137,13 @@ const bunCommandRuntime: PRRuntime = {
 let testRuntime: PRRuntime | null = null;
 
 const runtime: PRRuntime = {
-  runCommand: (cmd, args, options) => (testRuntime ?? bunCommandRuntime).runCommand(cmd, args, options),
+  runCommand: (cmd, args, options) =>
+    (testRuntime ?? bunCommandRuntime).runCommand(cmd, args, options),
   runCommandWithInput: (cmd, args, input, options) => {
     const active = testRuntime ?? bunCommandRuntime;
-    if (!active.runCommandWithInput) return Promise.reject(new Error(`${cmd}: this runtime takes no input`));
+    if (!active.runCommandWithInput) {
+      return Promise.reject(new Error(`${cmd}: this runtime takes no input`));
+    }
     return active.runCommandWithInput(cmd, args, input, options);
   },
   // The Forgejo token configured for exactly this origin; artifact fetches send it to that origin only.
@@ -155,9 +185,7 @@ export function fetchPR(
   return fetchPRCore(runtime, ref);
 }
 
-export function fetchPRContext(
-  ref: PRRef,
-): Promise<PRContext> {
+export function fetchPRContext(ref: PRRef): Promise<PRContext> {
   return fetchPRContextCore(runtime, ref);
 }
 
@@ -190,9 +218,7 @@ export function submitPRReview(
   return submitPRReviewCore(runtime, ref, headSha, action, body, fileComments, fileLevelComments);
 }
 
-export function fetchPRViewedFiles(
-  ref: PRRef,
-): Promise<Record<string, boolean>> {
+export function fetchPRViewedFiles(ref: PRRef): Promise<Record<string, boolean>> {
   return fetchPRViewedFilesCore(runtime, ref);
 }
 
@@ -205,15 +231,10 @@ export function markPRFilesViewed(
   return markPRFilesViewedCore(runtime, ref, prNodeId, filePaths, viewed);
 }
 
-export function fetchPRStack(
-  ref: PRRef,
-  metadata: PRMetadata,
-): Promise<PRStackTree | null> {
+export function fetchPRStack(ref: PRRef, metadata: PRMetadata): Promise<PRStackTree | null> {
   return fetchPRStackCore(runtime, ref, metadata);
 }
 
-export function fetchPRList(
-  ref: PRRef,
-): Promise<PRListItem[]> {
+export function fetchPRList(ref: PRRef): Promise<PRListItem[]> {
   return fetchPRListCore(runtime, ref);
 }

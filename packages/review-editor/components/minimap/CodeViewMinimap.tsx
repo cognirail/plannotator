@@ -1,7 +1,12 @@
 import React, { useMemo } from 'react';
 import type { CodeAnnotation } from '@plannotator/ui/types';
 import { isFileScopedAnnotation } from '../../utils/annotationScope';
-import { codeViewLayoutSource, scrollElementLayoutSource, withFallback, type ScrollElementModel } from './layoutSource';
+import {
+  codeViewLayoutSource,
+  scrollElementLayoutSource,
+  withFallback,
+  type ScrollElementModel,
+} from './layoutSource';
 import { DiffMinimapSlot, type MinimapFileInput, type MinimapNote } from './DiffMinimapSlot';
 import type { RowMetrics } from './rowModel';
 
@@ -20,27 +25,49 @@ export interface CodeViewMinimapProps {
   onShownChange: (shown: boolean) => void;
 }
 
-export const CodeViewMinimap: React.FC<CodeViewMinimapProps> = ({ getViewer, getScrollElement, items, itemIdToFile, viewedFiles, annotations, marks, metrics, split, expandUnchanged, pulseRef, onShownChange }) => {
+export const CodeViewMinimap: React.FC<CodeViewMinimapProps> = ({
+  getViewer,
+  getScrollElement,
+  items,
+  itemIdToFile,
+  viewedFiles,
+  annotations,
+  marks,
+  metrics,
+  split,
+  expandUnchanged,
+  pulseRef,
+  onShownChange,
+}) => {
   const ids = useMemo(() => items.map((item) => item.id), [items]);
   const fallbackModel = useMemo(() => ({ current: null as ScrollElementModel | null }), []);
   const source = useMemo(
-    () => withFallback(codeViewLayoutSource(getViewer, ids, { paddingBottom: metrics.paddingBottom }), scrollElementLayoutSource(getScrollElement, () => fallbackModel.current)),
+    () =>
+      withFallback(
+        codeViewLayoutSource(getViewer, ids, { paddingBottom: metrics.paddingBottom }),
+        scrollElementLayoutSource(getScrollElement, () => fallbackModel.current),
+      ),
     [getViewer, getScrollElement, ids, metrics.paddingBottom, fallbackModel],
   );
   const files = useMemo<MinimapFileInput[]>(
-    () => ids.flatMap((id) => {
-      const file = itemIdToFile.get(id);
-      return file ? [{ id, path: file.path, patch: file.patch }] : [];
-    }),
+    () =>
+      ids.flatMap((id) => {
+        const file = itemIdToFile.get(id);
+        return file ? [{ id, path: file.path, patch: file.patch }] : [];
+      }),
     [ids, itemIdToFile],
   );
-  const notes = useMemo<MinimapNote[]>(
-    () => {
-      const fromComments = annotations.filter((a) => !isFileScopedAnnotation(a)).map((a) => ({ filePath: a.filePath, side: a.side, lineStart: a.lineStart, lineEnd: a.lineEnd }));
-      return marks && marks.length > 0 ? fromComments.concat(marks) : fromComments;
-    },
-    [annotations, marks],
-  );
+  const notes = useMemo<MinimapNote[]>(() => {
+    const fromComments = annotations
+      .filter((a) => !isFileScopedAnnotation(a))
+      .map((a) => ({
+        filePath: a.filePath,
+        side: a.side,
+        lineStart: a.lineStart,
+        lineEnd: a.lineEnd,
+      }));
+    return marks && marks.length > 0 ? fromComments.concat(marks) : fromComments;
+  }, [annotations, marks]);
   return (
     <DiffMinimapSlot
       source={source}

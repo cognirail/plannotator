@@ -41,7 +41,10 @@ function headingIndexFor(blocks: readonly Block[], blockIndex: number): number {
 }
 
 /** Block index range `[start, end)` of the section headed by block `headingIndex`. */
-export function sectionRangeAt(blocks: readonly Block[], headingIndex: number): { start: number; end: number } {
+export function sectionRangeAt(
+  blocks: readonly Block[],
+  headingIndex: number,
+): { start: number; end: number } {
   const level = blocks[headingIndex]?.level ?? 1;
   let end = blocks.length;
   for (let i = headingIndex + 1; i < blocks.length; i++) {
@@ -54,7 +57,10 @@ export function sectionRangeAt(blocks: readonly Block[], headingIndex: number): 
   return { start: headingIndex, end };
 }
 
-export function buildOutline(blocks: readonly Block[], annotations: readonly Annotation[]): OutlineEntry[] {
+export function buildOutline(
+  blocks: readonly Block[],
+  annotations: readonly Annotation[],
+): OutlineEntry[] {
   const seen = new Map<string, number>();
   const entries: OutlineEntry[] = [];
   const notes = footnoteKeysOf(blocks);
@@ -80,15 +86,24 @@ export function buildOutline(blocks: readonly Block[], annotations: readonly Ann
   return entries;
 }
 
-export function findSection(outline: readonly OutlineEntry[], sectionId: string): OutlineEntry | null {
+export function findSection(
+  outline: readonly OutlineEntry[],
+  sectionId: string,
+): OutlineEntry | null {
   const wanted = sectionId.trim();
-  return outline.find((entry) => entry.id === wanted || entry.blockId === wanted)
-    ?? outline.find((entry) => entry.title.trim().toLowerCase() === wanted.toLowerCase())
-    ?? null;
+  return (
+    outline.find((entry) => entry.id === wanted || entry.blockId === wanted) ??
+    outline.find((entry) => entry.title.trim().toLowerCase() === wanted.toLowerCase()) ??
+    null
+  );
 }
 
 /** The section (from the outline) containing `blockId`, or null for unanchored / document-level. */
-export function sectionForBlock(blocks: readonly Block[], outline: readonly OutlineEntry[], blockId: string | undefined): OutlineEntry | null {
+export function sectionForBlock(
+  blocks: readonly Block[],
+  outline: readonly OutlineEntry[],
+  blockId: string | undefined,
+): OutlineEntry | null {
   if (!blockId) return null;
   const index = blocks.findIndex((b) => b.id === blockId);
   if (index < 0) return null;
@@ -111,13 +126,20 @@ function offsetOfLine(offsets: number[], line: number, total: number): number {
 }
 
 /** The text of one section as a slice of the full document, with its absolute offset. */
-export function sectionSlice(text: string, blocks: readonly Block[], section: OutlineEntry): { text: string; offset: number } {
+export function sectionSlice(
+  text: string,
+  blocks: readonly Block[],
+  section: OutlineEntry,
+): { text: string; offset: number } {
   const headingIndex = blocks.findIndex((b) => b.id === section.blockId);
   if (headingIndex < 0) return { text: '', offset: 0 };
   const range = sectionRangeAt(blocks, headingIndex);
   const offsets = lineStartOffsets(text);
   const start = offsetOfLine(offsets, blocks[headingIndex]!.startLine, text.length);
-  const end = range.end < blocks.length ? offsetOfLine(offsets, blocks[range.end]!.startLine, text.length) : text.length;
+  const end =
+    range.end < blocks.length
+      ? offsetOfLine(offsets, blocks[range.end]!.startLine, text.length)
+      : text.length;
   return { text: text.slice(start, end), offset: start };
 }
 
@@ -136,11 +158,23 @@ export interface TextWindow {
  * block boundary (a block's first character) inside the budget when one
  * exists past the start, else hard-cutting.
  */
-export function windowText(text: string, blocks: readonly Block[], offset: number, maxChars: number, base = 0): TextWindow {
+export function windowText(
+  text: string,
+  blocks: readonly Block[],
+  offset: number,
+  maxChars: number,
+  base = 0,
+): TextWindow {
   const total = text.length;
   const start = Math.max(0, Math.min(offset, total));
   if (total - start <= maxChars) {
-    return { text: text.slice(start), offset: start, length: total - start, total, truncated: false };
+    return {
+      text: text.slice(start),
+      offset: start,
+      length: total - start,
+      total,
+      truncated: false,
+    };
   }
   const limit = start + maxChars;
   const offsets = lineStartOffsets(text);
@@ -151,7 +185,14 @@ export function windowText(text: string, blocks: readonly Block[], offset: numbe
     if (at > limit) break;
   }
   if (cut <= start) cut = limit;
-  return { text: text.slice(start, cut), offset: start, length: cut - start, total, truncated: true, nextOffset: cut };
+  return {
+    text: text.slice(start, cut),
+    offset: start,
+    length: cut - start,
+    total,
+    truncated: true,
+    nextOffset: cut,
+  };
 }
 
 export interface QuoteMatch {
@@ -170,7 +211,16 @@ export type QuoteResolution =
   | { status: 'ambiguous'; candidates: QuoteMatch[] }
   | { status: 'not_found' };
 
-const SEARCHABLE: ReadonlySet<Block['type']> = new Set(['paragraph', 'heading', 'blockquote', 'list-item', 'code', 'table', 'directive', 'math']);
+const SEARCHABLE: ReadonlySet<Block['type']> = new Set([
+  'paragraph',
+  'heading',
+  'blockquote',
+  'list-item',
+  'code',
+  'table',
+  'directive',
+  'math',
+]);
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -187,7 +237,12 @@ function findInContent(content: string, quote: string): { start: number; end: nu
   return { start: loose.index, end: loose.index + loose[0].length };
 }
 
-export function contextAround(content: string, start: number, end: number, radius = CONTEXT_RADIUS): string {
+export function contextAround(
+  content: string,
+  start: number,
+  end: number,
+  radius = CONTEXT_RADIUS,
+): string {
   const from = Math.max(0, start - radius);
   const to = Math.min(content.length, end + radius);
   const before = from > 0 ? '…' : '';
@@ -247,7 +302,10 @@ export function contextForAnnotation(blocks: readonly Block[], annotation: Annot
   return contextAround(block.content, hit.start, hit.end);
 }
 
-export function capText(text: string | undefined, max = ANNOTATION_TEXT_MAX): { text: string; truncated: boolean } {
+export function capText(
+  text: string | undefined,
+  max = ANNOTATION_TEXT_MAX,
+): { text: string; truncated: boolean } {
   const value = text ?? '';
   if (value.length <= max) return { text: value, truncated: false };
   return { text: value.slice(0, max), truncated: true };

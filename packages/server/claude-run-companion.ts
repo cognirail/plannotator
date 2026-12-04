@@ -41,43 +41,53 @@
  *
  * The Pi server has none of this: Pi is not Claude Code.
  */
-import { spawn } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import { loadConfig, resolveUpdateCheck } from "@plannotator/shared/config";
-import { parseStableVersion, readInstallFlags, updateLog } from "@plannotator/shared/update-check";
-import { claudeConfigDir, type AgentEnvironment } from "./inbox-agents";
-import { realish } from "./inbox-restart";
+import { spawn } from 'node:child_process';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { loadConfig, resolveUpdateCheck } from '@plannotator/shared/config';
+import { parseStableVersion, readInstallFlags, updateLog } from '@plannotator/shared/update-check';
+import { claudeConfigDir, type AgentEnvironment } from './inbox-agents';
+import { realish } from './inbox-restart';
 
-export const CLAUDE_MAIN_PLUGIN_ID = "plannotator@plannotator";
-export const CLAUDE_RUN_COMPANION_ID = "plannotator-run@plannotator";
+export const CLAUDE_MAIN_PLUGIN_ID = 'plannotator@plannotator';
+export const CLAUDE_RUN_COMPANION_ID = 'plannotator-run@plannotator';
 /** Claude Code before this refuses the companion's `tool.run` hook (the installers' CLAUDE_RUN_PLUGIN_MIN_CLAUDE). */
 export const CLAUDE_RUN_COMPANION_MIN_CLAUDE: readonly [number, number, number] = [2, 1, 326];
-export const RUN_COMPANION_MARKER = "claude-run-companion.json";
+export const RUN_COMPANION_MARKER = 'claude-run-companion.json';
 /** Held only while a process claims the day (create, re-read, write the marker, remove). */
-export const RUN_COMPANION_CLAIM = "claude-run-companion.claim";
+export const RUN_COMPANION_CLAIM = 'claude-run-companion.claim';
 export const RUN_COMPANION_EVERY_MS = 24 * 60 * 60 * 1000;
 /** A claim this old was left by a process that died inside those few steps. */
 const CLAIM_STALE_MS = 60_000;
 /** The CLI's internal subcommand the detached child runs (unknown-subcommand.ts lists it). */
-export const RUN_COMPANION_COMMAND = "claude-run-companion";
+export const RUN_COMPANION_COMMAND = 'claude-run-companion';
 const VERSION_TIMEOUT_MS = 20_000;
 const LIST_TIMEOUT_MS = 60_000;
 /** A plugin command reaches the marketplace's git: the installers' 11 minutes is too long for a background step. */
 const PLUGIN_TIMEOUT_MS = 5 * 60_000;
 
 export type RunCompanionOutcome =
-  | "off"
-  | "checked-recently"
-  | "no-claude"
-  | "old-or-unknown-claude"
-  | "no-main-plugin"
-  | "main-plugin-disabled"
-  | "already-installed"
-  | "left-removed"
-  | "installed"
-  | "failed";
+  | 'off'
+  | 'checked-recently'
+  | 'no-claude'
+  | 'old-or-unknown-claude'
+  | 'no-main-plugin'
+  | 'main-plugin-disabled'
+  | 'already-installed'
+  | 'left-removed'
+  | 'installed'
+  | 'failed';
 
 export interface RunCompanionOptions {
   dataDir: string;
@@ -93,20 +103,32 @@ export interface RunCompanionOptions {
   log?: (line: string) => void;
 }
 
-const isOn = (value: string | undefined) => /^(1|true|yes)$/i.test((value ?? "").trim());
-const isOff = (value: string | undefined) => /^(0|false|no|off|disabled)$/i.test((value ?? "").trim());
+const isOn = (value: string | undefined) => /^(1|true|yes)$/i.test((value ?? '').trim());
+const isOff = (value: string | undefined) =>
+  /^(0|false|no|off|disabled)$/i.test((value ?? '').trim());
 
 /** Off for this process: a test or sandbox, or update checks or the installers' plugin step switched off by env. */
 export function runCompanionOffByEnv(env: Readonly<Record<string, string | undefined>>): boolean {
-  return !!env.PLANNOTATOR_TEST_SANDBOX || env.NODE_ENV === "test" || isOff(env.PLANNOTATOR_UPDATE_CHECK) || isOn(env.PLANNOTATOR_SKIP_CLAUDE_PLUGIN_UPDATE);
+  return (
+    !!env.PLANNOTATOR_TEST_SANDBOX ||
+    env.NODE_ENV === 'test' ||
+    isOff(env.PLANNOTATOR_UPDATE_CHECK) ||
+    isOn(env.PLANNOTATOR_SKIP_CLAUDE_PLUGIN_UPDATE)
+  );
 }
 
 /** `x.y.z (Claude Code)` at or above the companion's floor; anything else (another program, no answer) is not. */
 export function claudeTakesCompanion(versionLine: string): boolean {
   const match = /^(\d+)\.(\d+)\.(\d+) \(Claude Code\)/.exec(versionLine.trim());
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
   const have = [Number(match[1]), Number(match[2]), Number(match[3])];
-  for (let i = 0; i < 3; i += 1) if (have[i] !== CLAUDE_RUN_COMPANION_MIN_CLAUDE[i]) return have[i]! > CLAUDE_RUN_COMPANION_MIN_CLAUDE[i]!;
+  for (let i = 0; i < 3; i += 1) {
+    if (have[i] !== CLAUDE_RUN_COMPANION_MIN_CLAUDE[i]) {
+      return have[i]! > CLAUDE_RUN_COMPANION_MIN_CLAUDE[i]!;
+    }
+  }
   return true;
 }
 
@@ -115,17 +137,29 @@ export function claudeTakesCompanion(versionLine: string): boolean {
  * disabled (each row's `enabled` is `false` after `claude plugin disable`, Claude Code 2.1.287 to 2.1.330), the
  * companion installed for the user, and that user row's `installedAt` (the registry's, printed by 2.1.287 to 2.1.330).
  */
-export function readPluginList(stdout: string): { main: boolean; mainDisabled: boolean; companion: boolean; mainInstalledAt: string | null } | null {
+export function readPluginList(
+  stdout: string,
+): {
+  main: boolean;
+  mainDisabled: boolean;
+  companion: boolean;
+  mainInstalledAt: string | null;
+} | null {
   let list: unknown;
   try {
     list = JSON.parse(stdout);
   } catch {
     return null;
   }
-  if (!Array.isArray(list)) return null;
-  const rows = list.filter((row): row is { id?: unknown; scope?: unknown; enabled?: unknown; installedAt?: unknown } => !!row && typeof row === "object");
+  if (!Array.isArray(list)) {
+    return null;
+  }
+  const rows = list.filter(
+    (row): row is { id?: unknown; scope?: unknown; enabled?: unknown; installedAt?: unknown } =>
+      !!row && typeof row === 'object',
+  );
   // User scope (or none printed) only, as the installers read the user record: a project or local row is not the user's.
-  const forUser = (row: { scope?: unknown }) => row.scope === "user" || row.scope === undefined;
+  const forUser = (row: { scope?: unknown }) => row.scope === 'user' || row.scope === undefined;
   const mainRows = rows.filter((row) => row.id === CLAUDE_MAIN_PLUGIN_ID && forUser(row));
   const mainRow = mainRows.find((row) => row.enabled !== false);
   const main = !!mainRow;
@@ -133,7 +167,8 @@ export function readPluginList(stdout: string): { main: boolean; mainDisabled: b
     main,
     mainDisabled: !main && mainRows.length > 0,
     companion: rows.some((row) => row.id === CLAUDE_RUN_COMPANION_ID && forUser(row)),
-    mainInstalledAt: typeof mainRow?.installedAt === "string" && mainRow.installedAt ? mainRow.installedAt : null,
+    mainInstalledAt:
+      typeof mainRow?.installedAt === 'string' && mainRow.installedAt ? mainRow.installedAt : null,
   };
 }
 
@@ -141,27 +176,38 @@ export function readPluginList(stdout: string): { main: boolean; mainDisabled: b
  * One line of why a command failed, for update.log: its output's last non-empty line, no colour sequences (removed
  * whole, before the control characters, so ordinary text such as `[5m]` stays), no control characters, 120 at most.
  */
-export function failureReason(result: { timedOut: boolean; exitCode: number | null; stdout: string; stderr: string }): string {
-  if (result.timedOut) return "timed out";
+export function failureReason(result: {
+  timedOut: boolean;
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+}): string {
+  if (result.timedOut) {
+    return 'timed out';
+  }
   for (const text of [result.stderr, result.stdout]) {
     const line = text
       .split(/\r?\n/)
       .map((l) =>
         l
-          .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "")
-          .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+          .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '')
+          .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
           .trim(),
       )
       .filter(Boolean)
       .at(-1);
-    if (line) return line.slice(0, 120);
+    if (line) {
+      return line.slice(0, 120);
+    }
   }
   return `exit ${result.exitCode}`;
 }
 
 /** The install's output says the marketplace copy does not know the companion (the installers' pattern). */
 function unknownToMarketplace(output: string): boolean {
-  return output.split(/\r?\n/).some((line) => /marketplace/i.test(line) && /not found|not exist|no such|unknown/i.test(line));
+  return output
+    .split(/\r?\n/)
+    .some((line) => /marketplace/i.test(line) && /not found|not exist|no such|unknown/i.test(line));
 }
 
 /**
@@ -186,36 +232,55 @@ interface RunCompanionMarker {
 }
 
 /** Claude Code's config folder (CLAUDE_CONFIG_DIR, else ~/.claude) as the marker keys it: its real path. */
-export function runCompanionFolderKey(e: Pick<AgentEnvironment, "env" | "homeDir" | "platform">): string {
+export function runCompanionFolderKey(
+  e: Pick<AgentEnvironment, 'env' | 'homeDir' | 'platform'>,
+): string {
   const folder = realish(claudeConfigDir(e as AgentEnvironment));
-  return e.platform === "win32" ? folder.toLowerCase() : folder;
+  return e.platform === 'win32' ? folder.toLowerCase() : folder;
 }
 
 /** The well-formed entries only; anything else in the marker reads as never seen. */
 function readSeenIn(value: unknown): Record<string, RunCompanionSeen> | undefined {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
-  const entries = Object.entries(value as Record<string, unknown>).flatMap(([folder, entry]): [string, RunCompanionSeen][] => {
-    const seen = entry as { seen?: unknown; mainInstalledAt?: unknown } | null;
-    return seen && typeof seen === "object" && seen.seen === true && typeof seen.mainInstalledAt === "string" && seen.mainInstalledAt
-      ? [[folder, { seen: true, mainInstalledAt: seen.mainInstalledAt }]]
-      : [];
-  });
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
+  const entries = Object.entries(value as Record<string, unknown>).flatMap(
+    ([folder, entry]): [string, RunCompanionSeen][] => {
+      const seen = entry as { seen?: unknown; mainInstalledAt?: unknown } | null;
+      return seen &&
+        typeof seen === 'object' &&
+        seen.seen === true &&
+        typeof seen.mainInstalledAt === 'string' &&
+        seen.mainInstalledAt
+        ? [[folder, { seen: true, mainInstalledAt: seen.mainInstalledAt }]]
+        : [];
+    },
+  );
   // Object.fromEntries defines each key as its own property: a folder named "__proto__" is only a key.
   return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
 function seenEntry(marker: RunCompanionMarker, folder: string): RunCompanionSeen | undefined {
-  return marker.companionSeenIn && Object.hasOwn(marker.companionSeenIn, folder) ? marker.companionSeenIn[folder] : undefined;
+  return marker.companionSeenIn && Object.hasOwn(marker.companionSeenIn, folder)
+    ? marker.companionSeenIn[folder]
+    : undefined;
 }
 
 function readMarker(dataDir: string): RunCompanionMarker {
   try {
-    const value = JSON.parse(readFileSync(join(dataDir, RUN_COMPANION_MARKER), "utf-8")) as Record<string, unknown>;
-    if (!value || typeof value !== "object") return {};
+    const value = JSON.parse(readFileSync(join(dataDir, RUN_COMPANION_MARKER), 'utf-8')) as Record<
+      string,
+      unknown
+    >;
+    if (!value || typeof value !== 'object') {
+      return {};
+    }
     const seenIn = readSeenIn(value.companionSeenIn);
     return {
-      ...(typeof value.checkedAt === "number" ? { checkedAt: value.checkedAt } : {}),
-      ...(typeof value.outcome === "string" ? { outcome: value.outcome as RunCompanionOutcome } : {}),
+      ...(typeof value.checkedAt === 'number' ? { checkedAt: value.checkedAt } : {}),
+      ...(typeof value.outcome === 'string'
+        ? { outcome: value.outcome as RunCompanionOutcome }
+        : {}),
       ...(seenIn ? { companionSeenIn: seenIn } : {}),
     };
   } catch {
@@ -225,9 +290,14 @@ function readMarker(dataDir: string): RunCompanionMarker {
 
 /** Written whole to a temp file in the data dir, then renamed over the marker: a reader never sees half of it. */
 function writeMarker(dataDir: string, marker: RunCompanionMarker): boolean {
-  const temp = join(dataDir, `${RUN_COMPANION_MARKER}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
+  const temp = join(
+    dataDir,
+    `${RUN_COMPANION_MARKER}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`,
+  );
   try {
-    if (!existsSync(dataDir)) mkdirSync(dataDir, { recursive: true });
+    if (!existsSync(dataDir)) {
+      mkdirSync(dataDir, { recursive: true });
+    }
     writeFileSync(temp, `${JSON.stringify(marker)}\n`);
     renameSync(temp, join(dataDir, RUN_COMPANION_MARKER));
     return true;
@@ -242,39 +312,57 @@ function writeMarker(dataDir: string, marker: RunCompanionMarker): boolean {
 /** Checked within the last day (a marker from the future counts as old). */
 function checkedRecently(marker: RunCompanionMarker, now: number): boolean {
   const at = marker.checkedAt;
-  return typeof at === "number" && now >= at && now - at < RUN_COMPANION_EVERY_MS;
+  return typeof at === 'number' && now >= at && now - at < RUN_COMPANION_EVERY_MS;
 }
 
 /**
  * Claim today's check: an exclusive create of the claim file, the marker read again under it, the day spent, the
  * claim removed. Two processes starting together: one claims it, the other finds the claim or the spent day.
  */
-export function claimRunCompanionDay(dataDir: string, now: number): "claimed" | "checked-recently" | "off" {
-  if (checkedRecently(readMarker(dataDir), now)) return "checked-recently";
+export function claimRunCompanionDay(
+  dataDir: string,
+  now: number,
+): 'claimed' | 'checked-recently' | 'off' {
+  if (checkedRecently(readMarker(dataDir), now)) {
+    return 'checked-recently';
+  }
   const claim = join(dataDir, RUN_COMPANION_CLAIM);
   let fd: number;
   try {
-    if (!existsSync(dataDir)) mkdirSync(dataDir, { recursive: true });
-    fd = openSync(claim, "wx");
+    if (!existsSync(dataDir)) {
+      mkdirSync(dataDir, { recursive: true });
+    }
+    fd = openSync(claim, 'wx');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") return "off";
+    if ((error as NodeJS.ErrnoException)?.code !== 'EEXIST') {
+      return 'off';
+    }
     // Another process is claiming it now, or one died between its create and its removal.
     try {
-      if (Date.now() - statSync(claim).mtimeMs < CLAIM_STALE_MS) return "checked-recently";
+      if (Date.now() - statSync(claim).mtimeMs < CLAIM_STALE_MS) {
+        return 'checked-recently';
+      }
       const aside = `${claim}.${process.pid}.${Math.random().toString(36).slice(2)}`;
       renameSync(claim, aside);
       unlinkSync(aside);
-      fd = openSync(claim, "wx");
+      fd = openSync(claim, 'wx');
     } catch {
-      return "checked-recently";
+      return 'checked-recently';
     }
   }
   try {
     closeSync(fd);
     const marker = readMarker(dataDir);
-    if (checkedRecently(marker, now)) return "checked-recently";
+    if (checkedRecently(marker, now)) {
+      return 'checked-recently';
+    }
     // The day is spent before anything runs: a failure, a hang or a crash is tried again tomorrow, never in a loop.
-    return writeMarker(dataDir, { checkedAt: now, ...(marker.companionSeenIn ? { companionSeenIn: marker.companionSeenIn } : {}) }) ? "claimed" : "off";
+    return writeMarker(dataDir, {
+      checkedAt: now,
+      ...(marker.companionSeenIn ? { companionSeenIn: marker.companionSeenIn } : {}),
+    })
+      ? 'claimed'
+      : 'off';
   } finally {
     try {
       unlinkSync(claim);
@@ -284,7 +372,9 @@ export function claimRunCompanionDay(dataDir: string, now: number): "claimed" | 
 
 /** The switches that keep it from running at all (env, config, the installers' opt-outs). */
 function switchedOff(options: RunCompanionOptions): boolean {
-  if (runCompanionOffByEnv(options.env ?? process.env)) return true;
+  if (runCompanionOffByEnv(options.env ?? process.env)) {
+    return true;
+  }
   try {
     return !options.checksOn() || !!options.skipClaudePlugin?.();
   } catch {
@@ -293,26 +383,39 @@ function switchedOff(options: RunCompanionOptions): boolean {
 }
 
 /** One check (see the file's comment). Never throws; the outcome is for the log and the tests. */
-export async function ensureRunCompanion(options: RunCompanionOptions): Promise<RunCompanionOutcome> {
-  if (switchedOff(options)) return "off";
+export async function ensureRunCompanion(
+  options: RunCompanionOptions,
+): Promise<RunCompanionOutcome> {
+  if (switchedOff(options)) {
+    return 'off';
+  }
   const claimed = claimRunCompanionDay(options.dataDir, (options.now ?? Date.now)());
-  if (claimed !== "claimed") return claimed;
+  if (claimed !== 'claimed') {
+    return claimed;
+  }
   return runClaimedRunCompanion(options);
 }
 
 /** The check itself, the day already claimed (ensureRunCompanion; the CLI's detached child). Never throws. */
-export async function runClaimedRunCompanion(options: RunCompanionOptions): Promise<RunCompanionOutcome> {
-  if (switchedOff(options)) return "off";
+export async function runClaimedRunCompanion(
+  options: RunCompanionOptions,
+): Promise<RunCompanionOutcome> {
+  if (switchedOff(options)) {
+    return 'off';
+  }
   const before = readMarker(options.dataDir);
-  const result = await attempt(options, before).catch((): Attempt => ({ outcome: "failed" }));
+  const result = await attempt(options, before).catch((): Attempt => ({ outcome: 'failed' }));
   const outcome = result.outcome;
   // This folder's entry: set by an install or a find, forgotten when the main plugin is gone there, else kept. The
   // marker is read again first: an installer may have written another folder's entry meanwhile.
   const latest = readMarker(options.dataDir);
   const seenIn = { ...latest.companionSeenIn };
   if (result.folder !== undefined) {
-    if ((outcome === "installed" || outcome === "already-installed") && result.mainInstalledAt) seenIn[result.folder] = { seen: true, mainInstalledAt: result.mainInstalledAt };
-    else if (outcome === "no-main-plugin") delete seenIn[result.folder];
+    if ((outcome === 'installed' || outcome === 'already-installed') && result.mainInstalledAt) {
+      seenIn[result.folder] = { seen: true, mainInstalledAt: result.mainInstalledAt };
+    } else if (outcome === 'no-main-plugin') {
+      delete seenIn[result.folder];
+    }
   }
   writeMarker(options.dataDir, {
     checkedAt: latest.checkedAt ?? before.checkedAt ?? (options.now ?? Date.now)(),
@@ -320,7 +423,7 @@ export async function runClaimedRunCompanion(options: RunCompanionOptions): Prom
     ...(Object.keys(seenIn).length ? { companionSeenIn: seenIn } : {}),
   });
   try {
-    options.log?.(`plannotator-run: ${outcome}${result.reason ? `: ${result.reason}` : ""}`);
+    options.log?.(`plannotator-run: ${outcome}${result.reason ? `: ${result.reason}` : ''}`);
   } catch {}
   return outcome;
 }
@@ -332,7 +435,9 @@ export async function runClaimedRunCompanion(options: RunCompanionOptions): Prom
  */
 export function forgetRunCompanion(dataDir: string): void {
   const marker = readMarker(dataDir);
-  if (!marker.companionSeenIn && marker.checkedAt === undefined) return;
+  if (!marker.companionSeenIn && marker.checkedAt === undefined) {
+    return;
+  }
   const { companionSeenIn: _forgotten, checkedAt: _spent, ...rest } = marker;
   writeMarker(dataDir, rest);
 }
@@ -341,72 +446,125 @@ export function forgetRunCompanion(dataDir: string): void {
  * An outcome, for a command that failed one sanitized line of why (failureReason), and once the plugin list was read
  * the config folder's key and the main plugin's `installedAt` (for this folder's entry in the marker).
  */
-type Attempt = { outcome: RunCompanionOutcome; reason?: string; folder?: string; mainInstalledAt?: string };
+type Attempt = {
+  outcome: RunCompanionOutcome;
+  reason?: string;
+  folder?: string;
+  mainInstalledAt?: string;
+};
 
 /** The first line of `claude --version` that reads `x.y.z (Claude Code)` (a wrapper may print its own line first), or "". */
 export function claudeCodeVersionLine(stdout: string): string {
-  return stdout.split(/\r?\n/).map((l) => l.trim()).find((l) => /^\d+\.\d+\.\d+ \(Claude Code\)/.test(l)) ?? "";
+  return (
+    stdout
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => /^\d+\.\d+\.\d+ \(Claude Code\)/.test(l)) ?? ''
+  );
 }
 
 async function attempt(options: RunCompanionOptions, before: RunCompanionMarker): Promise<Attempt> {
   const e = await options.environment();
-  const claude = e.which("claude");
-  if (!claude) return { outcome: "no-claude" };
+  const claude = e.which('claude');
+  if (!claude) {
+    return { outcome: 'no-claude' };
+  }
   // CLAUDECODE cleared, as the installers do: `cleanEnv` with the environment's own variables minus that one
   // (Windows names variables without regard to case).
-  const isClaudeCode = (key: string) => (e.platform === "win32" ? key.toUpperCase() === "CLAUDECODE" : key === "CLAUDECODE");
+  const isClaudeCode = (key: string) =>
+    e.platform === 'win32' ? key.toUpperCase() === 'CLAUDECODE' : key === 'CLAUDECODE';
   const runEnv: Record<string, string> = {};
-  for (const [key, value] of Object.entries(e.env)) if (value !== undefined && !isClaudeCode(key)) runEnv[key] = value;
+  for (const [key, value] of Object.entries(e.env)) {
+    if (value !== undefined && !isClaudeCode(key)) {
+      runEnv[key] = value;
+    }
+  }
   // From the home folder: `plugin list` and the marketplace lookup never see a project's `.claude/settings*.json`.
-  const run = (args: string[], timeoutMs: number) => e.run([claude, ...args], { timeoutMs, env: runEnv, cleanEnv: true, cwd: e.homeDir });
+  const run = (args: string[], timeoutMs: number) =>
+    e.run([claude, ...args], { timeoutMs, env: runEnv, cleanEnv: true, cwd: e.homeDir });
 
-  const version = await run(["--version"], VERSION_TIMEOUT_MS);
-  if (version.timedOut || version.exitCode !== 0 || !claudeTakesCompanion(claudeCodeVersionLine(version.stdout))) return { outcome: "old-or-unknown-claude" };
+  const version = await run(['--version'], VERSION_TIMEOUT_MS);
+  if (
+    version.timedOut ||
+    version.exitCode !== 0 ||
+    !claudeTakesCompanion(claudeCodeVersionLine(version.stdout))
+  ) {
+    return { outcome: 'old-or-unknown-claude' };
+  }
 
-  const listed = await run(["plugin", "list", "--json"], LIST_TIMEOUT_MS);
-  if (listed.timedOut || listed.exitCode !== 0) return { outcome: "failed", reason: failureReason(listed) };
+  const listed = await run(['plugin', 'list', '--json'], LIST_TIMEOUT_MS);
+  if (listed.timedOut || listed.exitCode !== 0) {
+    return { outcome: 'failed', reason: failureReason(listed) };
+  }
   const plugins = readPluginList(listed.stdout);
-  if (!plugins) return { outcome: "failed", reason: "plugin list: not a list" };
+  if (!plugins) {
+    return { outcome: 'failed', reason: 'plugin list: not a list' };
+  }
   const folder = runCompanionFolderKey(e);
   const mainInstalledAt = plugins.mainInstalledAt ?? undefined;
   const found = { folder, ...(mainInstalledAt ? { mainInstalledAt } : {}) };
   // Turned off by the person: nothing is added beside it.
-  if (plugins.mainDisabled) return { outcome: "main-plugin-disabled", ...found };
-  if (!plugins.main) return { outcome: "no-main-plugin", ...found };
-  if (plugins.companion) return { outcome: "already-installed", ...found };
+  if (plugins.mainDisabled) {
+    return { outcome: 'main-plugin-disabled', ...found };
+  }
+  if (!plugins.main) {
+    return { outcome: 'no-main-plugin', ...found };
+  }
+  if (plugins.companion) {
+    return { outcome: 'already-installed', ...found };
+  }
   // Seen installed in this config folder beside this same install of the main plugin, and gone now: the person
   // removed it, and it stays removed. Another folder, a main plugin installed again since, or an older marker: never
   // installed here.
   const seen = seenEntry(before, folder);
-  if (seen && mainInstalledAt && seen.mainInstalledAt === mainInstalledAt) return { outcome: "left-removed", ...found };
+  if (seen && mainInstalledAt && seen.mainInstalledAt === mainInstalledAt) {
+    return { outcome: 'left-removed', ...found };
+  }
 
-  const install = () => run(["plugin", "install", CLAUDE_RUN_COMPANION_ID, "--scope", "user"], PLUGIN_TIMEOUT_MS);
+  const install = () =>
+    run(['plugin', 'install', CLAUDE_RUN_COMPANION_ID, '--scope', 'user'], PLUGIN_TIMEOUT_MS);
   let installed = await install();
-  if (!installed.timedOut && installed.exitCode !== 0 && unknownToMarketplace(`${installed.stdout}\n${installed.stderr}`)) {
-    const updated = await run(["plugin", "marketplace", "update", "plannotator"], PLUGIN_TIMEOUT_MS);
-    if (updated.timedOut || updated.exitCode !== 0) return { outcome: "failed", reason: failureReason(updated), ...found };
+  if (
+    !installed.timedOut &&
+    installed.exitCode !== 0 &&
+    unknownToMarketplace(`${installed.stdout}\n${installed.stderr}`)
+  ) {
+    const updated = await run(
+      ['plugin', 'marketplace', 'update', 'plannotator'],
+      PLUGIN_TIMEOUT_MS,
+    );
+    if (updated.timedOut || updated.exitCode !== 0) {
+      return { outcome: 'failed', reason: failureReason(updated), ...found };
+    }
     installed = await install();
   }
-  return !installed.timedOut && installed.exitCode === 0 ? { outcome: "installed", ...found } : { outcome: "failed", reason: failureReason(installed), ...found };
+  return !installed.timedOut && installed.exitCode === 0
+    ? { outcome: 'installed', ...found }
+    : { outcome: 'failed', reason: failureReason(installed), ...found };
 }
 
 /**
  * The options both callers use: the switches from config.json (`updateCheck`, `skipInstall.claudePlugin`) and the
  * installers' remembered `--skip-claude-plugin`, the log line to update.log.
  */
-export function runCompanionOptions(dataDir: string, environment: RunCompanionOptions["environment"]): RunCompanionOptions {
+export function runCompanionOptions(
+  dataDir: string,
+  environment: RunCompanionOptions['environment'],
+): RunCompanionOptions {
   return {
     dataDir,
     environment,
     checksOn: () => resolveUpdateCheck(loadConfig()),
-    skipClaudePlugin: () => loadConfig().skipInstall?.claudePlugin === true || readInstallFlags(dataDir).flags.includes("skip-claude-plugin"),
-    log: (line) => updateLog(line, dataDir, "claude-plugin"),
+    skipClaudePlugin: () =>
+      loadConfig().skipInstall?.claudePlugin === true ||
+      readInstallFlags(dataDir).flags.includes('skip-claude-plugin'),
+    log: (line) => updateLog(line, dataDir, 'claude-plugin'),
   };
 }
 
 /** This CLI runs inside a Claude Code session: Claude Code marks what it starts, the mod tags its session. */
 export function inClaudeCodeSession(env: Readonly<Record<string, string | undefined>>): boolean {
-  return env.CLAUDECODE === "1" || (env.PLANNOTATOR_SESSION_TAG ?? "").startsWith("claude-code:");
+  return env.CLAUDECODE === '1' || (env.PLANNOTATOR_SESSION_TAG ?? '').startsWith('claude-code:');
 }
 
 /** How to start this binary again: the compiled binary is its own entry; a source run passes its script. */
@@ -420,7 +578,10 @@ export interface RunCompanionFromCliOptions extends RunCompanionOptions {
   version: string | undefined;
   invocation: SelfInvocation;
   /** Tests: stand in for the detached spawn. */
-  start?: (argv: string[], spawnOptions: { cwd: string; env: Record<string, string | undefined> }) => void;
+  start?: (
+    argv: string[],
+    spawnOptions: { cwd: string; env: Record<string, string | undefined> },
+  ) => void;
 }
 
 let startedFromCli = false;
@@ -431,14 +592,26 @@ let startedFromCli = false;
  * child of this binary runs the check (RUN_COMPANION_COMMAND) and outlives the CLI. True when that child started.
  */
 export function startRunCompanionFromCli(options: RunCompanionFromCliOptions): boolean {
-  if (startedFromCli) return false;
+  if (startedFromCli) {
+    return false;
+  }
   startedFromCli = true;
   try {
     const env = options.env ?? process.env;
-    if (!inClaudeCodeSession(env) || !options.version || !parseStableVersion(options.version)) return false;
-    if (switchedOff(options)) return false;
-    if (claimRunCompanionDay(options.dataDir, (options.now ?? Date.now)()) !== "claimed") return false;
-    const argv = [options.invocation.binary, ...(options.invocation.entry ? [options.invocation.entry] : []), RUN_COMPANION_COMMAND];
+    if (!inClaudeCodeSession(env) || !options.version || !parseStableVersion(options.version)) {
+      return false;
+    }
+    if (switchedOff(options)) {
+      return false;
+    }
+    if (claimRunCompanionDay(options.dataDir, (options.now ?? Date.now)()) !== 'claimed') {
+      return false;
+    }
+    const argv = [
+      options.invocation.binary,
+      ...(options.invocation.entry ? [options.invocation.entry] : []),
+      RUN_COMPANION_COMMAND,
+    ];
     (options.start ?? startDetached)(argv, { cwd: homedir(), env: { ...env } });
     return true;
   } catch {
@@ -447,9 +620,18 @@ export function startRunCompanionFromCli(options: RunCompanionFromCliOptions): b
 }
 
 /** Its own process group (session), no stdio at all, unref'd: nothing reaches the hook's streams or holds it open. */
-export function startDetached(argv: string[], spawnOptions: { cwd: string; env: Record<string, string | undefined> }): void {
-  const child = spawn(argv[0]!, argv.slice(1), { cwd: spawnOptions.cwd, env: spawnOptions.env, detached: true, stdio: "ignore", windowsHide: true });
-  child.on("error", () => undefined);
+export function startDetached(
+  argv: string[],
+  spawnOptions: { cwd: string; env: Record<string, string | undefined> },
+): void {
+  const child = spawn(argv[0]!, argv.slice(1), {
+    cwd: spawnOptions.cwd,
+    env: spawnOptions.env,
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  child.on('error', () => undefined);
   child.unref();
 }
 

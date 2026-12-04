@@ -33,8 +33,12 @@ if (hasDom) {
     },
   }));
 }
-const { CommentPopover } = (hasDom ? await import('./CommentPopover') : {}) as typeof import('./CommentPopover');
-const skillCatalog = (hasDom ? await import('../utils/skillCatalog') : {}) as typeof import('../utils/skillCatalog');
+const { CommentPopover } = (
+  hasDom ? await import('./CommentPopover') : {}
+) as typeof import('./CommentPopover');
+const skillCatalog = (
+  hasDom ? await import('../utils/skillCatalog') : {}
+) as typeof import('../utils/skillCatalog');
 
 const catalog: SkillCatalogEntry[] = [
   { name: 'write-better', root: 'claude', description: 'Improve prose', humanOnly: false },
@@ -52,7 +56,7 @@ async function mount(initialText?: string) {
     root!.render(
       <CommentPopover
         anchorRect={new DOMRect(100, 100, 60, 20)}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
         onSubmit={() => {}}
         onClose={() => {}}
@@ -64,9 +68,11 @@ async function mount(initialText?: string) {
   await act(async () => {}); // the catalog's fetch
 }
 
-const textarea = () => document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!;
+const textarea = () =>
+  document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!;
 const overlay = () => document.querySelector<HTMLElement>('[data-skill-ref-overlay]')!;
-const frame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+const frame = () =>
+  act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
 /** One key as the browser gives it: the value changes, then `input`. */
 function press(el: HTMLTextAreaElement, next: string) {
@@ -81,17 +87,23 @@ const keyTask = (el: HTMLTextAreaElement, next: string) => act(() => press(el, n
 
 async function typeRun(el: HTMLTextAreaElement, words: string) {
   const start = el.value;
-  for (let i = 1; i <= words.length; i++) await key(el, start + words.slice(0, i));
+  for (let i = 1; i <= words.length; i++) {
+    await key(el, start + words.slice(0, i));
+  }
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   skillCatalog.resetSkillCatalogCache();
   skillCatalog.setSkillCatalogTransport(async () => catalog);
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -116,7 +128,9 @@ describe.if(hasDom)('one key in the composer', () => {
     expect(el.textContent).toBe('');
     // The mirror still paints every word, the skill as its chip.
     expect(overlay().textContent).toBe('use /write-better on this\n');
-    expect(overlay().querySelector('[data-skill-ref-token="write-better"]')?.textContent).toBe('/write-better');
+    expect(overlay().querySelector('[data-skill-ref-token="write-better"]')?.textContent).toBe(
+      '/write-better',
+    );
   });
 
   test('words the box opens with stay its value, and the first key typed after them writes no text child either', async () => {

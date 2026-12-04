@@ -27,8 +27,12 @@ export function isNotionAvailable(): boolean {
 
 /** Extract and normalize a Notion page UUID from either an ID or a page URL. */
 export function normalizeNotionPageId(value: string): string | null {
-  const match = value.trim().match(/[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}/i);
-  if (!match) return null;
+  const match = value
+    .trim()
+    .match(/[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}/i);
+  if (!match) {
+    return null;
+  }
   const compact = match[0].replace(/-/g, '').toLowerCase();
   return `${compact.slice(0, 8)}-${compact.slice(8, 12)}-${compact.slice(12, 16)}-${compact.slice(16, 20)}-${compact.slice(20)}`;
 }
@@ -48,8 +52,12 @@ export function saveNotionSettings(settings: NotionSettings): void {
 }
 
 /** The parent page to save under, or null when Notion is not offered, off, or has no valid page. */
-export function getNotionParentPageId(settings: NotionSettings = getNotionSettings()): string | null {
-  if (!available || !settings.enabled) return null;
+export function getNotionParentPageId(
+  settings: NotionSettings = getNotionSettings(),
+): string | null {
+  if (!available || !settings.enabled) {
+    return null;
+  }
   return normalizeNotionPageId(settings.parentPageId);
 }
 

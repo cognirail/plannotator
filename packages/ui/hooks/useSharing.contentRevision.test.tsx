@@ -11,7 +11,9 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   act(() => root?.unmount());
   root = null;
   host?.remove();
@@ -42,16 +44,24 @@ function Harness({
   onResult: (result: SharingResult) => void;
 }) {
   const [markdown, setMarkdown] = useState('');
-  const annotations = useMemo<Annotation[]>(() => annotationText ? [{
-    id: 'annotation-1',
-    blockId: 'block-1',
-    startOffset: 0,
-    endOffset: 4,
-    type: AnnotationType.COMMENT,
-    text: annotationText,
-    originalText: 'Same',
-    createdA: 1,
-  }] : [], [annotationText]);
+  const annotations = useMemo<Annotation[]>(
+    () =>
+      annotationText
+        ? [
+            {
+              id: 'annotation-1',
+              blockId: 'block-1',
+              startOffset: 0,
+              endOffset: 4,
+              type: AnnotationType.COMMENT,
+              text: annotationText,
+              originalText: 'Same',
+              createdA: 1,
+            },
+          ]
+        : [],
+    [annotationText],
+  );
   const setAnnotations = (() => {}) as Parameters<typeof useSharing>[4];
   const [attachments, setAttachments] = useState<Parameters<typeof useSharing>[2]>([]);
   const [rawHtml, setRawHtml] = useState('<h1>Same HTML</h1>');
@@ -81,16 +91,24 @@ function Harness({
 describe.if(hasDom)('useSharing request invalidation', () => {
   test('discards an in-flight short link when rendered HTML refreshes without changing text', async () => {
     let resolvePaste: ((response: Response) => void) | null = null;
-    globalThis.fetch = (() => new Promise<Response>((resolve) => {
-      resolvePaste = resolve;
-    })) as unknown as typeof fetch;
+    globalThis.fetch = (() =>
+      new Promise<Response>((resolve) => {
+        resolvePaste = resolve;
+      })) as unknown as typeof fetch;
 
     let latest: SharingResult | null = null;
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => {
-      root?.render(<Harness revision={0} onResult={(result) => { latest = result; }} />);
+      root?.render(
+        <Harness
+          revision={0}
+          onResult={(result) => {
+            latest = result;
+          }}
+        />,
+      );
     });
 
     let pendingShortUrl: Promise<string | null> | null = null;
@@ -101,7 +119,14 @@ describe.if(hasDom)('useSharing request invalidation', () => {
     expect(latest?.isGeneratingShortUrl).toBe(true);
 
     await act(async () => {
-      root?.render(<Harness revision={1} onResult={(result) => { latest = result; }} />);
+      root?.render(
+        <Harness
+          revision={1}
+          onResult={(result) => {
+            latest = result;
+          }}
+        />,
+      );
     });
     expect(latest?.isGeneratingShortUrl).toBe(false);
     expect(latest?.shortShareUrl).toBe('');
@@ -115,16 +140,24 @@ describe.if(hasDom)('useSharing request invalidation', () => {
 
   test('discards an in-flight short link when annotations change', async () => {
     let resolvePaste: ((response: Response) => void) | null = null;
-    globalThis.fetch = (() => new Promise<Response>((resolve) => {
-      resolvePaste = resolve;
-    })) as unknown as typeof fetch;
+    globalThis.fetch = (() =>
+      new Promise<Response>((resolve) => {
+        resolvePaste = resolve;
+      })) as unknown as typeof fetch;
 
     let latest: SharingResult | null = null;
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => {
-      root?.render(<Harness revision={0} onResult={(result) => { latest = result; }} />);
+      root?.render(
+        <Harness
+          revision={0}
+          onResult={(result) => {
+            latest = result;
+          }}
+        />,
+      );
     });
 
     let pendingShortUrl: Promise<string | null> | null = null;
@@ -137,8 +170,10 @@ describe.if(hasDom)('useSharing request invalidation', () => {
       root?.render(
         <Harness
           revision={0}
-          annotationText="Current feedback"
-          onResult={(result) => { latest = result; }}
+          annotationText='Current feedback'
+          onResult={(result) => {
+            latest = result;
+          }}
         />,
       );
     });
@@ -162,7 +197,9 @@ describe.if(hasDom)('useSharing request invalidation', () => {
       if (String(input).includes('/api/share-html')) {
         return Response.json({ shareHtml: '<h1>Portable</h1>' });
       }
-      return new Promise<Response>((resolve) => { resolvePaste = resolve; });
+      return new Promise<Response>((resolve) => {
+        resolvePaste = resolve;
+      });
     }) as unknown as typeof fetch;
 
     function CachingResolverHarness({ onResult }: { onResult: (result: SharingResult) => void }) {
@@ -177,16 +214,30 @@ describe.if(hasDom)('useSharing request invalidation', () => {
       const [, setRenderAs] = useState<DocumentRenderAs>('html');
       // Mirrors App.tsx resolveRawHtmlForShare: memoized on shareHtml, sets it on success.
       const resolveRawHtmlForShare = useCallback(async (): Promise<string | null> => {
-        if (shareHtml) return shareHtml;
+        if (shareHtml) {
+          return shareHtml;
+        }
         const res = await fetch('/api/share-html');
         const data = (await res.json()) as { shareHtml: string };
         setShareHtml(data.shareHtml);
         return data.shareHtml;
       }, [shareHtml]);
       const result = useSharing(
-        markdown, annotations, attachments, setMarkdown, setAnnotations, setAttachments,
-        undefined, 'https://share.example.test', 'https://paste.example.test',
-        rawHtml, resolveRawHtmlForShare, setRawHtml, setShareHtml, setRenderAs, 0,
+        markdown,
+        annotations,
+        attachments,
+        setMarkdown,
+        setAnnotations,
+        setAttachments,
+        undefined,
+        'https://share.example.test',
+        'https://paste.example.test',
+        rawHtml,
+        resolveRawHtmlForShare,
+        setRawHtml,
+        setShareHtml,
+        setRenderAs,
+        0,
       );
       onResult(result);
       return null;
@@ -197,7 +248,13 @@ describe.if(hasDom)('useSharing request invalidation', () => {
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => {
-      root?.render(<CachingResolverHarness onResult={(result) => { latest = result; }} />);
+      root?.render(
+        <CachingResolverHarness
+          onResult={(result) => {
+            latest = result;
+          }}
+        />,
+      );
     });
 
     // Kick off the click and let the share-html fetch, setShareHtml, and the

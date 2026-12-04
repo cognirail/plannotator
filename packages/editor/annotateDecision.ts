@@ -1,5 +1,9 @@
-import type { DecisionActionId, DecisionMenuItem, DecisionPrimary } from "@plannotator/ui/utils/decisionSpec";
-import type { CompactPlanAction } from "@plannotator/ui/components/PlanHeaderMenu";
+import type {
+  DecisionActionId,
+  DecisionMenuItem,
+  DecisionPrimary,
+} from '@plannotator/ui/utils/decisionSpec';
+import type { CompactPlanAction } from '@plannotator/ui/components/PlanHeaderMenu';
 
 /**
  * Pure transport routing for the annotate decision control.
@@ -14,26 +18,26 @@ import type { CompactPlanAction } from "@plannotator/ui/components/PlanHeaderMen
  * added to `decisionSpec.ts` without a route fails the exhaustive switch.
  */
 export type AnnotateDecisionRoute =
-  | { kind: "primary" }
+  | { kind: 'primary' }
   /** Commit the note as a GLOBAL_COMMENT, then submit on the next render
    *  (#1436 mechanism). `route` picks the endpoint. `approvalFraming` is kept
    *  for the framing machinery (the App's discard path still frames its
    *  positive finish), but since the empty-menu collapse no spec-emitted note
    *  route sets it — every menu note posts plain, unframed feedback. */
-  | { kind: "note"; route: "feedback" | "approve"; approvalFraming: boolean }
+  | { kind: 'note'; route: 'feedback' | 'approve'; approvalFraming: boolean }
   /** Direct approve with the live feedback riding along (gate + capability). */
-  | { kind: "approve-with-notes" }
+  | { kind: 'approve-with-notes' }
   /** Post-confirm discard: annotations dropped, positive finish recorded. */
-  | { kind: "discard"; route: "feedback" | "approve" };
+  | { kind: 'discard'; route: 'feedback' | 'approve' };
 
 export function resolveAnnotateDecisionAction(
   id: DecisionActionId,
   ctx: { gate: boolean },
 ): AnnotateDecisionRoute {
   switch (id) {
-    case "primary":
-      return { kind: "primary" };
-    case "note-with-approval":
+    case 'primary':
+      return { kind: 'primary' };
+    case 'note-with-approval':
       // Gate: the note rides the approval body (/api/approve). The non-gate
       // arm is UNREACHABLE from the spec since the empty-menu collapse
       // (maintainer ruling: the non-gate menu's one composer is
@@ -42,18 +46,18 @@ export function resolveAnnotateDecisionAction(
       // must behave like the collapsed item — plain feedback, and never
       // fabricated approval framing.
       return ctx.gate
-        ? { kind: "note", route: "approve", approvalFraming: false }
-        : { kind: "note", route: "feedback", approvalFraming: false };
-    case "request-changes":
-    case "note-with-feedback":
+        ? { kind: 'note', route: 'approve', approvalFraming: false }
+        : { kind: 'note', route: 'feedback', approvalFraming: false };
+    case 'request-changes':
+    case 'note-with-feedback':
       // The two differ only by state (empty vs feedback), never by transport.
-      return { kind: "note", route: "feedback", approvalFraming: false };
-    case "approve-with-notes":
-      return { kind: "approve-with-notes" };
-    case "discard-and-finish":
+      return { kind: 'note', route: 'feedback', approvalFraming: false };
+    case 'approve-with-notes':
+      return { kind: 'approve-with-notes' };
+    case 'discard-and-finish':
       return ctx.gate
-        ? { kind: "discard", route: "approve" }
-        : { kind: "discard", route: "feedback" };
+        ? { kind: 'discard', route: 'approve' }
+        : { kind: 'discard', route: 'feedback' };
   }
 }
 
@@ -65,25 +69,25 @@ export function resolveAnnotateDecisionAction(
  * is `approve`, and the confirm item is `discard-finish`.
  */
 export function compactRowIdForDecisionItem(
-  id: DecisionMenuItem["id"],
-): Extract<CompactPlanAction["id"], "note" | "feedback" | "approve" | "discard-finish"> {
+  id: DecisionMenuItem['id'],
+): Extract<CompactPlanAction['id'], 'note' | 'feedback' | 'approve' | 'discard-finish'> {
   switch (id) {
-    case "note-with-approval":
-    case "note-with-feedback":
-      return "note";
-    case "request-changes":
-      return "feedback";
-    case "approve-with-notes":
-      return "approve";
-    case "discard-and-finish":
-      return "discard-finish";
+    case 'note-with-approval':
+    case 'note-with-feedback':
+      return 'note';
+    case 'request-changes':
+      return 'feedback';
+    case 'approve-with-notes':
+      return 'approve';
+    case 'discard-and-finish':
+      return 'discard-finish';
   }
 }
 
 /** The compact primary row id for the spec's primary (data, not copy: the
  *  send icon marks the Send Feedback state; check marks Done/Approve). */
 export function compactPrimaryIdForDecision(
-  primary: Pick<DecisionPrimary, "icon">,
-): Extract<CompactPlanAction["id"], "feedback" | "approve"> {
-  return primary.icon === "send" ? "feedback" : "approve";
+  primary: Pick<DecisionPrimary, 'icon'>,
+): Extract<CompactPlanAction['id'], 'feedback' | 'approve'> {
+  return primary.icon === 'send' ? 'feedback' : 'approve';
 }

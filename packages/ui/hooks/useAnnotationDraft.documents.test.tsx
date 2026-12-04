@@ -28,7 +28,9 @@ const hasDom = typeof document !== 'undefined';
 
 afterEach(() => {
   resetDraftTransport();
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 const note = (id: string): Annotation => ({
@@ -72,7 +74,10 @@ function Harness({ resultRef }: { resultRef: { current: HookResult | null } }) {
   return null;
 }
 
-async function mount(): Promise<{ result: { current: HookResult | null }; unmount: () => Promise<void> }> {
+async function mount(): Promise<{
+  result: { current: HookResult | null };
+  unmount: () => Promise<void>;
+}> {
   const host = document.createElement('div');
   document.body.appendChild(host);
   const result: { current: HookResult | null } = { current: null };
@@ -92,41 +97,52 @@ async function mount(): Promise<{ result: { current: HookResult | null }; unmoun
 }
 
 describe('recovered draft with other documents', () => {
-  test.skipIf(!hasDom)('the banner counts every document, and restore keeps each comment on its document', async () => {
-    setDraftTransport(transportServing({
-      annotations: [note('on-plan')],
-      globalAttachments: [],
-      documents: [
-        { path: DESIGN, annotations: [note('on-design-1'), note('on-design-2')], globalAttachments: [] },
-        { path: NOTES, annotations: [note('on-notes')], globalAttachments: [] },
-      ],
-      draftGeneration: 4,
-      ts: Date.now(),
-    }).transport);
-    const session = await mount();
+  test.skipIf(!hasDom)(
+    'the banner counts every document, and restore keeps each comment on its document',
+    async () => {
+      setDraftTransport(
+        transportServing({
+          annotations: [note('on-plan')],
+          globalAttachments: [],
+          documents: [
+            {
+              path: DESIGN,
+              annotations: [note('on-design-1'), note('on-design-2')],
+              globalAttachments: [],
+            },
+            { path: NOTES, annotations: [note('on-notes')], globalAttachments: [] },
+          ],
+          draftGeneration: 4,
+          ts: Date.now(),
+        }).transport,
+      );
+      const session = await mount();
 
-    expect(session.result.current!.draftBanner).toMatchObject({ count: 4, documents: 2 });
+      expect(session.result.current!.draftBanner).toMatchObject({ count: 4, documents: 2 });
 
-    let restored!: ReturnType<HookResult['restoreDraft']>;
-    await act(async () => {
-      restored = session.result.current!.restoreDraft();
-    });
-    expect(restored.annotations.map((a) => a.id)).toEqual(['on-plan']);
-    expect(restored.documents.map((d) => [d.path, d.annotations.map((a) => a.id)])).toEqual([
-      [DESIGN, ['on-design-1', 'on-design-2']],
-      [NOTES, ['on-notes']],
-    ]);
-    await session.unmount();
-  });
+      let restored!: ReturnType<HookResult['restoreDraft']>;
+      await act(async () => {
+        restored = session.result.current!.restoreDraft();
+      });
+      expect(restored.annotations.map((a) => a.id)).toEqual(['on-plan']);
+      expect(restored.documents.map((d) => [d.path, d.annotations.map((a) => a.id)])).toEqual([
+        [DESIGN, ['on-design-1', 'on-design-2']],
+        [NOTES, ['on-notes']],
+      ]);
+      await session.unmount();
+    },
+  );
 
   test.skipIf(!hasDom)('only a linked document with comments still offers the draft', async () => {
     // The plan's own draft was emptied; the linked document's comments remain.
-    setDraftTransport(transportServing({
-      annotations: [],
-      globalAttachments: [],
-      documents: [{ path: DESIGN, annotations: [note('on-design')], globalAttachments: [] }],
-      ts: Date.now(),
-    }).transport);
+    setDraftTransport(
+      transportServing({
+        annotations: [],
+        globalAttachments: [],
+        documents: [{ path: DESIGN, annotations: [note('on-design')], globalAttachments: [] }],
+        ts: Date.now(),
+      }).transport,
+    );
     const session = await mount();
     expect(session.result.current!.draftBanner).toMatchObject({ count: 1, documents: 1 });
     await session.unmount();
@@ -153,9 +169,16 @@ describe('recovered draft with other documents', () => {
   });
 
   test.skipIf(!hasDom)('a root-only draft keeps its banner exactly as before', async () => {
-    setDraftTransport(transportServing({ annotations: [note('on-plan')], globalAttachments: [], ts: Date.now() }).transport);
+    setDraftTransport(
+      transportServing({ annotations: [note('on-plan')], globalAttachments: [], ts: Date.now() })
+        .transport,
+    );
     const session = await mount();
-    expect(session.result.current!.draftBanner).toEqual({ count: 1, timeAgo: 'just now', hasEdits: false });
+    expect(session.result.current!.draftBanner).toEqual({
+      count: 1,
+      timeAgo: 'just now',
+      hasEdits: false,
+    });
     await session.unmount();
   });
 });

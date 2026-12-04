@@ -4,48 +4,47 @@
  * GitButler support was originally proposed by Dan Susman in PR #566.
  */
 
-import { childEnv } from "@plannotator/shared/child-env";
-import type {
-  GitCommandOptions,
-  GitCommandResult,
-} from "@plannotator/shared/review-core";
-import type { ReviewGitButlerRuntime } from "@plannotator/shared/gitbutler-core";
+import { childEnv } from '@plannotator/shared/child-env';
+import type { GitCommandOptions, GitCommandResult } from '@plannotator/shared/review-core';
+import type { ReviewGitButlerRuntime } from '@plannotator/shared/gitbutler-core';
 
-import { runtime as gitRuntime } from "./git";
+import { runtime as gitRuntime } from './git';
 
-async function runBut(
-  args: string[],
-  options?: GitCommandOptions,
-): Promise<GitCommandResult> {
+async function runBut(args: string[], options?: GitCommandOptions): Promise<GitCommandResult> {
   try {
-    const proc = Bun.spawn(["but", ...args], {
+    const proc = Bun.spawn(['but', ...args], {
       cwd: options?.cwd,
       detached: true,
-      env: childEnv({ NO_BG_TASKS: "1" }),
-      stdin: "ignore",
-      stdout: "pipe",
-      stderr: "pipe",
+      env: childEnv({ NO_BG_TASKS: '1' }),
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'pipe',
       windowsHide: true,
     });
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (options?.timeoutMs) {
       timer = setTimeout(() => {
-        if (process.platform !== "win32") {
+        if (process.platform !== 'win32') {
           try {
-            process.kill(-proc.pid, "SIGKILL");
+            process.kill(-proc.pid, 'SIGKILL');
             return;
           } catch {
             // Fall through when the process exited between the timer and signal.
           }
         } else {
-          const killed = Bun.spawnSync(
-            ["taskkill.exe", "/pid", String(proc.pid), "/t", "/f"],
-            { env: childEnv(), stdin: "ignore", stdout: "ignore", stderr: "ignore", windowsHide: true },
-          );
-          if (killed.exitCode === 0) return;
+          const killed = Bun.spawnSync(['taskkill.exe', '/pid', String(proc.pid), '/t', '/f'], {
+            env: childEnv(),
+            stdin: 'ignore',
+            stdout: 'ignore',
+            stderr: 'ignore',
+            windowsHide: true,
+          });
+          if (killed.exitCode === 0) {
+            return;
+          }
         }
-        proc.kill("SIGKILL");
+        proc.kill('SIGKILL');
       }, options.timeoutMs);
     }
 
@@ -54,10 +53,12 @@ async function runBut(
       new Response(proc.stderr).text(),
       proc.exited,
     ]);
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
     return { stdout, stderr, exitCode };
   } catch {
-    return { stdout: "", stderr: "but not found", exitCode: 1 };
+    return { stdout: '', stderr: 'but not found', exitCode: 1 };
   }
 }
 

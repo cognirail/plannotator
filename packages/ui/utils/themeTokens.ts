@@ -20,9 +20,13 @@ export function readThemeTokenValues<N extends string>(
   el?: Element | null,
   raw: readonly N[] = [],
 ): Partial<Record<N, string>> | undefined {
-  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return undefined;
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') {
+    return undefined;
+  }
   const target = el ?? document.documentElement;
-  if (!target) return undefined;
+  if (!target) {
+    return undefined;
+  }
   let computed: CSSStyleDeclaration;
   try {
     computed = getComputedStyle(target);
@@ -39,7 +43,9 @@ export function readThemeTokenValues<N extends string>(
       } catch {
         value = '';
       }
-      if (!value) continue;
+      if (!value) {
+        continue;
+      }
       if (raw.includes(name)) {
         tokens[name] = value;
         continue;
@@ -62,7 +68,9 @@ export function readThemeTokenValues<N extends string>(
         }
         probe.style.color = `var(--${name})`;
         const resolved = getComputedStyle(probe).color.trim();
-        if (resolved && parseCssColor(resolved)) tokens[name] = resolved;
+        if (resolved && parseCssColor(resolved)) {
+          tokens[name] = resolved;
+        }
       } catch {
         // leave the token absent
       }

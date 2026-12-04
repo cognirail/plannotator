@@ -25,7 +25,9 @@ export function probeImage(src: string, done: (loaded: boolean) => void): () => 
     probe = image;
     let settled = false;
     const settle = (loaded: boolean) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       clearTimeout(timer);
       image.onload = null;
@@ -33,19 +35,28 @@ export function probeImage(src: string, done: (loaded: boolean) => void): () => 
       probe = null;
       running -= 1;
       queued.shift()?.();
-      if (!cancelled) done(loaded);
+      if (!cancelled) {
+        done(loaded);
+      }
     };
     const timer = setTimeout(() => settle(false), PROBE_TIMEOUT_MS);
     image.onload = () => settle(true);
     image.onerror = () => settle(false);
     image.src = src;
   };
-  if (running < MAX_PROBES) start();
-  else queued.push(start);
+  if (running < MAX_PROBES) {
+    start();
+  } else {
+    queued.push(start);
+  }
   return () => {
     cancelled = true;
     const at = queued.indexOf(start);
-    if (at >= 0) queued.splice(at, 1);
-    if (probe) probe.src = '';
+    if (at >= 0) {
+      queued.splice(at, 1);
+    }
+    if (probe) {
+      probe.src = '';
+    }
   };
 }

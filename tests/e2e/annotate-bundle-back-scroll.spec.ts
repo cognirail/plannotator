@@ -65,8 +65,12 @@ async function annotateBundle() {
     ['annotate', join(fixture, 'review-alpha.md'), join(fixture, 'review-beta.md')],
     { env, cwd: root, stdio: 'ignore' },
   );
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
@@ -92,20 +96,26 @@ const scrollTop = (page: Page) => page.evaluate(() => document.querySelector('ma
 const section40Offset = (page: Page) =>
   page.evaluate(() => {
     const main = document.querySelector('main')!;
-    const heading = Array.from(main.querySelectorAll('h2')).find((h) => h.textContent?.trim() === 'Section 40')!;
+    const heading = Array.from(main.querySelectorAll('h2')).find(
+      (h) => h.textContent?.trim() === 'Section 40',
+    )!;
     return heading.getBoundingClientRect().top - main.getBoundingClientRect().top;
   });
 
 async function scrollToSection40(page: Page) {
   await page.evaluate(() => {
     const main = document.querySelector('main')!;
-    const heading = Array.from(main.querySelectorAll('h2')).find((h) => h.textContent?.trim() === 'Section 40')!;
+    const heading = Array.from(main.querySelectorAll('h2')).find(
+      (h) => h.textContent?.trim() === 'Section 40',
+    )!;
     main.scrollTop += heading.getBoundingClientRect().top - main.getBoundingClientRect().top - 120;
   });
   await page.waitForTimeout(300);
 }
 
-test('Back to a bundle file restores the reading position, from a linked markdown and from a linked HTML page', async ({ browser }) => {
+test('Back to a bundle file restores the reading position, from a linked markdown and from a linked HTML page', async ({
+  browser,
+}) => {
   const session = await annotateBundle();
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   try {
@@ -129,7 +139,10 @@ test('Back to a bundle file restores the reading position, from a linked markdow
     expect(before).toBeGreaterThan(5_000);
     await page.locator('main a', { hasText: 'Open linked Markdown' }).nth(39).click();
     await expect(page.locator('main h1', { hasText: 'Linked document' })).toBeVisible();
-    await page.getByRole('button', { name: /Back to review-alpha\.md/ }).first().click();
+    await page
+      .getByRole('button', { name: /Back to review-alpha\.md/ })
+      .first()
+      .click();
     await expect(page.locator('main h2', { hasText: 'Section 80' })).toBeAttached();
     await page.waitForTimeout(3_000);
     const afterMarkdown = await scrollTop(page);

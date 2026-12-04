@@ -67,10 +67,13 @@ export function catchRenderErrorsInTests(): () => void {
   };
 }
 
-const actEnvironment = () => (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT === true;
+const actEnvironment = () =>
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT === true;
 
 export function RegionBoundary(props: RegionBoundaryProps) {
-  if (actEnvironment() && !catchInTests) return <>{props.children}</>;
+  if (actEnvironment() && !catchInTests) {
+    return <>{props.children}</>;
+  }
   return <Boundary {...props} />;
 }
 
@@ -79,13 +82,18 @@ export function RegionBoundary(props: RegionBoundaryProps) {
  * out (the region's `reportError` already puts it in the console once); any other caught error is logged as React does.
  */
 export function onCaughtRenderError(error: unknown, info: { errorBoundary?: unknown }): void {
-  if (info.errorBoundary instanceof Boundary) return;
+  if (info.errorBoundary instanceof Boundary) {
+    return;
+  }
   console.error(error);
 }
 
 /** A browser proof's switch (the header): the region named there throws as it draws. */
 function Tripwire({ name }: { name: string }) {
-  if ((globalThis as { __plannotatorBreakRegionForTests?: unknown }).__plannotatorBreakRegionForTests === name) {
+  if (
+    (globalThis as { __plannotatorBreakRegionForTests?: unknown })
+      .__plannotatorBreakRegionForTests === name
+  ) {
     throw new Error(`${name}: failed on purpose for a browser proof`);
   }
   return null;
@@ -103,7 +111,11 @@ class Boundary extends React.Component<RegionBoundaryProps, BoundaryState> {
 
   static getDerivedStateFromError(error: unknown): Partial<BoundaryState> {
     // Before React takes the region's nodes away: what has focus now.
-    return { error, failed: true, focused: typeof document === 'undefined' ? null : document.activeElement };
+    return {
+      error,
+      failed: true,
+      focused: typeof document === 'undefined' ? null : document.activeElement,
+    };
   }
 
   componentDidCatch(error: unknown) {
@@ -119,7 +131,9 @@ class Boundary extends React.Component<RegionBoundaryProps, BoundaryState> {
   }
 
   componentDidUpdate(previous: RegionBoundaryProps) {
-    if (this.state.failed && !Object.is(previous.resetKey, this.props.resetKey)) this.setState({ error: null, failed: false, focused: null });
+    if (this.state.failed && !Object.is(previous.resetKey, this.props.resetKey)) {
+      this.setState({ error: null, failed: false, focused: null });
+    }
   }
 
   private tryAgain = () => {
@@ -144,7 +158,11 @@ class Boundary extends React.Component<RegionBoundaryProps, BoundaryState> {
           error={this.state.error}
           focusWasIn={() => !!focused && focused !== document.body && !focused.isConnected}
           onTryAgain={this.tryAgain}
-          close={this.props.onClose ? { label: this.props.closeLabel ?? 'Close', onClose: this.props.onClose } : null}
+          close={
+            this.props.onClose
+              ? { label: this.props.closeLabel ?? 'Close', onClose: this.props.onClose }
+              : null
+          }
         />
       </div>
     );
@@ -163,11 +181,19 @@ const ADDRESS_WITH_QUERY = /((?:[a-z][a-z0-9+.-]*:)+\/\/[^\s()?#'"<>]*)([?#][^\s
  * (`review.js?v=3#top:10:5` → `review.js:10:5`) stay.
  */
 export function stripAddressQueries(text: string): string {
-  return text.replace(ADDRESS_WITH_QUERY, (_match, address: string, tail: string) => address + (/(?::\d+){1,2}$/.exec(tail)?.[0] ?? ''));
+  return text.replace(
+    ADDRESS_WITH_QUERY,
+    (_match, address: string, tail: string) => address + (/(?::\d+){1,2}$/.exec(tail)?.[0] ?? ''),
+  );
 }
 
 /** What Copy error copies: the error as the browser tells it (addresses without their queries), where, the version and the browser. */
-export function renderErrorReport(error: unknown, where: string, version: string = appVersion(), userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): string {
+export function renderErrorReport(
+  error: unknown,
+  where: string,
+  version: string = appVersion(),
+  userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+): string {
   const err = error instanceof Error ? error : null;
   const head = err ? `${err.name}: ${err.message}` : String(error);
   const stack = (err?.stack ?? '').trimEnd();
@@ -225,7 +251,9 @@ const STYLE = `
 /** The sheet, once per page, before the notice is first painted. */
 function useNoticeStyle(): void {
   useLayoutEffect(() => {
-    if (document.getElementById(STYLE_ID)) return;
+    if (document.getElementById(STYLE_ID)) {
+      return;
+    }
     const sheet = document.createElement('style');
     sheet.id = STYLE_ID;
     sheet.textContent = STYLE;
@@ -234,7 +262,13 @@ function useNoticeStyle(): void {
 }
 
 /** The notice, drawn as ui's ProblemNotice draws one (the errors system): icon, bold line, muted line, the next steps. */
-function RegionFailed({ name, error, focusWasIn, onTryAgain, close }: {
+function RegionFailed({
+  name,
+  error,
+  focusWasIn,
+  onTryAgain,
+  close,
+}: {
   name: string;
   error: unknown;
   /** After the region's nodes went: whether focus had been in them. */
@@ -246,46 +280,84 @@ function RegionFailed({ name, error, focusWasIn, onTryAgain, close }: {
   const timer = useRef<number | null>(null);
   const first = useRef<HTMLButtonElement>(null);
   useNoticeStyle();
-  useEffect(() => () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) {
+        window.clearTimeout(timer.current);
+      }
+    },
+    [],
+  );
   // Focus was in the region (a reply box, a comment box): it goes to the notice, never to the page's body.
   useLayoutEffect(() => {
-    if (focusWasIn()) first.current?.focus();
+    if (focusWasIn()) {
+      first.current?.focus();
+    }
     // On the notice's arrival only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const copy = async () => {
     const ok = await copyTextToClipboard(renderErrorReport(error, name));
     setCopied(ok ? 'yes' : 'no');
-    if (timer.current !== null) window.clearTimeout(timer.current);
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+    }
     timer.current = window.setTimeout(() => setCopied(null), 2000);
   };
   return (
-    <div className="pn-rf" data-region-failed={name}>
-      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="pn-rf-icon">
-        <path d="M7.13 2.5a1 1 0 0 1 1.74 0l5.5 9.5a1 1 0 0 1-.87 1.5H2.5a1 1 0 0 1-.87-1.5z" />
-        <path d="M8 6.25v3M8 11.4v.1" />
+    <div className='pn-rf' data-region-failed={name}>
+      <svg
+        viewBox='0 0 16 16'
+        width='15'
+        height='15'
+        aria-hidden='true'
+        fill='none'
+        stroke='currentColor'
+        strokeWidth='1.5'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+        className='pn-rf-icon'>
+        <path d='M7.13 2.5a1 1 0 0 1 1.74 0l5.5 9.5a1 1 0 0 1-.87 1.5H2.5a1 1 0 0 1-.87-1.5z' />
+        <path d='M8 6.25v3M8 11.4v.1' />
       </svg>
-      <div className="pn-rf-body">
+      <div className='pn-rf-body'>
         {/* Said once, as the notice arrives; the buttons and what Copy error says after are not part of it. */}
-        <div role="alert">
-          <div className="pn-rf-title">This part didn't load</div>
-          <div className="pn-rf-detail">Something went wrong drawing it.</div>
+        <div role='alert'>
+          <div className='pn-rf-title'>This part didn't load</div>
+          <div className='pn-rf-detail'>Something went wrong drawing it.</div>
         </div>
-        <div className="pn-rf-row" data-closable={close ? '' : undefined}>
-          <button ref={first} type="button" className="pn-rf-btn" onClick={onTryAgain} data-region-try-again="">
+        <div className='pn-rf-row' data-closable={close ? '' : undefined}>
+          <button
+            ref={first}
+            type='button'
+            className='pn-rf-btn'
+            onClick={onTryAgain}
+            data-region-try-again=''>
             Try again
           </button>
-          <button type="button" className="pn-rf-btn" onClick={() => void reloadAfterFlush()} data-region-reload="">
+          <button
+            type='button'
+            className='pn-rf-btn'
+            onClick={() => void reloadAfterFlush()}
+            data-region-reload=''>
             Reload
           </button>
-          <button type="button" className="pn-rf-btn" onClick={() => void copy()} data-region-copy="">
+          <button
+            type='button'
+            className='pn-rf-btn'
+            onClick={() => void copy()}
+            data-region-copy=''>
             {/* Only this word is said when it changes ("Copied"), politely. */}
-            <span aria-live="polite">{copied === 'yes' ? 'Copied' : copied === 'no' ? "Couldn't copy" : 'Copy error'}</span>
+            <span aria-live='polite'>
+              {copied === 'yes' ? 'Copied' : copied === 'no' ? "Couldn't copy" : 'Copy error'}
+            </span>
           </button>
           {close && (
-            <button type="button" className="pn-rf-btn" onClick={close.onClose} data-region-close="">
+            <button
+              type='button'
+              className='pn-rf-btn'
+              onClick={close.onClose}
+              data-region-close=''>
               {close.label}
             </button>
           )}

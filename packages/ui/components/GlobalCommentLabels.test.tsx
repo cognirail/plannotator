@@ -58,7 +58,9 @@ async function mount(ui: React.ReactElement): Promise<HTMLElement> {
 }
 
 async function unmount(): Promise<void> {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -66,7 +68,9 @@ async function unmount(): Promise<void> {
 }
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await unmount();
   labelsMod!.resetGlobalCommentLabels();
   cardPolicyMod!.resetCommentCardPolicy();
@@ -100,7 +104,7 @@ function popover(props: Record<string, unknown> = {}): React.ReactElement {
   return (
     <CommentPopover
       anchorRect={new DOMRect(100, 400, 60, 20)}
-      contextText=""
+      contextText=''
       isGlobal
       onSubmit={() => {}}
       onClose={() => {}}
@@ -109,18 +113,27 @@ function popover(props: Record<string, unknown> = {}): React.ReactElement {
   );
 }
 
-const textarea = () => document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea, [data-comment-card] textarea')!;
+const textarea = () =>
+  document.querySelector<HTMLTextAreaElement>(
+    '[data-comment-popover] textarea, [data-comment-card] textarea',
+  )!;
 
 async function expandToDialog(): Promise<void> {
   const expand = document.querySelector<HTMLButtonElement>('button[title="Expand"]');
-  if (!expand) throw new Error('Expand button missing');
-  await act(async () => { expand.click(); });
+  if (!expand) {
+    throw new Error('Expand button missing');
+  }
+  await act(async () => {
+    expand.click();
+  });
 }
 
 describe.if(hasDom)('global comment labels: the comment box', () => {
   test('popover: heading and placeholder are the host’s; without it, today’s', async () => {
     await mount(popover());
-    expect(document.querySelector('[data-comment-popover]')!.textContent).toContain('Global Comment');
+    expect(document.querySelector('[data-comment-popover]')!.textContent).toContain(
+      'Global Comment',
+    );
     expect(textarea().placeholder).toBe('Add a global comment...');
     await unmount();
 
@@ -176,7 +189,7 @@ describe.if(hasDom)('global comment labels: the comment box', () => {
   });
 
   test('absent, empty or blank keys leave every look byte-identical', async () => {
-    const looks: Array<[string, () => Promise<void>]> = [
+    const looks: [string, () => Promise<void>][] = [
       ['popover', async () => {}],
       ['dialog', expandToDialog],
     ];
@@ -209,7 +222,14 @@ const blocks = hasDom ? parserMod!.parseMarkdownToBlocks('# Plan\n\nSome text he
 function panel(): React.ReactElement {
   const AnnotationPanel = panelMod!.AnnotationPanel;
   return (
-    <AnnotationPanel isOpen annotations={[global()]} blocks={blocks} onSelect={() => {}} onDelete={() => {}} selectedId={null} />
+    <AnnotationPanel
+      isOpen
+      annotations={[global()]}
+      blocks={blocks}
+      onSelect={() => {}}
+      onDelete={() => {}}
+      selectedId={null}
+    />
   );
 }
 
@@ -225,7 +245,10 @@ const chip = (scope: ParentNode) =>
 // The rail draws from four headings (CONTENTS_RAIL_MIN_HEADINGS).
 const MARKDOWN = '# Overview\n\nA.\n\n## Planning\n\nB.\n\n### Risks\n\nC.\n\n## Review\n\nD.\n';
 
-function mountRail(): { render: (annotations: Annotation[]) => Promise<void>; dispose: () => Promise<void> } {
+function mountRail(): {
+  render: (annotations: Annotation[]) => Promise<void>;
+  dispose: () => Promise<void>;
+} {
   const frame = document.createElement('div');
   const viewport = document.createElement('div');
   const content = document.createElement('div');
@@ -253,10 +276,17 @@ function mountRail(): { render: (annotations: Annotation[]) => Promise<void>; di
     render: async (annotations) => {
       await act(async () => {
         railRoot.render(
-          <MarkdownContentsRail markdown={MARKDOWN} scrollViewport={viewport} annotations={annotations} onSelectAnnotation={() => {}} />,
+          <MarkdownContentsRail
+            markdown={MARKDOWN}
+            scrollViewport={viewport}
+            annotations={annotations}
+            onSelectAnnotation={() => {}}
+          />,
         );
       });
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 25)); });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
       // The closed rail draws no marks (its ticks only): open it as a person does, a click on its first tick.
       act(() => target.querySelector<HTMLButtonElement>('.pn-contents-rail-marker')!.click());
     },
@@ -267,18 +297,23 @@ function mountRail(): { render: (annotations: Annotation[]) => Promise<void>; di
   };
 }
 
-const railMark = () => document.querySelector<HTMLButtonElement>('.pn-contents-rail-mark[data-mark-id="g1"]')!;
-const railCardType = () => document.querySelector('.pn-contents-rail-card .mb-1\\.5 > span')!.textContent;
+const railMark = () =>
+  document.querySelector<HTMLButtonElement>('.pn-contents-rail-mark[data-mark-id="g1"]')!;
+const railCardType = () =>
+  document.querySelector('.pn-contents-rail-card .mb-1\\.5 > span')!.textContent;
 
 const realRaf = hasDom ? globalThis.requestAnimationFrame : undefined;
 const realCaf = hasDom ? globalThis.cancelAnimationFrame : undefined;
 const realMatchMedia = hasDom ? window.matchMedia : undefined;
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   globalThis.requestAnimationFrame = ((callback: FrameRequestCallback) =>
     window.setTimeout(() => callback(performance.now()), 0)) as typeof requestAnimationFrame;
-  globalThis.cancelAnimationFrame = ((handle: number) => window.clearTimeout(handle)) as typeof cancelAnimationFrame;
+  globalThis.cancelAnimationFrame = ((handle: number) =>
+    window.clearTimeout(handle)) as typeof cancelAnimationFrame;
   window.matchMedia = ((query: string) =>
     ({
       matches: false,
@@ -293,7 +328,9 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   globalThis.requestAnimationFrame = realRaf!;
   globalThis.cancelAnimationFrame = realCaf!;
   window.matchMedia = realMatchMedia!;
@@ -354,19 +391,21 @@ describe.if(hasDom)('global comment labels: the type word', () => {
 
 // ---------------------------------------------------------------- the toolbar buttons
 
-const viewerBlocks: Block[] = [{ id: 'b1', type: 'paragraph', content: 'hello world', order: 0, startLine: 1 }];
+const viewerBlocks: Block[] = [
+  { id: 'b1', type: 'paragraph', content: 'hello world', order: 0, startLine: 1 },
+];
 
 function viewer(): React.ReactElement {
   const Viewer = viewerMod!.Viewer;
   return (
     <Viewer
       blocks={viewerBlocks}
-      markdown="hello world"
+      markdown='hello world'
       annotations={[]}
       onAddAnnotation={() => {}}
       onSelectAnnotation={() => {}}
       selectedAnnotationId={null}
-      mode="comment"
+      mode='comment'
       taterMode={false}
       disableCodePathValidation
     />
@@ -377,18 +416,19 @@ function htmlViewer(): React.ReactElement {
   const HtmlViewer = htmlViewerMod!.HtmlViewer;
   return (
     <HtmlViewer
-      rawHtml="<html><body><p>Page A</p></body></html>"
+      rawHtml='<html><body><p>Page A</p></body></html>'
       annotations={[]}
       onAddAnnotation={() => {}}
       onSelectAnnotation={() => {}}
       selectedAnnotationId={null}
-      mode="selection"
-      inputMethod="pinpoint"
+      mode='selection'
+      inputMethod='pinpoint'
     />
   );
 }
 
-const titled = (title: string) => document.querySelector<HTMLButtonElement>(`button[title="${title}"]`);
+const titled = (title: string) =>
+  document.querySelector<HTMLButtonElement>(`button[title="${title}"]`);
 
 describe.if(hasDom)('global comment labels: the toolbar buttons', () => {
   test('Viewer: the button’s title and words are the host’s, and it still hides in print', async () => {
@@ -406,7 +446,9 @@ describe.if(hasDom)('global comment labels: the toolbar buttons', () => {
     // print.css hides the button by today's title; with a host's title it is the mark.
     expect(button.hasAttribute('data-print-hide')).toBe(true);
     // The button opens the box with the host's heading.
-    await act(async () => { button.click(); });
+    await act(async () => {
+      button.click();
+    });
     expect(document.querySelector('[data-comment-popover]')!.textContent).toContain(HOST.label);
   });
 
@@ -420,7 +462,9 @@ describe.if(hasDom)('global comment labels: the toolbar buttons', () => {
     expect(titled('Add global comment')).toBeNull();
     const button = titled(HOST.addTitle)!;
     expect(button.hasAttribute('data-print-hide')).toBe(true);
-    await act(async () => { button.click(); });
+    await act(async () => {
+      button.click();
+    });
     expect(textarea().placeholder).toBe(HOST.placeholder);
   });
 

@@ -55,7 +55,14 @@ function drag(panel: { current: Panel }, dx: number, applied: number[]) {
   const realFrame = globalThis.requestAnimationFrame;
   globalThis.requestAnimationFrame = (callback) => frames.push(callback);
   try {
-    act(() => panel.current.handleProps.onPointerDown({ button: 0, clientX: 100, clientY: 0, preventDefault() {} } as unknown as PointerEvent));
+    act(() =>
+      panel.current.handleProps.onPointerDown({
+        button: 0,
+        clientX: 100,
+        clientY: 0,
+        preventDefault() {},
+      } as unknown as PointerEvent),
+    );
     act(() => {
       window.dispatchEvent(new MouseEvent('pointermove', { clientX: 100 + dx, clientY: 0 }));
     });
@@ -77,7 +84,7 @@ describe.if(hasDom)('useResizablePanel resizeTo', () => {
     const panel = mountPanel((width) => applied.push(width));
     act(() => panel.current.resizeTo(50));
     expect(panel.current.width).toBe(200);
-    act(() => panel.current.resizeTo(9_999));
+    act(() => panel.current.resizeTo(9999));
     expect(panel.current.width).toBe(500);
     act(() => panel.current.resizeTo(321));
     expect(panel.current.width).toBe(321);
@@ -99,7 +106,9 @@ describe.if(hasDom)('useResizablePanel resizeTo', () => {
     const memory = memoryBackend();
     const applied: number[] = [];
     const panel = mountPanel((width) => applied.push(width));
-    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) act(() => panel.current.resizeTo(bad));
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      act(() => panel.current.resizeTo(bad));
+    }
     expect(panel.current.width).toBe(300);
     expect(applied).toEqual([]);
     expect(memory.size).toBe(0);

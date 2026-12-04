@@ -71,8 +71,12 @@ describe('focusCommentHunk', () => {
   });
 
   test('GitHub-shaped hunk with no line (outdated) keeps the tail', () => {
-    const hunk = ['@@ -0,0 +1,10 @@', ...Array.from({ length: 10 }, (_, i) => `+l${i + 1}`)].join('\n');
-    expect(focusCommentHunk(hunk, { side: null, line: null })).toBe('@@ -0,0 +7,4 @@\n+l7\n+l8\n+l9\n+l10');
+    const hunk = ['@@ -0,0 +1,10 @@', ...Array.from({ length: 10 }, (_, i) => `+l${i + 1}`)].join(
+      '\n',
+    );
+    expect(focusCommentHunk(hunk, { side: null, line: null })).toBe(
+      '@@ -0,0 +7,4 @@\n+l7\n+l8\n+l9\n+l10',
+    );
   });
 
   test('unparseable or unmatched input is returned unchanged', () => {
@@ -84,7 +88,9 @@ describe('focusCommentHunk', () => {
 
 describe('focusCommentHunk edge shapes', () => {
   test('CRLF hunks are focused and keep their line endings', () => {
-    const hunk = ['@@ -0,0 +1,8 @@', ...Array.from({ length: 8 }, (_, i) => `+l${i + 1}`)].join('\r\n');
+    const hunk = ['@@ -0,0 +1,8 @@', ...Array.from({ length: 8 }, (_, i) => `+l${i + 1}`)].join(
+      '\r\n',
+    );
     expect(focusCommentHunk(hunk, { side: 'RIGHT', line: 8 })).toBe(
       ['@@ -0,0 +5,4 @@', '+l5', '+l6', '+l7', '+l8'].join('\r\n'),
     );

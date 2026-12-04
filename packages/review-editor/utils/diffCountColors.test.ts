@@ -12,11 +12,23 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { contrastRatio, hueDistance, parseCssColor, rgbToOklch } from '@plannotator/ui/utils/cssColor';
-import { DIFF_COUNT_CONTRAST_MIN, diffCountColors, diffCountSurfaces, type DiffCountTokens } from './diffCountColors';
+import {
+  contrastRatio,
+  hueDistance,
+  parseCssColor,
+  rgbToOklch,
+} from '@plannotator/ui/utils/cssColor';
+import {
+  DIFF_COUNT_CONTRAST_MIN,
+  diffCountColors,
+  diffCountSurfaces,
+  type DiffCountTokens,
+} from './diffCountColors';
 
 const themesDir = join(import.meta.dir, '..', '..', 'ui', 'themes');
-const themeFiles = readdirSync(themesDir).filter((f) => f.endsWith('.css')).sort();
+const themeFiles = readdirSync(themesDir)
+  .filter((f) => f.endsWith('.css'))
+  .sort();
 
 const isGreenish = (H: number) => H >= 90 && H <= 200;
 const isReddish = (H: number) => H >= 330 || H <= 70;
@@ -28,9 +40,13 @@ function tokensFromCss(css: string, selector: string): DiffCountTokens | undefin
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const rule of stripped.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
     const selectors = rule[1].split(',').map((sel) => sel.trim());
-    if (!selectors.includes(selector)) continue;
+    if (!selectors.includes(selector)) {
+      continue;
+    }
     const tokens: Record<string, string> = {};
-    for (const m of rule[2].matchAll(/--([a-z-]+)\s*:\s*([^;]+);/g)) tokens[m[1]] = m[2].trim();
+    for (const m of rule[2].matchAll(/--([a-z-]+)\s*:\s*([^;]+);/g)) {
+      tokens[m[1]] = m[2].trim();
+    }
     return tokens as DiffCountTokens;
   }
   return undefined;
@@ -47,7 +63,9 @@ describe('All changes row counts', () => {
     for (const mode of ['dark', 'light'] as const) {
       const selector = mode === 'dark' ? `.theme-${id}` : `.theme-${id}.light`;
       const tokens = tokensFromCss(css, selector);
-      if (!tokens) continue; // a palette with one mode
+      if (!tokens) {
+        continue;
+      } // a palette with one mode
       test(`${id} / ${mode}: + and - read at ${DIFF_COUNT_CONTRAST_MIN}:1 on every surface of the row`, () => {
         const colors = diffCountColors(tokens);
         expect(colors).toBeDefined();
@@ -74,9 +92,18 @@ describe('All changes row counts', () => {
           ['+', add, success, isGreenish],
           ['-', del, destructive, isReddish],
         ] as const) {
-          expect(got.C, `${label} ${JSON.stringify(got)} has a visible hue`).toBeGreaterThanOrEqual(0.05);
-          if (own.C >= 0.03) expect(hueDistance(got.H, own.H), `${label} keeps the palette's hue`).toBeLessThanOrEqual(6);
-          if (own.C < 0.03 || wanted(own.H)) expect(wanted(got.H), `${label} hue ${got.H.toFixed(0)}`).toBe(true);
+          expect(got.C, `${label} ${JSON.stringify(got)} has a visible hue`).toBeGreaterThanOrEqual(
+            0.05,
+          );
+          if (own.C >= 0.03) {
+            expect(
+              hueDistance(got.H, own.H),
+              `${label} keeps the palette's hue`,
+            ).toBeLessThanOrEqual(6);
+          }
+          if (own.C < 0.03 || wanted(own.H)) {
+            expect(wanted(got.H), `${label} hue ${got.H.toFixed(0)}`).toBe(true);
+          }
         }
         expect(hueDistance(add.H, del.H), 'the + and - hues stay apart').toBeGreaterThanOrEqual(60);
       });
@@ -98,7 +125,12 @@ describe('All changes row counts', () => {
 
   test('a count that does not read keeps its hue and chroma and moves only its lightness', () => {
     // A pale green and a pale red on white get darker; they do not turn grey.
-    const colors = diffCountColors({ background: '#ffffff', foreground: '#111111', success: '#86efac', destructive: '#fca5a5' })!;
+    const colors = diffCountColors({
+      background: '#ffffff',
+      foreground: '#111111',
+      success: '#86efac',
+      destructive: '#fca5a5',
+    })!;
     const add = lch(colors.additions);
     const del = lch(colors.deletions);
     expect(hueDistance(add.H, lch('#86efac').H)).toBeLessThan(3);
@@ -109,7 +141,12 @@ describe('All changes row counts', () => {
   });
 
   test('a token with no hue gets the usual green or red', () => {
-    const colors = diffCountColors({ background: '#ffffff', foreground: '#111111', success: '#3fb950', destructive: '#141413' })!;
+    const colors = diffCountColors({
+      background: '#ffffff',
+      foreground: '#111111',
+      success: '#3fb950',
+      destructive: '#141413',
+    })!;
     expect(isReddish(lch(colors.deletions).H)).toBe(true);
   });
 

@@ -81,16 +81,28 @@ export function fitInHost(
 ): { readonly viewport: Viewport; readonly reserve: number } {
   const availableWidth = Math.max(1, host.width - FIT_PADDING_PX * 2);
   const availableHeight = Math.max(1, host.height - FIT_PADDING_PX * 2);
-  const scale = clampScale(Math.min(fitMaxScale, availableWidth / content.width, availableHeight / content.height));
+  const scale = clampScale(
+    Math.min(fitMaxScale, availableWidth / content.width, availableHeight / content.height),
+  );
   const width = content.width * scale;
   const height = content.height * scale;
   const x = (host.width - width) / 2;
   const y = (host.height - height) / 2;
   const reaches =
-    controls !== null && x < controls.right && x + width > controls.left && y + height > host.height - controls.height;
-  if (!reaches) return { viewport: { x, y, scale }, reserve: 0 };
+    controls !== null &&
+    x < controls.right &&
+    x + width > controls.left &&
+    y + height > host.height - controls.height;
+  if (!reaches) {
+    return { viewport: { x, y, scale }, reserve: 0 };
+  }
   // Whole pixels, so a box grown by it measures the same next time (no resize after resize).
-  const reserve = Math.ceil(Math.min(controls.height, Math.max(0, height + FIT_PADDING_PX * 2 + controls.height - host.height)));
+  const reserve = Math.ceil(
+    Math.min(
+      controls.height,
+      Math.max(0, height + FIT_PADDING_PX * 2 + controls.height - host.height),
+    ),
+  );
   const above = host.height + reserve - controls.height;
   return { viewport: { x, y: (above - height) / 2, scale }, reserve };
 }
@@ -110,12 +122,23 @@ export interface FitWidth {
  * in the room between `pad` and `bottom`; a drawing taller than that room starts at its top and the rest is a pan away.
  * `whole`: also fit its height in that room, so all of it shows (Fit, after the first view).
  */
-export function fitWidthInHost(host: ContentSize, content: ContentSize, fit: FitWidth, whole = false): Viewport {
+export function fitWidthInHost(
+  host: ContentSize,
+  content: ContentSize,
+  fit: FitWidth,
+  whole = false,
+): Viewport {
   const room = host.height - fit.pad - fit.bottom;
   const across = Math.max(1, host.width - fit.pad * 2) / content.width;
-  const scale = clampScale(Math.min(fit.maxScale, across, whole ? Math.max(1, room) / content.height : Infinity));
+  const scale = clampScale(
+    Math.min(fit.maxScale, across, whole ? Math.max(1, room) / content.height : Infinity),
+  );
   const height = content.height * scale;
-  return { x: (host.width - content.width * scale) / 2, y: fit.pad + Math.max(0, (room - height) / 2), scale };
+  return {
+    x: (host.width - content.width * scale) / 2,
+    y: fit.pad + Math.max(0, (room - height) / 2),
+    scale,
+  };
 }
 
 export function useDiagramViewport(
@@ -124,7 +147,10 @@ export function useDiagramViewport(
   /** The largest scale Fit may choose (zoom keeps the full range). Default: no limit below `ZOOM_MAX`. */
   fitMaxScale: number = ZOOM_MAX,
   /** Opt-in: keep the drawing clear of this strip at rest by growing the host's box (`fitInHost`). */
-  keepClear?: { readonly stripRef: RefObject<HTMLElement | null>; readonly reserve: ControlsReserve },
+  keepClear?: {
+    readonly stripRef: RefObject<HTMLElement | null>;
+    readonly reserve: ControlsReserve;
+  },
   /** Opt-in: Fit fits the host's width (`fitWidthInHost`). Absent: the whole drawing in the box, as before. */
   fitWidth?: FitWidth,
 ): {
@@ -177,14 +203,20 @@ export function useDiagramViewport(
     const byWidth = fitWidthRef.current;
     if (byWidth !== undefined) {
       adjustedRef.current = false;
-      setViewport(fitWidthInHost({ width: rect.width, height: rect.height }, size, byWidth, wholeRef.current));
+      setViewport(
+        fitWidthInHost({ width: rect.width, height: rect.height }, size, byWidth, wholeRef.current),
+      );
       return;
     }
     const keep = keepClearRef.current;
     const strip = keep?.stripRef.current?.getBoundingClientRect();
     const controls =
       keep !== undefined && strip !== undefined && strip.width > 0 && strip.height > 0
-        ? { left: strip.left - rect.left, right: strip.right - rect.left, height: rect.bottom - strip.top }
+        ? {
+            left: strip.left - rect.left,
+            right: strip.right - rect.left,
+            height: rect.bottom - strip.top,
+          }
         : null;
     // The box as the host sized it: the reserve it added for the strip is taken off again, so the reserve is decided
     // the same way every time (a box grown for the strip does not then find the strip clear and shrink back).
@@ -197,7 +229,9 @@ export function useDiagramViewport(
     );
     adjustedRef.current = false;
     setViewport(next);
-    if (keep !== undefined && reserve !== applied) keep.reserve.onChange(reserve);
+    if (keep !== undefined && reserve !== applied) {
+      keep.reserve.onChange(reserve);
+    }
   }, [hostRef]);
 
   const fit = useCallback(() => {
@@ -210,11 +244,17 @@ export function useDiagramViewport(
   // Source pane opening, the window), unless the person has zoomed or
   // panned since the last fit: then their view stands until they fit again.
   useEffect(() => {
-    if (!adjustedRef.current) refit();
+    if (!adjustedRef.current) {
+      refit();
+    }
     const host = hostRef.current;
-    if (host === null || typeof ResizeObserver === 'undefined') return;
+    if (host === null || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver(() => {
-      if (!adjustedRef.current) refit();
+      if (!adjustedRef.current) {
+        refit();
+      }
     });
     observer.observe(host);
     return () => observer.disconnect();
@@ -226,7 +266,9 @@ export function useDiagramViewport(
       adjustedRef.current = true;
       setViewport((current) => {
         const scale = clampScale(current.scale * factor);
-        if (scale === current.scale) return current;
+        if (scale === current.scale) {
+          return current;
+        }
         const rect = host?.getBoundingClientRect();
         // Zoom about the pointer when given, else the host's center, so
         // the part under the cursor stays under the cursor.
@@ -247,41 +289,58 @@ export function useDiagramViewport(
   // step, twice the Fit scale); from any zoom or pan it goes back to Fit.
   const toggleZoom = useCallback(
     (clientX: number, clientY: number) => {
-      if (adjustedRef.current) fit();
-      else zoomBy(DOUBLE_TAP_ZOOM, clientX, clientY);
+      if (adjustedRef.current) {
+        fit();
+      } else {
+        zoomBy(DOUBLE_TAP_ZOOM, clientX, clientY);
+      }
     },
     [fit, zoomBy],
   );
 
-  const panBy = useCallback((dx: number, dy: number) => {
-    adjustedRef.current = true;
-    setViewport((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
-  }, [setViewport]);
+  const panBy = useCallback(
+    (dx: number, dy: number) => {
+      adjustedRef.current = true;
+      setViewport((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
+    },
+    [setViewport],
+  );
 
   // A move made for the person, not by them (a note making room): a resize still refits, and a double tap still zooms
   // in. It is instant. The returned undo moves the view back and says so, unless something has moved it since.
-  const nudgeBy = useCallback((dx: number, dy: number) => {
-    setViewport((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
-    const at = movesRef.current;
-    return () => {
-      if (movesRef.current !== at) return false;
-      setViewport((current) => ({ ...current, x: current.x - dx, y: current.y - dy }));
-      return true;
-    };
-  }, [setViewport]);
+  const nudgeBy = useCallback(
+    (dx: number, dy: number) => {
+      setViewport((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
+      const at = movesRef.current;
+      return () => {
+        if (movesRef.current !== at) {
+          return false;
+        }
+        setViewport((current) => ({ ...current, x: current.x - dx, y: current.y - dy }));
+        return true;
+      };
+    },
+    [setViewport],
+  );
 
   const panIntoView = useCallback(
     (target: ScreenRect) => {
       const host = hostRef.current;
-      if (host === null) return;
+      if (host === null) {
+        return;
+      }
       const rect = host.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      if (rect.width <= 0 || rect.height <= 0) {
+        return;
+      }
       const inside =
         target.left >= 0 &&
         target.top >= 0 &&
         target.left + target.width <= rect.width &&
         target.top + target.height <= rect.height;
-      if (inside) return;
+      if (inside) {
+        return;
+      }
       const dx = rect.width / 2 - (target.left + target.width / 2);
       const dy = rect.height / 2 - (target.top + target.height / 2);
       setViewport((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));

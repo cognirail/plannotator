@@ -17,18 +17,26 @@ import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
-const { DiagramCanvas } = hasDom ? await import('./DiagramCanvas') : ({} as typeof import('./DiagramCanvas'));
+const { DiagramCanvas } = hasDom
+  ? await import('./DiagramCanvas')
+  : ({} as typeof import('./DiagramCanvas'));
 
 let root: Root | null = null;
 let mount: HTMLElement | null = null;
-const ownRect = hasDom ? Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect') : undefined;
+const ownRect = hasDom
+  ? Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect')
+  : undefined;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   mount?.remove();
   mount = null;
-  if (ownRect) Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', ownRect);
+  if (ownRect) {
+    Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', ownRect);
+  }
 });
 
 /** The host's added room, as laid out: the canvas is 374 px plus this. */
@@ -38,8 +46,12 @@ function standInLayout(): void {
     configurable: true,
     value(this: HTMLElement) {
       const height = 374 + laidOut;
-      if (this.hasAttribute('data-diagram-canvas')) return new DOMRect(0, 0, 356, height);
-      if (this.hasAttribute('data-diagram-zoom-strip')) return new DOMRect(16, height - 50, 94, 34);
+      if (this.hasAttribute('data-diagram-canvas')) {
+        return new DOMRect(0, 0, 356, height);
+      }
+      if (this.hasAttribute('data-diagram-zoom-strip')) {
+        return new DOMRect(16, height - 50, 94, 34);
+      }
       return new DOMRect(0, 0, 0, 0);
     },
   });
@@ -69,7 +81,17 @@ function Host({ reserve, svg }: { reserve: boolean; svg: SVGSVGElement }) {
   return (
     <DiagramCanvas
       {...props}
-      controlsReserve={reserve ? { px, onChange: (next: number) => { asked.push(next); setPx(next); } } : undefined}
+      controlsReserve={
+        reserve
+          ? {
+              px,
+              onChange: (next: number) => {
+                asked.push(next);
+                setPx(next);
+              },
+            }
+          : undefined
+      }
     />
   );
 }
@@ -85,7 +107,10 @@ async function show(reserve: boolean): Promise<void> {
 }
 
 const transform = () => document.querySelector<HTMLElement>('[data-diagram-svg]')!.style.transform;
-const fitButton = () => document.querySelector<HTMLButtonElement>('[data-diagram-zoom-strip] [aria-label="Fit diagram"]')!;
+const fitButton = () =>
+  document.querySelector<HTMLButtonElement>(
+    '[data-diagram-zoom-strip] [aria-label="Fit diagram"]',
+  )!;
 
 describe.if(hasDom)('DiagramCanvas keeps the drawing clear of its zoom strip', () => {
   test('asks once for the band under a drawing that reaches the strip, at the scale Fit gives, and the answer holds', async () => {

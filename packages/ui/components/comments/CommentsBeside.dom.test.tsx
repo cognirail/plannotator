@@ -23,7 +23,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { StrictMode, act, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { AnnotationType, type Annotation } from '../../types';
-import type { BesideRail, BesideSheetSlot, BesideThread, BesideThreadSlot, CommentsArrangement } from './CommentsBeside';
+import type {
+  BesideRail,
+  BesideSheetSlot,
+  BesideThread,
+  BesideThreadSlot,
+  CommentsArrangement,
+} from './CommentsBeside';
 import { expectFocusOn } from '../../../../tests/helpers/focus';
 
 const hasDom = typeof document !== 'undefined';
@@ -60,7 +66,7 @@ class ObserverStandIn {
 }
 
 // Animation frames, run by `flush`.
-let frames: Array<{ id: number; callback: FrameRequestCallback }> = [];
+let frames: { id: number; callback: FrameRequestCallback }[] = [];
 let frameId = 0;
 let framesAsked = 0;
 
@@ -70,8 +76,15 @@ const globals = globalThis as unknown as Record<string, unknown>;
 const kept: Record<string, unknown> = {};
 
 beforeAll(() => {
-  if (!hasDom) return;
-  for (const name of ['ResizeObserver', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame']) {
+  if (!hasDom) {
+    return;
+  }
+  for (const name of [
+    'ResizeObserver',
+    'MutationObserver',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+  ]) {
     kept[name] = globals[name];
   }
   kept.windowRaf = window.requestAnimationFrame;
@@ -83,12 +96,16 @@ beforeAll(() => {
   globals.MutationObserver = class extends Real {
     private on = false;
     observe(target: Node, options?: MutationObserverInit): void {
-      if (!this.on) watching += 1;
+      if (!this.on) {
+        watching += 1;
+      }
       this.on = true;
       super.observe(target, options);
     }
     disconnect(): void {
-      if (this.on) watching -= 1;
+      if (this.on) {
+        watching -= 1;
+      }
       this.on = false;
       super.disconnect();
     }
@@ -110,8 +127,15 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  if (!hasDom) return;
-  for (const name of ['ResizeObserver', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame']) {
+  if (!hasDom) {
+    return;
+  }
+  for (const name of [
+    'ResizeObserver',
+    'MutationObserver',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+  ]) {
     globals[name] = kept[name];
   }
   window.requestAnimationFrame = kept.windowRaf as typeof window.requestAnimationFrame;
@@ -130,7 +154,9 @@ async function flush(): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, 0));
       const due = frames;
       frames = [];
-      for (const frame of due) frame.callback(performance.now());
+      for (const frame of due) {
+        frame.callback(performance.now());
+      }
       quiet = due.length === 0 ? quiet + 1 : 0;
     }
   });
@@ -143,14 +169,26 @@ async function waitFor(assertion: () => void, tries = 100): Promise<void> {
       assertion();
       return;
     } catch (failure: unknown) {
-      if (attempt >= tries) throw failure;
+      if (attempt >= tries) {
+        throw failure;
+      }
       await flush();
     }
   }
 }
 
 function rect(left: number, top: number, width: number, height: number): DOMRect {
-  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) } as DOMRect;
+  return {
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    x: left,
+    y: top,
+    toJSON: () => ({}),
+  } as DOMRect;
 }
 
 let pageWidth = WIDE;
@@ -165,7 +203,7 @@ let scrollbar = 0;
  * is the wrapper's own padding at each side (0: the text has no side room of its own, so it is always tight).
  */
 function buildPage(
-  marks: ReadonlyArray<readonly [string, number]>,
+  marks: readonly (readonly [string, number])[],
   within: HTMLElement = document.body,
   sideRoom = 0,
 ): HTMLDivElement {
@@ -174,7 +212,9 @@ function buildPage(
   Object.defineProperty(page, 'clientWidth', {
     get: () =>
       pageWidth -
-      (scrollbar > 0 && (page.style.paddingRight !== '' || page.classList.contains('keeps-room')) ? scrollbar : 0),
+      (scrollbar > 0 && (page.style.paddingRight !== '' || page.classList.contains('keeps-room'))
+        ? scrollbar
+        : 0),
   });
   Object.defineProperty(page, 'clientHeight', { get: () => VIEW_HEIGHT });
   page.getBoundingClientRect = () => {
@@ -185,7 +225,9 @@ function buildPage(
     scrolledTo.push(options.top ?? 0);
   }) as typeof page.scrollTo;
   const wrapper = document.createElement('div');
-  if (sideRoom > 0) wrapper.style.padding = `0 ${sideRoom}px`;
+  if (sideRoom > 0) {
+    wrapper.style.padding = `0 ${sideRoom}px`;
+  }
   const content = document.createElement('div');
   content.setAttribute('data-document-read-content', '');
   content.getBoundingClientRect = () => rect(0, 40, TEXT_WIDTH, 2000);
@@ -206,7 +248,11 @@ function buildPage(
   return page;
 }
 
-const thread = (id: string, over: Partial<BesideThread> = {}): BesideThread => ({ id, resolved: false, ...over });
+const thread = (id: string, over: Partial<BesideThread> = {}): BesideThread => ({
+  id,
+  resolved: false,
+  ...over,
+});
 
 const annotation = (id: string): Annotation => ({
   id,
@@ -231,7 +277,8 @@ interface RailNotes {
 const railNotes = (): RailNotes => ({ asks: [], width: 0, gained: 0 });
 const asked = (rail: RailNotes) => rail.asks[rail.asks.length - 1] ?? false;
 /** How many times the ask went from "free" to "close". */
-const timesAsked = (rail: RailNotes) => rail.asks.filter((ask, index) => ask && rail.asks[index - 1] !== true).length;
+const timesAsked = (rail: RailNotes) =>
+  rail.asks.filter((ask, index) => ask && rail.asks[index - 1] !== true).length;
 
 interface Scene {
   threads: readonly BesideThread[];
@@ -274,7 +321,9 @@ function Harness({ scene, viewport: firstViewport }: { scene: Scene; viewport: H
   const [viewport, setViewport] = useState(firstViewport);
   const [threads, setList] = useState(scene.threads);
   const [selected, setSelected] = useState<string | null>(scene.first ?? null);
-  const [arrangement, setArrangement] = useState<CommentsArrangement>(scene.arrangement ?? 'beside');
+  const [arrangement, setArrangement] = useState<CommentsArrangement>(
+    scene.arrangement ?? 'beside',
+  );
   const [arrival, setArrival] = useState(scene.arrival);
   const [overruled, setOverruled] = useState(false);
   const [railOn, setRailOn] = useState(true);
@@ -291,7 +340,9 @@ function Harness({ scene, viewport: firstViewport }: { scene: Scene; viewport: H
     (wanted: boolean) => {
       notes?.asks.push(wanted);
       notes?.onAsk?.(wanted);
-      if (!wanted) setOverruled(false);
+      if (!wanted) {
+        setOverruled(false);
+      }
     },
     [notes],
   );
@@ -299,7 +350,12 @@ function Harness({ scene, viewport: firstViewport }: { scene: Scene; viewport: H
     () =>
       notes === undefined || !railOn
         ? undefined
-        : { roomNow: () => notes.width, gain: () => notes.gained, ask, overruled: overruledNow ?? overruled },
+        : {
+            roomNow: () => notes.width,
+            gain: () => notes.gained,
+            ask,
+            overruled: overruledNow ?? overruled,
+          },
     [notes, railOn, ask, overruled, overruledNow],
   );
   const onDeselect = useCallback(() => setSelected(null), []);
@@ -318,7 +374,9 @@ function Harness({ scene, viewport: firstViewport }: { scene: Scene; viewport: H
   const onRoom = useCallback(
     (room: { gutter: number; tight: boolean }) => {
       rooms.push(`${room.gutter}:${room.tight}`);
-      if (keepRoom) viewport.classList.toggle('keeps-room', room.gutter > 0);
+      if (keepRoom) {
+        viewport.classList.toggle('keeps-room', room.gutter > 0);
+      }
     },
     [keepRoom, viewport],
   );
@@ -346,17 +404,23 @@ function Harness({ scene, viewport: firstViewport }: { scene: Scene; viewport: H
   const renderSheet = useCallback((sheet: BesideSheetSlot) => {
     sheetOpens.push(sheet.open);
     sheetThread = sheet.threadId;
-    if (!sheet.open) return null;
+    if (!sheet.open) {
+      return null;
+    }
     return (
       <div
-        data-test-sheet=""
+        data-test-sheet=''
         aria-label={sheet.label}
         ref={(element) => {
-          if (element !== null) Object.defineProperty(element, 'offsetHeight', { get: () => sheetHeight, configurable: true });
+          if (element !== null) {
+            Object.defineProperty(element, 'offsetHeight', {
+              get: () => sheetHeight,
+              configurable: true,
+            });
+          }
           sheet.sheetRef(element);
-        }}
-      >
-        <button type="button" data-test-sheet-close="" onClick={sheet.onClose}>
+        }}>
+        <button type='button' data-test-sheet-close='' onClick={sheet.onClose}>
           Close
         </button>
         {sheet.children}
@@ -367,7 +431,7 @@ function Harness({ scene, viewport: firstViewport }: { scene: Scene; viewport: H
     <CommentsBeside
       threads={threads}
       loaded={scene.loaded ?? true}
-      listKey="fern-api/plan.md"
+      listKey='fern-api/plan.md'
       arrangement={arrangement}
       scrollViewport={viewport}
       selectedId={selected}
@@ -389,7 +453,12 @@ function Harness({ scene, viewport: firstViewport }: { scene: Scene; viewport: H
 
 async function open(
   scene: Scene,
-  page: { marks: ReadonlyArray<readonly [string, number]>; width: number; within?: HTMLElement; sideRoom?: number },
+  page: {
+    marks: readonly (readonly [string, number])[];
+    width: number;
+    within?: HTMLElement;
+    sideRoom?: number;
+  },
 ): Promise<void> {
   pageWidth = page.width;
   scroller = buildPage(page.marks, page.within, page.sideRoom);
@@ -405,14 +474,18 @@ async function open(
 async function unmount(): Promise<void> {
   const finished = root;
   root = null;
-  if (finished !== null) await act(async () => finished.unmount());
+  if (finished !== null) {
+    await act(async () => finished.unmount());
+  }
 }
 
 /** The page's size observer fires, as it does when the width changed. */
 async function measureAgain(): Promise<void> {
   await act(async () => {
     for (const entry of observers) {
-      if (entry.targets.has(scroller!)) entry.callback([], entry as unknown as ResizeObserver);
+      if (entry.targets.has(scroller!)) {
+        entry.callback([], entry as unknown as ResizeObserver);
+      }
     }
   });
   await flush();
@@ -441,10 +514,17 @@ async function key(target: Element, name: string): Promise<boolean> {
 }
 
 /** Presses Escape on `target` as part of an input method's composition; says whether something used it. */
-async function composingEscape(target: Element, how: { isComposing?: boolean; keyCode?: number }): Promise<boolean> {
+async function composingEscape(
+  target: Element,
+  how: { isComposing?: boolean; keyCode?: number },
+): Promise<boolean> {
   const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-  if (how.isComposing !== undefined) Object.defineProperty(event, 'isComposing', { value: how.isComposing });
-  if (how.keyCode !== undefined) Object.defineProperty(event, 'keyCode', { value: how.keyCode });
+  if (how.isComposing !== undefined) {
+    Object.defineProperty(event, 'isComposing', { value: how.isComposing });
+  }
+  if (how.keyCode !== undefined) {
+    Object.defineProperty(event, 'keyCode', { value: how.keyCode });
+  }
   await act(async () => {
     target.dispatchEvent(event);
   });
@@ -459,12 +539,17 @@ async function runFrames(turns: number): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, 0));
       const due = frames;
       frames = [];
-      for (const frame of due) frame.callback(performance.now());
+      for (const frame of due) {
+        frame.callback(performance.now());
+      }
     }
   });
 }
 
-async function press(target: Element, at: { clientX: number; clientY: number } = { clientX: 10, clientY: 10 }): Promise<void> {
+async function press(
+  target: Element,
+  at: { clientX: number; clientY: number } = { clientX: 10, clientY: 10 },
+): Promise<void> {
   await act(async () => {
     target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, ...at }));
   });
@@ -494,20 +579,24 @@ async function resizesDuring(run: (count: () => number) => Promise<void>): Promi
 
 const layer = () => document.querySelector<HTMLElement>('[data-comments-beside]');
 const mode = () => layer()?.getAttribute('data-comments-beside') ?? null;
-const card = (id: string) => layer()?.querySelector<HTMLElement>(`[data-annotation-id="${id}"]`) ?? null;
-const place = (id: string) => layer()?.querySelector<HTMLElement>(`[data-beside-thread="${id}"]`) ?? null;
+const card = (id: string) =>
+  layer()?.querySelector<HTMLElement>(`[data-annotation-id="${id}"]`) ?? null;
+const place = (id: string) =>
+  layer()?.querySelector<HTMLElement>(`[data-beside-thread="${id}"]`) ?? null;
 /** How far down its card was moved, in px. */
-const cardTop = (id: string) => Number(/translateY\((-?[\d.]+)px\)/.exec(place(id)!.style.transform)![1]);
+const cardTop = (id: string) =>
+  Number(/translateY\((-?[\d.]+)px\)/.exec(place(id)!.style.transform)![1]);
 const cards = () =>
   [...(layer()?.querySelectorAll<HTMLElement>('[data-annotation-id]') ?? [])].map((element) =>
     element.getAttribute('data-annotation-id'),
   );
-const markOf = (id: string, within: ParentNode = document) => within.querySelector<HTMLElement>(`mark[data-bind-id="${id}"]`)!;
+const markOf = (id: string, within: ParentNode = document) =>
+  within.querySelector<HTMLElement>(`mark[data-bind-id="${id}"]`)!;
 const listHost = () => document.querySelector<HTMLElement>('[data-comments-list-host]');
 const tightWrapper = () => scroller!.querySelector('[data-comments-tight]') !== null;
 const sheetCards = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-test-sheet] [data-annotation-id]')].map((element) =>
-    element.getAttribute('data-annotation-id'),
+  [...document.querySelectorAll<HTMLElement>('[data-test-sheet] [data-annotation-id]')].map(
+    (element) => element.getAttribute('data-annotation-id'),
   );
 
 /** A text field of the host's, outside the scroll element. */
@@ -653,7 +742,9 @@ describe.skipIf(!hasDom)('comments beside the text', () => {
     scrollbar = 15;
     await resizesDuring(async (resizes) => {
       await open({ threads: three() }, { marks, width: THRESHOLD });
-      for (let turn = 0; turn < 10; turn += 1) await measureAgain();
+      for (let turn = 0; turn < 10; turn += 1) {
+        await measureAgain();
+      }
       expect(mode()).toBe('beside');
       expect(scroller!.style.paddingRight).toBe(GUTTER);
       expect(resizes()).toBe(1);
@@ -687,7 +778,9 @@ describe.skipIf(!hasDom)('comments beside the text', () => {
       pageWidth = THRESHOLD - rail.width;
     };
     await open({ threads: three(), rail }, { marks, width: THRESHOLD - 264 });
-    for (let turn = 0; turn < 10; turn += 1) await measureAgain();
+    for (let turn = 0; turn < 10; turn += 1) {
+      await measureAgain();
+    }
     expect(mode()).toBe('beside');
     expect(timesAsked(rail)).toBe(1);
     expect(rail.asks.slice(rail.asks.indexOf(true)).includes(false)).toBe(false);
@@ -722,7 +815,9 @@ describe.skipIf(!hasDom)('comments beside the text', () => {
     await act(async () => {
       setThreads([...threads]);
       for (const entry of observers) {
-        if (entry.targets.has(scroller!)) entry.callback([], entry as unknown as ResizeObserver);
+        if (entry.targets.has(scroller!)) {
+          entry.callback([], entry as unknown as ResizeObserver);
+        }
       }
     });
     await flush();
@@ -883,7 +978,9 @@ describe.skipIf(!hasDom)('comments beside the text', () => {
     card('c-retry')!.focus();
     await click(card('c-retry')!);
     expect(selectedNow).toBe('c-retry');
-    await act(async () => setThreads([thread('c-retry', { resolved: true }), three()[1]!, three()[2]!]));
+    await act(async () =>
+      setThreads([thread('c-retry', { resolved: true }), three()[1]!, three()[2]!]),
+    );
     await flush();
     expect(selectedNow === null).toBe(true);
     expect(cards()).toEqual(['c-cache']);
@@ -906,7 +1003,10 @@ describe.skipIf(!hasDom)('comments beside the text', () => {
   test('with no open comment there is nothing in the margin: no gutter, no resize, no scroll claimed, the rail left alone; the gutter comes with the first open comment', async () => {
     const rail = railNotes();
     await resizesDuring(async (resizes) => {
-      await open({ threads: [thread('c-done', { resolved: true })], rail }, { marks, width: MIDDLE });
+      await open(
+        { threads: [thread('c-done', { resolved: true })], rail },
+        { marks, width: MIDDLE },
+      );
       expect(layer() === null).toBe(true);
       expect(rail.asks.includes(true)).toBe(false);
       expect(scroller!.style.paddingRight).toBe('');
@@ -921,7 +1021,10 @@ describe.skipIf(!hasDom)('comments beside the text', () => {
   });
 
   test('a thread with no words in the text sits at the top of the text, above the cards that have words, and one whose words are simply not painted yet waits', async () => {
-    await open({ threads: [thread('c-figure', { anchorless: true }), thread('c-late'), thread('c-cache')] }, { marks, width: WIDE });
+    await open(
+      { threads: [thread('c-figure', { anchorless: true }), thread('c-late'), thread('c-cache')] },
+      { marks, width: WIDE },
+    );
     await waitFor(() => expect(cards()).toEqual(['c-figure', 'c-cache']));
     expect(cardTop('c-cache') - cardTop('c-figure')).toBe(480 - 40);
   });
@@ -974,7 +1077,10 @@ describe.skipIf(!hasDom)('comments beside the text', () => {
     };
     try {
       await open(
-        { threads: [thread('c-retry'), thread('c-cache', { placeAtTop: true })], arrival: 'c-cache' },
+        {
+          threads: [thread('c-retry'), thread('c-cache', { placeAtTop: true })],
+          arrival: 'c-cache',
+        },
         { marks, width: WIDE },
       );
       await waitFor(() => expect(handled).toEqual(['c-cache']));
@@ -995,7 +1101,11 @@ describe.skipIf(!hasDom)('comments beside the text', () => {
   });
 });
 
-const listThreads = () => [thread('c-post'), thread('c-teams'), thread('c-sync', { resolved: true })];
+const listThreads = () => [
+  thread('c-post'),
+  thread('c-teams'),
+  thread('c-sync', { resolved: true }),
+];
 const listMarks = [
   ['c-teams', 300],
   ['c-post', 760],
@@ -1005,11 +1115,16 @@ const order = () => cards();
 describe.skipIf(!hasDom)('the comments list in the margin', () => {
   test('List is the same cards packed in the order of their words in an element of its own at the head of the scroll element; it writes no padding, puts the tight mark on as the cards beside the text do, tells the host once the room to keep and sends one resize', async () => {
     await resizesDuring(async (resizes) => {
-      await open({ threads: listThreads(), arrangement: 'list' }, { marks: listMarks, width: WIDE });
+      await open(
+        { threads: listThreads(), arrangement: 'list' },
+        { marks: listMarks, width: WIDE },
+      );
       await waitFor(() => expect(order()).toEqual(['c-teams', 'c-post']));
       expect(listHost()!.getAttribute('data-comments-list-host')).toBe('margin');
       expect(scroller!.firstElementChild === listHost()).toBe(true);
-      for (const row of layer()!.querySelectorAll<HTMLElement>('[data-beside-thread]')) expect(row.style.transform).toBe('');
+      for (const row of layer()!.querySelectorAll<HTMLElement>('[data-beside-thread]')) {
+        expect(row.style.transform).toBe('');
+      }
       expect(scroller!.style.paddingRight).toBe('');
       expect(tightWrapper()).toBe(true);
       expect(resizes()).toBe(1);
@@ -1021,12 +1136,17 @@ describe.skipIf(!hasDom)('the comments list in the margin', () => {
   test('the list puts on and takes off the tight mark as the width changes, tells the host each change, and sends one resize for each change and none when nothing changed', async () => {
     const tightLeft = WIDE - 40;
     await resizesDuring(async (resizes) => {
-      await open({ threads: listThreads(), arrangement: 'list' }, { marks: listMarks, width: WIDE, sideRoom: 40 });
+      await open(
+        { threads: listThreads(), arrangement: 'list' },
+        { marks: listMarks, width: WIDE, sideRoom: 40 },
+      );
       await waitFor(() => expect(mode()).toBe('list'));
       expect(tightWrapper()).toBe(false);
       expect(rooms).toEqual(['300:false']);
       expect(resizes()).toBe(1);
-      for (let turn = 0; turn < 3; turn += 1) await measureAgain();
+      for (let turn = 0; turn < 3; turn += 1) {
+        await measureAgain();
+      }
       expect(resizes()).toBe(1);
 
       await resizeTo(tightLeft);
@@ -1056,8 +1176,13 @@ describe.skipIf(!hasDom)('the comments list in the margin', () => {
   test('at the width where the room the host keeps brings a scrollbar, the list settles instead of flipping on every measure', async () => {
     scrollbar = 15;
     await resizesDuring(async (resizes) => {
-      await open({ threads: listThreads(), arrangement: 'list', keepRoom: true }, { marks: listMarks, width: THRESHOLD });
-      for (let turn = 0; turn < 10; turn += 1) await measureAgain();
+      await open(
+        { threads: listThreads(), arrangement: 'list', keepRoom: true },
+        { marks: listMarks, width: THRESHOLD },
+      );
+      for (let turn = 0; turn < 10; turn += 1) {
+        await measureAgain();
+      }
       expect(listHost()!.getAttribute('data-comments-list-host')).toBe('margin');
       expect(scroller!.classList.contains('keeps-room')).toBe(true);
       expect(rooms).toEqual(['300:true']);
@@ -1070,7 +1195,10 @@ describe.skipIf(!hasDom)('the comments list in the margin', () => {
     sheet.textContent = '.keeps-room { padding-right: 300px; }';
     document.head.appendChild(sheet);
     try {
-      await open({ threads: listThreads(), arrangement: 'list' }, { marks: listMarks, width: WIDE });
+      await open(
+        { threads: listThreads(), arrangement: 'list' },
+        { marks: listMarks, width: WIDE },
+      );
       await waitFor(() => expect(layer() !== null).toBe(true));
       const without = layer()!.style.right;
       scroller!.classList.add('keeps-room');
@@ -1093,7 +1221,10 @@ describe.skipIf(!hasDom)('the comments list in the margin', () => {
 
   test('on a page too narrow for the text at full width the list keeps the rail open, where cards beside the text would ask it to close', async () => {
     const rail = railNotes();
-    await open({ threads: listThreads(), arrangement: 'list', rail }, { marks: listMarks, width: MIDDLE });
+    await open(
+      { threads: listThreads(), arrangement: 'list', rail },
+      { marks: listMarks, width: MIDDLE },
+    );
     await waitFor(() => expect(order()).toEqual(['c-teams', 'c-post']));
     expect(listHost()!.getAttribute('data-comments-list-host')).toBe('margin');
     expect(rail.asks.includes(true)).toBe(false);
@@ -1140,7 +1271,10 @@ describe.skipIf(!hasDom)('the comments list in the margin', () => {
   });
 
   test('a selected `placeAtTop` thread whose words are painted a few frames late is still waited for, and the text is scrolled to them', async () => {
-    await open({ threads: [thread('c-chart', { placeAtTop: true }), ...listThreads()], arrangement: 'list' }, { marks: listMarks, width: WIDE });
+    await open(
+      { threads: [thread('c-chart', { placeAtTop: true }), ...listThreads()], arrangement: 'list' },
+      { marks: listMarks, width: WIDE },
+    );
     await waitFor(() => expect(order()).toEqual(['c-chart', 'c-teams', 'c-post']));
     await act(async () => select('c-chart'));
     await runFrames(2);
@@ -1157,7 +1291,10 @@ describe.skipIf(!hasDom)('the comments list in the margin', () => {
   });
 
   test('a selected `placeAtTop` thread whose words never come stays at the top, the wait ends with no frame left asked for, and a later selection still scrolls to its words', async () => {
-    await open({ threads: [thread('c-chart', { placeAtTop: true }), ...listThreads()], arrangement: 'list' }, { marks: listMarks, width: WIDE });
+    await open(
+      { threads: [thread('c-chart', { placeAtTop: true }), ...listThreads()], arrangement: 'list' },
+      { marks: listMarks, width: WIDE },
+    );
     await waitFor(() => expect(order()).toEqual(['c-chart', 'c-teams', 'c-post']));
     await act(async () => select('c-chart'));
     await flush();
@@ -1196,7 +1333,10 @@ describe.skipIf(!hasDom)('a link to one comment', () => {
   });
 
   test('a comment learned to have lost its words only after the first draw is still selected and the link used up', async () => {
-    await open({ threads: [...listThreads(), thread('c-lost')], arrival: 'c-lost' }, { marks: listMarks, width: WIDE });
+    await open(
+      { threads: [...listThreads(), thread('c-lost')], arrival: 'c-lost' },
+      { marks: listMarks, width: WIDE },
+    );
     await measureAgain();
     expect(handled).toEqual([]);
     expect(elsewhere).toBe(0);
@@ -1245,11 +1385,17 @@ function countListeners(target: EventTarget): { left(): number; restore(): void 
   const add = target.addEventListener;
   const remove = target.removeEventListener;
   let count = 0;
-  target.addEventListener = function counted(this: EventTarget, ...args: Parameters<EventTarget['addEventListener']>) {
+  target.addEventListener = function counted(
+    this: EventTarget,
+    ...args: Parameters<EventTarget['addEventListener']>
+  ) {
     count += 1;
     return add.apply(this, args);
   };
-  target.removeEventListener = function counted(this: EventTarget, ...args: Parameters<EventTarget['removeEventListener']>) {
+  target.removeEventListener = function counted(
+    this: EventTarget,
+    ...args: Parameters<EventTarget['removeEventListener']>
+  ) {
     count -= 1;
     return remove.apply(this, args);
   };
@@ -1374,7 +1520,7 @@ describe.skipIf(!hasDom)('unmounting leaves the host document as it was found', 
   test('a measure that was already due when the layout unmounted, and runs after it, writes nothing back', async () => {
     // A frame the browser runs before React's passive clean-up (an unmount in a transition): kept here by hand,
     // since the clean-up takes it off the queue.
-    let due: Array<{ id: number; callback: FrameRequestCallback }> = [];
+    let due: { id: number; callback: FrameRequestCallback }[] = [];
     await leavesNoTrace(
       { threads: three() },
       MIDDLE,
@@ -1382,7 +1528,9 @@ describe.skipIf(!hasDom)('unmounting leaves the host document as it was found', 
         await lightsAndTightens();
         const queued = frames.length;
         for (const entry of observers) {
-          if (entry.targets.has(scroller!)) entry.callback([], entry as unknown as ResizeObserver);
+          if (entry.targets.has(scroller!)) {
+            entry.callback([], entry as unknown as ResizeObserver);
+          }
         }
         due = frames.slice(queued);
         expect(due.length).toBe(1);
@@ -1390,7 +1538,9 @@ describe.skipIf(!hasDom)('unmounting leaves the host document as it was found', 
       {
         afterUnmount: async () => {
           await act(async () => {
-            for (const frame of due) frame.callback(performance.now());
+            for (const frame of due) {
+              frame.callback(performance.now());
+            }
           });
         },
       },
@@ -1494,7 +1644,11 @@ describe.skipIf(!hasDom)('unmounting leaves the host document as it was found', 
       await act(async () => moveTo(other));
       await waitFor(() => expect(other.style.paddingRight).toBe(GUTTER));
       expect(first.style.paddingRight).toBe('12px');
-      expect(first.querySelector('[data-comment-anchor], [data-comment-lit], [data-comments-tight], [data-comments-beside]') === null).toBe(true);
+      expect(
+        first.querySelector(
+          '[data-comment-anchor], [data-comment-lit], [data-comments-tight], [data-comments-beside]',
+        ) === null,
+      ).toBe(true);
       expect(markOf('c-cache', other).getAttribute('data-comment-lit')).toBe('active');
       expect(tightWrapper()).toBe(true);
     });

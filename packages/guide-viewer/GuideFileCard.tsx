@@ -20,12 +20,15 @@ const COLLAPSED_HEIGHT = 49;
 function pageOf(element: HTMLElement): HTMLElement {
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     const overflow = getComputedStyle(parent).overflowY;
-    if (overflow === 'auto' || overflow === 'scroll') return parent;
+    if (overflow === 'auto' || overflow === 'scroll') {
+      return parent;
+    }
   }
   return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
 
-const pageTopOf = (page: HTMLElement) => (page === document.scrollingElement ? 0 : page.getBoundingClientRect().top);
+const pageTopOf = (page: HTMLElement) =>
+  page === document.scrollingElement ? 0 : page.getBoundingClientRect().top;
 
 function estimateDiffHeight(patch: string): number {
   const lineCount = patch.split('\n').length;
@@ -43,7 +46,11 @@ function estimateDiffHeight(patch: string): number {
  * row after the last hunk (`trailingRow`), whose 24 px its margins leave out. A patch with no hunk (a binary file, a
  * rename) keeps the old estimate.
  */
-function estimateFitDiffHeight(patch: string, diffStyle: 'split' | 'unified' = 'unified', trailingRow = false): number {
+function estimateFitDiffHeight(
+  patch: string,
+  diffStyle: 'split' | 'unified' = 'unified',
+  trailingRow = false,
+): number {
   let rows = 0;
   let hunks = 0;
   let separatorHeight = 0;
@@ -60,8 +67,11 @@ function estimateFitDiffHeight(patch: string, diffStyle: 'split' | 'unified' = '
     if (line.startsWith('@@')) {
       closeBlock();
       const at = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
-      if (hunks > 0) separatorHeight += GUIDE_HUNK_SEPARATOR_HEIGHT;
-      else if (at && (Number(at[1]) > 1 || Number(at[2]) > 1)) separatorHeight += GUIDE_HUNK_SEPARATOR_HEIGHT;
+      if (hunks > 0) {
+        separatorHeight += GUIDE_HUNK_SEPARATOR_HEIGHT;
+      } else if (at && (Number(at[1]) > 1 || Number(at[2]) > 1)) {
+        separatorHeight += GUIDE_HUNK_SEPARATOR_HEIGHT;
+      }
       hunks += 1;
       inHunk = true;
     } else if (line.startsWith('diff --git')) {
@@ -69,7 +79,9 @@ function estimateFitDiffHeight(patch: string, diffStyle: 'split' | 'unified' = '
       inHunk = false;
     } else if (inHunk && line[0] === '-') {
       // A removal after additions starts a new block.
-      if (added > 0) closeBlock();
+      if (added > 0) {
+        closeBlock();
+      }
       removed += 1;
     } else if (inHunk && line[0] === '+') {
       added += 1;
@@ -78,14 +90,26 @@ function estimateFitDiffHeight(patch: string, diffStyle: 'split' | 'unified' = '
       rows += 1;
     } else if (inHunk && line[0] === '\\') {
       // "\ No newline at end of file": the viewer draws it as a row of the side it follows.
-      if (added > 0) added += 1;
-      else if (removed > 0) removed += 1;
-      else rows += 1;
+      if (added > 0) {
+        added += 1;
+      } else if (removed > 0) {
+        removed += 1;
+      } else {
+        rows += 1;
+      }
     }
   }
   closeBlock();
-  if (hunks === 0) return estimateDiffHeight(patch);
-  return FIT_BOX_CHROME + GUIDE_FILE_HEADER_HEIGHT + rows * 20 + separatorHeight + (trailingRow ? TRAILING_ROW_HEIGHT : 0);
+  if (hunks === 0) {
+    return estimateDiffHeight(patch);
+  }
+  return (
+    FIT_BOX_CHROME +
+    GUIDE_FILE_HEADER_HEIGHT +
+    rows * 20 +
+    separatorHeight +
+    (trailingRow ? TRAILING_ROW_HEIGHT : 0)
+  );
 }
 
 interface GuideFileCardProps {
@@ -118,13 +142,23 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
   onActivate,
   fitContent = false,
 }) => {
-  const { DiffRenderer, getDiffRendererProps, renderFileActions, diffStyle, opensWholeFiles, collapseAll, flushFiles } = useGuideHost();
+  const {
+    DiffRenderer,
+    getDiffRendererProps,
+    renderFileActions,
+    diffStyle,
+    opensWholeFiles,
+    collapseAll,
+    flushFiles,
+  } = useGuideHost();
   // A flush host's box (host `flushFiles`) has no border or padding: it holds the renderer's height and nothing more.
   const flush = fitContent && !!flushFiles;
   const boxChrome = flush ? 0 : FIT_BOX_CHROME;
   const actions = renderFileActions?.(file) ?? null;
   const scrollPositionRef = useRef(0);
-  const [collapsed, setCollapsed] = useState(collapseAll && collapseAll.token > 0 ? collapseAll.collapsed : kind === 'generated');
+  const [collapsed, setCollapsed] = useState(
+    collapseAll && collapseAll.token > 0 ? collapseAll.collapsed : kind === 'generated',
+  );
   // The host's Collapse all: a new token folds or opens this card too. The renderer reads `mountCollapsed` once, so it
   // mounts again (`key` below), but only when this card's state changes: a file already that way keeps its opened
   // context gaps and an open comment.
@@ -132,7 +166,10 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
   const [mountKey, setMountKey] = useState(0);
   // The reveal a later Collapse all overrides. The renderer opens a folded file for the reveal it mounts with, so a
   // renderer mounted again (below, or back in the outer window) gets no stale reveal; a new reveal still passes.
-  const [overriddenReveal, setOverriddenReveal] = useState<{ filePath: string; token: number } | null>(null);
+  const [overriddenReveal, setOverriddenReveal] = useState<{
+    filePath: string;
+    token: number;
+  } | null>(null);
   if (collapseAll && collapseAll.token !== collapseToken) {
     setCollapseToken(collapseAll.token);
     setOverriddenReveal(revealTarget);
@@ -145,11 +182,19 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
   // A file whose gap was opened stays mounted: the viewer holds the opened lines, and leaving the outer window would
   // close them, shrink the box under the reader and read the file again. A mounted viewer draws only rows near the viewport.
   const [opened, setOpened] = useState(false);
-  const { mounted, register, requestMount, jumpTo } = useGuideFileWindow(file.path, focused || opened);
+  const { mounted, register, requestMount, jumpTo } = useGuideFileWindow(
+    file.path,
+    focused || opened,
+  );
   const diffHeight = useMemo(
     () =>
       fitContent
-        ? estimateFitDiffHeight(file.patch, diffStyle, !!opensWholeFiles && (file.status === 'modified' || file.status === 'renamed')) - (FIT_BOX_CHROME - boxChrome)
+        ? estimateFitDiffHeight(
+            file.patch,
+            diffStyle,
+            !!opensWholeFiles && (file.status === 'modified' || file.status === 'renamed'),
+          ) -
+          (FIT_BOX_CHROME - boxChrome)
         : estimateDiffHeight(file.patch),
     [fitContent, file.patch, file.status, diffStyle, opensWholeFiles, boxChrome],
   );
@@ -174,42 +219,58 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
     setMeasuredHeight(height);
   }, []);
   const stopWaiting = useCallback(() => {
-    if (settleFrameRef.current !== null) cancelAnimationFrame(settleFrameRef.current);
+    if (settleFrameRef.current !== null) {
+      cancelAnimationFrame(settleFrameRef.current);
+    }
     settleFrameRef.current = null;
     pendingRef.current = null;
     settledRef.current = true;
   }, []);
   useEffect(() => {
-    if (!mounted || !fitContent || measuredRef.current === null) return;
+    if (!mounted || !fitContent || measuredRef.current === null) {
+      return;
+    }
     settledRef.current = false;
     return stopWaiting;
   }, [mounted, fitContent, stopWaiting]);
-  const onContentHeightChange = useCallback((height: number) => {
-    const next = height + boxChrome;
-    if (collapsedRef.current) setFoldedHeight(next);
-    if (!settledRef.current) {
-      if (measuredRef.current !== null && next < measuredRef.current) {
-        pendingRef.current = next;
-        if (settleFrameRef.current === null) {
-          settleFrameRef.current = requestAnimationFrame(() => {
-            settleFrameRef.current = requestAnimationFrame(() => {
-              const pending = pendingRef.current;
-              stopWaiting();
-              if (pending !== null) applyMeasured(pending);
-            });
-          });
-        }
-        return;
+  const onContentHeightChange = useCallback(
+    (height: number) => {
+      const next = height + boxChrome;
+      if (collapsedRef.current) {
+        setFoldedHeight(next);
       }
-      stopWaiting();
-    }
-    applyMeasured(next);
-  }, [applyMeasured, stopWaiting, boxChrome]);
+      if (!settledRef.current) {
+        if (measuredRef.current !== null && next < measuredRef.current) {
+          pendingRef.current = next;
+          if (settleFrameRef.current === null) {
+            settleFrameRef.current = requestAnimationFrame(() => {
+              settleFrameRef.current = requestAnimationFrame(() => {
+                const pending = pendingRef.current;
+                stopWaiting();
+                if (pending !== null) {
+                  applyMeasured(pending);
+                }
+              });
+            });
+          }
+          return;
+        }
+        stopWaiting();
+      }
+      applyMeasured(next);
+    },
+    [applyMeasured, stopWaiting, boxChrome],
+  );
   const target = revealTarget?.filePath === file.path ? revealTarget : null;
   const rendererTarget =
-    target && !(overriddenReveal?.filePath === target.filePath && overriddenReveal.token === target.token) ? target : null;
+    target &&
+    !(overriddenReveal?.filePath === target.filePath && overriddenReveal.token === target.token)
+      ? target
+      : null;
   // Folded: the header alone (a flush box has no padding around it).
-  const collapsedHeight = flush ? COLLAPSED_HEIGHT - 16 : COLLAPSED_HEIGHT + (fitContent ? FIT_BOX_CHROME - 16 : 0);
+  const collapsedHeight = flush
+    ? COLLAPSED_HEIGHT - 16
+    : COLLAPSED_HEIGHT + (fitContent ? FIT_BOX_CHROME - 16 : 0);
   const renderedHeight = collapsed
     ? fitContent && foldedHeight !== null
       ? Math.max(collapsedHeight, foldedHeight)
@@ -227,7 +288,9 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
   // chapter that was just reopened. Force its CodeView first, then take the
   // lightweight shell there; the tokenized inner target completes the jump.
   useEffect(() => {
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     setCollapsed(false);
     requestMount();
     onActivate(file.path);
@@ -242,7 +305,9 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
   // Keyboard/sidebar focus may reach a file through a path that does not emit a
   // fresh guide reveal token. Ensure the focused shell is eligible to mount.
   useEffect(() => {
-    if (focused) requestMount();
+    if (focused) {
+      requestMount();
+    }
   }, [focused, requestMount]);
 
   // The page holds the reader's place: a box wholly above the viewport that changes height moves the page by as much.
@@ -252,15 +317,23 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
   const boxRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const box = boxRef.current;
-    if (!fitContent || !box || typeof ResizeObserver === 'undefined') return;
+    if (!fitContent || !box || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     let height = box.offsetHeight;
     const observer = new ResizeObserver(() => {
       const before = height;
       height = box.offsetHeight;
-      if (height === before) return;
+      if (height === before) {
+        return;
+      }
       const page = pageOf(box);
-      if (box.getBoundingClientRect().top + before > pageTopOf(page)) return;
-      if (height < before && page.scrollHeight - page.clientHeight - page.scrollTop < 1) return;
+      if (box.getBoundingClientRect().top + before > pageTopOf(page)) {
+        return;
+      }
+      if (height < before && page.scrollHeight - page.clientHeight - page.scrollTop < 1) {
+        return;
+      }
       page.scrollTop += height - before;
     });
     observer.observe(box);
@@ -277,10 +350,14 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
     wasCollapsed.current = collapsed;
     foldedToken.current = collapseToken;
     const box = boxRef.current;
-    if (!folded || !fitContent || !box) return;
+    if (!folded || !fitContent || !box) {
+      return;
+    }
     const page = pageOf(box);
     const above = pageTopOf(page) - box.getBoundingClientRect().top;
-    if (above > 0) page.scrollTop -= above;
+    if (above > 0) {
+      page.scrollTop -= above;
+    }
   }, [collapsed, fitContent, collapseToken]);
 
   return (
@@ -290,7 +367,7 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
       // Folded or not, on the box whether or not the file is drawn yet (a generated file starts folded): what the Inbox's
       // review keys read to pass over a folded file.
       data-guide-file-folded={collapsed ? 'true' : 'false'}
-      className="scroll-mt-4"
+      className='scroll-mt-4'
       onPointerEnter={() => {
         requestMount();
         onActivate(file.path);
@@ -298,16 +375,17 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
       onFocusCapture={() => {
         requestMount();
         onActivate(file.path);
-      }}
-    >
+      }}>
       {actions ? (
-        <div className="mb-1.5 flex items-start gap-2 px-1">
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">{summary ? renderInlineMarkdown(summary) : null}</p>
-          <div className="flex flex-shrink-0 items-center gap-1">{actions}</div>
+        <div className='mb-1.5 flex items-start gap-2 px-1'>
+          <p className='min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground'>
+            {summary ? renderInlineMarkdown(summary) : null}
+          </p>
+          <div className='flex flex-shrink-0 items-center gap-1'>{actions}</div>
         </div>
       ) : (
         summary && (
-          <p className="mb-1.5 px-1 text-xs leading-relaxed text-muted-foreground">
+          <p className='mb-1.5 px-1 text-xs leading-relaxed text-muted-foreground'>
             {renderInlineMarkdown(summary)}
           </p>
         )
@@ -316,23 +394,37 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
       <div
         ref={boxRef}
         style={followsContent ? { minHeight: renderedHeight } : { height: renderedHeight }}
-        className={flush ? 'flow-root overflow-clip' : `${fitContent ? 'overflow-clip py-2' : 'overflow-hidden'} rounded-lg border border-border/40 bg-background`}
+        className={
+          flush
+            ? 'flow-root overflow-clip'
+            : `${fitContent ? 'overflow-clip py-2' : 'overflow-hidden'} rounded-lg border border-border/40 bg-background`
+        }
         data-guide-code-view-mounted={mounted ? 'true' : 'false'}
         onClickCapture={
           fitContent && !opened
             ? (event) => {
-                if (event.nativeEvent.composedPath().some((node) => node instanceof Element && (node.hasAttribute('data-expand-button') || node.hasAttribute('data-unmodified-lines')))) setOpened(true);
+                if (
+                  event.nativeEvent
+                    .composedPath()
+                    .some(
+                      (node) =>
+                        node instanceof Element &&
+                        (node.hasAttribute('data-expand-button') ||
+                          node.hasAttribute('data-unmodified-lines')),
+                    )
+                ) {
+                  setOpened(true);
+                }
               }
             : undefined
-        }
-      >
+        }>
         {mounted ? (
           <DiffRenderer
             key={mountKey}
             {...getDiffRendererProps({ file, focused })}
             files={fileList}
             fileScrollTarget={rendererTarget}
-            fileOrder="list"
+            fileOrder='list'
             mountCollapsed={collapsed}
             // The page owns the position of a box that scrolls with it.
             initialScrollPosition={fitContent ? 0 : scrollPositionRef.current}
@@ -341,23 +433,35 @@ export const GuideFileCard: React.FC<GuideFileCardProps> = ({
             }}
             {...(fitContent ? { onContentHeightChange, scrollsWithPage: true } : {})}
             onFileCollapsedChange={(filePath, nextCollapsed) => {
-              if (filePath === file.path) setCollapsed(nextCollapsed);
+              if (filePath === file.path) {
+                setCollapsed(nextCollapsed);
+              }
             }}
             isActive={focused}
             allowScrollChaining
           />
         ) : (
-          <div className="flex h-full flex-col" aria-hidden="true">
-            <div data-file-header="" className="flex h-[33px] flex-shrink-0 items-center border-b border-border/40 px-3 font-mono text-[11px] text-muted-foreground/70">
-              <span className="min-w-0 truncate">{file.path}</span>
-              {kind === 'test' && <FileKindIcon kind="test" className="ml-1.5 flex-shrink-0" />}
-              <span className="flex-1" />
-              <span className="ml-2 flex-shrink-0">
-                {file.additions > 0 && <span className="text-emerald-600 dark:text-emerald-400">+{file.additions}</span>}
-                {file.deletions > 0 && <span className="ml-1 text-red-600/80 dark:text-red-400/80">-{file.deletions}</span>}
+          <div className='flex h-full flex-col' aria-hidden='true'>
+            <div
+              data-file-header=''
+              className='flex h-[33px] flex-shrink-0 items-center border-b border-border/40 px-3 font-mono text-[11px] text-muted-foreground/70'>
+              <span className='min-w-0 truncate'>{file.path}</span>
+              {kind === 'test' && <FileKindIcon kind='test' className='ml-1.5 flex-shrink-0' />}
+              <span className='flex-1' />
+              <span className='ml-2 flex-shrink-0'>
+                {file.additions > 0 && (
+                  <span className='text-emerald-600 dark:text-emerald-400'>+{file.additions}</span>
+                )}
+                {file.deletions > 0 && (
+                  <span className='ml-1 text-red-600/80 dark:text-red-400/80'>
+                    -{file.deletions}
+                  </span>
+                )}
               </span>
             </div>
-            {!collapsed && <div data-guide-code-placeholder="" className="min-h-0 flex-1 bg-muted/[0.06]" />}
+            {!collapsed && (
+              <div data-guide-code-placeholder='' className='min-h-0 flex-1 bg-muted/[0.06]' />
+            )}
           </div>
         )}
       </div>

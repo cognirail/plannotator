@@ -1,5 +1,9 @@
 import { toast } from 'sonner';
-import { AGENT_AWAY_REASON, AGENT_GONE_REASON, NO_SESSION_REASON } from '@plannotator/shared/review-agent-gone-words';
+import {
+  AGENT_AWAY_REASON,
+  AGENT_GONE_REASON,
+  NO_SESSION_REASON,
+} from '@plannotator/shared/review-agent-gone-words';
 import { CopyFeedbackButton } from '@plannotator/ui/components/SendFailureToast';
 import { sendFailureOf } from '@plannotator/ui/utils/sendFailure';
 
@@ -20,13 +24,17 @@ let currentId: string | null = null;
 let notices = 0;
 
 export function showAgentGoneNotice(options: { copyText: () => string | undefined }): void {
-  if (currentId !== null) return;
+  if (currentId !== null) {
+    return;
+  }
   const id = `plannotator-agent-gone-${++notices}`;
   currentId = id;
   toast.warning(AGENT_GONE_REASON, {
     id,
     onDismiss: () => {
-      if (currentId === id) currentId = null;
+      if (currentId === id) {
+        currentId = null;
+      }
     },
     duration: Infinity,
     // Where the send failure toast sits: clear of the header and the panel.
@@ -41,14 +49,18 @@ export function showAgentGoneNotice(options: { copyText: () => string | undefine
 
 /** The agent is back, or the review was decided. */
 export function dismissAgentGoneNotice(): void {
-  if (currentId === null) return;
+  if (currentId === null) {
+    return;
+  }
   toast.dismiss(currentId);
   currentId = null;
 }
 
 /** A Send failed: when it failed because the agent is gone, its own toast says so. */
 export function noteSendFailureForAgentGone(error: unknown): void {
-  if (sendFailureOf(error).kind === 'agent-gone') dismissAgentGoneNotice();
+  if (sendFailureOf(error).kind === 'agent-gone') {
+    dismissAgentGoneNotice();
+  }
 }
 
 /** The reason a failed Send shows when nobody could receive it (packages/shared/review-agent-gone-words.ts). */

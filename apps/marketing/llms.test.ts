@@ -24,17 +24,37 @@ beforeAll(async () => {
   dist = join(temporaryRoot, 'dist');
   const configPath = join(temporaryRoot, 'astro.config.mjs');
   const configUrl = pathToFileURL(join(marketingRoot, 'astro.config.mjs')).href;
-  await writeFile(configPath, `import config from ${JSON.stringify(configUrl)};\nexport default { ...config, outDir: ${JSON.stringify(dist)} };\n`);
-  const proc = Bun.spawn(
-    [process.execPath, join(marketingRoot, 'node_modules/astro/bin/astro.mjs'), 'build', '--config', relative(marketingRoot, configPath)],
-    { cwd: marketingRoot, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', GITHUB_TOKEN: '', GH_TOKEN: '' }, stdout: 'pipe', stderr: 'pipe' },
+  await writeFile(
+    configPath,
+    `import config from ${JSON.stringify(configUrl)};\nexport default { ...config, outDir: ${JSON.stringify(dist)} };\n`,
   );
-  const [code, out, err] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
+  const proc = Bun.spawn(
+    [
+      process.execPath,
+      join(marketingRoot, 'node_modules/astro/bin/astro.mjs'),
+      'build',
+      '--config',
+      relative(marketingRoot, configPath),
+    ],
+    {
+      cwd: marketingRoot,
+      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', GITHUB_TOKEN: '', GH_TOKEN: '' },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  );
+  const [code, out, err] = await Promise.all([
+    proc.exited,
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ]);
   expect(code, out + err).toBe(0);
 }, 120_000);
 
 afterAll(async () => {
-  if (temporaryRoot) await rm(temporaryRoot, { force: true, recursive: true });
+  if (temporaryRoot) {
+    await rm(temporaryRoot, { force: true, recursive: true });
+  }
 });
 
 describe('the agent pages', () => {
@@ -42,7 +62,9 @@ describe('the agent pages', () => {
   // /inbox/agents/ must also get its line in llms.txt, its section in
   // /llms/inbox.md and its own /llms/agents/<slug>.md, with its setup commands.
   test('every agent with a page on the site reaches llms.txt, the Inbox page and its own page', async () => {
-    const slugs = files('inbox/agents/*/index.html').map((f) => f.split('/')[2]).sort();
+    const slugs = files('inbox/agents/*/index.html')
+      .map((f) => f.split('/')[2])
+      .sort();
     expect(slugs.length).toBeGreaterThan(10);
     // Sorted as paths: `claude-code-routine.md` comes before `claude-code.md`, the slugs the other way round.
     expect(agentPages()).toEqual(slugs.map((slug) => `llms/agents/${slug}.md`).sort());
@@ -51,13 +73,32 @@ describe('the agent pages', () => {
     for (const slug of slugs) {
       const agent = LISTED_AGENTS.find((a) => a.slug === slug);
       expect(agent, slug).toBeDefined();
-      expect(root, slug).toContain(`[${agent!.name}](https://plannotator.ai/llms/agents/${slug}.md): `);
+      expect(root, slug).toContain(
+        `[${agent!.name}](https://plannotator.ai/llms/agents/${slug}.md): `,
+      );
       const section = inbox.split(`\n#### ${agent!.name}\n`)[1]?.split('\n#')[0] ?? '';
       expect(section, slug).toContain(`https://plannotator.ai/llms/agents/${slug}.md`);
       const page = await read(`llms/agents/${slug}.md`);
-      for (const step of agent!.setup) if (step.code) for (const line of step.code.split('\n')) expect(section, slug).toContain(line);
-      const codes = [...agent!.setup, ...agent!.other.flatMap((o) => o.steps), agent!.check, ...agent!.trouble].map((s) => s.code).filter(Boolean) as string[];
-      for (const code of codes) for (const line of code.split('\n')) expect(page, slug).toContain(line);
+      for (const step of agent!.setup) {
+        if (step.code) {
+          for (const line of step.code.split('\n')) {
+            expect(section, slug).toContain(line);
+          }
+        }
+      }
+      const codes = [
+        ...agent!.setup,
+        ...agent!.other.flatMap((o) => o.steps),
+        agent!.check,
+        ...agent!.trouble,
+      ]
+        .map((s) => s.code)
+        .filter(Boolean) as string[];
+      for (const code of codes) {
+        for (const line of code.split('\n')) {
+          expect(page, slug).toContain(line);
+        }
+      }
     }
   });
 
@@ -69,19 +110,39 @@ describe('the agent pages', () => {
     expect(new TextEncoder().encode(prompt).length).toBeLessThan(13 * 1024);
     for (const slug of files('inbox/agents/*/index.html').map((f) => f.split('/')[2])) {
       const agent = LISTED_AGENTS.find((a) => a.slug === slug)!;
-      expect(prompt, slug).toContain(`[${agent.name}](https://plannotator.ai/llms/agents/${slug}.md)`);
+      expect(prompt, slug).toContain(
+        `[${agent.name}](https://plannotator.ai/llms/agents/${slug}.md)`,
+      );
       const marked = agent.setup.filter((s) => s.prompt);
-      for (const step of marked) if (step.code) for (const line of step.code.split('\n')) expect(prompt, slug).toContain(line);
+      for (const step of marked) {
+        if (step.code) {
+          for (const line of step.code.split('\n')) {
+            expect(prompt, slug).toContain(line);
+          }
+        }
+      }
       // `plannotator inbox` turns a plugin's tool on only when the plugin is there, and has no way to connect an agent marked MCP by hand.
-      if (agent.tier === 'plugin') expect(marked.some((s) => s.prompt === 'before' && s.code), slug).toBe(true);
-      if (agent.inbox.tool.label === 'MCP by hand') expect(marked.some((s) => s.prompt === 'after'), slug).toBe(true);
+      if (agent.tier === 'plugin') {
+        expect(
+          marked.some((s) => s.prompt === 'before' && s.code),
+          slug,
+        ).toBe(true);
+      }
+      if (agent.inbox.tool.label === 'MCP by hand') {
+        expect(
+          marked.some((s) => s.prompt === 'after'),
+          slug,
+        ).toBe(true);
+      }
     }
   });
 
   test('every plannotator.ai link they give is a file the build emits', async () => {
     for (const path of [...llmsPages(), 'inbox/prompt.md']) {
       const text = await read(path);
-      const links = [...text.matchAll(/https:\/\/plannotator\.ai(\/[^\s)`"'>\]]*)/g)].map(([, p]) => p.replace(/[.,:;]+$/, ''));
+      const links = [...text.matchAll(/https:\/\/plannotator\.ai(\/[^\s)`"'>\]]*)/g)].map(([, p]) =>
+        p.replace(/[.,:;]+$/, ''),
+      );
       expect(links.length, path).toBeGreaterThan(0);
       for (const link of links) {
         const file = link.endsWith('/') ? `${link}index.html` : link;
@@ -109,17 +170,25 @@ describe('the agent pages', () => {
     for (const path of llmsPages().filter((p) => p !== 'llms/cli.md')) {
       const text = await read(path);
       const spans = [...text.matchAll(/`([^`\n]+)`/g)].map(([, s]) => s);
-      const fenced = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].flatMap(([, body]) => body.split('\n').map((l) => l.trim()));
+      const fenced = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].flatMap(([, body]) =>
+        body.split('\n').map((l) => l.trim()),
+      );
       const commands = [...spans, ...fenced].filter((s) => /^plannotator( |$)/.test(s));
       expect(commands.length, path).toBeGreaterThan(0);
       for (const command of commands) {
         const [, sub = ''] = command.split(/\s+/);
-        if (sub === '' || sub === '--version' || sub === '--help') continue;
-        if (sub.startsWith('<')) continue;
+        if (sub === '' || sub === '--version' || sub === '--help') {
+          continue;
+        }
+        if (sub.startsWith('<')) {
+          continue;
+        }
         const usage = usageOf(sub);
         expect(usage, `${path}: ${command}`).toBeDefined();
         for (const flag of command.match(/(?<=\s)--[a-z][a-z-]*/g) ?? []) {
-          if (flag === '--help') continue;
+          if (flag === '--help') {
+            continue;
+          }
           expect(usage, `${path}: ${command}`).toContain(flag);
         }
       }
@@ -129,14 +198,23 @@ describe('the agent pages', () => {
   // The sync uploads .md as text/markdown and .txt as text/plain with no
   // charset; the step after it must give every such file the UTF-8 type.
   test('the deploy gives every .md and .txt the build emits a UTF-8 content type', async () => {
-    const workflow = await readFile(join(marketingRoot, '../../.github/workflows/deploy.yml'), 'utf8');
-    const uploads = [...workflow.matchAll(/aws s3 cp apps\/marketing\/dist\/ s3:\/\/plannotator-marketing\/ --recursive[^\n]*\n\s*--exclude "\*" --include "\*\.(\w+)"[^\n]*\n\s*--content-type "([^"]+)"/g)].map(([, ext, type]) => [ext, type]);
+    const workflow = await readFile(
+      join(marketingRoot, '../../.github/workflows/deploy.yml'),
+      'utf8',
+    );
+    const uploads = [
+      ...workflow.matchAll(
+        /aws s3 cp apps\/marketing\/dist\/ s3:\/\/plannotator-marketing\/ --recursive[^\n]*\n\s*--exclude "\*" --include "\*\.(\w+)"[^\n]*\n\s*--content-type "([^"]+)"/g,
+      ),
+    ].map(([, ext, type]) => [ext, type]);
     const typeOf = new Map(uploads as [string, string][]);
     expect(typeOf.get('md')).toBe('text/markdown; charset=utf-8');
     expect(typeOf.get('txt')).toBe('text/plain; charset=utf-8');
     const emitted = files('**/*.{md,txt}');
     expect(emitted).toContain('llms.txt');
     expect(emitted).toContain('llms/inbox.md');
-    for (const file of emitted) expect(typeOf.has(file.split('.').at(-1)!), file).toBe(true);
+    for (const file of emitted) {
+      expect(typeOf.has(file.split('.').at(-1)!), file).toBe(true);
+    }
   });
 });

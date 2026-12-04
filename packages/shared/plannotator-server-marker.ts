@@ -12,10 +12,10 @@
  */
 
 /** Header name, lowercase (Headers and node:http compare case-insensitively). */
-export const PLANNOTATOR_SERVER_HEADER = "x-plannotator-server";
+export const PLANNOTATOR_SERVER_HEADER = 'x-plannotator-server';
 
 /** The value is not read: the header's presence is the marker. */
-export const PLANNOTATOR_SERVER_HEADER_VALUE = "1";
+export const PLANNOTATOR_SERVER_HEADER_VALUE = '1';
 
 /** True when a response's headers say it came from a Plannotator server. */
 export function hasPlannotatorServerHeader(headers: { get(name: string): string | null }): boolean {
@@ -29,10 +29,10 @@ export function hasPlannotatorServerHeader(headers: { get(name: string): string 
  * one that took the target's port after the probe. A forged copy can only get
  * its sender refused.
  */
-export const PLANNOTATOR_LIVE_PROXY_HEADER = "x-plannotator-live-proxy";
+export const PLANNOTATOR_LIVE_PROXY_HEADER = 'x-plannotator-live-proxy';
 
 /** The machine-readable code of that refusal (status 403). */
-export const LIVE_PROXIED_REFUSED_CODE = "live_proxy_refused";
+export const LIVE_PROXIED_REFUSED_CODE = 'live_proxy_refused';
 
 /** The refusal's text body. */
 export const LIVE_PROXIED_REFUSED_MESSAGE =

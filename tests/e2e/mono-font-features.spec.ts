@@ -56,21 +56,44 @@ const OLD_BODY_RULE = 'body { font-feature-settings: "ss01", "ss02", "cv01" !imp
 const browsers = (process.env.PLANNOTATOR_E2E_FONT_BROWSERS ?? 'chromium,webkit')
   .split(',')
   .map((name) => name.trim())
-  .filter((name): name is 'chromium' | 'firefox' | 'webkit' => ['chromium', 'firefox', 'webkit'].includes(name));
+  .filter((name): name is 'chromium' | 'firefox' | 'webkit' =>
+    ['chromium', 'firefox', 'webkit'].includes(name),
+  );
 
 const engines = { chromium, firefox, webkit };
 
 /** What each platform's browser reports; the page's CSS keys off the class rootPlatform derives from it. */
 const NAVIGATORS = {
-  linux: { platform: 'Linux x86_64', hint: 'Linux', userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36' },
-  mac: { platform: 'MacIntel', hint: 'macOS', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36' },
-  windows: { platform: 'Win32', hint: 'Windows', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36' },
+  linux: {
+    platform: 'Linux x86_64',
+    hint: 'Linux',
+    userAgent:
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  },
+  mac: {
+    platform: 'MacIntel',
+    hint: 'macOS',
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  },
+  windows: {
+    platform: 'Win32',
+    hint: 'Windows',
+    userAgent:
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  },
 };
 type Os = keyof typeof NAVIGATORS;
 /** The tags macOS, iOS and Windows keep. */
 const KEPT_FEATURES = ['cv01', 'ss01', 'ss02'];
 /** A computed font-feature-settings as its sorted tags (Chromium sorts them, WebKit keeps the authored order). */
-const tags = (value: string) => (value === 'normal' ? [] : value.split(',').map((tag) => tag.trim().replace(/^"|"$/g, '')).sort());
+const tags = (value: string) =>
+  value === 'normal'
+    ? []
+    : value
+        .split(',')
+        .map((tag) => tag.trim().replace(/^"|"$/g, ''))
+        .sort();
 
 /**
  * A fresh browser of that engine per test (the config's own browser is chromium only).
@@ -78,11 +101,14 @@ const tags = (value: string) => (value === 'normal' ? [] : value.split(',').map(
  * and WebKit and Firefox refuse to start with them, so the other engines get none.
  */
 async function withPage(name: keyof typeof engines, os: Os, run: (page: Page) => Promise<void>) {
-  const browser = await engines[name].launch(name === 'chromium' ? { headless: true } : { headless: true, args: [] });
+  const browser = await engines[name].launch(
+    name === 'chromium' ? { headless: true } : { headless: true, args: [] },
+  );
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.addInitScript((nav) => {
-      const define = (key: string, value: unknown) => Object.defineProperty(Navigator.prototype, key, { configurable: true, get: () => value });
+      const define = (key: string, value: unknown) =>
+        Object.defineProperty(Navigator.prototype, key, { configurable: true, get: () => value });
       define('platform', nav.platform);
       define('userAgent', nav.userAgent);
       define('userAgentData', { platform: nav.hint, brands: [], mobile: false });
@@ -98,10 +124,15 @@ let origin = '';
 
 test.beforeAll(async () => {
   for (const file of Object.values(pages)) {
-    if (!existsSync(file)) throw new Error(`${file} is missing: run bun run --cwd apps/review build && bun run build:hook`);
+    if (!existsSync(file))
+      throw new Error(
+        `${file} is missing: run bun run --cwd apps/review build && bun run build:hook`,
+      );
   }
   // Served as the CLI serves them: each page, and the chunks packed behind it.
-  const apps: PackedApp[] = Object.values(pages).map((file) => openPackedApp(readFileSync(file, 'utf8')));
+  const apps: PackedApp[] = Object.values(pages).map((file) =>
+    openPackedApp(readFileSync(file, 'utf8')),
+  );
   server = createServer(async (req, res) => {
     const path = (req.url ?? '/').split('?')[0];
     if (path.startsWith('/assets/')) {
@@ -194,7 +225,8 @@ async function featureSettings(page: Page, selector: string): Promise<string[]> 
   return page.evaluate((sel) => {
     const out: string[] = [];
     const visit = (root: Document | ShadowRoot) => {
-      for (const el of root.querySelectorAll(sel)) out.push(getComputedStyle(el).fontFeatureSettings);
+      for (const el of root.querySelectorAll(sel))
+        out.push(getComputedStyle(el).fontFeatureSettings);
       for (const host of root.querySelectorAll('*')) if (host.shadowRoot) visit(host.shadowRoot);
     };
     visit(document);
@@ -209,7 +241,8 @@ async function shadowSettings(page: Page, inner: string): Promise<string[]> {
     for (const host of document.querySelectorAll('diffs-container')) {
       const root = host.shadowRoot;
       if (!root) continue;
-      for (const el of root.querySelectorAll(sel)) out.push(getComputedStyle(el).fontFeatureSettings);
+      for (const el of root.querySelectorAll(sel))
+        out.push(getComputedStyle(el).fontFeatureSettings);
     }
     return out;
   }, inner);
@@ -226,110 +259,143 @@ async function addStyle(page: Page, css: string): Promise<() => Promise<void>> {
 for (const browserName of browsers) {
   test.describe(browserName, () => {
     for (const os of ['mac', 'windows'] as const) {
-      test(`${os}: body keeps "ss01", "ss02", "cv01" and everything inherits it, as before`, async () => withPage(browserName, os, async (page) => {
-        await openReview(page);
-        expect(await page.evaluate(() => document.documentElement.className)).toContain(os === 'mac' ? 'pn-os-apple' : 'pn-os-windows');
-        const body = await page.evaluate(() => {
-          const style = getComputedStyle(document.body);
-          return { alternates: style.fontVariantAlternates, features: style.fontFeatureSettings };
-        });
-        expect(body.alternates).toBe('normal');
-        expect(tags(body.features)).toEqual(KEPT_FEATURES);
-        const gutter = await shadowSettings(page, '[data-column-number]');
-        expect(gutter.length).toBeGreaterThan(0);
-        for (const value of gutter) expect(tags(value)).toEqual(KEPT_FEATURES);
+      test(`${os}: body keeps "ss01", "ss02", "cv01" and everything inherits it, as before`, async () =>
+        withPage(browserName, os, async (page) => {
+          await openReview(page);
+          expect(await page.evaluate(() => document.documentElement.className)).toContain(
+            os === 'mac' ? 'pn-os-apple' : 'pn-os-windows',
+          );
+          const body = await page.evaluate(() => {
+            const style = getComputedStyle(document.body);
+            return { alternates: style.fontVariantAlternates, features: style.fontFeatureSettings };
+          });
+          expect(body.alternates).toBe('normal');
+          expect(tags(body.features)).toEqual(KEPT_FEATURES);
+          const gutter = await shadowSettings(page, '[data-column-number]');
+          expect(gutter.length).toBeGreaterThan(0);
+          for (const value of gutter) expect(tags(value)).toEqual(KEPT_FEATURES);
 
-        await openPlan(page);
-        const mono = await featureSettings(page, '.font-mono:not(pre, code, pre *, code *)');
-        expect(mono.length).toBeGreaterThan(0);
-        for (const value of mono) expect(tags(value)).toEqual(KEPT_FEATURES);
-      }));
+          await openPlan(page);
+          const mono = await featureSettings(page, '.font-mono:not(pre, code, pre *, code *)');
+          expect(mono.length).toBeGreaterThan(0);
+          for (const value of mono) expect(tags(value)).toEqual(KEPT_FEATURES);
+        }));
     }
 
-    test('linux: code review: the gutter and diff code inside Pierre get no feature tags', async () => withPage(browserName, 'linux', async (page) => {
-      await openReview(page);
-      expect(await page.evaluate(() => document.documentElement.className)).toContain('pn-os-linux');
-      const gutter = await shadowSettings(page, '[data-column-number]');
-      const code = await shadowSettings(page, '[data-line], [data-line] *');
-      expect(gutter.length).toBeGreaterThan(0);
-      expect(code.length).toBeGreaterThan(0);
-      expect(new Set([...gutter, ...code])).toEqual(new Set(['normal']));
-      // The prose around them still asks Inter for its sets.
-      const body = await page.evaluate(() => {
-        const style = getComputedStyle(document.body);
-        return { alternates: style.fontVariantAlternates, features: style.fontFeatureSettings, family: style.fontFamily };
-      });
-      expect(body.features).toBe('normal');
-      expect(body.alternates).toContain('pn-inter');
-      expect(body.family).toContain('Inter Variable');
-    }));
+    test('linux: code review: the gutter and diff code inside Pierre get no feature tags', async () =>
+      withPage(browserName, 'linux', async (page) => {
+        await openReview(page);
+        expect(await page.evaluate(() => document.documentElement.className)).toContain(
+          'pn-os-linux',
+        );
+        const gutter = await shadowSettings(page, '[data-column-number]');
+        const code = await shadowSettings(page, '[data-line], [data-line] *');
+        expect(gutter.length).toBeGreaterThan(0);
+        expect(code.length).toBeGreaterThan(0);
+        expect(new Set([...gutter, ...code])).toEqual(new Set(['normal']));
+        // The prose around them still asks Inter for its sets.
+        const body = await page.evaluate(() => {
+          const style = getComputedStyle(document.body);
+          return {
+            alternates: style.fontVariantAlternates,
+            features: style.fontFeatureSettings,
+            family: style.fontFamily,
+          };
+        });
+        expect(body.features).toBe('normal');
+        expect(body.alternates).toContain('pn-inter');
+        expect(body.family).toContain('Inter Variable');
+      }));
 
-    test('linux: plan review: fenced code, .font-mono and kbd get no feature tags', async () => withPage(browserName, 'linux', async (page) => {
-      await openPlan(page);
-      const fence = await featureSettings(page, FENCE);
-      const mono = await featureSettings(page, '.font-mono, kbd, pre, code');
-      expect(fence.length).toBeGreaterThan(0);
-      expect(new Set([...fence, ...mono])).toEqual(new Set(['normal']));
-    }));
+    test('linux: plan review: fenced code, .font-mono and kbd get no feature tags', async () =>
+      withPage(browserName, 'linux', async (page) => {
+        await openPlan(page);
+        const fence = await featureSettings(page, FENCE);
+        const mono = await featureSettings(page, '.font-mono, kbd, pre, code');
+        expect(fence.length).toBeGreaterThan(0);
+        expect(new Set([...fence, ...mono])).toEqual(new Set(['normal']));
+      }));
 
     test.describe('with a font whose ss02 is superscript digits', () => {
-      test.skip(!ss02FontPath, 'set PLANNOTATOR_E2E_SS02_FONT to a font with superscript ss02 (Ubuntu Mono)');
+      test.skip(
+        !ss02FontPath,
+        'set PLANNOTATOR_E2E_SS02_FONT to a font with superscript ss02 (Ubuntu Mono)',
+      );
 
       const useTestFont = `@font-face { font-family: "${TEST_FONT}"; src: url(/test-font); }
 :root:root { --diffs-font-family: "${TEST_FONT}" !important; --font-mono: "${TEST_FONT}" !important; }`;
 
-      test('linux: the diff gutter renders plain digits, and the old rule would not', async () => withPage(browserName, 'linux', async (page) => {
-        await openReview(page);
-        await addStyle(page, useTestFont);
-        await page.evaluate(() => document.fonts.load('20px "PN SS02 Test"'));
-        const gutter = page.locator(GUTTER).filter({ hasText: /^\d{2,}$/ }).first();
-        await expect(gutter).toBeVisible();
-        expect(await gutter.evaluate((el) => getComputedStyle(el).fontFamily)).toContain(TEST_FONT);
-        const fixed = await paintedAt(page, gutter);
-        const removeOld = await addStyle(page, OLD_BODY_RULE);
-        const old = await paintedAt(page, gutter);
-        await removeOld();
-        const removePlain = await addStyle(page, ':root:root { --diffs-font-features: normal !important; }');
-        const explicitNormal = await paintedAt(page, gutter);
-        await removePlain();
-        // The test font does turn these digits into superscripts under the old rule...
-        expect(old.equals(fixed)).toBe(false);
-        // ...and now they render exactly as the font draws them with no features.
-        expect(fixed.equals(explicitNormal)).toBe(true);
-      }));
+      test('linux: the diff gutter renders plain digits, and the old rule would not', async () =>
+        withPage(browserName, 'linux', async (page) => {
+          await openReview(page);
+          await addStyle(page, useTestFont);
+          await page.evaluate(() => document.fonts.load('20px "PN SS02 Test"'));
+          const gutter = page
+            .locator(GUTTER)
+            .filter({ hasText: /^\d{2,}$/ })
+            .first();
+          await expect(gutter).toBeVisible();
+          expect(await gutter.evaluate((el) => getComputedStyle(el).fontFamily)).toContain(
+            TEST_FONT,
+          );
+          const fixed = await paintedAt(page, gutter);
+          const removeOld = await addStyle(page, OLD_BODY_RULE);
+          const old = await paintedAt(page, gutter);
+          await removeOld();
+          const removePlain = await addStyle(
+            page,
+            ':root:root { --diffs-font-features: normal !important; }',
+          );
+          const explicitNormal = await paintedAt(page, gutter);
+          await removePlain();
+          // The test font does turn these digits into superscripts under the old rule...
+          expect(old.equals(fixed)).toBe(false);
+          // ...and now they render exactly as the font draws them with no features.
+          expect(fixed.equals(explicitNormal)).toBe(true);
+        }));
 
-      test('linux: monospace text in plan review renders plain digits, and the old rule would not', async () => withPage(browserName, 'linux', async (page) => {
-        await openPlan(page);
-        await addStyle(page, useTestFont);
-        await page.evaluate(() => document.fonts.load('16px "PN SS02 Test"'));
-        // Fenced code was already shielded (Tailwind's preflight resets code and pre),
-        // so the old rule reached `.font-mono` text outside them: the plan's own.
-        const mono = page.locator('.font-mono:not(pre, code, pre *, code *)').filter({ visible: true }).first();
-        await mono.evaluate((el) => {
-          el.textContent = '0123456789';
-        });
-        expect(await mono.evaluate((el) => getComputedStyle(el).fontFamily)).toContain(TEST_FONT);
-        const fixed = await paintedAt(page, mono);
-        const removeOld = await addStyle(page, OLD_BODY_RULE);
-        const old = await paintedAt(page, mono);
-        await removeOld();
-        const removePlain = await addStyle(page, '.font-mono { font-feature-settings: normal !important; font-variant-alternates: normal !important; }');
-        const explicitNormal = await paintedAt(page, mono);
-        await removePlain();
-        expect(old.equals(fixed)).toBe(false);
-        expect(fixed.equals(explicitNormal)).toBe(true);
+      test('linux: monospace text in plan review renders plain digits, and the old rule would not', async () =>
+        withPage(browserName, 'linux', async (page) => {
+          await openPlan(page);
+          await addStyle(page, useTestFont);
+          await page.evaluate(() => document.fonts.load('16px "PN SS02 Test"'));
+          // Fenced code was already shielded (Tailwind's preflight resets code and pre),
+          // so the old rule reached `.font-mono` text outside them: the plan's own.
+          const mono = page
+            .locator('.font-mono:not(pre, code, pre *, code *)')
+            .filter({ visible: true })
+            .first();
+          await mono.evaluate((el) => {
+            el.textContent = '0123456789';
+          });
+          expect(await mono.evaluate((el) => getComputedStyle(el).fontFamily)).toContain(TEST_FONT);
+          const fixed = await paintedAt(page, mono);
+          const removeOld = await addStyle(page, OLD_BODY_RULE);
+          const old = await paintedAt(page, mono);
+          await removeOld();
+          const removePlain = await addStyle(
+            page,
+            '.font-mono { font-feature-settings: normal !important; font-variant-alternates: normal !important; }',
+          );
+          const explicitNormal = await paintedAt(page, mono);
+          await removePlain();
+          expect(old.equals(fixed)).toBe(false);
+          expect(fixed.equals(explicitNormal)).toBe(true);
 
-        // The fence, with digits, renders as the font draws them too.
-        const fence = page.locator(FENCE).first();
-        await fence.evaluate((el) => {
-          el.textContent = '0123456789 = 42';
-        });
-        const fenceNow = await paintedAt(page, fence);
-        const removeFencePlain = await addStyle(page, `${FENCE} { font-feature-settings: normal !important; font-variant-alternates: normal !important; }`);
-        const fenceNormal = await paintedAt(page, fence);
-        await removeFencePlain();
-        expect(fenceNow.equals(fenceNormal)).toBe(true);
-      }));
+          // The fence, with digits, renders as the font draws them too.
+          const fence = page.locator(FENCE).first();
+          await fence.evaluate((el) => {
+            el.textContent = '0123456789 = 42';
+          });
+          const fenceNow = await paintedAt(page, fence);
+          const removeFencePlain = await addStyle(
+            page,
+            `${FENCE} { font-feature-settings: normal !important; font-variant-alternates: normal !important; }`,
+          );
+          const fenceNormal = await paintedAt(page, fence);
+          await removeFencePlain();
+          expect(fenceNow.equals(fenceNormal)).toBe(true);
+        }));
     });
   });
 }

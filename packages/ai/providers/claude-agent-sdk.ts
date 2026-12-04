@@ -11,9 +11,9 @@
  * to keep inline chat safe and cost-bounded.
  */
 
-import { execFile } from "node:child_process";
-import { buildSystemPrompt, buildForkPreamble, buildEffectivePrompt } from "../context.ts";
-import { BaseSession } from "../base-session.ts";
+import { execFile } from 'node:child_process';
+import { buildSystemPrompt, buildForkPreamble, buildEffectivePrompt } from '../context.ts';
+import { BaseSession } from '../base-session.ts';
 import type {
   AIProvider,
   AIProviderCapabilities,
@@ -21,21 +21,21 @@ import type {
   AIMessage,
   CreateSessionOptions,
   ClaudeAgentSDKConfig,
-} from "../types.ts";
+} from '../types.ts';
 import {
   CLAUDE_FALLBACK_MODELS,
   claudeCatalogFromSdk,
   cliVersionFrom,
   type CatalogModel,
   type ClaudeSdkModelInfo,
-} from "@plannotator/core/model-catalog";
-import { askAiChildEnv } from "./ask-ai-env.ts";
+} from '@plannotator/core/model-catalog';
+import { askAiChildEnv } from './ask-ai-env.ts';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const PROVIDER_NAME = "claude-agent-sdk";
+const PROVIDER_NAME = 'claude-agent-sdk';
 
 /**
  * Default tools for inline chat. Read-only investigation plus *scoped* read-only
@@ -50,21 +50,21 @@ const PROVIDER_NAME = "claude-agent-sdk";
  * command) surfaces an Allow/Deny card instead of running silently.
  */
 const DEFAULT_ALLOWED_TOOLS = [
-  "Read",
-  "Glob",
-  "Grep",
-  "WebSearch",
-  "Bash(git diff:*)",
-  "Bash(git show:*)",
-  "Bash(git log:*)",
-  "Bash(git status:*)",
-  "Bash(git rev-parse:*)",
-  "Bash(git merge-base:*)",
-  "Bash(git ls-files:*)",
+  'Read',
+  'Glob',
+  'Grep',
+  'WebSearch',
+  'Bash(git diff:*)',
+  'Bash(git show:*)',
+  'Bash(git log:*)',
+  'Bash(git status:*)',
+  'Bash(git rev-parse:*)',
+  'Bash(git merge-base:*)',
+  'Bash(git ls-files:*)',
 ];
 
 const DEFAULT_MAX_TURNS = 99;
-const DEFAULT_MODEL = "sonnet";
+const DEFAULT_MODEL = 'sonnet';
 /** Model discovery must never hang a picker: bound the `claude` spawn + reply. */
 const MODEL_DISCOVERY_TIMEOUT_MS = 10_000;
 
@@ -74,9 +74,11 @@ const MODEL_DISCOVERY_TIMEOUT_MS = 10_000;
 
 /** Env-var truthiness, matching Claude Code's own `1`/`true` convention. */
 function isTruthyEnv(value: string | undefined): boolean {
-  if (!value) return false;
+  if (!value) {
+    return false;
+  }
   const normalized = value.trim().toLowerCase();
-  return normalized === "1" || normalized === "true" || normalized === "yes";
+  return normalized === '1' || normalized === 'true' || normalized === 'yes';
 }
 
 /**
@@ -86,7 +88,7 @@ function isTruthyEnv(value: string | undefined): boolean {
  * `claude-sonnet-4-6` deliberately do NOT match.
  */
 function isCloudModelId(model: string): boolean {
-  return model.startsWith("arn:") || model.includes("anthropic.");
+  return model.startsWith('arn:') || model.includes('anthropic.');
 }
 
 /**
@@ -114,23 +116,26 @@ export function resolveSDKModel(
   env: Record<string, string | undefined> = process.env,
 ): string | undefined {
   const onCloud =
-    isTruthyEnv(env.CLAUDE_CODE_USE_BEDROCK) ||
-    isTruthyEnv(env.CLAUDE_CODE_USE_VERTEX);
-  if (!onCloud) return requestedModel;
+    isTruthyEnv(env.CLAUDE_CODE_USE_BEDROCK) || isTruthyEnv(env.CLAUDE_CODE_USE_VERTEX);
+  if (!onCloud) {
+    return requestedModel;
+  }
 
   // Already a Bedrock/Vertex identifier — trust it as-is.
-  if (requestedModel && isCloudModelId(requestedModel)) return requestedModel;
+  if (requestedModel && isCloudModelId(requestedModel)) {
+    return requestedModel;
+  }
 
   // Map a bare family alias to the user's configured default ARN.
   if (requestedModel) {
     const family = requestedModel.toLowerCase();
-    if (family.includes("opus") && env.ANTHROPIC_DEFAULT_OPUS_MODEL) {
+    if (family.includes('opus') && env.ANTHROPIC_DEFAULT_OPUS_MODEL) {
       return env.ANTHROPIC_DEFAULT_OPUS_MODEL;
     }
-    if (family.includes("sonnet") && env.ANTHROPIC_DEFAULT_SONNET_MODEL) {
+    if (family.includes('sonnet') && env.ANTHROPIC_DEFAULT_SONNET_MODEL) {
       return env.ANTHROPIC_DEFAULT_SONNET_MODEL;
     }
-    if (family.includes("haiku") && env.ANTHROPIC_DEFAULT_HAIKU_MODEL) {
+    if (family.includes('haiku') && env.ANTHROPIC_DEFAULT_HAIKU_MODEL) {
       return env.ANTHROPIC_DEFAULT_HAIKU_MODEL;
     }
   }
@@ -155,7 +160,7 @@ interface ClaudeSDKQueryOptions {
   includePartialMessages: boolean;
   persistSession: boolean;
   maxBudgetUsd?: number;
-  systemPrompt?: string | { type: "preset"; preset: string; append?: string };
+  systemPrompt?: string | { type: 'preset'; preset: string; append?: string };
   resume?: string;
   forkSession?: boolean;
   permissionMode?: ClaudeAgentSDKConfig['permissionMode'];
@@ -177,7 +182,7 @@ interface ClaudeSDKQueryOptions {
  * HTTP-transport `plannotator-inbox` entry too, which the env marker
  * (ask-ai-env.ts) cannot reach.
  */
-const ASK_AI_DISALLOWED_TOOLS = ["mcp__plannotator-inbox"];
+const ASK_AI_DISALLOWED_TOOLS = ['mcp__plannotator-inbox'];
 
 // ---------------------------------------------------------------------------
 // Provider
@@ -219,8 +224,8 @@ export class ClaudeAgentSDKProvider implements AIProvider {
     const parent = options.context.parent;
     if (!parent) {
       throw new Error(
-        "Cannot fork: no parent session provided in context. " +
-          "Use createSession() for standalone sessions."
+        'Cannot fork: no parent session provided in context. ' +
+          'Use createSession() for standalone sessions.',
       );
     }
 
@@ -261,19 +266,28 @@ export class ClaudeAgentSDKProvider implements AIProvider {
       await this.discoverModels();
     } finally {
       const version = await versionProbe;
-      if (version) this.toolVersion = version;
+      if (version) {
+        this.toolVersion = version;
+      }
     }
   }
 
   /** The installed `claude`'s version; undefined without a path or on any failure. */
   private probeToolVersion(): Promise<string | undefined> {
     const path = this.config.claudeExecutablePath;
-    if (!path) return Promise.resolve(undefined);
+    if (!path) {
+      return Promise.resolve(undefined);
+    }
     return new Promise((resolve) => {
       try {
-        execFile(path, ["--version"], { timeout: MODEL_DISCOVERY_TIMEOUT_MS, windowsHide: true }, (err, stdout) => {
-          resolve(err ? undefined : cliVersionFrom(String(stdout), /claude code/i));
-        });
+        execFile(
+          path,
+          ['--version'],
+          { timeout: MODEL_DISCOVERY_TIMEOUT_MS, windowsHide: true },
+          (err, stdout) => {
+            resolve(err ? undefined : cliVersionFrom(String(stdout), /claude code/i));
+          },
+        );
       } catch {
         resolve(undefined);
       }
@@ -283,7 +297,8 @@ export class ClaudeAgentSDKProvider implements AIProvider {
   private async discoverModels(): Promise<void> {
     const abortController = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let q: { supportedModels: () => Promise<ClaudeSdkModelInfo[]>; close: () => void } | null = null;
+    let q: { supportedModels: () => Promise<ClaudeSdkModelInfo[]>; close: () => void } | null =
+      null;
     try {
       const queryFn = await getSDKQuery();
       q = queryFn({
@@ -306,17 +321,28 @@ export class ClaudeAgentSDKProvider implements AIProvider {
       const infos = await Promise.race([
         q!.supportedModels(),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error("model discovery timed out")), MODEL_DISCOVERY_TIMEOUT_MS);
+          timer = setTimeout(
+            () => reject(new Error('model discovery timed out')),
+            MODEL_DISCOVERY_TIMEOUT_MS,
+          );
         }),
       ]);
       const models = claudeCatalogFromSdk(infos ?? []);
-      if (models.length === 0) throw new Error("claude reported no models");
+      if (models.length === 0) {
+        throw new Error('claude reported no models');
+      }
       this.models = models;
       this.modelsSource = 'discovered';
     } finally {
-      if (timer) clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+      }
       abortController.abort();
-      try { q?.close(); } catch { /* already closed */ }
+      try {
+        q?.close();
+      } catch {
+        /* already closed */
+      }
     }
   }
 
@@ -331,7 +357,7 @@ export class ClaudeAgentSDKProvider implements AIProvider {
       maxTurns: options?.maxTurns ?? DEFAULT_MAX_TURNS,
       maxBudgetUsd: options?.maxBudgetUsd,
       allowedTools: this.config.allowedTools ?? DEFAULT_ALLOWED_TOOLS,
-      permissionMode: this.config.permissionMode ?? "default",
+      permissionMode: this.config.permissionMode ?? 'default',
       claudeExecutablePath: this.config.claudeExecutablePath,
       // Left out unless a caller set it: the SDK then loads every source, as
       // starting `claude` in that folder does (sdk.d.ts: "When omitted, all
@@ -350,7 +376,7 @@ let sdkQueryFn: ((...args: any[]) => any) | null = null;
 
 async function getSDKQuery() {
   if (!sdkQueryFn) {
-    const sdk = await import("@anthropic-ai/claude-agent-sdk");
+    const sdk = await import('@anthropic-ai/claude-agent-sdk');
     sdkQueryFn = sdk.query;
   }
   return sdkQueryFn!;
@@ -359,8 +385,11 @@ async function getSDKQuery() {
 /** A streaming-input prompt that sends nothing and ends when aborted. */
 async function* idlePrompt(signal: AbortSignal): AsyncGenerator<never> {
   await new Promise<void>((resolve) => {
-    if (signal.aborted) resolve();
-    else signal.addEventListener("abort", () => resolve(), { once: true });
+    if (signal.aborted) {
+      resolve();
+    } else {
+      signal.addEventListener('abort', () => resolve(), { once: true });
+    }
   });
 }
 
@@ -390,7 +419,8 @@ interface SessionConfig {
 class ClaudeAgentSDKSession extends BaseSession {
   private config: SessionConfig;
   /** Active Query object — needed to send control responses (permission decisions) */
-  private _activeQuery: { streamInput: (iter: AsyncIterable<unknown>) => Promise<void> } | null = null;
+  private _activeQuery: { streamInput: (iter: AsyncIterable<unknown>) => Promise<void> } | null =
+    null;
 
   constructor(config: SessionConfig) {
     super({
@@ -402,7 +432,10 @@ class ClaudeAgentSDKSession extends BaseSession {
 
   async *query(prompt: string): AsyncIterable<AIMessage> {
     const started = this.startQuery();
-    if (!started) { yield BaseSession.BUSY_ERROR; return; }
+    if (!started) {
+      yield BaseSession.BUSY_ERROR;
+      return;
+    }
     const { gen } = started;
 
     try {
@@ -415,8 +448,9 @@ class ClaudeAgentSDKSession extends BaseSession {
       );
       const options = this.buildQueryOptions();
 
-      const stream = queryFn({ prompt: queryPrompt, options }) as
-        AsyncIterable<Record<string, unknown>> & { streamInput: (iter: AsyncIterable<unknown>) => Promise<void> };
+      const stream = queryFn({ prompt: queryPrompt, options }) as AsyncIterable<
+        Record<string, unknown>
+      > & { streamInput: (iter: AsyncIterable<unknown>) => Promise<void> };
       this._activeQuery = stream;
 
       this._firstQuerySent = true;
@@ -427,8 +461,8 @@ class ClaudeAgentSDKSession extends BaseSession {
         // Capture the real session ID from the init message
         if (
           !this._resolvedId &&
-          "session_id" in message &&
-          typeof message.session_id === "string" &&
+          'session_id' in message &&
+          typeof message.session_id === 'string' &&
           message.session_id
         ) {
           this.resolveId(message.session_id);
@@ -440,9 +474,9 @@ class ClaudeAgentSDKSession extends BaseSession {
       }
     } catch (err) {
       yield {
-        type: "error",
+        type: 'error',
         error: err instanceof Error ? err.message : String(err),
-        code: "provider_error",
+        code: 'provider_error',
       };
     } finally {
       this.endQuery(gen);
@@ -456,15 +490,31 @@ class ClaudeAgentSDKSession extends BaseSession {
   }
 
   respondToPermission(requestId: string, allow: boolean, message?: string): void {
-    if (!this._activeQuery || !this._activeQuery.streamInput) return;
+    if (!this._activeQuery || !this._activeQuery.streamInput) {
+      return;
+    }
 
     const response = allow
-      ? { type: 'control_response', response: { subtype: 'success', request_id: requestId, response: { behavior: 'allow' } } }
-      : { type: 'control_response', response: { subtype: 'success', request_id: requestId, response: { behavior: 'deny', message: message ?? 'User denied this action' } } };
+      ? {
+          type: 'control_response',
+          response: { subtype: 'success', request_id: requestId, response: { behavior: 'allow' } },
+        }
+      : {
+          type: 'control_response',
+          response: {
+            subtype: 'success',
+            request_id: requestId,
+            response: { behavior: 'deny', message: message ?? 'User denied this action' },
+          },
+        };
 
-    this._activeQuery.streamInput(
-      (async function* () { yield response; })()
-    ).catch(() => {});
+    this._activeQuery
+      .streamInput(
+        (async function* () {
+          yield response;
+        })(),
+      )
+      .catch(() => {});
   }
 
   // -------------------------------------------------------------------------
@@ -509,7 +559,7 @@ class ClaudeAgentSDKSession extends BaseSession {
     if (this.config.oneShot) {
       return {
         ...opts,
-        systemPrompt: this.config.systemPrompt ?? "",
+        systemPrompt: this.config.systemPrompt ?? '',
         tools: [],
         allowedTools: [],
         settings: { disableAllHooks: true },
@@ -528,8 +578,8 @@ class ClaudeAgentSDKSession extends BaseSession {
     // First query: use Claude Code's built-in prompt with our context appended
     if (this.config.systemPrompt) {
       opts.systemPrompt = {
-        type: "preset",
-        preset: "claude_code",
+        type: 'preset',
+        preset: 'claude_code',
         append: this.config.systemPrompt,
       };
     }
@@ -547,11 +597,11 @@ class ClaudeAgentSDKSession extends BaseSession {
   }
 
   private applyPermissionMode(opts: ClaudeSDKQueryOptions): ClaudeSDKQueryOptions {
-    if (this.config.permissionMode === "bypassPermissions") {
-      opts.permissionMode = "bypassPermissions";
+    if (this.config.permissionMode === 'bypassPermissions') {
+      opts.permissionMode = 'bypassPermissions';
       opts.allowDangerouslySkipPermissions = true;
-    } else if (this.config.permissionMode === "plan") {
-      opts.permissionMode = "plan";
+    } else if (this.config.permissionMode === 'plan') {
+      opts.permissionMode = 'plan';
     }
     return opts;
   }
@@ -572,26 +622,30 @@ function mapSDKMessage(msg: Record<string, unknown>): AIMessage[] {
   const type = msg.type as string;
 
   switch (type) {
-    case "assistant": {
+    case 'assistant': {
       const message = msg.message as Record<string, unknown> | undefined;
-      if (!message) return [{ type: "unknown", raw: msg }];
-      const content = message.content as Array<Record<string, unknown>>;
-      if (!content) return [{ type: "unknown", raw: msg }];
+      if (!message) {
+        return [{ type: 'unknown', raw: msg }];
+      }
+      const content = message.content as Record<string, unknown>[];
+      if (!content) {
+        return [{ type: 'unknown', raw: msg }];
+      }
 
       const messages: AIMessage[] = [];
       const textParts: string[] = [];
 
       for (const block of content) {
-        if (block.type === "text" && typeof block.text === "string") {
+        if (block.type === 'text' && typeof block.text === 'string') {
           textParts.push(block.text);
-        } else if (block.type === "tool_use") {
+        } else if (block.type === 'tool_use') {
           // Flush accumulated text before the tool_use block
           if (textParts.length > 0) {
-            messages.push({ type: "text", text: textParts.join("") });
+            messages.push({ type: 'text', text: textParts.join('') });
             textParts.length = 0;
           }
           messages.push({
-            type: "tool_use",
+            type: 'tool_use',
             toolName: block.name as string,
             toolInput: block.input as Record<string, unknown>,
             toolUseId: block.id as string,
@@ -601,71 +655,80 @@ function mapSDKMessage(msg: Record<string, unknown>): AIMessage[] {
 
       // Flush any remaining text after the last block
       if (textParts.length > 0) {
-        messages.push({ type: "text", text: textParts.join("") });
+        messages.push({ type: 'text', text: textParts.join('') });
       }
 
-      return messages.length > 0 ? messages : [{ type: "unknown", raw: msg }];
+      return messages.length > 0 ? messages : [{ type: 'unknown', raw: msg }];
     }
 
-    case "stream_event": {
+    case 'stream_event': {
       const event = msg.event as Record<string, unknown> | undefined;
-      if (!event) return [{ type: "unknown", raw: msg }];
+      if (!event) {
+        return [{ type: 'unknown', raw: msg }];
+      }
       const eventType = event.type as string;
 
-      if (eventType === "content_block_delta") {
+      if (eventType === 'content_block_delta') {
         const delta = event.delta as Record<string, unknown>;
-        if (delta?.type === "text_delta" && typeof delta.text === "string") {
-          return [{ type: "text_delta", delta: delta.text }];
+        if (delta?.type === 'text_delta' && typeof delta.text === 'string') {
+          return [{ type: 'text_delta', delta: delta.text }];
         }
       }
-      return [{ type: "unknown", raw: msg }];
+      return [{ type: 'unknown', raw: msg }];
     }
 
-    case "user": {
+    case 'user': {
       // SDK wraps tool results in SDKUserMessage (type: "user")
       if (msg.tool_use_result != null) {
-        return [{
-          type: "tool_result",
-          result: typeof msg.tool_use_result === "string"
-            ? msg.tool_use_result
-            : JSON.stringify(msg.tool_use_result),
-        }];
+        return [
+          {
+            type: 'tool_result',
+            result:
+              typeof msg.tool_use_result === 'string'
+                ? msg.tool_use_result
+                : JSON.stringify(msg.tool_use_result),
+          },
+        ];
       }
-      return [{ type: "unknown", raw: msg }];
+      return [{ type: 'unknown', raw: msg }];
     }
 
-    case "control_request": {
+    case 'control_request': {
       const request = msg.request as Record<string, unknown> | undefined;
-      if (request?.subtype === "can_use_tool") {
-        return [{
-          type: "permission_request",
-          requestId: msg.request_id as string,
-          toolName: request.tool_name as string,
-          toolInput: (request.input as Record<string, unknown>) ?? {},
-          title: request.title as string | undefined,
-          displayName: request.display_name as string | undefined,
-          description: request.description as string | undefined,
-          toolUseId: request.tool_use_id as string,
-        }];
+      if (request?.subtype === 'can_use_tool') {
+        return [
+          {
+            type: 'permission_request',
+            requestId: msg.request_id as string,
+            toolName: request.tool_name as string,
+            toolInput: (request.input as Record<string, unknown>) ?? {},
+            title: request.title as string | undefined,
+            displayName: request.display_name as string | undefined,
+            description: request.description as string | undefined,
+            toolUseId: request.tool_use_id as string,
+          },
+        ];
       }
-      return [{ type: "unknown", raw: msg }];
+      return [{ type: 'unknown', raw: msg }];
     }
 
-    case "result": {
-      const sessionId = (msg.session_id as string) ?? "";
+    case 'result': {
+      const sessionId = (msg.session_id as string) ?? '';
       const subtype = msg.subtype as string;
-      return [{
-        type: "result",
-        sessionId,
-        success: subtype === "success",
-        result: (msg.result as string) ?? undefined,
-        costUsd: msg.total_cost_usd as number | undefined,
-        turns: msg.num_turns as number | undefined,
-      }];
+      return [
+        {
+          type: 'result',
+          sessionId,
+          success: subtype === 'success',
+          result: (msg.result as string) ?? undefined,
+          costUsd: msg.total_cost_usd as number | undefined,
+          turns: msg.num_turns as number | undefined,
+        },
+      ];
     }
 
     default:
-      return [{ type: "unknown", raw: msg }];
+      return [{ type: 'unknown', raw: msg }];
   }
 }
 
@@ -673,9 +736,9 @@ function mapSDKMessage(msg: Record<string, unknown>): AIMessage[] {
 // Factory registration
 // ---------------------------------------------------------------------------
 
-import { registerProviderFactory } from "../provider.ts";
+import { registerProviderFactory } from '../provider.ts';
 
 registerProviderFactory(
   PROVIDER_NAME,
-  async (config) => new ClaudeAgentSDKProvider(config as ClaudeAgentSDKConfig)
+  async (config) => new ClaudeAgentSDKProvider(config as ClaudeAgentSDKConfig),
 );

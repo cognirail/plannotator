@@ -16,7 +16,9 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
-const { useLaunchAnnouncement } = (hasDom ? await import('./LaunchAnnouncement') : {}) as typeof import('./LaunchAnnouncement');
+const { useLaunchAnnouncement } = (
+  hasDom ? await import('./LaunchAnnouncement') : {}
+) as typeof import('./LaunchAnnouncement');
 type LaunchClient = import('./LaunchAnnouncement').LaunchClient;
 type Input = import('./LaunchAnnouncement').LaunchAnnouncementInput;
 
@@ -25,15 +27,23 @@ const URL_ = 'https://www.producthunt.com/posts/plannotator';
 const roots: Root[] = [];
 
 afterEach(async () => {
-  for (const root of roots.splice(0)) await act(async () => root.unmount());
-  if (hasDom) document.body.replaceChildren();
+  for (const root of roots.splice(0)) {
+    await act(async () => root.unmount());
+  }
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
   delete (window as { __PLANNOTATOR_VSCODE?: unknown }).__PLANNOTATOR_VSCODE;
 });
 
 function Probe({ name, ...input }: Input & { name: string }) {
   const launch = useLaunchAnnouncement({ loadArt: async () => true, ...input });
   return (
-    <div data-probe={name} data-holds={String(launch.holds)} data-shown={String(launch.shownThisLoad)} data-open={String(launch.open)}>
+    <div
+      data-probe={name}
+      data-holds={String(launch.holds)}
+      data-shown={String(launch.shownThisLoad)}
+      data-open={String(launch.open)}>
       <p data-page-content>The plan under review</p>
       {launch.dialog}
     </div>
@@ -55,7 +65,10 @@ async function mount(name: string, input: Input) {
 const settle = (ms = 60) => act(async () => new Promise((r) => setTimeout(r, ms)));
 const dialogs = () => document.querySelectorAll('[data-launch-dialog]').length;
 
-function fakeClient(claim: () => Promise<unknown>, shown: () => Promise<{ show: boolean }> = async () => ({ show: true })) {
+function fakeClient(
+  claim: () => Promise<unknown>,
+  shown: () => Promise<{ show: boolean }> = async () => ({ show: true }),
+) {
   const log: string[] = [];
   const client: LaunchClient = {
     claim: () => {
@@ -96,7 +109,11 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
     await settle();
     expect(log.at(-1)).toBe(`answer:dismissed:${CAMPAIGN}`);
     expect(dialogs()).toBe(0);
-    expect([s.probe().dataset.holds, s.probe().dataset.shown, s.probe().dataset.open]).toEqual(['true', 'true', 'false']);
+    expect([s.probe().dataset.holds, s.probe().dataset.shown, s.probe().dataset.open]).toEqual([
+      'true',
+      'true',
+      'false',
+    ]);
   });
 
   test('shown says no (another surface stamped it at the same moment): it closes and the others go on', async () => {
@@ -112,12 +129,24 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
     const asked: string[] = [];
     const load = () => (asked.push('load'), import('./LaunchDialog').then((m) => m.LaunchDialog));
     const no = fakeClient(async () => ({ show: false }));
-    await mount('no', { ready: true, eligible: true, firstRunWindow: true, client: no.client, loadDialog: load });
+    await mount('no', {
+      ready: true,
+      eligible: true,
+      firstRunWindow: true,
+      client: no.client,
+      loadDialog: load,
+    });
     await settle();
     expect(asked).toEqual([]);
     let answer: (v: unknown) => void = () => {};
     const later = fakeClient(() => new Promise((r) => (answer = r)));
-    await mount('yes', { ready: true, eligible: true, firstRunWindow: false, client: later.client, loadDialog: load });
+    await mount('yes', {
+      ready: true,
+      eligible: true,
+      firstRunWindow: false,
+      client: later.client,
+      loadDialog: load,
+    });
     await settle();
     expect(asked).toEqual([]);
     await act(async () => answer({ show: true, campaign: CAMPAIGN, url: URL_ }));
@@ -127,11 +156,19 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
 
   test('a dialog file that cannot load: nothing shows, nothing is stamped, the page stays, the others go on', async () => {
     const { log, client } = fakeClient(yes);
-    const s = await mount('a', { ready: true, eligible: true, firstRunWindow: true, client, loadDialog: () => Promise.reject(new Error('Failed to fetch dynamically imported module')) });
+    const s = await mount('a', {
+      ready: true,
+      eligible: true,
+      firstRunWindow: true,
+      client,
+      loadDialog: () => Promise.reject(new Error('Failed to fetch dynamically imported module')),
+    });
     await settle();
     expect(log).toEqual(['claim']);
     expect(dialogs()).toBe(0);
-    expect(s.probe().querySelector('[data-page-content]')?.textContent).toBe('The plan under review');
+    expect(s.probe().querySelector('[data-page-content]')?.textContent).toBe(
+      'The plan under review',
+    );
     expect(s.probe().dataset.holds).toBe('false');
   });
 
@@ -143,10 +180,18 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
       const Broken = () => {
         throw new Error('broken dialog');
       };
-      const s = await mount('a', { ready: true, eligible: true, firstRunWindow: true, client, loadDialog: async () => Broken });
+      const s = await mount('a', {
+        ready: true,
+        eligible: true,
+        firstRunWindow: true,
+        client,
+        loadDialog: async () => Broken,
+      });
       await settle();
       expect(log).toEqual(['claim']);
-      expect(s.probe().querySelector('[data-page-content]')?.textContent).toBe('The plan under review');
+      expect(s.probe().querySelector('[data-page-content]')?.textContent).toBe(
+        'The plan under review',
+      );
       expect(document.querySelector('[data-lazy-load-failed]')).toBeNull();
       expect(s.probe().dataset.open).toBe('false');
     } finally {
@@ -157,21 +202,45 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
   test('the art decides the layout before it opens: it waits for the art, then opens with it or with its words alone', async () => {
     let artIn: (ok: boolean) => void = () => {};
     const { client } = fakeClient(yes);
-    await mount('a', { ready: true, eligible: true, firstRunWindow: true, client, loadArt: () => new Promise((r) => (artIn = r)) });
+    await mount('a', {
+      ready: true,
+      eligible: true,
+      firstRunWindow: true,
+      client,
+      loadArt: () => new Promise((r) => (artIn = r)),
+    });
     await settle();
     expect(dialogs()).toBe(0);
     await act(async () => artIn(false));
     await settle();
-    expect(document.querySelector('[data-launch-dialog]')?.getAttribute('data-launch-art')).toBe('gone');
+    expect(document.querySelector('[data-launch-dialog]')?.getAttribute('data-launch-art')).toBe(
+      'gone',
+    );
     expect(document.querySelector('[data-launch-dialog] img')).toBeNull();
   });
 
   test('a yes that waited long is asked again before it opens; a no then draws nothing', async () => {
     let calls = 0;
-    const { log, client } = fakeClient(async () => (calls++ === 0 ? { show: true, campaign: CAMPAIGN, url: URL_ } : { show: false }));
-    const s = await mount('inbox', { ready: true, eligible: true, firstRunWindow: false, blocked: true, client, reclaimAfterMs: 0 });
+    const { log, client } = fakeClient(async () =>
+      calls++ === 0 ? { show: true, campaign: CAMPAIGN, url: URL_ } : { show: false },
+    );
+    const s = await mount('inbox', {
+      ready: true,
+      eligible: true,
+      firstRunWindow: false,
+      blocked: true,
+      client,
+      reclaimAfterMs: 0,
+    });
     await settle();
-    await s.rerender({ ready: true, eligible: true, firstRunWindow: false, blocked: false, client, reclaimAfterMs: 0 });
+    await s.rerender({
+      ready: true,
+      eligible: true,
+      firstRunWindow: false,
+      blocked: false,
+      client,
+      reclaimAfterMs: 0,
+    });
     await settle();
     expect(log).toEqual(['claim', 'claim']);
     expect(dialogs()).toBe(0);
@@ -180,7 +249,13 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
   test('the Inbox (no first-run window) takes a yes that answers after the wait', async () => {
     let answer: (v: unknown) => void = () => {};
     const { log, client } = fakeClient(() => new Promise((r) => (answer = r)));
-    await mount('inbox', { ready: true, eligible: true, firstRunWindow: false, client, claimWaitMs: 20 });
+    await mount('inbox', {
+      ready: true,
+      eligible: true,
+      firstRunWindow: false,
+      client,
+      claimWaitMs: 20,
+    });
     await settle(40);
     await act(async () => answer({ show: true, campaign: CAMPAIGN, url: URL_ }));
     await settle();
@@ -191,7 +266,13 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
   test('the others wait while the claim is out, but never past the wait, and a late yes draws nothing', async () => {
     let answer: (v: unknown) => void = () => {};
     const { log, client } = fakeClient(() => new Promise((r) => (answer = r)));
-    const s = await mount('a', { ready: true, eligible: true, firstRunWindow: true, client, claimWaitMs: 40 });
+    const s = await mount('a', {
+      ready: true,
+      eligible: true,
+      firstRunWindow: true,
+      client,
+      claimWaitMs: 40,
+    });
     await settle(5);
     expect(s.probe().dataset.holds).toBe('true');
     await settle(60);
@@ -225,7 +306,9 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
     let answer: (v: unknown) => void = () => {};
     const { log, client } = fakeClient(() => new Promise((r) => (answer = r)));
     await mount('a', { ready: true, eligible: true, firstRunWindow: true, client });
-    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })));
+    await act(async () =>
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })),
+    );
     await act(async () => answer({ show: true, campaign: CAMPAIGN, url: URL_ }));
     await settle();
     expect(dialogs()).toBe(0);
@@ -234,11 +317,25 @@ describe.skipIf(!hasDom)('useLaunchAnnouncement', () => {
 
   test('without the first-run window (the Inbox): it waits while something is over the page, then opens', async () => {
     const { log, client } = fakeClient(yes);
-    const s = await mount('inbox', { ready: true, eligible: true, firstRunWindow: false, blocked: true, client });
-    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })));
+    const s = await mount('inbox', {
+      ready: true,
+      eligible: true,
+      firstRunWindow: false,
+      blocked: true,
+      client,
+    });
+    await act(async () =>
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true })),
+    );
     await settle();
     expect(dialogs()).toBe(0);
-    await s.rerender({ ready: true, eligible: true, firstRunWindow: false, blocked: false, client });
+    await s.rerender({
+      ready: true,
+      eligible: true,
+      firstRunWindow: false,
+      blocked: false,
+      client,
+    });
     await settle();
     expect(dialogs()).toBe(1);
     expect(log).toEqual(['claim', `shown:${CAMPAIGN}:painted`]);

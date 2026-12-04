@@ -1,5 +1,5 @@
-import { LiveProxyPortError } from "@plannotator/shared/live-proxy-port";
-import { PortInUseError } from "@plannotator/server/remote";
+import { LiveProxyPortError } from '@plannotator/shared/live-proxy-port';
+import { PortInUseError } from '@plannotator/server/remote';
 
 /**
  * Wrap a server start so an occupied port ends the CLI with one clean line
@@ -18,8 +18,12 @@ export function exitOnPortInUse<A extends unknown[], R>(
     try {
       return await start(...args);
     } catch (error) {
-      if (error instanceof LiveProxyPortError) exit(error.message);
-      if (error instanceof PortInUseError) exit(error.cliMessage);
+      if (error instanceof LiveProxyPortError) {
+        exit(error.message);
+      }
+      if (error instanceof PortInUseError) {
+        exit(error.cliMessage);
+      }
       throw error;
     }
   };

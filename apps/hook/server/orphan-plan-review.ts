@@ -12,7 +12,7 @@
  *   terminal) still holds the decision for someone to read later.
  * - A process started under PID 1 or with no parent pid has no parent to lose.
  */
-import { fstatSync } from "node:fs";
+import { fstatSync } from 'node:fs';
 
 /** How often the parent is checked: slow, it only frees a port nobody uses. */
 export const PARENT_CHECK_MS = 10_000;
@@ -28,12 +28,16 @@ export interface ParentWatchMode {
 
 /** Whether this review's decision has no reader but its parent, so losing the parent ends it. */
 export function watchesParent(mode: ParentWatchMode): boolean {
-  if (mode.hostResultFile || !mode.stdoutPiped) return false;
+  if (mode.hostResultFile || !mode.stdoutPiped) {
+    return false;
+  }
   return Number.isInteger(mode.startPpid) && mode.startPpid > 1;
 }
 
 /** True when the review's only reader is gone: the parent that started it changed (reparented to init or a subreaper). */
-export function classicPlanReviewOrphaned(check: ParentWatchMode & { currentPpid: number }): boolean {
+export function classicPlanReviewOrphaned(
+  check: ParentWatchMode & { currentPpid: number },
+): boolean {
   return watchesParent(check) && check.currentPpid !== check.startPpid;
 }
 
@@ -53,11 +57,21 @@ export function stdoutIsPipe(): boolean {
  * there is not reparented, so its parent pid never changes.
  */
 export function exitWhenParentGone(hostResultFile: boolean): void {
-  if (process.platform === "win32") return;
-  const mode: ParentWatchMode = { hostResultFile, stdoutPiped: stdoutIsPipe(), startPpid: process.ppid };
-  if (!watchesParent(mode)) return;
+  if (process.platform === 'win32') {
+    return;
+  }
+  const mode: ParentWatchMode = {
+    hostResultFile,
+    stdoutPiped: stdoutIsPipe(),
+    startPpid: process.ppid,
+  };
+  if (!watchesParent(mode)) {
+    return;
+  }
   const timer = setInterval(() => {
-    if (classicPlanReviewOrphaned({ ...mode, currentPpid: process.ppid })) process.exit(0);
+    if (classicPlanReviewOrphaned({ ...mode, currentPpid: process.ppid })) {
+      process.exit(0);
+    }
   }, PARENT_CHECK_MS);
   timer.unref?.();
 }

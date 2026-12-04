@@ -75,24 +75,39 @@ function buildRepo(root: string, name: string, remote: string): string {
   git(dir, ['remote', 'add', 'origin', `https://github.com/${remote}.git`]);
   writeFileSync(join(dir, 'refund-flow.md'), DOC);
   mkdirSync(join(dir, 'design'));
-  writeFileSync(join(dir, 'design', FOLDER_FILE), '# Ledger design\n\nHow each entry is matched.\n');
+  writeFileSync(
+    join(dir, 'design', FOLDER_FILE),
+    '# Ledger design\n\nHow each entry is matched.\n',
+  );
   git(dir, ['add', '-A']);
   git(dir, ['commit', '-q', '-m', 'initial']);
   return dir;
 }
 
 /** `plannotator annotate <target>` from `cwd` (the repository the chips name). */
-async function annotate(root: string, cwd: string, target: string, run: number): Promise<{ child: ChildProcess; url: string }> {
+async function annotate(
+  root: string,
+  cwd: string,
+  target: string,
+  run: number,
+): Promise<{ child: ChildProcess; url: string }> {
   const ready = join(root, `ready-${run}.jsonl`);
   const env: NodeJS.ProcessEnv = {
-    PATH: process.env.PATH ?? '', HOME: root,
+    PATH: process.env.PATH ?? '',
+    HOME: root,
     PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
-    PLANNOTATOR_DATA_DIR: join(root, 'data'), PLANNOTATOR_READY_FILE: ready,
-    PLANNOTATOR_BROWSER: NO_BROWSER, NO_BROWSER,
-    PLANNOTATOR_SKIP_BROWSER_OPEN: '1', PLANNOTATOR_REMOTE: '0', PLANNOTATOR_INBOX_CONNECT: '0',
+    PLANNOTATOR_DATA_DIR: join(root, 'data'),
+    PLANNOTATOR_READY_FILE: ready,
+    PLANNOTATOR_BROWSER: NO_BROWSER,
+    NO_BROWSER,
+    PLANNOTATOR_SKIP_BROWSER_OPEN: '1',
+    PLANNOTATOR_REMOTE: '0',
+    PLANNOTATOR_INBOX_CONNECT: '0',
   };
   const child = spawn(binary, ['annotate', target], { cwd, stdio: 'ignore', env });
-  await expect.poll(() => existsSync(ready) ? readFileSync(ready, 'utf8') : '', { timeout: 30_000 }).toContain('"url"');
+  await expect
+    .poll(() => (existsSync(ready) ? readFileSync(ready, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
   return { child, url: JSON.parse(readFileSync(ready, 'utf8').trim().split('\n')[0]!).url };
 }
 
@@ -102,7 +117,10 @@ async function stop(session: { child: ChildProcess; url: string }): Promise<void
   if (child.exitCode !== null || child.signalCode !== null) return;
   const exited = new Promise<void>((done) => {
     const timer = setTimeout(done, 5_000);
-    child.once('exit', () => { clearTimeout(timer); done(); });
+    child.once('exit', () => {
+      clearTimeout(timer);
+      done();
+    });
   });
   await exited;
   // inbox-guard: own child (the annotate CLI this test spawned, never an Inbox).
@@ -110,7 +128,12 @@ async function stop(session: { child: ChildProcess; url: string }): Promise<void
 }
 
 /** The session in a new window. A folder session opens on its file list, with no document yet. */
-async function open(browser: Browser, url: string, view: { width: number; height: number }, folder = false): Promise<Page> {
+async function open(
+  browser: Browser,
+  url: string,
+  view: { width: number; height: number },
+  folder = false,
+): Promise<Page> {
   const context = await browser.newContext({ viewport: view, colorScheme: 'light' });
   await context.addCookies(COOKIES.map(([name, value]) => ({ name, value, url })));
   const page = await context.newPage();
@@ -119,8 +142,14 @@ async function open(browser: Browser, url: string, view: { width: number; height
   return page;
 }
 
-interface Chip { width: number; cut: boolean }
-interface Fit { chips: Record<string, Chip | null>; gapToActions: number | null }
+interface Chip {
+  width: number;
+  cut: boolean;
+}
+interface Fit {
+  chips: Record<string, Chip | null>;
+  gapToActions: number | null;
+}
 
 /**
  * Each chip named by its hover text: its width and whether its text is cut
@@ -132,27 +161,36 @@ async function fit(page: Page, titles: Record<string, string>): Promise<Fit> {
   await page.waitForTimeout(500); // fonts and the actions lane settle
   return page.evaluate((titles) => {
     // The document on screen (a folder session keeps others mounted, hidden).
-    const article = Array.from(document.querySelectorAll<HTMLElement>('article[data-print-region="article"]'))
-      .find((a) => a.getClientRects().length > 0)!;
+    const article = Array.from(
+      document.querySelectorAll<HTMLElement>('article[data-print-region="article"]'),
+    ).find((a) => a.getClientRects().length > 0)!;
     const cut = (el: HTMLElement) => {
       if (el.scrollWidth > el.clientWidth) return true;
       const range = document.createRange();
       range.selectNodeContents(el);
       const style = getComputedStyle(el);
-      const inner = el.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const inner =
+        el.getBoundingClientRect().width -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
       return range.getBoundingClientRect().width > inner + 0.01;
     };
     const chips: Record<string, { width: number; cut: boolean } | null> = {};
     let cluster: HTMLElement | null = null;
     for (const [key, title] of Object.entries(titles)) {
-      const chip = Array.from(article.querySelectorAll<HTMLElement>('[title]')).find((el) => el.title === title) ?? null;
+      const chip =
+        Array.from(article.querySelectorAll<HTMLElement>('[title]')).find(
+          (el) => el.title === title,
+        ) ?? null;
       // The branch chip holds an icon and the name: the name's own span is what gets cut.
       const text = chip?.querySelector<HTMLElement>('span.truncate') ?? chip;
-      chips[key] = chip && text ? { width: chip.getBoundingClientRect().width, cut: cut(text) } : null;
+      chips[key] =
+        chip && text ? { width: chip.getBoundingClientRect().width, cut: cut(text) } : null;
       cluster ??= chip?.closest<HTMLElement>('[data-print-hide]') ?? null;
     }
-    const actions = article.querySelector<HTMLElement>('[data-sticky-actions-spacer]')
-      ?? article.querySelector<HTMLElement>('[data-sticky-actions]');
+    const actions =
+      article.querySelector<HTMLElement>('[data-sticky-actions-spacer]') ??
+      article.querySelector<HTMLElement>('[data-sticky-actions]');
     const c = cluster?.getBoundingClientRect();
     const a = actions?.getBoundingClientRect();
     const sharesRow = !!(a && c && a.top < c.bottom && a.bottom > c.top);
@@ -161,10 +199,13 @@ async function fit(page: Page, titles: Record<string, string>): Promise<Fit> {
 }
 
 /** The badge row on screen: its right edge, the card's, and each of its buttons' (the open-in button and its menu). */
-async function badgeRow(page: Page): Promise<{ right: number; cardRight: number; buttons: { label: string; right: number }[] }> {
+async function badgeRow(
+  page: Page,
+): Promise<{ right: number; cardRight: number; buttons: { label: string; right: number }[] }> {
   return page.evaluate(() => {
-    const article = Array.from(document.querySelectorAll<HTMLElement>('article[data-print-region="article"]'))
-      .find((a) => a.getClientRects().length > 0)!;
+    const article = Array.from(
+      document.querySelectorAll<HTMLElement>('article[data-print-region="article"]'),
+    ).find((a) => a.getClientRects().length > 0)!;
     const row = article.querySelector<HTMLElement>('[data-print-hide]')!;
     return {
       right: row.getBoundingClientRect().right,
@@ -177,7 +218,9 @@ async function badgeRow(page: Page): Promise<{ right: number; cardRight: number;
   });
 }
 
-test('annotate a file: the repository and branch show whole when there is room, and the branch gives way first', async ({ browser }) => {
+test('annotate a file: the repository and branch show whole when there is room, and the branch gives way first', async ({
+  browser,
+}) => {
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   const root = inboxScratch('plannotator-doc-badges-fit-e2e-');
   mkdirSync(join(root, 'data'), { recursive: true });
@@ -193,20 +236,28 @@ test('annotate a file: the repository and branch show whole when there is room, 
     let f = await fit(page, titles);
     expect(f.chips.repo, 'the repository chip').not.toBeNull();
     expect(f.chips.branch, 'the branch chip').not.toBeNull();
-    expect(f.chips.repo!.cut, `1440: the repository is whole (${f.chips.repo!.width}px)`).toBe(false);
-    expect(f.chips.branch!.cut, `1440: the branch is whole (${f.chips.branch!.width}px)`).toBe(false);
+    expect(f.chips.repo!.cut, `1440: the repository is whole (${f.chips.repo!.width}px)`).toBe(
+      false,
+    );
+    expect(f.chips.branch!.cut, `1440: the branch is whole (${f.chips.branch!.width}px)`).toBe(
+      false,
+    );
     expect(f.gapToActions, '1440: the badges end before the buttons').toBeGreaterThanOrEqual(0);
 
     // The card narrows with the window unchanged (as when the first-run look
     // choice puts it on the grid): the buttons move left without changing
     // size, and the badges are measured again and stop before them.
     await page.evaluate(() => {
-      const article = Array.from(document.querySelectorAll<HTMLElement>('article[data-print-region="article"]'))
-        .find((a) => a.getClientRects().length > 0)!;
+      const article = Array.from(
+        document.querySelectorAll<HTMLElement>('article[data-print-region="article"]'),
+      ).find((a) => a.getClientRects().length > 0)!;
       article.parentElement!.style.maxWidth = `${article.getBoundingClientRect().width - 160}px`;
     });
     f = await fit(page, titles);
-    expect(f.gapToActions, `a narrower card: the badges end ${f.gapToActions}px before the buttons`).toBeGreaterThanOrEqual(0);
+    expect(
+      f.gapToActions,
+      `a narrower card: the badges end ${f.gapToActions}px before the buttons`,
+    ).toBeGreaterThanOrEqual(0);
     expect(f.chips.branch!.cut, 'a narrower card: the branch gives way').toBe(true);
     await page.context().close();
 
@@ -215,34 +266,59 @@ test('annotate a file: the repository and branch show whole when there is room, 
     // never at a fixed width (the old cap was 200px).
     page = await open(browser, session.url, WIDE);
     await page.locator('main a', { hasText: 'ledger design' }).first().click();
-    await expect(page.locator('article[data-print-region="article"]:visible h1')).toHaveText(/^Ledger design/);
+    await expect(page.locator('article[data-print-region="article"]:visible h1')).toHaveText(
+      /^Ledger design/,
+    );
     f = await fit(page, { linked: join(service, 'design', FOLDER_FILE) });
     expect(f.chips.linked, 'the linked document chip, with its path on hover').not.toBeNull();
-    expect(f.chips.linked!.width, '1440: the linked document chip is wider than the old 200px cap').toBeGreaterThan(201);
+    expect(
+      f.chips.linked!.width,
+      '1440: the linked document chip is wider than the old 200px cap',
+    ).toBeGreaterThan(201);
     const endsAtButtons = f.gapToActions !== null && f.gapToActions <= 12;
-    expect(!f.chips.linked!.cut || endsAtButtons,
-      `1440: the linked document's name is cut only at the buttons (${f.chips.linked!.width}px, ${f.gapToActions}px before them)`).toBe(true);
+    expect(
+      !f.chips.linked!.cut || endsAtButtons,
+      `1440: the linked document's name is cut only at the buttons (${f.chips.linked!.width}px, ${f.gapToActions}px before them)`,
+    ).toBe(true);
     expect(f.gapToActions, '1440: the badges end before the buttons').toBeGreaterThanOrEqual(0);
     await page.context().close();
 
     // Opened narrow: the branch is cut, the repository is not, and nothing runs under the buttons.
     page = await open(browser, session.url, NARROW);
     f = await fit(page, titles);
-    expect(f.gapToActions, `1100: the badges end ${f.gapToActions}px before the buttons`).toBeGreaterThanOrEqual(0);
+    expect(
+      f.gapToActions,
+      `1100: the badges end ${f.gapToActions}px before the buttons`,
+    ).toBeGreaterThanOrEqual(0);
     expect(f.chips.branch!.cut, '1100: the branch gives way').toBe(true);
-    expect(f.chips.repo!.cut, '1100: the repository stays whole while the branch gives way').toBe(false);
+    expect(f.chips.repo!.cut, '1100: the repository stays whole while the branch gives way').toBe(
+      false,
+    );
     await page.context().close();
     await stop(session);
 
     // A repository too long for the row: it is cut too, and the branch keeps its icon and a letter or two.
-    const ledger = buildRepo(root, 'ledger', 'acme-corp/payments-service-refund-reconciliation-ledger');
+    const ledger = buildRepo(
+      root,
+      'ledger',
+      'acme-corp/payments-service-refund-reconciliation-ledger',
+    );
     const long = await annotate(root, ledger, join(ledger, 'refund-flow.md'), 2);
     sessions.push(long);
     page = await open(browser, long.url, NARROW);
-    f = await fit(page, { repo: 'acme-corp/payments-service-refund-reconciliation-ledger', branch: BRANCH });
-    expect(f.gapToActions, `1100: the badges end ${f.gapToActions}px before the buttons`).toBeGreaterThanOrEqual(0);
+    f = await fit(page, {
+      repo: 'acme-corp/payments-service-refund-reconciliation-ledger',
+      branch: BRANCH,
+    });
+    expect(
+      f.gapToActions,
+      `1100: the badges end ${f.gapToActions}px before the buttons`,
+    ).toBeGreaterThanOrEqual(0);
     expect(f.chips.repo!.cut, '1100: the long repository is cut').toBe(true);
-    expect(f.chips.branch!.width, `1100: the branch keeps its floor (${f.chips.branch!.width}px)`).toBeGreaterThanOrEqual(36);
+    expect(
+      f.chips.branch!.width,
+      `1100: the branch keeps its floor (${f.chips.branch!.width}px)`,
+    ).toBeGreaterThanOrEqual(36);
     await page.context().close();
   } finally {
     for (const session of sessions) await stop(session);
@@ -250,7 +326,9 @@ test('annotate a file: the repository and branch show whole when there is room, 
   }
 });
 
-test('annotate a folder: the open file\'s name shows whole when there is room, and stops at the buttons', async ({ browser }) => {
+test("annotate a folder: the open file's name shows whole when there is room, and stops at the buttons", async ({
+  browser,
+}) => {
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   const root = inboxScratch('plannotator-doc-badges-fit-folder-e2e-');
   mkdirSync(join(root, 'data'), { recursive: true });
@@ -258,21 +336,35 @@ test('annotate a folder: the open file\'s name shows whole when there is room, a
   try {
     const folder = join(root, 'add-refund-flow');
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, 'proposal.md'), '# Proposal: add the refund flow\n\nWhy and what.\n');
-    writeFileSync(join(folder, FOLDER_FILE), '# Reconciling refund ledger entries\n\nHow the ledger matches the provider.\n');
-    writeFileSync(join(folder, FOLDER_FILE_LONG), '# Design: reconciling refund ledger entries\n\nWith the provider.\n');
+    writeFileSync(
+      join(folder, 'proposal.md'),
+      '# Proposal: add the refund flow\n\nWhy and what.\n',
+    );
+    writeFileSync(
+      join(folder, FOLDER_FILE),
+      '# Reconciling refund ledger entries\n\nHow the ledger matches the provider.\n',
+    );
+    writeFileSync(
+      join(folder, FOLDER_FILE_LONG),
+      '# Design: reconciling refund ledger entries\n\nWith the provider.\n',
+    );
     const session = await annotate(root, root, folder, 1);
     sessions.push(session);
 
     const page = await open(browser, session.url, WIDE, true);
     const pick = async (file: string, heading: RegExp) => {
       await page.getByText(file.replace(/\.md$/, ''), { exact: true }).first().click();
-      await expect(page.locator('article[data-print-region="article"]:visible h1')).toHaveText(heading);
+      await expect(page.locator('article[data-print-region="article"]:visible h1')).toHaveText(
+        heading,
+      );
     };
     await pick(FOLDER_FILE, /^Reconciling/);
     let f = await fit(page, { file: join(folder, FOLDER_FILE) });
     expect(f.chips.file, 'the file name chip').not.toBeNull();
-    expect(f.chips.file!.cut, `1440: the file name is whole (${f.chips.file!.width}px; the old cap was 220px)`).toBe(false);
+    expect(
+      f.chips.file!.cut,
+      `1440: the file name is whole (${f.chips.file!.width}px; the old cap was 220px)`,
+    ).toBe(false);
     expect(f.gapToActions, '1440: the badges end before the buttons').toBeGreaterThanOrEqual(0);
 
     // A long name, narrowed in place: the name is cut where the buttons start.
@@ -280,7 +372,10 @@ test('annotate a folder: the open file\'s name shows whole when there is room, a
     await page.setViewportSize(NARROW);
     f = await fit(page, { file: join(folder, FOLDER_FILE_LONG) });
     expect(f.chips.file!.cut, '1100: the file name is cut').toBe(true);
-    expect(f.gapToActions, `1100: the badges end ${f.gapToActions}px before the buttons`).toBeGreaterThanOrEqual(0);
+    expect(
+      f.gapToActions,
+      `1100: the badges end ${f.gapToActions}px before the buttons`,
+    ).toBeGreaterThanOrEqual(0);
 
     // A phone: the buttons drop to a row of their own, and the badges still
     // stop inside the card, so the name is cut and the open-in button stays on screen.
@@ -288,10 +383,16 @@ test('annotate a folder: the open file\'s name shows whole when there is room, a
     f = await fit(page, { file: join(folder, FOLDER_FILE_LONG) });
     expect(f.chips.file!.cut, '390: the file name is cut').toBe(true);
     const row = await badgeRow(page);
-    expect(row.right, `390: the badge row ends at ${row.right}px, inside the card (${row.cardRight}px)`).toBeLessThanOrEqual(row.cardRight);
+    expect(
+      row.right,
+      `390: the badge row ends at ${row.right}px, inside the card (${row.cardRight}px)`,
+    ).toBeLessThanOrEqual(row.cardRight);
     expect(row.buttons.length, '390: the badge row has its buttons').toBeGreaterThan(0);
     for (const button of row.buttons) {
-      expect(button.right, `390: "${button.label}" ends at ${button.right}px, inside the card (${row.cardRight}px)`).toBeLessThanOrEqual(row.cardRight);
+      expect(
+        button.right,
+        `390: "${button.label}" ends at ${button.right}px, inside the card (${row.cardRight}px)`,
+      ).toBeLessThanOrEqual(row.cardRight);
     }
     await page.context().close();
   } finally {

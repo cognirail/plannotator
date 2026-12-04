@@ -19,7 +19,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { OVERSIZED_REVIEW_STUB_MARKER } from '@plannotator/shared/diff-paths';
 
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -80,7 +81,7 @@ function view(patch: string, filePath: string) {
     <DiffViewer
       patch={patch}
       filePath={filePath}
-      diffStyle="unified"
+      diffStyle='unified'
       annotations={[]}
       selectedAnnotationId={null}
       scrollTargetAnnotation={null}

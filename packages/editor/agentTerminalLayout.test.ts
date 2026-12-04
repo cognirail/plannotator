@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AnnotateAgentTerminalSide } from '@plannotator/ui/utils/annotateAgentTerminal';
-import {
-  getAgentTerminalLayout,
-  type AgentTerminalLayoutOptions,
-} from './agentTerminalLayout';
+import { getAgentTerminalLayout, type AgentTerminalLayoutOptions } from './agentTerminalLayout';
 
 const SIDES: AnnotateAgentTerminalSide[] = ['left', 'right', 'hidden'];
 const BOOLS = [false, true];
@@ -89,9 +86,7 @@ describe('getAgentTerminalLayout — invariants across the full option table', (
     for (const o of everyCase()) {
       const l = getAgentTerminalLayout(o);
       if (l.isVisible) continue;
-      expect(l.dockClassName, label(o)).toContain(
-        l.placement === 'left' ? 'left-0' : 'right-0',
-      );
+      expect(l.dockClassName, label(o)).toContain(l.placement === 'left' ? 'left-0' : 'right-0');
     }
   });
 
@@ -102,9 +97,7 @@ describe('getAgentTerminalLayout — invariants across the full option table', (
     for (const o of everyCase()) {
       const l = getAgentTerminalLayout(o);
       const rightTerminalHoldsSlot = l.isVisible && l.placement === 'right';
-      expect(l.isRightPanelVisible, label(o)).toBe(
-        o.isRightPanelOpen && !rightTerminalHoldsSlot,
-      );
+      expect(l.isRightPanelVisible, label(o)).toBe(o.isRightPanelOpen && !rightTerminalHoldsSlot);
     }
   });
 

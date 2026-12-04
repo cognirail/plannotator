@@ -15,22 +15,22 @@ export const GuideHeading: React.FC<{
   /** Left to right. */
   actions: React.ReactNode;
 }> = ({ title, facts, actions }) => (
-  <header className="gv-head" data-guide-heading="">
-    <div className="gv-head-row">
+  <header className='gv-head' data-guide-heading=''>
+    <div className='gv-head-row'>
       {title ? (
-        <h1 className="gv-title" dir="auto">
+        <h1 className='gv-title' dir='auto'>
           {renderInlineMarkdown(title)}
         </h1>
       ) : (
-        <span className="gv-title-gap" />
+        <span className='gv-title-gap' />
       )}
-      {actions && <div className="gv-tools">{actions}</div>}
+      {actions && <div className='gv-tools'>{actions}</div>}
     </div>
     {facts.length > 0 && (
-      <p className="gv-meta" data-guide-facts="">
+      <p className='gv-meta' data-guide-facts=''>
         {facts.map((fact, index) => (
           <React.Fragment key={index}>
-            {index > 0 && <span className="gv-dot" aria-hidden="true" />}
+            {index > 0 && <span className='gv-dot' aria-hidden='true' />}
             <span>{fact}</span>
           </React.Fragment>
         ))}

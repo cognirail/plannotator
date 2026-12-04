@@ -10,7 +10,11 @@ import {
   type SkillTriggerContext,
   uniqueSkillReferences,
 } from '../utils/skillReferences';
-import { fetchSkillCatalog, getCachedSkillCatalog, onSkillCatalogReload } from '../utils/skillCatalog';
+import {
+  fetchSkillCatalog,
+  getCachedSkillCatalog,
+  onSkillCatalogReload,
+} from '../utils/skillCatalog';
 import { replaceUndoably } from '../utils/undoableEdit';
 import { isImeCompositionKey } from '../utils/commentSubmitKey';
 
@@ -112,13 +116,28 @@ export function useSkillReferenceAutocomplete(options: {
    */
   firstActive?: boolean;
 }): UseSkillReferenceAutocompleteResult {
-  const { text, setText, textareaRef, enabled, bareEscapeDismisses = false, catalogFilter, commands, onCommand, hostRowsFirst = false, quietOnDelete = false, firstActive = false } = options;
+  const {
+    text,
+    setText,
+    textareaRef,
+    enabled,
+    bareEscapeDismisses = false,
+    catalogFilter,
+    commands,
+    onCommand,
+    hostRowsFirst = false,
+    quietOnDelete = false,
+    firstActive = false,
+  } = options;
   // Seed from the memory cache only when the surface opted in — a disabled
   // composer must stay inert even after another surface warmed the catalog.
   const [fullCatalog, setCatalog] = useState<SkillCatalogEntry[]>(() =>
     enabled ? getCachedSkillCatalog() : [],
   );
-  const catalog = useMemo(() => (catalogFilter ? fullCatalog.filter(catalogFilter) : fullCatalog), [fullCatalog, catalogFilter]);
+  const catalog = useMemo(
+    () => (catalogFilter ? fullCatalog.filter(catalogFilter) : fullCatalog),
+    [fullCatalog, catalogFilter],
+  );
   const [caret, setCaret] = useState<number | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   // Escape dismisses the menu for the trigger it was open on; the same trigger
@@ -131,13 +150,20 @@ export function useSkillReferenceAutocomplete(options: {
 
   // A reload (the host's catalog changed at its source) reads it again here too.
   const [reloads, setReloads] = useState(0);
-  useEffect(() => (enabled ? onSkillCatalogReload(() => setReloads((n) => n + 1)) : undefined), [enabled]);
+  useEffect(
+    () => (enabled ? onSkillCatalogReload(() => setReloads((n) => n + 1)) : undefined),
+    [enabled],
+  );
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     let cancelled = false;
     fetchSkillCatalog().then((skills) => {
-      if (!cancelled) setCatalog(skills);
+      if (!cancelled) {
+        setCatalog(skills);
+      }
     });
     return () => {
       cancelled = true;
@@ -145,26 +171,42 @@ export function useSkillReferenceAutocomplete(options: {
   }, [enabled, reloads]);
 
   const trigger: SkillTriggerContext | null = useMemo(() => {
-    if (!enabled || (catalog.length === 0 && !commands?.length) || caret === null) return null;
+    if (!enabled || (catalog.length === 0 && !commands?.length) || caret === null) {
+      return null;
+    }
     return findSkillTrigger(text, caret);
   }, [enabled, catalog, commands, text, caret]);
 
   // What a `/` lists: the catalog, with the host's commands after its leading host-served rows.
   const slashList = useMemo(() => {
-    const offered = commands?.filter((command) => !catalog.some((skill) => skill.name === command.name)) ?? [];
-    if (offered.length === 0) return catalog;
+    const offered =
+      commands?.filter((command) => !catalog.some((skill) => skill.name === command.name)) ?? [];
+    if (offered.length === 0) {
+      return catalog;
+    }
     const lead = catalog.findIndex((skill) => skill.root !== 'plannotator');
     const at = lead === -1 ? catalog.length : lead;
     return [...catalog.slice(0, at), ...offered, ...catalog.slice(at)];
   }, [catalog, commands]);
 
   const items = useMemo(() => {
-    if (!trigger) return [];
+    if (!trigger) {
+      return [];
+    }
     const found = filterSkillCatalog(trigger.trigger === '/' ? slashList : catalog, trigger.query);
-    return hostRowsFirst ? [...found.filter((row) => row.root === 'plannotator'), ...found.filter((row) => row.root !== 'plannotator')] : found;
+    return hostRowsFirst
+      ? [
+          ...found.filter((row) => row.root === 'plannotator'),
+          ...found.filter((row) => row.root !== 'plannotator'),
+        ]
+      : found;
   }, [catalog, hostRowsFirst, slashList, trigger]);
 
-  const open = trigger !== null && items.length > 0 && trigger.start !== dismissedStart && trigger.start !== quietStart;
+  const open =
+    trigger !== null &&
+    items.length > 0 &&
+    trigger.start !== dismissedStart &&
+    trigger.start !== quietStart;
 
   // A new trigger start clears the dismissal memory (and a deletion's quiet, unless the deletion brought it there).
   const lastTriggerStart = useRef<number | null>(null);
@@ -190,13 +232,20 @@ export function useSkillReferenceAutocomplete(options: {
   // shrink it without a query change). Out of range reads as "nothing active".
   // `firstActive`: the row named exactly what was typed, else the first; a bare trigger (nothing typed yet) has none.
   const defaultActive = useMemo(() => {
-    if (!firstActive || !trigger || trigger.query.length === 0 || items.length === 0) return null;
+    if (!firstActive || !trigger || trigger.query.length === 0 || items.length === 0) {
+      return null;
+    }
     const exact = items.findIndex((row) => row.name === trigger.query);
-    const folded = exact >= 0 ? exact : items.findIndex((row) => row.name.toLowerCase() === trigger.query.toLowerCase());
+    const folded =
+      exact >= 0
+        ? exact
+        : items.findIndex((row) => row.name.toLowerCase() === trigger.query.toLowerCase());
     return folded >= 0 ? folded : 0;
   }, [firstActive, items, trigger]);
   const boundedActive =
-    activeIndex !== null && activeIndex >= 0 && activeIndex < items.length ? activeIndex : defaultActive;
+    activeIndex !== null && activeIndex >= 0 && activeIndex < items.length
+      ? activeIndex
+      : defaultActive;
 
   const readCaret = useCallback(() => {
     const el = textareaRef.current;
@@ -206,7 +255,9 @@ export function useSkillReferenceAutocomplete(options: {
   const onEdit = useCallback(
     (inputType?: string) => {
       readCaret();
-      if (!quietOnDelete) return;
+      if (!quietOnDelete) {
+        return;
+      }
       const el = textareaRef.current;
       const next = el ? (findSkillTrigger(el.value, el.selectionStart)?.start ?? null) : null;
       if (!inputType?.startsWith('delete')) {
@@ -215,8 +266,11 @@ export function useSkillReferenceAutocomplete(options: {
         return;
       }
       // The name being typed, or the list already open for it: it stays. Any other trigger a deletion reaches: shut.
-      const typing = next !== null && (next === typedStart.current || (open && next === trigger?.start));
-      if (!typing) typedStart.current = null;
+      const typing =
+        next !== null && (next === typedStart.current || (open && next === trigger?.start));
+      if (!typing) {
+        typedStart.current = null;
+      }
       setQuietStart(typing ? null : next);
     },
     [open, quietOnDelete, readCaret, textareaRef, trigger],
@@ -225,12 +279,18 @@ export function useSkillReferenceAutocomplete(options: {
   // The caret a pick owes the field, placed in the commit that writes the new text (below), before the person can
   // type again. Placed only from a timer, a key pressed in between landed where the commit had left the caret (the
   // end), and the timer then pulled the caret back over it: a quick "/b" after a click came out "b/".
-  const pendingCaret = useRef<{ el: HTMLTextAreaElement; text: string; caret: number } | null>(null);
+  const pendingCaret = useRef<{ el: HTMLTextAreaElement; text: string; caret: number } | null>(
+    null,
+  );
   useLayoutEffect(() => {
     const pending = pendingCaret.current;
-    if (!pending || pending.el.value !== pending.text) return;
+    if (!pending || pending.el.value !== pending.text) {
+      return;
+    }
     pendingCaret.current = null;
-    if (!pending.el.isConnected) return;
+    if (!pending.el.isConnected) {
+      return;
+    }
     pending.el.focus();
     pending.el.setSelectionRange(pending.caret, pending.caret);
   });
@@ -238,16 +298,22 @@ export function useSkillReferenceAutocomplete(options: {
   const select = useCallback(
     (index: number) => {
       const el = textareaRef.current;
-      if (!trigger || !el) return;
+      if (!trigger || !el) {
+        return;
+      }
       const item = items[index];
-      if (!item) return;
+      if (!item) {
+        return;
+      }
       // A picked name is no longer the one being typed: a Backspace after the pick reaches it as a deletion.
       typedStart.current = null;
       if (commands?.includes(item)) {
         // A command: the typed trigger goes, nothing is inserted, and focus is the host's to place.
         const rest = text.slice(0, trigger.start) + text.slice(el.selectionStart);
         // As the browser's own edit, so ⌘Z stays true (utils/undoableEdit.ts); else written as before.
-        if (!replaceUndoably(el, trigger.start, el.selectionStart, '')) setText(rest);
+        if (!replaceUndoably(el, trigger.start, el.selectionStart, '')) {
+          setText(rest);
+        }
         setCaret(trigger.start);
         setActiveIndex(null);
         setDismissedStart(trigger.start);
@@ -257,7 +323,16 @@ export function useSkillReferenceAutocomplete(options: {
       const result = insertSkillReference(text, el.selectionStart, trigger, item);
       // The pick is the browser's own edit, one ⌘Z step of its own (utils/undoableEdit.ts): a write of the value
       // left Chrome's undo replaying old steps onto the new words. Else (not focused, no execCommand) as before.
-      if (!replaceUndoably(el, trigger.start, el.selectionStart, result.text.slice(trigger.start, result.caret))) setText(result.text);
+      if (
+        !replaceUndoably(
+          el,
+          trigger.start,
+          el.selectionStart,
+          result.text.slice(trigger.start, result.caret),
+        )
+      ) {
+        setText(result.text);
+      }
       setCaret(result.caret);
       setActiveIndex(null);
       // Close deterministically. The DOM caret only moves in the 0ms timer
@@ -274,9 +349,13 @@ export function useSkillReferenceAutocomplete(options: {
       pendingCaret.current = pending;
       setTimeout(() => {
         // The commit placed it already (a later pick replaced it): leave the caret where the person has it now.
-        if (pendingCaret.current !== pending) return;
+        if (pendingCaret.current !== pending) {
+          return;
+        }
         pendingCaret.current = null;
-        if (!el.isConnected || el.value !== result.text) return;
+        if (!el.isConnected || el.value !== result.text) {
+          return;
+        }
         el.focus();
         el.setSelectionRange(result.caret, result.caret);
       }, 0);
@@ -286,15 +365,21 @@ export function useSkillReferenceAutocomplete(options: {
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
-      if (!open) return false;
+      if (!open) {
+        return false;
+      }
       // IME composition: for Pinyin, Telex, 2-set Korean and friends the
       // composition buffer is ASCII, so the menu can be open exactly when
       // Enter means "commit this candidate" and the arrows drive the
       // candidate list. Never consume keys mid-composition. With bare
       // triggers opening the menu, this guard is MORE load-bearing than
       // before: the menu is open during more compositions.
-      if (isImeCompositionKey(e)) return false;
-      if (e.metaKey || e.ctrlKey || e.altKey) return false;
+      if (isImeCompositionKey(e)) {
+        return false;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        return false;
+      }
       switch (e.key) {
         case 'ArrowDown':
         case 'ArrowUp':
@@ -324,7 +409,9 @@ export function useSkillReferenceAutocomplete(options: {
           // NO row active means these keys were NOT aimed at the menu:
           // Enter stays a newline, Tab still leaves the field. This is the
           // proven regression ("This costs $" + Enter); never consume here.
-          if (boundedActive === null) return false;
+          if (boundedActive === null) {
+            return false;
+          }
           e.preventDefault();
           select(boundedActive);
           return true;
@@ -332,7 +419,9 @@ export function useSkillReferenceAutocomplete(options: {
           // Only consume Escape when the user engaged with the menu (typed a
           // query or activated a row). A bare-trigger menu the user ignored
           // must not cost an extra Escape on the way to closing the composer.
-          if (!bareEscapeDismisses && boundedActive === null && trigger.query.length === 0) return false;
+          if (!bareEscapeDismisses && boundedActive === null && trigger.query.length === 0) {
+            return false;
+          }
           e.preventDefault();
           e.stopPropagation();
           setActiveIndex(null);

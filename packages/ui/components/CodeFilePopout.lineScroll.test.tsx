@@ -17,11 +17,15 @@ let host: HTMLElement | null = null;
 const realScrollIntoView = hasDom ? HTMLElement.prototype.scrollIntoView : undefined;
 
 afterEach(() => {
-  if (root) act(() => root?.unmount());
+  if (root) {
+    act(() => root?.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
-  if (hasDom) HTMLElement.prototype.scrollIntoView = realScrollIntoView!;
+  if (hasDom) {
+    HTMLElement.prototype.scrollIntoView = realScrollIntoView!;
+  }
 });
 
 function lineDiv(line: number): HTMLElement {
@@ -108,25 +112,34 @@ describe.if(hasDom)('CodeFileView with a referenced line', () => {
   let scrolled: string[] = [];
 
   async function waitForScroll(count: number): Promise<void> {
-    for (let i = 0; i < 50 && scrolled.length < count; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (let i = 0; i < 50 && scrolled.length < count; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
   }
 
   async function renderView(props: Record<string, unknown>): Promise<string[]> {
     scrolled = [];
     HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
-      scrolled.push(this.getAttribute('data-line') ?? this.getAttribute('data-code-annotation-id') ?? this.tagName);
+      scrolled.push(
+        this.getAttribute('data-line') ??
+          this.getAttribute('data-code-annotation-id') ??
+          this.tagName,
+      );
     };
     const { CodeFileView } = await import('./CodeFilePopout');
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
-    await act(async () => root!.render(<CodeFileView filepath="/repo/src/big.ts" contents={contents} {...props} />));
+    await act(async () =>
+      root!.render(<CodeFileView filepath='/repo/src/big.ts' contents={contents} {...props} />),
+    );
     await waitForScroll(1);
     return scrolled;
   }
 
   const lineElement = (line: number) =>
-    host!.querySelector('diffs-container')?.shadowRoot?.querySelector(`[data-line="${line}"]`) ?? null;
+    host!.querySelector('diffs-container')?.shadowRoot?.querySelector(`[data-line="${line}"]`) ??
+    null;
 
   test('scrolls to the referenced line and marks it selected', async () => {
     const scrolled = await renderView({ line: 250 });
@@ -137,7 +150,9 @@ describe.if(hasDom)('CodeFileView with a referenced line', () => {
   test('marks a referenced range', async () => {
     const scrolled = await renderView({ line: 120, lineEnd: 123 });
     expect(scrolled).toEqual(['120']);
-    for (const line of [120, 121, 122, 123]) expect(lineElement(line)?.hasAttribute('data-selected-line')).toBe(true);
+    for (const line of [120, 121, 122, 123]) {
+      expect(lineElement(line)?.hasAttribute('data-selected-line')).toBe(true);
+    }
     expect(lineElement(124)?.hasAttribute('data-selected-line')).toBe(false);
   });
 
@@ -149,7 +164,11 @@ describe.if(hasDom)('CodeFileView with a referenced line', () => {
     const { CodeFileView } = await import('./CodeFilePopout');
     await renderView({ line: 250, revealKey: 1 });
     expect(scrolled).toEqual(['250']);
-    await act(async () => root!.render(<CodeFileView filepath="/repo/src/big.ts" contents={contents} line={250} revealKey={2} />));
+    await act(async () =>
+      root!.render(
+        <CodeFileView filepath='/repo/src/big.ts' contents={contents} line={250} revealKey={2} />,
+      ),
+    );
     await waitForScroll(2);
     expect(scrolled).toEqual(['250', '250']);
   });
@@ -171,13 +190,28 @@ describe.if(hasDom)('CodeFileView with a referenced line', () => {
     root = createRoot(host);
     scrolled = [];
     HTMLElement.prototype.scrollIntoView = stub;
-    await act(async () => root!.render(<CodeFileView filepath="/repo/src/big.ts" contents={contents} line={250} />));
+    await act(async () =>
+      root!.render(<CodeFileView filepath='/repo/src/big.ts' contents={contents} line={250} />),
+    );
     await waitForScroll(1);
     expect(asked).toEqual([{ behavior: 'smooth', block: 'center' }]);
     // The opt-in: no ancestor scrolls here, so the line is brought on screen with nothing slid sideways.
-    await act(async () => root!.render(<CodeFileView filepath="/repo/src/big.ts" contents={contents} line={250} revealKey={2} lineScroll="vertical" />));
+    await act(async () =>
+      root!.render(
+        <CodeFileView
+          filepath='/repo/src/big.ts'
+          contents={contents}
+          line={250}
+          revealKey={2}
+          lineScroll='vertical'
+        />,
+      ),
+    );
     await waitForScroll(2);
-    expect(asked).toEqual([{ behavior: 'smooth', block: 'center' }, { block: 'center', inline: 'nearest' }]);
+    expect(asked).toEqual([
+      { behavior: 'smooth', block: 'center' },
+      { block: 'center', inline: 'nearest' },
+    ]);
   });
 });
 
@@ -197,7 +231,10 @@ describe.if(hasDom)('scrollCodeLineIntoView', () => {
     area.appendChild(container);
     let asked: ScrollIntoViewOptions | boolean | undefined;
     // The browser's scrollIntoView slides the block to the long row's start (the gutter's width).
-    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: ScrollIntoViewOptions | boolean) {
+    HTMLElement.prototype.scrollIntoView = function (
+      this: HTMLElement,
+      options?: ScrollIntoViewOptions | boolean,
+    ) {
       asked = options;
       pre.scrollLeft = 64;
     };

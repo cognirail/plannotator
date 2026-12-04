@@ -13,16 +13,26 @@
  * install.sh's own binary download, a temp HOME and TMPDIR. Nothing reaches
  * the network and nothing downloaded is a real binary.
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { createHash, X509Certificate } from "node:crypto";
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { isAbsolute, join, relative, resolve } from "node:path";
-import tls from "node:tls";
-import { EMSIGN_ECC_G3_PEM } from "../../scripts/check-bun-runtime-trust";
-import { makeSelfSignedTls, type SelfSignedTls } from "../../tests/helpers/self-signed-tls";
-import { autoUpdatePaths, installerCommand } from "./auto-update";
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { createHash, X509Certificate } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import tls from 'node:tls';
+import { EMSIGN_ECC_G3_PEM } from '../../scripts/check-bun-runtime-trust';
+import { makeSelfSignedTls, type SelfSignedTls } from '../../tests/helpers/self-signed-tls';
+import { autoUpdatePaths, installerCommand } from './auto-update';
 import {
   UPDATE_CHECKSUM_MISMATCH,
   UPDATE_PREPARE_FAILED,
@@ -41,96 +51,156 @@ import {
   sweepStaleUpdateDirs,
   systemTrustedCa,
   tlsFailureIn,
-} from "./update-prepare";
+} from './update-prepare';
 
 const SCRIPT_HEAD = '#!/bin/bash\nREPO="backnotprop/plannotator"\n';
-const OS = process.platform === "darwin" ? "darwin" : "linux";
-const ARM = "a".repeat(64);
-const X64 = "b".repeat(64);
+const OS = process.platform === 'darwin' ? 'darwin' : 'linux';
+const ARM = 'a'.repeat(64);
+const X64 = 'b'.repeat(64);
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "plannotator-prep-test-"));
+  root = mkdtempSync(join(tmpdir(), 'plannotator-prep-test-'));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-const staged = (dir: string = root) => readdirSync(dir).filter((n) => n.startsWith("plannotator-update-"));
+const staged = (dir: string = root) =>
+  readdirSync(dir).filter((n) => n.startsWith('plannotator-update-'));
 
 type Route = (path: string) => Response | Promise<Response>;
 /** A fetch over a route table, as the release server would answer. */
 function fakeFetch(route: Route): typeof fetch {
-  return (async (input: RequestInfo | URL) => route(new URL(String(input)).pathname)) as typeof fetch;
+  return (async (input: RequestInfo | URL) =>
+    route(new URL(String(input)).pathname)) as typeof fetch;
 }
 const genuine: Route = (path) => {
-  if (path === "/install.sh") return new Response(`${SCRIPT_HEAD}echo ok\n# PLANNOTATOR_EXPECTED_SHA256\n`);
+  if (path === '/install.sh')
+    return new Response(`${SCRIPT_HEAD}echo ok\n# PLANNOTATOR_EXPECTED_SHA256\n`);
   const m = /\/v1\.2\.3\/(plannotator-[a-z]+-(arm64|x64))\.sha256$/.exec(path);
-  if (m) return new Response(`${m[2] === "arm64" ? ARM : X64.toUpperCase()}  ${m[1]}\n`);
-  return new Response("not found", { status: 404 });
+  if (m) return new Response(`${m[2] === 'arm64' ? ARM : X64.toUpperCase()}  ${m[1]}\n`);
+  return new Response('not found', { status: 404 });
 };
-const ENV = { PLANNOTATOR_INSTALL_SCRIPT_URL: "http://127.0.0.1:9/install.sh", PLANNOTATOR_RELEASE_DOWNLOAD_URL: "http://127.0.0.1:9/dl" };
-const prepare = (route: Route, version = "1.2.3", platform: NodeJS.Platform = "linux", arch = "arm64") =>
+const ENV = {
+  PLANNOTATOR_INSTALL_SCRIPT_URL: 'http://127.0.0.1:9/install.sh',
+  PLANNOTATOR_RELEASE_DOWNLOAD_URL: 'http://127.0.0.1:9/dl',
+};
+const prepare = (
+  route: Route,
+  version = '1.2.3',
+  platform: NodeJS.Platform = 'linux',
+  arch = 'arm64',
+) =>
   prepareUpdate({ version, platform, arch, env: ENV, tmpRoot: root, fetchImpl: fakeFetch(route) });
 
-describe("prepareUpdate", () => {
+describe('prepareUpdate', () => {
   test("stages the script and both CPU types' checksums (this one's first) in a private dir", async () => {
     const r = await prepare(genuine);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(readFileSync(join(r.dir, "expected-sha256"), "utf-8")).toBe(`plannotator-linux-arm64=${ARM} plannotator-linux-x64=${X64}`);
-    expect(readFileSync(join(r.dir, "install.sh"), "utf-8")).toStartWith(SCRIPT_HEAD);
+    expect(readFileSync(join(r.dir, 'expected-sha256'), 'utf-8')).toBe(
+      `plannotator-linux-arm64=${ARM} plannotator-linux-x64=${X64}`,
+    );
+    expect(readFileSync(join(r.dir, 'install.sh'), 'utf-8')).toStartWith(SCRIPT_HEAD);
     expect(statSync(r.dir).mode & 0o777).toBe(0o700);
-    expect(statSync(join(r.dir, "install.sh")).mode & 0o777).toBe(0o600);
-    expect(statSync(join(r.dir, "expected-sha256")).mode & 0o777).toBe(0o600);
+    expect(statSync(join(r.dir, 'install.sh')).mode & 0o777).toBe(0o600);
+    expect(statSync(join(r.dir, 'expected-sha256')).mode & 0o777).toBe(0o600);
     expect(r.scriptChecksPin).toBe(true);
   });
 
-  test("a version with or without the v reaches the same tag; anything else is refused", async () => {
-    expect((await prepare(genuine, "v1.2.3")).ok).toBe(true);
-    expect(normalizeReleaseTag("01.2.3")).toBe("v1.2.3");
-    for (const bad of ["1.2.3-rc.1", "1.2", "latest", "1.2.3; rm -rf /", "../1.2.3"]) {
+  test('a version with or without the v reaches the same tag; anything else is refused', async () => {
+    expect((await prepare(genuine, 'v1.2.3')).ok).toBe(true);
+    expect(normalizeReleaseTag('01.2.3')).toBe('v1.2.3');
+    for (const bad of ['1.2.3-rc.1', '1.2', 'latest', '1.2.3; rm -rf /', '../1.2.3']) {
       expect(normalizeReleaseTag(bad)).toBeNull();
       expect(await prepare(genuine, bad)).toMatchObject({ ok: false });
     }
   });
 
   test("this machine's CPU type is the one install.sh picks; macOS asks for the darwin pair", async () => {
-    expect(candidateAssets("darwin")).toEqual(["plannotator-darwin-arm64", "plannotator-darwin-x64"]);
-    expect(nativeAsset("darwin", "x64")).toBe("plannotator-darwin-x64");
-    expect(nativeAsset("linux", "arm64")).toBe("plannotator-linux-arm64");
-    expect(nativeAsset("linux", "ia32")).toBeNull();
-    const x64 = await prepare(genuine, "1.2.3", "linux", "x64");
-    expect(x64.ok && x64.expected).toBe(`plannotator-linux-x64=${X64} plannotator-linux-arm64=${ARM}`);
-    expect(await prepare(genuine, "1.2.3", "linux", "ia32")).toMatchObject({ ok: false });
+    expect(candidateAssets('darwin')).toEqual([
+      'plannotator-darwin-arm64',
+      'plannotator-darwin-x64',
+    ]);
+    expect(nativeAsset('darwin', 'x64')).toBe('plannotator-darwin-x64');
+    expect(nativeAsset('linux', 'arm64')).toBe('plannotator-linux-arm64');
+    expect(nativeAsset('linux', 'ia32')).toBeNull();
+    const x64 = await prepare(genuine, '1.2.3', 'linux', 'x64');
+    expect(x64.ok && x64.expected).toBe(
+      `plannotator-linux-x64=${X64} plannotator-linux-arm64=${ARM}`,
+    );
+    expect(await prepare(genuine, '1.2.3', 'linux', 'ia32')).toMatchObject({ ok: false });
   });
 
   // A release that stops shipping one CPU type must never stop updates for the other.
   for (const [name, route] of [
-    ["missing", (p: string) => (p.endsWith("x64.sha256") ? new Response("", { status: 404 }) : genuine(p))],
-    ["unreadable", (p: string) => (p.endsWith("x64.sha256") ? new Response("<html>") : genuine(p))],
-    ["unreachable", (p: string) => (p.endsWith("x64.sha256") ? Promise.reject(new Error("reset")) : genuine(p))],
+    [
+      'missing',
+      (p: string) => (p.endsWith('x64.sha256') ? new Response('', { status: 404 }) : genuine(p)),
+    ],
+    ['unreadable', (p: string) => (p.endsWith('x64.sha256') ? new Response('<html>') : genuine(p))],
+    [
+      'unreachable',
+      (p: string) => (p.endsWith('x64.sha256') ? Promise.reject(new Error('reset')) : genuine(p)),
+    ],
   ] as const) {
     test(`the other CPU type's .sha256 ${name}: staged with this machine's pin only, and a note`, async () => {
       const r = await prepare(route);
       expect(r.ok).toBe(true);
       if (!r.ok) return;
       expect(r.expected).toBe(`plannotator-linux-arm64=${ARM}`);
-      expect(r.notes.join("\n")).toContain("plannotator-linux-x64.sha256");
+      expect(r.notes.join('\n')).toContain('plannotator-linux-x64.sha256');
     });
   }
 
   // Never stuck: each of these is "couldn't download", nothing is staged, and the caller retries later.
   const failures: Array<[string, Route]> = [
-    ["offline", () => Promise.reject(new TypeError("Unable to connect. Is the computer able to access the url?"))],
-    ["a refusing proxy, as Bun 1.3.14 reports it (a 502 response)", () => new Response("Bad Gateway", { status: 502 })],
-    ["a refusing proxy, as Bun 1.4.4 reports it (a thrown error)", () => Promise.reject(new Error("ConnectionRefused"))],
-    ["a missing .sha256", (p) => (p.endsWith(".sha256") ? new Response("", { status: 404 }) : genuine(p))],
-    ["a .sha256 that is a web page", (p) => (p.endsWith(".sha256") ? new Response("<html>sign in to the wifi</html>") : genuine(p))],
-    ["a short .sha256", (p) => (p.endsWith(".sha256") ? new Response("abc123  plannotator\n") : genuine(p))],
-    ["this CPU type's .sha256 missing", (p) => (p.endsWith("arm64.sha256") ? new Response("", { status: 404 }) : genuine(p))],
-    ["this CPU type's .sha256 a web page", (p) => (p.endsWith("arm64.sha256") ? new Response("<html>") : genuine(p))],
-    ["a captive portal instead of the script", (p) => (p === "/install.sh" ? new Response("<html>login</html>") : genuine(p))],
-    ["a script that is not Plannotator's", (p) => (p === "/install.sh" ? new Response("#!/bin/bash\necho hi\n") : genuine(p))],
-    ["an oversized script", (p) => (p === "/install.sh" ? new Response(SCRIPT_HEAD + "#".repeat(5 * 1024 * 1024)) : genuine(p))],
+    [
+      'offline',
+      () =>
+        Promise.reject(new TypeError('Unable to connect. Is the computer able to access the url?')),
+    ],
+    [
+      'a refusing proxy, as Bun 1.3.14 reports it (a 502 response)',
+      () => new Response('Bad Gateway', { status: 502 }),
+    ],
+    [
+      'a refusing proxy, as Bun 1.4.4 reports it (a thrown error)',
+      () => Promise.reject(new Error('ConnectionRefused')),
+    ],
+    [
+      'a missing .sha256',
+      (p) => (p.endsWith('.sha256') ? new Response('', { status: 404 }) : genuine(p)),
+    ],
+    [
+      'a .sha256 that is a web page',
+      (p) =>
+        p.endsWith('.sha256') ? new Response('<html>sign in to the wifi</html>') : genuine(p),
+    ],
+    [
+      'a short .sha256',
+      (p) => (p.endsWith('.sha256') ? new Response('abc123  plannotator\n') : genuine(p)),
+    ],
+    [
+      "this CPU type's .sha256 missing",
+      (p) => (p.endsWith('arm64.sha256') ? new Response('', { status: 404 }) : genuine(p)),
+    ],
+    [
+      "this CPU type's .sha256 a web page",
+      (p) => (p.endsWith('arm64.sha256') ? new Response('<html>') : genuine(p)),
+    ],
+    [
+      'a captive portal instead of the script',
+      (p) => (p === '/install.sh' ? new Response('<html>login</html>') : genuine(p)),
+    ],
+    [
+      "a script that is not Plannotator's",
+      (p) => (p === '/install.sh' ? new Response('#!/bin/bash\necho hi\n') : genuine(p)),
+    ],
+    [
+      'an oversized script',
+      (p) =>
+        p === '/install.sh' ? new Response(SCRIPT_HEAD + '#'.repeat(5 * 1024 * 1024)) : genuine(p),
+    ],
   ];
   for (const [name, route] of failures) {
     test(`${name}: fails, stages nothing`, async () => {
@@ -140,10 +210,19 @@ describe("prepareUpdate", () => {
     });
   }
 
-  test("a stalled server times out instead of hanging the update", async () => {
+  test('a stalled server times out instead of hanging the update', async () => {
     const hang: typeof fetch = ((_: unknown, init?: RequestInit) =>
-      new Promise((_r, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("timed out"))))) as typeof fetch;
-    const r = await prepareUpdate({ version: "1.2.3", platform: "linux", env: ENV, tmpRoot: root, fetchImpl: hang, timeoutMs: 50 });
+      new Promise((_r, reject) =>
+        init?.signal?.addEventListener('abort', () => reject(new Error('timed out'))),
+      )) as typeof fetch;
+    const r = await prepareUpdate({
+      version: '1.2.3',
+      platform: 'linux',
+      env: ENV,
+      tmpRoot: root,
+      fetchImpl: hang,
+      timeoutMs: 50,
+    });
     expect(r).toMatchObject({ ok: false });
   });
 
@@ -151,59 +230,112 @@ describe("prepareUpdate", () => {
   // up the update (main never fetched it at all).
   test("the other CPU type's .sha256 stalling: staged after a short grace, with a note", async () => {
     const stallOther: typeof fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).endsWith("x64.sha256")
-        ? new Promise((_r, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("The operation was aborted.", "AbortError"))))
+      String(input).endsWith('x64.sha256')
+        ? new Promise((_r, reject) =>
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('The operation was aborted.', 'AbortError')),
+            ),
+          )
         : Promise.resolve(genuine(new URL(String(input)).pathname))) as typeof fetch;
     const started = Date.now();
-    const r = await prepareUpdate({ version: "1.2.3", platform: "linux", arch: "arm64", env: ENV, tmpRoot: root, fetchImpl: stallOther, optionalGraceMs: 100 });
+    const r = await prepareUpdate({
+      version: '1.2.3',
+      platform: 'linux',
+      arch: 'arm64',
+      env: ENV,
+      tmpRoot: root,
+      fetchImpl: stallOther,
+      optionalGraceMs: 100,
+    });
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.expected).toBe(`plannotator-linux-arm64=${ARM}`);
-    expect(r.notes.join("\n")).toContain("plannotator-linux-x64.sha256: no answer in time (not this machine's CPU type; skipped)");
+    expect(r.notes.join('\n')).toContain(
+      "plannotator-linux-x64.sha256: no answer in time (not this machine's CPU type; skipped)",
+    );
   });
 
-  test("an optional .sha256 that answers within the grace is still pinned", async () => {
+  test('an optional .sha256 that answers within the grace is still pinned', async () => {
     const slowOther: typeof fetch = (async (input: RequestInfo | URL) => {
-      if (String(input).endsWith("x64.sha256")) await Bun.sleep(50);
+      if (String(input).endsWith('x64.sha256')) await Bun.sleep(50);
       return genuine(new URL(String(input)).pathname);
     }) as typeof fetch;
-    const r = await prepareUpdate({ version: "1.2.3", platform: "linux", arch: "arm64", env: ENV, tmpRoot: root, fetchImpl: slowOther, optionalGraceMs: 2_000 });
+    const r = await prepareUpdate({
+      version: '1.2.3',
+      platform: 'linux',
+      arch: 'arm64',
+      env: ENV,
+      tmpRoot: root,
+      fetchImpl: slowOther,
+      optionalGraceMs: 2_000,
+    });
     expect(r.ok && r.expected).toBe(`plannotator-linux-arm64=${ARM} plannotator-linux-x64=${X64}`);
   });
 
   // A temp folder that can't hold the update is not a download failure: its own words.
   test("a temp folder that can't be written: a staging failure in plain words, nothing staged", async () => {
-    const missing = join(root, "no-such-tmp");
-    const r = await prepareUpdate({ version: "1.2.3", platform: "linux", arch: "arm64", env: ENV, tmpRoot: missing, fetchImpl: fakeFetch(genuine) });
-    expect(r).toMatchObject({ ok: false, staging: true, error: `the temp folder ${missing} does not exist (ENOENT)` });
-    let err = "";
-    const code = await runUpdatePrepareCommand(["1.2.3"], { platform: "linux", arch: "arm64", env: ENV, tmpRoot: missing, fetchImpl: fakeFetch(genuine), out: () => {}, err: (t) => (err += t) });
+    const missing = join(root, 'no-such-tmp');
+    const r = await prepareUpdate({
+      version: '1.2.3',
+      platform: 'linux',
+      arch: 'arm64',
+      env: ENV,
+      tmpRoot: missing,
+      fetchImpl: fakeFetch(genuine),
+    });
+    expect(r).toMatchObject({
+      ok: false,
+      staging: true,
+      error: `the temp folder ${missing} does not exist (ENOENT)`,
+    });
+    let err = '';
+    const code = await runUpdatePrepareCommand(['1.2.3'], {
+      platform: 'linux',
+      arch: 'arm64',
+      env: ENV,
+      tmpRoot: missing,
+      fetchImpl: fakeFetch(genuine),
+      out: () => {},
+      err: (t) => (err += t),
+    });
     expect(code).toBe(UPDATE_PREPARE_FAILED);
-    expect(err).toBe(`${UPDATE_STAGING_PREFIX}the temp folder ${missing} does not exist (ENOENT); nothing was changed\n`);
+    expect(err).toBe(
+      `${UPDATE_STAGING_PREFIX}the temp folder ${missing} does not exist (ENOENT); nothing was changed\n`,
+    );
     expect(stagingFailureIn(err)).toBe(`the temp folder ${missing} does not exist (ENOENT)`);
-    expect(err).not.toContain("could not download");
+    expect(err).not.toContain('could not download');
   });
 
-  test("the download base can only move to https or loopback", () => {
-    expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: "http://127.0.0.1:5/dl/" })).toBe("http://127.0.0.1:5/dl");
-    expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: "https://mirror.example/dl" })).toBe("https://mirror.example/dl");
-    for (const bad of ["http://evil.example/dl", "file:///tmp/dl", "https://u:p@mirror.example/dl"]) {
-      expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: bad })).toBe("https://github.com/backnotprop/plannotator/releases/download");
+  test('the download base can only move to https or loopback', () => {
+    expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: 'http://127.0.0.1:5/dl/' })).toBe(
+      'http://127.0.0.1:5/dl',
+    );
+    expect(
+      releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: 'https://mirror.example/dl' }),
+    ).toBe('https://mirror.example/dl');
+    for (const bad of [
+      'http://evil.example/dl',
+      'file:///tmp/dl',
+      'https://u:p@mirror.example/dl',
+    ]) {
+      expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: bad })).toBe(
+        'https://github.com/backnotprop/plannotator/releases/download',
+      );
     }
   });
 
-  test("Windows never comes here (its wrapper is unchanged)", async () => {
-    expect(await prepare(genuine, "1.2.3", "win32")).toMatchObject({ ok: false });
+  test('Windows never comes here (its wrapper is unchanged)', async () => {
+    expect(await prepare(genuine, '1.2.3', 'win32')).toMatchObject({ ok: false });
   });
 });
 
-describe("update-prepare command", () => {
-  test("prints only the staged dir on stdout", async () => {
-    let out = "";
-    let err = "";
-    const code = await runUpdatePrepareCommand(["1.2.3"], {
-      platform: "linux",
+describe('update-prepare command', () => {
+  test('prints only the staged dir on stdout', async () => {
+    let out = '';
+    let err = '';
+    const code = await runUpdatePrepareCommand(['1.2.3'], {
+      platform: 'linux',
       env: ENV,
       tmpRoot: root,
       fetchImpl: fakeFetch(genuine),
@@ -212,38 +344,46 @@ describe("update-prepare command", () => {
     });
     expect(code).toBe(0);
     expect(out).toBe(`${join(root, staged()[0]!)}\n`);
-    expect(err).toBe("");
+    expect(err).toBe('');
   });
 
-  test("a failure exits 75 with the reason on stderr and nothing on stdout", async () => {
-    let out = "";
-    let err = "";
-    const code = await runUpdatePrepareCommand(["1.2.3"], {
-      platform: "linux",
+  test('a failure exits 75 with the reason on stderr and nothing on stdout', async () => {
+    let out = '';
+    let err = '';
+    const code = await runUpdatePrepareCommand(['1.2.3'], {
+      platform: 'linux',
       env: ENV,
       tmpRoot: root,
-      fetchImpl: fakeFetch(() => Promise.reject(new Error("offline"))),
+      fetchImpl: fakeFetch(() => Promise.reject(new Error('offline'))),
       out: (t) => (out += t),
       err: (t) => (err += t),
     });
     expect(code).toBe(UPDATE_PREPARE_FAILED);
-    expect(out).toBe("");
-    expect(err).toContain("could not download the update");
-    expect(err).toContain("nothing was changed");
+    expect(out).toBe('');
+    expect(err).toContain('could not download the update');
+    expect(err).toContain('nothing was changed');
   });
 
-  test("an older install script (no pin check) still runs, with a note in the log", async () => {
-    let err = "";
-    const old: Route = (p) => (p === "/install.sh" ? new Response(`${SCRIPT_HEAD}echo old\n`) : genuine(p));
-    const code = await runUpdatePrepareCommand(["1.2.3"], { platform: "linux", env: ENV, tmpRoot: root, fetchImpl: fakeFetch(old), out: () => {}, err: (t) => (err += t) });
+  test('an older install script (no pin check) still runs, with a note in the log', async () => {
+    let err = '';
+    const old: Route = (p) =>
+      p === '/install.sh' ? new Response(`${SCRIPT_HEAD}echo old\n`) : genuine(p);
+    const code = await runUpdatePrepareCommand(['1.2.3'], {
+      platform: 'linux',
+      env: ENV,
+      tmpRoot: root,
+      fetchImpl: fakeFetch(old),
+      out: () => {},
+      err: (t) => (err += t),
+    });
     expect(code).toBe(0);
-    expect(err).toContain("does not check the pinned checksum yet");
+    expect(err).toContain('does not check the pinned checksum yet');
   });
 
   test("leftovers of a killed run are swept once as old as a stale lock, never a live run's", () => {
-    const old = join(root, "plannotator-update-old");
-    const fresh = join(root, "plannotator-update-fresh");
-    const other = join(root, "something-else");
+    const old = join(root, 'plannotator-update-old');
+    const fresh = join(root, 'plannotator-update-fresh');
+    const other = join(root, 'something-else');
     for (const d of [old, fresh, other]) mkdirSync(d);
     const hourAgo = (Date.now() - 2 * 60 * 60 * 1000) / 1000;
     utimesSync(old, hourAgo, hourAgo);
@@ -257,8 +397,8 @@ describe("update-prepare command", () => {
 
 // ─────────────── The POSIX wrapper, end to end ───────────────
 
-const ENTRY = resolve(import.meta.dir, "update-prepare-entry.ts");
-const INSTALL_SH = resolve(import.meta.dir, "../../scripts/install.sh");
+const ENTRY = resolve(import.meta.dir, 'update-prepare-entry.ts');
+const INSTALL_SH = resolve(import.meta.dir, '../../scripts/install.sh');
 
 interface Release {
   /** The install script served at /install.sh. */
@@ -270,15 +410,15 @@ interface Release {
 function serve(release: Release) {
   const hits: string[] = [];
   const server = Bun.serve({
-    hostname: "127.0.0.1",
+    hostname: '127.0.0.1',
     port: 0,
     fetch(req) {
       const path = new URL(req.url).pathname;
       hits.push(path);
-      if (path === "/install.sh") return new Response(release.script);
+      if (path === '/install.sh') return new Response(release.script);
       const m = /^\/dl\/v\d+\.\d+\.\d+\/(.+)\.sha256$/.exec(path);
       if (m && release.sums[m[1]!] !== undefined) return new Response(release.sums[m[1]!]);
-      return new Response("not found", { status: 404 });
+      return new Response('not found', { status: 404 });
     },
   });
   return { server, hits };
@@ -297,16 +437,16 @@ function serve(release: Release) {
  * install.sh that ignored the mirror fails these tests.
  */
 function sandbox(binaryServed: string) {
-  const home = join(root, "home");
-  const tmp = join(root, "tmp");
-  const data = join(root, "data");
-  const stub = join(root, "stub-bin");
+  const home = join(root, 'home');
+  const tmp = join(root, 'tmp');
+  const data = join(root, 'data');
+  const stub = join(root, 'stub-bin');
   for (const d of [home, tmp, data, stub]) mkdirSync(d, { recursive: true });
-  const binarySource = join(root, "served-binary");
+  const binarySource = join(root, 'served-binary');
   writeFileSync(binarySource, binaryServed);
-  const curlLog = join(root, "curl.log");
+  const curlLog = join(root, 'curl.log');
   writeFileSync(
-    join(stub, "curl"),
+    join(stub, 'curl'),
     `#!/bin/bash
 printf '%s\\n' "$*" >> "${curlLog}"
 out=""; url=""; prev=""
@@ -324,11 +464,11 @@ esac
 `,
     { mode: 0o755 },
   );
-  writeFileSync(join(stub, "git"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-  writeFileSync(join(stub, "gh"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-  const installed = join(home, ".local", "bin", "plannotator");
-  mkdirSync(join(home, ".local", "bin"), { recursive: true });
-  writeFileSync(installed, "#!/bin/sh\necho plannotator-old\n", { mode: 0o755 });
+  writeFileSync(join(stub, 'git'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  writeFileSync(join(stub, 'gh'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  const installed = join(home, '.local', 'bin', 'plannotator');
+  mkdirSync(join(home, '.local', 'bin'), { recursive: true });
+  writeFileSync(installed, '#!/bin/sh\necho plannotator-old\n', { mode: 0o755 });
   return { home, tmp, data, stub, installed, curlLog };
 }
 
@@ -342,11 +482,11 @@ function wrapperEnv(box: Box, port: number, extra: Record<string, string> = {}) 
       PATH: `${box.stub}:/usr/bin:/bin`,
       HOME: box.home,
       TMPDIR: box.tmp,
-      PLANNOTATOR_RELAY_URL: "http://127.0.0.1:9",
+      PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
       PLANNOTATOR_DATA_DIR: box.data,
-      PLANNOTATOR_UPDATE_CHECK: "0",
-      PLANNOTATOR_SKIP_AGENT_TERMINAL_INSTALL: "1",
-      PLANNOTATOR_UPDATE_VERSION: "v1.2.3",
+      PLANNOTATOR_UPDATE_CHECK: '0',
+      PLANNOTATOR_SKIP_AGENT_TERMINAL_INSTALL: '1',
+      PLANNOTATOR_UPDATE_VERSION: 'v1.2.3',
       PLANNOTATOR_UPDATE_RESULT: paths.result,
       PLANNOTATOR_UPDATE_LOCK: paths.lock,
       PLANNOTATOR_UPDATE_BINARY: process.execPath,
@@ -360,56 +500,68 @@ function wrapperEnv(box: Box, port: number, extra: Record<string, string> = {}) 
 
 async function runWrapper(box: Box, port: number, extra: Record<string, string> = {}) {
   const { paths, env } = wrapperEnv(box, port, extra);
-  writeFileSync(paths.lock, "1");
-  const { file, args } = installerCommand("linux", ["skip-skills"]);
-  const proc = Bun.spawn([file, ...args], { env, stdout: "pipe", stderr: "pipe" });
-  const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-  const result = existsSync(paths.result) ? (JSON.parse(readFileSync(paths.result, "utf-8")) as { version: string; exitCode: number }) : null;
+  writeFileSync(paths.lock, '1');
+  const { file, args } = installerCommand('linux', ['skip-skills']);
+  const proc = Bun.spawn([file, ...args], { env, stdout: 'pipe', stderr: 'pipe' });
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  const result = existsSync(paths.result)
+    ? (JSON.parse(readFileSync(paths.result, 'utf-8')) as { version: string; exitCode: number })
+    : null;
   return { out: stdout + stderr, exitCode, result, lockHeld: existsSync(paths.lock) };
 }
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const pins = (arm: string, x64: string) => ({ [`plannotator-${OS}-arm64`]: `${arm}  x\n`, [`plannotator-${OS}-x64`]: `${x64}  x\n` });
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+const pins = (arm: string, x64: string) => ({
+  [`plannotator-${OS}-arm64`]: `${arm}  x\n`,
+  [`plannotator-${OS}-x64`]: `${x64}  x\n`,
+});
 /** The binary install.sh picks here (its `uname -m`), the same one `update-prepare` requires. */
-const NATIVE = `plannotator-${OS}-${process.arch === "x64" ? "x64" : "arm64"}`;
+const NATIVE = `plannotator-${OS}-${process.arch === 'x64' ? 'x64' : 'arm64'}`;
 
-describe.skipIf(process.platform === "win32")("POSIX update wrapper (safe updates)", () => {
-  test("never-stuck: offline, nothing runs; 75 recorded, lock released, nothing staged, binary untouched", async () => {
-    const box = sandbox("new");
-    const { server } = serve({ script: "", sums: {} });
+describe.skipIf(process.platform === 'win32')('POSIX update wrapper (safe updates)', () => {
+  test('never-stuck: offline, nothing runs; 75 recorded, lock released, nothing staged, binary untouched', async () => {
+    const box = sandbox('new');
+    const { server } = serve({ script: '', sums: {} });
     const port = server.port;
     server.stop(true);
     const r = await runWrapper(box, port!);
-    expect(r.result).toEqual({ version: "v1.2.3", exitCode: UPDATE_PREPARE_FAILED });
+    expect(r.result).toEqual({ version: 'v1.2.3', exitCode: UPDATE_PREPARE_FAILED });
     expect(r.lockHeld).toBe(false);
     expect(staged(box.tmp)).toEqual([]);
-    expect(readFileSync(box.installed, "utf-8")).toContain("plannotator-old");
+    expect(readFileSync(box.installed, 'utf-8')).toContain('plannotator-old');
     expect(existsSync(box.curlLog)).toBe(false);
   }, 30_000);
 
-  test("never-stuck: a proxy that refuses every connection is a failed download, not a hang", async () => {
-    const box = sandbox("new");
-    const closed = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
+  test('never-stuck: a proxy that refuses every connection is a failed download, not a hang', async () => {
+    const box = sandbox('new');
+    const closed = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('') });
     const proxyPort = closed.port!;
     closed.stop(true);
     const r = await runWrapper(box, 9, {
       // .invalid never resolves, so even a Bun that ignored the proxy reaches nothing.
-      PLANNOTATOR_INSTALL_SCRIPT_URL: "https://plannotator.invalid/install.sh",
-      PLANNOTATOR_RELEASE_DOWNLOAD_URL: "https://plannotator.invalid/dl",
+      PLANNOTATOR_INSTALL_SCRIPT_URL: 'https://plannotator.invalid/install.sh',
+      PLANNOTATOR_RELEASE_DOWNLOAD_URL: 'https://plannotator.invalid/dl',
       HTTPS_PROXY: `http://127.0.0.1:${proxyPort}`,
       https_proxy: `http://127.0.0.1:${proxyPort}`,
     });
     expect(r.result?.exitCode).toBe(UPDATE_PREPARE_FAILED);
     expect(r.lockHeld).toBe(false);
-    expect(readFileSync(box.installed, "utf-8")).toContain("plannotator-old");
+    expect(readFileSync(box.installed, 'utf-8')).toContain('plannotator-old');
   }, 60_000);
 
-  test("never-stuck: a bad .sha256 means the script never runs", async () => {
-    const box = sandbox("new");
-    const marker = join(box.home, "script-ran");
+  test('never-stuck: a bad .sha256 means the script never runs', async () => {
+    const box = sandbox('new');
+    const marker = join(box.home, 'script-ran');
     // This machine's CPU type: a bad .sha256 for the other type only drops
     // that pin (staged, with a note), so it would pass on arm64 and not on x64.
-    const { server } = serve({ script: `${SCRIPT_HEAD}touch "${marker}"\n`, sums: { ...pins(ARM, X64), [NATIVE]: "not-a-checksum  x\n" } });
+    const { server } = serve({
+      script: `${SCRIPT_HEAD}touch "${marker}"\n`,
+      sums: { ...pins(ARM, X64), [NATIVE]: 'not-a-checksum  x\n' },
+    });
     try {
       const r = await runWrapper(box, server.port!);
       expect(r.result?.exitCode).toBe(UPDATE_PREPARE_FAILED);
@@ -421,139 +573,170 @@ describe.skipIf(process.platform === "win32")("POSIX update wrapper (safe update
     }
   }, 30_000);
 
-  test("tamper, through the real install.sh: the network swaps the binary and its .sha256; a mismatch, old binary kept", async () => {
+  test('tamper, through the real install.sh: the network swaps the binary and its .sha256; a mismatch, old binary kept', async () => {
     // The attacker controls install.sh's own curl (the stub serves an altered
     // binary with a matching .sha256), but not Plannotator's fetch, which got
     // the genuine checksums.
-    const box = sandbox("#!/bin/sh\necho evil\n");
-    const genuineSha = sha("#!/bin/sh\necho genuine\n");
-    const { server, hits } = serve({ script: readFileSync(INSTALL_SH, "utf-8"), sums: pins(genuineSha, genuineSha) });
+    const box = sandbox('#!/bin/sh\necho evil\n');
+    const genuineSha = sha('#!/bin/sh\necho genuine\n');
+    const { server, hits } = serve({
+      script: readFileSync(INSTALL_SH, 'utf-8'),
+      sums: pins(genuineSha, genuineSha),
+    });
     try {
       const r = await runWrapper(box, server.port!);
-      expect(r.result).toEqual({ version: "v1.2.3", exitCode: UPDATE_CHECKSUM_MISMATCH });
-      expect(r.out).toContain("Stopped: the v1.2.3 download doesn't match the checksum Plannotator fetched for it.");
-      expect(readFileSync(box.installed, "utf-8")).toContain("plannotator-old");
+      expect(r.result).toEqual({ version: 'v1.2.3', exitCode: UPDATE_CHECKSUM_MISMATCH });
+      expect(r.out).toContain(
+        "Stopped: the v1.2.3 download doesn't match the checksum Plannotator fetched for it.",
+      );
+      expect(readFileSync(box.installed, 'utf-8')).toContain('plannotator-old');
       expect(r.lockHeld).toBe(false);
       expect(staged(box.tmp)).toEqual([]);
       // The script came from Plannotator's fetch, not curl.
-      expect(hits).toContain("/install.sh");
-      expect(readFileSync(box.curlLog, "utf-8")).not.toContain("install.sh");
+      expect(hits).toContain('/install.sh');
+      expect(readFileSync(box.curlLog, 'utf-8')).not.toContain('install.sh');
     } finally {
       server.stop(true);
     }
   }, 60_000);
 
-  test("the genuine release, through the real install.sh: installed, checksum confirmed, the staged copy removed", async () => {
-    const binary = "#!/bin/sh\necho plannotator-new\n";
+  test('the genuine release, through the real install.sh: installed, checksum confirmed, the staged copy removed', async () => {
+    const binary = '#!/bin/sh\necho plannotator-new\n';
     const box = sandbox(binary);
-    const { server } = serve({ script: readFileSync(INSTALL_SH, "utf-8"), sums: pins(sha(binary), sha(binary)) });
+    const { server } = serve({
+      script: readFileSync(INSTALL_SH, 'utf-8'),
+      sums: pins(sha(binary), sha(binary)),
+    });
     try {
       const r = await runWrapper(box, server.port!);
-      expect(r.out).toContain("Checksum matches the one Plannotator fetched for v1.2.3.");
-      expect(readFileSync(box.installed, "utf-8")).toBe(binary);
-      expect(r.result).toEqual({ version: "v1.2.3", exitCode: 0 });
+      expect(r.out).toContain('Checksum matches the one Plannotator fetched for v1.2.3.');
+      expect(readFileSync(box.installed, 'utf-8')).toBe(binary);
+      expect(r.result).toEqual({ version: 'v1.2.3', exitCode: 0 });
       expect(r.lockHeld).toBe(false);
       expect(staged(box.tmp)).toEqual([]);
       // install.sh did not fetch the .sha256 again over its own connection.
-      const curlCalls = readFileSync(box.curlLog, "utf-8");
-      expect(curlCalls).not.toContain(".sha256");
+      const curlCalls = readFileSync(box.curlLog, 'utf-8');
+      expect(curlCalls).not.toContain('.sha256');
       // The binary came from the mirror the update was pointed at, never github.com (#3298).
       expect(curlCalls).toContain(`http://127.0.0.1:${server.port}/dl/v1.2.3/${NATIVE}`);
-      expect(curlCalls).not.toContain("github.com");
+      expect(curlCalls).not.toContain('github.com');
     } finally {
       server.stop(true);
     }
   }, 120_000);
 
   test("a release missing the other CPU type's .sha256 still updates, through the real install.sh", async () => {
-    const binary = "#!/bin/sh\necho plannotator-new\n";
+    const binary = '#!/bin/sh\necho plannotator-new\n';
     const box = sandbox(binary);
-    const { server } = serve({ script: readFileSync(INSTALL_SH, "utf-8"), sums: { [NATIVE]: `${sha(binary)}  x\n` } });
+    const { server } = serve({
+      script: readFileSync(INSTALL_SH, 'utf-8'),
+      sums: { [NATIVE]: `${sha(binary)}  x\n` },
+    });
     try {
       const r = await runWrapper(box, server.port!);
-      expect(r.result).toEqual({ version: "v1.2.3", exitCode: 0 });
-      expect(r.out).toContain("Checksum matches the one Plannotator fetched for v1.2.3.");
-      expect(readFileSync(box.installed, "utf-8")).toBe(binary);
+      expect(r.result).toEqual({ version: 'v1.2.3', exitCode: 0 });
+      expect(r.out).toContain('Checksum matches the one Plannotator fetched for v1.2.3.');
+      expect(readFileSync(box.installed, 'utf-8')).toBe(binary);
     } finally {
       server.stop(true);
     }
   }, 120_000);
 
   test("the other CPU type's .sha256 never answering: the update still runs within the default grace", async () => {
-    const box = sandbox("new");
-    const marker = join(box.home, "script-ran");
-    const other = `plannotator-${OS}-${process.arch === "x64" ? "arm64" : "x64"}`;
+    const box = sandbox('new');
+    const marker = join(box.home, 'script-ran');
+    const other = `plannotator-${OS}-${process.arch === 'x64' ? 'arm64' : 'x64'}`;
     const server = Bun.serve({
-      hostname: "127.0.0.1",
+      hostname: '127.0.0.1',
       port: 0,
       idleTimeout: 0,
       fetch(req) {
         const path = new URL(req.url).pathname;
-        if (path === "/install.sh") return new Response(`${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\ntouch "${marker}"\n`);
+        if (path === '/install.sh')
+          return new Response(`${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\ntouch "${marker}"\n`);
         if (path.endsWith(`/${other}.sha256`)) return new Promise<Response>(() => {});
         if (path.endsWith(`/${NATIVE}.sha256`)) return new Response(`${ARM}  x\n`);
-        return new Response("not found", { status: 404 });
+        return new Response('not found', { status: 404 });
       },
     });
     try {
       const started = Date.now();
       const r = await runWrapper(box, server.port!);
       expect(Date.now() - started).toBeLessThan(15_000);
-      expect(r.result).toEqual({ version: "v1.2.3", exitCode: 0 });
+      expect(r.result).toEqual({ version: 'v1.2.3', exitCode: 0 });
       expect(existsSync(marker)).toBe(true);
-      expect(r.out).toContain(`${other}.sha256: no answer in time (not this machine's CPU type; skipped)`);
+      expect(r.out).toContain(
+        `${other}.sha256: no answer in time (not this machine's CPU type; skipped)`,
+      );
     } finally {
       server.stop(true);
     }
   }, 30_000);
 
   test("an exit with the mismatch number that install.sh's pin check did not mark is recorded as a plain failure", async () => {
-    const box = sandbox("new");
-    const { server } = serve({ script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\nexit ${UPDATE_CHECKSUM_MISMATCH}\n`, sums: pins(ARM, X64) });
+    const box = sandbox('new');
+    const { server } = serve({
+      script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\nexit ${UPDATE_CHECKSUM_MISMATCH}\n`,
+      sums: pins(ARM, X64),
+    });
     try {
       const r = await runWrapper(box, server.port!);
-      expect(r.result).toEqual({ version: "v1.2.3", exitCode: 1 });
+      expect(r.result).toEqual({ version: 'v1.2.3', exitCode: 1 });
       expect(r.lockHeld).toBe(false);
     } finally {
       server.stop(true);
     }
   }, 30_000);
 
-  test("compatibility: an older install.sh (no pin check) runs exactly as before and its exit code is recorded", async () => {
-    const box = sandbox("new");
-    const argsFile = join(box.home, "args");
-    const { server } = serve({ script: `${SCRIPT_HEAD}printf '%s\\n' "$@" > "${argsFile}"\nexit 7\n`, sums: pins(ARM, X64) });
+  test('compatibility: an older install.sh (no pin check) runs exactly as before and its exit code is recorded', async () => {
+    const box = sandbox('new');
+    const argsFile = join(box.home, 'args');
+    const { server } = serve({
+      script: `${SCRIPT_HEAD}printf '%s\\n' "$@" > "${argsFile}"\nexit 7\n`,
+      sums: pins(ARM, X64),
+    });
     try {
       const r = await runWrapper(box, server.port!);
-      expect(readFileSync(argsFile, "utf-8").trim().split("\n")).toEqual(["--version", "v1.2.3", "--non-interactive", "--skip-skills"]);
-      expect(r.result).toEqual({ version: "v1.2.3", exitCode: 7 });
-      expect(r.out).toContain("does not check the pinned checksum yet");
+      expect(readFileSync(argsFile, 'utf-8').trim().split('\n')).toEqual([
+        '--version',
+        'v1.2.3',
+        '--non-interactive',
+        '--skip-skills',
+      ]);
+      expect(r.result).toEqual({ version: 'v1.2.3', exitCode: 7 });
+      expect(r.out).toContain('does not check the pinned checksum yet');
       expect(r.lockHeld).toBe(false);
     } finally {
       server.stop(true);
     }
   }, 30_000);
 
-  test("Ctrl-C mid-install: 130 recorded, lock released, the staged copy removed", async () => {
-    const box = sandbox("new");
+  test('Ctrl-C mid-install: 130 recorded, lock released, the staged copy removed', async () => {
+    const box = sandbox('new');
     // `exec`, as in auto-update.test.ts: a group SIGINT never lands on a child
     // between fork and exec, which would leave the sleep holding stdout.
-    const { server } = serve({ script: `${SCRIPT_HEAD}echo "fake installer started"\nexec sleep 30\n`, sums: pins(ARM, X64) });
+    const { server } = serve({
+      script: `${SCRIPT_HEAD}echo "fake installer started"\nexec sleep 30\n`,
+      sums: pins(ARM, X64),
+    });
     try {
       const { paths, env } = wrapperEnv(box, server.port!);
-      writeFileSync(paths.lock, "1");
-      const { file, args } = installerCommand("linux", []);
-      const child = spawn(file, args, { detached: true, stdio: ["ignore", "pipe", "pipe"], env });
-      let out = "";
-      child.stdout!.on("data", (c) => (out += c));
-      const exited = new Promise<number | null>((r) => child.on("close", (code) => r(code)));
+      writeFileSync(paths.lock, '1');
+      const { file, args } = installerCommand('linux', []);
+      const child = spawn(file, args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env });
+      let out = '';
+      child.stdout!.on('data', (c) => (out += c));
+      const exited = new Promise<number | null>((r) => child.on('close', (code) => r(code)));
       const deadline = Date.now() + 20_000;
-      while (!out.includes("fake installer started") && Date.now() < deadline) await Bun.sleep(20);
+      while (!out.includes('fake installer started') && Date.now() < deadline) await Bun.sleep(20);
       expect(staged(box.tmp)).toHaveLength(1);
-      process.kill(-child.pid!, "SIGINT");
+      process.kill(-child.pid!, 'SIGINT');
       expect(await exited).toBe(130);
       expect(existsSync(paths.lock)).toBe(false);
-      expect(JSON.parse(readFileSync(paths.result, "utf-8"))).toEqual({ version: "v1.2.3", exitCode: 130 });
+      expect(JSON.parse(readFileSync(paths.result, 'utf-8'))).toEqual({
+        version: 'v1.2.3',
+        exitCode: 130,
+      });
       expect(staged(box.tmp)).toEqual([]);
     } finally {
       server.stop(true);
@@ -563,26 +746,29 @@ describe.skipIf(process.platform === "win32")("POSIX update wrapper (safe update
   // The wrapper removes the dir `update-prepare` printed: it must only ever
   // remove a plannotator-update-* path, whatever that output is.
   for (const [name, printed] of [
-    ["the temp root itself", "$TMPDIR"],
-    ["a dir below one named plannotator-update-*", "$TMPDIR/plannotator-update-x/inner"],
-    ["a path without the prefix", "$HOME"],
-    ["two lines", "$TMPDIR/plannotator-update-x\n$HOME"],
-    ["a relative path", "plannotator-update-x"],
+    ['the temp root itself', '$TMPDIR'],
+    ['a dir below one named plannotator-update-*', '$TMPDIR/plannotator-update-x/inner'],
+    ['a path without the prefix', '$HOME'],
+    ['two lines', '$TMPDIR/plannotator-update-x\n$HOME'],
+    ['a relative path', 'plannotator-update-x'],
   ] as const) {
     test(`a prepare step that prints ${name} runs nothing and removes nothing`, async () => {
-      const box = sandbox("new");
-      const keep = join(box.home, "keep-me");
-      writeFileSync(keep, "x");
-      writeFileSync(join(box.tmp, "keep-me"), "x");
-      mkdirSync(join(box.tmp, "plannotator-update-x", "inner"), { recursive: true });
-      writeFileSync(join(box.tmp, "plannotator-update-x", "inner", "install.sh"), "x");
-      const fakePrepare = join(box.stub, "fake-prepare");
+      const box = sandbox('new');
+      const keep = join(box.home, 'keep-me');
+      writeFileSync(keep, 'x');
+      writeFileSync(join(box.tmp, 'keep-me'), 'x');
+      mkdirSync(join(box.tmp, 'plannotator-update-x', 'inner'), { recursive: true });
+      writeFileSync(join(box.tmp, 'plannotator-update-x', 'inner', 'install.sh'), 'x');
+      const fakePrepare = join(box.stub, 'fake-prepare');
       writeFileSync(fakePrepare, `#!/bin/sh\nprintf '%s\\n' "${printed}"\n`, { mode: 0o755 });
-      const r = await runWrapper(box, 9, { PLANNOTATOR_UPDATE_BINARY: fakePrepare, PLANNOTATOR_UPDATE_ENTRY: "" });
+      const r = await runWrapper(box, 9, {
+        PLANNOTATOR_UPDATE_BINARY: fakePrepare,
+        PLANNOTATOR_UPDATE_ENTRY: '',
+      });
       expect(r.result?.exitCode).toBe(UPDATE_PREPARE_FAILED);
       expect(existsSync(keep)).toBe(true);
-      expect(existsSync(join(box.tmp, "keep-me"))).toBe(true);
-      expect(existsSync(join(box.tmp, "plannotator-update-x", "inner", "install.sh"))).toBe(true);
+      expect(existsSync(join(box.tmp, 'keep-me'))).toBe(true);
+      expect(existsSync(join(box.tmp, 'plannotator-update-x', 'inner', 'install.sh'))).toBe(true);
       expect(r.lockHeld).toBe(false);
     }, 30_000);
   }
@@ -596,10 +782,10 @@ describe.skipIf(process.platform === "win32")("POSIX update wrapper (safe update
 // computer's. A stand-in serves the release over HTTPS with a certificate from
 // a private root, made per test run.
 
-describe.skipIf(process.platform === "win32")("certificate errors", () => {
+describe.skipIf(process.platform === 'win32')('certificate errors', () => {
   let tlsFiles: SelfSignedTls;
   beforeEach(() => {
-    const dir = join(root, "certs");
+    const dir = join(root, 'certs');
     mkdirSync(dir);
     tlsFiles = makeSelfSignedTls(dir);
   });
@@ -607,7 +793,7 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
   function serveHttps(release: Release) {
     const plain = serve(release);
     const server = Bun.serve({
-      hostname: "127.0.0.1",
+      hostname: '127.0.0.1',
       port: 0,
       tls: { cert: tlsFiles.cert, key: tlsFiles.key },
       fetch: (req) => fetch(`http://127.0.0.1:${plain.server.port}${new URL(req.url).pathname}`),
@@ -626,11 +812,14 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
   }
 
   test("this computer's store trusts the network's root: the retry downloads the same release", async () => {
-    const site = serveHttps({ script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\n`, sums: pins(ARM, X64) });
+    const site = serveHttps({
+      script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\n`,
+      sums: pins(ARM, X64),
+    });
     let asked = 0;
     try {
       const r = await prepareUpdate({
-        version: "1.2.3",
+        version: '1.2.3',
         platform: process.platform,
         env: site.env,
         tmpRoot: root,
@@ -638,7 +827,10 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
       });
       expect(r.ok).toBe(true);
       if (!r.ok) return;
-      expect(r.expected.split(" ").toSorted()).toEqual([`plannotator-${OS}-arm64=${ARM}`, `plannotator-${OS}-x64=${X64}`]);
+      expect(r.expected.split(' ').toSorted()).toEqual([
+        `plannotator-${OS}-arm64=${ARM}`,
+        `plannotator-${OS}-x64=${X64}`,
+      ]);
       // The store is read once for all three downloads.
       expect(asked).toBe(1);
     } finally {
@@ -646,16 +838,32 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
     }
   });
 
-  test("nothing trusts it: a failed download marked untrusted, with the NODE_EXTRA_CA_CERTS hint, nothing staged", async () => {
-    const site = serveHttps({ script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\n`, sums: pins(ARM, X64) });
+  test('nothing trusts it: a failed download marked untrusted, with the NODE_EXTRA_CA_CERTS hint, nothing staged', async () => {
+    const site = serveHttps({
+      script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\n`,
+      sums: pins(ARM, X64),
+    });
     try {
-      const r = await prepareUpdate({ version: "1.2.3", platform: process.platform, env: site.env, tmpRoot: root, systemCa: () => [...tls.rootCertificates] });
-      expect(r).toMatchObject({ ok: false, tls: "untrusted" });
-      let err = "";
-      const code = await runUpdatePrepareCommand(["1.2.3"], { platform: process.platform, env: site.env, tmpRoot: root, systemCa: () => null, out: () => {}, err: (t) => (err += t) });
+      const r = await prepareUpdate({
+        version: '1.2.3',
+        platform: process.platform,
+        env: site.env,
+        tmpRoot: root,
+        systemCa: () => [...tls.rootCertificates],
+      });
+      expect(r).toMatchObject({ ok: false, tls: 'untrusted' });
+      let err = '';
+      const code = await runUpdatePrepareCommand(['1.2.3'], {
+        platform: process.platform,
+        env: site.env,
+        tmpRoot: root,
+        systemCa: () => null,
+        out: () => {},
+        err: (t) => (err += t),
+      });
       expect(code).toBe(UPDATE_PREPARE_FAILED);
-      expect(tlsFailureIn(err)).toBe("untrusted");
-      expect(err).toContain("NODE_EXTRA_CA_CERTS=/path/to/its-root.pem plannotator update");
+      expect(tlsFailureIn(err)).toBe('untrusted');
+      expect(err).toContain('NODE_EXTRA_CA_CERTS=/path/to/its-root.pem plannotator update');
       expect(staged()).toEqual([]);
     } finally {
       site.stop();
@@ -664,10 +872,10 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
 
   test("a revoked chain (Bun's blocked eMudhra keys) is never retried with other roots", async () => {
     let asked = 0;
-    const revoked = Object.assign(new Error("certificate revoked"), { code: "CERT_REVOKED" });
-    let err = "";
-    const code = await runUpdatePrepareCommand(["1.2.3"], {
-      platform: "linux",
+    const revoked = Object.assign(new Error('certificate revoked'), { code: 'CERT_REVOKED' });
+    let err = '';
+    const code = await runUpdatePrepareCommand(['1.2.3'], {
+      platform: 'linux',
       env: ENV,
       tmpRoot: root,
       fetchImpl: fakeFetch(() => Promise.reject(revoked)),
@@ -677,17 +885,21 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
     });
     expect(code).toBe(UPDATE_PREPARE_FAILED);
     expect(asked).toBe(0);
-    expect(tlsFailureIn(err)).toBe("revoked");
+    expect(tlsFailureIn(err)).toBe('revoked');
   });
 
-  test("an error that is not about certificates is not retried", async () => {
+  test('an error that is not about certificates is not retried', async () => {
     let asked = 0;
     const r = await prepareUpdate({
-      version: "1.2.3",
-      platform: "linux",
+      version: '1.2.3',
+      platform: 'linux',
       env: ENV,
       tmpRoot: root,
-      fetchImpl: fakeFetch(() => Promise.reject(Object.assign(new Error("Unable to connect"), { code: "ConnectionRefused" }))),
+      fetchImpl: fakeFetch(() =>
+        Promise.reject(
+          Object.assign(new Error('Unable to connect'), { code: 'ConnectionRefused' }),
+        ),
+      ),
       systemCa: () => (asked++, [tlsFiles.caPem]),
     });
     expect(r).toMatchObject({ ok: false });
@@ -696,14 +908,21 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
   });
 
   test("the retry never takes emSign ECC Root CA - G3 back from this computer's store", () => {
-    const store = (system: string[]) => (kind: string) => (kind === "system" ? system : [...tls.rootCertificates]);
+    const store = (system: string[]) => (kind: string) =>
+      kind === 'system' ? system : [...tls.rootCertificates];
     expect(systemTrustedCa(store([EMSIGN_ECC_G3_PEM]), {})).toBeNull();
     const roots = systemTrustedCa(store([EMSIGN_ECC_G3_PEM, tlsFiles.caPem]), {})!;
     expect(roots).toContain(tlsFiles.caPem);
-    expect(roots.some((pem) => new X509Certificate(pem).fingerprint256 === new X509Certificate(EMSIGN_ECC_G3_PEM).fingerprint256)).toBe(false);
+    expect(
+      roots.some(
+        (pem) =>
+          new X509Certificate(pem).fingerprint256 ===
+          new X509Certificate(EMSIGN_ECC_G3_PEM).fingerprint256,
+      ),
+    ).toBe(false);
     expect(systemTrustedCa(store([]), {})).toBeNull();
     // Nor from what only curl reads.
-    const g3File = join(root, "g3.pem");
+    const g3File = join(root, 'g3.pem');
     writeFileSync(g3File, EMSIGN_ECC_G3_PEM);
     expect(systemTrustedCa(store([]), { CURL_CA_BUNDLE: g3File })).toBeNull();
   });
@@ -711,16 +930,20 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
   // The NODE_EXTRA_CA_CERTS hint must be complete: Plannotator's fetch trusts
   // that root, so install.sh's curl (which downloads the binary) must too,
   // without losing any root it trusted before.
-  test("NODE_EXTRA_CA_CERTS: a curl bundle of every root curl had plus that one, never G3; nothing without it", () => {
-    const store = (kind: string) => (kind === "system" ? [] : [...tls.rootCertificates]);
+  test('NODE_EXTRA_CA_CERTS: a curl bundle of every root curl had plus that one, never G3; nothing without it', () => {
+    const store = (kind: string) => (kind === 'system' ? [] : [...tls.rootCertificates]);
     expect(curlBundleWithExtraCa({}, store)).toBeNull();
-    expect(curlBundleWithExtraCa({ NODE_EXTRA_CA_CERTS: join(root, "missing.pem") }, store)).toBeNull();
+    expect(
+      curlBundleWithExtraCa({ NODE_EXTRA_CA_CERTS: join(root, 'missing.pem') }, store),
+    ).toBeNull();
     const bundle = curlBundleWithExtraCa({ NODE_EXTRA_CA_CERTS: tlsFiles.caFile }, store)!;
     expect(bundle).toContain(tlsFiles.caPem.trim());
     for (const pem of tls.rootCertificates) expect(bundle).toContain(pem.trim());
-    const withG3 = join(root, "extra-with-g3.pem");
+    const withG3 = join(root, 'extra-with-g3.pem');
     writeFileSync(withG3, `${EMSIGN_ECC_G3_PEM}\n${tlsFiles.caPem}`);
-    const filtered = curlBundleWithExtraCa({ NODE_EXTRA_CA_CERTS: withG3 }, (kind) => (kind === "system" ? [EMSIGN_ECC_G3_PEM] : [...tls.rootCertificates]))!;
+    const filtered = curlBundleWithExtraCa({ NODE_EXTRA_CA_CERTS: withG3 }, (kind) =>
+      kind === 'system' ? [EMSIGN_ECC_G3_PEM] : [...tls.rootCertificates],
+    )!;
     const g3 = new X509Certificate(EMSIGN_ECC_G3_PEM).fingerprint256;
     const pems = filtered.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g)!;
     expect(pems.some((pem) => new X509Certificate(pem).fingerprint256 === g3)).toBe(false);
@@ -728,24 +951,38 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
   });
 
   test("end to end: following the hint, install.sh's own curl reaches the inspected host too; without it curl is untouched", async () => {
-    const box = sandbox("new");
-    const site = serveHttps({ script: "", sums: pins(ARM, X64) });
+    const box = sandbox('new');
+    const site = serveHttps({ script: '', sums: pins(ARM, X64) });
     // The served install.sh does what the real one does next: curl over the same network.
     const script = `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\nprintf '%s' "\${CURL_CA_BUNDLE-unset}" > "$HOME/ca-env"\n/usr/bin/curl -fsS -o /dev/null "https://127.0.0.1:${site.port}/dl/v1.2.3/${NATIVE}.sha256"\n`;
-    const scriptServer = Bun.serve({ hostname: "127.0.0.1", port: 0, tls: { cert: tlsFiles.cert, key: tlsFiles.key }, fetch: () => new Response(script) });
-    const env = { ...site.env, PLANNOTATOR_INSTALL_SCRIPT_URL: `https://127.0.0.1:${scriptServer.port}/install.sh` };
+    const scriptServer = Bun.serve({
+      hostname: '127.0.0.1',
+      port: 0,
+      tls: { cert: tlsFiles.cert, key: tlsFiles.key },
+      fetch: () => new Response(script),
+    });
+    const env = {
+      ...site.env,
+      PLANNOTATOR_INSTALL_SCRIPT_URL: `https://127.0.0.1:${scriptServer.port}/install.sh`,
+    };
     try {
-      const through = await runWrapper(box, site.port, { ...env, NODE_EXTRA_CA_CERTS: tlsFiles.caFile });
-      expect(through.result, through.out).toEqual({ version: "v1.2.3", exitCode: 0 });
-      expect(readFileSync(join(box.home, "ca-env"), "utf-8")).toEndWith("/curl-ca-bundle.pem");
+      const through = await runWrapper(box, site.port, {
+        ...env,
+        NODE_EXTRA_CA_CERTS: tlsFiles.caFile,
+      });
+      expect(through.result, through.out).toEqual({ version: 'v1.2.3', exitCode: 0 });
+      expect(readFileSync(join(box.home, 'ca-env'), 'utf-8')).toEndWith('/curl-ca-bundle.pem');
       expect(staged(box.tmp)).toEqual([]);
 
       // Nothing set: the wrapper never touches curl's trust.
-      const plain = serve({ script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\nprintf '%s' "\${CURL_CA_BUNDLE-unset}" > "$HOME/ca-env"\n`, sums: pins(ARM, X64) });
+      const plain = serve({
+        script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\nprintf '%s' "\${CURL_CA_BUNDLE-unset}" > "$HOME/ca-env"\n`,
+        sums: pins(ARM, X64),
+      });
       try {
         const r = await runWrapper(box, plain.server.port!);
-        expect(r.result).toEqual({ version: "v1.2.3", exitCode: 0 });
-        expect(readFileSync(join(box.home, "ca-env"), "utf-8")).toBe("unset");
+        expect(r.result).toEqual({ version: 'v1.2.3', exitCode: 0 });
+        expect(readFileSync(join(box.home, 'ca-env'), 'utf-8')).toBe('unset');
       } finally {
         plain.server.stop(true);
       }
@@ -758,55 +995,72 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
   // On main, curl also read $CURL_CA_BUNDLE and `cacert` / `capath` in
   // ~/.curlrc: a company root only there must still get the update through.
   // Every test here gives its own HOME; the real ~/.curlrc is never read.
-  describe("a root only curl read", () => {
+  describe('a root only curl read', () => {
     const pem = () => tlsFiles.caPem.trim();
     const home = () => {
-      const h = join(root, "home-curl");
+      const h = join(root, 'home-curl');
       mkdirSync(h, { recursive: true });
       return h;
     };
 
-    test("$CURL_CA_BUNDLE: read; missing, a directory or oversized: skipped without a word", () => {
+    test('$CURL_CA_BUNDLE: read; missing, a directory or oversized: skipped without a word', () => {
       expect(curlCaCertificates({ CURL_CA_BUNDLE: tlsFiles.caFile })).toEqual([pem()]);
-      expect(curlCaCertificates({ CURL_CA_BUNDLE: join(root, "missing.pem") })).toEqual([]);
+      expect(curlCaCertificates({ CURL_CA_BUNDLE: join(root, 'missing.pem') })).toEqual([]);
       expect(curlCaCertificates({ CURL_CA_BUNDLE: root })).toEqual([]);
-      const big = join(root, "big.pem");
-      writeFileSync(big, `${tlsFiles.caPem}${"#".repeat(5 * 1024 * 1024)}\n`);
+      const big = join(root, 'big.pem');
+      writeFileSync(big, `${tlsFiles.caPem}${'#'.repeat(5 * 1024 * 1024)}\n`);
       expect(curlCaCertificates({ CURL_CA_BUNDLE: big })).toEqual([]);
     });
 
     test("~/.curlrc cacert and capath, in curl's spellings; relative paths and other options ignored", () => {
       const h = home();
-      const dir = join(root, "capath");
+      const dir = join(root, 'capath');
       mkdirSync(dir);
-      writeFileSync(join(dir, "corp.pem"), tlsFiles.caPem);
-      writeFileSync(join(dir, "README"), "not a certificate\n");
-      writeFileSync(join(h, ".curlrc"), `# company\nsilent\ncacert = "${tlsFiles.caFile}"\n--capath ${dir}\ncacert: relative.pem\n`);
+      writeFileSync(join(dir, 'corp.pem'), tlsFiles.caPem);
+      writeFileSync(join(dir, 'README'), 'not a certificate\n');
+      writeFileSync(
+        join(h, '.curlrc'),
+        `# company\nsilent\ncacert = "${tlsFiles.caFile}"\n--capath ${dir}\ncacert: relative.pem\n`,
+      );
       expect(curlCaCertificates({ HOME: h })).toEqual([pem(), pem()]);
-      writeFileSync(join(h, ".curlrc"), `cacert=~/certs/ca.pem\n`);
-      mkdirSync(join(h, "certs"));
-      writeFileSync(join(h, "certs", "ca.pem"), tlsFiles.caPem);
+      writeFileSync(join(h, '.curlrc'), `cacert=~/certs/ca.pem\n`);
+      mkdirSync(join(h, 'certs'));
+      writeFileSync(join(h, 'certs', 'ca.pem'), tlsFiles.caPem);
       expect(curlCaCertificates({ HOME: h })).toEqual([pem()]);
       // curl reads the first .curlrc that exists: $CURL_HOME before $HOME.
-      const curlHome = join(root, "curl-home");
+      const curlHome = join(root, 'curl-home');
       mkdirSync(curlHome);
-      writeFileSync(join(curlHome, ".curlrc"), "verbose\n");
+      writeFileSync(join(curlHome, '.curlrc'), 'verbose\n');
       expect(curlCaCertificates({ HOME: h, CURL_HOME: curlHome })).toEqual([]);
       // An unreadable or missing one: nothing, no error.
-      expect(curlCaCertificates({ HOME: join(root, "no-such-home") })).toEqual([]);
+      expect(curlCaCertificates({ HOME: join(root, 'no-such-home') })).toEqual([]);
     });
 
     for (const [name, setup] of [
-      ["$CURL_CA_BUNDLE", (h: string) => ({ HOME: h, CURL_CA_BUNDLE: tlsFiles.caFile })],
-      ["cacert in ~/.curlrc", (h: string) => (writeFileSync(join(h, ".curlrc"), `cacert ${tlsFiles.caFile}\n`), { HOME: h })],
+      ['$CURL_CA_BUNDLE', (h: string) => ({ HOME: h, CURL_CA_BUNDLE: tlsFiles.caFile })],
+      [
+        'cacert in ~/.curlrc',
+        (h: string) => (
+          writeFileSync(join(h, '.curlrc'), `cacert ${tlsFiles.caFile}\n`),
+          { HOME: h }
+        ),
+      ],
     ] as const) {
       test(`the retry downloads the release when the network's root is only in ${name}`, async () => {
-        const site = serveHttps({ script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\n`, sums: pins(ARM, X64) });
+        const site = serveHttps({
+          script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\n`,
+          sums: pins(ARM, X64),
+        });
         try {
           const env = { ...site.env, ...setup(home()) };
           // The default retry roots: this computer's store (read-only) plus what curl read.
-          const r = await prepareUpdate({ version: "1.2.3", platform: process.platform, env, tmpRoot: root });
-          expect(r.ok, r.ok ? "" : r.error).toBe(true);
+          const r = await prepareUpdate({
+            version: '1.2.3',
+            platform: process.platform,
+            env,
+            tmpRoot: root,
+          });
+          expect(r.ok, r.ok ? '' : r.error).toBe(true);
         } finally {
           site.stop();
         }
@@ -814,21 +1068,27 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
     }
   });
 
-  test("end to end through the wrapper and the real install.sh: refused without the root, installed with NODE_EXTRA_CA_CERTS", async () => {
-    const binary = "#!/bin/sh\necho plannotator-new\n";
+  test('end to end through the wrapper and the real install.sh: refused without the root, installed with NODE_EXTRA_CA_CERTS', async () => {
+    const binary = '#!/bin/sh\necho plannotator-new\n';
     const box = sandbox(binary);
-    const site = serveHttps({ script: readFileSync(INSTALL_SH, "utf-8"), sums: pins(sha(binary), sha(binary)) });
+    const site = serveHttps({
+      script: readFileSync(INSTALL_SH, 'utf-8'),
+      sums: pins(sha(binary), sha(binary)),
+    });
     try {
       const refused = await runWrapper(box, site.port, site.env);
-      expect(refused.result).toEqual({ version: "v1.2.3", exitCode: UPDATE_PREPARE_FAILED });
-      expect(tlsFailureIn(refused.out)).toBe("untrusted");
-      expect(readFileSync(box.installed, "utf-8")).toContain("plannotator-old");
+      expect(refused.result).toEqual({ version: 'v1.2.3', exitCode: UPDATE_PREPARE_FAILED });
+      expect(tlsFailureIn(refused.out)).toBe('untrusted');
+      expect(readFileSync(box.installed, 'utf-8')).toContain('plannotator-old');
       expect(refused.lockHeld).toBe(false);
 
-      const through = await runWrapper(box, site.port, { ...site.env, NODE_EXTRA_CA_CERTS: tlsFiles.caFile });
-      expect(through.result).toEqual({ version: "v1.2.3", exitCode: 0 });
-      expect(through.out).toContain("Checksum matches the one Plannotator fetched for v1.2.3.");
-      expect(readFileSync(box.installed, "utf-8")).toBe(binary);
+      const through = await runWrapper(box, site.port, {
+        ...site.env,
+        NODE_EXTRA_CA_CERTS: tlsFiles.caFile,
+      });
+      expect(through.result).toEqual({ version: 'v1.2.3', exitCode: 0 });
+      expect(through.out).toContain('Checksum matches the one Plannotator fetched for v1.2.3.');
+      expect(readFileSync(box.installed, 'utf-8')).toBe(binary);
     } finally {
       site.stop();
     }
@@ -837,28 +1097,34 @@ describe.skipIf(process.platform === "win32")("certificate errors", () => {
 
 describe("update.log: the last run's TLS failure", () => {
   const END = (code: number) => `[2026-10-27T00:00:00Z] update: install.sh exited ${code}\n`;
-  test("only the last finished run counts", () => {
-    const log = join(root, "update.log");
-    writeFileSync(log, `${UPDATE_TLS_HINT.untrusted}\n${END(75)}update: could not download the update (offline)\n${END(75)}`);
+  test('only the last finished run counts', () => {
+    const log = join(root, 'update.log');
+    writeFileSync(
+      log,
+      `${UPDATE_TLS_HINT.untrusted}\n${END(75)}update: could not download the update (offline)\n${END(75)}`,
+    );
     expect(lastRunTlsFailure(log)).toBeNull();
     writeFileSync(log, `${END(0)}update: x\n${UPDATE_TLS_HINT.revoked}\n${END(75)}`);
-    expect(lastRunTlsFailure(log)).toBe("revoked");
+    expect(lastRunTlsFailure(log)).toBe('revoked');
     writeFileSync(log, `${UPDATE_TLS_HINT.untrusted}\n${END(75)}`);
-    expect(lastRunTlsFailure(log)).toBe("untrusted");
-    expect(lastRunTlsFailure(join(root, "missing.log"))).toBeNull();
+    expect(lastRunTlsFailure(log)).toBe('untrusted');
+    expect(lastRunTlsFailure(join(root, 'missing.log'))).toBeNull();
   });
 });
 
 // ─────────────── A relative TMPDIR ───────────────
 
-describe.skipIf(process.platform === "win32")("a relative TMPDIR", () => {
-  test("the staged dir is still absolute, so the wrapper uses it and the update runs", async () => {
-    const box = sandbox("new");
-    const marker = join(box.home, "script-ran");
-    const { server } = serve({ script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\ntouch "${marker}"\n`, sums: pins(ARM, X64) });
+describe.skipIf(process.platform === 'win32')('a relative TMPDIR', () => {
+  test('the staged dir is still absolute, so the wrapper uses it and the update runs', async () => {
+    const box = sandbox('new');
+    const marker = join(box.home, 'script-ran');
+    const { server } = serve({
+      script: `${SCRIPT_HEAD}# PLANNOTATOR_EXPECTED_SHA256\ntouch "${marker}"\n`,
+      sums: pins(ARM, X64),
+    });
     try {
       const r = await runWrapper(box, server.port!, { TMPDIR: relative(process.cwd(), box.tmp) });
-      expect(r.result).toEqual({ version: "v1.2.3", exitCode: 0 });
+      expect(r.result).toEqual({ version: 'v1.2.3', exitCode: 0 });
       expect(existsSync(marker)).toBe(true);
       expect(staged(box.tmp)).toEqual([]);
     } finally {
@@ -866,8 +1132,15 @@ describe.skipIf(process.platform === "win32")("a relative TMPDIR", () => {
     }
   }, 30_000);
 
-  test("prepareUpdate resolves a relative temp root", async () => {
-    const r = await prepareUpdate({ version: "1.2.3", platform: "linux", arch: "arm64", env: ENV, tmpRoot: relative(process.cwd(), root), fetchImpl: fakeFetch(genuine) });
+  test('prepareUpdate resolves a relative temp root', async () => {
+    const r = await prepareUpdate({
+      version: '1.2.3',
+      platform: 'linux',
+      arch: 'arm64',
+      env: ENV,
+      tmpRoot: relative(process.cwd(), root),
+      fetchImpl: fakeFetch(genuine),
+    });
     expect(r.ok && isAbsolute(r.dir)).toBe(true);
   });
 });
@@ -879,13 +1152,16 @@ describe.skipIf(process.platform === "win32")("a relative TMPDIR", () => {
 // fails (75) without its own. A shipped binary can't be changed, so the
 // release workflow must keep publishing exactly these names.
 
-test("release.yml publishes a .sha256 for every name update-prepare asks for", () => {
-  const workflow = readFileSync(resolve(import.meta.dir, "../../.github/workflows/release.yml"), "utf-8");
-  for (const name of [...candidateAssets("darwin"), ...candidateAssets("linux")]) {
+test('release.yml publishes a .sha256 for every name update-prepare asks for', () => {
+  const workflow = readFileSync(
+    resolve(import.meta.dir, '../../.github/workflows/release.yml'),
+    'utf-8',
+  );
+  for (const name of [...candidateAssets('darwin'), ...candidateAssets('linux')]) {
     expect(workflow).toContain(`--outfile ${name}\n`);
     expect(workflow).toContain(`sha256sum ${name} > ${name}.sha256\n`);
   }
   // Uploaded with the binaries, and every artifact goes into the release.
   expect(workflow).toMatch(/name: binaries\n\s+path: \|\n\s+plannotator-\*\n/);
-  expect(workflow).toContain("files: artifacts/*\n");
+  expect(workflow).toContain('files: artifacts/*\n');
 });

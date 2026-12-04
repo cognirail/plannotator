@@ -10,7 +10,7 @@ let latestCodeViewProps: Record<string, unknown>[] = [];
 function FakeDiffRenderer(props: Record<string, unknown>) {
   latestCodeViewProps.push(props);
   const files = props.files as DiffFile[];
-  return <div data-testid="file-code-view" data-file={files[0]?.path} />;
+  return <div data-testid='file-code-view' data-file={files[0]?.path} />;
 }
 import { GuideView, resolveGuideSectionFiles } from './GuideView';
 
@@ -42,7 +42,9 @@ class FakeIntersectionObserver {
   trigger(entries: Array<{ target: Element; isIntersecting: boolean }>) {
     const observedEntries = entries
       .filter(({ target }) => this.observed.has(target))
-      .map(({ target, isIntersecting }) => ({ target, isIntersecting }) as IntersectionObserverEntry);
+      .map(
+        ({ target, isIntersecting }) => ({ target, isIntersecting }) as IntersectionObserverEntry,
+      );
     this.callback(observedEntries, this as unknown as IntersectionObserver);
   }
 }
@@ -51,7 +53,9 @@ function makeGuide(overrides: Partial<CodeGuideData> = {}): CodeGuideData {
   return {
     title: 'Persisted guide',
     intent: 'Test intent.',
-    sections: [{ title: 'Core', overview: 'The heart.', diffs: [{ file: 'a.ts', summary: 'Changes A.' }] }],
+    sections: [
+      { title: 'Core', overview: 'The heart.', diffs: [{ file: 'a.ts', summary: 'Changes A.' }] },
+    ],
     reviewed: [false],
     ...overrides,
   };
@@ -77,10 +81,18 @@ type HostOverrides = {
 
 /** Build a GuideHost value: known host fields map onto the contract, anything else is forwarded to the renderer. */
 function makeState(overrides: HostOverrides = {}): GuideHostValue<Record<string, unknown>> {
-  const { files = [], guideRevealFile = null, onGuideRevealFile, allFilesActiveSearchMatch = null, ...passthrough } = overrides;
+  const {
+    files = [],
+    guideRevealFile = null,
+    onGuideRevealFile,
+    allFilesActiveSearchMatch = null,
+    ...passthrough
+  } = overrides;
   return {
     files,
-    DiffRenderer: FakeDiffRenderer as unknown as GuideHostValue<Record<string, unknown>>['DiffRenderer'],
+    DiffRenderer: FakeDiffRenderer as unknown as GuideHostValue<
+      Record<string, unknown>
+    >['DiffRenderer'],
     // Mirrors the in-app host, which also forwards the active match to the renderer.
     getDiffRendererProps: () => ({ ...passthrough, activeSearchMatch: allFilesActiveSearchMatch }),
     revealFile: guideRevealFile,
@@ -120,10 +132,13 @@ async function renderView(
 ) {
   const Harness = () => {
     const [focusedFile, setFocusedFile] = React.useState<string | null>(null);
-    const handleFocusFile = React.useCallback((path: string) => {
-      setFocusedFile(path);
-      options.onFocusFile?.(path);
-    }, [options.onFocusFile]);
+    const handleFocusFile = React.useCallback(
+      (path: string) => {
+        setFocusedFile(path);
+        options.onFocusFile?.(path);
+      },
+      [options.onFocusFile],
+    );
     return (
       <GuideHostProvider value={options.state ?? makeState()}>
         <GuideView
@@ -167,129 +182,175 @@ describe('resolveGuideSectionFiles', () => {
       reviewed: [false, false],
     });
 
-    const resolved = resolveGuideSectionFiles(guide, [makeFile('a.ts'), makeFile('b.ts'), makeFile('c.ts')]);
+    const resolved = resolveGuideSectionFiles(guide, [
+      makeFile('a.ts'),
+      makeFile('b.ts'),
+      makeFile('c.ts'),
+    ]);
 
-    expect(resolved.sectionFiles.map((files) => files.map((file) => file.path))).toEqual([['b.ts'], ['a.ts']]);
+    expect(resolved.sectionFiles.map((files) => files.map((file) => file.path))).toEqual([
+      ['b.ts'],
+      ['a.ts'],
+    ]);
     expect(resolved.unplacedFiles.map((file) => file.path)).toEqual(['c.ts']);
   });
 });
 
 describe('GuideView persistence affordances (#1112)', () => {
-  test.skipIf(!hasDom)('renders the Saved chip only when persisted, and no outdated hint either way', async () => {
-    await renderView(makeGuide());
-    expect(host!.textContent).not.toContain('Saved');
-    expect(host!.textContent).not.toContain('Generated on a different version');
+  test.skipIf(!hasDom)(
+    'renders the Saved chip only when persisted, and no outdated hint either way',
+    async () => {
+      await renderView(makeGuide());
+      expect(host!.textContent).not.toContain('Saved');
+      expect(host!.textContent).not.toContain('Generated on a different version');
 
-    await renderView(makeGuide({ saved: true }));
-    expect(host!.textContent).toContain('Saved');
-    expect(host!.textContent).not.toContain('Generated on a different version');
-  });
+      await renderView(makeGuide({ saved: true }));
+      expect(host!.textContent).toContain('Saved');
+      expect(host!.textContent).not.toContain('Generated on a different version');
+    },
+  );
 
-  test.skipIf(!hasDom)('renders the outdated hint with a wired Regenerate action when moved', async () => {
-    let regenerated = 0;
-    await renderView(makeGuide({ saved: true, moved: true }), { onRegenerate: () => { regenerated += 1; } });
-    const regenerate = [...host!.querySelectorAll('button')].find((button) => button.textContent === 'Regenerate');
-    expect(regenerate).not.toBeNull();
-    await act(async () => regenerate!.click());
-    expect(regenerated).toBe(1);
-  });
+  test.skipIf(!hasDom)(
+    'renders the outdated hint with a wired Regenerate action when moved',
+    async () => {
+      let regenerated = 0;
+      await renderView(makeGuide({ saved: true, moved: true }), {
+        onRegenerate: () => {
+          regenerated += 1;
+        },
+      });
+      const regenerate = [...host!.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Regenerate',
+      );
+      expect(regenerate).not.toBeNull();
+      await act(async () => regenerate!.click());
+      expect(regenerated).toBe(1);
+    },
+  );
 
   test.skipIf(!hasDom)('moved without a regenerate handler renders no action', async () => {
     await renderView(makeGuide({ saved: true, moved: true }));
-    expect([...host!.querySelectorAll('button')].find((button) => button.textContent === 'Regenerate')).toBeUndefined();
+    expect(
+      [...host!.querySelectorAll('button')].find((button) => button.textContent === 'Regenerate'),
+    ).toBeUndefined();
   });
 });
 
 describe('GuideView section count', () => {
-  test.skipIf(!hasDom)('numbers the cards against the sections the header counts; "Everything else" is unnumbered', async () => {
-    const guide = makeGuide({
-      sections: [
-        { title: 'First', overview: '', diffs: [{ file: 'a.ts' }] },
-        { title: 'Second', overview: '', diffs: [{ file: 'b.ts' }] },
-      ],
-      unplacedFiles: ['c.ts'],
-      reviewed: [false, false],
-    });
-    await renderView(guide, { state: makeState({ files: [makeFile('a.ts'), makeFile('b.ts'), makeFile('c.ts')] }) });
-    const text = host!.textContent ?? '';
-    expect(text).toContain('2 sections');
-    expect(text).toContain('01 / 02');
-    expect(text).toContain('02 / 02');
-    expect(text).not.toContain('/ 03');
-  });
+  test.skipIf(!hasDom)(
+    'numbers the cards against the sections the header counts; "Everything else" is unnumbered',
+    async () => {
+      const guide = makeGuide({
+        sections: [
+          { title: 'First', overview: '', diffs: [{ file: 'a.ts' }] },
+          { title: 'Second', overview: '', diffs: [{ file: 'b.ts' }] },
+        ],
+        unplacedFiles: ['c.ts'],
+        reviewed: [false, false],
+      });
+      await renderView(guide, {
+        state: makeState({ files: [makeFile('a.ts'), makeFile('b.ts'), makeFile('c.ts')] }),
+      });
+      const text = host!.textContent ?? '';
+      expect(text).toContain('2 sections');
+      expect(text).toContain('01 / 02');
+      expect(text).toContain('02 / 02');
+      expect(text).not.toContain('/ 03');
+    },
+  );
 });
 
 describe('GuideView per-file windowing', () => {
-  test.skipIf(!hasDom)('keeps 250 file shells while mounting only a bounded one-file CodeView window', async () => {
-    const files = Array.from({ length: 250 }, (_, index) => makeFile(`src/file-${index}.ts`));
-    const groups = [74, 38, 19, 30, 42, 47];
-    let offset = 0;
-    const sections = groups.map((count, sectionIndex) => {
-      const sectionFiles = files.slice(offset, offset + count);
-      offset += count;
-      return {
-        title: `Chapter ${sectionIndex + 1}`,
-        overview: 'Virtualized chapter.',
-        diffs: sectionFiles.map((file) => ({ file: file.path, summary: `Summary for ${file.path}` })),
-      };
-    });
-    const guide = makeGuide({ sections, reviewed: groups.map(() => false) });
+  test.skipIf(!hasDom)(
+    'keeps 250 file shells while mounting only a bounded one-file CodeView window',
+    async () => {
+      const files = Array.from({ length: 250 }, (_, index) => makeFile(`src/file-${index}.ts`));
+      const groups = [74, 38, 19, 30, 42, 47];
+      let offset = 0;
+      const sections = groups.map((count, sectionIndex) => {
+        const sectionFiles = files.slice(offset, offset + count);
+        offset += count;
+        return {
+          title: `Chapter ${sectionIndex + 1}`,
+          overview: 'Virtualized chapter.',
+          diffs: sectionFiles.map((file) => ({
+            file: file.path,
+            summary: `Summary for ${file.path}`,
+          })),
+        };
+      });
+      const guide = makeGuide({ sections, reviewed: groups.map(() => false) });
 
-    await renderView(guide, { state: makeState({ files }) });
+      await renderView(guide, { state: makeState({ files }) });
 
-    expect(host!.querySelectorAll('[data-guide-file-shell]')).toHaveLength(250);
-    const mounted = host!.querySelectorAll('[data-testid="file-code-view"]');
-    expect(mounted.length).toBeGreaterThan(0);
-    expect(mounted.length).toBeLessThanOrEqual(8);
-    expect(latestCodeViewProps.every((props) => (props.files as DiffFile[]).length === 1)).toBe(true);
-    expect(host!.querySelectorAll('diffs-container')).toHaveLength(0);
-  });
-
-  test.skipIf(!hasDom)('force-mounts an offscreen file before passing its tokenized reveal target', async () => {
-    const files = Array.from({ length: 20 }, (_, index) => makeFile(`src/file-${index}.ts`));
-    const target = files[19];
-    const guide = makeGuide({
-      sections: [{
-        title: 'Large chapter',
-        overview: '',
-        diffs: files.map((file) => ({ file: file.path })),
-      }],
-      reviewed: [false],
-    });
-
-    await renderView(guide, {
-      state: makeState({ files, guideRevealFile: { path: target.path, token: 7 } }),
-    });
-
-    const targeted = latestCodeViewProps.find(
-      (props) => (props.files as DiffFile[])[0]?.path === target.path && props.fileScrollTarget != null,
-    );
-    expect(targeted?.fileScrollTarget).toEqual({ filePath: target.path, token: 7 });
-    expect(host!.querySelectorAll('[data-testid="file-code-view"]').length).toBeLessThanOrEqual(8);
-  });
-
-  test.skipIf(!hasDom)('a reviewed chapter stays collapsed until navigation reveals it', async () => {
-    const files = [makeFile('a.ts')];
-    const guide = makeGuide({ reviewed: [true] });
-    const baseState = makeState({ files });
-    await renderView(guide, { state: baseState });
-    expect(host!.querySelectorAll('[data-testid="file-code-view"]')).toHaveLength(0);
-
-    await act(async () => {
-      root!.render(
-        <GuideHostProvider value={makeState({ files, guideRevealFile: { path: 'a.ts', token: 1 } })}>
-          <GuideView
-            guide={guide}
-            reviewed={guide.reviewed}
-            onToggleReviewed={() => {}}
-            focusedFile={null}
-            onFocusFile={() => {}}
-          />
-        </GuideHostProvider>,
+      expect(host!.querySelectorAll('[data-guide-file-shell]')).toHaveLength(250);
+      const mounted = host!.querySelectorAll('[data-testid="file-code-view"]');
+      expect(mounted.length).toBeGreaterThan(0);
+      expect(mounted.length).toBeLessThanOrEqual(8);
+      expect(latestCodeViewProps.every((props) => (props.files as DiffFile[]).length === 1)).toBe(
+        true,
       );
-    });
-    expect(host!.querySelectorAll('[data-testid="file-code-view"]')).toHaveLength(1);
-  });
+      expect(host!.querySelectorAll('diffs-container')).toHaveLength(0);
+    },
+  );
+
+  test.skipIf(!hasDom)(
+    'force-mounts an offscreen file before passing its tokenized reveal target',
+    async () => {
+      const files = Array.from({ length: 20 }, (_, index) => makeFile(`src/file-${index}.ts`));
+      const target = files[19];
+      const guide = makeGuide({
+        sections: [
+          {
+            title: 'Large chapter',
+            overview: '',
+            diffs: files.map((file) => ({ file: file.path })),
+          },
+        ],
+        reviewed: [false],
+      });
+
+      await renderView(guide, {
+        state: makeState({ files, guideRevealFile: { path: target.path, token: 7 } }),
+      });
+
+      const targeted = latestCodeViewProps.find(
+        (props) =>
+          (props.files as DiffFile[])[0]?.path === target.path && props.fileScrollTarget != null,
+      );
+      expect(targeted?.fileScrollTarget).toEqual({ filePath: target.path, token: 7 });
+      expect(host!.querySelectorAll('[data-testid="file-code-view"]').length).toBeLessThanOrEqual(
+        8,
+      );
+    },
+  );
+
+  test.skipIf(!hasDom)(
+    'a reviewed chapter stays collapsed until navigation reveals it',
+    async () => {
+      const files = [makeFile('a.ts')];
+      const guide = makeGuide({ reviewed: [true] });
+      const baseState = makeState({ files });
+      await renderView(guide, { state: baseState });
+      expect(host!.querySelectorAll('[data-testid="file-code-view"]')).toHaveLength(0);
+
+      await act(async () => {
+        root!.render(
+          <GuideHostProvider
+            value={makeState({ files, guideRevealFile: { path: 'a.ts', token: 1 } })}>
+            <GuideView
+              guide={guide}
+              reviewed={guide.reviewed}
+              onToggleReviewed={() => {}}
+              focusedFile={null}
+              onFocusFile={() => {}}
+            />
+          </GuideHostProvider>,
+        );
+      });
+      expect(host!.querySelectorAll('[data-testid="file-code-view"]')).toHaveLength(1);
+    },
+  );
 
   test.skipIf(!hasDom)('routes a file chip through the shared reveal channel', async () => {
     const reveals: string[] = [];
@@ -318,11 +379,13 @@ describe('GuideView per-file windowing', () => {
       snippet: 'new',
     };
     const guide = makeGuide({
-      sections: [{
-        title: 'Large chapter',
-        overview: '',
-        diffs: files.map((file) => ({ file: file.path })),
-      }],
+      sections: [
+        {
+          title: 'Large chapter',
+          overview: '',
+          diffs: files.map((file) => ({ file: file.path })),
+        },
+      ],
       reviewed: [false],
     });
 
@@ -335,139 +398,167 @@ describe('GuideView per-file windowing', () => {
       }),
     });
 
-    const targetProps = [...latestCodeViewProps].reverse().find(
-      (props) => (props.files as DiffFile[])[0]?.path === target.path,
-    );
+    const targetProps = [...latestCodeViewProps]
+      .reverse()
+      .find((props) => (props.files as DiffFile[])[0]?.path === target.path);
     expect(targetProps?.fileScrollTarget).toEqual({ filePath: target.path, token: 1 });
     expect(targetProps?.activeSearchMatch).toEqual(match);
     expect(targetProps?.isActive).toBe(true);
   });
 
-  test.skipIf(!hasDom)('updates the fallback window while scrolling without IntersectionObserver', async () => {
-    const originalObserver = globalThis.IntersectionObserver;
-    Object.defineProperty(globalThis, 'IntersectionObserver', { configurable: true, value: undefined });
-
-    try {
-      const files = Array.from({ length: 20 }, (_, index) => makeFile(`src/file-${index}.ts`));
-      const guide = makeGuide({
-        sections: [{
-          title: 'Large chapter',
-          overview: '',
-          diffs: files.map((file) => ({ file: file.path })),
-        }],
-        reviewed: [false],
+  test.skipIf(!hasDom)(
+    'updates the fallback window while scrolling without IntersectionObserver',
+    async () => {
+      const originalObserver = globalThis.IntersectionObserver;
+      Object.defineProperty(globalThis, 'IntersectionObserver', {
+        configurable: true,
+        value: undefined,
       });
-      await renderView(guide, { state: makeState({ files }) });
 
-      const shells = [...host!.querySelectorAll<HTMLElement>('[data-guide-file-shell]')];
-      shells.forEach((shell, index) => {
-        const top = index === 19 ? 100 : 5_000 + index * 100;
-        shell.getBoundingClientRect = () => ({
-          x: 0,
-          y: top,
-          top,
-          right: 800,
-          bottom: top + 80,
-          left: 0,
-          width: 800,
-          height: 80,
-          toJSON: () => ({}),
+      try {
+        const files = Array.from({ length: 20 }, (_, index) => makeFile(`src/file-${index}.ts`));
+        const guide = makeGuide({
+          sections: [
+            {
+              title: 'Large chapter',
+              overview: '',
+              diffs: files.map((file) => ({ file: file.path })),
+            },
+          ],
+          reviewed: [false],
         });
-      });
+        await renderView(guide, { state: makeState({ files }) });
 
-      await act(async () => {
-        window.dispatchEvent(new Event('scroll'));
-        await new Promise((resolve) => setTimeout(resolve, 25));
-      });
+        const shells = [...host!.querySelectorAll<HTMLElement>('[data-guide-file-shell]')];
+        shells.forEach((shell, index) => {
+          const top = index === 19 ? 100 : 5_000 + index * 100;
+          shell.getBoundingClientRect = () => ({
+            x: 0,
+            y: top,
+            top,
+            right: 800,
+            bottom: top + 80,
+            left: 0,
+            width: 800,
+            height: 80,
+            toJSON: () => ({}),
+          });
+        });
 
-      expect(host!.querySelector(`[data-testid="file-code-view"][data-file="${files[19].path}"]`)).not.toBeNull();
-      // Far from the view: no CodeView, count or no count.
-      expect(host!.querySelector(`[data-testid="file-code-view"][data-file="${files[10].path}"]`)).toBeNull();
-    } finally {
+        await act(async () => {
+          window.dispatchEvent(new Event('scroll'));
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        });
+
+        expect(
+          host!.querySelector(`[data-testid="file-code-view"][data-file="${files[19].path}"]`),
+        ).not.toBeNull();
+        // Far from the view: no CodeView, count or no count.
+        expect(
+          host!.querySelector(`[data-testid="file-code-view"][data-file="${files[10].path}"]`),
+        ).toBeNull();
+      } finally {
+        Object.defineProperty(globalThis, 'IntersectionObserver', {
+          configurable: true,
+          value: originalObserver,
+        });
+      }
+    },
+  );
+
+  test.skipIf(!hasDom)(
+    'pins the focused card and restores collapsed state after a real eviction',
+    async () => {
+      const originalObserver = globalThis.IntersectionObserver;
       Object.defineProperty(globalThis, 'IntersectionObserver', {
         configurable: true,
-        value: originalObserver,
-      });
-    }
-  });
-
-  test.skipIf(!hasDom)('pins the focused card and restores collapsed state after a real eviction', async () => {
-    const originalObserver = globalThis.IntersectionObserver;
-    Object.defineProperty(globalThis, 'IntersectionObserver', {
-      configurable: true,
-      value: FakeIntersectionObserver,
-    });
-
-    try {
-      const files = Array.from({ length: 20 }, (_, index) => makeFile(`src/file-${index}.ts`));
-      const guide = makeGuide({
-        sections: [{
-          title: 'Large chapter',
-          overview: '',
-          diffs: files.map((file) => ({ file: file.path })),
-        }],
-        reviewed: [false],
-      });
-      await renderView(guide, { state: makeState({ files }) });
-
-      const observer = FakeIntersectionObserver.latest;
-      expect(observer).not.toBeNull();
-      const shells = [...host!.querySelectorAll<HTMLElement>('[data-guide-file-shell]')];
-      await act(async () => {
-        observer!.trigger(shells.map((target, index) => ({ target, isIntersecting: index < 8 })));
-        await new Promise((resolve) => setTimeout(resolve, 25));
+        value: FakeIntersectionObserver,
       });
 
-      const focusedBefore = host!.querySelector<HTMLElement>(
-        `[data-testid="file-code-view"][data-file="${files[0].path}"]`,
-      );
-      expect(focusedBefore).not.toBeNull();
+      try {
+        const files = Array.from({ length: 20 }, (_, index) => makeFile(`src/file-${index}.ts`));
+        const guide = makeGuide({
+          sections: [
+            {
+              title: 'Large chapter',
+              overview: '',
+              diffs: files.map((file) => ({ file: file.path })),
+            },
+          ],
+          reviewed: [false],
+        });
+        await renderView(guide, { state: makeState({ files }) });
 
-      const fileOneProps = [...latestCodeViewProps].reverse().find(
-        (props) => (props.files as DiffFile[])[0]?.path === files[1].path,
-      );
-      await act(async () => {
-        (fileOneProps!.onFileCollapsedChange as (path: string, collapsed: boolean) => void)(files[1].path, true);
-      });
+        const observer = FakeIntersectionObserver.latest;
+        expect(observer).not.toBeNull();
+        const shells = [...host!.querySelectorAll<HTMLElement>('[data-guide-file-shell]')];
+        await act(async () => {
+          observer!.trigger(shells.map((target, index) => ({ target, isIntersecting: index < 8 })));
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        });
 
-      // Let the old 1.5s force-mount lease expire; only the focus pin may keep
-      // file 0 alive when the observer moves the near window away.
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 1_550));
-      });
-      await act(async () => {
-        observer!.trigger(shells.map((target, index) => ({
-          target,
-          isIntersecting: index >= 8 && index < 16,
-        })));
-        await new Promise((resolve) => setTimeout(resolve, 25));
-      });
+        const focusedBefore = host!.querySelector<HTMLElement>(
+          `[data-testid="file-code-view"][data-file="${files[0].path}"]`,
+        );
+        expect(focusedBefore).not.toBeNull();
 
-      expect(host!.querySelector(`[data-testid="file-code-view"][data-file="${files[0].path}"]`)).toBe(focusedBefore);
-      expect(host!.querySelector(`[data-testid="file-code-view"][data-file="${files[1].path}"]`)).toBeNull();
-      // The eight in the window, and the focused file beside them.
-      expect(host!.querySelectorAll('[data-testid="file-code-view"]').length).toBe(9);
+        const fileOneProps = [...latestCodeViewProps]
+          .reverse()
+          .find((props) => (props.files as DiffFile[])[0]?.path === files[1].path);
+        await act(async () => {
+          (fileOneProps!.onFileCollapsedChange as (path: string, collapsed: boolean) => void)(
+            files[1].path,
+            true,
+          );
+        });
 
-      await act(async () => {
-        observer!.trigger(shells.map((target, index) => ({
-          target,
-          isIntersecting: index === 1 || (index >= 8 && index < 15),
-        })));
-        await new Promise((resolve) => setTimeout(resolve, 25));
-      });
+        // Let the old 1.5s force-mount lease expire; only the focus pin may keep
+        // file 0 alive when the observer moves the near window away.
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 1_550));
+        });
+        await act(async () => {
+          observer!.trigger(
+            shells.map((target, index) => ({
+              target,
+              isIntersecting: index >= 8 && index < 16,
+            })),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        });
 
-      const remountedFileOneProps = [...latestCodeViewProps].reverse().find(
-        (props) => (props.files as DiffFile[])[0]?.path === files[1].path,
-      );
-      expect(remountedFileOneProps?.mountCollapsed).toBe(true);
-    } finally {
-      FakeIntersectionObserver.latest = null;
-      Object.defineProperty(globalThis, 'IntersectionObserver', {
-        configurable: true,
-        value: originalObserver,
-      });
-    }
-  });
+        expect(
+          host!.querySelector(`[data-testid="file-code-view"][data-file="${files[0].path}"]`),
+        ).toBe(focusedBefore);
+        expect(
+          host!.querySelector(`[data-testid="file-code-view"][data-file="${files[1].path}"]`),
+        ).toBeNull();
+        // The eight in the window, and the focused file beside them.
+        expect(host!.querySelectorAll('[data-testid="file-code-view"]').length).toBe(9);
+
+        await act(async () => {
+          observer!.trigger(
+            shells.map((target, index) => ({
+              target,
+              isIntersecting: index === 1 || (index >= 8 && index < 15),
+            })),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        });
+
+        const remountedFileOneProps = [...latestCodeViewProps]
+          .reverse()
+          .find((props) => (props.files as DiffFile[])[0]?.path === files[1].path);
+        expect(remountedFileOneProps?.mountCollapsed).toBe(true);
+      } finally {
+        FakeIntersectionObserver.latest = null;
+        Object.defineProperty(globalThis, 'IntersectionObserver', {
+          configurable: true,
+          value: originalObserver,
+        });
+      }
+    },
+  );
 
   test.skipIf(!hasDom)('only the focused file enables CodeView keyboard handling', async () => {
     const files = [makeFile('a.ts'), makeFile('b.ts')];
@@ -495,34 +586,53 @@ describe('GuideView per-file windowing', () => {
 describe('GuideView global comments', () => {
   // Guards the button leaking into hosts that take no comments (guides.show, the VS Code reader), a read-only
   // review still offering it, and the composer opening anywhere but on the button.
-  test.skipIf(!hasDom)('draws the Global comment button and the list only for a host that passes them', async () => {
-    await renderView(makeGuide());
-    expect(host!.querySelector('[data-guide-global-comment-add]')).toBeNull();
-    expect(host!.querySelector('[data-guide-global-comments]')).toBeNull();
+  test.skipIf(!hasDom)(
+    'draws the Global comment button and the list only for a host that passes them',
+    async () => {
+      await renderView(makeGuide());
+      expect(host!.querySelector('[data-guide-global-comment-add]')).toBeNull();
+      expect(host!.querySelector('[data-guide-global-comments]')).toBeNull();
 
-    const anchors: HTMLElement[] = [];
-    const chosen: string[] = [];
-    await renderView(makeGuide(), {
-      state: {
-        ...makeState(),
-        globalComments: { comments: [{ id: 'g1', text: 'Split it in two.' }], onAdd: (anchor) => anchors.push(anchor), onSelect: (id) => chosen.push(id) },
-      },
-    });
-    const add = host!.querySelector<HTMLButtonElement>('[data-guide-global-comment-add]')!;
-    expect(add.textContent).toBe('Global comment');
-    await act(async () => add.click());
-    expect(anchors).toEqual([add]);
-    const list = host!.querySelector('[data-guide-global-comments]')!;
-    // Under the header, before the first section.
-    expect(list.compareDocumentPosition(host!.querySelector('[data-guide-section]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await act(async () => list.querySelector<HTMLButtonElement>('[data-guide-global-comment="g1"] button')!.click());
-    expect(chosen).toEqual(['g1']);
+      const anchors: HTMLElement[] = [];
+      const chosen: string[] = [];
+      await renderView(makeGuide(), {
+        state: {
+          ...makeState(),
+          globalComments: {
+            comments: [{ id: 'g1', text: 'Split it in two.' }],
+            onAdd: (anchor) => anchors.push(anchor),
+            onSelect: (id) => chosen.push(id),
+          },
+        },
+      });
+      const add = host!.querySelector<HTMLButtonElement>('[data-guide-global-comment-add]')!;
+      expect(add.textContent).toBe('Global comment');
+      await act(async () => add.click());
+      expect(anchors).toEqual([add]);
+      const list = host!.querySelector('[data-guide-global-comments]')!;
+      // Under the header, before the first section.
+      expect(
+        list.compareDocumentPosition(host!.querySelector('[data-guide-section]')!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      await act(async () =>
+        list.querySelector<HTMLButtonElement>('[data-guide-global-comment="g1"] button')!.click(),
+      );
+      expect(chosen).toEqual(['g1']);
 
-    // Read-only: the comments stay, the button goes.
-    await renderView(makeGuide(), { state: { ...makeState(), globalComments: { comments: [{ id: 'g1', text: 'Split it in two.' }] } } });
-    expect(host!.querySelector('[data-guide-global-comment-add]')).toBeNull();
-    expect(host!.querySelector('[data-guide-global-comments]')!.textContent).toContain('Split it in two.');
-  });
+      // Read-only: the comments stay, the button goes.
+      await renderView(makeGuide(), {
+        state: {
+          ...makeState(),
+          globalComments: { comments: [{ id: 'g1', text: 'Split it in two.' }] },
+        },
+      });
+      expect(host!.querySelector('[data-guide-global-comment-add]')).toBeNull();
+      expect(host!.querySelector('[data-guide-global-comments]')!.textContent).toContain(
+        'Split it in two.',
+      );
+    },
+  );
 });
 
 /** A new file of `rows` lines, as git writes it: five header lines before the hunk. */
@@ -537,49 +647,86 @@ function addedFile(path: string, rows: number): DiffFile {
   };
 }
 
-const box = (path: string) => host!.querySelector<HTMLElement>(`[data-guide-file-shell="${path}"] [data-guide-code-view-mounted]`)!;
+const box = (path: string) =>
+  host!.querySelector<HTMLElement>(
+    `[data-guide-file-shell="${path}"] [data-guide-code-view-mounted]`,
+  )!;
 // A fitted, mounted box follows its content: what it holds is a floor. Otherwise a fixed height.
 const boxHeight = (path: string) => box(path).style.minHeight || box(path).style.height;
 
 describe('GuideView threadHeading (the Inbox review, under its top bar)', () => {
   const overview = { overview: { text: 'How the change fits together.' } };
-  const headActions = () => <button data-testid="head-action">Show me</button>;
+  const headActions = () => <button data-testid='head-action'>Show me</button>;
 
   // Guards the seam reaching the hosts that did not ask for it: the review app, guides.show and VS Code draw this path.
-  test.skipIf(!hasDom)('off: the heading, its Overview label and its counts as before, and no head actions', async () => {
-    await renderView(makeGuide(overview), { state: { ...makeState(), renderHeadActions: headActions }, engineLabel: 'Claude Code', sourceLine: 'repo · main' });
-    expect(host!.querySelector('[data-guide-heading]')).toBeNull();
-    expect(host!.querySelector('h1')?.textContent).toBe('Persisted guide');
-    expect(host!.textContent).toContain('1 section');
-    expect(host!.querySelector('[data-guide-overview] h2')?.textContent).toBe('Overview');
-    expect(host!.querySelector('[data-testid="head-action"]')).toBeNull();
-  });
+  test.skipIf(!hasDom)(
+    'off: the heading, its Overview label and its counts as before, and no head actions',
+    async () => {
+      await renderView(makeGuide(overview), {
+        state: { ...makeState(), renderHeadActions: headActions },
+        engineLabel: 'Claude Code',
+        sourceLine: 'repo · main',
+      });
+      expect(host!.querySelector('[data-guide-heading]')).toBeNull();
+      expect(host!.querySelector('h1')?.textContent).toBe('Persisted guide');
+      expect(host!.textContent).toContain('1 section');
+      expect(host!.querySelector('[data-guide-overview] h2')?.textContent).toBe('Overview');
+      expect(host!.querySelector('[data-testid="head-action"]')).toBeNull();
+    },
+  );
 
   // Guards the owner's order (Show me, then Global comment) and the one line of facts that says what is being reviewed.
-  test.skipIf(!hasDom)('on: the intent is the title, the facts sit on one line with the branch, and the actions sit on the title row in order', async () => {
-    const state: GuideHostValue<Record<string, unknown>> = { ...makeState(), renderHeadActions: headActions, globalComments: { comments: [], onAdd: () => {} } };
-    await renderView(makeGuide(overview), { threadHeading: true, state, engineLabel: 'Claude Code · claude-opus-5', sourceLine: 'charges · master · main...HEAD' });
-    const heading = host!.querySelector('[data-guide-heading]')!;
-    expect(heading.querySelector('h1')?.textContent).toBe('Test intent.');
-    expect([...heading.querySelectorAll('[data-guide-facts] > span:not([aria-hidden])')].map((fact) => fact.textContent)).toEqual(['Written by Claude Code', 'claude-opus-5', 'charges', 'master', 'main...HEAD']);
-    const buttons = [...heading.querySelectorAll('.gv-tools button')].map((button) => button.textContent?.trim());
-    expect(buttons).toEqual(['Show me', 'Global comment']);
-    // One Global comment: the row above the old title is not drawn as well.
-    expect(host!.querySelectorAll('[data-guide-global-comment-add]')).toHaveLength(1);
-    // The menu in the host's top bar names the overview: no label over the prose, no counts line.
-    expect(host!.querySelector('[data-guide-overview] h2')).toBeNull();
-    expect(host!.querySelector('[data-guide-overview]')?.textContent).toContain('How the change fits together.');
-    expect(host!.textContent).not.toContain('1 section');
-  });
+  test.skipIf(!hasDom)(
+    'on: the intent is the title, the facts sit on one line with the branch, and the actions sit on the title row in order',
+    async () => {
+      const state: GuideHostValue<Record<string, unknown>> = {
+        ...makeState(),
+        renderHeadActions: headActions,
+        globalComments: { comments: [], onAdd: () => {} },
+      };
+      await renderView(makeGuide(overview), {
+        threadHeading: true,
+        state,
+        engineLabel: 'Claude Code · claude-opus-5',
+        sourceLine: 'charges · master · main...HEAD',
+      });
+      const heading = host!.querySelector('[data-guide-heading]')!;
+      expect(heading.querySelector('h1')?.textContent).toBe('Test intent.');
+      expect(
+        [...heading.querySelectorAll('[data-guide-facts] > span:not([aria-hidden])')].map(
+          (fact) => fact.textContent,
+        ),
+      ).toEqual(['Written by Claude Code', 'claude-opus-5', 'charges', 'master', 'main...HEAD']);
+      const buttons = [...heading.querySelectorAll('.gv-tools button')].map((button) =>
+        button.textContent?.trim(),
+      );
+      expect(buttons).toEqual(['Show me', 'Global comment']);
+      // One Global comment: the row above the old title is not drawn as well.
+      expect(host!.querySelectorAll('[data-guide-global-comment-add]')).toHaveLength(1);
+      // The menu in the host's top bar names the overview: no label over the prose, no counts line.
+      expect(host!.querySelector('[data-guide-overview] h2')).toBeNull();
+      expect(host!.querySelector('[data-guide-overview]')?.textContent).toContain(
+        'How the change fits together.',
+      );
+      expect(host!.textContent).not.toContain('1 section');
+    },
+  );
 
   test.skipIf(!hasDom)('a guide moved since it was written says so among the facts', async () => {
     await renderView(makeGuide({ moved: true }), { threadHeading: true });
-    expect(host!.querySelector('[data-guide-facts]')?.textContent).toContain('Generated on a different version of this branch');
+    expect(host!.querySelector('[data-guide-facts]')?.textContent).toContain(
+      'Generated on a different version of this branch',
+    );
   });
 });
 
 describe('GuideView showReviewed (the Inbox walkthrough: nothing to review)', () => {
-  const reviewedButtons = () => [...host!.querySelectorAll('button')].filter((button) => /Mark as reviewed|Un-mark as reviewed/.test(button.getAttribute('title') ?? button.getAttribute('aria-label') ?? ''));
+  const reviewedButtons = () =>
+    [...host!.querySelectorAll('button')].filter((button) =>
+      /Mark as reviewed|Un-mark as reviewed/.test(
+        button.getAttribute('title') ?? button.getAttribute('aria-label') ?? '',
+      ),
+    );
 
   // Guards the hosts that never pass it (the review app, guides.show, VS Code, an Inbox review): each chapter keeps its tick.
   test.skipIf(!hasDom)('by default each chapter has its Reviewed tick', async () => {
@@ -589,152 +736,276 @@ describe('GuideView showReviewed (the Inbox walkthrough: nothing to review)', ()
   });
 
   // Guards the walkthrough: no tick on a chapter, open or folded, even one stored as reviewed.
-  test.skipIf(!hasDom)('off: no chapter has a Reviewed tick, and a chapter stored as reviewed opens rather than folding', async () => {
-    await renderView(makeGuide({ reviewed: [true] }), { threadHeading: true, showReviewed: false });
-    expect(reviewedButtons()).toHaveLength(0);
-    expect(host!.textContent).not.toContain('Reviewed');
-    expect(host!.querySelector('[data-guide-section-grid]')).not.toBeNull();
-  });
+  test.skipIf(!hasDom)(
+    'off: no chapter has a Reviewed tick, and a chapter stored as reviewed opens rather than folding',
+    async () => {
+      await renderView(makeGuide({ reviewed: [true] }), {
+        threadHeading: true,
+        showReviewed: false,
+      });
+      expect(reviewedButtons()).toHaveLength(0);
+      expect(host!.textContent).not.toContain('Reviewed');
+      expect(host!.querySelector('[data-guide-section-grid]')).not.toBeNull();
+    },
+  );
 });
 
 describe('GuideView bare (the Inbox PR page)', () => {
   // Guards the empty band under a short file on the PR page (#2615): the box was sized by an estimate that counted
   // git's header lines and a 150px floor, so a 5-line file stood in a 304px box.
-  test.skipIf(!hasDom)('a file box is as tall as its diff: the hunk rows first, then the height the renderer reports', async () => {
-    const guide = makeGuide({ sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'm.sql' }, { file: 's.ts' }] }] });
-    const files = [addedFile('m.sql', 5), addedFile('s.ts', 10)];
-    await renderView(guide, { bare: true, state: makeState({ files }) });
-    // Before a measure: 5 and 10 rows of 20px, the 32px header, the list's padding and the border, as the browser lays it out.
-    expect(boxHeight('m.sql')).toBe('150px');
-    expect(boxHeight('s.ts')).toBe('250px');
+  test.skipIf(!hasDom)(
+    'a file box is as tall as its diff: the hunk rows first, then the height the renderer reports',
+    async () => {
+      const guide = makeGuide({
+        sections: [
+          {
+            title: 'Every changed file',
+            overview: '',
+            diffs: [{ file: 'm.sql' }, { file: 's.ts' }],
+          },
+        ],
+      });
+      const files = [addedFile('m.sql', 5), addedFile('s.ts', 10)];
+      await renderView(guide, { bare: true, state: makeState({ files }) });
+      // Before a measure: 5 and 10 rows of 20px, the 32px header, the list's padding and the border, as the browser lays it out.
+      expect(boxHeight('m.sql')).toBe('150px');
+      expect(boxHeight('s.ts')).toBe('250px');
 
-    const report = (path: string) => latestCodeViewProps.filter((p) => (p.files as DiffFile[])[0]?.path === path).at(-1)!.onContentHeightChange as (h: number) => void;
-    // Inline comments, wrapped lines and opened gaps grow the content: the box follows, with no limit, and nothing scrolls inside it.
-    await act(async () => report('m.sql')(300));
-    expect(boxHeight('m.sql')).toBe('318px');
-    await act(async () => report('m.sql')(40000));
-    expect(box('m.sql').style.height).toBe('');
-    expect(boxHeight('m.sql')).toBe('40018px');
-    expect(box('m.sql').className).not.toContain('overflow-hidden');
-    expect(latestCodeViewProps.at(-1)!.scrollsWithPage).toBe(true);
-  });
+      const report = (path: string) =>
+        latestCodeViewProps.filter((p) => (p.files as DiffFile[])[0]?.path === path).at(-1)!
+          .onContentHeightChange as (h: number) => void;
+      // Inline comments, wrapped lines and opened gaps grow the content: the box follows, with no limit, and nothing scrolls inside it.
+      await act(async () => report('m.sql')(300));
+      expect(boxHeight('m.sql')).toBe('318px');
+      await act(async () => report('m.sql')(40000));
+      expect(box('m.sql').style.height).toBe('');
+      expect(boxHeight('m.sql')).toBe('40018px');
+      expect(box('m.sql').className).not.toContain('overflow-hidden');
+      expect(latestCodeViewProps.at(-1)!.scrollsWithPage).toBe(true);
+    },
+  );
 
   // Guards the PR page's seam (approval pr-view-one-surface): a flush host's box holds the renderer's height and nothing
   // more, so the next file's header meets the last code row with no strip of box padding between.
-  test.skipIf(!hasDom)('a flush host: the box is exactly what the renderer reports, with no border or padding', async () => {
-    const guide = makeGuide({ sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'm.sql' }] }] });
-    await renderView(guide, { bare: true, state: { ...makeState({ files: [addedFile('m.sql', 5)] }), flushFiles: true } });
-    // Before a measure: 5 rows of 20px and the 32px header, without the bordered box's 18px.
-    expect(boxHeight('m.sql')).toBe('132px');
-    const report = latestCodeViewProps.at(-1)!.onContentHeightChange as (h: number) => void;
-    await act(async () => report(300));
-    expect(boxHeight('m.sql')).toBe('300px');
-    expect(box('m.sql').className).not.toMatch(/\b(border|py-2|rounded-lg)\b/);
-  });
+  test.skipIf(!hasDom)(
+    'a flush host: the box is exactly what the renderer reports, with no border or padding',
+    async () => {
+      const guide = makeGuide({
+        sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'm.sql' }] }],
+      });
+      await renderView(guide, {
+        bare: true,
+        state: { ...makeState({ files: [addedFile('m.sql', 5)] }), flushFiles: true },
+      });
+      // Before a measure: 5 rows of 20px and the 32px header, without the bordered box's 18px.
+      expect(boxHeight('m.sql')).toBe('132px');
+      const report = latestCodeViewProps.at(-1)!.onContentHeightChange as (h: number) => void;
+      await act(async () => report(300));
+      expect(boxHeight('m.sql')).toBe('300px');
+      expect(box('m.sql').className).not.toMatch(/\b(border|py-2|rounded-lg)\b/);
+    },
+  );
 
   // Guards the Inbox's guided review in a thread (not bare) getting the fit through the opt-in.
   test.skipIf(!hasDom)('a host opts in without bare: the box fits, the heading stays', async () => {
-    const guide = makeGuide({ sections: [{ title: 'One', overview: '', diffs: [{ file: 'm.sql' }] }] });
-    await renderView(guide, { fitFileHeights: true, state: makeState({ files: [addedFile('m.sql', 5)] }) });
+    const guide = makeGuide({
+      sections: [{ title: 'One', overview: '', diffs: [{ file: 'm.sql' }] }],
+    });
+    await renderView(guide, {
+      fitFileHeights: true,
+      state: makeState({ files: [addedFile('m.sql', 5)] }),
+    });
     expect(boxHeight('m.sql')).toBe('150px');
     expect(host!.querySelector('h1')).not.toBeNull();
     expect(latestCodeViewProps.at(-1)!.onContentHeightChange).toBeFunction();
   });
 
   // Guards the row being read moving when a box above mounts: with a reader the viewer draws an arrow row after the last hunk.
-  test.skipIf(!hasDom)('with a reader of whole files, a changed file\'s first estimate holds the arrow row after its last hunk', async () => {
-    const guide = makeGuide({ sections: [{ title: 'One', overview: '', diffs: [{ file: 'a.ts' }] }] });
-    const patch = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,1 +1,1 @@\n-a\n+b\n';
-    const file: DiffFile = { path: 'a.ts', patch, additions: 1, deletions: 1, status: 'modified' };
-    await renderView(guide, { fitFileHeights: true, state: { ...makeState({ files: [file] }), diffStyle: 'split' } });
-    const without = Number.parseFloat(boxHeight('a.ts'));
-    await renderView(guide, { fitFileHeights: true, state: { ...makeState({ files: [file] }), diffStyle: 'split', opensWholeFiles: true } });
-    expect(Number.parseFloat(boxHeight('a.ts'))).toBe(without + 20);
-    await renderView(guide, { fitFileHeights: true, state: { ...makeState({ files: [{ ...file, status: 'renamed', oldPath: 'b.ts' }] }), diffStyle: 'split', opensWholeFiles: true } });
-    expect(Number.parseFloat(boxHeight('a.ts'))).toBe(without + 20);
-    // Nothing more to open in a file with one side.
-    await renderView(guide, { fitFileHeights: true, state: { ...makeState({ files: [{ ...file, status: 'added' }] }), diffStyle: 'split', opensWholeFiles: true } });
-    expect(Number.parseFloat(boxHeight('a.ts'))).toBe(without);
-  });
+  test.skipIf(!hasDom)(
+    "with a reader of whole files, a changed file's first estimate holds the arrow row after its last hunk",
+    async () => {
+      const guide = makeGuide({
+        sections: [{ title: 'One', overview: '', diffs: [{ file: 'a.ts' }] }],
+      });
+      const patch = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,1 +1,1 @@\n-a\n+b\n';
+      const file: DiffFile = {
+        path: 'a.ts',
+        patch,
+        additions: 1,
+        deletions: 1,
+        status: 'modified',
+      };
+      await renderView(guide, {
+        fitFileHeights: true,
+        state: { ...makeState({ files: [file] }), diffStyle: 'split' },
+      });
+      const without = Number.parseFloat(boxHeight('a.ts'));
+      await renderView(guide, {
+        fitFileHeights: true,
+        state: { ...makeState({ files: [file] }), diffStyle: 'split', opensWholeFiles: true },
+      });
+      expect(Number.parseFloat(boxHeight('a.ts'))).toBe(without + 20);
+      await renderView(guide, {
+        fitFileHeights: true,
+        state: {
+          ...makeState({ files: [{ ...file, status: 'renamed', oldPath: 'b.ts' }] }),
+          diffStyle: 'split',
+          opensWholeFiles: true,
+        },
+      });
+      expect(Number.parseFloat(boxHeight('a.ts'))).toBe(without + 20);
+      // Nothing more to open in a file with one side.
+      await renderView(guide, {
+        fitFileHeights: true,
+        state: {
+          ...makeState({ files: [{ ...file, status: 'added' }] }),
+          diffStyle: 'split',
+          opensWholeFiles: true,
+        },
+      });
+      expect(Number.parseFloat(boxHeight('a.ts'))).toBe(without);
+    },
+  );
 
   // Guards the Split over-count: a replaced line is one row in Split, two in Unified; before a measure the box follows the host's layout.
-  test.skipIf(!hasDom)('the first estimate follows the layout the host draws: Split pairs removed and added lines', async () => {
-    const patch = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,4 +1,5 @@\n ctx\n-a\n-b\n+A\n+B\n+C\n ctx2\n-d\n';
-    const file: DiffFile = { path: 'a.ts', patch, additions: 3, deletions: 3, status: 'modified' };
-    const guide = makeGuide({ sections: [{ title: 'One', overview: '', diffs: [{ file: 'a.ts' }] }] });
-    // Rows: ctx, ctx2, then 3 (max of 2 removed, 3 added) and 1 → 6 in Split; ctx, ctx2, 5 and 1 → 8 in Unified.
-    await renderView(guide, { fitFileHeights: true, state: { ...makeState({ files: [file] }), diffStyle: 'split' } });
-    expect(boxHeight('a.ts')).toBe(`${50 + 6 * 20}px`);
-    await renderView(guide, { fitFileHeights: true, state: { ...makeState({ files: [file] }), diffStyle: 'unified' } });
-    expect(boxHeight('a.ts')).toBe(`${50 + 8 * 20}px`);
-  });
+  test.skipIf(!hasDom)(
+    'the first estimate follows the layout the host draws: Split pairs removed and added lines',
+    async () => {
+      const patch =
+        'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,4 +1,5 @@\n ctx\n-a\n-b\n+A\n+B\n+C\n ctx2\n-d\n';
+      const file: DiffFile = {
+        path: 'a.ts',
+        patch,
+        additions: 3,
+        deletions: 3,
+        status: 'modified',
+      };
+      const guide = makeGuide({
+        sections: [{ title: 'One', overview: '', diffs: [{ file: 'a.ts' }] }],
+      });
+      // Rows: ctx, ctx2, then 3 (max of 2 removed, 3 added) and 1 → 6 in Split; ctx, ctx2, 5 and 1 → 8 in Unified.
+      await renderView(guide, {
+        fitFileHeights: true,
+        state: { ...makeState({ files: [file] }), diffStyle: 'split' },
+      });
+      expect(boxHeight('a.ts')).toBe(`${50 + 6 * 20}px`);
+      await renderView(guide, {
+        fitFileHeights: true,
+        state: { ...makeState({ files: [file] }), diffStyle: 'unified' },
+      });
+      expect(boxHeight('a.ts')).toBe(`${50 + 8 * 20}px`);
+    },
+  );
 
   // Guards a modified file growing on its first mount: the separators above and between hunks are 20 px each, with no gaps around them.
-  test.skipIf(!hasDom)('the first estimate counts the separator above a first hunk and those between hunks', async () => {
-    const hunk = (at: number) => `@@ -${at},2 +${at},2 @@\n ctx\n-a\n+b\n`;
-    const patchOf = (...ats: number[]) => `diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n${ats.map(hunk).join('')}`;
-    const guide = makeGuide({ sections: [{ title: 'One', overview: '', diffs: [{ file: 'a.ts' }] }] });
-    const box = async (patch: string) => {
-      const file: DiffFile = { path: 'a.ts', patch, additions: 1, deletions: 1, status: 'modified' };
-      await renderView(guide, { fitFileHeights: true, state: { ...makeState({ files: [file] }), diffStyle: 'unified' } });
-      return boxHeight('a.ts');
-    };
-    // Each hunk draws three rows in Unified.
-    expect(await box(patchOf(1))).toBe(`${50 + 3 * 20}px`);
-    expect(await box(patchOf(10))).toBe(`${50 + 3 * 20 + 20}px`);
-    expect(await box(patchOf(1, 30))).toBe(`${50 + 6 * 20 + 20}px`);
-    expect(await box(patchOf(10, 30, 50))).toBe(`${50 + 9 * 20 + 3 * 20}px`);
-  });
+  test.skipIf(!hasDom)(
+    'the first estimate counts the separator above a first hunk and those between hunks',
+    async () => {
+      const hunk = (at: number) => `@@ -${at},2 +${at},2 @@\n ctx\n-a\n+b\n`;
+      const patchOf = (...ats: number[]) =>
+        `diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n${ats.map(hunk).join('')}`;
+      const guide = makeGuide({
+        sections: [{ title: 'One', overview: '', diffs: [{ file: 'a.ts' }] }],
+      });
+      const box = async (patch: string) => {
+        const file: DiffFile = {
+          path: 'a.ts',
+          patch,
+          additions: 1,
+          deletions: 1,
+          status: 'modified',
+        };
+        await renderView(guide, {
+          fitFileHeights: true,
+          state: { ...makeState({ files: [file] }), diffStyle: 'unified' },
+        });
+        return boxHeight('a.ts');
+      };
+      // Each hunk draws three rows in Unified.
+      expect(await box(patchOf(1))).toBe(`${50 + 3 * 20}px`);
+      expect(await box(patchOf(10))).toBe(`${50 + 3 * 20 + 20}px`);
+      expect(await box(patchOf(1, 30))).toBe(`${50 + 6 * 20 + 20}px`);
+      expect(await box(patchOf(10, 30, 50))).toBe(`${50 + 9 * 20 + 3 * 20}px`);
+    },
+  );
 
   // Guards the same growth on a file with no final newline: the viewer draws that note as a row of its own.
-  test.skipIf(!hasDom)('the first estimate gives a "No newline" note its row, on the side it follows', async () => {
-    const NOTE = '\\ No newline at end of file\n';
-    const guide = makeGuide({ sections: [{ title: 'One', overview: '', diffs: [{ file: 'a.ts' }] }] });
-    const box = async (body: string, diffStyle: 'split' | 'unified') => {
-      const file: DiffFile = { path: 'a.ts', patch: `diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n${body}`, additions: 1, deletions: 1, status: 'modified' };
-      await renderView(guide, { fitFileHeights: true, state: { ...makeState({ files: [file] }), diffStyle } });
-      return boxHeight('a.ts');
-    };
-    // As measured in the browser.
-    const oldSide = `-a\n${NOTE}+a\n`;
-    const bothSides = `-a\n${NOTE}+b\n${NOTE}`;
-    const afterContext = `-a\n+b\n c\n${NOTE}`;
-    expect(await box(oldSide, 'unified')).toBe('110px');
-    expect(await box(oldSide, 'split')).toBe('90px');
-    expect(await box(bothSides, 'unified')).toBe('130px');
-    expect(await box(bothSides, 'split')).toBe('90px');
-    expect(await box(afterContext, 'unified')).toBe('130px');
-    expect(await box(afterContext, 'split')).toBe('110px');
-  });
+  test.skipIf(!hasDom)(
+    'the first estimate gives a "No newline" note its row, on the side it follows',
+    async () => {
+      const NOTE = '\\ No newline at end of file\n';
+      const guide = makeGuide({
+        sections: [{ title: 'One', overview: '', diffs: [{ file: 'a.ts' }] }],
+      });
+      const box = async (body: string, diffStyle: 'split' | 'unified') => {
+        const file: DiffFile = {
+          path: 'a.ts',
+          patch: `diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n${body}`,
+          additions: 1,
+          deletions: 1,
+          status: 'modified',
+        };
+        await renderView(guide, {
+          fitFileHeights: true,
+          state: { ...makeState({ files: [file] }), diffStyle },
+        });
+        return boxHeight('a.ts');
+      };
+      // As measured in the browser.
+      const oldSide = `-a\n${NOTE}+a\n`;
+      const bothSides = `-a\n${NOTE}+b\n${NOTE}`;
+      const afterContext = `-a\n+b\n c\n${NOTE}`;
+      expect(await box(oldSide, 'unified')).toBe('110px');
+      expect(await box(oldSide, 'split')).toBe('90px');
+      expect(await box(bothSides, 'unified')).toBe('130px');
+      expect(await box(bothSides, 'split')).toBe('90px');
+      expect(await box(afterContext, 'unified')).toBe('130px');
+      expect(await box(afterContext, 'split')).toBe('110px');
+    },
+  );
 
   // A commented file back in the outer window: 20 files so the window runs, frames by hand once it is back.
   // Each test waits out the mount lease, up to twice, hence the explicit timeouts.
-  async function withCommentedFile(run: (file: {
-    path: string;
-    report: (height: number) => Promise<void>;
-    frame: () => Promise<void>;
-    /** The file's CodeView unmounted (the box keeps its height). */
-    away: () => Promise<void>;
-    /** Brought back by focus; from here frames run by hand. */
-    back: () => Promise<void>;
-  }) => Promise<void>) {
+  async function withCommentedFile(
+    run: (file: {
+      path: string;
+      report: (height: number) => Promise<void>;
+      frame: () => Promise<void>;
+      /** The file's CodeView unmounted (the box keeps its height). */
+      away: () => Promise<void>;
+      /** Brought back by focus; from here frames run by hand. */
+      back: () => Promise<void>;
+    }) => Promise<void>,
+  ) {
     const originalObserver = globalThis.IntersectionObserver;
-    Object.defineProperty(globalThis, 'IntersectionObserver', { configurable: true, value: FakeIntersectionObserver });
+    Object.defineProperty(globalThis, 'IntersectionObserver', {
+      configurable: true,
+      value: FakeIntersectionObserver,
+    });
     const realFrame = globalThis.requestAnimationFrame;
     const realCancel = globalThis.cancelAnimationFrame;
     try {
       const files = Array.from({ length: 20 }, (_, index) => addedFile(`src/file-${index}.ts`, 5));
-      const guide = makeGuide({ sections: [{ title: 'Large', overview: '', diffs: files.map((file) => ({ file: file.path })) }] });
+      const guide = makeGuide({
+        sections: [
+          { title: 'Large', overview: '', diffs: files.map((file) => ({ file: file.path })) },
+        ],
+      });
       await renderView(guide, { fitFileHeights: true, state: makeState({ files }) });
       const observer = FakeIntersectionObserver.latest!;
       const shells = [...host!.querySelectorAll<HTMLElement>('[data-guide-file-shell]')];
-      const near = (matches: (index: number) => boolean) => act(async () => {
-        observer.trigger(shells.map((target, index) => ({ target, isIntersecting: matches(index) })));
-        await new Promise((resolve) => setTimeout(resolve, 25));
-      });
+      const near = (matches: (index: number) => boolean) =>
+        act(async () => {
+          observer.trigger(
+            shells.map((target, index) => ({ target, isIntersecting: matches(index) })),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        });
       const path = files[1]!.path;
-      const props = () => [...latestCodeViewProps].reverse().find((p) => (p.files as DiffFile[])[0]?.path === path)!;
-      const mountedView = () => host!.querySelector(`[data-testid="file-code-view"][data-file="${path}"]`);
+      const props = () =>
+        [...latestCodeViewProps].reverse().find((p) => (p.files as DiffFile[])[0]?.path === path)!;
+      const mountedView = () =>
+        host!.querySelector(`[data-testid="file-code-view"][data-file="${path}"]`);
       const queued = new Map<number, FrameRequestCallback>();
       let frameId = 0;
       const realFrames = () => {
@@ -747,13 +1018,15 @@ describe('GuideView bare (the Inbox PR page)', () => {
       expect(boxHeight(path)).toBe('418px');
       await run({
         path,
-        report: (height) => act(async () => (props().onContentHeightChange as (h: number) => void)(height)),
+        report: (height) =>
+          act(async () => (props().onContentHeightChange as (h: number) => void)(height)),
         // happy-dom's frames run at once, and the wait is counted in frames.
-        frame: () => act(async () => {
-          const due = [...queued.values()];
-          queued.clear();
-          for (const callback of due) callback(0);
-        }),
+        frame: () =>
+          act(async () => {
+            const due = [...queued.values()];
+            queued.clear();
+            for (const callback of due) callback(0);
+          }),
         away: async () => {
           // Past the mount lease; the viewport manager moves the window on real frames.
           realFrames();
@@ -783,97 +1056,131 @@ describe('GuideView bare (the Inbox PR page)', () => {
       globalThis.requestAnimationFrame = realFrame;
       globalThis.cancelAnimationFrame = realCancel;
       FakeIntersectionObserver.latest = null;
-      Object.defineProperty(globalThis, 'IntersectionObserver', { configurable: true, value: originalObserver });
+      Object.defineProperty(globalThis, 'IntersectionObserver', {
+        configurable: true,
+        value: originalObserver,
+      });
     }
   }
 
   // Guards a commented file's box dipping for a frame: a remounted CodeView first reports its layout before its
   // inline comments are drawn. A growth ends the wait; a real shrink then lands at once.
-  test.skipIf(!hasDom)('after a remount a shrinking report waits, and a growth ends the wait', async () => {
-    await withCommentedFile(async ({ path, report, away, back }) => {
-      await away();
-      expect(boxHeight(path)).toBe('418px');
-      await back();
-      await report(157);
-      expect(boxHeight(path)).toBe('418px');
-      await report(410);
-      expect(boxHeight(path)).toBe('428px');
-      await report(300);
-      expect(boxHeight(path)).toBe('318px');
-    });
-  }, 15_000);
+  test.skipIf(!hasDom)(
+    'after a remount a shrinking report waits, and a growth ends the wait',
+    async () => {
+      await withCommentedFile(async ({ path, report, away, back }) => {
+        await away();
+        expect(boxHeight(path)).toBe('418px');
+        await back();
+        await report(157);
+        expect(boxHeight(path)).toBe('418px');
+        await report(410);
+        expect(boxHeight(path)).toBe('428px');
+        await report(300);
+        expect(boxHeight(path)).toBe('318px');
+      });
+    },
+    15_000,
+  );
 
   // Guards a real shrink never landing, or landing before the viewer has drawn.
-  test.skipIf(!hasDom)('after a remount a shrink alone lands two frames later', async () => {
-    await withCommentedFile(async ({ path, report, frame, away, back }) => {
-      await away();
-      await back();
-      await report(157);
-      await frame();
-      expect(boxHeight(path)).toBe('418px');
-      await frame();
-      expect(boxHeight(path)).toBe('175px');
-    });
-  }, 15_000);
+  test.skipIf(!hasDom)(
+    'after a remount a shrink alone lands two frames later',
+    async () => {
+      await withCommentedFile(async ({ path, report, frame, away, back }) => {
+        await away();
+        await back();
+        await report(157);
+        await frame();
+        expect(boxHeight(path)).toBe('418px');
+        await frame();
+        expect(boxHeight(path)).toBe('175px');
+      });
+    },
+    15_000,
+  );
 
   // Guards the box settling on a stale height: only the last report of the wait counts.
-  test.skipIf(!hasDom)('after a remount the latest shrinking report is the one that lands', async () => {
-    await withCommentedFile(async ({ path, report, frame, away, back }) => {
-      await away();
-      await back();
-      await report(157);
-      await report(200);
-      expect(boxHeight(path)).toBe('418px');
-      await frame();
-      await frame();
-      expect(boxHeight(path)).toBe('218px');
-    });
-  }, 15_000);
+  test.skipIf(!hasDom)(
+    'after a remount the latest shrinking report is the one that lands',
+    async () => {
+      await withCommentedFile(async ({ path, report, frame, away, back }) => {
+        await away();
+        await back();
+        await report(157);
+        await report(200);
+        expect(boxHeight(path)).toBe('418px');
+        await frame();
+        await frame();
+        expect(boxHeight(path)).toBe('218px');
+      });
+    },
+    15_000,
+  );
 
   // Guards a wait outliving its CodeView: gone again before the frames ran, the box keeps its height.
-  test.skipIf(!hasDom)('a shrink still waiting when the file unmounts never lands', async () => {
-    await withCommentedFile(async ({ path, report, frame, away, back }) => {
-      await away();
-      await back();
-      await report(157);
-      await away();
-      await frame();
-      await frame();
-      expect(boxHeight(path)).toBe('418px');
-    });
-  }, 15_000);
+  test.skipIf(!hasDom)(
+    'a shrink still waiting when the file unmounts never lands',
+    async () => {
+      await withCommentedFile(async ({ path, report, frame, away, back }) => {
+        await away();
+        await back();
+        await report(157);
+        await away();
+        await frame();
+        await frame();
+        expect(boxHeight(path)).toBe('418px');
+      });
+    },
+    15_000,
+  );
 
   // Guards the page shifting under a folded file that leaves the outer window: its box kept the header's height alone,
   // dropping what the renderer draws under it while folded (a generated file's strip, a lockfile's package changes).
-  test.skipIf(!hasDom)('a folded file away from the window keeps the height it last drew', async () => {
-    await withCommentedFile(async ({ path, report, away }) => {
-      const props = [...latestCodeViewProps].reverse().find((p) => (p.files as DiffFile[])[0]?.path === path)!;
-      await act(async () => (props.onFileCollapsedChange as (file: string, collapsed: boolean) => void)(path, true));
-      await report(120);
-      expect(boxHeight(path)).toBe('138px');
-      await away();
-      expect(boxHeight(path)).toBe('138px');
-    });
-  }, 15_000);
+  test.skipIf(!hasDom)(
+    'a folded file away from the window keeps the height it last drew',
+    async () => {
+      await withCommentedFile(async ({ path, report, away }) => {
+        const props = [...latestCodeViewProps]
+          .reverse()
+          .find((p) => (p.files as DiffFile[])[0]?.path === path)!;
+        await act(async () =>
+          (props.onFileCollapsedChange as (file: string, collapsed: boolean) => void)(path, true),
+        );
+        await report(120);
+        expect(boxHeight(path)).toBe('138px');
+        await away();
+        expect(boxHeight(path)).toBe('138px');
+      });
+    },
+    15_000,
+  );
 
   // Guards the opened lines being lost: the viewer holds them, so leaving the outer window closed the gap, the box
   // shrank under the reader, the file below jumped and the file was read again.
-  for (const marker of ['data-expand-button', 'data-unmodified-lines']) test.skipIf(!hasDom)(`a file whose gap was opened (${marker}) stays mounted past the window, and the files near the viewport still mount`, async () => {
-    await withCommentedFile(async ({ path, away }) => {
-      const arrow = document.createElement('button');
-      arrow.setAttribute(marker, '');
-      const view = host!.querySelector(`[data-testid="file-code-view"][data-file="${path}"]`)!;
-      view.appendChild(arrow);
-      await act(async () => arrow.click());
-      // The helper's own check that the file left the window fails here, which is the point.
-      await away().catch(() => {});
-      expect(host!.querySelector(`[data-testid="file-code-view"][data-file="${path}"]`)).not.toBeNull();
-      expect(boxHeight(path)).toBe('418px');
-      expect(host!.querySelectorAll('[data-testid="file-code-view"]').length).toBe(9);
-    });
-  }, 15_000);
+  for (const marker of ['data-expand-button', 'data-unmodified-lines'])
+    test.skipIf(!hasDom)(
+      `a file whose gap was opened (${marker}) stays mounted past the window, and the files near the viewport still mount`,
+      async () => {
+        await withCommentedFile(async ({ path, away }) => {
+          const arrow = document.createElement('button');
+          arrow.setAttribute(marker, '');
+          const view = host!.querySelector(`[data-testid="file-code-view"][data-file="${path}"]`)!;
+          view.appendChild(arrow);
+          await act(async () => arrow.click());
+          // The helper's own check that the file left the window fails here, which is the point.
+          await away().catch(() => {});
+          expect(
+            host!.querySelector(`[data-testid="file-code-view"][data-file="${path}"]`),
+          ).not.toBeNull();
+          expect(boxHeight(path)).toBe('418px');
+          expect(host!.querySelectorAll('[data-testid="file-code-view"]').length).toBe(9);
+        });
+      },
+      15_000,
+    );
 
-  describe('the reader\'s place', () => {
+  describe("the reader's place", () => {
     const box = () => host!.querySelector<HTMLElement>('[data-guide-code-view-mounted]')!;
     /** The page, a box `top` px from its top, and what a ResizeObserver would say when the box's height changes. */
     async function placed(top: number, height: number, below: () => number = () => 9_000) {
@@ -887,18 +1194,30 @@ describe('GuideView bare (the Inbox PR page)', () => {
         unobserve() {}
         disconnect() {}
       } as unknown as typeof ResizeObserver;
-      const guide = makeGuide({ sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'a.ts' }] }] });
+      const guide = makeGuide({
+        sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'a.ts' }] }],
+      });
       const page = document.createElement('div');
       page.style.overflowY = 'auto';
       document.body.appendChild(page);
       let scrolled = 5_000;
-      Object.defineProperty(page, 'scrollTop', { configurable: true, get: () => scrolled, set: (next: number) => void (scrolled = next) });
+      Object.defineProperty(page, 'scrollTop', {
+        configurable: true,
+        get: () => scrolled,
+        set: (next: number) => void (scrolled = next),
+      });
       // A view 1,000 px tall; the page ends `below` px under it.
       Object.defineProperty(page, 'clientHeight', { configurable: true, get: () => 1_000 });
-      Object.defineProperty(page, 'scrollHeight', { configurable: true, get: () => scrolled + 1_000 + below() });
+      Object.defineProperty(page, 'scrollHeight', {
+        configurable: true,
+        get: () => scrolled + 1_000 + below(),
+      });
       page.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
       let boxHeightNow = height;
-      await renderView(guide, { fitFileHeights: true, state: makeState({ files: [makeFile('a.ts')] }) });
+      await renderView(guide, {
+        fitFileHeights: true,
+        state: makeState({ files: [makeFile('a.ts')] }),
+      });
       page.appendChild(host!);
       Object.defineProperty(box(), 'offsetHeight', { configurable: true, get: () => boxHeightNow });
       box().getBoundingClientRect = () => ({ top }) as DOMRect;
@@ -921,102 +1240,153 @@ describe('GuideView bare (the Inbox PR page)', () => {
     }
 
     // Guards the row being read moving: browsers do not hold it on this scroller (Safari never does).
-    test.skipIf(!hasDom)('a box wholly above the viewport that changes height moves the page by as much; one in view does not', async () => {
-      const above = await placed(-900, 500);
-      try {
-        above.grow(620);
-        expect(above.top()).toBe(5_120);
-        above.grow(600);
-        expect(above.top()).toBe(5_100);
-      } finally {
-        above.restore();
-      }
-      const inView = await placed(-100, 500);
-      try {
-        inView.grow(620);
-        expect(inView.top()).toBe(5_000);
-      } finally {
-        inView.restore();
-      }
-    }, 15_000);
+    test.skipIf(!hasDom)(
+      'a box wholly above the viewport that changes height moves the page by as much; one in view does not',
+      async () => {
+        const above = await placed(-900, 500);
+        try {
+          above.grow(620);
+          expect(above.top()).toBe(5_120);
+          above.grow(600);
+          expect(above.top()).toBe(5_100);
+        } finally {
+          above.restore();
+        }
+        const inView = await placed(-100, 500);
+        try {
+          inView.grow(620);
+          expect(inView.top()).toBe(5_000);
+        } finally {
+          inView.restore();
+        }
+      },
+      15_000,
+    );
 
     // Guards the end of a long review: a file above the view that draws shorter than its estimate brings the page up
     // with it (a browser never leaves a page past its end), and a second move left End 50 to 100 px short of the end.
-    test.skipIf(!hasDom)('at the end of the page, a box above the viewport that shrinks moves nothing: the browser has already', async () => {
-      const atEnd = await placed(-900, 150, () => 0);
-      try {
-        atEnd.grow(51);
-        expect(atEnd.top()).toBe(5_000);
-      } finally {
-        atEnd.restore();
-      }
-    }, 15_000);
+    test.skipIf(!hasDom)(
+      'at the end of the page, a box above the viewport that shrinks moves nothing: the browser has already',
+      async () => {
+        const atEnd = await placed(-900, 150, () => 0);
+        try {
+          atEnd.grow(51);
+          expect(atEnd.top()).toBe(5_000);
+        } finally {
+          atEnd.restore();
+        }
+      },
+      15_000,
+    );
 
     // Guards folding from the sticky header landing the reader in an unrelated file.
-    test.skipIf(!hasDom)('folded with its top above the viewport, the file comes to the top of the page; a file already in view stays', async () => {
-      const fold = () => act(async () => (latestCodeViewProps.at(-1) as { onFileCollapsedChange: (path: string, collapsed: boolean) => void }).onFileCollapsedChange('a.ts', true));
-      const above = await placed(-2_527, 3_163);
-      try {
-        await fold();
-        expect(above.top()).toBe(5_000 - 2_527);
-      } finally {
-        above.restore();
-      }
-      const inView = await placed(40, 3_163);
-      try {
-        await fold();
-        expect(inView.top()).toBe(5_000);
-      } finally {
-        inView.restore();
-      }
-    }, 15_000);
+    test.skipIf(!hasDom)(
+      'folded with its top above the viewport, the file comes to the top of the page; a file already in view stays',
+      async () => {
+        const fold = () =>
+          act(async () =>
+            (
+              latestCodeViewProps.at(-1) as {
+                onFileCollapsedChange: (path: string, collapsed: boolean) => void;
+              }
+            ).onFileCollapsedChange('a.ts', true),
+          );
+        const above = await placed(-2_527, 3_163);
+        try {
+          await fold();
+          expect(above.top()).toBe(5_000 - 2_527);
+        } finally {
+          above.restore();
+        }
+        const inView = await placed(40, 3_163);
+        try {
+          await fold();
+          expect(inView.top()).toBe(5_000);
+        } finally {
+          inView.restore();
+        }
+      },
+      15_000,
+    );
   });
 
   // Guards the shared chain's default (the review app, guides.show, VS Code): unchanged.
-  test.skipIf(!hasDom)('with neither bare nor the opt-in the box keeps its estimate and the renderer is asked for no height', async () => {
-    const guide = makeGuide({ sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'm.sql' }] }] });
-    await renderView(guide, { state: makeState({ files: [addedFile('m.sql', 5)] }) });
-    expect(boxHeight('m.sql')).toBe('304px');
-    expect(latestCodeViewProps.every((p) => !('onContentHeightChange' in p))).toBe(true);
-  });
+  test.skipIf(!hasDom)(
+    'with neither bare nor the opt-in the box keeps its estimate and the renderer is asked for no height',
+    async () => {
+      const guide = makeGuide({
+        sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'm.sql' }] }],
+      });
+      await renderView(guide, { state: makeState({ files: [addedFile('m.sql', 5)] }) });
+      expect(boxHeight('m.sql')).toBe('304px');
+      expect(latestCodeViewProps.every((p) => !('onContentHeightChange' in p))).toBe(true);
+    },
+  );
 
   // Guards the owner's choice (q-bfcf3a4a B): on the PR page the Global comment button sits on the Split | Unified
   // tab's row, not on a row of its own above it; with no tab (a phone) it keeps its own row.
-  test.skipIf(!hasDom)('the Global comment button shares the first card\'s tab row; with no tab it keeps its own row', async () => {
-    const guide = makeGuide({ sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'a.ts' }] }] });
-    const globalComments = { comments: [], onAdd: () => {} };
-    const withTab = { ...makeState({ files: [makeFile('a.ts')] }), globalComments, renderSectionTab: (i: number) => (i === 0 ? <div data-testid="switch">Split | Unified</div> : null) };
+  test.skipIf(!hasDom)(
+    "the Global comment button shares the first card's tab row; with no tab it keeps its own row",
+    async () => {
+      const guide = makeGuide({
+        sections: [{ title: 'Every changed file', overview: '', diffs: [{ file: 'a.ts' }] }],
+      });
+      const globalComments = { comments: [], onAdd: () => {} };
+      const withTab = {
+        ...makeState({ files: [makeFile('a.ts')] }),
+        globalComments,
+        renderSectionTab: (i: number) =>
+          i === 0 ? <div data-testid='switch'>Split | Unified</div> : null,
+      };
 
-    await renderView(guide, { bare: true, state: withTab });
-    const buttons = host!.querySelectorAll('[data-guide-global-comment-add]');
-    expect(buttons).toHaveLength(1);
-    const row = buttons[0]!.closest('[data-guide-section-tab]');
-    expect(row).not.toBeNull();
-    expect(row!.querySelector('[data-testid="switch"]')).not.toBeNull();
-    expect(buttons[0]!.closest('[data-guide-section-tab-lead]')).not.toBeNull();
+      await renderView(guide, { bare: true, state: withTab });
+      const buttons = host!.querySelectorAll('[data-guide-global-comment-add]');
+      expect(buttons).toHaveLength(1);
+      const row = buttons[0]!.closest('[data-guide-section-tab]');
+      expect(row).not.toBeNull();
+      expect(row!.querySelector('[data-testid="switch"]')).not.toBeNull();
+      expect(buttons[0]!.closest('[data-guide-section-tab-lead]')).not.toBeNull();
 
-    // A phone: no tab, so the button stays above the content on a row of its own.
-    await renderView(guide, { bare: true, state: { ...makeState({ files: [makeFile('a.ts')] }), globalComments } });
-    expect(host!.querySelectorAll('[data-guide-global-comment-add]')).toHaveLength(1);
-    expect(host!.querySelector('[data-guide-global-comment-add]')!.closest('[data-guide-section-tab]')).toBeNull();
+      // A phone: no tab, so the button stays above the content on a row of its own.
+      await renderView(guide, {
+        bare: true,
+        state: { ...makeState({ files: [makeFile('a.ts')] }), globalComments },
+      });
+      expect(host!.querySelectorAll('[data-guide-global-comment-add]')).toHaveLength(1);
+      expect(
+        host!.querySelector('[data-guide-global-comment-add]')!.closest('[data-guide-section-tab]'),
+      ).toBeNull();
 
-    // Not bare (the review app, the Inbox's guided review): the header keeps the button, the tab keeps its row.
-    await renderView(guide, { state: withTab });
-    expect(host!.querySelector('[data-guide-global-comment-add]')!.closest('[data-guide-section-tab]')).toBeNull();
-    expect(host!.querySelector('[data-guide-section-tab-lead]')).toBeNull();
-  });
+      // Not bare (the review app, the Inbox's guided review): the header keeps the button, the tab keeps its row.
+      await renderView(guide, { state: withTab });
+      expect(
+        host!.querySelector('[data-guide-global-comment-add]')!.closest('[data-guide-section-tab]'),
+      ).toBeNull();
+      expect(host!.querySelector('[data-guide-section-tab-lead]')).toBeNull();
+    },
+  );
 
   // Guards the PR review's strip: its controls leave the files' column, and the host's element is all they need.
-  test.skipIf(!hasDom)('bare with a host element, the actions are drawn there, no row above the content', async () => {
-    const guide = makeGuide();
-    const strip = document.createElement('div');
-    document.body.appendChild(strip);
-    try {
-      await renderView(guide, { bare: true, actionsHost: strip, state: { ...makeState({ files: [makeFile('a.ts')] }), globalComments: { comments: [], onAdd: () => {} } } });
-      expect(strip.querySelectorAll('[data-guide-global-comment-add]')).toHaveLength(1);
-      expect(host!.querySelector('[data-guide-global-comment-add]')).toBeNull();
-    } finally {
-      strip.remove();
-    }
-  });
+  test.skipIf(!hasDom)(
+    'bare with a host element, the actions are drawn there, no row above the content',
+    async () => {
+      const guide = makeGuide();
+      const strip = document.createElement('div');
+      document.body.appendChild(strip);
+      try {
+        await renderView(guide, {
+          bare: true,
+          actionsHost: strip,
+          state: {
+            ...makeState({ files: [makeFile('a.ts')] }),
+            globalComments: { comments: [], onAdd: () => {} },
+          },
+        });
+        expect(strip.querySelectorAll('[data-guide-global-comment-add]')).toHaveLength(1);
+        expect(host!.querySelector('[data-guide-global-comment-add]')).toBeNull();
+      } finally {
+        strip.remove();
+      }
+    },
+  );
 });

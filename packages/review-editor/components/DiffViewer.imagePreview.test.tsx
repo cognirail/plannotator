@@ -18,7 +18,8 @@ import React from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -67,7 +68,7 @@ describe.if(hasDom)('image preview in the single-file view (DOM)', () => {
   let host: HTMLDivElement | null = null;
   const originalFetch = globalThis.fetch;
   const originalObserver = globalThis.IntersectionObserver;
-  let imageRequests: Array<{ url: string; signal?: AbortSignal | null }> = [];
+  let imageRequests: { url: string; signal?: AbortSignal | null }[] = [];
   let intersect: (() => void) | null = null;
 
   /** An IntersectionObserver the test drives; `autoIntersect` fires on observe. */
@@ -78,8 +79,11 @@ describe.if(hasDom)('image preview in the single-file view (DOM)', () => {
         this.cb = cb;
       }
       observe() {
-        intersect = () => this.cb([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
-        if (autoIntersect) intersect();
+        intersect = () =>
+          this.cb([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+        if (autoIntersect) {
+          intersect();
+        }
       }
       disconnect() {}
       unobserve() {}
@@ -103,7 +107,9 @@ describe.if(hasDom)('image preview in the single-file view (DOM)', () => {
   }
 
   const image = (bytes: Uint8Array) =>
-    new Response(bytes, { headers: { 'content-type': 'image/png', 'x-image-width': '4', 'x-image-height': '3' } });
+    new Response(bytes, {
+      headers: { 'content-type': 'image/png', 'x-image-width': '4', 'x-image-height': '3' },
+    });
 
   async function render(patch: string, filePath: string, available: boolean) {
     host = document.createElement('div');
@@ -115,9 +121,9 @@ describe.if(hasDom)('image preview in the single-file view (DOM)', () => {
           patch={patch}
           filePath={filePath}
           status={patch === ADDED ? 'added' : 'modified'}
-          reviewSnapshotId="snap-1"
+          reviewSnapshotId='snap-1'
           imagePreviewAvailable={available}
-          diffStyle="unified"
+          diffStyle='unified'
           annotations={[]}
           selectedAnnotationId={null}
           scrollTargetAnnotation={null}
@@ -159,7 +165,9 @@ describe.if(hasDom)('image preview in the single-file view (DOM)', () => {
     expect(el.querySelector('[data-image-diff-preview]')).not.toBeNull();
     expect(el.querySelector('[data-binary-file-notice]')).toBeNull();
     expect(el.querySelectorAll('[data-image-side] img').length).toBe(2);
-    expect(imageRequests.map((r) => new URL(r.url, 'http://x').searchParams.get('snapshot'))).toEqual(['snap-1', 'snap-1']);
+    expect(
+      imageRequests.map((r) => new URL(r.url, 'http://x').searchParams.get('snapshot')),
+    ).toEqual(['snap-1', 'snap-1']);
   });
 
   test('without the advert nothing is requested and the notice stays', async () => {
@@ -173,16 +181,19 @@ describe.if(hasDom)('image preview in the single-file view (DOM)', () => {
   test('an added image requests only its After side', async () => {
     installFetch(() => image(PNG_B));
     const el = await render(ADDED, 'assets/new.png', true);
-    expect(imageRequests.map((r) => new URL(r.url, 'http://x').searchParams.get('side'))).toEqual(['new']);
+    expect(imageRequests.map((r) => new URL(r.url, 'http://x').searchParams.get('side'))).toEqual([
+      'new',
+    ]);
     expect(el.querySelectorAll('[data-image-side]').length).toBe(1);
   });
 
   test('a file the server cannot show as an image falls back to the plain notice', async () => {
-    installFetch(() =>
-      new Response(JSON.stringify({ reason: 'not-image', error: 'x' }), {
-        status: 415,
-        headers: { 'content-type': 'application/json' },
-      }),
+    installFetch(
+      () =>
+        new Response(JSON.stringify({ reason: 'not-image', error: 'x' }), {
+          status: 415,
+          headers: { 'content-type': 'application/json' },
+        }),
     );
     const el = await render(MODIFIED, 'assets/logo.png', true);
     expect(el.querySelector('[data-binary-file-notice]')).not.toBeNull();

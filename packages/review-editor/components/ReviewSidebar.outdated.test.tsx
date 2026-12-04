@@ -29,11 +29,18 @@ const base: CodeAnnotation = {
   text: 'current remark',
   createdAt: 1,
 };
-const OUTDATED: CodeAnnotation = { ...base, id: 'stale', lineStart: 9, lineEnd: 9, text: 'stale remark', outdated: true };
+const OUTDATED: CodeAnnotation = {
+  ...base,
+  id: 'stale',
+  lineStart: 9,
+  lineEnd: 9,
+  text: 'stale remark',
+  outdated: true,
+};
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
-let edits: Array<[string, string]> = [];
+let edits: [string, string][] = [];
 let deletes: string[] = [];
 
 async function render(annotations: CodeAnnotation[]): Promise<void> {
@@ -45,7 +52,7 @@ async function render(annotations: CodeAnnotation[]): Promise<void> {
       <ReviewSidebar
         isOpen
         onClose={() => {}}
-        activeTab="annotations"
+        activeTab='annotations'
         annotations={annotations}
         files={[]}
         selectedAnnotationId={null}
@@ -59,8 +66,12 @@ async function render(annotations: CodeAnnotation[]): Promise<void> {
 }
 
 function card(text: string): HTMLElement {
-  const el = [...document.querySelectorAll<HTMLElement>('div.group')].find((d) => d.textContent?.includes(text));
-  if (!el) throw new Error(`no card for ${text}`);
+  const el = [...document.querySelectorAll<HTMLElement>('div.group')].find((d) =>
+    d.textContent?.includes(text),
+  );
+  if (!el) {
+    throw new Error(`no card for ${text}`);
+  }
   return el;
 }
 
@@ -69,13 +80,17 @@ function button(scope: HTMLElement, title: string): HTMLButtonElement | null {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   edits = [];
   deletes = [];
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe.if(hasDom)('outdated comments in the review sidebar', () => {
@@ -90,7 +105,9 @@ describe.if(hasDom)('outdated comments in the review sidebar', () => {
   test('editing an outdated comment commits the trimmed text once', async () => {
     await render([OUTDATED]);
     await act(async () => button(card('stale remark'), 'Edit')!.click());
-    const input = document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Edit comment"]')!;
+    const input = document.querySelector<HTMLTextAreaElement>(
+      'textarea[aria-label="Edit comment"]',
+    )!;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
       setter.call(input, '  revised remark  ');

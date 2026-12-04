@@ -120,10 +120,12 @@ describe('Bun /api/pr-action submission contract', () => {
     const partial: PRReviewSubmissionResult = {
       status: 'partial',
       postedFileCommentCount: 1,
-      failedFileComments: [{
-        comment: fileComment,
-        error: 'src/failing.ts:19: rejected',
-      }],
+      failedFileComments: [
+        {
+          comment: fileComment,
+          error: 'src/failing.ts:19: rejected',
+        },
+      ],
       reviewBodyPosted: true,
       approval: 'not-requested',
       recoveryFile: '/tmp/failed-comments/review.json',
@@ -188,7 +190,11 @@ describe('Bun /api/pr-action submission contract', () => {
         const response = await fetch(`${url}/api/pr-action`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'request_changes', body: 'Please fix', fileComments: [fileComment] }),
+          body: JSON.stringify({
+            action: 'request_changes',
+            body: 'Please fix',
+            fileComments: [fileComment],
+          }),
         });
         expect(response.status).toBe(200);
       },

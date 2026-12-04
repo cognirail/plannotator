@@ -10,13 +10,19 @@
 export function paintedMarksInContainer(container: HTMLElement, id: string): HTMLElement[] {
   const escaped = escapeAttributeValue(id);
   const direct = [
-    ...container.querySelectorAll<HTMLElement>(`[data-highlight-id="${escaped}"], [data-bind-id="${escaped}"]`),
+    ...container.querySelectorAll<HTMLElement>(
+      `[data-highlight-id="${escaped}"], [data-bind-id="${escaped}"]`,
+    ),
   ];
-  if (direct.length > 0) return direct;
-  return [...container.querySelectorAll<HTMLElement>('[data-highlight-id-extra]')].filter((wrap) => {
-    const extra = wrap.getAttribute('data-highlight-id-extra');
-    return extra !== null && extra.split(';').includes(id);
-  });
+  if (direct.length > 0) {
+    return direct;
+  }
+  return [...container.querySelectorAll<HTMLElement>('[data-highlight-id-extra]')].filter(
+    (wrap) => {
+      const extra = wrap.getAttribute('data-highlight-id-extra');
+      return extra !== null && extra.split(';').includes(id);
+    },
+  );
 }
 
 /** An id made safe inside a quoted attribute selector. */

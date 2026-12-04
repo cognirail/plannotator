@@ -14,10 +14,14 @@ function demoFileContentPlugin(): Plugin {
     name: 'demo-file-content',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if (!req.url?.startsWith('/api/file-content')) return next();
+        if (!req.url?.startsWith('/api/file-content')) {
+          return next();
+        }
         const filePath = new URL(req.url, 'http://localhost').searchParams.get('path');
         const entry = filePath ? DEMO_FILE_CONTENTS[filePath] : undefined;
-        if (!entry) return next();
+        if (!entry) {
+          return next();
+        }
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ oldContent: entry.oldContent, newContent: entry.newContent }));
       });
@@ -42,18 +46,30 @@ export default defineConfig({
       'shiki/wasm': path.resolve(__dirname, '../../build/shiki-wasm-stub.ts'),
       // Highlights, Pierre's second highlighter (WASM), never runs: Plannotator
       // highlights with Shiki. See build/pierre-highlights-stub.ts.
-      '@pierre/highlights/themes/loader': path.resolve(__dirname, '../../build/pierre-highlights-stub.ts'),
+      '@pierre/highlights/themes/loader': path.resolve(
+        __dirname,
+        '../../build/pierre-highlights-stub.ts',
+      ),
       '@pierre/highlights': path.resolve(__dirname, '../../build/pierre-highlights-stub.ts'),
       '@pierre/patches': path.resolve(__dirname, '../../build/pierre-patches-stub.ts'),
       '@pierre/diffs': '@pierre/diffs-sem',
       '@': path.resolve(__dirname, '.'),
       '@plannotator/shared': path.resolve(__dirname, '../../packages/shared'),
       '@plannotator/ui': path.resolve(__dirname, '../../packages/ui'),
-      '@plannotator/review-editor/styles': path.resolve(__dirname, '../../packages/review-editor/index.css'),
-      '@plannotator/review-editor/tree-styles': path.resolve(__dirname, '../../packages/review-editor/pierreTree.css'),
-      '@plannotator/review-editor/worker-pool': path.resolve(__dirname, '../../packages/review-editor/workerPool.tsx'),
+      '@plannotator/review-editor/styles': path.resolve(
+        __dirname,
+        '../../packages/review-editor/index.css',
+      ),
+      '@plannotator/review-editor/tree-styles': path.resolve(
+        __dirname,
+        '../../packages/review-editor/pierreTree.css',
+      ),
+      '@plannotator/review-editor/worker-pool': path.resolve(
+        __dirname,
+        '../../packages/review-editor/workerPool.tsx',
+      ),
       '@plannotator/review-editor': path.resolve(__dirname, '../../packages/review-editor/App.tsx'),
-    }
+    },
   },
   // The Pierre highlight worker (?worker&inline) contains a dynamic
   // import("shiki/wasm") branch (aliased to a stub above, but still a dynamic
@@ -72,7 +88,7 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
-    chunkSizeWarningLimit: 100000000,
+    chunkSizeWarningLimit: 100_000_000,
     cssCodeSplit: false,
   },
 });

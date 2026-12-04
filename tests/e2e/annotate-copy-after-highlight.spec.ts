@@ -50,30 +50,44 @@ async function copied(page: Page): Promise<string> {
   return page.evaluate(() => navigator.clipboard.readText());
 }
 
-test('annotate: Ctrl+C copies the highlighted words with the comment composer open', async ({ browser }) => {
+test('annotate: Ctrl+C copies the highlighted words with the comment composer open', async ({
+  browser,
+}) => {
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   const root = inboxScratch('plannotator-copy-after-highlight-e2e-');
   mkdirSync(join(root, 'data'), { recursive: true });
   const file = join(root, 'notes.md');
-  writeFileSync(file, '# Refund flow notes\n\nThe refund service retries a failed payout three times.\n');
+  writeFileSync(
+    file,
+    '# Refund flow notes\n\nThe refund service retries a failed payout three times.\n',
+  );
   const ready = join(root, 'ready.jsonl');
   const child: ChildProcess = spawn(binary, ['annotate', file], {
     cwd: root,
     stdio: 'ignore',
     env: {
-      PATH: process.env.PATH ?? '', HOME: root,
+      PATH: process.env.PATH ?? '',
+      HOME: root,
       PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
-      PLANNOTATOR_DATA_DIR: join(root, 'data'), PLANNOTATOR_READY_FILE: ready,
-      PLANNOTATOR_BROWSER: NO_BROWSER, NO_BROWSER,
-      PLANNOTATOR_SKIP_BROWSER_OPEN: '1', PLANNOTATOR_REMOTE: '0', PLANNOTATOR_INBOX_CONNECT: '0',
+      PLANNOTATOR_DATA_DIR: join(root, 'data'),
+      PLANNOTATOR_READY_FILE: ready,
+      PLANNOTATOR_BROWSER: NO_BROWSER,
+      NO_BROWSER,
+      PLANNOTATOR_SKIP_BROWSER_OPEN: '1',
+      PLANNOTATOR_REMOTE: '0',
+      PLANNOTATOR_INBOX_CONNECT: '0',
     },
   });
   let url: string | null = null;
   try {
-    await expect.poll(() => existsSync(ready) ? readFileSync(ready, 'utf8') : '', { timeout: 30_000 }).toContain('"url"');
+    await expect
+      .poll(() => (existsSync(ready) ? readFileSync(ready, 'utf8') : ''), { timeout: 30_000 })
+      .toContain('"url"');
     url = JSON.parse(readFileSync(ready, 'utf8').trim().split('\n')[0]!).url as string;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+      origin: new URL(url).origin,
+    });
     await context.addCookies(COOKIES.map(([name, value]) => ({ name, value, url })));
     const page = await context.newPage();
     await page.goto(url);
@@ -88,7 +102,10 @@ test('annotate: Ctrl+C copies the highlighted words with the comment composer op
     await expect(page.locator('.annotation-toolbar')).toBeVisible();
     const selected = await copied(page);
     expect(selected, 'toolbar up: the highlighted words').not.toBe(SENTINEL);
-    expect('The refund service retries a failed payout'.startsWith(selected), `a prefix of the line: ${selected}`).toBe(true);
+    expect(
+      'The refund service retries a failed payout'.startsWith(selected),
+      `a prefix of the line: ${selected}`,
+    ).toBe(true);
 
     // The toolbar's Comment: the composer's textarea takes the focus.
     await page.locator('.annotation-toolbar button.text-annotation-comment').click();
@@ -104,7 +121,13 @@ test('annotate: Ctrl+C copies the highlighted words with the comment composer op
   } finally {
     if (url) await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
-      await new Promise((done) => { const timer = setTimeout(done, 5_000); child.once('exit', () => { clearTimeout(timer); done(undefined); }); });
+      await new Promise((done) => {
+        const timer = setTimeout(done, 5_000);
+        child.once('exit', () => {
+          clearTimeout(timer);
+          done(undefined);
+        });
+      });
       // inbox-guard: own child (the annotate CLI this test spawned, never an Inbox).
       if (child.exitCode === null) child.kill('SIGKILL');
     }

@@ -31,14 +31,24 @@ export function projectHostLineNotes(
     .map((note) => ({
       side: note.side === 'old' ? ('deletions' as const) : ('additions' as const),
       lineNumber: note.line,
-      metadata: { annotationId: note.id, type: 'comment' as CodeAnnotationType, kind: 'host-note' as const, text: note.key },
+      metadata: {
+        annotationId: note.id,
+        type: 'comment' as CodeAnnotationType,
+        kind: 'host-note' as const,
+        text: note.key,
+      },
     }));
 }
 
 /** Per file, what its notes draw: a file whose signature moved is drawn again, and no other. */
 export function hostLineNoteSignatures(notes: readonly HostLineNote[]): Map<string, string> {
   const map = new Map<string, string>();
-  for (const note of notes) map.set(note.filePath, `${map.get(note.filePath) ?? ''}${JSON.stringify([note.id, note.line, note.side, note.key])}\n`);
+  for (const note of notes) {
+    map.set(
+      note.filePath,
+      `${map.get(note.filePath) ?? ''}${JSON.stringify([note.id, note.line, note.side, note.key])}\n`,
+    );
+  }
   return map;
 }
 
@@ -69,6 +79,11 @@ export const NO_HOST_FILE_NOTES: readonly HostFileNote[] = [];
 /** Per file, what its file notes draw: a file whose signature moved has its header drawn again, and no other. */
 export function hostFileNoteSignatures(notes: readonly HostFileNote[]): Map<string, string> {
   const map = new Map<string, string>();
-  for (const note of notes) map.set(note.filePath, `${map.get(note.filePath) ?? ''}${JSON.stringify([note.id, note.key, note.height ?? null])}\n`);
+  for (const note of notes) {
+    map.set(
+      note.filePath,
+      `${map.get(note.filePath) ?? ''}${JSON.stringify([note.id, note.key, note.height ?? null])}\n`,
+    );
+  }
   return map;
 }

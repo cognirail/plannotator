@@ -8,32 +8,32 @@
  * the terminal's edge; or the document stops reserving the rail's 30px and
  * the rail covers the first column of text.
  */
-import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import React, { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import {
   resetStorageBackend,
   setStorageBackend,
   type StorageBackend,
-} from "@plannotator/ui/utils/storage";
+} from '@plannotator/ui/utils/storage';
 
-const hasDom = typeof document !== "undefined";
+const hasDom = typeof document !== 'undefined';
 
 if (hasDom) {
-  document.cookie = "plannotator-look-feel-announcement-seen=2; path=/";
-  document.cookie = "plannotator-announce-tui-herdr-seen=1; path=/";
-  document.cookie = "plannotator-announce-inbox-seen=1; path=/";
-  document.cookie = "plannotator-vim-mode-announcement-seen=2; path=/";
-  document.cookie = "plannotator-plan-ai-announcement-seen=1; path=/";
+  document.cookie = 'plannotator-look-feel-announcement-seen=2; path=/';
+  document.cookie = 'plannotator-announce-tui-herdr-seen=1; path=/';
+  document.cookie = 'plannotator-announce-inbox-seen=1; path=/';
+  document.cookie = 'plannotator-vim-mode-announcement-seen=2; path=/';
+  document.cookie = 'plannotator-plan-ai-announcement-seen=1; path=/';
 }
 
-const appModule = hasDom ? await import("./App") : null;
-const App = appModule?.default as typeof import("./App")["default"];
+const appModule = hasDom ? await import('./App') : null;
+const App = appModule?.default as (typeof import('./App'))['default'];
 const originalFetch = globalThis.fetch;
 const originalEventSource = globalThis.EventSource;
 const originalMatchMedia = hasDom ? window.matchMedia : undefined;
 const originalInnerWidth = hasDom ? window.innerWidth : 0;
-const originalUrl = hasDom ? window.location.href : "";
+const originalUrl = hasDom ? window.location.href : '';
 const originalWebSocket = globalThis.WebSocket;
 
 /** Never connects: the panel may spawn its agent when it opens. */
@@ -43,7 +43,7 @@ class InertWebSocket extends EventTarget {
   static readonly CLOSING = 2;
   static readonly CLOSED = 3;
   readonly readyState = 0;
-  binaryType = "blob";
+  binaryType = 'blob';
   onopen: ((event: Event) => void) | null = null;
   onclose: ((event: Event) => void) | null = null;
   onerror: ((event: Event) => void) | null = null;
@@ -99,23 +99,25 @@ class SilentEventSource {
   }
   addEventListener(): void {}
   close(): void {}
-  dispatchEvent(): boolean { return true; }
+  dispatchEvent(): boolean {
+    return true;
+  }
   removeEventListener(): void {}
 }
 
 function annotatePlan(serverConfig: Record<string, unknown>) {
   return {
-    plan: "# Notes\n\nA paragraph to annotate.\n",
-    origin: "claude-code",
-    mode: "annotate",
-    filePath: "/tmp/notes.md",
+    plan: '# Notes\n\nA paragraph to annotate.\n',
+    origin: 'claude-code',
+    mode: 'annotate',
+    filePath: '/tmp/notes.md',
     sharingEnabled: false,
     serverConfig,
     agentTerminal: {
       enabled: true,
-      cwd: "/tmp",
-      wsPath: "/api/agent-terminal/pty/test-token",
-      agents: [{ id: "claude", name: "Claude Code", available: true }],
+      cwd: '/tmp',
+      wsPath: '/api/agent-terminal/pty/test-token',
+      agents: [{ id: 'claude', name: 'Claude Code', available: true }],
     },
   };
 }
@@ -137,53 +139,63 @@ function zIndexOf(element: Element | null | undefined): number {
   return match ? Number(match[1]) : 0;
 }
 /** The left-docked terminal's resize handle: the box around its hover track. */
-const terminalResizeHandle = () => document.querySelector('[data-resize-track="left"]')?.parentElement ?? null;
-const documentArea = () => document.querySelector<HTMLElement>('main[data-print-region="document"]');
+const terminalResizeHandle = () =>
+  document.querySelector('[data-resize-track="left"]')?.parentElement ?? null;
+const documentArea = () =>
+  document.querySelector<HTMLElement>('main[data-print-region="document"]');
 
 async function mount(serverConfig: Record<string, unknown> = {}): Promise<void> {
   setStorageBackend(memoryBackend);
   for (const key of [
-    "plannotator-look-feel-announcement-seen",
-    "plannotator-announce-tui-herdr-seen",
-    "plannotator-announce-inbox-seen",
-    "plannotator-vim-mode-announcement-seen",
-    "plannotator-plan-ai-announcement-seen",
-  ]) memory.set(key, key.includes("look-feel") || key.includes("vim") ? "2" : "1");
+    'plannotator-look-feel-announcement-seen',
+    'plannotator-announce-tui-herdr-seen',
+    'plannotator-announce-inbox-seen',
+    'plannotator-vim-mode-announcement-seen',
+    'plannotator-plan-ai-announcement-seen',
+  ])
+    memory.set(key, key.includes('look-feel') || key.includes('vim') ? '2' : '1');
   window.matchMedia = desktopMatchMedia;
-  setPageUrl("http://plannotator.invalid/");
+  setPageUrl('http://plannotator.invalid/');
   // SAFETY: the panel only constructs the socket and assigns its handlers.
   globalThis.WebSocket = InertWebSocket as unknown as typeof WebSocket;
-  Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
   const plan = annotatePlan(serverConfig);
   globalThis.fetch = (async (input) => {
-    const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
-    if (url.pathname === "/api/plan") return Response.json(plan);
-    if (url.pathname === "/api/ai/capabilities") return Response.json({ available: false, providers: [] });
-    if (url.pathname.startsWith("/api/draft")) return Response.json({ error: "Not found" }, { status: 404 });
+    const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+    if (url.pathname === '/api/plan') return Response.json(plan);
+    if (url.pathname === '/api/ai/capabilities')
+      return Response.json({ available: false, providers: [] });
+    if (url.pathname.startsWith('/api/draft'))
+      return Response.json({ error: 'Not found' }, { status: 404 });
     return Response.json({});
   }) as typeof fetch;
   // SAFETY: the App only uses EventSource's constructor, handlers, and close.
   globalThis.EventSource = SilentEventSource as unknown as typeof EventSource;
-  host = document.createElement("div");
+  host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
     root?.render(<App />);
   });
-  const collapse = () => document.querySelector<HTMLButtonElement>('button[title="Collapse sidebar"]');
+  const collapse = () =>
+    document.querySelector<HTMLButtonElement>('button[title="Collapse sidebar"]');
   for (let attempt = 0; attempt < 30 && !agentTab() && !collapse(); attempt += 1) await settle();
   // The left sidebar opens on load; the rail shows once it is collapsed.
   if (!agentTab() && collapse()) await act(async () => collapse()!.click());
   for (let attempt = 0; attempt < 10 && !agentTab(); attempt += 1) await settle();
-  if (!agentTab()) throw new Error("the sidebar rail with the Agent toggle did not render");
+  if (!agentTab()) throw new Error('the sidebar rail with the Agent toggle did not render');
 }
 
 async function openTerminal(): Promise<void> {
   await act(async () => agentTab()!.click());
-  for (let attempt = 0; attempt < 10 && agentTab()?.getAttribute("aria-pressed") !== "true"; attempt += 1) {
+  for (
+    let attempt = 0;
+    attempt < 10 && agentTab()?.getAttribute('aria-pressed') !== 'true';
+    attempt += 1
+  ) {
     await settle();
   }
-  expect(agentTab()?.getAttribute("aria-pressed")).toBe("true");
+  expect(agentTab()?.getAttribute('aria-pressed')).toBe('true');
 }
 
 afterEach(async () => {
@@ -196,7 +208,8 @@ afterEach(async () => {
   globalThis.fetch = originalFetch;
   globalThis.EventSource = originalEventSource;
   if (originalMatchMedia) window.matchMedia = originalMatchMedia;
-  if (hasDom) Object.defineProperty(window, "innerWidth", { configurable: true, value: originalInnerWidth });
+  if (hasDom)
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalInnerWidth });
   if (hasDom) setPageUrl(originalUrl);
   globalThis.WebSocket = originalWebSocket;
 });
@@ -205,41 +218,41 @@ afterAll(() => {
   resetStorageBackend();
 });
 
-describe.if(hasDom)("sidebar tabs beside the Agent TUI", () => {
+describe.if(hasDom)('sidebar tabs beside the Agent TUI', () => {
   test("docked left: the rail stays, at the terminal's edge, and the document keeps its inset", async () => {
     await mount();
-    expect(rail()!.style.left).toBe("");
-    expect(documentArea()?.className).toContain("lg:pl-[30px]");
+    expect(rail()!.style.left).toBe('');
+    expect(documentArea()?.className).toContain('lg:pl-[30px]');
 
     await openTerminal();
 
     expect(rail()).not.toBeNull();
-    expect(rail()!.style.left).toContain("--agent-terminal-w");
+    expect(rail()!.style.left).toContain('--agent-terminal-w');
     // 2px off the terminal's edge, and above its resize handle, whose grab
     // zone reaches 8px past the edge and would otherwise cover the buttons.
-    expect(rail()!.style.left).toContain("+ 2px");
+    expect(rail()!.style.left).toContain('+ 2px');
     const handle = terminalResizeHandle();
     expect(handle).not.toBeNull();
     expect(zIndexOf(rail())).toBeGreaterThan(zIndexOf(handle));
-    expect(documentArea()?.className).toContain("lg:pl-[30px]");
+    expect(documentArea()?.className).toContain('lg:pl-[30px]');
 
     // The rail's own toggle closes the terminal again.
     await act(async () => agentTab()!.click());
     await settle();
-    expect(agentTab()?.getAttribute("aria-pressed")).toBe("false");
-    expect(rail()!.style.left).toBe("");
+    expect(agentTab()?.getAttribute('aria-pressed')).toBe('false');
+    expect(rail()!.style.left).toBe('');
   });
 
   test("docked right: the rail stays at the window's left edge", async () => {
-    await mount({ agentTerminalSide: "right" });
+    await mount({ agentTerminalSide: 'right' });
     await openTerminal();
 
     expect(rail()).not.toBeNull();
-    expect(rail()!.style.left).toBe("");
-    expect(documentArea()?.className).toContain("lg:pl-[30px]");
+    expect(rail()!.style.left).toBe('');
+    expect(documentArea()?.className).toContain('lg:pl-[30px]');
   });
 
-  test("an open sidebar replaces the rail and the document drops the inset", async () => {
+  test('an open sidebar replaces the rail and the document drops the inset', async () => {
     await mount();
     await openTerminal();
     const contents = rail()!.querySelector<HTMLButtonElement>('button[title="Table of Contents"]');
@@ -248,6 +261,6 @@ describe.if(hasDom)("sidebar tabs beside the Agent TUI", () => {
     await settle();
 
     expect(rail()).toBeNull();
-    expect(documentArea()?.className).not.toContain("lg:pl-[30px]");
+    expect(documentArea()?.className).not.toContain('lg:pl-[30px]');
   });
 });

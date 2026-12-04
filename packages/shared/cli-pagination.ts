@@ -7,7 +7,9 @@
  */
 export function parsePaginatedArray<T>(stdout: string): T[] {
   const trimmed = stdout.trim();
-  if (!trimmed) return [];
+  if (!trimmed) {
+    return [];
+  }
 
   const slices: string[] = [];
   let depth = 0;
@@ -20,7 +22,7 @@ export function parsePaginatedArray<T>(stdout: string): T[] {
     if (inString) {
       if (escape) {
         escape = false;
-      } else if (c === "\\") {
+      } else if (c === '\\') {
         escape = true;
       } else if (c === '"') {
         inString = false;
@@ -31,12 +33,14 @@ export function parsePaginatedArray<T>(stdout: string): T[] {
       inString = true;
       continue;
     }
-    if (c === "[" || c === "{") {
-      if (depth === 0 && c === "[") start = i;
+    if (c === '[' || c === '{') {
+      if (depth === 0 && c === '[') {
+        start = i;
+      }
       depth++;
-    } else if (c === "]" || c === "}") {
+    } else if (c === ']' || c === '}') {
       depth--;
-      if (depth === 0 && c === "]" && start !== -1) {
+      if (depth === 0 && c === ']' && start !== -1) {
         slices.push(trimmed.slice(start, i + 1));
         start = -1;
       }
@@ -50,7 +54,9 @@ export function parsePaginatedArray<T>(stdout: string): T[] {
   const merged: T[] = [];
   for (const slice of slices) {
     const page = JSON.parse(slice) as T[];
-    if (Array.isArray(page)) merged.push(...page);
+    if (Array.isArray(page)) {
+      merged.push(...page);
+    }
   }
   return merged;
 }

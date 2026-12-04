@@ -35,7 +35,12 @@ export interface ReviewScratchOptions {
   before?: (repo: ReviewScratchRepo) => void;
 }
 
-export async function reviewOf(name: string, base: Record<string, string>, head: Record<string, string>, options: ReviewScratchOptions = {}): Promise<{ url: string; close: () => Promise<void> }> {
+export async function reviewOf(
+  name: string,
+  base: Record<string, string>,
+  head: Record<string, string>,
+  options: ReviewScratchOptions = {},
+): Promise<{ url: string; close: () => Promise<void> }> {
   const root = inboxScratch(name);
   const dataDir = join(root, 'data');
   mkdirSync(dataDir, { recursive: true });
@@ -71,8 +76,12 @@ export async function reviewOf(name: string, base: Record<string, string>, head:
     throw error;
   }
   const child: ChildProcess = spawn(binary, ['review'], { env, cwd, stdio: 'ignore' });
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
@@ -95,7 +104,9 @@ export async function openReview(
   browser: Browser,
   url: string,
   prepare: (page: import('@playwright/test').Page) => Promise<void> = async () => {},
-  options: import('@playwright/test').BrowserContextOptions = { viewport: { width: 1280, height: 900 } },
+  options: import('@playwright/test').BrowserContextOptions = {
+    viewport: { width: 1280, height: 900 },
+  },
 ) {
   const context = await browser.newContext({ reducedMotion: 'reduce', ...options });
   const seen = [
@@ -134,7 +145,12 @@ export function importGuide({ root, cwd, env, binary }: ReviewScratchRepo, guide
   const patchFile = join(root, 'guide.patch');
   writeFileSync(guideFile, JSON.stringify(guide));
   writeFileSync(patchFile, diff.stdout);
-  const run = spawnSync(binary, ['guide', 'import', '--guide', guideFile, '--patch', patchFile], { cwd, env, encoding: 'utf8', timeout: 30_000 });
+  const run = spawnSync(binary, ['guide', 'import', '--guide', guideFile, '--patch', patchFile], {
+    cwd,
+    env,
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
   if (run.status !== 0) throw new Error(`plannotator guide import (${run.status}): ${run.stderr}`);
 }
 
@@ -142,11 +158,20 @@ export function importGuide({ root, cwd, env, binary }: ReviewScratchRepo, guide
  * Opens a saved guide in the review window, as a person does with AI features off (`reviewOf` turns them off): the
  * header's Guide, then the guide's row under "Saved guides". Resolves once the guide's first file card is on the page.
  */
-export async function openSavedGuide(page: import('@playwright/test').Page, title: string): Promise<void> {
+export async function openSavedGuide(
+  page: import('@playwright/test').Page,
+  title: string,
+): Promise<void> {
   const guide = page.locator('[data-guide-button]');
-  await expect(guide, 'the header offers the Guide (a saved guide, with AI features off)').toBeVisible({ timeout: 30_000 });
+  await expect(
+    guide,
+    'the header offers the Guide (a saved guide, with AI features off)',
+  ).toBeVisible({ timeout: 30_000 });
   await guide.click();
   await expect(page.getByRole('heading', { name: 'Saved guides' })).toBeVisible();
   await page.locator('button', { hasText: title }).first().click();
-  await expect(page.locator('[data-guide-file-shell]').first(), `the guide "${title}" opens on its first file`).toBeAttached({ timeout: 30_000 });
+  await expect(
+    page.locator('[data-guide-file-shell]').first(),
+    `the guide "${title}" opens on its first file`,
+  ).toBeAttached({ timeout: 30_000 });
 }

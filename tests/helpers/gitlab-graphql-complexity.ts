@@ -89,7 +89,8 @@ export interface GqlField {
 
 function tokens(text: string): string[] {
   const out: string[] = [];
-  const re = /\s+|,|#[^\n]*|("(?:[^"\\]|\\.)*")|(\.\.\.)|([A-Za-z_$][A-Za-z0-9_]*)|(-?\d+(?:\.\d+)?)|([{}():[\]!=@])/gy;
+  const re =
+    /\s+|,|#[^\n]*|("(?:[^"\\]|\\.)*")|(\.\.\.)|([A-Za-z_$][A-Za-z0-9_]*)|(-?\d+(?:\.\d+)?)|([{}():[\]!=@])/gy;
   while (re.lastIndex < text.length) {
     const m = re.exec(text);
     if (!m) throw new Error(`cannot read the query at ${re.lastIndex}`);
@@ -109,56 +110,56 @@ export function parseGqlQuery(text: string): GqlField[] {
   };
   const skipValue = (): string => {
     const start = i;
-    if (t[i] === "[" || t[i] === "{") {
-      const close = t[i] === "[" ? "]" : "}";
+    if (t[i] === '[' || t[i] === '{') {
+      const close = t[i] === '[' ? ']' : '}';
       i++;
       while (t[i] !== close) {
-        if (close === "}") {
+        if (close === '}') {
           i++;
-          take(":");
+          take(':');
         }
         skipValue();
       }
     }
     i++;
-    return t.slice(start, i).join(" ");
+    return t.slice(start, i).join(' ');
   };
   const selectionSet = (): GqlField[] => {
-    take("{");
+    take('{');
     const fields: GqlField[] = [];
-    while (t[i] !== "}") {
-      if (i >= t.length) throw new Error("unclosed selection set");
-      if (t[i] === "...") {
+    while (t[i] !== '}') {
+      if (i >= t.length) throw new Error('unclosed selection set');
+      if (t[i] === '...') {
         i++;
-        if (t[i] === "on") i += 2;
+        if (t[i] === 'on') i += 2;
         fields.push(...selectionSet());
         continue;
       }
       let name = t[i++]!;
-      if (t[i] === ":") {
+      if (t[i] === ':') {
         i++;
         name = t[i++]!;
       }
       const args: Record<string, string> = {};
-      if (t[i] === "(") {
+      if (t[i] === '(') {
         i++;
-        while (t[i] !== ")") {
+        while (t[i] !== ')') {
           const key = t[i++]!;
-          take(":");
+          take(':');
           args[key] = skipValue();
         }
         i++;
       }
-      fields.push({ name, args, children: t[i] === "{" ? selectionSet() : [] });
+      fields.push({ name, args, children: t[i] === '{' ? selectionSet() : [] });
     }
     i++;
     return fields;
   };
-  if (t[i] === "query") {
+  if (t[i] === 'query') {
     i++;
-    if (t[i] !== "{" && t[i] !== "(") i++;
-    if (t[i] === "(") {
-      while (t[i] !== ")") i++;
+    if (t[i] !== '{' && t[i] !== '(') i++;
+    if (t[i] === '(') {
+      while (t[i] !== ')') i++;
       i++;
     }
   }
@@ -175,11 +176,18 @@ function fieldCost(field: GqlField): number {
   let own = weight.fixed ?? 1;
   if (weight.gitaly) own += 1;
   if (weight.resolver || Object.keys(field.args).length > 0) own += 1;
-  if ("sort" in field.args) own += 1;
-  if ("search" in field.args) own += 5;
+  if ('sort' in field.args) own += 1;
+  if ('search' in field.args) own += 5;
   const total = own + field.children.reduce((sum, child) => sum + fieldCost(child), 0);
-  const asked = [field.args.first, field.args.last].map(Number).filter((n) => Number.isFinite(n) && n > 0);
-  const limit = asked.length > 0 ? Math.min(...asked, PAGE_SIZE) : weight.resolver && weight.connection ? PAGE_SIZE : 0;
+  const asked = [field.args.first, field.args.last]
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const limit =
+    asked.length > 0
+      ? Math.min(...asked, PAGE_SIZE)
+      : weight.resolver && weight.connection
+        ? PAGE_SIZE
+        : 0;
   return total * (1 + limit * 0.01);
 }
 

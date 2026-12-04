@@ -1,8 +1,7 @@
 // Cloudflare Turnstile siteverify wrapper.
 // https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
 
-const SITEVERIFY_URL =
-  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 // Cloudflare documents Turnstile tokens as up to ~2048 chars. We accept a
 // small buffer above that and reject anything obviously oversized so we
@@ -24,26 +23,28 @@ export interface TurnstileVerifyResult {
 export async function verifyTurnstile(
   token: string | null | undefined,
   secret: string | undefined,
-  remoteIp: string | null
+  remoteIp: string | null,
 ): Promise<TurnstileVerifyResult> {
   if (!secret) {
-    return { success: false, errorCodes: ["missing-secret"] };
+    return { success: false, errorCodes: ['missing-secret'] };
   }
   if (!token) {
-    return { success: false, errorCodes: ["missing-input-response"] };
+    return { success: false, errorCodes: ['missing-input-response'] };
   }
   if (token.length > MAX_TOKEN_LENGTH) {
-    return { success: false, errorCodes: ["invalid-input-response"] };
+    return { success: false, errorCodes: ['invalid-input-response'] };
   }
 
   const body = new FormData();
-  body.append("secret", secret);
-  body.append("response", token);
-  if (remoteIp) body.append("remoteip", remoteIp);
+  body.append('secret', secret);
+  body.append('response', token);
+  if (remoteIp) {
+    body.append('remoteip', remoteIp);
+  }
 
   try {
     const res = await fetch(SITEVERIFY_URL, {
-      method: "POST",
+      method: 'POST',
       body,
     });
     if (!res.ok) {
@@ -51,16 +52,16 @@ export async function verifyTurnstile(
     }
     const data = (await res.json()) as {
       success?: boolean;
-      "error-codes"?: string[];
+      'error-codes'?: string[];
     };
     return {
       success: !!data.success,
-      errorCodes: data["error-codes"] ?? [],
+      errorCodes: data['error-codes'] ?? [],
     };
   } catch (e) {
     return {
       success: false,
-      errorCodes: ["network-error"],
+      errorCodes: ['network-error'],
     };
   }
 }

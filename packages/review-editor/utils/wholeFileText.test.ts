@@ -1,12 +1,27 @@
 import { describe, expect, test } from 'bun:test';
-import { createKeptWholeFiles, warmsUpAtRest, WHOLE_FILE_WARM_UP_LINE_LIMIT } from './wholeFileText';
+import {
+  createKeptWholeFiles,
+  warmsUpAtRest,
+  WHOLE_FILE_WARM_UP_LINE_LIMIT,
+} from './wholeFileText';
 
-const linesOf = (count: number) => Array.from({ length: count }, (_, index) => `line ${index}`).join('\n') + '\n';
+const linesOf = (count: number) =>
+  Array.from({ length: count }, (_, index) => `line ${index}`).join('\n') + '\n';
 
 describe('whole file text read ahead of an expand', () => {
   test('a file up to the warm-up limit is coloured ahead at rest, a larger one waits for the reader', () => {
-    expect(warmsUpAtRest({ oldContent: linesOf(WHOLE_FILE_WARM_UP_LINE_LIMIT), newContent: linesOf(10) })).toBe(true);
-    expect(warmsUpAtRest({ oldContent: linesOf(10), newContent: linesOf(WHOLE_FILE_WARM_UP_LINE_LIMIT + 1) })).toBe(false);
+    expect(
+      warmsUpAtRest({
+        oldContent: linesOf(WHOLE_FILE_WARM_UP_LINE_LIMIT),
+        newContent: linesOf(10),
+      }),
+    ).toBe(true);
+    expect(
+      warmsUpAtRest({
+        oldContent: linesOf(10),
+        newContent: linesOf(WHOLE_FILE_WARM_UP_LINE_LIMIT + 1),
+      }),
+    ).toBe(false);
   });
 
   test('peeking at kept text leaves it for the expand', async () => {
@@ -20,7 +35,7 @@ describe('whole file text read ahead of an expand', () => {
 
   test('the kept text serves the first expand without a second read, once', async () => {
     const kept = createKeptWholeFiles();
-    const text = { oldContent: linesOf(21000), newContent: linesOf(21002) };
+    const text = { oldContent: linesOf(21_000), newContent: linesOf(21_002) };
     let reads = 0;
     const readFresh = async () => {
       reads += 1;
@@ -29,7 +44,10 @@ describe('whole file text read ahead of an expand', () => {
     kept.keep('item-1', 'diff-a', text);
     expect(await kept.read('item-1', 'diff-a', readFresh)).toBe(text);
     expect(reads).toBe(0);
-    expect(await kept.read('item-1', 'diff-a', readFresh)).toEqual({ oldContent: 'fresh\n', newContent: 'fresh\n' });
+    expect(await kept.read('item-1', 'diff-a', readFresh)).toEqual({
+      oldContent: 'fresh\n',
+      newContent: 'fresh\n',
+    });
     expect(reads).toBe(1);
   });
 
@@ -44,6 +62,9 @@ describe('whole file text read ahead of an expand', () => {
       return null;
     });
     expect(reads).toBe(1);
-    expect(await kept.read('item-2', 'diff-b', async () => null)).toEqual({ oldContent: 'b\n', newContent: 'b\n' });
+    expect(await kept.read('item-2', 'diff-b', async () => null)).toEqual({
+      oldContent: 'b\n',
+      newContent: 'b\n',
+    });
   });
 });

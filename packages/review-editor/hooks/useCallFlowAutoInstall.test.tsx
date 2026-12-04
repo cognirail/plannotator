@@ -48,7 +48,11 @@ function Harness({
   return (
     <div>
       <span data-state>{install.status.state}</span>
-      <button type="button" onClick={() => install.start(install.status.state === 'error' ? install.status.languageIds : undefined)}>
+      <button
+        type='button'
+        onClick={() =>
+          install.start(install.status.state === 'error' ? install.status.languageIds : undefined)
+        }>
         Retry
       </button>
     </div>
@@ -81,8 +85,12 @@ async function render(
 
 async function waitFor(predicate: () => boolean, label: string) {
   for (let attempt = 0; attempt < 300; attempt++) {
-    if (predicate()) return;
-    await act(async () => { await Bun.sleep(5); });
+    if (predicate()) {
+      return;
+    }
+    await act(async () => {
+      await Bun.sleep(5);
+    });
   }
   throw new Error(`Timed out waiting for ${label}`);
 }
@@ -96,34 +104,41 @@ function jsonResponse(payload: CallFlowInstallStatus): Response {
 
 afterEach(async () => {
   globalThis.fetch = originalFetch;
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
 });
 
 describe('useCallFlowAutoInstall', () => {
-  test.skipIf(!hasDom)('starts each target once per review session across toggle cycles', async () => {
-    const bodies: unknown[] = [];
-    globalThis.fetch = async (_input, init) => {
-      bodies.push(JSON.parse(String(init?.body)));
-      return jsonResponse({ state: 'done', languageIds: ['javascript-typescript'] });
-    };
-    const onInstalled = async () => {};
-    const plan = advert(['javascript-typescript']);
+  test.skipIf(!hasDom)(
+    'starts each target once per review session across toggle cycles',
+    async () => {
+      const bodies: unknown[] = [];
+      globalThis.fetch = async (_input, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return jsonResponse({ state: 'done', languageIds: ['javascript-typescript'] });
+      };
+      const onInstalled = async () => {};
+      const plan = advert(['javascript-typescript']);
 
-    await render(false, { ...plan, enabled: false, state: 'disabled' }, onInstalled);
-    expect(bodies).toHaveLength(0);
-    await render(true, plan, onInstalled);
-    await waitFor(() => bodies.length === 1, 'first automatic install');
-    await render(true, { ...plan, installPlan: { ...plan.installPlan! } }, onInstalled);
-    expect(bodies).toHaveLength(1);
+      await render(false, { ...plan, enabled: false, state: 'disabled' }, onInstalled);
+      expect(bodies).toHaveLength(0);
+      await render(true, plan, onInstalled);
+      await waitFor(() => bodies.length === 1, 'first automatic install');
+      await render(true, { ...plan, installPlan: { ...plan.installPlan! } }, onInstalled);
+      expect(bodies).toHaveLength(1);
 
-    await render(false, { ...plan, enabled: false, state: 'disabled' }, onInstalled);
-    await render(true, plan, onInstalled);
-    await act(async () => { await Bun.sleep(30); });
-    expect(bodies).toEqual([{ languageIds: ['javascript-typescript'] }]);
-  });
+      await render(false, { ...plan, enabled: false, state: 'disabled' }, onInstalled);
+      await render(true, plan, onInstalled);
+      await act(async () => {
+        await Bun.sleep(30);
+      });
+      expect(bodies).toEqual([{ languageIds: ['javascript-typescript'] }]);
+    },
+  );
 
   test.skipIf(!hasDom)('waits for the updated consent dialog acknowledgment', async () => {
     const bodies: unknown[] = [];
@@ -134,7 +149,9 @@ describe('useCallFlowAutoInstall', () => {
     const plan = advert(['python']);
 
     await render(true, plan, async () => {}, false);
-    await act(async () => { await Bun.sleep(30); });
+    await act(async () => {
+      await Bun.sleep(30);
+    });
     expect(bodies).toHaveLength(0);
 
     await render(true, plan, async () => {}, true);
@@ -142,115 +159,153 @@ describe('useCallFlowAutoInstall', () => {
     expect(bodies).toEqual([{ languageIds: ['python'] }]);
   });
 
-  test.skipIf(!hasDom)('installs a newly required language and reconciles analysis in session', async () => {
-    const bodies: unknown[] = [];
-    let reconciliations = 0;
-    globalThis.fetch = async (_input, init) => {
-      const body = JSON.parse(String(init?.body)) as { languageIds: CallFlowLanguageId[] };
-      bodies.push(body);
-      return jsonResponse({ state: 'done', languageIds: body.languageIds });
-    };
-    const onInstalled = async () => { reconciliations++; };
+  test.skipIf(!hasDom)(
+    'installs a newly required language and reconciles analysis in session',
+    async () => {
+      const bodies: unknown[] = [];
+      let reconciliations = 0;
+      globalThis.fetch = async (_input, init) => {
+        const body = JSON.parse(String(init?.body)) as { languageIds: CallFlowLanguageId[] };
+        bodies.push(body);
+        return jsonResponse({ state: 'done', languageIds: body.languageIds });
+      };
+      const onInstalled = async () => {
+        reconciliations++;
+      };
 
-    await render(true, advert(['python']), onInstalled);
-    await waitFor(() => reconciliations === 1, 'Python analysis reconciliation');
-    await render(true, advert(['go']), onInstalled);
-    await waitFor(() => reconciliations === 2, 'Go analysis reconciliation');
+      await render(true, advert(['python']), onInstalled);
+      await waitFor(() => reconciliations === 1, 'Python analysis reconciliation');
+      await render(true, advert(['go']), onInstalled);
+      await waitFor(() => reconciliations === 2, 'Go analysis reconciliation');
 
-    expect(bodies).toEqual([
-      { languageIds: ['python'] },
-      { languageIds: ['go'] },
-    ]);
-  });
+      expect(bodies).toEqual([{ languageIds: ['python'] }, { languageIds: ['go'] }]);
+    },
+  );
 
-  test.skipIf(!hasDom)('does not loop after failure and retries only on explicit action', async () => {
-    let posts = 0;
-    globalThis.fetch = async () => {
-      posts++;
-      return jsonResponse({ state: 'error', error: 'offline', languageIds: ['python'] });
-    };
-    const plan = advert(['python']);
-    const onInstalled = async () => {};
+  test.skipIf(!hasDom)(
+    'does not loop after failure and retries only on explicit action',
+    async () => {
+      let posts = 0;
+      globalThis.fetch = async () => {
+        posts++;
+        return jsonResponse({ state: 'error', error: 'offline', languageIds: ['python'] });
+      };
+      const plan = advert(['python']);
+      const onInstalled = async () => {};
 
-    await render(true, plan, onInstalled);
-    await waitFor(() => host?.querySelector('[data-state]')?.textContent === 'error', 'install error');
-    await render(true, { ...plan, installPlan: { ...plan.installPlan! } }, onInstalled);
-    await act(async () => { await Bun.sleep(30); });
-    expect(posts).toBe(1);
+      await render(true, plan, onInstalled);
+      await waitFor(
+        () => host?.querySelector('[data-state]')?.textContent === 'error',
+        'install error',
+      );
+      await render(true, { ...plan, installPlan: { ...plan.installPlan! } }, onInstalled);
+      await act(async () => {
+        await Bun.sleep(30);
+      });
+      expect(posts).toBe(1);
 
-    await act(async () => {
-      host?.querySelector<HTMLButtonElement>('button')?.click();
-      await Promise.resolve();
-    });
-    await waitFor(() => posts === 2, 'explicit retry');
-  });
+      await act(async () => {
+        host?.querySelector<HTMLButtonElement>('button')?.click();
+        await Promise.resolve();
+      });
+      await waitFor(() => posts === 2, 'explicit retry');
+    },
+  );
 
-  test.skipIf(!hasDom)('attempts a newly required target after an earlier target fails', async () => {
-    const bodies: Array<{ languageIds: CallFlowLanguageId[] }> = [];
-    globalThis.fetch = async (_input, init) => {
-      const body = JSON.parse(String(init?.body)) as { languageIds: CallFlowLanguageId[] };
-      bodies.push(body);
-      return jsonResponse(body.languageIds.includes('python')
-        ? { state: 'error', error: 'Python install failed.', languageIds: body.languageIds, currentLanguageId: 'python' }
-        : { state: 'done', languageIds: body.languageIds });
-    };
+  test.skipIf(!hasDom)(
+    'attempts a newly required target after an earlier target fails',
+    async () => {
+      const bodies: { languageIds: CallFlowLanguageId[] }[] = [];
+      globalThis.fetch = async (_input, init) => {
+        const body = JSON.parse(String(init?.body)) as { languageIds: CallFlowLanguageId[] };
+        bodies.push(body);
+        return jsonResponse(
+          body.languageIds.includes('python')
+            ? {
+                state: 'error',
+                error: 'Python install failed.',
+                languageIds: body.languageIds,
+                currentLanguageId: 'python',
+              }
+            : { state: 'done', languageIds: body.languageIds },
+        );
+      };
 
-    await render(true, advert(['python']), async () => {});
-    await waitFor(() => host?.querySelector('[data-state]')?.textContent === 'error', 'Python failure');
-    await render(true, advert(['go']), async () => {});
-    await waitFor(() => bodies.length === 2, 'Go automatic install');
-    await render(true, { ...advert(['go']), installPlan: { ...advert(['go']).installPlan! } }, async () => {});
-    await act(async () => { await Bun.sleep(30); });
+      await render(true, advert(['python']), async () => {});
+      await waitFor(
+        () => host?.querySelector('[data-state]')?.textContent === 'error',
+        'Python failure',
+      );
+      await render(true, advert(['go']), async () => {});
+      await waitFor(() => bodies.length === 2, 'Go automatic install');
+      await render(
+        true,
+        { ...advert(['go']), installPlan: { ...advert(['go']).installPlan! } },
+        async () => {},
+      );
+      await act(async () => {
+        await Bun.sleep(30);
+      });
 
-    expect(bodies).toEqual([
-      { languageIds: ['python'] },
-      { languageIds: ['go'] },
-    ]);
-  });
+      expect(bodies).toEqual([{ languageIds: ['python'] }, { languageIds: ['go'] }]);
+    },
+  );
 
-  test.skipIf(!hasDom)('filters a failed target out of a mixed plan and starts only the new target', async () => {
-    const bodies: Array<{ languageIds: CallFlowLanguageId[] }> = [];
-    globalThis.fetch = async (_input, init) => {
-      const body = JSON.parse(String(init?.body)) as { languageIds: CallFlowLanguageId[] };
-      bodies.push(body);
-      return jsonResponse(body.languageIds.includes('python')
-        ? { state: 'error', error: 'Python install failed.', languageIds: body.languageIds, currentLanguageId: 'python' }
-        : { state: 'done', languageIds: body.languageIds });
-    };
+  test.skipIf(!hasDom)(
+    'filters a failed target out of a mixed plan and starts only the new target',
+    async () => {
+      const bodies: { languageIds: CallFlowLanguageId[] }[] = [];
+      globalThis.fetch = async (_input, init) => {
+        const body = JSON.parse(String(init?.body)) as { languageIds: CallFlowLanguageId[] };
+        bodies.push(body);
+        return jsonResponse(
+          body.languageIds.includes('python')
+            ? {
+                state: 'error',
+                error: 'Python install failed.',
+                languageIds: body.languageIds,
+                currentLanguageId: 'python',
+              }
+            : { state: 'done', languageIds: body.languageIds },
+        );
+      };
 
-    await render(true, advert(['python']), async () => {});
-    await waitFor(() => host?.querySelector('[data-state]')?.textContent === 'error', 'Python failure');
-    await render(true, advert(['python', 'go']), async () => {});
-    await waitFor(() => bodies.length === 2, 'mixed-plan Go install');
+      await render(true, advert(['python']), async () => {});
+      await waitFor(
+        () => host?.querySelector('[data-state]')?.textContent === 'error',
+        'Python failure',
+      );
+      await render(true, advert(['python', 'go']), async () => {});
+      await waitFor(() => bodies.length === 2, 'mixed-plan Go install');
 
-    expect(bodies).toEqual([
-      { languageIds: ['python'] },
-      { languageIds: ['go'] },
-    ]);
-  });
+      expect(bodies).toEqual([{ languageIds: ['python'] }, { languageIds: ['go'] }]);
+    },
+  );
 
-  test.skipIf(!hasDom)('gives a queued target its own attempt when an earlier pack in the flight fails', async () => {
-    const bodies: Array<{ languageIds: CallFlowLanguageId[] }> = [];
-    globalThis.fetch = async (_input, init) => {
-      const body = JSON.parse(String(init?.body)) as { languageIds: CallFlowLanguageId[] };
-      bodies.push(body);
-      return jsonResponse(body.languageIds.includes('python')
-        ? {
-            state: 'error',
-            error: 'Python install failed.',
-            languageIds: body.languageIds,
-            currentLanguageId: 'python',
-          }
-        : { state: 'done', languageIds: body.languageIds });
-    };
+  test.skipIf(!hasDom)(
+    'gives a queued target its own attempt when an earlier pack in the flight fails',
+    async () => {
+      const bodies: { languageIds: CallFlowLanguageId[] }[] = [];
+      globalThis.fetch = async (_input, init) => {
+        const body = JSON.parse(String(init?.body)) as { languageIds: CallFlowLanguageId[] };
+        bodies.push(body);
+        return jsonResponse(
+          body.languageIds.includes('python')
+            ? {
+                state: 'error',
+                error: 'Python install failed.',
+                languageIds: body.languageIds,
+                currentLanguageId: 'python',
+              }
+            : { state: 'done', languageIds: body.languageIds },
+        );
+      };
 
-    await render(true, advert(['python', 'go']), async () => {});
-    await waitFor(() => bodies.length === 2, 'queued Go attempt');
-    expect(bodies).toEqual([
-      { languageIds: ['python', 'go'] },
-      { languageIds: ['go'] },
-    ]);
-  });
+      await render(true, advert(['python', 'go']), async () => {});
+      await waitFor(() => bodies.length === 2, 'queued Go attempt');
+      expect(bodies).toEqual([{ languageIds: ['python', 'go'] }, { languageIds: ['go'] }]);
+    },
+  );
 
   test.skipIf(!hasDom)('never installs for an override or other unmanaged runtime', async () => {
     let posts = 0;
@@ -259,7 +314,9 @@ describe('useCallFlowAutoInstall', () => {
       return jsonResponse({ state: 'done', languageIds: ['python'] });
     };
     await render(true, advert(['python'], { installable: false }), async () => {});
-    await act(async () => { await Bun.sleep(30); });
+    await act(async () => {
+      await Bun.sleep(30);
+    });
     expect(posts).toBe(0);
   });
 });

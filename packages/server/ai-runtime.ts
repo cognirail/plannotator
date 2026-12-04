@@ -1,4 +1,4 @@
-import { childPath } from "@plannotator/shared/child-env";
+import { childPath } from '@plannotator/shared/child-env';
 import {
   createAIEndpoints,
   createPullSessionBridge,
@@ -15,13 +15,13 @@ import {
   type QwenSDKConfig,
   type SessionBridge,
   type SessionBridgeHost,
-} from "@plannotator/ai";
-import { resolveWindowsCommandShim } from "@plannotator/ai/providers/command-path";
-import { isLoopbackHostHeader } from "@plannotator/shared/loopback-host";
-import { cameThroughTailscale } from "@plannotator/shared/tailnet-audience";
-import { getLocalUrlHostname, isRemoteSession, isSshDetectedRemote } from "./remote";
-import type { SessionTailnetGate } from "./session-tailnet";
-import { isSshTunnelRequest } from "./this-machine";
+} from '@plannotator/ai';
+import { resolveWindowsCommandShim } from '@plannotator/ai/providers/command-path';
+import { isLoopbackHostHeader } from '@plannotator/shared/loopback-host';
+import { cameThroughTailscale } from '@plannotator/shared/tailnet-audience';
+import { getLocalUrlHostname, isRemoteSession, isSshDetectedRemote } from './remote';
+import type { SessionTailnetGate } from './session-tailnet';
+import { isSshTunnelRequest } from './this-machine';
 
 /**
  * A remote session only SSH turned on: its own tunnel (a loopback peer, see
@@ -30,7 +30,7 @@ import { isSshTunnelRequest } from "./this-machine";
  * what remote mode gives.
  */
 const sshTunnelGate: SessionTailnetGate = {
-  audience: (req) => (isSshTunnelRequest(req) ? "local" : "peer"),
+  audience: (req) => (isSshTunnelRequest(req) ? 'local' : 'peer'),
   askAllowed: (req, localAllowed) => isSshTunnelRequest(req) && localAllowed(req),
 };
 
@@ -39,7 +39,7 @@ export interface AIRuntime {
   dispose: () => void;
 }
 
-export const AI_QUERY_ENDPOINT = "/api/ai/query";
+export const AI_QUERY_ENDPOINT = '/api/ai/query';
 
 interface CreateAIRuntimeOptions {
   cwd?: string;
@@ -127,7 +127,7 @@ export function launchingSessionHost(): SessionBridgeHost | undefined {
  * reports no tool host and the UI offers no switch for a tool that cannot
  * exist there.
  */
-export const OPENCODE_TOOL_CAPABLE_ENV = "PLANNOTATOR_OPENCODE_TOOL_CAPABLE";
+export const OPENCODE_TOOL_CAPABLE_ENV = 'PLANNOTATOR_OPENCODE_TOOL_CAPABLE';
 
 /**
  * The host the `plannotator` agent tool advert describes for a server: its
@@ -141,8 +141,15 @@ export function agentToolHostForServer(
   opencodeToolCapable?: boolean,
 ): SessionBridgeHost | undefined {
   const host = sessionBridge?.host ?? launchingSessionHost();
-  if (host === "t3") return undefined;
-  if (host === "opencode" && !(opencodeToolCapable ?? process.env[OPENCODE_TOOL_CAPABLE_ENV] === "1")) return undefined;
+  if (host === 't3') {
+    return undefined;
+  }
+  if (
+    host === 'opencode' &&
+    !(opencodeToolCapable ?? process.env[OPENCODE_TOOL_CAPABLE_ENV] === '1')
+  ) {
+    return undefined;
+  }
   return host;
 }
 
@@ -169,10 +176,10 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
 
   const registerSdkProviders = async (registry: ProviderRegistry): Promise<void> => {
     try {
-      await import("@plannotator/ai/providers/claude-agent-sdk");
-      const claudePath = Bun.which("claude", { PATH: childPath() });
+      await import('@plannotator/ai/providers/claude-agent-sdk');
+      const claudePath = Bun.which('claude', { PATH: childPath() });
       const provider = await createProvider({
-        type: "claude-agent-sdk",
+        type: 'claude-agent-sdk',
         cwd,
         ...(claudePath && { claudeExecutablePath: claudePath }),
       });
@@ -185,11 +192,11 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
     }
 
     try {
-      await import("@plannotator/ai/providers/codex-app-server");
-      const codexPath = Bun.which("codex", { PATH: childPath() });
+      await import('@plannotator/ai/providers/codex-app-server');
+      const codexPath = Bun.which('codex', { PATH: childPath() });
       if (codexPath) {
         const provider = await createProvider({
-          type: "codex-sdk",
+          type: 'codex-sdk',
           cwd,
           ...(codexPath ? { codexExecutablePath: codexPath } : {}),
         });
@@ -201,12 +208,12 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
     }
 
     try {
-      await import("@plannotator/ai/providers/pi-sdk");
-      const rawPiPath = Bun.which("pi", { PATH: childPath() });
+      await import('@plannotator/ai/providers/pi-sdk');
+      const rawPiPath = Bun.which('pi', { PATH: childPath() });
       if (rawPiPath) {
         const piPath = resolveWindowsCommandShim(rawPiPath);
         const provider = await createProvider({
-          type: "pi-sdk",
+          type: 'pi-sdk',
           cwd,
           piExecutablePath: piPath,
         } as PiSDKConfig);
@@ -223,11 +230,11 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
     }
 
     try {
-      await import("@plannotator/ai/providers/opencode-sdk");
-      const opencodePath = Bun.which("opencode", { PATH: childPath() });
+      await import('@plannotator/ai/providers/opencode-sdk');
+      const opencodePath = Bun.which('opencode', { PATH: childPath() });
       if (opencodePath) {
         const provider = await createProvider({
-          type: "opencode-sdk",
+          type: 'opencode-sdk',
           cwd,
         });
         const providerId = registry.register(provider);
@@ -243,11 +250,11 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
     }
 
     try {
-      await import("@plannotator/ai/providers/qwen-sdk");
-      const rawQwenPath = Bun.which("qwen", { PATH: childPath() });
+      await import('@plannotator/ai/providers/qwen-sdk');
+      const rawQwenPath = Bun.which('qwen', { PATH: childPath() });
       if (rawQwenPath) {
         const provider = await createProvider({
-          type: "qwen-sdk",
+          type: 'qwen-sdk',
           cwd,
           qwenExecutablePath: resolveWindowsCommandShim(rawQwenPath),
         } as QwenSDKConfig);
@@ -269,7 +276,8 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
   const sshOnly = isSshDetectedRemote();
   const remote = isRemoteSession() && !sshOnly;
   const inProcessBridge = remote ? undefined : options.sessionBridge;
-  const envPull = options.pullSessionBridge === undefined ? takeEnvPullSessionBridgeConfig() : undefined;
+  const envPull =
+    options.pullSessionBridge === undefined ? takeEnvPullSessionBridgeConfig() : undefined;
   const pullConfig = remote || inProcessBridge ? undefined : (options.pullSessionBridge ?? envPull);
   const pullBridge = pullConfig ? createPullSessionBridge(pullConfig) : null;
   const sessionBridge = inProcessBridge ?? pullBridge?.bridge;
@@ -282,27 +290,33 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
   // catalog-only registry, so the agent-job launchers keep their discovered
   // model lists (`?activate=<id>` reports them under `catalogProviders`).
   const catalogRegistry = bridgeProvider ? new ProviderRegistry() : null;
-  if (bridgeProvider) registry.register(bridgeProvider, SESSION_BRIDGE_PROVIDER_NAME);
+  if (bridgeProvider) {
+    registry.register(bridgeProvider, SESSION_BRIDGE_PROVIDER_NAME);
+  }
   await registerSdkProviders(catalogRegistry ?? registry);
 
   // This machine only. A request that came through Tailscale never counts,
   // even in a session that was never published: a `--bg` serve mapping a
   // crashed `--tailscale` session left behind can point at a later local
   // session on the same port.
-  const localHostname = options.localHostname !== undefined ? options.localHostname : getLocalUrlHostname();
+  const localHostname =
+    options.localHostname !== undefined ? options.localHostname : getLocalUrlHostname();
   const localBridgeRequest = (req: Request) =>
-    isLoopbackHostHeader(req.headers.get("host"), options.getServerPort?.(), localHostname) && !cameThroughTailscale(req.headers);
+    isLoopbackHostHeader(req.headers.get('host'), options.getServerPort?.(), localHostname) &&
+    !cameThroughTailscale(req.headers);
   // A tailnet-published session with a bridge: who may ask the agent session
   // is decided per request. Without one (or without a bridge) the guard is
   // exactly the local one.
-  const tailnet = bridgeProvider ? (options.tailnet ?? (sshOnly ? sshTunnelGate : undefined)) : undefined;
+  const tailnet = bridgeProvider
+    ? (options.tailnet ?? (sshOnly ? sshTunnelGate : undefined))
+    : undefined;
   const servedPullBridge = pullBridge
     ? {
         // The host's own channel: this machine only, whatever Host is claimed.
         handle: (req: Request) =>
-          (tailnet ? tailnet.audience(req) === "local" : !cameThroughTailscale(req.headers))
+          (tailnet ? tailnet.audience(req) === 'local' : !cameThroughTailscale(req.headers))
             ? pullBridge.handle(req)
-            : Promise.resolve(Response.json({ error: "Not found" }, { status: 404 })),
+            : Promise.resolve(Response.json({ error: 'Not found' }, { status: 404 })),
       }
     : null;
 
@@ -312,7 +326,9 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
     sessionManager,
     getCwd: options.getCwd,
     beforeProviderSession: discovery.beforeProviderSession,
-    authorizeSessionBridgeRequest: tailnet ? (req) => tailnet.askAllowed(req, localBridgeRequest) : localBridgeRequest,
+    authorizeSessionBridgeRequest: tailnet
+      ? (req) => tailnet.askAllowed(req, localBridgeRequest)
+      : localBridgeRequest,
     ...(servedPullBridge ? { pullBridge: servedPullBridge } : {}),
   });
 
@@ -336,7 +352,8 @@ export async function createAIRuntime(options: CreateAIRuntimeOptions = {}): Pro
       ? (Object.fromEntries(
           (Object.keys(endpoints) as (keyof AIEndpoints)[]).map((path) => [
             path,
-            (req: Request) => (tailnet.audience(req) === "peer" ? peerEndpoints[path](req) : endpoints[path](req)),
+            (req: Request) =>
+              tailnet.audience(req) === 'peer' ? peerEndpoints[path](req) : endpoints[path](req),
           ]),
         ) as AIEndpoints)
       : endpoints;

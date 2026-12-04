@@ -24,7 +24,9 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => root?.unmount());
   root = null;
   host?.remove();
@@ -56,7 +58,7 @@ async function mount(initialKey: string | null) {
   root = createRoot(host);
   const api: { current: UseHtmlRefreshReturn | null } = { current: null };
   const pending: Deferred[] = [];
-  const fetched: Array<string | null> = [];
+  const fetched: (string | null)[] = [];
   const snapshots: string[] = [];
   const unanchored: string[][] = [];
   const results: HtmlRefreshResult[] = [];
@@ -97,8 +99,12 @@ describe.if(hasDom)('useHtmlRefresh (published)', () => {
     const h = await mount('a.html');
     let first!: Promise<void>;
     let second!: Promise<void>;
-    await act(async () => { first = h.api.current!.refresh(); });
-    await act(async () => { second = h.api.current!.refresh(); });
+    await act(async () => {
+      first = h.api.current!.refresh();
+    });
+    await act(async () => {
+      second = h.api.current!.refresh();
+    });
     expect(h.fetched).toEqual(['a.html', 'a.html']);
     await h.settle(0, { status: 'ok', rawHtml: '<p>stale</p>' });
     expect(h.snapshots).toEqual([]);
@@ -115,7 +121,9 @@ describe.if(hasDom)('useHtmlRefresh (published)', () => {
   test('a document change cancels the in-flight fetch and its restore ack', async () => {
     const h = await mount('a.html');
     let inflight!: Promise<void>;
-    await act(async () => { inflight = h.api.current!.refresh(); });
+    await act(async () => {
+      inflight = h.api.current!.refresh();
+    });
     await h.render('b.html');
     expect(h.api.current!.isRefreshing).toBe(false);
     await h.settle(0, { status: 'ok', rawHtml: '<p>from a</p>' });
@@ -130,10 +138,14 @@ describe.if(hasDom)('useHtmlRefresh (published)', () => {
   test('missing and unavailable snapshots report their outcome and apply nothing', async () => {
     const h = await mount('a.html');
     let p!: Promise<void>;
-    await act(async () => { p = h.api.current!.refresh(); });
+    await act(async () => {
+      p = h.api.current!.refresh();
+    });
     await h.settle(0, { status: 'missing' });
     await p;
-    await act(async () => { p = h.api.current!.refresh(); });
+    await act(async () => {
+      p = h.api.current!.refresh();
+    });
     await h.settle(1, { status: 'unavailable' });
     await p;
     expect(h.results).toEqual(['missing', 'unavailable']);
@@ -148,7 +160,9 @@ describe.if(hasDom)('useHtmlRefresh (published)', () => {
     expect(h.unanchored).toEqual([]);
 
     let p!: Promise<void>;
-    await act(async () => { p = h.api.current!.refresh(); });
+    await act(async () => {
+      p = h.api.current!.refresh();
+    });
     await h.settle(0, { status: 'ok', rawHtml: '<p>v2</p>' });
     await p;
     h.api.current!.reportAnnotationRestore(['lost-1', 'lost-2']);
@@ -156,7 +170,9 @@ describe.if(hasDom)('useHtmlRefresh (published)', () => {
     expect(h.unanchored).toEqual([['lost-1', 'lost-2']]);
 
     // A clean refresh acknowledges an empty report too (the host clears its chip).
-    await act(async () => { p = h.api.current!.refresh(); });
+    await act(async () => {
+      p = h.api.current!.refresh();
+    });
     await h.settle(1, { status: 'ok', rawHtml: '<p>v3</p>' });
     await p;
     h.api.current!.reportAnnotationRestore([]);
@@ -174,7 +190,7 @@ describe.if(hasDom)('useHtmlRefresh (published)', () => {
     await act(async () => {
       root!.render(
         <Harness
-          documentKey="a.html"
+          documentKey='a.html'
           fetchSnapshot={() => Promise.reject(new Error('network down'))}
           onSnapshot={(raw) => snapshots.push(raw)}
           onUnanchored={() => {}}
@@ -183,7 +199,9 @@ describe.if(hasDom)('useHtmlRefresh (published)', () => {
         />,
       );
     });
-    await act(async () => { await api.current!.refresh(); });
+    await act(async () => {
+      await api.current!.refresh();
+    });
     expect(results).toEqual(['unavailable']);
     expect(snapshots).toEqual([]);
     expect(api.current!.isRefreshing).toBe(false);
@@ -192,7 +210,9 @@ describe.if(hasDom)('useHtmlRefresh (published)', () => {
   test('canRefresh follows enabled and the document key', async () => {
     const h = await mount(null);
     expect(h.api.current!.canRefresh).toBe(false);
-    await act(async () => { await h.api.current!.refresh(); });
+    await act(async () => {
+      await h.api.current!.refresh();
+    });
     expect(h.fetched).toEqual([]);
     await h.render('a.html');
     expect(h.api.current!.canRefresh).toBe(true);

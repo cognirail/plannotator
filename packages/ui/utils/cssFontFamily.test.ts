@@ -28,7 +28,12 @@ describe('quoteFontFamily', () => {
     expect(quoted.startsWith('"')).toBe(true);
     expect(quoted.endsWith('"')).toBe(true);
     // Every inner quote is escaped.
-    expect(quoted.slice(1, -1).replace(/\\\\/g, '').match(/(^|[^\\])"/)).toBeNull();
+    expect(
+      quoted
+        .slice(1, -1)
+        .replace(/\\\\/g, '')
+        .match(/(^|[^\\])"/),
+    ).toBeNull();
   });
 
   test('drops line breaks and control characters, which would end a CSS string', () => {
@@ -54,7 +59,6 @@ describe('monoFontStack', () => {
     expect(monoFontStack('')).toBe('');
     expect(monoFontStack(undefined)).toBe('');
   });
-
 });
 
 describe('isFontInstalled', () => {

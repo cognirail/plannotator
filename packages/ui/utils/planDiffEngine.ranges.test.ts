@@ -12,8 +12,12 @@ type Ranges = Pick<PlanDiffBlock, 'type' | 'oldStart' | 'oldEnd' | 'newStart' | 
 function ranges(blocks: PlanDiffBlock[]): Ranges[] {
   return blocks.map(({ type, oldStart, oldEnd, newStart, newEnd }) => {
     const out: Ranges = { type };
-    if (oldStart !== undefined) Object.assign(out, { oldStart, oldEnd });
-    if (newStart !== undefined) Object.assign(out, { newStart, newEnd });
+    if (oldStart !== undefined) {
+      Object.assign(out, { oldStart, oldEnd });
+    }
+    if (newStart !== undefined) {
+      Object.assign(out, { newStart, newEnd });
+    }
     return out;
   });
 }
@@ -24,13 +28,38 @@ function withoutRanges(blocks: PlanDiffBlock[]) {
 
 /** Slice 1-based inclusive lines out of a text, to check a range points at the block. */
 function linesOf(text: string, start: number, end: number): string {
-  return text.split('\n').slice(start - 1, end).join('\n');
+  return text
+    .split('\n')
+    .slice(start - 1, end)
+    .join('\n');
 }
 
 describe('computePlanDiff line ranges', () => {
   test('added, removed, modified and unchanged blocks name their own lines', () => {
-    const oldText = ['# Title', '', 'Intro.', '', 'Old paragraph.', '', 'Gone paragraph.', '', '## End', ''].join('\n');
-    const newText = ['# Title', '', 'Intro.', '', 'New paragraph.', '', '## End', '', 'Added tail.', ''].join('\n');
+    const oldText = [
+      '# Title',
+      '',
+      'Intro.',
+      '',
+      'Old paragraph.',
+      '',
+      'Gone paragraph.',
+      '',
+      '## End',
+      '',
+    ].join('\n');
+    const newText = [
+      '# Title',
+      '',
+      'Intro.',
+      '',
+      'New paragraph.',
+      '',
+      '## End',
+      '',
+      'Added tail.',
+      '',
+    ].join('\n');
     const { blocks } = computePlanDiff(oldText, newText);
 
     for (const block of blocks) {
@@ -54,8 +83,12 @@ describe('computePlanDiff line ranges', () => {
   });
 
   test('a fenced code block is one atomic change spanning its whole fence', () => {
-    const oldText = ['Intro.', '', '```ts', 'const a = 1;', '}', '```', '', 'Outro.', ''].join('\n');
-    const newText = ['Intro.', '', '```ts', 'const a = 2;', '}', '```', '', 'Outro.', ''].join('\n');
+    const oldText = ['Intro.', '', '```ts', 'const a = 1;', '}', '```', '', 'Outro.', ''].join(
+      '\n',
+    );
+    const newText = ['Intro.', '', '```ts', 'const a = 2;', '}', '```', '', 'Outro.', ''].join(
+      '\n',
+    );
     const { blocks } = computePlanDiff(oldText, newText);
     const modified = blocks.find((b) => b.type === 'modified')!;
     expect(modified).toMatchObject({ oldStart: 3, oldEnd: 6, newStart: 3, newEnd: 6 });
@@ -64,7 +97,9 @@ describe('computePlanDiff line ranges', () => {
 
   test('a table row change keeps the line numbers of the rows around it', () => {
     const oldText = ['| a | b |', '| - | - |', '| 1 | 2 |', '| 3 | 4 |', ''].join('\n');
-    const newText = ['| a | b |', '| - | - |', '| 1 | 2 |', '| 3 | 5 |', '| 6 | 7 |', ''].join('\n');
+    const newText = ['| a | b |', '| - | - |', '| 1 | 2 |', '| 3 | 5 |', '| 6 | 7 |', ''].join(
+      '\n',
+    );
     const { blocks } = computePlanDiff(oldText, newText);
     expect(ranges(blocks)).toEqual([
       { type: 'unchanged', oldStart: 1, oldEnd: 3, newStart: 1, newEnd: 3 },
@@ -93,8 +128,12 @@ describe('computePlanDiff line ranges', () => {
 
   test('a new file is one added block over all of its lines; a deleted file one removed block', () => {
     const doc = '# Title\n\nBody.\n';
-    expect(ranges(computePlanDiff('', doc).blocks)).toEqual([{ type: 'added', newStart: 1, newEnd: 3 }]);
-    expect(ranges(computePlanDiff(doc, '').blocks)).toEqual([{ type: 'removed', oldStart: 1, oldEnd: 3 }]);
+    expect(ranges(computePlanDiff('', doc).blocks)).toEqual([
+      { type: 'added', newStart: 1, newEnd: 3 },
+    ]);
+    expect(ranges(computePlanDiff(doc, '').blocks)).toEqual([
+      { type: 'removed', oldStart: 1, oldEnd: 3 },
+    ]);
   });
 
   test('an all-blank chunk has no range on either side', () => {
@@ -129,7 +168,9 @@ describe('computePlanDiff line ranges', () => {
 
 describe('foldUnchangedPlanDiff', () => {
   const sections = (n: number, prefix = 'S') =>
-    Array.from({ length: n }, (_, i) => `## ${prefix}${i + 1}\n\nText ${prefix}${i + 1}.\n`).join('\n');
+    Array.from({ length: n }, (_, i) => `## ${prefix}${i + 1}\n\nText ${prefix}${i + 1}.\n`).join(
+      '\n',
+    );
 
   test('keeps one section of context next to a change and folds the rest', () => {
     const oldText = `${sections(6)}\nOld end.\n`;
@@ -155,7 +196,10 @@ describe('foldUnchangedPlanDiff', () => {
 
     // Pieces are the exact source text: fold + context concatenate back to the chunk.
     const unchanged = blocks[0];
-    const pieces = [...fold.pieces.map((p) => p.content), context.kind === 'block' ? context.block.content : ''];
+    const pieces = [
+      ...fold.pieces.map((p) => p.content),
+      context.kind === 'block' ? context.block.content : '',
+    ];
     expect(pieces.join('')).toBe(unchanged.content);
     // Each piece's range points at its own lines.
     for (const piece of fold.pieces) {
@@ -168,7 +212,9 @@ describe('foldUnchangedPlanDiff', () => {
     const oldText = `First old.\n\n${sections(5)}\nLast old.\n`;
     const newText = `First new.\n\n${sections(5)}\nLast new.\n`;
     const { blocks } = computePlanDiff(oldText, newText);
-    const kinds = foldUnchangedPlanDiff(blocks).map((s) => (s.kind === 'fold' ? `fold:${s.sectionCount}` : s.block.type));
+    const kinds = foldUnchangedPlanDiff(blocks).map((s) =>
+      s.kind === 'fold' ? `fold:${s.sectionCount}` : s.block.type,
+    );
     // 10 pieces (5 headings + 5 paragraphs): 1 context, 8 folded, 1 context.
     expect(kinds).toEqual(['modified', 'unchanged', 'fold:8', 'unchanged', 'modified']);
   });
@@ -208,14 +254,35 @@ describe('foldUnchangedPlanDiff', () => {
 
   test('fold keys are stable for the same diff', () => {
     const { blocks } = computePlanDiff(`${sections(5)}\nA\n`, `${sections(5)}\nB\n`);
-    const keys = (s: ReturnType<typeof foldUnchangedPlanDiff>) => s.filter((x) => x.kind === 'fold').map((x) => (x as { key: string }).key);
+    const keys = (s: ReturnType<typeof foldUnchangedPlanDiff>) =>
+      s.filter((x) => x.kind === 'fold').map((x) => (x as { key: string }).key);
     expect(keys(foldUnchangedPlanDiff(blocks))).toEqual(keys(foldUnchangedPlanDiff(blocks)));
     expect(keys(foldUnchangedPlanDiff(blocks))[0]).toBe('fold-0-0');
   });
 
   test('fold headings drop inline markdown markers and stop at three', () => {
-    const doc = ['# **Bold** title', '', 'a', '', '## `code` and [link](x)', '', 'b', '', '## _three_', '', 'c', '', '## four', '', 'd', ''].join('\n');
+    const doc = [
+      '# **Bold** title',
+      '',
+      'a',
+      '',
+      '## `code` and [link](x)',
+      '',
+      'b',
+      '',
+      '## _three_',
+      '',
+      'c',
+      '',
+      '## four',
+      '',
+      'd',
+      '',
+    ].join('\n');
     const [fold] = foldUnchangedPlanDiff(computePlanDiff(doc, doc).blocks);
-    expect(fold).toMatchObject({ kind: 'fold', headings: ['Bold title', 'code and link', 'three'] });
+    expect(fold).toMatchObject({
+      kind: 'fold',
+      headings: ['Bold title', 'code and link', 'three'],
+    });
   });
 });

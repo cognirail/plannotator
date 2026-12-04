@@ -50,18 +50,30 @@ export function withoutSankeyHeader(source: string): string {
   let index = 0;
   if (lines[0]?.trim() === '---') {
     index = lines.findIndex((line, at) => at > 0 && line.trim() === '---') + 1;
-    if (index === 0) return source;
+    if (index === 0) {
+      return source;
+    }
   }
-  while (index < lines.length && isQuiet(lines[index]!)) index++;
-  if (index >= lines.length || !SANKEY_KEYWORD.test(lines[index]!)) return source;
+  while (index < lines.length && isQuiet(lines[index]!)) {
+    index++;
+  }
+  if (index >= lines.length || !SANKEY_KEYWORD.test(lines[index]!)) {
+    return source;
+  }
   index++;
-  while (index < lines.length && isQuiet(lines[index]!)) index++;
-  if (index >= lines.length) return source;
+  while (index < lines.length && isQuiet(lines[index]!)) {
+    index++;
+  }
+  if (index >= lines.length) {
+    return source;
+  }
   const row = lines[index]!;
   const fields = csvFields(row.replace(/\r$/, ''));
   // An empty value (`A,B,`) is a flow missing its number, not a header: left as written, it stays Pele's error.
   const value = fields[2]?.trim() ?? '';
-  if (fields.length !== 3 || value === '' || Number.isFinite(parseFloat(value))) return source;
+  if (fields.length !== 3 || value === '' || Number.isFinite(parseFloat(value))) {
+    return source;
+  }
   lines[index] = row.endsWith('\r') ? '\r' : '';
   return lines.join('\n');
 }

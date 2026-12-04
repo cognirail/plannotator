@@ -37,17 +37,21 @@ interface SurfaceSection {
 const SURFACES: Record<AnnotateInstructionsSurface, SurfaceSection> = {
   markdown: {
     read: (origin) => `curl -s ${origin}/api/plan | jq -r .plan`,
-    notes: () => `\`originalText\` is matched against the rendered text, so leave out markdown syntax such as \`**\` or \`#\`.`,
+    notes: () =>
+      `\`originalText\` is matched against the rendered text, so leave out markdown syntax such as \`**\` or \`#\`.`,
   },
 
   message: {
     read: (origin) => `curl -s ${origin}/api/plan | jq -r .plan`,
-    notes: () => `The document is an agent message. \`originalText\` is matched against the rendered message text.`,
+    notes: () =>
+      `The document is an agent message. \`originalText\` is matched against the rendered message text.`,
   },
 
   html: {
     read: (origin) => `curl -s ${origin}/api/plan | jq -r .rawHtml`,
-    notes: (origin) => `The document is an HTML page rendered as a real web page. Quote its **visible text**, never markup: \`originalText\` is found by a text search of the rendered page.
+    notes: (
+      origin,
+    ) => `The document is an HTML page rendered as a real web page. Quote its **visible text**, never markup: \`originalText\` is found by a text search of the rendered page.
 
 To pin a comment to an element instead of a phrase, POST it first, then attach an element anchor with PATCH (POST ignores \`htmlAnchor\`):
 
@@ -61,13 +65,16 @@ curl -s -X PATCH "${origin}/api/external-annotations?id=<uuid>" \\
   },
 
   'live-app': {
-    read: (origin) => `curl -s ${origin}/api/plan | jq -r .targetUrl   # the running app; open or fetch it`,
-    notes: () => `The user is annotating a running local app, so there is no document text in the API. Quote **visible text** from the app: it is highlighted wherever it is found on the page the user has open. A comment you post shows on every page; to tie it to one route, PATCH \`{"pageUrl": "/settings?tab=2"}\` (path plus query). Prefer \`GLOBAL_COMMENT\` for anything not about specific on-screen text.`,
+    read: (origin) =>
+      `curl -s ${origin}/api/plan | jq -r .targetUrl   # the running app; open or fetch it`,
+    notes: () =>
+      `The user is annotating a running local app, so there is no document text in the API. Quote **visible text** from the app: it is highlighted wherever it is found on the page the user has open. A comment you post shows on every page; to tie it to one route, PATCH \`{"pageUrl": "/settings?tab=2"}\` (path plus query). Prefer \`GLOBAL_COMMENT\` for anything not about specific on-screen text.`,
   },
 
   diagram: {
     read: (origin) => `curl -s ${origin}/api/plan | jq -r .plan`,
-    notes: () => `The document is one Mermaid or Graphviz diagram (the source above). To comment on a node, edge, or cluster, add a \`diagramAnchor\` naming it by its id in the source; \`originalText\` is the part's label:
+    notes:
+      () => `The document is one Mermaid or Graphviz diagram (the source above). To comment on a node, edge, or cluster, add a \`diagramAnchor\` naming it by its id in the source; \`originalText\` is the part's label:
 
 \`\`\`json
 {"source": "claude-code", "type": "COMMENT", "text": "Rename this step.",
@@ -79,7 +86,8 @@ curl -s -X PATCH "${origin}/api/external-annotations?id=<uuid>" \\
 
   'plannotator-diagram': {
     read: (origin) => `curl -s ${origin}/api/plan | jq -r .plan`,
-    notes: () => `The document is an editable .diagram.json file. Choose a part from the JSON. Use its stable part ID and visible label. Set the anchor family to "plannotator-diagram" and supply a point within that part. Coordinates range from 0 to 1 on each axis; (0.5, 0.5) is the center. Use node for a panel or named section, cluster for a group, and edge for a link. In every case the point kind names the native part, and the anchor uses the part's ID. For a comment on the whole drawing use GLOBAL_COMMENT.
+    notes:
+      () => `The document is an editable .diagram.json file. Choose a part from the JSON. Use its stable part ID and visible label. Set the anchor family to "plannotator-diagram" and supply a point within that part. Coordinates range from 0 to 1 on each axis; (0.5, 0.5) is the center. Use node for a panel or named section, cluster for a group, and edge for a link. In every case the point kind names the native part, and the anchor uses the part's ID. For a comment on the whole drawing use GLOBAL_COMMENT.
 
 \`\`\`json
 {"source": "claude-code", "type": "COMMENT", "text": "Show where this step retries.",
@@ -88,8 +96,11 @@ curl -s -X PATCH "${origin}/api/external-annotations?id=<uuid>" \\
   },
 
   folder: {
-    read: (origin) => `curl -s "${origin}/api/doc?path=<path-relative-to-folder>&doc=1" | jq -r '.markdown // .rawHtml'`,
-    notes: (origin) => `The user browses a folder (\`curl -s ${origin}/api/plan | jq -r .filePath\`) and opens one document at a time. No API tells you which document is open.
+    read: (origin) =>
+      `curl -s "${origin}/api/doc?path=<path-relative-to-folder>&doc=1" | jq -r '.markdown // .rawHtml'`,
+    notes: (
+      origin,
+    ) => `The user browses a folder (\`curl -s ${origin}/api/plan | jq -r .filePath\`) and opens one document at a time. No API tells you which document is open.
 
 External comments cannot target a specific document. Every comment you post is a session-level entry: it lists in the annotations panel whichever document is open (or none), is **not** highlighted inline in folder documents, and is included in the feedback the user sends. Name the file in \`text\` and prefer \`GLOBAL_COMMENT\`.`,
   },
@@ -164,11 +175,23 @@ export function resolveAnnotateInstructionsSurface(input: {
   annotateSource: 'file' | 'message' | 'folder' | null;
   renderAs: string;
 }): AnnotateInstructionsSurface {
-  if (input.liveApp) return 'live-app';
-  if (input.annotateSource === 'folder') return 'folder';
-  if (input.annotateSource === 'message') return 'message';
-  if (input.renderAs === 'plannotator-diagram') return 'plannotator-diagram';
-  if (input.renderAs === 'html') return 'html';
-  if (input.renderAs === 'mermaid' || input.renderAs === 'graphviz') return 'diagram';
+  if (input.liveApp) {
+    return 'live-app';
+  }
+  if (input.annotateSource === 'folder') {
+    return 'folder';
+  }
+  if (input.annotateSource === 'message') {
+    return 'message';
+  }
+  if (input.renderAs === 'plannotator-diagram') {
+    return 'plannotator-diagram';
+  }
+  if (input.renderAs === 'html') {
+    return 'html';
+  }
+  if (input.renderAs === 'mermaid' || input.renderAs === 'graphviz') {
+    return 'diagram';
+  }
   return 'markdown';
 }

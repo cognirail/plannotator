@@ -4,7 +4,11 @@
  * a pasted `https://linear.app/<workspace>/issue/ENG-123` gets the card, a bare `ENG-123` stays text. The Inbox
  * registers its own (packages/inbox/linearCards.tsx), which links bare identifiers too.
  */
-import { isLinearRef, linearAsForgeRef, parseLinearRefUrl } from '@plannotator/core/linear-ref-card';
+import {
+  isLinearRef,
+  linearAsForgeRef,
+  parseLinearRefUrl,
+} from '@plannotator/core/linear-ref-card';
 import { LinearRefCardView } from '../components/LinearRefCardView';
 import type { RefCardProvider } from './refCardProviders';
 

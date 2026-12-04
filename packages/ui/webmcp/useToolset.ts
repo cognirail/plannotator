@@ -21,7 +21,7 @@ export interface UseToolsetOptions {
   /** Builds the tool list; only invoked when a provider exists and the set is active. */
   build: () => ToolSpec<never, unknown>[];
   /** Inputs whose change should rebuild the list (surface, read-only, submitted, folder). */
-  deps: ReadonlyArray<unknown>;
+  deps: readonly unknown[];
   hooks: ToolsetHooks;
   /** Test seam: inject a fake ModelContext instead of resolving `document`. */
   context?: ModelContextLike | null;
@@ -43,10 +43,13 @@ export function useToolset(options: UseToolsetOptions): UseToolsetResult {
 
   const hooksRef = useRef(hooks);
   hooksRef.current = hooks;
-  const stableHooks = useMemo<ToolsetHooks>(() => ({
-    buildNudges: (info) => hooksRef.current.buildNudges(info),
-    afterResponse: (response) => hooksRef.current.afterResponse?.(response),
-  }), []);
+  const stableHooks = useMemo<ToolsetHooks>(
+    () => ({
+      buildNudges: (info) => hooksRef.current.buildNudges(info),
+      afterResponse: (response) => hooksRef.current.afterResponse?.(response),
+    }),
+    [],
+  );
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const tools = useMemo(() => (enabled ? build() : null), [enabled, ...deps]);
@@ -58,12 +61,16 @@ export function useToolset(options: UseToolsetOptions): UseToolsetResult {
   // and re-register every tool on each rebuild.
   const detachRef = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (!ctx || !enabled || !tools) return;
+    if (!ctx || !enabled || !tools) {
+      return;
+    }
     const registry = getRegistryFor(ctx, { prefix: () => getWebMcpPolicy().namePrefix });
     detachRef.current = registry.attach(id, tools, stableHooks);
   }, [ctx, enabled, tools, id, stableHooks]);
   useEffect(() => {
-    if (!ctx || !enabled) return;
+    if (!ctx || !enabled) {
+      return;
+    }
     return () => {
       detachRef.current?.();
       detachRef.current = null;

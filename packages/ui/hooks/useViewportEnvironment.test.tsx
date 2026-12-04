@@ -18,7 +18,7 @@ const VIEWPORT_PROPERTIES = [
 ] as const;
 
 let roots: Root[] = [];
-let hosts: HTMLElement[] = [];
+const hosts: HTMLElement[] = [];
 
 function Harness() {
   useViewportEnvironment();
@@ -47,17 +47,19 @@ describe('calculateViewportEnvironment', () => {
   });
 
   test('tracks browser chrome and keyboard obstruction', () => {
-    expect(calculateViewportEnvironment({
-      layoutWidth: 390,
-      layoutHeight: 844,
-      visualViewport: {
-        width: 390,
-        height: 510,
-        offsetTop: 44,
-        offsetLeft: 0,
-        scale: 1,
-      },
-    })).toEqual({
+    expect(
+      calculateViewportEnvironment({
+        layoutWidth: 390,
+        layoutHeight: 844,
+        visualViewport: {
+          width: 390,
+          height: 510,
+          offsetTop: 44,
+          offsetLeft: 0,
+          scale: 1,
+        },
+      }),
+    ).toEqual({
       width: 390,
       height: 510,
       offsetTop: 44,
@@ -67,17 +69,19 @@ describe('calculateViewportEnvironment', () => {
   });
 
   test('keeps layout geometry stable during pinch zoom', () => {
-    expect(calculateViewportEnvironment({
-      layoutWidth: 390,
-      layoutHeight: 844,
-      visualViewport: {
-        width: 195,
-        height: 422,
-        offsetTop: 100,
-        offsetLeft: 50,
-        scale: 2,
-      },
-    })).toEqual({
+    expect(
+      calculateViewportEnvironment({
+        layoutWidth: 390,
+        layoutHeight: 844,
+        visualViewport: {
+          width: 195,
+          height: 422,
+          offsetTop: 100,
+          offsetLeft: 50,
+          scale: 2,
+        },
+      }),
+    ).toEqual({
       width: 390,
       height: 844,
       offsetTop: 100,
@@ -87,17 +91,19 @@ describe('calculateViewportEnvironment', () => {
   });
 
   test('clamps invalid and off-layout geometry', () => {
-    expect(calculateViewportEnvironment({
-      layoutWidth: 320,
-      layoutHeight: 568,
-      visualViewport: {
-        width: Number.NaN,
-        height: 900,
-        offsetTop: 100,
-        offsetLeft: -10,
-        scale: 0,
-      },
-    })).toEqual({
+    expect(
+      calculateViewportEnvironment({
+        layoutWidth: 320,
+        layoutHeight: 568,
+        visualViewport: {
+          width: Number.NaN,
+          height: 900,
+          offsetTop: 100,
+          offsetLeft: -10,
+          scale: 0,
+        },
+      }),
+    ).toEqual({
       width: 320,
       height: 468,
       offsetTop: 100,
@@ -109,17 +115,19 @@ describe('calculateViewportEnvironment', () => {
 
 describe('calculateVisibleViewportBounds', () => {
   test('applies viewport offsets, safe insets, and edge padding', () => {
-    expect(calculateVisibleViewportBounds(
-      {
-        width: 390,
-        height: 510,
-        offsetTop: 44,
-        offsetLeft: 0,
-        keyboardInset: 290,
-      },
-      16,
-      { top: 3, right: 4, bottom: 5, left: 6 },
-    )).toEqual({
+    expect(
+      calculateVisibleViewportBounds(
+        {
+          width: 390,
+          height: 510,
+          offsetTop: 44,
+          offsetLeft: 0,
+          keyboardInset: 290,
+        },
+        16,
+        { top: 3, right: 4, bottom: 5, left: 6 },
+      ),
+    ).toEqual({
       top: 63,
       right: 370,
       bottom: 533,
@@ -130,16 +138,18 @@ describe('calculateVisibleViewportBounds', () => {
   });
 
   test('clamps over-constrained bounds without producing negative dimensions', () => {
-    expect(calculateVisibleViewportBounds(
-      {
-        width: 24,
-        height: 20,
-        offsetTop: 8,
-        offsetLeft: 4,
-        keyboardInset: 0,
-      },
-      16,
-    )).toEqual({
+    expect(
+      calculateVisibleViewportBounds(
+        {
+          width: 24,
+          height: 20,
+          offsetTop: 8,
+          offsetLeft: 4,
+          keyboardInset: 0,
+        },
+        16,
+      ),
+    ).toEqual({
       top: 24,
       right: 20,
       bottom: 24,
@@ -159,21 +169,29 @@ describe('calculateVisibleViewportBounds', () => {
     });
     expect(shouldUseExpandedComposer({ bounds: desktopBounds, coarsePointer: false })).toBe(false);
     expect(shouldUseExpandedComposer({ bounds: desktopBounds, coarsePointer: true })).toBe(true);
-    expect(shouldUseExpandedComposer({
-      bounds: { ...desktopBounds, width: 639 },
-      coarsePointer: false,
-    })).toBe(true);
-    expect(shouldUseExpandedComposer({
-      bounds: { ...desktopBounds, height: 419 },
-      coarsePointer: false,
-    })).toBe(true);
+    expect(
+      shouldUseExpandedComposer({
+        bounds: { ...desktopBounds, width: 639 },
+        coarsePointer: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldUseExpandedComposer({
+        bounds: { ...desktopBounds, height: 419 },
+        coarsePointer: false,
+      }),
+    ).toBe(true);
   });
 });
 
 describe('useViewportEnvironment', () => {
   afterEach(async () => {
-    for (const root of roots.splice(0)) await act(async () => root.unmount());
-    for (const host of hosts.splice(0)) host.remove();
+    for (const root of roots.splice(0)) {
+      await act(async () => root.unmount());
+    }
+    for (const host of hosts.splice(0)) {
+      host.remove();
+    }
     if (hasDom) {
       for (const property of VIEWPORT_PROPERTIES) {
         document.documentElement.style.removeProperty(property);
@@ -186,8 +204,12 @@ describe('useViewportEnvironment', () => {
     document.documentElement.style.setProperty('--pn-viewport-width', '777px');
     const root = await mountHarness();
 
-    expect(document.documentElement.style.getPropertyValue('--pn-viewport-width')).toBe(`${window.innerWidth}px`);
-    expect(document.documentElement.style.getPropertyValue('--pn-viewport-height')).toBe(`${window.innerHeight}px`);
+    expect(document.documentElement.style.getPropertyValue('--pn-viewport-width')).toBe(
+      `${window.innerWidth}px`,
+    );
+    expect(document.documentElement.style.getPropertyValue('--pn-viewport-height')).toBe(
+      `${window.innerHeight}px`,
+    );
 
     await act(async () => root.unmount());
     roots = roots.filter((candidate) => candidate !== root);
@@ -201,7 +223,9 @@ describe('useViewportEnvironment', () => {
 
     await act(async () => first.unmount());
     roots = roots.filter((candidate) => candidate !== first);
-    expect(document.documentElement.style.getPropertyValue('--pn-viewport-height')).toBe(`${window.innerHeight}px`);
+    expect(document.documentElement.style.getPropertyValue('--pn-viewport-height')).toBe(
+      `${window.innerHeight}px`,
+    );
 
     await act(async () => second.unmount());
     roots = roots.filter((candidate) => candidate !== second);
@@ -241,7 +265,9 @@ describe('useViewportEnvironment', () => {
       expect(frames).toHaveLength(1);
 
       frames.shift()?.(performance.now());
-      expect(document.documentElement.style.getPropertyValue('--pn-viewport-height')).toBe(`${window.innerHeight - 120}px`);
+      expect(document.documentElement.style.getPropertyValue('--pn-viewport-height')).toBe(
+        `${window.innerHeight - 120}px`,
+      );
       expect(document.documentElement.style.getPropertyValue('--pn-keyboard-inset')).toBe('120px');
 
       await act(async () => root.unmount());
@@ -249,8 +275,11 @@ describe('useViewportEnvironment', () => {
       fakeViewport.dispatchEvent(new Event('resize'));
       expect(frames).toHaveLength(0);
     } finally {
-      if (originalViewport) Object.defineProperty(window, 'visualViewport', originalViewport);
-      else delete (window as Window & { visualViewport?: VisualViewport }).visualViewport;
+      if (originalViewport) {
+        Object.defineProperty(window, 'visualViewport', originalViewport);
+      } else {
+        delete (window as Window & { visualViewport?: VisualViewport }).visualViewport;
+      }
       window.requestAnimationFrame = originalRequestAnimationFrame;
       window.cancelAnimationFrame = originalCancelAnimationFrame;
     }

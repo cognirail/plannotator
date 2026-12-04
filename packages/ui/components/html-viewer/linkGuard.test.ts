@@ -22,17 +22,27 @@ const hasDom = typeof document !== 'undefined';
 const KEY = 'a'.repeat(32);
 
 type Guard = { follow: (kind: string, msg: unknown) => boolean };
-type Offer = { data: Record<string, unknown>; origin: string; transfer: Transferable[] | undefined };
+type Offer = {
+  data: Record<string, unknown>;
+  origin: string;
+  transfer: Transferable[] | undefined;
+};
 
 describe('withLinkKey', () => {
   const base = 'http://localhost:4000/#thread=t1';
   test('the key goes last in the query; the page query and fragment stay as they were', () => {
-    expect(withLinkKey('http://localhost:4000/api/inbox/pages/abc', KEY, base)).toBe(`http://localhost:4000/api/inbox/pages/abc?__pnk=${KEY}`);
-    expect(withLinkKey('/api/inbox/pages/abc?variant=2&n=3#top', KEY, base)).toBe(`/api/inbox/pages/abc?variant=2&n=3&__pnk=${KEY}#top`);
+    expect(withLinkKey('http://localhost:4000/api/inbox/pages/abc', KEY, base)).toBe(
+      `http://localhost:4000/api/inbox/pages/abc?__pnk=${KEY}`,
+    );
+    expect(withLinkKey('/api/inbox/pages/abc?variant=2&n=3#top', KEY, base)).toBe(
+      `/api/inbox/pages/abc?variant=2&n=3&__pnk=${KEY}#top`,
+    );
   });
 
   test('a path on the host server stays a path, whatever the host document is at', () => {
-    expect(withLinkKey('/api/inbox/pages/abc?variant=2#top', KEY, 'about:blank')).toBe(`/api/inbox/pages/abc?variant=2&__pnk=${KEY}#top`);
+    expect(withLinkKey('/api/inbox/pages/abc?variant=2#top', KEY, 'about:blank')).toBe(
+      `/api/inbox/pages/abc?variant=2&__pnk=${KEY}#top`,
+    );
     expect(withLinkKey('//elsewhere.example/p', KEY, 'about:blank')).toBe('//elsewhere.example/p');
   });
 
@@ -52,7 +62,7 @@ describe('withLinkKey', () => {
 describe.if(hasDom)('the link guard in a frame', () => {
   const offers: Offer[] = [];
   const pageMessages: unknown[] = [];
-  const sent: Array<Record<string, unknown>> = [];
+  const sent: Record<string, unknown>[] = [];
   let guard: Guard;
   let hostPort: MessagePort | null = null;
   let realParent: PropertyDescriptor | undefined;
@@ -75,14 +85,18 @@ describe.if(hasDom)('the link guard in a frame', () => {
     document.addEventListener('click', bridge, true);
     guard = (window as unknown as { __plannotatorLinkGuard: Guard }).__plannotatorLinkGuard;
     hostPort = (offers[0]?.transfer?.[0] as MessagePort | undefined) ?? null;
-    if (hostPort) hostPort.onmessage = (event) => sent.push(event.data as Record<string, unknown>);
+    if (hostPort) {
+      hostPort.onmessage = (event) => sent.push(event.data as Record<string, unknown>);
+    }
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 
   afterAll(() => {
     window.removeEventListener('message', pageListener, true);
     document.removeEventListener('click', bridge, true);
-    if (realParent) Object.defineProperty(window, 'parent', realParent);
+    if (realParent) {
+      Object.defineProperty(window, 'parent', realParent);
+    }
     hostPort?.close();
   });
 
@@ -97,7 +111,9 @@ describe.if(hasDom)('the link guard in a frame', () => {
   /** A person's click (`isTrusted`, which only the browser sets) or a script's. */
   function click(el: Element, trusted = true): MouseEvent {
     const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
-    if (trusted) Object.defineProperty(event, 'isTrusted', { value: true });
+    if (trusted) {
+      Object.defineProperty(event, 'isTrusted', { value: true });
+    }
     el.dispatchEvent(event);
     return event;
   }
@@ -117,7 +133,8 @@ describe.if(hasDom)('the link guard in a frame', () => {
 
   test("a person's click on a link goes out on the port, for that link", async () => {
     page('<a id="go" href="next.html?v=2#top"><span id="inner">Next</span></a>');
-    bridgeCall = () => guard.follow('link', { type: 'plannotator-bridge-link-click', href: 'next.html?v=2#top' });
+    bridgeCall = () =>
+      guard.follow('link', { type: 'plannotator-bridge-link-click', href: 'next.html?v=2#top' });
     click(document.querySelector('#inner')!);
     await settle();
     expect(sent).toEqual([{ type: 'plannotator-bridge-link-click', href: 'next.html?v=2#top' }]);
@@ -152,7 +169,9 @@ describe.if(hasDom)('the link guard in a frame', () => {
   });
 
   test("a form's address goes out only for a press on a submit control, as a query with no fragment", async () => {
-    page('<form><input name="q" value="x"><button id="go">Go</button></form><a id="link" href="a.html">A</a>');
+    page(
+      '<form><input name="q" value="x"><button id="go">Go</button></form><a id="link" href="a.html">A</a>',
+    );
     bridgeCall = () => guard.follow('form', { href: 'results.html?q=x' });
     click(document.querySelector('#go')!);
     bridgeCall = () => guard.follow('form', { href: '/#thread=T2' });
@@ -183,8 +202,14 @@ describe.if(hasDom)('the link guard in a frame', () => {
 
   test('the page cannot replace the guard, and a second run makes no second offer', () => {
     const w = window as unknown as Record<string, unknown>;
-    expect(() => Object.defineProperty(window, '__plannotatorLinkGuard', { value: { follow: () => true } })).toThrow();
-    try { w.__plannotatorLinkGuard = { follow: () => true }; } catch { /* strict-mode assignment to a read-only property */ }
+    expect(() =>
+      Object.defineProperty(window, '__plannotatorLinkGuard', { value: { follow: () => true } }),
+    ).toThrow();
+    try {
+      w.__plannotatorLinkGuard = { follow: () => true };
+    } catch {
+      /* strict-mode assignment to a read-only property */
+    }
     expect(w.__plannotatorLinkGuard).toBe(guard);
     new Function(`${LINK_GUARD_FUNCTION}('${'c'.repeat(32)}');`)();
     expect(offers).toHaveLength(1);

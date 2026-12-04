@@ -6,10 +6,10 @@ import type { DiffFile } from '../types';
 
 let codeViewMounts = 0;
 let codeViewUnmounts = 0;
-let scrollTargets: Array<Record<string, unknown>> = [];
+let scrollTargets: Record<string, unknown>[] = [];
 let lastCodeViewProps: Record<string, unknown> | null = null;
 let viewerItems = new Map<string, { id: string; type: 'diff'; fileDiff: { isPartial: boolean } }>();
-let toolbarSelections: Array<SelectedLineRange | null> = [];
+let toolbarSelections: (SelectedLineRange | null)[] = [];
 let viewport: { scrollTop: number; tops: Record<string, number> } = { scrollTop: 0, tops: {} };
 
 // Captured BEFORE the mocks below replace the specifiers, so this file can put
@@ -28,7 +28,8 @@ let viewport: { scrollTop: number; tops: Record<string, number> } = { scrollTop:
 // any stub exists.
 const realPierreDiffs = { ...(await import('@pierre/diffs')) };
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -58,7 +59,7 @@ mock.module('@pierre/diffs', () => ({
 mock.module('@pierre/diffs/react', () => ({
   CodeView: React.forwardRef(function MockCodeView(
     props: {
-      initialItems?: Array<{ id: string }>;
+      initialItems?: { id: string }[];
       className?: string;
       containerRef?: React.Ref<HTMLDivElement>;
     },
@@ -139,7 +140,7 @@ function view(overrides: Partial<React.ComponentProps<typeof AllFilesCodeView>> 
   return (
     <AllFilesCodeView
       files={[file]}
-      diffStyle="unified"
+      diffStyle='unified'
       annotations={[]}
       selectedAnnotationId={null}
       scrollTargetAnnotation={null}
@@ -239,76 +240,125 @@ describe('AllFilesCodeView guide mount state', () => {
     ]);
   });
 
-  test.skipIf(!hasDom)('leaves a guide file at its left edge when its first change sits off to the right', async () => {
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    await render({ mountCollapsed: false });
-    const item = (lastCodeViewProps?.initialItems as Array<{ id: string; type: 'diff' }>)[0];
-    const code = document.createElement('div');
-    code.setAttribute('data-code', '');
-    const mark = document.createElement('span');
-    mark.setAttribute('data-diff-span', '');
-    code.appendChild(mark);
-    Object.defineProperties(code, { scrollWidth: { value: 750 }, clientWidth: { value: 440 } });
-    code.getBoundingClientRect = () => ({ left: 0, right: 440 }) as DOMRect;
-    mark.getBoundingClientRect = () => ({ left: 360, right: 460 }) as DOMRect;
-    const node = document.createElement('div');
-    node.attachShadow({ mode: 'open' }).appendChild(code);
-    const options = lastCodeViewProps?.options as { onPostRender: (node: HTMLElement, instance: unknown, phase: string, context: { item: unknown }) => void };
+  test.skipIf(!hasDom)(
+    'leaves a guide file at its left edge when its first change sits off to the right',
+    async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      await render({ mountCollapsed: false });
+      const item = (lastCodeViewProps?.initialItems as { id: string; type: 'diff' }[])[0];
+      const code = document.createElement('div');
+      code.setAttribute('data-code', '');
+      const mark = document.createElement('span');
+      mark.setAttribute('data-diff-span', '');
+      code.appendChild(mark);
+      Object.defineProperties(code, { scrollWidth: { value: 750 }, clientWidth: { value: 440 } });
+      code.getBoundingClientRect = () => ({ left: 0, right: 440 }) as DOMRect;
+      mark.getBoundingClientRect = () => ({ left: 360, right: 460 }) as DOMRect;
+      const node = document.createElement('div');
+      node.attachShadow({ mode: 'open' }).appendChild(code);
+      const options = lastCodeViewProps?.options as {
+        onPostRender: (
+          node: HTMLElement,
+          instance: unknown,
+          phase: string,
+          context: { item: unknown },
+        ) => void;
+      };
 
-    await act(async () => {
-      options.onPostRender(node, {}, 'mount', { item });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+      await act(async () => {
+        options.onPostRender(node, {}, 'mount', { item });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
 
-    expect(code.scrollLeft).toBe(0);
-  });
-
+      expect(code.scrollLeft).toBe(0);
+    },
+  );
 });
 
 describe('AllFilesCodeView semantic client switch', () => {
-  test.skipIf(!hasDom)('redraws the items and keeps the reader on the same file and offset', async () => {
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    const other: DiffFile = { ...file, path: 'other.ts', patch: file.patch.replaceAll('target.ts', 'other.ts') };
-    const client = { supports: () => false, diff: async () => null, dispose: () => {} } as unknown as NonNullable<React.ComponentProps<typeof AllFilesCodeView>['semDiffClient']>;
-    await render({ files: [other, file], semDiffClient: client });
-    const [first, second] = (lastCodeViewProps?.initialItems as Array<{ id: string }>).map((item) => item.id);
-    viewport = { scrollTop: 1240, tops: { [first]: 0, [second]: 1000 } };
-    await act(async () => {
-      (lastCodeViewProps?.onScroll as (() => void) | undefined)?.();
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    });
-    scrollTargets = [];
+  test.skipIf(!hasDom)(
+    'redraws the items and keeps the reader on the same file and offset',
+    async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      const other: DiffFile = {
+        ...file,
+        path: 'other.ts',
+        patch: file.patch.replaceAll('target.ts', 'other.ts'),
+      };
+      const client = {
+        supports: () => false,
+        diff: async () => null,
+        dispose: () => {},
+      } as unknown as NonNullable<React.ComponentProps<typeof AllFilesCodeView>['semDiffClient']>;
+      await render({ files: [other, file], semDiffClient: client });
+      const [first, second] = (lastCodeViewProps?.initialItems as { id: string }[]).map(
+        (item) => item.id,
+      );
+      viewport = { scrollTop: 1240, tops: { [first]: 0, [second]: 1000 } };
+      await act(async () => {
+        (lastCodeViewProps?.onScroll as (() => void) | undefined)?.();
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      scrollTargets = [];
 
-    await render({ files: [other, file], semDiffClient: null });
+      await render({ files: [other, file], semDiffClient: null });
 
-    expect(codeViewMounts).toBe(2);
-    expect(scrollTargets).toContainEqual({ type: 'item', id: second, align: 'start', offset: -240 });
-  });
+      expect(codeViewMounts).toBe(2);
+      expect(scrollTargets).toContainEqual({
+        type: 'item',
+        id: second,
+        align: 'start',
+        offset: -240,
+      });
+    },
+  );
 });
 
 describe('AllFilesCodeView selection on a line the partial diff does not draw', () => {
-  test.skipIf(!hasDom)('holds the picked comment back while the file is partial and hands it over once the file is whole', async () => {
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    const comment = { id: 'far', type: 'comment', filePath: 'target.ts', lineStart: 20, lineEnd: 20, side: 'new', text: 'Why?', createdAt: 0 } as unknown as React.ComponentProps<typeof AllFilesCodeView>['annotations'][number];
-    await render({ annotations: [comment] });
-    await render({ annotations: [comment], selectedAnnotationId: 'far' });
-    expect(lastCodeViewProps?.selectedLines).toBeNull();
+  test.skipIf(!hasDom)(
+    'holds the picked comment back while the file is partial and hands it over once the file is whole',
+    async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      const comment = {
+        id: 'far',
+        type: 'comment',
+        filePath: 'target.ts',
+        lineStart: 20,
+        lineEnd: 20,
+        side: 'new',
+        text: 'Why?',
+        createdAt: 0,
+      } as unknown as React.ComponentProps<typeof AllFilesCodeView>['annotations'][number];
+      await render({ annotations: [comment] });
+      await render({ annotations: [comment], selectedAnnotationId: 'far' });
+      expect(lastCodeViewProps?.selectedLines).toBeNull();
 
-    const item = [...viewerItems.values()][0]!;
-    item.fileDiff.isPartial = false;
-    const options = lastCodeViewProps?.options as { onPostRender: (node: HTMLElement, instance: unknown, phase: string, context: { item: unknown }) => void };
-    await act(async () => {
-      options.onPostRender(document.createElement('div'), {}, 'update', { item });
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    });
-    expect(lastCodeViewProps?.selectedLines).toEqual({ id: item.id, range: { start: 20, end: 20, side: 'additions' } });
-  });
+      const item = [...viewerItems.values()][0]!;
+      item.fileDiff.isPartial = false;
+      const options = lastCodeViewProps?.options as {
+        onPostRender: (
+          node: HTMLElement,
+          instance: unknown,
+          phase: string,
+          context: { item: unknown },
+        ) => void;
+      };
+      await act(async () => {
+        options.onPostRender(document.createElement('div'), {}, 'update', { item });
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(lastCodeViewProps?.selectedLines).toEqual({
+        id: item.id,
+        range: { start: 20, end: 20, side: 'additions' },
+      });
+    },
+  );
 });
 
 describe('AllFilesCodeView compact-touch line selection', () => {
@@ -317,7 +367,10 @@ describe('AllFilesCodeView compact-touch line selection', () => {
   // controlled, and the reconcile effect clears the highlight whenever
   // pendingSelection is null, so a statically-null prop would wipe the range
   // the preserve branch just painted.
-  function Harness({ compactTouchLayout, onSelection }: {
+  function Harness({
+    compactTouchLayout,
+    onSelection,
+  }: {
     compactTouchLayout: boolean;
     onSelection?: (range: SelectedLineRange | null) => void;
   }) {
@@ -357,34 +410,37 @@ describe('AllFilesCodeView compact-touch line selection', () => {
         context: { item: { id: string; type: 'diff' } },
       ) => void;
     };
-    const item = (lastCodeViewProps?.initialItems as Array<{ id: string; type: 'diff' }>)[0];
+    const item = (lastCodeViewProps?.initialItems as { id: string; type: 'diff' }[])[0];
     return { options, item };
   }
 
-  test.skipIf(!hasDom)('preserves a dragged range, then opens the composer from the gutter action', async () => {
-    const observedSelections: Array<SelectedLineRange | null> = [];
-    const range: SelectedLineRange = { start: 4, end: 8, side: 'additions' };
-    await mount(true, (selection) => observedSelections.push(selection));
-    const { options, item } = getSelectionCallbacks();
+  test.skipIf(!hasDom)(
+    'preserves a dragged range, then opens the composer from the gutter action',
+    async () => {
+      const observedSelections: (SelectedLineRange | null)[] = [];
+      const range: SelectedLineRange = { start: 4, end: 8, side: 'additions' };
+      await mount(true, (selection) => observedSelections.push(selection));
+      const { options, item } = getSelectionCallbacks();
 
-    await act(async () => {
-      options.onLineSelectionEnd?.(range, { item });
-    });
+      await act(async () => {
+        options.onLineSelectionEnd?.(range, { item });
+      });
 
-    expect(observedSelections.at(-1)).toEqual(range);
-    expect(toolbarSelections).toEqual([]);
-    // Publishing the range upward is only half of "preserved": CodeView's
-    // selection is controlled here, so the highlight only survives if the range
-    // is also handed back down. Without this the composer would stay shut on a
-    // range nothing paints.
-    expect(lastCodeViewProps?.selectedLines).toEqual({ id: item.id, range });
+      expect(observedSelections.at(-1)).toEqual(range);
+      expect(toolbarSelections).toEqual([]);
+      // Publishing the range upward is only half of "preserved": CodeView's
+      // selection is controlled here, so the highlight only survives if the range
+      // is also handed back down. Without this the composer would stay shut on a
+      // range nothing paints.
+      expect(lastCodeViewProps?.selectedLines).toEqual({ id: item.id, range });
 
-    await act(async () => {
-      options.onGutterUtilityClick?.(range, { item });
-    });
+      await act(async () => {
+        options.onGutterUtilityClick?.(range, { item });
+      });
 
-    expect(toolbarSelections).toEqual([range]);
-  });
+      expect(toolbarSelections).toEqual([range]);
+    },
+  );
 
   test.skipIf(!hasDom)('keeps the incumbent desktop selection-to-composer transition', async () => {
     const range: SelectedLineRange = { start: 4, end: 8, side: 'additions' };
@@ -399,72 +455,80 @@ describe('AllFilesCodeView compact-touch line selection', () => {
     expect(toolbarSelections).toEqual([range]);
   });
 
-  test.skipIf(!hasDom)('multi-line selection + gutter click on the middle line publishes the full range (#991)', async () => {
-    await mount(false);
-    const { options, item } = getSelectionCallbacks();
+  test.skipIf(!hasDom)(
+    'multi-line selection + gutter click on the middle line publishes the full range (#991)',
+    async () => {
+      await mount(false);
+      const { options, item } = getSelectionCallbacks();
 
-    const line4 = document.createElement('div');
-    line4.setAttribute('data-line', '4');
-    line4.setAttribute('data-additions', '');
-    const line8 = document.createElement('div');
-    line8.setAttribute('data-line', '8');
-    line8.setAttribute('data-additions', '');
-    host!.appendChild(line4);
-    host!.appendChild(line8);
+      const line4 = document.createElement('div');
+      line4.setAttribute('data-line', '4');
+      line4.setAttribute('data-additions', '');
+      const line8 = document.createElement('div');
+      line8.setAttribute('data-line', '8');
+      line8.setAttribute('data-additions', '');
+      host!.appendChild(line4);
+      host!.appendChild(line8);
 
-    const originalGetSelection = window.getSelection;
-    window.getSelection = () => ({
-      isCollapsed: false,
-      toString: () => 'line 4 through 8',
-      anchorNode: line4,
-      focusNode: line8,
-      removeAllRanges: () => {},
-    } as unknown as Selection);
+      const originalGetSelection = window.getSelection;
+      window.getSelection = () =>
+        ({
+          isCollapsed: false,
+          toString: () => 'line 4 through 8',
+          anchorNode: line4,
+          focusNode: line8,
+          removeAllRanges: () => {},
+        }) as unknown as Selection;
 
-    try {
-      const scrollContainer = (host!.querySelector('.overflow-y-auto') as HTMLElement) ?? host!;
-      scrollContainer.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      try {
+        const scrollContainer = (host!.querySelector('.overflow-y-auto') as HTMLElement) ?? host!;
+        scrollContainer.dispatchEvent(new Event('pointerdown', { bubbles: true }));
 
-      const middleLineRange: SelectedLineRange = { start: 6, end: 6, side: 'additions' };
-      await act(async () => {
-        options.onGutterUtilityClick?.(middleLineRange, { item });
-      });
+        const middleLineRange: SelectedLineRange = { start: 6, end: 6, side: 'additions' };
+        await act(async () => {
+          options.onGutterUtilityClick?.(middleLineRange, { item });
+        });
 
-      expect(toolbarSelections).toEqual([{ start: 4, end: 8, side: 'additions' }]);
-    } finally {
-      window.getSelection = originalGetSelection;
-      line4.remove();
-      line8.remove();
-    }
-  });
+        expect(toolbarSelections).toEqual([{ start: 4, end: 8, side: 'additions' }]);
+      } finally {
+        window.getSelection = originalGetSelection;
+        line4.remove();
+        line8.remove();
+      }
+    },
+  );
 
-  test.skipIf(!hasDom)('no-selection gutter click preserves the single-line fallback (#991)', async () => {
-    await mount(false);
-    const { options, item } = getSelectionCallbacks();
+  test.skipIf(!hasDom)(
+    'no-selection gutter click preserves the single-line fallback (#991)',
+    async () => {
+      await mount(false);
+      const { options, item } = getSelectionCallbacks();
 
-    const originalGetSelection = window.getSelection;
-    window.getSelection = () => ({
-      isCollapsed: true,
-      toString: () => '',
-      anchorNode: null,
-      focusNode: null,
-      removeAllRanges: () => {},
-    } as unknown as Selection);
+      const originalGetSelection = window.getSelection;
+      window.getSelection = () =>
+        ({
+          isCollapsed: true,
+          toString: () => '',
+          anchorNode: null,
+          focusNode: null,
+          removeAllRanges: () => {},
+        }) as unknown as Selection;
 
-    try {
-      const scrollContainer = (host!.querySelector('.overflow-y-auto') as HTMLElement) ?? host!;
-      scrollContainer.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      try {
+        const scrollContainer = (host!.querySelector('.overflow-y-auto') as HTMLElement) ?? host!;
+        scrollContainer.dispatchEvent(new Event('pointerdown', { bubbles: true }));
 
-      const singleLineRange: SelectedLineRange = { start: 6, end: 6, side: 'additions' };
-      await act(async () => {
-        options.onGutterUtilityClick?.(singleLineRange, { item });
-      });
+        const singleLineRange: SelectedLineRange = { start: 6, end: 6, side: 'additions' };
+        await act(async () => {
+          options.onGutterUtilityClick?.(singleLineRange, { item });
+        });
 
-      expect(toolbarSelections).toEqual([singleLineRange]);
-    } finally {
-      window.getSelection = originalGetSelection;
-    }
-  });
+        expect(toolbarSelections).toEqual([singleLineRange]);
+      } finally {
+        window.getSelection = originalGetSelection;
+      }
+    },
+  );
 });
 
 describe('AllFilesCodeView readOnly (portable guide host)', () => {
@@ -475,7 +539,9 @@ describe('AllFilesCodeView readOnly (portable guide host)', () => {
   // /api/file-content augmentation fetch.
   async function mount(overrides: Partial<React.ComponentProps<typeof AllFilesCodeView>>) {
     // A second mount inside one test replaces the previous tree instead of leaking it.
-    if (root) await act(async () => root?.unmount());
+    if (root) {
+      await act(async () => root?.unmount());
+    }
     host?.remove();
     host = document.createElement('div');
     host.style.height = '400px';
@@ -502,7 +568,9 @@ describe('AllFilesCodeView readOnly (portable guide host)', () => {
     const calls: string[] = [];
     globalThis.fetch = ((input: RequestInfo | URL) => {
       calls.push(String(input));
-      return Promise.resolve(new Response(JSON.stringify({ oldContent: 'a', newContent: 'b' }), { status: 200 }));
+      return Promise.resolve(
+        new Response(JSON.stringify({ oldContent: 'a', newContent: 'b' }), { status: 200 }),
+      );
     }) as typeof fetch;
     try {
       await mount({ readOnly: true, isActive: true });
@@ -523,13 +591,17 @@ describe('AllFilesCodeView readOnly (portable guide host)', () => {
     const calls: string[] = [];
     globalThis.fetch = ((input: RequestInfo | URL) => {
       calls.push(String(input));
-      return Promise.resolve(new Response(JSON.stringify({ oldContent: null, newContent: null }), { status: 200 }));
+      return Promise.resolve(
+        new Response(JSON.stringify({ oldContent: null, newContent: null }), { status: 200 }),
+      );
     }) as typeof fetch;
     try {
       await mount({ isActive: true });
       const options = lastCodeViewProps?.options as { onPostRender?: (...args: unknown[]) => void };
       await act(async () => {
-        options.onPostRender?.(document.createElement('div'), {}, 'mount', { item: { id: 'target.ts', type: 'diff' } });
+        options.onPostRender?.(document.createElement('div'), {}, 'mount', {
+          item: { id: 'target.ts', type: 'diff' },
+        });
         await new Promise((resolve) => setTimeout(resolve, 10));
       });
       expect(calls.filter((url) => url.includes('/api/file-content'))).toHaveLength(1);
@@ -542,7 +614,9 @@ describe('AllFilesCodeView readOnly (portable guide host)', () => {
     const originalAdd = window.addEventListener;
     const keydownAdds: number[] = [];
     window.addEventListener = ((type: string, ...rest: unknown[]) => {
-      if (type === 'keydown') keydownAdds.push(1);
+      if (type === 'keydown') {
+        keydownAdds.push(1);
+      }
       return (originalAdd as unknown as (...a: unknown[]) => unknown).call(window, type, ...rest);
     }) as typeof window.addEventListener;
     try {

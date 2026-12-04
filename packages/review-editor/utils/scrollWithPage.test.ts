@@ -6,7 +6,18 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { scrollWithPage, type PageScroll } from './scrollWithPage';
 
 const hasDom = typeof document !== 'undefined' && !!process.env.DOM_TESTS;
-const rect = (top: number, height: number) => ({ x: 0, y: top, left: 0, right: 800, width: 800, top, bottom: top + height, height, toJSON: () => ({}) }) as DOMRect;
+const rect = (top: number, height: number) =>
+  ({
+    x: 0,
+    y: top,
+    left: 0,
+    right: 800,
+    width: 800,
+    top,
+    bottom: top + height,
+    height,
+    toJSON: () => ({}),
+  }) as DOMRect;
 
 /** A page of 900 px with a root of `height` px whose top sits `boxTop` px down the page. */
 function world(height: number, boxTop: number) {
@@ -16,7 +27,11 @@ function world(height: number, boxTop: number) {
   page.appendChild(root);
   document.body.appendChild(page);
   let scrollTop = 0;
-  Object.defineProperty(page, 'scrollTop', { configurable: true, get: () => scrollTop, set: (v: number) => void (scrollTop = v) });
+  Object.defineProperty(page, 'scrollTop', {
+    configurable: true,
+    get: () => scrollTop,
+    set: (v: number) => void (scrollTop = v),
+  });
   page.getBoundingClientRect = () => rect(0, 900);
   const moves: number[] = [];
   page.scrollTo = ((options: ScrollToOptions) => {
@@ -34,7 +49,19 @@ function world(height: number, boxTop: number) {
     scrollTop = top;
     page.dispatchEvent(new Event('scroll'));
   };
-  return { page, root, moves, scrolled, pageScroll, scrollPage, top: () => scrollTop, restore: () => { Element.prototype.getBoundingClientRect = realGet; page.remove(); } };
+  return {
+    page,
+    root,
+    moves,
+    scrolled,
+    pageScroll,
+    scrollPage,
+    top: () => scrollTop,
+    restore: () => {
+      Element.prototype.getBoundingClientRect = realGet;
+      page.remove();
+    },
+  };
 }
 
 describe.skipIf(!hasDom)('a CodeView root scrolling with the page', () => {

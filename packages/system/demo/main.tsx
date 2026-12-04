@@ -1,8 +1,27 @@
 // The screenshot page. See serve.ts for the addresses.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { bySheetOrder, formatIssue, gate, loadFiles, parseRevision, type ChangedFile, type ChangeFile, type GateResult, type Revision, type SystemFiles, type SystemModel, type Touch } from '../src/index.ts';
-import { fontsReady, SystemChangePicture, SystemThumb, SystemView, type Reading } from '../src/react.ts';
+import {
+  bySheetOrder,
+  formatIssue,
+  gate,
+  loadFiles,
+  parseRevision,
+  type ChangedFile,
+  type ChangeFile,
+  type GateResult,
+  type Revision,
+  type SystemFiles,
+  type SystemModel,
+  type Touch,
+} from '../src/index.ts';
+import {
+  fontsReady,
+  SystemChangePicture,
+  SystemThumb,
+  SystemView,
+  type Reading,
+} from '../src/react.ts';
 
 const q = new URLSearchParams(location.search);
 const root = document.documentElement;
@@ -10,19 +29,28 @@ root.classList.add('theme-plannotator');
 root.classList.toggle('light', q.get('mode') === 'light');
 
 function Thumb({ model }: { model: SystemModel }) {
-  const top = model.sheets[model.root] ? model.root : Object.keys(model.sheets).sort(bySheetOrder(model.sheets))[0];
+  const top = model.sheets[model.root]
+    ? model.root
+    : Object.keys(model.sheets).sort(bySheetOrder(model.sheets))[0];
   const n = Object.keys(model.sheets).length;
   return (
-    <div className="demo-page">
-      <div className="demo-msg">
-        <div className="demo-who"><b>Claude Code</b><span>in plannotator · to you</span></div>
-        <div className="demo-text">The first drawing is ready: {n} sheets. I will redraw it when main moves.</div>
-        <div className="demo-card">
-          <div className="demo-card-head">
+    <div className='demo-page'>
+      <div className='demo-msg'>
+        <div className='demo-who'>
+          <b>Claude Code</b>
+          <span>in plannotator · to you</span>
+        </div>
+        <div className='demo-text'>
+          The first drawing is ready: {n} sheets. I will redraw it when main moves.
+        </div>
+        <div className='demo-card'>
+          <div className='demo-card-head'>
             <b>{model.name}</b>
-            <span className="demo-code">{top}</span>
-            <span className="demo-dim">· top sheet of {n}</span>
-            <button type="button" className="demo-open">Open</button>
+            <span className='demo-code'>{top}</span>
+            <span className='demo-dim'>· top sheet of {n}</span>
+            <button type='button' className='demo-open'>
+              Open
+            </button>
           </div>
           <SystemThumb model={model} width={690} />
         </div>
@@ -33,14 +61,16 @@ function Thumb({ model }: { model: SystemModel }) {
 
 function View({ model }: { model: SystemModel }) {
   const [sheet, setSheet] = useState(q.get('sheet') ?? undefined);
-  const [reading, setReading] = useState<Reading>(q.get('reading') === 'simple' ? 'simple' : 'full');
+  const [reading, setReading] = useState<Reading>(
+    q.get('reading') === 'simple' ? 'simple' : 'full',
+  );
   const layout = q.get('layout') === 'pane' ? 'pane' : 'window';
   return (
-    <div className="demo-window">
+    <div className='demo-window'>
       <SystemView
         model={model}
         sheet={sheet}
-        project="plannotator"
+        project='plannotator'
         reading={reading}
         layout={layout}
         keys={q.get('keys') !== 'off'}
@@ -53,8 +83,22 @@ function View({ model }: { model: SystemModel }) {
   );
 }
 
-type Fixtures = { prs: Record<string, ChangeFile[]>; before2563: SystemFiles; open2563: string; plan: string; removes: string; touches: { label: string; files: ChangedFile[] }[] };
-type Change = { model: SystemModel; change: Revision | GateResult; files: ChangeFile[]; pr: number; title: string; state: 'open' | 'merged' };
+type Fixtures = {
+  prs: Record<string, ChangeFile[]>;
+  before2563: SystemFiles;
+  open2563: string;
+  plan: string;
+  removes: string;
+  touches: { label: string; files: ChangedFile[] }[];
+};
+type Change = {
+  model: SystemModel;
+  change: Revision | GateResult;
+  files: ChangeFile[];
+  pr: number;
+  title: string;
+  state: 'open' | 'merged';
+};
 
 /** The change a shot asks for: a merged PR's committed review, PR 2563 as it was while open, or the gate alone. */
 function pickChange(model: SystemModel, fx: Fixtures): Change {
@@ -71,7 +115,16 @@ function pickChange(model: SystemModel, fx: Fixtures): Change {
     return { model: base, change: revision!, files, pr: n, title: revision!.title, state: 'open' };
   }
   const r = model.revisions['PR-' + n]!;
-  if (q.get('gate')) return { model, change: gate({ files: files.map((f) => ({ ...f, status: f.status ?? 'M' })), model }), files, pr: n, title: r.title, state: 'open' };
+  if (q.get('gate')) {
+    return {
+      model,
+      change: gate({ files: files.map((f) => ({ ...f, status: f.status ?? 'M' })), model }),
+      files,
+      pr: n,
+      title: r.title,
+      state: 'open',
+    };
+  }
   return { model, change: r, files, pr: n, title: r.title, state: 'merged' };
 }
 
@@ -82,21 +135,51 @@ const CHAPTERS: Record<number, string[]> = {
 
 /** The review card (packages/inbox/components/ReviewCard.tsx on main), with the change picture between the counts and the chapters. */
 function Card({ c }: { c: Change }) {
-  const add = c.files.reduce((n, f) => n + (f.additions ?? 0), 0), del = c.files.reduce((n, f) => n + (f.deletions ?? 0), 0);
+  const add = c.files.reduce((n, f) => n + (f.additions ?? 0), 0),
+    del = c.files.reduce((n, f) => n + (f.deletions ?? 0), 0);
   return (
-    <div className="demo-page">
-      <div className="demo-msg">
-        <div className="demo-who"><b>Claude Code</b><span>in plannotator · to you</span></div>
-        <div className="demo-text">The guided review of PR {c.pr}: three sections, read in order.</div>
-        <div className="ib-rvcard" data-review-card="">
-          <div className="ib-rvc-top"><span className="ib-rvc-kind">Review</span><span className="ib-rvc-state">Waiting on you</span></div>
-          <div className="ib-rvc-title"><bdi>{c.title}</bdi></div>
-          <div className="ib-rvc-meta">{c.files.length} files <span className="ib-add">+{add.toLocaleString('en-US')}</span> <span className="ib-del">-{del}</span></div>
-          <SystemChangePicture model={c.model} change={c.change} files={c.files} onOpen={() => { document.body.dataset.opened = '1'; }} />
-          <ol className="ib-rvc-chapters">
-            {(CHAPTERS[c.pr] ?? []).map((t, i) => <li key={t}><span className="ib-rvc-n">{i + 1}</span><span className="ib-rvc-ct">{t}</span></li>)}
+    <div className='demo-page'>
+      <div className='demo-msg'>
+        <div className='demo-who'>
+          <b>Claude Code</b>
+          <span>in plannotator · to you</span>
+        </div>
+        <div className='demo-text'>
+          The guided review of PR {c.pr}: three sections, read in order.
+        </div>
+        <div className='ib-rvcard' data-review-card=''>
+          <div className='ib-rvc-top'>
+            <span className='ib-rvc-kind'>Review</span>
+            <span className='ib-rvc-state'>Waiting on you</span>
+          </div>
+          <div className='ib-rvc-title'>
+            <bdi>{c.title}</bdi>
+          </div>
+          <div className='ib-rvc-meta'>
+            {c.files.length} files <span className='ib-add'>+{add.toLocaleString('en-US')}</span>{' '}
+            <span className='ib-del'>-{del}</span>
+          </div>
+          <SystemChangePicture
+            model={c.model}
+            change={c.change}
+            files={c.files}
+            onOpen={() => {
+              document.body.dataset.opened = '1';
+            }}
+          />
+          <ol className='ib-rvc-chapters'>
+            {(CHAPTERS[c.pr] ?? []).map((t, i) => (
+              <li key={t}>
+                <span className='ib-rvc-n'>{i + 1}</span>
+                <span className='ib-rvc-ct'>{t}</span>
+              </li>
+            ))}
           </ol>
-          <div className="ib-rvc-foot"><button type="button" className="ib-btn ib-pri">Start review</button></div>
+          <div className='ib-rvc-foot'>
+            <button type='button' className='ib-btn ib-pri'>
+              Start review
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -107,13 +190,28 @@ function Card({ c }: { c: Change }) {
 function ChangeView({ c }: { c: Change }) {
   const [sheet, setSheet] = useState<string | undefined>(q.get('sheet') ?? undefined);
   const [reading, setReading] = useState<Reading>('full');
-  const [view, setView] = useState<'before' | 'after' | 'steps'>((q.get('view') as 'before') ?? 'after');
+  const [view, setView] = useState<'before' | 'after' | 'steps'>(
+    (q.get('view') as 'before') ?? 'after',
+  );
   const [opened, setOpened] = useState('');
   return (
-    <div className="demo-window" data-opened={opened || undefined}>
+    <div className='demo-window' data-opened={opened || undefined}>
       <SystemView
-        model={c.model} revision={c.change} files={c.files} pr={{ state: c.state, title: c.title, number: c.pr }} sheet={sheet} project="plannotator" reading={reading} layout="window" view={view}
-        onNavigate={setSheet} onReading={setReading} onView={setView} onOpenFile={(path) => setOpened(path)} onOpenDetails={() => {}} onClose={() => {}}
+        model={c.model}
+        revision={c.change}
+        files={c.files}
+        pr={{ state: c.state, title: c.title, number: c.pr }}
+        sheet={sheet}
+        project='plannotator'
+        reading={reading}
+        layout='window'
+        view={view}
+        onNavigate={setSheet}
+        onReading={setReading}
+        onView={setView}
+        onOpenFile={(path) => setOpened(path)}
+        onOpenDetails={() => {}}
+        onClose={() => {}}
       />
     </div>
   );
@@ -123,8 +221,16 @@ function ChangeView({ c }: { c: Change }) {
 function PlanView({ model, plan }: { model: SystemModel; plan: Revision }) {
   const [sheet, setSheet] = useState<string | undefined>(undefined);
   return (
-    <div className="demo-window">
-      <SystemView model={model} revision={plan} mode="plan" sheet={sheet} project="plannotator" layout="window" onNavigate={setSheet} />
+    <div className='demo-window'>
+      <SystemView
+        model={model}
+        revision={plan}
+        mode='plan'
+        sheet={sheet}
+        project='plannotator'
+        layout='window'
+        onNavigate={setSheet}
+      />
     </div>
   );
 }
@@ -134,28 +240,50 @@ function TouchesView({ model, touches }: { model: SystemModel; touches: Touch[] 
   const [sheet, setSheet] = useState<string | undefined>(q.get('sheet') ?? undefined);
   const [reading, setReading] = useState<Reading>('full');
   const layout = q.get('layout') === 'pane' ? 'pane' : 'window';
-  const lead = q.get('lead') ? <button type="button" className="demo-back">‹ Reviews</button> : undefined;
+  const lead = q.get('lead') ? (
+    <button type='button' className='demo-back'>
+      ‹ Reviews
+    </button>
+  ) : undefined;
   return (
-    <div className="demo-window">
+    <div className='demo-window'>
       <SystemView
-        model={model} touches={touches} leading={lead} sheet={sheet} project="plannotator" reading={reading} layout={layout}
-        onNavigate={setSheet} onReading={setReading} onOpenFull={layout === 'pane' ? () => {} : undefined}
+        model={model}
+        touches={touches}
+        leading={lead}
+        sheet={sheet}
+        project='plannotator'
+        reading={reading}
+        layout={layout}
+        onNavigate={setSheet}
+        onReading={setReading}
+        onOpenFull={layout === 'pane' ? () => {} : undefined}
       />
     </div>
   );
 }
 
 /** The faces, the default theme, the Inbox's tokens, the drawing's sheet, then the page's frame. */
-const SHEETS = ['/css/inter/index.css', '/css/geist-mono/index.css', '/css/themes/plannotator.css', '/css/inbox/inbox.css', '/css/system/system.css', '/css/demo/demo.css'];
+const SHEETS = [
+  '/css/inter/index.css',
+  '/css/geist-mono/index.css',
+  '/css/themes/plannotator.css',
+  '/css/inbox/inbox.css',
+  '/css/system/system.css',
+  '/css/demo/demo.css',
+];
 const linked = () =>
   Promise.all(
-    SHEETS.map((href) => new Promise((done) => {
-      const l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = href;
-      l.onload = l.onerror = done;
-      document.head.append(l);
-    })),
+    SHEETS.map(
+      (href) =>
+        new Promise((done) => {
+          const l = document.createElement('link');
+          l.rel = 'stylesheet';
+          l.href = href;
+          l.onload = l.onerror = done;
+          document.head.append(l);
+        }),
+    ),
   );
 
 async function main() {
@@ -175,10 +303,20 @@ async function main() {
   if (shot === 'card' || shot === 'change' || shot === 'plan' || shot === 'touches') {
     const fx = (await (await fetch('/change.json')).json()) as Fixtures;
     if (shot === 'touches') {
-      node = <TouchesView model={model} touches={fx.touches.map((t) => ({ label: t.label, change: gate({ files: t.files, model }) }))} />;
+      node = (
+        <TouchesView
+          model={model}
+          touches={fx.touches.map((t) => ({
+            label: t.label,
+            change: gate({ files: t.files, model }),
+          }))}
+        />
+      );
     } else if (shot === 'plan') {
       const { revision, errors: pe } = parseRevision(model, fx.plan);
-      if (!revision) throw new Error(pe.map(formatIssue).join('\n'));
+      if (!revision) {
+        throw new Error(pe.map(formatIssue).join('\n'));
+      }
       node = <PlanView model={model} plan={revision} />;
     } else {
       const c = pickChange(model, fx);

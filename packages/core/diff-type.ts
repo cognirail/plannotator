@@ -6,34 +6,36 @@
  * builder in ./review-prompt.ts) can use them; review-core re-exports every
  * name, so existing imports are unchanged. Zero dependencies.
  */
-export const JJ_TRUNK_REVSET = "trunk()";
+export const JJ_TRUNK_REVSET = 'trunk()';
 
 export type DiffType =
-  | "since-base"
-  | "local-vs-remote"
-  | "uncommitted"
-  | "staged"
-  | "unstaged"
-  | "last-commit"
-  | "jj-current"
-  | "jj-last"
-  | "jj-line"
-  | "jj-all"
-  | "jj-evolog"
-  | "branch"
-  | "merge-base"
-  | "all"
+  | 'since-base'
+  | 'local-vs-remote'
+  | 'uncommitted'
+  | 'staged'
+  | 'unstaged'
+  | 'last-commit'
+  | 'jj-current'
+  | 'jj-last'
+  | 'jj-line'
+  | 'jj-all'
+  | 'jj-evolog'
+  | 'branch'
+  | 'merge-base'
+  | 'all'
   | `commit:${string}`
   | `jj-commit:${string}`
   | `worktree:${string}`
   | `gitbutler:${string}`
-  | "static-patch"
-  | "p4-default"
+  | 'static-patch'
+  | 'p4-default'
   | `p4-changelist:${string}`;
 
 export function parseRemoteBookmark(target: string): { name: string; remote: string } | null {
-  const at = target.lastIndexOf("@");
-  if (at <= 0 || at === target.length - 1) return null;
+  const at = target.lastIndexOf('@');
+  if (at <= 0 || at === target.length - 1) {
+    return null;
+  }
   return { name: target.slice(0, at), remote: target.slice(at + 1) };
 }
 
@@ -52,7 +54,9 @@ export function jjCompareTargetRevset(target: string): string {
   // no usable bookmark. It has no separators, so it would otherwise read as a
   // local bookmark name and build `bookmarks(exact:"<sha>")`, which resolves to
   // no revisions at all and makes the whole Line of work diff fail.
-  if (JJ_FULL_COMMIT_ID.test(target)) return target;
+  if (JJ_FULL_COMMIT_ID.test(target)) {
+    return target;
+  }
 
   const localBookmark = parseJjBookmarkName(target);
   return localBookmark ? `bookmarks(exact:${quoteJjString(localBookmark)})` : target;
@@ -64,7 +68,9 @@ export function jjLineBaseRevset(target: string): string {
 }
 
 function parseJjBookmarkName(target: string): string | null {
-  if (!target || target.startsWith("@") || /[()\s]/.test(target)) return null;
+  if (!target || target.startsWith('@') || /[()\s]/.test(target)) {
+    return null;
+  }
   return target;
 }
 
@@ -79,15 +85,15 @@ function quoteJjString(value: string): string {
 // silently breaking their context matching. Real fix (cleanup PR):
 // extract the pure parser to a browser-safe module.
 const WORKTREE_SUB_TYPES = new Set([
-  "since-base",
-  "local-vs-remote",
-  "uncommitted",
-  "staged",
-  "unstaged",
-  "last-commit",
-  "branch",
-  "merge-base",
-  "all",
+  'since-base',
+  'local-vs-remote',
+  'uncommitted',
+  'staged',
+  'unstaged',
+  'last-commit',
+  'branch',
+  'merge-base',
+  'all',
 ]);
 
 /** Bare hex object name (full or abbreviated) — the only sha shape accepted
@@ -103,8 +109,10 @@ export const BARE_HEX_SHA_RE = /^[0-9a-f]{4,64}$/i;
  * operators like `..`/`^{}` out too, so the diff is always one commit).
  */
 export function parseCommitDiffType(diffType: string): { sha: string } | null {
-  if (!diffType.startsWith("commit:")) return null;
-  const sha = diffType.slice("commit:".length);
+  if (!diffType.startsWith('commit:')) {
+    return null;
+  }
+  const sha = diffType.slice('commit:'.length);
   return BARE_HEX_SHA_RE.test(sha) ? { sha } : null;
 }
 
@@ -119,8 +127,10 @@ export function parseCommitDiffType(diffType: string): { sha: string } | null {
  * hex can never shadow the revision.
  */
 export function parseJjCommitDiffType(diffType: string): { commitId: string } | null {
-  if (!diffType.startsWith("jj-commit:")) return null;
-  const commitId = diffType.slice("jj-commit:".length);
+  if (!diffType.startsWith('jj-commit:')) {
+    return null;
+  }
+  const commitId = diffType.slice('jj-commit:'.length);
   return BARE_HEX_SHA_RE.test(commitId) ? { commitId } : null;
 }
 
@@ -139,12 +149,12 @@ export function commitFamilyId(diffType: string): string | null {
   return parseCommitDiffType(effective)?.sha ?? parseJjCommitDiffType(effective)?.commitId ?? null;
 }
 
-export function parseWorktreeDiffType(
-  diffType: string,
-): { path: string; subType: string } | null {
-  if (!diffType.startsWith("worktree:")) return null;
+export function parseWorktreeDiffType(diffType: string): { path: string; subType: string } | null {
+  if (!diffType.startsWith('worktree:')) {
+    return null;
+  }
 
-  const rest = diffType.slice("worktree:".length);
+  const rest = diffType.slice('worktree:'.length);
   // `worktree:<path>:commit:<sha>` — the sub-type itself contains a colon, so
   // it can't be recognized by the single lastIndexOf(':') split below. Split
   // on the LAST ':commit:' occurrence (a path that itself ends in ':commit'
@@ -153,17 +163,16 @@ export function parseWorktreeDiffType(
   // and Bun.spawn({ cwd: "" }) silently runs git in the SERVER's own directory
   // rather than the target repo — leaking an unrelated checkout's diff. Treat a
   // missing path as unparseable so callers fall back to their real cwd.
-  const finalize = (path: string, subType: string) =>
-    path === "" ? null : { path, subType };
+  const finalize = (path: string, subType: string) => (path === '' ? null : { path, subType });
 
-  const commitIdx = rest.lastIndexOf(":commit:");
+  const commitIdx = rest.lastIndexOf(':commit:');
   if (commitIdx !== -1) {
     const maybeCommit = rest.slice(commitIdx + 1);
     if (parseCommitDiffType(maybeCommit)) {
       return finalize(rest.slice(0, commitIdx), maybeCommit);
     }
   }
-  const lastColon = rest.lastIndexOf(":");
+  const lastColon = rest.lastIndexOf(':');
   if (lastColon !== -1) {
     const maybeSub = rest.slice(lastColon + 1);
     if (WORKTREE_SUB_TYPES.has(maybeSub)) {
@@ -171,5 +180,5 @@ export function parseWorktreeDiffType(
     }
   }
 
-  return finalize(rest, "uncommitted");
+  return finalize(rest, 'uncommitted');
 }

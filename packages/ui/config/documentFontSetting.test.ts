@@ -26,8 +26,12 @@ function installBackend(seed: Record<string, string> = {}): Map<string, string> 
   const values = new Map(Object.entries(seed));
   setStorageBackend({
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
   });
   return values;
 }
@@ -63,7 +67,9 @@ describe('documentFontFamily setting', () => {
     expect(def.toServer('Georgia')).toEqual({ displayOptions: { fontFamily: 'Georgia' } });
     expect(def.fromServer({ displayOptions: { fontFamily: 'Georgia' } })).toBe('Georgia');
     expect(def.fromServer({ displayOptions: { fontFamily: '' } })).toBe('');
-    expect(def.fromServer({ displayOptions: { fontFamily: 'Iowan\nOld Style' } })).toBe('IowanOld Style');
+    expect(def.fromServer({ displayOptions: { fontFamily: 'Iowan\nOld Style' } })).toBe(
+      'IowanOld Style',
+    );
     expect(def.fromServer({ displayOptions: { fontFamily: 3 } })).toBeUndefined();
     expect(def.fromServer({})).toBeUndefined();
   });
@@ -71,8 +77,12 @@ describe('documentFontFamily setting', () => {
 
 describe('documentFontStack', () => {
   test('a typed name is one quoted family, then the theme font', () => {
-    expect(documentFontStack('Iowan Old Style')).toBe('"Iowan Old Style", var(--font-sans), sans-serif');
-    expect(documentFontStack('x", monospace; color: red')).toBe('"x\\", monospace; color: red", var(--font-sans), sans-serif');
+    expect(documentFontStack('Iowan Old Style')).toBe(
+      '"Iowan Old Style", var(--font-sans), sans-serif',
+    );
+    expect(documentFontStack('x", monospace; color: red')).toBe(
+      '"x\\", monospace; color: red", var(--font-sans), sans-serif',
+    );
   });
 
   test('a typed name that is an inherited object key is still just a name', () => {
@@ -105,8 +115,10 @@ describe.if(hasDom)('applyDocumentFont', () => {
 });
 
 describe('the stylesheet', () => {
-  const css = readFileSync(join(import.meta.dir, '..', 'theme.css'), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readFileSync(join(import.meta.dir, '..', 'theme.css'), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
   const rules = css.split('}').filter((rule) => rule.includes(DOCUMENT_FONT_PROPERTY));
 
   test('every rule that reads the font is gated on the attribute, so the default page is unchanged', () => {

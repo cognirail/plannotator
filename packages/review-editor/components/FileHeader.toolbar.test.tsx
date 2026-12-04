@@ -20,7 +20,9 @@ async function mount(node: React.ReactElement) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -28,8 +30,17 @@ afterEach(async () => {
 
 describe.if(hasDom)('FileHeader as one toolbar', () => {
   test('a long name truncates instead of printing over the counts, with the full path in its title', async () => {
-    const path = 'packages/some/deep/folder/a-really-long-file-name-that-would-print-over-the-counts.test.ts';
-    const el = await mount(<FileHeader filePath={path} patch={patch} status="renamed" oldPath="old.ts" onToggleViewed={() => {}} />);
+    const path =
+      'packages/some/deep/folder/a-really-long-file-name-that-would-print-over-the-counts.test.ts';
+    const el = await mount(
+      <FileHeader
+        filePath={path}
+        patch={patch}
+        status='renamed'
+        oldPath='old.ts'
+        onToggleViewed={() => {}}
+      />,
+    );
     const name = el.querySelector<HTMLElement>('[data-ellipsis-name]')!;
     expect(name.className).toContain('min-w-0');
     expect(name.className).toContain('overflow-hidden');
@@ -39,7 +50,9 @@ describe.if(hasDom)('FileHeader as one toolbar', () => {
   });
 
   test('a renamed file says R in the muted colour at weight 500, like the tree and Go to file', async () => {
-    const el = await mount(<FileHeader filePath="b.ts" oldPath="a.ts" status="renamed" patch={patch} />);
+    const el = await mount(
+      <FileHeader filePath='b.ts' oldPath='a.ts' status='renamed' patch={patch} />,
+    );
     const letter = el.querySelector<HTMLElement>('[data-file-header-status]')!;
     expect(letter.textContent).toBe('R');
     expect(letter.className).toContain('text-muted-foreground');
@@ -49,14 +62,23 @@ describe.if(hasDom)('FileHeader as one toolbar', () => {
 
   test('one Tab stop per header; arrows move between its buttons and Home and End are left to the page', async () => {
     const el = await mount(
-      <FileHeader filePath="src/a.ts" patch={patch} onToggleViewed={() => {}} onFileComment={() => {}} onStage={() => {}} canStage />,
+      <FileHeader
+        filePath='src/a.ts'
+        patch={patch}
+        onToggleViewed={() => {}}
+        onFileComment={() => {}}
+        onStage={() => {}}
+        canStage
+      />,
     );
     const header = el.querySelector<HTMLElement>('[data-file-header]')!;
     expect(header.getAttribute('role')).toBe('toolbar');
     const buttons = [...header.querySelectorAll<HTMLButtonElement>('button')];
     expect(buttons.length).toBeGreaterThan(2);
     expect(buttons.filter((b) => b.getAttribute('tabindex') === '0')).toHaveLength(1);
-    expect(buttons.filter((b) => b.getAttribute('tabindex') === '-1')).toHaveLength(buttons.length - 1);
+    expect(buttons.filter((b) => b.getAttribute('tabindex') === '-1')).toHaveLength(
+      buttons.length - 1,
+    );
 
     buttons[0].focus();
     buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -68,7 +90,9 @@ describe.if(hasDom)('FileHeader as one toolbar', () => {
     expect(end.defaultPrevented).toBe(false);
     expectFocusOn(buttons[1], 'the second header button');
     buttons[buttons.length - 1].focus();
-    buttons[buttons.length - 1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    buttons[buttons.length - 1].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
     expectFocusOn(buttons[0], 'the first header button');
     buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     expectFocusOn(buttons[buttons.length - 1], 'the last header button');
@@ -77,8 +101,8 @@ describe.if(hasDom)('FileHeader as one toolbar', () => {
   test('after j/k the new file header takes the focus the body would otherwise get', async () => {
     const el = await mount(
       <>
-        <FileHeader filePath="src/a.ts" patch={patch} onToggleViewed={() => {}} />
-        <FileHeader filePath="src/b.ts" patch={patch} onToggleViewed={() => {}} />
+        <FileHeader filePath='src/a.ts' patch={patch} onToggleViewed={() => {}} />
+        <FileHeader filePath='src/b.ts' patch={patch} onToggleViewed={() => {}} />
       </>,
     );
     const [first, second] = [...el.querySelectorAll<HTMLElement>('[data-file-header]')];

@@ -19,7 +19,18 @@
 
 import { expect, test, type Browser, type CDPSession, type Page } from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { NO_BROWSER } from '../helpers/no-browser';
@@ -154,12 +165,26 @@ async function withReview(
   const readyFile = join(root, 'ready.jsonl');
   let child: ChildProcess | undefined;
   try {
-    child = spawn(binary, ['review'], { env: reviewEnv(root, readyFile), cwd: repo, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    child = spawn(binary, ['review'], {
+      env: reviewEnv(root, readyFile),
+      cwd: repo,
+      stdio: 'ignore',
+    });
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
     // The issue's window size.
-    const context = await browser.newContext({ viewport: setup.viewport ?? { width: 1274, height: 1185 } });
-    await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })));
+    const context = await browser.newContext({
+      viewport: setup.viewport ?? { width: 1274, height: 1185 },
+    });
+    await context.addCookies(
+      Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })),
+    );
     const page = await context.newPage();
     await prepare?.(page);
     await page.goto(url);
@@ -186,21 +211,36 @@ const mainHeaders = (page: Page, of: string[] = [...MODIFIED, ...ADDED]) =>
       if (!name || !item) continue;
       const box = item.getBoundingClientRect();
       const nameBox = name.getBoundingClientRect();
-      out.push({ path, top: box.top, height: box.height, nameX: nameBox.left + nameBox.width / 2, nameY: nameBox.top + nameBox.height / 2 });
+      out.push({
+        path,
+        top: box.top,
+        height: box.height,
+        nameX: nameBox.left + nameBox.width / 2,
+        nameY: nameBox.top + nameBox.height / 2,
+      });
     }
     return out.sort((a, b) => a.top - b.top);
   }, of);
 
 const headerUnder = (page: Page, x: number, y: number) =>
   page.evaluate(
-    ([px, py]) => document.elementFromPoint(px!, py!)?.closest('diffs-container')?.querySelector('span[title]')?.getAttribute('title') ?? null,
+    ([px, py]) =>
+      document
+        .elementFromPoint(px!, py!)
+        ?.closest('diffs-container')
+        ?.querySelector('span[title]')
+        ?.getAttribute('title') ?? null,
     [x, y],
   );
 
 async function openAllChanges(page: Page): Promise<void> {
-  const row = page.locator('[data-review-sidebar] [title="Every change of this review in one view"]');
+  const row = page.locator(
+    '[data-review-sidebar] [title="Every change of this review in one view"]',
+  );
   if (await row.count()) await row.click();
-  await expect(page.locator('[data-review-sidebar] [title="Every change of this review in one view"]')).toHaveCount(0);
+  await expect(
+    page.locator('[data-review-sidebar] [title="Every change of this review in one view"]'),
+  ).toHaveCount(0);
 }
 
 test('All changes: opening a folded file leaves every header where it was', async ({ browser }) => {
@@ -213,7 +253,9 @@ test('All changes: opening a folded file leaves every header where it was', asyn
     await expect(foldToggle).toHaveText('Expand all files');
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await mainHeaders(page)).length).toBe(15);
-    await expect.poll(async () => (await mainHeaders(page)).filter((h) => h.height > 40).length).toBe(0);
+    await expect
+      .poll(async () => (await mainHeaders(page)).filter((h) => h.height > 40).length)
+      .toBe(0);
 
     const before = await mainHeaders(page);
     const target = before[12]!;
@@ -222,10 +264,13 @@ test('All changes: opening a folded file leaves every header where it was', asyn
     await page.mouse.move(x, y);
     await expect.poll(() => headerUnder(page, x, y)).toBe(target.path);
     await page.mouse.click(x, y);
-    const opened = async () => (await mainHeaders(page)).find((h) => h.path === target.path)!.height;
+    const opened = async () =>
+      (await mainHeaders(page)).find((h) => h.path === target.path)!.height;
     // Open: its code drawn, then two frames for Pierre's sticky window to settle.
     await expect.poll(opened).toBeGreaterThan(200);
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
     await page.waitForTimeout(300);
 
     const after = await mainHeaders(page);
@@ -238,7 +283,9 @@ test('All changes: opening a folded file leaves every header where it was', asyn
   });
 });
 
-test('All changes: Collapse all files clicked while the code is still loading folds every file once it shows', async ({ browser }) => {
+test('All changes: Collapse all files clicked while the code is still loading folds every file once it shows', async ({
+  browser,
+}) => {
   await withReview(
     browser,
     async (page) => {
@@ -248,25 +295,36 @@ test('All changes: Collapse all files clicked while the code is still loading fo
       await expect(page.locator('[data-collapse-all-files]')).toHaveText('Expand all files');
       await page.keyboard.press('Escape');
       await expect.poll(async () => (await mainHeaders(page)).length).toBe(15);
-      await expect.poll(async () => (await mainHeaders(page)).filter((h) => h.height > 40).length).toBe(0);
+      await expect
+        .poll(async () => (await mainHeaders(page)).filter((h) => h.height > 40).length)
+        .toBe(0);
     },
     (page) =>
       page.addInitScript(() => {
         const Base = window.Worker;
         const until = performance.now() + 3_000;
         window.Worker = class extends Base {
-          override postMessage(message: unknown, options?: StructuredSerializeOptions | Transferable[]) {
-            setTimeout(() => super.postMessage(message, options as StructuredSerializeOptions), Math.max(0, until - performance.now()));
+          override postMessage(
+            message: unknown,
+            options?: StructuredSerializeOptions | Transferable[],
+          ) {
+            setTimeout(
+              () => super.postMessage(message, options as StructuredSerializeOptions),
+              Math.max(0, until - performance.now()),
+            );
           }
         } as typeof Worker;
       }),
   );
 });
 
-test('Hide viewed: the file you leave keeps its row while the pointer is in the list', async ({ browser }) => {
+test('Hide viewed: the file you leave keeps its row while the pointer is in the list', async ({
+  browser,
+}) => {
   await withReview(browser, async (page) => {
     await page.getByRole('button', { name: 'Hide viewed files' }).click();
-    const row = (path: string) => page.locator(`[data-review-sidebar] [data-item-type="file"][title="${path}"]`);
+    const row = (path: string) =>
+      page.locator(`[data-review-sidebar] [data-item-type="file"][title="${path}"]`);
     const first = row('src/services/operation.hpp');
     const next = row('src/services/service.hpp');
     await first.click();
@@ -283,11 +341,14 @@ test('Hide viewed: the file you leave keeps its row while the pointer is in the 
     // The row you left is still there, and nothing moved under the pointer.
     await expect(first).toHaveCount(1);
     expect((await next.boundingBox())!.y).toBe(box.y);
-    const underTitle = await page.evaluate(([px, py]) => {
-      const outer = document.elementFromPoint(px!, py!);
-      const inner = outer?.shadowRoot?.elementFromPoint(px!, py!) ?? outer;
-      return inner?.closest('[data-type="item"]')?.getAttribute('title') ?? null;
-    }, [x, y]);
+    const underTitle = await page.evaluate(
+      ([px, py]) => {
+        const outer = document.elementFromPoint(px!, py!);
+        const inner = outer?.shadowRoot?.elementFromPoint(px!, py!) ?? outer;
+        return inner?.closest('[data-type="item"]')?.getAttribute('title') ?? null;
+      },
+      [x, y],
+    );
     expect(underTitle).toBe('src/services/service.hpp');
 
     // Leaving the list hides it.
@@ -296,10 +357,14 @@ test('Hide viewed: the file you leave keeps its row while the pointer is in the 
   });
 });
 
-test('All changes: Collapse all files at the top right, left of Split/Unified, folds every file and keeps the file you read in view', async ({ browser }) => {
+test('All changes: Collapse all files at the top right, left of Split/Unified, folds every file and keeps the file you read in view', async ({
+  browser,
+}) => {
   await withReview(browser, async (page) => {
     await openAllChanges(page);
-    await expect.poll(async () => (await mainHeaders(page)).filter((h) => h.height > 200).length).toBeGreaterThan(0);
+    await expect
+      .poll(async () => (await mainHeaders(page)).filter((h) => h.height > 200).length)
+      .toBeGreaterThan(0);
     const listTop = (await mainHeaders(page))[0]!.top;
     const x = (await mainHeaders(page))[0]!.nameX;
     await page.mouse.move(x, listTop + 300);
@@ -308,27 +373,38 @@ test('All changes: Collapse all files at the top right, left of Split/Unified, f
     await page.waitForTimeout(300);
     const reading = (await headerUnder(page, x, listTop + 40))!;
     expect(reading).toBeTruthy();
-    const top = async () => (await mainHeaders(page)).find((h) => h.path === reading)?.top ?? Number.NaN;
+    const top = async () =>
+      (await mainHeaders(page)).find((h) => h.path === reading)?.top ?? Number.NaN;
 
-    await expect(page.locator('[data-review-sticky-tools]').getByRole('button', { name: /all files/ })).toHaveCount(0);
+    await expect(
+      page.locator('[data-review-sticky-tools]').getByRole('button', { name: /all files/ }),
+    ).toHaveCount(0);
     const tools = page.locator('header [data-review-diff-controls]');
-    await expect(tools.locator('[data-header-collapse-all-files] + [data-diff-layout-toggle]')).toHaveCount(1);
+    await expect(
+      tools.locator('[data-header-collapse-all-files] + [data-diff-layout-toggle]'),
+    ).toHaveCount(1);
     await tools.getByRole('button', { name: 'Collapse all files' }).click();
     await expect(tools.getByRole('button', { name: 'Expand all files' })).toBeVisible();
     await expect.poll(async () => (await mainHeaders(page)).length).toBe(15);
-    await expect.poll(async () => (await mainHeaders(page)).filter((h) => h.height > 40).length).toBe(0);
+    await expect
+      .poll(async () => (await mainHeaders(page)).filter((h) => h.height > 40).length)
+      .toBe(0);
     const folded = await top();
     expect(folded).toBeGreaterThanOrEqual(listTop - 1);
     expect(folded).toBeLessThan(page.viewportSize()!.height - 40);
 
     await tools.getByRole('button', { name: 'Expand all files' }).click();
     await expect(tools.getByRole('button', { name: 'Collapse all files' })).toBeVisible();
-    await expect.poll(async () => (await mainHeaders(page)).find((h) => h.path === reading)?.height ?? 0).toBeGreaterThan(200);
+    await expect
+      .poll(async () => (await mainHeaders(page)).find((h) => h.path === reading)?.height ?? 0)
+      .toBeGreaterThan(200);
     await expect.poll(async () => Math.abs((await top()) - listTop)).toBeLessThan(3);
   });
 });
 
-test('File header: hover shows Open in on the left of its actions, and nothing in the header moves', async ({ browser }) => {
+test('File header: hover shows Open in on the left of its actions, and nothing in the header moves', async ({
+  browser,
+}) => {
   await withReview(browser, async (page) => {
     await openAllChanges(page);
     const header = page.locator('[data-file-header]').first();
@@ -338,9 +414,16 @@ test('File header: hover shows Open in on the left of its actions, and nothing i
     const openIn = header.locator('[data-open-in-quiet]');
     await page.mouse.move(5, 5);
     await expect.poll(() => openIn.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
-    const boxes = async () => ({ header: (await header.boundingBox())!, viewed: (await viewed.boundingBox())!, comment: (await comment.boundingBox())!, openIn: (await openIn.boundingBox())! });
+    const boxes = async () => ({
+      header: (await header.boundingBox())!,
+      viewed: (await viewed.boundingBox())!,
+      comment: (await comment.boundingBox())!,
+      openIn: (await openIn.boundingBox())!,
+    });
     const rest = await boxes();
-    expect(rest.header.x + rest.header.width - (rest.comment.x + rest.comment.width)).toBeLessThan(16);
+    expect(rest.header.x + rest.header.width - (rest.comment.x + rest.comment.width)).toBeLessThan(
+      16,
+    );
     expect(rest.openIn.x + rest.openIn.width).toBeLessThanOrEqual(rest.viewed.x);
 
     await header.hover({ position: { x: 40, y: rest.header.height / 2 } });
@@ -399,31 +482,49 @@ async function bringToTop(page: Page, path: string): Promise<void> {
   const seen: Record<string, number> = {};
   let stalled = '';
   while (Date.now() < deadline) {
-    const step = page.evaluate(async (target) => {
-      const first = document.querySelector('diffs-container');
-      let scroller = first?.parentElement ?? null;
-      while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
-      if (!scroller) return 'no scroller yet';
-      const item = document.querySelector(`diffs-container span[title="${CSS.escape(target)}"]`)?.closest('diffs-container');
-      if (item) {
-        const delta = item.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-        if (Math.abs(delta) < 2) return 'at top';
-        scroller.scrollTop += delta;
-      } else {
-        scroller.scrollTop += 600;
-      }
-      const framed = await Promise.race([
-        new Promise<boolean>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))),
-        new Promise<boolean>((done) => setTimeout(() => done(false), 250)),
-      ]);
-      return framed ? 'scrolled' : 'scrolled, no frame in 250 ms';
-    }, path).catch((error: Error) => `evaluate failed: ${error.message.split('\n')[0]}`);
-    const result = await Promise.race([step, new Promise<string>((done) => setTimeout(() => done('page did not answer in 5 s'), 5_000))]);
+    const step = page
+      .evaluate(async (target) => {
+        const first = document.querySelector('diffs-container');
+        let scroller = first?.parentElement ?? null;
+        while (
+          scroller &&
+          !(
+            scroller.scrollHeight > scroller.clientHeight + 1 &&
+            /auto|scroll/.test(getComputedStyle(scroller).overflowY)
+          )
+        )
+          scroller = scroller.parentElement;
+        if (!scroller) return 'no scroller yet';
+        const item = document
+          .querySelector(`diffs-container span[title="${CSS.escape(target)}"]`)
+          ?.closest('diffs-container');
+        if (item) {
+          const delta = item.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+          if (Math.abs(delta) < 2) return 'at top';
+          scroller.scrollTop += delta;
+        } else {
+          scroller.scrollTop += 600;
+        }
+        const framed = await Promise.race([
+          new Promise<boolean>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done(true))),
+          ),
+          new Promise<boolean>((done) => setTimeout(() => done(false), 250)),
+        ]);
+        return framed ? 'scrolled' : 'scrolled, no frame in 250 ms';
+      }, path)
+      .catch((error: Error) => `evaluate failed: ${error.message.split('\n')[0]}`);
+    const result = await Promise.race([
+      step,
+      new Promise<string>((done) => setTimeout(() => done('page did not answer in 5 s'), 5_000)),
+    ]);
     if (result === 'at top') return;
     seen[result] = (seen[result] ?? 0) + 1;
     if (result === 'page did not answer in 5 s' && !stalled) stalled = await stalledAt(page);
   }
-  throw new Error(`${path} never reached the top of the list in 20 s: ${JSON.stringify(seen)}${stalled ? `; the page's script when it stopped answering: ${stalled}` : ''}`);
+  throw new Error(
+    `${path} never reached the top of the list in 20 s: ${JSON.stringify(seen)}${stalled ? `; the page's script when it stopped answering: ${stalled}` : ''}`,
+  );
 }
 
 /**
@@ -441,7 +542,10 @@ async function stalledAt(page: Page): Promise<string> {
         done(
           event.callFrames
             .slice(0, 8)
-            .map((f) => `${f.functionName || '(anonymous)'} ${f.url.split('/').pop() ?? ''}:${f.location.lineNumber + 1}:${(f.location.columnNumber ?? 0) + 1}`)
+            .map(
+              (f) =>
+                `${f.functionName || '(anonymous)'} ${f.url.split('/').pop() ?? ''}:${f.location.lineNumber + 1}:${(f.location.columnNumber ?? 0) + 1}`,
+            )
             .join(' < ') || 'paused outside any frame',
         ),
       ),
@@ -453,7 +557,9 @@ async function stalledAt(page: Page): Promise<string> {
   try {
     return await Promise.race([
       probe(),
-      new Promise<string>((done) => setTimeout(() => done('no script ran in 4 s (a debugger pause never landed)'), 4_000)),
+      new Promise<string>((done) =>
+        setTimeout(() => done('no script ran in 4 s (a debugger pause never landed)'), 4_000),
+      ),
     ]);
   } catch (error) {
     return `no probe: ${(error as Error).message.split('\n')[0]}`;
@@ -462,19 +568,26 @@ async function stalledAt(page: Page): Promise<string> {
     const session = cdp;
     if (session) {
       void session.send('Debugger.resume').catch(() => {});
-      await Promise.race([session.detach().catch(() => {}), new Promise((done) => setTimeout(done, 1_000))]);
+      await Promise.race([
+        session.detach().catch(() => {}),
+        new Promise((done) => setTimeout(done, 1_000)),
+      ]);
     }
   }
 }
 
-test('File filter: narrowing or clearing the list marks nothing Viewed; only scrolling by hand does', async ({ browser }) => {
+test('File filter: narrowing or clearing the list marks nothing Viewed; only scrolling by hand does', async ({
+  browser,
+}) => {
   await withReview(
     browser,
     async (page) => {
       const viewedCount = page.locator('[data-panel-viewed-controls]');
       const viewed = async () => Number(((await viewedCount.textContent()) ?? '').split('/')[0]);
       await openAllChanges(page);
-      await expect.poll(async () => (await mainHeaders(page, FILTER_FILES)).length).toBeGreaterThan(0);
+      await expect
+        .poll(async () => (await mainHeaders(page, FILTER_FILES)).length)
+        .toBeGreaterThan(0);
 
       // The reader is on b/one.ts, a file the filter keeps.
       await bringToTop(page, 'b/one.ts');
@@ -486,7 +599,9 @@ test('File filter: narrowing or clearing the list marks nothing Viewed; only scr
       await page.getByRole('button', { name: 'Filter files', exact: true }).click();
       const include = page.getByLabel('Include');
       await include.fill('b/**');
-      await expect.poll(async () => (await mainHeaders(page, FILTER_FILES)).map((h) => h.path)).toEqual(FILTERED);
+      await expect
+        .poll(async () => (await mainHeaders(page, FILTER_FILES)).map((h) => h.path))
+        .toEqual(FILTERED);
       await page.waitForTimeout(1_500);
       expect(await viewed()).toBe(before);
 
@@ -502,7 +617,9 @@ test('File filter: narrowing or clearing the list marks nothing Viewed; only scr
       // b/two.ts, the file being read, in view, and nothing newly Viewed.
       await include.press('ControlOrMeta+a');
       await include.press('Backspace');
-      await expect.poll(async () => (await mainHeaders(page, FILTER_FILES)).map((h) => h.path)).toContain(LAST);
+      await expect
+        .poll(async () => (await mainHeaders(page, FILTER_FILES)).map((h) => h.path))
+        .toContain(LAST);
       await page.waitForTimeout(1_500);
       expect(await viewed()).toBe(before + 1);
       const two = (await mainHeaders(page, FILTER_FILES)).find((h) => h.path === 'b/two.ts');

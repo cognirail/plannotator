@@ -86,9 +86,7 @@ describe('compact Plan navigator trigger', () => {
     const closed = renderToStaticMarkup(
       <CompactPlanNavigatorTrigger open={false} onToggle={() => {}} />,
     );
-    const open = renderToStaticMarkup(
-      <CompactPlanNavigatorTrigger open onToggle={() => {}} />,
-    );
+    const open = renderToStaticMarkup(<CompactPlanNavigatorTrigger open onToggle={() => {}} />);
 
     expect(open).toContain('aria-expanded="true"');
     expect(open).toContain('Close plan navigator');
@@ -96,38 +94,43 @@ describe('compact Plan navigator trigger', () => {
     expect(closed).toContain('h-11 w-11');
   });
 
-  test.skipIf(!hasDom)('uses stable navigate, document identity, and Options regions on compact touch', async () => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = domClient!.createRoot(host);
-    await act!(async () => {
-      root.render(
-        <ThemeProvider defaultTheme="dark">
-          <AppHeader
-            {...headerProps}
-            sticky={false}
-            compactTouchLayout
-            compactNavigatorAvailable
-            compactNavigatorOpen={false}
-            onCompactNavigatorToggle={noop}
-            compactDocumentTitle="mobile-plan.md"
-            compactSessionActions={[
-              { id: 'feedback', label: 'Send feedback', onSelect: noop },
-              { id: 'approve', label: 'Approve', onSelect: noop },
-            ]}
-          />
-        </ThemeProvider>,
-      );
-    });
+  test.skipIf(!hasDom)(
+    'uses stable navigate, document identity, and Options regions on compact touch',
+    async () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const root = domClient!.createRoot(host);
+      await act!(async () => {
+        root.render(
+          <ThemeProvider defaultTheme='dark'>
+            <AppHeader
+              {...headerProps}
+              sticky={false}
+              compactTouchLayout
+              compactNavigatorAvailable
+              compactNavigatorOpen={false}
+              onCompactNavigatorToggle={noop}
+              compactDocumentTitle='mobile-plan.md'
+              compactSessionActions={[
+                { id: 'feedback', label: 'Send feedback', onSelect: noop },
+                { id: 'approve', label: 'Approve', onSelect: noop },
+              ]}
+            />
+          </ThemeProvider>,
+        );
+      });
 
-    const header = host.querySelector<HTMLElement>('[data-app-header="true"]')!;
-    expect(header.className).toContain('grid-cols-[44px_minmax(0,1fr)_44px]');
-    expect(host.querySelector('[data-pn-compact-document-title]')?.textContent).toBe('mobile-plan.md');
-    expect(host.querySelector('button[aria-label="Options"]')).not.toBeNull();
-    expect(host.textContent).not.toContain('Send Feedback');
-    expect(host.textContent).not.toContain('Approve');
-    expect(host.textContent).not.toContain('Plannotator');
-    await act!(async () => root.unmount());
-    host.remove();
-  });
+      const header = host.querySelector<HTMLElement>('[data-app-header="true"]')!;
+      expect(header.className).toContain('grid-cols-[44px_minmax(0,1fr)_44px]');
+      expect(host.querySelector('[data-pn-compact-document-title]')?.textContent).toBe(
+        'mobile-plan.md',
+      );
+      expect(host.querySelector('button[aria-label="Options"]')).not.toBeNull();
+      expect(host.textContent).not.toContain('Send Feedback');
+      expect(host.textContent).not.toContain('Approve');
+      expect(host.textContent).not.toContain('Plannotator');
+      await act!(async () => root.unmount());
+      host.remove();
+    },
+  );
 });

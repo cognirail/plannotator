@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
 const toolbarModule = hasDom ? await import('./AnnotationToolbar') : null;
-const AnnotationToolbar = toolbarModule?.AnnotationToolbar as typeof import('./AnnotationToolbar')['AnnotationToolbar'];
+const AnnotationToolbar =
+  toolbarModule?.AnnotationToolbar as (typeof import('./AnnotationToolbar'))['AnnotationToolbar'];
 
 /** Laid-out height of the toolbar. happy-dom does no layout, so we stub the
  * height the component measures: the collapsed composer vs. the same toolbar
@@ -36,7 +37,9 @@ function finePointerMatchMedia(query: string): MediaQueryList {
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   toolbarHeight = EXPANDED_TOOLBAR_HEIGHT;
   originalMatchMedia = window.matchMedia;
   window.matchMedia = finePointerMatchMedia;
@@ -49,14 +52,18 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   toolbarRef = null;
   if (hasDom) {
     document.body.replaceChildren();
-    if (originalMatchMedia) window.matchMedia = originalMatchMedia;
+    if (originalMatchMedia) {
+      window.matchMedia = originalMatchMedia;
+    }
     if (originalScrollHeight) {
       Object.defineProperty(HTMLElement.prototype, 'scrollHeight', originalScrollHeight);
     } else {
@@ -83,9 +90,9 @@ async function renderToolbar(
           range: { start: 6, end: 6, side: 'additions' },
         }}
         toolbarRef={toolbarRef!}
-        commentText=""
+        commentText=''
         setCommentText={() => {}}
-        suggestedCode=""
+        suggestedCode=''
         setSuggestedCode={() => {}}
         showSuggestedCode={showSuggestedCode}
         setShowSuggestedCode={() => {}}
@@ -106,7 +113,9 @@ async function renderToolbar(
   });
 
   const toolbar = document.querySelector<HTMLElement>('.review-toolbar');
-  if (!toolbar) throw new Error('review annotation toolbar did not render');
+  if (!toolbar) {
+    throw new Error('review annotation toolbar did not render');
+  }
   return toolbar;
 }
 
@@ -125,7 +134,9 @@ async function mountToolbar(
 /** Simulates the pointer drag the toolbar header enables. */
 async function dragToolbarTo(toolbar: HTMLElement, clientY: number): Promise<void> {
   const handle = toolbar.firstElementChild?.firstElementChild;
-  if (!handle) throw new Error('annotation toolbar drag handle did not render');
+  if (!handle) {
+    throw new Error('annotation toolbar drag handle did not render');
+  }
 
   await act(async () => {
     handle.dispatchEvent(
@@ -152,7 +163,10 @@ function toolbarVerticalEdges(toolbar: HTMLElement): { top: number; bottom: numb
   return { top, bottom: top + toolbarHeight };
 }
 
-for (const [mode, askAIMode] of [['Comment', false], ['Ask AI', true]] as const) {
+for (const [mode, askAIMode] of [
+  ['Comment', false],
+  ['Ask AI', true],
+] as const) {
   describe(`${mode} toolbar placement`, () => {
     test.skipIf(!hasDom)('keeps the full toolbar inside the left viewport edge', async () => {
       const toolbar = await mountToolbar(0, askAIMode);
@@ -230,7 +244,10 @@ describe('dragged toolbar placement', () => {
       // Expanding the composer grows the box; it must slide back into bounds
       // instead of running off the bottom of the viewport.
       toolbarHeight = EXPANDED_TOOLBAR_HEIGHT;
-      await renderToolbar(window.innerWidth / 2, false, { positionTop: 100, showSuggestedCode: true });
+      await renderToolbar(window.innerWidth / 2, false, {
+        positionTop: 100,
+        showSuggestedCode: true,
+      });
 
       expect(toolbarVerticalEdges(toolbar)).toEqual({
         top: window.innerHeight - EXPANDED_TOOLBAR_HEIGHT,

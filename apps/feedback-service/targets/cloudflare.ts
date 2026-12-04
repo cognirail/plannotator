@@ -1,7 +1,7 @@
-import { parseExtraOrigins } from "../core/cors";
-import { handleRequest, type RateLimiter } from "../core/handler";
-import { createThrottle } from "../core/throttle";
-import { D1FeedbackStore } from "../stores/d1";
+import { parseExtraOrigins } from '../core/cors';
+import { handleRequest, type RateLimiter } from '../core/handler';
+import { createThrottle } from '../core/throttle';
+import { D1FeedbackStore } from '../stores/d1';
 
 interface Env {
   FEEDBACK_DB: D1Database;
@@ -25,7 +25,7 @@ export default {
       throttle,
       rateLimiter: env.FEEDBACK_RATE_LIMITER,
       globalRateLimiter: env.FEEDBACK_GLOBAL_LIMITER,
-      ip: request.headers.get("CF-Connecting-IP"),
+      ip: request.headers.get('CF-Connecting-IP'),
       extraOrigins: parseExtraOrigins(env.ALLOWED_ORIGINS),
     });
   },

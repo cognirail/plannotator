@@ -14,8 +14,8 @@ export const legacyAnnotatorState: AnnotatorState = {
 export function LegacyImageAnnotatorToolbar() {
   return (
     <Toolbar
-      tool="pen"
-      color="#ffffff"
+      tool='pen'
+      color='#ffffff'
       strokeSize={6}
       canUndo={false}
       onToolChange={() => {}}

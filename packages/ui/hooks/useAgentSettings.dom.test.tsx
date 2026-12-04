@@ -13,7 +13,15 @@ type Settings = ReturnType<NonNullable<typeof hookModule>['useAgentSettings']>;
 const catalogs: ModelCatalogs = {
   claude: { models: [], settled: false },
   codex: {
-    models: [{ id: 'gpt-6-sol', label: 'GPT-6 Sol', default: true, fastMode: true, reasoningEfforts: [{ id: 'high', label: 'High' }] }],
+    models: [
+      {
+        id: 'gpt-6-sol',
+        label: 'GPT-6 Sol',
+        default: true,
+        fastMode: true,
+        reasoningEfforts: [{ id: 'high', label: 'High' }],
+      },
+    ],
     settled: true,
   },
   load: () => {},
@@ -81,7 +89,9 @@ describe.if(hasDom)('useAgentSettings guide Codex default', () => {
       setItem: (k, v) => void memory.set(k, v),
       removeItem: (k) => void memory.delete(k),
     });
-    if (saved) storage!.setItem('plannotator.agents', JSON.stringify(saved));
+    if (saved) {
+      storage!.setItem('plannotator.agents', JSON.stringify(saved));
+    }
     root = createRoot(document.createElement('div'));
     await act(async () => root!.render(<GuideHarness c={c} />));
     return current!;

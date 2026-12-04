@@ -57,7 +57,13 @@ const FIXTURES = join(import.meta.dir, '..', '..', 'test-setup', 'fixtures', 'di
 const FIXTURE = '06-flowchart-review-decision';
 const CAPTURE_ID = 'diagram-fixture';
 const SVG = readFileSync(join(FIXTURES, `${FIXTURE}.svg`), 'utf8');
-const SOURCE = ['flowchart LR', '  U([Reviewer]) --> D{Approve?}', '  D -->|Yes| M[(Merge)]', '  D -->|No| R[Revise]', ''].join('\n');
+const SOURCE = [
+  'flowchart LR',
+  '  U([Reviewer]) --> D{Approve?}',
+  '  D -->|Yes| M[(Merge)]',
+  '  D -->|No| R[Revise]',
+  '',
+].join('\n');
 const THEME = { colorTheme: 'plannotator', mode: 'dark' } as const;
 
 interface CapturedElement {
@@ -69,15 +75,38 @@ const GEOMETRY = JSON.parse(readFileSync(join(FIXTURES, `${FIXTURE}.geometry.jso
 };
 /** Captured entries keyed by the id suffix after the render id, so they
  * apply whatever render id the viewer minted. */
-const CAPTURED = Object.entries(GEOMETRY.elements).map(([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const);
+const CAPTURED = Object.entries(GEOMETRY.elements).map(
+  ([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const,
+);
 function capturedFor(el: Element): CapturedElement | null {
   const found = CAPTURED.find(([suffix]) => el.id.endsWith(suffix));
   return found === undefined ? null : found[1];
 }
 
-const NODE_D: DiagramAnchor = { v: 1, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: [2, 2] };
-const NODE_GONE_LABEL_REVISE: DiagramAnchor = { v: 1, family: 'flowchart', kind: 'node', id: 'Gone', label: 'Revise', sourceLine: null };
-const NODE_GONE: DiagramAnchor = { v: 1, family: 'flowchart', kind: 'node', id: 'Gone', label: 'Nowhere', sourceLine: null };
+const NODE_D: DiagramAnchor = {
+  v: 1,
+  family: 'flowchart',
+  kind: 'node',
+  id: 'D',
+  label: 'Approve?',
+  sourceLine: [2, 2],
+};
+const NODE_GONE_LABEL_REVISE: DiagramAnchor = {
+  v: 1,
+  family: 'flowchart',
+  kind: 'node',
+  id: 'Gone',
+  label: 'Revise',
+  sourceLine: null,
+};
+const NODE_GONE: DiagramAnchor = {
+  v: 1,
+  family: 'flowchart',
+  kind: 'node',
+  id: 'Gone',
+  label: 'Nowhere',
+  sourceLine: null,
+};
 
 function comment(id: string, anchor: DiagramAnchor): DiagramComment {
   return { id, anchor, text: 'a comment', author: 'reviewer' };
@@ -89,13 +118,18 @@ let restoreParser: (() => void) | null = null;
 let renderCalls: string[] = [];
 // happy-dom defines the two geometry methods on SVGGraphicsElement, which
 // would shadow a stub on SVGElement; install where the engine defines them.
-const svgProto = (hasDom ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement).prototype : {}) as unknown as Record<string, unknown>;
+const svgProto = (hasDom
+  ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement)
+      .prototype
+  : {}) as unknown as Record<string, unknown>;
 const elementProto = (hasDom ? Element.prototype : {}) as unknown as Record<string, unknown>;
 const saved = { getBBox: svgProto['getBBox'], getScreenCTM: svgProto['getScreenCTM'] };
 const noop = (): void => {};
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser = installInertDiagramSvgParser();
   setMermaidRuntime(
     {
@@ -112,19 +146,27 @@ beforeAll(() => {
   elementProto['hasPointerCapture'] ??= () => false;
   svgProto['getBBox'] = function (this: Element) {
     // The svg root's content bounds: the whole-diagram ring.
-    if (this.tagName.toLowerCase() === 'svg') return { x: 0, y: 0, width: 452, height: 182 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { x: 0, y: 0, width: 452, height: 182 };
+    }
     const captured = capturedFor(this);
-    if (captured === null) throw new Error(`no captured geometry for ${this.id}`);
+    if (captured === null) {
+      throw new Error(`no captured geometry for ${this.id}`);
+    }
     return { ...captured.bbox };
   };
   svgProto['getScreenCTM'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    }
     return capturedFor(this)?.ctm ?? null;
   };
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   svgProto['getBBox'] = saved.getBBox;
   svgProto['getScreenCTM'] = saved.getScreenCTM;
   __setMermaidRuntimeLoaderForTests(undefined);
@@ -144,7 +186,9 @@ afterEach(async () => {
   renderCalls = [];
 });
 
-async function mount(element: React.ReactElement): Promise<{ rerender: (next: React.ReactElement) => Promise<void> }> {
+async function mount(
+  element: React.ReactElement,
+): Promise<{ rerender: (next: React.ReactElement) => Promise<void> }> {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -182,11 +226,17 @@ async function waitFor(check: () => void, tries = 40): Promise<void> {
 
 function q<T extends Element = HTMLElement>(selector: string): T {
   const el = host!.querySelector<T>(selector);
-  if (el === null) throw new Error(`missing ${selector}`);
+  if (el === null) {
+    throw new Error(`missing ${selector}`);
+  }
   return el;
 }
 
-function pointer(type: string, target: Element, init: { x: number; y: number; shift?: boolean; mod?: boolean; pointerId?: number }): void {
+function pointer(
+  type: string,
+  target: Element,
+  init: { x: number; y: number; shift?: boolean; mod?: boolean; pointerId?: number },
+): void {
   const Ctor = (globalThis as { PointerEvent?: typeof MouseEvent }).PointerEvent ?? MouseEvent;
   const event = new Ctor(type, {
     bubbles: true,
@@ -204,11 +254,26 @@ function pointer(type: string, target: Element, init: { x: number; y: number; sh
 }
 
 /** A finger on node D (or on `on`): the first one down is the primary pointer, as in a browser. */
-function touch(type: string, x: number, { pointerId = 7, isPrimary = true, y = 10, on = undefined as Element | undefined } = {}): void {
+function touch(
+  type: string,
+  x: number,
+  { pointerId = 7, isPrimary = true, y = 10, on = undefined as Element | undefined } = {},
+): void {
   const Ctor = (globalThis as { PointerEvent?: typeof MouseEvent }).PointerEvent ?? MouseEvent;
-  const event = new Ctor(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, ...(Ctor !== MouseEvent ? { pointerId, pointerType: 'touch', isPrimary } : {}) } as MouseEventInit);
-  if ((event as PointerEvent).pointerType !== 'touch') Object.defineProperty(event, 'pointerType', { value: 'touch' });
-  if ((event as PointerEvent).isPrimary !== isPrimary) Object.defineProperty(event, 'isPrimary', { value: isPrimary });
+  const event = new Ctor(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button: 0,
+    ...(Ctor !== MouseEvent ? { pointerId, pointerType: 'touch', isPrimary } : {}),
+  } as MouseEventInit);
+  if ((event as PointerEvent).pointerType !== 'touch') {
+    Object.defineProperty(event, 'pointerType', { value: 'touch' });
+  }
+  if ((event as PointerEvent).isPrimary !== isPrimary) {
+    Object.defineProperty(event, 'isPrimary', { value: isPrimary });
+  }
   (on ?? host!.querySelector('[id$="-flowchart-D-1"]')!).dispatchEvent(event);
 }
 
@@ -221,15 +286,28 @@ async function clickPart(target: Element, shift = false): Promise<void> {
 
 /** The canvas transform's translate and scale, to a thousandth (a pinch's steps multiply in floating point). */
 function expectView(wrapper: HTMLElement, x: number, y: number, scale: number): void {
-  const match = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\) scale\(([\d.e-]+)\)/.exec(wrapper.style.transform);
+  const match = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\) scale\(([\d.e-]+)\)/.exec(
+    wrapper.style.transform,
+  );
   expect(match).not.toBeNull();
   expect(Number(match![1])).toBeCloseTo(x, 3);
   expect(Number(match![2])).toBeCloseTo(y, 3);
   expect(Number(match![3])).toBeCloseTo(scale, 3);
 }
 
-function viewer(props: Partial<DiagramViewerProps> & { comments?: readonly DiagramComment[] }): React.ReactElement {
-  return <DiagramViewer kind="mermaid" source={SOURCE} theme={THEME} comments={[]} renderId="t" {...props} />;
+function viewer(
+  props: Partial<DiagramViewerProps> & { comments?: readonly DiagramComment[] },
+): React.ReactElement {
+  return (
+    <DiagramViewer
+      kind='mermaid'
+      source={SOURCE}
+      theme={THEME}
+      comments={[]}
+      renderId='t'
+      {...props}
+    />
+  );
 }
 
 function nodeD(): Element {
@@ -239,7 +317,11 @@ function nodeD(): Element {
 describe.if(hasDom)('restore and paint', () => {
   test('paints rings and numbered badges where Chromium put the parts, numbers from array order, and reports the gone ones', async () => {
     const unanchored: string[][] = [];
-    const rows = [comment('a1', NODE_D), comment('a2', NODE_GONE_LABEL_REVISE), comment('a3', NODE_GONE)];
+    const rows = [
+      comment('a1', NODE_D),
+      comment('a2', NODE_GONE_LABEL_REVISE),
+      comment('a3', NODE_GONE),
+    ];
     const onUnanchoredChange = (ids: ReadonlySet<string>) => unanchored.push([...ids].sort());
     const { rerender } = await mount(viewer({ comments: rows, onUnanchoredChange }));
 
@@ -273,8 +355,10 @@ describe.if(hasDom)('restore and paint', () => {
   });
 
   test('clicking a badge selects that comment', async () => {
-    const selected: Array<string | null> = [];
-    await mount(viewer({ comments: [comment('a1', NODE_D)], onSelectComment: (id) => selected.push(id) }));
+    const selected: (string | null)[] = [];
+    await mount(
+      viewer({ comments: [comment('a1', NODE_D)], onSelectComment: (id) => selected.push(id) }),
+    );
     await waitFor(() => expect(host!.querySelector('[data-diagram-badge="a1"]')).not.toBeNull());
     await act(async () => {
       q<HTMLButtonElement>('[data-diagram-badge="a1"]').click();
@@ -292,7 +376,13 @@ describe.if(hasDom)('the projection', () => {
     expect(base.left).toBeCloseTo(148.6, 0);
     expect(base.width).toBeCloseTo(118.5, 0);
     const captured = capturedFor(node)!;
-    const zoomed = { ...captured.ctm, a: captured.ctm.a * 2, d: captured.ctm.d * 2, e: captured.ctm.e * 2, f: captured.ctm.f * 2 };
+    const zoomed = {
+      ...captured.ctm,
+      a: captured.ctm.a * 2,
+      d: captured.ctm.d * 2,
+      e: captured.ctm.e * 2,
+      f: captured.ctm.f * 2,
+    };
     const original = node.getScreenCTM;
     (node as unknown as Record<string, unknown>)['getScreenCTM'] = () => zoomed;
     const doubled = projectElement(node, { left: 0, top: 0 })!;
@@ -327,15 +417,23 @@ describe.if(hasDom)('hover, click, compose', () => {
     await waitFor(() => expect(host!.querySelector('[data-diagram-hover]')).toBeNull());
   });
 
-  test('a click on an edge\'s widened hit path, or on its label, opens the composer for that edge', async () => {
+  test("a click on an edge's widened hit path, or on its label, opens the composer for that edge", async () => {
     // Owner feedback: a 1–2 px stroke was only catchable at random spots,
     // and the label painted over the edge (where a person clicks it) was
     // not a target at all.
-    const created: Array<{ anchor: DiagramAnchor }> = [];
-    await mount(viewer({ onCreateComment: (anchor) => { created.push({ anchor }); } }));
+    const created: { anchor: DiagramAnchor }[] = [];
+    await mount(
+      viewer({
+        onCreateComment: (anchor) => {
+          created.push({ anchor });
+        },
+      }),
+    );
     await waitFor(() => expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull());
     const edges = Array.from(host!.querySelectorAll('path.flowchart-link'));
-    const hits = Array.from(host!.querySelectorAll('[data-diagram-hit-layer] > [data-diagram-hit]'));
+    const hits = Array.from(
+      host!.querySelectorAll('[data-diagram-hit-layer] > [data-diagram-hit]'),
+    );
     expect(hits.length).toBe(edges.length);
     expect(hits.length).toBe(3);
     // The pointer lands on the widened path (what a click 6 px off the
@@ -346,15 +444,22 @@ describe.if(hasDom)('hover, click, compose', () => {
     expect(q('[data-diagram-composer]').textContent).toContain('edge D → M');
     const textarea = q<HTMLTextAreaElement>('[data-diagram-composer] textarea');
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, 'on the edge');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        textarea,
+        'on the edge',
+      );
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      textarea.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
     });
     await waitFor(() => expect(created).toHaveLength(1));
     expect(created[0]!.anchor).toMatchObject({ kind: 'edge', from: 'D', to: 'M', label: 'Yes' });
 
     // The label "No" is the D → R edge.
-    const labelNo = Array.from(host!.querySelectorAll('g.edgeLabel')).find((g) => g.textContent?.trim() === 'No')!;
+    const labelNo = Array.from(host!.querySelectorAll('g.edgeLabel')).find(
+      (g) => g.textContent?.trim() === 'No',
+    )!;
     await clickPart(labelNo.querySelector('p, span, text') ?? labelNo);
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).not.toBeNull());
     expect(q('[data-diagram-composer]').textContent).toContain('edge D → R');
@@ -366,9 +471,15 @@ describe.if(hasDom)('hover, click, compose', () => {
     await mount(viewer({ onCreateComment: noop }));
     await waitFor(() => expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull());
     const hit = host!.querySelector('[data-diagram-hit-layer] > [data-diagram-hit]')!;
-    const doc = host!.ownerDocument as Document & { elementsFromPoint?: (x: number, y: number) => Element[] };
+    const doc = host!.ownerDocument as Document & {
+      elementsFromPoint?: (x: number, y: number) => Element[];
+    };
     const original = doc.elementsFromPoint;
-    doc.elementsFromPoint = () => [hit, nodeD().querySelector('polygon, rect, path') ?? nodeD(), q('[data-diagram-canvas]')];
+    doc.elementsFromPoint = () => [
+      hit,
+      nodeD().querySelector('polygon, rect, path') ?? nodeD(),
+      q('[data-diagram-canvas]'),
+    ];
     try {
       await clickPart(hit);
       await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).not.toBeNull());
@@ -390,12 +501,15 @@ describe.if(hasDom)('hover, click, compose', () => {
     const fitButton = q<HTMLButtonElement>('[data-diagram-zoom-strip] [aria-label="Fit diagram"]');
     const nodeShape = nodeD().querySelector('polygon, rect, path') ?? nodeD();
     const canvas = q('[data-diagram-canvas]');
-    const doc = host!.ownerDocument as Document & { elementsFromPoint?: (x: number, y: number) => Element[] };
+    const doc = host!.ownerDocument as Document & {
+      elementsFromPoint?: (x: number, y: number) => Element[];
+    };
     const original = doc.elementsFromPoint;
     // What Chromium reports for the two points: inside the strip the button
     // is topmost with the node still under it; 1 px outside, only the node.
     const STRIP_X = 300;
-    doc.elementsFromPoint = (x: number) => (x === STRIP_X ? [fitButton, nodeShape, canvas] : [nodeShape, canvas]);
+    doc.elementsFromPoint = (x: number) =>
+      x === STRIP_X ? [fitButton, nodeShape, canvas] : [nodeShape, canvas];
     try {
       await act(async () => {
         pointer('pointerdown', fitButton, { x: STRIP_X, y: 200 });
@@ -416,32 +530,56 @@ describe.if(hasDom)('hover, click, compose', () => {
   });
 
   test('a click that resolves no part comments on the WHOLE diagram, so a click never does nothing', async () => {
-    const created: Array<{ anchor: DiagramAnchor }> = [];
-    const { rerender } = await mount(viewer({ sourceLineOffset: 10, onCreateComment: (anchor) => { created.push({ anchor }); } }));
+    const created: { anchor: DiagramAnchor }[] = [];
+    const { rerender } = await mount(
+      viewer({
+        sourceLineOffset: 10,
+        onCreateComment: (anchor) => {
+          created.push({ anchor });
+        },
+      }),
+    );
     await waitFor(() => expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull());
     await clickPart(q('[data-diagram-svg] > svg'));
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).not.toBeNull());
     expect(q('[data-diagram-composer]').textContent).toContain('whole diagram');
     const textarea = q<HTMLTextAreaElement>('[data-diagram-composer] textarea');
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, 'the whole flow is backwards');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        textarea,
+        'the whole flow is backwards',
+      );
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      textarea.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
     });
     await waitFor(() => expect(created).toHaveLength(1));
     // No id; the label is the first source line; the range is the whole
     // source, offset into the host's document.
-    expect(created[0]!.anchor).toEqual({ v: 1, family: 'flowchart', kind: 'diagram', label: 'flowchart LR', sourceLine: [11, 14] });
+    expect(created[0]!.anchor).toEqual({
+      v: 1,
+      family: 'flowchart',
+      kind: 'diagram',
+      label: 'flowchart LR',
+      sourceLine: [11, 14],
+    });
 
     // Restored, it rings the content bounds and is never unanchored.
     const unanchored: string[][] = [];
-    await rerender(viewer({ comments: [comment('w1', created[0]!.anchor)], onUnanchoredChange: (ids) => unanchored.push([...ids]) }));
+    await rerender(
+      viewer({
+        comments: [comment('w1', created[0]!.anchor)],
+        onUnanchoredChange: (ids) => unanchored.push([...ids]),
+      }),
+    );
     await waitFor(() => expect(host!.querySelector('[data-diagram-badge="w1"]')).not.toBeNull());
     expect(unanchored[unanchored.length - 1] ?? []).toEqual([]);
   });
 
   test('click opens the composer at the part; Enter hands the host the anchor with the document line offset and selects nothing else', async () => {
-    const created: Array<{ anchor: DiagramAnchor; text: string; additional: readonly DiagramTarget[] }> = [];
+    const created: { anchor: DiagramAnchor; text: string; additional: readonly DiagramTarget[] }[] =
+      [];
     await mount(
       viewer({
         sourceLineOffset: 10,
@@ -466,17 +604,26 @@ describe.if(hasDom)('hover, click, compose', () => {
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => {
-      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      textarea.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
     });
     await waitFor(() => expect(created).toHaveLength(1));
-    expect(created[0]!.anchor).toEqual({ v: 1, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: [12, 12] });
+    expect(created[0]!.anchor).toEqual({
+      v: 1,
+      family: 'flowchart',
+      kind: 'node',
+      id: 'D',
+      label: 'Approve?',
+      sourceLine: [12, 12],
+    });
     expect(created[0]!.text).toBe('Rename this step');
     expect(created[0]!.additional).toEqual([]);
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).toBeNull());
   });
 
   test('shift-click adds an edge to the one draft when the host allows extra targets; the default cap of 0 refuses', async () => {
-    const created: Array<{ additional: readonly DiagramTarget[] }> = [];
+    const created: { additional: readonly DiagramTarget[] }[] = [];
     const { rerender } = await mount(
       viewer({
         maxAdditionalTargets: 16,
@@ -492,12 +639,19 @@ describe.if(hasDom)('hover, click, compose', () => {
     await waitFor(() => expect(q('[data-diagram-composer]').textContent).toContain('+1 more'));
     const textarea = q<HTMLTextAreaElement>('[data-diagram-composer] textarea');
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, 'both');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        textarea,
+        'both',
+      );
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      textarea.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
     });
     await waitFor(() => expect(created).toHaveLength(1));
-    expect(created[0]!.additional).toEqual([{ family: 'flowchart', kind: 'edge', from: 'D', to: 'M', label: 'Yes' }]);
+    expect(created[0]!.additional).toEqual([
+      { family: 'flowchart', kind: 'edge', from: 'D', to: 'M', label: 'Yes' },
+    ]);
 
     // The default cap: a shift-click extends nothing.
     await rerender(viewer({ onCreateComment: noop }));
@@ -531,7 +685,9 @@ describe.if(hasDom)('hover, click, compose', () => {
     });
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).not.toBeNull());
     await act(async () => {
-      q('[data-diagram-canvas]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      q('[data-diagram-canvas]').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
     });
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).toBeNull());
 
@@ -543,13 +699,17 @@ describe.if(hasDom)('hover, click, compose', () => {
     await clickPart(nodeD());
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).not.toBeNull());
     await act(async () => {
-      q('[data-diagram-canvas]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      q('[data-diagram-canvas]').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
     });
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).toBeNull());
   });
 
   test('refuses honestly when the host disables commenting: the reason, no textarea; and opens nothing with no handler at all', async () => {
-    const { rerender } = await mount(viewer({ commentingDisabledReason: 'You have view access here.' }));
+    const { rerender } = await mount(
+      viewer({ commentingDisabledReason: 'You have view access here.' }),
+    );
     await waitFor(() => expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull());
     await clickPart(nodeD());
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).not.toBeNull());
@@ -572,7 +732,9 @@ describe.if(hasDom)('hover, click, compose', () => {
       canvas.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }));
     });
     expect(wrapper.style.transform).toContain('scale(1.25)');
-    await rerender(viewer({ source: SOURCE + '  R --> Q[Queued]\n', comments: [comment('a1', NODE_D)] }));
+    await rerender(
+      viewer({ source: SOURCE + '  R --> Q[Queued]\n', comments: [comment('a1', NODE_D)] }),
+    );
     await waitFor(() => expect(host!.querySelector('[data-diagram-badge="a1"]')).not.toBeNull());
     expect(wrapper.style.transform).toContain('scale(1.25)');
     await act(async () => {
@@ -585,7 +747,9 @@ describe.if(hasDom)('hover, click, compose', () => {
 describe.if(hasDom)('the Source pane', () => {
   function editor(): EditorView {
     const view = EditorView.findFromDOM(q('[data-diagram-source-editor] .cm-editor'));
-    if (view === null) throw new Error('no editor');
+    if (view === null) {
+      throw new Error('no editor');
+    }
     return view;
   }
 
@@ -618,7 +782,9 @@ describe.if(hasDom)('the Source pane', () => {
     await waitFor(() => expect(renderCalls.length).toBe(rendersBefore + 1));
     expect(renderCalls[renderCalls.length - 1]).toContain('Q[Queued]');
 
-    const save = Array.from(host!.querySelectorAll<HTMLButtonElement>('[data-diagram-source-pane] button')).find((b) => b.textContent === 'Save')!;
+    const save = Array.from(
+      host!.querySelectorAll<HTMLButtonElement>('[data-diagram-source-pane] button'),
+    ).find((b) => b.textContent === 'Save')!;
     await act(async () => {
       save.click();
     });
@@ -627,7 +793,9 @@ describe.if(hasDom)('the Source pane', () => {
 
     await type('flowchart LR\n  A --> B\n');
     await waitFor(() => expect(host!.querySelector('[data-diagram-draft-state]')).not.toBeNull());
-    const discard = Array.from(host!.querySelectorAll<HTMLButtonElement>('[data-diagram-source-pane] button')).find((b) => b.textContent === 'Discard')!;
+    const discard = Array.from(
+      host!.querySelectorAll<HTMLButtonElement>('[data-diagram-source-pane] button'),
+    ).find((b) => b.textContent === 'Discard')!;
     await act(async () => {
       discard.click();
     });
@@ -641,23 +809,32 @@ describe.if(hasDom)('the Source pane', () => {
     await mount(viewer({ sourceOpen: true, onSave }));
     await waitFor(() => expect(host!.querySelector('[data-diagram-source-pane]')).not.toBeNull());
     await type(SOURCE + '  R --> Q\n');
-    const buttons = () => Array.from(host!.querySelectorAll<HTMLButtonElement>('[data-diagram-source-pane] button'));
-    await waitFor(() => expect(buttons().find((b) => b.textContent === 'Save')!.disabled).toBe(false));
+    const buttons = () =>
+      Array.from(host!.querySelectorAll<HTMLButtonElement>('[data-diagram-source-pane] button'));
+    await waitFor(() =>
+      expect(buttons().find((b) => b.textContent === 'Save')!.disabled).toBe(false),
+    );
     await act(async () => {
-      buttons().find((b) => b.textContent === 'Save')!.click();
+      buttons()
+        .find((b) => b.textContent === 'Save')!
+        .click();
     });
     await waitFor(() => expect(host!.querySelector('[data-diagram-reload-strip]')).not.toBeNull());
     expect(buttons().find((b) => b.textContent === 'Save')!.disabled).toBe(true);
     expect(editor().state.doc.toString()).toBe(SOURCE + '  R --> Q\n');
     await act(async () => {
-      buttons().find((b) => b.textContent === 'Reload')!.click();
+      buttons()
+        .find((b) => b.textContent === 'Reload')!
+        .click();
     });
     await waitFor(() => expect(host!.querySelector('[data-diagram-reload-strip]')).toBeNull());
     // The dirty draft stays; the baseline moved, so Save is live again.
     expect(editor().state.doc.toString()).toBe(SOURCE + '  R --> Q\n');
     expect(buttons().find((b) => b.textContent === 'Save')!.disabled).toBe(false);
     await act(async () => {
-      buttons().find((b) => b.textContent === 'Discard')!.click();
+      buttons()
+        .find((b) => b.textContent === 'Discard')!
+        .click();
     });
     await waitFor(() => expect(editor().state.doc.toString()).toBe(NEWER));
   });
@@ -667,7 +844,11 @@ describe.if(hasDom)('the Source pane', () => {
     await mount(viewer({ sourceOpen: true, onSave, readOnlySource: true }));
     await waitFor(() => expect(host!.querySelector('[data-diagram-source-pane]')).not.toBeNull());
     expect(q('[data-diagram-source-pane]').textContent).toContain('Read only');
-    expect(Array.from(host!.querySelectorAll('[data-diagram-source-pane] button')).map((b) => b.textContent)).not.toContain('Save');
+    expect(
+      Array.from(host!.querySelectorAll('[data-diagram-source-pane] button')).map(
+        (b) => b.textContent,
+      ),
+    ).not.toContain('Save');
   });
 });
 
@@ -691,7 +872,12 @@ describe.if(hasDom)('the canvas as a citizen of the page', () => {
     const canvas = q('[data-diagram-canvas]');
     const wrapper = q<HTMLElement>('[data-diagram-svg]');
     const before = wrapper.style.transform;
-    for (const init of [{ key: '0', metaKey: true }, { key: '-', ctrlKey: true }, { key: 'ArrowLeft', altKey: true }, { key: '+', metaKey: true }]) {
+    for (const init of [
+      { key: '0', metaKey: true },
+      { key: '-', ctrlKey: true },
+      { key: 'ArrowLeft', altKey: true },
+      { key: '+', metaKey: true },
+    ]) {
       const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
       await act(async () => {
         canvas.dispatchEvent(event);
@@ -701,12 +887,14 @@ describe.if(hasDom)('the canvas as a citizen of the page', () => {
     expect(wrapper.style.transform).toBe(before);
     // The bare key still works.
     await act(async () => {
-      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true, cancelable: true }));
+      canvas.dispatchEvent(
+        new KeyboardEvent('keydown', { key: '-', bubbles: true, cancelable: true }),
+      );
     });
     expect(wrapper.style.transform).not.toBe(before);
   });
 
-  test('the modifier-gated ring disarms on the modifier\'s release, on any other key, and on window blur', async () => {
+  test("the modifier-gated ring disarms on the modifier's release, on any other key, and on window blur", async () => {
     await mount(viewer({ onCreateComment: noop }));
     await waitFor(() => expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull());
     const arm = async () => {
@@ -716,8 +904,14 @@ describe.if(hasDom)('the canvas as a citizen of the page', () => {
       await waitFor(() => expect(host!.querySelector('[data-diagram-hover]')).not.toBeNull());
     };
     for (const disarm of [
-      () => { window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Meta' })); window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control' })); },
-      () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', metaKey: true, ctrlKey: true })),
+      () => {
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Meta' }));
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control' }));
+      },
+      () =>
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'c', metaKey: true, ctrlKey: true }),
+        ),
       () => window.dispatchEvent(new Event('blur')),
     ]) {
       await arm();
@@ -820,7 +1014,15 @@ describe.if(hasDom)('the canvas as a citizen of the page', () => {
     };
     const press = (target: Element) => {
       const Ctor = (globalThis as { PointerEvent?: typeof MouseEvent }).PointerEvent ?? MouseEvent;
-      target.dispatchEvent(new Ctor('pointerdown', { bubbles: true, cancelable: true, clientX: 0, clientY: 0, button: 0 } as MouseEventInit));
+      target.dispatchEvent(
+        new Ctor('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 0,
+          clientY: 0,
+          button: 0,
+        } as MouseEventInit),
+      );
     };
     const composerAfterTheWindow = async () => {
       await settle(400);
@@ -831,7 +1033,9 @@ describe.if(hasDom)('the canvas as a citizen of the page', () => {
     expect(host!.querySelector('[data-diagram-composer]')).toBeNull();
     expect(await composerAfterTheWindow()).not.toBeNull();
     await act(async () => {
-      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      canvas.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
     });
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).toBeNull());
     // A pan.
@@ -890,16 +1094,25 @@ describe.if(hasDom)('the canvas as a citizen of the page', () => {
 
 describe.if(hasDom)('a comment put back (reopenComment)', () => {
   test('the composer opens at its part once the diagram is drawn, holding the words, and saves only on Enter', async () => {
-    const created: Array<{ anchor: DiagramAnchor; text: string }> = [];
+    const created: { anchor: DiagramAnchor; text: string }[] = [];
     const request = { anchor: NODE_D, text: 'Kept while the file was closed' };
-    await mount(viewer({ onCreateComment: (anchor, text) => { created.push({ anchor, text }); }, reopenComment: request }));
+    await mount(
+      viewer({
+        onCreateComment: (anchor, text) => {
+          created.push({ anchor, text });
+        },
+        reopenComment: request,
+      }),
+    );
     await waitFor(() => expect(host!.querySelector('[data-diagram-composer]')).not.toBeNull());
     expect(q('[data-diagram-composer]').textContent).toContain('node D');
     const textarea = q<HTMLTextAreaElement>('[data-diagram-composer] textarea');
     expect(textarea.value).toBe('Kept while the file was closed');
     expect(created).toHaveLength(0);
     await act(async () => {
-      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      textarea.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
     });
     await waitFor(() => expect(created).toHaveLength(1));
     expect(created[0]!.anchor).toMatchObject({ kind: 'node', id: 'D', sourceLine: [2, 2] });
@@ -907,11 +1120,17 @@ describe.if(hasDom)('a comment put back (reopenComment)', () => {
   });
 
   test('the words stay with their part: a composer opened on another part starts empty', async () => {
-    await mount(viewer({ onCreateComment: noop, reopenComment: { anchor: NODE_D, text: 'Only for D' } }));
-    await waitFor(() => expect(host!.querySelector('[data-diagram-composer] textarea')).not.toBeNull());
+    await mount(
+      viewer({ onCreateComment: noop, reopenComment: { anchor: NODE_D, text: 'Only for D' } }),
+    );
+    await waitFor(() =>
+      expect(host!.querySelector('[data-diagram-composer] textarea')).not.toBeNull(),
+    );
     const edgeDM = q('[id$="-L_D_M_0"]');
     const edges = Array.from(host!.querySelectorAll('path.flowchart-link'));
-    const hits = Array.from(host!.querySelectorAll('[data-diagram-hit-layer] > [data-diagram-hit]'));
+    const hits = Array.from(
+      host!.querySelectorAll('[data-diagram-hit-layer] > [data-diagram-hit]'),
+    );
     await clickPart(hits[edges.indexOf(edgeDM)]!);
     await waitFor(() => expect(q('[data-diagram-composer]').textContent).toContain('edge D → M'));
     expect(q<HTMLTextAreaElement>('[data-diagram-composer] textarea').value).toBe('');
@@ -919,7 +1138,18 @@ describe.if(hasDom)('a comment put back (reopenComment)', () => {
 
   test('a part gone from the render: onMissing, no composer', async () => {
     let missing = 0;
-    await mount(viewer({ onCreateComment: noop, reopenComment: { anchor: NODE_GONE, text: 'lost part', onMissing: () => { missing += 1; } } }));
+    await mount(
+      viewer({
+        onCreateComment: noop,
+        reopenComment: {
+          anchor: NODE_GONE,
+          text: 'lost part',
+          onMissing: () => {
+            missing += 1;
+          },
+        },
+      }),
+    );
     await waitFor(() => expect(missing).toBe(1));
     expect(host!.querySelector('[data-diagram-composer]')).toBeNull();
   });

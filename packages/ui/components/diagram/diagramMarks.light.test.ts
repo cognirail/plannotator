@@ -16,13 +16,17 @@ import { resolve } from 'node:path';
 const uiRoot = resolve(import.meta.dir, '../..');
 const SUBPATH = './components/diagram/diagramMarks';
 
-const exportsMap = (JSON.parse(readFileSync(resolve(uiRoot, 'package.json'), 'utf8')) as { exports: Record<string, string> }).exports;
+const exportsMap = (
+  JSON.parse(readFileSync(resolve(uiRoot, 'package.json'), 'utf8')) as {
+    exports: Record<string, string>;
+  }
+).exports;
 
 describe('the light pin finder subpath', () => {
   test('is listed in exports and offers both finders', async () => {
     const target = exportsMap[SUBPATH];
     expect(target).toBeDefined();
-    const mod = await import(resolve(uiRoot, target!)) as Record<string, unknown>;
+    const mod = (await import(resolve(uiRoot, target!))) as Record<string, unknown>;
     expect(typeof mod['nativeDiagramPinInContainer']).toBe('function');
     expect(typeof mod['diagramMarksInContainer']).toBe('function');
   });
@@ -38,12 +42,18 @@ describe('the light pin finder subpath', () => {
         target: 'esnext',
         minify: false,
         lib: { entry: resolve(uiRoot, exportsMap[SUBPATH]!), formats: ['es'], fileName: 'marks' },
-        rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime', 'react-dom/client'] },
+        rollupOptions: {
+          external: ['react', 'react-dom', 'react/jsx-runtime', 'react-dom/client'],
+        },
       },
-    })) as unknown as { output: ReadonlyArray<Record<string, unknown>> };
+    })) as unknown as { output: readonly Record<string, unknown>[] };
     const outputs = (Array.isArray(result) ? result[0] : result).output;
-    const modules = outputs.flatMap(output => Object.keys((output['modules'] ?? {}) as object))
-      .map(id => id.slice(uiRoot.length + 1));
-    expect(modules.sort()).toEqual(['components/comments/paintedMarks.ts', 'components/diagram/diagramMarks.ts']);
+    const modules = outputs
+      .flatMap((output) => Object.keys((output['modules'] ?? {}) as object))
+      .map((id) => id.slice(uiRoot.length + 1));
+    expect(modules.sort()).toEqual([
+      'components/comments/paintedMarks.ts',
+      'components/diagram/diagramMarks.ts',
+    ]);
   }, 60_000);
 });

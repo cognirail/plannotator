@@ -1,8 +1,5 @@
 import React, { useLayoutEffect, useState, useRef } from 'react';
-import {
-  addScrollViewportListener,
-  useScrollViewport,
-} from '../hooks/useScrollViewport';
+import { addScrollViewportListener, useScrollViewport } from '../hooks/useScrollViewport';
 
 interface PinpointOverlayProps {
   target: { element: HTMLElement; label: string } | null;
@@ -66,14 +63,16 @@ export const PinpointOverlay: React.FC<PinpointOverlayProps> = ({ target, contai
     };
   }, [target, containerRef, scrollViewport]);
 
-  if (!position || !target) return null;
+  if (!position || !target) {
+    return null;
+  }
 
   return (
     <>
       {/* Background wash */}
       <div
         data-pinpoint-overlay
-        className="bg-primary/10 rounded-sm"
+        className='bg-primary/10 rounded-sm'
         style={{
           position: 'absolute',
           top: position.top,
@@ -82,7 +81,8 @@ export const PinpointOverlay: React.FC<PinpointOverlayProps> = ({ target, contai
           height: position.height,
           pointerEvents: 'none',
           zIndex: 20,
-          transition: 'top 100ms ease-out, left 100ms ease-out, width 100ms ease-out, height 100ms ease-out',
+          transition:
+            'top 100ms ease-out, left 100ms ease-out, width 100ms ease-out, height 100ms ease-out',
         }}
       />
       {/* Label badge */}
@@ -95,9 +95,8 @@ export const PinpointOverlay: React.FC<PinpointOverlayProps> = ({ target, contai
           pointerEvents: 'none',
           zIndex: 21,
           transition: 'all 100ms ease-out',
-        }}
-      >
-        <span className="inline-block text-[10px] leading-4 px-1.5 rounded-sm bg-primary text-primary-foreground font-mono whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis">
+        }}>
+        <span className='inline-block text-[10px] leading-4 px-1.5 rounded-sm bg-primary text-primary-foreground font-mono whitespace-nowrap max-w-[220px] overflow-hidden text-ellipsis'>
           {target.label}
         </span>
       </div>

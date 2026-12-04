@@ -17,8 +17,11 @@ export function readGroupByKind(): boolean {
 export function useGroupByKind(): [boolean, () => void, (on: boolean) => void] {
   const [on, setOn] = useState(readGroupByKind);
   const set = useCallback((next: boolean) => {
-    if (next) storage.removeItem(GROUP_BY_KIND_COOKIE);
-    else storage.setItem(GROUP_BY_KIND_COOKIE, 'off');
+    if (next) {
+      storage.removeItem(GROUP_BY_KIND_COOKIE);
+    } else {
+      storage.setItem(GROUP_BY_KIND_COOKIE, 'off');
+    }
     setOn(next);
   }, []);
   const toggle = useCallback(() => set(!on), [on, set]);

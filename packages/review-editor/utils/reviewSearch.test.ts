@@ -53,7 +53,7 @@ describe('reviewSearch', () => {
     const matches = findReviewSearchMatches(diffFiles, 'searchterm');
 
     expect(matches).toHaveLength(5);
-    expect(matches.map(match => [match.filePath, match.side, match.lineNumber])).toEqual([
+    expect(matches.map((match) => [match.filePath, match.side, match.lineNumber])).toEqual([
       ['src/alpha.ts', 'deletion', 10],
       ['src/alpha.ts', 'addition', 10],
       ['src/alpha.ts', 'context', 11],
@@ -71,7 +71,9 @@ describe('reviewSearch', () => {
   });
 
   it('preserves both new and old line numbers for context matches', () => {
-    const contextMatch = findReviewSearchMatches(diffFiles, 'return').find(match => match.side === 'context');
+    const contextMatch = findReviewSearchMatches(diffFiles, 'return').find(
+      (match) => match.side === 'context',
+    );
 
     expect(contextMatch).toBeDefined();
     expect(contextMatch?.lineNumber).toBe(11);
@@ -83,7 +85,7 @@ describe('reviewSearch', () => {
     const groups = groupReviewSearchMatches(diffFiles, matches);
 
     expect(groups).toHaveLength(2);
-    expect(groups.map(group => [group.filePath, group.fileIndex, group.matches.length])).toEqual([
+    expect(groups.map((group) => [group.filePath, group.fileIndex, group.matches.length])).toEqual([
       ['src/alpha.ts', 0, 4],
       ['src/beta.ts', 1, 1],
     ]);

@@ -23,7 +23,12 @@ import {
 } from './questionDecision';
 
 describe('isAnswersOnlyFeedback', () => {
-  const base = { answerCount: 2, feedbackCount: 2, hasDirectEdits: false, hasSavedFileChanges: false };
+  const base = {
+    answerCount: 2,
+    feedbackCount: 2,
+    hasDirectEdits: false,
+    hasSavedFileChanges: false,
+  };
   test('only answers', () => {
     expect(isAnswersOnlyFeedback(base)).toBe(true);
   });
@@ -66,18 +71,36 @@ describe('describeFeedbackLoss', () => {
 });
 
 describe('questionAnswerRemapper (Edit Mode)', () => {
-  const doc = (prompt: string) => `# Plan\n\nIntro.\n\n:::question\n${prompt}\n\n- [ ] A\n- [ ] B\n:::\n`;
+  const doc = (prompt: string) =>
+    `# Plan\n\nIntro.\n\n:::question\n${prompt}\n\n- [ ] A\n- [ ] B\n:::\n`;
   const blocks = parseMarkdownToBlocks(doc('Pick one?'));
   const [q] = indexQuestionBlocks(blocks);
-  const answer = questionAnswerToAnnotation(q.blockId, {
-    v: 1, key: q.question.key, kind: 'single', prompt: 'Pick one?', selected: ['A'],
-  }, 1);
+  const answer = questionAnswerToAnnotation(
+    q.blockId,
+    {
+      v: 1,
+      key: q.question.key,
+      kind: 'single',
+      prompt: 'Pick one?',
+      selected: ['A'],
+    },
+    1,
+  );
   const comment: Annotation = {
-    id: 'c1', blockId: blocks[1].id, startOffset: 0, endOffset: 5, type: AnnotationType.COMMENT, text: 'x', originalText: 'Intro', createdA: 2,
+    id: 'c1',
+    blockId: blocks[1].id,
+    startOffset: 0,
+    endOffset: 5,
+    type: AnnotationType.COMMENT,
+    text: 'x',
+    originalText: 'Intro',
+    createdA: 2,
   };
 
   test('an answer follows its question to the new block after an edit above it', () => {
-    const edited = parseMarkdownToBlocks(`# Plan\n\nA new paragraph.\n\n${doc('Pick one?').slice('# Plan\n\n'.length)}`);
+    const edited = parseMarkdownToBlocks(
+      `# Plan\n\nA new paragraph.\n\n${doc('Pick one?').slice('# Plan\n\n'.length)}`,
+    );
     const [moved] = indexQuestionBlocks(edited);
     expect(moved.blockId).not.toBe(q.blockId);
     const remapped = questionAnswerRemapper(edited)(answer);
@@ -86,7 +109,9 @@ describe('questionAnswerRemapper (Edit Mode)', () => {
   });
 
   test('a reworded prompt orphans the answer (blockId empty), keeping the answer itself', () => {
-    const remapped = questionAnswerRemapper(parseMarkdownToBlocks(doc('Pick exactly one?')))(answer);
+    const remapped = questionAnswerRemapper(parseMarkdownToBlocks(doc('Pick exactly one?')))(
+      answer,
+    );
     expect(remapped.blockId).toBe('');
     expect(remapped.questionAnswer).toEqual(answer.questionAnswer);
   });

@@ -1,5 +1,18 @@
 import React, { createContext, useContext } from 'react';
-import type { CallFlowAnnotationTarget, CodeAnnotation, CodeAnnotationType, SelectedLineRange, TokenAnnotationMeta, ConventionalLabel, ConventionalDecoration, Annotation, CommentAnnotation, ArtifactAnnotationMeta, ImageAttachment, MarkdownPreviewAnchor } from '@plannotator/ui/types';
+import type {
+  CallFlowAnnotationTarget,
+  CodeAnnotation,
+  CodeAnnotationType,
+  SelectedLineRange,
+  TokenAnnotationMeta,
+  ConventionalLabel,
+  ConventionalDecoration,
+  Annotation,
+  CommentAnnotation,
+  ArtifactAnnotationMeta,
+  ImageAttachment,
+  MarkdownPreviewAnchor,
+} from '@plannotator/ui/types';
 import type { MarkdownPreviewController } from '../hooks/useMarkdownPreview';
 import type { CommentAskAIHandler } from '@plannotator/ui/components/CommentPopover';
 import type { AgentJobInfo } from '@plannotator/ui/types';
@@ -42,7 +55,11 @@ export interface LineAnnotationComposeRequest {
 /** A Call tree opened from a hunk, and the hunk it came from. */
 export interface CallTreeRequest {
   readonly doc: CallTreeDoc;
-  readonly origin: { readonly filePath: string; readonly line: number; readonly side: 'old' | 'new' };
+  readonly origin: {
+    readonly filePath: string;
+    readonly line: number;
+    readonly side: 'old' | 'new';
+  };
   readonly token: number;
 }
 
@@ -120,7 +137,12 @@ export interface ReviewState {
    *  (file-scoped, carries the quote). */
   onAddMarkdownPreviewComment?: (
     filePath: string,
-    comment: { id: string; text: string; anchor: MarkdownPreviewAnchor; images?: ImageAttachment[] },
+    comment: {
+      id: string;
+      text: string;
+      anchor: MarkdownPreviewAnchor;
+      images?: ImageAttachment[];
+    },
   ) => void;
   /** Ask AI about a selection in a previewed Markdown file; absent without AI. */
   onAskAIForMarkdownPreview?: CommentAskAIHandler;
@@ -137,12 +159,26 @@ export interface ReviewState {
   /** Resolve a source path and open the native line-annotation composer. */
   onRequestLineAnnotation: (filePath: string, range: SelectedLineRange) => void;
   /** Commit one Call Flow comment with a primary inline anchor and related targets. */
-  onAddCallFlowAnnotation: (
-    targets: readonly CallFlowAnnotationTarget[],
-    text: string,
-  ) => boolean;
-  onAddAnnotation: (type: CodeAnnotationType, text?: string, suggestedCode?: string, originalCode?: string, conventionalLabel?: ConventionalLabel, decorations?: ConventionalDecoration[], tokenMeta?: TokenAnnotationMeta) => void;
-  onAddAnnotationForFile: (filePath: string, type: CodeAnnotationType, text?: string, suggestedCode?: string, originalCode?: string, conventionalLabel?: ConventionalLabel, decorations?: ConventionalDecoration[], tokenMeta?: TokenAnnotationMeta) => void;
+  onAddCallFlowAnnotation: (targets: readonly CallFlowAnnotationTarget[], text: string) => boolean;
+  onAddAnnotation: (
+    type: CodeAnnotationType,
+    text?: string,
+    suggestedCode?: string,
+    originalCode?: string,
+    conventionalLabel?: ConventionalLabel,
+    decorations?: ConventionalDecoration[],
+    tokenMeta?: TokenAnnotationMeta,
+  ) => void;
+  onAddAnnotationForFile: (
+    filePath: string,
+    type: CodeAnnotationType,
+    text?: string,
+    suggestedCode?: string,
+    originalCode?: string,
+    conventionalLabel?: ConventionalLabel,
+    decorations?: ConventionalDecoration[],
+    tokenMeta?: TokenAnnotationMeta,
+  ) => void;
   /** EXPERIMENTAL edit-to-suggestion flag (cookie setting, default OFF). Only
    * the plain all-files panel consumes it — Guided Review surfaces stay off. */
   editSuggestionsEnabled: boolean;
@@ -181,8 +217,17 @@ export interface ReviewState {
   /** The same for a whole-file view, and its Cmd+click (references). */
   fileTokens?: (filePath: string) => import('../components/RepoFileView').FileTokenHandlers;
   /** A result of the references panel opened in a tab at its line. */
-  onOpenCodeNavLocation?: (location: import('@plannotator/shared/code-nav').CodeNavLocation) => void;
-  onEditAnnotation: (id: string, text?: string, suggestedCode?: string, originalCode?: string, conventionalLabel?: ConventionalLabel | null, decorations?: ConventionalDecoration[]) => void;
+  onOpenCodeNavLocation?: (
+    location: import('@plannotator/shared/code-nav').CodeNavLocation,
+  ) => void;
+  onEditAnnotation: (
+    id: string,
+    text?: string,
+    suggestedCode?: string,
+    originalCode?: string,
+    conventionalLabel?: ConventionalLabel | null,
+    decorations?: ConventionalDecoration[],
+  ) => void;
   /** Highlight a comment without moving the viewport (in-diff click). */
   onSelectAnnotation: (id: string | null) => void;
   /** Select AND scroll the diff to a comment (sidebar / findings-list click). */
@@ -364,10 +409,7 @@ export interface ReviewState {
   codeNavActiveSymbol: string | null;
 }
 
-type ContextualAIHandlers = Pick<
-  ReviewState,
-  "onAskAIForDescription" | "onAskAIForComment"
->;
+type ContextualAIHandlers = Pick<ReviewState, 'onAskAIForDescription' | 'onAskAIForComment'>;
 
 /**
  * Contextual PR popovers render Ask AI from handler presence, so omit both
@@ -389,16 +431,14 @@ export function ReviewStateProvider({
   value: ReviewState;
   children: React.ReactNode;
 }) {
-  return (
-    <ReviewStateContext.Provider value={value}>
-      {children}
-    </ReviewStateContext.Provider>
-  );
+  return <ReviewStateContext.Provider value={value}>{children}</ReviewStateContext.Provider>;
 }
 
 export function useReviewState(): ReviewState {
   const ctx = useContext(ReviewStateContext);
-  if (!ctx) throw new Error('useReviewState must be used within ReviewStateProvider');
+  if (!ctx) {
+    throw new Error('useReviewState must be used within ReviewStateProvider');
+  }
   return ctx;
 }
 

@@ -44,9 +44,9 @@
  * scripts/check-data-dir-windows.ps1 runs the Windows ones on Windows.
  */
 
-import { existsSync } from "fs";
-import { homedir } from "os";
-import { isAbsolute, join, resolve } from "path";
+import { existsSync } from 'fs';
+import { homedir } from 'os';
+import { isAbsolute, join, resolve } from 'path';
 
 /**
  * Resolve the Plannotator data directory.
@@ -66,8 +66,10 @@ export function getPlannotatorDataDir(): string {
   const envDir = process.env.PLANNOTATOR_DATA_DIR?.trim();
   if (envDir) {
     // Expand ~ to home directory
-    if (envDir === "~") return home;
-    if (envDir.startsWith("~/") || envDir.startsWith("~\\")) {
+    if (envDir === '~') {
+      return home;
+    }
+    if (envDir.startsWith('~/') || envDir.startsWith('~\\')) {
       return join(home, envDir.slice(2));
     }
     return resolve(envDir);
@@ -86,12 +88,12 @@ export function getPlannotatorDataDir(): string {
  * Amp plugin and the install scripts (see the header).
  */
 export const DATA_DIR_MARKERS = [
-  "history",
-  "sessions",
-  "drafts",
-  "inbox",
-  "claude-code-mod",
-  "install-flags.json",
+  'history',
+  'sessions',
+  'drafts',
+  'inbox',
+  'claude-code-mod',
+  'install-flags.json',
 ] as const;
 
 /** Whether `dir` holds any of Plannotator's own data (DATA_DIR_MARKERS). */
@@ -102,7 +104,7 @@ export function holdsPlannotatorData(dir: string): boolean {
 /** `$XDG_DATA_HOME/plannotator` when XDG_DATA_HOME is a non-empty absolute path, else null. */
 function xdgPlannotatorDataDir(): string | null {
   const xdgDataHome = process.env.XDG_DATA_HOME?.trim();
-  return xdgDataHome && isAbsolute(xdgDataHome) ? join(xdgDataHome, "plannotator") : null;
+  return xdgDataHome && isAbsolute(xdgDataHome) ? join(xdgDataHome, 'plannotator') : null;
 }
 
 /**
@@ -114,14 +116,19 @@ function xdgPlannotatorDataDir(): string | null {
  * person's real data directory (tests/helpers/real-data-dir.ts).
  */
 export function getDefaultPlannotatorDataDir(home: string = homedir()): string {
-  const legacyDir = join(home, ".plannotator");
+  const legacyDir = join(home, '.plannotator');
   const xdgDir = xdgPlannotatorDataDir();
 
   if (existsSync(legacyDir)) {
     // A stray ~/.plannotator never hides an XDG folder that holds the data.
     // The XDG folder's own existence is checked first: one call, and the
     // markers are probed only on the rare machine where both folders exist.
-    if (xdgDir && existsSync(xdgDir) && holdsPlannotatorData(xdgDir) && !holdsPlannotatorData(legacyDir)) {
+    if (
+      xdgDir &&
+      existsSync(xdgDir) &&
+      holdsPlannotatorData(xdgDir) &&
+      !holdsPlannotatorData(legacyDir)
+    ) {
       return xdgDir;
     }
     return legacyDir;
@@ -137,9 +144,13 @@ export function getDefaultPlannotatorDataDir(home: string = homedir()): string {
  * a person whose files are split between the two can see why.
  */
 export function getUnusedPlannotatorDataDir(home: string = homedir()): string | null {
-  if (process.env.PLANNOTATOR_DATA_DIR?.trim()) return null;
-  const legacyDir = join(home, ".plannotator");
+  if (process.env.PLANNOTATOR_DATA_DIR?.trim()) {
+    return null;
+  }
+  const legacyDir = join(home, '.plannotator');
   const xdgDir = xdgPlannotatorDataDir();
-  if (!xdgDir || !existsSync(legacyDir) || !existsSync(xdgDir)) return null;
+  if (!xdgDir || !existsSync(legacyDir) || !existsSync(xdgDir)) {
+    return null;
+  }
   return getDefaultPlannotatorDataDir(home) === legacyDir ? xdgDir : legacyDir;
 }

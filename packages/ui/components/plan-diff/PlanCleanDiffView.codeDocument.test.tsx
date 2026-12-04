@@ -23,9 +23,14 @@ const fakeHighlighter = {
   getSharedHighlighter: () => Promise.resolve(undefined),
   getHighlighterIfLoaded: () => ({
     codeToTokens: (code: string) => ({
-      tokens: code.split('\n').map((line) =>
-        [...line.matchAll(/\d+|\D+/g)].map((m) => ({ content: m[0], color: /\d/.test(m[0]) ? NUMBER_COLOR : '#cccccc' })),
-      ),
+      tokens: code
+        .split('\n')
+        .map((line) =>
+          [...line.matchAll(/\d+|\D+/g)].map((m) => ({
+            content: m[0],
+            color: /\d/.test(m[0]) ? NUMBER_COLOR : '#cccccc',
+          })),
+        ),
     }),
   }),
 } as unknown as Parameters<typeof __setCodeHighlightModuleForTests>[0];
@@ -42,8 +47,7 @@ const OLD = [
   '- not a list item',
   '',
 ].join('\n');
-const NEW = OLD
-  .replace('(version 1)', '(version 2)')
+const NEW = OLD.replace('(version 1)', '(version 2)')
   .replace('port = 8080', 'port = 8000')
   .concat('# Metrics are scraped on their own port.\n[metrics]\n');
 
@@ -65,8 +69,12 @@ describe.if(hasDom)('PlanCleanDiffView with a code document (DOM)', () => {
 
   afterEach(async () => {
     __setCodeHighlightModuleForTests(undefined);
-    for (const root of roots) await act(async () => root.unmount());
-    for (const host of hosts) host.remove();
+    for (const root of roots) {
+      await act(async () => root.unmount());
+    }
+    for (const host of hosts) {
+      host.remove();
+    }
     roots = [];
     hosts = [];
   });
@@ -75,19 +83,29 @@ describe.if(hasDom)('PlanCleanDiffView with a code document (DOM)', () => {
   const { blocks } = computePlanDiff(OLD, NEW);
 
   test('Rendered: every chunk is monospace text, comments keep their #, no headings or bullets', async () => {
-    const el = await render(<PlanCleanDiffView blocks={blocks} codeDocument={{ language: 'toml' }} />);
+    const el = await render(
+      <PlanCleanDiffView blocks={blocks} codeDocument={{ language: 'toml' }} />,
+    );
     expect(headings(el)).toHaveLength(0);
     expect(el.querySelectorAll('li, [data-list-item]')).toHaveLength(0);
     expect(el.querySelectorAll('pre[data-plan-diff-code]').length).toBeGreaterThan(0);
     // An inline code chip would be a <code> outside the chunks.
-    expect([...el.querySelectorAll('code')].every((c) => c.parentElement?.matches('pre[data-plan-diff-code]'))).toBe(true);
-    expect(el.textContent).toContain('# each key named after its variable (`server.port` is `NOTES_SERVER_PORT`).');
+    expect(
+      [...el.querySelectorAll('code')].every((c) =>
+        c.parentElement?.matches('pre[data-plan-diff-code]'),
+      ),
+    ).toBe(true);
+    expect(el.textContent).toContain(
+      '# each key named after its variable (`server.port` is `NOTES_SERVER_PORT`).',
+    );
     expect(el.textContent).toContain('- not a list item');
     expect(el.textContent).toContain('# Metrics are scraped on their own port.');
   });
 
   test('Rendered: a modified line word-diffs its raw text, the # included', async () => {
-    const el = await render(<PlanCleanDiffView blocks={blocks} codeDocument={{ language: 'toml' }} />);
+    const el = await render(
+      <PlanCleanDiffView blocks={blocks} codeDocument={{ language: 'toml' }} />,
+    );
     const modified = [...el.querySelectorAll('.plan-diff-modified')];
     expect(modified.map((m) => m.textContent)).toEqual(
       expect.arrayContaining([
@@ -113,10 +131,14 @@ describe.if(hasDom)('PlanCleanDiffView with a code document (DOM)', () => {
   });
 
   test('Classic: old above new, both as code', async () => {
-    const el = await render(<PlanCleanDiffView blocks={blocks} codeDocument={{ language: 'toml' }} wordLevel={false} />);
+    const el = await render(
+      <PlanCleanDiffView blocks={blocks} codeDocument={{ language: 'toml' }} wordLevel={false} />,
+    );
     expect(headings(el)).toHaveLength(0);
     expect(el.querySelectorAll('ins, del')).toHaveLength(0);
-    const removed = [...el.querySelectorAll('.plan-diff-removed pre[data-plan-diff-code]')].map((p) => p.textContent);
+    const removed = [...el.querySelectorAll('.plan-diff-removed pre[data-plan-diff-code]')].map(
+      (p) => p.textContent,
+    );
     expect(removed).toEqual(expect.arrayContaining(['port = 8080']));
   });
 
@@ -125,37 +147,62 @@ describe.if(hasDom)('PlanCleanDiffView with a code document (DOM)', () => {
 
   test('Classic: a removed line strikes its text, not its indentation', async () => {
     const yaml = computePlanDiff(YAML_OLD, YAML_NEW).blocks;
-    const el = await render(<PlanCleanDiffView blocks={yaml} codeDocument={{ language: 'yaml' }} wordLevel={false} />);
+    const el = await render(
+      <PlanCleanDiffView blocks={yaml} codeDocument={{ language: 'yaml' }} wordLevel={false} />,
+    );
     const removed = el.querySelector<HTMLElement>('.plan-diff-removed')!;
     // The wrapper's strike would run across the indentation.
     expect(removed.className).not.toContain('line-through');
-    const struck = [...removed.querySelectorAll('[data-plan-diff-struck]')].map((s) => s.textContent ?? '');
+    const struck = [...removed.querySelectorAll('[data-plan-diff-struck]')].map(
+      (s) => s.textContent ?? '',
+    );
     expect(struck.length).toBeGreaterThan(0);
     expect(struck.every((t) => !/^[ \t]/.test(t))).toBe(true);
     expect(struck.join('')).toContain('image: registry/notes-api:1.4.2');
     // The indentation is still there, as plain text before the struck part.
-    expect(removed.querySelector('pre code')!.textContent).toBe('      image: registry/notes-api:1.4.2\n      value: "50"');
+    expect(removed.querySelector('pre code')!.textContent).toBe(
+      '      image: registry/notes-api:1.4.2\n      value: "50"',
+    );
   });
 
   test('Rendered: changed lines keep their colours under the word-diff marks', async () => {
     __setCodeHighlightModuleForTests(fakeHighlighter);
     const yaml = computePlanDiff(YAML_OLD, YAML_NEW).blocks;
-    const el = await render(<PlanCleanDiffView blocks={yaml} codeDocument={{ language: 'yaml' }} />);
+    const el = await render(
+      <PlanCleanDiffView blocks={yaml} codeDocument={{ language: 'yaml' }} />,
+    );
     // The grammar attaches asynchronously; the chunks re-render once it has.
     for (let i = 0; i < 20 && !el.querySelector('ins span[style]'); i += 1) {
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      });
     }
     const modified = el.querySelector('.plan-diff-modified')!;
     const coloured = (selector: string) =>
-      [...modified.querySelectorAll<HTMLElement>(`${selector} span[style]`)].map((s) => [s.textContent, s.getAttribute('style')]);
-    expect(coloured('del.plan-diff-word-removed')).toEqual(expect.arrayContaining([['4', 'color:#00ff00'], ['50', 'color:#00ff00']]));
-    expect(coloured('ins.plan-diff-word-added')).toEqual(expect.arrayContaining([['5', 'color:#00ff00'], ['40', 'color:#00ff00']]));
+      [...modified.querySelectorAll<HTMLElement>(`${selector} span[style]`)].map((s) => [
+        s.textContent,
+        s.getAttribute('style'),
+      ]);
+    expect(coloured('del.plan-diff-word-removed')).toEqual(
+      expect.arrayContaining([
+        ['4', 'color:#00ff00'],
+        ['50', 'color:#00ff00'],
+      ]),
+    );
+    expect(coloured('ins.plan-diff-word-added')).toEqual(
+      expect.arrayContaining([
+        ['5', 'color:#00ff00'],
+        ['40', 'color:#00ff00'],
+      ]),
+    );
     // The words around the marks are coloured too, not plain.
     expect(modified.querySelector('code > span[style]')).not.toBeNull();
   });
 
   test('the chunks name the language for the highlighter', async () => {
-    const el = await render(<PlanCleanDiffView blocks={blocks} codeDocument={{ language: 'toml' }} wordLevel={false} />);
+    const el = await render(
+      <PlanCleanDiffView blocks={blocks} codeDocument={{ language: 'toml' }} wordLevel={false} />,
+    );
     expect(el.querySelector('pre[data-plan-diff-code] > code.language-toml')).not.toBeNull();
   });
 
@@ -165,11 +212,13 @@ describe.if(hasDom)('PlanCleanDiffView with a code document (DOM)', () => {
       <PlanCleanDiffView
         blocks={blocks}
         codeDocument={{ language: 'toml' }}
-        mode="redline"
+        mode='redline'
         onAddAnnotation={(a) => added.push(a)}
       />,
     );
-    const target = [...el.querySelectorAll<HTMLElement>('.plan-diff-modified')].find((m) => m.textContent?.includes('port ='))!;
+    const target = [...el.querySelectorAll<HTMLElement>('.plan-diff-modified')].find((m) =>
+      m.textContent?.includes('port ='),
+    )!;
     await act(async () => {
       target.click();
     });

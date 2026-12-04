@@ -8,7 +8,9 @@ let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -33,15 +35,19 @@ describe.skipIf(!hasDom)('PowerUpGuy', () => {
     expect(guy.querySelector('img')?.style.filter).toContain('grayscale');
   });
 
-  test('alive wakes, rests after the idle time, and wakes again on a poke', async () => {
-    let guy = await show('alive');
-    expect(guy.dataset.powerUpGuy).toBe('alive');
-    await act(async () => wait(POWER_UP_GUY_REST_MS + 100));
-    expect(guy.dataset.powerUpGuy).toBe('resting');
-    expect(guy.querySelector('img')).not.toBeNull();
-    guy = await show('alive', 1);
-    expect(guy.dataset.powerUpGuy).toBe('alive');
-  }, POWER_UP_GUY_REST_MS + 3000);
+  test(
+    'alive wakes, rests after the idle time, and wakes again on a poke',
+    async () => {
+      let guy = await show('alive');
+      expect(guy.dataset.powerUpGuy).toBe('alive');
+      await act(async () => wait(POWER_UP_GUY_REST_MS + 100));
+      expect(guy.dataset.powerUpGuy).toBe('resting');
+      expect(guy.querySelector('img')).not.toBeNull();
+      guy = await show('alive', 1);
+      expect(guy.dataset.powerUpGuy).toBe('alive');
+    },
+    POWER_UP_GUY_REST_MS + 3000,
+  );
 
   test('a hidden tab puts him to rest', async () => {
     const guy = await show('alive');

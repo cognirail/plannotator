@@ -6,8 +6,8 @@
  */
 
 function validateFilePath(filePath: string): void {
-  if (filePath.includes("..") || filePath.startsWith("/")) {
-    throw new Error("Invalid file path");
+  if (filePath.includes('..') || filePath.startsWith('/')) {
+    throw new Error('Invalid file path');
   }
 }
 
@@ -20,13 +20,13 @@ export interface CodeNavRequest {
   filePath: string;
   line: number;
   charStart: number;
-  side: "old" | "new";
+  side: 'old' | 'new';
   language?: string;
 }
 
 export interface CodeNavLocation {
-  kind: "definition" | "reference";
-  confidence: "likely" | "possible";
+  kind: 'definition' | 'reference';
+  confidence: 'likely' | 'possible';
   filePath: string;
   line: number;
   column: number;
@@ -34,12 +34,12 @@ export interface CodeNavLocation {
 }
 
 export interface CodeNavResponse {
-  backend: "search" | "unavailable";
+  backend: 'search' | 'unavailable';
   complete: boolean;
   definitions: CodeNavLocation[];
   references: CodeNavLocation[];
   stats: { elapsedMs: number; capped: boolean };
-  searchScope: "head";
+  searchScope: 'head';
 }
 
 export interface CodeNavRuntime {
@@ -57,10 +57,7 @@ export interface CodeNavRuntime {
    * unreadable file, and for one larger than CODE_NAV_MAX_FILE_BYTES — the
    * ceiling rg itself searches under (`--max-filesize 1M`).
    */
-  readFile?: (
-    path: string,
-    options?: { cwd?: string },
-  ) => Promise<string | null>;
+  readFile?: (path: string, options?: { cwd?: string }) => Promise<string | null>;
 }
 
 /**
@@ -68,17 +65,17 @@ export interface CodeNavRuntime {
  * later tiers fill it from an AST or an index.
  */
 export type SymbolKind =
-  | "function"
-  | "method"
-  | "class"
-  | "interface"
-  | "type"
-  | "enum"
-  | "const"
-  | "variable"
-  | "struct"
-  | "trait"
-  | "module";
+  | 'function'
+  | 'method'
+  | 'class'
+  | 'interface'
+  | 'type'
+  | 'enum'
+  | 'const'
+  | 'variable'
+  | 'struct'
+  | 'trait'
+  | 'module';
 
 export interface CodeNavHoverLocation {
   filePath: string;
@@ -87,7 +84,7 @@ export interface CodeNavHoverLocation {
 }
 
 export interface CodeNavHoverDefinition extends CodeNavHoverLocation {
-  confidence: "likely" | "possible";
+  confidence: 'likely' | 'possible';
   /** Tier 0: from the matched def-regex. Tier 1+: AST / SCIP. */
   symbolKind: SymbolKind | null;
   /** Tier 0: the matched line plus a short read-ahead. Tier 1+: exact. */
@@ -109,9 +106,9 @@ export interface CodeNavHoverReference {
 }
 
 export interface CodeNavHoverResponse {
-  backend: "search" | "unavailable";
+  backend: 'search' | 'unavailable';
   /** Tier 1 widens this to 'syntax', Tier 2 to 'index'. */
-  source: "search";
+  source: 'search';
   symbol: string;
   definition: CodeNavHoverDefinition | null;
   /**
@@ -148,34 +145,28 @@ export interface CodeNavHoverResponse {
  * handling.
  */
 const CODE_NAV_ALWAYS_IGNORED_DIRS = [
-  "node_modules",
-  ".git",
-  ".next",
-  "__pycache__",
-  ".turbo",
-  ".cache",
-  ".venv",
-  ".pytest_cache",
+  'node_modules',
+  '.git',
+  '.next',
+  '__pycache__',
+  '.turbo',
+  '.cache',
+  '.venv',
+  '.pytest_cache',
 ];
 
-const CODE_NAV_ROOT_ONLY_IGNORED_DIRS = [
-  "vendor",
-  "target",
-  "build",
-  "dist",
-  "coverage",
-];
+const CODE_NAV_ROOT_ONLY_IGNORED_DIRS = ['vendor', 'target', 'build', 'dist', 'coverage'];
 
 const RG_TYPE_MAP: Record<string, string> = {
-  typescript: "ts",
-  javascript: "js",
-  python: "py",
-  go: "go",
-  rust: "rust",
-  java: "java",
-  ruby: "ruby",
-  cpp: "cpp",
-  c: "c",
+  typescript: 'ts',
+  javascript: 'js',
+  python: 'py',
+  go: 'go',
+  rust: 'rust',
+  java: 'java',
+  ruby: 'ruby',
+  cpp: 'cpp',
+  c: 'c',
 };
 
 // ---------------------------------------------------------------------------
@@ -201,61 +192,61 @@ interface DefinitionPatternSet {
 
 const DEFINITION_PATTERNS: DefinitionPatternSet[] = [
   {
-    languages: ["typescript", "javascript"],
+    languages: ['typescript', 'javascript'],
     patterns: [
-      { pattern: String.raw`(?:export\s+)?(?:async\s+)?function\s+SYMBOL\b`, kind: "function" },
-      { pattern: String.raw`(?:export\s+)?const\s+SYMBOL\s*[=:]`, kind: "const" },
-      { pattern: String.raw`(?:export\s+)?(?:let|var)\s+SYMBOL\s*[=:]`, kind: "variable" },
-      { pattern: String.raw`(?:export\s+)?class\s+SYMBOL\b`, kind: "class" },
-      { pattern: String.raw`(?:export\s+)?interface\s+SYMBOL\b`, kind: "interface" },
-      { pattern: String.raw`(?:export\s+)?type\s+SYMBOL\b`, kind: "type" },
-      { pattern: String.raw`(?:export\s+)?enum\s+SYMBOL\b`, kind: "enum" },
+      { pattern: String.raw`(?:export\s+)?(?:async\s+)?function\s+SYMBOL\b`, kind: 'function' },
+      { pattern: String.raw`(?:export\s+)?const\s+SYMBOL\s*[=:]`, kind: 'const' },
+      { pattern: String.raw`(?:export\s+)?(?:let|var)\s+SYMBOL\s*[=:]`, kind: 'variable' },
+      { pattern: String.raw`(?:export\s+)?class\s+SYMBOL\b`, kind: 'class' },
+      { pattern: String.raw`(?:export\s+)?interface\s+SYMBOL\b`, kind: 'interface' },
+      { pattern: String.raw`(?:export\s+)?type\s+SYMBOL\b`, kind: 'type' },
+      { pattern: String.raw`(?:export\s+)?enum\s+SYMBOL\b`, kind: 'enum' },
       {
         pattern: String.raw`^\s+(?:(?:async|static|readonly|get|set|private|protected|public)\s+)+SYMBOL\s*[(<:]`,
-        kind: "method",
+        kind: 'method',
       },
     ],
   },
   {
-    languages: ["python"],
+    languages: ['python'],
     patterns: [
-      { pattern: String.raw`(?:^|\s)def\s+SYMBOL\s*\(`, kind: "function" },
-      { pattern: String.raw`(?:^|\s)class\s+SYMBOL\b`, kind: "class" },
-      { pattern: String.raw`^SYMBOL\s*=`, kind: "variable" },
+      { pattern: String.raw`(?:^|\s)def\s+SYMBOL\s*\(`, kind: 'function' },
+      { pattern: String.raw`(?:^|\s)class\s+SYMBOL\b`, kind: 'class' },
+      { pattern: String.raw`^SYMBOL\s*=`, kind: 'variable' },
     ],
   },
   {
-    languages: ["go"],
+    languages: ['go'],
     patterns: [
-      { pattern: String.raw`func\s+\([^)]+\)\s+SYMBOL\s*\(`, kind: "method" },
-      { pattern: String.raw`func\s+SYMBOL\s*\(`, kind: "function" },
-      { pattern: String.raw`type\s+SYMBOL\s`, kind: "type" },
-      { pattern: String.raw`var\s+SYMBOL\s`, kind: "variable" },
+      { pattern: String.raw`func\s+\([^)]+\)\s+SYMBOL\s*\(`, kind: 'method' },
+      { pattern: String.raw`func\s+SYMBOL\s*\(`, kind: 'function' },
+      { pattern: String.raw`type\s+SYMBOL\s`, kind: 'type' },
+      { pattern: String.raw`var\s+SYMBOL\s`, kind: 'variable' },
     ],
   },
   {
-    languages: ["rust"],
+    languages: ['rust'],
     patterns: [
-      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?fn\s+SYMBOL\b`, kind: "function" },
-      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?struct\s+SYMBOL\b`, kind: "struct" },
-      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?enum\s+SYMBOL\b`, kind: "enum" },
-      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?trait\s+SYMBOL\b`, kind: "trait" },
-      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?type\s+SYMBOL\b`, kind: "type" },
-      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?mod\s+SYMBOL\b`, kind: "module" },
+      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?fn\s+SYMBOL\b`, kind: 'function' },
+      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?struct\s+SYMBOL\b`, kind: 'struct' },
+      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?enum\s+SYMBOL\b`, kind: 'enum' },
+      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?trait\s+SYMBOL\b`, kind: 'trait' },
+      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?type\s+SYMBOL\b`, kind: 'type' },
+      { pattern: String.raw`(?:pub(?:\([^)]*\))?\s+)?mod\s+SYMBOL\b`, kind: 'module' },
     ],
   },
 ];
 
 const GENERIC_DEFINITION_PATTERNS: DefinitionPattern[] = [
-  { pattern: String.raw`(?:function|def|func|fn)\s+SYMBOL\b`, kind: "function" },
-  { pattern: String.raw`class\s+SYMBOL\b`, kind: "class" },
-  { pattern: String.raw`struct\s+SYMBOL\b`, kind: "struct" },
-  { pattern: String.raw`enum\s+SYMBOL\b`, kind: "enum" },
-  { pattern: String.raw`trait\s+SYMBOL\b`, kind: "trait" },
-  { pattern: String.raw`interface\s+SYMBOL\b`, kind: "interface" },
-  { pattern: String.raw`type\s+SYMBOL\b`, kind: "type" },
-  { pattern: String.raw`const\s+SYMBOL\s*[=:]`, kind: "const" },
-  { pattern: String.raw`(?:let|var|val)\s+SYMBOL\s*[=:]`, kind: "variable" },
+  { pattern: String.raw`(?:function|def|func|fn)\s+SYMBOL\b`, kind: 'function' },
+  { pattern: String.raw`class\s+SYMBOL\b`, kind: 'class' },
+  { pattern: String.raw`struct\s+SYMBOL\b`, kind: 'struct' },
+  { pattern: String.raw`enum\s+SYMBOL\b`, kind: 'enum' },
+  { pattern: String.raw`trait\s+SYMBOL\b`, kind: 'trait' },
+  { pattern: String.raw`interface\s+SYMBOL\b`, kind: 'interface' },
+  { pattern: String.raw`type\s+SYMBOL\b`, kind: 'type' },
+  { pattern: String.raw`const\s+SYMBOL\s*[=:]`, kind: 'const' },
+  { pattern: String.raw`(?:let|var|val)\s+SYMBOL\s*[=:]`, kind: 'variable' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -263,13 +254,15 @@ const GENERIC_DEFINITION_PATTERNS: DefinitionPattern[] = [
 // ---------------------------------------------------------------------------
 
 function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function sameDirectory(a: string, b: string): boolean {
-  const dirA = a.lastIndexOf("/");
-  const dirB = b.lastIndexOf("/");
-  if (dirA === -1 && dirB === -1) return true;
+  const dirA = a.lastIndexOf('/');
+  const dirB = b.lastIndexOf('/');
+  if (dirA === -1 && dirB === -1) {
+    return true;
+  }
   return a.slice(0, dirA) === b.slice(0, dirB);
 }
 
@@ -288,7 +281,7 @@ function pathSegments(filePath: string): Set<string> {
 
 /** Ordered path segments, `/` and `\` alike, with `.` and empties dropped. */
 function splitPath(filePath: string): string[] {
-  return filePath.split(/[/\\]/).filter((segment) => segment && segment !== ".");
+  return filePath.split(/[/\\]/).filter((segment) => segment && segment !== '.');
 }
 
 /**
@@ -306,10 +299,7 @@ function splitPath(filePath: string): string[] {
  * an ancestor of the origin file. Root-only names are additionally only
  * considered at the search root, which is where `--glob !/vendor` prunes.
  */
-export function isCodeNavPathAllowed(
-  matchPath: string,
-  originFilePath?: string,
-): boolean {
+export function isCodeNavPathAllowed(matchPath: string, originFilePath?: string): boolean {
   const segments = splitPath(matchPath);
   const origin = originFilePath ? splitPath(originFilePath) : [];
   // Only directory segments can be excluded; the last segment is the file.
@@ -318,21 +308,25 @@ export function isCodeNavPathAllowed(
     const excluded =
       CODE_NAV_ALWAYS_IGNORED_DIRS.includes(name) ||
       (i === 0 && CODE_NAV_ROOT_ONLY_IGNORED_DIRS.includes(name));
-    if (!excluded) continue;
-    if (!isAncestorOfOrigin(segments, origin, i)) return false;
+    if (!excluded) {
+      continue;
+    }
+    if (!isAncestorOfOrigin(segments, origin, i)) {
+      return false;
+    }
   }
   return true;
 }
 
 /** Do `segments[0..i]` name the same directory the origin sits under? */
-function isAncestorOfOrigin(
-  segments: string[],
-  origin: string[],
-  i: number,
-): boolean {
-  if (origin.length <= i + 1) return false;
+function isAncestorOfOrigin(segments: string[], origin: string[], i: number): boolean {
+  if (origin.length <= i + 1) {
+    return false;
+  }
   for (let j = 0; j <= i; j++) {
-    if (origin[j] !== segments[j]) return false;
+    if (origin[j] !== segments[j]) {
+      return false;
+    }
   }
   return true;
 }
@@ -349,44 +343,48 @@ export function buildRgArgs(
   originFilePath?: string,
 ): string[] {
   const args: string[] = [
-    "--json",
-    "--line-number",
-    "--column",
-    "--max-count",
-    "50",
-    "--max-filesize",
-    "1M",
-    "--no-messages",
+    '--json',
+    '--line-number',
+    '--column',
+    '--max-count',
+    '50',
+    '--max-filesize',
+    '1M',
+    '--no-messages',
   ];
 
-  const originSegments = originFilePath
-    ? pathSegments(originFilePath)
-    : new Set<string>();
+  const originSegments = originFilePath ? pathSegments(originFilePath) : new Set<string>();
   // Which directory the origin file sits at the TOP of, if any. A root-only
   // glob prunes the search root alone, so only an origin that actually lives
   // under that root directory needs the exclusion lifted — a first-party
   // package deeper in the tree (`src/…/vendor/app/`) was never pruned by it,
   // and lifting it for that request un-excluded the real `vendor/` (#1559).
-  const originRoot = originFilePath ? (splitPath(originFilePath)[0] ?? "") : "";
+  const originRoot = originFilePath ? (splitPath(originFilePath)[0] ?? '') : '';
 
   for (const dir of CODE_NAV_ALWAYS_IGNORED_DIRS) {
-    if (originSegments.has(dir)) continue;
-    args.push("--glob", `!${dir}`);
+    if (originSegments.has(dir)) {
+      continue;
+    }
+    args.push('--glob', `!${dir}`);
   }
 
   for (const dir of CODE_NAV_ROOT_ONLY_IGNORED_DIRS) {
-    if (originRoot === dir) continue;
+    if (originRoot === dir) {
+      continue;
+    }
     // Leading slash anchors the glob to the search root, so only a top-level
     // `vendor/` (etc.) is pruned — not a same-named package deeper in the tree.
-    args.push("--glob", `!/${dir}`);
+    args.push('--glob', `!/${dir}`);
   }
 
   if (language) {
     const rgType = RG_TYPE_MAP[language];
-    if (rgType) args.push("--type", rgType);
+    if (rgType) {
+      args.push('--type', rgType);
+    }
   }
 
-  args.push("--word-regexp", "--", escapeRegex(symbol), ".");
+  args.push('--word-regexp', '--', escapeRegex(symbol), '.');
 
   return args;
 }
@@ -399,7 +397,7 @@ interface RgMatchData {
   path: { text: string };
   lines: { text: string };
   line_number: number;
-  submatches: Array<{ start: number; end: number }>;
+  submatches: { start: number; end: number }[];
 }
 
 const PARSE_CAP = 500;
@@ -409,12 +407,9 @@ const PARSE_CAP = 500;
  * on Windows. Return the repo-relative form with forward slashes, which is
  * what the file endpoint accepts.
  */
-export function normalizeRgPath(
-  rgPath: string,
-  platform: string = process.platform,
-): string {
-  const slashed = platform === "win32" ? rgPath.replace(/\\/g, "/") : rgPath;
-  return slashed.startsWith("./") ? slashed.slice(2) : slashed;
+export function normalizeRgPath(rgPath: string, platform: string = process.platform): string {
+  const slashed = platform === 'win32' ? rgPath.replace(/\\/g, '/') : rgPath;
+  return slashed.startsWith('./') ? slashed.slice(2) : slashed;
 }
 
 export function parseRgJsonOutput(
@@ -425,19 +420,23 @@ export function parseRgJsonOutput(
 ): CodeNavLocation[] {
   const locations: CodeNavLocation[] = [];
   const originLocations: CodeNavLocation[] = [];
-  const lines = stdout.split("\n");
+  const lines = stdout.split('\n');
   // The origin path as it appears inside rg's JSON, so lines past the cap that
   // cannot be the origin file are skipped without being parsed.
-  const originInJson = originFilePath
-    ? JSON.stringify(originFilePath).slice(1, -1)
-    : "";
+  const originInJson = originFilePath ? JSON.stringify(originFilePath).slice(1, -1) : '';
 
   for (const line of lines) {
     if (locations.length >= PARSE_CAP) {
-      if (!originFilePath) break;
-      if (!line.includes(originInJson)) continue;
+      if (!originFilePath) {
+        break;
+      }
+      if (!line.includes(originInJson)) {
+        continue;
+      }
     }
-    if (!line.trim()) continue;
+    if (!line.trim()) {
+      continue;
+    }
 
     let parsed: { type: string; data: RgMatchData };
     try {
@@ -446,25 +445,29 @@ export function parseRgJsonOutput(
       continue;
     }
 
-    if (parsed.type !== "match") continue;
+    if (parsed.type !== 'match') {
+      continue;
+    }
 
     const d = parsed.data;
     const filePath = normalizeRgPath(d.path.text);
     // rg's parallel output order is arbitrary. Keep origin-file matches even
     // after the repository-wide cap, so ranking can still prefer that file.
     const target = filePath === originFilePath ? originLocations : locations;
-    if (target.length >= PARSE_CAP) continue;
+    if (target.length >= PARSE_CAP) {
+      continue;
+    }
     const snippet = d.lines.text.trimEnd();
     const column = d.submatches?.[0]?.start ?? 0;
     const kind = classifyMatch(snippet, symbol, language);
 
     target.push({
       kind,
-      confidence: kind === "definition" ? "likely" : "possible",
+      confidence: kind === 'definition' ? 'likely' : 'possible',
       filePath,
       line: d.line_number,
       column,
-      snippet: snippet.length > 200 ? snippet.slice(0, 200) + "…" : snippet,
+      snippet: snippet.length > 200 ? snippet.slice(0, 200) + '…' : snippet,
     });
   }
 
@@ -484,34 +487,36 @@ export function classifyMatchDetailed(
   snippet: string,
   symbol: string,
   language?: string,
-): { kind: "definition" | "reference"; symbolKind: SymbolKind | null } {
+): { kind: 'definition' | 'reference'; symbolKind: SymbolKind | null } {
   const escaped = escapeRegex(symbol);
 
   if (language) {
-    const langPatterns = DEFINITION_PATTERNS.find((p) =>
-      p.languages.includes(language),
-    );
+    const langPatterns = DEFINITION_PATTERNS.find((p) => p.languages.includes(language));
     if (langPatterns) {
       for (const { pattern, kind } of langPatterns.patterns) {
-        const re = new RegExp(pattern.replace("SYMBOL", escaped));
-        if (re.test(snippet)) return { kind: "definition", symbolKind: kind };
+        const re = new RegExp(pattern.replace('SYMBOL', escaped));
+        if (re.test(snippet)) {
+          return { kind: 'definition', symbolKind: kind };
+        }
       }
     }
   }
 
   for (const { pattern, kind } of GENERIC_DEFINITION_PATTERNS) {
-    const re = new RegExp(pattern.replace("SYMBOL", escaped));
-    if (re.test(snippet)) return { kind: "definition", symbolKind: kind };
+    const re = new RegExp(pattern.replace('SYMBOL', escaped));
+    if (re.test(snippet)) {
+      return { kind: 'definition', symbolKind: kind };
+    }
   }
 
-  return { kind: "reference", symbolKind: null };
+  return { kind: 'reference', symbolKind: null };
 }
 
 export function classifyMatch(
   snippet: string,
   symbol: string,
   language?: string,
-): "definition" | "reference" {
+): 'definition' | 'reference' {
   return classifyMatchDetailed(snippet, symbol, language).kind;
 }
 
@@ -534,14 +539,24 @@ export function rankLocations(
   function score(loc: CodeNavLocation): number {
     let s = 0;
 
-    if (loc.filePath === context.sourceFilePath) s += 1000;
-    else if (changedSet.has(loc.filePath)) s += 500;
-    else if (sameDirectory(loc.filePath, context.sourceFilePath)) s += 200;
+    if (loc.filePath === context.sourceFilePath) {
+      s += 1000;
+    } else if (changedSet.has(loc.filePath)) {
+      s += 500;
+    } else if (sameDirectory(loc.filePath, context.sourceFilePath)) {
+      s += 200;
+    }
 
-    if (isTestFile(loc.filePath) && !context.isTestFile) s -= 300;
+    if (isTestFile(loc.filePath) && !context.isTestFile) {
+      s -= 300;
+    }
 
-    if (loc.kind === "definition") s += 100;
-    if (loc.confidence === "likely") s += 50;
+    if (loc.kind === 'definition') {
+      s += 100;
+    }
+    if (loc.confidence === 'likely') {
+      s += 50;
+    }
 
     return s;
   }
@@ -550,8 +565,8 @@ export function rankLocations(
   const truncated = sorted.slice(0, cap);
 
   return {
-    definitions: truncated.filter((l) => l.kind === "definition"),
-    references: truncated.filter((l) => l.kind === "reference"),
+    definitions: truncated.filter((l) => l.kind === 'definition'),
+    references: truncated.filter((l) => l.kind === 'reference'),
     capped,
   };
 }
@@ -561,15 +576,21 @@ export function rankLocations(
 // ---------------------------------------------------------------------------
 
 export function extractChangedFiles(patch: string | null): string[] {
-  if (!patch) return [];
+  if (!patch) {
+    return [];
+  }
   const set = new Set<string>();
   // A header is a `\n` line that starts with `diff --git `, never text after a
   // lone `\r`, U+2028 or U+2029 inside a changed line (`m` alone would match
   // there). `m` stays so a CRLF header's path ends before its `\r`, as before.
-  for (const line of patch.split("\n")) {
-    if (!line.startsWith("diff --git ")) continue;
+  for (const line of patch.split('\n')) {
+    if (!line.startsWith('diff --git ')) {
+      continue;
+    }
     const m = /^diff --git a\/(.+?) b\/(.+)$/m.exec(line);
-    if (!m || m.index !== 0) continue;
+    if (!m || m.index !== 0) {
+      continue;
+    }
     set.add(m[1]);
     set.add(m[2]);
   }
@@ -580,24 +601,24 @@ export function extractChangedFiles(patch: string | null): string[] {
 // Validation
 // ---------------------------------------------------------------------------
 
-export function validateCodeNavRequest(
-  body: unknown,
-): string | null {
-  if (!body || typeof body !== "object") return "Invalid request body";
+export function validateCodeNavRequest(body: unknown): string | null {
+  if (!body || typeof body !== 'object') {
+    return 'Invalid request body';
+  }
   const b = body as Record<string, unknown>;
 
-  if (typeof b.symbol !== "string" || !b.symbol.trim()) {
-    return "Missing or empty symbol";
+  if (typeof b.symbol !== 'string' || !b.symbol.trim()) {
+    return 'Missing or empty symbol';
   }
-  if (typeof b.filePath !== "string" || !b.filePath.trim()) {
-    return "Missing filePath";
+  if (typeof b.filePath !== 'string' || !b.filePath.trim()) {
+    return 'Missing filePath';
   }
   try {
     validateFilePath(b.filePath as string);
   } catch {
-    return "Invalid filePath";
+    return 'Invalid filePath';
   }
-  if (b.side !== "old" && b.side !== "new") {
+  if (b.side !== 'old' && b.side !== 'new') {
     return "side must be 'old' or 'new'";
   }
 
@@ -624,7 +645,7 @@ export async function resolveCodeNav(
   const start = Date.now();
 
   if (rgAvailable === null) {
-    const check = await runtime.runCommand("rg", ["--version"], {
+    const check = await runtime.runCommand('rg', ['--version'], {
       cwd,
       timeoutMs: 2000,
     });
@@ -633,18 +654,18 @@ export async function resolveCodeNav(
 
   if (!rgAvailable) {
     return {
-      backend: "unavailable",
+      backend: 'unavailable',
       complete: true,
       definitions: [],
       references: [],
-      searchScope: "head",
+      searchScope: 'head',
       stats: { elapsedMs: Date.now() - start, capped: false },
     };
   }
 
   const args = buildRgArgs(request.symbol, request.language, request.filePath);
 
-  const result = await runtime.runCommand("rg", args, {
+  const result = await runtime.runCommand('rg', args, {
     cwd,
     timeoutMs: options?.timeoutMs ?? 5000,
   });
@@ -652,11 +673,11 @@ export async function resolveCodeNav(
   // Exit code 1 = no matches (normal), exit code 2 = error
   if (result.exitCode === 2) {
     return {
-      backend: "search",
+      backend: 'search',
       complete: true,
       definitions: [],
       references: [],
-      searchScope: "head",
+      searchScope: 'head',
       stats: { elapsedMs: Date.now() - start, capped: false },
     };
   }
@@ -675,11 +696,11 @@ export async function resolveCodeNav(
   });
 
   return {
-    backend: "search",
+    backend: 'search',
     complete: true,
     definitions: ranked.definitions,
     references: ranked.references,
-    searchScope: "head",
+    searchScope: 'head',
     stats: { elapsedMs: Date.now() - start, capped: ranked.capped },
   };
 }
@@ -706,8 +727,11 @@ const DOC_MAX_CHARS = 600;
 function parenBalance(text: string): number {
   let depth = 0;
   for (const ch of text) {
-    if (ch === "(") depth++;
-    else if (ch === ")") depth--;
+    if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth--;
+    }
   }
   return depth;
 }
@@ -722,23 +746,25 @@ export function buildSignature(
   defLineIdx: number,
 ): { text: string; approximate: true } | null {
   const first = lines[defLineIdx];
-  if (first === undefined) return null;
+  if (first === undefined) {
+    return null;
+  }
 
   let text = first.trim();
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
 
-  for (
-    let ahead = 1;
-    ahead <= SIGNATURE_READ_AHEAD_LINES && parenBalance(text) > 0;
-    ahead++
-  ) {
+  for (let ahead = 1; ahead <= SIGNATURE_READ_AHEAD_LINES && parenBalance(text) > 0; ahead++) {
     const next = lines[defLineIdx + ahead];
-    if (next === undefined) break;
+    if (next === undefined) {
+      break;
+    }
     text = `${text} ${next.trim()}`.trim();
   }
 
   if (text.length > SIGNATURE_MAX_CHARS) {
-    text = text.slice(0, SIGNATURE_MAX_CHARS).trimEnd() + "…";
+    text = text.slice(0, SIGNATURE_MAX_CHARS).trimEnd() + '…';
   }
   return { text, approximate: true };
 }
@@ -751,14 +777,18 @@ function scanLineCommentRun(
   skip: (trimmed: string) => boolean,
 ): string[] {
   let i = defLineIdx - 1;
-  while (i >= 0 && skip(lines[i].trim())) i--;
+  while (i >= 0 && skip(lines[i].trim())) {
+    i--;
+  }
 
   const collected: string[] = [];
   while (i >= 0 && collected.length < DOC_MAX_LINES + 1) {
     const trimmed = lines[i].trim();
     const prefix = prefixes.find((p) => trimmed.startsWith(p));
     // A blank line (or anything that is not a comment) breaks the association.
-    if (!prefix) break;
+    if (!prefix) {
+      break;
+    }
     collected.unshift(trimmed.slice(prefix.length).trim());
     i--;
   }
@@ -767,54 +797,54 @@ function scanLineCommentRun(
 
 function scanJsDocComment(lines: string[], defLineIdx: number): string[] {
   const above = lines[defLineIdx - 1];
-  if (above === undefined) return [];
+  if (above === undefined) {
+    return [];
+  }
 
-  if (above.trim().endsWith("*/")) {
+  if (above.trim().endsWith('*/')) {
     const block: string[] = [];
     let j = defLineIdx - 1;
     while (j >= 0 && block.length <= DOC_MAX_LINES + 2) {
       block.unshift(lines[j]);
-      if (lines[j].trim().startsWith("/*")) break;
+      if (lines[j].trim().startsWith('/*')) {
+        break;
+      }
       j--;
     }
     // Only a real doc block (`/** … */`) counts; a plain `/* … */` is as
     // likely to be commented-out code as documentation.
-    if (j < 0 || !block[0]?.trim().startsWith("/**")) return [];
+    if (j < 0 || !block[0]?.trim().startsWith('/**')) {
+      return [];
+    }
     return block.map((line) =>
       line
         .trim()
-        .replace(/^\/\*\*+/, "")
-        .replace(/\*\/$/, "")
-        .replace(/^\*+/, "")
+        .replace(/^\/\*\*+/, '')
+        .replace(/\*\/$/, '')
+        .replace(/^\*+/, '')
         .trim(),
     );
   }
 
-  return scanLineCommentRun(lines, defLineIdx, ["//"], () => false);
+  return scanLineCommentRun(lines, defLineIdx, ['//'], () => false);
 }
 
 function scanPythonDocstring(lines: string[], defLineIdx: number): string[] {
-  const defLine = lines[defLineIdx] ?? "";
+  const defLine = lines[defLineIdx] ?? '';
   if (/^\s*(?:async\s+)?(?:def|class)\b/.test(defLine)) {
     let i = defLineIdx + 1;
-    while (i < lines.length && lines[i].trim() === "") i++;
-    const opening = lines[i]?.trim() ?? "";
-    const quote = opening.startsWith('"""')
-      ? '"""'
-      : opening.startsWith("'''")
-        ? "'''"
-        : null;
+    while (i < lines.length && lines[i].trim() === '') {
+      i++;
+    }
+    const opening = lines[i]?.trim() ?? '';
+    const quote = opening.startsWith('"""') ? '"""' : opening.startsWith("'''") ? "'''" : null;
     if (quote) {
       const head = opening.slice(quote.length);
       if (head.endsWith(quote)) {
         return [head.slice(0, -quote.length)];
       }
       const collected = [head];
-      for (
-        let j = i + 1;
-        j < lines.length && collected.length <= DOC_MAX_LINES;
-        j++
-      ) {
+      for (let j = i + 1; j < lines.length && collected.length <= DOC_MAX_LINES; j++) {
         const closeAt = lines[j].indexOf(quote);
         if (closeAt >= 0) {
           collected.push(lines[j].slice(0, closeAt));
@@ -826,7 +856,7 @@ function scanPythonDocstring(lines: string[], defLineIdx: number): string[] {
     }
   }
   // No docstring: fall back to a `#` run above, looking through decorators.
-  return scanLineCommentRun(lines, defLineIdx, ["#"], (t) => t.startsWith("@"));
+  return scanLineCommentRun(lines, defLineIdx, ['#'], (t) => t.startsWith('@'));
 }
 
 /**
@@ -836,19 +866,21 @@ function scanPythonDocstring(lines: string[], defLineIdx: number): string[] {
  * exactly the "garbage over nothing" failure the scan exists to avoid.
  */
 const TOOLING_DIRECTIVE_PREFIXES = [
-  "eslint-disable",
-  "@ts-expect-error",
-  "@ts-ignore",
-  "@ts-nocheck",
-  "prettier-ignore",
-  "biome-ignore",
-  "istanbul ignore",
-  "noqa",
-  "type: ignore",
+  'eslint-disable',
+  '@ts-expect-error',
+  '@ts-ignore',
+  '@ts-nocheck',
+  'prettier-ignore',
+  'biome-ignore',
+  'istanbul ignore',
+  'noqa',
+  'type: ignore',
 ];
 
 function isToolingDirective(line: string): boolean {
-  if (TOOLING_DIRECTIVE_PREFIXES.some((p) => line.startsWith(p))) return true;
+  if (TOOLING_DIRECTIVE_PREFIXES.some((p) => line.startsWith(p))) {
+    return true;
+  }
   // Triple-slash directives survive `//` stripping as `/ <reference … />`.
   return /^\/*\s*<reference\b/.test(line);
 }
@@ -865,14 +897,18 @@ function isToolingDirective(line: string): boolean {
 function stripEdgeDirectives(lines: string[]): string[] {
   const isDroppable = (line: string): boolean => {
     const trimmed = line.trim();
-    return trimmed === "" || isToolingDirective(trimmed);
+    return trimmed === '' || isToolingDirective(trimmed);
   };
 
   let start = 0;
-  while (start < lines.length && isDroppable(lines[start])) start++;
+  while (start < lines.length && isDroppable(lines[start])) {
+    start++;
+  }
 
   let end = lines.length;
-  while (end > start && isDroppable(lines[end - 1])) end--;
+  while (end > start && isDroppable(lines[end - 1])) {
+    end--;
+  }
 
   return lines.slice(start, end);
 }
@@ -880,13 +916,17 @@ function stripEdgeDirectives(lines: string[]): string[] {
 function finishDoc(collectedLines: string[]): string | null {
   const collected = stripEdgeDirectives(collectedLines);
   const kept = collected.map((l) => l.trim()).filter((l) => l.length > 0);
-  if (kept.length === 0) return null;
+  if (kept.length === 0) {
+    return null;
+  }
   // Rule bars, boxes and other decoration carry no letters. Returning nothing
   // always beats returning garbage.
-  if (!kept.some((l) => /[A-Za-z]/.test(l))) return null;
+  if (!kept.some((l) => /[A-Za-z]/.test(l))) {
+    return null;
+  }
 
   let truncated = kept.length > DOC_MAX_LINES;
-  let text = kept.slice(0, DOC_MAX_LINES).join("\n");
+  let text = kept.slice(0, DOC_MAX_LINES).join('\n');
   if (text.length > DOC_MAX_CHARS) {
     text = text.slice(0, DOC_MAX_CHARS).trimEnd();
     truncated = true;
@@ -910,22 +950,22 @@ export function scanDocComment(
   defLineIdx: number,
   language?: string,
 ): string | null {
-  if (defLineIdx < 0 || defLineIdx >= lines.length) return null;
+  if (defLineIdx < 0 || defLineIdx >= lines.length) {
+    return null;
+  }
 
   switch (language) {
-    case "typescript":
-    case "javascript":
+    case 'typescript':
+    case 'javascript':
       return finishDoc(scanJsDocComment(lines, defLineIdx));
-    case "python":
+    case 'python':
       return finishDoc(scanPythonDocstring(lines, defLineIdx));
-    case "go":
+    case 'go':
       // godoc convention: the comment run directly above the declaration.
-      return finishDoc(scanLineCommentRun(lines, defLineIdx, ["//"], () => false));
-    case "rust":
+      return finishDoc(scanLineCommentRun(lines, defLineIdx, ['//'], () => false));
+    case 'rust':
       return finishDoc(
-        scanLineCommentRun(lines, defLineIdx, ["///", "//!"], (t) =>
-          t.startsWith("#["),
-        ),
+        scanLineCommentRun(lines, defLineIdx, ['///', '//!'], (t) => t.startsWith('#[')),
       );
     default:
       return null;
@@ -937,7 +977,9 @@ async function readDefinitionFile(
   filePath: string,
   cwd: string,
 ): Promise<string[] | null> {
-  if (!runtime.readFile) return null;
+  if (!runtime.readFile) {
+    return null;
+  }
   try {
     validateFilePath(filePath);
   } catch {
@@ -949,8 +991,10 @@ async function readDefinitionFile(
   } catch {
     return null;
   }
-  if (content === null || content.length > CODE_NAV_MAX_FILE_BYTES) return null;
-  return content.split("\n");
+  if (content === null || content.length > CODE_NAV_MAX_FILE_BYTES) {
+    return null;
+  }
+  return content.split('\n');
 }
 
 /**
@@ -969,15 +1013,15 @@ export async function resolveCodeNavHover(
   });
 
   const base = {
-    source: "search" as const,
+    source: 'search' as const,
     symbol: request.symbol,
     stats: { elapsedMs: resolved.stats.elapsedMs },
   };
 
-  if (resolved.backend === "unavailable") {
+  if (resolved.backend === 'unavailable') {
     return {
       ...base,
-      backend: "unavailable",
+      backend: 'unavailable',
       definition: null,
       alternateDefinition: null,
       references: [],
@@ -1008,16 +1052,10 @@ export async function resolveCodeNavHover(
       line: top.line,
       column: top.column,
       confidence: top.confidence,
-      symbolKind: classifyMatchDetailed(
-        top.snippet,
-        request.symbol,
-        request.language,
-      ).symbolKind,
+      symbolKind: classifyMatchDetailed(top.snippet, request.symbol, request.language).symbolKind,
       signature: signature?.text ?? null,
       signatureApproximate: signature !== null,
-      doc: fileLines
-        ? scanDocComment(fileLines, defLineIdx, request.language)
-        : null,
+      doc: fileLines ? scanDocComment(fileLines, defLineIdx, request.language) : null,
       // Declared for a later tier, populated when a consumer exists: the card
       // renders the signature, so shipping source lines nothing reads is cost.
       preview: null,
@@ -1027,7 +1065,7 @@ export async function resolveCodeNavHover(
 
   return {
     ...base,
-    backend: "search",
+    backend: 'search',
     definition,
     // Exactly two candidates: name the runner-up. Three or more and the top
     // match is too weak to name a second, so the extras stay in the panel.

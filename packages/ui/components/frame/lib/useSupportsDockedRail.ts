@@ -1,11 +1,11 @@
-import { useState, useSyncExternalStore } from "react";
-import { DOCKED_RAIL_MEDIA_QUERY } from "../railGeometry";
+import { useState, useSyncExternalStore } from 'react';
+import { DOCKED_RAIL_MEDIA_QUERY } from '../railGeometry';
 
 const noSubscription = () => () => {};
 
 export function useSupportsDockedRail(): boolean {
   const [mediaQuery] = useState(() =>
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia(DOCKED_RAIL_MEDIA_QUERY)
       : null,
   );
@@ -13,11 +13,11 @@ export function useSupportsDockedRail(): boolean {
     mediaQuery === null
       ? noSubscription
       : (onChange: () => void) => {
-          mediaQuery.addEventListener("change", onChange);
-          window.addEventListener("resize", onChange);
+          mediaQuery.addEventListener('change', onChange);
+          window.addEventListener('resize', onChange);
           return () => {
-            mediaQuery.removeEventListener("change", onChange);
-            window.removeEventListener("resize", onChange);
+            mediaQuery.removeEventListener('change', onChange);
+            window.removeEventListener('resize', onChange);
           };
         },
   );

@@ -5,13 +5,13 @@
  * per-cookie size ceiling or encoding inflation, and the preference follows
  * the machine rather than one browser profile.
  */
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { getPlannotatorDataDir } from "./data-dir";
-import { GUIDE_EXTRA_INSTRUCTIONS_MAX_CHARS } from "./guide";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { getPlannotatorDataDir } from './data-dir';
+import { GUIDE_EXTRA_INSTRUCTIONS_MAX_CHARS } from './guide';
 
 function instructionsPath(): string {
-  return join(getPlannotatorDataDir(), "guide-instructions.md");
+  return join(getPlannotatorDataDir(), 'guide-instructions.md');
 }
 
 function bound(value: string): string {
@@ -24,9 +24,9 @@ function bound(value: string): string {
 /** Stored standing instructions, or "" when none are set or unreadable. */
 export function readGuideInstructions(): string {
   try {
-    return bound(readFileSync(instructionsPath(), "utf8"));
+    return bound(readFileSync(instructionsPath(), 'utf8'));
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -37,16 +37,16 @@ export function readGuideInstructions(): string {
 export function writeGuideInstructions(value: string): string {
   const bounded = bound(value);
   const path = instructionsPath();
-  if (bounded === "") {
+  if (bounded === '') {
     try {
       unlinkSync(path);
     } catch {
       // Already absent: deleting nothing is the desired end state.
     }
-    return "";
+    return '';
   }
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, bounded + "\n", "utf8");
+  writeFileSync(path, bounded + '\n', 'utf8');
   return bounded;
 }
 
@@ -58,7 +58,9 @@ export function writeGuideInstructions(value: string): string {
  * launches byte-identical to pre-feature prompts.
  */
 export function resolveGuideLaunchInstructions(explicit?: unknown): string | undefined {
-  if (typeof explicit === "string" && explicit.trim() !== "") return explicit;
+  if (typeof explicit === 'string' && explicit.trim() !== '') {
+    return explicit;
+  }
   const stored = readGuideInstructions();
-  return stored === "" ? undefined : stored;
+  return stored === '' ? undefined : stored;
 }

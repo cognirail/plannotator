@@ -34,7 +34,7 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 describe('configStore.setServerSync seam', () => {
   it('routes server write-back through the installed sync fn', async () => {
-    const synced: Array<Record<string, unknown>> = [];
+    const synced: Record<string, unknown>[] = [];
     const fakeSync = (payload: Record<string, unknown>) => {
       synced.push(payload);
     };
@@ -55,7 +55,9 @@ describe('configStore.setServerSync seam', () => {
 
   it('resetServerSync() restores the default fn (no longer calls the fake)', async () => {
     const fakeCalled: boolean[] = [];
-    configStore.setServerSync((_: Record<string, unknown>) => { fakeCalled.push(true); });
+    configStore.setServerSync((_: Record<string, unknown>) => {
+      fakeCalled.push(true);
+    });
     configStore.resetServerSync();
 
     configStore.set('displayName', 'another-tater');
@@ -96,8 +98,12 @@ describe('configStore.loadFromBackend seam', () => {
     const store = new Map<string, string>();
     const seedBackend = {
       getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => { store.set(key, value); },
-      removeItem: (key: string) => { store.delete(key); },
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
     };
 
     setStorageBackend(seedBackend);

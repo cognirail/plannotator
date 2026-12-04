@@ -73,7 +73,7 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
   // `zoom`: how far the zoomable picture is zoomed in, so a stroke is as wide on screen as the size chosen.
   const handleStrokeStart = useCallback((point: Point, zoom = 1) => {
     const id = newUuid();
-    setState(s => ({
+    setState((s) => ({
       ...s,
       currentStroke: {
         id,
@@ -86,12 +86,14 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
   }, []);
 
   const handleStrokeCancel = useCallback(() => {
-    setState(s => (s.currentStroke ? { ...s, currentStroke: null } : s));
+    setState((s) => (s.currentStroke ? { ...s, currentStroke: null } : s));
   }, []);
 
   const handleStrokeMove = useCallback((point: Point) => {
-    setState(s => {
-      if (!s.currentStroke) return s;
+    setState((s) => {
+      if (!s.currentStroke) {
+        return s;
+      }
       return {
         ...s,
         currentStroke: {
@@ -103,7 +105,7 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
   }, []);
 
   const handleStrokeEnd = useCallback(() => {
-    setState(s => {
+    setState((s) => {
       if (!s.currentStroke || s.currentStroke.points.length < 2) {
         return { ...s, currentStroke: null };
       }
@@ -128,7 +130,9 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
   }, []);
 
   const handleAccept = async () => {
-    if (saving) return;
+    if (saving) {
+      return;
+    }
     setSaving(true);
 
     try {
@@ -152,7 +156,9 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
       // Composite image + drawings
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas 2D context is unavailable');
+      if (!ctx) {
+        throw new Error('Canvas 2D context is unavailable');
+      }
 
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
@@ -164,7 +170,7 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
       const scale = img.naturalWidth / img.clientWidth;
 
       // Draw all strokes at full resolution
-      state.strokes.forEach(stroke => {
+      state.strokes.forEach((stroke) => {
         renderStroke(ctx, stroke, scale);
       });
 
@@ -188,22 +194,36 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
 
   useImageAnnotatorShortcuts({
     handlers: {
-      penTool: { when: (event) => isOpen && !saving && !keyboardTargetIsInput(event), handle: () => setState((current) => ({ ...current, tool: 'pen' })) },
-      arrowTool: { when: (event) => isOpen && !saving && !keyboardTargetIsInput(event), handle: () => setState((current) => ({ ...current, tool: 'arrow' })) },
-      circleTool: { when: (event) => isOpen && !saving && !keyboardTargetIsInput(event), handle: () => setState((current) => ({ ...current, tool: 'circle' })) },
+      penTool: {
+        when: (event) => isOpen && !saving && !keyboardTargetIsInput(event),
+        handle: () => setState((current) => ({ ...current, tool: 'pen' })),
+      },
+      arrowTool: {
+        when: (event) => isOpen && !saving && !keyboardTargetIsInput(event),
+        handle: () => setState((current) => ({ ...current, tool: 'arrow' })),
+      },
+      circleTool: {
+        when: (event) => isOpen && !saving && !keyboardTargetIsInput(event),
+        handle: () => setState((current) => ({ ...current, tool: 'circle' })),
+      },
       undo: {
-        when: (event) => isOpen && !saving && !keyboardTargetIsInput(event) && state.strokes.length > 0,
+        when: (event) =>
+          isOpen && !saving && !keyboardTargetIsInput(event) && state.strokes.length > 0,
         handle: handleUndo,
       },
       redo: {
-        when: (event) => isOpen && !saving && !keyboardTargetIsInput(event) && state.futureStrokes.length > 0,
+        when: (event) =>
+          isOpen && !saving && !keyboardTargetIsInput(event) && state.futureStrokes.length > 0,
         handle: handleRedo,
       },
       save: {
         when: (event) => isOpen && !saving && !keyboardTargetIsInput(event),
         handle: (event) => {
-          if (escapeCancels && event.key === 'Escape') onClose();
-          else void handleAccept();
+          if (escapeCancels && event.key === 'Escape') {
+            onClose();
+          } else {
+            void handleAccept();
+          }
         },
       },
     },
@@ -211,28 +231,37 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
 
   const outsideTap = () => {
     // With escapeCancels, a click outside never takes a drawing away: it closes an empty one only.
-    if (!escapeCancels) handleAccept();
-    else if (state.strokes.length === 0) onClose();
+    if (!escapeCancels) {
+      handleAccept();
+    } else if (state.strokes.length === 0) {
+      onClose();
+    }
   };
   const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) outsideTap();
+    if (e.target === e.currentTarget) {
+      outsideTap();
+    }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   return (
     <div
-      className="pn-visible-viewport-overlay z-[200] flex items-center justify-center bg-background/90 backdrop-blur-sm"
+      className='pn-visible-viewport-overlay z-[200] flex items-center justify-center bg-background/90 backdrop-blur-sm'
       data-popover-layer
-      onClick={handleBackdropClick}
-    >
+      onClick={handleBackdropClick}>
       {/* Canvas with image and toolbar */}
       <div
         data-pn-image-annotator-stage
         data-pn-image-annotator-zoomable={zoomable ? '' : undefined}
-        className={zoomable ? 'relative flex h-full w-full touch-none flex-col items-center gap-3 px-3 py-3' : 'relative flex max-w-full flex-col items-center gap-3'}
-        onClick={(e) => e.stopPropagation()}
-      >
+        className={
+          zoomable
+            ? 'relative flex h-full w-full touch-none flex-col items-center gap-3 px-3 py-3'
+            : 'relative flex max-w-full flex-col items-center gap-3'
+        }
+        onClick={(e) => e.stopPropagation()}>
         {/* Toolbar - above image */}
         <Toolbar
           tool={state.tool}
@@ -240,9 +269,9 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
           strokeSize={state.strokeSize}
           canUndo={state.strokes.length > 0}
           canRedo={state.futureStrokes.length > 0}
-          onToolChange={(tool) => setState(s => ({ ...s, tool }))}
-          onColorChange={(color) => setState(s => ({ ...s, color }))}
-          onStrokeSizeChange={(strokeSize) => setState(s => ({ ...s, strokeSize }))}
+          onToolChange={(tool) => setState((s) => ({ ...s, tool }))}
+          onColorChange={(color) => setState((s) => ({ ...s, color }))}
+          onStrokeSizeChange={(strokeSize) => setState((s) => ({ ...s, strokeSize }))}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onClear={handleClear}
@@ -279,15 +308,17 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
 
         {/* Image name input */}
         {initialName && (
-          <div className="flex items-center gap-2 w-full max-w-xs">
-            <label className="text-xs text-muted-foreground whitespace-nowrap">Name</label>
+          <div className='flex items-center gap-2 w-full max-w-xs'>
+            <label className='text-xs text-muted-foreground whitespace-nowrap'>Name</label>
             <input
               ref={nameInputRef}
-              type="text"
+              type='text'
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
-                if (holdsImeEscape(e)) return;
+                if (holdsImeEscape(e)) {
+                  return;
+                }
                 if (e.key === 'Escape') {
                   e.preventDefault();
                   e.currentTarget.blur();
@@ -298,17 +329,19 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
                   handleAccept();
                 }
               }}
-              className="flex-1 px-2 py-1 text-xs bg-muted/50 border border-border rounded-md text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              placeholder="Image name..."
+              className='flex-1 px-2 py-1 text-xs bg-muted/50 border border-border rounded-md text-foreground focus:outline-none focus:ring-1 focus:ring-primary'
+              placeholder='Image name...'
             />
           </div>
         )}
 
         {/* Accept hint */}
-        <div className="text-xs text-muted-foreground" data-pn-image-annotator-hint>
+        <div className='text-xs text-muted-foreground' data-pn-image-annotator-hint>
           {hint ?? (
             <>
-              Press <kbd className="px-1.5 py-0.5 bg-muted rounded text-foreground">Esc</kbd> or <kbd className="px-1.5 py-0.5 bg-muted rounded text-foreground">Enter</kbd> or click outside to accept
+              Press <kbd className='px-1.5 py-0.5 bg-muted rounded text-foreground'>Esc</kbd> or{' '}
+              <kbd className='px-1.5 py-0.5 bg-muted rounded text-foreground'>Enter</kbd> or click
+              outside to accept
             </>
           )}
         </div>
@@ -316,8 +349,8 @@ export const ImageAnnotator: React.FC<ImageAnnotatorProps> = ({
 
       {/* Loading overlay */}
       {saving && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-          <div className="text-sm text-muted-foreground">Saving...</div>
+        <div className='absolute inset-0 flex items-center justify-center bg-background/50'>
+          <div className='text-sm text-muted-foreground'>Saving...</div>
         </div>
       )}
     </div>

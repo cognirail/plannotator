@@ -5,7 +5,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { compress, decompress } from '@plannotator/core/compress';
 import { decrypt, encrypt } from '@plannotator/core/crypto';
 import { useSharing } from './useSharing';
-import { AnnotationType, type Annotation, type DocumentRenderAs, type ImageAttachment } from '../types';
+import {
+  AnnotationType,
+  type Annotation,
+  type DocumentRenderAs,
+  type ImageAttachment,
+} from '../types';
 import { fromShareable, loadFromPasteId, type SharePayload } from '../utils/sharing';
 import { ExportModal } from '../components/ExportModal';
 
@@ -17,7 +22,9 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   originalFetch = globalThis.fetch;
   originalUrl = window.location.href;
   originalHistoryState = window.history.state;
@@ -26,7 +33,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   act(() => root?.unmount());
   root = null;
   host?.remove();
@@ -102,7 +111,7 @@ function Harness({
       shortUrlError={result.shortUrlError}
       onGenerateShortUrl={modal.shortLinksSupported === false ? undefined : result.generateShortUrl}
       sharingEnabled={modal.sharingEnabled}
-      annotationsOutput=""
+      annotationsOutput=''
       annotationCount={annotations.length}
       markdown={markdown}
     />
@@ -175,13 +184,21 @@ async function mountHarness(
   });
 }
 
-function renderHarness(contentRevision: number, capture: HarnessCapture, modal?: ModalOptions): void {
+function renderHarness(
+  contentRevision: number,
+  capture: HarnessCapture,
+  modal?: ModalOptions,
+): void {
   root?.render(
     <React.StrictMode>
       <Harness
         contentRevision={contentRevision}
-        onResult={(result) => { capture.result = result; }}
-        onControls={(controls) => { capture.controls = controls; }}
+        onResult={(result) => {
+          capture.result = result;
+        }}
+        onControls={(controls) => {
+          capture.controls = controls;
+        }}
         modal={modal}
       />
     </React.StrictMode>,
@@ -196,8 +213,12 @@ function installPasteService(initial: Record<string, string> = {}) {
   globalThis.fetch = (async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    if (url.origin === 'https://paste.example.test' && url.pathname === '/api/paste' && request.method === 'POST') {
-      const body = await request.json() as { data: string };
+    if (
+      url.origin === 'https://paste.example.test' &&
+      url.pathname === '/api/paste' &&
+      request.method === 'POST'
+    ) {
+      const body = (await request.json()) as { data: string };
       const id = `Local00${uploads.length + 1}`;
       uploads.push(body.data);
       pastes.set(id, body.data);
@@ -218,8 +239,9 @@ function installPasteService(initial: Record<string, string> = {}) {
 
 function createShortLinkButton(): HTMLButtonElement | undefined {
   // Deliberately select the user-facing action, not the surrounding explanatory copy.
-  return Array.from(host?.querySelectorAll('button') ?? [])
-    .find((button) => button.textContent?.trim() === 'Create short link');
+  return Array.from(host?.querySelectorAll('button') ?? []).find(
+    (button) => button.textContent?.trim() === 'Create short link',
+  );
 }
 
 function displayedShortUrl(): string {
@@ -233,13 +255,18 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
       a: [['C', 'Original document', 'Initial feedback', null]],
     };
     const incoming = await installIncomingPaste(originalPayload, 'AbCd1234');
-    const { data: originalCiphertext } = await incoming.getPasteResponse.json() as { data: string };
+    const { data: originalCiphertext } = (await incoming.getPasteResponse.json()) as {
+      data: string;
+    };
     const service = installPasteService({ AbCd1234: originalCiphertext });
     const capture: HarnessCapture = { result: null, controls: null };
     const modal: ModalOptions = {};
     await mountHarness(0, capture, modal);
     await waitFor(() => capture.result?.isLoadingShared === false);
-    await waitForSharedPayload(() => capture.result?.shareUrl, (payload) => payload.p === originalPayload.p);
+    await waitForSharedPayload(
+      () => capture.result?.shareUrl,
+      (payload) => payload.p === originalPayload.p,
+    );
 
     expect(displayedShortUrl()).toBe(incoming.incomingUrl);
     expect(service.uploads).toEqual([]);
@@ -264,16 +291,21 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     }
     await act(async () => {
       capture.controls!.setMarkdown(editedMarkdown);
-      capture.controls!.setAnnotations((current) => current.map((annotation) => ({
-        ...annotation,
-        text: 'Updated feedback',
-      })));
+      capture.controls!.setAnnotations((current) =>
+        current.map((annotation) => ({
+          ...annotation,
+          text: 'Updated feedback',
+        })),
+      );
     });
     expect(displayedShortUrl()).toBe('');
-    await waitForSharedPayload(() => capture.result?.shareUrl, (payload) => payload.p === editedMarkdown);
+    await waitForSharedPayload(
+      () => capture.result?.shareUrl,
+      (payload) => payload.p === editedMarkdown,
+    );
     const fullUrl = host!.querySelector('textarea')!.value;
     expect(fullUrl.length).toBeLessThan(2048);
-    expectEditedDocument(await decompress(new URL(fullUrl).hash.slice(1)) as SharePayload);
+    expectEditedDocument((await decompress(new URL(fullUrl).hash.slice(1))) as SharePayload);
     expect(createShortLinkButton()).toBeDefined();
     expect(service.uploads).toEqual([]);
 
@@ -292,10 +324,14 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     const newCiphertext = service.pastes.get('Local001')!;
     expect(newCiphertext).not.toBe(originalCiphertext);
     const newKey = new URLSearchParams(newUrl.hash.slice(1)).get('key')!;
-    expectEditedDocument(await decompress(await decrypt(newCiphertext, newKey)) as SharePayload);
+    expectEditedDocument((await decompress(await decrypt(newCiphertext, newKey))) as SharePayload);
 
-    const originalKey = new URLSearchParams(new URL(incoming.incomingUrl).hash.slice(1)).get('key')!;
-    expect(await loadFromPasteId('AbCd1234', 'https://paste.example.test', originalKey)).toEqual(originalPayload);
+    const originalKey = new URLSearchParams(new URL(incoming.incomingUrl).hash.slice(1)).get(
+      'key',
+    )!;
+    expect(await loadFromPasteId('AbCd1234', 'https://paste.example.test', originalKey)).toEqual(
+      originalPayload,
+    );
     expect(service.pastes.get('AbCd1234')).toBe(originalCiphertext);
     expect(service.rejectedMutations).toEqual([]);
     expect(service.uploads).toHaveLength(1);
@@ -306,17 +342,24 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     const capture: HarnessCapture = { result: null, controls: null };
     const modal: ModalOptions = {};
     await mountHarness(0, capture, modal);
-    await waitFor(() => capture.result?.isLoadingShared === false && Boolean(capture.result?.shareUrl));
+    await waitFor(
+      () => capture.result?.isLoadingShared === false && Boolean(capture.result?.shareUrl),
+    );
     const emptyPlanUrl = capture.result!.shareUrl;
     await act(async () => {
       capture.controls!.setMarkdown('# Fresh small plan');
     });
-    await waitFor(() => Boolean(capture.result?.shareUrl) && capture.result?.shareUrl !== emptyPlanUrl);
+    await waitFor(
+      () => Boolean(capture.result?.shareUrl) && capture.result?.shareUrl !== emptyPlanUrl,
+    );
     expect(capture.result?.isSharedSession).toBe(false);
     expect(displayedShortUrl()).toBe('');
     const fullUrl = host!.querySelector('textarea')!.value;
     expect(fullUrl.length).toBeLessThan(2048);
-    expect(await decompress(new URL(fullUrl).hash.slice(1))).toEqual({ p: '# Fresh small plan', a: [] });
+    expect(await decompress(new URL(fullUrl).hash.slice(1))).toEqual({
+      p: '# Fresh small plan',
+      a: [],
+    });
     expect(createShortLinkButton()).toBeDefined();
     await act(async () => {
       renderHarness(0, capture, modal);
@@ -330,8 +373,9 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     expect(service.uploads).toHaveLength(1);
     const url = new URL(displayedShortUrl());
     const key = new URLSearchParams(url.hash.slice(1)).get('key')!;
-    expect(await loadFromPasteId(url.pathname.split('/').pop()!, 'https://paste.example.test', key))
-      .toEqual({ p: '# Fresh small plan', a: [] });
+    expect(
+      await loadFromPasteId(url.pathname.split('/').pop()!, 'https://paste.example.test', key),
+    ).toEqual({ p: '# Fresh small plan', a: [] });
     expect(service.rejectedMutations).toEqual([]);
   });
 
@@ -339,12 +383,16 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     const service = installPasteService();
     const capture: HarnessCapture = { result: null, controls: null };
     await mountHarness(0, capture, { sharingEnabled: false });
-    await waitFor(() => capture.result?.isLoadingShared === false && Boolean(capture.result?.shareUrl));
+    await waitFor(
+      () => capture.result?.isLoadingShared === false && Boolean(capture.result?.shareUrl),
+    );
     const emptyPlanUrl = capture.result!.shareUrl;
     await act(async () => {
       capture.controls!.setMarkdown('# Private plan');
     });
-    await waitFor(() => Boolean(capture.result?.shareUrl) && capture.result?.shareUrl !== emptyPlanUrl);
+    await waitFor(
+      () => Boolean(capture.result?.shareUrl) && capture.result?.shareUrl !== emptyPlanUrl,
+    );
     expect(createShortLinkButton()).toBeUndefined();
 
     await act(async () => {
@@ -352,7 +400,10 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     });
     // Full URL sharing still works on a surface that has no paste-generation callback.
     const fullUrl = host!.querySelector('textarea')!.value;
-    expect(await decompress(new URL(fullUrl).hash.slice(1))).toEqual({ p: '# Private plan', a: [] });
+    expect(await decompress(new URL(fullUrl).hash.slice(1))).toEqual({
+      p: '# Private plan',
+      a: [],
+    });
     expect(createShortLinkButton()).toBeUndefined();
     expect(service.uploads).toEqual([]);
     expect(service.rejectedMutations).toEqual([]);
@@ -369,7 +420,9 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     // SAFETY: This boundary fake implements the fetch calls exercised by useSharing and returns real Response values.
     globalThis.fetch = (async (input, init) => {
       const url = String(input);
-      if (url.endsWith('/api/paste/AbCd1234')) return incoming.getPasteResponse.clone();
+      if (url.endsWith('/api/paste/AbCd1234')) {
+        return incoming.getPasteResponse.clone();
+      }
       if (url.endsWith('/api/paste') && init?.method === 'POST') {
         postCount += 1;
         return Response.json({ id: `Local00${postCount}` }, { status: 201 });
@@ -393,16 +446,19 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     const hydratedShareUrl = capture.result?.shareUrl ?? '';
 
     await act(async () => {
-      capture.controls?.setAnnotations((current) => [...current, {
-        id: 'teammate-annotation',
-        blockId: 'block-1',
-        startOffset: 0,
-        endOffset: 8,
-        type: AnnotationType.COMMENT,
-        originalText: 'Original',
-        text: 'Teammate feedback',
-        createdA: 2,
-      }]);
+      capture.controls?.setAnnotations((current) => [
+        ...current,
+        {
+          id: 'teammate-annotation',
+          blockId: 'block-1',
+          startOffset: 0,
+          endOffset: 8,
+          type: AnnotationType.COMMENT,
+          originalText: 'Original',
+          text: 'Teammate feedback',
+          createdA: 2,
+        },
+      ]);
     });
     expect(capture.result?.shortShareUrl).toBe('');
     expect(postCount).toBe(0);
@@ -415,7 +471,7 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
 
     let firstLocalUrl: string | null = null;
     await act(async () => {
-      firstLocalUrl = await capture.result?.generateShortUrl() ?? null;
+      firstLocalUrl = (await capture.result?.generateShortUrl()) ?? null;
     });
     expect(firstLocalUrl).toContain('/p/Local001#key=');
     expect(capture.result?.shortShareUrl).toBe(firstLocalUrl);
@@ -427,10 +483,13 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     expect(capture.result?.shortShareUrl).toBe(firstLocalUrl);
 
     await act(async () => {
-      capture.controls?.setAttachments((current) => [...current, {
-        path: 'data:image/png;base64,bmV3',
-        name: 'new.png',
-      }]);
+      capture.controls?.setAttachments((current) => [
+        ...current,
+        {
+          path: 'data:image/png;base64,bmV3',
+          name: 'new.png',
+        },
+      ]);
     });
     expect(capture.result?.shortShareUrl).toBe('');
     expect(postCount).toBe(1);
@@ -474,7 +533,7 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
 
     let initialShortUrl: string | null = null;
     await act(async () => {
-      initialShortUrl = await capture.result?.generateShortUrl() ?? null;
+      initialShortUrl = (await capture.result?.generateShortUrl()) ?? null;
     });
     expect(initialShortUrl).toContain('/p/LocalSuccess#key=');
     expect(capture.result?.shortShareUrl).toBe(initialShortUrl);
@@ -510,7 +569,9 @@ describe.if(hasDom)('useSharing short URL lifecycle', () => {
     const incoming = await installIncomingPaste(payload, 'Html1234');
     // SAFETY: This boundary fake implements the single paste fetch exercised by the hydrated HTML share.
     globalThis.fetch = (async (input) => {
-      if (String(input).endsWith('/api/paste/Html1234')) return incoming.getPasteResponse.clone();
+      if (String(input).endsWith('/api/paste/Html1234')) {
+        return incoming.getPasteResponse.clone();
+      }
       return Response.json({ error: 'Unexpected request' }, { status: 500 });
     }) as typeof fetch;
 

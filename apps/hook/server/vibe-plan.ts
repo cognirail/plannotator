@@ -19,22 +19,18 @@
  *   $VIBE_HOME env var → ~/.vibe (default), then appends /plans.
  */
 
-import {
-  readFileSync,
-  readdirSync,
-  statSync,
-  existsSync,
-  realpathSync,
-} from "node:fs";
-import { join, dirname, resolve, sep } from "node:path";
-import { homedir } from "node:os";
+import { readFileSync, readdirSync, statSync, existsSync, realpathSync } from 'node:fs';
+import { join, dirname, resolve, sep } from 'node:path';
+import { homedir } from 'node:os';
 
 /** Freshness window for the mtime fallback: a plan older than this is treated
  * as stale (the session's write likely failed) and the gate fails open. */
 export const PLAN_FRESHNESS_MS = 10 * 60 * 1000;
 
 function expandTilde(p: string): string {
-  if (p.startsWith("~")) return join(homedir(), p.slice(1));
+  if (p.startsWith('~')) {
+    return join(homedir(), p.slice(1));
+  }
   return p;
 }
 
@@ -44,8 +40,8 @@ export function resolveVibePlansDir(vibeHomeOverride?: string): string {
     ? expandTilde(vibeHomeOverride)
     : process.env.VIBE_HOME
       ? expandTilde(process.env.VIBE_HOME)
-      : join(homedir(), ".vibe");
-  return join(vibeHome, "plans");
+      : join(homedir(), '.vibe');
+  return join(vibeHome, 'plans');
 }
 
 /**
@@ -64,7 +60,9 @@ function canonicalDir(dir: string): string {
 }
 
 function isInsidePlansDir(filePath: string, plansDir: string): boolean {
-  if (!filePath.endsWith(".md")) return false;
+  if (!filePath.endsWith('.md')) {
+    return false;
+  }
   return canonicalDir(dirname(filePath)) === canonicalDir(plansDir);
 }
 
@@ -88,30 +86,44 @@ export function findVibePlanInTranscript(
   const plansDir = resolveVibePlansDir(opts?.vibeHome);
   let lines: string[];
   try {
-    lines = readFileSync(transcriptPath, "utf-8").split("\n");
+    lines = readFileSync(transcriptPath, 'utf-8').split('\n');
   } catch {
     return null;
   }
 
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = lines[i].trim();
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     let entry: any;
     try {
       entry = JSON.parse(line);
     } catch {
       continue;
     }
-    if (entry?.role !== "tool") continue;
+    if (entry?.role !== 'tool') {
+      continue;
+    }
     const output = entry?.tool_result?.output;
-    if (!output || typeof output !== "object") continue;
+    if (!output || typeof output !== 'object') {
+      continue;
+    }
     const target: string | undefined =
-      typeof output.file_path === "string" ? output.file_path :
-      typeof output.file === "string" ? output.file :
-      undefined;
-    if (!target) continue;
-    if (!isInsidePlansDir(target, plansDir)) continue;
-    if (!existsSync(target)) continue;
+      typeof output.file_path === 'string'
+        ? output.file_path
+        : typeof output.file === 'string'
+          ? output.file
+          : undefined;
+    if (!target) {
+      continue;
+    }
+    if (!isInsidePlansDir(target, plansDir)) {
+      continue;
+    }
+    if (!existsSync(target)) {
+      continue;
+    }
     return target;
   }
   return null;
@@ -125,11 +137,14 @@ export function findVibePlanInTranscript(
  * plan mode simultaneously could race. The transcript-pinned resolver above
  * is the primary path; this is its fallback.
  */
-export function findNewestVibePlan(
-  opts?: { vibeHome?: string; now?: number },
-): { path: string; content: string; mtimeMs: number } | null {
+export function findNewestVibePlan(opts?: {
+  vibeHome?: string;
+  now?: number;
+}): { path: string; content: string; mtimeMs: number } | null {
   const plansDir = resolveVibePlansDir(opts?.vibeHome);
-  if (!existsSync(plansDir)) return null;
+  if (!existsSync(plansDir)) {
+    return null;
+  }
 
   let entries: string[];
   try {
@@ -138,8 +153,10 @@ export function findNewestVibePlan(
     return null;
   }
 
-  const mdFiles = entries.filter((f) => f.endsWith(".md"));
-  if (mdFiles.length === 0) return null;
+  const mdFiles = entries.filter((f) => f.endsWith('.md'));
+  if (mdFiles.length === 0) {
+    return null;
+  }
 
   let newestFile: string | null = null;
   let newestMtime = -1;
@@ -155,7 +172,9 @@ export function findNewestVibePlan(
     }
   }
 
-  if (!newestFile) return null;
+  if (!newestFile) {
+    return null;
+  }
   const planPath = join(plansDir, newestFile);
   if ((opts?.now ?? Date.now()) - newestMtime > PLAN_FRESHNESS_MS) {
     // Stale: the plan predates the freshness window, so the current session's
@@ -164,7 +183,7 @@ export function findNewestVibePlan(
   }
 
   try {
-    return { path: planPath, content: readFileSync(planPath, "utf-8"), mtimeMs: newestMtime };
+    return { path: planPath, content: readFileSync(planPath, 'utf-8'), mtimeMs: newestMtime };
   } catch {
     return null;
   }
@@ -178,14 +197,16 @@ export function findNewestVibePlan(
  * (no transcript, no pinned write, no fresh plan) returns null so the gate
  * fails open.
  */
-export function resolveLatestVibePlan(
-  opts?: { vibeHome?: string; transcriptPath?: string; now?: number },
-): string | null {
+export function resolveLatestVibePlan(opts?: {
+  vibeHome?: string;
+  transcriptPath?: string;
+  now?: number;
+}): string | null {
   if (opts?.transcriptPath) {
     const pinned = findVibePlanInTranscript(opts.transcriptPath, opts);
     if (pinned) {
       try {
-        return readFileSync(pinned, "utf-8");
+        return readFileSync(pinned, 'utf-8');
       } catch {
         // fall through to the mtime fallback
       }

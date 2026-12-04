@@ -13,9 +13,7 @@ export function formatArtifactTimestamp(seconds: number): string {
   const minutes = Math.floor((total % 3600) / 60);
   const secs = total % 60;
   const two = (value: number): string => String(value).padStart(2, '0');
-  return hours > 0
-    ? `${hours}:${two(minutes)}:${two(secs)}`
-    : `${minutes}:${two(secs)}`;
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(secs)}` : `${minutes}:${two(secs)}`;
 }
 
 /** Describe an artifact annotation anchor for review output and note chrome. */
@@ -48,7 +46,9 @@ export function documentAnchorFromAnnotation(annotation: Annotation): ArtifactAn
 /** Project comment-backed artifact notes into the shared document highlighter shape. */
 export function commentAnnotationAsDocument(annotation: CommentAnnotation): Annotation | null {
   const anchor = annotation.artifact?.anchor;
-  if (anchor?.kind !== 'document') return null;
+  if (anchor?.kind !== 'document') {
+    return null;
+  }
   return {
     id: annotation.id,
     blockId: anchor.blockId,

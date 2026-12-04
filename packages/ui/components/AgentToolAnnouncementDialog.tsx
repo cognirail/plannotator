@@ -79,36 +79,48 @@ export function AgentToolAnnouncementDialog({
 
   // Never closed mid-save: the outcome has to be shown.
   const dismiss = useCallback(() => {
-    if (saveRef.current.kind === 'saving') return;
+    if (saveRef.current.kind === 'saving') {
+      return;
+    }
     onDismissRef.current();
   }, []);
 
   const turnOn = useCallback(async () => {
-    if (saveRef.current.kind === 'saving' || saveRef.current.kind === 'saved') return;
+    if (saveRef.current.kind === 'saving' || saveRef.current.kind === 'saved') {
+      return;
+    }
     setSave({ kind: 'saving' });
     try {
       await onTurnOn();
-      if (mountedRef.current) setSave({ kind: 'saved' });
+      if (mountedRef.current) {
+        setSave({ kind: 'saved' });
+      }
     } catch (error) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) {
+        return;
+      }
       setSave({
         kind: 'failed',
-        message: error instanceof Error && error.message ? error.message : 'Could not save the setting.',
+        message:
+          error instanceof Error && error.message ? error.message : 'Could not save the setting.',
       });
     }
   }, [onTurnOn]);
 
   // Focus follows the outcome: Done once saved.
   useEffect(() => {
-    if (save.kind === 'saved') doneRef.current?.focus();
+    if (save.kind === 'saved') {
+      doneRef.current?.focus();
+    }
   }, [save.kind]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      return;
+    }
 
-    previousFocusRef.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // The decline button takes focus, so a stray Enter or Space never changes a setting.
     notNowRef.current?.focus();
 
@@ -127,14 +139,19 @@ export function AgentToolAnnouncementDialog({
         event.stopPropagation();
         return;
       }
-      if (event.key !== 'Tab') return;
+      if (event.key !== 'Tab') {
+        return;
+      }
 
       const dialog = document.querySelector<HTMLElement>('[data-agent-tool-announcement-dialog]');
       const focusable = Array.from(
-        dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')
-          ?? [],
+        dialog?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
       ).filter((element) => element.getAttribute('tabindex') !== '-1');
-      if (focusable.length === 0) return;
+      if (focusable.length === 0) {
+        return;
+      }
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -155,100 +172,108 @@ export function AgentToolAnnouncementDialog({
     };
   }, [isOpen, dismiss]);
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   const saving = save.kind === 'saving';
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-background/90 p-4 backdrop-blur-sm"
+      className='fixed inset-0 z-[100] flex items-center justify-center bg-background/90 p-4 backdrop-blur-sm'
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) dismiss();
-      }}
-    >
+        if (event.target === event.currentTarget) {
+          dismiss();
+        }
+      }}>
       <div
         data-agent-tool-announcement-dialog
         data-agent-tool-host={host}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="agent-tool-announcement-title"
-        aria-describedby="agent-tool-announcement-description"
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
-      >
+        role='dialog'
+        aria-modal='true'
+        aria-labelledby='agent-tool-announcement-title'
+        aria-describedby='agent-tool-announcement-description'
+        className='flex max-h-[calc(100dvh-2rem)] w-full max-w-lg min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl'>
         <style>{DIALOG_LAYOUT_CSS}</style>
-        <div className="pn-ato-graphic shrink-0 border-b border-border px-4 py-3" aria-hidden="true">
+        <div
+          className='pn-ato-graphic shrink-0 border-b border-border px-4 py-3'
+          aria-hidden='true'>
           <RoundTripGraphic agent={agent} />
         </div>
-        <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
-          <h2 id="agent-tool-announcement-title" className="text-balance text-xl font-semibold tracking-tight sm:text-2xl">
+        <div className='min-h-0 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6'>
+          <h2
+            id='agent-tool-announcement-title'
+            className='text-balance text-xl font-semibold tracking-tight sm:text-2xl'>
             Do you use Plannotator as a skill?
           </h2>
-          <div id="agent-tool-announcement-description">
-            <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
-              Like asking {agent} to &ldquo;use Plannotator to show me the HTML plan&rdquo; or &ldquo;open a
-              Plannotator code review&rdquo;.
+          <div id='agent-tool-announcement-description'>
+            <p className='mt-2 text-pretty text-sm leading-relaxed text-muted-foreground'>
+              Like asking {agent} to &ldquo;use Plannotator to show me the HTML plan&rdquo; or
+              &ldquo;open a Plannotator code review&rdquo;.
             </p>
-            <p className="mt-3 text-pretty text-sm leading-relaxed text-foreground">
-              If so, turn on the Plannotator tool. Those requests then open right away while {agent} keeps
-              working, and your feedback comes back as a message.
+            <p className='mt-3 text-pretty text-sm leading-relaxed text-foreground'>
+              If so, turn on the Plannotator tool. Those requests then open right away while {agent}{' '}
+              keeps working, and your feedback comes back as a message.
             </p>
           </div>
-          <p className="mt-3 text-pretty text-xs leading-relaxed text-muted-foreground" data-agent-tool-cost>
-            Adds about 800 tokens to each request.{save.kind === 'saved' ? '' : ` ${startsLine(host)}`}
+          <p
+            className='mt-3 text-pretty text-xs leading-relaxed text-muted-foreground'
+            data-agent-tool-cost>
+            Adds about 800 tokens to each request.
+            {save.kind === 'saved' ? '' : ` ${startsLine(host)}`}
           </p>
 
-          <div className="mt-5 flex flex-col gap-3">
+          <div className='mt-5 flex flex-col gap-3'>
             {save.kind === 'saved' ? (
               <p
-                role="status"
-                data-agent-tool-status="saved"
-                className="inline-flex min-w-0 items-center gap-2 text-sm text-foreground"
-              >
-                <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
+                role='status'
+                data-agent-tool-status='saved'
+                className='inline-flex min-w-0 items-center gap-2 text-sm text-foreground'>
+                <span className='size-2 shrink-0 rounded-full bg-success' aria-hidden='true' />
                 Turned on. {startsLine(host)}
               </p>
             ) : save.kind === 'failed' ? (
               <p
-                role="alert"
-                data-agent-tool-status="failed"
-                className="inline-flex min-w-0 items-center gap-2 text-sm text-destructive"
-              >
-                <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
+                role='alert'
+                data-agent-tool-status='failed'
+                className='inline-flex min-w-0 items-center gap-2 text-sm text-destructive'>
+                <span className='size-2 shrink-0 rounded-full bg-destructive' aria-hidden='true' />
                 {save.message}
               </p>
             ) : null}
 
             {/* Stacks full-width below sm (secondary first, so focus order matches reading order); one row from sm. */}
-            <div className="pn-ato-actions">
+            <div className='pn-ato-actions'>
               {save.kind === 'saved' ? (
                 <button
                   ref={doneRef}
-                  type="button"
+                  type='button'
                   onClick={() => onDismissRef.current()}
-                  className={`${PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}
-                >
+                  className={`${PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}>
                   Done
                 </button>
               ) : (
                 <>
                   <button
                     ref={notNowRef}
-                    type="button"
+                    type='button'
                     onClick={dismiss}
                     disabled={saving}
                     data-agent-tool-not-now
-                    className={`${SECONDARY_BUTTON_CLASS} w-full justify-center text-balance py-1.5 text-center sm:w-auto`}
-                  >
+                    className={`${SECONDARY_BUTTON_CLASS} w-full justify-center text-balance py-1.5 text-center sm:w-auto`}>
                     No, I&rsquo;ll just use slash commands
                   </button>
                   <button
-                    type="button"
+                    type='button'
                     onClick={() => void turnOn()}
                     disabled={saving}
                     aria-busy={saving}
                     data-agent-tool-turn-on
-                    className={`${PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}
-                  >
-                    {saving ? 'Turning on…' : save.kind === 'failed' ? 'Try again' : 'Yes, turn it on'}
+                    className={`${PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}>
+                    {saving
+                      ? 'Turning on…'
+                      : save.kind === 'failed'
+                        ? 'Try again'
+                        : 'Yes, turn it on'}
                   </button>
                 </>
               )}
@@ -281,7 +306,9 @@ const DIALOG_LAYOUT_CSS = `
 
 /** When the change applies on each host; part of the small print and the saved status. */
 function startsLine(host: AgentToolOfferHost): string {
-  return host === 'opencode' ? 'Starts the next time OpenCode starts.' : 'Starts with your next Pi session.';
+  return host === 'opencode'
+    ? 'Starts the next time OpenCode starts.'
+    : 'Starts with your next Pi session.';
 }
 
 /*
@@ -307,41 +334,179 @@ const ROUND_TRIP_MOTION_CSS = `
 
 function RoundTripGraphic({ agent }: { agent: string }) {
   return (
-    <svg viewBox="0 0 480 176" className="mx-auto block h-auto w-full font-sans" style={{ maxWidth: 460 }} focusable="false">
+    <svg
+      viewBox='0 0 480 176'
+      className='mx-auto block h-auto w-full font-sans'
+      style={{ maxWidth: 460 }}
+      focusable='false'>
       <style>{ROUND_TRIP_MOTION_CSS}</style>
 
       {/* The agent: a terminal tile */}
-      <g transform="translate(92 52)">
-        <rect x="0.75" y="0.75" width="54.5" height="54.5" rx="12" style={{ fill: 'var(--card)', stroke: 'var(--border)' }} strokeWidth="1.5" />
-        <path d="M17 21 L25 28 L17 35" style={{ fill: 'none', stroke: 'var(--primary)' }} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        <rect x="29" y="33" width="11" height="3" rx="1.5" style={{ fill: 'var(--primary)' }} />
+      <g transform='translate(92 52)'>
+        <rect
+          x='0.75'
+          y='0.75'
+          width='54.5'
+          height='54.5'
+          rx='12'
+          style={{ fill: 'var(--card)', stroke: 'var(--border)' }}
+          strokeWidth='1.5'
+        />
+        <path
+          d='M17 21 L25 28 L17 35'
+          style={{ fill: 'none', stroke: 'var(--primary)' }}
+          strokeWidth='3'
+          strokeLinecap='round'
+          strokeLinejoin='round'
+        />
+        <rect x='29' y='33' width='11' height='3' rx='1.5' style={{ fill: 'var(--primary)' }} />
       </g>
-      <text x={120} y={140} textAnchor="middle" fontSize="13" fontWeight="600" style={{ fill: 'var(--foreground)' }}>
-        {agent} <tspan fontWeight="400" style={{ fill: 'var(--muted-foreground)' }}>keeps working</tspan>
+      <text
+        x={120}
+        y={140}
+        textAnchor='middle'
+        fontSize='13'
+        fontWeight='600'
+        style={{ fill: 'var(--foreground)' }}>
+        {agent}{' '}
+        <tspan fontWeight='400' style={{ fill: 'var(--muted-foreground)' }}>
+          keeps working
+        </tspan>
       </text>
 
       {/* Plannotator: a document with one highlighted, commented line */}
-      <g transform="translate(318 38)">
-        <rect x="0.75" y="0.75" width="66.5" height="82.5" rx="10" style={{ fill: 'var(--card)', stroke: 'var(--border)' }} strokeWidth="1.5" />
-        <rect x="12" y="15" width="30.8" height="4" rx="2" style={{ fill: 'var(--foreground)' }} fillOpacity="0.55" />
-        <rect x="12" y="29" width="44" height="3" rx="1.5" style={{ fill: 'var(--muted-foreground)' }} fillOpacity="0.45" />
-        <rect x="9" y="38" width="50" height="11" rx="3" style={{ fill: 'var(--accent)' }} fillOpacity="0.28" />
-        <rect x="12" y="42" width="36.1" height="3" rx="1.5" style={{ fill: 'var(--foreground)' }} fillOpacity="0.6" />
-        <rect x="12" y="56" width="39.6" height="3" rx="1.5" style={{ fill: 'var(--muted-foreground)' }} fillOpacity="0.45" />
-        <rect x="12" y="66" width="24.2" height="3" rx="1.5" style={{ fill: 'var(--muted-foreground)' }} fillOpacity="0.45" />
-        <circle cx="64" cy="43" r="7" style={{ fill: 'var(--accent)', stroke: 'var(--card)' }} strokeWidth="2" />
+      <g transform='translate(318 38)'>
+        <rect
+          x='0.75'
+          y='0.75'
+          width='66.5'
+          height='82.5'
+          rx='10'
+          style={{ fill: 'var(--card)', stroke: 'var(--border)' }}
+          strokeWidth='1.5'
+        />
+        <rect
+          x='12'
+          y='15'
+          width='30.8'
+          height='4'
+          rx='2'
+          style={{ fill: 'var(--foreground)' }}
+          fillOpacity='0.55'
+        />
+        <rect
+          x='12'
+          y='29'
+          width='44'
+          height='3'
+          rx='1.5'
+          style={{ fill: 'var(--muted-foreground)' }}
+          fillOpacity='0.45'
+        />
+        <rect
+          x='9'
+          y='38'
+          width='50'
+          height='11'
+          rx='3'
+          style={{ fill: 'var(--accent)' }}
+          fillOpacity='0.28'
+        />
+        <rect
+          x='12'
+          y='42'
+          width='36.1'
+          height='3'
+          rx='1.5'
+          style={{ fill: 'var(--foreground)' }}
+          fillOpacity='0.6'
+        />
+        <rect
+          x='12'
+          y='56'
+          width='39.6'
+          height='3'
+          rx='1.5'
+          style={{ fill: 'var(--muted-foreground)' }}
+          fillOpacity='0.45'
+        />
+        <rect
+          x='12'
+          y='66'
+          width='24.2'
+          height='3'
+          rx='1.5'
+          style={{ fill: 'var(--muted-foreground)' }}
+          fillOpacity='0.45'
+        />
+        <circle
+          cx='64'
+          cy='43'
+          r='7'
+          style={{ fill: 'var(--accent)', stroke: 'var(--card)' }}
+          strokeWidth='2'
+        />
       </g>
-      <text x={352} y={140} textAnchor="middle" fontSize="13" fontWeight="600" style={{ fill: 'var(--foreground)' }}>Plannotator</text>
+      <text
+        x={352}
+        y={140}
+        textAnchor='middle'
+        fontSize='13'
+        fontWeight='600'
+        style={{ fill: 'var(--foreground)' }}>
+        Plannotator
+      </text>
 
       {/* opens right away */}
-      <path d="M152 64 Q 236 16 310 56" style={{ fill: 'none', stroke: 'var(--muted-foreground)' }} strokeWidth="1.75" strokeLinecap="round" />
-      <path d="M302.5 47.5 L311 56.5 L299 59" style={{ fill: 'none', stroke: 'var(--muted-foreground)' }} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-      <text x={232} y={28} textAnchor="middle" fontSize="12" style={{ fill: 'var(--muted-foreground)' }}>opens right away</text>
+      <path
+        d='M152 64 Q 236 16 310 56'
+        style={{ fill: 'none', stroke: 'var(--muted-foreground)' }}
+        strokeWidth='1.75'
+        strokeLinecap='round'
+      />
+      <path
+        d='M302.5 47.5 L311 56.5 L299 59'
+        style={{ fill: 'none', stroke: 'var(--muted-foreground)' }}
+        strokeWidth='1.75'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      />
+      <text
+        x={232}
+        y={28}
+        textAnchor='middle'
+        fontSize='12'
+        style={{ fill: 'var(--muted-foreground)' }}>
+        opens right away
+      </text>
 
       {/* your feedback comes back */}
-      <path d="M310 106 Q 236 150 152 98" pathLength={1} className="pn-ato-return" style={{ fill: 'none', stroke: 'var(--primary)' }} strokeWidth="2.25" strokeLinecap="round" />
-      <path d="M153 112 L151.5 98.5 L164.5 100" className="pn-ato-return-head" style={{ fill: 'none', stroke: 'var(--primary)' }} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
-      <text x={236} y={166} textAnchor="middle" fontSize="12" fontWeight="600" className="pn-ato-return-label" style={{ fill: 'var(--primary)' }}>your feedback, as a message</text>
+      <path
+        d='M310 106 Q 236 150 152 98'
+        pathLength={1}
+        className='pn-ato-return'
+        style={{ fill: 'none', stroke: 'var(--primary)' }}
+        strokeWidth='2.25'
+        strokeLinecap='round'
+      />
+      <path
+        d='M153 112 L151.5 98.5 L164.5 100'
+        className='pn-ato-return-head'
+        style={{ fill: 'none', stroke: 'var(--primary)' }}
+        strokeWidth='2.25'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      />
+      <text
+        x={236}
+        y={166}
+        textAnchor='middle'
+        fontSize='12'
+        fontWeight='600'
+        className='pn-ato-return-label'
+        style={{ fill: 'var(--primary)' }}>
+        your feedback, as a message
+      </text>
     </svg>
   );
 }

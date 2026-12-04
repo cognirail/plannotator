@@ -38,6 +38,9 @@ export function setFaceDrawing(face: string): AgentFaceSetDrawing | null {
   return sources.setFaceDrawing(face);
 }
 
-export function setArtStyle(look: AgentFaceSetLook | null, src: string | null): Record<string, string> {
+export function setArtStyle(
+  look: AgentFaceSetLook | null,
+  src: string | null,
+): Record<string, string> {
   return sources.setArtStyle(look, src);
 }

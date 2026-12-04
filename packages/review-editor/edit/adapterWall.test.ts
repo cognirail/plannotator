@@ -15,12 +15,19 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'vendor', 'legacy']);
 
 function* walk(dir: string): Generator<string> {
   for (const entry of readdirSync(dir)) {
-    if (SKIP_DIRS.has(entry)) continue;
+    if (SKIP_DIRS.has(entry)) {
+      continue;
+    }
     const full = join(dir, entry);
     const stat = statSync(full, { throwIfNoEntry: false });
-    if (!stat) continue;
-    if (stat.isDirectory()) yield* walk(full);
-    else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry)) yield full;
+    if (!stat) {
+      continue;
+    }
+    if (stat.isDirectory()) {
+      yield* walk(full);
+    } else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry)) {
+      yield full;
+    }
   }
 }
 
@@ -30,9 +37,13 @@ describe('pierre edit adapter wall', () => {
     for (const root of SCAN_ROOTS) {
       for (const file of walk(join(REPO_ROOT, root))) {
         const rel = relative(REPO_ROOT, file).replaceAll('\\', '/');
-        if (rel === ALLOWED || rel.endsWith('adapterWall.test.ts')) continue;
+        if (rel === ALLOWED || rel.endsWith('adapterWall.test.ts')) {
+          continue;
+        }
         const content = readFileSync(file, 'utf8');
-        if (content.includes('@pierre/diffs/edit')) offenders.push(rel);
+        if (content.includes('@pierre/diffs/edit')) {
+          offenders.push(rel);
+        }
       }
     }
     expect(offenders).toEqual([]);

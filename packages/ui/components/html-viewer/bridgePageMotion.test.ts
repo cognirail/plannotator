@@ -19,13 +19,18 @@ import { BRIDGE_SCRIPT } from './bridge-script';
 
 function extractFunction(name: string): string {
   const start = BRIDGE_SCRIPT.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error(`bridge no longer defines ${name}`);
+  if (start < 0) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   let depth = 0;
   for (let i = BRIDGE_SCRIPT.indexOf('{', start); i < BRIDGE_SCRIPT.length; i += 1) {
-    if (BRIDGE_SCRIPT[i] === '{') depth += 1;
-    else if (BRIDGE_SCRIPT[i] === '}') {
+    if (BRIDGE_SCRIPT[i] === '{') {
+      depth += 1;
+    } else if (BRIDGE_SCRIPT[i] === '}') {
       depth -= 1;
-      if (depth === 0) return BRIDGE_SCRIPT.slice(start, i + 1);
+      if (depth === 0) {
+        return BRIDGE_SCRIPT.slice(start, i + 1);
+      }
     }
   }
   throw new Error(`unbalanced braces around ${name}`);
@@ -83,7 +88,9 @@ function bridge(options: { live?: boolean; ask?: Asked | null } = {}) {
     (msg: Record<string, unknown>) => posted.push(msg),
   ) as Api;
   const ask = options.ask === undefined ? { scrollUp: true, tap: true } : options.ask;
-  if (ask) api.setPageReports(ask);
+  if (ask) {
+    api.setPageReports(ask);
+  }
   /** The page scrolls to `top` (the document's scroll event targets the document, not an element). */
   const scrollPage = (top: number) => {
     page.scrollTop = top;
@@ -92,7 +99,8 @@ function bridge(options: { live?: boolean; ask?: Asked | null } = {}) {
   return { ...api, posted, listened, clock, page, scrollPage };
 }
 
-const ups = (posted: Record<string, unknown>[]) => posted.filter((m) => m.type === 'plannotator-bridge-page-scroll-up').length;
+const ups = (posted: Record<string, unknown>[]) =>
+  posted.filter((m) => m.type === 'plannotator-bridge-page-scroll-up').length;
 
 describe('page-scroll-up', () => {
   test('a scroll down, or a jiggle up, posts nothing; 16 px up posts once', () => {
@@ -221,7 +229,9 @@ describe('opt-in', () => {
 
   test('each report posts only when asked for, and a repeated ask adds no second listener', () => {
     const b = bridge({ ask: { contentWidth: true } });
-    expect(b.posted).toEqual([{ type: 'plannotator-bridge-content-width', width: 1180, viewport: 390 }]);
+    expect(b.posted).toEqual([
+      { type: 'plannotator-bridge-content-width', width: 1180, viewport: 390 },
+    ]);
     expect(b.listened.sort()).toEqual(['load', 'resize']);
     b.noteTapStart({ clientX: 100, clientY: 30 });
     b.noteTapEnd({ clientX: 100, clientY: 30 });
@@ -229,7 +239,14 @@ describe('opt-in', () => {
 
     b.setPageReports({ contentWidth: true, tap: true, scale: 0.3 });
     b.setPageReports({ contentWidth: true, tap: true, scale: 1 });
-    expect(b.listened.sort()).toEqual(['load', 'pointercancel', 'pointerdown', 'pointerup', 'resize', 'scroll']);
+    expect(b.listened.sort()).toEqual([
+      'load',
+      'pointercancel',
+      'pointerdown',
+      'pointerup',
+      'resize',
+      'scroll',
+    ]);
     // A fresh ask hears the width again, even unchanged.
     expect(b.posted.filter((m) => m.type === 'plannotator-bridge-content-width').length).toBe(3);
     b.noteTapStart({ clientX: 100, clientY: 30 });

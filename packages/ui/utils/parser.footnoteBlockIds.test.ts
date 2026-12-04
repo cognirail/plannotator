@@ -19,8 +19,18 @@ import { findQuestionBlocks } from '@plannotator/core/question-block';
 import { parseMarkdownToBlocks } from './parser';
 import { FOOTNOTE_DEF_RE, indexFootnotes } from './footnotes';
 
-interface BaseBlock { id: string; type: string; content: string; startLine: number }
-const fixture = JSON.parse(readFileSync(join(import.meta.dir, '../../../tests/test-fixtures/footnote-block-ids.json'), 'utf8')) as {
+interface BaseBlock {
+  id: string;
+  type: string;
+  content: string;
+  startLine: number;
+}
+const fixture = JSON.parse(
+  readFileSync(
+    join(import.meta.dir, '../../../tests/test-fixtures/footnote-block-ids.json'),
+    'utf8',
+  ),
+) as {
   docs: { name: string; markdown: string; base: BaseBlock[] }[];
 };
 
@@ -30,15 +40,21 @@ describe('every block that is not a note keeps the id the parser gave it before 
       const blocks = parseMarkdownToBlocks(doc.markdown);
       const base = new Map(doc.base.map((b) => [b.id, b]));
       const notes = blocks.filter((b) => b.footnoteLabel !== undefined);
-      const noteLines = notes.map((n) => [n.startLine, n.startLine + n.content.split('\n').length - 1]);
+      const noteLines = notes.map((n) => [
+        n.startLine,
+        n.startLine + n.content.split('\n').length - 1,
+      ]);
 
       for (const block of blocks) {
         if (block.footnoteLabel !== undefined) {
           // A note takes the id of the paragraph it starts, or one derived from
           // the block before it, which takes no number from the count.
           const same = base.get(block.id);
-          if (same) expect(same.startLine).toBe(block.startLine);
-          else expect(block.id).toMatch(/^block-\d+-fn\d+$/);
+          if (same) {
+            expect(same.startLine).toBe(block.startLine);
+          } else {
+            expect(block.id).toMatch(/^block-\d+-fn\d+$/);
+          }
           continue;
         }
         const same = base.get(block.id);
@@ -63,8 +79,13 @@ describe('every block that is not a note keeps the id the parser gave it before 
       // An old block that is gone lay inside a note's lines (an indented paragraph the note now holds).
       const ids = new Set(blocks.map((b) => b.id));
       for (const old of doc.base) {
-        if (ids.has(old.id)) continue;
-        expect(noteLines.some(([from, to]) => old.startLine >= from && old.startLine <= to), `${old.id} "${old.content}"`).toBe(true);
+        if (ids.has(old.id)) {
+          continue;
+        }
+        expect(
+          noteLines.some(([from, to]) => old.startLine >= from && old.startLine <= to),
+          `${old.id} "${old.content}"`,
+        ).toBe(true);
       }
       // Ids stay unique.
       expect(ids.size).toBe(blocks.length);
@@ -76,26 +97,39 @@ describe('every block that is not a note keeps the id the parser gave it before 
     const blocks = parseMarkdownToBlocks(doc.markdown);
     const taskB = blocks.find((b) => b.content === 'Task B')!;
     expect(taskB.id).toBe(doc.base.find((b) => b.content === 'Task B')!.id);
-    expect(blocks.filter((b) => b.footnoteLabel).map((b) => b.id)).toEqual(['block-0-fn1', 'block-0-fn2']);
+    expect(blocks.filter((b) => b.footnoteLabel).map((b) => b.id)).toEqual([
+      'block-0-fn1',
+      'block-0-fn2',
+    ]);
   });
 });
 
-test('two blocks starting on one line (display math closing mid-line) keep main\'s ids', () => {
+test("two blocks starting on one line (display math closing mid-line) keep main's ids", () => {
   const doc = fixture.docs.find((d) => d.name === 'display math closing mid-line, then text')!;
   expect(parseMarkdownToBlocks(doc.markdown).map((b) => b.id)).toEqual(doc.base.map((b) => b.id));
 });
 
 describe('a [^x]: line nobody cites, under a cited note, stays where it is written', () => {
   for (const [name, inPlace, note] of [
-    ['an uncited definition line under a cited one, under a line', ['Sources:', '[^2]: RFC 9111', 'Task', 'Cites [^1].'], '[^1]: RFC 9110'],
-    ['an uncited definition line right after a note', ['Cite[^1].', '[^2]: Nobody cites this.', 'Task'], '[^1]: Cited note.'],
+    [
+      'an uncited definition line under a cited one, under a line',
+      ['Sources:', '[^2]: RFC 9111', 'Task', 'Cites [^1].'],
+      '[^1]: RFC 9110',
+    ],
+    [
+      'an uncited definition line right after a note',
+      ['Cite[^1].', '[^2]: Nobody cites this.', 'Task'],
+      '[^1]: Cited note.',
+    ],
   ] as const) {
     test(name, () => {
       const doc = fixture.docs.find((d) => d.name === name)!;
       const blocks = parseMarkdownToBlocks(doc.markdown);
       // Only the cited note goes to the notes list; the uncited line is not
       // folded into it (it would move to the end of the document, marker and all).
-      expect(blocks.filter((b) => b.footnoteLabel !== undefined).map((b) => b.content)).toEqual([note]);
+      expect(blocks.filter((b) => b.footnoteLabel !== undefined).map((b) => b.content)).toEqual([
+        note,
+      ]);
       const body = indexFootnotes(blocks)!.bodyBlocks;
       expect(body.map((b) => b.content)).toEqual([...inPlace]);
       // In the order it is written.
@@ -105,7 +139,9 @@ describe('a [^x]: line nobody cites, under a cited note, stays where it is writt
       const uncited = body.find((b) => b.content.startsWith('[^2]:'))!;
       expect(uncited.id).toMatch(/^block-\d+-fn\d+$/);
       const others = blocks.filter((b) => b !== uncited && b.footnoteLabel === undefined);
-      for (const b of others) expect(doc.base.find((o) => o.id === b.id)?.startLine, b.content).toBe(b.startLine);
+      for (const b of others) {
+        expect(doc.base.find((o) => o.id === b.id)?.startLine, b.content).toBe(b.startLine);
+      }
       expect(new Set(blocks.map((b) => b.id)).size).toBe(blocks.length);
     });
   }
@@ -113,11 +149,22 @@ describe('a [^x]: line nobody cites, under a cited note, stays where it is writt
 
 describe('what counts as a citation', () => {
   test('a [^1] inside a link label or escaped as \\[^1] cites nothing: the line stays a paragraph', () => {
-    for (const md of ['Read [see [^1]](https://example.com).\n\n[^1]: Not a note.', 'Literal \\[^1] here.\n\n[^1]: Not a note.', 'An image ![alt [^1]](a.png).\n\n[^1]: Not a note.']) {
-      expect(parseMarkdownToBlocks(md).some((b) => b.footnoteLabel !== undefined), md).toBe(false);
+    for (const md of [
+      'Read [see [^1]](https://example.com).\n\n[^1]: Not a note.',
+      'Literal \\[^1] here.\n\n[^1]: Not a note.',
+      'An image ![alt [^1]](a.png).\n\n[^1]: Not a note.',
+    ]) {
+      expect(
+        parseMarkdownToBlocks(md).some((b) => b.footnoteLabel !== undefined),
+        md,
+      ).toBe(false);
     }
     // A reference right before a parenthesis is still one.
-    expect(parseMarkdownToBlocks('Cited[^1](aside).\n\n[^1]: A note.').some((b) => b.footnoteLabel === '1')).toBe(true);
+    expect(
+      parseMarkdownToBlocks('Cited[^1](aside).\n\n[^1]: A note.').some(
+        (b) => b.footnoteLabel === '1',
+      ),
+    ).toBe(true);
   });
 });
 
@@ -127,22 +174,34 @@ describe('what is a note', () => {
       const doc = fixture.docs.find((d) => d.name === name)!;
       const blocks = parseMarkdownToBlocks(doc.markdown);
       expect(blocks.some((b) => b.footnoteLabel !== undefined)).toBe(false);
-      expect(blocks.map((b): BaseBlock => ({ id: b.id, type: b.type, content: b.content, startLine: b.startLine }))).toEqual(doc.base);
+      expect(
+        blocks.map((b): BaseBlock => ({
+          id: b.id,
+          type: b.type,
+          content: b.content,
+          startLine: b.startLine,
+        })),
+      ).toEqual(doc.base);
     }
   });
 
   test('the parser and core find the same question blocks: a note never holds a fence, directive or HTML block', () => {
     for (const doc of fixture.docs) {
       const blocks = parseMarkdownToBlocks(doc.markdown);
-      const parsed = blocks.filter((b) => b.type === 'directive' && b.directiveKind === 'question').map((b) => b.startLine);
-      expect(findQuestionBlocks(doc.markdown).map((q) => q.startLine), doc.name).toEqual(parsed);
+      const parsed = blocks
+        .filter((b) => b.type === 'directive' && b.directiveKind === 'question')
+        .map((b) => b.startLine);
+      expect(
+        findQuestionBlocks(doc.markdown).map((q) => q.startLine),
+        doc.name,
+      ).toEqual(parsed);
       for (const note of blocks.filter((b) => b.footnoteLabel !== undefined)) {
         expect(note.content, doc.name).not.toMatch(/^\s*(```|:::)/m);
       }
     }
   });
 
-  test('an unclosed $$ inside a note is the note\'s text, as it is a paragraph\'s', () => {
+  test("an unclosed $$ inside a note is the note's text, as it is a paragraph's", () => {
     const doc = fixture.docs.find((d) => d.name === 'unclosed $$ inside a note')!;
     const note = parseMarkdownToBlocks(doc.markdown).find((b) => b.footnoteLabel === 'm')!;
     expect(note.content).toBe('[^m]: costs\n$$100k for infra');

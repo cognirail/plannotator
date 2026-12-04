@@ -101,17 +101,24 @@ export function describeAskDocument(input: {
 }): AskDocument {
   const readable = isReadableDocumentPath(input.path) ? input.path : undefined;
   const urlCandidate = input.sourceUrl ?? input.path ?? undefined;
-  const url = !readable && urlCandidate && /^https?:\/\//i.test(urlCandidate) ? urlCandidate : undefined;
+  const url =
+    !readable && urlCandidate && /^https?:\/\//i.test(urlCandidate) ? urlCandidate : undefined;
   const base = {
     kind: input.kind,
     ...(input.renderAs ? { renderAs: input.renderAs } : {}),
     ...(input.converted ? { converted: true } : {}),
     ...(input.version ? { version: input.version } : {}),
     ...(input.position ? { position: input.position } : {}),
-    ...(input.kind === 'plan' && isReadableDocumentPath(input.ownPath) ? { ownPath: input.ownPath } : {}),
+    ...(input.kind === 'plan' && isReadableDocumentPath(input.ownPath)
+      ? { ownPath: input.ownPath }
+      : {}),
   };
   if (readable) {
-    return { ...base, key: `${input.kind}|file|${readable}|${input.renderAs ?? ''}|${input.converted ? 'c' : ''}`, path: readable };
+    return {
+      ...base,
+      key: `${input.kind}|file|${readable}|${input.renderAs ?? ''}|${input.converted ? 'c' : ''}`,
+      path: readable,
+    };
   }
   return {
     ...base,
@@ -133,7 +140,8 @@ function nameOf(doc: AskDocument, sessionBridge: boolean): string {
     // An earlier version: its own file now holds the newer text.
     return doc.version ? `the plan (version ${doc.version})` : 'the plan';
   }
-  const where = doc.path ?? doc.url ?? doc.label ?? (doc.kind === 'plan' ? 'the plan' : 'a document');
+  const where =
+    doc.path ?? doc.url ?? doc.label ?? (doc.kind === 'plan' ? 'the plan' : 'a document');
   return doc.kind === 'plan' && doc.version ? `${where} (plan version ${doc.version})` : where;
 }
 
@@ -141,15 +149,16 @@ function detailsOf(doc: AskDocument): string {
   const parts: string[] = [];
   if (doc.position) parts.push(`file ${doc.position.index} of ${doc.position.total}`);
   if (doc.renderAs === 'html') parts.push('shown as a rendered HTML page');
-  if (doc.converted) parts.push('converted to markdown for review, so line numbers may not match the source');
+  if (doc.converted)
+    parts.push('converted to markdown for review, so line numbers may not match the source');
   return parts.length > 0 ? ` (${parts.join('; ')})` : '';
 }
 
 function currentLine(doc: AskDocument, earlier: AskDocument[], sessionBridge: boolean): string {
-  const returning = earlier.some(e => e.key === doc.key);
+  const returning = earlier.some((e) => e.key === doc.key);
   if (doc.kind === 'plan') {
     const path = pathFor(doc, sessionBridge);
-    const lastPlan = earlier.find(e => e.kind === 'plan');
+    const lastPlan = earlier.find((e) => e.kind === 'plan');
     if (lastPlan && lastPlan.key !== doc.key) {
       const version = doc.version ? ` to version ${doc.version}` : '';
       if (sessionBridge) {
@@ -208,11 +217,11 @@ export function planAskDocumentContext(
   const lines = [`[Plannotator] ${currentLine(doc, earlier, options.sessionBridge)}`];
   if (history.length > 0) {
     // Distinct names only: two texts of one agent message read the same.
-    const names = [...new Set(history.map(h => nameOf(h, options.sessionBridge)))];
+    const names = [...new Set(history.map((h) => nameOf(h, options.sessionBridge)))];
     lines.push(`Viewed earlier in this chat, most recent first: ${names.join(', ')}.`);
   }
   // A text already sent in this chat (the reviewer came back to it) is not sent again.
-  const sentBefore = earlier.some(e => e.key === doc.key);
+  const sentBefore = earlier.some((e) => e.key === doc.key);
   if (!doc.path && !options.sessionBridge && !sentBefore && doc.content?.trim()) {
     // Whole up to MAX_ASK_DOCUMENT_CONTENT_CHARS (the session context's bound in packages/ai/context.ts),
     // past it cut with a marker the model reads (through 0.28.61 the cut was at 60,000 characters).
@@ -222,7 +231,13 @@ export function planAskDocumentContext(
     }
     const fence = fenceFor(text);
     const lang = doc.renderAs === 'html' ? 'html' : 'markdown';
-    lines.push('', `Its text (sent once; later questions about it will not repeat it):`, `${fence}${lang}`, text, fence);
+    lines.push(
+      '',
+      `Its text (sent once; later questions about it will not repeat it):`,
+      `${fence}${lang}`,
+      text,
+      fence,
+    );
   }
   return { preamble: lines.join('\n'), next: { current: doc, history } };
 }
@@ -249,6 +264,8 @@ export function askDocumentParams(
   });
   return {
     ...(plan.preamble ? { contextPreamble: plan.preamble } : {}),
-    onDelivered: () => { latchRef.current = plan.next; },
+    onDelivered: () => {
+      latchRef.current = plan.next;
+    },
   };
 }

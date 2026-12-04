@@ -76,10 +76,14 @@ describe('parseAsciidocToBlocks — admonitions', () => {
   });
 
   test('all five admonition kinds map', () => {
-    const blocks = parse(
-      'NOTE: a\n\nTIP: b\n\nIMPORTANT: c\n\nWARNING: d\n\nCAUTION: e',
-    );
-    expect(blocks.map((b) => b.alertKind)).toEqual(['note', 'tip', 'important', 'warning', 'caution']);
+    const blocks = parse('NOTE: a\n\nTIP: b\n\nIMPORTANT: c\n\nWARNING: d\n\nCAUTION: e');
+    expect(blocks.map((b) => b.alertKind)).toEqual([
+      'note',
+      'tip',
+      'important',
+      'warning',
+      'caution',
+    ]);
   });
 
   test('[WARNING] + ==== block form becomes an alert blockquote with full span', () => {
@@ -158,9 +162,7 @@ describe('parseAsciidocToBlocks — tables', () => {
   test('first line followed by a blank line is the implicit header', () => {
     const blocks = parse('|===\n|Name |Age\n\n|Ada |36\n|Alan |41\n|===');
     expect(types(blocks)).toEqual(['table']);
-    expect(blocks[0].content).toBe(
-      '| Name | Age |\n| --- | --- |\n| Ada | 36 |\n| Alan | 41 |',
-    );
+    expect(blocks[0].content).toBe('| Name | Age |\n| --- | --- |\n| Ada | 36 |\n| Alan | 41 |');
     expect(blocks[0].startLine).toBe(1);
     expect(blocks[0].sourceLineCount).toBe(6);
   });
@@ -176,9 +178,7 @@ describe('parseAsciidocToBlocks — tables', () => {
 
   test('blank-separated style: one cell per line groups into rows', () => {
     const blocks = parse('|===\n|Name |Age\n\n|Ada\n|36\n\n|Alan\n|41\n|===');
-    expect(blocks[0].content).toBe(
-      '| Name | Age |\n| --- | --- |\n| Ada | 36 |\n| Alan | 41 |',
-    );
+    expect(blocks[0].content).toBe('| Name | Age |\n| --- | --- |\n| Ada | 36 |\n| Alan | 41 |');
   });
 
   test('cell specs are stripped', () => {
@@ -329,7 +329,10 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
 
   test('explicitly numbered lists keep their start number', () => {
     const blocks = parse('3. third\n4. fourth');
-    expect(blocks.map((b) => [b.ordered, b.orderedStart])).toEqual([[true, 3], [true, 4]]);
+    expect(blocks.map((b) => [b.ordered, b.orderedStart])).toEqual([
+      [true, 3],
+      [true, 4],
+    ]);
   });
 
   test('an indented paragraph is a literal block', () => {
@@ -342,7 +345,13 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
 
   test('markdown fences work as listings', () => {
     const blocks = parse('```yaml\nkey: value\n```');
-    expect(blocks[0]).toMatchObject({ type: 'code', language: 'yaml', content: 'key: value', startLine: 1, sourceLineCount: 3 });
+    expect(blocks[0]).toMatchObject({
+      type: 'code',
+      language: 'yaml',
+      content: 'key: value',
+      startLine: 1,
+      sourceLineCount: 3,
+    });
   });
 
   test('a delimited block closes only on its own delimiter', () => {
@@ -353,7 +362,9 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
   });
 
   test('include and conditional directives are shown as written', () => {
-    const blocks = parse('ifdef::env-github[]\ninclude::partials/setup.adoc[leveloffset=+1]\nendif::[]');
+    const blocks = parse(
+      'ifdef::env-github[]\ninclude::partials/setup.adoc[leveloffset=+1]\nendif::[]',
+    );
     expect(blocks.map((b) => b.content)).toEqual([
       '`ifdef::env-github[]`',
       '`include::partials/setup.adoc[leveloffset=+1]`',
@@ -364,17 +375,21 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
 
   test('an author line without an email is consumed; a section right under the title is not', () => {
     expect(types(parse('= Title\nJane Doe\nv2.1\n\nBody.'))).toEqual(['heading', 'paragraph']);
-    expect(parse('= Title\n== Section\nBody.').map((b) => b.content)).toEqual(['Title', 'Section', 'Body.']);
-    // Attribute entries end the lookup: a later directive is not an author line.
-    expect(parse('= Title\n:icons: font\nifndef::icons[]\nendif::[]').map((b) => b.content)).toEqual([
+    expect(parse('= Title\n== Section\nBody.').map((b) => b.content)).toEqual([
       'Title',
-      '`ifndef::icons[]`',
-      '`endif::[]`',
+      'Section',
+      'Body.',
     ]);
+    // Attribute entries end the lookup: a later directive is not an author line.
+    expect(
+      parse('= Title\n:icons: font\nifndef::icons[]\nendif::[]').map((b) => b.content),
+    ).toEqual(['Title', '`ifndef::icons[]`', '`endif::[]`']);
   });
 
   test('xrefs to other .adoc files become document links', () => {
-    expect(transpileInline('see xref:install.adoc#linux[Install]')).toBe('see [Install](install.adoc)');
+    expect(transpileInline('see xref:install.adoc#linux[Install]')).toBe(
+      'see [Install](install.adoc)',
+    );
     expect(transpileInline('see <<guide.adoc#,the guide>>')).toBe('see [the guide](guide.adoc)');
   });
 
@@ -393,30 +408,30 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
 
   test('a realistic document keeps every block on its source lines', () => {
     const source = [
-      '= Operator Guide',                       // 1
-      'Docs Team <docs@example.com>',           // 2
-      ':toc: left',                             // 3
-      ':version: 1.4',                          // 4
-      '',                                       // 5
-      '== Install',                             // 6
-      '',                                       // 7
-      'Install version {version} with:',        // 8
-      '',                                       // 9
-      '[source,bash]',                          // 10
-      '----',                                   // 11
-      'helm install op ./chart',                // 12
-      '----',                                   // 13
-      '',                                       // 14
-      'WARNING: Back up the *cluster* first.',  // 15
-      '',                                       // 16
-      '.Settings',                              // 17
-      '[cols="1,3",options="header"]',          // 18
-      '|===',                                   // 19
-      '|Name |Meaning',                         // 20
-      '|replicas |Pod count',                   // 21
-      '|===',                                   // 22
-      '',                                       // 23
-      'include::upgrade.adoc[]',                // 24
+      '= Operator Guide', // 1
+      'Docs Team <docs@example.com>', // 2
+      ':toc: left', // 3
+      ':version: 1.4', // 4
+      '', // 5
+      '== Install', // 6
+      '', // 7
+      'Install version {version} with:', // 8
+      '', // 9
+      '[source,bash]', // 10
+      '----', // 11
+      'helm install op ./chart', // 12
+      '----', // 13
+      '', // 14
+      'WARNING: Back up the *cluster* first.', // 15
+      '', // 16
+      '.Settings', // 17
+      '[cols="1,3",options="header"]', // 18
+      '|===', // 19
+      '|Name |Meaning', // 20
+      '|replicas |Pod count', // 21
+      '|===', // 22
+      '', // 23
+      'include::upgrade.adoc[]', // 24
     ].join('\n');
     const blocks = parse(source);
     expect(blocks.map((b) => [b.type, b.startLine])).toEqual([
@@ -442,13 +457,18 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
       originalText: text,
       createdA: 1,
     });
-    const out = exportAnnotations(blocks, [annotate(blocks[3], 'helm install'), annotate(blocks[6], 'replicas')]);
+    const out = exportAnnotations(blocks, [
+      annotate(blocks[3], 'helm install'),
+      annotate(blocks[6], 'replicas'),
+    ]);
     expect(out).toContain('(lines 10–13)');
     expect(out).toContain('(lines 18–22)');
   });
 
   test('one-letter table cells stay cells; a bare cols number is the column count', () => {
-    expect(parse('|===\n|Name|a|b\n|===')[0].content).toBe('|  |  |  |\n| --- | --- | --- |\n| Name | a | b |');
+    expect(parse('|===\n|Name|a|b\n|===')[0].content).toBe(
+      '|  |  |  |\n| --- | --- | --- |\n| Name | a | b |',
+    );
     expect(parse('[cols="2"]\n|===\n|second\n|s\n|meter\n|m\n|===')[0].content).toBe(
       '|  |  |\n| --- | --- |\n| second | s |\n| meter | m |',
     );
@@ -459,7 +479,9 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
   });
 
   test('a description term stops before a list, an attached block or an attribute line', () => {
-    const blocks = parse('Bug Fixes::\n  * one\n  * two\n\nCPU:: chip\n[source,bash]\n----\nlscpu\n----');
+    const blocks = parse(
+      'Bug Fixes::\n  * one\n  * two\n\nCPU:: chip\n[source,bash]\n----\nlscpu\n----',
+    );
     expect(types(blocks)).toEqual(['list-item', 'list-item', 'list-item', 'list-item', 'code']);
     expect(blocks[0].content).toBe('**Bug Fixes**');
     expect(blocks[3].content).toBe('**CPU** — chip');
@@ -467,7 +489,9 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
   });
 
   test('an indented // line is literal text, not a comment', () => {
-    expect(parse('  int x = 0;\n  // increment\n  x++;')[0].content).toBe('int x = 0;\n// increment\nx++;');
+    expect(parse('  int x = 0;\n  // increment\n  x++;')[0].content).toBe(
+      'int x = 0;\n// increment\nx++;',
+    );
   });
 
   test('a comment inside a paragraph stays inside its line span', () => {
@@ -481,12 +505,18 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
   });
 
   test('[,ruby] is a source block in ruby', () => {
-    expect(parse('[,ruby]\n----\nputs 1\n----')[0]).toMatchObject({ type: 'code', language: 'ruby' });
+    expect(parse('[,ruby]\n----\nputs 1\n----')[0]).toMatchObject({
+      type: 'code',
+      language: 'ruby',
+    });
   });
 
   test('attributes above a block title belong to the block below it', () => {
     const blocks = parse('[source,java]\n.Example\n----\nint x;\n----');
-    expect(blocks.map((b) => [b.type, b.startLine])).toEqual([['paragraph', 2], ['code', 3]]);
+    expect(blocks.map((b) => [b.type, b.startLine])).toEqual([
+      ['paragraph', 2],
+      ['code', 3],
+    ]);
   });
 
   test('an indented table row keeps its leading cell spec', () => {
@@ -496,7 +526,10 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
   });
 
   test('a role-only attribute list does not make a code block', () => {
-    expect(parse('[.lead,someflag]\nPara.')[0]).toMatchObject({ type: 'paragraph', content: 'Para.' });
+    expect(parse('[.lead,someflag]\nPara.')[0]).toMatchObject({
+      type: 'paragraph',
+      content: 'Para.',
+    });
   });
 
   test('a definition line starting with inline markup stays in the definition', () => {
@@ -504,7 +537,9 @@ describe('parseAsciidocToBlocks — real-world structure', () => {
   });
 
   test('numbering continues past an attached block that has a title', () => {
-    const items = parse('. one\n. two\n+\n.Example\n----\ncode\n----\n. three').filter((b) => b.type === 'list-item');
+    const items = parse('. one\n. two\n+\n.Example\n----\ncode\n----\n. three').filter(
+      (b) => b.type === 'list-item',
+    );
     expect(items.map((b) => b.orderedStart)).toEqual([undefined, undefined, 3]);
   });
 });

@@ -11,7 +11,7 @@
  * (a shell command can).
  */
 
-import type { RequestPermissionRequest } from "@agentclientprotocol/sdk";
+import type { RequestPermissionRequest } from '@agentclientprotocol/sdk';
 
 export interface OwnTools {
   /** The MCP server's name as the host passed it in `session/new` (`plannotator-inbox`). */
@@ -22,16 +22,23 @@ export interface OwnTools {
   bare?: boolean;
 }
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Whether a tool call is one of the host's own MCP tools. */
-export function isOwnToolCall(toolCall: { name?: string | null; title?: string | null }, own: OwnTools): boolean {
+export function isOwnToolCall(
+  toolCall: { name?: string | null; title?: string | null },
+  own: OwnTools,
+): boolean {
   const prefix = `(?:mcp__)?${escape(own.server)}(?:__|[._/]|: ?)`;
   const pattern = new RegExp(`^${own.bare ? `(?:${prefix})?` : prefix}([A-Za-z0-9_-]+)$`);
   for (const raw of [toolCall.name, toolCall.title]) {
-    if (typeof raw !== "string") continue;
+    if (typeof raw !== 'string') {
+      continue;
+    }
     const m = pattern.exec(raw.trim());
-    if (m && own.names.has(m[1]!)) return true;
+    if (m && own.names.has(m[1]!)) {
+      return true;
+    }
   }
   return false;
 }
@@ -43,7 +50,11 @@ export function isOwnToolCall(toolCall: { name?: string | null; title?: string |
  */
 export function ownToolAutoAllow(request: RequestPermissionRequest, own: OwnTools): string | null {
   const kind = request.toolCall.kind;
-  if (kind && kind !== "other") return null;
-  if (!isOwnToolCall(request.toolCall, own)) return null;
-  return request.options.find((o) => o.kind === "allow_once")?.optionId ?? null;
+  if (kind && kind !== 'other') {
+    return null;
+  }
+  if (!isOwnToolCall(request.toolCall, own)) {
+    return null;
+  }
+  return request.options.find((o) => o.kind === 'allow_once')?.optionId ?? null;
 }

@@ -14,7 +14,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(() => {
-  if (root) act(() => root?.unmount());
+  if (root) {
+    act(() => root?.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
@@ -22,44 +24,80 @@ afterEach(() => {
 
 /** A host's finder: a folder, a name with a dot-kind. */
 const wrap: BarePathWrap = {
-  find: (text) => [...text.matchAll(/(?:[\w@.~-]+\/)+[\w.-]+\.[a-z]{1,4}/g)].map((m) => ({ start: m.index!, end: m.index! + m[0].length })),
+  find: (text) =>
+    [...text.matchAll(/(?:[\w@.~-]+\/)+[\w.-]+\.[a-z]{1,4}/g)].map((m) => ({
+      start: m.index!,
+      end: m.index! + m[0].length,
+    })),
   wrap: (text) => (
-    <button type="button" data-path={text}>
+    <button type='button' data-path={text}>
       {text}
     </button>
   ),
 };
 
-async function draw(text: string, withHost: boolean, githubRepo?: string, pathWrap: BarePathWrap = wrap): Promise<HTMLElement> {
+async function draw(
+  text: string,
+  withHost: boolean,
+  githubRepo?: string,
+  pathWrap: BarePathWrap = wrap,
+): Promise<HTMLElement> {
   host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
     root = createRoot(host!);
-    root.render(withHost ? <BarePathContext.Provider value={pathWrap}><InlineMarkdown text={text} githubRepo={githubRepo} /></BarePathContext.Provider> : <InlineMarkdown text={text} githubRepo={githubRepo} />);
+    root.render(
+      withHost ? (
+        <BarePathContext.Provider value={pathWrap}>
+          <InlineMarkdown text={text} githubRepo={githubRepo} />
+        </BarePathContext.Provider>
+      ) : (
+        <InlineMarkdown text={text} githubRepo={githubRepo} />
+      ),
+    );
   });
   return host;
 }
 
-const paths = (el: HTMLElement) => [...el.querySelectorAll('[data-path]')].map((b) => b.getAttribute('data-path'));
+const paths = (el: HTMLElement) =>
+  [...el.querySelectorAll('[data-path]')].map((b) => b.getAttribute('data-path'));
 
 describe.if(hasDom)('BarePathContext', () => {
   test('a host draws each bare path whole, underscores and @ included, and the words around it stay', async () => {
-    const el = await draw('See docs/plan.md, packages/inbox/file_refs.ts and node_modules/@scope/pkg/index.js now.', true);
-    expect(paths(el)).toEqual(['docs/plan.md', 'packages/inbox/file_refs.ts', 'node_modules/@scope/pkg/index.js']);
-    expect(el.textContent).toBe('See docs/plan.md, packages/inbox/file_refs.ts and node_modules/@scope/pkg/index.js now.');
+    const el = await draw(
+      'See docs/plan.md, packages/inbox/file_refs.ts and node_modules/@scope/pkg/index.js now.',
+      true,
+    );
+    expect(paths(el)).toEqual([
+      'docs/plan.md',
+      'packages/inbox/file_refs.ts',
+      'node_modules/@scope/pkg/index.js',
+    ]);
+    expect(el.textContent).toBe(
+      'See docs/plan.md, packages/inbox/file_refs.ts and node_modules/@scope/pkg/index.js now.',
+    );
   });
 
   test('a path in a code span, a link, or emphasis markers is not the host’s', async () => {
-    const el = await draw('Code `src/a.ts`, a [link to docs/b.md](docs/b.md), and **docs/c.md** in bold.', true);
+    const el = await draw(
+      'Code `src/a.ts`, a [link to docs/b.md](docs/b.md), and **docs/c.md** in bold.',
+      true,
+    );
     expect(paths(el)).toEqual(['docs/c.md']);
     expect(el.querySelector('code')?.textContent).toBe('src/a.ts');
     expect(el.querySelector('strong [data-path]')).not.toBeNull();
   });
 
   test("another repository's ref stays that ref, even where the host's finder would take its owner/repo as a path", async () => {
-    const el = await draw('Fixed upstream in vercel/next.js#123, and docs/plan.md here.', true, 'acme/app');
+    const el = await draw(
+      'Fixed upstream in vercel/next.js#123, and docs/plan.md here.',
+      true,
+      'acme/app',
+    );
     expect(paths(el)).toEqual(['docs/plan.md']);
-    expect(el.querySelector('a[href="https://github.com/vercel/next.js/issues/123"]')?.textContent).toBe('vercel/next.js#123');
+    expect(
+      el.querySelector('a[href="https://github.com/vercel/next.js/issues/123"]')?.textContent,
+    ).toBe('vercel/next.js#123');
   });
 
   test('a long run of words with no white space is read in time that grows with its length, and a path after it is found', async () => {

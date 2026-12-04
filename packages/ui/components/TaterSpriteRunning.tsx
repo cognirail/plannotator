@@ -20,7 +20,7 @@ const SCREEN_TRAVERSE_TIME = 18;
 export const TaterSpriteRunning: React.FC = () => {
   return (
     <div
-      className="fixed pointer-events-none hidden md:block"
+      className='fixed pointer-events-none hidden md:block'
       style={{
         bottom: 0,
         right: -DISPLAY_WIDTH, // Start off-screen right
@@ -32,8 +32,7 @@ export const TaterSpriteRunning: React.FC = () => {
         backgroundPosition: 'left center',
         imageRendering: 'pixelated',
         animation: `tater-run-sprite ${FRAME_DURATION}s steps(${FRAMES}) infinite, tater-run-across ${SCREEN_TRAVERSE_TIME}s linear infinite`,
-      }}
-    >
+      }}>
       <style>{`
         @keyframes tater-run-sprite {
           to {

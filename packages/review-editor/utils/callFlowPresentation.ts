@@ -8,7 +8,9 @@ export function formatCallFlowInstallSize(bytes: number): string {
 /** Split a repository-relative path into scan-friendly directory and name. */
 export function splitCallFlowFilePath(filePath: string): { directory: string; name: string } {
   const lastSlash = filePath.lastIndexOf('/');
-  if (lastSlash === -1) return { directory: '', name: filePath };
+  if (lastSlash === -1) {
+    return { directory: '', name: filePath };
+  }
   return {
     directory: filePath.slice(0, lastSlash),
     name: filePath.slice(lastSlash + 1),
@@ -37,7 +39,9 @@ export function splitCallFlowSignature(label: string): CallFlowSignatureParts {
   const prefix = head.startsWith('new ') ? 'new ' : '';
   const callee = head.slice(prefix.length);
   const dot = callee.lastIndexOf('.');
-  if (dot <= 0 || dot === callee.length - 1) return { receiver: prefix, name: callee, rest };
+  if (dot <= 0 || dot === callee.length - 1) {
+    return { receiver: prefix, name: callee, rest };
+  }
   return { receiver: prefix + callee.slice(0, dot + 1), name: callee.slice(dot + 1), rest };
 }
 
@@ -80,11 +84,8 @@ export function annotationTargetForCallFlowRawLine(
 export function getCallFlowRawLines(raw: string, rawLineStart = 1): CallFlowRawLine[] {
   return raw.split('\n').map((content, lineIndex) => {
     const marker = content.match(/^([+−-])(?=\s)/)?.[1];
-    const kind: CallFlowRawLineKind = marker === '+'
-      ? 'added'
-      : marker === '-' || marker === '−'
-        ? 'removed'
-        : 'context';
+    const kind: CallFlowRawLineKind =
+      marker === '+' ? 'added' : marker === '-' || marker === '−' ? 'removed' : 'context';
     return { content, kind, rawLine: rawLineStart + lineIndex };
   });
 }
@@ -94,7 +95,9 @@ export function findCallFlowRawMatches(
   lines: readonly CallFlowRawLine[],
   query: string,
 ): CallFlowRawSearchMatch[] {
-  if (query.length === 0) return [];
+  if (query.length === 0) {
+    return [];
+  }
   const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pattern = new RegExp(escapedQuery, 'giu');
   const matches: CallFlowRawSearchMatch[] = [];

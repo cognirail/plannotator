@@ -18,7 +18,9 @@ export function usePanelPresence(open: boolean, animated = true) {
       setRetained(false);
       return;
     }
-    if (!retained) return;
+    if (!retained) {
+      return;
+    }
     const timer = setTimeout(() => setRetained(false), PANEL_TRANSITION_MS);
     return () => clearTimeout(timer);
   }, [open, animated, reduced, retained]);

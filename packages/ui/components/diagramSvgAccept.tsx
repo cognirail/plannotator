@@ -6,4 +6,6 @@ import { createContext } from 'react';
  * block shows its source as code. Absent (null), every diagram renders exactly as before. Its own small module, so a
  * host can provide it without importing the diagram engine.
  */
-export const DiagramSvgAcceptContext = createContext<((svg: SVGSVGElement) => boolean) | null>(null);
+export const DiagramSvgAcceptContext = createContext<((svg: SVGSVGElement) => boolean) | null>(
+  null,
+);

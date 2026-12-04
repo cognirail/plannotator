@@ -19,7 +19,12 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { parseMarkdownToBlocks } from '@plannotator/ui/utils/parser';
-import { WEBMCP_TOOLS_COOKIE, getWebMcpActivity, resetWebMcpActivity, setWebMcpToolsEnabled } from '@plannotator/ui/webmcp';
+import {
+  WEBMCP_TOOLS_COOKIE,
+  getWebMcpActivity,
+  resetWebMcpActivity,
+  setWebMcpToolsEnabled,
+} from '@plannotator/ui/webmcp';
 import { resetStorageBackend, setStorageBackend } from '@plannotator/ui/utils/storage';
 import type { ModelContextLike, ModelContextToolDescriptor } from '@plannotator/ui/webmcp';
 import type { Annotation } from '@plannotator/ui/types';
@@ -39,13 +44,22 @@ function fakeContext(): FakeContext {
     registerTool(tool, options) {
       tools.set(tool.name, tool);
       return new Promise((_resolve, reject) => {
-        options?.signal?.addEventListener('abort', () => { tools.delete(tool.name); reject(new DOMException('aborted', 'AbortError')); }, { once: true });
+        options?.signal?.addEventListener(
+          'abort',
+          () => {
+            tools.delete(tool.name);
+            reject(new DOMException('aborted', 'AbortError'));
+          },
+          { once: true },
+        );
       });
     },
   };
 }
 
-const originalDescriptor = hasDom ? Object.getOwnPropertyDescriptor(document, 'modelContext') : undefined;
+const originalDescriptor = hasDom
+  ? Object.getOwnPropertyDescriptor(document, 'modelContext')
+  : undefined;
 
 const PLAN = '# Plan\n\nRotate the key.\n';
 const ROOT = '/docs/plan.md';
@@ -53,7 +67,17 @@ const SIBLING = '/docs/rollout.md';
 const SIBLING_TEXT = '# Rollout\n\nShip behind a flag.\n';
 /** In the folder tree, but its load fails (the fetch error path). */
 const BROKEN = '/docs/notes/broken.md';
-const SIBLING_ANN: Annotation = { id: 'sib-1', blockId: 'blk', startOffset: 0, endOffset: 4, type: 'COMMENT' as Annotation['type'], text: 'why?', originalText: 'Ship', createdA: 1, author: 'ramos' };
+const SIBLING_ANN: Annotation = {
+  id: 'sib-1',
+  blockId: 'blk',
+  startOffset: 0,
+  endOffset: 4,
+  type: 'COMMENT' as Annotation['type'],
+  text: 'why?',
+  originalText: 'Ship',
+  createdA: 1,
+  author: 'ramos',
+};
 
 interface HarnessProps {
   folder?: boolean;
@@ -74,16 +98,42 @@ function Harness({ folder = false, onAdd, onSelect }: HarnessProps) {
   const isSibling = openPath === SIBLING;
   const markdown = isSibling ? SIBLING_TEXT : PLAN;
   hookModule!.useDocumentWebMcp({
-    isApiMode: true, isSharedSession: false, goalSetupMode: false, annotateMode: folder, annotateSource: folder ? 'folder' : null,
-    liveApp: null, livePageUrl: '', archiveMode: false, gate: false, submitted: null, renderAs: 'markdown', rawHtml: '',
-    displayedMarkdown: markdown, blocks: parseMarkdownToBlocks(markdown), allAnnotations: annotations,
-    isEditingMarkdown: false, editorDiffersFromBaseline: false, sourceStale: false, sourceFilePath: ROOT, sourceInfo: undefined,
+    isApiMode: true,
+    isSharedSession: false,
+    goalSetupMode: false,
+    annotateMode: folder,
+    annotateSource: folder ? 'folder' : null,
+    liveApp: null,
+    livePageUrl: '',
+    archiveMode: false,
+    gate: false,
+    submitted: null,
+    renderAs: 'markdown',
+    rawHtml: '',
+    displayedMarkdown: markdown,
+    blocks: parseMarkdownToBlocks(markdown),
+    allAnnotations: annotations,
+    isEditingMarkdown: false,
+    editorDiffersFromBaseline: false,
+    sourceStale: false,
+    sourceFilePath: ROOT,
+    sourceInfo: undefined,
     versionInfo: null,
     linkedDoc: {
       isActive: isSibling,
       filepath: openPath,
       error: openError,
-      getDocAnnotations: () => new Map<string, CachedDocState>([[SIBLING, { annotations: isSibling ? annotations : [SIBLING_ANN], globalAttachments: [], markdown: SIBLING_TEXT }]]),
+      getDocAnnotations: () =>
+        new Map<string, CachedDocState>([
+          [
+            SIBLING,
+            {
+              annotations: isSibling ? annotations : [SIBLING_ANN],
+              globalAttachments: [],
+              markdown: SIBLING_TEXT,
+            },
+          ],
+        ]),
       open: async (path) => {
         // Only state updates, applied on a later commit; nothing is visible
         // to the caller when this promise resolves. A failed load lands in
@@ -98,17 +148,34 @@ function Harness({ folder = false, onAdd, onSelect }: HarnessProps) {
         setAnnotations([SIBLING_ANN]);
       },
     },
-    fileBrowserDirs: folder ? [{ path: '/docs', tree: [
-      { name: 'plan.md', path: 'plan.md', type: 'file' },
-      { name: 'notes', path: 'notes', type: 'folder', children: [
-        { name: 'rollout.md', path: 'notes/rollout.md', type: 'file' },
-        { name: 'broken.md', path: 'notes/broken.md', type: 'file' },
-      ] },
-    ] }] : [],
+    fileBrowserDirs: folder
+      ? [
+          {
+            path: '/docs',
+            tree: [
+              { name: 'plan.md', path: 'plan.md', type: 'file' },
+              {
+                name: 'notes',
+                path: 'notes',
+                type: 'folder',
+                children: [
+                  { name: 'rollout.md', path: 'notes/rollout.md', type: 'file' },
+                  { name: 'broken.md', path: 'notes/broken.md', type: 'file' },
+                ],
+              },
+            ],
+          },
+        ]
+      : [],
     fileBrowserActiveFile: activeFile,
-    viewerRef: { current: null }, scrollViewport: null,
-    addAnnotation: (a) => { onAdd?.(a); setAnnotations((prev) => [...prev, a]); },
-    editAnnotation: (id, patch) => setAnnotations((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a))),
+    viewerRef: { current: null },
+    scrollViewport: null,
+    addAnnotation: (a) => {
+      onAdd?.(a);
+      setAnnotations((prev) => [...prev, a]);
+    },
+    editAnnotation: (id, patch) =>
+      setAnnotations((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a))),
     deleteAnnotation: (id) => setAnnotations((prev) => prev.filter((a) => a.id !== id)),
     selectAnnotation: (id) => onSelect?.(id),
     showBanner: () => {},
@@ -140,7 +207,9 @@ async function mount(props: HarnessProps): Promise<FakeContext> {
 // which is the deadlock a real page never has. React commits on its own
 // scheduler here, as in the browser; the trailing act() drains what is left.
 async function call(ctx: FakeContext, name: string, input: unknown): Promise<any> {
-  const response = await ctx.tools.get(`plannotator.${name}`)!.execute(input, { signal: new AbortController().signal });
+  const response = await ctx.tools
+    .get(`plannotator.${name}`)!
+    .execute(input, { signal: new AbortController().signal });
   await act(async () => {});
   return response;
 }
@@ -150,13 +219,20 @@ beforeEach(() => {
   stored.clear();
   setStorageBackend({
     getItem: (key) => stored.get(key) ?? null,
-    setItem: (key, value) => { stored.set(key, value); },
-    removeItem: (key) => { stored.delete(key); },
+    setItem: (key, value) => {
+      stored.set(key, value);
+    },
+    removeItem: (key) => {
+      stored.delete(key);
+    },
   });
 });
 
 afterEach(async () => {
-  if (root) await act(async () => { root!.unmount(); });
+  if (root)
+    await act(async () => {
+      root!.unmount();
+    });
   host?.remove();
   root = null;
   host = null;
@@ -170,17 +246,25 @@ describe.skipIf(!hasDom)('useDocumentWebMcp', () => {
   test('the opt-out unregisters and re-registers the catalog, and the default leaves no cookie', async () => {
     const ctx = await mount({});
     expect([...ctx.tools.keys()].sort()).toEqual([
-      'plannotator.add_comments', 'plannotator.nudge_user', 'plannotator.read_document',
-      'plannotator.remove_comments', 'plannotator.reveal', 'plannotator.update_comment',
+      'plannotator.add_comments',
+      'plannotator.nudge_user',
+      'plannotator.read_document',
+      'plannotator.remove_comments',
+      'plannotator.reveal',
+      'plannotator.update_comment',
     ]);
     expect(getWebMcpActivity().calls).toBe(0);
     expect(stored.has(WEBMCP_TOOLS_COOKIE)).toBe(false);
 
-    await act(async () => { setWebMcpToolsEnabled(false); });
+    await act(async () => {
+      setWebMcpToolsEnabled(false);
+    });
     expect(ctx.tools.size).toBe(0);
     expect(stored.get(WEBMCP_TOOLS_COOKIE)).toBe('false');
 
-    await act(async () => { setWebMcpToolsEnabled(true); });
+    await act(async () => {
+      setWebMcpToolsEnabled(true);
+    });
     expect(ctx.tools.size).toBe(6);
     expect(stored.has(WEBMCP_TOOLS_COOKIE)).toBe(false);
   });
@@ -188,9 +272,16 @@ describe.skipIf(!hasDom)('useDocumentWebMcp', () => {
   test('add_comments stamps browser-agent, records activity, and its own response already reflects the new comment', async () => {
     const added: Annotation[] = [];
     const ctx = await mount({ onAdd: (a) => added.push(a) });
-    const response = await call(ctx, 'add_comments', { comments: [{ quote: 'Rotate the key', text: 'Grace window?' }] });
+    const response = await call(ctx, 'add_comments', {
+      comments: [{ quote: 'Rotate the key', text: 'Grace window?' }],
+    });
     expect(response.ok).toBe(true);
-    expect(added[0]).toMatchObject({ source: 'browser-agent', author: 'browser-agent', originalText: 'Rotate the key', text: 'Grace window?' });
+    expect(added[0]).toMatchObject({
+      source: 'browser-agent',
+      author: 'browser-agent',
+      originalText: 'Rotate the key',
+      text: 'Grace window?',
+    });
     expect(getWebMcpActivity()).toEqual({ calls: 1, lastTool: 'add_comments' });
     expect(typeof response.data.results[0].annotation.seq).toBe('number');
     const codes = response.nudges.map((n: { code: string }) => n.code);
@@ -203,7 +294,10 @@ describe.skipIf(!hasDom)('useDocumentWebMcp', () => {
     const selected: Array<string | null> = [];
     const ctx = await mount({ folder: true, onSelect: (id) => selected.push(id) });
     const response = await call(ctx, 'reveal', { annotationId: SIBLING_ANN.id, path: SIBLING });
-    expect(response).toMatchObject({ ok: true, data: { revealed: 'annotation', navigated: true, path: SIBLING } });
+    expect(response).toMatchObject({
+      ok: true,
+      data: { revealed: 'annotation', navigated: true, path: SIBLING },
+    });
     expect(selected).toEqual([SIBLING_ANN.id]);
   });
 
@@ -228,7 +322,9 @@ describe.skipIf(!hasDom)('useDocumentWebMcp', () => {
     const id = added.data.results[0].annotation.id;
     const removed = await call(ctx, 'remove_comments', { ids: [id] });
     expect(removed.data.results[0].ok).toBe(true);
-    expect(removed.nudges.map((n: { code: string }) => n.code)).not.toContain('annotations_removed');
+    expect(removed.nudges.map((n: { code: string }) => n.code)).not.toContain(
+      'annotations_removed',
+    );
     const read = await call(ctx, 'read_document', { include: ['annotations'] });
     expect(read.nudges.map((n: { code: string }) => n.code)).not.toContain('annotations_removed');
   });
@@ -236,7 +332,12 @@ describe.skipIf(!hasDom)('useDocumentWebMcp', () => {
   test('folder sessions list the file browser tree and report its selection as the open sibling', async () => {
     const ctx = await mount({ folder: true });
     const listed = await call(ctx, 'list_documents', {});
-    expect(listed.data.documents.map((d: { path: string }) => d.path)).toEqual(['/docs/notes/broken.md', '/docs/notes/rollout.md', '/docs/plan.md', '/docs/rollout.md']);
+    expect(listed.data.documents.map((d: { path: string }) => d.path)).toEqual([
+      '/docs/notes/broken.md',
+      '/docs/notes/rollout.md',
+      '/docs/plan.md',
+      '/docs/rollout.md',
+    ]);
     // Navigating makes the browser selection the open document; the sibling
     // it left is no longer "open" and the nudges say the human moved.
     await call(ctx, 'reveal', { section: 'rollout', path: SIBLING });

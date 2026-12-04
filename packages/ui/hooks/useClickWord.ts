@@ -1,5 +1,11 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { wordAround, wordAtPoint, wordRange, type TextPosition, type WordBounds } from '../utils/wordAtPoint';
+import {
+  wordAround,
+  wordAtPoint,
+  wordRange,
+  type TextPosition,
+  type WordBounds,
+} from '../utils/wordAtPoint';
 
 /**
  * How long a click on a word waits for a second click before it becomes a
@@ -76,7 +82,8 @@ interface Press {
   dismisses: boolean;
 }
 
-const samePos = (a: TextPosition, node: Node | null, offset: number) => a.node === node && a.offset === offset;
+const samePos = (a: TextPosition, node: Node | null, offset: number) =>
+  a.node === node && a.offset === offset;
 
 /**
  * Click a word, part of the Select input method:
@@ -94,7 +101,14 @@ const samePos = (a: TextPosition, node: Node | null, offset: number) => a.node =
  * drag the browser leaves as a caret, and one let go outside the document,
  * are repaired by `useAnnotationHighlighter` for every input method.
  */
-export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, annotationUiOpen, onSelectRange }: UseClickWordOptions): void {
+export function useClickWord({
+  containerRef,
+  enabled,
+  clicksEnabled,
+  snapDrags,
+  annotationUiOpen,
+  onSelectRange,
+}: UseClickWordOptions): void {
   const onSelectRangeRef = useRef(onSelectRange);
   onSelectRangeRef.current = onSelectRange;
   const clicksEnabledRef = useRef(clicksEnabled);
@@ -106,7 +120,9 @@ export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, 
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!enabled || !container) return;
+    if (!enabled || !container) {
+      return;
+    }
 
     let press: Press | null = null;
     /** The press whose release is being handled: a newer press cancels a late commit. */
@@ -123,7 +139,9 @@ export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, 
     };
 
     const isPreviewSelection = (sel: Selection) =>
-      !!preview && samePos(preview.start, sel.anchorNode, sel.anchorOffset) && samePos(preview.end, sel.focusNode, sel.focusOffset);
+      !!preview &&
+      samePos(preview.start, sel.anchorNode, sel.anchorOffset) &&
+      samePos(preview.end, sel.focusNode, sel.focusOffset);
 
     const onPointerDown = (e: PointerEvent) => {
       pressAtRelease = null;
@@ -134,7 +152,9 @@ export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, 
       cancelPending();
       press = null;
       down = false;
-      if (!inside || e.button !== 0 || e.pointerType === 'touch') return;
+      if (!inside || e.button !== 0 || e.pointerType === 'touch') {
+        return;
+      }
       // Read before the browser collapses the selection and before outside-click dismissal runs.
       const liveSelection = !!sel && !sel.isCollapsed && !pendingPreview;
       const uiOpen = annotationUiOpenRef.current || !!document.querySelector(ANNOTATION_UI);
@@ -153,37 +173,64 @@ export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, 
     };
 
     const onMouseDown = (e: MouseEvent) => {
-      if (press && down) press.detail = e.detail;
+      if (press && down) {
+        press.detail = e.detail;
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
       const p = press;
-      if (!p || !down) return;
-      if (!p.moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) >= CLICK_SLOP_PX) p.moved = true;
+      if (!p || !down) {
+        return;
+      }
+      if (!p.moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) >= CLICK_SLOP_PX) {
+        p.moved = true;
+      }
     };
 
     /** Snap the live selection of a single-press drag to whole words. */
     const snap = () => {
-      if (!press || !press.moved || press.detail > 1 || !snapDragsRef.current) return;
+      if (!press || !press.moved || press.detail > 1 || !snapDragsRef.current) {
+        return;
+      }
       const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !sel.anchorNode || !sel.focusNode) return;
-      if (!container.contains(sel.anchorNode) || !container.contains(sel.focusNode)) return;
-      const forward = sel.anchorNode === sel.focusNode
-        ? sel.anchorOffset <= sel.focusOffset
-        : (sel.anchorNode.compareDocumentPosition(sel.focusNode) & Node.DOCUMENT_POSITION_PRECEDING) === 0;
-      const focusWord = wordAround(sel.focusNode, sel.focusOffset, 1) ?? wordAround(sel.focusNode, sel.focusOffset, -1);
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !sel.anchorNode || !sel.focusNode) {
+        return;
+      }
+      if (!container.contains(sel.anchorNode) || !container.contains(sel.focusNode)) {
+        return;
+      }
+      const forward =
+        sel.anchorNode === sel.focusNode
+          ? sel.anchorOffset <= sel.focusOffset
+          : (sel.anchorNode.compareDocumentPosition(sel.focusNode) &
+              Node.DOCUMENT_POSITION_PRECEDING) ===
+            0;
+      const focusWord =
+        wordAround(sel.focusNode, sel.focusOffset, 1) ??
+        wordAround(sel.focusNode, sel.focusOffset, -1);
       const anchor = press.word ? (forward ? press.word.start : press.word.end) : null;
-      const focus = focusWord && !(focusWord.start.node.parentElement?.closest(NOT_A_WORD_CLICK))
-        ? (forward ? focusWord.end : focusWord.start)
-        : null;
+      const focus =
+        focusWord && !focusWord.start.node.parentElement?.closest(NOT_A_WORD_CLICK)
+          ? forward
+            ? focusWord.end
+            : focusWord.start
+          : null;
       const a = anchor ?? { node: sel.anchorNode as Text, offset: sel.anchorOffset };
       const f = focus ?? { node: sel.focusNode as Text, offset: sel.focusOffset };
-      if (samePos(a, sel.anchorNode, sel.anchorOffset) && samePos(f, sel.focusNode, sel.focusOffset)) return;
+      if (
+        samePos(a, sel.anchorNode, sel.anchorOffset) &&
+        samePos(f, sel.focusNode, sel.focusOffset)
+      ) {
+        return;
+      }
       sel.setBaseAndExtent(a.node, a.offset, f.node, f.offset);
     };
 
     const onPointerUp = () => {
-      if (!down) return;
+      if (!down) {
+        return;
+      }
       down = false;
       pressAtRelease = press;
       snap();
@@ -194,27 +241,45 @@ export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, 
     // before the highlight is made: in the document on the way down to it,
     // outside it on the way back up.
     const onMouseUp = (e: MouseEvent) => {
-      if (e.button !== 0 || pressAtRelease === null) return;
+      if (e.button !== 0 || pressAtRelease === null) {
+        return;
+      }
       const inside = e.target instanceof Node && container.contains(e.target);
-      if (inside === (e.currentTarget === container)) snap();
+      if (inside === (e.currentTarget === container)) {
+        snap();
+      }
     };
 
     const onSelectionChange = () => {
-      if (down) snap();
+      if (down) {
+        snap();
+      }
     };
 
     const onClick = (e: MouseEvent) => {
       const p = press;
       press = null;
-      if (!p || p.dismisses || p.moved || e.detail !== 1 || !clicksEnabledRef.current) return;
-      if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) >= CLICK_SLOP_PX) return;
+      if (!p || p.dismisses || p.moved || e.detail !== 1 || !clicksEnabledRef.current) {
+        return;
+      }
+      if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) >= CLICK_SLOP_PX) {
+        return;
+      }
       const target = e.target as Element | null;
-      if (!target || target.closest(NOT_A_WORD_CLICK)) return;
+      if (!target || target.closest(NOT_A_WORD_CLICK)) {
+        return;
+      }
       const sel = window.getSelection();
-      if (!sel || (sel.rangeCount > 0 && !sel.isCollapsed)) return;
+      if (!sel || (sel.rangeCount > 0 && !sel.isCollapsed)) {
+        return;
+      }
       const word = wordAtPoint(e.clientX, e.clientY);
-      if (!word || !container.contains(word.start.node) || !p.word) return;
-      if (word.start.node !== p.word.start.node || word.start.offset !== p.word.start.offset) return;
+      if (!word || !container.contains(word.start.node) || !p.word) {
+        return;
+      }
+      if (word.start.node !== p.word.start.node || word.start.offset !== p.word.start.offset) {
+        return;
+      }
       // Select now (no DOM change, so a second click still counts as a double click); highlight after the wait.
       sel.setBaseAndExtent(word.start.node, word.start.offset, word.end.node, word.end.offset);
       preview = word;
@@ -226,10 +291,16 @@ export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, 
         preview = null;
         // The document may have been replaced or edited under the wait (a host that remounts its
         // body, a live edit): only the word that was clicked, still in place, is highlighted.
-        if (!still || !word.start.node.isConnected || !word.end.node.isConnected) return;
-        if (word.start.offset > word.start.node.length || word.end.offset > word.end.node.length) return;
+        if (!still || !word.start.node.isConnected || !word.end.node.isConnected) {
+          return;
+        }
+        if (word.start.offset > word.start.node.length || word.end.offset > word.end.node.length) {
+          return;
+        }
         const range = wordRange(word);
-        if (!container.contains(range.commonAncestorContainer) || range.toString() !== clicked) return;
+        if (!container.contains(range.commonAncestorContainer) || range.toString() !== clicked) {
+          return;
+        }
         onSelectRangeRef.current(range);
       };
       arm = () => {
@@ -242,7 +313,9 @@ export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, 
     // Never while the page is moving: a scroll during the wait starts the wait again, so the
     // highlight (and its toolbar) appears once the page has been still for the whole of it.
     const onScroll = () => {
-      if (timer !== undefined) arm();
+      if (timer !== undefined) {
+        arm();
+      }
     };
 
     window.addEventListener('pointerdown', onPointerDown, true);
@@ -260,7 +333,7 @@ export function useClickWord({ containerRef, enabled, clicksEnabled, snapDrags, 
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('mousedown', onMouseDown, true);
       window.removeEventListener('pointermove', onPointerMove, true);
-        window.removeEventListener('pointerup', onPointerUp, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
       window.removeEventListener('pointercancel', onPointerUp, true);
       document.removeEventListener('selectionchange', onSelectionChange);
       container.removeEventListener('click', onClick, true);

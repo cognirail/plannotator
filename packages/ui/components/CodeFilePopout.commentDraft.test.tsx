@@ -40,12 +40,16 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   lastFileProps = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 afterAll(() => {
@@ -56,13 +60,21 @@ const CONTENTS = ['const a = 1;', 'const b = 2;', 'const c = 3;', 'const d = 4;'
 
 async function mount(added: CodeFileAnnotationInput[], filepath = 'src/a.ts', contents = CONTENTS) {
   const CodeFileView = popoutModule!.CodeFileView;
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   host?.remove();
   host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
     root = createRoot(host!);
-    root.render(<CodeFileView filepath={filepath} contents={contents} onAddAnnotation={(a) => added.push(a)} />);
+    root.render(
+      <CodeFileView
+        filepath={filepath}
+        contents={contents}
+        onAddAnnotation={(a) => added.push(a)}
+      />,
+    );
   });
 }
 
@@ -70,11 +82,17 @@ async function chooseLines(start: number, end: number): Promise<HTMLTextAreaElem
   // The pointer over the file is where the composer opens (the file area remembers it).
   const area = host!.firstElementChild as HTMLElement;
   await act(async () => {
-    area.dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 40 * start, bubbles: true }));
+    area.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 100, clientY: 40 * start, bubbles: true }),
+    );
   });
-  await act(async () => { lastFileProps!.options.onLineSelectionEnd!({ start, end }); });
+  await act(async () => {
+    lastFileProps!.options.onLineSelectionEnd!({ start, end });
+  });
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('composer textarea missing');
+  if (!el) {
+    throw new Error('composer textarea missing');
+  }
   return el;
 }
 
@@ -88,7 +106,9 @@ async function type(el: HTMLTextAreaElement, value: string) {
 
 async function press(el: HTMLTextAreaElement, key: string, init: KeyboardEventInit = {}) {
   await act(async () => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    );
   });
 }
 
@@ -98,7 +118,10 @@ describe.if(hasDom)('CodeFileView line composer draft', () => {
     await mount(added);
 
     await type(await chooseLines(2, 3), 'b and c should be one line');
-    await press(document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!, 'Escape');
+    await press(
+      document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!,
+      'Escape',
+    );
     expect(document.querySelector('[data-comment-popover]')).toBeNull();
 
     // Other lines start empty.
@@ -111,7 +134,9 @@ describe.if(hasDom)('CodeFileView line composer draft', () => {
     expect(back.value).toBe('b and c should be one line');
 
     await press(back, 'Enter', { metaKey: true });
-    expect(added.map((a) => [a.lineStart, a.lineEnd, a.text])).toEqual([[2, 3, 'b and c should be one line']]);
+    expect(added.map((a) => [a.lineStart, a.lineEnd, a.text])).toEqual([
+      [2, 3, 'b and c should be one line'],
+    ]);
     expect((await chooseLines(2, 3)).value).toBe('');
   });
 
@@ -120,7 +145,10 @@ describe.if(hasDom)('CodeFileView line composer draft', () => {
     // Thread A's index.ts.
     await mount(added, 'index.ts', 'export const a = 1;\nexport const b = 2;');
     await type(await chooseLines(1, 1), 'rename a for thread A');
-    await press(document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!, 'Escape');
+    await press(
+      document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea')!,
+      'Escape',
+    );
 
     // Thread B's index.ts, same name and lines, other contents: empty.
     await mount(added, 'index.ts', 'export const x = 9;\nexport const y = 8;');

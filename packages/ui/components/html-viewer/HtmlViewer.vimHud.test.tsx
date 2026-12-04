@@ -10,7 +10,9 @@ const hasDom = typeof document !== 'undefined';
 const htmlViewerModule = hasDom ? await import('./HtmlViewer') : null;
 
 afterEach(() => {
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
@@ -19,7 +21,9 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
   // onUnanchoredChange. No reload happens here; the bridge's restore pass is
   // simulated by dispatching the message it would post.
   test('forwards the bridge unanchored report to onUnanchoredChange', async () => {
-    if (!htmlViewerModule) throw new Error('DOM test environment is not registered');
+    if (!htmlViewerModule) {
+      throw new Error('DOM test environment is not registered');
+    }
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
@@ -28,7 +32,7 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
     await act(async () => {
       root.render(
         <htmlViewerModule.HtmlViewer
-          rawHtml="<html><body><p>Updated document</p></body></html>"
+          rawHtml='<html><body><p>Updated document</p></body></html>'
           annotations={[
             {
               id: 'still-here',
@@ -52,27 +56,38 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="drag"
+          mode='selection'
+          inputMethod='drag'
           onUnanchoredChange={(missingIds) => reports.push(missingIds)}
         />,
       );
     });
 
     const iframe = host.querySelector<HTMLIFrameElement>('iframe');
-    if (!iframe?.contentWindow) throw new Error('HTML iframe missing');
+    if (!iframe?.contentWindow) {
+      throw new Error('HTML iframe missing');
+    }
     const dispatchBridgeMessage = (data: Record<string, unknown>) => {
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data,
-      }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data,
+        }),
+      );
     };
 
-    act(() => dispatchBridgeMessage({ type: 'plannotator-bridge-ready', protocolVersion: BRIDGE_PROTOCOL_VERSION }));
-    act(() => dispatchBridgeMessage({
-      type: 'plannotator-bridge-unanchored',
-      ids: ['removed-text'],
-    }));
+    act(() =>
+      dispatchBridgeMessage({
+        type: 'plannotator-bridge-ready',
+        protocolVersion: BRIDGE_PROTOCOL_VERSION,
+      }),
+    );
+    act(() =>
+      dispatchBridgeMessage({
+        type: 'plannotator-bridge-unanchored',
+        ids: ['removed-text'],
+      }),
+    );
 
     expect(reports).toEqual([['removed-text']]);
     act(() => root.unmount());
@@ -82,10 +97,7 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
     if (!htmlViewerModule) {
       throw new Error('DOM test environment is not registered');
     }
-    const clipboardDescriptor = Object.getOwnPropertyDescriptor(
-      navigator,
-      'clipboard',
-    );
+    const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     const writes: string[] = [];
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -105,13 +117,13 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
       await act(async () => {
         root.render(
           <htmlViewerModule.HtmlViewer
-            rawHtml="<html><body><p>Raw copy target</p></body></html>"
+            rawHtml='<html><body><p>Raw copy target</p></body></html>'
             annotations={[]}
             onAddAnnotation={() => {}}
             onSelectAnnotation={() => {}}
             selectedAnnotationId={null}
-            mode="selection"
-            inputMethod="drag"
+            mode='selection'
+            inputMethod='drag'
             vimModeEnabled
             vimHudEnabled={false}
           />,
@@ -119,15 +131,19 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
       });
 
       const iframe = host.querySelector<HTMLIFrameElement>('iframe');
-      if (!iframe?.contentWindow) throw new Error('HTML iframe missing');
+      if (!iframe?.contentWindow) {
+        throw new Error('HTML iframe missing');
+      }
       const postCopy = (text: unknown) => {
-        window.dispatchEvent(new MessageEvent('message', {
-          source: iframe.contentWindow,
-          data: {
-            type: 'plannotator-bridge-vim-copy',
-            text,
-          },
-        }));
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            source: iframe.contentWindow,
+            data: {
+              type: 'plannotator-bridge-vim-copy',
+              text,
+            },
+          }),
+        );
       };
 
       act(() => outsideButton.focus());
@@ -143,26 +159,28 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
       act(() => postCopy({ unsafe: true }));
       act(() => postCopy('x'.repeat(2 * 1024 * 1024 + 1)));
       act(() => {
-        window.dispatchEvent(new MessageEvent('message', {
-          source: window,
-          data: {
-            type: 'plannotator-bridge-vim-copy',
-            text: 'wrong source',
-          },
-        }));
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            source: window,
+            data: {
+              type: 'plannotator-bridge-vim-copy',
+              text: 'wrong source',
+            },
+          }),
+        );
       });
       expect(writes).toEqual(['Raw copy target']);
 
       await act(async () => {
         root.render(
           <htmlViewerModule.HtmlViewer
-            rawHtml="<html><body><p>Raw copy target</p></body></html>"
+            rawHtml='<html><body><p>Raw copy target</p></body></html>'
             annotations={[]}
             onAddAnnotation={() => {}}
             onSelectAnnotation={() => {}}
             selectedAnnotationId={null}
-            mode="selection"
-            inputMethod="drag"
+            mode='selection'
+            inputMethod='drag'
             vimModeEnabled={false}
             vimHudEnabled={false}
           />,
@@ -174,11 +192,7 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
     } finally {
       act(() => root.unmount());
       if (clipboardDescriptor) {
-        Object.defineProperty(
-          navigator,
-          'clipboard',
-          clipboardDescriptor,
-        );
+        Object.defineProperty(navigator, 'clipboard', clipboardDescriptor);
       } else {
         delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
       }
@@ -196,13 +210,13 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
     await act(async () => {
       root.render(
         <htmlViewerModule.HtmlViewer
-          rawHtml="<html><body><p>First</p><p>Second</p></body></html>"
+          rawHtml='<html><body><p>First</p><p>Second</p></body></html>'
           annotations={[]}
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="pinpoint"
+          mode='selection'
+          inputMethod='pinpoint'
           vimModeEnabled
           vimHudEnabled
         />,
@@ -210,87 +224,96 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
     });
 
     const iframe = host.querySelector<HTMLIFrameElement>('iframe');
-    if (!iframe?.contentWindow) throw new Error('HTML iframe missing');
+    if (!iframe?.contentWindow) {
+      throw new Error('HTML iframe missing');
+    }
     act(() => iframe.focus());
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          type: 'plannotator-bridge-vim-state',
-          phase: 'block',
-        },
-      }));
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          type: 'plannotator-bridge-vim-command',
-          actionId: 'moveDown',
-          key: 'j',
-          context: 'block',
-        },
-      }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: {
+            type: 'plannotator-bridge-vim-state',
+            phase: 'block',
+          },
+        }),
+      );
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: {
+            type: 'plannotator-bridge-vim-command',
+            actionId: 'moveDown',
+            key: 'j',
+            context: 'block',
+          },
+        }),
+      );
     });
 
     expect(document.querySelector('[data-vim-key-hud]')).not.toBeNull();
     expect(document.querySelector('[data-vim-hud-active-key="j"]')).not.toBeNull();
-    expect(document.querySelector('[data-vim-hud-phase]')?.textContent)
-      .toBe('BLOCK / PINPOINT');
-    expect(document.querySelector('[data-vim-hud-command]')?.textContent)
-      .toBe('Next block');
+    expect(document.querySelector('[data-vim-hud-phase]')?.textContent).toBe('BLOCK / PINPOINT');
+    expect(document.querySelector('[data-vim-hud-command]')?.textContent).toBe('Next block');
 
-    const mapToggle = document.querySelector<HTMLButtonElement>(
-      '[data-vim-key-map-toggle]',
-    );
+    const mapToggle = document.querySelector<HTMLButtonElement>('[data-vim-key-map-toggle]');
     act(() => mapToggle?.focus());
     expect(document.querySelector('[data-vim-key-hud]')).not.toBeNull();
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          type: 'plannotator-bridge-vim-help',
-          open: true,
-        },
-      }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: {
+            type: 'plannotator-bridge-vim-help',
+            open: true,
+          },
+        }),
+      );
     });
     expect(document.querySelector('[data-vim-key-map]')).not.toBeNull();
-    expect(document.querySelector('[data-vim-key-hud]')?.getAttribute('data-expanded'))
-      .toBe('true');
+    expect(document.querySelector('[data-vim-key-hud]')?.getAttribute('data-expanded')).toBe(
+      'true',
+    );
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          type: 'plannotator-bridge-vim-help',
-          open: false,
-        },
-      }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: {
+            type: 'plannotator-bridge-vim-help',
+            open: false,
+          },
+        }),
+      );
     });
     expect(document.querySelector('[data-vim-key-map]')).toBeNull();
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          type: 'plannotator-bridge-vim-command',
-          actionId: 'not-a-real-action',
-          key: 'x',
-          context: 'block',
-        },
-      }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: {
+            type: 'plannotator-bridge-vim-command',
+            actionId: 'not-a-real-action',
+            key: 'x',
+            context: 'block',
+          },
+        }),
+      );
     });
     expect(document.querySelector('[data-vim-hud-active-key="j"]')).not.toBeNull();
 
     await act(async () => {
       root.render(
         <htmlViewerModule.HtmlViewer
-          rawHtml="<html><body><p>First</p><p>Second</p></body></html>"
+          rawHtml='<html><body><p>First</p><p>Second</p></body></html>'
           annotations={[]}
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="pinpoint"
+          mode='selection'
+          inputMethod='pinpoint'
           vimModeEnabled
           vimHudEnabled
           vimHudKeyPanelEnabled={false}
@@ -301,53 +324,59 @@ describe.if(hasDom)('HtmlViewer Vim HUD bridge', () => {
     expect(document.querySelector('[data-vim-key-hud]')).toBeNull();
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          type: 'plannotator-bridge-vim-help',
-          open: true,
-        },
-      }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: {
+            type: 'plannotator-bridge-vim-help',
+            open: true,
+          },
+        }),
+      );
     });
     expect(document.querySelector('[data-vim-key-hud]')).not.toBeNull();
     expect(document.querySelector('[data-vim-key-map]')).not.toBeNull();
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          type: 'plannotator-bridge-vim-help',
-          open: false,
-        },
-      }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: {
+            type: 'plannotator-bridge-vim-help',
+            open: false,
+          },
+        }),
+      );
     });
     expect(document.querySelector('[data-vim-key-hud]')).toBeNull();
 
     await act(async () => {
       root.render(
         <htmlViewerModule.HtmlViewer
-          rawHtml="<html><body><p>First</p><p>Second</p></body></html>"
+          rawHtml='<html><body><p>First</p><p>Second</p></body></html>'
           annotations={[]}
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="pinpoint"
+          mode='selection'
+          inputMethod='pinpoint'
           vimModeEnabled
           vimHudEnabled={false}
         />,
       );
     });
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          type: 'plannotator-bridge-vim-command',
-          actionId: 'moveUp',
-          key: 'k',
-          context: 'block',
-        },
-      }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: {
+            type: 'plannotator-bridge-vim-command',
+            actionId: 'moveUp',
+            key: 'k',
+            context: 'block',
+          },
+        }),
+      );
     });
     expect(document.querySelector('[data-vim-key-hud]')).toBeNull();
 

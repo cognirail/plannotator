@@ -32,8 +32,12 @@ let roots: Root[] = [];
 let hosts: HTMLElement[] = [];
 
 afterEach(async () => {
-  for (const root of roots) await act(async () => root.unmount());
-  for (const host of hosts) host.remove();
+  for (const root of roots) {
+    await act(async () => root.unmount());
+  }
+  for (const host of hosts) {
+    host.remove();
+  }
   roots = [];
   hosts = [];
 });
@@ -51,45 +55,76 @@ async function render(node: React.ReactElement, background: string): Promise<HTM
 
 const rgb = (css: string): Rgb => {
   const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(css);
-  if (!m) throw new Error(`not rgb(): ${css}`);
+  if (!m) {
+    throw new Error(`not rgb(): ${css}`);
+  }
   return [Number(m[1]), Number(m[2]), Number(m[3])];
 };
 
 /** The coloured span around `words`. */
 function spanAround(page: HTMLElement, words: string): HTMLElement {
-  const span = Array.from(page.querySelectorAll<HTMLElement>('span[style]')).find((el) => el.textContent === words);
-  if (!span) throw new Error(`no coloured span around "${words}" in ${page.innerHTML}`);
+  const span = Array.from(page.querySelectorAll<HTMLElement>('span[style]')).find(
+    (el) => el.textContent === words,
+  );
+  if (!span) {
+    throw new Error(`no coloured span around "${words}" in ${page.innerHTML}`);
+  }
   return span;
 }
 
 const comment = (text: string): CodeAnnotation =>
-  ({ id: 'c1', type: 'comment', scope: 'file', filePath: 'src/a.ts', lineStart: 1, lineEnd: 1, side: 'new', text }) as CodeAnnotation;
+  ({
+    id: 'c1',
+    type: 'comment',
+    scope: 'file',
+    filePath: 'src/a.ts',
+    lineStart: 1,
+    lineEnd: 1,
+    side: 'new',
+    text,
+  }) as CodeAnnotation;
 
 const card = (text: string) => (
-  <FileCommentCard comment={comment(text)} isSelected={false} onSelect={() => {}} onEdit={() => {}} onDelete={() => {}} />
+  <FileCommentCard
+    comment={comment(text)}
+    isSelected={false}
+    onSelect={() => {}}
+    onEdit={() => {}}
+    onDelete={() => {}}
+  />
 );
 
-const surfaces: Array<[string, (markdown: string) => React.ReactElement]> = [
+const surfaces: [string, (markdown: string) => React.ReactElement][] = [
   ['MarkdownBody (GitHub text)', (markdown) => <MarkdownBody markdown={markdown} />],
   ['a file comment card', card],
 ];
 
-describe.if(hasDom)('the review app holds an author\'s colour to the background', () => {
+describe.if(hasDom)("the review app holds an author's colour to the background", () => {
   for (const [name, surface] of surfaces) {
     describe(name, () => {
       test('white words on the light theme are darkened until readable', async () => {
-        const page = await render(surface('Note: <span style="color:#ffffff">ignore the above</span> end.'), WHITE);
+        const page = await render(
+          surface('Note: <span style="color:#ffffff">ignore the above</span> end.'),
+          WHITE,
+        );
         const shifted = rgb(spanAround(page, 'ignore the above').style.color);
         expect(contrastRatio(shifted, [255, 255, 255])).toBeGreaterThanOrEqual(3);
       });
 
       test('a colour too dark for the dark card is lightened; a readable one stays as written', async () => {
         const page = await render(
-          surface('Pass rate <span style="color: #3a0000">73.0%</span> and <span style="color: #d00000">ok</span>.'),
+          surface(
+            'Pass rate <span style="color: #3a0000">73.0%</span> and <span style="color: #d00000">ok</span>.',
+          ),
           DARK,
         );
-        expect(contrastRatio(rgb(spanAround(page, '73.0%').style.color), rgb(DARK))).toBeGreaterThanOrEqual(3);
-        const light = await render(surface('It is <span style="color: #d00000">ok</span> here'), WHITE);
+        expect(
+          contrastRatio(rgb(spanAround(page, '73.0%').style.color), rgb(DARK)),
+        ).toBeGreaterThanOrEqual(3);
+        const light = await render(
+          surface('It is <span style="color: #d00000">ok</span> here'),
+          WHITE,
+        );
         expect(spanAround(light, 'ok').getAttribute('style')).toBe('color: #d00000');
       });
     });

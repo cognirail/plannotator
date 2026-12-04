@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { parseDiagramAnchor, type DiagramAnchor } from '@plannotator/core/diagram-anchor';
 import { AnnotationType, type Annotation, type Block, type HostDraft } from '../../types';
 import { generateId } from '../../utils/generateId';
@@ -12,8 +20,13 @@ import type { NativeDiagramAnchor, NativeDiagramFileReference } from './nativeDi
 export function nativeReviewAnchor(part: NativeDiagramAnchor): DiagramAnchor {
   const kind = part.kind === 'link' ? 'edge' : part.kind === 'group' ? 'cluster' : 'node';
   return {
-    v: 1, family: 'plannotator-diagram', kind, id: part.id, label: part.title,
-    sourceLine: null, point: { kind: part.kind, x: part.x, y: part.y },
+    v: 1,
+    family: 'plannotator-diagram',
+    kind,
+    id: part.id,
+    label: part.title,
+    sourceLine: null,
+    point: { kind: part.kind, x: part.x, y: part.y },
   };
 }
 
@@ -24,7 +37,10 @@ interface NativeDiagramBlockProps {
   onSelectAnnotation?: (id: string | null) => void;
   onAddAnnotation?: (annotation: Annotation) => void | boolean | Promise<void | boolean>;
   onDeleteAnnotation?: (id: string) => void | boolean | Promise<void | boolean>;
-  onEditAnnotation?: (id: string, updates: Partial<Annotation>) => void | boolean | Promise<void | boolean>;
+  onEditAnnotation?: (
+    id: string,
+    updates: Partial<Annotation>,
+  ) => void | boolean | Promise<void | boolean>;
   onAskAI?: CommentAskAIHandler & { destination?: 'thread'; relatedSurface?: string };
   onOpenFile?: (ref: NativeDiagramFileReference) => void;
   /** Supplied by an Inbox message when a newer edition has been sent. */
@@ -64,22 +80,48 @@ interface NativeDiagramBlockProps {
 }
 
 export function NativeDiagramBlock({
-  block, annotations, selectedAnnotationId, onSelectAnnotation, onAddAnnotation,
-  onEditAnnotation, onDeleteAnnotation, onAskAI, onOpenFile, onOpenLatest, latestEdition, expandedOnly, renderExpandedFile, sourcePath, onRestoreReport, onHostDraft, embedded = false,
-  match, notes, onPinsMove, popoutContainer, renderExpandedAside,
+  block,
+  annotations,
+  selectedAnnotationId,
+  onSelectAnnotation,
+  onAddAnnotation,
+  onEditAnnotation,
+  onDeleteAnnotation,
+  onAskAI,
+  onOpenFile,
+  onOpenLatest,
+  latestEdition,
+  expandedOnly,
+  renderExpandedFile,
+  sourcePath,
+  onRestoreReport,
+  onHostDraft,
+  embedded = false,
+  match,
+  notes,
+  onPinsMove,
+  popoutContainer,
+  renderExpandedAside,
 }: NativeDiagramBlockProps) {
   const [expanded, setExpanded] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
-  function closeExpanded() { setExpanded(false); setShowLatest(false); }
+  function closeExpanded() {
+    setExpanded(false);
+    setShowLatest(false);
+  }
   const [part, setPart] = useState<NativeDiagramAnchor | null>(null);
   // `onPinsMove`: the inline pins are where the host aligns again once the pop-out closes.
   const pinsMove = useRef(onPinsMove);
   pinsMove.current = onPinsMove;
   const wasExpanded = useRef(expanded);
   useEffect(() => {
-    if (wasExpanded.current === expanded) return;
+    if (wasExpanded.current === expanded) {
+      return;
+    }
     wasExpanded.current = expanded;
-    if (expanded || !pinsMove.current) return;
+    if (expanded || !pinsMove.current) {
+      return;
+    }
     const frame = requestAnimationFrame(() => pinsMove.current?.('inline'));
     return () => cancelAnimationFrame(frame);
   }, [expanded]);
@@ -89,104 +131,235 @@ export function NativeDiagramBlock({
   const hostDraftId = useRef<string | null>(null);
   useEffect(() => {
     const id = hostDraftId.current;
-    if (id === null || !annotations.some(a => a.id === id)) return;
+    if (id === null || !annotations.some((a) => a.id === id)) {
+      return;
+    }
     hostDraftId.current = null;
     setPart(null);
   }, [annotations]);
-  const comments = useMemo(() => annotations.flatMap((a) => {
-    if (match ? !match(a, block) : a.blockId !== block.id) return [];
-    const anchor = parseDiagramAnchor(a.diagramAnchor);
-    if (!anchor?.point || !anchor.id) return [];
-    return [{ id: a.id, createdAt: a.createdA, text: a.text ?? '', anchor: { ...anchor.point, id: anchor.id, title: anchor.label } }];
-  // Updating a saved Inbox row can move it to the end of the store's result. Keep its pin number.
-  }).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)), [annotations, block.id, match && block, match]);
+  const comments = useMemo(
+    () =>
+      annotations
+        .flatMap((a) => {
+          if (match ? !match(a, block) : a.blockId !== block.id) {
+            return [];
+          }
+          const anchor = parseDiagramAnchor(a.diagramAnchor);
+          if (!anchor?.point || !anchor.id) {
+            return [];
+          }
+          return [
+            {
+              id: a.id,
+              createdAt: a.createdA,
+              text: a.text ?? '',
+              anchor: { ...anchor.point, id: anchor.id, title: anchor.label },
+            },
+          ];
+          // Updating a saved Inbox row can move it to the end of the store's result. Keep its pin number.
+        })
+        .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)),
+    [annotations, block.id, match && block, match],
+  );
 
   const annotationFor = (anchor: NativeDiagramAnchor, text: string): Annotation => ({
     id: generateId(),
-    blockId: block.id, startOffset: 0, endOffset: 0, type: AnnotationType.COMMENT,
-    originalText: anchor.title, text, diagramAnchor: nativeReviewAnchor(anchor), createdA: Date.now(), author: getIdentity(),
+    blockId: block.id,
+    startOffset: 0,
+    endOffset: 0,
+    type: AnnotationType.COMMENT,
+    originalText: anchor.title,
+    text,
+    diagramAnchor: nativeReviewAnchor(anchor),
+    createdA: Date.now(),
+    author: getIdentity(),
   });
   const pendingCreates = useRef(new Map<string, Annotation>());
-  const create = onAddAnnotation && (async (anchor: NativeDiagramAnchor, text: string) => {
-    const key = JSON.stringify([block.id, anchor.kind, anchor.id, anchor.x, anchor.y]);
-    // Reuse the ID when a save reached the peer but its acknowledgment did not arrive.
-    const next = pendingCreates.current.get(key) ?? annotationFor(anchor, text);
-    pendingCreates.current.set(key, next);
-    const saved = await onAddAnnotation({ ...next, text });
-    if (saved !== false) pendingCreates.current.delete(key);
-    return saved;
-  });
-  const request = onHostDraft && ((anchor: NativeDiagramAnchor) => {
-    const annotation = annotationFor(anchor, '');
-    if (notes !== 'host') {
-      onHostDraft({ annotation, intent: 'compose', label: anchor.title, cancel: () => setPart(null) });
-      return;
-    }
-    hostDraftId.current = annotation.id;
-    onHostDraft({
-      annotation, intent: 'compose', label: anchor.title,
-      // A draft already replaced by a newer one ignores it (`HostDraft.cancel`).
-      cancel: () => {
-        if (hostDraftId.current !== annotation.id) return;
-        hostDraftId.current = null;
-        setPart(null);
-      },
+  const create =
+    onAddAnnotation &&
+    (async (anchor: NativeDiagramAnchor, text: string) => {
+      const key = JSON.stringify([block.id, anchor.kind, anchor.id, anchor.x, anchor.y]);
+      // Reuse the ID when a save reached the peer but its acknowledgment did not arrive.
+      const next = pendingCreates.current.get(key) ?? annotationFor(anchor, text);
+      pendingCreates.current.set(key, next);
+      const saved = await onAddAnnotation({ ...next, text });
+      if (saved !== false) {
+        pendingCreates.current.delete(key);
+      }
+      return saved;
     });
-  });
-  const ask = onAskAI && (async (context: NativeDiagramAskContext) => {
-    const accepted = await onAskAI(context.question, {
-      kind: 'selection', label: context.part ? `Diagram ${context.part.kind}` : 'Diagram',
-      text: context.part?.title ?? context.title, sourcePath,
-      diagramScope: [`Diagram: ${context.title.slice(0, 160)}`, context.assetId && `Asset: ${context.assetId.slice(0, 160)}`,
-        context.part && `${context.part.kind}: ${context.part.title.slice(0, 160)} (${context.part.id.slice(0, 160)})`,
-        context.part?.from && context.part.to && `Connection: ${context.part.from.slice(0, 160)} → ${context.part.to.slice(0, 160)}`,
-      ].filter(Boolean).join('\n'),
-      detail: [context.title, context.assetId && `Asset: ${context.assetId}`, context.part && JSON.stringify({
-        kind: context.part.kind, id: context.part.id, title: context.part.title, from: context.part.from, to: context.part.to,
-        refs: context.part.refs.slice(0, 12),
-      }).slice(0, 6000), context.description.slice(0, 6000)].filter(Boolean).join('\n'),
+  const request =
+    onHostDraft &&
+    ((anchor: NativeDiagramAnchor) => {
+      const annotation = annotationFor(anchor, '');
+      if (notes !== 'host') {
+        onHostDraft({
+          annotation,
+          intent: 'compose',
+          label: anchor.title,
+          cancel: () => setPart(null),
+        });
+        return;
+      }
+      hostDraftId.current = annotation.id;
+      onHostDraft({
+        annotation,
+        intent: 'compose',
+        label: anchor.title,
+        // A draft already replaced by a newer one ignores it (`HostDraft.cancel`).
+        cancel: () => {
+          if (hostDraftId.current !== annotation.id) {
+            return;
+          }
+          hostDraftId.current = null;
+          setPart(null);
+        },
+      });
     });
-    // A thread send stays on the drawing. A side chat can stay above it when the host supplies its selector.
-    if (expanded && accepted !== false && !onAskAI.relatedSurface && onAskAI.destination !== 'thread') closeExpanded();
-    return accepted;
-  });
-  const resolved = useCallback((map: ReadonlyMap<string, boolean>) => {
-    if (map.size) onRestoreReport?.({ attempted: [...map.keys()], unanchored: [...map].filter(([, found]) => !found).map(([id]) => id) });
-  }, [onRestoreReport]);
+  const ask =
+    onAskAI &&
+    (async (context: NativeDiagramAskContext) => {
+      const accepted = await onAskAI(context.question, {
+        kind: 'selection',
+        label: context.part ? `Diagram ${context.part.kind}` : 'Diagram',
+        text: context.part?.title ?? context.title,
+        sourcePath,
+        diagramScope: [
+          `Diagram: ${context.title.slice(0, 160)}`,
+          context.assetId && `Asset: ${context.assetId.slice(0, 160)}`,
+          context.part &&
+            `${context.part.kind}: ${context.part.title.slice(0, 160)} (${context.part.id.slice(0, 160)})`,
+          context.part?.from &&
+            context.part.to &&
+            `Connection: ${context.part.from.slice(0, 160)} → ${context.part.to.slice(0, 160)}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        detail: [
+          context.title,
+          context.assetId && `Asset: ${context.assetId}`,
+          context.part &&
+            JSON.stringify({
+              kind: context.part.kind,
+              id: context.part.id,
+              title: context.part.title,
+              from: context.part.from,
+              to: context.part.to,
+              refs: context.part.refs.slice(0, 12),
+            }).slice(0, 6000),
+          context.description.slice(0, 6000),
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      });
+      // A thread send stays on the drawing. A side chat can stay above it when the host supplies its selector.
+      if (
+        expanded &&
+        accepted !== false &&
+        !onAskAI.relatedSurface &&
+        onAskAI.destination !== 'thread'
+      ) {
+        closeExpanded();
+      }
+      return accepted;
+    });
+  const resolved = useCallback(
+    (map: ReadonlyMap<string, boolean>) => {
+      if (map.size) {
+        onRestoreReport?.({
+          attempted: [...map.keys()],
+          unanchored: [...map].filter(([, found]) => !found).map(([id]) => id),
+        });
+      }
+    },
+    [onRestoreReport],
+  );
   const viewer = {
-    source: block.content, comments, onCreateComment: create, onRequestComment: request,
+    source: block.content,
+    comments,
+    onCreateComment: create,
+    onRequestComment: request,
     onDeleteComment: onDeleteAnnotation,
-    onEditComment: onEditAnnotation && ((id: string, text: string) => onEditAnnotation(id, { text })),
-    selectedCommentId: selectedAnnotationId, onSelectComment: onSelectAnnotation,
-    selectedPart: part, onSelectPart: setPart, onAskAI: ask, askDestination: onAskAI?.destination,
-    onOpenFile: onOpenFile && ((ref: NativeDiagramFileReference) => {
-      if (expanded && !renderExpandedFile) closeExpanded();
-      onOpenFile(ref);
-    }),
-    onResolutionChange: resolved, onOpenLatest, notes,
+    onEditComment:
+      onEditAnnotation && ((id: string, text: string) => onEditAnnotation(id, { text })),
+    selectedCommentId: selectedAnnotationId,
+    onSelectComment: onSelectAnnotation,
+    selectedPart: part,
+    onSelectPart: setPart,
+    onAskAI: ask,
+    askDestination: onAskAI?.destination,
+    onOpenFile:
+      onOpenFile &&
+      ((ref: NativeDiagramFileReference) => {
+        if (expanded && !renderExpandedFile) {
+          closeExpanded();
+        }
+        onOpenFile(ref);
+      }),
+    onResolutionChange: resolved,
+    onOpenLatest,
+    notes,
   };
   const inline = embedded || block.diagramSourceLineOffset !== 0;
-  const expandedView = <ExpandedView viewer={viewer} renderFile={renderExpandedFile}
-    onOpenLatest={latestEdition ? () => setShowLatest(true) : onOpenLatest}
-    onPinsMove={onPinsMove && popoutPinsMove} aside={expanded || expandedOnly ? renderExpandedAside?.(closeExpanded) : undefined} />;
-  if (expandedOnly) return expandedView;
+  const expandedView = (
+    <ExpandedView
+      viewer={viewer}
+      renderFile={renderExpandedFile}
+      onOpenLatest={latestEdition ? () => setShowLatest(true) : onOpenLatest}
+      onPinsMove={onPinsMove && popoutPinsMove}
+      aside={expanded || expandedOnly ? renderExpandedAside?.(closeExpanded) : undefined}
+    />
+  );
+  if (expandedOnly) {
+    return expandedView;
+  }
   return (
-    <div className="annotation-exclude my-5 relative" data-block-id={block.id} data-pinpoint-ignore="" data-diagram-block="plannotator-diagram" {...sourceLineAttrs(block)}>
-      <div className="flex justify-end pb-1" data-print-hide="">
-        <button type="button" className="px-2 py-1 text-xs rounded text-muted-foreground hover:text-foreground" data-diagram-expand="" onClick={() => setExpanded(true)}>Expand diagram</button>
+    <div
+      className='annotation-exclude my-5 relative'
+      data-block-id={block.id}
+      data-pinpoint-ignore=''
+      data-diagram-block='plannotator-diagram'
+      {...sourceLineAttrs(block)}>
+      <div className='flex justify-end pb-1' data-print-hide=''>
+        <button
+          type='button'
+          className='px-2 py-1 text-xs rounded text-muted-foreground hover:text-foreground'
+          data-diagram-expand=''
+          onClick={() => setExpanded(true)}>
+          Expand diagram
+        </button>
       </div>
       {/* The frame hugs the drawing at its width: in a message up to the old height, else up to the room left on screen. */}
-      <NativeDiagramReview {...viewer} inline={inline} frame={inline ? 'inline' : 'page'} className={inline ? "min-h-48 max-h-[min(65vh,32rem)]" : "min-h-48"} onPinsMove={onPinsMove && inlinePinsMove} />
-      {expanded && <PopoutDialog open title="Diagram" relatedSurface={onAskAI?.relatedSurface} onClose={closeExpanded} container={popoutContainer}
-        className="h-[calc(var(--pn-viewport-height,100dvh)-2rem)] w-[calc(100vw-2rem)] max-w-none"
-        dataAttributes={{ 'data-diagram-popout': '', 'data-block-id': block.id }}>
-        {showLatest && latestEdition ? latestEdition : expandedView}
-      </PopoutDialog>}
+      <NativeDiagramReview
+        {...viewer}
+        inline={inline}
+        frame={inline ? 'inline' : 'page'}
+        className={inline ? 'min-h-48 max-h-[min(65vh,32rem)]' : 'min-h-48'}
+        onPinsMove={onPinsMove && inlinePinsMove}
+      />
+      {expanded && (
+        <PopoutDialog
+          open
+          title='Diagram'
+          relatedSurface={onAskAI?.relatedSurface}
+          onClose={closeExpanded}
+          container={popoutContainer}
+          className='h-[calc(var(--pn-viewport-height,100dvh)-2rem)] w-[calc(100vw-2rem)] max-w-none'
+          dataAttributes={{ 'data-diagram-popout': '', 'data-block-id': block.id }}>
+          {showLatest && latestEdition ? latestEdition : expandedView}
+        </PopoutDialog>
+      )}
     </div>
   );
 }
 
-function ExpandedView({ viewer, renderFile, onOpenLatest, onPinsMove, aside }: {
+function ExpandedView({
+  viewer,
+  renderFile,
+  onOpenLatest,
+  onPinsMove,
+  aside,
+}: {
   viewer: ComponentProps<typeof NativeDiagramReview>;
   renderFile?: NativeDiagramBlockProps['renderExpandedFile'];
   onOpenLatest?: () => void;
@@ -201,16 +374,42 @@ function ExpandedView({ viewer, renderFile, onOpenLatest, onPinsMove, aside }: {
     opener.current?.focus({ preventScroll: true });
   }
   const hasAside = aside !== undefined && aside !== null;
-  return <div className={hasAside ? 'ndr-expanded ndr-expanded-with-aside' : 'ndr-expanded'}>
-    <NativeDiagramReview {...viewer} onOpenLatest={onOpenLatest} onPinsMove={onPinsMove} className="flex-1 min-h-0 min-w-0"
-      onOpenFile={renderFile && viewer.onOpenFile ? ref => {
-        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        setReference(ref);
-      } : viewer.onOpenFile} />
-    {reference && renderFile && <aside className="ndr-expanded-file" aria-label={reference.path}
-      onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFile(); } }}>
-      {renderFile(reference, closeFile)}
-    </aside>}
-    {hasAside && <div className="ndr-expanded-aside" data-native-aside="">{aside}</div>}
-  </div>;
+  return (
+    <div className={hasAside ? 'ndr-expanded ndr-expanded-with-aside' : 'ndr-expanded'}>
+      <NativeDiagramReview
+        {...viewer}
+        onOpenLatest={onOpenLatest}
+        onPinsMove={onPinsMove}
+        className='flex-1 min-h-0 min-w-0'
+        onOpenFile={
+          renderFile && viewer.onOpenFile
+            ? (ref) => {
+                opener.current =
+                  document.activeElement instanceof HTMLElement ? document.activeElement : null;
+                setReference(ref);
+              }
+            : viewer.onOpenFile
+        }
+      />
+      {reference && renderFile && (
+        <aside
+          className='ndr-expanded-file'
+          aria-label={reference.path}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              closeFile();
+            }
+          }}>
+          {renderFile(reference, closeFile)}
+        </aside>
+      )}
+      {hasAside && (
+        <div className='ndr-expanded-aside' data-native-aside=''>
+          {aside}
+        </div>
+      )}
+    </div>
+  );
 }

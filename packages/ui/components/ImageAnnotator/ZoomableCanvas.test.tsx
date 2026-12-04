@@ -21,11 +21,15 @@ let host: HTMLDivElement | null = null;
 const realRect = hasDom ? HTMLElement.prototype.getBoundingClientRect : null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (realRect) HTMLElement.prototype.getBoundingClientRect = realRect;
+  if (realRect) {
+    HTMLElement.prototype.getBoundingClientRect = realRect;
+  }
 });
 
 const AREA = { left: 8, top: 60, width: 377, height: 640 };
@@ -36,7 +40,14 @@ function giveAreaABox() {
   box = { ...AREA };
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     if (this.hasAttribute('data-pn-image-annotator-area')) {
-      return { ...box, x: box.left, y: box.top, right: box.left + box.width, bottom: box.top + box.height, toJSON() {} } as DOMRect;
+      return {
+        ...box,
+        x: box.left,
+        y: box.top,
+        right: box.left + box.width,
+        bottom: box.top + box.height,
+        toJSON() {},
+      } as DOMRect;
     }
     return realRect!.call(this);
   };
@@ -53,8 +64,12 @@ async function loadPicture(width: number, height: number) {
 
 function transform() {
   const el = host!.querySelector<HTMLElement>('[data-pn-image-annotator-content]')!;
-  const m = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\) scale\(([\d.e-]+)\)/.exec(el.style.transform);
-  if (!m) throw new Error(`no transform: ${el.style.transform}`);
+  const m = /translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\) scale\(([\d.e-]+)\)/.exec(
+    el.style.transform,
+  );
+  if (!m) {
+    throw new Error(`no transform: ${el.style.transform}`);
+  }
   return { x: Number(m[1]), y: Number(m[2]), scale: Number(m[3]) };
 }
 
@@ -65,7 +80,7 @@ function mountCanvas(calls: string[], starts: { point: Point; zoom: number }[] =
   return act(async () => {
     root!.render(
       <ZoomableCanvas
-        imageSrc="data:image/png;base64,"
+        imageSrc='data:image/png;base64,'
         strokes={[]}
         currentStroke={null}
         onStrokeStart={(point, zoom) => {
@@ -83,8 +98,19 @@ function mountCanvas(calls: string[], starts: { point: Point; zoom: number }[] =
 
 async function pointer(type: string, id: number, x: number, y: number, timeStamp?: number) {
   const area = host!.querySelector<HTMLElement>('[data-pn-image-annotator-area]')!;
-  const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, clientX: x, clientY: y, pointerType: 'touch', button: 0, isPrimary: id === 1 });
-  if (timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: id,
+    clientX: x,
+    clientY: y,
+    pointerType: 'touch',
+    button: 0,
+    isPrimary: id === 1,
+  });
+  if (timeStamp !== undefined) {
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+  }
   await act(async () => {
     area.dispatchEvent(event);
   });
@@ -102,7 +128,7 @@ describe.if(hasDom)('the zoomable drawing area', () => {
     await act(async () => {
       root!.render(
         <ZoomableCanvas
-          imageSrc="data:image/png;base64,"
+          imageSrc='data:image/png;base64,'
           strokes={[]}
           currentStroke={null}
           onStrokeStart={(point, zoom) => {
@@ -138,7 +164,13 @@ describe.if(hasDom)('the zoomable drawing area', () => {
     // A second finger in a young stroke: the stroke was the pinch's first finger, so it is dropped.
     calls.length = 0;
     await pointer('pointerdown', 1, AREA.left + 150, AREA.top + 300, 2000);
-    await pointer('pointerdown', 2, AREA.left + 250, AREA.top + 300, 2000 + PINCH_DROPS_STROKE_MS - 50);
+    await pointer(
+      'pointerdown',
+      2,
+      AREA.left + 250,
+      AREA.top + 300,
+      2000 + PINCH_DROPS_STROKE_MS - 50,
+    );
     expect(calls).toEqual(['start', 'cancel']);
     // Spread apart: zoomed about their middle.
     await pointer('pointermove', 1, AREA.left + 100, AREA.top + 300);
@@ -159,7 +191,13 @@ describe.if(hasDom)('the zoomable drawing area', () => {
     calls.length = 0;
     await pointer('pointerdown', 1, AREA.left + 150, AREA.top + 300, 5000);
     await pointer('pointermove', 1, AREA.left + 190, AREA.top + 310, 5300);
-    await pointer('pointerdown', 2, AREA.left + 250, AREA.top + 300, 5000 + PINCH_DROPS_STROKE_MS + 200);
+    await pointer(
+      'pointerdown',
+      2,
+      AREA.left + 250,
+      AREA.top + 300,
+      5000 + PINCH_DROPS_STROKE_MS + 200,
+    );
     expect(calls).toEqual(['start', 'move', 'end']);
   });
 
@@ -169,9 +207,22 @@ describe.if(hasDom)('the zoomable drawing area', () => {
     document.body.append(host);
     root = createRoot(host);
     await act(async () => {
-      root!.render(<ImageAnnotator imageSrc="data:image/png;base64," isOpen zoomable escapeCancels onAccept={async () => {}} onClose={() => {}} />);
+      root!.render(
+        <ImageAnnotator
+          imageSrc='data:image/png;base64,'
+          isOpen
+          zoomable
+          escapeCancels
+          onAccept={async () => {}}
+          onClose={() => {}}
+        />,
+      );
     });
-    expect(host.querySelector('[data-pn-image-annotator-stage]')!.hasAttribute('data-pn-image-annotator-zoomable')).toBe(true);
+    expect(
+      host
+        .querySelector('[data-pn-image-annotator-stage]')!
+        .hasAttribute('data-pn-image-annotator-zoomable'),
+    ).toBe(true);
     // The plain preview's canvas is not there: the zoomable area is.
     expect(host.querySelector('[data-pn-image-annotator-area]')).not.toBeNull();
     await loadPicture(2400, 576);
@@ -180,7 +231,9 @@ describe.if(hasDom)('the zoomable drawing area', () => {
     await pointer('pointerdown', 1, AREA.left + 100, AREA.top + 320, 1000);
     await pointer('pointermove', 1, AREA.left + 180, AREA.top + 320, 1300);
     await pointer('pointerup', 1, AREA.left + 180, AREA.top + 320, 1400);
-    expect(host.querySelector<HTMLButtonElement>('button[title="Undo (Cmd+Z)"]')!.disabled).toBe(false);
+    expect(host.querySelector<HTMLButtonElement>('button[title="Undo (Cmd+Z)"]')!.disabled).toBe(
+      false,
+    );
   });
 
   test('without zoomable the drawing screen is the plain preview, as before', async () => {
@@ -188,11 +241,24 @@ describe.if(hasDom)('the zoomable drawing area', () => {
     document.body.append(host);
     root = createRoot(host);
     await act(async () => {
-      root!.render(<ImageAnnotator imageSrc="data:image/png;base64," isOpen onAccept={async () => {}} onClose={() => {}} />);
+      root!.render(
+        <ImageAnnotator
+          imageSrc='data:image/png;base64,'
+          isOpen
+          onAccept={async () => {}}
+          onClose={() => {}}
+        />,
+      );
     });
     expect(host.querySelector('[data-pn-image-annotator-area]')).toBeNull();
-    expect(host.querySelector('[data-pn-image-annotator-stage]')!.hasAttribute('data-pn-image-annotator-zoomable')).toBe(false);
-    expect(host.querySelector('[data-pn-image-annotator-stage]')!.classList.contains('max-w-full')).toBe(true);
+    expect(
+      host
+        .querySelector('[data-pn-image-annotator-stage]')!
+        .hasAttribute('data-pn-image-annotator-zoomable'),
+    ).toBe(false);
+    expect(
+      host.querySelector('[data-pn-image-annotator-stage]')!.classList.contains('max-w-full'),
+    ).toBe(true);
   });
 
   test('a turned phone (the area resized) keeps every stroke where it was drawn: the base stays, only the view is kept in bounds', async () => {
@@ -214,7 +280,13 @@ describe.if(hasDom)('the zoomable drawing area', () => {
     // A finger over a base point at the new view lands on that point.
     const view = transform();
     const target = { x: 120, y: 40 };
-    await pointer('pointerdown', 1, box.left + view.x + target.x * view.scale, box.top + view.y + target.y * view.scale, 1000);
+    await pointer(
+      'pointerdown',
+      1,
+      box.left + view.x + target.x * view.scale,
+      box.top + view.y + target.y * view.scale,
+      1000,
+    );
     expect(starts[0]!.point.x).toBeCloseTo(target.x, 6);
     expect(starts[0]!.point.y).toBeCloseTo(target.y, 6);
     await pointer('pointerup', 1, 0, 0, 1100);

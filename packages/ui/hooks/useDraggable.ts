@@ -17,7 +17,10 @@ interface DragPosition {
  * @param options.keepInside - Opt-in: the whole element stays inside the window (an element larger than the window
  *   keeps its top left corner in). Absent: at least 50 px of it stays on screen, as before.
  */
-export function useDraggable(elementRef: React.RefObject<HTMLElement | null>, options: { keepInside?: boolean } = {}) {
+export function useDraggable(
+  elementRef: React.RefObject<HTMLElement | null>,
+  options: { keepInside?: boolean } = {},
+) {
   const keepInside = options.keepInside ?? false;
   const [dragPosition, setDragPosition] = useState<DragPosition | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -35,14 +38,18 @@ export function useDraggable(elementRef: React.RefObject<HTMLElement | null>, op
 
   // Document-level pointermove/pointerup while dragging
   useEffect(() => {
-    if (!isDragging) return;
+    if (!isDragging) {
+      return;
+    }
 
     const onMove = (e: PointerEvent) => {
       const dx = e.clientX - startPointerRef.current.x;
       const dy = e.clientY - startPointerRef.current.y;
 
       if (!thresholdMetRef.current) {
-        if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+        if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) {
+          return;
+        }
         thresholdMetRef.current = true;
       }
 
@@ -87,13 +94,19 @@ export function useDraggable(elementRef: React.RefObject<HTMLElement | null>, op
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
       // Only primary button (left click / single touch)
-      if (e.button !== 0) return;
+      if (e.button !== 0) {
+        return;
+      }
       // Don't drag if clicking on an interactive element inside the handle
       const target = e.target as HTMLElement;
-      if (target.closest('button, a, input, textarea, select')) return;
+      if (target.closest('button, a, input, textarea, select')) {
+        return;
+      }
 
       const el = elementRef.current;
-      if (!el) return;
+      if (!el) {
+        return;
+      }
 
       const rect = el.getBoundingClientRect();
       startPointerRef.current = { x: e.clientX, y: e.clientY };

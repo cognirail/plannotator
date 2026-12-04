@@ -31,7 +31,9 @@ afterEach(async () => {
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 type PopoverProps = Partial<React.ComponentProps<typeof CommentPopover>>;
@@ -46,7 +48,11 @@ type PopoverProps = Partial<React.ComponentProps<typeof CommentPopover>>;
 async function settleAutoFocus() {
   const deadline = Date.now() + 4000;
   while (document.activeElement !== document.querySelector('[data-comment-popover] textarea')) {
-    if (Date.now() > deadline) throw new Error(`the composer never focused its textarea (focus: ${focusName(document.activeElement)})`);
+    if (Date.now() > deadline) {
+      throw new Error(
+        `the composer never focused its textarea (focus: ${focusName(document.activeElement)})`,
+      );
+    }
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
@@ -61,7 +67,7 @@ async function mountPopover(props: PopoverProps = {}) {
     root!.render(
       <CommentPopover
         anchorRect={new DOMRect(100, 100, 50, 20)}
-        contextText="Selected text"
+        contextText='Selected text'
         isGlobal={false}
         onSubmit={() => {}}
         onClose={() => {}}
@@ -77,7 +83,7 @@ async function remount(props: PopoverProps) {
     root!.render(
       <CommentPopover
         anchorRect={new DOMRect(100, 100, 50, 20)}
-        contextText="Selected text"
+        contextText='Selected text'
         isGlobal={false}
         onSubmit={() => {}}
         onClose={() => {}}
@@ -89,13 +95,17 @@ async function remount(props: PopoverProps) {
 
 function popoverEl(): HTMLElement {
   const el = document.querySelector<HTMLElement>('[data-comment-popover]');
-  if (!el) throw new Error('popover missing');
+  if (!el) {
+    throw new Error('popover missing');
+  }
   return el;
 }
 
 function textarea(): HTMLTextAreaElement {
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('textarea missing');
+  if (!el) {
+    throw new Error('textarea missing');
+  }
   return el;
 }
 
@@ -138,8 +148,12 @@ describe.if(hasDom)('CommentPopover multi-target seams', () => {
     }
     expect(hovered).toContain('t2');
 
-    const removeButton = document.querySelector<HTMLButtonElement>('[data-target-chip-remove="t2"]');
-    if (!removeButton) throw new Error('remove button missing');
+    const removeButton = document.querySelector<HTMLButtonElement>(
+      '[data-target-chip-remove="t2"]',
+    );
+    if (!removeButton) {
+      throw new Error('remove button missing');
+    }
     await act(async () => {
       removeButton.click();
     });
@@ -227,8 +241,12 @@ describe.if(hasDom)('CommentPopover multi-target seams', () => {
     document.body.appendChild(opener);
     opener.focus();
     await mountPopover({ onQuickLookGood: () => {} });
-    const thumbs = document.querySelector<HTMLButtonElement>('[data-comment-popover] [data-quick-look-good]');
-    if (!thumbs) throw new Error('thumbs-up missing');
+    const thumbs = document.querySelector<HTMLButtonElement>(
+      '[data-comment-popover] [data-quick-look-good]',
+    );
+    if (!thumbs) {
+      throw new Error('thumbs-up missing');
+    }
     thumbs.focus();
     await act(async () => thumbs.click());
     await act(async () => {

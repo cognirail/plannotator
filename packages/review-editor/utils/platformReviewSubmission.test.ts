@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { PRReviewSubmissionPartial } from '@plannotator/shared/pr-types';
-import type {
-  ReviewSubmission,
-  SubmissionTarget,
-} from '../components/ReviewSubmissionDialog';
+import type { ReviewSubmission, SubmissionTarget } from '../components/ReviewSubmissionDialog';
 import {
   submitPlatformReviewTarget,
   submitPlatformReviewTargets,
@@ -56,7 +53,9 @@ class MemoryStorage implements ReviewRecoveryStorage {
   }
 
   corruptAll(value: string): void {
-    for (const key of this.values.keys()) this.values.set(key, value);
+    for (const key of this.values.keys()) {
+      this.values.set(key, value);
+    }
   }
 }
 
@@ -91,11 +90,15 @@ describe('platform review retry safety', () => {
       successResponse({ status: 'complete' }),
     ];
     const fetchReview = async (_input: string, init: RequestInit): Promise<Response> => {
-      if (typeof init.body !== 'string') throw new Error('Expected JSON request body');
+      if (typeof init.body !== 'string') {
+        throw new Error('Expected JSON request body');
+      }
       const request: unknown = JSON.parse(init.body);
       requests.push(request);
       const response = responses.shift();
-      if (!response) throw new Error('Unexpected extra request');
+      if (!response) {
+        throw new Error('Unexpected extra request');
+      }
       return response;
     };
 
@@ -122,14 +125,13 @@ describe('platform review retry safety', () => {
 
     // Simulate Cancel/Close by discarding the dialog plan, then rebuilding it.
     const freshPlan: ReviewSubmission = {
-      targets: [
-        { ...baseTarget, status: 'pending' },
-        completedSibling,
-      ],
+      targets: [{ ...baseTarget, status: 'pending' }, completedSibling],
       orphans: [],
     };
     const reloaded = loadReviewSubmissionRecovery(storage, baseTarget.prUrl);
-    if (!reloaded) throw new Error('Expected persisted recovery');
+    if (!reloaded) {
+      throw new Error('Expected persisted recovery');
+    }
     const reopened = restoreReviewSubmission(freshPlan, reloaded);
     expect(reopened.targets[0].status).toBe('partial');
     expect(reopened.targets[1].status).toBe('success');
@@ -186,10 +188,8 @@ describe('platform review retry safety', () => {
       target: { ...baseTarget, status: 'partial', partial: narrowed },
       action: 'comment',
       body: 'Ignored',
-      fetchReview: async () => Response.json(
-        { error: 'Retry failed before posting' },
-        { status: 500 },
-      ),
+      fetchReview: async () =>
+        Response.json({ error: 'Retry failed before posting' }, { status: 500 }),
     });
 
     expect(result.target).toMatchObject({
@@ -213,18 +213,13 @@ describe('platform review retry safety', () => {
     expect(ambiguous.target.status).toBe('blocked');
 
     const storage = new MemoryStorage();
-    const recovery = buildReviewSubmissionRecovery(
-      'comment',
-      'Overall review',
-      [ambiguous.target],
-    );
+    const recovery = buildReviewSubmissionRecovery('comment', 'Overall review', [ambiguous.target]);
     saveReviewSubmissionRecovery(storage, baseTarget.prUrl, recovery);
     const reloaded = loadReviewSubmissionRecovery(storage, baseTarget.prUrl);
-    if (!reloaded) throw new Error('Expected blocked recovery');
-    const reopened = restoreReviewSubmission(
-      { targets: [baseTarget], orphans: [] },
-      reloaded,
-    );
+    if (!reloaded) {
+      throw new Error('Expected blocked recovery');
+    }
+    const reopened = restoreReviewSubmission({ targets: [baseTarget], orphans: [] }, reloaded);
     expect(reopened.targets[0].status).toBe('blocked');
 
     await submitPlatformReviewTarget({
@@ -241,24 +236,17 @@ describe('platform review retry safety', () => {
 
   test('an unreadable saved retry blocks a broad replay after refresh', () => {
     const storage = new MemoryStorage();
-    const recoveryToCorrupt = buildReviewSubmissionRecovery(
-      'comment',
-      'Overall review',
-      [{ ...baseTarget, status: 'success' }],
-    );
-    saveReviewSubmissionRecovery(
-      storage,
-      baseTarget.prUrl,
-      recoveryToCorrupt,
-    );
+    const recoveryToCorrupt = buildReviewSubmissionRecovery('comment', 'Overall review', [
+      { ...baseTarget, status: 'success' },
+    ]);
+    saveReviewSubmissionRecovery(storage, baseTarget.prUrl, recoveryToCorrupt);
     storage.corruptAll('{not-json');
 
     const recovery = loadReviewSubmissionRecovery(storage, baseTarget.prUrl);
-    if (!recovery) throw new Error('Expected corrupt recovery to fail closed');
-    const reopened = restoreReviewSubmission(
-      { targets: [baseTarget], orphans: [] },
-      recovery,
-    );
+    if (!recovery) {
+      throw new Error('Expected corrupt recovery to fail closed');
+    }
+    const reopened = restoreReviewSubmission({ targets: [baseTarget], orphans: [] }, recovery);
 
     expect(reopened.targets[0]).toMatchObject({
       status: 'blocked',
@@ -276,13 +264,16 @@ describe('request_changes across a multi-PR submission', () => {
       prUrl: 'https://github.com/acme/widgets/pull/8',
       prNumber: 8,
     };
-    const actions: Array<[string | undefined, string | undefined]> = [];
+    const actions: [string | undefined, string | undefined][] = [];
     let failSecond = true;
     const fetchReview = async (_input: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body)) as { action?: string; targetPrUrl?: string };
       actions.push([body.targetPrUrl, body.action]);
       if (body.targetPrUrl === second.prUrl && failSecond) {
-        return Response.json({ error: 'Review Can not request changes on your own pull request' }, { status: 500 });
+        return Response.json(
+          { error: 'Review Can not request changes on your own pull request' },
+          { status: 500 },
+        );
       }
       return successResponse({ status: 'complete' });
     };
@@ -307,7 +298,10 @@ describe('request_changes across a multi-PR submission', () => {
 
     failSecond = false;
     actions.length = 0;
-    const restored = restoreReviewSubmission({ targets: [baseTarget, second], orphans: [] }, reloaded!);
+    const restored = restoreReviewSubmission(
+      { targets: [baseTarget, second], orphans: [] },
+      reloaded!,
+    );
     const retried = await submitPlatformReviewTargets({
       targets: restored.targets,
       action: reloaded!.action,
@@ -323,13 +317,14 @@ describe('request_changes across a multi-PR submission', () => {
 
 // A GitLab before 18.9 has no request changes: the review stays a comment, and the words follow what went.
 describe('a request for changes that went as a comment', () => {
-  const submit = (targets: SubmissionTarget[], responses: object[]) => submitPlatformReviewTargets({
-    targets,
-    action: 'request_changes',
-    generalComment: 'Please fix',
-    bodyForTarget: () => 'Please fix',
-    fetchReview: async () => successResponse(responses.shift()!),
-  });
+  const submit = (targets: SubmissionTarget[], responses: object[]) =>
+    submitPlatformReviewTargets({
+      targets,
+      action: 'request_changes',
+      generalComment: 'Please fix',
+      bodyForTarget: () => 'Please fix',
+      fetchReview: async () => successResponse(responses.shift()!),
+    });
 
   test('says so on the attempt', async () => {
     const went = await submit([baseTarget], [{ status: 'complete', postedAs: 'comment' }]);
@@ -341,7 +336,10 @@ describe('a request for changes that went as a comment', () => {
   });
 
   test('a retry that completes a partial post keeps it', async () => {
-    const first = await submit([baseTarget], [{ ...partial([comments[2]], 2), postedAs: 'comment' }]);
+    const first = await submit(
+      [baseTarget],
+      [{ ...partial([comments[2]], 2), postedAs: 'comment' }],
+    );
     expect(first.targets[0].status).toBe('partial');
     const retried = await submit(first.targets, [{ status: 'complete' }]);
     expect(retried.allComplete).toBe(true);

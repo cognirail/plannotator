@@ -25,8 +25,9 @@ describe('injectArtifactBaseUrl', () => {
   });
 
   it('prepends the base when the document has no head', () => {
-    expect(injectArtifactBaseUrl('<main>Review</main>', 'https://example.com/review.html', github))
-      .toBe('<base href="https://example.com/review.html"><main>Review</main>');
+    expect(
+      injectArtifactBaseUrl('<main>Review</main>', 'https://example.com/review.html', github),
+    ).toBe('<base href="https://example.com/review.html"><main>Review</main>');
   });
 
   it('routes private HTML resources through the authenticated content endpoint', () => {
@@ -124,40 +125,50 @@ describe('resolveArtifactReferenceUrl', () => {
     expect(resolveArtifactReferenceUrl('../images/diff.png', artifactUrl, github)).toBe(
       'https://github.com/user-attachments/files/images/diff.png',
     );
-    expect(
-      resolveArtifactReferenceUrl('/api/image?path=diagram.png', artifactUrl, github),
-    ).toBe('https://github.com/user-attachments/files/123/diagram.png');
+    expect(resolveArtifactReferenceUrl('/api/image?path=diagram.png', artifactUrl, github)).toBe(
+      'https://github.com/user-attachments/files/123/diagram.png',
+    );
   });
 
   it('leaves document anchors and unsafe protocols alone', () => {
     expect(resolveArtifactReferenceUrl('#quality-diff', artifactUrl, github)).toBeNull();
     expect(resolveArtifactReferenceUrl('javascript:alert(1)', artifactUrl, github)).toBeNull();
-    expect(resolveArtifactReferenceUrl('data:image/png;base64,AAAA', artifactUrl, github)).toBeNull();
+    expect(
+      resolveArtifactReferenceUrl('data:image/png;base64,AAAA', artifactUrl, github),
+    ).toBeNull();
   });
 });
 
 describe('artifactContentBaseUrl', () => {
   it('maps GitHub and GitLab file viewers to their raw-content equivalents', () => {
-    expect(artifactContentBaseUrl(
-      'https://github.com/acme/widgets/blob/feature/docs/explainer.html',
-      github,
-    )).toBe('https://raw.githubusercontent.com/acme/widgets/feature/docs/explainer.html');
-    expect(artifactContentBaseUrl(
-      'https://gitlab.com/acme/widgets/-/blob/feature/docs/explainer.html',
-      gitlab,
-    )).toBe('https://gitlab.com/acme/widgets/-/raw/feature/docs/explainer.html');
-    expect(artifactContentBaseUrl(
-      'https://github.example.com:8443/acme/widgets/blob/main/review.html',
-      { platform: 'github', host: 'github.example.com:8443' },
-    )).toBe('https://github.example.com:8443/acme/widgets/raw/main/review.html');
+    expect(
+      artifactContentBaseUrl(
+        'https://github.com/acme/widgets/blob/feature/docs/explainer.html',
+        github,
+      ),
+    ).toBe('https://raw.githubusercontent.com/acme/widgets/feature/docs/explainer.html');
+    expect(
+      artifactContentBaseUrl(
+        'https://gitlab.com/acme/widgets/-/blob/feature/docs/explainer.html',
+        gitlab,
+      ),
+    ).toBe('https://gitlab.com/acme/widgets/-/raw/feature/docs/explainer.html');
+    expect(
+      artifactContentBaseUrl('https://github.example.com:8443/acme/widgets/blob/main/review.html', {
+        platform: 'github',
+        host: 'github.example.com:8443',
+      }),
+    ).toBe('https://github.example.com:8443/acme/widgets/raw/main/review.html');
   });
 
   it('uses the raw base when resolving assets in a repository-backed explainer', () => {
-    expect(resolveArtifactReferenceUrl(
-      './diagram.png',
-      'https://github.com/acme/widgets/blob/feature/docs/explainer.md',
-      github,
-    )).toBe('https://raw.githubusercontent.com/acme/widgets/feature/docs/diagram.png');
+    expect(
+      resolveArtifactReferenceUrl(
+        './diagram.png',
+        'https://github.com/acme/widgets/blob/feature/docs/explainer.md',
+        github,
+      ),
+    ).toBe('https://raw.githubusercontent.com/acme/widgets/feature/docs/diagram.png');
   });
 
   it('does not reinterpret GitHub-shaped paths on an external host', () => {

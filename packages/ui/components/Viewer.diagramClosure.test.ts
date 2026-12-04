@@ -30,7 +30,7 @@ import { resolve } from 'node:path';
 const uiRoot = resolve(import.meta.dir, '..');
 
 /** One marker per edge of the chain, so a partial fix cannot pass. */
-const FORBIDDEN: ReadonlyArray<readonly [string | RegExp, string]> = [
+const FORBIDDEN: readonly (readonly [string | RegExp, string])[] = [
   ['@codemirror/', 'the Source pane editor'],
   ['cm-editor', "CodeMirror's own class name (it landed even if the specifier was rewritten)"],
   ['DiagramSourcePane', 'the Source pane'],
@@ -62,13 +62,15 @@ beforeAll(async () => {
         output: { inlineDynamicImports: false },
       },
     },
-  })) as unknown as { output: ReadonlyArray<Record<string, unknown>> };
+  })) as unknown as { output: readonly Record<string, unknown>[] };
 
   const outputs = (Array.isArray(result) ? result[0] : result).output;
-  emittedModules = outputs.flatMap(output => Object.keys((output['modules'] ?? {}) as object));
+  emittedModules = outputs.flatMap((output) => Object.keys((output['modules'] ?? {}) as object));
   const chunks = new Map<string, { code: string; imports: readonly string[] }>();
   for (const output of outputs) {
-    if (output['type'] !== 'chunk') continue;
+    if (output['type'] !== 'chunk') {
+      continue;
+    }
     chunks.set(output['fileName'] as string, {
       code: output['code'] as string,
       imports: output['imports'] as readonly string[],
@@ -81,10 +83,14 @@ beforeAll(async () => {
   const queue = [entry!['fileName'] as string];
   while (queue.length > 0) {
     const current = queue.pop()!;
-    if (reached.has(current)) continue;
+    if (reached.has(current)) {
+      continue;
+    }
     reached.add(current);
     for (const imported of chunks.get(current)?.imports ?? []) {
-      if (chunks.has(imported)) queue.push(imported);
+      if (chunks.has(imported)) {
+        queue.push(imported);
+      }
     }
   }
 
@@ -104,21 +110,33 @@ describe('document-read closure of the Viewer entry', () => {
   });
 
   test.each(FORBIDDEN)('does not statically reach %p (%s)', (marker) => {
-    if (typeof marker === 'string') expect(entryClosure).not.toContain(marker);
-    else expect(entryClosure).not.toMatch(marker);
+    if (typeof marker === 'string') {
+      expect(entryClosure).not.toContain(marker);
+    } else {
+      expect(entryClosure).not.toMatch(marker);
+    }
   });
 
   test('still reaches the diagram engine through dynamic chunks', () => {
     for (const [marker] of FORBIDDEN) {
-      if (typeof marker === 'string') expect(offEntry).toContain(marker);
-      else expect(offEntry).toMatch(marker);
+      if (typeof marker === 'string') {
+        expect(offEntry).toContain(marker);
+      } else {
+        expect(offEntry).toMatch(marker);
+      }
     }
   });
 
   test('leaves native review and its font geometry out of a host that only imports Viewer', () => {
-    expect(emittedModules.some(id => id.endsWith('/components/Viewer.tsx'))).toBe(true);
-    expect(emittedModules.filter(id => id.includes('/packages/diagrams/') ||
-      id.includes('/@plannotator/diagrams/') || id.endsWith('/NativeDiagramBlock.tsx'))).toEqual([]);
+    expect(emittedModules.some((id) => id.endsWith('/components/Viewer.tsx'))).toBe(true);
+    expect(
+      emittedModules.filter(
+        (id) =>
+          id.includes('/packages/diagrams/') ||
+          id.includes('/@plannotator/diagrams/') ||
+          id.endsWith('/NativeDiagramBlock.tsx'),
+      ),
+    ).toEqual([]);
   });
 
   test('keeps the diagram fence pending state in the entry chunk', () => {

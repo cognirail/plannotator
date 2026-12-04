@@ -23,10 +23,22 @@ import { expectFocusNotOn, expectFocusOn } from '../../../tests/helpers/focus';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
 
 const hasDom = typeof document !== 'undefined';
-const rail = (hasDom ? await import('./MarkdownContentsRail') : {}) as typeof import('./MarkdownContentsRail');
-const { DocumentContents } = (hasDom ? await import('./DocumentContents') : {}) as typeof import('./DocumentContents');
-const { parseMarkdownToBlocks } = (hasDom ? await import('../utils/parser') : {}) as typeof import('../utils/parser');
-const { buildMarkdownContentsModel, canShowContentsRail, condenseMarkdownContentsMarkers, MarkdownContentsRail, resolveContentsRailGeometry } = rail;
+const rail = (
+  hasDom ? await import('./MarkdownContentsRail') : {}
+) as typeof import('./MarkdownContentsRail');
+const { DocumentContents } = (
+  hasDom ? await import('./DocumentContents') : {}
+) as typeof import('./DocumentContents');
+const { parseMarkdownToBlocks } = (
+  hasDom ? await import('../utils/parser') : {}
+) as typeof import('../utils/parser');
+const {
+  buildMarkdownContentsModel,
+  canShowContentsRail,
+  condenseMarkdownContentsMarkers,
+  MarkdownContentsRail,
+  resolveContentsRailGeometry,
+} = rail;
 
 const MARKDOWN = `# Overview
 
@@ -49,7 +61,17 @@ Review details.
 Evidence details.
 `;
 
-function rect({ top = 0, left = 0, width = 0, height = 0 }: { top?: number; left?: number; width?: number; height?: number }): DOMRect {
+function rect({
+  top = 0,
+  left = 0,
+  width = 0,
+  height = 0,
+}: {
+  top?: number;
+  left?: number;
+  width?: number;
+  height?: number;
+}): DOMRect {
   return new DOMRect(left, top, width, height);
 }
 
@@ -63,12 +85,19 @@ interface Fixture {
 }
 
 /** A heading as the package's BlockRenderer draws it, `absoluteTop` px down the scrolled content. */
-function drawHeading(viewport: HTMLElement, level: number, blockId: string, label: string, absoluteTop: number): HTMLElement {
+function drawHeading(
+  viewport: HTMLElement,
+  level: number,
+  blockId: string,
+  label: string,
+  absoluteTop: number,
+): HTMLElement {
   const heading = document.createElement(`h${level}`);
   heading.dataset.blockType = 'heading';
   heading.dataset.blockId = blockId;
   heading.textContent = label;
-  heading.getBoundingClientRect = () => rect({ top: absoluteTop - viewport.scrollTop, left: 80, width: 500, height: 32 });
+  heading.getBoundingClientRect = () =>
+    rect({ top: absoluteTop - viewport.scrollTop, left: 80, width: 500, height: 32 });
   Object.defineProperty(heading, 'animate', { configurable: true, value: mock(() => {}) });
   return heading;
 }
@@ -120,13 +149,18 @@ function mountRail({
   viewport.append(content);
   document.body.append(frame);
 
-  viewport.getBoundingClientRect = () => rect({ left: viewportLeft, width: viewportWidth, height: viewportHeight });
+  viewport.getBoundingClientRect = () =>
+    rect({ left: viewportLeft, width: viewportWidth, height: viewportHeight });
   const model = buildMarkdownContentsModel(markdown);
   const contentHeight = Math.max(1200, model.length * 220 + 100);
-  content.getBoundingClientRect = () => rect({ left: viewportLeft, width: contentRight - viewportLeft, height: contentHeight });
+  content.getBoundingClientRect = () =>
+    rect({ left: viewportLeft, width: contentRight - viewportLeft, height: contentHeight });
   if (scrollbarWidth > 0) {
     Object.defineProperty(viewport, 'offsetWidth', { configurable: true, value: viewportWidth });
-    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: viewportWidth - scrollbarWidth });
+    Object.defineProperty(viewport, 'clientWidth', {
+      configurable: true,
+      value: viewportWidth - scrollbarWidth,
+    });
   }
   Object.defineProperty(viewport, 'clientHeight', { configurable: true, value: viewportHeight });
   Object.defineProperty(viewport, 'scrollHeight', { configurable: true, value: contentHeight });
@@ -140,8 +174,13 @@ function mountRail({
 
   // An instant scroll jumps; a smooth one is in flight and has not moved yet.
   const scrollTo = mock((options: ScrollToOptions) => {
-    if (options.behavior === 'smooth') return;
-    viewport.scrollTop = Math.min(Number(options.top ?? 0), Math.max(0, viewport.scrollHeight - viewport.clientHeight));
+    if (options.behavior === 'smooth') {
+      return;
+    }
+    viewport.scrollTop = Math.min(
+      Number(options.top ?? 0),
+      Math.max(0, viewport.scrollHeight - viewport.clientHeight),
+    );
     viewport.dispatchEvent(new Event('scroll'));
   });
   Object.defineProperty(viewport, 'scrollTo', { configurable: true, value: scrollTo });
@@ -150,9 +189,18 @@ function mountRail({
   act(() => {
     root.render(
       <>
-        <MarkdownContentsRail markdown={markdown} scrollViewport={viewport} documentPath="reviews/readiness.md" {...props} />
+        <MarkdownContentsRail
+          markdown={markdown}
+          scrollViewport={viewport}
+          documentPath='reviews/readiness.md'
+          {...props}
+        />
         {withContents && (
-          <DocumentContents blocks={parseMarkdownToBlocks(markdown)} annotations={[]} scrollViewport={viewport} />
+          <DocumentContents
+            blocks={parseMarkdownToBlocks(markdown)}
+            annotations={[]}
+            scrollViewport={viewport}
+          />
         )}
       </>,
     );
@@ -175,7 +223,12 @@ function railElement(): HTMLElement | null {
 }
 
 function key(target: EventTarget, init: KeyboardEventInit) {
-  act(() => void target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })));
+  act(
+    () =>
+      void target.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+      ),
+  );
 }
 
 async function scrollViewportTo(fixture: Fixture, top: number) {
@@ -191,33 +244,48 @@ const realCaf = hasDom ? globalThis.cancelAnimationFrame : undefined;
 const realMatchMedia = hasDom ? window.matchMedia : undefined;
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   globalThis.requestAnimationFrame = ((callback: FrameRequestCallback) =>
     window.setTimeout(() => callback(performance.now()), 0)) as typeof requestAnimationFrame;
-  globalThis.cancelAnimationFrame = ((handle: number) => window.clearTimeout(handle)) as typeof cancelAnimationFrame;
+  globalThis.cancelAnimationFrame = ((handle: number) =>
+    window.clearTimeout(handle)) as typeof cancelAnimationFrame;
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   globalThis.requestAnimationFrame = realRaf!;
   globalThis.cancelAnimationFrame = realCaf!;
   window.matchMedia = realMatchMedia!;
 });
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   document.body.innerHTML = '';
 });
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   document.body.innerHTML = '';
 });
 
 describe.if(hasDom)('Markdown Contents rail', () => {
   test('builds paths and excerpts from the shared Markdown parse', () => {
     const model = buildMarkdownContentsModel(`${MARKDOWN}\n##### Hidden depth\n\nNot indexed.\n`);
-    expect(model.map((item) => item.label)).toEqual(['Overview', 'Planning', 'Risks', 'Review', 'Evidence']);
+    expect(model.map((item) => item.label)).toEqual([
+      'Overview',
+      'Planning',
+      'Risks',
+      'Review',
+      'Evidence',
+    ]);
     expect(model[2]).toMatchObject({
       breadcrumb: 'Overview / Planning / Risks',
       excerpt: 'Risk details.',
@@ -246,7 +314,9 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     expect(markers).toHaveLength(10);
     expect(markers[0]).toEqual({ itemIndex: 1, rangeStart: 0, rangeEnd: 2 });
     expect(markers[9]).toEqual({ itemIndex: 28, rangeStart: 27, rangeEnd: 29 });
-    expect(markers.map((marker) => marker.itemIndex)).toEqual([1, 4, 7, 10, 13, 16, 19, 22, 25, 28]);
+    expect(markers.map((marker) => marker.itemIndex)).toEqual([
+      1, 4, 7, 10, 13, 16, 19, 22, 25, 28,
+    ]);
 
     const unevenItems = Array.from({ length: 35 }, (_, index) => ({
       key: `uneven-${index}`,
@@ -258,7 +328,11 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     }));
     const unevenMarkers = condenseMarkdownContentsMarkers(unevenItems);
     for (let itemIndex = 0; itemIndex < unevenItems.length; itemIndex++) {
-      expect(unevenMarkers.filter((marker) => itemIndex >= marker.rangeStart && itemIndex <= marker.rangeEnd)).toHaveLength(1);
+      expect(
+        unevenMarkers.filter(
+          (marker) => itemIndex >= marker.rangeStart && itemIndex <= marker.rangeEnd,
+        ),
+      ).toHaveLength(1);
     }
   });
 
@@ -288,7 +362,10 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     expect(resolveContentsRailGeometry(1000, 970, 32, 700, 30)).toEqual({ left: 970, top: 382 });
     // A wide pane (full screen): still at the edge, not 24px right of the text.
     expect(resolveContentsRailGeometry(1440, 600, 0, 900, 30)).toEqual({ left: 1410, top: 450 });
-    expect(resolveContentsRailGeometry(1136.4, 1106.2, 0, 900, 30)).toEqual({ left: 1106, top: 450 });
+    expect(resolveContentsRailGeometry(1136.4, 1106.2, 0, 900, 30)).toEqual({
+      left: 1106,
+      top: 450,
+    });
     // The column must stop the band short of the edge, half a pixel of slack for a CSS gutter of exactly that.
     expect(canShowContentsRail(800, 1000, 970, 30)).toBe(true);
     expect(canShowContentsRail(800, 1000, 970.5, 30)).toBe(true);
@@ -298,8 +375,11 @@ describe.if(hasDom)('Markdown Contents rail', () => {
 
   // The Inbox full screen (the owner: "it's too close to the edge"): the band up to `edgeRoom` further in, never
   // left of the text's edge, and at the edge where the column fills to the band.
-  test("with edge room the band sits that much further in where the column leaves the room", () => {
-    expect(resolveContentsRailGeometry(1440, 1100, 0, 900, 30, 12)).toEqual({ left: 1398, top: 450 });
+  test('with edge room the band sits that much further in where the column leaves the room', () => {
+    expect(resolveContentsRailGeometry(1440, 1100, 0, 900, 30, 12)).toEqual({
+      left: 1398,
+      top: 450,
+    });
     expect(resolveContentsRailGeometry(1000, 970, 0, 900, 30, 12)).toEqual({ left: 970, top: 450 });
     expect(resolveContentsRailGeometry(1000, 965, 0, 900, 30, 12)).toEqual({ left: 965, top: 450 });
     expect(resolveContentsRailGeometry(1000, 900, 0, 900, 30, 12)).toEqual({ left: 958, top: 450 });
@@ -338,7 +418,12 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     await settleRail();
     const nav = railElement()!;
     expect(nav.hasAttribute('data-fit')).toBe(false);
-    for (const name of ['--pn-contents-tick-end', '--pn-contents-tick-max', '--pn-contents-hit-start', '--pn-contents-open-scale']) {
+    for (const name of [
+      '--pn-contents-tick-end',
+      '--pn-contents-tick-max',
+      '--pn-contents-hit-start',
+      '--pn-contents-open-scale',
+    ]) {
       expect(nav.style.getPropertyValue(name)).toBe('');
     }
     expect(nav.style.getPropertyValue('--pn-contents-dock-width')).toBe('36px');
@@ -348,7 +433,12 @@ describe.if(hasDom)('Markdown Contents rail', () => {
   // The Inbox's band: the comments column docked at 1440, the column 30px short of the pane's edge.
   test("with a fit it sits in the fit's band: the dock its width less the inset, the variables its ticks read", async () => {
     const fit = { band: 30, edgeInset: 8, tickEnd: 18, tickMax: 16, hitStart: 6 };
-    const fixture = mountRail({ viewportLeft: 275, viewportWidth: 861, contentRight: 1106, props: { fit } });
+    const fixture = mountRail({
+      viewportLeft: 275,
+      viewportWidth: 861,
+      contentRight: 1106,
+      props: { fit },
+    });
     await settleRail();
     const nav = railElement()!;
     expect(nav.dataset.fit).toBe('');
@@ -368,16 +458,26 @@ describe.if(hasDom)('Markdown Contents rail', () => {
   // Full screen in the Inbox: the text far from the edge, the band `edgeRoom` further in from it.
   test('with a fit and edge room it sits that much further in where the column leaves the room', async () => {
     const fit = { band: 30, edgeInset: 8, tickEnd: 18, tickMax: 16, hitStart: 6, edgeRoom: 12 };
-    const fixture = mountRail({ viewportLeft: 0, viewportWidth: 1440, contentRight: 1100, props: { fit } });
+    const fixture = mountRail({
+      viewportLeft: 0,
+      viewportWidth: 1440,
+      contentRight: 1100,
+      props: { fit },
+    });
     await settleRail();
     const nav = railElement()!;
     expect(Number.parseFloat(nav.style.left) + 256 + 6).toBe(1440 - 30 - 12);
     act(() => fixture.root.unmount());
   });
 
-  test("with a fit it hides where the column leaves less than the band", async () => {
+  test('with a fit it hides where the column leaves less than the band', async () => {
     const fit = { band: 30, edgeInset: 8, tickEnd: 18, tickMax: 16, hitStart: 6 };
-    const fixture = mountRail({ viewportLeft: 275, viewportWidth: 861, contentRight: 1112, props: { fit } });
+    const fixture = mountRail({
+      viewportLeft: 275,
+      viewportWidth: 861,
+      contentRight: 1112,
+      props: { fit },
+    });
     await settleRail();
     expect(railElement()).toBeNull();
     act(() => fixture.root.unmount());
@@ -396,7 +496,12 @@ describe.if(hasDom)('Markdown Contents rail', () => {
   });
 
   test('measures the marker lane inside the scroll surface’s scrollbar', async () => {
-    const fixture = mountRail({ viewportLeft: 275, viewportWidth: 1037, contentRight: 1242, scrollbarWidth: 15 });
+    const fixture = mountRail({
+      viewportLeft: 275,
+      viewportWidth: 1037,
+      contentRight: 1242,
+      scrollbarWidth: 15,
+    });
     await settleRail();
     expect(railElement()).toBeNull();
     act(() => fixture.root.unmount());
@@ -479,7 +584,13 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     expect(nav?.dataset.revealed).toBeUndefined();
     expect(nav?.style.left).toBe('620px');
     expect(nav?.style.getPropertyValue('--pn-contents-panel-width')).toBe('256px');
-    expect(labels.map((label) => label.textContent)).toEqual(['Overview', 'Planning', 'Risks', 'Review', 'Evidence']);
+    expect(labels.map((label) => label.textContent)).toEqual([
+      'Overview',
+      'Planning',
+      'Risks',
+      'Review',
+      'Evidence',
+    ]);
 
     act(() => {
       markers[0].dispatchEvent(new Event('pointerover', { bubbles: true }));
@@ -513,7 +624,10 @@ describe.if(hasDom)('Markdown Contents rail', () => {
   });
 
   test('maps long-document scroll progress across ten closed markers', async () => {
-    const markdown = Array.from({ length: 35 }, (_, index) => `## Section ${index + 1}\n\nDetails for section ${index + 1}.`).join('\n\n');
+    const markdown = Array.from(
+      { length: 35 },
+      (_, index) => `## Section ${index + 1}\n\nDetails for section ${index + 1}.`,
+    ).join('\n\n');
     const fixture = mountRail({ markdown });
     await settleRail();
     const nav = railElement();
@@ -524,13 +638,17 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     // Section 18 (index 17) on the activation line.
     await scrollViewportTo(fixture, 40 + 17 * 220 - 80);
     expect(contentMarkers()).toHaveLength(10);
-    expect(contentMarkers().findIndex((marker) => marker.getAttribute('aria-current') === 'location')).toBe(4);
+    expect(
+      contentMarkers().findIndex((marker) => marker.getAttribute('aria-current') === 'location'),
+    ).toBe(4);
     expect(contentMarkers()[4].dataset.contentsIndex).toBe('17');
     expect(new Set(contentMarkers().map((marker) => marker.dataset.contentsIndex)).size).toBe(10);
 
     // The end of the document: the last heading is current (it never reaches the line), in the last slot.
     await scrollViewportTo(fixture, fixture.viewport.scrollHeight - fixture.viewport.clientHeight);
-    expect(contentMarkers().findIndex((marker) => marker.getAttribute('aria-current') === 'location')).toBe(9);
+    expect(
+      contentMarkers().findIndex((marker) => marker.getAttribute('aria-current') === 'location'),
+    ).toBe(9);
     expect(contentMarkers()[9].dataset.contentsIndex).toBe('34');
 
     act(() => contentMarkers()[9].click());
@@ -557,7 +675,9 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     await settleRail();
     const hostEscapes: string[] = [];
     const onHostKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') hostEscapes.push(event.defaultPrevented ? 'used' : 'host');
+      if (event.key === 'Escape') {
+        hostEscapes.push(event.defaultPrevented ? 'used' : 'host');
+      }
     };
     document.addEventListener('keydown', onHostKey);
     const textarea = document.createElement('textarea');
@@ -601,10 +721,14 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     const fixture = mountRail({ withContents: true });
     await settleRail();
     const railMarked = () => {
-      const current = document.querySelector<HTMLElement>('[data-contents-index][aria-current="location"] .pn-contents-rail-label');
+      const current = document.querySelector<HTMLElement>(
+        '[data-contents-index][aria-current="location"] .pn-contents-rail-label',
+      );
       return current?.textContent ?? null;
     };
-    const listMarked = () => document.querySelector('nav[aria-label="Table of contents"] button[aria-current="location"]')?.textContent ?? null;
+    const listMarked = () =>
+      document.querySelector('nav[aria-label="Table of contents"] button[aria-current="location"]')
+        ?.textContent ?? null;
     expect(railMarked()).toBe('Overview');
     expect(listMarked()).toBe('Overview');
     // Headings at 40, 260, 480, 700 and 920 px; the line is 80 px down; the end is 600.
@@ -626,7 +750,9 @@ describe.if(hasDom)('Markdown Contents rail', () => {
 
   test('host seams: a hidden rail still reports whether it fits; panelAction shows only in the open panel', async () => {
     const reports: boolean[] = [];
-    const fixture = mountRail({ props: { hidden: true, onAvailableChange: (fits) => reports.push(fits) } });
+    const fixture = mountRail({
+      props: { hidden: true, onAvailableChange: (fits) => reports.push(fits) },
+    });
     await settleRail();
     expect(railElement()).toBeNull();
     expect(reports).toEqual([true]);
@@ -634,13 +760,24 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     document.body.innerHTML = '';
 
     const narrowReports: boolean[] = [];
-    const narrow = mountRail({ contentRight: 1070, props: { onAvailableChange: (fits) => narrowReports.push(fits) } });
+    const narrow = mountRail({
+      contentRight: 1070,
+      props: { onAvailableChange: (fits) => narrowReports.push(fits) },
+    });
     await settleRail();
     expect(narrowReports).toEqual([false]);
     act(() => narrow.root.unmount());
     document.body.innerHTML = '';
 
-    const shown = mountRail({ props: { panelAction: <button type="button" data-host-action="">Hide</button> } });
+    const shown = mountRail({
+      props: {
+        panelAction: (
+          <button type='button' data-host-action=''>
+            Hide
+          </button>
+        ),
+      },
+    });
     await settleRail();
     expect(document.querySelector('[data-host-action]')).toBeNull();
     act(() => contentMarkers()[0]?.click());
@@ -655,7 +792,10 @@ describe.if(hasDom)('Markdown Contents rail', () => {
   });
 
   test('a host names its reading column with contentSelector', async () => {
-    const fixture = mountRail({ contentAttribute: 'docTextRoot', props: { contentSelector: '[data-doc-text-root]' } });
+    const fixture = mountRail({
+      contentAttribute: 'docTextRoot',
+      props: { contentSelector: '[data-doc-text-root]' },
+    });
     await settleRail();
     expect(railElement()?.style.left).toBe('620px');
     act(() => fixture.root.unmount());
@@ -701,7 +841,11 @@ describe.if(hasDom)('Markdown Contents rail', () => {
     const next = document.createElement('div');
     next.dataset.documentReadContent = '';
     next.getBoundingClientRect = fixture.content.getBoundingClientRect;
-    next.append(...model.map((item, index) => drawHeading(fixture.viewport, item.level, item.blockId, item.label, 340 + index * 220)));
+    next.append(
+      ...model.map((item, index) =>
+        drawHeading(fixture.viewport, item.level, item.blockId, item.label, 340 + index * 220),
+      ),
+    );
     act(() => fixture.content.replaceWith(next));
     await settleRail();
     // At 300 the line is at 380: Overview (now at 340) is the heading being read.

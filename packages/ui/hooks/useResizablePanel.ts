@@ -60,7 +60,9 @@ export function useResizablePanel({
     const saved = storage.getItem(storageKey);
     if (saved) {
       const n = Number(saved);
-      if (!Number.isNaN(n) && n >= minWidth && n <= maxWidth) return n;
+      if (!Number.isNaN(n) && n >= minWidth && n <= maxWidth) {
+        return n;
+      }
     }
     return defaultWidth;
   });
@@ -91,7 +93,9 @@ export function useResizablePanel({
   // it. At most one DOM/state write per frame regardless of pointer-event rate.
   const flush = useCallback(() => {
     rafRef.current = null;
-    if (!draggingRef.current) return;
+    if (!draggingRef.current) {
+      return;
+    }
     const delta =
       side === 'right' || side === 'bottom'
         ? startXRef.current - latestXRef.current
@@ -113,14 +117,19 @@ export function useResizablePanel({
 
     const w = Math.min(maxWidth, Math.max(minWidth, raw));
     widthRef.current = w;
-    if (applyRef.current) applyRef.current(w);
-    else setWidth(w);
+    if (applyRef.current) {
+      applyRef.current(w);
+    } else {
+      setWidth(w);
+    }
   }, [side, minWidth, maxWidth, snapCloseRatio, storageKey]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
       // Only primary button / touch / pen.
-      if (e.button !== 0) return;
+      if (e.button !== 0) {
+        return;
+      }
       e.preventDefault();
       const pos = axis === 'y' ? e.clientY : e.clientX;
       startXRef.current = pos;
@@ -136,11 +145,16 @@ export function useResizablePanel({
       // reliable path (React's synthetic onPointerMove on the tiny handle drops
       // moves once the pointer leaves it).
       const onMove = (ev: PointerEvent) => {
-        if (!draggingRef.current) return;
+        if (!draggingRef.current) {
+          return;
+        }
         latestXRef.current = axis === 'y' ? ev.clientY : ev.clientX;
-        if (Math.abs(latestXRef.current - startXRef.current) > clickThreshold)
+        if (Math.abs(latestXRef.current - startXRef.current) > clickThreshold) {
           movedRef.current = true;
-        if (rafRef.current == null) rafRef.current = requestAnimationFrame(flush);
+        }
+        if (rafRef.current == null) {
+          rafRef.current = requestAnimationFrame(flush);
+        }
       };
       const cleanup = () => {
         window.removeEventListener('pointermove', onMove);
@@ -192,7 +206,9 @@ export function useResizablePanel({
   /** Set the width directly (keyboard resizing): clamped, applied and saved like a finished drag. */
   const resizeTo = useCallback(
     (px: number) => {
-      if (!Number.isFinite(px)) return;
+      if (!Number.isFinite(px)) {
+        return;
+      }
       const w = Math.min(maxWidth, Math.max(minWidth, px));
       widthRef.current = w;
       applyRef.current?.(w);

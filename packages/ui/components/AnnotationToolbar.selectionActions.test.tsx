@@ -28,12 +28,16 @@ let host: HTMLElement | null = null;
 let block: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   block = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 interface MountOptions {
@@ -66,18 +70,23 @@ async function mount(options: MountOptions = {}) {
     root?.render(
       <AnnotationToolbar
         element={anchor}
-        positionMode="center-above"
+        positionMode='center-above'
         onAnnotate={() => {}}
         onClose={options.onClose ?? (() => {})}
         onRequestComment={() => {}}
         onQuickLabel={
-          options.withQuickLabelHandler === false ? undefined : options.onQuickLabel ?? (() => {})
+          options.withQuickLabelHandler === false ? undefined : (options.onQuickLabel ?? (() => {}))
         }
         copyText={options.copyText ?? 'SELECTED'}
-        getRichCopy={options.getRichCopy ?? (options.richCopyHtml === undefined ? undefined : () => ({
-          html: options.richCopyHtml!,
-          text: options.copyText ?? 'SELECTED',
-        }))}
+        getRichCopy={
+          options.getRichCopy ??
+          (options.richCopyHtml === undefined
+            ? undefined
+            : () => ({
+                html: options.richCopyHtml!,
+                text: options.copyText ?? 'SELECTED',
+              }))
+        }
         hideCopyButton={options.hideCopyButton}
         selectionActions={options.selectionActions}
         selectionActionsIcon={options.selectionActionsIcon}
@@ -90,7 +99,9 @@ async function mount(options: MountOptions = {}) {
 
 function toolbar(): HTMLElement {
   const el = document.querySelector<HTMLElement>('.annotation-toolbar');
-  if (!el) throw new Error('annotation toolbar did not render');
+  if (!el) {
+    throw new Error('annotation toolbar did not render');
+  }
   return el;
 }
 
@@ -110,7 +121,9 @@ async function click(el: Element) {
 
 async function press(key: string, init: KeyboardEventInit = {}) {
   await act(async () => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    );
   });
 }
 
@@ -119,21 +132,40 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     await mount();
     // The pin: the exact button set and order Plannotator ships, and no
     // trace of either seam in the DOM.
-    expect(buttonTitles()).toEqual(['Copy', 'Delete', 'Comment', 'Quick label', 'Looks good', 'Cancel']);
+    expect(buttonTitles()).toEqual([
+      'Copy',
+      'Delete',
+      'Comment',
+      'Quick label',
+      'Looks good',
+      'Cancel',
+    ]);
     expect(wand()).toBeNull();
     expect(document.querySelectorAll('[data-selection-actions]').length).toBe(0);
     expect(document.querySelectorAll('[data-selection-actions-picker]').length).toBe(0);
     // No stray attributes on the buttons the seam touched.
-    const zap = Array.from(toolbar().querySelectorAll('button')).find((b) => b.title === 'Quick label')!;
+    const zap = Array.from(toolbar().querySelectorAll('button')).find(
+      (b) => b.title === 'Quick label',
+    )!;
     expect(zap.getAttributeNames().sort()).toEqual([
-      'class', 'data-pn-touch-target', 'data-pn-touch-target-icon', 'title',
+      'class',
+      'data-pn-touch-target',
+      'data-pn-touch-target-icon',
+      'title',
     ]);
   });
 
   test('an EMPTY selectionActions array renders no wand', async () => {
     await mount({ selectionActions: [] });
     expect(wand()).toBeNull();
-    expect(buttonTitles()).toEqual(['Copy', 'Delete', 'Comment', 'Quick label', 'Looks good', 'Cancel']);
+    expect(buttonTitles()).toEqual([
+      'Copy',
+      'Delete',
+      'Comment',
+      'Quick label',
+      'Looks good',
+      'Cancel',
+    ]);
   });
 
   test('rich copy is the one Copy button, shown also where the plain Copy is hidden; without it, unchanged', async () => {
@@ -159,20 +191,30 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     const write = mock(async () => {});
     const writeText = mock(async (_text: string) => {});
     Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: class {} });
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write, writeText } });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { write, writeText },
+    });
     try {
       await mount({ copyText: 'SELECTED' });
-      const copy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.title === 'Copy')!;
+      const copy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.title === 'Copy',
+      )!;
       await click(copy);
       expect(writeText).toHaveBeenCalledWith('SELECTED');
       expect(write).not.toHaveBeenCalled();
       expect(buttonTitles()).toContain('Copied!');
     } finally {
-      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-      else delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
-      if (clipboardItemDescriptor) Object.defineProperty(globalThis, 'ClipboardItem', clipboardItemDescriptor);
-      else delete (globalThis as typeof globalThis & { ClipboardItem?: unknown }).ClipboardItem;
+      if (descriptor) {
+        Object.defineProperty(navigator, 'clipboard', descriptor);
+      } else {
+        delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      }
+      if (clipboardItemDescriptor) {
+        Object.defineProperty(globalThis, 'ClipboardItem', clipboardItemDescriptor);
+      } else {
+        delete (globalThis as typeof globalThis & { ClipboardItem?: unknown }).ClipboardItem;
+      }
     }
   });
 
@@ -181,17 +223,32 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     const clipboardItemDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem');
     let items: Record<string, Blob> | undefined;
     class TestClipboardItem {
-      constructor(value: Record<string, Blob>) { items = value; }
+      constructor(value: Record<string, Blob>) {
+        items = value;
+      }
     }
     const write = mock(async () => {});
     const writeText = mock(async (_text: string) => {});
-    Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: TestClipboardItem });
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write, writeText } });
+    Object.defineProperty(globalThis, 'ClipboardItem', {
+      configurable: true,
+      value: TestClipboardItem,
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { write, writeText },
+    });
     try {
-      await mount({ copyText: 'SELECTED', richCopyHtml: '<p><strong>SELECTED</strong></p>', hideCopyButton: true });
-      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.title === 'Copy');
-      if (!richCopy) throw new Error('rich-copy action missing');
+      await mount({
+        copyText: 'SELECTED',
+        richCopyHtml: '<p><strong>SELECTED</strong></p>',
+        hideCopyButton: true,
+      });
+      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.title === 'Copy',
+      );
+      if (!richCopy) {
+        throw new Error('rich-copy action missing');
+      }
       await click(richCopy);
 
       expect(write).toHaveBeenCalledTimes(1);
@@ -201,10 +258,16 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
       expect(await items!['text/plain'].text()).toBe('SELECTED');
       expect(buttonTitles()).toContain('Copied!');
     } finally {
-      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-      else delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
-      if (clipboardItemDescriptor) Object.defineProperty(globalThis, 'ClipboardItem', clipboardItemDescriptor);
-      else delete (globalThis as typeof globalThis & { ClipboardItem?: unknown }).ClipboardItem;
+      if (descriptor) {
+        Object.defineProperty(navigator, 'clipboard', descriptor);
+      } else {
+        delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      }
+      if (clipboardItemDescriptor) {
+        Object.defineProperty(globalThis, 'ClipboardItem', clipboardItemDescriptor);
+      } else {
+        delete (globalThis as typeof globalThis & { ClipboardItem?: unknown }).ClipboardItem;
+      }
     }
   });
 
@@ -217,13 +280,17 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
       await mount({ getRichCopy: build });
       await press('a');
       expect(build).not.toHaveBeenCalled();
-      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.title === 'Copy')!;
+      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.title === 'Copy',
+      )!;
       await click(richCopy);
       expect(build).toHaveBeenCalledTimes(1);
     } finally {
-      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-      else delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      if (descriptor) {
+        Object.defineProperty(navigator, 'clipboard', descriptor);
+      } else {
+        delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      }
     }
   });
 
@@ -231,18 +298,25 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     const writeText = mock(async (_text: string) => {});
     const write = mock(async () => {});
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText, write } });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText, write },
+    });
     try {
       await mount({ getRichCopy: () => ({ tooLarge: true, text: 'the whole selection' }) });
-      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.title === 'Copy')!;
+      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.title === 'Copy',
+      )!;
       await click(richCopy);
       expect(write).not.toHaveBeenCalled();
       expect(writeText).toHaveBeenCalledWith('the whole selection');
       expect(buttonTitles()).toContain('Copied as plain text (too large for rich text)');
     } finally {
-      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-      else delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      if (descriptor) {
+        Object.defineProperty(navigator, 'clipboard', descriptor);
+      } else {
+        delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      }
     }
   });
 
@@ -255,15 +329,21 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     });
     try {
       await mount({ richCopyHtml: '<p><strong>SELECTED</strong></p>' });
-      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.title === 'Copy');
-      if (!richCopy) throw new Error('rich-copy action missing');
+      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.title === 'Copy',
+      );
+      if (!richCopy) {
+        throw new Error('rich-copy action missing');
+      }
       await click(richCopy);
       expect(writeText).toHaveBeenCalledWith('SELECTED');
       expect(buttonTitles()).toContain('Copied as plain text (rich clipboard unavailable)');
     } finally {
-      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-      else delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      if (descriptor) {
+        Object.defineProperty(navigator, 'clipboard', descriptor);
+      } else {
+        delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      }
     }
   });
 
@@ -271,7 +351,10 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     const write = mock(async () => {});
     const writeText = mock(async (_text: string) => {});
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write, writeText } });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { write, writeText },
+    });
     try {
       await mount({ richCopyHtml: '<p><strong>SELECTED</strong></p>' });
       for (const init of [
@@ -279,15 +362,20 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
         { key: 'ç', code: 'KeyC', metaKey: true, altKey: true },
       ]) {
         const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
-        await act(async () => { window.dispatchEvent(event); });
+        await act(async () => {
+          window.dispatchEvent(event);
+        });
         expect(event.defaultPrevented).toBe(false);
       }
       expect(write).not.toHaveBeenCalled();
       expect(writeText).not.toHaveBeenCalled();
       expect(buttonTitles()).toContain('Copy');
     } finally {
-      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-      else delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      if (descriptor) {
+        Object.defineProperty(navigator, 'clipboard', descriptor);
+      } else {
+        delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      }
     }
   });
 
@@ -295,34 +383,45 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     const clipboardItemDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem');
     let resolveWrite!: () => void;
-    const write = mock(() => new Promise<void>((resolve) => { resolveWrite = resolve; }));
+    const write = mock(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveWrite = resolve;
+        }),
+    );
     class TestClipboardItem {
       constructor(_items: Record<string, Blob>) {}
     }
-    Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: TestClipboardItem });
+    Object.defineProperty(globalThis, 'ClipboardItem', {
+      configurable: true,
+      value: TestClipboardItem,
+    });
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write } });
     try {
       await mount({ copyText: 'FIRST', richCopyHtml: '<p>FIRST</p>' });
-      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button'))
-        .find((button) => button.title === 'Copy')!;
+      const richCopy = Array.from(toolbar().querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.title === 'Copy',
+      )!;
       await click(richCopy);
       expect(write).toHaveBeenCalledTimes(1);
 
       const next = document.createElement('span');
       next.textContent = 'SECOND';
       block!.appendChild(next);
-      await act(async () => root?.render(
-        <AnnotationToolbar
-          element={next}
-          positionMode="center-above"
-          onAnnotate={() => {}}
-          onClose={() => {}}
-          onRequestComment={() => {}}
-          onQuickLabel={() => {}}
-          copyText="SECOND"
-          getRichCopy={() => ({ html: '<p>SECOND</p>', text: 'SECOND' })}
-        />,
-      ));
+      await act(async () =>
+        root?.render(
+          <AnnotationToolbar
+            element={next}
+            positionMode='center-above'
+            onAnnotate={() => {}}
+            onClose={() => {}}
+            onRequestComment={() => {}}
+            onQuickLabel={() => {}}
+            copyText='SECOND'
+            getRichCopy={() => ({ html: '<p>SECOND</p>', text: 'SECOND' })}
+          />,
+        ),
+      );
       await act(async () => {
         resolveWrite();
         await Promise.resolve();
@@ -331,10 +430,16 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
       expect(buttonTitles()).toContain('Copy');
       expect(buttonTitles()).not.toContain('Copied!');
     } finally {
-      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
-      else delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
-      if (clipboardItemDescriptor) Object.defineProperty(globalThis, 'ClipboardItem', clipboardItemDescriptor);
-      else delete (globalThis as typeof globalThis & { ClipboardItem?: unknown }).ClipboardItem;
+      if (descriptor) {
+        Object.defineProperty(navigator, 'clipboard', descriptor);
+      } else {
+        delete (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      }
+      if (clipboardItemDescriptor) {
+        Object.defineProperty(globalThis, 'ClipboardItem', clipboardItemDescriptor);
+      } else {
+        delete (globalThis as typeof globalThis & { ClipboardItem?: unknown }).ClipboardItem;
+      }
     }
   });
 
@@ -353,7 +458,7 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     // the button contains, and that the package's own svg is gone.
     await mount({
       selectionActions: [{ id: 'a', label: 'A', onSelect: () => {} }],
-      selectionActionsIcon: <span data-host-icon="true">W</span>,
+      selectionActionsIcon: <span data-host-icon='true'>W</span>,
     });
     const button = wand();
     expect(button).not.toBeNull();
@@ -372,7 +477,13 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
   test('with both, the wand sits immediately left of the Zap', async () => {
     await mount({ selectionActions: [{ id: 'a', label: 'Ask', onSelect: () => {} }] });
     expect(buttonTitles()).toEqual([
-      'Copy', 'Delete', 'Comment', 'Actions', 'Quick label', 'Looks good', 'Cancel',
+      'Copy',
+      'Delete',
+      'Comment',
+      'Actions',
+      'Quick label',
+      'Looks good',
+      'Cancel',
     ]);
   });
 
@@ -380,7 +491,9 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     const seen: SelectionActionContext[] = [];
     let closed = 0;
     const anchor = await mount({
-      onClose: () => { closed++; },
+      onClose: () => {
+        closed++;
+      },
       selectionActions: [
         { id: 'first', label: 'Explain', detail: 'Ask the agent' },
         { id: 'second', label: 'Rewrite' },
@@ -426,7 +539,9 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
   test('Escape closes the dropdown without closing the toolbar', async () => {
     let closed = 0;
     await mount({
-      onClose: () => { closed++; },
+      onClose: () => {
+        closed++;
+      },
       selectionActions: [{ id: 'only', label: 'Explain', onSelect: () => {} }],
     });
     await click(wand()!);
@@ -443,7 +558,9 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
     // type-to-comment and outside-dismiss listeners stood down forever.
     let closed = 0;
     const anchor = await mount({
-      onClose: () => { closed++; },
+      onClose: () => {
+        closed++;
+      },
       selectionActions: [{ id: 'only', label: 'Explain', onSelect: () => {} }],
     });
     await click(wand()!);
@@ -454,12 +571,14 @@ describe.if(hasDom)('AnnotationToolbar host seams', () => {
       root?.render(
         <AnnotationToolbar
           element={anchor}
-          positionMode="center-above"
+          positionMode='center-above'
           onAnnotate={() => {}}
-          onClose={() => { closed++; }}
+          onClose={() => {
+            closed++;
+          }}
           onRequestComment={() => {}}
           onQuickLabel={() => {}}
-          copyText="SELECTED"
+          copyText='SELECTED'
           selectionActions={[]}
         />,
       );

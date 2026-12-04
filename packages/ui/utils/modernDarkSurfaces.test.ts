@@ -12,11 +12,23 @@ import { compositeOver, mixOklab, parseCssColor, rgbToOklab, type RgbColor } fro
 
 /** The tokens of the rule whose selector list names `selector`. */
 function tokens(file: string, selector: string): Record<string, string> {
-  const css = readFileSync(join(import.meta.dir, '..', 'themes', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readFileSync(join(import.meta.dir, '..', 'themes', file), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
   for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (!rule[1]!.split(',').map((s) => s.trim()).includes(selector)) continue;
+    if (
+      !rule[1]!
+        .split(',')
+        .map((s) => s.trim())
+        .includes(selector)
+    ) {
+      continue;
+    }
     const out: Record<string, string> = {};
-    for (const d of rule[2]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[d[1]!] = d[2]!.trim();
+    for (const d of rule[2]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+      out[d[1]!] = d[2]!.trim();
+    }
     return out;
   }
   throw new Error(`${file} has no ${selector} rule`);
@@ -24,7 +36,9 @@ function tokens(file: string, selector: string): Record<string, string> {
 
 const color = (t: Record<string, string>, name: string): RgbColor => {
   const c = parseCssColor(t[name]);
-  if (!c) throw new Error(`no ${name}`);
+  if (!c) {
+    throw new Error(`no ${name}`);
+  }
   return c;
 };
 const alpha = (c: RgbColor, a: number): RgbColor => ({ ...c, a });
@@ -41,7 +55,9 @@ function steps(t: Record<string, string>): Record<string, number> {
     'popover on card': color(t, '--popover'),
   };
   const L = (c: RgbColor) => rgbToOklab(c).L;
-  return Object.fromEntries(Object.entries(surfaces).map(([name, c]) => [name, Math.abs(L(c) - L(card))]));
+  return Object.fromEntries(
+    Object.entries(surfaces).map(([name, c]) => [name, Math.abs(L(c) - L(card))]),
+  );
 }
 
 test("Modern dark's bands, quiet buttons, hovers, lines and menus stand off the card at least as far as Plannotator dark's", () => {
@@ -49,6 +65,9 @@ test("Modern dark's bands, quiet buttons, hovers, lines and menus stand off the 
   const original = steps(tokens('plannotator.css', '.theme-plannotator'));
   for (const name of Object.keys(original)) {
     expect(original[name]!, name).toBeGreaterThan(0.015);
-    expect(modern[name]!, `${name}: Modern ${modern[name]!.toFixed(3)} vs Plannotator ${original[name]!.toFixed(3)}`).toBeGreaterThanOrEqual(original[name]!);
+    expect(
+      modern[name]!,
+      `${name}: Modern ${modern[name]!.toFixed(3)} vs Plannotator ${original[name]!.toFixed(3)}`,
+    ).toBeGreaterThanOrEqual(original[name]!);
   }
 });

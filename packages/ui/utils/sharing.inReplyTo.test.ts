@@ -10,10 +10,25 @@ import { AnnotationType, type Annotation } from '../types';
 import { fromShareable, toShareable } from './sharing';
 
 const PARENT: Annotation = {
-  id: 'p', blockId: 'blk-a', startOffset: 0, endOffset: 5, type: AnnotationType.COMMENT,
-  text: 'Parent', originalText: 'quote', createdA: 1, author: 'ramos',
+  id: 'p',
+  blockId: 'blk-a',
+  startOffset: 0,
+  endOffset: 5,
+  type: AnnotationType.COMMENT,
+  text: 'Parent',
+  originalText: 'quote',
+  createdA: 1,
+  author: 'ramos',
 };
-const REPLY: Annotation = { ...PARENT, id: 'r', text: 'Reply', author: 'tater', source: 'browser-agent', inReplyTo: 'p', createdA: 2 };
+const REPLY: Annotation = {
+  ...PARENT,
+  id: 'r',
+  text: 'Reply',
+  author: 'tater',
+  source: 'browser-agent',
+  inReplyTo: 'p',
+  createdA: 2,
+};
 
 describe('sharing and inReplyTo', () => {
   test('toShareable drops inReplyTo and the round trip restores the reply as a plain comment on the same quote', () => {

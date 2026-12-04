@@ -27,11 +27,16 @@ function isElement(value: unknown): value is Element {
 
 /** Whether this pointer event was aimed at the canvas's chrome rather than
  * at the diagram. */
-export function isDiagramControlEvent(event: { target: EventTarget | null; nativeEvent?: Event }): boolean {
+export function isDiagramControlEvent(event: {
+  target: EventTarget | null;
+  nativeEvent?: Event;
+}): boolean {
   const native = event.nativeEvent ?? (event as unknown as Event);
   const path = typeof native?.composedPath === 'function' ? native.composedPath() : [];
   for (const entry of path) {
-    if (isElement(entry) && entry.matches(DIAGRAM_CONTROL_SELECTOR)) return true;
+    if (isElement(entry) && entry.matches(DIAGRAM_CONTROL_SELECTOR)) {
+      return true;
+    }
   }
   // `composedPath()` is empty once dispatch has finished, and jsdom-class
   // DOMs may not implement it at all: the target's own ancestry is the same

@@ -24,7 +24,11 @@ export function useUpdateCheckSetting(): {
   const adopt = useCallback((serverConfig: Record<string, unknown> | undefined) => {
     const config = serverConfig?.updateCheck;
     const env = serverConfig?.updateCheckEnv;
-    setState(typeof config === 'boolean' ? { config, ...(typeof env === 'boolean' && { env }) } : undefined);
+    setState(
+      typeof config === 'boolean'
+        ? { config, ...(typeof env === 'boolean' && { env }) }
+        : undefined,
+    );
   }, []);
 
   const onChange = useCallback((next: boolean) => {
@@ -37,7 +41,13 @@ export function useUpdateCheckSetting(): {
   }, []);
 
   return {
-    setting: state ? { on: state.env ?? state.config, ...(state.env !== undefined && { env: state.env }), onChange } : undefined,
+    setting: state
+      ? {
+          on: state.env ?? state.config,
+          ...(state.env !== undefined && { env: state.env }),
+          onChange,
+        }
+      : undefined,
     adopt,
   };
 }

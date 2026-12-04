@@ -12,11 +12,15 @@ export function caretAtPoint(x: number, y: number): CaretPosition | null {
   };
   if (typeof doc.caretPositionFromPoint === 'function') {
     const pos = doc.caretPositionFromPoint(x, y);
-    if (pos?.offsetNode) return { node: pos.offsetNode, offset: pos.offset };
+    if (pos?.offsetNode) {
+      return { node: pos.offsetNode, offset: pos.offset };
+    }
   }
   if (typeof doc.caretRangeFromPoint === 'function') {
     const range = doc.caretRangeFromPoint(x, y);
-    if (range) return { node: range.startContainer, offset: range.startOffset };
+    if (range) {
+      return { node: range.startContainer, offset: range.startOffset };
+    }
   }
   return null;
 }

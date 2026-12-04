@@ -1,7 +1,7 @@
 /** A whole-string fixed port or inclusive range parsed from configuration. */
 export type ParsedPortSelection =
-  | { readonly kind: "fixed"; readonly ports: [number] }
-  | { readonly kind: "range"; readonly ports: number[] };
+  | { readonly kind: 'fixed'; readonly ports: [number] }
+  | { readonly kind: 'range'; readonly ports: number[] };
 
 /**
  * Parse a fixed TCP port or an inclusive bounded port range.
@@ -17,12 +17,12 @@ export function parsePortSelection(value: string): ParsedPortSelection | null {
   if (rangeMatch) {
     const start = Number(rangeMatch[1]);
     const end = Number(rangeMatch[2]);
-    if (start < 1 || end > 65535 || start > end) {
+    if (start < 1 || end > 65_535 || start > end) {
       return null;
     }
 
     return {
-      kind: "range",
+      kind: 'range',
       ports: Array.from({ length: end - start + 1 }, (_, index) => start + index),
     };
   }
@@ -32,5 +32,5 @@ export function parsePortSelection(value: string): ParsedPortSelection | null {
   }
 
   const port = Number(trimmed);
-  return port <= 65535 ? { kind: "fixed", ports: [port] } : null;
+  return port <= 65_535 ? { kind: 'fixed', ports: [port] } : null;
 }

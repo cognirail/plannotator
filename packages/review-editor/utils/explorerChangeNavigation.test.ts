@@ -4,11 +4,12 @@ import { changeStepQueue, type ChangeStep } from './explorerChangeNavigation';
 /** A step that runs until the test lets it finish (a cross-file landing). */
 function heldSteps() {
   const started: ChangeStep[] = [];
-  const finish: Array<(error?: unknown) => void> = [];
-  const run = (direction: ChangeStep) => new Promise<void>((resolve, reject) => {
-    started.push(direction);
-    finish.push((error) => (error ? reject(error) : resolve()));
-  });
+  const finish: ((error?: unknown) => void)[] = [];
+  const run = (direction: ChangeStep) =>
+    new Promise<void>((resolve, reject) => {
+      started.push(direction);
+      finish.push((error) => (error ? reject(error) : resolve()));
+    });
   return { started, finish, run };
 }
 
@@ -31,11 +32,13 @@ describe('changeStepQueue', () => {
     expect(steps.started).toEqual([1, 1, -1]);
   });
 
-  it('drops a held key\'s repeats while a press is under way, so letting go stops the view', async () => {
+  it("drops a held key's repeats while a press is under way, so letting go stops the view", async () => {
     const steps = heldSteps();
     const press = changeStepQueue(steps.run, () => {});
     press(1);
-    for (let i = 0; i < 20; i += 1) press(1, true);
+    for (let i = 0; i < 20; i += 1) {
+      press(1, true);
+    }
     await settle();
     steps.finish[0]!();
     await settle();

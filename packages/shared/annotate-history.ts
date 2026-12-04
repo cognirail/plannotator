@@ -21,9 +21,9 @@
  * non-Bun runtimes can vendor it unmodified.
  */
 
-import { saveToHistory, getPlanVersion, getVersionCount, saveAnnotateSubmission } from "./storage";
-import { contentHash } from "./draft";
-import { isSecretEnvPath } from "./annotatable";
+import { saveToHistory, getPlanVersion, getVersionCount, saveAnnotateSubmission } from './storage';
+import { contentHash } from './draft';
+import { isSecretEnvPath } from './annotatable';
 
 export interface AnnotateVersionInfo {
   version: number;
@@ -53,11 +53,11 @@ export interface AnnotateHistoryResult {
  */
 export function deriveAnnotateHistorySlug(resolvedFilePath: string): string {
   const base =
-    (resolvedFilePath.split(/[\\/]/).pop() || "document")
+    (resolvedFilePath.split(/[\\/]/).pop() || 'document')
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "document";
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'document';
   return `annotate-${base}-${contentHash(resolvedFilePath).slice(0, 8)}`;
 }
 
@@ -76,7 +76,9 @@ export function computeAnnotateHistory(
   content: string,
 ): AnnotateHistoryResult | null {
   // A `.env` file is never copied into the data dir (core annotatable).
-  if (isSecretEnvPath(resolvedFilePath)) return null;
+  if (isSecretEnvPath(resolvedFilePath)) {
+    return null;
+  }
   const slug = deriveAnnotateHistorySlug(resolvedFilePath);
   try {
     const saved = saveToHistory(project, slug, content);
@@ -145,19 +147,19 @@ export function persistAnnotateSubmission(input: AnnotateSubmissionInput): strin
     // there is no text to fall back on (defensive — the UI always exports).
     const body = input.feedback.trim()
       ? input.feedback
-      : "```json\n" + JSON.stringify(input.annotations, null, 2) + "\n```";
+      : '```json\n' + JSON.stringify(input.annotations, null, 2) + '\n```';
     const content = [
-      "# Annotate feedback",
-      "",
+      '# Annotate feedback',
+      '',
       `- Source: ${input.sessionPath}`,
-      `- Decision: ${input.approved ? "approved (with notes)" : "feedback"}`,
+      `- Decision: ${input.approved ? 'approved (with notes)' : 'feedback'}`,
       `- Submitted: ${new Date().toISOString()}`,
-      "",
-      "---",
-      "",
+      '',
+      '---',
+      '',
       body,
-      "",
-    ].join("\n");
+      '',
+    ].join('\n');
     return saveAnnotateSubmission(input.project, slug, content);
   } catch (error) {
     console.error(

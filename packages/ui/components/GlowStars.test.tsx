@@ -13,13 +13,17 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
-const { GlowStars, GLOW_FACE } = (hasDom ? await import('./GlowStars') : {}) as typeof import('./GlowStars');
+const { GlowStars, GLOW_FACE } = (
+  hasDom ? await import('./GlowStars') : {}
+) as typeof import('./GlowStars');
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -32,7 +36,7 @@ async function mount() {
   await act(async () =>
     root!.render(
       <GlowStars>
-        <a href="https://example.com/launch" className={GLOW_FACE} data-face>
+        <a href='https://example.com/launch' className={GLOW_FACE} data-face>
           See the launch
         </a>
       </GlowStars>,
@@ -72,21 +76,30 @@ describe.skipIf(!hasDom)('GlowStars', () => {
       await act(async () => setVisibility('visible'));
       expect(glow.hasAttribute('data-paused')).toBe(false);
     } finally {
-      if (descriptor) Object.defineProperty(document, 'visibilityState', descriptor);
-      else delete (document as unknown as Record<string, unknown>).visibilityState;
+      if (descriptor) {
+        Object.defineProperty(document, 'visibilityState', descriptor);
+      } else {
+        delete (document as unknown as Record<string, unknown>).visibilityState;
+      }
     }
   });
 });
 
 describe('glowStars.css', () => {
-  const css = readFileSync(join(import.meta.dir, 'glowStars.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readFileSync(join(import.meta.dir, 'glowStars.css'), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
 
   test('every keyframe changes transform or opacity only', () => {
     const frames = [...css.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)];
     expect(frames.length).toBeGreaterThan(0);
     for (const [, body] of frames) {
       for (const [, decls] of body!.matchAll(/\{([^{}]*)\}/g)) {
-        for (const prop of decls!.split(';').map((d) => d.split(':')[0]!.trim()).filter(Boolean)) {
+        for (const prop of decls!
+          .split(';')
+          .map((d) => d.split(':')[0]!.trim())
+          .filter(Boolean)) {
           expect(['transform', 'opacity']).toContain(prop);
         }
       }
@@ -94,7 +107,10 @@ describe('glowStars.css', () => {
   });
 
   test('no animation outside prefers-reduced-motion: no-preference (reduced motion: still)', () => {
-    const outside = css.replace(/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, '');
+    const outside = css.replace(
+      /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g,
+      '',
+    );
     expect(outside).not.toMatch(/(^|[\s;{])animation(-name)?\s*:/);
     expect(css).toMatch(/prefers-reduced-motion:\s*no-preference/);
   });

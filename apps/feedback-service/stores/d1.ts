@@ -1,4 +1,4 @@
-import type { FeedbackEntry, FeedbackStore } from "../core/storage";
+import type { FeedbackEntry, FeedbackStore } from '../core/storage';
 
 /** A table made before migrations/0001_agents.sql has no `agents` column: SQLite says so when it prepares the INSERT. */
 const NO_AGENTS_COLUMN = /no column named agents/i;
@@ -18,7 +18,7 @@ export class D1FeedbackStore implements FeedbackStore {
       await this.db
         .prepare(
           `INSERT INTO feedback (message, category, contact, version, os, surface, agents, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           entry.message,
@@ -28,19 +28,29 @@ export class D1FeedbackStore implements FeedbackStore {
           entry.os,
           entry.surface,
           entry.agents,
-          entry.created_at
+          entry.created_at,
         )
         .run();
     } catch (error) {
       // Deployed before the migration: the statement is refused before any row exists, so writing the
       // feedback without the agent names cannot make a second row. Anything else is the caller's 500.
-      if (!NO_AGENTS_COLUMN.test(error instanceof Error ? error.message : String(error))) throw error;
+      if (!NO_AGENTS_COLUMN.test(error instanceof Error ? error.message : String(error))) {
+        throw error;
+      }
       await this.db
         .prepare(
           `INSERT INTO feedback (message, category, contact, version, os, surface, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(entry.message, entry.category, entry.contact, entry.version, entry.os, entry.surface, entry.created_at)
+        .bind(
+          entry.message,
+          entry.category,
+          entry.contact,
+          entry.version,
+          entry.os,
+          entry.surface,
+          entry.created_at,
+        )
         .run();
     }
   }

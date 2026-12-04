@@ -12,14 +12,22 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { createRoot, type Root } from 'react-dom/client';
-import { Tooltip, TooltipEscapePassesThrough, TooltipProvider, TOOLTIP_DELAY_MS, TOOLTIP_SKIP_DELAY_MS } from './Tooltip';
+import {
+  Tooltip,
+  TooltipEscapePassesThrough,
+  TooltipProvider,
+  TOOLTIP_DELAY_MS,
+  TOOLTIP_SKIP_DELAY_MS,
+} from './Tooltip';
 
 const hasDom = typeof document !== 'undefined';
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   act(() => root?.unmount());
   root = null;
   container?.remove();
@@ -47,7 +55,11 @@ async function rest(button: HTMLButtonElement): Promise<void> {
 const popup = () => document.querySelector<HTMLElement>('[data-pn-tooltip]');
 
 /** Opens no sooner than `before` ms and by `after` ms of rest. */
-async function expectOpensBetween(button: HTMLButtonElement, before: number, after: number): Promise<void> {
+async function expectOpensBetween(
+  button: HTMLButtonElement,
+  before: number,
+  after: number,
+): Promise<void> {
   await rest(button);
   await wait(before);
   expect(popup()).toBeNull();
@@ -75,8 +87,8 @@ describe.if(hasDom)('Tooltip (DOM)', () => {
   test('draws no visible border: a transparent one (kept for forced colors) and the float shadow', async () => {
     const button = render(
       <TooltipProvider delayDuration={0}>
-        <Tooltip content="Label">
-          <button type="button">Trigger</button>
+        <Tooltip content='Label'>
+          <button type='button'>Trigger</button>
         </Tooltip>
       </TooltipProvider>,
     );
@@ -90,8 +102,8 @@ describe.if(hasDom)('Tooltip (DOM)', () => {
 
   test('alone (no provider) it opens after 150 ms, not Base UI 600', async () => {
     const button = render(
-      <Tooltip content="Label">
-        <button type="button">Trigger</button>
+      <Tooltip content='Label'>
+        <button type='button'>Trigger</button>
       </Tooltip>,
     );
     await expectOpensBetween(button, 80, 400);
@@ -100,8 +112,8 @@ describe.if(hasDom)('Tooltip (DOM)', () => {
   test('under a provider with no props it opens after 150 ms', async () => {
     const button = render(
       <TooltipProvider>
-        <Tooltip content="Label">
-          <button type="button">Trigger</button>
+        <Tooltip content='Label'>
+          <button type='button'>Trigger</button>
         </Tooltip>
       </TooltipProvider>,
     );
@@ -111,8 +123,8 @@ describe.if(hasDom)('Tooltip (DOM)', () => {
   test("a host's own delay still wins", async () => {
     const button = render(
       <TooltipProvider delayDuration={700}>
-        <Tooltip content="Label">
-          <button type="button">Trigger</button>
+        <Tooltip content='Label'>
+          <button type='button'>Trigger</button>
         </Tooltip>
       </TooltipProvider>,
     );
@@ -128,14 +140,16 @@ describe.if(hasDom)('Tooltip (DOM)', () => {
       };
       window.addEventListener('keydown', onKey);
       await act(async () => {
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
       });
       window.removeEventListener('keydown', onKey);
       return reached;
     };
     const tip = (
-      <Tooltip content="Label">
-        <button type="button">Trigger</button>
+      <Tooltip content='Label'>
+        <button type='button'>Trigger</button>
       </Tooltip>
     );
     await rest(render(tip));
@@ -147,9 +161,18 @@ describe.if(hasDom)('Tooltip (DOM)', () => {
     container?.remove();
     await wait(10);
 
-    await rest(render(<TooltipEscapePassesThrough.Provider value={true}>{tip}</TooltipEscapePassesThrough.Provider>));
+    await rest(
+      render(
+        <TooltipEscapePassesThrough.Provider value={true}>
+          {tip}
+        </TooltipEscapePassesThrough.Provider>,
+      ),
+    );
     await wait(400);
-    const open = () => [...document.querySelectorAll<HTMLElement>('[data-pn-tooltip]')].find((el) => !el.hasAttribute('data-closed'));
+    const open = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-pn-tooltip]')].find(
+        (el) => !el.hasAttribute('data-closed'),
+      );
     expect(open()?.textContent).toBe('Label');
     expect(await pressEscape()).toBe(true);
     await wait(50);
@@ -158,8 +181,8 @@ describe.if(hasDom)('Tooltip (DOM)', () => {
 
   test('forceOpen shows it with no hover, and false hands it back to hover', async () => {
     const draw = (forceOpen: boolean) => (
-      <Tooltip content="Label" forceOpen={forceOpen}>
-        <button type="button">Trigger</button>
+      <Tooltip content='Label' forceOpen={forceOpen}>
+        <button type='button'>Trigger</button>
       </Tooltip>
     );
     const button = render(draw(true));
@@ -170,7 +193,9 @@ describe.if(hasDom)('Tooltip (DOM)', () => {
     expect(popup() === null || popup()!.hasAttribute('data-closed')).toBe(true);
     await rest(button);
     await wait(400);
-    const open = [...document.querySelectorAll<HTMLElement>('[data-pn-tooltip]')].find((el) => !el.hasAttribute('data-closed'));
+    const open = [...document.querySelectorAll<HTMLElement>('[data-pn-tooltip]')].find(
+      (el) => !el.hasAttribute('data-closed'),
+    );
     expect(open?.textContent).toBe('Label');
   });
 });

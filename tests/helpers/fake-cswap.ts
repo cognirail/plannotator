@@ -18,7 +18,15 @@
  * makes that the answer of every run after it, as the real tool's list would
  * show the account now in use.
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 export interface FakeCswapAnswer {
@@ -57,7 +65,9 @@ function answerLines(dir: string, name: string, answer: FakeCswapAnswer): string
   return [
     `out=$(/bin/cat ${quoted(join(dir, name))})`,
     `err=$(/bin/cat ${quoted(join(dir, `${name}.err`))})`,
-    ...(answer.hang ? [`while :; do printf . >> ${quoted(join(dir, 'ticks'))}; /bin/sleep 0.05; done`] : []),
+    ...(answer.hang
+      ? [`while :; do printf . >> ${quoted(join(dir, 'ticks'))}; /bin/sleep 0.05; done`]
+      : []),
     ...(answer.delay ? [`/bin/sleep ${answer.delay}`] : []),
     `(printf '%s' "$out")`,
     `(printf '%s' "$err" >&2)`,
@@ -74,7 +84,11 @@ function switchLines(dir: string, answer: FakeCswapSwitch): string[] {
   return [
     'if [ "$1" = switch ]; then',
     ...answerLines(dir, 'switch', answer),
-    ...(after ? [`/bin/cp ${quoted(join(dir, 'list-after'))} ${quoted(`${stdout}.next`)} && /bin/mv ${quoted(`${stdout}.next`)} ${quoted(stdout)}`] : []),
+    ...(after
+      ? [
+          `/bin/cp ${quoted(join(dir, 'list-after'))} ${quoted(`${stdout}.next`)} && /bin/mv ${quoted(`${stdout}.next`)} ${quoted(stdout)}`,
+        ]
+      : []),
     `printf . >> ${quoted(join(dir, 'switched'))}`,
     ended(dir),
     `exit ${answer.exit ?? 0}`,
@@ -83,7 +97,11 @@ function switchLines(dir: string, answer: FakeCswapSwitch): string[] {
 }
 
 /** Write (or replace) the fake in `dir`, made if missing. Returns `dir`, the PATH to give the Inbox. */
-export function writeFakeCswap(dir: string, answer: FakeCswapAnswer, switchAnswer?: FakeCswapSwitch): string {
+export function writeFakeCswap(
+  dir: string,
+  answer: FakeCswapAnswer,
+  switchAnswer?: FakeCswapSwitch,
+): string {
   mkdirSync(dir, { recursive: true });
   replaceFile(
     join(dir, 'cswap'),

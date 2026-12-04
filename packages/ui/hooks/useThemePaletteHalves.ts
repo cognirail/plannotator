@@ -31,7 +31,7 @@ export function useThemePaletteHalves(): ThemePaletteHalves {
     setHalf,
     pair: { light: lightTheme, dark: darkTheme },
     themes: themesForHalf(availableThemes, half),
-    nameOf: (id: string) => availableThemes.find(theme => theme.id === id)?.name ?? id,
+    nameOf: (id: string) => availableThemes.find((theme) => theme.id === id)?.name ?? id,
     choose: setHalfTheme,
   };
 }

@@ -52,7 +52,11 @@ async function startPlanReview(): Promise<{ url: string; close: () => Promise<vo
     PLANNOTATOR_INBOX_CONNECT: '0',
     PLANNOTATOR_UPDATE_CHECK: '0',
   };
-  const child: ChildProcess = spawn(binary, [], { env, cwd: root, stdio: ['pipe', 'ignore', 'ignore'] });
+  const child: ChildProcess = spawn(binary, [], {
+    env,
+    cwd: root,
+    stdio: ['pipe', 'ignore', 'ignore'],
+  });
   child.stdin!.end(
     JSON.stringify({
       session_id: 'e2e',
@@ -64,8 +68,12 @@ async function startPlanReview(): Promise<{ url: string; close: () => Promise<vo
       tool_input: { plan: PLAN },
     }),
   );
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     if (child.exitCode === null) {
       // A plan review ends with a decision; deny what is left so the CLI exits.
@@ -90,7 +98,11 @@ async function startPlanReview(): Promise<{ url: string; close: () => Promise<vo
 }
 
 /** The plan page, with the chunk requests for the Mermaid block sent to `onChunk`. */
-async function openReview(browser: Browser, url: string, onChunk: (route: Route) => Promise<void>): Promise<{ page: Page; pageErrors: string[] }> {
+async function openReview(
+  browser: Browser,
+  url: string,
+  onChunk: (route: Route) => Promise<void>,
+): Promise<{ page: Page; pageErrors: string[] }> {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addCookies(
     [
@@ -108,7 +120,9 @@ async function openReview(browser: Browser, url: string, onChunk: (route: Route)
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(String(error)));
   await page.goto(url);
-  await expect(page.locator('article').getByRole('heading', { name: 'Lazy chunk plan' })).toBeVisible();
+  await expect(
+    page.locator('article').getByRole('heading', { name: 'Lazy chunk plan' }),
+  ).toBeVisible();
   return { page, pageErrors };
 }
 
@@ -120,14 +134,25 @@ async function commentThenAddDiagram(page: Page): Promise<void> {
   await composer.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText(NOTE).first()).toBeVisible();
 
-  await page.getByText(/^Edit$/).first().click();
+  await page
+    .getByText(/^Edit$/)
+    .first()
+    .click();
   await page.locator('.cm-content').first().click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.insertText(FENCE);
-  await page.getByText(/^Done$/).first().click();
+  await page
+    .getByText(/^Done$/)
+    .first()
+    .click();
 }
 
-async function expectAppKeptWithFallback(page: Page, pageErrors: string[], message: string, action: string): Promise<void> {
+async function expectAppKeptWithFallback(
+  page: Page,
+  pageErrors: string[],
+  message: string,
+  action: string,
+): Promise<void> {
   const block = page.locator('[data-diagram-block="mermaid"]');
   const notice = block.locator('[data-lazy-load-failed]');
   await expect(notice).toContainText(message);
@@ -138,14 +163,18 @@ async function expectAppKeptWithFallback(page: Page, pageErrors: string[], messa
   // The fence's source stands in for the diagram.
   await expect(block.locator('pre')).toHaveText(/flowchart LR\s+Kept-->Source/);
   // The rest of the app is still there, comment included.
-  await expect(page.locator('article').getByRole('heading', { name: 'Lazy chunk plan' })).toBeVisible();
+  await expect(
+    page.locator('article').getByRole('heading', { name: 'Lazy chunk plan' }),
+  ).toBeVisible();
   await expect(page.getByText('Prose before the diagram.')).toBeVisible();
   await expect(page.getByText(NOTE).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Options/ })).toBeVisible();
   expect(pageErrors).toEqual([]);
 }
 
-test('plan review: an aborted diagram chunk shows the source with Reload and keeps the app and its comment', async ({ browser }) => {
+test('plan review: an aborted diagram chunk shows the source with Reload and keeps the app and its comment', async ({
+  browser,
+}) => {
   const session = await startPlanReview();
   try {
     let aborted = 0;
@@ -162,14 +191,21 @@ test('plan review: an aborted diagram chunk shows the source with Reload and kee
   }
 });
 
-test('plan review: a diagram chunk the server no longer has (404) says the page was updated', async ({ browser }) => {
+test('plan review: a diagram chunk the server no longer has (404) says the page was updated', async ({
+  browser,
+}) => {
   const session = await startPlanReview();
   try {
     const { page, pageErrors } = await openReview(browser, session.url, (route) =>
       route.fulfill({ status: 404, contentType: 'text/plain; charset=utf-8', body: 'Not found' }),
     );
     await commentThenAddDiagram(page);
-    await expectAppKeptWithFallback(page, pageErrors, 'This page was updated.', 'Reload to see this');
+    await expectAppKeptWithFallback(
+      page,
+      pageErrors,
+      'This page was updated.',
+      'Reload to see this',
+    );
   } finally {
     await session.close();
   }

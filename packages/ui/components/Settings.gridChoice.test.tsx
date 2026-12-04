@@ -19,8 +19,12 @@ function installBackend(): Map<string, string> {
   const values = new Map<string, string>();
   setStorageBackend({
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
   });
   return values;
 }
@@ -29,18 +33,27 @@ async function mountDisplayTab() {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root?.render(
-    <Settings taterMode={false} onTaterModeChange={() => {}} mode="plan" externalOpen />,
-  ));
-  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button'))
-    .find((b) => b.textContent?.trim() === 'Display');
-  if (!tab) throw new Error('Display tab did not render');
+  await act(async () =>
+    root?.render(
+      <Settings taterMode={false} onTaterModeChange={() => {}} mode='plan' externalOpen />,
+    ),
+  );
+  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).find(
+    (b) => b.textContent?.trim() === 'Display',
+  );
+  if (!tab) {
+    throw new Error('Display tab did not render');
+  }
   await act(async () => tab.click());
 }
 
 function gridSwitch(): HTMLButtonElement {
-  const button = document.querySelector<HTMLButtonElement>('[role="switch"][aria-label="Grid Background"]');
-  if (!button) throw new Error('Grid Background switch not found');
+  const button = document.querySelector<HTMLButtonElement>(
+    '[role="switch"][aria-label="Grid Background"]',
+  );
+  if (!button) {
+    throw new Error('Grid Background switch not found');
+  }
   return button;
 }
 
@@ -49,13 +62,17 @@ let priorGrid: boolean | null = null;
 describe.if(hasDom)('Settings → Grid Background', () => {
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
     // Put the shared store back as it was, through the test's backend, before
     // the real backend returns.
-    if (priorGrid !== null) configStore.set('gridEnabled', priorGrid);
+    if (priorGrid !== null) {
+      configStore.set('gridEnabled', priorGrid);
+    }
     priorGrid = null;
     resetStorageBackend();
     document.body.replaceChildren();

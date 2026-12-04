@@ -16,39 +16,49 @@ const inlineComment: SubmissionTarget['fileComments'][number] = {
 
 describe('buildPlatformReviewBody', () => {
   test('contains only user-authored top-level feedback when present', () => {
-    expect(buildPlatformReviewBody('comment', 'github', 'Overall feedback', {
-      fileComments: [inlineComment],
-      fileScopedBody: '**src/example.ts:** File-level feedback',
-    })).toBe('Overall feedback\n\n**src/example.ts:** File-level feedback');
+    expect(
+      buildPlatformReviewBody('comment', 'github', 'Overall feedback', {
+        fileComments: [inlineComment],
+        fileScopedBody: '**src/example.ts:** File-level feedback',
+      }),
+    ).toBe('Overall feedback\n\n**src/example.ts:** File-level feedback');
   });
 
   test('uses a neutral GitHub body for an inline-only comment review', () => {
-    expect(buildPlatformReviewBody('comment', 'github', '   ', {
-      fileComments: [inlineComment],
-      fileScopedBody: '',
-    })).toBe('See inline comments.');
+    expect(
+      buildPlatformReviewBody('comment', 'github', '   ', {
+        fileComments: [inlineComment],
+        fileScopedBody: '',
+      }),
+    ).toBe('See inline comments.');
   });
 
   test('does not manufacture a GitLab note for inline-only comments', () => {
-    expect(buildPlatformReviewBody('comment', 'gitlab', undefined, {
-      fileComments: [inlineComment],
-      fileScopedBody: '',
-    })).toBe('');
+    expect(
+      buildPlatformReviewBody('comment', 'gitlab', undefined, {
+        fileComments: [inlineComment],
+        fileScopedBody: '',
+      }),
+    ).toBe('');
   });
 
   // #1611: GitHub requires a body on REQUEST_CHANGES exactly like COMMENT.
   test('uses the same neutral GitHub body for an inline-only request-changes review', () => {
-    expect(buildPlatformReviewBody('request_changes', 'github', '', {
-      fileComments: [inlineComment],
-      fileScopedBody: '',
-    })).toBe('See inline comments.');
+    expect(
+      buildPlatformReviewBody('request_changes', 'github', '', {
+        fileComments: [inlineComment],
+        fileScopedBody: '',
+      }),
+    ).toBe('See inline comments.');
   });
 
   test('does not manufacture an approval body', () => {
-    expect(buildPlatformReviewBody('approve', 'github', undefined, {
-      fileComments: [inlineComment],
-      fileScopedBody: '',
-    })).toBe('');
+    expect(
+      buildPlatformReviewBody('approve', 'github', undefined, {
+        fileComments: [inlineComment],
+        fileScopedBody: '',
+      }),
+    ).toBe('');
   });
 });
 
@@ -82,10 +92,12 @@ describe('buildPRActionRequest', () => {
       partial: {
         status: 'partial',
         postedFileCommentCount: 1,
-        failedFileComments: [{
-          comment: inlineComment,
-          error: 'rejected',
-        }],
+        failedFileComments: [
+          {
+            comment: inlineComment,
+            error: 'rejected',
+          },
+        ],
         reviewBodyPosted: true,
         approval: 'succeeded',
         retry: {
@@ -120,7 +132,9 @@ describe('buildPRActionRequest', () => {
       },
     };
 
-    expect(buildPRActionRequest('request_changes', 'Edited in the dialog since', partialTarget)).toEqual({
+    expect(
+      buildPRActionRequest('request_changes', 'Edited in the dialog since', partialTarget),
+    ).toEqual({
       action: 'comment',
       body: 'Server copy of the summary.',
       fileComments: [],
@@ -129,10 +143,12 @@ describe('buildPRActionRequest', () => {
   });
 
   test('refuses a partial target without a server-authorized retry', () => {
-    expect(() => buildPRActionRequest('comment', 'Do not post', {
-      ...target,
-      status: 'partial',
-    })).toThrow('missing its server-authorized retry');
+    expect(() =>
+      buildPRActionRequest('comment', 'Do not post', {
+        ...target,
+        status: 'partial',
+      }),
+    ).toThrow('missing its server-authorized retry');
   });
 });
 
@@ -148,23 +164,26 @@ describe('Call Flow platform comments', () => {
       side: 'new',
       text: 'Keep these calls in one transaction.',
       createdAt: 1,
-      callFlowTargets: [{
-        treePath: 'checkout:0/save:0',
-        entry: 'checkout()',
-        label: 'saveOrder()',
-        filePath: 'src/order.ts',
-        lineStart: 10,
-        lineEnd: 10,
-        side: 'new',
-      }, {
-        treePath: 'checkout:0/publish:1',
-        entry: 'checkout()',
-        label: 'publishReceipt()',
-        filePath: 'src/events.ts',
-        lineStart: 22,
-        lineEnd: 22,
-        side: 'new',
-      }],
+      callFlowTargets: [
+        {
+          treePath: 'checkout:0/save:0',
+          entry: 'checkout()',
+          label: 'saveOrder()',
+          filePath: 'src/order.ts',
+          lineStart: 10,
+          lineEnd: 10,
+          side: 'new',
+        },
+        {
+          treePath: 'checkout:0/publish:1',
+          entry: 'checkout()',
+          label: 'publishReceipt()',
+          filePath: 'src/events.ts',
+          lineStart: 22,
+          lineEnd: 22,
+          side: 'new',
+        },
+      ],
     };
 
     const submission = buildReviewSubmission(
@@ -182,9 +201,30 @@ describe('Call Flow platform comments', () => {
   });
 
   test('an old-side line outside the diff says its side and has no link: the link opens the head, where that number is another line', () => {
-    const opened = (side: 'old' | 'new'): CodeAnnotation => ({ id: side, type: 'comment', scope: 'line', filePath: 'src/order.ts', lineStart: 20, lineEnd: 20, side, text: 'Why?', outsideDiff: true, anchorText: 'const x = 1;', createdAt: 1 });
+    const opened = (side: 'old' | 'new'): CodeAnnotation => ({
+      id: side,
+      type: 'comment',
+      scope: 'line',
+      filePath: 'src/order.ts',
+      lineStart: 20,
+      lineEnd: 20,
+      side,
+      text: 'Why?',
+      outsideDiff: true,
+      anchorText: 'const x = 1;',
+      createdAt: 1,
+    });
     const body = (side: 'old' | 'new') =>
-      buildReviewSubmission([opened(side)], [], 'https://github.com/acme/widgets/pull/42', new Set(['src/order.ts']), { number: 42, title: 'T', repo: 'acme/widgets' }, undefined, 'github', () => 'https://head.example/#L20').targets[0].fileScopedBody;
+      buildReviewSubmission(
+        [opened(side)],
+        [],
+        'https://github.com/acme/widgets/pull/42',
+        new Set(['src/order.ts']),
+        { number: 42, title: 'T', repo: 'acme/widgets' },
+        undefined,
+        'github',
+        () => 'https://head.example/#L20',
+      ).targets[0].fileScopedBody;
     expect(body('old')).toContain('L20, old side');
     expect(body('old')).not.toContain('https://head.example');
     expect(body('new')).toContain('https://head.example/#L20');
@@ -201,15 +241,17 @@ describe('Call Flow platform comments', () => {
       side: 'new',
       text: 'This existing call is part of the problem.',
       createdAt: 1,
-      callFlowTargets: [{
-        treePath: 'checkout:0/existing:0',
-        entry: 'checkout()',
-        label: 'existingCall()',
-        filePath: 'src/order.ts',
-        lineStart: 200,
-        lineEnd: 200,
-        side: 'new',
-      }],
+      callFlowTargets: [
+        {
+          treePath: 'checkout:0/existing:0',
+          entry: 'checkout()',
+          label: 'existingCall()',
+          filePath: 'src/order.ts',
+          lineStart: 200,
+          lineEnd: 200,
+          side: 'new',
+        },
+      ],
     };
 
     const submission = buildReviewSubmission(
@@ -221,7 +263,9 @@ describe('Call Flow platform comments', () => {
     );
 
     expect(submission.targets[0].fileComments).toHaveLength(0);
-    expect(submission.targets[0].fileScopedBody).toContain('This existing call is part of the problem.');
+    expect(submission.targets[0].fileScopedBody).toContain(
+      'This existing call is part of the problem.',
+    );
     expect(submission.targets[0].fileScopedBody).toContain('src/order.ts:L200');
   });
 
@@ -236,12 +280,14 @@ describe('Call Flow platform comments', () => {
       side: 'new',
       text: 'This branch is the important part.',
       createdAt: 1,
-      callFlowTargets: [{
-        treePath: 'checkout:0/branch:0',
-        entry: 'checkout()',
-        label: 'if (authorized)',
-        side: 'new',
-      }],
+      callFlowTargets: [
+        {
+          treePath: 'checkout:0/branch:0',
+          entry: 'checkout()',
+          label: 'if (authorized)',
+          side: 'new',
+        },
+      ],
     };
 
     const submission = buildReviewSubmission(
@@ -263,30 +309,82 @@ describe('file-scoped comments on GitHub (#1599)', () => {
   const meta = { number: 42, title: 'Files', repo: 'acme/widgets' };
   const base = { type: 'comment' as const, side: 'new' as const, createdAt: 1, prUrl: PR_URL };
   const annotations: CodeAnnotation[] = [
-    { ...base, id: 'f1', scope: 'file', filePath: 'src/a.ts', lineStart: 1, lineEnd: 1, text: 'Split this file.' },
-    { ...base, id: 'f2', scope: 'file', filePath: 'src/a.ts', lineStart: 1, lineEnd: 1, text: 'Wrong directory.' },
-    { ...base, id: 'g', scope: 'general', filePath: '', lineStart: 0, lineEnd: 0, text: 'Overall fine.' },
-    { ...base, id: 'old', scope: 'line', filePath: 'src/b.ts', lineStart: 3, lineEnd: 3, text: 'Stale remark', outdated: true },
+    {
+      ...base,
+      id: 'f1',
+      scope: 'file',
+      filePath: 'src/a.ts',
+      lineStart: 1,
+      lineEnd: 1,
+      text: 'Split this file.',
+    },
+    {
+      ...base,
+      id: 'f2',
+      scope: 'file',
+      filePath: 'src/a.ts',
+      lineStart: 1,
+      lineEnd: 1,
+      text: 'Wrong directory.',
+    },
+    {
+      ...base,
+      id: 'g',
+      scope: 'general',
+      filePath: '',
+      lineStart: 0,
+      lineEnd: 0,
+      text: 'Overall fine.',
+    },
+    {
+      ...base,
+      id: 'old',
+      scope: 'line',
+      filePath: 'src/b.ts',
+      lineStart: 3,
+      lineEnd: 3,
+      text: 'Stale remark',
+      outdated: true,
+    },
   ];
   const paths = new Set(['src/a.ts', 'src/b.ts']);
 
-  test.each(['github', 'gitlab'] as const)('%s posts each file comment as a file-level thread and leaves it out of the body', (platform) => {
-    const [target] = buildReviewSubmission(annotations, [], PR_URL, paths, meta, undefined, platform).targets;
-    expect(target.fileLevelComments).toEqual([
-      { path: 'src/a.ts', body: 'Split this file.' },
-      { path: 'src/a.ts', body: 'Wrong directory.' },
-    ]);
-    expect(target.fileScopedBody).not.toContain('Split this file.');
-    expect(target.fileScopedBody).not.toContain('Wrong directory.');
-    // General and outdated line comments still ride the body, as before.
-    expect(target.fileScopedBody).toContain('Overall fine.');
-    expect(target.fileScopedBody).toContain('Stale remark');
-    expect(target.fileComments).toHaveLength(0);
-  });
+  test.each(['github', 'gitlab'] as const)(
+    '%s posts each file comment as a file-level thread and leaves it out of the body',
+    (platform) => {
+      const [target] = buildReviewSubmission(
+        annotations,
+        [],
+        PR_URL,
+        paths,
+        meta,
+        undefined,
+        platform,
+      ).targets;
+      expect(target.fileLevelComments).toEqual([
+        { path: 'src/a.ts', body: 'Split this file.' },
+        { path: 'src/a.ts', body: 'Wrong directory.' },
+      ]);
+      expect(target.fileScopedBody).not.toContain('Split this file.');
+      expect(target.fileScopedBody).not.toContain('Wrong directory.');
+      // General and outdated line comments still ride the body, as before.
+      expect(target.fileScopedBody).toContain('Overall fine.');
+      expect(target.fileScopedBody).toContain('Stale remark');
+      expect(target.fileComments).toHaveLength(0);
+    },
+  );
 
   test('Bitbucket and an unknown platform keep folding file comments into the body', () => {
     for (const platform of ['bitbucket', undefined] as const) {
-      const [target] = buildReviewSubmission(annotations, [], PR_URL, paths, meta, undefined, platform).targets;
+      const [target] = buildReviewSubmission(
+        annotations,
+        [],
+        PR_URL,
+        paths,
+        meta,
+        undefined,
+        platform,
+      ).targets;
       expect(target.fileLevelComments).toEqual([]);
       expect(target.fileScopedBody).toContain('**src/a.ts:** Split this file.');
       expect(target.fileScopedBody).toContain('**src/a.ts:** Wrong directory.');
@@ -294,28 +392,40 @@ describe('file-scoped comments on GitHub (#1599)', () => {
   });
 
   test('a GitHub COMMENT with only file-level comments still carries a body', () => {
-    expect(buildPlatformReviewBody('comment', 'github', '', {
-      fileComments: [],
-      fileLevelComments: [{ path: 'src/a.ts', body: 'Split this file.' }],
-      fileScopedBody: '',
-    })).toBe('See inline comments.');
+    expect(
+      buildPlatformReviewBody('comment', 'github', '', {
+        fileComments: [],
+        fileLevelComments: [{ path: 'src/a.ts', body: 'Split this file.' }],
+        fileScopedBody: '',
+      }),
+    ).toBe('See inline comments.');
   });
 
   test('the request carries file-level comments; a narrowed retry never resends them', () => {
     const target: SubmissionTarget = {
-      prUrl: PR_URL, prNumber: 42, prTitle: 'Files', prRepo: 'acme/widgets',
+      prUrl: PR_URL,
+      prNumber: 42,
+      prTitle: 'Files',
+      prRepo: 'acme/widgets',
       fileComments: [inlineComment],
       fileLevelComments: [{ path: 'src/a.ts', body: 'Split this file.' }],
-      fileScopedBody: '', fileCount: 1, annotationCount: 2, status: 'pending',
+      fileScopedBody: '',
+      fileCount: 1,
+      annotationCount: 2,
+      status: 'pending',
     };
-    expect(buildPRActionRequest('comment', 'Body', target).fileLevelComments).toEqual(target.fileLevelComments);
+    expect(buildPRActionRequest('comment', 'Body', target).fileLevelComments).toEqual(
+      target.fileLevelComments,
+    );
     const retried = buildPRActionRequest('comment', 'Body', {
       ...target,
       status: 'partial',
       partial: {
-        status: 'partial', postedFileCommentCount: 0,
+        status: 'partial',
+        postedFileCommentCount: 0,
         failedFileComments: [{ comment: inlineComment, error: 'rejected' }],
-        reviewBodyPosted: true, approval: 'not-requested',
+        reviewBodyPosted: true,
+        approval: 'not-requested',
         retry: { action: 'comment', fileComments: [inlineComment] },
       },
     });

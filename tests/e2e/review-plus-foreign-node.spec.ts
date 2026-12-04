@@ -17,7 +17,11 @@ import { openReview, reviewOf } from './review-scratch-session';
 const FILE = 'src/plan.ts';
 const CHANGED = [8, 9, 10, 11, 12];
 const text = (word: 'old' | 'new') =>
-  Array.from({ length: 30 }, (_, i) => `export const row${i + 1} = '${CHANGED.includes(i + 1) ? `${word} wording of row ${i + 1}.` : `row ${i + 1} stays the same.`}';`).join('\n') + '\n';
+  Array.from(
+    { length: 30 },
+    (_, i) =>
+      `export const row${i + 1} = '${CHANGED.includes(i + 1) ? `${word} wording of row ${i + 1}.` : `row ${i + 1} stays the same.`}';`,
+  ).join('\n') + '\n';
 
 type Where = 'code column' | 'gutter rows' | 'content rows';
 
@@ -27,14 +31,24 @@ type Box = { top: number; bottom: number };
 function lineBoxes(page: Page, line: number): Promise<{ content: Box; number: Box } | null> {
   return page.evaluate(
     ({ marker }) => {
-      const host = [...document.querySelectorAll('diffs-container')].find((h) => h.checkVisibility({ visibilityProperty: true }) && h.getBoundingClientRect().width > 0);
+      const host = [...document.querySelectorAll('diffs-container')].find(
+        (h) =>
+          h.checkVisibility({ visibilityProperty: true }) && h.getBoundingClientRect().width > 0,
+      );
       const pre = host?.shadowRoot?.querySelector('pre');
       if (!pre) return null;
       const split = pre.getAttribute('data-diff-type') === 'split';
-      const code = [...pre.querySelectorAll(':scope > [data-code]')].find((c) => !split || c.hasAttribute('data-additions'));
-      const row = [...(code?.querySelector(':scope > [data-content]')?.children ?? [])].find((r) => r.textContent?.includes(marker));
+      const code = [...pre.querySelectorAll(':scope > [data-code]')].find(
+        (c) => !split || c.hasAttribute('data-additions'),
+      );
+      const row = [...(code?.querySelector(':scope > [data-content]')?.children ?? [])].find((r) =>
+        r.textContent?.includes(marker),
+      );
       const index = row?.getAttribute('data-line-index');
-      const number = index == null ? null : code?.querySelector(`:scope > [data-gutter] > [data-line-index="${index}"]`);
+      const number =
+        index == null
+          ? null
+          : code?.querySelector(`:scope > [data-gutter] > [data-line-index="${index}"]`);
       if (!row || !number) return null;
       const box = (element: Element) => {
         const rect = element.getBoundingClientRect();
@@ -50,17 +64,25 @@ function lineBoxes(page: Page, line: number): Promise<{ content: Box; number: Bo
 function lineNumber(page: Page, line: number): Promise<{ x: number; y: number } | null> {
   return page.evaluate(
     ({ marker }) => {
-      const host = [...document.querySelectorAll('diffs-container')].find((h) => h.checkVisibility({ visibilityProperty: true }) && h.getBoundingClientRect().width > 0);
+      const host = [...document.querySelectorAll('diffs-container')].find(
+        (h) =>
+          h.checkVisibility({ visibilityProperty: true }) && h.getBoundingClientRect().width > 0,
+      );
       const pre = host?.shadowRoot?.querySelector('pre');
       if (!pre) return null;
       const split = pre.getAttribute('data-diff-type') === 'split';
       // The new side's code column: additions in Split, the one column in Unified.
-      const code = [...pre.querySelectorAll(':scope > [data-code]')].find((c) => !split || c.hasAttribute('data-additions'));
+      const code = [...pre.querySelectorAll(':scope > [data-code]')].find(
+        (c) => !split || c.hasAttribute('data-additions'),
+      );
       const content = code?.querySelector(':scope > [data-content]');
       const gutter = code?.querySelector(':scope > [data-gutter]');
       const row = [...(content?.children ?? [])].find((r) => r.textContent?.includes(marker));
       const index = row?.getAttribute('data-line-index');
-      const number = index == null ? null : gutter?.querySelector<HTMLElement>(`:scope > [data-line-index="${index}"]`);
+      const number =
+        index == null
+          ? null
+          : gutter?.querySelector<HTMLElement>(`:scope > [data-line-index="${index}"]`);
       if (!number) return null;
       const box = number.getBoundingClientRect();
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -73,7 +95,10 @@ function lineNumber(page: Page, line: number): Promise<{ x: number; y: number } 
 function inject(page: Page, where: Where): Promise<number> {
   return page.evaluate(
     ({ where }) => {
-      const host = [...document.querySelectorAll('diffs-container')].find((h) => h.checkVisibility({ visibilityProperty: true }) && h.getBoundingClientRect().width > 0);
+      const host = [...document.querySelectorAll('diffs-container')].find(
+        (h) =>
+          h.checkVisibility({ visibilityProperty: true }) && h.getBoundingClientRect().width > 0,
+      );
       const root = host?.shadowRoot;
       if (!root) return 0;
       const node = () => {
@@ -103,15 +128,20 @@ function inject(page: Page, where: Where): Promise<number> {
 
 function plusButton(page: Page): Promise<{ x: number; y: number } | null> {
   return page.evaluate(() => {
-    const host = [...document.querySelectorAll('diffs-container')].find((h) => h.checkVisibility({ visibilityProperty: true }) && h.getBoundingClientRect().width > 0);
-    const button = host?.shadowRoot?.querySelector<HTMLElement>('[data-gutter-utility-slot] [data-utility-button]');
+    const host = [...document.querySelectorAll('diffs-container')].find(
+      (h) => h.checkVisibility({ visibilityProperty: true }) && h.getBoundingClientRect().width > 0,
+    );
+    const button = host?.shadowRoot?.querySelector<HTMLElement>(
+      '[data-gutter-utility-slot] [data-utility-button]',
+    );
     if (!button) return null;
     const box = button.getBoundingClientRect();
     return box.width > 0 ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
   });
 }
 
-const composer = (page: Page) => page.locator('div.w-80', { has: page.locator('textarea[placeholder^="Leave feedback"]') });
+const composer = (page: Page) =>
+  page.locator('div.w-80', { has: page.locator('textarea[placeholder^="Leave feedback"]') });
 
 test.use({ actionTimeout: 20_000 });
 
@@ -126,28 +156,59 @@ test.afterAll(async () => {
 for (const layout of ['split', 'unified'] as const) {
   for (const where of ['code column', 'gutter rows', 'content rows'] as const) {
     test(`${layout}: with a foreign node in the ${where}, the "+" opens the comment box, the comment saves on its line and the page stays`, async () => {
-      const session = await reviewOf(`review-plus-foreign-${layout}-${where.replace(' ', '-')}`, { [FILE]: text('old') }, { [FILE]: text('new') });
+      const session = await reviewOf(
+        `review-plus-foreign-${layout}-${where.replace(' ', '-')}`,
+        { [FILE]: text('old') },
+        { [FILE]: text('new') },
+      );
       try {
         const { context, page } = await openReview(browser, session.url, (p) =>
-          p.context().addCookies([{ name: 'plannotator-diff-style', value: layout, url: session.url }]),
+          p
+            .context()
+            .addCookies([{ name: 'plannotator-diff-style', value: layout, url: session.url }]),
         );
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        await page.locator(`[data-changes-tree] [data-type="item"][data-item-path$="plan.ts"]`).first().click();
+        await page
+          .locator(`[data-changes-tree] [data-type="item"][data-item-path$="plan.ts"]`)
+          .first()
+          .click();
 
         const line = 10;
-        await expect.poll(() => lineNumber(page, line), { timeout: 15_000, message: `${layout}: new line ${line} is drawn` }).not.toBeNull();
-        expect(await inject(page, where), `${layout}: a node was put in the ${where}`).toBeGreaterThan(0);
+        await expect
+          .poll(() => lineNumber(page, line), {
+            timeout: 15_000,
+            message: `${layout}: new line ${line} is drawn`,
+          })
+          .not.toBeNull();
+        expect(
+          await inject(page, where),
+          `${layout}: a node was put in the ${where}`,
+        ).toBeGreaterThan(0);
 
         const at = (await lineNumber(page, line))!;
         await page.mouse.move(at.x, at.y, { steps: 6 });
-        await expect.poll(() => plusButton(page), { timeout: 5_000, message: `${layout}: the "+" is drawn on line ${line}` }).not.toBeNull();
+        await expect
+          .poll(() => plusButton(page), {
+            timeout: 5_000,
+            message: `${layout}: the "+" is drawn on line ${line}`,
+          })
+          .not.toBeNull();
         const plus = (await plusButton(page))!;
         await page.mouse.click(plus.x, plus.y);
 
-        await expect(composer(page), `${layout}, ${where}: a press on the "+" opens the comment box`).toBeVisible({ timeout: 5_000 });
-        await expect(composer(page).locator('span.text-xs').first(), `${layout}, ${where}: the box is for line ${line}`).toHaveText(`Line ${line}`);
-        expect(await page.locator('#root > *').count(), `${layout}, ${where}: the page is still drawn`).toBeGreaterThan(0);
+        await expect(
+          composer(page),
+          `${layout}, ${where}: a press on the "+" opens the comment box`,
+        ).toBeVisible({ timeout: 5_000 });
+        await expect(
+          composer(page).locator('span.text-xs').first(),
+          `${layout}, ${where}: the box is for line ${line}`,
+        ).toHaveText(`Line ${line}`);
+        expect(
+          await page.locator('#root > *').count(),
+          `${layout}, ${where}: the page is still drawn`,
+        ).toBeGreaterThan(0);
         expect(errors, `${layout}, ${where}: no uncaught error on the page`).toEqual([]);
 
         // Saving the comment adds a comment row under the line: the diff writes its rows again.
@@ -155,22 +216,42 @@ for (const layout of ['split', 'unified'] as const) {
         await composer(page).locator('textarea').fill(words);
         await page.getByRole('button', { name: 'Add Comment' }).click();
         const saved = page.locator('diffs-container').getByText(words).first();
-        await expect(saved, `${layout}, ${where}: the saved comment is drawn in the diff`).toBeVisible({ timeout: 5_000 });
-        expect(await page.locator('#root > *').count(), `${layout}, ${where}: the page is still drawn after saving`).toBeGreaterThan(0);
+        await expect(
+          saved,
+          `${layout}, ${where}: the saved comment is drawn in the diff`,
+        ).toBeVisible({ timeout: 5_000 });
+        expect(
+          await page.locator('#root > *').count(),
+          `${layout}, ${where}: the page is still drawn after saving`,
+        ).toBeGreaterThan(0);
 
         // Each line's number sits beside its own text, above and below the comment.
         for (const each of [line - 1, line, line + 1, line + 2]) {
           const boxes = await lineBoxes(page, each);
-          expect(boxes, `${layout}, ${where}: new line ${each} is drawn after saving`).not.toBeNull();
-          expect(Math.abs(boxes!.number.top - boxes!.content.top), `${layout}, ${where}: line ${each}'s number is on its row`).toBeLessThanOrEqual(1);
+          expect(
+            boxes,
+            `${layout}, ${where}: new line ${each} is drawn after saving`,
+          ).not.toBeNull();
+          expect(
+            Math.abs(boxes!.number.top - boxes!.content.top),
+            `${layout}, ${where}: line ${each}'s number is on its row`,
+          ).toBeLessThanOrEqual(1);
         }
         // The comment is drawn between the line it is on and the next.
         const above = (await lineBoxes(page, line))!;
         const below = (await lineBoxes(page, line + 1))!;
         const comment = (await saved.boundingBox())!;
-        expect(comment.y, `${layout}, ${where}: the comment is below line ${line}`).toBeGreaterThanOrEqual(above.content.bottom - 1);
-        expect(comment.y + comment.height, `${layout}, ${where}: the comment is above line ${line + 1}`).toBeLessThanOrEqual(below.content.top + 1);
-        expect(errors, `${layout}, ${where}: no uncaught error on the page after saving`).toEqual([]);
+        expect(
+          comment.y,
+          `${layout}, ${where}: the comment is below line ${line}`,
+        ).toBeGreaterThanOrEqual(above.content.bottom - 1);
+        expect(
+          comment.y + comment.height,
+          `${layout}, ${where}: the comment is above line ${line + 1}`,
+        ).toBeLessThanOrEqual(below.content.top + 1);
+        expect(errors, `${layout}, ${where}: no uncaught error on the page after saving`).toEqual(
+          [],
+        );
 
         await context.close();
       } finally {

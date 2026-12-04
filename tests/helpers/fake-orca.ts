@@ -25,8 +25,15 @@
  * Every call is recorded (argv and the names of the env it got) in `<dir>/calls.jsonl`; `state.json` says whether Orca
  * is open, its projects, and a refusal code for `agent launch`.
  */
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  appendFileSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
 
 export interface FakeOrcaState {
   running: boolean;
@@ -34,18 +41,21 @@ export interface FakeOrcaState {
   /** `agent launch` answers with this refusal code instead. */
   refuseLaunch?: string;
   /** The chats and terminal agents Orca knows, by their Orca session id; `open`: open in a workspace now; `state`: its place's (AgentStatusState, src/shared/agent-status/contracts/agent-status-types.ts), "done" when absent. */
-  chats?: Record<string, { kind: "chat" | "terminal"; open: boolean; state?: "working" | "blocked" | "waiting" | "done" }>;
+  chats?: Record<
+    string,
+    { kind: 'chat' | 'terminal'; open: boolean; state?: 'working' | 'blocked' | 'waiting' | 'done' }
+  >;
   /** The chats `agent launch` made, by its `--retry-launch` id (kept by the stand-in). */
   made?: Record<string, string>;
   /** Launches made with no `--retry-launch` (each a new chat). */
   unkeyed?: number;
   /** The next this many `agent launch` calls make the chat, then lose the reply (`loseAs`: Orca's "outcome unknown" error, "hang": no answer, "garbage": no JSON). */
   loseReply?: number;
-  loseAs?: "unknown" | "hang" | "garbage";
+  loseAs?: 'unknown' | 'hang' | 'garbage';
   /** `orca status` answers after this many ms. */
   statusDelayMs?: number;
   /** `result.prompt.outcome` of a launch (agent-launch-intent.ts); "journaled" when absent. */
-  promptOutcome?: "not-delivered" | "unconfirmed";
+  promptOutcome?: 'not-delivered' | 'unconfirmed';
   /** `orchestration send` answers with this refusal code instead. */
   refuseSend?: string;
   /** `orchestration send` answers after this many ms (a wait, not a busy loop): past the caller's limit, no answer. */
@@ -78,7 +88,7 @@ export interface FakeOrcaCall {
   cwd: string;
 }
 
-export const FAKE_ORCA_SESSION = "3540ecf3-47c3-4876-b825-81bf5d6b3595";
+export const FAKE_ORCA_SESSION = '3540ecf3-47c3-4876-b825-81bf5d6b3595';
 
 const SCRIPT = String.raw`
 const { appendFileSync, readFileSync, writeFileSync } = require("node:fs");
@@ -163,7 +173,7 @@ if (argv[0] === "agent" && argv[1] === "show") {
   out({ id: "x", ok: true, result: { orcaSessionId: address.slice(16), kind: chat.kind, places: chat.open ? [{ orcaSessionId: address.slice(16), kind: chat.kind, agent: "claude", state: chat.state || "done", worktreeId: "wt-1", workspace: "shop", paneKey: "p1", title: null, lastAssistantMessage: null, updatedAt: 1 }] : [] }, _meta: { runtimeId: "r1" } });
 }
 if (argv[0] === "orchestration" && argv[1] === "send") {
-  const allowed = new Set(${JSON.stringify(["to", "chat", "item", "file", "on", "on-client", "run", "from", "subject", "body", "body-file", "type", "priority", "thread-id", "payload", "task-id", "dispatch-id", "dispatch-capability", "retry-request", "outcome", "files-modified", "report-path", "phase", "json", "full", "environment"])});
+  const allowed = new Set(${JSON.stringify(['to', 'chat', 'item', 'file', 'on', 'on-client', 'run', 'from', 'subject', 'body', 'body-file', 'type', 'priority', 'thread-id', 'payload', 'task-id', 'dispatch-id', 'dispatch-capability', 'retry-request', 'outcome', 'files-modified', 'report-path', 'phase', 'json', 'full', 'environment'])});
   for (const a of argv.slice(2)) if (a.startsWith("--") && !allowed.has(a.slice(2))) refuse("invalid_argument", "Unknown flag " + a);
   if (flag("subject") === undefined) refuse("invalid_argument", "Missing required --subject");
   const types = ["status", "dispatch", "worker_done", "merge_ready", "escalation", "handoff", "decision_gate", "question"];
@@ -189,23 +199,48 @@ if (!hanging) refuse("invalid_argument", "Unknown command " + command);
  * Writes the stand-in as `<binDir>/<name>` (`orca`, or Linux's `orca-ide`) and its state in `dir`. `binFolder`: the
  * folder under `root` it goes in (`bin` with root `<home>/Applications/Orca.app/Contents/Resources`: the Mac app's own).
  */
-export function makeFakeOrca(root: string, state: FakeOrcaState, name = process.platform === "linux" ? "orca-ide" : "orca", binFolder = "orca-bin") {
+export function makeFakeOrca(
+  root: string,
+  state: FakeOrcaState,
+  name = process.platform === 'linux' ? 'orca-ide' : 'orca',
+  binFolder = 'orca-bin',
+) {
   const binDir = join(root, binFolder);
-  const dir = join(root, "orca-state");
+  const dir = join(root, 'orca-state');
   for (const d of [binDir, dir]) mkdirSync(d, { recursive: true });
   const bin = join(binDir, name);
   writeFileSync(bin, `#!${process.execPath}\n${SCRIPT}`);
   chmodSync(bin, 0o755);
-  writeFileSync(join(dir, "state.json"), JSON.stringify(state));
-  writeFileSync(join(dir, "calls.jsonl"), "");
+  writeFileSync(join(dir, 'state.json'), JSON.stringify(state));
+  writeFileSync(join(dir, 'calls.jsonl'), '');
   return {
     binDir,
     dir,
     bin,
-    calls: (): FakeOrcaCall[] => (existsSync(join(dir, "calls.jsonl")) ? readFileSync(join(dir, "calls.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as FakeOrcaCall) : []),
-    mail: (): FakeOrcaMail[] => (existsSync(join(dir, "mail.jsonl")) ? readFileSync(join(dir, "mail.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as FakeOrcaMail) : []),
-    state: (): FakeOrcaState => JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as FakeOrcaState,
-    set: (next: Partial<FakeOrcaState>) => writeFileSync(join(dir, "state.json"), JSON.stringify({ ...(JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as FakeOrcaState), ...next })),
-    note: (line: string) => appendFileSync(join(dir, "notes.txt"), `${line}\n`),
+    calls: (): FakeOrcaCall[] =>
+      existsSync(join(dir, 'calls.jsonl'))
+        ? readFileSync(join(dir, 'calls.jsonl'), 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as FakeOrcaCall)
+        : [],
+    mail: (): FakeOrcaMail[] =>
+      existsSync(join(dir, 'mail.jsonl'))
+        ? readFileSync(join(dir, 'mail.jsonl'), 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as FakeOrcaMail)
+        : [],
+    state: (): FakeOrcaState =>
+      JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')) as FakeOrcaState,
+    set: (next: Partial<FakeOrcaState>) =>
+      writeFileSync(
+        join(dir, 'state.json'),
+        JSON.stringify({
+          ...(JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')) as FakeOrcaState),
+          ...next,
+        }),
+      ),
+    note: (line: string) => appendFileSync(join(dir, 'notes.txt'), `${line}\n`),
   };
 }

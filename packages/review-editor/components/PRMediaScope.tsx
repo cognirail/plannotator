@@ -13,7 +13,9 @@ function isShown(img: HTMLImageElement): boolean {
 }
 
 function clearMedia(element: HTMLElement): void {
-  if (!element.hasAttribute(MEDIA_ATTR)) return;
+  if (!element.hasAttribute(MEDIA_ATTR)) {
+    return;
+  }
   element.removeAttribute(MEDIA_ATTR);
   element.removeAttribute(ARTIFACT_ID_ATTR);
   if (element.tagName === 'IMG') {
@@ -36,20 +38,29 @@ export function PRMediaScope({ children }: { children: React.ReactNode }): React
 
   useEffect(() => {
     const root = ref.current;
-    if (!root || !enabled || !artifacts) return;
+    if (!root || !enabled || !artifacts) {
+      return;
+    }
     const decorate = (): void => {
       for (const img of root.querySelectorAll<HTMLImageElement>('img')) {
         const artifact = isShown(img) ? mediaArtifact(img, artifacts, metadata) : null;
         const zoom = artifact === null && isShown(img) && img.closest('a') === null;
         if (artifact === null && !zoom) {
           clearMedia(img);
-          if (img.closest('a') !== null) img.classList.remove('cursor-zoom-in');
+          if (img.closest('a') !== null) {
+            img.classList.remove('cursor-zoom-in');
+          }
           continue;
         }
-        const label = artifact ? `Open ${artifact.name} in Artifacts` : `View ${img.alt || 'picture'} larger`;
+        const label = artifact
+          ? `Open ${artifact.name} in Artifacts`
+          : `View ${img.alt || 'picture'} larger`;
         img.setAttribute(MEDIA_ATTR, artifact ? 'artifact' : 'zoom');
-        if (artifact) img.setAttribute(ARTIFACT_ID_ATTR, artifact.id);
-        else img.removeAttribute(ARTIFACT_ID_ATTR);
+        if (artifact) {
+          img.setAttribute(ARTIFACT_ID_ATTR, artifact.id);
+        } else {
+          img.removeAttribute(ARTIFACT_ID_ATTR);
+        }
         img.setAttribute('role', 'button');
         img.setAttribute('tabindex', '0');
         img.setAttribute('aria-label', label);
@@ -57,9 +68,10 @@ export function PRMediaScope({ children }: { children: React.ReactNode }): React
         img.classList.add('cursor-zoom-in');
       }
       for (const link of root.querySelectorAll<HTMLAnchorElement>('a[href]')) {
-        const artifact = link.hasAttribute(PR_MEDIA_SKIP_ATTR) || link.querySelector('img') !== null
-          ? null
-          : mediaArtifact(link, artifacts, metadata);
+        const artifact =
+          link.hasAttribute(PR_MEDIA_SKIP_ATTR) || link.querySelector('img') !== null
+            ? null
+            : mediaArtifact(link, artifacts, metadata);
         if (artifact === null) {
           clearMedia(link);
           continue;
@@ -99,7 +111,9 @@ export function PRMediaScope({ children }: { children: React.ReactNode }): React
   };
 
   const target = (event: React.SyntheticEvent): HTMLElement | null => {
-    if (!(event.target instanceof Element)) return null;
+    if (!(event.target instanceof Element)) {
+      return null;
+    }
     const element = event.target.closest<HTMLElement>(`[${MEDIA_ATTR}]`);
     return element !== null && ref.current?.contains(element) ? element : null;
   };
@@ -110,27 +124,38 @@ export function PRMediaScope({ children }: { children: React.ReactNode }): React
       // Capture: a markdown image stops its own click from bubbling.
       onClickCapture={(event) => {
         const element = target(event);
-        if (element === null) return;
+        if (element === null) {
+          return;
+        }
         const isLink = element.tagName === 'A';
-        if (isLink && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+        if (
+          isLink &&
+          (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        ) {
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         activate(element);
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (event.key !== 'Enter' && event.key !== ' ') {
+          return;
+        }
         const element = target(event);
-        if (element === null || element.tagName === 'A' || element !== event.target) return;
+        if (element === null || element.tagName === 'A' || element !== event.target) {
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         activate(element);
-      }}
-    >
+      }}>
       {children}
-      {lightbox && createPortal(
-        <ImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />,
-        document.body,
-      )}
+      {lightbox &&
+        createPortal(
+          <ImageLightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />,
+          document.body,
+        )}
     </div>
   );
 }

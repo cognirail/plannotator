@@ -11,18 +11,37 @@ import { exportAnnotations, parseMarkdownToBlocks } from './parser';
 const PLAN = '# Plan\n\nRotate the key on every deploy.\n\nShip behind a flag.\n';
 const blocks = parseMarkdownToBlocks(PLAN);
 
-function comment(id: string, quote: string, text: string, extra: Partial<Annotation> = {}): Annotation {
+function comment(
+  id: string,
+  quote: string,
+  text: string,
+  extra: Partial<Annotation> = {},
+): Annotation {
   const block = blocks.find((b) => b.content.includes(quote))!;
   return {
-    id, blockId: block.id, startOffset: block.content.indexOf(quote), endOffset: block.content.indexOf(quote) + quote.length,
-    type: AnnotationType.COMMENT, text, originalText: quote, createdA: 1, author: 'ramos', ...extra,
+    id,
+    blockId: block.id,
+    startOffset: block.content.indexOf(quote),
+    endOffset: block.content.indexOf(quote) + quote.length,
+    type: AnnotationType.COMMENT,
+    text,
+    originalText: quote,
+    createdA: 1,
+    author: 'ramos',
+    ...extra,
   };
 }
 
 describe('exportAnnotations with inReplyTo', () => {
   test('a reply nests under its parent entry and the entry numbers stay consecutive', () => {
     const parent = comment('p', 'Rotate the key', 'This invalidates in-flight uploads.');
-    const reply = comment('r', 'Rotate the key', 'Agreed, proposing a grace window.', { id: 'r', inReplyTo: 'p', author: 'tater', source: 'browser-agent', createdA: 2 });
+    const reply = comment('r', 'Rotate the key', 'Agreed, proposing a grace window.', {
+      id: 'r',
+      inReplyTo: 'p',
+      author: 'tater',
+      source: 'browser-agent',
+      createdA: 2,
+    });
     const later = comment('l', 'Ship behind a flag', 'Which flag?', { createdA: 3 });
     const out = exportAnnotations(blocks, [parent, reply, later]);
     expect(out).toContain('## 1. ');
@@ -37,7 +56,7 @@ describe('exportAnnotations with inReplyTo', () => {
     expect(parentAt).toBeGreaterThan(0);
     expect(replyAt).toBeGreaterThan(parentAt);
     expect(laterAt).toBeGreaterThan(replyAt);
-    expect(out).toContain('I\'ve reviewed this plan and have 3 pieces of feedback');
+    expect(out).toContain("I've reviewed this plan and have 3 pieces of feedback");
   });
 
   test('a reply whose parent is not exported renders as an ordinary entry', () => {
@@ -54,10 +73,16 @@ describe('exportAnnotations with inReplyTo', () => {
     const x = comment('x', 'Rotate the key', 'X says', { inReplyTo: 'y', createdA: 1 });
     const y = comment('y', 'Rotate the key', 'Y says', { inReplyTo: 'x', createdA: 2 });
     const self = comment('s', 'Ship behind a flag', 'Self says', { inReplyTo: 's', createdA: 3 });
-    const reply = comment('r', 'Rotate the key', 'Reply to X', { inReplyTo: 'x', author: 'tater', createdA: 4 });
+    const reply = comment('r', 'Rotate the key', 'Reply to X', {
+      inReplyTo: 'x',
+      author: 'tater',
+      createdA: 4,
+    });
     const out = exportAnnotations(blocks, [x, y, self, reply]);
     expect(out).toContain('have 4 pieces of feedback');
-    for (const text of ['X says', 'Y says', 'Self says']) expect(out).toContain(text);
+    for (const text of ['X says', 'Y says', 'Self says']) {
+      expect(out).toContain(text);
+    }
     // Three roots, numbered consecutively; the valid reply nests under x.
     expect(out).toContain('## 1. ');
     expect(out).toContain('## 2. ');
@@ -74,7 +99,12 @@ describe('exportAnnotations with inReplyTo', () => {
   test('a 5,000-reply chain exports in linear size and time', () => {
     const anns: Annotation[] = [comment('0', 'Rotate the key', 'root', { createdA: 0 })];
     for (let i = 1; i < 5000; i++) {
-      anns.push(comment(String(i), 'Rotate the key', `reply ${i}`, { inReplyTo: String(i - 1), createdA: i }));
+      anns.push(
+        comment(String(i), 'Rotate the key', `reply ${i}`, {
+          inReplyTo: String(i - 1),
+          createdA: i,
+        }),
+      );
     }
     const start = performance.now();
     const out = exportAnnotations(blocks, anns);

@@ -17,9 +17,7 @@ function TextShimmerComponent({
   spread = 2,
 }: TextShimmerProps) {
   const shouldReduceMotion = useReducedMotion();
-  const MotionComponent = motion.create(
-    Component as keyof JSX.IntrinsicElements
-  );
+  const MotionComponent = motion.create(Component as keyof JSX.IntrinsicElements);
 
   const dynamicSpread = useMemo(() => {
     return children.length * spread;
@@ -38,11 +36,15 @@ function TextShimmerComponent({
         .join(' ')}
       initial={shouldReduceMotion ? false : { backgroundPosition: '100% center' }}
       animate={shouldReduceMotion ? undefined : { backgroundPosition: '0% center' }}
-      transition={shouldReduceMotion ? undefined : {
-        repeat: Infinity,
-        duration,
-        ease: 'linear',
-      }}
+      transition={
+        shouldReduceMotion
+          ? undefined
+          : {
+              repeat: Infinity,
+              duration,
+              ease: 'linear',
+            }
+      }
       style={
         {
           '--spread': `${dynamicSpread}px`,
@@ -50,8 +52,7 @@ function TextShimmerComponent({
             ? 'linear-gradient(var(--base-color), var(--base-color))'
             : 'var(--bg), linear-gradient(var(--base-color), var(--base-color))',
         } as React.CSSProperties
-      }
-    >
+      }>
       {children}
     </MotionComponent>
   );

@@ -72,7 +72,9 @@ export const TableToolbar: React.FC<TableToolbarProps> = ({
     }
   };
 
-  if (!position) return null;
+  if (!position) {
+    return null;
+  }
 
   const style: React.CSSProperties = {
     top: position.top,
@@ -85,13 +87,12 @@ export const TableToolbar: React.FC<TableToolbarProps> = ({
   return createPortal(
     <div
       ref={toolbarRef}
-      data-table-toolbar=""
-      className="fixed z-[100] bg-popover border border-border rounded-md shadow-md"
+      data-table-toolbar=''
+      className='fixed z-[100] bg-popover border border-border rounded-md shadow-md'
       style={style}
       onMouseDown={(e) => e.stopPropagation()}
       onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-    >
+      onMouseLeave={onMouseLeave}>
       <style>{`
         @keyframes table-toolbar-in {
           from { opacity: 0; transform: translateY(12px); }
@@ -102,14 +103,13 @@ export const TableToolbar: React.FC<TableToolbarProps> = ({
           to { opacity: 0; transform: translateY(8px); }
         }
       `}</style>
-      <div className="flex items-center p-0.5 gap-0.5">
+      <div className='flex items-center p-0.5 gap-0.5'>
         <button
           onClick={handleCopyMarkdown}
           title={copiedMd ? 'Copied!' : 'Copy as markdown'}
           className={`p-1 rounded transition-colors ${
             copiedMd ? 'text-success' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          }`}
-        >
+          }`}>
           {copiedMd ? <CheckIcon /> : <CopyIcon />}
         </button>
         <button
@@ -117,16 +117,14 @@ export const TableToolbar: React.FC<TableToolbarProps> = ({
           title={copiedCsv ? 'Copied as CSV!' : 'Copy as CSV'}
           className={`px-1.5 py-1 rounded text-[10px] font-bold tracking-tight uppercase leading-none transition-colors ${
             copiedCsv ? 'text-success' : 'text-primary hover:bg-primary/10'
-          }`}
-        >
+          }`}>
           {copiedCsv ? '✓' : 'CSV'}
         </button>
         {onExpand && (
           <button
             onClick={onExpand}
-            title="Expand table"
-            className="p-1 rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          >
+            title='Expand table'
+            className='p-1 rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors'>
             <ExpandIcon />
           </button>
         )}
@@ -137,19 +135,23 @@ export const TableToolbar: React.FC<TableToolbarProps> = ({
 };
 
 const CopyIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
+    />
   </svg>
 );
 
 const CheckIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2.5}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
   </svg>
 );
 
 const ExpandIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4' />
   </svg>
 );

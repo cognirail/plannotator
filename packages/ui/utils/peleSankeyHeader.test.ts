@@ -18,7 +18,10 @@ import { renderDiagram } from './diagram-render';
 
 const hasDom = typeof document !== 'undefined';
 const theme = { colorTheme: 'github', mode: 'dark' } as const;
-const nodes = (svg: SVGSVGElement) => Array.from(svg.querySelectorAll('rect.pele-sankey-node')).map((node) => node.getAttribute('data-id'));
+const nodes = (svg: SVGSVGElement) =>
+  Array.from(svg.querySelectorAll('rect.pele-sankey-node')).map((node) =>
+    node.getAttribute('data-id'),
+  );
 
 describe.if(hasDom)('a sankey with a header row in Pele', () => {
   let restoreParser: (() => void) | undefined;
@@ -34,28 +37,52 @@ describe.if(hasDom)('a sankey with a header row in Pele', () => {
   });
 
   test('draws the flows and reads the header as a header', async () => {
-    const source = 'sankey-beta\n%% energy\nSource,Target,"Value"\nElectricity,Homes,40\nElectricity,Industry,35\nGas,Homes,20\nGas,Industry,15';
+    const source =
+      'sankey-beta\n%% energy\nSource,Target,"Value"\nElectricity,Homes,40\nElectricity,Industry,35\nGas,Homes,20\nGas,Industry,15';
     const result = await renderDiagram('mermaid', 'sankey-header', source, theme);
-    if (result.ok === false) throw new Error(result.message);
+    if (result.ok === false) {
+      throw new Error(result.message);
+    }
     expect(nodes(result.svgNode).sort()).toEqual(['Electricity', 'Gas', 'Homes', 'Industry']);
     expect(result.svgNode.querySelectorAll('path.pele-sankey-link').length).toBe(4);
   });
 
   test('a first row that is a flow stays a flow', async () => {
-    const result = await renderDiagram('mermaid', 'sankey-plain', 'sankey\nElectricity,Homes,40\nGas,Homes,20', theme);
-    if (result.ok === false) throw new Error(result.message);
+    const result = await renderDiagram(
+      'mermaid',
+      'sankey-plain',
+      'sankey\nElectricity,Homes,40\nGas,Homes,20',
+      theme,
+    );
+    if (result.ok === false) {
+      throw new Error(result.message);
+    }
     expect(nodes(result.svgNode).sort()).toEqual(['Electricity', 'Gas', 'Homes']);
   });
 
   test('a first row with an empty value is not a header: it is still an error at its own line', async () => {
-    const result = await renderDiagram('mermaid', 'sankey-empty', 'sankey-beta\nElectricity,Homes,\nGas,Homes,20', theme);
+    const result = await renderDiagram(
+      'mermaid',
+      'sankey-empty',
+      'sankey-beta\nElectricity,Homes,\nGas,Homes,20',
+      theme,
+    );
     expect(result.ok).toBe(false);
-    if (result.ok === false) expect(result.line).toBe(2);
+    if (result.ok === false) {
+      expect(result.line).toBe(2);
+    }
   });
 
   test('a bad value after the first row is still an error at its own line', async () => {
-    const result = await renderDiagram('mermaid', 'sankey-bad', 'sankey-beta\nSource,Target,Value\nElectricity,Homes,40\nGas,Homes,lots', theme);
+    const result = await renderDiagram(
+      'mermaid',
+      'sankey-bad',
+      'sankey-beta\nSource,Target,Value\nElectricity,Homes,40\nGas,Homes,lots',
+      theme,
+    );
     expect(result.ok).toBe(false);
-    if (result.ok === false) expect(result.line).toBe(4);
+    if (result.ok === false) {
+      expect(result.line).toBe(4);
+    }
   });
 });

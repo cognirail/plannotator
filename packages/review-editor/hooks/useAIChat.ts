@@ -6,7 +6,10 @@ import {
   type AskAIParams,
   type PendingPermission,
 } from '@plannotator/ui/hooks/useAIChat';
-import { buildReviewContextPreamble, buildSessionReviewIdentity } from '@plannotator/ui/utils/aiPrompt';
+import {
+  buildReviewContextPreamble,
+  buildSessionReviewIdentity,
+} from '@plannotator/ui/utils/aiPrompt';
 export type { AIChatEntry, PendingPermission };
 
 interface Viewing {
@@ -101,12 +104,17 @@ export function useAIChat({
   // the full "changes under review" block instead of the bridge's identity.
   const retry = useCallback(
     (questionId: string, options: AIRetryOptions = {}) => {
-      if (!options.providerId) return chat.retry(questionId, options);
+      if (!options.providerId) {
+        return chat.retry(questionId, options);
+      }
       const ctx = reviewContextRef.current;
       lastSentContextRef.current = ctx;
       return chat.retry(questionId, {
         ...options,
-        params: { ...options.params, contextPreamble: buildReviewContextPreamble(ctx, { changed: true }) },
+        params: {
+          ...options.params,
+          contextPreamble: buildReviewContextPreamble(ctx, { changed: true }),
+        },
       });
     },
     [chat],

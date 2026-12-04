@@ -1,10 +1,20 @@
 import type { DiagramRenderKind } from '@plannotator/core/annotatable';
-import type { Block, Annotation, CodeAnnotation, EditorAnnotation, ImageAttachment } from '../types';
+import type {
+  Block,
+  Annotation,
+  CodeAnnotation,
+  EditorAnnotation,
+  ImageAttachment,
+} from '../types';
 import { attachedLines } from './attachedLines';
 import { planDenyFeedback } from '@plannotator/core/feedback-templates';
 import { resolveReplyParents } from '@plannotator/core/annotation-threads';
 import { diagramAnchorLocationLine, parseDiagramAnchor } from '@plannotator/core/diagram-anchor';
-import { imageRegionLocationLines, parseImageRegion, type ImageRegion } from '@plannotator/core/image-region';
+import {
+  imageRegionLocationLines,
+  parseImageRegion,
+  type ImageRegion,
+} from '@plannotator/core/image-region';
 import {
   formatQuestionAnswerLines,
   formatQuestionAnswerText,
@@ -27,7 +37,12 @@ import {
   type TagCloseIndex,
 } from '@plannotator/core/markdown-structure';
 import { skillReferenceExportBlock } from './skillReferences';
-import { FOOTNOTE_DEF_RE, FOOTNOTE_INDENTED_RE, footnoteKey, referencedDefinitionLabels } from './footnotes';
+import {
+  FOOTNOTE_DEF_RE,
+  FOOTNOTE_INDENTED_RE,
+  footnoteKey,
+  referencedDefinitionLabels,
+} from './footnotes';
 
 /**
  * Whether line `j` opens a block that spans lines on its own (a fence,
@@ -37,11 +52,19 @@ import { FOOTNOTE_DEF_RE, FOOTNOTE_INDENTED_RE, footnoteKey, referencedDefinitio
  * `findQuestionBlocks` (core), which knows nothing of footnotes, still sees
  * every fence, directive and HTML block this parser sees.
  */
-function opensMultiLineBlock(lines: string[], j: number, htmlCloseCache: Map<string, TagCloseIndex>): boolean {
+function opensMultiLineBlock(
+  lines: string[],
+  j: number,
+  htmlCloseCache: Map<string, TagCloseIndex>,
+): boolean {
   const t = lines[j].trim();
-  if (t.startsWith('```') || t.startsWith('>') || t.startsWith('|') || DIRECTIVE_OPEN_RE.test(t)) return true;
+  if (t.startsWith('```') || t.startsWith('>') || t.startsWith('|') || DIRECTIVE_OPEN_RE.test(t)) {
+    return true;
+  }
   const math = t.startsWith('$$') ? '$$' : t.startsWith('\\[') ? '\\[' : null;
-  if (math && scanDisplayMath(lines, j, math)) return true;
+  if (math && scanDisplayMath(lines, j, math)) {
+    return true;
+  }
   return htmlBlockEndAt(lines, j, htmlCloseCache) !== -1;
 }
 
@@ -52,10 +75,7 @@ export { HTML_BLOCK_TAGS, resolveReferenceLinks };
 /**
  * Parsed YAML frontmatter value: scalar string, array, or nested map.
  */
-export type FrontmatterValue =
-  | string
-  | FrontmatterValue[]
-  | { [key: string]: FrontmatterValue };
+export type FrontmatterValue = string | FrontmatterValue[] | { [key: string]: FrontmatterValue };
 
 /**
  * Parsed YAML frontmatter as key-value pairs.
@@ -125,11 +145,15 @@ function parseBlockScalar(
       body.push('');
       continue;
     }
-    if (indentWidth(bodyLine) <= keyIndent) break; // dedent ends the block
+    if (indentWidth(bodyLine) <= keyIndent) {
+      break;
+    } // dedent ends the block
     body.push(bodyLine);
   }
   const dedented = dedentLines(body);
-  while (dedented.length && dedented[dedented.length - 1] === '') dedented.pop();
+  while (dedented.length && dedented[dedented.length - 1] === '') {
+    dedented.pop();
+  }
   const value = (folded ? foldScalarLines(dedented) : dedented.join('\n')).trim();
   return { value, endIndex: j - 1 };
 }
@@ -146,8 +170,12 @@ function parseKeyValue(str: string): { key: string; value: string } | null {
   const quote = str[0];
   if (quote === '"' || quote === "'") {
     const closing = str.indexOf(quote, 1);
-    if (closing === -1) return null;
-    if (str[closing + 1] !== ':') return null;
+    if (closing === -1) {
+      return null;
+    }
+    if (str[closing + 1] !== ':') {
+      return null;
+    }
     // Same rule the unquoted branch applies: `key:value` is a scalar, not a
     // mapping entry. A colon at end of line (empty value) is fine.
     const afterColon = str[closing + 2];
@@ -157,7 +185,9 @@ function parseKeyValue(str: string): { key: string; value: string } | null {
     return { key: str.slice(1, closing), value: str.slice(closing + 2).trim() };
   }
   const colonIndex = str.indexOf(':');
-  if (colonIndex <= 0) return null;
+  if (colonIndex <= 0) {
+    return null;
+  }
   if (colonIndex < str.length - 1 && str[colonIndex + 1] !== ' ' && str[colonIndex + 1] !== '\t') {
     return null;
   }
@@ -172,8 +202,16 @@ function parseKeyValue(str: string): { key: string; value: string } | null {
  * line number where content begins in the original file (so downstream
  * line references stay accurate).
  */
-export function extractFrontmatter(markdown: string): { frontmatter: Frontmatter | null; content: string; contentStartLine: number } {
-  const { raw: frontmatterRaw, content: afterFrontmatter, contentStartLine } = splitFrontmatter(markdown);
+export function extractFrontmatter(markdown: string): {
+  frontmatter: Frontmatter | null;
+  content: string;
+  contentStartLine: number;
+} {
+  const {
+    raw: frontmatterRaw,
+    content: afterFrontmatter,
+    contentStartLine,
+  } = splitFrontmatter(markdown);
   if (frontmatterRaw === null) {
     return { frontmatter: null, content: markdown, contentStartLine: 1 };
   }
@@ -195,7 +233,9 @@ export function extractFrontmatter(markdown: string): { frontmatter: Frontmatter
     const rawLine = lines[i].replace(/\r$/, '');
     const trimmedLine = rawLine.trim();
 
-    if (!trimmedLine) continue;
+    if (!trimmedLine) {
+      continue;
+    }
 
     const lineIndent = indentWidth(rawLine);
 
@@ -306,7 +346,6 @@ export function extractFrontmatter(markdown: string): { frontmatter: Frontmatter
   return { frontmatter, content: afterFrontmatter, contentStartLine };
 }
 
-
 /** The most blank lines `keepBlankLines` keeps before a paragraph: a paste of hundreds does not push the text off screen. */
 const MAX_KEPT_BLANK_LINES = 10;
 
@@ -325,7 +364,6 @@ export interface ParseMarkdownOptions {
    */
   keepBlankLines?: boolean;
 }
-
 
 /**
  * The block list for a whole-file diagram source (`plannotator annotate
@@ -393,14 +431,19 @@ export const codeDocumentBlocks = (text: string, language: string | undefined): 
  * For a production app, we would use a robust AST walker (remark),
  * but for this demo, we want predictable text-anchoring.
  */
-export const parseMarkdownToBlocks = (markdown: string, options?: ParseMarkdownOptions): Block[] => {
+export const parseMarkdownToBlocks = (
+  markdown: string,
+  options?: ParseMarkdownOptions,
+): Block[] => {
   const blocks = parseBlocks(markdown, options, null);
   // GFM footnotes (utils/footnotes.ts): a `[^label]:` line is a note only when
   // the document also cites `[^label]` outside code. Any other document (most
   // of them, and every one written before footnotes were drawn) is the parse
   // above, unchanged.
   const notes = referencedDefinitionLabels(blocks);
-  if (!notes) return blocks;
+  if (!notes) {
+    return blocks;
+  }
   return keepBlockIds(blocks, parseBlocks(markdown, options, notes));
 };
 
@@ -422,8 +465,11 @@ function keepBlockIds(plain: Block[], withNotes: Block[]): Block[] {
   const byLine = new Map<number, Block[]>();
   for (const block of plain) {
     const onLine = byLine.get(block.startLine);
-    if (onLine) onLine.push(block);
-    else byLine.set(block.startLine, [block]);
+    if (onLine) {
+      onLine.push(block);
+    } else {
+      byLine.set(block.startLine, [block]);
+    }
   }
   let prev: Block | null = null;
   let derived = 0;
@@ -444,7 +490,11 @@ function keepBlockIds(plain: Block[], withNotes: Block[]): Block[] {
 }
 
 /** The block splitter. `notes`: the footnote labels (`footnoteKey`) that are notes in this document, or null for none. */
-const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined, notes: ReadonlySet<string> | null): Block[] => {
+const parseBlocks = (
+  markdown: string,
+  options: ParseMarkdownOptions | undefined,
+  notes: ReadonlySet<string> | null,
+): Block[] => {
   const { content: rawContent, contentStartLine } =
     options?.frontmatter === false
       ? { content: markdown, contentStartLine: 1 }
@@ -464,7 +514,7 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
 
   let buffer: string[] = [];
   let currentType: Block['type'] = 'paragraph';
-  let currentLevel = 0;
+  const currentLevel = 0;
   let bufferStartLine = contentStartLine;
   let lastLineWasBlank = false;
   let bufferBlankRun = 0;
@@ -472,7 +522,9 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
   // An open footnote definition (`notes` only): its lines as written.
   let note: { label: string; startLine: number; lines: string[] } | null = null;
   const closeNote = () => {
-    if (!note) return;
+    if (!note) {
+      return;
+    }
     blocks.push({
       id: `block-${currentId++}`,
       type: 'paragraph',
@@ -491,13 +543,15 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
     if (buffer.length > 0) {
       const content = buffer.join('\n');
       blocks.push({
-        ...(currentType === 'paragraph' && bufferBlankRun > 1 ? { blankLinesBefore: bufferBlankRun } : {}),
+        ...(currentType === 'paragraph' && bufferBlankRun > 1
+          ? { blankLinesBefore: bufferBlankRun }
+          : {}),
         id: `block-${currentId++}`,
         type: currentType,
         content: content,
         level: currentLevel,
         order: currentId,
-        startLine: bufferStartLine
+        startLine: bufferStartLine,
       });
       buffer = [];
     }
@@ -517,14 +571,23 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
     if (note) {
       if (trimmed === '') {
         let k = i + 1;
-        while (k < lines.length && lines[k].trim() === '') k++;
-        if (k < lines.length && FOOTNOTE_INDENTED_RE.test(lines[k]) && !opensMultiLineBlock(lines, k, htmlCloseCache)) {
+        while (k < lines.length && lines[k].trim() === '') {
+          k++;
+        }
+        if (
+          k < lines.length &&
+          FOOTNOTE_INDENTED_RE.test(lines[k]) &&
+          !opensMultiLineBlock(lines, k, htmlCloseCache)
+        ) {
           note.lines.push(...lines.slice(i, k));
           i = k - 1;
           continue;
         }
         closeNote();
-      } else if (FOOTNOTE_INDENTED_RE.test(line) && !opensMultiLineBlock(lines, i, htmlCloseCache)) {
+      } else if (
+        FOOTNOTE_INDENTED_RE.test(line) &&
+        !opensMultiLineBlock(lines, i, htmlCloseCache)
+      ) {
         note.lines.push(line);
         continue;
       }
@@ -543,7 +606,7 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
         content: trimmed.replace(/^#+\s*/, ''),
         level,
         order: currentId,
-        startLine: currentLineNum
+        startLine: currentLineNum,
       });
       continue;
     }
@@ -556,7 +619,7 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
         type: 'hr',
         content: '',
         order: currentId,
-        startLine: currentLineNum
+        startLine: currentLineNum,
       });
       continue;
     }
@@ -595,7 +658,7 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
         ordered: ordered || undefined,
         orderedStart,
         order: currentId,
-        startLine: currentLineNum
+        startLine: currentLineNum,
       });
       continue;
     }
@@ -624,7 +687,9 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
     if (trimmed.startsWith('>')) {
       flush();
       let runEnd = i;
-      while (runEnd + 1 < lines.length && lines[runEnd + 1].trim().startsWith('>')) runEnd++;
+      while (runEnd + 1 < lines.length && lines[runEnd + 1].trim().startsWith('>')) {
+        runEnd++;
+      }
       const run = lines.slice(i, runEnd + 1);
       const quoteStartLine = currentLineNum;
       i = runEnd;
@@ -640,7 +705,8 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
           id: `block-${currentId++}`,
           type: 'blockquote',
           content: body,
-          alertKind: alertMatch[1].toLowerCase() as 'note' | 'tip' | 'warning' | 'caution' | 'important',
+          alertKind: alertMatch[1].toLowerCase() as
+            'note' | 'tip' | 'warning' | 'caution' | 'important',
           order: currentId,
           startLine: quoteStartLine,
         });
@@ -648,9 +714,13 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
       }
       const inner = run.map((raw) => raw.replace(/^\s*>[ \t]?/, '').trimEnd());
       let first = 0;
-      while (first < inner.length - 1 && inner[first] === '') first++;
+      while (first < inner.length - 1 && inner[first] === '') {
+        first++;
+      }
       let last = inner.length - 1;
-      while (last > first && inner[last] === '') last--;
+      while (last > first && inner[last] === '') {
+        last--;
+      }
       blocks.push({
         id: `block-${currentId++}`,
         type: 'blockquote',
@@ -660,7 +730,7 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
       });
       continue;
     }
-    
+
     // Code blocks (naive). Count backticks in the opening fence to support
     // nested fences (e.g. ```` wrapping ```); the extent is shared with core.
     if (trimmed.startsWith('```')) {
@@ -678,7 +748,7 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
         content: codeContent.join('\n'),
         language,
         order: currentId,
-        startLine: codeStartLine
+        startLine: codeStartLine,
       });
       continue;
     }
@@ -688,7 +758,11 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
     // "$$100k for infra", a `\[deprecated\]`-style line) must NOT swallow the
     // rest of the document: scanDisplayMath scans ahead without committing
     // and answers null, and the line falls through as ordinary text.
-    const mathDelimiter = trimmed.startsWith('$$') ? '$$' : trimmed.startsWith('\\[') ? '\\[' : null;
+    const mathDelimiter = trimmed.startsWith('$$')
+      ? '$$'
+      : trimmed.startsWith('\\[')
+        ? '\\['
+        : null;
     const math = mathDelimiter ? scanDisplayMath(lines, i, mathDelimiter) : null;
     if (math) {
       flush();
@@ -734,7 +808,7 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
         type: 'table',
         content: tableLines.join('\n'),
         order: currentId,
-        startLine: tableStartLine
+        startLine: tableStartLine,
       });
       continue;
     }
@@ -810,7 +884,8 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
     // one block holding the definition as written, with its lazy lines (any
     // line the loop would add to a paragraph) and its indented lines (above).
     // Like a heading, it may interrupt a paragraph.
-    const footnoteDef = notes && (line.startsWith('[^') || line.startsWith(' ')) ? FOOTNOTE_DEF_RE.exec(line) : null;
+    const footnoteDef =
+      notes && (line.startsWith('[^') || line.startsWith(' ')) ? FOOTNOTE_DEF_RE.exec(line) : null;
     if (footnoteDef && notes!.has(footnoteKey(footnoteDef[1]))) {
       flush();
       note = { label: footnoteDef[1], startLine: currentLineNum, lines: [line] };
@@ -834,12 +909,18 @@ const parseBlocks = (markdown: string, options: ParseMarkdownOptions | undefined
       bufferStartLine = currentLineNum;
       bufferBlankRun = 0;
       if (options?.keepBlankLines && blocks.length > 0) {
-        for (let j = i - 1; j >= 0 && lines[j].trim() === '' && bufferBlankRun < MAX_KEPT_BLANK_LINES; j--) bufferBlankRun++;
+        for (
+          let j = i - 1;
+          j >= 0 && lines[j].trim() === '' && bufferBlankRun < MAX_KEPT_BLANK_LINES;
+          j--
+        ) {
+          bufferBlankRun++;
+        }
       }
     }
     buffer.push(line);
   }
-  
+
   flush(); // Final flush
 
   return blocks;
@@ -867,7 +948,7 @@ export const computeListIndices = (blocks: Block[]): (number | null)[] => {
   const counters: number[] = [];
   const lastOrderedAtLevel: boolean[] = [];
 
-  return blocks.map(block => {
+  return blocks.map((block) => {
     const lvl = block.level || 0;
     // Sibling change at any deeper level resets those levels.
     counters.length = lvl + 1;
@@ -891,8 +972,7 @@ export const computeListIndices = (blocks: Block[]): (number | null)[] => {
 /** A run of blocks to render: a single block, or consecutive list items grouped
  *  together so list numbering/indent can be computed across the run. */
 export type RenderGroup =
-  | { type: 'single'; block: Block }
-  | { type: 'list-group'; blocks: Block[]; key: string };
+  { type: 'single'; block: Block } | { type: 'list-group'; blocks: Block[]; key: string };
 
 /** Groups consecutive list-item blocks so a list renders as one unit. */
 export function groupBlocks(blocks: Block[]): RenderGroup[] {
@@ -915,8 +995,7 @@ export function groupBlocks(blocks: Block[]): RenderGroup[] {
 }
 
 /** Wrap feedback output with the deny preamble for pasting into agent sessions */
-export const wrapFeedbackForAgent = (feedback: string): string =>
-  planDenyFeedback(feedback);
+export const wrapFeedbackForAgent = (feedback: string): string => planDenyFeedback(feedback);
 
 export interface ExportAnnotationsOptions {
   sourceConverted?: boolean;
@@ -928,19 +1007,33 @@ export const blockEndLine = (block: Block): number => {
   if (block.sourceLineCount && block.sourceLineCount > 0) {
     return block.startLine + block.sourceLineCount - 1;
   }
-  if (!block.content) return block.startLine;
+  if (!block.content) {
+    return block.startLine;
+  }
   const contentLines = block.content.split('\n').length;
-  if (block.type === 'code') return block.startLine + contentLines + 1;
-  if (block.type === 'directive') return block.startLine + contentLines + 1;
-  if (block.alertKind) return block.startLine + contentLines;
+  if (block.type === 'code') {
+    return block.startLine + contentLines + 1;
+  }
+  if (block.type === 'directive') {
+    return block.startLine + contentLines + 1;
+  }
+  if (block.alertKind) {
+    return block.startLine + contentLines;
+  }
   return block.startLine + contentLines - 1;
 };
 
 /** Quiet gutter label for one rendered block: `42` or `42–45`. Null when
  *  the block has no document id (inner quote/callout pieces) or no line. */
-export function formatBlockSourceLineLabel(block: Pick<Block, 'id' | 'startLine' | 'sourceLineCount' | 'type' | 'content' | 'alertKind'>): string | null {
-  if (!block.id) return null;
-  if (typeof block.startLine !== 'number' || block.startLine < 1) return null;
+export function formatBlockSourceLineLabel(
+  block: Pick<Block, 'id' | 'startLine' | 'sourceLineCount' | 'type' | 'content' | 'alertKind'>,
+): string | null {
+  if (!block.id) {
+    return null;
+  }
+  if (typeof block.startLine !== 'number' || block.startLine < 1) {
+    return null;
+  }
   const end = blockEndLine(block as Block);
   return end <= block.startLine ? String(block.startLine) : `${block.startLine}–${end}`;
 }
@@ -967,7 +1060,9 @@ const isElementPlaceholderQuote = (text: unknown): boolean =>
  *  annotation keeps the quote line exactly as before. */
 const commentHeadingLine = (ann: any): string => {
   const region = imageRegionOf(ann);
-  if (region) return `Feedback on a region of the image ${safeInline(region.src, 600)}`;
+  if (region) {
+    return `Feedback on a region of the image ${safeInline(region.src, 600)}`;
+  }
   const element = elementSubject(ann);
   return element ? `Feedback on ${element}` : `Feedback on: "${ann.originalText}"`;
 };
@@ -985,7 +1080,9 @@ export const quickLabelTipLine = (ann: any): string =>
  *  the bridge's placeholder; null for every other annotation. */
 const elementSubject = (ann: any): string | null => {
   const context = ann?.elementContext;
-  if (!context || typeof context.tag !== 'string' || !isElementPlaceholderQuote(ann.originalText)) return null;
+  if (!context || typeof context.tag !== 'string' || !isElementPlaceholderQuote(ann.originalText)) {
+    return null;
+  }
   const tag = safeInline(context.tag, 32);
   const name = context.name ? safeInline(context.name, 120) : '';
   const file = elementSourceFileName(context);
@@ -1005,10 +1102,16 @@ const elementSourceFileName = (context: any): string => {
     return safeInline(context.sourceName, 60);
   }
   const attrs = Array.isArray(context?.attrs) ? context.attrs : [];
-  const pair = attrs.find((p: unknown) => Array.isArray(p) && p[0] === 'src' && typeof p[1] === 'string');
-  if (!pair) return '';
+  const pair = attrs.find(
+    (p: unknown) => Array.isArray(p) && p[0] === 'src' && typeof p[1] === 'string',
+  );
+  if (!pair) {
+    return '';
+  }
   const value: string = pair[1].trim();
-  if (/^data:/i.test(value)) return safeInline(`data:${value.slice(5).split(/[;,]/)[0] || 'unknown'}`, 60);
+  if (/^data:/i.test(value)) {
+    return safeInline(`data:${value.slice(5).split(/[;,]/)[0] || 'unknown'}`, 60);
+  }
   const path = value.replace(/\?…$/, '').replace(/\/+$/, '');
   const name = path.slice(path.lastIndexOf('/') + 1);
   return safeInline(name || path, 60);
@@ -1028,9 +1131,14 @@ export interface ElementContextExportOptions {
  *  become structure) plus the identity lines an agent greps for. Emits
  *  nothing when the annotation carries no context, keeping every other
  *  annotation's output byte-identical. */
-export const elementContextExportBlock = (ann: any, opts: ElementContextExportOptions = {}): string => {
+export const elementContextExportBlock = (
+  ann: any,
+  opts: ElementContextExportOptions = {},
+): string => {
   const context = ann?.elementContext;
-  if (!context || typeof context !== 'object' || typeof context.tag !== 'string') return '';
+  if (!context || typeof context !== 'object' || typeof context.tag !== 'string') {
+    return '';
+  }
   const includeOutline = opts.includeOutline ?? true;
   let block = '';
   if (includeOutline && typeof context.outline === 'string' && context.outline.trim()) {
@@ -1042,33 +1150,58 @@ export const elementContextExportBlock = (ann: any, opts: ElementContextExportOp
     block += '\n';
   }
   const selector = ann?.htmlAnchor?.selector;
-  if (typeof selector === 'string' && selector) block += `- **selector** \`${safeInline(selector, 300)}\`\n`;
-  if (context.path) block += `- **path** \`${safeInline(context.path, 512)}\`\n`;
+  if (typeof selector === 'string' && selector) {
+    block += `- **selector** \`${safeInline(selector, 300)}\`\n`;
+  }
+  if (context.path) {
+    block += `- **path** \`${safeInline(context.path, 512)}\`\n`;
+  }
   const identity: string[] = [];
-  if (context.role) identity.push(`**role** ${safeInline(context.role, 32)}`);
-  if (context.name) identity.push(`**name** "${safeInline(context.name, 120)}"`);
-  if (context.component) identity.push(`**component** \`${safeInline(context.component, 100)}\``);
-  if (identity.length) block += `- ${identity.join(' · ')}\n`;
+  if (context.role) {
+    identity.push(`**role** ${safeInline(context.role, 32)}`);
+  }
+  if (context.name) {
+    identity.push(`**name** "${safeInline(context.name, 120)}"`);
+  }
+  if (context.component) {
+    identity.push(`**component** \`${safeInline(context.component, 100)}\``);
+  }
+  if (identity.length) {
+    block += `- ${identity.join(' · ')}\n`;
+  }
   if (Array.isArray(context.attrs) && context.attrs.length) {
     const attrs = context.attrs
       .filter((pair: unknown) => Array.isArray(pair) && pair.length === 2)
       .map((pair: [string, string]) => `${safeInline(pair[0], 40)}="${safeInline(pair[1], 120)}"`)
       .join(' ');
-    if (attrs) block += `- **attrs** \`${attrs.replace(/`/g, "'")}\`\n`;
+    if (attrs) {
+      block += `- **attrs** \`${attrs.replace(/`/g, "'")}\`\n`;
+    }
   }
-  if (context.text) block += `- **text** "${safeInline(context.text, 300)}"\n`;
+  if (context.text) {
+    block += `- **text** "${safeInline(context.text, 300)}"\n`;
+  }
   if (opts.includeRoute && context.page && context.page.url) {
     const title = context.page.title ? ` — "${safeInline(context.page.title, 200)}"` : '';
     block += `- **route** \`${safeInline(context.page.url, 2048)}\`${title}\n`;
   }
   const r = context.rect;
-  if (r && ['x', 'y', 'w', 'h', 'vw', 'vh'].every((k) => typeof r[k] === 'number' && Number.isFinite(r[k]))) {
+  if (
+    r &&
+    ['x', 'y', 'w', 'h', 'vw', 'vh'].every((k) => typeof r[k] === 'number' && Number.isFinite(r[k]))
+  ) {
     block += `- **box** ${r.x},${r.y} ${r.w}×${r.h} (viewport ${r.vw}×${r.vh})\n`;
   }
   const near: string[] = [];
-  if (context.landmark) near.push(safeInline(context.landmark, 80));
-  if (context.heading) near.push(`heading ${safeInline(context.heading, 130)}`);
-  if (near.length) block += `- **near** ${near.join(' · ')}\n`;
+  if (context.landmark) {
+    near.push(safeInline(context.landmark, 80));
+  }
+  if (context.heading) {
+    near.push(`heading ${safeInline(context.heading, 130)}`);
+  }
+  if (near.length) {
+    block += `- **near** ${near.join(' · ')}\n`;
+  }
   return block;
 };
 
@@ -1079,7 +1212,9 @@ export const elementContextExportBlock = (ann: any, opts: ElementContextExportOp
  *  single-target annotations, keeping their output byte-identical. */
 export const additionalTargetsExportBlock = (ann: any): string => {
   const targets = ann?.htmlAdditionalTargets;
-  if (!Array.isArray(targets) || targets.length === 0) return '';
+  if (!Array.isArray(targets) || targets.length === 0) {
+    return '';
+  }
   // Leading blank line: the preceding comment line is a `> blockquote`, and
   // markdown lazy continuation would otherwise fold this block into it.
   let block = `\n**Also applies to ${targets.length} more element${targets.length > 1 ? 's' : ''}:**\n`;
@@ -1088,7 +1223,8 @@ export const additionalTargetsExportBlock = (ann: any): string => {
     // boundary already collapses label whitespace; do it here again (defense
     // in depth) so persisted pre-fix data can never smuggle newlines — and
     // with them fake markdown structure — into agent-read feedback.
-    const rawLabel = typeof target?.label === 'string' ? target.label.replace(/\s+/g, ' ').trim() : '';
+    const rawLabel =
+      typeof target?.label === 'string' ? target.label.replace(/\s+/g, ' ').trim() : '';
     const label = rawLabel ? `[${rawLabel}] ` : '';
     const raw = typeof target?.text === 'string' ? target.text : '';
     const excerpt = raw.replace(/\s+/g, ' ').trim();
@@ -1104,9 +1240,13 @@ export const additionalTargetsExportBlock = (ann: any): string => {
     const locators: string[] = [];
     if (target?.context && typeof target.context === 'object') {
       const selector = target?.anchor?.selector;
-      if (typeof selector === 'string' && selector) locators.push(`\`${safeInline(selector, 300)}\``);
+      if (typeof selector === 'string' && selector) {
+        locators.push(`\`${safeInline(selector, 300)}\``);
+      }
       const path = target?.context?.path;
-      if (typeof path === 'string' && path) locators.push(`\`${safeInline(path, 512)}\``);
+      if (typeof path === 'string' && path) {
+        locators.push(`\`${safeInline(path, 512)}\``);
+      }
     }
     block += `- ${label}"${clipped}"${locators.length ? ` — ${locators.join(' · ')}` : ''}\n`;
   });
@@ -1124,15 +1264,21 @@ const scrubUrlQuery = (url: string): string => {
  *  (the persisted context keeps it, since that is the page that was reviewed). */
 const withoutRouteQuery = (context: unknown): unknown => {
   const page = (context as any)?.page;
-  if (!page || typeof page.url !== 'string') return context;
+  if (!page || typeof page.url !== 'string') {
+    return context;
+  }
   return { ...(context as object), page: { ...page, url: scrubUrlQuery(page.url) } };
 };
 
 /** The anchor's `href`/`src` selector rung carries the raw attribute value,
  *  query included (it must, to stay a working selector); Ask AI gets the
  *  value with the query scrubbed instead. */
-const withoutSelectorQuery = (anchor: AskAIElementTarget['anchor']): AskAIElementTarget['anchor'] => {
-  if (!anchor || typeof anchor.selector !== 'string') return anchor;
+const withoutSelectorQuery = (
+  anchor: AskAIElementTarget['anchor'],
+): AskAIElementTarget['anchor'] => {
+  if (!anchor || typeof anchor.selector !== 'string') {
+    return anchor;
+  }
   const selector = anchor.selector.replace(
     /(\[(?:href|src)=")((?:[^"\\]|\\.)*)(")/g,
     (_m, open: string, value: string, close: string) => `${open}${scrubUrlQuery(value)}${close}`,
@@ -1155,19 +1301,30 @@ export interface AskAIElementTarget {
  * question covers several. Empty when no target carries element context, so
  * a plain text selection asks exactly what it asked before.
  */
-export const elementIdentityForAskAI = (targets: readonly AskAIElementTarget[] | null | undefined): string => {
-  if (!Array.isArray(targets)) return '';
+export const elementIdentityForAskAI = (
+  targets: readonly AskAIElementTarget[] | null | undefined,
+): string => {
+  if (!Array.isArray(targets)) {
+    return '';
+  }
   const blocks = targets
     .map((target) => ({
       text: typeof target?.text === 'string' ? safeInline(target.text, 200) : '',
       lines: elementContextExportBlock(
-        { elementContext: withoutRouteQuery(target?.context), htmlAnchor: withoutSelectorQuery(target?.anchor) },
+        {
+          elementContext: withoutRouteQuery(target?.context),
+          htmlAnchor: withoutSelectorQuery(target?.anchor),
+        },
         { includeOutline: false, includeRoute: true },
       ).trim(),
     }))
     .filter((block) => block.lines);
-  if (blocks.length === 0) return '';
-  if (blocks.length === 1) return blocks[0].lines;
+  if (blocks.length === 0) {
+    return '';
+  }
+  if (blocks.length === 1) {
+    return blocks[0].lines;
+  }
   return blocks
     .map((block, i) => `Element ${i + 1}${block.text ? `: "${block.text}"` : ''}\n${block.lines}`)
     .join('\n\n');
@@ -1189,7 +1346,10 @@ const commentQuoteLine = (text: unknown): string =>
  * standalone entry has no `## Page:` heading above it. Plannotator's own
  * panel chrome does not use it.
  */
-export const exportAnnotationEntry = (ann: any, opts: ElementContextExportOptions = { includeRoute: true }): string => {
+export const exportAnnotationEntry = (
+  ann: any,
+  opts: ElementContextExportOptions = { includeRoute: true },
+): string => {
   // An answer to a `:::question` block: the question and the answer lines.
   const answer = ann?.questionAnswer == null ? null : parseQuestionAnswer(ann.questionAnswer);
   if (answer) {
@@ -1207,7 +1367,9 @@ export const exportAnnotationEntry = (ann: any, opts: ElementContextExportOption
       if (ann?.isQuickLabel) {
         output += `[${ann.text}] ${commentHeadingLine(ann)}\n`;
         const region = imageRegionOf(ann);
-        if (region) output += imageRegionExportLines(region);
+        if (region) {
+          output += imageRegionExportLines(region);
+        }
         output += quickLabelTipLine(ann);
       } else {
         output += `${commentHeadingLine(ann)}\n${diagramLocationExportLine(ann)}${commentQuoteLine(ann?.text)}`;
@@ -1219,7 +1381,9 @@ export const exportAnnotationEntry = (ann: any, opts: ElementContextExportOption
   };
   output += elementContextExportBlock(ann, resolvedOpts);
   output += additionalTargetsExportBlock(ann);
-  if (Array.isArray(ann?.images)) output += attachedLines(ann.images);
+  if (Array.isArray(ann?.images)) {
+    output += attachedLines(ann.images);
+  }
   return output;
 };
 
@@ -1244,9 +1408,13 @@ const imageRegionExportLines = (region: ImageRegion): string =>
  *  a malformed anchor (an older or foreign writer) is skipped, never thrown. */
 const diagramLocationExportLine = (ann: any): string => {
   const region = imageRegionOf(ann);
-  if (region) return imageRegionExportLines(region);
+  if (region) {
+    return imageRegionExportLines(region);
+  }
   const anchor = ann?.diagramAnchor === undefined ? null : parseDiagramAnchor(ann.diagramAnchor);
-  if (anchor !== null) return `${safeInline(diagramAnchorLocationLine(anchor), 600)}\n`;
+  if (anchor !== null) {
+    return `${safeInline(diagramAnchorLocationLine(anchor), 600)}\n`;
+  }
   return hostLocationExportLine(ann);
 };
 
@@ -1272,22 +1440,30 @@ const quoteLinesInContent = (
   quote: unknown,
   startOffset?: unknown,
 ): { first: number; last: number } | null => {
-  if (typeof block.contentStartLine !== 'number' || typeof quote !== 'string' || quote === '') return null;
+  if (typeof block.contentStartLine !== 'number' || typeof quote !== 'string' || quote === '') {
+    return null;
+  }
   const content = block.content;
   let start: number;
   if (
-    typeof startOffset === 'number' && Number.isInteger(startOffset) && startOffset >= 0
-    && content.startsWith(quote, startOffset)
+    typeof startOffset === 'number' &&
+    Number.isInteger(startOffset) &&
+    startOffset >= 0 &&
+    content.startsWith(quote, startOffset)
   ) {
     start = startOffset;
   } else {
     start = content.indexOf(quote);
-    if (start < 0 || content.indexOf(quote, start + 1) !== -1) return null;
+    if (start < 0 || content.indexOf(quote, start + 1) !== -1) {
+      return null;
+    }
   }
   const base = block.contentStartLine;
   const lineAt = (offset: number) => {
     let line = base;
-    for (let i = content.indexOf('\n'); i !== -1 && i < offset; i = content.indexOf('\n', i + 1)) line++;
+    for (let i = content.indexOf('\n'); i !== -1 && i < offset; i = content.indexOf('\n', i + 1)) {
+      line++;
+    }
     return line;
   };
   // The quote's last character, so a quote ending in its line's newline
@@ -1296,17 +1472,31 @@ const quoteLinesInContent = (
 };
 
 const lineLabelForAnnotation = (blocks: Block[], ann: any): string | null => {
-  if (!ann.blockId || ann.type === 'GLOBAL_COMMENT') return null;
+  if (!ann.blockId || ann.type === 'GLOBAL_COMMENT') {
+    return null;
+  }
   // A region names the line its image is written on, not its block's span.
   const region = imageRegionOf(ann);
-  if (region?.sourceLine != null) return `line ${region.sourceLine}`;
-  if (typeof ann.blockId === 'string' && ann.blockId.startsWith('diff-block-')) return null;
-  const block = blocks.find(b => b.id === ann.blockId);
-  if (!block || typeof block.startLine !== 'number') return null;
+  if (region?.sourceLine != null) {
+    return `line ${region.sourceLine}`;
+  }
+  if (typeof ann.blockId === 'string' && ann.blockId.startsWith('diff-block-')) {
+    return null;
+  }
+  const block = blocks.find((b) => b.id === ann.blockId);
+  if (!block || typeof block.startLine !== 'number') {
+    return null;
+  }
   const quoted = quoteLinesInContent(block, ann.originalText, ann.startOffset);
-  if (quoted) return quoted.first === quoted.last ? `line ${quoted.first}` : `lines ${quoted.first}–${quoted.last}`;
+  if (quoted) {
+    return quoted.first === quoted.last
+      ? `line ${quoted.first}`
+      : `lines ${quoted.first}–${quoted.last}`;
+  }
   const end = blockEndLine(block);
-  if (end <= block.startLine) return `line ${block.startLine}`;
+  if (end <= block.startLine) {
+    return `line ${block.startLine}`;
+  }
   return `lines ${block.startLine}–${end}`;
 };
 
@@ -1330,9 +1520,13 @@ export const selectionSourceLines = (
   let lineStart = Infinity;
   let lineEnd = -Infinity;
   for (const [index, id] of blockIds.entries()) {
-    if (id.startsWith('diff-block-')) continue;
-    const block = blocks.find(b => b.id === id);
-    if (!block || typeof block.startLine !== 'number' || block.startLine < 1) continue;
+    if (id.startsWith('diff-block-')) {
+      continue;
+    }
+    const block = blocks.find((b) => b.id === id);
+    if (!block || typeof block.startLine !== 'number' || block.startLine < 1) {
+      continue;
+    }
     const quoted = quoteLinesInContent(block, selectedText, index === 0 ? startOffset : undefined);
     if (quoted) {
       lineStart = Math.min(lineStart, quoted.first);
@@ -1353,8 +1547,11 @@ const splitQuestionAnswers = (list: any[]): { answers: QuestionAnswer[]; annotat
   const annotations: any[] = [];
   for (const ann of list) {
     const answer = ann?.questionAnswer == null ? null : parseQuestionAnswer(ann.questionAnswer);
-    if (answer) answers.push(answer);
-    else annotations.push(ann);
+    if (answer) {
+      answers.push(answer);
+    } else {
+      annotations.push(ann);
+    }
   }
   return { answers, annotations };
 };
@@ -1397,9 +1594,15 @@ const sortAnnotationsInDocumentOrder = (annotations: any[], blocks: Block[] | un
     const diffA = diffBlockIndex(a);
     const diffB = diffBlockIndex(b);
     if (diffA !== null || diffB !== null) {
-      if (diffA === null) return -1;
-      if (diffB === null) return 1;
-      if (diffA !== diffB) return diffA - diffB;
+      if (diffA === null) {
+        return -1;
+      }
+      if (diffB === null) {
+        return 1;
+      }
+      if (diffA !== diffB) {
+        return diffA - diffB;
+      }
       return a.startOffset - b.startOffset;
     }
     if (a.blockId !== b.blockId) {
@@ -1407,8 +1610,12 @@ const sortAnnotationsInDocumentOrder = (annotations: any[], blocks: Block[] | un
       // offset so the main document keeps its pre-#1696 order.
       const byBlock = blocks
         ? (order.get(a.blockId) ?? -1) - (order.get(b.blockId) ?? -1)
-        : String(a.blockId ?? '').localeCompare(String(b.blockId ?? ''), undefined, { numeric: true });
-      if (byBlock) return byBlock;
+        : String(a.blockId ?? '').localeCompare(String(b.blockId ?? ''), undefined, {
+            numeric: true,
+          });
+      if (byBlock) {
+        return byBlock;
+      }
     }
     return a.startOffset - b.startOffset;
   });
@@ -1417,7 +1624,9 @@ const sortAnnotationsInDocumentOrder = (annotations: any[], blocks: Block[] | un
 /** `Label Summary` heading (at `level`) tallying quick labels, or '' when none. */
 const labelSummaryBlock = (sortedAnns: any[], level: number): string => {
   const labeledAnns = sortedAnns.filter((a: any) => a.isQuickLabel && a.text);
-  if (labeledAnns.length === 0) return '';
+  if (labeledAnns.length === 0) {
+    return '';
+  }
   const grouped = new Map<string, number>();
   labeledAnns.forEach((a: any) => {
     grouped.set(a.text, (grouped.get(a.text) || 0) + 1);
@@ -1461,15 +1670,15 @@ const renderAnnotationEntries = (
   const hasPageGroups = sortedAnns.some(
     (a: any) => typeof a.pageUrl === 'string' && a.pageUrl.length > 0,
   );
-  const annotationNumbers = new Map<any, number>(
-    sortedAnns.map((ann, index) => [ann, index + 1]),
-  );
+  const annotationNumbers = new Map<any, number>(sortedAnns.map((ann, index) => [ann, index + 1]));
   let emitOrder = sortedAnns;
   if (hasPageGroups) {
     const unpaged = sortedAnns.filter((a: any) => !a.pageUrl);
     const pageOrder: string[] = [];
     for (const ann of sortedAnns) {
-      if (ann.pageUrl && !pageOrder.includes(ann.pageUrl)) pageOrder.push(ann.pageUrl);
+      if (ann.pageUrl && !pageOrder.includes(ann.pageUrl)) {
+        pageOrder.push(ann.pageUrl);
+      }
     }
     emitOrder = [
       ...unpaged,
@@ -1495,12 +1704,16 @@ const renderAnnotationEntries = (
   if (hasReplies) {
     for (const a of sortedAnns as any[]) {
       const parent = replyParents.get(a.id);
-      if (!parent) continue;
+      if (!parent) {
+        continue;
+      }
       const list = repliesByParent.get(parent) ?? [];
       list.push(a);
       repliesByParent.set(parent, list);
     }
-    for (const list of repliesByParent.values()) list.sort((a: any, b: any) => a.createdA - b.createdA);
+    for (const list of repliesByParent.values()) {
+      list.sort((a: any, b: any) => a.createdA - b.createdA);
+    }
     emitOrder = emitOrder.filter((a) => !isReply(a));
     // Numbers stay consecutive over the entries that are actually emitted.
     annotationNumbers.clear();
@@ -1513,18 +1726,24 @@ const renderAnnotationEntries = (
   const MAX_REPLY_INDENT_DEPTH = 8;
   const replyBlock = (parent: any): string => {
     const parts: string[] = [];
-    const stack: Array<{ reply: any; depth: number }> = [];
+    const stack: { reply: any; depth: number }[] = [];
     const pushReplies = (of: any, depth: number) => {
       const replies = repliesByParent.get(of.id);
-      if (!replies) return;
-      for (let i = replies.length - 1; i >= 0; i--) stack.push({ reply: replies[i], depth });
+      if (!replies) {
+        return;
+      }
+      for (let i = replies.length - 1; i >= 0; i--) {
+        stack.push({ reply: replies[i], depth });
+      }
     };
     pushReplies(parent, 0);
     while (stack.length > 0) {
       const { reply, depth } = stack.pop()!;
       const who = reply.author ? `${reply.author}` : 'reply';
       const indent = '  '.repeat(Math.min(depth, MAX_REPLY_INDENT_DEPTH));
-      parts.push(`${indent}- **Reply (${who}):** ${String(reply.text ?? '').replace(/\r?\n/g, `\n${indent}  `)}\n`);
+      parts.push(
+        `${indent}- **Reply (${who}):** ${String(reply.text ?? '').replace(/\r?\n/g, `\n${indent}  `)}\n`,
+      );
       if (reply.images && reply.images.length > 0) {
         reply.images.forEach((img: ImageAttachment) => {
           parts.push(`${indent}  - [${img.name}] \`${img.path}\`\n`);
@@ -1548,7 +1767,9 @@ const renderAnnotationEntries = (
       output += `[In diff content] `;
     } else {
       const lineLabel = blocks ? lineLabelForAnnotation(blocks, ann) : null;
-      if (lineLabel) output += `(${lineLabel}) `;
+      if (lineLabel) {
+        output += `(${lineLabel}) `;
+      }
     }
 
     switch (ann.type) {
@@ -1596,7 +1817,9 @@ const renderAnnotationEntries = (
     // Threaded replies nest under the entry they answer.
     if (hasReplies) {
       const thread = replyBlock(ann);
-      if (thread) output += `**Replies:**\n${thread}`;
+      if (thread) {
+        output += `**Replies:**\n${thread}`;
+      }
     }
 
     output += '\n';
@@ -1616,9 +1839,12 @@ export const exportAnnotations = (
   // Answers to `:::question` blocks are printed first, in their own section,
   // and never counted as numbered feedback.
   const { answers, annotations } = splitQuestionAnswers(allAnnotations);
-  const answersSection = answers.length > 0
-    ? formatQuestionAnswersSection(questionExportItems(indexQuestionBlocks(blocks)), answers, { headingLevel: 2 })
-    : '';
+  const answersSection =
+    answers.length > 0
+      ? formatQuestionAnswersSection(questionExportItems(indexQuestionBlocks(blocks)), answers, {
+          headingLevel: 2,
+        })
+      : '';
   if (annotations.length === 0 && globalAttachments.length === 0 && !answersSection) {
     return 'No changes detected.';
   }
@@ -1656,7 +1882,9 @@ export const exportAnnotations = (
   output += `---\n`;
 
   const summary = labelSummaryBlock(sortedAnns, 2);
-  if (summary) output += `\n${summary}`;
+  if (summary) {
+    output += `\n${summary}`;
+  }
 
   return output;
 };
@@ -1694,7 +1922,8 @@ export const FOLDER_DOC_EXPORT_HEADING: LinkedDocExportHeading = {
 
 export const BUNDLE_DOC_EXPORT_HEADING: LinkedDocExportHeading = {
   title: 'File Feedback',
-  intro: 'The following feedback is on the files under review, one section per file, in the order they were given for review.',
+  intro:
+    'The following feedback is on the files under review, one section per file, in the order they were given for review.',
 };
 
 export const exportLinkedDocAnnotations = (
@@ -1706,14 +1935,26 @@ export const exportLinkedDocAnnotations = (
   // One injection per export, across all linked documents.
   const injectedSkills = new Set<string>();
 
-  for (const [filepath, { annotations: docAnnotationList, globalAttachments, blocks: docBlocks, markdown: docMarkdown, isConverted }] of docAnnotations) {
-    if (docAnnotationList.length === 0 && globalAttachments.length === 0) continue;
+  for (const [
+    filepath,
+    {
+      annotations: docAnnotationList,
+      globalAttachments,
+      blocks: docBlocks,
+      markdown: docMarkdown,
+      isConverted,
+    },
+  ] of docAnnotations) {
+    if (docAnnotationList.length === 0 && globalAttachments.length === 0) {
+      continue;
+    }
     const { answers, annotations } = splitQuestionAnswers(docAnnotationList);
 
     output += `## ${filepath}${isConverted ? ' (converted from HTML — line numbers refer to converted markdown)' : ''}\n\n`;
 
     if (answers.length > 0) {
-      const questionBlocks = docBlocks ?? (docMarkdown !== undefined ? parseMarkdownToBlocks(docMarkdown) : null);
+      const questionBlocks =
+        docBlocks ?? (docMarkdown !== undefined ? parseMarkdownToBlocks(docMarkdown) : null);
       const items = questionBlocks
         ? questionExportItems(indexQuestionBlocks(questionBlocks))
         : questionItemsFromAnswers(answers);
@@ -1735,7 +1976,11 @@ export const exportLinkedDocAnnotations = (
       output += `I've reviewed this ${heading.subject ?? 'document'} and have ${annotations.length} piece${annotations.length !== 1 ? 's' : ''} of feedback:\n\n`;
     }
 
-    output += renderAnnotationEntries(sortedAnns, docBlocks, { subject: heading.subject ?? 'document', level: 3, injectedSkills });
+    output += renderAnnotationEntries(sortedAnns, docBlocks, {
+      subject: heading.subject ?? 'document',
+      level: 3,
+      injectedSkills,
+    });
     output += labelSummaryBlock(sortedAnns, 3);
   }
 
@@ -1744,14 +1989,17 @@ export const exportLinkedDocAnnotations = (
 };
 
 export const exportEditorAnnotations = (editorAnnotations: EditorAnnotation[]): string => {
-  if (editorAnnotations.length === 0) return '';
+  if (editorAnnotations.length === 0) {
+    return '';
+  }
 
   let output = `\n# Editor File Annotations\n\nThe following annotations reference code files in the project.\n\n`;
 
   editorAnnotations.forEach((ann, index) => {
-    const lineRange = ann.lineStart === ann.lineEnd
-      ? `line ${ann.lineStart}`
-      : `lines ${ann.lineStart}-${ann.lineEnd}`;
+    const lineRange =
+      ann.lineStart === ann.lineEnd
+        ? `line ${ann.lineStart}`
+        : `lines ${ann.lineStart}-${ann.lineEnd}`;
 
     output += `## ${index + 1}. ${ann.filePath} (${lineRange})\n`;
     output += `\`\`\`\n${ann.selectedText}\n\`\`\`\n`;
@@ -1768,21 +2016,28 @@ export const exportEditorAnnotations = (editorAnnotations: EditorAnnotation[]): 
 };
 
 export const exportCodeFileAnnotations = (annotations: CodeAnnotation[]): string => {
-  if (annotations.length === 0) return '';
+  if (annotations.length === 0) {
+    return '';
+  }
 
   let output = `\n# Code File Feedback\n\nThe following feedback is on code files referenced from the reviewed document.\n\n`;
   // One injection per export, across all code-file comments.
   const injectedSkills = new Set<string>();
   const sorted = [...annotations].sort((a, b) => {
-    if (a.filePath !== b.filePath) return a.filePath.localeCompare(b.filePath);
-    if (a.lineStart !== b.lineStart) return a.lineStart - b.lineStart;
+    if (a.filePath !== b.filePath) {
+      return a.filePath.localeCompare(b.filePath);
+    }
+    if (a.lineStart !== b.lineStart) {
+      return a.lineStart - b.lineStart;
+    }
     return a.createdAt - b.createdAt;
   });
 
   sorted.forEach((ann, index) => {
-    const lineRange = ann.lineStart === ann.lineEnd
-      ? `line ${ann.lineStart}`
-      : `lines ${ann.lineStart}-${ann.lineEnd}`;
+    const lineRange =
+      ann.lineStart === ann.lineEnd
+        ? `line ${ann.lineStart}`
+        : `lines ${ann.lineStart}-${ann.lineEnd}`;
 
     output += `## ${index + 1}. ${ann.filePath} (${lineRange})\n`;
     if (ann.originalCode) {
@@ -1836,7 +2091,9 @@ export const formatDraftAnnotationsForAsk = (input: DraftAnnotationsForAsk): str
   type Row = { ann: any; where: string | null };
   const rows: Row[] = [];
   const placeOf = (blocks: Block[] | undefined, ann: any): string | null => {
-    if (ann.diffContext) return 'in the version diff';
+    if (ann.diffContext) {
+      return 'in the version diff';
+    }
     return blocks ? lineLabelForAnnotation(blocks, ann) : null;
   };
   for (const ann of sortAnnotationsInDocumentOrder([...input.annotations], input.blocks)) {
@@ -1851,7 +2108,9 @@ export const formatDraftAnnotationsForAsk = (input: DraftAnnotationsForAsk): str
 
   const numbers = new Map<string, number>();
   rows.forEach((row, index) => {
-    if (typeof row.ann?.id === 'string') numbers.set(row.ann.id, index + 1);
+    if (typeof row.ann?.id === 'string') {
+      numbers.set(row.ann.id, index + 1);
+    }
   });
   const replyParents = resolveReplyParents(rows.map((row) => row.ann));
   const quote = (value: unknown) => `"${safeInline(value, ASK_DRAFT_QUOTE_CHARS)}"`;
@@ -1883,7 +2142,9 @@ export const formatDraftAnnotationsForAsk = (input: DraftAnnotationsForAsk): str
       const region = imageRegionOf(ann);
       const target = region
         ? `a region of the image ${quote(region.src)} [${safeInline(imageRegionLocationLines(region).replace('\n', '; '), 300)}]`
-        : anchor ? `${subject} [${safeInline(diagramAnchorLocationLine(anchor), 300)}]` : subject;
+        : anchor
+          ? `${subject} [${safeInline(diagramAnchorLocationLine(anchor), 300)}]`
+          : subject;
       // A label's tip is its instruction to the agent: it takes the place a
       // comment's words take, on the draft's one line (#2626).
       body = ann.isQuickLabel
@@ -1896,24 +2157,40 @@ export const formatDraftAnnotationsForAsk = (input: DraftAnnotationsForAsk): str
   let next = rows.length;
   for (const ann of input.codeAnnotations ?? []) {
     next += 1;
-    const range = ann.lineStart === ann.lineEnd ? `line ${ann.lineStart}` : `lines ${ann.lineStart}–${ann.lineEnd}`;
+    const range =
+      ann.lineStart === ann.lineEnd
+        ? `line ${ann.lineStart}`
+        : `lines ${ann.lineStart}–${ann.lineEnd}`;
     const on = ann.originalCode ? ` on ${quote(ann.originalCode)}` : '';
-    lines.push(`Draft ${next} (${safeInline(ann.filePath, 300)}, ${range}): comment${on} — ${text(ann.text)}${ann.source ? ` (from ${safeInline(ann.source, 60)})` : ''}${images(ann.images)}`);
+    lines.push(
+      `Draft ${next} (${safeInline(ann.filePath, 300)}, ${range}): comment${on} — ${text(ann.text)}${ann.source ? ` (from ${safeInline(ann.source, 60)})` : ''}${images(ann.images)}`,
+    );
   }
   for (const ann of input.editorAnnotations ?? []) {
     next += 1;
-    const range = ann.lineStart === ann.lineEnd ? `line ${ann.lineStart}` : `lines ${ann.lineStart}–${ann.lineEnd}`;
-    lines.push(`Draft ${next} (${safeInline(ann.filePath, 300)}, ${range}): comment on ${quote(ann.selectedText)} — ${text(ann.comment)}`);
+    const range =
+      ann.lineStart === ann.lineEnd
+        ? `line ${ann.lineStart}`
+        : `lines ${ann.lineStart}–${ann.lineEnd}`;
+    lines.push(
+      `Draft ${next} (${safeInline(ann.filePath, 300)}, ${range}): comment on ${quote(ann.selectedText)} — ${text(ann.comment)}`,
+    );
   }
 
   const shown = lines.slice(0, MAX_ASK_DRAFT_ENTRIES);
-  if (lines.length > shown.length) shown.push(`… and ${lines.length - shown.length} more draft annotations`);
+  if (lines.length > shown.length) {
+    shown.push(`… and ${lines.length - shown.length} more draft annotations`);
+  }
 
   const attachments = input.globalAttachments ?? [];
-  if (attachments.length > 0) shown.push(`Reference images: ${imageList(attachments)}`);
+  if (attachments.length > 0) {
+    shown.push(`Reference images: ${imageList(attachments)}`);
+  }
   for (const [path, doc] of input.documents ?? []) {
     if (doc.globalAttachments.length > 0) {
-      shown.push(`Reference images (${safeInline(path, 300)}): ${imageList(doc.globalAttachments)}`);
+      shown.push(
+        `Reference images (${safeInline(path, 300)}): ${imageList(doc.globalAttachments)}`,
+      );
     }
   }
   return shown.join('\n');
@@ -1934,13 +2211,17 @@ const MESSAGE_EXCERPT_MAX_CHARS = 1200;
 
 const excerptMessageText = (text: string): string => {
   const trimmed = text.trim();
-  if (trimmed.length <= MESSAGE_EXCERPT_MAX_CHARS) return trimmed;
+  if (trimmed.length <= MESSAGE_EXCERPT_MAX_CHARS) {
+    return trimmed;
+  }
   return `${trimmed.slice(0, MESSAGE_EXCERPT_MAX_CHARS).trimEnd()}...`;
 };
 
 const fencedBlock = (text: string, language = ''): string => {
   let fence = '```';
-  while (text.includes(fence)) fence += '`';
+  while (text.includes(fence)) {
+    fence += '`';
+  }
   return `${fence}${language}\n${text}\n${fence}\n`;
 };
 
@@ -1949,7 +2230,7 @@ export const exportMessageAnnotations = (entries: MessageAnnotationEntry[]): str
     const linkedDocCount = entry.linkedDocs
       ? Array.from(entry.linkedDocs.values()).reduce(
           (sum, doc) => sum + doc.annotations.length + doc.globalAttachments.length,
-          0
+          0,
         )
       : 0;
     return (
@@ -1986,7 +2267,7 @@ export const exportMessageAnnotations = (entries: MessageAnnotationEntry[]): str
 
     const hasLinkedDocFeedback = entry.linkedDocs
       ? Array.from(entry.linkedDocs.values()).some(
-          (doc) => doc.annotations.length > 0 || doc.globalAttachments.length > 0
+          (doc) => doc.annotations.length > 0 || doc.globalAttachments.length > 0,
         )
       : false;
     if (entry.linkedDocs && hasLinkedDocFeedback) {

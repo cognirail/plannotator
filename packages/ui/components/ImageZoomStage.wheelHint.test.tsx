@@ -14,13 +14,15 @@ const hasDom = typeof document !== 'undefined';
 const stageModule = hasDom ? await import('./ImageZoomStage') : null;
 const platform = hasDom ? await import('../utils/platform') : null;
 
-const cleanups: Array<() => void> = [];
+const cleanups: (() => void)[] = [];
 let originalMatchMedia: typeof window.matchMedia | undefined;
 /** Whether the device has a mouse or trackpad (`(any-pointer: fine)`). */
 let finePointer = true;
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   finePointer = true;
   originalMatchMedia = window.matchMedia;
   window.matchMedia = ((query: string) => ({
@@ -36,12 +38,18 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => {
-    for (const cleanup of cleanups.splice(0)) cleanup();
+    for (const cleanup of cleanups.splice(0)) {
+      cleanup();
+    }
   });
   document.body.replaceChildren();
-  if (originalMatchMedia) window.matchMedia = originalMatchMedia;
+  if (originalMatchMedia) {
+    window.matchMedia = originalMatchMedia;
+  }
 });
 
 const STAGE = { left: 0, top: 0, width: 1000, height: 600 };
@@ -56,7 +64,17 @@ async function mountStage(mode: 'fit' | 'actual', wheelHint?: Gate | false) {
   const root = createRoot(host);
   function Harness() {
     const [m, setM] = React.useState<'fit' | 'actual' | 'zoom'>(mode);
-    return <ImageZoomStage src="/x.png" alt="x" label="Image: x" mode={m} onModeChange={setM} stageAttributes={{ 'data-test-stage': '' }} wheelHint={wheelHint} />;
+    return (
+      <ImageZoomStage
+        src='/x.png'
+        alt='x'
+        label='Image: x'
+        mode={m}
+        onModeChange={setM}
+        stageAttributes={{ 'data-test-stage': '' }}
+        wheelHint={wheelHint}
+      />
+    );
   }
   await act(async () => root.render(<Harness />));
   cleanups.push(() => root.unmount());
@@ -66,7 +84,9 @@ async function mountStage(mode: 'fit' | 'actual', wheelHint?: Gate | false) {
   const img = stage.querySelector<HTMLImageElement>('[data-lightbox-image]')!;
   Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 2000 });
   Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 1000 });
-  await act(async () => { img.dispatchEvent(new Event('load')); });
+  await act(async () => {
+    img.dispatchEvent(new Event('load'));
+  });
   return { host, stage, img };
 }
 
@@ -75,19 +95,24 @@ function wheelEvent(deltaY: number, init: WheelEventInit = {}) {
   const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, ...init });
   Object.defineProperty(event, 'clientX', { value: 500 });
   Object.defineProperty(event, 'clientY', { value: 300 });
-  for (const key of ['shiftKey', 'ctrlKey', 'metaKey'] as const) Object.defineProperty(event, key, { value: !!init[key] });
+  for (const key of ['shiftKey', 'ctrlKey', 'metaKey'] as const) {
+    Object.defineProperty(event, key, { value: !!init[key] });
+  }
   return event;
 }
 
 async function wheel(stage: HTMLElement, deltaY: number, init: WheelEventInit = {}) {
-  await act(async () => { stage.dispatchEvent(wheelEvent(deltaY, init)); });
+  await act(async () => {
+    stage.dispatchEvent(wheelEvent(deltaY, init));
+  });
 }
 
 /** Past the wheel latch, so the next wheel event starts a new gesture. */
 const nextGesture = () => new Promise((r) => setTimeout(r, 300));
 
 const hintOf = (host: HTMLElement) => host.querySelector<HTMLElement>('[data-wheel-hint]');
-const spokenOf = (host: HTMLElement) => host.querySelector('[data-wheel-hint-live]')?.textContent ?? '';
+const spokenOf = (host: HTMLElement) =>
+  host.querySelector('[data-wheel-hint-live]')?.textContent ?? '';
 const scaleOf = (img: HTMLElement) => Number(/scale\(([\d.]+)\)/.exec(img.style.transform)![1]);
 
 describe.if(hasDom)('ImageZoomStage: the wheel hint (#2127)', () => {
@@ -110,7 +135,9 @@ describe.if(hasDom)('ImageZoomStage: the wheel hint (#2127)', () => {
 
   test('reproduces the issue: plain wheel zooms in, a pause, then the wheel scrolls and the hint says how to zoom out', async () => {
     const { host, stage, img } = await mountStage('fit');
-    for (let i = 0; i < 5; i += 1) await wheel(stage, -100);
+    for (let i = 0; i < 5; i += 1) {
+      await wheel(stage, -100);
+    }
     expect(scaleOf(img)).toBeGreaterThan(1);
     expect(hintOf(host)).toBeNull();
     await nextGesture();
@@ -135,7 +162,9 @@ describe.if(hasDom)('ImageZoomStage: the wheel hint (#2127)', () => {
     // A trackpad pinch arrives as a small Ctrl + wheel.
     await wheel(big.stage, -3.5, { ctrlKey: true });
     // Safari's own pinch: gesture events.
-    await act(async () => { big.stage.dispatchEvent(new Event('gesturestart', { cancelable: true })); });
+    await act(async () => {
+      big.stage.dispatchEvent(new Event('gesturestart', { cancelable: true }));
+    });
     expect(hintOf(big.host)).toBeNull();
     expect(spokenOf(big.host)).toBe('');
   });
@@ -155,7 +184,9 @@ describe.if(hasDom)('ImageZoomStage: the wheel hint (#2127)', () => {
     await wheel(stage, 100);
     await new Promise((r) => setTimeout(r, 1200));
     expect(hintOf(host)!.getAttribute('data-wheel-hint')).toBe('shown');
-    await act(async () => { await new Promise((r) => setTimeout(r, stageModule!.WHEEL_HINT_HOLD_MS)); });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, stageModule!.WHEEL_HINT_HOLD_MS));
+    });
     expect(hintOf(host)!.getAttribute('data-wheel-hint')).toBe('hidden');
     expect(spokenOf(host)).toBe('');
     // A second scroll in the same stage: nothing.
@@ -175,7 +206,16 @@ describe.if(hasDom)('ImageZoomStage: the wheel hint (#2127)', () => {
     const { host, stage } = await mountStage('actual');
     await wheel(stage, 100);
     await act(async () => {
-      stage.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 500, clientY: 300, button: 0, pointerType: 'mouse', bubbles: true }));
+      stage.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 1,
+          clientX: 500,
+          clientY: 300,
+          button: 0,
+          pointerType: 'mouse',
+          bubbles: true,
+        }),
+      );
     });
     expect(hintOf(host)!.getAttribute('data-wheel-hint')).toBe('hidden');
 

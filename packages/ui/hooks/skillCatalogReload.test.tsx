@@ -12,10 +12,19 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { SkillCatalogEntry } from '../utils/skillReferences';
 
 const hasDom = typeof document !== 'undefined';
-const hook = (hasDom ? await import('./useSkillReferenceAutocomplete') : {}) as typeof import('./useSkillReferenceAutocomplete');
-const catalog = (hasDom ? await import('../utils/skillCatalog') : {}) as typeof import('../utils/skillCatalog');
+const hook = (
+  hasDom ? await import('./useSkillReferenceAutocomplete') : {}
+) as typeof import('./useSkillReferenceAutocomplete');
+const catalog = (
+  hasDom ? await import('../utils/skillCatalog') : {}
+) as typeof import('../utils/skillCatalog');
 
-const skill = (name: string): SkillCatalogEntry => ({ name, root: 'plannotator', description: name, humanOnly: false });
+const skill = (name: string): SkillCatalogEntry => ({
+  name,
+  root: 'plannotator',
+  description: name,
+  humanOnly: false,
+});
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
@@ -23,13 +32,20 @@ let painted: string[] = [];
 
 function Composer({ text }: { text: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const result = hook.useSkillReferenceAutocomplete({ text, setText: () => {}, textareaRef: ref, enabled: true });
+  const result = hook.useSkillReferenceAutocomplete({
+    text,
+    setText: () => {},
+    textareaRef: ref,
+    enabled: true,
+  });
   painted = result.referenceTokens.map((token) => token.entry.name);
   return <textarea ref={ref} value={text} readOnly />;
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -45,7 +61,7 @@ describe.if(hasDom)('reloadSkillCatalog', () => {
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
-    await act(async () => root!.render(<Composer text="/review-curate please" />));
+    await act(async () => root!.render(<Composer text='/review-curate please' />));
     await act(async () => {});
     expect(painted).toEqual(['review-curate']);
 

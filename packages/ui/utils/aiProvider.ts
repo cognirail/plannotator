@@ -43,7 +43,9 @@ export interface SessionBridgeInfo {
 }
 
 /** Whether any listed "Ask this session" provider says it cannot interrupt its session. */
-export function hasNonInterruptibleSession(providers: readonly { sessionBridge?: SessionBridgeInfo }[]): boolean {
+export function hasNonInterruptibleSession(
+  providers: readonly { sessionBridge?: SessionBridgeInfo }[],
+): boolean {
   return providers.some((provider) => provider.sessionBridge?.interruptible === false);
 }
 
@@ -56,7 +58,9 @@ export const SESSION_ASK_ERROR_CODES = {
   takenOver: 'session_taken_over',
 } as const;
 
-export function isSessionBridgeProvider(provider: Pick<AIProviderOption, 'name' | 'sessionBridge'> | null | undefined): boolean {
+export function isSessionBridgeProvider(
+  provider: Pick<AIProviderOption, 'name' | 'sessionBridge'> | null | undefined,
+): boolean {
   return !!provider && (provider.name === SESSION_BRIDGE_PROVIDER_NAME || !!provider.sessionBridge);
 }
 
@@ -93,10 +97,12 @@ export function originHasDedicatedAIProvider(origin: Origin | null | undefined):
 export function getAIProviderSettings(): AIProviderSettings {
   const providerId = storage.getItem(PROVIDER_KEY) || null;
   let preferredModels: Record<string, string> = {};
-  let providerByOrigin: Partial<Record<Origin, string>> = {};
+  const providerByOrigin: Partial<Record<Origin, string>> = {};
   try {
     const raw = storage.getItem(MODELS_KEY);
-    if (raw) preferredModels = JSON.parse(raw);
+    if (raw) {
+      preferredModels = JSON.parse(raw);
+    }
   } catch {
     // Invalid JSON — start fresh
   }
@@ -163,8 +169,10 @@ export function findOriginAIProvider(
 ): AIProviderOption | null {
   const providerTypes = getAgentAIProviderTypes(origin);
   for (const providerType of providerTypes) {
-    const provider = providers.find(p => p.id === providerType || p.name === providerType);
-    if (provider) return provider;
+    const provider = providers.find((p) => p.id === providerType || p.name === providerType);
+    if (provider) {
+      return provider;
+    }
   }
   return null;
 }
@@ -173,12 +181,16 @@ export function resolveAIModelForProvider(
   provider: AIProviderOption | null | undefined,
   preferredModels: Record<string, string>,
 ): string | null {
-  if (!provider) return null;
+  if (!provider) {
+    return null;
+  }
   const models = provider.models ?? [];
   const preferredModel = preferredModels[provider.id] ?? '';
   // Providers that report no models take the saved pick verbatim; otherwise
   // the shared resolver (same one the server and the launchers use).
-  if (models.length === 0) return preferredModel || null;
+  if (models.length === 0) {
+    return preferredModel || null;
+  }
   return resolveModelChoice(preferredModel, models) || null;
 }
 
@@ -190,10 +202,12 @@ export function resolveAIProviderSelection(options: {
 }): AIProviderSelection {
   const { providers, origin, serverDefaultProvider } = options;
   const settings = options.settings ?? getAIProviderSettings();
-  if (providers.length === 0) return { providerId: null, model: null };
+  if (providers.length === 0) {
+    return { providerId: null, model: null };
+  }
 
   const byId = (id: string | null | undefined) =>
-    id ? providers.find(provider => provider.id === id) ?? null : null;
+    id ? (providers.find((provider) => provider.id === id) ?? null) : null;
 
   // "Ask this session" is the only choice when the server offers it, even when
   // the session is busy, blocked or gone: a saved pick never routes a question

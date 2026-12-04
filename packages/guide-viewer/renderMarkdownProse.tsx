@@ -22,8 +22,11 @@ export function renderMarkdownProse(
     renderLink?: GuideLinkRenderer;
   },
 ): React.ReactNode[] {
-  if (!text) return [];
-  const inline = (t: string) => renderInlineMarkdown(t, opts?.renderLink ? { renderLink: opts.renderLink } : undefined);
+  if (!text) {
+    return [];
+  }
+  const inline = (t: string) =>
+    renderInlineMarkdown(t, opts?.renderLink ? { renderLink: opts.renderLink } : undefined);
   const bodyText = opts?.tone === 'muted' ? 'text-muted-foreground' : 'text-foreground';
   const nodes: React.ReactNode[] = [];
   const lines = text.split('\n');
@@ -48,9 +51,11 @@ export function renderMarkdownProse(
         j++;
       }
       nodes.push(
-        <pre key={key++} className="my-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 font-mono text-[11px]">
+        <pre
+          key={key++}
+          className='my-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 font-mono text-[11px]'>
           <code>{codeLines.join('\n')}</code>
-        </pre>
+        </pre>,
       );
       i = j + 1; // skip the closing fence (or run off the end for an unclosed one)
       continue;
@@ -67,7 +72,9 @@ export function renderMarkdownProse(
       // The opener's own remainder (single-line form: `> [!NOTE] message`) is
       // the mainline path — our guide prompt tells the model to emit this
       // form — so it must be captured here, not just subsequent `>` lines.
-      if (calloutOpener[2]) calloutLines.push(calloutOpener[2]);
+      if (calloutOpener[2]) {
+        calloutLines.push(calloutOpener[2]);
+      }
       let j = i + 1;
       while (j < lines.length && lines[j].startsWith('>')) {
         calloutLines.push(lines[j].replace(/^>\s?/, ''));
@@ -80,12 +87,14 @@ export function renderMarkdownProse(
       };
       const calloutLabel = { important: 'Important', warning: 'Warning', note: 'Note' };
       nodes.push(
-        <div key={key++} className={`my-2 px-3 py-2 rounded text-[12px] [overflow-wrap:anywhere] ${calloutStyles[type]}`}>
-          <span className="font-semibold text-[10px] uppercase tracking-wider block mb-0.5 opacity-70">
+        <div
+          key={key++}
+          className={`my-2 px-3 py-2 rounded text-[12px] [overflow-wrap:anywhere] ${calloutStyles[type]}`}>
+          <span className='font-semibold text-[10px] uppercase tracking-wider block mb-0.5 opacity-70'>
             {calloutLabel[type]}
           </span>
-          <span className="leading-relaxed">{inline(calloutLines.join(' '))}</span>
-        </div>
+          <span className='leading-relaxed'>{inline(calloutLines.join(' '))}</span>
+        </div>,
       );
       i = j;
       continue;
@@ -98,9 +107,11 @@ export function renderMarkdownProse(
     const heading = HEADING.exec(line);
     if (heading) {
       nodes.push(
-        <h3 key={key++} className="text-[12px] font-semibold text-foreground mt-3 mb-1 [overflow-wrap:anywhere]">
+        <h3
+          key={key++}
+          className='text-[12px] font-semibold text-foreground mt-3 mb-1 [overflow-wrap:anywhere]'>
           {inline(heading[1])}
-        </h3>
+        </h3>,
       );
       i++;
       continue;
@@ -115,13 +126,15 @@ export function renderMarkdownProse(
         j++;
       }
       nodes.push(
-        <ul key={key++} className="my-1.5 space-y-0.5 pl-4">
+        <ul key={key++} className='my-1.5 space-y-0.5 pl-4'>
           {bullets.map((b, bi) => (
-            <li key={bi} className={`text-[13px] ${bodyText} list-disc leading-relaxed [overflow-wrap:anywhere]`}>
+            <li
+              key={bi}
+              className={`text-[13px] ${bodyText} list-disc leading-relaxed [overflow-wrap:anywhere]`}>
               {inline(b)}
             </li>
           ))}
-        </ul>
+        </ul>,
       );
       i = j;
       continue;
@@ -144,7 +157,7 @@ export function renderMarkdownProse(
     nodes.push(
       <p key={key++} className={`text-[13px] ${bodyText} leading-relaxed [overflow-wrap:anywhere]`}>
         {inline(paraLines.join(' '))}
-      </p>
+      </p>,
     );
     i = j;
   }

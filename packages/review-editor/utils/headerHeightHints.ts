@@ -5,10 +5,14 @@ export function collectHeaderHeightHints(
   hint: HeaderHeightHint | undefined,
 ): Map<string, number> {
   const hints = new Map<string, number>();
-  if (!hint) return hints;
+  if (!hint) {
+    return hints;
+  }
   for (const [itemId, path] of items) {
     const height = hint(itemId, path);
-    if (height != null && Number.isFinite(height) && height > 0) hints.set(itemId, Math.ceil(height));
+    if (height != null && Number.isFinite(height) && height > 0) {
+      hints.set(itemId, Math.ceil(height));
+    }
   }
   return hints;
 }
@@ -23,7 +27,11 @@ export function headerHeightFor(
   },
 ): number {
   const measured = sources.measured.get(itemId);
-  if (measured != null) return measured;
-  if (sources.measuredOnce.has(itemId)) return sources.baseHeight;
+  if (measured != null) {
+    return measured;
+  }
+  if (sources.measuredOnce.has(itemId)) {
+    return sources.baseHeight;
+  }
   return sources.hints.get(itemId) ?? sources.baseHeight;
 }

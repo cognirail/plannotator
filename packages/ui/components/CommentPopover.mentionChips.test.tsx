@@ -24,7 +24,7 @@ const hasDom = typeof document !== 'undefined';
 // inert in the DOM-less default `bun test` run.
 const popoverMod = hasDom ? await import('./CommentPopover') : null;
 const CommentPopover =
-  popoverMod?.CommentPopover as typeof import('./CommentPopover')['CommentPopover'];
+  popoverMod?.CommentPopover as (typeof import('./CommentPopover'))['CommentPopover'];
 const catalogMod = hasDom ? await import('../utils/skillCatalog') : null;
 
 const person = (over: Partial<MentionPerson> & { id: string; label: string }): MentionPerson => ({
@@ -39,30 +39,32 @@ const PEOPLE: MentionPerson[] = [
   person({ id: 'user_2', label: 'Dana Ruiz', detail: 'dana@example.com' }),
 ];
 
-const CATALOG: SkillCatalogEntry[] = [
-  { name: 'humanizer', root: 'universal', humanOnly: false },
-];
+const CATALOG: SkillCatalogEntry[] = [{ name: 'humanizer', root: 'universal', humanOnly: false }];
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   catalogMod!.resetSkillCatalogCache();
   catalogMod!.setSkillCatalogTransport(async () => CATALOG);
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
-async function mountPopover(
-  props: Partial<React.ComponentProps<typeof CommentPopover>> = {},
-) {
+async function mountPopover(props: Partial<React.ComponentProps<typeof CommentPopover>> = {}) {
   host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
@@ -70,7 +72,7 @@ async function mountPopover(
     root.render(
       <CommentPopover
         anchorRect={new DOMRect(100, 400, 60, 20)}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
         onSubmit={() => {}}
         onClose={() => {}}
@@ -83,7 +85,9 @@ async function mountPopover(
 
 function textarea(): HTMLTextAreaElement {
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('CommentPopover textarea did not render');
+  if (!el) {
+    throw new Error('CommentPopover textarea did not render');
+  }
   return el;
 }
 
@@ -99,8 +103,11 @@ function chips(): HTMLElement[] {
 async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(el, value);
-    else el.value = value;
+    if (setter) {
+      setter.call(el, value);
+    } else {
+      el.value = value;
+    }
     el.selectionStart = el.selectionEnd = value.length;
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -108,7 +115,9 @@ async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
 
 async function press(el: HTMLTextAreaElement, key: string, init: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-  await act(async () => { el.dispatchEvent(event); });
+  await act(async () => {
+    el.dispatchEvent(event);
+  });
   return event;
 }
 
@@ -119,7 +128,9 @@ async function pick(el: HTMLTextAreaElement, typed: string) {
   await press(el, 'Enter');
   // The pick restores focus and the caret in a macrotask; let it land so a
   // following keystroke reads the caret the composer actually has.
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }
 
 describe.if(hasDom)('CommentPopover mention chips', () => {
@@ -164,10 +175,7 @@ describe.if(hasDom)('CommentPopover mention chips', () => {
     await pick(el, `${el.value}and @dan`);
     expect(el.value).toBe('ping @Marcus Chen and @Dana Ruiz ');
     expect(chips().map((c) => c.textContent)).toEqual(['@Marcus Chen', '@Dana Ruiz']);
-    expect(chips().map((c) => c.getAttribute('data-mention-token'))).toEqual([
-      'user_1',
-      'user_2',
-    ]);
+    expect(chips().map((c) => c.getAttribute('data-mention-token'))).toEqual(['user_1', 'user_2']);
   });
 
   test('deleting a character un-chips the token and drops the id', async () => {
@@ -239,7 +247,9 @@ describe.if(hasDom)('CommentPopover mention chips', () => {
       (b) => b.getAttribute('title') === 'Expand',
     );
     expect(expand).toBeTruthy();
-    await act(async () => { expand!.click(); });
+    await act(async () => {
+      expand!.click();
+    });
     await act(async () => {});
     // Still exactly one composer, now the dialog one.
     expect(document.querySelectorAll('[data-comment-popover] textarea').length).toBe(1);

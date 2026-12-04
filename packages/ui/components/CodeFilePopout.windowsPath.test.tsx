@@ -13,11 +13,15 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(() => {
-  if (root) act(() => root?.unmount());
+  if (root) {
+    act(() => root?.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe.if(hasDom)('CodeFilePopout header', () => {
@@ -26,9 +30,16 @@ describe.if(hasDom)('CodeFilePopout header', () => {
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
-    await act(async () => root!.render(
-      <CodeFilePopout open onClose={() => {}} filepath={'C:\\repo\\src\\big.ts'} contents="const x = 1;" />,
-    ));
+    await act(async () =>
+      root!.render(
+        <CodeFilePopout
+          open
+          onClose={() => {}}
+          filepath={'C:\\repo\\src\\big.ts'}
+          contents='const x = 1;'
+        />,
+      ),
+    );
     const text = document.body.textContent ?? '';
     expect(text).toContain('src/big.ts');
     expect(text).not.toContain('C:\\repo');

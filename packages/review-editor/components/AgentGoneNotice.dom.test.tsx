@@ -14,9 +14,18 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Toaster } from 'sonner';
-import { AGENT_AWAY_REASON, AGENT_GONE_REASON, NO_SESSION_REASON } from '@plannotator/shared/review-agent-gone-words';
+import {
+  AGENT_AWAY_REASON,
+  AGENT_GONE_REASON,
+  NO_SESSION_REASON,
+} from '@plannotator/shared/review-agent-gone-words';
 import { DecisionSendError } from '@plannotator/ui/utils/sendFailure';
-import { agentGoneReasonFor, dismissAgentGoneNotice, noteSendFailureForAgentGone, showAgentGoneNotice } from './AgentGoneNotice';
+import {
+  agentGoneReasonFor,
+  dismissAgentGoneNotice,
+  noteSendFailureForAgentGone,
+  showAgentGoneNotice,
+} from './AgentGoneNotice';
 
 const hasDom = typeof document !== 'undefined';
 let root: Root | null = null;
@@ -24,7 +33,9 @@ let host: HTMLElement | null = null;
 
 afterEach(async () => {
   await act(async () => dismissAgentGoneNotice());
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -76,10 +87,14 @@ describe.if(hasDom)('the agent-gone notice', () => {
     await mountToaster();
     await act(async () => showAgentGoneNotice({ copyText: () => 'x' }));
     await settle();
-    await act(async () => noteSendFailureForAgentGone(new DecisionSendError({ kind: 'rejected', status: 500 })));
+    await act(async () =>
+      noteSendFailureForAgentGone(new DecisionSendError({ kind: 'rejected', status: 500 })),
+    );
     await settle();
     expect(notices()).toHaveLength(1);
-    await act(async () => noteSendFailureForAgentGone(new DecisionSendError({ kind: 'agent-gone' })));
+    await act(async () =>
+      noteSendFailureForAgentGone(new DecisionSendError({ kind: 'agent-gone' })),
+    );
     await settle();
     expect(notices()).toHaveLength(0);
   });
@@ -88,7 +103,11 @@ describe.if(hasDom)('the agent-gone notice', () => {
     const written: string[] = [];
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
-      value: { writeText: async (text: string) => { written.push(text); } },
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
     });
     await mountToaster();
     let feedback = '# Code Review Feedback\n\nfirst';
@@ -106,9 +125,15 @@ describe.if(hasDom)('the agent-gone notice', () => {
   });
 
   test("a refused Send's reason: gone, away and no session each say their own; anything else keeps the page's usual reason", () => {
-    expect(agentGoneReasonFor(new DecisionSendError({ kind: 'agent-gone' }))).toBe(AGENT_GONE_REASON);
-    expect(agentGoneReasonFor(new DecisionSendError({ kind: 'agent-away' }))).toBe(AGENT_AWAY_REASON);
-    expect(agentGoneReasonFor(new DecisionSendError({ kind: 'no-session' }))).toBe(NO_SESSION_REASON);
+    expect(agentGoneReasonFor(new DecisionSendError({ kind: 'agent-gone' }))).toBe(
+      AGENT_GONE_REASON,
+    );
+    expect(agentGoneReasonFor(new DecisionSendError({ kind: 'agent-away' }))).toBe(
+      AGENT_AWAY_REASON,
+    );
+    expect(agentGoneReasonFor(new DecisionSendError({ kind: 'no-session' }))).toBe(
+      NO_SESSION_REASON,
+    );
     expect(AGENT_AWAY_REASON).not.toBe(AGENT_GONE_REASON);
     expect(NO_SESSION_REASON).not.toBe(AGENT_GONE_REASON);
     expect(agentGoneReasonFor(new DecisionSendError({ kind: 'unreachable' }))).toBeUndefined();

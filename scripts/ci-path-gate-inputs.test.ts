@@ -92,7 +92,17 @@ type Job = { steps?: { id?: string; run?: string }[] };
 const graph = buildGraph();
 function gatePattern({ workflow, job }: Gate): { test: (path: string) => boolean } {
   if (job === 'browser-smoke:smoke') {
-    return { test: (path) => decideGates('browser-smoke.yml', 'subset', [], [{ status: 'M', path, added: [], removed: [] }], undefined, graph)[0]!.run };
+    return {
+      test: (path) =>
+        decideGates(
+          'browser-smoke.yml',
+          'subset',
+          [],
+          [{ status: 'M', path, added: [], removed: [] }],
+          undefined,
+          graph,
+        )[0]!.run,
+    };
   }
   if (job.startsWith('windows:')) {
     const rule = WINDOWS_RULES['windows.yml']!.find((g) => g.key === job.slice('windows:'.length));
@@ -100,16 +110,20 @@ function gatePattern({ workflow, job }: Gate): { test: (path: string) => boolean
     const globs = [...rule.paths, ...HEAVY_FAIL_SAFE].map((g) => new Bun.Glob(g));
     return { test: (path) => globs.some((g) => g.match(path)) };
   }
-  const parsed = Bun.YAML.parse(readFileSync(join(repoRoot, workflow), 'utf8')) as { jobs: Record<string, Job> };
+  const parsed = Bun.YAML.parse(readFileSync(join(repoRoot, workflow), 'utf8')) as {
+    jobs: Record<string, Job>;
+  };
   const step = parsed.jobs[job]?.steps?.find((s) => s.id === 'gate');
   const match = /grep -Eq '([^']+)'/.exec(step?.run ?? '');
-  if (!match) throw new Error(`${workflow}: the ${job} \`gate\` step has no \`grep -Eq '<pattern>'\``);
+  if (!match)
+    throw new Error(`${workflow}: the ${job} \`gate\` step has no \`grep -Eq '<pattern>'\``);
   return new RegExp(match[1]);
 }
 
 const workspacePackages = new Map<string, string>();
 for (const manifest of new Bun.Glob('packages/*/package.json').scanSync(repoRoot)) {
-  const name = (JSON.parse(readFileSync(join(repoRoot, manifest), 'utf8')) as { name: string }).name;
+  const name = (JSON.parse(readFileSync(join(repoRoot, manifest), 'utf8')) as { name: string })
+    .name;
   workspacePackages.set(name, dirname(manifest));
 }
 
@@ -147,7 +161,8 @@ function closure(entries: readonly string[], runtimeOnly = false): string[] {
     seen.add(file);
     if (!/\.(ts|tsx)$/.test(file)) continue;
     let source = readFileSync(file, 'utf8');
-    if (runtimeOnly) source = source.replace(/^\s*(?:import|export)\s+type\s[^;]*?from\s*['"][^'"]+['"];?/gm, '');
+    if (runtimeOnly)
+      source = source.replace(/^\s*(?:import|export)\s+type\s[^;]*?from\s*['"][^'"]+['"];?/gm, '');
     for (const match of source.matchAll(SPECIFIER)) {
       const target = resolveSpecifier(match[1], file);
       if (target !== null && !seen.has(target)) pending.push(target);

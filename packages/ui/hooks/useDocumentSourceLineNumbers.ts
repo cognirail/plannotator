@@ -14,5 +14,8 @@ export function useDocumentSourceLineNumbers(): void {
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute('data-doc-source-lines', show);
   }, [show]);
-  useLayoutEffect(() => () => document.documentElement.removeAttribute('data-doc-source-lines'), []);
+  useLayoutEffect(
+    () => () => document.documentElement.removeAttribute('data-doc-source-lines'),
+    [],
+  );
 }

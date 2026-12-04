@@ -21,12 +21,17 @@ async function mount(node: React.ReactElement) {
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   realObserver = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {
     constructor(private readonly callback: ResizeObserverCallback) {}
     observe() {
-      this.callback([{ contentRect: { width: WIDTH } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+      this.callback(
+        [{ contentRect: { width: WIDTH } } as ResizeObserverEntry],
+        this as unknown as ResizeObserver,
+      );
     }
     unobserve() {}
     disconnect() {}
@@ -34,11 +39,15 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) globalThis.ResizeObserver = realObserver!;
+  if (hasDom) {
+    globalThis.ResizeObserver = realObserver!;
+  }
 });
 
 describe.if(hasDom)('FileHeader, narrow', () => {
@@ -47,11 +56,13 @@ describe.if(hasDom)('FileHeader, narrow', () => {
   test('keepsFolder: two files of one name read apart, the folder before the whole name', async () => {
     const el = await mount(
       <>
-        <FileHeader filePath="src/admin/Layout.tsx" patch={patch} keepsFolder />
-        <FileHeader filePath="src/settings/Layout.tsx" patch={patch} keepsFolder />
+        <FileHeader filePath='src/admin/Layout.tsx' patch={patch} keepsFolder />
+        <FileHeader filePath='src/settings/Layout.tsx' patch={patch} keepsFolder />
       </>,
     );
-    const labels = [...el.querySelectorAll('[data-file-header] span[title]')].map((span) => span.textContent);
+    const labels = [...el.querySelectorAll('[data-file-header] span[title]')].map(
+      (span) => span.textContent,
+    );
     expect(labels).toEqual(['src/admin/Layout.tsx', 'src/settings/Layout.tsx']);
     // The folder and the name are spans of their own, the folder first (which gives way first is the stylesheet's).
     const folder = el.querySelector<HTMLElement>('[data-file-header-folder]')!;
@@ -60,8 +71,10 @@ describe.if(hasDom)('FileHeader, narrow', () => {
   });
 
   test('without keepsFolder (the review app), the name is whole and apart from the folder, which gives way first', async () => {
-    const el = await mount(<FileHeader filePath="src/admin/Layout.tsx" patch={patch} />);
-    expect(el.querySelector('[data-file-header] [data-ellipsis-name]')!.textContent).toBe('Layout.tsx');
+    const el = await mount(<FileHeader filePath='src/admin/Layout.tsx' patch={patch} />);
+    expect(el.querySelector('[data-file-header] [data-ellipsis-name]')!.textContent).toBe(
+      'Layout.tsx',
+    );
     expect(el.querySelector('[data-file-header-folder]')).toBeNull();
   });
 });

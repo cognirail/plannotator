@@ -16,14 +16,24 @@
  * may import only its own files); `enabled.test.ts` keeps the two in step.
  */
 
-import { inboxAgentWords, inboxNoteHoldsRules, inboxReminderCustomText, inboxReminderRulesText, type InboxAgentWords } from './inbox-contract'
+import {
+  inboxAgentWords,
+  inboxNoteHoldsRules,
+  inboxReminderCustomText,
+  inboxReminderRulesText,
+  type InboxAgentWords,
+} from './inbox-contract';
 
 /** The env override: true/false, or undefined when it does not decide (unset, empty, unrecognized). */
 export function parseClaudeModEnv(value: string | undefined): boolean | undefined {
-  const v = value?.trim().toLowerCase()
-  if (v === '1' || v === 'true' || v === 'on') return true
-  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') return false
-  return undefined
+  const v = value?.trim().toLowerCase();
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
+  return undefined;
 }
 
 /**
@@ -31,25 +41,39 @@ export function parseClaudeModEnv(value: string | undefined): boolean | undefine
  * other boolean keys (`coerceConfigBoolean`): a boolean, or the strings true/1 and false/0.
  * Anything else, a missing key, or an unreadable file is the default: on.
  */
-export function parseClaudeModConfig(configText: string | null | undefined, key = 'claudeCodeMod'): boolean {
-  if (!configText) return true
-  let value: unknown
+export function parseClaudeModConfig(
+  configText: string | null | undefined,
+  key = 'claudeCodeMod',
+): boolean {
+  if (!configText) {
+    return true;
+  }
+  let value: unknown;
   try {
-    value = (JSON.parse(configText) as Record<string, unknown> | null)?.[key]
+    value = (JSON.parse(configText) as Record<string, unknown> | null)?.[key];
   } catch {
-    return true
+    return true;
   }
-  if (typeof value === 'boolean') return value
+  if (typeof value === 'boolean') {
+    return value;
+  }
   if (typeof value === 'string') {
-    const v = value.trim().toLowerCase()
-    if (v === 'true' || v === '1') return true
-    if (v === 'false' || v === '0') return false
+    const v = value.trim().toLowerCase();
+    if (v === 'true' || v === '1') {
+      return true;
+    }
+    if (v === 'false' || v === '0') {
+      return false;
+    }
   }
-  return true
+  return true;
 }
 
-export function resolveClaudeModEnabled(envValue: string | undefined, configText: string | null | undefined): boolean {
-  return parseClaudeModEnv(envValue) ?? parseClaudeModConfig(configText)
+export function resolveClaudeModEnabled(
+  envValue: string | undefined,
+  configText: string | null | undefined,
+): boolean {
+  return parseClaudeModEnv(envValue) ?? parseClaudeModConfig(configText);
 }
 
 /**
@@ -58,7 +82,7 @@ export function resolveClaudeModEnabled(envValue: string | undefined, configText
  * packages/shared/config.ts (enabled.test.ts keeps them equal): on here, where
  * the tool is deferred behind tool search and costs only its name until used.
  */
-export const AGENT_TOOL_DEFAULT = true
+export const AGENT_TOOL_DEFAULT = true;
 
 /**
  * Whether the mod registers the `plannotator` tool (the rest of the mod is
@@ -71,23 +95,36 @@ export const AGENT_TOOL_DEFAULT = true
  * first session.start of the Claude Code process: the tool list is part of
  * the prompt, so it never changes under a running session.
  */
-export function resolveAgentToolEnabled(envValue: string | undefined, configText: string | null | undefined): boolean {
-  const fromEnv = parseClaudeModEnv(envValue)
-  if (fromEnv !== undefined) return fromEnv
-  if (!configText) return AGENT_TOOL_DEFAULT
-  let value: unknown
+export function resolveAgentToolEnabled(
+  envValue: string | undefined,
+  configText: string | null | undefined,
+): boolean {
+  const fromEnv = parseClaudeModEnv(envValue);
+  if (fromEnv !== undefined) {
+    return fromEnv;
+  }
+  if (!configText) {
+    return AGENT_TOOL_DEFAULT;
+  }
+  let value: unknown;
   try {
-    value = (JSON.parse(configText) as Record<string, unknown> | null)?.agentTool
+    value = (JSON.parse(configText) as Record<string, unknown> | null)?.agentTool;
   } catch {
-    return AGENT_TOOL_DEFAULT
+    return AGENT_TOOL_DEFAULT;
   }
-  if (typeof value === 'boolean') return value
+  if (typeof value === 'boolean') {
+    return value;
+  }
   if (typeof value === 'string') {
-    const v = value.trim().toLowerCase()
-    if (v === 'true' || v === '1') return true
-    if (v === 'false' || v === '0') return false
+    const v = value.trim().toLowerCase();
+    if (v === 'true' || v === '1') {
+      return true;
+    }
+    if (v === 'false' || v === '0') {
+      return false;
+    }
   }
-  return AGENT_TOOL_DEFAULT
+  return AGENT_TOOL_DEFAULT;
 }
 
 /**
@@ -95,31 +132,47 @@ export function resolveAgentToolEnabled(envValue: string | undefined, configText
  * or `{ "planReview": false }`, and ExitPlanMode gets Claude Code's own dialog.
  * Mirrors `resolvePlanReview(config, env)` in packages/shared/config.ts.
  */
-export function resolvePlanReviewEnabled(envValue: string | undefined, configText: string | null | undefined): boolean {
-  const fromEnv = parseClaudeModEnv(envValue)
-  if (fromEnv !== undefined) return fromEnv
-  if (!configText) return true
-  let value: unknown
+export function resolvePlanReviewEnabled(
+  envValue: string | undefined,
+  configText: string | null | undefined,
+): boolean {
+  const fromEnv = parseClaudeModEnv(envValue);
+  if (fromEnv !== undefined) {
+    return fromEnv;
+  }
+  if (!configText) {
+    return true;
+  }
+  let value: unknown;
   try {
-    value = (JSON.parse(configText) as Record<string, unknown> | null)?.planReview
+    value = (JSON.parse(configText) as Record<string, unknown> | null)?.planReview;
   } catch {
-    return true
+    return true;
   }
-  if (typeof value === 'boolean') return value
+  if (typeof value === 'boolean') {
+    return value;
+  }
   if (typeof value === 'string') {
-    const v = value.trim().toLowerCase()
-    if (v === 'true' || v === '1') return true
-    if (v === 'false' || v === '0') return false
+    const v = value.trim().toLowerCase();
+    if (v === 'true' || v === '1') {
+      return true;
+    }
+    if (v === 'false' || v === '0') {
+      return false;
+    }
   }
-  return true
+  return true;
 }
 
 /**
  * Whether the mod reloads Plannotator by itself after an update (auto-reload.ts).
  * Mirrors `resolveAutoReload(config, env)` in packages/shared/config.ts.
  */
-export function resolveAutoReloadEnabled(envValue: string | undefined, configText: string | null | undefined): boolean {
-  return parseClaudeModEnv(envValue) ?? parseClaudeModConfig(configText, 'autoReload')
+export function resolveAutoReloadEnabled(
+  envValue: string | undefined,
+  configText: string | null | undefined,
+): boolean {
+  return parseClaudeModEnv(envValue) ?? parseClaudeModConfig(configText, 'autoReload');
 }
 
 /**
@@ -127,7 +180,7 @@ export function resolveAutoReloadEnabled(envValue: string | undefined, configTex
  * wake when nothing is set. Mirrors the claude-code
  * entry of `INBOX_TOOL_DEFAULTS` in packages/shared/config.ts.
  */
-export const INBOX_TOOL_DEFAULT = true
+export const INBOX_TOOL_DEFAULT = true;
 
 /**
  * Whether the mod connects this session to the Plannotator Inbox (the
@@ -143,24 +196,39 @@ export const INBOX_TOOL_DEFAULT = true
  * packages/shared/config.ts. Read once, at the first session.start of the
  * Claude Code process, like the agent tool switch.
  */
-export function resolveInboxToolEnabled(envValue: string | undefined, configText: string | null | undefined): boolean {
-  const fromEnv = parseClaudeModEnv(envValue)
-  if (fromEnv !== undefined) return fromEnv
-  if (!configText) return INBOX_TOOL_DEFAULT
-  let value: unknown
+export function resolveInboxToolEnabled(
+  envValue: string | undefined,
+  configText: string | null | undefined,
+): boolean {
+  const fromEnv = parseClaudeModEnv(envValue);
+  if (fromEnv !== undefined) {
+    return fromEnv;
+  }
+  if (!configText) {
+    return INBOX_TOOL_DEFAULT;
+  }
+  let value: unknown;
   try {
-    value = (JSON.parse(configText) as Record<string, unknown> | null)?.inboxTool
+    value = (JSON.parse(configText) as Record<string, unknown> | null)?.inboxTool;
   } catch {
-    return INBOX_TOOL_DEFAULT
+    return INBOX_TOOL_DEFAULT;
   }
-  if (value && typeof value === 'object' && !Array.isArray(value)) value = (value as Record<string, unknown>)['claude-code']
-  if (typeof value === 'boolean') return value
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    value = (value as Record<string, unknown>)['claude-code'];
+  }
+  if (typeof value === 'boolean') {
+    return value;
+  }
   if (typeof value === 'string') {
-    const v = value.trim().toLowerCase()
-    if (v === 'true' || v === '1') return true
-    if (v === 'false' || v === '0') return false
+    const v = value.trim().toLowerCase();
+    if (v === 'true' || v === '1') {
+      return true;
+    }
+    if (v === 'false' || v === '0') {
+      return false;
+    }
   }
-  return INBOX_TOOL_DEFAULT
+  return INBOX_TOOL_DEFAULT;
 }
 
 /**
@@ -176,24 +244,41 @@ export function resolveInboxToolEnabled(envValue: string | undefined, configText
  * the tool. Mirrors `resolveInboxReminder(config, env, 'claude-code')` in
  * packages/shared/config.ts. Read once, at the first session.start, with the tool.
  */
-export function resolveInboxReminderEnabled(inboxToolEnv: string | undefined, configText: string | null | undefined): boolean {
-  if (!resolveInboxToolEnabled(inboxToolEnv, configText)) return false
-  if (!configText) return true
-  if (!inboxAgentWordsOf(configText).reminder) return false
-  let value: unknown
+export function resolveInboxReminderEnabled(
+  inboxToolEnv: string | undefined,
+  configText: string | null | undefined,
+): boolean {
+  if (!resolveInboxToolEnabled(inboxToolEnv, configText)) {
+    return false;
+  }
+  if (!configText) {
+    return true;
+  }
+  if (!inboxAgentWordsOf(configText).reminder) {
+    return false;
+  }
+  let value: unknown;
   try {
-    value = (JSON.parse(configText) as Record<string, unknown> | null)?.inboxReminder
+    value = (JSON.parse(configText) as Record<string, unknown> | null)?.inboxReminder;
   } catch {
-    return true
+    return true;
   }
-  if (value && typeof value === 'object' && !Array.isArray(value)) value = (value as Record<string, unknown>)['claude-code']
-  if (typeof value === 'boolean') return value
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    value = (value as Record<string, unknown>)['claude-code'];
+  }
+  if (typeof value === 'boolean') {
+    return value;
+  }
   if (typeof value === 'string') {
-    const v = value.trim().toLowerCase()
-    if (v === 'true' || v === '1') return true
-    if (v === 'false' || v === '0') return false
+    const v = value.trim().toLowerCase();
+    if (v === 'true' || v === '1') {
+      return true;
+    }
+    if (v === 'false' || v === '0') {
+      return false;
+    }
   }
-  return true
+  return true;
 }
 
 /**
@@ -202,11 +287,13 @@ export function resolveInboxReminderEnabled(inboxToolEnv: string | undefined, co
  * the tool. A config.json that does not read: the full Inbox's.
  */
 export function inboxAgentWordsOf(configText: string | null | undefined): InboxAgentWords {
-  if (!configText) return inboxAgentWords(null)
+  if (!configText) {
+    return inboxAgentWords(null);
+  }
   try {
-    return inboxAgentWords(JSON.parse(configText) as Parameters<typeof inboxAgentWords>[0])
+    return inboxAgentWords(JSON.parse(configText) as Parameters<typeof inboxAgentWords>[0]);
   } catch {
-    return inboxAgentWords(null)
+    return inboxAgentWords(null);
   }
 }
 
@@ -220,11 +307,13 @@ export function inboxAgentWordsOf(configText: string | null | undefined): InboxA
  * keeps the two equal). Read once, at the first session.start, with the switch.
  */
 export function resolveInboxReminderCustom(configText: string | null | undefined): string | null {
-  if (!configText) return null
+  if (!configText) {
+    return null;
+  }
   try {
-    return inboxReminderCustomText(JSON.parse(configText), 'claude-code')
+    return inboxReminderCustomText(JSON.parse(configText), 'claude-code');
   } catch {
-    return null
+    return null;
   }
 }
 
@@ -235,17 +324,24 @@ export function resolveInboxReminderCustom(configText: string | null | undefined
  * they reach the session once). Mirrors `inboxReminderRulesFor` in
  * packages/shared/config.ts for Pi and OpenCode. Read once, at session start.
  */
-export function inboxReminderRulesAfterNote(rules: string | null, noteText: string | null | undefined): string | null {
-  if (rules === null) return null
-  return typeof noteText === 'string' && inboxNoteHoldsRules(noteText, rules) ? null : rules
+export function inboxReminderRulesAfterNote(
+  rules: string | null,
+  noteText: string | null | undefined,
+): string | null {
+  if (rules === null) {
+    return null;
+  }
+  return typeof noteText === 'string' && inboxNoteHoldsRules(noteText, rules) ? null : rules;
 }
 
 export function resolveInboxReminderRules(configText: string | null | undefined): string | null {
-  if (!configText) return null
+  if (!configText) {
+    return null;
+  }
   try {
-    return inboxReminderRulesText(JSON.parse(configText), 'claude-code')
+    return inboxReminderRulesText(JSON.parse(configText), 'claude-code');
   } catch {
-    return null
+    return null;
   }
 }
 
@@ -265,15 +361,15 @@ export function resolveInboxReminderRules(configText: string | null | undefined)
 const PANEL_HOSTS: ReadonlyMap<string, { planReview: boolean }> = new Map([
   ['claude-vscode', { planReview: true }],
   ['orca', { planReview: false }],
-])
+]);
 
 export function isPanelEntrypoint(value: unknown): boolean {
-  return typeof value === 'string' && PANEL_HOSTS.has(value)
+  return typeof value === 'string' && PANEL_HOSTS.has(value);
 }
 
 /** Whether the panel host of this entrypoint draws its own plan card for ExitPlanMode (Orca). */
 export function panelHostOwnsPlanMode(value: unknown): boolean {
-  return typeof value === 'string' && PANEL_HOSTS.get(value)?.planReview === false
+  return typeof value === 'string' && PANEL_HOSTS.get(value)?.planReview === false;
 }
 
 /**
@@ -289,7 +385,7 @@ export function panelHostOwnsPlanMode(value: unknown): boolean {
  * host's own card decides. An older binary opens its blocking review beside
  * the card, as before this change.
  */
-export const HOST_PLAN_CARD_ENV = { name: 'PLANNOTATOR_PLAN_REVIEW', value: '0' } as const
+export const HOST_PLAN_CARD_ENV = { name: 'PLANNOTATOR_PLAN_REVIEW', value: '0' } as const;
 
 /**
  * Set beside that `0`: the session that set it (`claude-code:<session id>`).
@@ -302,7 +398,7 @@ export const HOST_PLAN_CARD_ENV = { name: 'PLANNOTATOR_PLAN_REVIEW', value: '0' 
  * apps/hook/server/mod-session-env.ts, which keeps this name equal). A
  * person's own `0` has no marker and is always honored.
  */
-export const HOST_PLAN_CARD_MARKER = 'PLANNOTATOR_PLAN_REVIEW_SET_BY'
+export const HOST_PLAN_CARD_MARKER = 'PLANNOTATOR_PLAN_REVIEW_SET_BY';
 
 /**
  * What the mod does with the plan review switch at `session.start`:
@@ -313,31 +409,42 @@ export const HOST_PLAN_CARD_MARKER = 'PLANNOTATOR_PLAN_REVIEW_SET_BY'
  *   (its marker names it): the switch counts as unset here, and both go;
  * - `keep`: anything else, the person's own value included.
  */
-export function planSwitchAction(s: { hostPlanCard: boolean; value: unknown; setBy: unknown; sessionId: string }): 'set' | 'clear' | 'keep' {
-  const marked = setIn(s.setBy)
+export function planSwitchAction(s: {
+  hostPlanCard: boolean;
+  value: unknown;
+  setBy: unknown;
+  sessionId: string;
+}): 'set' | 'clear' | 'keep' {
+  const marked = setIn(s.setBy);
   if (s.hostPlanCard) {
-    const explicit = typeof s.value === 'string' ? parseClaudeModEnv(s.value) : undefined
-    if (explicit === true) return 'keep'
-    if (explicit === false && !marked) return 'keep'
-    return 'set'
+    const explicit = typeof s.value === 'string' ? parseClaudeModEnv(s.value) : undefined;
+    if (explicit === true) {
+      return 'keep';
+    }
+    if (explicit === false && !marked) {
+      return 'keep';
+    }
+    return 'set';
   }
-  if (s.value === HOST_PLAN_CARD_ENV.value && marked && s.setBy !== `claude-code:${s.sessionId}`) return 'clear'
-  return 'keep'
+  if (s.value === HOST_PLAN_CARD_ENV.value && marked && s.setBy !== `claude-code:${s.sessionId}`) {
+    return 'clear';
+  }
+  return 'keep';
 }
 
 /** What `isPanelSession` reads, each variable as `$.env.get` answers it. */
 export type PanelSessionEnv = {
   /** `CLAUDE_CODE_ENTRYPOINT`. */
-  entrypoint: unknown
+  entrypoint: unknown;
   /** `CLAUDECODE`: set by Claude Code in every process it starts (and by IDE extensions in their terminals). */
-  claudecode: unknown
+  claudecode: unknown;
   /** `CLAUDE_CODE_CHILD_SESSION`: set by Claude Code only in the processes it starts. */
-  childSession: unknown
+  childSession: unknown;
   /** `PLANNOTATOR_SESSION_TAG`: what the mod of the session that started this process set (`claude-code:<id>`). */
-  sessionTag: unknown
-}
+  sessionTag: unknown;
+};
 
-const setIn = (value: unknown) => typeof value === 'string' && value !== ''
+const setIn = (value: unknown) => typeof value === 'string' && value !== '';
 
 /**
  * Whether a session that is not interactive (`session.start`'s
@@ -359,14 +466,18 @@ const setIn = (value: unknown) => typeof value === 'string' && value !== ''
  * again after the mod set it).
  */
 export function isPanelSession(env: PanelSessionEnv, sessionId: string): boolean {
-  return isPanelEntrypoint(env.entrypoint) && isHostOwnSession(env, sessionId)
+  return isPanelEntrypoint(env.entrypoint) && isHostOwnSession(env, sessionId);
 }
 
 /** The host's own session, not a run started inside one: no nested-run variable, no tag naming another session. */
 function isHostOwnSession(env: PanelSessionEnv, sessionId: string): boolean {
-  if (setIn(env.claudecode) || setIn(env.childSession)) return false
-  if (setIn(env.sessionTag) && env.sessionTag !== `claude-code:${sessionId}`) return false
-  return true
+  if (setIn(env.claudecode) || setIn(env.childSession)) {
+    return false;
+  }
+  if (setIn(env.sessionTag) && env.sessionTag !== `claude-code:${sessionId}`) {
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -376,10 +487,13 @@ function isHostOwnSession(env: PanelSessionEnv, sessionId: string): boolean {
  * and `CLAUDE_CODE_CHILD_SESSION` from that environment, as the VS Code
  * extension does). Cowork sessions get `local-agent` and stay `headless`.
  */
-const DESKTOP_CODE_TAB_ENTRYPOINTS: ReadonlySet<string> = new Set(['claude-desktop', 'claude-desktop-3p'])
+const DESKTOP_CODE_TAB_ENTRYPOINTS: ReadonlySet<string> = new Set([
+  'claude-desktop',
+  'claude-desktop-3p',
+]);
 
 export function isDesktopCodeTabEntrypoint(value: unknown): boolean {
-  return typeof value === 'string' && DESKTOP_CODE_TAB_ENTRYPOINTS.has(value)
+  return typeof value === 'string' && DESKTOP_CODE_TAB_ENTRYPOINTS.has(value);
 }
 
 /**
@@ -389,7 +503,7 @@ export function isDesktopCodeTabEntrypoint(value: unknown): boolean {
  * apart by the same variables.
  */
 export function isDesktopCodeTabSession(env: PanelSessionEnv, sessionId: string): boolean {
-  return isDesktopCodeTabEntrypoint(env.entrypoint) && isHostOwnSession(env, sessionId)
+  return isDesktopCodeTabEntrypoint(env.entrypoint) && isHostOwnSession(env, sessionId);
 }
 
 /**
@@ -397,23 +511,23 @@ export function isDesktopCodeTabSession(env: PanelSessionEnv, sessionId: string)
  * (`CLAUDE_CODE_ENTRYPOINT`, set in `mergeClaudeProcessEnvironment`, T3's
  * `ClaudeHome.ts`), beside `T3CODE_THREAD_ID`.
  */
-export const T3_ENTRYPOINT = 't3-code'
+export const T3_ENTRYPOINT = 't3-code';
 
 /**
  * A T3 Code thread id: `isT3ThreadId` in packages/core/inbox-t3.ts, copied
  * (a hooks module may import only its own files; session-kind.test.ts keeps them equal).
  */
-const T3_THREAD_ID = /^[A-Za-z0-9][A-Za-z0-9._~%:!*'()-]{0,4095}$/
+const T3_THREAD_ID = /^[A-Za-z0-9][A-Za-z0-9._~%:!*'()-]{0,4095}$/;
 
 export function isT3ThreadId(value: unknown): value is string {
-  return typeof value === 'string' && T3_THREAD_ID.test(value)
+  return typeof value === 'string' && T3_THREAD_ID.test(value);
 }
 
 /** What `t3ThreadOf` reads, each variable as `$.env.get` answers it. */
 export type T3SessionEnv = PanelSessionEnv & {
   /** `T3CODE_THREAD_ID`: the thread T3 runs this Claude for. */
-  thread: unknown
-}
+  thread: unknown;
+};
 
 /**
  * The T3 Code thread this session runs for, or null. T3 (0.1.7 and later)
@@ -430,10 +544,20 @@ export type T3SessionEnv = PanelSessionEnv & {
  * it polls or delivers for it.
  */
 export function t3ThreadOf(env: T3SessionEnv): string | null {
-  if (env.entrypoint !== T3_ENTRYPOINT || !isT3ThreadId(env.thread)) return null
-  if (setIn(env.claudecode) || setIn(env.childSession)) return null
-  if (typeof env.sessionTag === 'string' && env.sessionTag.startsWith('t3:') && env.sessionTag !== `t3:${env.thread}`) return null
-  return env.thread
+  if (env.entrypoint !== T3_ENTRYPOINT || !isT3ThreadId(env.thread)) {
+    return null;
+  }
+  if (setIn(env.claudecode) || setIn(env.childSession)) {
+    return null;
+  }
+  if (
+    typeof env.sessionTag === 'string' &&
+    env.sessionTag.startsWith('t3:') &&
+    env.sessionTag !== `t3:${env.thread}`
+  ) {
+    return null;
+  }
+  return env.thread;
 }
 
 /**
@@ -442,12 +566,12 @@ export function t3ThreadOf(env: T3SessionEnv): string | null {
  * thread's run only, so a title run, a capability probe or a `claude -p` with
  * the thread's environment never has it, and no environment variable carries it.
  */
-export const T3_THREAD_SERVER = 't3-code'
-export const T3_THREAD_TOOL_PREFIX = `mcp__${T3_THREAD_SERVER}__`
+export const T3_THREAD_SERVER = 't3-code';
+export const T3_THREAD_TOOL_PREFIX = `mcp__${T3_THREAD_SERVER}__`;
 
 /** Whether the session's tools (`$.tool.list()`'s names) show it is a T3 thread's own Claude. */
 export function isT3ThreadOwnTools(names: readonly unknown[]): boolean {
-  return names.some((name) => typeof name === 'string' && name.startsWith(T3_THREAD_TOOL_PREFIX))
+  return names.some((name) => typeof name === 'string' && name.startsWith(T3_THREAD_TOOL_PREFIX));
 }
 
 /**
@@ -475,14 +599,27 @@ export function isT3ThreadOwnTools(names: readonly unknown[]): boolean {
  * deliver later keep the classic, blocking path and the Inbox tool sends
  * without the wake (`SESSION_KIND_FEATURES`).
  */
-export type SessionKind = 'terminal' | 'panel' | 'desktop' | 't3' | 'headless'
+export type SessionKind = 'terminal' | 'panel' | 'desktop' | 't3' | 'headless';
 
-export function sessionKindOf(s: { isInteractive: boolean; panel: boolean; desktop: boolean; t3Thread: string | null }): SessionKind {
-  if (s.isInteractive) return 'terminal'
-  if (s.panel) return 'panel'
-  if (s.desktop) return 'desktop'
-  if (s.t3Thread !== null) return 't3'
-  return 'headless'
+export function sessionKindOf(s: {
+  isInteractive: boolean;
+  panel: boolean;
+  desktop: boolean;
+  t3Thread: string | null;
+}): SessionKind {
+  if (s.isInteractive) {
+    return 'terminal';
+  }
+  if (s.panel) {
+    return 'panel';
+  }
+  if (s.desktop) {
+    return 'desktop';
+  }
+  if (s.t3Thread !== null) {
+    return 't3';
+  }
+  return 'headless';
 }
 
 /**
@@ -493,14 +630,19 @@ export function sessionKindOf(s: { isInteractive: boolean; panel: boolean; deskt
  * `plannotator_inbox` tool; `wake`, the Inbox reply as a later turn;
  * `reminder`, the Inbox reminder at the start of each conversation.
  */
-export const SESSION_KIND_FEATURES: Readonly<Record<SessionKind, { reviews: boolean; planReview: boolean; inboxTool: boolean; wake: boolean; reminder: boolean }>> = {
+export const SESSION_KIND_FEATURES: Readonly<
+  Record<
+    SessionKind,
+    { reviews: boolean; planReview: boolean; inboxTool: boolean; wake: boolean; reminder: boolean }
+  >
+> = {
   terminal: { reviews: true, planReview: true, inboxTool: true, wake: true, reminder: true },
   panel: { reviews: true, planReview: true, inboxTool: true, wake: true, reminder: true },
   // The Code tab: a headless session plus the Inbox tick (#3239): the reply wake, Send now, Ask AI, auto reload.
   desktop: { reviews: false, planReview: false, inboxTool: true, wake: true, reminder: false },
   t3: { reviews: true, planReview: false, inboxTool: true, wake: true, reminder: true },
   headless: { reviews: false, planReview: false, inboxTool: true, wake: false, reminder: false },
-}
+};
 
 /**
  * A prompt's `origin.kind` as the mod reads it. In a panel session (VS Code,
@@ -513,5 +655,5 @@ export const SESSION_KIND_FEATURES: Readonly<Record<SessionKind, { reviews: bool
  * for every other origin, the kind as the engine stamped it.
  */
 export function promptOriginKind(kind: string, sdkHost: boolean): string {
-  return sdkHost && kind === 'sdk' ? 'composer' : kind
+  return sdkHost && kind === 'sdk' ? 'composer' : kind;
 }

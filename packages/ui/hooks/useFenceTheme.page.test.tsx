@@ -39,7 +39,13 @@ function mount(element: React.ReactElement): void {
 
 const html = () => document.documentElement;
 const saved = hasDom
-  ? { className: html().className, style: html().getAttribute('style'), body: document.body.getAttribute('style'), theme: html().getAttribute('data-theme'), colorMode: html().getAttribute('data-color-mode') }
+  ? {
+      className: html().className,
+      style: html().getAttribute('style'),
+      body: document.body.getAttribute('style'),
+      theme: html().getAttribute('data-theme'),
+      colorMode: html().getAttribute('data-color-mode'),
+    }
   : null;
 
 afterEach(() => {
@@ -48,16 +54,30 @@ afterEach(() => {
     root = null;
   }
   seen = [];
-  if (!hasDom || !saved) return;
+  if (!hasDom || !saved) {
+    return;
+  }
   document.body.innerHTML = '';
   html().className = saved.className;
-  if (saved.style === null) html().removeAttribute('style');
-  else html().setAttribute('style', saved.style);
-  if (saved.body === null) document.body.removeAttribute('style');
-  else document.body.setAttribute('style', saved.body);
-  for (const [name, value] of [['data-theme', saved.theme], ['data-color-mode', saved.colorMode]] as const) {
-    if (value === null) html().removeAttribute(name);
-    else html().setAttribute(name, value);
+  if (saved.style === null) {
+    html().removeAttribute('style');
+  } else {
+    html().setAttribute('style', saved.style);
+  }
+  if (saved.body === null) {
+    document.body.removeAttribute('style');
+  } else {
+    document.body.setAttribute('style', saved.body);
+  }
+  for (const [name, value] of [
+    ['data-theme', saved.theme],
+    ['data-color-mode', saved.colorMode],
+  ] as const) {
+    if (value === null) {
+      html().removeAttribute(name);
+    } else {
+      html().setAttribute(name, value);
+    }
   }
 });
 
@@ -109,7 +129,7 @@ describe.if(hasDom)('fences outside a ThemeProvider follow the page', () => {
     expect(last()).toBe(FENCE_SYNTAX_THEME.light);
   });
 
-  test('color-scheme on <html> and the page\'s own background decide when there is no class', async () => {
+  test("color-scheme on <html> and the page's own background decide when there is no class", async () => {
     html().style.colorScheme = 'dark';
     mount(<Probe />);
     expect(last()).toBe(FENCE_SYNTAX_THEME.dark);
@@ -127,11 +147,20 @@ describe.if(hasDom)('fences outside a ThemeProvider follow the page', () => {
 
 /** The colours of a fence's tokens, as drawn. */
 const fenceColours = (): string[] =>
-  Array.from(document.querySelectorAll<HTMLElement>('pre code span[style]'), (el) => el.getAttribute('style') ?? '').sort();
+  Array.from(
+    document.querySelectorAll<HTMLElement>('pre code span[style]'),
+    (el) => el.getAttribute('style') ?? '',
+  ).sort();
 
 async function until(check: () => boolean, what: string): Promise<void> {
-  for (let i = 0; i < 200 && !check(); i++) await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
-  if (!check()) throw new Error(`timed out waiting for ${what}`);
+  for (let i = 0; i < 200 && !check(); i++) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 25));
+    });
+  }
+  if (!check()) {
+    throw new Error(`timed out waiting for ${what}`);
+  }
 }
 
 describe.if(hasDom)('a mounted Viewer re-colours its fences when the page changes mode', () => {
@@ -141,12 +170,27 @@ describe.if(hasDom)('a mounted Viewer re-colours its fences when the page change
     html().classList.add('theme-plannotator', 'light');
     // The host renders once and never again: only the Viewer's own subscriptions can re-colour it.
     mount(
-      <Viewer blocks={parseMarkdownToBlocks(markdown)} markdown={markdown} annotations={[]} onAddAnnotation={() => {}} onSelectAnnotation={() => {}} selectedAnnotationId={null} mode="comment" inputMethod="drag" taterMode={false} stickyActions={false} disableCodePathValidation />,
+      <Viewer
+        blocks={parseMarkdownToBlocks(markdown)}
+        markdown={markdown}
+        annotations={[]}
+        onAddAnnotation={() => {}}
+        onSelectAnnotation={() => {}}
+        selectedAnnotationId={null}
+        mode='comment'
+        inputMethod='drag'
+        taterMode={false}
+        stickyActions={false}
+        disableCodePathValidation
+      />,
     );
     await until(() => fenceColours().length > 2, 'the light highlight');
     const light = fenceColours();
     await page(() => html().classList.remove('light'));
-    await until(() => fenceColours().join() !== light.join() && fenceColours().length > 2, 'the dark highlight');
+    await until(
+      () => fenceColours().join() !== light.join() && fenceColours().length > 2,
+      'the dark highlight',
+    );
     const dark = fenceColours();
     expect(dark).not.toEqual(light);
     // The comment in each half's fixed colour (Pierre's own #737373 reads under 4.5:1 on both).
@@ -164,7 +208,7 @@ describe.if(hasDom)('inside a ThemeProvider the provider decides', () => {
   test('a dark provider draws dark code even on a page whose <body> is painted light', () => {
     document.body.style.backgroundColor = '#ffffff';
     mount(
-      <ThemeProvider defaultTheme="dark">
+      <ThemeProvider defaultTheme='dark'>
         <Probe />
       </ThemeProvider>,
     );

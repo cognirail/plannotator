@@ -50,17 +50,27 @@ export function formatAnnotationTime(ts: number): string {
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 
-  if (seconds < 60) return 'now';
-  if (minutes < 60) return `${minutes}m`;
-  if (hours < 24) return `${hours}h`;
-  if (days < 7) return `${days}d`;
+  if (seconds < 60) {
+    return 'now';
+  }
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
+  if (hours < 24) {
+    return `${hours}h`;
+  }
+  if (days < 7) {
+    return `${days}d`;
+  }
 
   // An older date names its year: "Oct 20" alone reads as this October.
   const date = new Date(ts);
   const thisYear = date.getFullYear() === new Date(now).getFullYear();
   return date.toLocaleDateString(
     undefined,
-    thisYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' },
+    thisYear
+      ? { month: 'short', day: 'numeric' }
+      : { month: 'short', day: 'numeric', year: 'numeric' },
   );
 }
 
@@ -89,27 +99,39 @@ export const AnnotationCardByline: React.FC<{
   // Only beside a name: a line with the time alone gets no mark (and the host's function is not asked).
   const mark = author ? bylineLead(lead, { author, isMe, annotation, codeAnnotation }) : null;
   return (
-  <span data-annotation-byline="true" className="flex min-w-0 items-center text-[10px] text-muted-foreground/50">
-    {mark !== null ? (
-      // -my-1: the 12 px box takes 4 px of the line's height, so it never makes a 10 px line taller; the row
-      // centres every child, so the words sit where they did without it.
-      <span data-annotation-byline-mark="true" aria-hidden="true" className="-my-1 mr-1 flex size-3 flex-none items-center justify-center overflow-hidden">
-        {mark}
+    <span
+      data-annotation-byline='true'
+      className='flex min-w-0 items-center text-[10px] text-muted-foreground/50'>
+      {mark !== null ? (
+        // -my-1: the 12 px box takes 4 px of the line's height, so it never makes a 10 px line taller; the row
+        // centres every child, so the words sit where they did without it.
+        <span
+          data-annotation-byline-mark='true'
+          aria-hidden='true'
+          className='-my-1 mr-1 flex size-3 flex-none items-center justify-center overflow-hidden'>
+          {mark}
+        </span>
+      ) : null}
+      {author ? (
+        <>
+          <HostTitle title={author} cut>
+            <span data-annotation-author='true' className='min-w-0 truncate'>
+              <bdi>{author}</bdi>
+            </span>
+          </HostTitle>
+          {isMe ? (
+            <span data-annotation-me='true' className='shrink-0 whitespace-pre'>
+              {' '}
+              (me)
+            </span>
+          ) : null}
+          <span className='shrink-0 whitespace-pre'> · </span>
+        </>
+      ) : null}
+      <span data-annotation-time='true' className='shrink-0'>
+        {formatAnnotationTime(timestamp)}
       </span>
-    ) : null}
-    {author ? (
-      <>
-        <HostTitle title={author} cut>
-          <span data-annotation-author="true" className="min-w-0 truncate">
-            <bdi>{author}</bdi>
-          </span>
-        </HostTitle>
-        {isMe ? <span data-annotation-me="true" className="shrink-0 whitespace-pre"> (me)</span> : null}
-        <span className="shrink-0 whitespace-pre"> · </span>
-      </>
-    ) : null}
-    <span data-annotation-time="true" className="shrink-0">{formatAnnotationTime(timestamp)}</span>
-  </span>
+    </span>
   );
 };
 
@@ -120,9 +142,13 @@ function blank(node: React.ReactNode): boolean {
 
 /** The mark before the name: `lead` when given, else the host's `bylineMark`; null for none (or a host's throw). */
 function bylineLead(lead: React.ReactNode, who: BylineWho): React.ReactNode | null {
-  if (!blank(lead)) return lead;
+  if (!blank(lead)) {
+    return lead;
+  }
   const draw = getCommentCardLayout().bylineMark;
-  if (typeof draw !== 'function') return null;
+  if (typeof draw !== 'function') {
+    return null;
+  }
   try {
     const node = draw(who);
     return blank(node) ? null : node;

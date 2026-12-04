@@ -30,7 +30,12 @@ import { openPackedApp } from '../../packages/shared/packed-app';
 const repo = resolve(__dirname, '../..');
 const builds = ['index.html', 'review.html'].map((name) => join(repo, 'apps/hook/dist', name));
 
-type Handler = (path: string, method: string) => { status: number; headers: Record<string, string>; body: string | Buffer } | Promise<{ status: number; headers: Record<string, string>; body: string | Buffer }>;
+type Handler = (
+  path: string,
+  method: string,
+) =>
+  | { status: number; headers: Record<string, string>; body: string | Buffer }
+  | Promise<{ status: number; headers: Record<string, string>; body: string | Buffer }>;
 
 async function serve(handle: { current: Handler }): Promise<{ server: Server; url: string }> {
   const server = createServer(async (req, res) => {
@@ -46,10 +51,16 @@ async function serve(handle: { current: Handler }): Promise<{ server: Server; ur
 }
 
 /** The Pi server before the pack (apps/pi-extension/server/helpers.ts `html`): the file as-is for every non-API path. */
-const oldServer = (bundle: string): Handler => (path) =>
-  path.startsWith('/api/')
-    ? { status: 404, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Not found', path }) }
-    : { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: bundle };
+const oldServer =
+  (bundle: string): Handler =>
+  (path) =>
+    path.startsWith('/api/')
+      ? {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ error: 'Not found', path }),
+        }
+      : { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: bundle };
 
 const currentServer = (bundle: string): Handler => {
   const app = openPackedApp(bundle);
@@ -62,7 +73,9 @@ const currentServer = (bundle: string): Handler => {
 for (const file of builds) {
   const name = file.split('/').pop();
 
-  test(`${name} served whole by an old server says it was updated, and renders none of the pack`, async ({ page }) => {
+  test(`${name} served whole by an old server says it was updated, and renders none of the pack`, async ({
+    page,
+  }) => {
     test.skip(!existsSync(file), 'build the apps first');
     const bundle = readFileSync(file, 'utf8');
     const { server, url } = await serve({ current: oldServer(bundle) });
@@ -79,7 +92,9 @@ for (const file of builds) {
     }
   });
 
-  test(`${name} served whole by an old server keeps the scheme of the user's theme when the message shows`, async ({ browser }) => {
+  test(`${name} served whole by an old server keeps the scheme of the user's theme when the message shows`, async ({
+    browser,
+  }) => {
     test.skip(!existsSync(file), 'build the apps first');
     const bundle = readFileSync(file, 'utf8');
     const { server, url } = await serve({ current: oldServer(bundle) });
@@ -91,8 +106,13 @@ for (const file of builds) {
       await page.goto(url);
       const message = page.locator('#plannotator-updated');
       await expect(message).toHaveText(UPDATED_WHILE_OPEN_MESSAGE);
-      expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
-      const [bg, fg] = await message.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
+      expect(
+        await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme),
+      ).toBe('dark');
+      const [bg, fg] = await message.evaluate((el) => [
+        getComputedStyle(el).backgroundColor,
+        getComputedStyle(el).color,
+      ]);
       expect(luminance(bg)).toBeLessThan(64);
       expect(luminance(fg)).toBeGreaterThan(192);
     } finally {
@@ -101,7 +121,9 @@ for (const file of builds) {
     }
   });
 
-  test(`${name} served by a current server loads without the message; a lazy chunk failure shows it only once an old server answers`, async ({ page }) => {
+  test(`${name} served by a current server loads without the message; a lazy chunk failure shows it only once an old server answers`, async ({
+    page,
+  }) => {
     test.skip(!existsSync(file), 'build the apps first');
     const bundle = readFileSync(file, 'utf8');
     const handle = { current: currentServer(bundle) };
@@ -121,12 +143,23 @@ for (const file of builds) {
     }
   });
 
-  test(`${name} behind a proxy that answers 502 (the session ended) says nothing`, async ({ page }) => {
+  test(`${name} behind a proxy that answers 502 (the session ended) says nothing`, async ({
+    page,
+  }) => {
     test.skip(!existsSync(file), 'build the apps first');
     const app = openPackedApp(readFileSync(file, 'utf8'));
-    const badGateway: Handler = () => ({ status: 502, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: '<h1>502 Bad Gateway</h1>' });
+    const badGateway: Handler = () => ({
+      status: 502,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      body: '<h1>502 Bad Gateway</h1>',
+    });
     // The page loads, then every request after it gets the proxy's 502: the entry script, and its check.
-    const handle = { current: ((path) => (path === '/' ? { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: app.html } : badGateway(path, 'GET'))) as Handler };
+    const handle = {
+      current: ((path) =>
+        path === '/'
+          ? { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: app.html }
+          : badGateway(path, 'GET')) as Handler,
+    };
     const { server, url } = await serve(handle);
     try {
       const checked = page.waitForResponse((r) => r.request().method() === 'HEAD');

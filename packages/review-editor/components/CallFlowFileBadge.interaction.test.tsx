@@ -47,12 +47,14 @@ function lensState(): ReviewState {
                   key: 'nearby',
                   label: 'nearbyContext()',
                   status: 'same',
-                  children: [{
-                    key: 'deep',
-                    label: 'deepContext()',
-                    status: 'same',
-                    children: [],
-                  }],
+                  children: [
+                    {
+                      key: 'deep',
+                      label: 'deepContext()',
+                      status: 'same',
+                      children: [],
+                    },
+                  ],
                 },
                 {
                   key: 'save',
@@ -109,7 +111,14 @@ function lensState(): ReviewState {
             },
           ],
         },
-        summary: { entries: 2, changedNodes: 2, added: 2, removed: 0, impactedFiles: 1, warnings: 0 },
+        summary: {
+          entries: 2,
+          changedNodes: 2,
+          added: 2,
+          removed: 0,
+          impactedFiles: 1,
+          warnings: 0,
+        },
         diagnostics: [],
         skippedLanguages: [],
       },
@@ -123,11 +132,15 @@ function lensState(): ReviewState {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  document.querySelectorAll('.call-flow-popover, [data-comment-popover]').forEach((element) => element.remove());
+  document
+    .querySelectorAll('.call-flow-popover, [data-comment-popover]')
+    .forEach((element) => element.remove());
 });
 
 describe('CallFlowFileBadge Lens', () => {
@@ -138,7 +151,7 @@ describe('CallFlowFileBadge Lens', () => {
     await act(async () => {
       root?.render(
         <ReviewStateProvider value={lensState()}>
-          <CallFlowFileBadge filePath="src/order.ts" />
+          <CallFlowFileBadge filePath='src/order.ts' />
         </ReviewStateProvider>,
       );
     });
@@ -149,94 +162,116 @@ describe('CallFlowFileBadge Lens', () => {
     expect(popup).not.toBeNull();
 
     let shortcutEscapedLens = false;
-    const outsideShortcut = () => { shortcutEscapedLens = true; };
+    const outsideShortcut = () => {
+      shortcutEscapedLens = true;
+    };
     window.addEventListener('keydown', outsideShortcut);
     await act(async () => {
-      popup?.dispatchEvent(new KeyboardEvent('keydown', {
-        bubbles: true,
-        cancelable: true,
-        key: 'f',
-        metaKey: true,
-      }));
+      popup?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles: true,
+          cancelable: true,
+          key: 'f',
+          metaKey: true,
+        }),
+      );
     });
     window.removeEventListener('keydown', outsideShortcut);
 
-    const pathsInput = popup?.querySelector<HTMLInputElement>('input[placeholder="Find calls or files"]');
+    const pathsInput = popup?.querySelector<HTMLInputElement>(
+      'input[placeholder="Find calls or files"]',
+    );
     expect(pathsInput).not.toBeNull();
     expectFocusOn(pathsInput, 'the find field');
     expect(shortcutEscapedLens).toBe(false);
 
     await act(async () => {
-      if (!pathsInput) return;
-      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(pathsInput), 'value')?.set;
+      if (!pathsInput) {
+        return;
+      }
+      const setter = Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(pathsInput),
+        'value',
+      )?.set;
       setter?.call(pathsInput, 'save');
       pathsInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
     pathsInput?.setSelectionRange(4, 4);
     pathsInput?.blur();
     await act(async () => {
-      popup?.dispatchEvent(new KeyboardEvent('keydown', {
-        bubbles: true,
-        cancelable: true,
-        key: 'f',
-        metaKey: true,
-      }));
+      popup?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles: true,
+          cancelable: true,
+          key: 'f',
+          metaKey: true,
+        }),
+      );
     });
     expectFocusOn(pathsInput, 'the find field');
     expect(pathsInput?.selectionStart).toBe(0);
     expect(pathsInput?.selectionEnd).toBe(4);
 
-    const rawTab = [...(popup?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
-      .find((button) => button.textContent === 'Raw');
+    const rawTab = [...(popup?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+      (button) => button.textContent === 'Raw',
+    );
     await act(async () => rawTab?.click());
     expect(popup?.querySelector('.call-flow-raw-compact')).not.toBeNull();
     await act(async () => {
-      popup?.dispatchEvent(new KeyboardEvent('keydown', {
-        bubbles: true,
-        cancelable: true,
-        key: 'f',
-        ctrlKey: true,
-      }));
+      popup?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles: true,
+          cancelable: true,
+          key: 'f',
+          ctrlKey: true,
+        }),
+      );
     });
-    const rawInput = popup?.querySelector<HTMLInputElement>('input[placeholder="Find in raw output"]');
+    const rawInput = popup?.querySelector<HTMLInputElement>(
+      'input[placeholder="Find in raw output"]',
+    );
     expect(rawInput).not.toBeNull();
     expectFocusOn(rawInput, 'the raw find field');
   });
 
-  test.skipIf(!hasDom)('opens complete nearby paths and canonical per-entry raw output', async () => {
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    await act(async () => {
-      root?.render(
-        <ReviewStateProvider value={lensState()}>
-          <CallFlowFileBadge filePath="src/order.ts" />
-        </ReviewStateProvider>,
+  test.skipIf(!hasDom)(
+    'opens complete nearby paths and canonical per-entry raw output',
+    async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      await act(async () => {
+        root?.render(
+          <ReviewStateProvider value={lensState()}>
+            <CallFlowFileBadge filePath='src/order.ts' />
+          </ReviewStateProvider>,
+        );
+      });
+
+      const trigger = host.querySelector<HTMLButtonElement>('.call-flow-file-badge');
+      await act(async () => trigger?.click());
+      const popup = document.querySelector<HTMLElement>('.call-flow-popover');
+      expect(popup).not.toBeNull();
+      expect(popup?.textContent).toContain('2 paths · 2 changed');
+      expect(popup?.querySelectorAll('.call-flow-tree')).toHaveLength(2);
+      expect(popup?.textContent).toContain('nearbyContext()');
+      expect(popup?.textContent).toContain('afterContext()');
+      expect(popup?.textContent).not.toContain('deepContext()');
+
+      const rawTab = [...(popup?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+        (button) => button.textContent === 'Raw',
       );
-    });
+      await act(async () => rawTab?.click());
+      expect(popup?.querySelectorAll('.call-flow-raw-section')).toHaveLength(2);
+      expect(popup?.textContent).toContain('checkout()');
+      expect(popup?.querySelector('[aria-label^="Raw line 3"]')).not.toBeNull();
+      expect(popup?.querySelector('[aria-label^="Raw line 8"]')).not.toBeNull();
 
-    const trigger = host.querySelector<HTMLButtonElement>('.call-flow-file-badge');
-    await act(async () => trigger?.click());
-    const popup = document.querySelector<HTMLElement>('.call-flow-popover');
-    expect(popup).not.toBeNull();
-    expect(popup?.textContent).toContain('2 paths · 2 changed');
-    expect(popup?.querySelectorAll('.call-flow-tree')).toHaveLength(2);
-    expect(popup?.textContent).toContain('nearbyContext()');
-    expect(popup?.textContent).toContain('afterContext()');
-    expect(popup?.textContent).not.toContain('deepContext()');
-
-    const rawTab = [...(popup?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
-      .find((button) => button.textContent === 'Raw');
-    await act(async () => rawTab?.click());
-    expect(popup?.querySelectorAll('.call-flow-raw-section')).toHaveLength(2);
-    expect(popup?.textContent).toContain('checkout()');
-    expect(popup?.querySelector('[aria-label^="Raw line 3"]')).not.toBeNull();
-    expect(popup?.querySelector('[aria-label^="Raw line 8"]')).not.toBeNull();
-
-    const rawLine = popup?.querySelector<HTMLButtonElement>('[aria-label^="Raw line 3"]');
-    await act(async () => rawLine?.click());
-    expect(document.querySelector('[data-comment-popover="true"]')).not.toBeNull();
-  });
+      const rawLine = popup?.querySelector<HTMLButtonElement>('[aria-label^="Raw line 3"]');
+      await act(async () => rawLine?.click());
+      expect(document.querySelector('[data-comment-popover="true"]')).not.toBeNull();
+    },
+  );
 
   // Guards the hover-intent delay: scrolling a diff drags file headers under a
   // stationary pointer, and instant open made every passing badge pop the Lens.
@@ -247,26 +282,32 @@ describe('CallFlowFileBadge Lens', () => {
     await act(async () => {
       root?.render(
         <ReviewStateProvider value={lensState()}>
-          <CallFlowFileBadge filePath="src/order.ts" />
+          <CallFlowFileBadge filePath='src/order.ts' />
         </ReviewStateProvider>,
       );
     });
 
     const trigger = host.querySelector<HTMLButtonElement>('.call-flow-file-badge');
     await act(async () => {
-      trigger?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }));
+      trigger?.dispatchEvent(
+        new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }),
+      );
     });
     expect(document.querySelector('.call-flow-popover')).toBeNull();
 
     // A pointer that leaves before the delay elapses must not open the Lens.
     await act(async () => {
-      trigger?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+      trigger?.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
       await new Promise((resolve) => setTimeout(resolve, 180));
     });
     expect(document.querySelector('.call-flow-popover')).toBeNull();
 
     await act(async () => {
-      trigger?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }));
+      trigger?.dispatchEvent(
+        new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }),
+      );
       await new Promise((resolve) => setTimeout(resolve, 180));
     });
     expect(document.querySelector('.call-flow-popover')).not.toBeNull();
@@ -283,7 +324,7 @@ describe('CallFlowFileBadge Lens', () => {
     await act(async () => {
       root?.render(
         <ReviewStateProvider value={lensState()}>
-          <CallFlowFileBadge filePath="src/order.ts" />
+          <CallFlowFileBadge filePath='src/order.ts' />
         </ReviewStateProvider>,
       );
     });
@@ -295,7 +336,9 @@ describe('CallFlowFileBadge Lens', () => {
 
     // Pointer slides off the popup (schedules the close), then a scroll lands.
     await act(async () => {
-      popup?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+      popup?.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
       document.body.dispatchEvent(new Event('scroll', { bubbles: true }));
       await new Promise((resolve) => setTimeout(resolve, 320));
     });

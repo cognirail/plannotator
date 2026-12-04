@@ -10,20 +10,23 @@
  * process's own executable. Every fake session's pid is recorded; `stopAll`
  * signals only pids it recorded whose command line is still this fake.
  */
-import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
-const SCRIPT = resolve(__dirname, "fake-claude.cjs");
+const SCRIPT = resolve(__dirname, 'fake-claude.cjs');
 
 /** A value the stand-in login shell exports: it must reach the launch's settings file, never argv. */
-export const FAKE_LOGIN_CLAUDE_VALUE = { name: "CLAUDE_CODE_FAKE_LOGIN_ONLY", value: "from-the-login-shell" } as const;
+export const FAKE_LOGIN_CLAUDE_VALUE = {
+  name: 'CLAUDE_CODE_FAKE_LOGIN_ONLY',
+  value: 'from-the-login-shell',
+} as const;
 
 export interface FakeClaudeConfig {
   /** `claude --version` (default 2.1.326: past the mod's floor `CLAUDE_CODE_MOD_MIN_VERSION`, 2.1.287, and launch's own, 2.1.314). */
   version?: string;
   /** `untrusted`: `--bg` fails with Claude's untrusted-folder error. `slow`: it never answers in time. */
-  fault?: "untrusted" | "slow" | null;
+  fault?: 'untrusted' | 'slow' | null;
   /**
    * Claude's folder trust: `--bg` and `respawn` fail as untrusted unless HOME's .claude.json trusts the folder or a
    * folder above it; a git repository's root only by its own entry (a parent's trust never covers a nested repository).
@@ -90,10 +93,20 @@ export interface FakePermissionResult {
   tool: string;
   input: Record<string, unknown>;
   /** The hook's stdout, parsed; null when it printed nothing. */
-  output: { hookSpecificOutput?: { hookEventName?: string; decision?: { behavior: string; updatedInput?: unknown; updatedPermissions?: unknown[]; message?: string } } } | null;
+  output: {
+    hookSpecificOutput?: {
+      hookEventName?: string;
+      decision?: {
+        behavior: string;
+        updatedInput?: unknown;
+        updatedPermissions?: unknown[];
+        message?: string;
+      };
+    };
+  } | null;
   exitCode: number | null;
   /** `autoblocked`: a safety check's own dialog blocked the call after `safetyBlockMs` with no answer in Terminal. */
-  outcome: "ran" | "denied" | "local" | "blocked" | "autoblocked";
+  outcome: 'ran' | 'denied' | 'local' | 'blocked' | 'autoblocked';
   /** False when the session's mode asked nothing (bypass mode). */
   asked?: boolean;
   /** The session's mode after the prompt (a hook's setMode changes it). */
@@ -111,7 +124,12 @@ export interface FakeClaudeCall {
   env: string[];
   at: number;
   settingsPath?: string;
-  settings?: { env?: Record<string, string>; permissions?: { allow?: string[]; defaultMode?: string }; hooks?: Record<string, unknown>; [key: string]: unknown } | null;
+  settings?: {
+    env?: Record<string, string>;
+    permissions?: { allow?: string[]; defaultMode?: string };
+    hooks?: Record<string, unknown>;
+    [key: string]: unknown;
+  } | null;
   settingsMode?: number | null;
   threadExisted?: boolean;
   /** `.mcp.json`'s servers as the start read them: `pending` ones hold the session on Claude's prompt. */
@@ -149,11 +167,22 @@ export interface FakeClaude {
   /** The ids of the commands sessions took, in order. */
   delivered(): string[];
   /** The same commands with their session and `launched` (approval "inbox-launched-agent-note"), in order. */
-  wakes(): { sessionId: string; id: string; launched: { agent: string; project: boolean } | null }[];
+  wakes(): {
+    sessionId: string;
+    id: string;
+    launched: { agent: string; project: boolean } | null;
+  }[];
   /** Each permission prompt a session played, in order. */
   permissions(): FakePermissionResult[];
   /** Each permission hook run, as it exited: its raw stdout and exit code. */
-  hooks(): { sessionId: string; tool: string; stdout: string; exitCode: number | null; local: boolean; ms: number }[];
+  hooks(): {
+    sessionId: string;
+    tool: string;
+    stdout: string;
+    exitCode: number | null;
+    local: boolean;
+    ms: number;
+  }[];
   /** Take `claude` off PATH (uninstalled) or put it back. */
   setInstalled(on: boolean): void;
   /** SIGTERM every fake session still running that this fake started; returns how many. */
@@ -162,12 +191,16 @@ export interface FakeClaude {
 
 const q = (value: string) => `'${value.replace(/'/g, `'\\''`)}'`;
 
-export function installFakeClaude(input: { bin: string; state: string; config?: FakeClaudeConfig }): FakeClaude {
+export function installFakeClaude(input: {
+  bin: string;
+  state: string;
+  config?: FakeClaudeConfig;
+}): FakeClaude {
   const { bin, state } = input;
   mkdirSync(bin, { recursive: true });
   mkdirSync(state, { recursive: true });
-  writeFileSync(join(state, "config.json"), JSON.stringify(input.config ?? {}));
-  const claude = join(bin, "claude");
+  writeFileSync(join(state, 'config.json'), JSON.stringify(input.config ?? {}));
+  const claude = join(bin, 'claude');
   const wrapper = `#!/bin/sh\nFAKE_CLAUDE_STATE=${q(state)} exec ${q(process.execPath)} ${q(SCRIPT)} "$@"\n`;
   const install = () => {
     writeFileSync(claude, wrapper);
@@ -175,74 +208,88 @@ export function installFakeClaude(input: { bin: string; state: string; config?: 
   };
   install();
   // Open in Terminal: what it would have run, recorded; nothing opens.
-  writeFileSync(join(bin, "osascript"), `#!/bin/sh\nfor a in "$@"; do printf '%s\\037' "$a"; done >> ${q(join(state, "osascript.log"))}\nprintf '\\n' >> ${q(join(state, "osascript.log"))}\n`, { mode: 0o755 });
+  writeFileSync(
+    join(bin, 'osascript'),
+    `#!/bin/sh\nfor a in "$@"; do printf '%s\\037' "$a"; done >> ${q(join(state, 'osascript.log'))}\nprintf '\\n' >> ${q(join(state, 'osascript.log'))}\n`,
+    { mode: 0o755 },
+  );
   // `$SHELL -ilc <command>`: run the command with one more CLAUDE_* value and the fakes on PATH, as a person's
   // .zshrc would export them (the Inbox starts it from a minimal env). Each run is counted.
-  const shell = join(bin, "login-shell");
+  const shell = join(bin, 'login-shell');
   writeFileSync(
     shell,
-    `#!/bin/sh\necho run >> ${q(join(state, "logins.log"))}\n[ -f ${q(join(state, "login-exports.sh"))} ] && . ${q(join(state, "login-exports.sh"))}\n${FAKE_LOGIN_CLAUDE_VALUE.name}=${q(FAKE_LOGIN_CLAUDE_VALUE.value)}\nexport ${FAKE_LOGIN_CLAUDE_VALUE.name}\nPATH=${q(bin)}:"$PATH"\nexport PATH\nexec /bin/sh -c "$2"\n`,
+    `#!/bin/sh\necho run >> ${q(join(state, 'logins.log'))}\n[ -f ${q(join(state, 'login-exports.sh'))} ] && . ${q(join(state, 'login-exports.sh'))}\n${FAKE_LOGIN_CLAUDE_VALUE.name}=${q(FAKE_LOGIN_CLAUDE_VALUE.value)}\nexport ${FAKE_LOGIN_CLAUDE_VALUE.name}\nPATH=${q(bin)}:"$PATH"\nexport PATH\nexec /bin/sh -c "$2"\n`,
     { mode: 0o755 },
   );
 
   const lines = <T>(file: string): T[] =>
     existsSync(file)
-      ? readFileSync(file, "utf8")
-          .split("\n")
+      ? readFileSync(file, 'utf8')
+          .split('\n')
           // A line is whole only once its newline is written: the last piece is "" or a line still being appended.
           .slice(0, -1)
           .filter(Boolean)
           .map((line) => JSON.parse(line) as T)
       : [];
-  const readConfig = (): FakeClaudeConfig => JSON.parse(readFileSync(join(state, "config.json"), "utf8")) as FakeClaudeConfig;
+  const readConfig = (): FakeClaudeConfig =>
+    JSON.parse(readFileSync(join(state, 'config.json'), 'utf8')) as FakeClaudeConfig;
 
   return {
     state,
     shell,
     configure(patch) {
-      writeFileSync(join(state, "config.json"), JSON.stringify({ ...readConfig(), ...patch }));
+      writeFileSync(join(state, 'config.json'), JSON.stringify({ ...readConfig(), ...patch }));
       // A new version is a new program on disk (the Inbox keeps a --version answer per file), as an update would be.
       if (patch.version !== undefined) {
         rmSync(claude, { force: true });
         install();
       }
     },
-    calls: () => lines<FakeClaudeCall>(join(state, "calls.jsonl")),
-    starts: () => lines<FakeClaudeCall>(join(state, "calls.jsonl")).filter((c) => c.argv.includes("--bg")),
+    calls: () => lines<FakeClaudeCall>(join(state, 'calls.jsonl')),
+    starts: () =>
+      lines<FakeClaudeCall>(join(state, 'calls.jsonl')).filter((c) => c.argv.includes('--bg')),
     agents() {
-      const dir = join(state, "agents");
+      const dir = join(state, 'agents');
       if (!existsSync(dir)) return [];
-      return spawnSync("/bin/ls", [dir], { encoding: "utf8" })
-        .stdout.split("\n")
-        .filter((n) => n.endsWith(".json"))
-        .map((n) => JSON.parse(readFileSync(join(dir, n), "utf8")) as FakeClaudeAgent);
+      return spawnSync('/bin/ls', [dir], { encoding: 'utf8' })
+        .stdout.split('\n')
+        .filter((n) => n.endsWith('.json'))
+        .map((n) => JSON.parse(readFileSync(join(dir, n), 'utf8')) as FakeClaudeAgent);
     },
     osascript() {
-      const file = join(state, "osascript.log");
+      const file = join(state, 'osascript.log');
       if (!existsSync(file)) return [];
       // Only finished runs: the fake writes each argument on its own and the newline last, so a read while it is
       // still writing must not take a run cut short (its last element would be a stray "-e").
-      return readFileSync(file, "utf8")
-        .split("\n")
+      return readFileSync(file, 'utf8')
+        .split('\n')
         .slice(0, -1)
         .filter(Boolean)
-        .map((line) => line.split("\u001f").filter((part, i, all) => i < all.length - 1 || part !== ""));
+        .map((line) =>
+          line.split('\u001f').filter((part, i, all) => i < all.length - 1 || part !== ''),
+        );
     },
     logins() {
-      const file = join(state, "logins.log");
-      return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).length : 0;
+      const file = join(state, 'logins.log');
+      return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).length : 0;
     },
     setLoginExports(vars) {
-      const file = join(state, "login-exports.sh");
+      const file = join(state, 'login-exports.sh');
       if (!vars) rmSync(file, { force: true });
-      else writeFileSync(file, Object.entries(vars).map(([name, value]) => `${name}=${q(value)}\nexport ${name}\n`).join(""));
+      else
+        writeFileSync(
+          file,
+          Object.entries(vars)
+            .map(([name, value]) => `${name}=${q(value)}\nexport ${name}\n`)
+            .join(''),
+        );
     },
-    permissions: () => lines<FakePermissionResult>(join(state, "permissions.jsonl")),
-    hooks: () => lines<ReturnType<FakeClaude["hooks"]>[number]>(join(state, "hooks.jsonl")),
-    wakes: () => lines<ReturnType<FakeClaude["wakes"]>[number]>(join(state, "wakes.jsonl")),
+    permissions: () => lines<FakePermissionResult>(join(state, 'permissions.jsonl')),
+    hooks: () => lines<ReturnType<FakeClaude['hooks']>[number]>(join(state, 'hooks.jsonl')),
+    wakes: () => lines<ReturnType<FakeClaude['wakes']>[number]>(join(state, 'wakes.jsonl')),
     delivered() {
-      const file = join(state, "delivered.log");
-      return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
+      const file = join(state, 'delivered.log');
+      return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
     },
     setInstalled(on) {
       if (on) install();
@@ -252,15 +299,27 @@ export function installFakeClaude(input: { bin: string; state: string; config?: 
       let stopped = 0;
       const pidsOf = (name: string) => {
         const file = join(state, name);
-        return existsSync(file) ? [...new Set(readFileSync(file, "utf8").split("\n").filter(Boolean).map(Number))] : [];
+        return existsSync(file)
+          ? [...new Set(readFileSync(file, 'utf8').split('\n').filter(Boolean).map(Number))]
+          : [];
       };
-      const candidates = [...pidsOf("pids.log").map((pid) => ({ pid, hook: false })), ...pidsOf("hookpids.log").map((pid) => ({ pid, hook: true }))];
+      const candidates = [
+        ...pidsOf('pids.log').map((pid) => ({ pid, hook: false })),
+        ...pidsOf('hookpids.log').map((pid) => ({ pid, hook: true })),
+      ];
       for (const { pid, hook } of candidates) {
-        const command = spawnSync("/bin/ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
+        const command = spawnSync('/bin/ps', ['-o', 'command=', '-p', String(pid)], {
+          encoding: 'utf8',
+        }).stdout.trim();
         // Only a process that is still this fake's session, or a permission hook it ran (never a reused pid).
-        if (hook ? !command.includes("permission-hook") : !command.includes(SCRIPT) || !command.includes("__session")) continue;
+        if (
+          hook
+            ? !command.includes('permission-hook')
+            : !command.includes(SCRIPT) || !command.includes('__session')
+        )
+          continue;
         try {
-          process.kill(pid, "SIGTERM");
+          process.kill(pid, 'SIGTERM');
           stopped++;
         } catch {
           // Gone between the check and the signal.

@@ -8,34 +8,39 @@ const root = resolve(import.meta.dir, '..');
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
 
 describe('review entry assets', () => {
-  test.each(['apps/portal/index.html', 'apps/hook/index.html', 'apps/review/index.html', 'apps/inbox/index.html', 'apps/inbox/surface.html'])(
-    '%s has no externally hosted startup scripts or styles',
-    (path) => {
-      expect(read(path)).not.toMatch(
-        /<(?:script|link)\b[^>]*(?:src|href)=["']https?:\/\//i,
-      );
-    },
-  );
+  test.each([
+    'apps/portal/index.html',
+    'apps/hook/index.html',
+    'apps/review/index.html',
+    'apps/inbox/index.html',
+    'apps/inbox/surface.html',
+  ])('%s has no externally hosted startup scripts or styles', (path) => {
+    expect(read(path)).not.toMatch(/<(?:script|link)\b[^>]*(?:src|href)=["']https?:\/\//i);
+  });
 
   // The portal mounts the same @plannotator/editor App as the hook, so it needs
   // the identical shell: without it the mobile layout's safe-area tokens are
   // inert and the document scrolls behind the app's own scroll ownership.
-  test.each(['apps/hook/index.html', 'apps/review/index.html', 'apps/portal/index.html', 'apps/inbox/index.html'])(
-    '%s leaves scrolling to the visible-viewport application shell',
-    (path) => {
-      const html = read(path);
-      expect(html).toContain('viewport-fit=cover');
-      expect(html).toContain('<body class="overflow-hidden overscroll-none antialiased">');
-      expect(html).toContain('<div id="root" class="h-full overflow-hidden"></div>');
-      expect(html).not.toContain('min-h-screen');
-    },
-  );
+  test.each([
+    'apps/hook/index.html',
+    'apps/review/index.html',
+    'apps/portal/index.html',
+    'apps/inbox/index.html',
+  ])('%s leaves scrolling to the visible-viewport application shell', (path) => {
+    const html = read(path);
+    expect(html).toContain('viewport-fit=cover');
+    expect(html).toContain('<body class="overflow-hidden overscroll-none antialiased">');
+    expect(html).toContain('<div id="root" class="h-full overflow-hidden"></div>');
+    expect(html).not.toContain('min-h-screen');
+  });
 
   test('the plan surface extends its active canvas behind mobile browser controls', () => {
     const editor = read('packages/editor/App.tsx');
     const theme = read('packages/ui/theme.css');
 
-    expect(editor).toContain("const browserCanvas = isHtmlSurface || gridEnabled ? 'background' : 'card';");
+    expect(editor).toContain(
+      "const browserCanvas = isHtmlSurface || gridEnabled ? 'background' : 'card';",
+    );
     expect(editor).toContain('data-pn-browser-canvas={browserCanvas}');
     expect(editor).toContain("data-pn-document-scroll={usesDocumentScroll ? 'true' : undefined}");
     expect(editor).toContain('sticky={!usesDocumentScroll}');
@@ -105,13 +110,19 @@ describe('review entry assets', () => {
   // proof; this names the culprit. The engine's own sources live in
   // apps/review/diagram-engine and are reached only by its build script.
   test('the review app imports no diagram engine, not even lazily', () => {
-    const diagramModule = /(?:from\s+|import\s*\(?\s*)['"](?:[^'"]*(?:components\/(?:MermaidBlock|GraphvizBlock|DiagramBlock|Viewer)|components\/diagram\/[^'"]*|utils\/(?:mermaid|graphviz|diagram-render)[^'"\/]*)|mermaid|@viz-js\/viz)['"]/;
-    const engineSources = /(?:from\s+|import\s*\(?\s*)['"][^'"]*diagram-engine\/(?:engine|runtime-[a-z]+)(?:\.tsx?)?['"]/;
+    const diagramModule =
+      /(?:from\s+|import\s*\(?\s*)['"](?:[^'"]*(?:components\/(?:MermaidBlock|GraphvizBlock|DiagramBlock|Viewer)|components\/diagram\/[^'"]*|utils\/(?:mermaid|graphviz|diagram-render)[^'"\/]*)|mermaid|@viz-js\/viz)['"]/;
+    const engineSources =
+      /(?:from\s+|import\s*\(?\s*)['"][^'"]*diagram-engine\/(?:engine|runtime-[a-z]+)(?:\.tsx?)?['"]/;
     const walk = (dir: string): string[] =>
       readdirSync(resolve(root, dir), { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory()
-          ? entry.name === 'node_modules' || entry.name === 'dist' ? [] : walk(`${dir}/${entry.name}`)
-          : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : [],
+          ? entry.name === 'node_modules' || entry.name === 'dist'
+            ? []
+            : walk(`${dir}/${entry.name}`)
+          : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+            ? [`${dir}/${entry.name}`]
+            : [],
       );
     const pageSources = ['packages/review-editor', 'packages/guide-viewer', 'apps/review']
       .flatMap(walk)
@@ -121,23 +132,32 @@ describe('review entry assets', () => {
     // The page reaches the engine only by URL, from the one loader, and only
     // a diagram fence asks it to load (so a review without diagrams never
     // requests it).
-    const urlImports = pageSources.filter((path) => /\bimport\(\s*\/\*\s*@vite-ignore\s*\*\/\s*url\s*\)/.test(read(path)));
+    const urlImports = pageSources.filter((path) =>
+      /\bimport\(\s*\/\*\s*@vite-ignore\s*\*\/\s*url\s*\)/.test(read(path)),
+    );
     expect(urlImports).toEqual(['packages/review-editor/utils/diagramEngine.ts']);
-    const loaders = pageSources.filter((path) => path !== 'packages/review-editor/utils/diagramEngine.ts' && /\bloadDiagramEngine\b/.test(read(path)));
+    const loaders = pageSources.filter(
+      (path) =>
+        path !== 'packages/review-editor/utils/diagramEngine.ts' &&
+        /\bloadDiagramEngine\b/.test(read(path)),
+    );
     expect(loaders).toEqual(['packages/review-editor/components/ReviewDiagramFence.tsx']);
     // The engine build rewrites the renderer slots' runtime imports to the
     // served URLs and fails unless it finds exactly one each.
     const build = read('apps/review/diagram-engine/build.ts');
     expect(build).toContain("path.join(uiRoot, 'utils/mermaid.ts')");
     expect(build).toContain("path.join(uiRoot, 'utils/graphviz.ts')");
-    expect(read('apps/review/package.json')).toContain('"build": "vite build && bun diagram-engine/build.ts && sem-jiff-copy-wasm dist/sem-diff"');
+    expect(read('apps/review/package.json')).toContain(
+      '"build": "vite build && bun diagram-engine/build.ts && sem-jiff-copy-wasm dist/sem-diff"',
+    );
   });
 
   // The other half of the optimization: the renderers must stay OFF the
   // static import graph of the components, otherwise a host's bundler puts
   // them back into every document read and the slots become decoration.
   test('renderer runtimes are not statically imported by the components', () => {
-    const staticImport = (spec: string) => new RegExp(`^import\\s+(?!type\\b)[^;]*from\\s+['"]${spec}['"]`, 'm');
+    const staticImport = (spec: string) =>
+      new RegExp(`^import\\s+(?!type\\b)[^;]*from\\s+['"]${spec}['"]`, 'm');
     expect(read('packages/ui/components/blocks/MathBlock.tsx')).not.toMatch(staticImport('katex'));
     expect(read('packages/ui/components/InlineMarkdown.tsx')).not.toMatch(staticImport('katex'));
     expect(read('packages/ui/utils/math.ts')).not.toMatch(staticImport('katex'));
@@ -154,19 +174,34 @@ describe('review entry assets', () => {
     // the slot; if it ever named katex itself, a host's redirect would
     // re-create the chunk it removes.
     expect(read('packages/ui/utils/mermaid-math-slot.ts')).not.toMatch(staticImport('katex'));
-    expect(read('packages/ui/utils/mermaid-math-slot.ts')).not.toMatch(/[^`'"]import\(['"]katex['"]\)/);
+    expect(read('packages/ui/utils/mermaid-math-slot.ts')).not.toMatch(
+      /[^`'"]import\(['"]katex['"]\)/,
+    );
     expect(read('packages/ui/components/MermaidBlock.tsx')).not.toMatch(staticImport('mermaid'));
     expect(read('packages/ui/utils/mermaid.ts')).not.toMatch(staticImport('mermaid'));
     expect(read('packages/ui/utils/mermaid.ts')).toContain("import('mermaid')");
-    expect(read('packages/ui/components/GraphvizBlock.tsx')).not.toMatch(staticImport('@viz-js/viz'));
-    expect(read('packages/ui/components/DiagramBlock.tsx')).not.toMatch(staticImport('@viz-js/viz'));
+    expect(read('packages/ui/components/GraphvizBlock.tsx')).not.toMatch(
+      staticImport('@viz-js/viz'),
+    );
+    expect(read('packages/ui/components/DiagramBlock.tsx')).not.toMatch(
+      staticImport('@viz-js/viz'),
+    );
     expect(read('packages/ui/utils/diagram-render.ts')).not.toMatch(staticImport('@viz-js/viz'));
     expect(read('packages/ui/utils/graphviz.ts')).not.toMatch(staticImport('@viz-js/viz'));
     expect(read('packages/ui/utils/graphviz.ts')).toContain("import('@viz-js/viz')");
-    expect(read('packages/ui/utils/generateIdentity.ts')).not.toMatch(staticImport('unique-username-generator'));
+    expect(read('packages/ui/utils/generateIdentity.ts')).not.toMatch(
+      staticImport('unique-username-generator'),
+    );
     // Pele (the second Mermaid engine) arrives only through
     // `pele/lazy`, whose core and diagram types are chunks of their own.
-    for (const path of ['packages/ui/utils/pele.ts', 'packages/ui/utils/diagram-render.ts', 'packages/ui/utils/diagram-engine.ts', 'packages/ui/utils/peleTheme.ts', 'packages/ui/components/DiagramBlock.tsx', 'packages/ui/components/MermaidBlock.tsx']) {
+    for (const path of [
+      'packages/ui/utils/pele.ts',
+      'packages/ui/utils/diagram-render.ts',
+      'packages/ui/utils/diagram-engine.ts',
+      'packages/ui/utils/peleTheme.ts',
+      'packages/ui/components/DiagramBlock.tsx',
+      'packages/ui/components/MermaidBlock.tsx',
+    ]) {
       expect(read(path)).not.toMatch(/^import\s+(?!type\b)[^;]*from\s+['"]pele(?:\/[^'"]*)?['"]/m);
     }
     expect(read('packages/ui/utils/pele.ts')).toContain("import('pele/lazy')");
@@ -178,15 +213,27 @@ describe('review entry assets', () => {
   // component) would be ungated and could pack a second copy, so only that
   // one file may name it outside tests.
   test("only utils/pele.ts names Pele's library, and only behind its build gate", () => {
-    const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', 'packages', 'apps', 'build'], { cwd: root }).stdout.toString().split('\0');
-    const sources = listed.filter((file) => /\.(?:[cm]?[jt]sx?)$/.test(file) && !/(?:^|\/)(?:test-setup|tests?)\/|\.test\.[jt]sx?$/.test(file));
+    const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', 'packages', 'apps', 'build'], {
+      cwd: root,
+    })
+      .stdout.toString()
+      .split('\0');
+    const sources = listed.filter(
+      (file) =>
+        /\.(?:[cm]?[jt]sx?)$/.test(file) &&
+        !/(?:^|\/)(?:test-setup|tests?)\/|\.test\.[jt]sx?$/.test(file),
+    );
     expect(sources.length).toBeGreaterThan(100);
     const naming = sources.filter((file) => {
       const text = existsSync(resolve(root, file)) ? read(file) : '';
-      return /\bimport\(\s*['"]pele(?:\/[^'"]*)?['"]|^\s*(?:import|export)\s+(?!type\b)[^;]*from\s+['"]pele(?:\/[^'"]*)?['"]/m.test(text);
+      return /\bimport\(\s*['"]pele(?:\/[^'"]*)?['"]|^\s*(?:import|export)\s+(?!type\b)[^;]*from\s+['"]pele(?:\/[^'"]*)?['"]/m.test(
+        text,
+      );
     });
     expect(naming).toEqual(['packages/ui/utils/pele.ts']);
-    expect(read('packages/ui/utils/pele.ts')).toMatch(/PELE_IN_BUILD\s*\?\s*import\('pele\/lazy'\)/);
+    expect(read('packages/ui/utils/pele.ts')).toMatch(
+      /PELE_IN_BUILD\s*\?\s*import\('pele\/lazy'\)/,
+    );
   });
 
   // The Inbox window's guided review (PLAN step 5) reaches the guide chain and
@@ -205,36 +252,70 @@ describe('review entry assets', () => {
     const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1] ?? '';
     expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("connect-src 'none'");
-    expect(csp.replaceAll(' https://appassets.androidplatform.net;', ';').replaceAll(' https://appassets.androidplatform.net ', ' ')).not.toMatch(/https?:|wss?:|\*/);
+    expect(
+      csp
+        .replaceAll(' https://appassets.androidplatform.net;', ';')
+        .replaceAll(' https://appassets.androidplatform.net ', ' '),
+    ).not.toMatch(/https?:|wss?:|\*/);
     // Wherever iOS's asset scheme is allowed, Android's asset origin is too, and nowhere else.
     for (const directive of csp.split(';').map((d) => d.trim())) {
-      expect(directive.includes('https://appassets.androidplatform.net')).toBe(directive.includes('plannotator-asset:'));
+      expect(directive.includes('https://appassets.androidplatform.net')).toBe(
+        directive.includes('plannotator-asset:'),
+      );
     }
   });
 
   test('the Inbox window mounts the guide viewer only through its dynamic import', () => {
-    const heavy = /^import\s+(?!type\b)[^;]*from\s+['"](?:@plannotator\/guide-viewer|@plannotator\/review-editor|#guide-reader)[^'"]*['"]/m;
+    const heavy =
+      /^import\s+(?!type\b)[^;]*from\s+['"](?:@plannotator\/guide-viewer|@plannotator\/review-editor|#guide-reader)[^'"]*['"]/m;
     const walk = (dir: string): string[] =>
       readdirSync(resolve(root, dir), { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory()
-          ? entry.name === 'node_modules' ? [] : walk(`${dir}/${entry.name}`)
-          : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : [],
+          ? entry.name === 'node_modules'
+            ? []
+            : walk(`${dir}/${entry.name}`)
+          : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+            ? [`${dir}/${entry.name}`]
+            : [],
       );
     // The Post to GitHub/GitLab dialog of a pull request's review (the review app's own) is a lazy module too: `#platform-post`. The PR page's
     // All files (the review app's tree and file view) rides the reader's chunk, re-exported by GuideReader.tsx. So do
     // the rendered Markdown files (renderedFiles.tsx), which only GuideReader.tsx imports, and the review app's keys on
     // a review (ReviewKeys.tsx, with reviewWalk.ts), and Power Up's hook and mark (usePowerUp.ts, PowerUpMark.tsx).
-    const readers = ['packages/inbox/guide/GuideReader.tsx', 'packages/inbox/guide/SurfaceGuideReader.tsx','packages/inbox/guide/PlatformPost.tsx', 'packages/inbox/guide/PullRepoParts.tsx', 'packages/inbox/guide/PullChangesTree.tsx', 'packages/inbox/guide/useSemDiffClient.ts', 'packages/inbox/guide/renderedFiles.tsx', 'packages/inbox/guide/ReviewKeys.tsx', 'packages/inbox/guide/reviewWalk.ts', 'packages/inbox/guide/usePowerUp.ts', 'packages/inbox/guide/PowerUpMark.tsx'];
-    const eager = walk('packages/inbox').filter((path) => !readers.includes(path) && heavy.test(read(path)));
+    const readers = [
+      'packages/inbox/guide/GuideReader.tsx',
+      'packages/inbox/guide/SurfaceGuideReader.tsx',
+      'packages/inbox/guide/PlatformPost.tsx',
+      'packages/inbox/guide/PullRepoParts.tsx',
+      'packages/inbox/guide/PullChangesTree.tsx',
+      'packages/inbox/guide/useSemDiffClient.ts',
+      'packages/inbox/guide/renderedFiles.tsx',
+      'packages/inbox/guide/ReviewKeys.tsx',
+      'packages/inbox/guide/reviewWalk.ts',
+      'packages/inbox/guide/usePowerUp.ts',
+      'packages/inbox/guide/PowerUpMark.tsx',
+    ];
+    const eager = walk('packages/inbox').filter(
+      (path) => !readers.includes(path) && heavy.test(read(path)),
+    );
     expect(eager).toEqual([]);
     // The window's parts (lazyParts.tsx): fetched in idle time, each through its dynamic import only.
-    expect(read('packages/inbox/lazyParts.tsx')).toContain("lazyPart(() => import('#guide-reader'))");
+    expect(read('packages/inbox/lazyParts.tsx')).toContain(
+      "lazyPart(() => import('#guide-reader'))",
+    );
     // The surface's reader (one section per screen) and its diagram engine wait the same way.
-    expect(read('packages/inbox/surface/SurfaceGuide.tsx')).toContain("lazy(() => import('#surface-guide-reader'))");
-    expect(read('packages/inbox/surface/SurfaceDocument.tsx')).toContain("lazy(() => import('./SurfaceDiagram'))");
+    expect(read('packages/inbox/surface/SurfaceGuide.tsx')).toContain(
+      "lazy(() => import('#surface-guide-reader'))",
+    );
+    expect(read('packages/inbox/surface/SurfaceDocument.tsx')).toContain(
+      "lazy(() => import('./SurfaceDiagram'))",
+    );
     // The posting dialog waits for the review's ending, and nothing else imports it.
-    expect(read('packages/inbox/lazyParts.tsx')).toContain("lazyPart(() => import('#platform-post'))");
-    const post = /^import\s+(?!type\b)[^;]*from\s+['"](?:#platform-post|[^'"]*guide\/PlatformPost(?:\.tsx)?)['"]/m;
+    expect(read('packages/inbox/lazyParts.tsx')).toContain(
+      "lazyPart(() => import('#platform-post'))",
+    );
+    const post =
+      /^import\s+(?!type\b)[^;]*from\s+['"](?:#platform-post|[^'"]*guide\/PlatformPost(?:\.tsx)?)['"]/m;
     expect(walk('packages/inbox').filter((path) => post.test(read(path)))).toEqual([]);
   });
 
@@ -244,34 +325,57 @@ describe('review entry assets', () => {
   // import of `#search-palette`. A type-only import is erased; any other
   // import of the palette module would put it back on the first paint.
   test('the Inbox window mounts the search palette only through its dynamic import', () => {
-    const palette = /^import\s+(?!type\b)[^;]*from\s+['"](?:#search-palette|[^'"]*search\/SearchPalette(?:\.tsx)?)['"]/m;
+    const palette =
+      /^import\s+(?!type\b)[^;]*from\s+['"](?:#search-palette|[^'"]*search\/SearchPalette(?:\.tsx)?)['"]/m;
     const walk = (dir: string): string[] =>
       readdirSync(resolve(root, dir), { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory()
-          ? entry.name === 'node_modules' ? [] : walk(`${dir}/${entry.name}`)
-          : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : [],
+          ? entry.name === 'node_modules'
+            ? []
+            : walk(`${dir}/${entry.name}`)
+          : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+            ? [`${dir}/${entry.name}`]
+            : [],
       );
-    const eager = [...walk('packages/inbox'), ...walk('apps/inbox')].filter((path) => palette.test(read(path)));
+    const eager = [...walk('packages/inbox'), ...walk('apps/inbox')].filter((path) =>
+      palette.test(read(path)),
+    );
     expect(eager).toEqual([]);
-    expect(read('packages/inbox/lazyParts.tsx')).toContain("lazyPart(() => import('#search-palette'))");
-    expect(read('packages/inbox/package.json')).toContain('"#search-palette": "./search/SearchPalette.tsx"');
+    expect(read('packages/inbox/lazyParts.tsx')).toContain(
+      "lazyPart(() => import('#search-palette'))",
+    );
+    expect(read('packages/inbox/package.json')).toContain(
+      '"#search-palette": "./search/SearchPalette.tsx"',
+    );
   });
 
   // Settings → Reviews (packages/inbox/reviewSettings/) is code review's own page, hosted through its seams. It
   // reaches the window only through lazyParts.tsx's dynamic import of `#reviews-settings`, so neither it nor the shared
   // page it draws rides the window's first chunk. A type-only import is erased.
   test('the Inbox window mounts Settings → Reviews only through its dynamic import', () => {
-    const page = /^import\s+(?!type\b)[^;]*from\s+['"](?:#reviews-settings|[^'"]*reviewSettings\/ReviewsSettings(?:\.tsx)?|@plannotator\/ui\/components\/settings\/ReviewSettingsPage(?:\.tsx)?)['"]/m;
+    const page =
+      /^import\s+(?!type\b)[^;]*from\s+['"](?:#reviews-settings|[^'"]*reviewSettings\/ReviewsSettings(?:\.tsx)?|@plannotator\/ui\/components\/settings\/ReviewSettingsPage(?:\.tsx)?)['"]/m;
     const walk = (dir: string): string[] =>
       readdirSync(resolve(root, dir), { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory()
-          ? entry.name === 'node_modules' ? [] : walk(`${dir}/${entry.name}`)
-          : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : [],
+          ? entry.name === 'node_modules'
+            ? []
+            : walk(`${dir}/${entry.name}`)
+          : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+            ? [`${dir}/${entry.name}`]
+            : [],
       );
-    const eager = [...walk('packages/inbox'), ...walk('apps/inbox')].filter((path) => path !== 'packages/inbox/reviewSettings/ReviewsSettings.tsx' && page.test(read(path)));
+    const eager = [...walk('packages/inbox'), ...walk('apps/inbox')].filter(
+      (path) =>
+        path !== 'packages/inbox/reviewSettings/ReviewsSettings.tsx' && page.test(read(path)),
+    );
     expect(eager).toEqual([]);
-    expect(read('packages/inbox/lazyParts.tsx')).toContain("lazyPart(() => import('#reviews-settings'))");
-    expect(read('packages/inbox/package.json')).toContain('"#reviews-settings": "./reviewSettings/ReviewsSettings.tsx"');
+    expect(read('packages/inbox/lazyParts.tsx')).toContain(
+      "lazyPart(() => import('#reviews-settings'))",
+    );
+    expect(read('packages/inbox/package.json')).toContain(
+      '"#reviews-settings": "./reviewSettings/ReviewsSettings.tsx"',
+    );
   });
 
   // Built-artifact check: a lost eager import would still type-check and pass
@@ -312,17 +416,34 @@ describe('review entry assets', () => {
   const MERMAID_RUNTIME_MARKER = 'registerExternalDiagrams';
   const REGISTRATION_MARKERS = ['plannotator-math-eager', 'uniqueUsernameGenerator'];
   const markerExpectations: Array<[bundle: string, present: string[], absent: string[]]> = [
-    ['apps/hook/dist/index.html', [...REGISTRATION_MARKERS, 'katex-display', MERMAID_RUNTIME_MARKER, 'viz_set_y_invert', '__plannotatorLiveConfig'], ['plannotator-mermaid-eager']],
-    ['apps/review/dist/index.html', [...REGISTRATION_MARKERS, 'katex-display', '__plannotatorLiveConfig'], ['plannotator-mermaid-eager', 'flowchart-v2', 'viz_set_y_invert']],
+    [
+      'apps/hook/dist/index.html',
+      [
+        ...REGISTRATION_MARKERS,
+        'katex-display',
+        MERMAID_RUNTIME_MARKER,
+        'viz_set_y_invert',
+        '__plannotatorLiveConfig',
+      ],
+      ['plannotator-mermaid-eager'],
+    ],
+    [
+      'apps/review/dist/index.html',
+      [...REGISTRATION_MARKERS, 'katex-display', '__plannotatorLiveConfig'],
+      ['plannotator-mermaid-eager', 'flowchart-v2', 'viz_set_y_invert'],
+    ],
   ];
   for (const [path, present, absent] of markerExpectations) {
-    test.skipIf(!existsSync(resolve(root, path)))(`${path} carries the eager registration and renderer markers`, () => {
-      const html = readFileSync(resolve(root, path), 'utf8');
-      // Asserted per marker on a boolean so a failure never prints the 20MB bundle.
-      const missing = present.filter((marker) => !html.includes(marker));
-      const unexpected = absent.filter((marker) => html.includes(marker));
-      expect({ path, missing, unexpected }).toEqual({ path, missing: [], unexpected: [] });
-    });
+    test.skipIf(!existsSync(resolve(root, path)))(
+      `${path} carries the eager registration and renderer markers`,
+      () => {
+        const html = readFileSync(resolve(root, path), 'utf8');
+        // Asserted per marker on a boolean so a failure never prints the 20MB bundle.
+        const missing = present.filter((marker) => !html.includes(marker));
+        const unexpected = absent.filter((marker) => html.includes(marker));
+        expect({ path, missing, unexpected }).toEqual({ path, missing: [], unexpected: [] });
+      },
+    );
   }
 
   // The engine files the review server serves, built beside the page by
@@ -334,34 +455,39 @@ describe('review entry assets', () => {
   // would find Mermaid if Mermaid were bundled into the engine.
   const ENGINE_DIRS = ['apps/review/dist/diagram-engine', 'apps/hook/dist/diagram-engine'];
   for (const dir of ENGINE_DIRS) {
-    test.skipIf(!existsSync(resolve(root, dir)))(`${dir} holds the engine and both runtimes, apart`, () => {
-      const file = (name: string) => readFileSync(resolve(root, dir, `${name}.js`), 'utf8');
-      const engine = file('engine');
-      const mermaid = file('mermaid');
-      const graphviz = file('graphviz');
-      const facts = {
-        dir,
-        engineHasMermaid: engine.includes(MERMAID_RUNTIME_MARKER),
-        engineHasGraphviz: engine.includes('viz_set_y_invert'),
-        engineReadsHost: engine.includes('__plannotatorDiagramEngineHost'),
-        // Every import the engine names (statements and literal dynamic
-        // imports); the runtimes are imported by URL from the host, never by name.
-        engineImports: new Bun.Transpiler({ loader: 'js' }).scanImports(engine).map((entry) => entry.path),
-        mermaidRuntime: mermaid.includes(MERMAID_RUNTIME_MARKER),
-        graphvizRuntime: graphviz.includes('viz_set_y_invert'),
-        mermaidCarriesKatex: mermaid.includes('katex-display'),
-      };
-      expect(facts).toEqual({
-        dir,
-        engineHasMermaid: false,
-        engineHasGraphviz: false,
-        engineReadsHost: true,
-        engineImports: [],
-        mermaidRuntime: true,
-        graphvizRuntime: true,
-        mermaidCarriesKatex: false,
-      });
-    });
+    test.skipIf(!existsSync(resolve(root, dir)))(
+      `${dir} holds the engine and both runtimes, apart`,
+      () => {
+        const file = (name: string) => readFileSync(resolve(root, dir, `${name}.js`), 'utf8');
+        const engine = file('engine');
+        const mermaid = file('mermaid');
+        const graphviz = file('graphviz');
+        const facts = {
+          dir,
+          engineHasMermaid: engine.includes(MERMAID_RUNTIME_MARKER),
+          engineHasGraphviz: engine.includes('viz_set_y_invert'),
+          engineReadsHost: engine.includes('__plannotatorDiagramEngineHost'),
+          // Every import the engine names (statements and literal dynamic
+          // imports); the runtimes are imported by URL from the host, never by name.
+          engineImports: new Bun.Transpiler({ loader: 'js' })
+            .scanImports(engine)
+            .map((entry) => entry.path),
+          mermaidRuntime: mermaid.includes(MERMAID_RUNTIME_MARKER),
+          graphvizRuntime: graphviz.includes('viz_set_y_invert'),
+          mermaidCarriesKatex: mermaid.includes('katex-display'),
+        };
+        expect(facts).toEqual({
+          dir,
+          engineHasMermaid: false,
+          engineHasGraphviz: false,
+          engineReadsHost: true,
+          engineImports: [],
+          mermaidRuntime: true,
+          graphvizRuntime: true,
+          mermaidCarriesKatex: false,
+        });
+      },
+    );
   }
 
   // The HTML viewer bridge stays INLINE in Plannotator's bundles: the
@@ -372,11 +498,14 @@ describe('review entry assets', () => {
   // marker is the bridge's test-introspection global, which appears once in
   // the literal and nowhere else in either app.
   for (const path of ['apps/hook/dist/index.html', 'apps/review/dist/index.html']) {
-    test.skipIf(!existsSync(resolve(root, path)))(`${path} inlines the HTML viewer bridge exactly once`, () => {
-      const html = readFileSync(resolve(root, path), 'utf8');
-      const literalCount = html.split('__plannotatorBridgeInternals').length - 1;
-      expect({ path, literalCount }).toEqual({ path, literalCount: 1 });
-    });
+    test.skipIf(!existsSync(resolve(root, path)))(
+      `${path} inlines the HTML viewer bridge exactly once`,
+      () => {
+        const html = readFileSync(resolve(root, path), 'utf8');
+        const literalCount = html.split('__plannotatorBridgeInternals').length - 1;
+        expect({ path, literalCount }).toEqual({ path, literalCount: 1 });
+      },
+    );
   }
 
   test('nothing depends on highlight.js any more', () => {
@@ -416,7 +545,12 @@ describe('review entry assets', () => {
   // dist/ is gitignored, so this skips cleanly on an unbuilt checkout. The CI
   // job that builds the bundles runs this file right after the build so the
   // assertion is not silently optional there.
-  const bundles = ['apps/review/dist/index.html', 'apps/hook/dist/index.html', 'apps/hook/dist/inbox.html', 'apps/hook/dist/surface.html'];
+  const bundles = [
+    'apps/review/dist/index.html',
+    'apps/hook/dist/index.html',
+    'apps/hook/dist/inbox.html',
+    'apps/hook/dist/surface.html',
+  ];
   for (const path of bundles) {
     test.skipIf(!existsSync(resolve(root, path)))(`${path} ships no inlined WebAssembly`, () => {
       // Asserted on a boolean, not the string: these bundles are ~20MB and a
@@ -435,42 +569,61 @@ describe('review entry assets', () => {
   // tailnet or tunnel, so this reads the ARTIFACT.
   const forkBundles = { 'apps/hook/dist/inbox.html': true, 'apps/hook/dist/surface.html': false };
   for (const [path, fork] of Object.entries(forkBundles)) {
-    test.skipIf(!existsSync(resolve(root, path)))(`${path} draws diffs with ${fork ? 'the vendored fork' : 'the stock'} @pierre/diffs`, () => {
-      const onFork = readFileSync(resolve(root, path), 'utf8').includes('data-connector-level');
-      expect({ path, onFork }).toEqual({ path, onFork: fork });
-    });
+    test.skipIf(!existsSync(resolve(root, path)))(
+      `${path} draws diffs with ${fork ? 'the vendored fork' : 'the stock'} @pierre/diffs`,
+      () => {
+        const onFork = readFileSync(resolve(root, path), 'utf8').includes('data-connector-level');
+        expect({ path, onFork }).toEqual({ path, onFork: fork });
+      },
+    );
   }
 
-  const packedBundles = ['apps/review/dist/index.html', 'apps/hook/dist/index.html', 'apps/hook/dist/review.html'];
+  const packedBundles = [
+    'apps/review/dist/index.html',
+    'apps/hook/dist/index.html',
+    'apps/hook/dist/review.html',
+  ];
   for (const path of packedBundles) {
-    test.skipIf(!existsSync(resolve(root, path)))(`${path} loads only its entry chunk and stylesheet up front`, async () => {
-      const bundle = readFileSync(resolve(root, path), 'utf8');
-      const app = openPackedApp(bundle);
-      const upFront = [...app.html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
-      let bytes = app.html.length;
-      for (const asset of upFront) {
-        const answer = await app.answer(asset, 'GET', null, false);
-        expect({ asset, status: answer.status }).toEqual({ asset, status: 200 });
-        bytes += answer.body.length;
-      }
-      expect(upFront.length).toBeGreaterThan(0);
-      expect(bytes / bundle.length).toBeLessThan(1 / 3);
-    });
+    test.skipIf(!existsSync(resolve(root, path)))(
+      `${path} loads only its entry chunk and stylesheet up front`,
+      async () => {
+        const bundle = readFileSync(resolve(root, path), 'utf8');
+        const app = openPackedApp(bundle);
+        const upFront = [...app.html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(
+          (m) => m[1],
+        );
+        let bytes = app.html.length;
+        for (const asset of upFront) {
+          const answer = await app.answer(asset, 'GET', null, false);
+          expect({ asset, status: answer.status }).toEqual({ asset, status: 200 });
+          bytes += answer.body.length;
+        }
+        expect(upFront.length).toBeGreaterThan(0);
+        expect(bytes / bundle.length).toBeLessThan(1 / 3);
+      },
+    );
 
     // Packing before vite:build-import-analysis has rewritten the chunks ships
     // its placeholder, and the app then throws on its first dynamic import.
     test.skipIf(!existsSync(resolve(root, path)))(`${path} packs finished chunks`, () => {
-      const preloadPlaceholder = readFileSync(resolve(root, path), 'utf8').includes('__VITE_PRELOAD__');
+      const preloadPlaceholder = readFileSync(resolve(root, path), 'utf8').includes(
+        '__VITE_PRELOAD__',
+      );
       expect({ path, preloadPlaceholder }).toEqual({ path, preloadPlaceholder: false });
     });
 
     // Vite emits KaTeX's woff and ttf fallbacks before katexWoff2Only strips
     // their url()s, so only the plugin's own prune keeps ~1.1 MB of fonts no
     // browser reads out of each packed bundle (#1617).
-    test.skipIf(!existsSync(resolve(root, path)))(`${path} packs no KaTeX woff or ttf fallback`, () => {
-      const fallback = /\/assets\/KaTeX_[^"]*\.(?:woff|ttf)"/.test(readFileSync(resolve(root, path), 'utf8'));
-      expect({ path, fallback }).toEqual({ path, fallback: false });
-    });
+    test.skipIf(!existsSync(resolve(root, path)))(
+      `${path} packs no KaTeX woff or ttf fallback`,
+      () => {
+        const fallback = /\/assets\/KaTeX_[^"]*\.(?:woff|ttf)"/.test(
+          readFileSync(resolve(root, path), 'utf8'),
+        );
+        expect({ path, fallback }).toEqual({ path, fallback: false });
+      },
+    );
   }
 
   // With the switch on Pele ('pele-where-safe', shipped), a packed page that
@@ -483,53 +636,83 @@ describe('review entry assets', () => {
   // fetches the Mermaid runtime file only for a fence that falls back).
   const PELE_CORE_MARKER = 'PeleError';
   const MERMAID_MARKER = MERMAID_RUNTIME_MARKER;
-  const packedScripts = async (path: string): Promise<{ upFront: Map<string, string>; all: Map<string, string> }> => {
+  const packedScripts = async (
+    path: string,
+  ): Promise<{ upFront: Map<string, string>; all: Map<string, string> }> => {
     const bundle = readFileSync(resolve(root, path), 'utf8');
     const app = openPackedApp(bundle);
     const indexAt = bundle.indexOf(PACKED_ASSETS_MARKER) + PACKED_ASSETS_MARKER.length;
-    const packed = Object.keys(JSON.parse(bundle.slice(indexAt, bundle.indexOf('\n', indexAt))) as Record<string, unknown>);
-    const text = async (asset: string) => (await app.answer(asset, 'GET', null, false)).body.toString();
+    const packed = Object.keys(
+      JSON.parse(bundle.slice(indexAt, bundle.indexOf('\n', indexAt))) as Record<string, unknown>,
+    );
+    const text = async (asset: string) =>
+      (await app.answer(asset, 'GET', null, false)).body.toString();
     const upFront = new Map<string, string>();
     const load = async (asset: string): Promise<void> => {
       if (upFront.has(asset)) return;
       const code = await text(asset);
       upFront.set(asset, code);
       for (const entry of new Bun.Transpiler({ loader: 'js' }).scanImports(code)) {
-        if (entry.kind === 'import-statement') await load(new URL(entry.path, `http://app${asset}`).pathname);
+        if (entry.kind === 'import-statement')
+          await load(new URL(entry.path, `http://app${asset}`).pathname);
       }
     };
     for (const m of app.html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)) await load(m[1]!);
     const all = new Map<string, string>();
-    for (const asset of packed.filter((name) => name.endsWith('.js'))) all.set(asset, await text(asset));
+    for (const asset of packed.filter((name) => name.endsWith('.js')))
+      all.set(asset, await text(asset));
     return { upFront, all };
   };
-  const pelePacked = ['apps/hook/dist/index.html', 'apps/hook/dist/inbox.html', 'apps/opencode-plugin/plannotator.html'];
+  const pelePacked = [
+    'apps/hook/dist/index.html',
+    'apps/hook/dist/inbox.html',
+    'apps/opencode-plugin/plannotator.html',
+  ];
   for (const path of pelePacked) {
-    test.skipIf(DIAGRAM_ENGINE_MODE === 'mermaid' || !existsSync(resolve(root, path)))(`${path} packs Pele once and fetches it and Mermaid only on first use`, async () => {
-      const { upFront, all } = await packedScripts(path);
-      const holding = (codes: Map<string, string>, marker: string) => [...codes].filter(([, code]) => code.includes(marker)).map(([asset]) => asset);
-      const facts = {
-        path,
-        peleCoreChunks: holding(all, PELE_CORE_MARKER).length,
-        peleUpFront: holding(upFront, PELE_CORE_MARKER).length > 0,
-        mermaidPacked: holding(all, MERMAID_MARKER).length > 0,
-        mermaidUpFront: holding(upFront, MERMAID_MARKER).length > 0,
-      };
-      expect(facts).toEqual({ path, peleCoreChunks: 1, peleUpFront: false, mermaidPacked: true, mermaidUpFront: false });
-    });
+    test.skipIf(DIAGRAM_ENGINE_MODE === 'mermaid' || !existsSync(resolve(root, path)))(
+      `${path} packs Pele once and fetches it and Mermaid only on first use`,
+      async () => {
+        const { upFront, all } = await packedScripts(path);
+        const holding = (codes: Map<string, string>, marker: string) =>
+          [...codes].filter(([, code]) => code.includes(marker)).map(([asset]) => asset);
+        const facts = {
+          path,
+          peleCoreChunks: holding(all, PELE_CORE_MARKER).length,
+          peleUpFront: holding(upFront, PELE_CORE_MARKER).length > 0,
+          mermaidPacked: holding(all, MERMAID_MARKER).length > 0,
+          mermaidUpFront: holding(upFront, MERMAID_MARKER).length > 0,
+        };
+        expect(facts).toEqual({
+          path,
+          peleCoreChunks: 1,
+          peleUpFront: false,
+          mermaidPacked: true,
+          mermaidUpFront: false,
+        });
+      },
+    );
   }
-  const reviewPages = ['apps/review/dist/index.html', 'apps/hook/dist/review.html', 'apps/opencode-plugin/review-editor.html'];
+  const reviewPages = [
+    'apps/review/dist/index.html',
+    'apps/hook/dist/review.html',
+    'apps/opencode-plugin/review-editor.html',
+  ];
   for (const dir of ENGINE_DIRS) {
-    test.skipIf(DIAGRAM_ENGINE_MODE === 'mermaid' || !existsSync(resolve(root, dir)))(`${dir}/engine.js holds Pele and the review page does not`, () => {
-      const engine = readFileSync(resolve(root, dir, 'engine.js'), 'utf8');
-      const pages = reviewPages.filter((page) => existsSync(resolve(root, page)));
-      const facts = {
-        dir,
-        engineHasPele: engine.includes(PELE_CORE_MARKER),
-        pagesWithPele: pages.filter((page) => readFileSync(resolve(root, page), 'utf8').includes(PELE_CORE_MARKER)),
-      };
-      expect(facts).toEqual({ dir, engineHasPele: true, pagesWithPele: [] });
-    });
+    test.skipIf(DIAGRAM_ENGINE_MODE === 'mermaid' || !existsSync(resolve(root, dir)))(
+      `${dir}/engine.js holds Pele and the review page does not`,
+      () => {
+        const engine = readFileSync(resolve(root, dir, 'engine.js'), 'utf8');
+        const pages = reviewPages.filter((page) => existsSync(resolve(root, page)));
+        const facts = {
+          dir,
+          engineHasPele: engine.includes(PELE_CORE_MARKER),
+          pagesWithPele: pages.filter((page) =>
+            readFileSync(resolve(root, page), 'utf8').includes(PELE_CORE_MARKER),
+          ),
+        };
+        expect(facts).toEqual({ dir, engineHasPele: true, pagesWithPele: [] });
+      },
+    );
   }
 
   // While the switch is 'mermaid' no built file carries any of Pele's
@@ -541,7 +724,15 @@ describe('review entry assets', () => {
   // Plannotator's own Pele code (`utils/pele-labels.ts`), which the same
   // switch keeps out: its math labels' attribute and class. Skipped while
   // the switch is on Pele (the checks above hold then).
-  const PELE_MARKERS = ['pele-shape-', 'pele-icon', 'pele-ticket', 'pele-slice-labels', 'pele-commit-label', 'data-pele-tex', 'pele-math'];
+  const PELE_MARKERS = [
+    'pele-shape-',
+    'pele-icon',
+    'pele-ticket',
+    'pele-slice-labels',
+    'pele-commit-label',
+    'data-pele-tex',
+    'pele-math',
+  ];
   const builtFiles = [
     'apps/review/dist/index.html',
     'apps/review/dist/diagram-engine/engine.js',
@@ -558,11 +749,14 @@ describe('review entry assets', () => {
     'apps/opencode-plugin/diagram-engine/engine.js',
   ];
   for (const path of builtFiles) {
-    test.skipIf(DIAGRAM_ENGINE_MODE !== 'mermaid' || !existsSync(resolve(root, path)))(`${path} carries none of Pele while the engine switch is 'mermaid'`, () => {
-      const text = readFileSync(resolve(root, path), 'utf8');
-      const markers = PELE_MARKERS.filter((marker) => text.includes(marker));
-      expect({ path, markers }).toEqual({ path, markers: [] });
-    });
+    test.skipIf(DIAGRAM_ENGINE_MODE !== 'mermaid' || !existsSync(resolve(root, path)))(
+      `${path} carries none of Pele while the engine switch is 'mermaid'`,
+      () => {
+        const text = readFileSync(resolve(root, path), 'utf8');
+        const markers = PELE_MARKERS.filter((marker) => text.includes(marker));
+        expect({ path, markers }).toEqual({ path, markers: [] });
+      },
+    );
   }
 
   // The phone's surface stays one self-contained page (vite-plugin-singlefile):
@@ -570,7 +764,11 @@ describe('review entry assets', () => {
   for (const path of ['apps/hook/dist/surface.html']) {
     test.skipIf(!existsSync(resolve(root, path)))(`${path} stays single-file`, () => {
       const html = readFileSync(resolve(root, path), 'utf8');
-      const facts = { path, packed: html.includes(PACKED_ASSETS_MARKER), linksAssets: /(?:src|href)="\/assets\//.test(html) };
+      const facts = {
+        path,
+        packed: html.includes(PACKED_ASSETS_MARKER),
+        linksAssets: /(?:src|href)="\/assets\//.test(html),
+      };
       expect(facts).toEqual({ path, packed: false, linksAssets: false });
     });
   }
@@ -599,61 +797,77 @@ describe('review entry assets', () => {
     ...(DIAGRAM_ENGINE_MODE === 'mermaid' ? {} : { Pele: 'pele-shape-' }),
   };
   const CANVAS_FONT = /^\/assets\/excalidraw\/fonts\/[A-Za-z]+\/[A-Za-z0-9._-]+\.woff2$/;
-  test.skipIf(!existsSync(resolve(root, inboxWindow)))(`${inboxWindow} loads its entry script up front and the review, diagrams and grammars on first use`, async () => {
-    const bundle = readFileSync(resolve(root, inboxWindow), 'utf8');
-    const app = openPackedApp(bundle);
-    const markerAt = bundle.indexOf(PACKED_ASSETS_MARKER);
-    expect(markerAt).toBeGreaterThan(0);
-    const indexAt = markerAt + PACKED_ASSETS_MARKER.length;
-    const packed = Object.keys(JSON.parse(bundle.slice(indexAt, bundle.indexOf('\n', indexAt))) as Record<string, unknown>);
-    const text = async (asset: string) => {
-      const answer = await app.answer(asset, 'GET', null, false);
-      expect({ asset, status: answer.status }).toEqual({ asset, status: 200 });
-      return answer.body.toString();
-    };
-    // Up front: the page and what it links (its entry script, any module preloads), with the static imports they make.
-    const upFront = new Map<string, string>();
-    const load = async (asset: string): Promise<void> => {
-      if (upFront.has(asset)) return;
-      const code = await text(asset);
-      upFront.set(asset, code);
-      for (const entry of new Bun.Transpiler({ loader: 'js' }).scanImports(code)) {
-        if (entry.kind === 'import-statement') await load(new URL(entry.path, `http://inbox${asset}`).pathname);
-      }
-    };
-    for (const m of app.html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) await load(m[1]!);
-    const all = new Map<string, string>();
-    for (const asset of packed) all.set(asset, await text(asset));
-    const has = (codes: Iterable<string>, marker: string) => [...codes].some((code) => code.includes(marker));
-    const upFrontBytes = app.html.length + [...upFront.values()].reduce((n, code) => n + code.length, 0);
-    const facts = {
-      // The stylesheet stays in the page, so it paints as the single-file page did; only scripts are packed.
-      stylesheetInline: app.html.includes('<style') && !/<link rel="stylesheet"/.test(app.html),
-      // Beside the scripts, only the canvas's drawing fonts (build/excalidraw-local.ts), which Excalidraw fetches by name when a canvas opens.
-      onlyScriptsPacked: packed.every((asset) => asset.endsWith('.js') || CANVAS_FONT.test(asset)),
-      entryScripts: [...app.html.matchAll(/<script type="module"[^>]*\ssrc="\/assets\//g)].length,
-      preloadPlaceholder: bundle.includes('__VITE_PRELOAD__'),
-      lazyPartsPacked: Object.entries(INBOX_LAZY_MARKERS).filter(([, marker]) => !has(all.values(), marker)).map(([part]) => part),
-      lazyPartsUpFront: Object.entries(INBOX_LAZY_MARKERS).filter(([, marker]) => has(upFront.values(), marker)).map(([part]) => part),
-      nonAsciiScripts: [...all].filter(([asset, code]) => !CANVAS_FONT.test(asset) && /[^\x00-\x7f]/.test(code)).map(([asset]) => asset),
-      // The canvas (Excalidraw) arrives only when a canvas is opened: none of it up front.
-      canvasUpFront: has(upFront.values(), 'excalidraw-host'),
-      canvasPacked: has(all.values(), 'excalidraw-host'),
-      upFrontUnderAThird: upFrontBytes / bundle.length < 1 / 3,
-    };
-    expect(facts).toEqual({
-      stylesheetInline: true,
-      onlyScriptsPacked: true,
-      entryScripts: 1,
-      preloadPlaceholder: false,
-      lazyPartsPacked: [],
-      lazyPartsUpFront: [],
-      nonAsciiScripts: [],
-      canvasUpFront: false,
-      canvasPacked: true,
-      upFrontUnderAThird: true,
-    });
-  });
+  test.skipIf(!existsSync(resolve(root, inboxWindow)))(
+    `${inboxWindow} loads its entry script up front and the review, diagrams and grammars on first use`,
+    async () => {
+      const bundle = readFileSync(resolve(root, inboxWindow), 'utf8');
+      const app = openPackedApp(bundle);
+      const markerAt = bundle.indexOf(PACKED_ASSETS_MARKER);
+      expect(markerAt).toBeGreaterThan(0);
+      const indexAt = markerAt + PACKED_ASSETS_MARKER.length;
+      const packed = Object.keys(
+        JSON.parse(bundle.slice(indexAt, bundle.indexOf('\n', indexAt))) as Record<string, unknown>,
+      );
+      const text = async (asset: string) => {
+        const answer = await app.answer(asset, 'GET', null, false);
+        expect({ asset, status: answer.status }).toEqual({ asset, status: 200 });
+        return answer.body.toString();
+      };
+      // Up front: the page and what it links (its entry script, any module preloads), with the static imports they make.
+      const upFront = new Map<string, string>();
+      const load = async (asset: string): Promise<void> => {
+        if (upFront.has(asset)) return;
+        const code = await text(asset);
+        upFront.set(asset, code);
+        for (const entry of new Bun.Transpiler({ loader: 'js' }).scanImports(code)) {
+          if (entry.kind === 'import-statement')
+            await load(new URL(entry.path, `http://inbox${asset}`).pathname);
+        }
+      };
+      for (const m of app.html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) await load(m[1]!);
+      const all = new Map<string, string>();
+      for (const asset of packed) all.set(asset, await text(asset));
+      const has = (codes: Iterable<string>, marker: string) =>
+        [...codes].some((code) => code.includes(marker));
+      const upFrontBytes =
+        app.html.length + [...upFront.values()].reduce((n, code) => n + code.length, 0);
+      const facts = {
+        // The stylesheet stays in the page, so it paints as the single-file page did; only scripts are packed.
+        stylesheetInline: app.html.includes('<style') && !/<link rel="stylesheet"/.test(app.html),
+        // Beside the scripts, only the canvas's drawing fonts (build/excalidraw-local.ts), which Excalidraw fetches by name when a canvas opens.
+        onlyScriptsPacked: packed.every(
+          (asset) => asset.endsWith('.js') || CANVAS_FONT.test(asset),
+        ),
+        entryScripts: [...app.html.matchAll(/<script type="module"[^>]*\ssrc="\/assets\//g)].length,
+        preloadPlaceholder: bundle.includes('__VITE_PRELOAD__'),
+        lazyPartsPacked: Object.entries(INBOX_LAZY_MARKERS)
+          .filter(([, marker]) => !has(all.values(), marker))
+          .map(([part]) => part),
+        lazyPartsUpFront: Object.entries(INBOX_LAZY_MARKERS)
+          .filter(([, marker]) => has(upFront.values(), marker))
+          .map(([part]) => part),
+        nonAsciiScripts: [...all]
+          .filter(([asset, code]) => !CANVAS_FONT.test(asset) && /[^\x00-\x7f]/.test(code))
+          .map(([asset]) => asset),
+        // The canvas (Excalidraw) arrives only when a canvas is opened: none of it up front.
+        canvasUpFront: has(upFront.values(), 'excalidraw-host'),
+        canvasPacked: has(all.values(), 'excalidraw-host'),
+        upFrontUnderAThird: upFrontBytes / bundle.length < 1 / 3,
+      };
+      expect(facts).toEqual({
+        stylesheetInline: true,
+        onlyScriptsPacked: true,
+        entryScripts: 1,
+        preloadPlaceholder: false,
+        lazyPartsPacked: [],
+        lazyPartsUpFront: [],
+        nonAsciiScripts: [],
+        canvasUpFront: false,
+        canvasPacked: true,
+        upFrontUnderAThird: true,
+      });
+    },
+  );
 });
 
 describe('marketing embeds', () => {
@@ -681,6 +895,8 @@ describe('marketing embeds', () => {
     const sprite = /from\s+['"][^'"]*TaterSprite(?:Pullup|Sitting)['"]/;
     expect(read('packages/ui/components/Viewer.tsx')).not.toMatch(sprite);
     expect(read('packages/ui/components/AnnotationToolstrip.tsx')).not.toMatch(sprite);
-    expect(read('packages/editor/App.tsx')).toContain("import '@plannotator/ui/utils/tater-sprites-eager';");
+    expect(read('packages/editor/App.tsx')).toContain(
+      "import '@plannotator/ui/utils/tater-sprites-eager';",
+    );
   });
 });

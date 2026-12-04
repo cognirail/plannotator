@@ -43,16 +43,40 @@ export const MERMAID_LABEL_WRAP_WIDTH = 140;
  */
 export const MERMAID_LABEL_FORBIDDEN_TAGS = [
   'style',
-  'form', 'button', 'input', 'select', 'option', 'optgroup', 'datalist', 'textarea',
-  'map', 'area', 'base',
+  'form',
+  'button',
+  'input',
+  'select',
+  'option',
+  'optgroup',
+  'datalist',
+  'textarea',
+  'map',
+  'area',
+  'base',
 ];
 
 /** See MERMAID_LABEL_FORBIDDEN_TAGS: the attributes that navigate or submit. */
 // `for` and `accesskey`: a label's click (or a key) would otherwise press a control of the app that has that id.
-export const MERMAID_LABEL_FORBIDDEN_ATTRS = ['action', 'formaction', 'ping', 'target', 'usemap', 'for', 'accesskey'];
+export const MERMAID_LABEL_FORBIDDEN_ATTRS = [
+  'action',
+  'formaction',
+  'ping',
+  'target',
+  'usemap',
+  'for',
+  'accesskey',
+];
 
 /** Mermaid's own secure keys (its default `secure`), which a diagram's directive or front matter cannot change. */
-const MERMAID_DEFAULT_SECURE_KEYS = ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'suppressErrorRendering', 'maxEdges'];
+const MERMAID_DEFAULT_SECURE_KEYS = [
+  'secure',
+  'securityLevel',
+  'startOnLoad',
+  'maxTextSize',
+  'suppressErrorRendering',
+  'maxEdges',
+];
 
 /**
  * Hoisted verbatim from the former module-scope `mermaid.initialize(...)` in
@@ -68,7 +92,10 @@ export const MERMAID_CONFIG: MermaidConfig = {
    * Listed in `secure`, so a `%%{init}%%` directive or front matter cannot
    * replace it.
    */
-  dompurifyConfig: { FORBID_TAGS: MERMAID_LABEL_FORBIDDEN_TAGS, FORBID_ATTR: MERMAID_LABEL_FORBIDDEN_ATTRS },
+  dompurifyConfig: {
+    FORBID_TAGS: MERMAID_LABEL_FORBIDDEN_TAGS,
+    FORBID_ATTR: MERMAID_LABEL_FORBIDDEN_ATTRS,
+  },
   secure: [...MERMAID_DEFAULT_SECURE_KEYS, 'dompurifyConfig'],
   /**
    * Mermaid's own failure output is a "Syntax error in text" graphic drawn
@@ -130,7 +157,14 @@ export const MERMAID_CONFIG: MermaidConfig = {
  * fetches.
  */
 export const MERMAID_NO_REMOTE_LABEL_TAGS = ['picture', 'source', 'track', 'audio', 'video'];
-export const MERMAID_NO_REMOTE_LABEL_ATTRS = ['srcset', 'imagesrcset', 'poster', 'background', 'lowsrc', 'dynsrc'];
+export const MERMAID_NO_REMOTE_LABEL_ATTRS = [
+  'srcset',
+  'imagesrcset',
+  'poster',
+  'background',
+  'lowsrc',
+  'dynsrc',
+];
 
 /**
  * When the hook cannot reach Mermaid's own DOMPurify (a host bundle with two
@@ -160,15 +194,32 @@ export const MERMAID_NO_REMOTE_SECURE_KEYS = ['themeCSS', 'fontFamily', 'altFont
  * extended (see the constants above). `labelHook: false` is the fallback for
  * a runtime the attribute hook does not reach.
  */
-export function mermaidConfigForRemoteLoads(config: MermaidConfig, remoteLoads: boolean, labelHook = true): MermaidConfig {
-  if (remoteLoads) return config;
-  const label = (config.dompurifyConfig ?? {}) as { FORBID_TAGS?: string[]; FORBID_ATTR?: string[] };
+export function mermaidConfigForRemoteLoads(
+  config: MermaidConfig,
+  remoteLoads: boolean,
+  labelHook = true,
+): MermaidConfig {
+  if (remoteLoads) {
+    return config;
+  }
+  const label = (config.dompurifyConfig ?? {}) as {
+    FORBID_TAGS?: string[];
+    FORBID_ATTR?: string[];
+  };
   return {
     ...config,
     dompurifyConfig: {
       ...label,
-      FORBID_TAGS: [...(label.FORBID_TAGS ?? []), ...MERMAID_NO_REMOTE_LABEL_TAGS, ...(labelHook ? [] : MERMAID_NO_REMOTE_LABEL_FALLBACK_TAGS)],
-      FORBID_ATTR: [...(label.FORBID_ATTR ?? []), ...MERMAID_NO_REMOTE_LABEL_ATTRS, ...(labelHook ? [] : MERMAID_NO_REMOTE_LABEL_FALLBACK_ATTRS)],
+      FORBID_TAGS: [
+        ...(label.FORBID_TAGS ?? []),
+        ...MERMAID_NO_REMOTE_LABEL_TAGS,
+        ...(labelHook ? [] : MERMAID_NO_REMOTE_LABEL_FALLBACK_TAGS),
+      ],
+      FORBID_ATTR: [
+        ...(label.FORBID_ATTR ?? []),
+        ...MERMAID_NO_REMOTE_LABEL_ATTRS,
+        ...(labelHook ? [] : MERMAID_NO_REMOTE_LABEL_FALLBACK_ATTRS),
+      ],
       [MERMAID_NO_REMOTE_LABEL_MARK]: true,
     } as MermaidConfig['dompurifyConfig'],
     secure: [...(config.secure ?? []), ...MERMAID_NO_REMOTE_SECURE_KEYS],
@@ -234,7 +285,9 @@ export function getMermaidRetryDelayMs(): number {
  * fresh `import()` instead of replaying the cached rejection.
  */
 export function loadMermaidRuntime(): Promise<Mermaid> {
-  if (runtime) return Promise.resolve(runtime);
+  if (runtime) {
+    return Promise.resolve(runtime);
+  }
   if (!pending) {
     const attempt = loader().then(
       (loaded) => {
@@ -242,7 +295,9 @@ export function loadMermaidRuntime(): Promise<Mermaid> {
         return loaded;
       },
       (err: unknown) => {
-        if (pending === attempt) pending = null;
+        if (pending === attempt) {
+          pending = null;
+        }
         throw err;
       },
     );

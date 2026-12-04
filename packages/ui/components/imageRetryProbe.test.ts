@@ -30,9 +30,16 @@ afterEach(() => {
 
 test('four loads that never end give their slots up at the timeout, and the next one starts', () => {
   const results: (boolean | string)[] = [];
-  for (let i = 0; i < 4; i += 1) probeImage(`/hung-${i}.png`, (loaded) => results.push(loaded));
+  for (let i = 0; i < 4; i += 1) {
+    probeImage(`/hung-${i}.png`, (loaded) => results.push(loaded));
+  }
   probeImage('/next.png', (loaded) => results.push(`next:${loaded}`));
-  expect(FakeImage.made.map((image) => image.src)).toEqual(['/hung-0.png', '/hung-1.png', '/hung-2.png', '/hung-3.png']);
+  expect(FakeImage.made.map((image) => image.src)).toEqual([
+    '/hung-0.png',
+    '/hung-1.png',
+    '/hung-2.png',
+    '/hung-3.png',
+  ]);
   jest.advanceTimersByTime(PROBE_TIMEOUT_MS - 1);
   expect(FakeImage.made).toHaveLength(4);
   jest.advanceTimersByTime(1);
@@ -44,7 +51,9 @@ test('four loads that never end give their slots up at the timeout, and the next
 
 test('a cancelled load clears its src and says nothing; the queue moves on when it ends', () => {
   const results: string[] = [];
-  const cancels = Array.from({ length: 4 }, (_, i) => probeImage(`/a-${i}.png`, () => results.push(`a-${i}`)));
+  const cancels = Array.from({ length: 4 }, (_, i) =>
+    probeImage(`/a-${i}.png`, () => results.push(`a-${i}`)),
+  );
   probeImage('/b.png', () => results.push('b'));
   cancels[0]();
   expect(FakeImage.made[0].src).toBe('');

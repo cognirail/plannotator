@@ -33,10 +33,26 @@ const patch = [
   '   context43',
 ].join('\n');
 
-function change(name: string, start: number, end: number, oldStart = start, oldEnd = end): SemanticDiffChange {
+function change(
+  name: string,
+  start: number,
+  end: number,
+  oldStart = start,
+  oldEnd = end,
+): SemanticDiffChange {
   return {
-    entityId: name, changeType: 'modified', entityType: 'function', entityName: name, oldEntityName: null,
-    filePath: 'src/a.ts', oldFilePath: null, startLine: start, endLine: end, oldStartLine: oldStart, oldEndLine: oldEnd, structuralChange: true,
+    entityId: name,
+    changeType: 'modified',
+    entityType: 'function',
+    entityName: name,
+    oldEntityName: null,
+    filePath: 'src/a.ts',
+    oldFilePath: null,
+    startLine: start,
+    endLine: end,
+    oldStartLine: oldStart,
+    oldEndLine: oldEnd,
+    structuralChange: true,
   };
 }
 
@@ -44,15 +60,29 @@ describe('listPatchHunks', () => {
   test('anchors under the last context line before the first change; a hunk starting with a change anchors on it', () => {
     const hunks = listPatchHunks({ path: 'src/a.ts', patch });
     expect(hunks).toHaveLength(2);
-    expect(hunks[0]).toMatchObject({ newStart: 10, newEnd: 16, firstChange: { side: 'new', line: 13 }, anchor: { side: 'new', line: 12 } });
-    expect(hunks[1]).toMatchObject({ oldStart: 40, oldEnd: 43, firstChange: { side: 'old', line: 40 }, anchor: { side: 'old', line: 40 } });
+    expect(hunks[0]).toMatchObject({
+      newStart: 10,
+      newEnd: 16,
+      firstChange: { side: 'new', line: 13 },
+      anchor: { side: 'new', line: 12 },
+    });
+    expect(hunks[1]).toMatchObject({
+      oldStart: 40,
+      oldEnd: 43,
+      firstChange: { side: 'old', line: 40 },
+      anchor: { side: 'old', line: 40 },
+    });
   });
 });
 
 describe('functionAroundHunk', () => {
   test('picks the innermost changed entity around the first change, on the right side', () => {
     const [first, second] = listPatchHunks({ path: 'src/a.ts', patch });
-    const changes = [change('Note', 1, 100), change('measure', 11, 20), change('other', 30, 50, 38, 45)];
+    const changes = [
+      change('Note', 1, 100),
+      change('measure', 11, 20),
+      change('other', 30, 50, 38, 45),
+    ];
     expect(functionAroundHunk(changes, first!)?.name).toBe('measure');
     // Old line 40 is inside `other` on the old side only.
     expect(functionAroundHunk(changes, second!)?.name).toBe('other');
@@ -62,17 +92,40 @@ describe('functionAroundHunk', () => {
 
 describe('callTreeHunkTargets', () => {
   test('gives an entry only to hunks the analysis has a tree for', () => {
-    const trees = [{
-      entry: 'run',
-      tree: {
-        key: 'run', label: 'run()', status: 'same' as const, file: 'src/main.ts', line: 1,
-        children: [{
-          key: 'measure', label: 'note.measure()', status: 'same' as const, file: 'src/main.ts', line: 3,
-          children: [{ key: 'x', label: 'added13()', status: 'added' as const, file: 'src/a.ts', line: 13, children: [] }],
-        }],
+    const trees = [
+      {
+        entry: 'run',
+        tree: {
+          key: 'run',
+          label: 'run()',
+          status: 'same' as const,
+          file: 'src/main.ts',
+          line: 1,
+          children: [
+            {
+              key: 'measure',
+              label: 'note.measure()',
+              status: 'same' as const,
+              file: 'src/main.ts',
+              line: 3,
+              children: [
+                {
+                  key: 'x',
+                  label: 'added13()',
+                  status: 'added' as const,
+                  file: 'src/a.ts',
+                  line: 13,
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
       },
-    }];
-    const targets = callTreeHunkTargets([{ path: 'src/a.ts', patch }], trees, [change('measure', 11, 20)]);
+    ];
+    const targets = callTreeHunkTargets([{ path: 'src/a.ts', patch }], trees, [
+      change('measure', 11, 20),
+    ]);
     expect(targets).toHaveLength(1);
     expect(targets[0]!.hunk.index).toBe(0);
     expect(targets[0]!.doc.title).toBe('measure');
@@ -80,16 +133,37 @@ describe('callTreeHunkTargets', () => {
   });
 
   test('without sem, context lines do not decide: an entry defined just above the change is not the root', () => {
-    const trees = [{
-      entry: 'context10',
-      tree: {
-        key: 'entry', label: 'context10()', status: 'same' as const, file: 'src/a.ts', line: 11,
-        children: [{
-          key: 'helper', label: 'helper()', status: 'same' as const, file: 'src/main.ts', line: 3,
-          children: [{ key: 'x', label: 'added13()', status: 'added' as const, file: 'src/a.ts', line: 13, children: [] }],
-        }],
+    const trees = [
+      {
+        entry: 'context10',
+        tree: {
+          key: 'entry',
+          label: 'context10()',
+          status: 'same' as const,
+          file: 'src/a.ts',
+          line: 11,
+          children: [
+            {
+              key: 'helper',
+              label: 'helper()',
+              status: 'same' as const,
+              file: 'src/main.ts',
+              line: 3,
+              children: [
+                {
+                  key: 'x',
+                  label: 'added13()',
+                  status: 'added' as const,
+                  file: 'src/a.ts',
+                  line: 13,
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
       },
-    }];
+    ];
     const targets = callTreeHunkTargets([{ path: 'src/a.ts', patch }], trees, []);
     expect(targets.map((target) => target.doc.title)).toEqual(['helper']);
   });

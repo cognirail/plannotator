@@ -17,18 +17,24 @@ export type CallFlowNodeSourceLoader = (node: CallFlowNode) => Promise<CallFlowN
 /** Read a Call Flow step's file through a review file loader: the old side for a removed step. */
 export function callFlowNodeSourceLoader(load: ReviewFileSourceLoader): CallFlowNodeSourceLoader {
   return async (node) => {
-    if (!node.file || !node.line) return null;
+    if (!node.file || !node.line) {
+      return null;
+    }
     return load(node.file, node.status === 'removed' ? 'old' : 'new');
   };
 }
 
 /** A Call Flow loader over its own file loader (`createReviewFileSourceLoader`). */
-export function createCallFlowNodeSourceLoader(options: ReviewFileSourceOptions): CallFlowNodeSourceLoader {
+export function createCallFlowNodeSourceLoader(
+  options: ReviewFileSourceOptions,
+): CallFlowNodeSourceLoader {
   return callFlowNodeSourceLoader(createReviewFileSourceLoader(options));
 }
 
 /** The Call Flow hover loader for the current review, or undefined when the review has no full file contents. */
-export function useCallFlowNodeSource(state: ReviewState | null): CallFlowNodeSourceLoader | undefined {
+export function useCallFlowNodeSource(
+  state: ReviewState | null,
+): CallFlowNodeSourceLoader | undefined {
   const load = useReviewFileSource(state);
   return useMemo(() => (load ? callFlowNodeSourceLoader(load) : undefined), [load]);
 }

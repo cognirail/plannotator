@@ -55,7 +55,9 @@ export const DEFAULT_GENERATED_PATTERNS: readonly string[] = [
 ];
 
 const DEFAULT_EXACT_NAMES = new Set(DEFAULT_GENERATED_PATTERNS.filter((p) => !p.startsWith('*.')));
-const DEFAULT_SUFFIXES = DEFAULT_GENERATED_PATTERNS.filter((p) => p.startsWith('*.')).map((p) => p.slice(1));
+const DEFAULT_SUFFIXES = DEFAULT_GENERATED_PATTERNS.filter((p) => p.startsWith('*.')).map((p) =>
+  p.slice(1),
+);
 
 function lastSegment(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
@@ -64,8 +66,12 @@ function lastSegment(path: string): string {
 /** Does the path's LAST segment match a built-in generated default? */
 export function isDefaultGeneratedPath(path: string): boolean {
   const name = lastSegment(path);
-  if (name.length === 0) return false;
-  if (DEFAULT_EXACT_NAMES.has(name)) return true;
+  if (name.length === 0) {
+    return false;
+  }
+  if (DEFAULT_EXACT_NAMES.has(name)) {
+    return true;
+  }
   return DEFAULT_SUFFIXES.some((suffix) => name.length > suffix.length && name.endsWith(suffix));
 }
 
@@ -119,7 +125,9 @@ const TEST_NAME = new RegExp(
 export function isTestPath(path: string): boolean {
   const segments = path.split('/');
   const name = segments.pop() ?? '';
-  if (TEST_NAME.test(name)) return true;
+  if (TEST_NAME.test(name)) {
+    return true;
+  }
   return segments.some(
     (segment, i) =>
       TEST_FOLDERS.has(segment.toLowerCase()) ||
@@ -130,13 +138,16 @@ export function isTestPath(path: string): boolean {
 
 const DOCS_FOLDERS = new Set(['docs', 'doc', 'documentation']);
 const DOCS_EXT = /\.(?:md|mdx|markdown|rst|adoc)$/i;
-const DOCS_NAME = /^(?:readme|changelog|changes|history|license|licence|copying|notice|contributing|authors|code_of_conduct|security|support)(?:\.[^/]*)?$|^(?:license|licence)-[^/]+$/i;
+const DOCS_NAME =
+  /^(?:readme|changelog|changes|history|license|licence|copying|notice|contributing|authors|code_of_conduct|security|support)(?:\.[^/]*)?$|^(?:license|licence)-[^/]+$/i;
 
 /** Is the path documentation, by its extension, its name or a docs folder above it? */
 export function isDocsPath(path: string): boolean {
   const segments = path.split('/');
   const name = segments.pop() ?? '';
-  if (DOCS_EXT.test(name) || DOCS_NAME.test(name)) return true;
+  if (DOCS_EXT.test(name) || DOCS_NAME.test(name)) {
+    return true;
+  }
   return segments.some((segment) => DOCS_FOLDERS.has(segment.toLowerCase()));
 }
 
@@ -145,8 +156,12 @@ export function isDocsPath(path: string): boolean {
  * it has one; without it the built-in name list decides.
  */
 export function fileKind(path: string, generated?: ReadonlySet<string> | null): FileKind {
-  if (generated ? generated.has(path) : isDefaultGeneratedPath(path)) return 'generated';
-  if (isTestPath(path)) return 'test';
+  if (generated ? generated.has(path) : isDefaultGeneratedPath(path)) {
+    return 'generated';
+  }
+  if (isTestPath(path)) {
+    return 'test';
+  }
   return isDocsPath(path) ? 'docs' : 'code';
 }
 
@@ -168,8 +183,14 @@ export function groupByFileKind<T>(
   for (const item of items) {
     const kind = fileKind(pathOf(item), generated);
     const list = byKind.get(kind);
-    if (list) list.push(item);
-    else byKind.set(kind, [item]);
+    if (list) {
+      list.push(item);
+    } else {
+      byKind.set(kind, [item]);
+    }
   }
-  return FILE_KINDS.filter((kind) => byKind.has(kind)).map((kind) => ({ kind, items: byKind.get(kind)! }));
+  return FILE_KINDS.filter((kind) => byKind.has(kind)).map((kind) => ({
+    kind,
+    items: byKind.get(kind)!,
+  }));
 }

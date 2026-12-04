@@ -1,28 +1,33 @@
 import { describe, expect, it } from 'bun:test';
-import {
-  buildDecisionSpec,
-  type DecisionSpec,
-  type DecisionSpecInput,
-} from './decisionSpec';
+import { buildDecisionSpec, type DecisionSpec, type DecisionSpecInput } from './decisionSpec';
 
 /** Every input combination the spec can receive, for the invariant sweeps. */
 function allInputs(): DecisionSpecInput[] {
   const inputs: DecisionSpecInput[] = [];
-  for (const app of ['annotate', 'review'] as const)
-    for (const gate of [false, true])
-      for (const hasFeedback of [false, true])
-        for (const approvalNotesSupported of [false, true])
-          for (const count of [0, 1, 3])
+  for (const app of ['annotate', 'review'] as const) {
+    for (const gate of [false, true]) {
+      for (const hasFeedback of [false, true]) {
+        for (const approvalNotesSupported of [false, true]) {
+          for (const count of [0, 1, 3]) {
             inputs.push({ app, gate, count, hasFeedback, approvalNotesSupported });
+          }
+        }
+      }
+    }
+  }
   // #1057: the plan arm, across its own facts (answers, edits, hand-off agent).
-  for (const hasFeedback of [false, true])
-    for (const approvalNotesSupported of [false, true])
-      for (const count of [0, 1, 3])
-        for (const answers of [0, 1, count])
-          for (const directEdits of [false, true])
-            for (const approveTarget of [undefined, 'build'])
+  for (const hasFeedback of [false, true]) {
+    for (const approvalNotesSupported of [false, true]) {
+      for (const count of [0, 1, 3]) {
+        for (const answers of [0, 1, count]) {
+          for (const directEdits of [false, true]) {
+            for (const approveTarget of [undefined, 'build']) {
               inputs.push({
-                app: 'plan', gate: true, count, hasFeedback, approvalNotesSupported,
+                app: 'plan',
+                gate: true,
+                count,
+                hasFeedback,
+                approvalNotesSupported,
                 plan: {
                   answers: Math.min(answers, count),
                   directEdits,
@@ -31,6 +36,12 @@ function allInputs(): DecisionSpecInput[] {
                   approveTarget,
                 },
               });
+            }
+          }
+        }
+      }
+    }
+  }
   return inputs;
 }
 
@@ -43,7 +54,11 @@ describe('buildDecisionSpec state matrix', () => {
   // expected primary and the expected ordered menu.
   it('annotate, no feedback, no gate → Done + the single Send a note composer', () => {
     const spec = buildDecisionSpec({
-      app: 'annotate', gate: false, count: 0, hasFeedback: false, approvalNotesSupported: false,
+      app: 'annotate',
+      gate: false,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: false,
     });
     expect(spec.primary.label).toBe('Done'); // frozen copy, maintainer-approved
     // Maintainer ruling (post-demo): Done without a gate is NOT an approval —
@@ -61,7 +76,11 @@ describe('buildDecisionSpec state matrix', () => {
 
   it('annotate, no feedback, gate → Approve; approve-note item only with the capability', () => {
     const withCap = buildDecisionSpec({
-      app: 'annotate', gate: true, count: 0, hasFeedback: false, approvalNotesSupported: true,
+      app: 'annotate',
+      gate: true,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: true,
     });
     expect(withCap.primary.label).toBe('Approve'); // frozen copy, maintainer-approved
     expect(withCap.primary.tone).toBe('success');
@@ -71,7 +90,11 @@ describe('buildDecisionSpec state matrix', () => {
     expect(withCap.items[0].label).toContain('Approve');
 
     const withoutCap = buildDecisionSpec({
-      app: 'annotate', gate: true, count: 0, hasFeedback: false, approvalNotesSupported: false,
+      app: 'annotate',
+      gate: true,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: false,
     });
     expect(itemIds(withoutCap)).toEqual(['request-changes']);
     expect(withoutCap.items[0].dividerBefore).toBe(false);
@@ -79,7 +102,11 @@ describe('buildDecisionSpec state matrix', () => {
 
   it('annotate, feedback (n) → Send Feedback + note/(approve-with-notes)/discard', () => {
     const nonGate = buildDecisionSpec({
-      app: 'annotate', gate: false, count: 3, hasFeedback: true, approvalNotesSupported: true,
+      app: 'annotate',
+      gate: false,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: true,
     });
     expect(nonGate.primary.label).toBe('Send Feedback'); // frozen copy, maintainer-approved
     expect(nonGate.primary.tone).toBe('primary');
@@ -92,16 +119,28 @@ describe('buildDecisionSpec state matrix', () => {
     expect(nonGate.items[1].confirm?.confirmText).toBe('Discard & finish'); // frozen copy
 
     const gate = buildDecisionSpec({
-      app: 'annotate', gate: true, count: 3, hasFeedback: true, approvalNotesSupported: true,
+      app: 'annotate',
+      gate: true,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: true,
     });
-    expect(itemIds(gate)).toEqual(['note-with-feedback', 'approve-with-notes', 'discard-and-finish']);
+    expect(itemIds(gate)).toEqual([
+      'note-with-feedback',
+      'approve-with-notes',
+      'discard-and-finish',
+    ]);
     expect(gate.items[1].label).toBe('Approve with notes'); // frozen copy, maintainer-approved
     expect(gate.items[2].label).toContain('Approve,');
     expect(gate.items[2].label).toContain('3');
     expect(gate.items[2].confirm?.confirmText).toBe('Discard & approve'); // frozen copy
 
     const gateNoCap = buildDecisionSpec({
-      app: 'annotate', gate: true, count: 3, hasFeedback: true, approvalNotesSupported: false,
+      app: 'annotate',
+      gate: true,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: false,
     });
     expect(itemIds(gateNoCap)).toEqual(['note-with-feedback', 'discard-and-finish']);
   });
@@ -111,8 +150,11 @@ describe('buildDecisionSpec state matrix', () => {
   // "no feedback" — while the primary label itself stays the frozen 'Done'.
   it('feedbackDelivered keeps the Done primary but drops the "no feedback" claim', () => {
     const base = {
-      app: 'annotate' as const, gate: false, count: 0,
-      hasFeedback: false, approvalNotesSupported: false,
+      app: 'annotate' as const,
+      gate: false,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: false,
     };
     const plain = buildDecisionSpec(base);
     const delivered = buildDecisionSpec({ ...base, feedbackDelivered: true });
@@ -127,13 +169,21 @@ describe('buildDecisionSpec state matrix', () => {
 
   it('review, no feedback → Approve; phase-1 menu is Request changes only', () => {
     const phase1 = buildDecisionSpec({
-      app: 'review', gate: true, count: 0, hasFeedback: false, approvalNotesSupported: false,
+      app: 'review',
+      gate: true,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: false,
     });
     expect(phase1.primary.label).toBe('Approve');
     expect(itemIds(phase1)).toEqual(['request-changes']);
 
     const phase2 = buildDecisionSpec({
-      app: 'review', gate: true, count: 0, hasFeedback: false, approvalNotesSupported: true,
+      app: 'review',
+      gate: true,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: true,
     });
     expect(itemIds(phase2)).toEqual(['note-with-approval', 'request-changes']);
     expect(phase2.items[0].label).toContain('Approve');
@@ -141,14 +191,26 @@ describe('buildDecisionSpec state matrix', () => {
 
   it('review, feedback (n) → Send Feedback + note/(approve-with-notes)/discard', () => {
     const phase2 = buildDecisionSpec({
-      app: 'review', gate: true, count: 3, hasFeedback: true, approvalNotesSupported: true,
+      app: 'review',
+      gate: true,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: true,
     });
     expect(phase2.primary.label).toBe('Send Feedback');
     expect(phase2.primary.shortLabel).toBe('Send');
-    expect(itemIds(phase2)).toEqual(['note-with-feedback', 'approve-with-notes', 'discard-and-finish']);
+    expect(itemIds(phase2)).toEqual([
+      'note-with-feedback',
+      'approve-with-notes',
+      'discard-and-finish',
+    ]);
 
     const phase1 = buildDecisionSpec({
-      app: 'review', gate: true, count: 3, hasFeedback: true, approvalNotesSupported: false,
+      app: 'review',
+      gate: true,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: false,
     });
     expect(itemIds(phase1)).toEqual(['note-with-feedback', 'discard-and-finish']);
     expect(phase1.items[1].dividerBefore).toBe(true);
@@ -167,7 +229,8 @@ describe('buildDecisionSpec invariants', () => {
       // The header shows a send XOR a positive finish, never both. Plan's
       // Approve may name OpenCode's hand-off agent ("Approve → build").
       const sendLabels = ['Send Feedback', 'Send answers'];
-      const isPositive = (label: string) => label === 'Done' || label === 'Approve' || label.startsWith('Approve → ');
+      const isPositive = (label: string) =>
+        label === 'Done' || label === 'Approve' || label.startsWith('Approve → ');
       if (sendLabels.includes(spec.primary.label)) {
         expect(isPositive(spec.primary.label)).toBe(false);
         expect(spec.primary.icon).toBe('send');
@@ -181,7 +244,9 @@ describe('buildDecisionSpec invariants', () => {
   // capability advert, no approve-carrying item exists in the approval flows.
   it('approvalNotesSupported: false ⇒ no approve-carrying item anywhere', () => {
     for (const input of allInputs()) {
-      if (input.approvalNotesSupported) continue;
+      if (input.approvalNotesSupported) {
+        continue;
+      }
       const ids = itemIds(buildDecisionSpec(input));
       expect(ids).not.toContain('approve-with-notes');
       expect(ids).not.toContain('note-with-approval');
@@ -194,7 +259,9 @@ describe('buildDecisionSpec invariants', () => {
   // non-gate 'note-with-approval' arm in annotateDecision.ts dead code.
   it('non-gate annotate never emits an approve-carrying item', () => {
     for (const input of allInputs()) {
-      if (input.app !== 'annotate' || input.gate) continue;
+      if (input.app !== 'annotate' || input.gate) {
+        continue;
+      }
       const ids = itemIds(buildDecisionSpec(input));
       expect(ids).not.toContain('note-with-approval');
       expect(ids).not.toContain('approve-with-notes');
@@ -209,24 +276,38 @@ describe('buildDecisionSpec invariants', () => {
       ...([0, 1, 3] as const).flatMap((count) =>
         [false, true].flatMap((selfAuthored) =>
           [undefined, true, false].map((requestChangesSupported): DecisionSpecInput => ({
-            app: 'review', gate: true, count, hasFeedback: count > 0,
+            app: 'review',
+            gate: true,
+            count,
+            hasFeedback: count > 0,
             approvalNotesSupported: false,
             platform: { label: 'GitHub', mrLabel: 'PR', selfAuthored, requestChangesSupported },
-          })))),
+          })),
+        ),
+      ),
       ...allInputs().map((input) => ({ ...input, feedbackDelivered: true })),
     ];
     for (const input of inputs) {
       const spec = buildDecisionSpec(input);
       const strings = [
-        spec.primary.label, spec.primary.shortLabel, spec.primary.mobileLabel,
+        spec.primary.label,
+        spec.primary.shortLabel,
+        spec.primary.mobileLabel,
         spec.primary.title,
         ...spec.items.flatMap((item) => [
-          item.label, item.subtitle,
-          item.composer?.title, item.composer?.actionLabel, item.composer?.placeholder,
-          item.confirm?.title, item.confirm?.message, item.confirm?.confirmText,
+          item.label,
+          item.subtitle,
+          item.composer?.title,
+          item.composer?.actionLabel,
+          item.composer?.placeholder,
+          item.confirm?.title,
+          item.confirm?.message,
+          item.confirm?.confirmText,
         ]),
       ];
-      for (const value of strings) expect(value ?? '').not.toContain('—');
+      for (const value of strings) {
+        expect(value ?? '').not.toContain('—');
+      }
     }
   });
 
@@ -246,7 +327,11 @@ describe('buildDecisionSpec invariants', () => {
   // and pins that the primary label itself never carries a count.
   it('interpolates the live count into the discard copy, never the primary', () => {
     const zero = buildDecisionSpec({
-      app: 'annotate', gate: false, count: 0, hasFeedback: true, approvalNotesSupported: false,
+      app: 'annotate',
+      gate: false,
+      count: 0,
+      hasFeedback: true,
+      approvalNotesSupported: false,
     });
     expect('count' in zero.primary).toBe(false);
     // Nothing to discard at zero — no discard item with a lying "0 annotations".
@@ -257,19 +342,31 @@ describe('buildDecisionSpec invariants', () => {
     // offers approve-with-notes on capable approval flows, with zero-form
     // copy — the subtitle must never claim an annotation count of 0.
     const zeroGate = buildDecisionSpec({
-      app: 'annotate', gate: true, count: 0, hasFeedback: true, approvalNotesSupported: true,
+      app: 'annotate',
+      gate: true,
+      count: 0,
+      hasFeedback: true,
+      approvalNotesSupported: true,
     });
     expect(itemIds(zeroGate)).toEqual(['note-with-feedback', 'approve-with-notes']);
     const approveWithNotes = zeroGate.items.find((item) => item.id === 'approve-with-notes')!;
     expect(approveWithNotes.subtitle).not.toContain('0');
     // Without the capability the cell keeps no approve-carrying item.
     const zeroGateNoCap = buildDecisionSpec({
-      app: 'annotate', gate: true, count: 0, hasFeedback: true, approvalNotesSupported: false,
+      app: 'annotate',
+      gate: true,
+      count: 0,
+      hasFeedback: true,
+      approvalNotesSupported: false,
     });
     expect(itemIds(zeroGateNoCap)).toEqual(['note-with-feedback']);
 
     const three = buildDecisionSpec({
-      app: 'review', gate: true, count: 3, hasFeedback: true, approvalNotesSupported: true,
+      app: 'review',
+      gate: true,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: true,
     });
     expect('count' in three.primary).toBe(false);
     expect(three.primary.label).toBe('Send Feedback');
@@ -278,7 +375,11 @@ describe('buildDecisionSpec invariants', () => {
     expect(discard.confirm!.title).toContain('3');
 
     const one = buildDecisionSpec({
-      app: 'annotate', gate: false, count: 1, hasFeedback: true, approvalNotesSupported: false,
+      app: 'annotate',
+      gate: false,
+      count: 1,
+      hasFeedback: true,
+      approvalNotesSupported: false,
     });
     const discardOne = one.items.find((item) => item.id === 'discard-and-finish')!;
     // The singular form is the data here, not the sentence around it.
@@ -355,7 +456,12 @@ describe('buildDecisionSpec platform arm (PR6, §3.4)', () => {
   it('mutes Request changes on your own PR where the platform supports it, keeping a live Comment row', () => {
     const own = buildDecisionSpec({
       ...platformInput(0, true),
-      platform: { label: 'GitHub', mrLabel: 'PR', selfAuthored: true, requestChangesSupported: true },
+      platform: {
+        label: 'GitHub',
+        mrLabel: 'PR',
+        selfAuthored: true,
+        requestChangesSupported: true,
+      },
     });
     const request = own.items.find((item) => item.id === 'request-changes');
     expect(request?.muted).toBe(true);
@@ -367,7 +473,12 @@ describe('buildDecisionSpec platform arm (PR6, §3.4)', () => {
 
     const other = buildDecisionSpec({
       ...platformInput(0, false),
-      platform: { label: 'GitHub', mrLabel: 'PR', selfAuthored: false, requestChangesSupported: true },
+      platform: {
+        label: 'GitHub',
+        mrLabel: 'PR',
+        selfAuthored: false,
+        requestChangesSupported: true,
+      },
     });
     expect(other.items.find((item) => item.id === 'request-changes')?.muted).toBeUndefined();
     expect(itemIds(other)).not.toContain('note-with-feedback');
@@ -379,17 +490,31 @@ describe('buildDecisionSpec platform arm (PR6, §3.4)', () => {
     for (const count of [0, 3]) {
       const own = buildDecisionSpec({
         ...platformInput(count, true),
-        platform: { label: 'GitLab', mrLabel: 'MR', selfAuthored: true, requestChangesSupported: true, selfRequestChangesBlocked: false },
+        platform: {
+          label: 'GitLab',
+          mrLabel: 'MR',
+          selfAuthored: true,
+          requestChangesSupported: true,
+          selfRequestChangesBlocked: false,
+        },
       });
       const other = buildDecisionSpec({
         ...platformInput(count, false),
-        platform: { label: 'GitLab', mrLabel: 'MR', selfAuthored: false, requestChangesSupported: true, selfRequestChangesBlocked: false },
+        platform: {
+          label: 'GitLab',
+          mrLabel: 'MR',
+          selfAuthored: false,
+          requestChangesSupported: true,
+          selfRequestChangesBlocked: false,
+        },
       });
       expect(itemIds(own)).toEqual(itemIds(other));
       for (const item of own.items) {
         expect(!!item.muted).toBe(item.tone === 'success');
       }
-      const requestRow = own.items.find((item) => item.id === (count === 0 ? 'request-changes' : 'note-with-feedback'));
+      const requestRow = own.items.find(
+        (item) => item.id === (count === 0 ? 'request-changes' : 'note-with-feedback'),
+      );
       expect(requestRow?.subtitle).not.toContain("can't request changes");
     }
   });
@@ -404,7 +529,9 @@ describe('buildDecisionSpec platform arm (PR6, §3.4)', () => {
           ...platformInput(count, selfAuthored),
           platform: { label: 'Forge', mrLabel: 'MR', selfAuthored, requestChangesSupported: false },
         });
-        const row = spec.items.find((item) => item.id === (count === 0 ? 'request-changes' : 'note-with-feedback'));
+        const row = spec.items.find(
+          (item) => item.id === (count === 0 ? 'request-changes' : 'note-with-feedback'),
+        );
         expect(row?.subtitle).toContain('Forge has no request-changes review');
         expect(row?.muted).toBeUndefined();
       }
@@ -415,14 +542,19 @@ describe('buildDecisionSpec platform arm (PR6, §3.4)', () => {
   // not gate on the agent-transport advert (the §3.4 "irrelevant" ruling).
   it('ignores approvalNotesSupported', () => {
     const base = platformInput(3, false);
-    expect(buildDecisionSpec({ ...base, approvalNotesSupported: true }))
-      .toEqual(buildDecisionSpec(base));
+    expect(buildDecisionSpec({ ...base, approvalNotesSupported: true })).toEqual(
+      buildDecisionSpec(base),
+    );
   });
 });
 
 describe('buildDecisionSpec plan arm (#1057)', () => {
   const plan = (over: Partial<NonNullable<DecisionSpecInput['plan']>> = {}) => ({
-    answers: 0, directEdits: false, answersOnly: false, agentName: 'Claude Code', ...over,
+    answers: 0,
+    directEdits: false,
+    answersOnly: false,
+    agentName: 'Claude Code',
+    ...over,
   });
   const labels = (spec: DecisionSpec) => spec.items.map((item) => item.label);
 
@@ -431,7 +563,12 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
   // "Approve with a note…" (it would lose the note).
   it('nothing to send: Approve primary; Request changes; Approve with a note only where delivered', () => {
     const classic = buildDecisionSpec({
-      app: 'plan', gate: true, count: 0, hasFeedback: false, approvalNotesSupported: false, plan: plan(),
+      app: 'plan',
+      gate: true,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: false,
+      plan: plan(),
     });
     expect(classic.primary.label).toBe('Approve');
     expect(classic.primary.tone).toBe('success');
@@ -439,7 +576,12 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
     expect(classic.items[0].composer).toBeDefined();
 
     const pi = buildDecisionSpec({
-      app: 'plan', gate: true, count: 0, hasFeedback: false, approvalNotesSupported: true, plan: plan({ agentName: 'Pi' }),
+      app: 'plan',
+      gate: true,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: true,
+      plan: plan({ agentName: 'Pi' }),
     });
     expect(itemIds(pi)).toEqual(['note-with-approval', 'request-changes']);
   });
@@ -448,17 +590,29 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
   // is cut so the header never grows past it.
   it('names the hand-off agent on Approve and Approve with notes', () => {
     const empty = buildDecisionSpec({
-      app: 'plan', gate: true, count: 0, hasFeedback: false, approvalNotesSupported: true,
+      app: 'plan',
+      gate: true,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: true,
       plan: plan({ agentName: 'OpenCode', approveTarget: 'build' }),
     });
     expect(empty.primary.label).toBe('Approve → build');
     const withNotes = buildDecisionSpec({
-      app: 'plan', gate: true, count: 2, hasFeedback: true, approvalNotesSupported: true,
+      app: 'plan',
+      gate: true,
+      count: 2,
+      hasFeedback: true,
+      approvalNotesSupported: true,
       plan: plan({ agentName: 'OpenCode', approveTarget: 'build' }),
     });
     expect(labels(withNotes)).toContain('Approve with notes → build');
     const long = buildDecisionSpec({
-      app: 'plan', gate: true, count: 0, hasFeedback: false, approvalNotesSupported: true,
+      app: 'plan',
+      gate: true,
+      count: 0,
+      hasFeedback: false,
+      approvalNotesSupported: true,
       plan: plan({ approveTarget: 'a-very-long-custom-agent-name-indeed' }),
     });
     expect(long.primary.label.length).toBeLessThanOrEqual('Approve → '.length + 24);
@@ -471,14 +625,28 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
   // confirm say why.
   it('feedback: Send Feedback primary; approve rows follow approvalNotesSupported', () => {
     const pi = buildDecisionSpec({
-      app: 'plan', gate: true, count: 3, hasFeedback: true, approvalNotesSupported: true, plan: plan({ agentName: 'Pi' }),
+      app: 'plan',
+      gate: true,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: true,
+      plan: plan({ agentName: 'Pi' }),
     });
     expect(pi.primary.label).toBe('Send Feedback');
     expect(itemIds(pi)).toEqual(['note-with-feedback', 'approve-with-notes', 'discard-and-finish']);
-    expect(labels(pi)).toEqual(['Send with a note…', 'Approve with notes', 'Approve, discard 3 annotations…']);
+    expect(labels(pi)).toEqual([
+      'Send with a note…',
+      'Approve with notes',
+      'Approve, discard 3 annotations…',
+    ]);
 
     const claude = buildDecisionSpec({
-      app: 'plan', gate: true, count: 3, hasFeedback: true, approvalNotesSupported: false, plan: plan(),
+      app: 'plan',
+      gate: true,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: false,
+      plan: plan(),
     });
     expect(itemIds(claude)).toEqual(['note-with-feedback', 'discard-and-finish']);
     const discard = claude.items[1];
@@ -493,15 +661,27 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
   // not annotations. Mixing answers with comments switches back.
   it('answers only: Send answers; rows count answers; mixed reads Send Feedback', () => {
     const answers = buildDecisionSpec({
-      app: 'plan', gate: true, count: 2, hasFeedback: true, approvalNotesSupported: true,
+      app: 'plan',
+      gate: true,
+      count: 2,
+      hasFeedback: true,
+      approvalNotesSupported: true,
       plan: plan({ answers: 2, answersOnly: true, agentName: 'Pi' }),
     });
     expect(answers.primary.label).toBe('Send answers'); // frozen copy
-    expect(labels(answers)).toEqual(['Send answers with a note…', 'Approve with notes', 'Approve, discard 2 answers…']);
+    expect(labels(answers)).toEqual([
+      'Send answers with a note…',
+      'Approve with notes',
+      'Approve, discard 2 answers…',
+    ]);
     expect(answers.items[1].subtitle).toContain('2 answers');
 
     const mixed = buildDecisionSpec({
-      app: 'plan', gate: true, count: 3, hasFeedback: true, approvalNotesSupported: false,
+      app: 'plan',
+      gate: true,
+      count: 3,
+      hasFeedback: true,
+      approvalNotesSupported: false,
       plan: plan({ answers: 2 }),
     });
     expect(mixed.primary.label).toBe('Send Feedback');
@@ -514,7 +694,11 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
   // it drops.
   it('edits only: a discard row that names the edits', () => {
     const spec = buildDecisionSpec({
-      app: 'plan', gate: true, count: 0, hasFeedback: true, approvalNotesSupported: false,
+      app: 'plan',
+      gate: true,
+      count: 0,
+      hasFeedback: true,
+      approvalNotesSupported: false,
       plan: plan({ directEdits: true }),
     });
     expect(spec.primary.label).toBe('Send Feedback');
@@ -523,7 +707,12 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
 
   it('singular feedback reads as one thing', () => {
     const spec = buildDecisionSpec({
-      app: 'plan', gate: true, count: 1, hasFeedback: true, approvalNotesSupported: true, plan: plan(),
+      app: 'plan',
+      gate: true,
+      count: 1,
+      hasFeedback: true,
+      approvalNotesSupported: true,
+      plan: plan(),
     });
     expect(spec.items[1].subtitle).toContain('1 annotation rides along');
     expect(spec.items[2].confirm!.message).toContain('without it');
@@ -534,7 +723,11 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
   it('saved file changes only: the approve-away row says the agent is not told', () => {
     const notice = "Your saved file change is already on disk. The agent won't be told about it.";
     const spec = buildDecisionSpec({
-      app: 'plan', gate: true, count: 0, hasFeedback: true, approvalNotesSupported: false,
+      app: 'plan',
+      gate: true,
+      count: 0,
+      hasFeedback: true,
+      approvalNotesSupported: false,
       plan: plan({ savedFilesOnly: notice }),
     });
     const row = spec.items.find((item) => item.id === 'discard-and-finish')!;
@@ -545,7 +738,13 @@ describe('buildDecisionSpec plan arm (#1057)', () => {
 
   // A host that never passes the plan facts still gets a coherent plan arm.
   it('plan facts absent: defaults, no throw', () => {
-    const spec = buildDecisionSpec({ app: 'plan', gate: true, count: 2, hasFeedback: true, approvalNotesSupported: false });
+    const spec = buildDecisionSpec({
+      app: 'plan',
+      gate: true,
+      count: 2,
+      hasFeedback: true,
+      approvalNotesSupported: false,
+    });
     expect(spec.primary.label).toBe('Send Feedback');
     expect(itemIds(spec)).toEqual(['note-with-feedback', 'discard-and-finish']);
   });

@@ -7,7 +7,14 @@ const hasDom = typeof document !== 'undefined';
 const blocks: Block[] = [
   { id: 'b1', type: 'heading', content: 'Title', level: 1, order: 0, startLine: 4 },
   { id: 'b2', type: 'paragraph', content: 'The retry loop waits.', order: 1, startLine: 6 },
-  { id: 'b3', type: 'code', content: 'one()\ntwo()\nthree()', language: 'ts', order: 2, startLine: 9 },
+  {
+    id: 'b3',
+    type: 'code',
+    content: 'one()\ntwo()\nthree()',
+    language: 'ts',
+    order: 2,
+    startLine: 9,
+  },
 ];
 
 function annotation(id: string, extra: Partial<Annotation> = {}): Annotation {
@@ -53,7 +60,11 @@ describe('documentOpenInLine', () => {
 
   test.skipIf(!hasDom)("a diagram or image comment's own source line wins", () => {
     const root = render();
-    const anns = [annotation('img', { imageRegion: { src: 'a.png', sourceLine: 21 } as Annotation['imageRegion'] })];
+    const anns = [
+      annotation('img', {
+        imageRegion: { src: 'a.png', sourceLine: 21 } as Annotation['imageRegion'],
+      }),
+    ];
     expect(documentOpenInLine(root, blocks, anns, 'img', null)).toBe(21);
   });
 

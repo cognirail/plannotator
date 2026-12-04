@@ -1,9 +1,5 @@
-import type {
-  SignupContext,
-  SignupRow,
-  WaitlistStore,
-} from "../core/storage";
-import type { NormalizedSignup } from "../core/validation";
+import type { SignupContext, SignupRow, WaitlistStore } from '../core/storage';
+import type { NormalizedSignup } from '../core/validation';
 
 // Shape of rows in the `waitlist` D1 table. The `name`, `role`, `tools`, and
 // `use_cases` columns predate the current form design — we left them in
@@ -28,9 +24,9 @@ function rowToSignup(row: WaitlistRow): SignupRow {
   return {
     id: row.id,
     email: row.email,
-    company: row.company ?? "",
+    company: row.company ?? '',
     company_inferred: row.company_inferred === 1,
-    team_size: row.team_size ?? "",
+    team_size: row.team_size ?? '',
     note: row.note,
     is_contributor: row.is_contributor === 1,
     ip: row.ip,
@@ -55,7 +51,7 @@ export class D1WaitlistStore implements WaitlistStore {
           (email, name, company, company_inferred, team_size, note,
            is_contributor, ip, country, user_agent, referer)
          VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(email) DO NOTHING`
+         ON CONFLICT(email) DO NOTHING`,
       )
       .bind(
         signup.email,
@@ -67,7 +63,7 @@ export class D1WaitlistStore implements WaitlistStore {
         ctx.ip,
         ctx.country,
         ctx.user_agent,
-        ctx.referer
+        ctx.referer,
       )
       .run();
 
@@ -80,7 +76,7 @@ export class D1WaitlistStore implements WaitlistStore {
       .prepare(
         `INSERT INTO rate_limit (ip, day, hits) VALUES (?, ?, 1)
          ON CONFLICT(ip, day) DO UPDATE SET hits = hits + 1
-         RETURNING hits`
+         RETURNING hits`,
       )
       .bind(ip, day)
       .first<{ hits: number }>();
@@ -89,18 +85,14 @@ export class D1WaitlistStore implements WaitlistStore {
 
   async list(limit: number): Promise<SignupRow[]> {
     const { results } = await this.db
-      .prepare(
-        `SELECT * FROM waitlist ORDER BY created_at DESC LIMIT ?`
-      )
+      .prepare(`SELECT * FROM waitlist ORDER BY created_at DESC LIMIT ?`)
       .bind(limit)
       .all<WaitlistRow>();
     return (results ?? []).map(rowToSignup);
   }
 
   async count(): Promise<number> {
-    const row = await this.db
-      .prepare(`SELECT COUNT(*) as n FROM waitlist`)
-      .first<{ n: number }>();
+    const row = await this.db.prepare(`SELECT COUNT(*) as n FROM waitlist`).first<{ n: number }>();
     return row?.n ?? 0;
   }
 }

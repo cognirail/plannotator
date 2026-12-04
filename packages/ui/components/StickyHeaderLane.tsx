@@ -28,16 +28,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnnotationToolstrip } from './AnnotationToolstrip';
 import { DocBadges } from './DocBadges';
-import {
-  getScrollViewportIntersectionRoot,
-  useScrollViewport,
-} from '../hooks/useScrollViewport';
+import { getScrollViewportIntersectionRoot, useScrollViewport } from '../hooks/useScrollViewport';
 import type { EditorMode, InputMethod } from '../types';
 import type { PlanDiffStats } from '../utils/planDiffEngine';
-import {
-  resolveCompactHeaderGeometry,
-  snapCompactHeaderWidth,
-} from './compactHeaderLayout';
+import { resolveCompactHeaderGeometry, snapCompactHeaderWidth } from './compactHeaderLayout';
 
 // Matches the bar's `md:left-5` inset. The remaining shared geometry lives
 // in compactHeaderLayout so Viewer-owned and standalone lanes cannot drift.
@@ -81,7 +75,11 @@ export interface StickyHeaderLaneProps {
   /** Baseline suffix + tooltip for the plan-diff badge (see DocBadges). */
   planDiffBaselineLabel?: string;
   planDiffBaselineTooltip?: string;
-  archiveInfo?: { status: 'approved' | 'denied' | 'unknown'; timestamp: string; title: string } | null;
+  archiveInfo?: {
+    status: 'approved' | 'denied' | 'unknown';
+    timestamp: string;
+    title: string;
+  } | null;
 
   // Layout
   maxWidth?: number | null;
@@ -139,7 +137,9 @@ export const StickyHeaderLane: React.FC<StickyHeaderLaneProps> = ({
   const isToolstripIconOnly = headerGeometry.layout === 'tight';
 
   useEffect(() => {
-    if (!wrapperRef.current) return;
+    if (!wrapperRef.current) {
+      return;
+    }
     const ro = new ResizeObserver(([entry]) => {
       const next = snapCompactHeaderWidth(entry.contentRect.width);
       setWrapperWidth((prev) => (prev === next ? prev : next));
@@ -162,7 +162,9 @@ export const StickyHeaderLane: React.FC<StickyHeaderLaneProps> = ({
     // and the new observer firing its first callback.
     setActionsWidth(0);
     const el = document.querySelector<HTMLElement>('[data-sticky-actions]');
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const ro = new ResizeObserver(([entry]) => {
       const next = snapCompactHeaderWidth(entry.contentRect.width);
       setActionsWidth((prev) => (prev === next ? prev : next));
@@ -184,15 +186,14 @@ export const StickyHeaderLane: React.FC<StickyHeaderLaneProps> = ({
       setIsStuck(false);
       return;
     }
-    if (!sentinelRef.current || !scrollViewport) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsStuck(!entry.isIntersecting),
-      {
-        root: getScrollViewportIntersectionRoot(scrollViewport),
-        rootMargin: '80px 0px 0px 0px',
-        threshold: 0,
-      }
-    );
+    if (!sentinelRef.current || !scrollViewport) {
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setIsStuck(!entry.isIntersecting), {
+      root: getScrollViewportIntersectionRoot(scrollViewport),
+      rootMargin: '80px 0px 0px 0px',
+      threshold: 0,
+    });
     observer.observe(sentinelRef.current);
     return () => observer.disconnect();
   }, [scrollViewport, sticky]);
@@ -202,7 +203,7 @@ export const StickyHeaderLane: React.FC<StickyHeaderLaneProps> = ({
       {/* Sentinel — present only for sticky positioning. It sits at the top of
           the column and activates the stuck state after scrolling out of the
           OverlayScrollArea viewport. */}
-      {sticky && <div ref={sentinelRef} aria-hidden="true" className="h-0 w-0" />}
+      {sticky && <div ref={sentinelRef} aria-hidden='true' className='h-0 w-0' />}
 
       {/* Zero-height wrapper — sticky by default, relative when sticky is
           disabled so the absolutely positioned lane scrolls in normal flow.
@@ -218,12 +219,11 @@ export const StickyHeaderLane: React.FC<StickyHeaderLaneProps> = ({
           buttons (single horizontal header). */}
       <div
         ref={wrapperRef}
-        data-sticky-header-lane="true"
+        data-sticky-header-lane='true'
         className={`${sticky ? 'sticky' : 'relative'} z-[60] w-full self-center pointer-events-none ${
           sticky ? (isNarrow ? 'top-[52px] md:top-[60px]' : 'top-3') : ''
         }`}
-        style={maxWidth == null ? { height: 0 } : { maxWidth, height: 0 }}
-      >
+        style={maxWidth == null ? { height: 0 } : { maxWidth, height: 0 }}>
         {/* Responsive bar.
 
             `inline-flex flex-wrap` + a measured `max-width` cap (set inline
@@ -258,9 +258,8 @@ export const StickyHeaderLane: React.FC<StickyHeaderLaneProps> = ({
             transition:
               'opacity 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)',
             willChange: 'opacity, transform',
-          }}
-        >
-          <div className="flex-shrink-0">
+          }}>
+          <div className='flex-shrink-0'>
             <AnnotationToolstrip
               inputMethod={inputMethod}
               onInputMethodChange={onInputMethodChange}
@@ -273,7 +272,7 @@ export const StickyHeaderLane: React.FC<StickyHeaderLaneProps> = ({
             />
           </div>
           <DocBadges
-            layout="row"
+            layout='row'
             repoInfo={repoInfo}
             planDiffStats={planDiffStats}
             isPlanDiffActive={isPlanDiffActive}

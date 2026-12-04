@@ -5,12 +5,8 @@
  * Consumes the version history API endpoints.
  */
 
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
-import {
-  computePlanDiff,
-  type PlanDiffBlock,
-  type PlanDiffStats,
-} from "../utils/planDiffEngine";
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { computePlanDiff, type PlanDiffBlock, type PlanDiffStats } from '../utils/planDiffEngine';
 
 export interface VersionInfo {
   version: number;
@@ -59,9 +55,7 @@ export interface PlanDiffFetchers {
   }>;
 }
 
-const defaultFetchVersion = async (
-  version: number
-): Promise<{ plan: string; version: number }> => {
+const defaultFetchVersion = async (version: number): Promise<{ plan: string; version: number }> => {
   const res = await fetch(`/api/plan/version?v=${version}`);
   if (!res.ok) {
     throw new Error(`Failed to load version ${version}.`);
@@ -74,9 +68,9 @@ const defaultFetchVersions = async (): Promise<{
   slug: string;
   versions: VersionEntry[];
 }> => {
-  const res = await fetch("/api/plan/versions");
+  const res = await fetch('/api/plan/versions');
   if (!res.ok) {
-    throw new Error("Failed to load versions.");
+    throw new Error('Failed to load versions.');
   }
   return (await res.json()) as {
     project: string;
@@ -104,15 +98,13 @@ export function usePlanDiff(
    * exactly today's one-time-hydration behavior via the two sync effects
    * below.
    */
-  docKey?: string | null
+  docKey?: string | null,
 ): UsePlanDiffReturn {
   const fetchVersionImpl = fetchers?.fetchVersion ?? defaultFetchVersion;
   const fetchVersionsImpl = fetchers?.fetchVersions ?? defaultFetchVersions;
-  const [diffBasePlan, setDiffBasePlan] = useState<string | null>(
-    initialPreviousPlan
-  );
+  const [diffBasePlan, setDiffBasePlan] = useState<string | null>(initialPreviousPlan);
   const [diffBaseVersion, setDiffBaseVersion] = useState<number | null>(
-    versionInfo && versionInfo.version > 1 ? versionInfo.version - 1 : null
+    versionInfo && versionInfo.version > 1 ? versionInfo.version - 1 : null,
   );
   const [versions, setVersions] = useState<VersionEntry[]>([]);
   const [isLoadingVersions, setIsLoadingVersions] = useState(false);
@@ -146,7 +138,7 @@ export function usePlanDiff(
     new Map<
       string | null | undefined,
       { diffBasePlan: string | null; diffBaseVersion: number | null }
-    >()
+    >(),
   );
 
   // Reset (or restore) diff-base state whenever the active document identity
@@ -156,7 +148,9 @@ export function usePlanDiff(
   // hydration — byte-identical to before this seam existed.
   const prevDocKeyRef = useRef(docKey);
   useEffect(() => {
-    if (prevDocKeyRef.current === docKey) return;
+    if (prevDocKeyRef.current === docKey) {
+      return;
+    }
 
     // Persist the outgoing document's current selection before switching, so
     // coming back to it later (even after other documents were visited in
@@ -173,9 +167,7 @@ export function usePlanDiff(
       setDiffBaseVersion(remembered.diffBaseVersion);
     } else {
       setDiffBasePlan(initialPreviousPlan);
-      setDiffBaseVersion(
-        versionInfo && versionInfo.version > 1 ? versionInfo.version - 1 : null
-      );
+      setDiffBaseVersion(versionInfo && versionInfo.version > 1 ? versionInfo.version - 1 : null);
     }
     setVersions([]);
     setIsLoadingVersions(false);
@@ -194,7 +186,9 @@ export function usePlanDiff(
 
   // Compute diff whenever currentPlan or diffBasePlan changes
   const diffResult = useMemo(() => {
-    if (!diffBasePlan) return null;
+    if (!diffBasePlan) {
+      return null;
+    }
     return computePlanDiff(diffBasePlan, currentPlan);
   }, [currentPlan, diffBasePlan]);
 
@@ -216,7 +210,7 @@ export function usePlanDiff(
         setFetchingVersion(null);
       }
     },
-    [fetchVersionImpl]
+    [fetchVersionImpl],
   );
 
   const fetchVersions = useCallback(async () => {

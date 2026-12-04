@@ -15,9 +15,16 @@ import {
 const AREA = { width: 377, height: 640 };
 
 /** Where a base point is drawn on the area at a view (the transform the canvas is given). */
-const onScreen = (view: { x: number; y: number; scale: number }, p: { x: number; y: number }) => ({ x: view.x + p.x * view.scale, y: view.y + p.y * view.scale });
+const onScreen = (view: { x: number; y: number; scale: number }, p: { x: number; y: number }) => ({
+  x: view.x + p.x * view.scale,
+  y: view.y + p.y * view.scale,
+});
 /** A base point in the picture's own pixels (what the export draws: natural / base). */
-const inPicture = (natural: { width: number }, base: { width: number }, p: { x: number; y: number }) => ({ x: (p.x * natural.width) / base.width, y: (p.y * natural.width) / base.width });
+const inPicture = (
+  natural: { width: number },
+  base: { width: number },
+  p: { x: number; y: number },
+) => ({ x: (p.x * natural.width) / base.width, y: (p.y * natural.width) / base.width });
 
 describe('the drawing screen on a phone: where a stroke lands', () => {
   test('a finger at zoom Z and pan P marks the picture pixel under it', () => {
@@ -99,7 +106,9 @@ describe('the drawing screen on a phone: how a picture opens', () => {
     // Centred on the height.
     expect(view.y + (base.height * view.scale) / 2).toBeCloseTo(AREA.height / 2, 4);
     // The viewer showed it whole (a phone fits a panorama whole): the same.
-    expect(annotatorInitialView(natural, base, AREA, { x: 0, y: 0, w: 2400, h: 576 })).toEqual(view);
+    expect(annotatorInitialView(natural, base, AREA, { x: 0, y: 0, w: 2400, h: 576 })).toEqual(
+      view,
+    );
     expect(annotatorLimits(natural, base).min).toBe(1);
   });
 
@@ -147,7 +156,10 @@ describe('the drawing screen on a phone: how a picture opens', () => {
     const base = { width: 361, height: 87 };
     expect(annotatorCanvasRatio(base, 1, 3)).toBe(3);
     expect(annotatorCanvasRatio(base, 2, 3)).toBe(6);
-    expect(annotatorCanvasRatio(base, 20, 3) * base.width).toBeCloseTo(ANNOTATOR_CANVAS_MAX_SIDE, 6);
+    expect(annotatorCanvasRatio(base, 20, 3) * base.width).toBeCloseTo(
+      ANNOTATOR_CANVAS_MAX_SIDE,
+      6,
+    );
   });
 
   test('after the area shrinks (a phone turned), the whole picture can still be pinched back into view', () => {

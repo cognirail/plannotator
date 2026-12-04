@@ -22,4 +22,4 @@ export {
   cookieHostConfigWrite,
   type PlannotatorConfig,
   type DiffOptions,
-} from "@plannotator/shared/config";
+} from '@plannotator/shared/config';

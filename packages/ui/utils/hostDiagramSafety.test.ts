@@ -43,7 +43,8 @@ interface HostileCase {
   readonly mermaid: string;
 }
 
-const label = (inner: string) => `<foreignObject width="80" height="24"><div xmlns="${XHTML}"><span class="nodeLabel">${inner}</span></div></foreignObject>`;
+const label = (inner: string) =>
+  `<foreignObject width="80" height="24"><div xmlns="${XHTML}"><span class="nodeLabel">${inner}</span></div></foreignObject>`;
 
 const CASES: Record<string, HostileCase> = {
   'flowchart picture node': {
@@ -98,14 +99,24 @@ function outsideReferences(root: Element): string[] {
   const out: string[] = [];
   for (const el of [root, ...Array.from(root.querySelectorAll('*'))]) {
     for (const attribute of Array.from(el.attributes)) {
-      if (attribute.value.includes('far.test')) out.push(`${el.localName}@${attribute.name}`);
+      if (attribute.value.includes('far.test')) {
+        out.push(`${el.localName}@${attribute.name}`);
+      }
     }
-    if (el.localName === 'style' && (el.textContent ?? '').includes('far.test')) out.push('style');
+    if (el.localName === 'style' && (el.textContent ?? '').includes('far.test')) {
+      out.push('style');
+    }
   }
-  for (const el of Array.from(root.querySelectorAll('img, image, use, feImage, video, audio, source, track, iframe, object, embed, link, script'))) {
+  for (const el of Array.from(
+    root.querySelectorAll(
+      'img, image, use, feImage, video, audio, source, track, iframe, object, embed, link, script',
+    ),
+  )) {
     for (const name of ['src', 'href', 'xlink:href', 'srcset', 'poster']) {
       const value = (el.getAttribute(name) ?? '').trim();
-      if (value !== '' && !value.startsWith('#') && !value.startsWith('data:image/')) out.push(`${el.localName}@${name}`);
+      if (value !== '' && !value.startsWith('#') && !value.startsWith('data:image/')) {
+        out.push(`${el.localName}@${name}`);
+      }
     }
   }
   return [...new Set(out)].sort();
@@ -117,13 +128,19 @@ const mermaidStandIn = {
   render: async (renderId: string, source: string) => {
     asked.push(source);
     const hit = Object.values(CASES).find((c) => c.source === source);
-    const body = hit === undefined ? '<g class="node"><rect/></g>' : hit.mermaid.replaceAll('ID', renderId);
-    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="${renderId}" class="flowchart" viewBox="0 0 100 50">${body}</svg>` };
+    const body =
+      hit === undefined ? '<g class="node"><rect/></g>' : hit.mermaid.replaceAll('ID', renderId);
+    return {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="${renderId}" class="flowchart" viewBox="0 0 100 50">${body}</svg>`,
+    };
   },
 } as unknown as Parameters<typeof setMermaidRuntime>[0];
 
 /** Pele's loader as a build with it has it, or one that draws nothing, so every fence goes down the Mermaid fallback. */
-const peleGivesUp: PeleRuntime = { supports: async () => false, render: async () => Promise.reject(new Error('not drawn')) };
+const peleGivesUp: PeleRuntime = {
+  supports: async () => false,
+  render: async () => Promise.reject(new Error('not drawn')),
+};
 type Path = 'pele' | 'mermaid fallback';
 function usePath(path: Path): void {
   __setPeleRuntimeLoaderForTests(path === 'pele' ? loadRealPele : async () => peleGivesUp);
@@ -132,23 +149,31 @@ function usePath(path: Path): void {
 const theme = { colorTheme: 'github', mode: 'light' } as const;
 let seq = 0;
 const engineOf = (result: DiagramRenderResult): string => {
-  if (result.ok === false) return `failed: ${result.message}`;
+  if (result.ok === false) {
+    return `failed: ${result.message}`;
+  }
   return result.svgNode.classList.contains('pele') ? 'pele' : 'mermaid';
 };
 
 let restoreParser: (() => void) | undefined;
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser = installInertDiagramSvgParser();
   setPeleInBuildForTests(true);
   setMermaidRuntime(mermaidStandIn, 'host');
 });
 afterEach(() => {
   resetDiagramRemoteLoads();
-  if (hasDom) setPeleInBuildForTests(true);
+  if (hasDom) {
+    setPeleInBuildForTests(true);
+  }
 });
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser?.();
   setPeleInBuildForTests(false);
   __setMermaidRuntimeLoaderForTests(undefined);
@@ -163,8 +188,12 @@ describe.if(hasDom)('host diagram safety, as shipped', () => {
   test('which engine draws each hostile source', async () => {
     usePath('pele');
     const drawn: Record<string, string> = {};
-    for (const [name, c] of Object.entries(CASES)) drawn[name] = engineOf(await renderDiagram('mermaid', `who-${++seq}`, c.source, theme));
-    expect(drawn).toEqual(Object.fromEntries(Object.entries(CASES).map(([name, c]) => [name, c.drawnBy])));
+    for (const [name, c] of Object.entries(CASES)) {
+      drawn[name] = engineOf(await renderDiagram('mermaid', `who-${++seq}`, c.source, theme));
+    }
+    expect(drawn).toEqual(
+      Object.fromEntries(Object.entries(CASES).map(([name, c]) => [name, c.drawnBy])),
+    );
   });
 
   test('remote loads off: nothing that reaches the page names another site, on either path', async () => {
@@ -173,7 +202,9 @@ describe.if(hasDom)('host diagram safety, as shipped', () => {
       usePath(path);
       for (const [name, c] of Object.entries(CASES)) {
         const result = await renderDiagram('mermaid', `off-${++seq}`, c.source, theme);
-        if (result.ok === false) throw new Error(`${path} / ${name}: ${result.message}`);
+        if (result.ok === false) {
+          throw new Error(`${path} / ${name}: ${result.message}`);
+        }
         expect([path, name, outsideReferences(result.svgNode)]).toEqual([path, name, []]);
       }
     }
@@ -185,7 +216,9 @@ describe.if(hasDom)('host diagram safety, as shipped', () => {
       usePath(path);
       for (const [name, c] of Object.entries(CASES)) {
         const result = await renderDiagram('mermaid', `on-${++seq}`, c.source, theme);
-        if (result.ok === false) throw new Error(`${path} / ${name}: ${result.message}`);
+        if (result.ok === false) {
+          throw new Error(`${path} / ${name}: ${result.message}`);
+        }
         // As shipped, a fence Pele cannot draw goes down the fallback even on the Pele path.
         seen[path][name] = outsideReferences(result.svgNode);
       }
@@ -205,7 +238,12 @@ describe.if(hasDom)('host diagram safety, as shipped', () => {
     };
     expect(seen['mermaid fallback']).toEqual(fallback);
     expect(seen.pele).toEqual(
-      Object.fromEntries(Object.entries(CASES).map(([name, c]) => [name, c.drawnBy === 'pele' ? [] : fallback[name as keyof typeof fallback]])),
+      Object.fromEntries(
+        Object.entries(CASES).map(([name, c]) => [
+          name,
+          c.drawnBy === 'pele' ? [] : fallback[name as keyof typeof fallback],
+        ]),
+      ),
     );
   });
 });
@@ -223,13 +261,17 @@ describe.if(hasDom)("a host's accept check (DiagramSvgAcceptContext), as shipped
     return { accept: accept as (svg: SVGSVGElement) => boolean, handed };
   }
 
-  test('it is handed the drawn svg alone, never the source; in every case here Pele\'s own output held no outside reference, so the fence draws', async () => {
+  test("it is handed the drawn svg alone, never the source; in every case here Pele's own output held no outside reference, so the fence draws", async () => {
     usePath('pele');
     for (const [name, c] of Object.entries(CASES)) {
-      if (c.drawnBy !== 'pele') continue;
+      if (c.drawnBy !== 'pele') {
+        continue;
+      }
       const { accept, handed } = refusingCheck();
       asked.length = 0;
-      const result = await renderDiagram('mermaid', `accept-pele-${++seq}`, c.source, theme, { accept });
+      const result = await renderDiagram('mermaid', `accept-pele-${++seq}`, c.source, theme, {
+        accept,
+      });
       expect([name, handed]).toEqual([name, [{ args: 1, references: [] }]]);
       expect([name, engineOf(result)]).toEqual([name, 'pele']);
       expect(asked).toEqual([]);
@@ -243,9 +285,18 @@ describe.if(hasDom)("a host's accept check (DiagramSvgAcceptContext), as shipped
       handedStyles = svg.querySelectorAll('style').length;
       return true;
     };
-    const source = "%%{init: {'themeVariables': {'primaryColor': '#ff0000', 'lineColor': '#00ff00'}}}%%\nflowchart LR\n  A --> B";
-    const result = await renderDiagram('mermaid', `accept-final-${++seq}`, source, { ...theme, shadowAmount: 1 }, { accept });
-    if (result.ok === false) throw new Error(result.message);
+    const source =
+      "%%{init: {'themeVariables': {'primaryColor': '#ff0000', 'lineColor': '#00ff00'}}}%%\nflowchart LR\n  A --> B";
+    const result = await renderDiagram(
+      'mermaid',
+      `accept-final-${++seq}`,
+      source,
+      { ...theme, shadowAmount: 1 },
+      { accept },
+    );
+    if (result.ok === false) {
+      throw new Error(result.message);
+    }
     expect(engineOf(result)).toBe('pele');
     expect(handedStyles).toBe(0);
     expect(result.svgNode.querySelectorAll('style').length).toBeGreaterThan(0);
@@ -259,20 +310,42 @@ describe.if(hasDom)("a host's accept check (DiagramSvgAcceptContext), as shipped
     for (const on of [true, false]) {
       setDiagramRemoteLoads(on);
       // A link and a style rule that fetches: the clean-up drops both whatever the setting.
-      for (const name of ['click link with an href', 'stylesheet and font in a style block'] as const) {
+      for (const name of [
+        'click link with an href',
+        'stylesheet and font in a style block',
+      ] as const) {
         const seen: string[][] = [];
-        const passing = await renderDiagram('mermaid', `accept-order-${++seq}`, CASES[name].source, theme, {
-          accept: (svg) => {
-            seen.push(outsideReferences(svg));
-            return true;
+        const passing = await renderDiagram(
+          'mermaid',
+          `accept-order-${++seq}`,
+          CASES[name].source,
+          theme,
+          {
+            accept: (svg) => {
+              seen.push(outsideReferences(svg));
+              return true;
+            },
           },
-        });
-        if (passing.ok === false) throw new Error(passing.message);
+        );
+        if (passing.ok === false) {
+          throw new Error(passing.message);
+        }
         expect([on, name, seen.length, seen[0]!.length > 0]).toEqual([on, name, 1, true]);
         expect([on, name, outsideReferences(passing.svgNode)]).toEqual([on, name, []]);
         asked.length = 0;
-        const refused = await renderDiagram('mermaid', `accept-refuse-${++seq}`, CASES[name].source, theme, { accept: () => false });
-        expect([on, name, refused.ok === false && refused.refused === true, asked.length]).toEqual([on, name, true, 1]);
+        const refused = await renderDiagram(
+          'mermaid',
+          `accept-refuse-${++seq}`,
+          CASES[name].source,
+          theme,
+          { accept: () => false },
+        );
+        expect([on, name, refused.ok === false && refused.refused === true, asked.length]).toEqual([
+          on,
+          name,
+          true,
+          1,
+        ]);
       }
     }
   });
@@ -280,7 +353,13 @@ describe.if(hasDom)("a host's accept check (DiagramSvgAcceptContext), as shipped
   test('a refusal of a fence Pele drew is final: it does not fall back to Mermaid', async () => {
     usePath('pele');
     asked.length = 0;
-    const result = await renderDiagram('mermaid', `final-${++seq}`, 'flowchart LR\n  A --> B', theme, { accept: () => false });
+    const result = await renderDiagram(
+      'mermaid',
+      `final-${++seq}`,
+      'flowchart LR\n  A --> B',
+      theme,
+      { accept: () => false },
+    );
     expect(result.ok === false && result.refused === true).toBe(true);
     expect(asked).toEqual([]);
   });

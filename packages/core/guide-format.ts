@@ -9,12 +9,19 @@
  * Decision record: adr/decisions/007-portable-guided-reviews-20260815.md (D1, D5, D9).
  */
 
-import { parseDiffToFiles } from "./diff-files";
-import type { CodeGuideOutput, GuideDiffRef, GuideOverview, GuideOverviewDiagram, GuideOverviewDiagramKind, GuideSection } from "./guide";
-import { readGuideDiffNotes, type GuideDiffNote } from "./guide-notes";
+import { parseDiffToFiles } from './diff-files';
+import type {
+  CodeGuideOutput,
+  GuideDiffRef,
+  GuideOverview,
+  GuideOverviewDiagram,
+  GuideOverviewDiagramKind,
+  GuideSection,
+} from './guide';
+import { readGuideDiffNotes, type GuideDiffNote } from './guide-notes';
 
 /** Discriminator for a portable guided-review snapshot. */
-export const GUIDE_SNAPSHOT_KIND = "plannotator-guided-review" as const;
+export const GUIDE_SNAPSHOT_KIND = 'plannotator-guided-review' as const;
 
 /**
  * The base snapshot schema version: every guide without a version-2 field is
@@ -68,7 +75,7 @@ export const GUIDE_SNAPSHOT_VERSIONS = [
 ] as const;
 
 /** The drawn-picture keys of an overview diagram (format version 3). */
-const DRAWN_DIAGRAM_KEYS = ["css", "width", "height", "tall"] as const;
+const DRAWN_DIAGRAM_KEYS = ['css', 'width', 'height', 'tall'] as const;
 
 /** Whether an overview diagram uses a version-3 key. */
 export function guideDiagramIsDrawn(diagram: GuideOverviewDiagram | undefined): boolean {
@@ -76,20 +83,20 @@ export function guideDiagramIsDrawn(diagram: GuideOverviewDiagram | undefined): 
 }
 export type GuideSnapshotVersion = (typeof GUIDE_SNAPSHOT_VERSIONS)[number];
 
-const OVERVIEW_DIAGRAM_KINDS: readonly GuideOverviewDiagramKind[] = ["mermaid", "html"];
+const OVERVIEW_DIAGRAM_KINDS: readonly GuideOverviewDiagramKind[] = ['mermaid', 'html'];
 
 /** DOM id of the inert `<script type="application/json">` carrying the snapshot inside an exported HTML file. */
-export const GUIDE_SNAPSHOT_SCRIPT_ID = "plannotator-guided-review";
+export const GUIDE_SNAPSHOT_SCRIPT_ID = 'plannotator-guided-review';
 
 /** `<meta name>` marker on exported documents. */
-export const GUIDE_EXPORT_META_NAME = "plannotator-guided-review";
+export const GUIDE_EXPORT_META_NAME = 'plannotator-guided-review';
 
 /** Structural sanity caps — these bound parsing work, they are NOT size limits (D1: no caps on diff size). */
 export const MAX_GUIDE_SECTIONS = 100;
 export const MAX_GUIDE_DIFF_REFS = 50_000;
 
 /** What kind of changeset the guide describes. Rendered in the viewer header so a reader knows what they are looking at. */
-export type GuideSourceKind = "local" | "pr" | "workspace" | "commit";
+export type GuideSourceKind = 'local' | 'pr' | 'workspace' | 'commit';
 
 /** The exact review the guide was generated against — the diff panes are drawn from `rawPatch` and nothing else. */
 export interface GuideSnapshotReview {
@@ -107,7 +114,7 @@ export interface GuideSnapshotPullRequest {
   readonly url: string;
   readonly number?: number;
   readonly title?: string;
-  readonly platform?: "github" | "gitlab";
+  readonly platform?: 'github' | 'gitlab';
 }
 
 /** Where the changeset came from. Every field but `kind` is optional so any producer can be honest about what it knows. */
@@ -159,25 +166,45 @@ export interface GuideSnapshot {
 /** A version-1 snapshot: no overview. */
 export type GuideSnapshotV1 = GuideSnapshot & { readonly version: typeof GUIDE_SNAPSHOT_VERSION };
 /** A version-2 snapshot: the guide carries an overview. */
-export type GuideSnapshotV2 = GuideSnapshot & { readonly version: typeof GUIDE_SNAPSHOT_OVERVIEW_VERSION };
+export type GuideSnapshotV2 = GuideSnapshot & {
+  readonly version: typeof GUIDE_SNAPSHOT_OVERVIEW_VERSION;
+};
 /** A version-3 snapshot: the overview's diagram is a drawn picture. */
-export type GuideSnapshotV3 = GuideSnapshot & { readonly version: typeof GUIDE_SNAPSHOT_DRAWN_VERSION };
+export type GuideSnapshotV3 = GuideSnapshot & {
+  readonly version: typeof GUIDE_SNAPSHOT_DRAWN_VERSION;
+};
 /** A version-4 snapshot: some file carries the author's notes. */
-export type GuideSnapshotV4 = GuideSnapshot & { readonly version: typeof GUIDE_SNAPSHOT_NOTES_VERSION };
+export type GuideSnapshotV4 = GuideSnapshot & {
+  readonly version: typeof GUIDE_SNAPSHOT_NOTES_VERSION;
+};
 /** A version-5 snapshot: some chapter carries a diagram. */
-export type GuideSnapshotV5 = GuideSnapshot & { readonly version: typeof GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION };
+export type GuideSnapshotV5 = GuideSnapshot & {
+  readonly version: typeof GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION;
+};
 
 /** Whether a version keeps notes on lines (4 and up). */
 function versionHasNotes(version: GuideSnapshotVersion): boolean {
-  return version === GUIDE_SNAPSHOT_NOTES_VERSION || version === GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION;
+  return (
+    version === GUIDE_SNAPSHOT_NOTES_VERSION || version === GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION
+  );
 }
 
 /** The version a guide is written as: 5 with a chapter diagram, else 4 with a note, else 3 with a drawn overview, 2 with an overview, else 1. */
-export function guideSnapshotVersionFor(guide: Pick<CodeGuideOutput, "overview" | "sections">): GuideSnapshotVersion {
-  if (guide.sections.some((section) => section.diagram !== undefined)) return GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION;
-  if (guide.sections.some((section) => section.diffs.some((ref) => (ref.notes?.length ?? 0) > 0))) return GUIDE_SNAPSHOT_NOTES_VERSION;
-  if (!guide.overview) return GUIDE_SNAPSHOT_VERSION;
-  return guideDiagramIsDrawn(guide.overview.diagram) ? GUIDE_SNAPSHOT_DRAWN_VERSION : GUIDE_SNAPSHOT_OVERVIEW_VERSION;
+export function guideSnapshotVersionFor(
+  guide: Pick<CodeGuideOutput, 'overview' | 'sections'>,
+): GuideSnapshotVersion {
+  if (guide.sections.some((section) => section.diagram !== undefined)) {
+    return GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION;
+  }
+  if (guide.sections.some((section) => section.diffs.some((ref) => (ref.notes?.length ?? 0) > 0))) {
+    return GUIDE_SNAPSHOT_NOTES_VERSION;
+  }
+  if (!guide.overview) {
+    return GUIDE_SNAPSHOT_VERSION;
+  }
+  return guideDiagramIsDrawn(guide.overview.diagram)
+    ? GUIDE_SNAPSHOT_DRAWN_VERSION
+    : GUIDE_SNAPSHOT_OVERVIEW_VERSION;
 }
 
 /**
@@ -214,7 +241,11 @@ export interface BuildGuideSnapshotInput {
 export function buildGuideSnapshot(input: BuildGuideSnapshotInput): GuideSnapshot {
   const { guide } = input;
   const reviewed = new Array<boolean>(guide.sections.length).fill(false);
-  input.reviewed.forEach((v, i) => { if (i < reviewed.length) reviewed[i] = v === true; });
+  input.reviewed.forEach((v, i) => {
+    if (i < reviewed.length) {
+      reviewed[i] = v === true;
+    }
+  });
   const generatorInput: GuideSnapshotGenerator = {
     ...input.generator,
     ...(input.generator?.customInstructions === undefined && input.review.customInstructions
@@ -222,7 +253,7 @@ export function buildGuideSnapshot(input: BuildGuideSnapshotInput): GuideSnapsho
       : {}),
   };
   const generator = Object.fromEntries(
-    Object.entries(generatorInput).filter(([, v]) => typeof v === "string" && v.length > 0),
+    Object.entries(generatorInput).filter(([, v]) => typeof v === 'string' && v.length > 0),
   ) as GuideSnapshotGenerator;
   const overview = guide.overview ? copyOverview(guide.overview) : undefined;
   const version = guideSnapshotVersionFor({ overview, sections: guide.sections });
@@ -257,22 +288,33 @@ export function buildGuideSnapshot(input: BuildGuideSnapshotInput): GuideSnapsho
  */
 function snapshotSections(sections: GuideSection[], version: GuideSnapshotVersion): GuideSection[] {
   const kept = versionHasNotes(version) ? sections : withoutNotes(sections);
-  if (!kept.some((section) => "diagram" in section)) return kept;
+  if (!kept.some((section) => 'diagram' in section)) {
+    return kept;
+  }
   return kept.map(({ diagram, ...section }) =>
-    version === GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION && diagram ? { ...section, diagram: copyDiagram(diagram) } : section,
+    version === GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION && diagram
+      ? { ...section, diagram: copyDiagram(diagram) }
+      : section,
   );
 }
 
 /** Below version 4 a diff reference carries no `notes` key, not even an empty list (an older reader refuses it). */
 function withoutNotes(sections: GuideSection[]): GuideSection[] {
-  if (!sections.some((section) => section.diffs.some((ref) => "notes" in ref))) return sections;
-  return sections.map((section) => ({ ...section, diffs: section.diffs.map(({ notes: _notes, ...ref }) => ref) }));
+  if (!sections.some((section) => section.diffs.some((ref) => 'notes' in ref))) {
+    return sections;
+  }
+  return sections.map((section) => ({
+    ...section,
+    diffs: section.diffs.map(({ notes: _notes, ...ref }) => ref),
+  }));
 }
 
 /** Only `{ text, diagram? }` travels (a drawn diagram's own keys with it): stray producer fields never reach a snapshot. */
 function copyOverview(overview: GuideOverview): GuideOverview {
   const d = overview.diagram;
-  if (!d) return { text: overview.text };
+  if (!d) {
+    return { text: overview.text };
+  }
   return { text: overview.text, diagram: copyDiagram(d) };
 }
 
@@ -284,13 +326,15 @@ function copyDiagram(d: GuideOverviewDiagram): GuideOverviewDiagram {
     ...(d.css !== undefined && { css: d.css }),
     ...(d.width !== undefined && { width: d.width }),
     ...(d.height !== undefined && { height: d.height }),
-    ...(d.tall !== undefined && { tall: { source: d.tall.source, ...(d.tall.css !== undefined && { css: d.tall.css }) } }),
+    ...(d.tall !== undefined && {
+      tall: { source: d.tall.source, ...(d.tall.css !== undefined && { css: d.tall.css }) },
+    }),
   };
 }
 
 /** Stable parse failure for malformed or unsupported snapshot data. */
 export interface GuideSnapshotParseError {
-  readonly _tag: "GuideSnapshotParseError";
+  readonly _tag: 'GuideSnapshotParseError';
   readonly message: string;
   /** JSON-path-ish location, e.g. `$.guide.sections[2].diffs[0].file`. */
   readonly path: string;
@@ -309,7 +353,7 @@ type Parsed<T> =
 // ---------------------------------------------------------------------------
 
 function fail(path: string, message: string): Parsed<never> {
-  return { ok: false, error: { _tag: "GuideSnapshotParseError", path, message } };
+  return { ok: false, error: { _tag: 'GuideSnapshotParseError', path, message } };
 }
 
 /**
@@ -317,13 +361,15 @@ function fail(path: string, message: string): Parsed<never> {
  * strictNullChecks, where `if (!x.ok)` does not narrow a discriminated union;
  * a user-defined guard does.
  */
-function isFail<T>(x: Parsed<T>): x is { readonly ok: false; readonly error: GuideSnapshotParseError } {
+function isFail<T>(
+  x: Parsed<T>,
+): x is { readonly ok: false; readonly error: GuideSnapshotParseError } {
   return !x.ok;
 }
 
 function asRecord(input: unknown, path: string): Parsed<Record<string, unknown>> {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    return fail(path, "Expected an object");
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return fail(path, 'Expected an object');
   }
   // SAFETY: object/null/array checks above establish a string-keyed object.
   return { ok: true, value: input as Record<string, unknown> };
@@ -337,45 +383,83 @@ function strict(
   const allowedSet = new Set(allowed);
   const unknown = Object.keys(record).filter((key) => !allowedSet.has(key));
   if (unknown.length > 0) {
-    return fail(path, `Unknown field${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}`);
+    return fail(path, `Unknown field${unknown.length === 1 ? '' : 's'}: ${unknown.join(', ')}`);
   }
   return { ok: true, value: record };
 }
 
 function str(input: unknown, path: string, opts?: { readonly nonEmpty?: boolean }): Parsed<string> {
-  if (typeof input !== "string") return fail(path, "Expected a string");
-  if (opts?.nonEmpty && input.trim().length === 0) return fail(path, "Expected a non-empty string");
+  if (typeof input !== 'string') {
+    return fail(path, 'Expected a string');
+  }
+  if (opts?.nonEmpty && input.trim().length === 0) {
+    return fail(path, 'Expected a non-empty string');
+  }
   return { ok: true, value: input };
 }
 
-function optStr(record: Record<string, unknown>, key: string, path: string): Parsed<string | undefined> {
+function optStr(
+  record: Record<string, unknown>,
+  key: string,
+  path: string,
+): Parsed<string | undefined> {
   const input = record[key];
-  if (input === undefined) return { ok: true, value: undefined };
+  if (input === undefined) {
+    return { ok: true, value: undefined };
+  }
   return str(input, `${path}.${key}`);
 }
 
-function optNum(record: Record<string, unknown>, key: string, path: string): Parsed<number | undefined> {
+function optNum(
+  record: Record<string, unknown>,
+  key: string,
+  path: string,
+): Parsed<number | undefined> {
   const input = record[key];
-  if (input === undefined) return { ok: true, value: undefined };
-  if (typeof input !== "number" || !Number.isFinite(input)) return fail(`${path}.${key}`, "Expected a number");
+  if (input === undefined) {
+    return { ok: true, value: undefined };
+  }
+  if (typeof input !== 'number' || !Number.isFinite(input)) {
+    return fail(`${path}.${key}`, 'Expected a number');
+  }
   return { ok: true, value: input };
 }
 
-function parseDiffRef(input: unknown, path: string, version: GuideSnapshotVersion): Parsed<GuideDiffRef> {
+function parseDiffRef(
+  input: unknown,
+  path: string,
+  version: GuideSnapshotVersion,
+): Parsed<GuideDiffRef> {
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
+  if (isFail(object)) {
+    return object;
+  }
   // Notes exist from version 4: an older document stays as strict as every reader of its version.
-  const s = strict(object.value, versionHasNotes(version) ? ["file", "summary", "notes"] : ["file", "summary"], path);
-  if (isFail(s)) return s;
+  const s = strict(
+    object.value,
+    versionHasNotes(version) ? ['file', 'summary', 'notes'] : ['file', 'summary'],
+    path,
+  );
+  if (isFail(s)) {
+    return s;
+  }
   const file = str(s.value.file, `${path}.file`, { nonEmpty: true });
-  if (isFail(file)) return file;
-  const summary = optStr(s.value, "summary", path);
-  if (isFail(summary)) return summary;
+  if (isFail(file)) {
+    return file;
+  }
+  const summary = optStr(s.value, 'summary', path);
+  if (isFail(summary)) {
+    return summary;
+  }
   let notes: GuideDiffNote[] | undefined;
   if (s.value.notes !== undefined) {
     const read = readGuideDiffNotes(s.value.notes, `${path}.notes`);
-    if (read.problems.length > 0) return fail(`${path}.notes`, read.problems[0]!);
-    if (read.notes.length > 0) notes = read.notes;
+    if (read.problems.length > 0) {
+      return fail(`${path}.notes`, read.problems[0]!);
+    }
+    if (read.notes.length > 0) {
+      notes = read.notes;
+    }
   }
   return {
     ok: true,
@@ -387,63 +471,136 @@ function parseDiffRef(input: unknown, path: string, version: GuideSnapshotVersio
   };
 }
 
-function parseSection(input: unknown, path: string, version: GuideSnapshotVersion): Parsed<GuideSection> {
+function parseSection(
+  input: unknown,
+  path: string,
+  version: GuideSnapshotVersion,
+): Parsed<GuideSection> {
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
+  if (isFail(object)) {
+    return object;
+  }
   // A chapter's diagram exists only in version 5: an older document stays as strict as every reader of its version.
-  const s = strict(object.value, version === GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION ? ["title", "overview", "diffs", "diagram"] : ["title", "overview", "diffs"], path);
-  if (isFail(s)) return s;
+  const s = strict(
+    object.value,
+    version === GUIDE_SNAPSHOT_CHAPTER_DIAGRAM_VERSION
+      ? ['title', 'overview', 'diffs', 'diagram']
+      : ['title', 'overview', 'diffs'],
+    path,
+  );
+  if (isFail(s)) {
+    return s;
+  }
   const title = str(s.value.title, `${path}.title`, { nonEmpty: true });
-  if (isFail(title)) return title;
+  if (isFail(title)) {
+    return title;
+  }
   const overview = str(s.value.overview, `${path}.overview`);
-  if (isFail(overview)) return overview;
+  if (isFail(overview)) {
+    return overview;
+  }
   let diagram: GuideOverviewDiagram | undefined;
   if (s.value.diagram !== undefined) {
     const parsed = parseDiagram(s.value.diagram, `${path}.diagram`, version);
-    if (isFail(parsed)) return parsed;
+    if (isFail(parsed)) {
+      return parsed;
+    }
     diagram = parsed.value;
   }
-  if (!Array.isArray(s.value.diffs)) return fail(`${path}.diffs`, "Expected an array");
+  if (!Array.isArray(s.value.diffs)) {
+    return fail(`${path}.diffs`, 'Expected an array');
+  }
   const diffs: GuideDiffRef[] = [];
   for (let i = 0; i < s.value.diffs.length; i++) {
     const ref = parseDiffRef(s.value.diffs[i], `${path}.diffs[${i}]`, version);
-    if (isFail(ref)) return ref;
+    if (isFail(ref)) {
+      return ref;
+    }
     diffs.push(ref.value);
   }
-  return { ok: true, value: { title: title.value, overview: overview.value, diffs, ...(diagram !== undefined && { diagram }) } };
+  return {
+    ok: true,
+    value: {
+      title: title.value,
+      overview: overview.value,
+      diffs,
+      ...(diagram !== undefined && { diagram }),
+    },
+  };
 }
 
-function parseOverview(input: unknown, path: string, version: GuideSnapshotVersion): Parsed<GuideOverview> {
+function parseOverview(
+  input: unknown,
+  path: string,
+  version: GuideSnapshotVersion,
+): Parsed<GuideOverview> {
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
-  const s = strict(object.value, ["text", "diagram"], path);
-  if (isFail(s)) return s;
+  if (isFail(object)) {
+    return object;
+  }
+  const s = strict(object.value, ['text', 'diagram'], path);
+  if (isFail(s)) {
+    return s;
+  }
   const text = str(s.value.text, `${path}.text`, { nonEmpty: true });
-  if (isFail(text)) return text;
-  if (s.value.diagram === undefined) return { ok: true, value: { text: text.value } };
+  if (isFail(text)) {
+    return text;
+  }
+  if (s.value.diagram === undefined) {
+    return { ok: true, value: { text: text.value } };
+  }
   const diagram = parseDiagram(s.value.diagram, `${path}.diagram`, version);
-  if (isFail(diagram)) return diagram;
+  if (isFail(diagram)) {
+    return diagram;
+  }
   return { ok: true, value: { text: text.value, diagram: diagram.value } };
 }
 
 /** An overview's or a chapter's diagram: `{ kind, source }`, plus the drawn keys from version 3 (html only). */
-function parseDiagram(input: unknown, dpath: string, version: GuideSnapshotVersion): Parsed<GuideOverviewDiagram> {
+function parseDiagram(
+  input: unknown,
+  dpath: string,
+  version: GuideSnapshotVersion,
+): Parsed<GuideOverviewDiagram> {
   const dobj = asRecord(input, dpath);
-  if (isFail(dobj)) return dobj;
+  if (isFail(dobj)) {
+    return dobj;
+  }
   // The drawn keys exist from version 3: a version-2 document stays as strict as every version-2 reader.
   const drawnVersion = version === GUIDE_SNAPSHOT_DRAWN_VERSION || versionHasNotes(version);
-  const d = strict(dobj.value, drawnVersion ? ["kind", "source", ...DRAWN_DIAGRAM_KEYS] : ["kind", "source"], dpath);
-  if (isFail(d)) return d;
+  const d = strict(
+    dobj.value,
+    drawnVersion ? ['kind', 'source', ...DRAWN_DIAGRAM_KEYS] : ['kind', 'source'],
+    dpath,
+  );
+  if (isFail(d)) {
+    return d;
+  }
   const kind = d.value.kind;
-  if (typeof kind !== "string" || !OVERVIEW_DIAGRAM_KINDS.includes(kind as GuideOverviewDiagramKind)) {
-    return fail(`${dpath}.kind`, `Expected one of ${OVERVIEW_DIAGRAM_KINDS.join(", ")}`);
+  if (
+    typeof kind !== 'string' ||
+    !OVERVIEW_DIAGRAM_KINDS.includes(kind as GuideOverviewDiagramKind)
+  ) {
+    return fail(`${dpath}.kind`, `Expected one of ${OVERVIEW_DIAGRAM_KINDS.join(', ')}`);
   }
   const source = str(d.value.source, `${dpath}.source`, { nonEmpty: true });
-  if (isFail(source)) return source;
-  const diagram: GuideOverviewDiagram = { kind: kind as GuideOverviewDiagramKind, source: source.value };
+  if (isFail(source)) {
+    return source;
+  }
+  const diagram: GuideOverviewDiagram = {
+    kind: kind as GuideOverviewDiagramKind,
+    source: source.value,
+  };
   if (drawnVersion) {
-    const drawn = parseDrawnKeys(d.value, dpath, kind as GuideOverviewDiagramKind, version === GUIDE_SNAPSHOT_DRAWN_VERSION);
-    if (isFail(drawn)) return drawn;
+    const drawn = parseDrawnKeys(
+      d.value,
+      dpath,
+      kind as GuideOverviewDiagramKind,
+      version === GUIDE_SNAPSHOT_DRAWN_VERSION,
+    );
+    if (isFail(drawn)) {
+      return drawn;
+    }
     Object.assign(diagram, drawn.value);
   }
   return { ok: true, value: diagram };
@@ -453,62 +610,107 @@ const CANVAS_MIN = 200;
 const CANVAS_MAX = 4000;
 
 /** A version-3 diagram's drawn keys: HTML only, a canvas given whole or not at all. */
-function parseDrawnKeys(record: Record<string, unknown>, dpath: string, kind: GuideOverviewDiagramKind, required = true): Parsed<Partial<GuideOverviewDiagram>> {
+function parseDrawnKeys(
+  record: Record<string, unknown>,
+  dpath: string,
+  kind: GuideOverviewDiagramKind,
+  required = true,
+): Parsed<Partial<GuideOverviewDiagram>> {
   const out: Partial<GuideOverviewDiagram> = {};
   const used = DRAWN_DIAGRAM_KEYS.filter((key) => record[key] !== undefined);
-  if (used.length > 0 && kind !== "html") return fail(`${dpath}.${used[0]}`, "Only an html diagram takes css, width, height or tall");
-  const css = optStr(record, "css", dpath);
-  if (isFail(css)) return css;
-  if (css.value !== undefined) out.css = css.value;
-  for (const key of ["width", "height"] as const) {
+  if (used.length > 0 && kind !== 'html') {
+    return fail(`${dpath}.${used[0]}`, 'Only an html diagram takes css, width, height or tall');
+  }
+  const css = optStr(record, 'css', dpath);
+  if (isFail(css)) {
+    return css;
+  }
+  if (css.value !== undefined) {
+    out.css = css.value;
+  }
+  for (const key of ['width', 'height'] as const) {
     const value = record[key];
-    if (value === undefined) continue;
-    if (typeof value !== "number" || !Number.isInteger(value) || value < CANVAS_MIN || value > CANVAS_MAX) {
+    if (value === undefined) {
+      continue;
+    }
+    if (
+      typeof value !== 'number' ||
+      !Number.isInteger(value) ||
+      value < CANVAS_MIN ||
+      value > CANVAS_MAX
+    ) {
       return fail(`${dpath}.${key}`, `Expected a whole number from ${CANVAS_MIN} to ${CANVAS_MAX}`);
     }
     out[key] = value;
   }
-  if ((out.width === undefined) !== (out.height === undefined)) return fail(dpath, "width and height go together (a fixed canvas), or neither");
+  if ((out.width === undefined) !== (out.height === undefined)) {
+    return fail(dpath, 'width and height go together (a fixed canvas), or neither');
+  }
   if (record.tall !== undefined) {
     const tpath = `${dpath}.tall`;
     const tobj = asRecord(record.tall, tpath);
-    if (isFail(tobj)) return tobj;
-    const t = strict(tobj.value, ["source", "css"], tpath);
-    if (isFail(t)) return t;
+    if (isFail(tobj)) {
+      return tobj;
+    }
+    const t = strict(tobj.value, ['source', 'css'], tpath);
+    if (isFail(t)) {
+      return t;
+    }
     const tsource = str(t.value.source, `${tpath}.source`, { nonEmpty: true });
-    if (isFail(tsource)) return tsource;
-    const tcss = optStr(t.value, "css", tpath);
-    if (isFail(tcss)) return tcss;
+    if (isFail(tsource)) {
+      return tsource;
+    }
+    const tcss = optStr(t.value, 'css', tpath);
+    if (isFail(tcss)) {
+      return tcss;
+    }
     out.tall = { source: tsource.value, ...(tcss.value !== undefined && { css: tcss.value }) };
   }
   // Version 3 exists for a drawn picture; versions 4 (notes) and 5 (chapter diagrams) take any diagram.
-  if (required && Object.keys(out).length === 0) return fail(dpath, "A version-3 diagram carries css, width and height, or tall");
+  if (required && Object.keys(out).length === 0) {
+    return fail(dpath, 'A version-3 diagram carries css, width and height, or tall');
+  }
   return { ok: true, value: out };
 }
 
 function parseGuide(input: unknown, version: GuideSnapshotVersion): Parsed<GuideSnapshotGuide> {
-  const path = "$.guide";
+  const path = '$.guide';
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
+  if (isFail(object)) {
+    return object;
+  }
   // Version 1 has no overview: the field is unknown there, as it is to every
   // version-1 reader, so a v1 document can never carry one.
-  const fields = version === GUIDE_SNAPSHOT_VERSION
-    ? ["title", "intent", "sections", "unplacedFiles", "reviewed"]
-    : ["title", "intent", "overview", "sections", "unplacedFiles", "reviewed"];
+  const fields =
+    version === GUIDE_SNAPSHOT_VERSION
+      ? ['title', 'intent', 'sections', 'unplacedFiles', 'reviewed']
+      : ['title', 'intent', 'overview', 'sections', 'unplacedFiles', 'reviewed'];
   const s = strict(object.value, fields, path);
-  if (isFail(s)) return s;
+  if (isFail(s)) {
+    return s;
+  }
   const title = str(s.value.title, `${path}.title`, { nonEmpty: true });
-  if (isFail(title)) return title;
+  if (isFail(title)) {
+    return title;
+  }
   const intent = str(s.value.intent, `${path}.intent`);
-  if (isFail(intent)) return intent;
+  if (isFail(intent)) {
+    return intent;
+  }
   let overview: GuideOverview | undefined;
   if (s.value.overview !== undefined) {
     const parsed = parseOverview(s.value.overview, `${path}.overview`, version);
-    if (isFail(parsed)) return parsed;
+    if (isFail(parsed)) {
+      return parsed;
+    }
     overview = parsed.value;
   }
-  if (!Array.isArray(s.value.sections)) return fail(`${path}.sections`, "Expected an array");
-  if (s.value.sections.length === 0) return fail(`${path}.sections`, "Expected at least one section");
+  if (!Array.isArray(s.value.sections)) {
+    return fail(`${path}.sections`, 'Expected an array');
+  }
+  if (s.value.sections.length === 0) {
+    return fail(`${path}.sections`, 'Expected at least one section');
+  }
   if (s.value.sections.length > MAX_GUIDE_SECTIONS) {
     return fail(`${path}.sections`, `Guide exceeds the ${MAX_GUIDE_SECTIONS}-section limit`);
   }
@@ -516,35 +718,53 @@ function parseGuide(input: unknown, version: GuideSnapshotVersion): Parsed<Guide
   let refCount = 0;
   for (let i = 0; i < s.value.sections.length; i++) {
     const section = parseSection(s.value.sections[i], `${path}.sections[${i}]`, version);
-    if (isFail(section)) return section;
+    if (isFail(section)) {
+      return section;
+    }
     refCount += section.value.diffs.length;
     if (refCount > MAX_GUIDE_DIFF_REFS) {
-      return fail(`${path}.sections`, `Guide exceeds the ${MAX_GUIDE_DIFF_REFS}-file-reference limit`);
+      return fail(
+        `${path}.sections`,
+        `Guide exceeds the ${MAX_GUIDE_DIFF_REFS}-file-reference limit`,
+      );
     }
     sections.push(section.value);
   }
 
   let unplacedFiles: string[] | undefined;
   if (s.value.unplacedFiles !== undefined) {
-    if (!Array.isArray(s.value.unplacedFiles)) return fail(`${path}.unplacedFiles`, "Expected an array");
+    if (!Array.isArray(s.value.unplacedFiles)) {
+      return fail(`${path}.unplacedFiles`, 'Expected an array');
+    }
     if (refCount + s.value.unplacedFiles.length > MAX_GUIDE_DIFF_REFS) {
-      return fail(`${path}.unplacedFiles`, `Guide exceeds the ${MAX_GUIDE_DIFF_REFS}-file-reference limit`);
+      return fail(
+        `${path}.unplacedFiles`,
+        `Guide exceeds the ${MAX_GUIDE_DIFF_REFS}-file-reference limit`,
+      );
     }
     unplacedFiles = [];
     for (let i = 0; i < s.value.unplacedFiles.length; i++) {
       const file = str(s.value.unplacedFiles[i], `${path}.unplacedFiles[${i}]`, { nonEmpty: true });
-      if (isFail(file)) return file;
+      if (isFail(file)) {
+        return file;
+      }
       unplacedFiles.push(file.value);
     }
   }
 
-  if (!Array.isArray(s.value.reviewed)) return fail(`${path}.reviewed`, "Expected an array");
+  if (!Array.isArray(s.value.reviewed)) {
+    return fail(`${path}.reviewed`, 'Expected an array');
+  }
   // Normalize to sections.length: pad with false, drop extras.
   const reviewed = new Array<boolean>(sections.length).fill(false);
   for (let i = 0; i < s.value.reviewed.length; i++) {
     const value = s.value.reviewed[i];
-    if (typeof value !== "boolean") return fail(`${path}.reviewed[${i}]`, "Expected a boolean");
-    if (i < sections.length) reviewed[i] = value;
+    if (typeof value !== 'boolean') {
+      return fail(`${path}.reviewed[${i}]`, 'Expected a boolean');
+    }
+    if (i < sections.length) {
+      reviewed[i] = value;
+    }
   }
 
   return {
@@ -561,19 +781,31 @@ function parseGuide(input: unknown, version: GuideSnapshotVersion): Parsed<Guide
 }
 
 function parseReview(input: unknown): Parsed<GuideSnapshotReview> {
-  const path = "$.review";
+  const path = '$.review';
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
-  const s = strict(object.value, ["rawPatch", "gitRef", "diffType", "base"], path);
-  if (isFail(s)) return s;
+  if (isFail(object)) {
+    return object;
+  }
+  const s = strict(object.value, ['rawPatch', 'gitRef', 'diffType', 'base'], path);
+  if (isFail(s)) {
+    return s;
+  }
   const rawPatch = str(s.value.rawPatch, `${path}.rawPatch`);
-  if (isFail(rawPatch)) return rawPatch;
+  if (isFail(rawPatch)) {
+    return rawPatch;
+  }
   const gitRef = str(s.value.gitRef, `${path}.gitRef`);
-  if (isFail(gitRef)) return gitRef;
-  const diffType = optStr(s.value, "diffType", path);
-  if (isFail(diffType)) return diffType;
-  const base = optStr(s.value, "base", path);
-  if (isFail(base)) return base;
+  if (isFail(gitRef)) {
+    return gitRef;
+  }
+  const diffType = optStr(s.value, 'diffType', path);
+  if (isFail(diffType)) {
+    return diffType;
+  }
+  const base = optStr(s.value, 'base', path);
+  if (isFail(base)) {
+    return base;
+  }
   return {
     ok: true,
     value: {
@@ -585,29 +817,46 @@ function parseReview(input: unknown): Parsed<GuideSnapshotReview> {
   };
 }
 
-const SOURCE_KINDS: readonly GuideSourceKind[] = ["local", "pr", "workspace", "commit"];
+const SOURCE_KINDS: readonly GuideSourceKind[] = ['local', 'pr', 'workspace', 'commit'];
 
-function parsePullRequest(input: unknown, path: string): Parsed<GuideSnapshotPullRequest | undefined> {
-  if (input === undefined) return { ok: true, value: undefined };
+function parsePullRequest(
+  input: unknown,
+  path: string,
+): Parsed<GuideSnapshotPullRequest | undefined> {
+  if (input === undefined) {
+    return { ok: true, value: undefined };
+  }
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
-  const s = strict(object.value, ["url", "number", "title", "platform"], path);
-  if (isFail(s)) return s;
+  if (isFail(object)) {
+    return object;
+  }
+  const s = strict(object.value, ['url', 'number', 'title', 'platform'], path);
+  if (isFail(s)) {
+    return s;
+  }
   const url = str(s.value.url, `${path}.url`, { nonEmpty: true });
-  if (isFail(url)) return url;
+  if (isFail(url)) {
+    return url;
+  }
   // Hosted pages render this straight into an href, so only web URLs pass;
   // CSP and React already neuter `javascript:` links, this keeps that guard
   // from resting on them alone.
-  if (!/^https?:\/\//i.test(url.value)) return fail(`${path}.url`, "Expected an http(s) URL");
-  const number = optNum(s.value, "number", path);
-  if (isFail(number)) return number;
-  const title = optStr(s.value, "title", path);
-  if (isFail(title)) return title;
-  const rawPlatform = s.value.platform;
-  if (rawPlatform !== undefined && rawPlatform !== "github" && rawPlatform !== "gitlab") {
-    return fail(`${path}.platform`, "Expected github or gitlab");
+  if (!/^https?:\/\//i.test(url.value)) {
+    return fail(`${path}.url`, 'Expected an http(s) URL');
   }
-  const platform = rawPlatform as "github" | "gitlab" | undefined;
+  const number = optNum(s.value, 'number', path);
+  if (isFail(number)) {
+    return number;
+  }
+  const title = optStr(s.value, 'title', path);
+  if (isFail(title)) {
+    return title;
+  }
+  const rawPlatform = s.value.platform;
+  if (rawPlatform !== undefined && rawPlatform !== 'github' && rawPlatform !== 'gitlab') {
+    return fail(`${path}.platform`, 'Expected github or gitlab');
+  }
+  const platform = rawPlatform as 'github' | 'gitlab' | undefined;
   return {
     ok: true,
     value: {
@@ -620,25 +869,39 @@ function parsePullRequest(input: unknown, path: string): Parsed<GuideSnapshotPul
 }
 
 function parseSource(input: unknown): Parsed<GuideSnapshotSource> {
-  const path = "$.source";
+  const path = '$.source';
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
-  const s = strict(object.value, ["kind", "repo", "branch", "headSha", "pr", "commitSha"], path);
-  if (isFail(s)) return s;
-  const kind = s.value.kind;
-  if (typeof kind !== "string" || !SOURCE_KINDS.includes(kind as GuideSourceKind)) {
-    return fail(`${path}.kind`, `Expected one of ${SOURCE_KINDS.join(", ")}`);
+  if (isFail(object)) {
+    return object;
   }
-  const repo = optStr(s.value, "repo", path);
-  if (isFail(repo)) return repo;
-  const branch = optStr(s.value, "branch", path);
-  if (isFail(branch)) return branch;
-  const headSha = optStr(s.value, "headSha", path);
-  if (isFail(headSha)) return headSha;
+  const s = strict(object.value, ['kind', 'repo', 'branch', 'headSha', 'pr', 'commitSha'], path);
+  if (isFail(s)) {
+    return s;
+  }
+  const kind = s.value.kind;
+  if (typeof kind !== 'string' || !SOURCE_KINDS.includes(kind as GuideSourceKind)) {
+    return fail(`${path}.kind`, `Expected one of ${SOURCE_KINDS.join(', ')}`);
+  }
+  const repo = optStr(s.value, 'repo', path);
+  if (isFail(repo)) {
+    return repo;
+  }
+  const branch = optStr(s.value, 'branch', path);
+  if (isFail(branch)) {
+    return branch;
+  }
+  const headSha = optStr(s.value, 'headSha', path);
+  if (isFail(headSha)) {
+    return headSha;
+  }
   const pr = parsePullRequest(s.value.pr, `${path}.pr`);
-  if (isFail(pr)) return pr;
-  const commitSha = optStr(s.value, "commitSha", path);
-  if (isFail(commitSha)) return commitSha;
+  if (isFail(pr)) {
+    return pr;
+  }
+  const commitSha = optStr(s.value, 'commitSha', path);
+  if (isFail(commitSha)) {
+    return commitSha;
+  }
   return {
     ok: true,
     value: {
@@ -653,30 +916,48 @@ function parseSource(input: unknown): Parsed<GuideSnapshotSource> {
 }
 
 function parseGenerator(input: unknown): Parsed<GuideSnapshotGenerator | undefined> {
-  if (input === undefined) return { ok: true, value: undefined };
-  const path = "$.generator";
+  if (input === undefined) {
+    return { ok: true, value: undefined };
+  }
+  const path = '$.generator';
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
-  const s = strict(object.value, ["engine", "model", "generatedAt", "customInstructions"], path);
-  if (isFail(s)) return s;
+  if (isFail(object)) {
+    return object;
+  }
+  const s = strict(object.value, ['engine', 'model', 'generatedAt', 'customInstructions'], path);
+  if (isFail(s)) {
+    return s;
+  }
   const out: { -readonly [K in keyof GuideSnapshotGenerator]: GuideSnapshotGenerator[K] } = {};
-  for (const key of ["engine", "model", "generatedAt", "customInstructions"] as const) {
+  for (const key of ['engine', 'model', 'generatedAt', 'customInstructions'] as const) {
     const v = optStr(s.value, key, path);
-    if (isFail(v)) return v;
-    if (v.value !== undefined) out[key] = v.value;
+    if (isFail(v)) {
+      return v;
+    }
+    if (v.value !== undefined) {
+      out[key] = v.value;
+    }
   }
   return { ok: true, value: out };
 }
 
 function parseTheme(input: unknown): Parsed<GuideSnapshotTheme | undefined> {
-  if (input === undefined) return { ok: true, value: undefined };
-  const path = "$.theme";
+  if (input === undefined) {
+    return { ok: true, value: undefined };
+  }
+  const path = '$.theme';
   const object = asRecord(input, path);
-  if (isFail(object)) return object;
-  const s = strict(object.value, ["palette"], path);
-  if (isFail(s)) return s;
-  const palette = optStr(s.value, "palette", path);
-  if (isFail(palette)) return palette;
+  if (isFail(object)) {
+    return object;
+  }
+  const s = strict(object.value, ['palette'], path);
+  if (isFail(s)) {
+    return s;
+  }
+  const palette = optStr(s.value, 'palette', path);
+  if (isFail(palette)) {
+    return palette;
+  }
   return { ok: true, value: palette.value === undefined ? {} : { palette: palette.value } };
 }
 
@@ -690,33 +971,56 @@ export interface GuideSnapshotParseOptions {
 }
 
 /** Parse an unknown value into a snapshot (version 1 to 5). Never throws. */
-export function parseGuideSnapshot(input: unknown, options: GuideSnapshotParseOptions = {}): GuideSnapshotParseResult {
-  const object = asRecord(input, "$");
-  if (isFail(object)) return object;
+export function parseGuideSnapshot(
+  input: unknown,
+  options: GuideSnapshotParseOptions = {},
+): GuideSnapshotParseResult {
+  const object = asRecord(input, '$');
+  if (isFail(object)) {
+    return object;
+  }
   const s = strict(
     object.value,
-    ["kind", "version", "exportedAt", "guide", "review", "source", "generator", "theme"],
-    "$",
+    ['kind', 'version', 'exportedAt', 'guide', 'review', 'source', 'generator', 'theme'],
+    '$',
   );
-  if (isFail(s)) return s;
-  if (s.value.kind !== GUIDE_SNAPSHOT_KIND) return fail("$.kind", `Expected ${GUIDE_SNAPSHOT_KIND}`);
+  if (isFail(s)) {
+    return s;
+  }
+  if (s.value.kind !== GUIDE_SNAPSHOT_KIND) {
+    return fail('$.kind', `Expected ${GUIDE_SNAPSHOT_KIND}`);
+  }
   const version = s.value.version;
   if (!(options.versions ?? GUIDE_SNAPSHOT_VERSIONS).includes(version as GuideSnapshotVersion)) {
-    return fail("$.version", `Unsupported snapshot version: ${String(version)}`);
+    return fail('$.version', `Unsupported snapshot version: ${String(version)}`);
   }
-  const exportedAt = str(s.value.exportedAt, "$.exportedAt", { nonEmpty: true });
-  if (isFail(exportedAt)) return exportedAt;
-  if (!Number.isFinite(Date.parse(exportedAt.value))) return fail("$.exportedAt", "Expected an ISO-compatible timestamp");
+  const exportedAt = str(s.value.exportedAt, '$.exportedAt', { nonEmpty: true });
+  if (isFail(exportedAt)) {
+    return exportedAt;
+  }
+  if (!Number.isFinite(Date.parse(exportedAt.value))) {
+    return fail('$.exportedAt', 'Expected an ISO-compatible timestamp');
+  }
   const guide = parseGuide(s.value.guide, version as GuideSnapshotVersion);
-  if (isFail(guide)) return guide;
+  if (isFail(guide)) {
+    return guide;
+  }
   const review = parseReview(s.value.review);
-  if (isFail(review)) return review;
+  if (isFail(review)) {
+    return review;
+  }
   const source = parseSource(s.value.source);
-  if (isFail(source)) return source;
+  if (isFail(source)) {
+    return source;
+  }
   const generator = parseGenerator(s.value.generator);
-  if (isFail(generator)) return generator;
+  if (isFail(generator)) {
+    return generator;
+  }
   const theme = parseTheme(s.value.theme);
-  if (isFail(theme)) return theme;
+  if (isFail(theme)) {
+    return theme;
+  }
   return {
     ok: true,
     value: {
@@ -733,12 +1037,15 @@ export function parseGuideSnapshot(input: unknown, options: GuideSnapshotParseOp
 }
 
 /** Parse serialized JSON into a snapshot (version 1 to 5). Never throws. */
-export function parseGuideSnapshotJson(text: string, options: GuideSnapshotParseOptions = {}): GuideSnapshotParseResult {
+export function parseGuideSnapshotJson(
+  text: string,
+  options: GuideSnapshotParseOptions = {},
+): GuideSnapshotParseResult {
   let input: unknown;
   try {
     input = JSON.parse(text);
   } catch {
-    return fail("$", "Snapshot is not valid JSON");
+    return fail('$', 'Snapshot is not valid JSON');
   }
   return parseGuideSnapshot(input, options);
 }
@@ -764,38 +1071,111 @@ export function listGuidePatchFiles(rawPatch: string): GuidePatchFile[] {
  * cost latency, never correctness.
  */
 const EXTENSION_LANGUAGES: Readonly<Record<string, string>> = {
-  ts: "typescript", mts: "typescript", cts: "typescript", tsx: "tsx",
-  js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "jsx",
-  json: "json", jsonc: "jsonc", json5: "json5",
-  py: "python", pyi: "python", rb: "ruby", rs: "rust", go: "go", java: "java", kt: "kotlin", kts: "kotlin",
-  swift: "swift", cs: "csharp", fs: "fsharp", cpp: "cpp", cc: "cpp", cxx: "cpp", hpp: "cpp", hh: "cpp",
-  c: "c", h: "c", m: "objective-c", mm: "objective-cpp",
-  css: "css", scss: "scss", less: "less", html: "html", htm: "html", vue: "vue", svelte: "svelte", astro: "astro",
-  xml: "xml", svg: "xml", md: "markdown", mdx: "mdx", yaml: "yaml", yml: "yaml", toml: "toml", ini: "ini",
-  sh: "shellscript", bash: "shellscript", zsh: "shellscript", fish: "fish", ps1: "powershell",
-  sql: "sql", graphql: "graphql", gql: "graphql", proto: "proto", lua: "lua", php: "php", dart: "dart",
-  ex: "elixir", exs: "elixir", erl: "erlang", hs: "haskell", scala: "scala", clj: "clojure", r: "r",
-  pl: "perl", tf: "terraform", hcl: "hcl", zig: "zig", nix: "nix", ml: "ocaml", mli: "ocaml",
-  dockerfile: "docker", makefile: "make", cmake: "cmake", tex: "latex", diff: "diff", patch: "diff",
+  ts: 'typescript',
+  mts: 'typescript',
+  cts: 'typescript',
+  tsx: 'tsx',
+  js: 'javascript',
+  mjs: 'javascript',
+  cjs: 'javascript',
+  jsx: 'jsx',
+  json: 'json',
+  jsonc: 'jsonc',
+  json5: 'json5',
+  py: 'python',
+  pyi: 'python',
+  rb: 'ruby',
+  rs: 'rust',
+  go: 'go',
+  java: 'java',
+  kt: 'kotlin',
+  kts: 'kotlin',
+  swift: 'swift',
+  cs: 'csharp',
+  fs: 'fsharp',
+  cpp: 'cpp',
+  cc: 'cpp',
+  cxx: 'cpp',
+  hpp: 'cpp',
+  hh: 'cpp',
+  c: 'c',
+  h: 'c',
+  m: 'objective-c',
+  mm: 'objective-cpp',
+  css: 'css',
+  scss: 'scss',
+  less: 'less',
+  html: 'html',
+  htm: 'html',
+  vue: 'vue',
+  svelte: 'svelte',
+  astro: 'astro',
+  xml: 'xml',
+  svg: 'xml',
+  md: 'markdown',
+  mdx: 'mdx',
+  yaml: 'yaml',
+  yml: 'yaml',
+  toml: 'toml',
+  ini: 'ini',
+  sh: 'shellscript',
+  bash: 'shellscript',
+  zsh: 'shellscript',
+  fish: 'fish',
+  ps1: 'powershell',
+  sql: 'sql',
+  graphql: 'graphql',
+  gql: 'graphql',
+  proto: 'proto',
+  lua: 'lua',
+  php: 'php',
+  dart: 'dart',
+  ex: 'elixir',
+  exs: 'elixir',
+  erl: 'erlang',
+  hs: 'haskell',
+  scala: 'scala',
+  clj: 'clojure',
+  r: 'r',
+  pl: 'perl',
+  tf: 'terraform',
+  hcl: 'hcl',
+  zig: 'zig',
+  nix: 'nix',
+  ml: 'ocaml',
+  mli: 'ocaml',
+  dockerfile: 'docker',
+  makefile: 'make',
+  cmake: 'cmake',
+  tex: 'latex',
+  diff: 'diff',
+  patch: 'diff',
 };
 
 const BASENAME_LANGUAGES: Readonly<Record<string, string>> = {
-  dockerfile: "docker",
-  makefile: "make",
-  cmakelists: "cmake",
+  dockerfile: 'docker',
+  makefile: 'make',
+  cmakelists: 'cmake',
 };
 
 /** Every grammar id `guideLanguageForPath` can return — the only chunks an export's `viewer.langs` pin can ever reference. */
-export const GUIDE_LANGUAGE_IDS: readonly string[] = [...new Set([...Object.values(EXTENSION_LANGUAGES), ...Object.values(BASENAME_LANGUAGES)])].sort();
+export const GUIDE_LANGUAGE_IDS: readonly string[] = [
+  ...new Set([...Object.values(EXTENSION_LANGUAGES), ...Object.values(BASENAME_LANGUAGES)]),
+].sort();
 
 /** Shiki grammar id for a path, or undefined when the viewer should render plain text. */
 export function guideLanguageForPath(path: string): string | undefined {
-  const base = path.split("/").pop() ?? path;
+  const base = path.split('/').pop() ?? path;
   const lowerBase = base.toLowerCase();
-  const byBasename = BASENAME_LANGUAGES[lowerBase.replace(/\.[^.]*$/, "")] ?? BASENAME_LANGUAGES[lowerBase];
-  if (byBasename) return byBasename;
-  const dot = lowerBase.lastIndexOf(".");
-  if (dot < 0) return undefined;
+  const byBasename =
+    BASENAME_LANGUAGES[lowerBase.replace(/\.[^.]*$/, '')] ?? BASENAME_LANGUAGES[lowerBase];
+  if (byBasename) {
+    return byBasename;
+  }
+  const dot = lowerBase.lastIndexOf('.');
+  if (dot < 0) {
+    return undefined;
+  }
   return EXTENSION_LANGUAGES[lowerBase.slice(dot + 1)];
 }
 
@@ -804,7 +1184,9 @@ export function detectGuideLanguages(rawPatch: string): string[] {
   const langs = new Set<string>();
   for (const file of listGuidePatchFiles(rawPatch)) {
     const lang = guideLanguageForPath(file.path);
-    if (lang) langs.add(lang);
+    if (lang) {
+      langs.add(lang);
+    }
   }
   return [...langs].sort();
 }
@@ -847,11 +1229,11 @@ export interface GuideHostedPage {
 }
 
 /** `<meta name>` on hosted pages carrying the canonical URL; absent on downloaded files. */
-export const GUIDE_HOSTED_META_NAME = "plannotator-guided-review-hosted";
+export const GUIDE_HOSTED_META_NAME = 'plannotator-guided-review-hosted';
 /** `<meta name>` on an encrypted hosted page: the URL the viewer fetches the ciphertext from. */
-export const GUIDE_PAYLOAD_META_NAME = "plannotator-guided-review-payload";
+export const GUIDE_PAYLOAD_META_NAME = 'plannotator-guided-review-payload';
 /** URL-fragment parameter carrying the AES-256-GCM key of an encrypted hosted guide (`#key=…`), as plan share links do. */
-export const GUIDE_SHARE_KEY_PARAM = "key";
+export const GUIDE_SHARE_KEY_PARAM = 'key';
 
 /**
  * The viewer build a producer pins into exports. Producers embed the
@@ -860,7 +1242,7 @@ export const GUIDE_SHARE_KEY_PARAM = "key";
  * self-hosting via `PLANNOTATOR_GUIDE_VIEWER_URL` (https, or http localhost).
  */
 export function resolveGuideViewerAssets(
-  manifest: Omit<GuideViewerAssets, "baseUrl">,
+  manifest: Omit<GuideViewerAssets, 'baseUrl'>,
   options?: { readonly baseUrl?: string; readonly defaultBaseUrl?: string },
 ): GuideViewerAssets {
   const candidate = options?.baseUrl?.trim();
@@ -870,14 +1252,14 @@ export function resolveGuideViewerAssets(
 }
 
 /** Where published viewer builds live (decision record D7/D8). */
-export const DEFAULT_GUIDE_VIEWER_BASE_URL = "https://guides.show/v1/";
+export const DEFAULT_GUIDE_VIEWER_BASE_URL = 'https://guides.show/v1/';
 
 export function escapeHtmlText(input: string): string {
-  return input.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  return input.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 function escapeHtmlAttribute(input: string): string {
-  return escapeHtmlText(input).replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  return escapeHtmlText(input).replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
 /**
@@ -888,11 +1270,11 @@ function escapeHtmlAttribute(input: string): string {
  */
 export function escapeJsonForHtmlScript(json: string): string {
   return json
-    .replaceAll("&", "\\u0026")
-    .replaceAll("<", "\\u003c")
-    .replaceAll(">", "\\u003e")
-    .replaceAll("\u2028", "\\u2028")
-    .replaceAll("\u2029", "\\u2029");
+    .replaceAll('&', '\\u0026')
+    .replaceAll('<', '\\u003c')
+    .replaceAll('>', '\\u003e')
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029');
 }
 
 /** Validate and normalize a viewer base URL. Returns null when it must not be embedded. */
@@ -903,13 +1285,20 @@ export function normalizeGuideViewerBaseUrl(input: string): URL | null {
   } catch {
     return null;
   }
-  const isLocalhost = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]";
-  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && isLocalhost)) return null;
-  parsed.username = "";
-  parsed.password = "";
-  parsed.search = "";
-  parsed.hash = "";
-  if (!parsed.pathname.endsWith("/")) parsed.pathname += "/";
+  const isLocalhost =
+    parsed.hostname === 'localhost' ||
+    parsed.hostname === '127.0.0.1' ||
+    parsed.hostname === '[::1]';
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalhost)) {
+    return null;
+  }
+  parsed.username = '';
+  parsed.password = '';
+  parsed.search = '';
+  parsed.hash = '';
+  if (!parsed.pathname.endsWith('/')) {
+    parsed.pathname += '/';
+  }
   return parsed;
 }
 
@@ -917,22 +1306,28 @@ function describeSource(snapshot: GuideSnapshot): string {
   const s = snapshot.source;
   const parts: string[] = [];
   switch (s.kind) {
-    case "pr":
-      parts.push(s.pr?.number !== undefined ? `Pull request #${s.pr.number}` : "Pull request");
-      if (s.pr?.title) parts.push(`— ${s.pr.title}`);
+    case 'pr':
+      parts.push(s.pr?.number !== undefined ? `Pull request #${s.pr.number}` : 'Pull request');
+      if (s.pr?.title) {
+        parts.push(`— ${s.pr.title}`);
+      }
       break;
-    case "commit":
-      parts.push(`Commit ${s.commitSha ? s.commitSha.slice(0, 12) : ""}`.trim());
+    case 'commit':
+      parts.push(`Commit ${s.commitSha ? s.commitSha.slice(0, 12) : ''}`.trim());
       break;
-    case "workspace":
-      parts.push("Multi-repository workspace changes");
+    case 'workspace':
+      parts.push('Multi-repository workspace changes');
       break;
     default:
-      parts.push("Local changes");
+      parts.push('Local changes');
   }
-  if (s.repo) parts.push(`in ${s.repo}`);
-  if (s.branch) parts.push(`(${s.branch})`);
-  return parts.join(" ");
+  if (s.repo) {
+    parts.push(`in ${s.repo}`);
+  }
+  if (s.branch) {
+    parts.push(`(${s.branch})`);
+  }
+  return parts.join(' ');
 }
 
 /**
@@ -947,31 +1342,33 @@ export function renderGuideFallbackHtml(snapshot: GuideSnapshot): string {
       const files = section.diffs
         .map(
           (ref) =>
-            `<li><code>${escapeHtmlText(ref.file)}</code>${ref.summary ? ` — ${escapeHtmlText(ref.summary)}` : ""}</li>`,
+            `<li><code>${escapeHtmlText(ref.file)}</code>${ref.summary ? ` — ${escapeHtmlText(ref.summary)}` : ''}</li>`,
         )
-        .join("");
+        .join('');
       return `<section>
 <h2>${index + 1}. ${escapeHtmlText(section.title)}</h2>
 <pre class="prose">${escapeHtmlText(section.overview)}</pre>
-${files ? `<ul>${files}</ul>` : ""}
+${files ? `<ul>${files}</ul>` : ''}
 </section>`;
     })
-    .join("\n");
+    .join('\n');
   const unplaced = g.unplacedFiles?.length
-    ? `<section><h2>Everything else</h2><ul>${g.unplacedFiles.map((f) => `<li><code>${escapeHtmlText(f)}</code></li>`).join("")}</ul></section>`
-    : "";
+    ? `<section><h2>Everything else</h2><ul>${g.unplacedFiles.map((f) => `<li><code>${escapeHtmlText(f)}</code></li>`).join('')}</ul></section>`
+    : '';
   const gen = snapshot.generator;
-  const genLine = gen?.engine ? `Generated by ${escapeHtmlText(gen.engine)}${gen.model ? ` (${escapeHtmlText(gen.model)})` : ""}` : "";
+  const genLine = gen?.engine
+    ? `Generated by ${escapeHtmlText(gen.engine)}${gen.model ? ` (${escapeHtmlText(gen.model)})` : ''}`
+    : '';
   const prLink = snapshot.source.pr?.url
     ? ` · <a href="${escapeHtmlAttribute(snapshot.source.pr.url)}" rel="noopener noreferrer">${escapeHtmlText(snapshot.source.pr.url)}</a>`
-    : "";
+    : '';
   return `<article class="pgr-fallback">
 <header>
 <h1>${escapeHtmlText(g.title)}</h1>
 <p class="meta">${escapeHtmlText(describeSource(snapshot))} · ${escapeHtmlText(snapshot.review.gitRef)}${prLink}</p>
-${genLine ? `<p class="meta">${genLine}</p>` : ""}
+${genLine ? `<p class="meta">${genLine}</p>` : ''}
 <pre class="prose">${escapeHtmlText(g.intent)}</pre>
-${g.overview ? `<pre class="prose">${escapeHtmlText(g.overview.text)}</pre>\n` : ""}</header>
+${g.overview ? `<pre class="prose">${escapeHtmlText(g.overview.text)}</pre>\n` : ''}</header>
 ${sections}
 ${unplaced}
 <footer class="meta">This is the plain-text version of a Plannotator Guided Review. Connect to the internet to load the full diff viewer.</footer>
@@ -1046,8 +1443,9 @@ export interface GuideShellHtmlOptions {
 export function createGuideShellHtml(options: GuideShellHtmlOptions): string {
   const head = buildGuideHead({
     viewer: options.viewer,
-    title: "Guided Review",
-    description: "A Plannotator Guided Review. The guide is end-to-end encrypted; the key travels in the link.",
+    title: 'Guided Review',
+    description:
+      'A Plannotator Guided Review. The guide is end-to-end encrypted; the key travels in the link.',
     languages: [],
     hosted: options.hosted,
     payloadUrl: options.payloadUrl,
@@ -1079,17 +1477,23 @@ interface GuideHeadInput {
 /** Shared `<head>` + viewer `<script>` for exported and hosted guide pages. */
 function buildGuideHead(input: GuideHeadInput): { head: string; script: string } {
   const base = normalizeGuideViewerBaseUrl(input.viewer.baseUrl);
-  if (!base) throw new Error(`Refusing to embed a non-https viewer base URL: ${input.viewer.baseUrl}`);
+  if (!base) {
+    throw new Error(`Refusing to embed a non-https viewer base URL: ${input.viewer.baseUrl}`);
+  }
   const origin = base.origin;
   const jsUrl = new URL(input.viewer.js, base).href;
   const cssUrl = new URL(input.viewer.css, base).href;
-  const integrityAttr = (value?: string) => (value ? ` integrity="${escapeHtmlAttribute(value)}"` : "");
+  const integrityAttr = (value?: string) =>
+    value ? ` integrity="${escapeHtmlAttribute(value)}"` : '';
   const langs = input.viewer.langs ?? {};
   const preloads = input.languages
     .map((lang) => langs[lang])
-    .filter((path): path is string => typeof path === "string")
-    .map((path) => `<link rel="modulepreload" href="${escapeHtmlAttribute(new URL(path, base).href)}" crossorigin="anonymous">`)
-    .join("\n");
+    .filter((path): path is string => typeof path === 'string')
+    .map(
+      (path) =>
+        `<link rel="modulepreload" href="${escapeHtmlAttribute(new URL(path, base).href)}" crossorigin="anonymous">`,
+    )
+    .join('\n');
   // A hosted page fetches its payload from its own origin; a downloaded file
   // only ever talks to the viewer origin.
   const hostedOrigin = input.hosted ? safeOrigin(input.hosted.url) : null;
@@ -1099,14 +1503,14 @@ function buildGuideHead(input: GuideHeadInput): { head: string; script: string }
     `script-src ${origin} 'wasm-unsafe-eval' blob:`,
     `style-src ${origin} 'unsafe-inline'`,
     `font-src ${origin}`,
-    "img-src data: blob:",
+    'img-src data: blob:',
     `connect-src ${connectSrc}`,
-    "worker-src blob: data:",
+    'worker-src blob: data:',
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
     "frame-src 'none'",
-  ].join("; ");
+  ].join('; ');
   const hostedMeta = input.hosted
     ? [
         `<link rel="canonical" href="${escapeHtmlAttribute(input.hosted.url)}">`,
@@ -1118,9 +1522,11 @@ function buildGuideHead(input: GuideHeadInput): { head: string; script: string }
         `<meta property="og:url" content="${escapeHtmlAttribute(input.hosted.url)}">`,
         `<meta name="twitter:card" content="summary">`,
         `<meta name="robots" content="noindex">`,
-      ].join("\n")
-    : "";
-  const payloadMeta = input.payloadUrl ? `<meta name="${GUIDE_PAYLOAD_META_NAME}" content="${escapeHtmlAttribute(input.payloadUrl)}">` : "";
+      ].join('\n')
+    : '';
+  const payloadMeta = input.payloadUrl
+    ? `<meta name="${GUIDE_PAYLOAD_META_NAME}" content="${escapeHtmlAttribute(input.payloadUrl)}">`
+    : '';
   // A hosted plain guide's URL is the whole capability, and a file put on
   // some web host is no different: outbound links (the PR link, links in
   // overviews) must never carry the page URL as Referer.
@@ -1139,7 +1545,7 @@ function buildGuideHead(input: GuideHeadInput): { head: string; script: string }
     `<style>${FALLBACK_STYLE}</style>`,
   ]
     .filter((line) => line.length > 0)
-    .join("\n");
+    .join('\n');
   const script = `<script type="module" src="${escapeHtmlAttribute(jsUrl)}"${integrityAttr(input.viewer.jsIntegrity)} crossorigin="anonymous"></script>`;
   return { head, script };
 }
@@ -1147,23 +1553,23 @@ function buildGuideHead(input: GuideHeadInput): { head: string; script: string }
 /** `og:site_name` for a hosted page: the host that serves it (a self-host is not guides.show). */
 function hostedSiteName(url: string): string {
   try {
-    return new URL(url).host || "guides.show";
+    return new URL(url).host || 'guides.show';
   } catch {
-    return "guides.show";
+    return 'guides.show';
   }
 }
 
 function safeOrigin(url: string): string | null {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.origin : null;
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.origin : null;
   } catch {
     return null;
   }
 }
 
 function truncateForMeta(text: string): string {
-  const flat = text.replace(/\s+/g, " ").trim();
+  const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length > 300 ? `${flat.slice(0, 297)}…` : flat;
 }
 
@@ -1172,19 +1578,21 @@ export function readEmbeddedGuideSnapshot(doc: {
   getElementById(id: string): { textContent: string | null } | null;
 }): GuideSnapshotParseResult | null {
   const el = doc.getElementById(GUIDE_SNAPSHOT_SCRIPT_ID);
-  if (!el) return null;
-  return parseGuideSnapshotJson(el.textContent ?? "");
+  if (!el) {
+    return null;
+  }
+  return parseGuideSnapshotJson(el.textContent ?? '');
 }
 
 /** Bounded, filesystem-safe filename derived from the guide title. */
 export function guideExportFilename(title: string): string {
   const slug = title
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
     .slice(0, 80)
-    .replace(/-+$/g, "");
-  return `guided-review-${slug || "export"}.html`;
+    .replace(/-+$/g, '');
+  return `guided-review-${slug || 'export'}.html`;
 }

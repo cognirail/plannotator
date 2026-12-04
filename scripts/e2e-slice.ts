@@ -38,7 +38,18 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, posix } from 'node:path';
-import { E2E_CONFIG, SHARD_1_EXTRA_S, SMOKE_SPECS, fileFilter, repoRoot, runSpecs, shardOf, shards, specFiles, specTimes } from './ci-e2e-shard';
+import {
+  E2E_CONFIG,
+  SHARD_1_EXTRA_S,
+  SMOKE_SPECS,
+  fileFilter,
+  repoRoot,
+  runSpecs,
+  shardOf,
+  shards,
+  specFiles,
+  specTimes,
+} from './ci-e2e-shard';
 import { failedSpecs } from './ci-e2e-main';
 import type { Report } from './ci-e2e-reuse';
 import {
@@ -56,7 +67,10 @@ export const SLICE_SHARD_MINUTES = 10;
 export const SLICE_HARD_MAX_SHARDS = 8;
 export const SLICE_PLAN_DIR = '.local/e2e-slice';
 /** The update specs need the release-numbered binary, as on shard 1 of the full run. */
-export const RELEASE_BINARY_SPECS = ['tests/e2e/inbox-update-notice.spec.ts', 'tests/e2e/inbox-updates.spec.ts'];
+export const RELEASE_BINARY_SPECS = [
+  'tests/e2e/inbox-update-notice.spec.ts',
+  'tests/e2e/inbox-updates.spec.ts',
+];
 
 export interface SliceRules {
   rules: SliceRule[];
@@ -151,7 +165,11 @@ function weightOf(times: Record<string, number>): (spec: string) => number {
   return (spec) => times[basename(spec)] ?? median;
 }
 
-function ruleMatches(rule: SliceRule, file: string, diffLines: Record<string, string[]> | undefined): boolean {
+function ruleMatches(
+  rule: SliceRule,
+  file: string,
+  diffLines: Record<string, string[]> | undefined,
+): boolean {
   if (!rule.paths.some((p) => glob(p, file))) return false;
   if (!rule.lines) return true;
   const re = new RegExp(rule.lines);
@@ -168,17 +186,21 @@ const stripExt = (path: string) => path.replace(/\.(?:ts|tsx|js|mjs|cjs|json)$/,
  */
 export function referencesOf(file: string, text: string): Set<string> {
   const out = new Set<string>();
-  for (const m of text.matchAll(/['"`](\.{1,2}\/[^'"`\s]+)['"`]/g)) out.add(stripExt(posix.normalize(posix.join(posix.dirname(file), m[1]))));
-  for (const m of text.matchAll(/['"`](tests\/[^'"`\s]+)['"`]/g)) out.add(stripExt(posix.normalize(m[1])));
+  for (const m of text.matchAll(/['"`](\.{1,2}\/[^'"`\s]+)['"`]/g))
+    out.add(stripExt(posix.normalize(posix.join(posix.dirname(file), m[1]))));
+  for (const m of text.matchAll(/['"`](tests\/[^'"`\s]+)['"`]/g))
+    out.add(stripExt(posix.normalize(m[1])));
   return out;
 }
 
 /** The specs that reach `helper` through any chain of references (helper → helper → spec). */
 export function specsReaching(helper: string, sources: Record<string, string>): string[] {
-  const refs = Object.entries(sources).map(([file, text]) => [file, referencesOf(file, text)] as const);
+  const refs = Object.entries(sources).map(
+    ([file, text]) => [file, referencesOf(file, text)] as const,
+  );
   const reached = new Set<string>([stripExt(helper)]);
   const files = new Set<string>();
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
     for (const [file, set] of refs) {
       if (files.has(file)) continue;
@@ -192,7 +214,9 @@ export function specsReaching(helper: string, sources: Record<string, string>): 
   return [...files].filter((f) => SPEC_RE.test(f)).sort();
 }
 
-const isHelper = (file: string) => (file.startsWith('tests/e2e/') || file.startsWith('tests/helpers/')) && /\.(?:ts|tsx|js|mjs|cjs)$/.test(file);
+const isHelper = (file: string) =>
+  (file.startsWith('tests/e2e/') || file.startsWith('tests/helpers/')) &&
+  /\.(?:ts|tsx|js|mjs|cjs)$/.test(file);
 
 /** Pick the slice. Pure: every input is passed in. */
 export function selectSlice(input: SliceInput): Slice {
@@ -201,7 +225,8 @@ export function selectSlice(input: SliceInput): Slice {
   const weight = weightOf(input.times);
   const allSpecs = [...input.specs].sort();
   const specSet = new Set(allSpecs);
-  const bySpecGlob = (patterns: string[]) => allSpecs.filter((s) => patterns.some((p) => glob(p, basename(s))));
+  const bySpecGlob = (patterns: string[]) =>
+    allSpecs.filter((s) => patterns.some((p) => glob(p, basename(s))));
 
   const edited: Chosen[] = [];
   const named: Chosen[] = [];
@@ -212,18 +237,24 @@ export function selectSlice(input: SliceInput): Slice {
   const unknown: string[] = [];
 
   const addSmoke = (apps: string[], why: string) => {
-    for (const app of apps) for (const spec of bySpecGlob(rules.smoke[app] ?? [])) if (!smoke.has(spec)) smoke.set(spec, `${app} smoke (${why})`);
+    for (const app of apps)
+      for (const spec of bySpecGlob(rules.smoke[app] ?? []))
+        if (!smoke.has(spec)) smoke.set(spec, `${app} smoke (${why})`);
   };
 
   for (const file of [...new Set(input.changed)].sort()) {
     if (SPEC_RE.test(file)) {
       // A deleted spec is not in the head's list: nothing to run.
-      if (specSet.has(file)) edited.push({ spec: file, seconds: weight(file), why: 'edited by the change' });
+      if (specSet.has(file))
+        edited.push({ spec: file, seconds: weight(file), why: 'edited by the change' });
       continue;
     }
     if (rules.noBrowser.some((n) => n.paths.some((p) => glob(p, file)))) continue;
     // A helper under tests/e2e or tests/helpers: the specs that reach it, directly or through other helpers.
-    if (isHelper(file) && !rules.rules.some((r) => !r.fallback && ruleMatches(r, file, input.diffLines))) {
+    if (
+      isHelper(file) &&
+      !rules.rules.some((r) => !r.fallback && ruleMatches(r, file, input.diffLines))
+    ) {
       const importers = specsReaching(file, input.sources ?? {}).filter((s) => specSet.has(s));
       if (importers.length === 0) {
         // A shared test helper no spec uses (a unit test helper) is not a gap in the rules; a tests/e2e file is.
@@ -236,14 +267,17 @@ export function selectSlice(input: SliceInput): Slice {
       continue;
     }
     const closer = rules.rules.filter((r) => !r.fallback && ruleMatches(r, file, input.diffLines));
-    const hits = closer.length ? closer : rules.rules.filter((r) => r.fallback && ruleMatches(r, file, input.diffLines));
+    const hits = closer.length
+      ? closer
+      : rules.rules.filter((r) => r.fallback && ruleMatches(r, file, input.diffLines));
     if (hits.length === 0) {
       unmatched.push(file);
       continue;
     }
     if (!closer.length) smokeOnly.push(file);
     for (const rule of hits) {
-      for (const spec of bySpecGlob(rule.specs ?? [])) if (!close.has(spec)) close.set(spec, rule.name);
+      for (const spec of bySpecGlob(rule.specs ?? []))
+        if (!close.has(spec)) close.set(spec, rule.name);
       if (rule.smoke) addSmoke(rule.smoke, rule.name);
     }
   }
@@ -251,16 +285,24 @@ export function selectSlice(input: SliceInput): Slice {
   for (const token of e2eLine(input.body)) {
     const hit = specsOfToken(token, allSpecs);
     if (hit.length === 0) unknown.push(token);
-    for (const spec of hit) named.push({ spec, seconds: weight(spec), why: 'named on the e2e: line' });
+    for (const spec of hit)
+      named.push({ spec, seconds: weight(spec), why: 'named on the e2e: line' });
   }
 
   const byTime = (m: Map<string, string>): Chosen[] =>
-    [...m].map(([spec, why]) => ({ spec, seconds: weight(spec), why })).sort((a, b) => a.seconds - b.seconds || a.spec.localeCompare(b.spec));
+    [...m]
+      .map(([spec, why]) => ({ spec, seconds: weight(spec), why }))
+      .sort((a, b) => a.seconds - b.seconds || a.spec.localeCompare(b.spec));
 
   const ordered: (Chosen & { required: boolean })[] = [];
   const seen = new Set<string>();
   const editedSet = new Set(edited.map((c) => c.spec));
-  for (const [list, required] of [[edited, true], [named, true], [byTime(close), false], [byTime(smoke), false]] as const) {
+  for (const [list, required] of [
+    [edited, true],
+    [named, true],
+    [byTime(close), false],
+    [byTime(smoke), false],
+  ] as const) {
     for (const c of list) {
       if (seen.has(c.spec)) continue;
       seen.add(c.spec);
@@ -277,7 +319,8 @@ export function selectSlice(input: SliceInput): Slice {
     const q = editedSet.has(c.spec) ? undefined : quarantine.get(basename(c.spec));
     if (q) dropped.push({ spec: c.spec, why: `quarantined for the slice (#${q.issue}): ${q.why}` });
     else if (elsewhere.has(c.spec)) dropped.push({ spec: c.spec, why: input.elsewhere!.why });
-    else if (input.skipWebkit && /-webkit\.spec\.ts$/.test(c.spec)) dropped.push({ spec: c.spec, why: 'needs WebKit, and this run has Chromium only' });
+    else if (input.skipWebkit && /-webkit\.spec\.ts$/.test(c.spec))
+      dropped.push({ spec: c.spec, why: 'needs WebKit, and this run has Chromium only' });
     else kept.push(c);
   }
 
@@ -303,7 +346,16 @@ export function selectSlice(input: SliceInput): Slice {
     }
   }
 
-  return { chosen, minutes: Math.round((used / 60) * 10) / 10, dropped, unmatched, smokeOnly, unknown, budgetMinutes, overBudget };
+  return {
+    chosen,
+    minutes: Math.round((used / 60) * 10) / 10,
+    dropped,
+    unmatched,
+    smokeOnly,
+    unknown,
+    budgetMinutes,
+    overBudget,
+  };
 }
 
 /**
@@ -333,8 +385,13 @@ export function shardTimeout(slice: Slice): number {
   if (count === 0) return 30;
   const specs = slice.chosen.map((c) => c.spec);
   const seconds = new Map(slice.chosen.map((c) => [c.spec, c.seconds]));
-  const loads = shards(specs, Object.fromEntries(slice.chosen.map((c) => [basename(c.spec), c.seconds])), count).map(
-    (list, i) => list.reduce((sum, f) => sum + (seconds.get(f) ?? 0), 0) + (i === 0 ? SHARD_1_EXTRA_S : 0),
+  const loads = shards(
+    specs,
+    Object.fromEntries(slice.chosen.map((c) => [basename(c.spec), c.seconds])),
+    count,
+  ).map(
+    (list, i) =>
+      list.reduce((sum, f) => sum + (seconds.get(f) ?? 0), 0) + (i === 0 ? SHARD_1_EXTRA_S : 0),
   );
   const longest = Math.max(...loads) / 60;
   return Math.min(180, Math.max(30, Math.ceil(SHARD_SETUP_MINUTES + 3 + 2.5 * longest)));
@@ -370,7 +427,9 @@ export function describeSlice(slice: Slice, markdown = false): string {
     for (const t of slice.unknown) lines.push(item(t));
   }
   if (slice.unmatched.length) {
-    lines.push(head(`Changed paths no rule matches (${slice.unmatched.length}; a notice, not a failure)`));
+    lines.push(
+      head(`Changed paths no rule matches (${slice.unmatched.length}; a notice, not a failure)`),
+    );
     for (const f of slice.unmatched) lines.push(item(f));
   }
   if (slice.smokeOnly.length) {
@@ -382,10 +441,12 @@ export function describeSlice(slice: Slice, markdown = false): string {
       const dirs = new Map<string, number>();
       for (const f of slice.smokeOnly) {
         const parts = f.split('/');
-        const dir = parts.length > 2 ? parts.slice(0, 2).join('/') : parts.length === 2 ? parts[0] : f;
+        const dir =
+          parts.length > 2 ? parts.slice(0, 2).join('/') : parts.length === 2 ? parts[0] : f;
         dirs.set(dir, (dirs.get(dir) ?? 0) + 1);
       }
-      for (const [dir, n] of [...dirs].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) lines.push(item(`${dir}: ${n} file${n === 1 ? '' : 's'}`));
+      for (const [dir, n] of [...dirs].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))
+        lines.push(item(`${dir}: ${n} file${n === 1 ? '' : 's'}`));
     }
   }
   return `${lines.join('\n')}\n`;
@@ -399,15 +460,38 @@ function git(args: string[]): string {
   if (r.exitCode !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr.toString().trim()}`);
   return r.stdout.toString();
 }
-const gitPaths = (args: string[]) => git([args[0], '-z', ...args.slice(1)]).split('\0').filter(Boolean);
+const gitPaths = (args: string[]) =>
+  git([args[0], '-z', ...args.slice(1)])
+    .split('\0')
+    .filter(Boolean);
 
 /** The added and removed lines of the changed paths some rule reads lines of. */
-function diffLinesOf(base: string, head: string | null, changed: string[], rules: SliceRules): Record<string, string[]> {
-  const wanted = changed.filter((f) => rules.rules.some((r) => r.lines && r.paths.some((p) => glob(p, f))));
+function diffLinesOf(
+  base: string,
+  head: string | null,
+  changed: string[],
+  rules: SliceRules,
+): Record<string, string[]> {
+  const wanted = changed.filter((f) =>
+    rules.rules.some((r) => r.lines && r.paths.some((p) => glob(p, f))),
+  );
   const out: Record<string, string[]> = {};
   for (const file of wanted) {
-    const diff = git(['--literal-pathspecs', 'diff', '-U0', '--no-color', '--no-ext-diff', base, ...(head ? [head] : []), '--', file]);
-    out[file] = diff.split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l)).map((l) => l.slice(1));
+    const diff = git([
+      '--literal-pathspecs',
+      'diff',
+      '-U0',
+      '--no-color',
+      '--no-ext-diff',
+      base,
+      ...(head ? [head] : []),
+      '--',
+      file,
+    ]);
+    out[file] = diff
+      .split('\n')
+      .filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l))
+      .map((l) => l.slice(1));
   }
   return out;
 }
@@ -436,18 +520,33 @@ export function gather(opts: {
   const mergeBase = git(['merge-base', opts.base, opts.head ?? 'HEAD']).trim();
   const changed = opts.head
     ? gitPaths(['diff', '--name-only', '--no-renames', mergeBase, opts.head])
-    : [...gitPaths(['diff', '--name-only', '--no-renames', mergeBase]), ...gitPaths(['ls-files', '--others', '--exclude-standard'])];
+    : [
+        ...gitPaths(['diff', '--name-only', '--no-renames', mergeBase]),
+        ...gitPaths(['ls-files', '--others', '--exclude-standard']),
+      ];
   const head = opts.specsFromTree ? null : opts.head;
-  const specs = head ? gitPaths(['ls-tree', '-r', '--name-only', head, '--', 'tests/e2e']).filter((f) => SPEC_RE.test(f)) : specFiles();
-  const times = head ? (JSON.parse(git(['show', `${head}:tests/e2e/shard-times.json`])) as Record<string, number>) : specTimes();
+  const specs = head
+    ? gitPaths(['ls-tree', '-r', '--name-only', head, '--', 'tests/e2e']).filter((f) =>
+        SPEC_RE.test(f),
+      )
+    : specFiles();
+  const times = head
+    ? (JSON.parse(git(['show', `${head}:tests/e2e/shard-times.json`])) as Record<string, number>)
+    : specTimes();
   // The specs' and helpers' sources, only when a helper changed (they are read to follow its importers).
   const sources: Record<string, string> = {};
   if (changed.some((f) => isHelper(f) && !SPEC_RE.test(f))) {
     const files = head
       ? gitPaths(['ls-tree', '-r', '--name-only', head, '--', 'tests/e2e', 'tests/helpers'])
-      : gitPaths(['ls-files', 'tests/e2e', 'tests/helpers']).filter((f) => existsSync(join(repoRoot, f)));
-    for (const f of files.filter((f) => isHelper(f) && !/\.test\.tsx?$/.test(f))) sources[f] = head ? git(['show', `${head}:${f}`]) : readFileSync(join(repoRoot, f), 'utf8');
-    if (!head) for (const f of changed) if (isHelper(f) && !(f in sources) && existsSync(join(repoRoot, f))) sources[f] = readFileSync(join(repoRoot, f), 'utf8');
+      : gitPaths(['ls-files', 'tests/e2e', 'tests/helpers']).filter((f) =>
+          existsSync(join(repoRoot, f)),
+        );
+    for (const f of files.filter((f) => isHelper(f) && !/\.test\.tsx?$/.test(f)))
+      sources[f] = head ? git(['show', `${head}:${f}`]) : readFileSync(join(repoRoot, f), 'utf8');
+    if (!head)
+      for (const f of changed)
+        if (isHelper(f) && !(f in sources) && existsSync(join(repoRoot, f)))
+          sources[f] = readFileSync(join(repoRoot, f), 'utf8');
   }
   return {
     base: mergeBase,
@@ -467,7 +566,10 @@ export function gather(opts: {
 }
 
 /** The reason the CI slice leaves out SMOKE_SPECS. */
-export const SMOKE_ELSEWHERE = { specs: SMOKE_SPECS, why: 'Browser smoke (browser-smoke.yml) runs it on every PR that reaches the binary or the app pages' };
+export const SMOKE_ELSEWHERE = {
+  specs: SMOKE_SPECS,
+  why: 'Browser smoke (browser-smoke.yml) runs it on every PR that reaches the binary or the app pages',
+};
 
 /** The plan job's outputs: the shard count, the matrix, whether a shard needs the release-numbered binary, and the shard timeout. */
 export function planOutputs(slice: Slice): string {
@@ -481,20 +583,37 @@ function plan(): void {
   const env = process.env;
   const budget = env.E2E_SLICE_BUDGET ? Number(env.E2E_SLICE_BUDGET) : undefined;
   // GitHub's merge commit is checked out: main as it was (HEAD^1), the PR's head (HEAD^2). The specs come from the merge itself.
-  const { input } = gather({ base: 'HEAD^1', head: 'HEAD^2', specsFromTree: true, body: env.PR_BODY ?? '', budgetMinutes: budget, elsewhere: SMOKE_ELSEWHERE });
+  const { input } = gather({
+    base: 'HEAD^1',
+    head: 'HEAD^2',
+    specsFromTree: true,
+    body: env.PR_BODY ?? '',
+    budgetMinutes: budget,
+    elsewhere: SMOKE_ELSEWHERE,
+  });
   const slice = selectSlice(input);
   const count = shardCount(slice);
   const out = join(repoRoot, SLICE_PLAN_DIR);
   mkdirSync(out, { recursive: true });
   const specs = slice.chosen.map((c) => c.spec);
-  writeFileSync(join(out, 'plan.json'), `${JSON.stringify({ count, specs, reused: [], why: 'the PR slice (scripts/e2e-slice.ts)' }, null, 1)}\n`);
+  writeFileSync(
+    join(out, 'plan.json'),
+    `${JSON.stringify({ count, specs, reused: [], why: 'the PR slice (scripts/e2e-slice.ts)' }, null, 1)}\n`,
+  );
   writeFileSync(join(out, 'slice.json'), `${JSON.stringify(slice, null, 1)}\n`);
   const text = describeSlice(slice);
   console.log(text);
   if (env.GITHUB_STEP_SUMMARY) {
-    const draft = env.PR_DRAFT === 'true' && count > 0 ? '\n_A draft PR: the slice runs once the PR is ready for review._\n' : '';
-    const line = '\nAdd specs with an `e2e:` line in the PR body (file names or globs under tests/e2e). The full suite: the `ci:e2e` label.\n';
-    appendFileSync(env.GITHUB_STEP_SUMMARY, `## Browser specs: the PR slice\n\n${describeSlice(slice, true)}${draft}${line}`);
+    const draft =
+      env.PR_DRAFT === 'true' && count > 0
+        ? '\n_A draft PR: the slice runs once the PR is ready for review._\n'
+        : '';
+    const line =
+      '\nAdd specs with an `e2e:` line in the PR body (file names or globs under tests/e2e). The full suite: the `ci:e2e` label.\n';
+    appendFileSync(
+      env.GITHUB_STEP_SUMMARY,
+      `## Browser specs: the PR slice\n\n${describeSlice(slice, true)}${draft}${line}`,
+    );
   }
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, planOutputs(slice));
 }
@@ -532,7 +651,9 @@ function shard(k: number): number {
   let code = runSpecs(files, true, first);
   if (code !== 0) {
     const failed = failedOf(first, files);
-    console.log(`e2e slice: retrying ${failed.length} failed spec files once\n  ${failed.join('\n  ')}`);
+    console.log(
+      `e2e slice: retrying ${failed.length} failed spec files once\n  ${failed.join('\n  ')}`,
+    );
     code = runSpecs(failed, true, join(reportDir, 'retry.json'));
     notes.push(
       code === 0
@@ -547,15 +668,22 @@ function shard(k: number): number {
   if (release.length && releaseBinary) {
     process.env.PLANNOTATOR_E2E_RELEASE_BINARY = releaseBinary;
     let releaseCode = runSpecs(release, true, join(reportDir, 'release.json'));
-    if (releaseCode !== 0) releaseCode = runSpecs(release, true, join(reportDir, 'release-retry.json'));
+    if (releaseCode !== 0)
+      releaseCode = runSpecs(release, true, join(reportDir, 'release-retry.json'));
     delete process.env.PLANNOTATOR_E2E_RELEASE_BINARY;
-    if (releaseCode !== 0) notes.push(`Shard ${k}: the update specs failed twice on the release-numbered binary: ${names(release)}`);
+    if (releaseCode !== 0)
+      notes.push(
+        `Shard ${k}: the update specs failed twice on the release-numbered binary: ${names(release)}`,
+      );
     code = code || releaseCode;
   }
 
   if (notes.length) {
     mkdirSync(join(repoRoot, SLICE_PLAN_DIR), { recursive: true });
-    writeFileSync(join(repoRoot, SLICE_PLAN_DIR, `notes-${k}.md`), `${notes.map((n) => `- ${n}`).join('\n')}\n`);
+    writeFileSync(
+      join(repoRoot, SLICE_PLAN_DIR, `notes-${k}.md`),
+      `${notes.map((n) => `- ${n}`).join('\n')}\n`,
+    );
     console.log(notes.join('\n'));
   }
   return code;
@@ -571,11 +699,21 @@ function flag(args: string[], name: string): string | undefined {
 
 /** The local command: print the slice, then (without --print) run it. */
 function local(args: string[]): number {
-  const known = new Set(['--base', '--head', '--budget', '--body-file', '--skip-webkit', '--print', '--json']);
-  for (const a of args) if (a.startsWith('--') && !known.has(a)) throw new Error(`unknown option ${a}`);
+  const known = new Set([
+    '--base',
+    '--head',
+    '--budget',
+    '--body-file',
+    '--skip-webkit',
+    '--print',
+    '--json',
+  ]);
+  for (const a of args)
+    if (a.startsWith('--') && !known.has(a)) throw new Error(`unknown option ${a}`);
   const budgetText = flag(args, '--budget');
   const budgetMinutes = budgetText === undefined ? undefined : Number(budgetText);
-  if (budgetMinutes !== undefined && !(budgetMinutes > 0)) throw new Error('--budget takes a number of minutes');
+  if (budgetMinutes !== undefined && !(budgetMinutes > 0))
+    throw new Error('--budget takes a number of minutes');
   const bodyFile = flag(args, '--body-file');
   const { input } = gather({
     base: flag(args, '--base') ?? 'origin/main',
@@ -588,7 +726,9 @@ function local(args: string[]): number {
   console.log(args.includes('--json') ? JSON.stringify(slice, null, 1) : describeSlice(slice));
   if (args.includes('--print') || args.includes('--json') || slice.chosen.length === 0) return 0;
   const files = slice.chosen.map((c) => c.spec);
-  console.log(`Running ${files.length} specs: bunx playwright test -c ${E2E_CONFIG} ${files.map(fileFilter).join(' ')}`);
+  console.log(
+    `Running ${files.length} specs: bunx playwright test -c ${E2E_CONFIG} ${files.map(fileFilter).join(' ')}`,
+  );
   return runSpecs(files, false);
 }
 
@@ -600,7 +740,9 @@ if (import.meta.main) {
     else process.exit(local(process.argv.slice(2)));
   } catch (err) {
     console.error(`e2e slice: ${err instanceof Error ? err.message : String(err)}`);
-    console.error('usage: bun run e2e:slice [--base <ref>] [--head <ref>] [--budget <minutes>] [--body-file <file>] [--skip-webkit] [--print] [--json]');
+    console.error(
+      'usage: bun run e2e:slice [--base <ref>] [--head <ref>] [--budget <minutes>] [--body-file <file>] [--skip-webkit] [--print] [--json]',
+    );
     process.exit(2);
   }
 }

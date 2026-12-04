@@ -97,11 +97,11 @@ export interface Annotation {
   quickLabelTip?: string; // optional instruction tip from the label definition
   diffContext?: 'added' | 'removed' | 'modified'; // set when annotation created in plan diff view
   artifact?: ArtifactAnnotationMeta; // code-review artifact viewer anchor + source context
-  mathTargets?: Array<{
+  mathTargets?: {
     blockId: string;
     tex: string;
     displayMode: boolean;
-  }>; // math elements covered by a mixed text+formula selection
+  }[]; // math elements covered by a mixed text+formula selection
   prUrl?: string; // code-review PR mode: the PR this note belongs to, so it isn't shown/exported against another PR after an in-place switch
   pageUrl?: string; // set only by live app annotate sessions: the page (pathname + search) the annotation was made on; restore filters to the current page and export groups by page
   inReplyTo?: string; // id of the annotation this one replies to; a reply inherits its parent's anchor, renders indented under it in the panel, and exports grouped under it. Additive: annotations without it render and export exactly as before.
@@ -188,7 +188,7 @@ export interface HtmlElementContext {
   /** Accessible name: aria-label, aria-labelledby, alt, title, <label for>, own short text. */
   name?: string;
   /** Allowlisted attributes in a fixed order (href/src scrubbed of query and fragment). */
-  attrs?: Array<[string, string]>;
+  attrs?: [string, string][];
   /** Rendered text (innerText), whitespace-collapsed, word-boundary truncated. */
   text?: string;
   /** Collapsed HTML skeleton: opening tag with allowlisted attributes, then children as bare tags. */
@@ -215,7 +215,17 @@ export type AlertKind = 'note' | 'tip' | 'warning' | 'caution' | 'important';
 
 export interface Block {
   id: string;
-  type: 'paragraph' | 'heading' | 'blockquote' | 'list-item' | 'code' | 'hr' | 'table' | 'html' | 'directive' | 'math';
+  type:
+    | 'paragraph'
+    | 'heading'
+    | 'blockquote'
+    | 'list-item'
+    | 'code'
+    | 'hr'
+    | 'table'
+    | 'html'
+    | 'directive'
+    | 'math';
   content: string; // Plain text, or raw (unsanitized) HTML for type === 'html'
   level?: number; // For headings (1-6) or list indentation
   language?: string; // For code blocks (e.g., 'rust', 'typescript')
@@ -288,12 +298,13 @@ interface CallFlowAnnotationTargetBase {
   side: 'old' | 'new';
 }
 
-export type CallFlowAnnotationTarget = CallFlowAnnotationTargetBase & (
-  | { filePath: string; lineStart: number; lineEnd: number; rawLine?: undefined }
-  | { filePath: string; lineStart?: undefined; lineEnd?: undefined; rawLine?: undefined }
-  | { rawLine: number; filePath?: undefined; lineStart?: undefined; lineEnd?: undefined }
-  | { rawLine?: undefined; filePath?: undefined; lineStart?: undefined; lineEnd?: undefined }
-);
+export type CallFlowAnnotationTarget = CallFlowAnnotationTargetBase &
+  (
+    | { filePath: string; lineStart: number; lineEnd: number; rawLine?: undefined }
+    | { filePath: string; lineStart?: undefined; lineEnd?: undefined; rawLine?: undefined }
+    | { rawLine: number; filePath?: undefined; lineStart?: undefined; lineEnd?: undefined }
+    | { rawLine?: undefined; filePath?: undefined; lineStart?: undefined; lineEnd?: undefined }
+  );
 
 /** Conventional Comments label — see https://conventionalcomments.org */
 export type ConventionalLabel =
@@ -321,12 +332,12 @@ export type ConventionalDecoration = 'blocking' | 'non-blocking' | 'if-minor';
  */
 export interface CommentAnnotation {
   id: string;
-  commentId: string;      // the timeline entry id (matches data-comment-id on the card)
+  commentId: string; // the timeline entry id (matches data-comment-id on the card)
   commentAuthor: string;
   commentBody: string;
-  text: string;           // the reviewer's note
+  text: string; // the reviewer's note
   createdAt: number;
-  prUrl?: string;         // the PR this note belongs to (see Annotation.prUrl)
+  prUrl?: string; // the PR this note belongs to (see Annotation.prUrl)
   artifact?: ArtifactAnnotationMeta; // optional artifact anchor within this source comment
 }
 
@@ -562,15 +573,13 @@ export interface AIResponse {
 export interface VaultNode {
   name: string;
   path: string; // relative path within vault
-  type: "file" | "folder";
+  type: 'file' | 'folder';
   children?: VaultNode[];
 }
 
 export type { EditorAnnotation } from '@plannotator/core/types';
 
-export type {
-  ExternalAnnotationEvent,
-} from '@plannotator/core/external-annotation';
+export type { ExternalAnnotationEvent } from '@plannotator/core/external-annotation';
 
 export type {
   AgentJobInfo,
@@ -581,16 +590,9 @@ export type {
 } from '@plannotator/core/agent-jobs';
 
 /** Host toolbar seams (opt-in; Plannotator supplies neither). */
-export type {
-  SelectionAction,
-  SelectionActionContext,
-} from './utils/selectionActions';
+export type { SelectionAction, SelectionActionContext } from './utils/selectionActions';
 
-export type {
-  MentionPerson,
-  MentionSource,
-  MentionTrigger,
-} from './utils/mentions';
+export type { MentionPerson, MentionSource, MentionTrigger } from './utils/mentions';
 
 /**
  * The composer handed to the host (opt-in `onHostDraft` on `Viewer` and

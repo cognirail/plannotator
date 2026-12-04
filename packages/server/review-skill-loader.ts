@@ -31,14 +31,14 @@ import {
   realpathSync,
   statSync,
   writeFileSync,
-} from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { join, sep } from "node:path";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join, sep } from 'node:path';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
 import {
   BUILTIN_DEFAULT_PROFILE,
   type ResolvedReviewProfile,
-} from "@plannotator/shared/review-profiles";
+} from '@plannotator/shared/review-profiles';
 
 /**
  * The longest SKILL.md body put in the review prompt itself. Codex, Cursor,
@@ -51,9 +51,9 @@ import {
 export const MAX_SKILL_BODY_LEN = 20_000;
 
 /** Directories never descended during discovery. */
-const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "__pycache__"]);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '__pycache__']);
 
-export type SkillRoot = "claude" | "codex" | "universal";
+export type SkillRoot = 'claude' | 'codex' | 'universal';
 
 /** A skill discovered on disk — catalog stage, no body read, no frontmatter read. */
 export interface DiscoveredSkill {
@@ -80,14 +80,14 @@ export interface DiscoveredSkill {
  * vendored to Pi.
  */
 function isScratchDir(dir: string): boolean {
-  return [tmpdir(), "/tmp", "/private/tmp"].some((root) => {
+  return [tmpdir(), '/tmp', '/private/tmp'].some((root) => {
     let base = root;
     try {
       base = realpathSync(root);
     } catch {
       // No such temp root here (/private/tmp off macOS); compare it as written.
     }
-    return dir.startsWith(`${base.replace(/[\\/]+$/, "")}${sep}`);
+    return dir.startsWith(`${base.replace(/[\\/]+$/, '')}${sep}`);
   });
 }
 
@@ -98,31 +98,31 @@ function isScratchDir(dir: string): boolean {
  * Roots that resolve (via realpath) to the same on-disk directory are deduped,
  * keeping the first occurrence.
  */
-export function resolveGlobalSkillRoots(): Array<{ dir: string; root: SkillRoot }> {
+export function resolveGlobalSkillRoots(): { dir: string; root: SkillRoot }[] {
   // Prefer $HOME (where the user's dotfiles live, and what every other skill
   // tool keys off), falling back to the OS home. homedir() caches at process
   // start and ignores a later HOME, so $HOME is also what makes this testable.
   const home = process.env.HOME?.trim() || homedir();
-  const claudeHome = process.env.CLAUDE_CONFIG_DIR?.trim() || join(home, ".claude");
-  const codexHome = process.env.CODEX_HOME?.trim() || join(home, ".codex");
+  const claudeHome = process.env.CLAUDE_CONFIG_DIR?.trim() || join(home, '.claude');
+  const codexHome = process.env.CODEX_HOME?.trim() || join(home, '.codex');
   // Universal root. Two locations are in the wild: the documented/de-facto
   // ~/.agents/skills (where the installer puts skills and Claude symlinks them)
   // and the XDG path ${XDG_CONFIG_HOME:-~/.config}/agents/skills. Scan both; the
   // realpath dedup below collapses them when they point at the same dir.
-  const configHome = process.env.XDG_CONFIG_HOME?.trim() || join(home, ".config");
+  const configHome = process.env.XDG_CONFIG_HOME?.trim() || join(home, '.config');
 
-  const candidates: Array<{ dir: string; root: SkillRoot }> = [
-    { dir: join(claudeHome, "skills"), root: "claude" },
-    { dir: join(codexHome, "skills"), root: "codex" },
-    { dir: join(home, ".agents", "skills"), root: "universal" },
-    { dir: join(configHome, "agents", "skills"), root: "universal" },
+  const candidates: { dir: string; root: SkillRoot }[] = [
+    { dir: join(claudeHome, 'skills'), root: 'claude' },
+    { dir: join(codexHome, 'skills'), root: 'codex' },
+    { dir: join(home, '.agents', 'skills'), root: 'universal' },
+    { dir: join(configHome, 'agents', 'skills'), root: 'universal' },
   ];
 
   // Dedup by realpath so two roots pointing at the same dir (e.g. via a symlink,
   // or CLAUDE_CONFIG_DIR and CODEX_HOME aimed at one place) collapse to one.
   // Keep first occurrence.
   const seen = new Set<string>();
-  const roots: Array<{ dir: string; root: SkillRoot }> = [];
+  const roots: { dir: string; root: SkillRoot }[] = [];
   for (const candidate of candidates) {
     let key: string;
     try {
@@ -132,8 +132,12 @@ export function resolveGlobalSkillRoots(): Array<{ dir: string; root: SkillRoot 
       // non-existent root still dedupes against an identical literal.
       key = candidate.dir;
     }
-    if (process.env.PLANNOTATOR_TEST_SANDBOX && !isScratchDir(key)) continue;
-    if (seen.has(key)) continue;
+    if (process.env.PLANNOTATOR_TEST_SANDBOX && !isScratchDir(key)) {
+      continue;
+    }
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     roots.push(candidate);
   }
@@ -147,7 +151,7 @@ export function resolveGlobalSkillRoots(): Array<{ dir: string; root: SkillRoot 
 /** True iff `dir/SKILL.md` exists and is a regular file. */
 function hasSkillMd(dir: string): boolean {
   try {
-    return statSync(join(dir, "SKILL.md")).isFile();
+    return statSync(join(dir, 'SKILL.md')).isFile();
   } catch {
     return false;
   }
@@ -155,7 +159,7 @@ function hasSkillMd(dir: string): boolean {
 
 /** List immediate subdirectories of `dir` (skipping known noise dirs), or []. */
 function listSubdirs(dir: string): string[] {
-  let entries: import("node:fs").Dirent[];
+  let entries: import('node:fs').Dirent[];
   try {
     entries = readdirSync(dir, { withFileTypes: true });
   } catch (err) {
@@ -168,8 +172,12 @@ function listSubdirs(dir: string): string[] {
   }
   return entries
     .filter((e) => {
-      if (SKIP_DIRS.has(e.name)) return false;
-      if (e.isDirectory()) return true;
+      if (SKIP_DIRS.has(e.name)) {
+        return false;
+      }
+      if (e.isDirectory()) {
+        return true;
+      }
       // A symlinked skill dir (`~/.claude/skills/foo -> /elsewhere/foo`) has
       // isDirectory() false on its dirent — follow it with statSync. A broken
       // symlink (or any stat failure, e.g. an ELOOP symlink cycle) is skipped
@@ -205,18 +213,22 @@ export function discoverSkills(): DiscoveredSkill[] {
   const byName = new Map<string, DiscoveredSkill>();
 
   const add = (dir: string, root: SkillRoot) => {
-    const name = dir.replace(/^.*[\\/]/, "");
-    if (byName.has(name)) return; // first-seen wins on a cross-root name clash
+    const name = dir.replace(/^.*[\\/]/, '');
+    if (byName.has(name)) {
+      return;
+    } // first-seen wins on a cross-root name clash
     byName.set(name, {
       name,
       sourcePath: dir,
-      skillMdPath: join(dir, "SKILL.md"),
+      skillMdPath: join(dir, 'SKILL.md'),
       root,
     });
   };
 
   for (const { dir: rootDir, root } of resolveGlobalSkillRoots()) {
-    if (!existsSync(rootDir)) continue;
+    if (!existsSync(rootDir)) {
+      continue;
+    }
 
     for (const childName of listSubdirs(rootDir)) {
       const childDir = join(rootDir, childName);
@@ -227,7 +239,9 @@ export function discoverSkills(): DiscoveredSkill[] {
       // Walk one extra level for the `skills/<category>/<skill>/` catalog layout.
       for (const grandName of listSubdirs(childDir)) {
         const grandDir = join(childDir, grandName);
-        if (hasSkillMd(grandDir)) add(grandDir, root);
+        if (hasSkillMd(grandDir)) {
+          add(grandDir, root);
+        }
       }
     }
   }
@@ -248,9 +262,11 @@ export function discoverSkills(): DiscoveredSkill[] {
  */
 export function stripFrontmatter(raw: string): string {
   // Tolerate a UTF-8 BOM and either line ending.
-  const text = raw.replace(/^﻿/, "");
+  const text = raw.replace(/^﻿/, '');
   const match = text.match(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/);
-  if (!match) return text;
+  if (!match) {
+    return text;
+  }
   return text.slice(match[0].length);
 }
 
@@ -266,7 +282,7 @@ function skillHasExtraFiles(sourcePath: string): boolean {
   } catch {
     return false;
   }
-  return entries.some((name) => name !== "SKILL.md");
+  return entries.some((name) => name !== 'SKILL.md');
 }
 
 /**
@@ -338,13 +354,10 @@ export interface ReferenceSkill {
  * `truncated` reports whether the file continues past the read (the head may
  * have cut frontmatter short — the parser must not fail open on that).
  */
-function readFileHead(
-  path: string,
-  maxBytes: number,
-): { text: string; truncated: boolean } | null {
+function readFileHead(path: string, maxBytes: number): { text: string; truncated: boolean } | null {
   let fd: number;
   try {
-    fd = openSync(path, "r");
+    fd = openSync(path, 'r');
   } catch {
     return null;
   }
@@ -355,7 +368,7 @@ function readFileHead(
     // real size (fstat on the already-open fd), not from `bytes === maxBytes`,
     // which spuriously flagged a file of exactly maxBytes as truncated.
     const truncated = fstatSync(fd).size > bytes;
-    return { text: buf.subarray(0, bytes).toString("utf-8"), truncated };
+    return { text: buf.subarray(0, bytes).toString('utf-8'), truncated };
   } catch {
     return null;
   } finally {
@@ -372,16 +385,20 @@ function stripYamlScalarComment(value: string): string {
   const quote = value[0];
   if (quote === '"' || quote === "'") {
     const close = value.indexOf(quote, 1);
-    if (close > 0) return value.slice(0, close + 1);
+    if (close > 0) {
+      return value.slice(0, close + 1);
+    }
     return value;
   }
-  return value.replace(/(^|[ \t])#.*$/, "").trim();
+  return value.replace(/(^|[ \t])#.*$/, '').trim();
 }
 
 /** The truthy spellings accepted for `disable-model-invocation` (YAML 1.1 bools + `1`). */
 function isYamlTruthy(value: string): boolean {
-  const v = stripYamlScalarComment(value).replace(/^["']|["']$/g, "").toLowerCase();
-  return v === "true" || v === "yes" || v === "on" || v === "1";
+  const v = stripYamlScalarComment(value)
+    .replace(/^["']|["']$/g, '')
+    .toLowerCase();
+  return v === 'true' || v === 'yes' || v === 'on' || v === '1';
 }
 
 /**
@@ -410,7 +427,7 @@ export function parseSkillFrontmatterMeta(
   description?: string;
   humanOnly: boolean;
 } {
-  const text = raw.replace(/^﻿/, "");
+  const text = raw.replace(/^﻿/, '');
   const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
   let block: string;
   let failClosed = false;
@@ -420,7 +437,7 @@ export function parseSkillFrontmatterMeta(
     // Frontmatter opened but never closed (truncated head read OR a complete
     // file with an unterminated block): scan what we have, and fail closed on
     // the flag unless a flag line was seen.
-    block = text.replace(/^---\r?\n/, "");
+    block = text.replace(/^---\r?\n/, '');
     failClosed = true;
   } else {
     return { humanOnly: false };
@@ -433,31 +450,41 @@ export function parseSkillFrontmatterMeta(
 
   for (let i = 0; i < lines.length; i++) {
     const kv = lines[i].match(/^([A-Za-z0-9_-]+):[ \t]*(.*)$/);
-    if (!kv) continue;
+    if (!kv) {
+      continue;
+    }
     const key = kv[1].toLowerCase();
     const value = kv[2].trim();
 
-    if (key === "disable-model-invocation") {
+    if (key === 'disable-model-invocation') {
       sawFlag = true;
       humanOnly = isYamlTruthy(value);
-    } else if (key === "description") {
-      if (value === "" || /^[>|][+-]?$/.test(value)) {
+    } else if (key === 'description') {
+      if (value === '' || /^[>|][+-]?$/.test(value)) {
         // Block scalar: gather the following indented lines into one line.
         const parts: string[] = [];
         for (let j = i + 1; j < lines.length; j++) {
-          if (lines[j].trim() === "") continue;
-          if (!/^[ \t]/.test(lines[j])) break;
+          if (lines[j].trim() === '') {
+            continue;
+          }
+          if (!/^[ \t]/.test(lines[j])) {
+            break;
+          }
           parts.push(lines[j].trim());
         }
-        description = parts.join(" ");
+        description = parts.join(' ');
       } else {
-        description = stripYamlScalarComment(value).replace(/^["']|["']$/g, "");
+        description = stripYamlScalarComment(value).replace(/^["']|["']$/g, '');
       }
     }
   }
 
-  if (failClosed && !sawFlag) humanOnly = true;
-  if (description) description = description.slice(0, MAX_SKILL_DESCRIPTION_LEN);
+  if (failClosed && !sawFlag) {
+    humanOnly = true;
+  }
+  if (description) {
+    description = description.slice(0, MAX_SKILL_DESCRIPTION_LEN);
+  }
   return { ...(description ? { description } : {}), humanOnly };
 }
 
@@ -477,7 +504,9 @@ export function listReferenceSkills(): ReferenceSkill[] {
     .slice(0, MAX_REFERENCE_SKILLS);
   for (const skill of discovered) {
     const head = readFileHead(skill.skillMdPath, SKILL_META_HEAD_BYTES);
-    if (head === null) continue;
+    if (head === null) {
+      continue;
+    }
     const meta = parseSkillFrontmatterMeta(head.text, { truncated: head.truncated });
     skills.push({ name: skill.name, root: skill.root, ...meta, dir: skill.sourcePath });
   }
@@ -508,7 +537,7 @@ export const MAX_INJECTED_SKILL_CONTENT_LEN = 20_000;
  * unchanged for every such file. Exported for the boundary tests only.
  */
 export const SKILL_CONTENT_HEAD_BYTES =
-  SKILL_META_HEAD_BYTES + MAX_INJECTED_SKILL_CONTENT_LEN * 4 + 4_096;
+  SKILL_META_HEAD_BYTES + MAX_INJECTED_SKILL_CONTENT_LEN * 4 + 4096;
 
 /** A referenced skill's SKILL.md body, prepared for feedback injection. */
 export interface ReferenceSkillContent {
@@ -546,9 +575,13 @@ export interface ReferenceSkillContent {
  * naming the skill plus its directory.
  */
 export function readReferenceSkillContent(name: string): ReferenceSkillContent | null {
-  if (!name || name === "." || name === "..") return null;
+  if (!name || name === '.' || name === '..') {
+    return null;
+  }
   const skill = discoverSkills().find((s) => s.name === name);
-  if (!skill) return null;
+  if (!skill) {
+    return null;
+  }
 
   const head = readFileHead(skill.skillMdPath, SKILL_CONTENT_HEAD_BYTES);
   if (head === null) {
@@ -559,7 +592,7 @@ export function readReferenceSkillContent(name: string): ReferenceSkillContent |
   // Frontmatter is metadata (name, description, invocation flags), not
   // instruction — strip it, matching how review profiles consume skills.
   const meta = parseSkillFrontmatterMeta(head.text, { truncated: head.truncated });
-  const raw = head.text.replace(/^﻿/, "");
+  const raw = head.text.replace(/^﻿/, '');
   // Frontmatter that OPENED but never closed within the head read: when the
   // file continues past the read, the metadata alone exceeds the bound — fall
   // back rather than injecting a screenful of raw YAML as "instructions". (In
@@ -567,10 +600,14 @@ export function readReferenceSkillContent(name: string): ReferenceSkillContent |
   // whole text is the body, exactly as readFileSync produced before.)
   const frontmatterOpened = /^---\r?\n/.test(raw);
   const frontmatterClosed = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.test(raw);
-  if (head.truncated && frontmatterOpened && !frontmatterClosed) return null;
+  if (head.truncated && frontmatterOpened && !frontmatterClosed) {
+    return null;
+  }
 
   const body = stripFrontmatter(head.text).trim();
-  if (!body) return null;
+  if (!body) {
+    return null;
+  }
 
   // `head.truncated` alone marks truncation even when the head yielded fewer
   // than the cap's worth of characters (multibyte-heavy files): the file
@@ -604,12 +641,14 @@ export function readReferenceSkillContent(name: string): ReferenceSkillContent |
  * Returns the set of enabled names, or `null` when there is no valid curation.
  */
 export function readCuratedSkillNames(): Set<string> | null {
-  const path = join(getPlannotatorDataDir(), "review-skills.json");
-  if (!existsSync(path)) return null;
+  const path = join(getPlannotatorDataDir(), 'review-skills.json');
+  if (!existsSync(path)) {
+    return null;
+  }
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf-8"));
+    parsed = JSON.parse(readFileSync(path, 'utf-8'));
   } catch (err) {
     console.error(
       `[plannotator] Ignoring malformed review-skills.json: ${
@@ -619,18 +658,18 @@ export function readCuratedSkillNames(): Set<string> | null {
     return null;
   }
 
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    console.error("[plannotator] Ignoring review-skills.json: not an object.");
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    console.error('[plannotator] Ignoring review-skills.json: not an object.');
     return null;
   }
   const { version, enabled } = parsed as Record<string, unknown>;
   if (version !== 1) {
-    console.error("[plannotator] Ignoring review-skills.json: version must be 1.");
+    console.error('[plannotator] Ignoring review-skills.json: version must be 1.');
     return null;
   }
-  if (!Array.isArray(enabled) || !enabled.every((n) => typeof n === "string")) {
+  if (!Array.isArray(enabled) || !enabled.every((n) => typeof n === 'string')) {
     console.error(
-      "[plannotator] Ignoring review-skills.json: `enabled` must be an array of strings.",
+      '[plannotator] Ignoring review-skills.json: `enabled` must be an array of strings.',
     );
     return null;
   }
@@ -681,8 +720,8 @@ export function enableReviewSkill(name: string): { enabled: string[] } {
   const dir = getPlannotatorDataDir();
   mkdirSync(dir, { recursive: true });
   writeFileSync(
-    join(dir, "review-skills.json"),
-    JSON.stringify({ version: 1, enabled }, null, 2) + "\n",
+    join(dir, 'review-skills.json'),
+    JSON.stringify({ version: 1, enabled }, null, 2) + '\n',
   );
   return { enabled };
 }
@@ -703,7 +742,7 @@ export function enableReviewSkill(name: string): { enabled: string[] } {
 export function resolveSkillProfile(skill: DiscoveredSkill): ResolvedReviewProfile | null {
   let raw: string;
   try {
-    raw = readFileSync(skill.skillMdPath, "utf-8");
+    raw = readFileSync(skill.skillMdPath, 'utf-8');
   } catch (err) {
     console.error(
       `[plannotator] Skipping review skill ${skill.name}: could not read ${
@@ -715,9 +754,7 @@ export function resolveSkillProfile(skill: DiscoveredSkill): ResolvedReviewProfi
 
   const body = stripFrontmatter(raw);
   if (!body.trim()) {
-    console.error(
-      `[plannotator] Skipping review skill ${skill.name}: SKILL.md body is empty.`,
-    );
+    console.error(`[plannotator] Skipping review skill ${skill.name}: SKILL.md body is empty.`);
     return null;
   }
 
@@ -725,17 +762,18 @@ export function resolveSkillProfile(skill: DiscoveredSkill): ResolvedReviewProfi
   // directory so its relative references resolve. No copy is made — the agent
   // reads those files live, on demand, from where the skill already lives.
   // A body too long for the prompt is read the same way, whole.
-  const instructions = body.length > MAX_SKILL_BODY_LEN
-    ? skillFileInstructions(skill.skillMdPath, skill.sourcePath)
-    : skillHasExtraFiles(skill.sourcePath)
-      ? `${skillFilesPointerLine(skill.sourcePath)}\n\n${body}`
-      : body;
+  const instructions =
+    body.length > MAX_SKILL_BODY_LEN
+      ? skillFileInstructions(skill.skillMdPath, skill.sourcePath)
+      : skillHasExtraFiles(skill.sourcePath)
+        ? `${skillFilesPointerLine(skill.sourcePath)}\n\n${body}`
+        : body;
 
   return {
     id: `skill:${skill.name}`,
     label: skill.name,
     instructions,
-    source: "user",
+    source: 'user',
     sourcePath: skill.sourcePath,
   };
 }
@@ -749,7 +787,9 @@ export function resolveSkillProfile(skill: DiscoveredSkill): ResolvedReviewProfi
  */
 export function discoverCuratedSkills(): DiscoveredSkill[] {
   const enabled = readCuratedSkillNames();
-  if (!enabled || enabled.size === 0) return [];
+  if (!enabled || enabled.size === 0) {
+    return [];
+  }
 
   const discovered = discoverSkills();
   const byName = new Map(discovered.map((s) => [s.name, s]));
@@ -811,7 +851,9 @@ export function loadReviewProfiles(): ResolvedReviewProfile[] {
   const profiles: ResolvedReviewProfile[] = [BUILTIN_DEFAULT_PROFILE];
   for (const skill of discoverCuratedSkills()) {
     const profile = resolveSkillProfile(skill);
-    if (profile) profiles.push(profile);
+    if (profile) {
+      profiles.push(profile);
+    }
   }
   return profiles;
 }

@@ -21,30 +21,30 @@ export const MathBlock: React.FC<MathBlockProps> = ({ block }) => {
   // attributes, so a placeholder must be addressable exactly like the typeset
   // block. The placeholder's child is a React text node, never markup. A
   // sibling gutter sits outside this overflow box so the label is not clipped.
-  const body = html === null ? (
-    <div
-      className="math-block math-annotatable overflow-x-auto py-2 text-foreground"
-      data-block-id={block.id}
-      data-block-type="math"
-      data-math-tex={tex}
-      data-math-display="true"
-      aria-label={tex}
-    >
-      {tex}
-    </div>
-  ) : (
-    <div
-      className="math-block math-annotatable overflow-x-auto py-2 text-foreground"
-      data-block-id={block.id}
-      data-block-type="math"
-      data-math-tex={tex}
-      data-math-display="true"
-      aria-label={tex}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
+  const body =
+    html === null ? (
+      <div
+        className='math-block math-annotatable overflow-x-auto py-2 text-foreground'
+        data-block-id={block.id}
+        data-block-type='math'
+        data-math-tex={tex}
+        data-math-display='true'
+        aria-label={tex}>
+        {tex}
+      </div>
+    ) : (
+      <div
+        className='math-block math-annotatable overflow-x-auto py-2 text-foreground'
+        data-block-id={block.id}
+        data-block-type='math'
+        data-math-tex={tex}
+        data-math-display='true'
+        aria-label={tex}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
   return (
-    <div className="relative my-5" {...sourceLineAttrs(block)}>
+    <div className='relative my-5' {...sourceLineAttrs(block)}>
       {body}
     </div>
   );

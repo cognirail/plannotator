@@ -16,27 +16,27 @@
  *
  * See ADR adr/implementation/annotate-agent-terminal.md for the full design.
  */
-import { childEnv, childPath } from "@plannotator/shared/child-env";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
-import type { AgentTerminalDisabledReason } from "@plannotator/shared/agent-terminal";
+import { childEnv, childPath } from '@plannotator/shared/child-env';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
+import type { AgentTerminalDisabledReason } from '@plannotator/shared/agent-terminal';
 
 // @ts-ignore - Bun import attribute for text
-import nodeAgentTerminalSidecarSource from "./agent-terminal-node-sidecar.mjs" with { type: "text" };
+import nodeAgentTerminalSidecarSource from './agent-terminal-node-sidecar.mjs' with { type: 'text' };
 
-export const AGENT_TERMINAL_WEBTUI_VERSION = "0.1.0";
+export const AGENT_TERMINAL_WEBTUI_VERSION = '0.1.0';
 
 /**
  * The one native dependency in the WebTUI tree. `@plannotator/webtui` pulls it
  * in transitively, and it is the only package in that tree with lifecycle
  * scripts, which is what makes a single-entry `allowScripts` approval enough.
  */
-const AGENT_TERMINAL_NATIVE_PACKAGE = "node-pty";
+const AGENT_TERMINAL_NATIVE_PACKAGE = 'node-pty';
 
-const NODE_VERSION_TIMEOUT_MS = 3_000;
-const NODE_IMPORT_TIMEOUT_MS = 5_000;
+const NODE_VERSION_TIMEOUT_MS = 3000;
+const NODE_IMPORT_TIMEOUT_MS = 5000;
 const NPM_INSTALL_TIMEOUT_MS = 120_000;
 const NPM_REBUILD_TIMEOUT_MS = 120_000;
 
@@ -58,13 +58,13 @@ export type UnresolvedAgentTerminalRuntime = {
 export type AgentTerminalRuntimeInstallResult =
   | {
       ok: true;
-      status: "installed" | "already-installed" | "skipped";
+      status: 'installed' | 'already-installed' | 'skipped';
       runtimeDir: string;
       message: string;
     }
   | {
       ok: false;
-      status: "failed";
+      status: 'failed';
       runtimeDir: string;
       message: string;
     };
@@ -76,32 +76,36 @@ type CommandResult = {
   timedOut: boolean;
 };
 
-export function getAgentTerminalManagedRuntimeDir(
-  dataDir = getPlannotatorDataDir(),
-): string {
-  return join(dataDir, "vendor", "agent-terminal", `webtui-${AGENT_TERMINAL_WEBTUI_VERSION}`);
+export function getAgentTerminalManagedRuntimeDir(dataDir = getPlannotatorDataDir()): string {
+  return join(dataDir, 'vendor', 'agent-terminal', `webtui-${AGENT_TERMINAL_WEBTUI_VERSION}`);
 }
 
 export function isAgentTerminalRemoteEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return isTruthy(env.PLANNOTATOR_AGENT_TERMINAL_REMOTE);
 }
 
-export function shouldSkipAgentTerminalRuntimeInstall(env: NodeJS.ProcessEnv = process.env): boolean {
+export function shouldSkipAgentTerminalRuntimeInstall(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
   return isTruthy(env.PLANNOTATOR_SKIP_AGENT_TERMINAL_INSTALL);
 }
 
-export async function resolveAgentTerminalRuntime(): Promise<ResolvedAgentTerminalRuntime | UnresolvedAgentTerminalRuntime> {
-  const nodePath = Bun.which("node", { PATH: childPath() });
+export async function resolveAgentTerminalRuntime(): Promise<
+  ResolvedAgentTerminalRuntime | UnresolvedAgentTerminalRuntime
+> {
+  const nodePath = Bun.which('node', { PATH: childPath() });
   if (!nodePath) {
     return {
       ok: false,
-      reason: "pty-unavailable",
-      message: "Node.js 20 or newer is required for the annotate agent terminal.",
+      reason: 'pty-unavailable',
+      message: 'Node.js 20 or newer is required for the annotate agent terminal.',
     };
   }
 
   const nodeCheck = await checkNodeVersion(nodePath);
-  if (!nodeCheck.ok) return nodeCheck;
+  if (!nodeCheck.ok) {
+    return nodeCheck;
+  }
 
   // Prefer the bundled (dev) sidecar when it's on real disk; fall back to the
   // managed runtime otherwise. `resolveBundledAgentTerminalSidecarPath` returns
@@ -112,15 +116,19 @@ export async function resolveAgentTerminalRuntime(): Promise<ResolvedAgentTermin
   const bundledSidecarPath = resolveBundledAgentTerminalSidecarPath();
   if (bundledSidecarPath) {
     const bundledRuntime = await resolveBundledAgentTerminalRuntime(nodePath, bundledSidecarPath);
-    if (bundledRuntime.ok) return bundledRuntime;
+    if (bundledRuntime.ok) {
+      return bundledRuntime;
+    }
   }
 
   return resolveManagedAgentTerminalRuntime(nodePath);
 }
 
 export function resolveBundledAgentTerminalSidecarPath(moduleUrl = import.meta.url): string | null {
-  const bundledSidecarPath = fileURLToPath(new URL("./agent-terminal-node-sidecar.mjs", moduleUrl));
-  if (isBunVirtualPath(bundledSidecarPath)) return null;
+  const bundledSidecarPath = fileURLToPath(new URL('./agent-terminal-node-sidecar.mjs', moduleUrl));
+  if (isBunVirtualPath(bundledSidecarPath)) {
+    return null;
+  }
   return existsSync(bundledSidecarPath) ? bundledSidecarPath : null;
 }
 
@@ -128,14 +136,16 @@ async function resolveBundledAgentTerminalRuntime(
   nodePath: string,
   bundledSidecarPath: string,
 ): Promise<ResolvedAgentTerminalRuntime | UnresolvedAgentTerminalRuntime> {
-  const webtuiCoreUrl = resolveImportUrl("@plannotator/webtui/core");
-  const webtuiServerUrl = resolveImportUrl("@plannotator/webtui/server");
+  const webtuiCoreUrl = resolveImportUrl('@plannotator/webtui/core');
+  const webtuiServerUrl = resolveImportUrl('@plannotator/webtui/server');
   const preflight = await preflightNodeImports(nodePath, {
     cwd: process.cwd(),
     webtuiCoreUrl,
     webtuiServerUrl,
   });
-  if (!preflight.ok) return preflight;
+  if (!preflight.ok) {
+    return preflight;
+  }
   return {
     ok: true,
     nodePath,
@@ -154,29 +164,33 @@ async function resolveManagedAgentTerminalRuntime(
   if (installedVersion !== AGENT_TERMINAL_WEBTUI_VERSION) {
     return {
       ok: false,
-      reason: "runtime-unavailable",
+      reason: 'runtime-unavailable',
       message: installedVersion
         ? `Agent terminal runtime has @plannotator/webtui ${installedVersion}; expected ${AGENT_TERMINAL_WEBTUI_VERSION}. Run plannotator install-runtime agent-terminal.`
-        : "Agent terminal runtime is not installed. Run plannotator install-runtime agent-terminal or reinstall Plannotator.",
+        : 'Agent terminal runtime is not installed. Run plannotator install-runtime agent-terminal or reinstall Plannotator.',
     };
   }
 
   const sidecarPath = tryMaterializeAgentTerminalSidecar(runtimeDir);
-  if (!sidecarPath.ok) return sidecarPath;
+  if (!sidecarPath.ok) {
+    return sidecarPath;
+  }
   const preflight = await preflightNodeImports(nodePath, {
     cwd: runtimeDir,
-    webtuiCoreUrl: "@plannotator/webtui/core",
-    webtuiServerUrl: "@plannotator/webtui/server",
+    webtuiCoreUrl: '@plannotator/webtui/core',
+    webtuiServerUrl: '@plannotator/webtui/server',
   });
-  if (!preflight.ok) return preflight;
+  if (!preflight.ok) {
+    return preflight;
+  }
 
   return {
     ok: true,
     nodePath,
     sidecarPath: sidecarPath.path,
     sidecarCwd: runtimeDir,
-    webtuiCoreUrl: "@plannotator/webtui/core",
-    webtuiServerUrl: "@plannotator/webtui/server",
+    webtuiCoreUrl: '@plannotator/webtui/core',
+    webtuiServerUrl: '@plannotator/webtui/server',
   };
 }
 
@@ -186,23 +200,29 @@ export async function installAgentTerminalRuntime(): Promise<AgentTerminalRuntim
   if (shouldSkipAgentTerminalRuntimeInstall()) {
     return {
       ok: true,
-      status: "skipped",
+      status: 'skipped',
       runtimeDir,
-      message: "Skipping agent terminal runtime install (PLANNOTATOR_SKIP_AGENT_TERMINAL_INSTALL is set).",
+      message:
+        'Skipping agent terminal runtime install (PLANNOTATOR_SKIP_AGENT_TERMINAL_INSTALL is set).',
     };
   }
 
-  const nodePath = Bun.which("node", { PATH: childPath() });
+  const nodePath = Bun.which('node', { PATH: childPath() });
   if (!nodePath) {
-    return fail(runtimeDir, "Skipping agent terminal runtime install (Node.js 20 or newer was not found).");
+    return fail(
+      runtimeDir,
+      'Skipping agent terminal runtime install (Node.js 20 or newer was not found).',
+    );
   }
 
   const nodeCheck = await checkNodeVersion(nodePath);
-  if (!nodeCheck.ok) return fail(runtimeDir, `Skipping agent terminal runtime install (${nodeCheck.message})`);
+  if (!nodeCheck.ok) {
+    return fail(runtimeDir, `Skipping agent terminal runtime install (${nodeCheck.message})`);
+  }
 
-  const npmPath = Bun.which("npm", { PATH: childPath() });
+  const npmPath = Bun.which('npm', { PATH: childPath() });
   if (!npmPath) {
-    return fail(runtimeDir, "Skipping agent terminal runtime install (npm was not found).");
+    return fail(runtimeDir, 'Skipping agent terminal runtime install (npm was not found).');
   }
 
   try {
@@ -216,13 +236,13 @@ export async function installAgentTerminalRuntime(): Promise<AgentTerminalRuntim
   if (readInstalledWebTuiVersion(runtimeDir) === AGENT_TERMINAL_WEBTUI_VERSION) {
     const preflight = await preflightNodeImports(nodePath, {
       cwd: runtimeDir,
-      webtuiCoreUrl: "@plannotator/webtui/core",
-      webtuiServerUrl: "@plannotator/webtui/server",
+      webtuiCoreUrl: '@plannotator/webtui/core',
+      webtuiServerUrl: '@plannotator/webtui/server',
     });
     if (preflight.ok) {
       return {
         ok: true,
-        status: "already-installed",
+        status: 'already-installed',
         runtimeDir,
         message: `Agent terminal runtime already installed at ${runtimeDir}.`,
       };
@@ -232,16 +252,19 @@ export async function installAgentTerminalRuntime(): Promise<AgentTerminalRuntim
   const install = await runCommand(
     npmPath,
     [
-      "install",
-      "--omit=dev",
-      "--no-audit",
-      "--no-fund",
+      'install',
+      '--omit=dev',
+      '--no-audit',
+      '--no-fund',
       `@plannotator/webtui@${AGENT_TERMINAL_WEBTUI_VERSION}`,
     ],
     { cwd: runtimeDir, timeoutMs: NPM_INSTALL_TIMEOUT_MS },
   );
   if (install.exitCode !== 0) {
-    return fail(runtimeDir, `Skipping agent terminal runtime install (${summarizeCommandFailure(install)}).`);
+    return fail(
+      runtimeDir,
+      `Skipping agent terminal runtime install (${summarizeCommandFailure(install)}).`,
+    );
   }
 
   // npm leaves an already-populated node_modules alone ("up to date"), so a
@@ -251,24 +274,28 @@ export async function installAgentTerminalRuntime(): Promise<AgentTerminalRuntim
   // not, the check below still reports the failure with the manual remedy.
   let native = verifyAgentTerminalNativeBinary(runtimeDir);
   if (!native.ok) {
-    await runCommand(npmPath, ["rebuild", AGENT_TERMINAL_NATIVE_PACKAGE], {
+    await runCommand(npmPath, ['rebuild', AGENT_TERMINAL_NATIVE_PACKAGE], {
       cwd: runtimeDir,
       timeoutMs: NPM_REBUILD_TIMEOUT_MS,
     });
     native = verifyAgentTerminalNativeBinary(runtimeDir);
   }
-  if (!native.ok) return fail(runtimeDir, `Agent terminal runtime install failed (${native.message}).`);
+  if (!native.ok) {
+    return fail(runtimeDir, `Agent terminal runtime install failed (${native.message}).`);
+  }
 
   const preflight = await preflightNodeImports(nodePath, {
     cwd: runtimeDir,
-    webtuiCoreUrl: "@plannotator/webtui/core",
-    webtuiServerUrl: "@plannotator/webtui/server",
+    webtuiCoreUrl: '@plannotator/webtui/core',
+    webtuiServerUrl: '@plannotator/webtui/server',
   });
-  if (!preflight.ok) return fail(runtimeDir, `Skipping agent terminal runtime install (${preflight.message})`);
+  if (!preflight.ok) {
+    return fail(runtimeDir, `Skipping agent terminal runtime install (${preflight.message})`);
+  }
 
   return {
     ok: true,
-    status: "installed",
+    status: 'installed',
     runtimeDir,
     message: `Agent terminal runtime installed to ${runtimeDir}.`,
   };
@@ -276,8 +303,8 @@ export async function installAgentTerminalRuntime(): Promise<AgentTerminalRuntim
 
 function materializeAgentTerminalSidecar(runtimeDir: string): string {
   mkdirSync(runtimeDir, { recursive: true });
-  const sidecarPath = join(runtimeDir, "agent-terminal-node-sidecar.mjs");
-  writeFileSync(sidecarPath, nodeAgentTerminalSidecarSource, "utf8");
+  const sidecarPath = join(runtimeDir, 'agent-terminal-node-sidecar.mjs');
+  writeFileSync(sidecarPath, nodeAgentTerminalSidecarSource, 'utf8');
   return sidecarPath;
 }
 
@@ -289,7 +316,7 @@ function tryMaterializeAgentTerminalSidecar(
   } catch (err) {
     return {
       ok: false,
-      reason: "runtime-unavailable",
+      reason: 'runtime-unavailable',
       message: `Agent terminal runtime sidecar could not be written (${formatError(err)}). Run plannotator install-runtime agent-terminal or reinstall Plannotator.`,
     };
   }
@@ -321,9 +348,9 @@ function tryMaterializeAgentTerminalSidecar(
 export function buildAgentTerminalRuntimePackageJson(): Record<string, unknown> {
   return {
     private: true,
-    type: "module",
+    type: 'module',
     dependencies: {
-      "@plannotator/webtui": AGENT_TERMINAL_WEBTUI_VERSION,
+      '@plannotator/webtui': AGENT_TERMINAL_WEBTUI_VERSION,
     },
     allowScripts: {
       [AGENT_TERMINAL_NATIVE_PACKAGE]: true,
@@ -332,9 +359,9 @@ export function buildAgentTerminalRuntimePackageJson(): Record<string, unknown> 
 }
 
 function writeRuntimePackageJson(runtimeDir: string): void {
-  const packageJsonPath = join(runtimeDir, "package.json");
+  const packageJsonPath = join(runtimeDir, 'package.json');
   const packageJson = buildAgentTerminalRuntimePackageJson();
-  writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`, "utf8");
+  writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`, 'utf8');
 }
 
 /**
@@ -355,13 +382,15 @@ export function verifyAgentTerminalNativeBinary(
   runtimeDir: string,
 ): { ok: true } | { ok: false; message: string } {
   const packageDir = resolveNativePackageDir(runtimeDir);
-  if (!packageDir) return { ok: true };
+  if (!packageDir) {
+    return { ok: true };
+  }
 
   const platformDir = `${process.platform}-${process.arch}`;
   const candidates = [
-    join("build", "Release", "pty.node"),
-    join("build", "Debug", "pty.node"),
-    join("prebuilds", platformDir, "pty.node"),
+    join('build', 'Release', 'pty.node'),
+    join('build', 'Debug', 'pty.node'),
+    join('prebuilds', platformDir, 'pty.node'),
   ];
   if (candidates.some((candidate) => existsSync(join(packageDir, candidate)))) {
     return { ok: true };
@@ -372,9 +401,9 @@ export function verifyAgentTerminalNativeBinary(
     message:
       `${AGENT_TERMINAL_NATIVE_PACKAGE} installed without its native binary (no pty.node under ` +
       `build/Release, build/Debug, or prebuilds/${platformDir} in ${packageDir}). ` +
-      "npm 12 and newer block dependency install scripts unless the installing project approves " +
+      'npm 12 and newer block dependency install scripts unless the installing project approves ' +
       `them, and ${AGENT_TERMINAL_NATIVE_PACKAGE} needs its install script to compile pty.node on ` +
-      "this platform. Repair it with: cd " +
+      'this platform. Repair it with: cd ' +
       `${runtimeDir} && npm install-scripts approve ${AGENT_TERMINAL_NATIVE_PACKAGE} && npm rebuild ` +
       `${AGENT_TERMINAL_NATIVE_PACKAGE}`,
   };
@@ -382,13 +411,13 @@ export function verifyAgentTerminalNativeBinary(
 
 function resolveNativePackageDir(runtimeDir: string): string | null {
   const candidates = [
-    join(runtimeDir, "node_modules", AGENT_TERMINAL_NATIVE_PACKAGE),
+    join(runtimeDir, 'node_modules', AGENT_TERMINAL_NATIVE_PACKAGE),
     join(
       runtimeDir,
-      "node_modules",
-      "@plannotator",
-      "webtui",
-      "node_modules",
+      'node_modules',
+      '@plannotator',
+      'webtui',
+      'node_modules',
       AGENT_TERMINAL_NATIVE_PACKAGE,
     ),
   ];
@@ -396,25 +425,41 @@ function resolveNativePackageDir(runtimeDir: string): string | null {
 }
 
 function readInstalledWebTuiVersion(runtimeDir: string): string | null {
-  const packageJsonPath = join(runtimeDir, "node_modules", "@plannotator", "webtui", "package.json");
-  if (!existsSync(packageJsonPath)) return null;
+  const packageJsonPath = join(
+    runtimeDir,
+    'node_modules',
+    '@plannotator',
+    'webtui',
+    'package.json',
+  );
+  if (!existsSync(packageJsonPath)) {
+    return null;
+  }
   try {
-    const parsed = JSON.parse(readFileSync(packageJsonPath, "utf8")) as { version?: unknown };
-    return typeof parsed.version === "string" ? parsed.version : null;
+    const parsed = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as { version?: unknown };
+    return typeof parsed.version === 'string' ? parsed.version : null;
   } catch {
     return null;
   }
 }
 
-async function checkNodeVersion(nodePath: string): Promise<{ ok: true } | UnresolvedAgentTerminalRuntime> {
-  const result = await runCommand(nodePath, [
-    "-e",
-    "const major = Number(process.versions.node.split('.')[0]); process.exit(major >= 20 ? 0 : 1);",
-  ], { timeoutMs: NODE_VERSION_TIMEOUT_MS });
-  if (result.exitCode === 0) return { ok: true };
+async function checkNodeVersion(
+  nodePath: string,
+): Promise<{ ok: true } | UnresolvedAgentTerminalRuntime> {
+  const result = await runCommand(
+    nodePath,
+    [
+      '-e',
+      "const major = Number(process.versions.node.split('.')[0]); process.exit(major >= 20 ? 0 : 1);",
+    ],
+    { timeoutMs: NODE_VERSION_TIMEOUT_MS },
+  );
+  if (result.exitCode === 0) {
+    return { ok: true };
+  }
   return {
     ok: false,
-    reason: "pty-unavailable",
+    reason: 'pty-unavailable',
     message: `Node.js 20 or newer is required for the annotate agent terminal (${summarizeCommandFailure(result)}).`,
   };
 }
@@ -430,15 +475,17 @@ async function preflightNodeImports(
   const script = [
     `await import(${JSON.stringify(args.webtuiCoreUrl)});`,
     `await import(${JSON.stringify(args.webtuiServerUrl)});`,
-  ].join(" ");
-  const result = await runCommand(nodePath, ["--input-type=module", "-e", script], {
+  ].join(' ');
+  const result = await runCommand(nodePath, ['--input-type=module', '-e', script], {
     cwd: args.cwd,
     timeoutMs: NODE_IMPORT_TIMEOUT_MS,
   });
-  if (result.exitCode === 0) return { ok: true };
+  if (result.exitCode === 0) {
+    return { ok: true };
+  }
   return {
     ok: false,
-    reason: "runtime-unavailable",
+    reason: 'runtime-unavailable',
     message: `Agent terminal runtime could not load WebTUI (${summarizeCommandFailure(result)}).`,
   };
 }
@@ -451,19 +498,19 @@ async function runCommand(
     timeoutMs: number;
   },
 ): Promise<CommandResult> {
-  let proc: Bun.Subprocess<"pipe", "pipe", "pipe">;
+  let proc: Bun.Subprocess<'pipe', 'pipe', 'pipe'>;
   try {
     proc = Bun.spawn([command, ...args], {
       cwd: options.cwd,
       env: childEnv(),
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
       windowsHide: true,
     });
   } catch (err) {
     return {
       exitCode: 1,
-      stdout: "",
+      stdout: '',
       stderr: err instanceof Error ? err.message : String(err),
       timedOut: false,
     };
@@ -484,7 +531,9 @@ async function runCommand(
     readStream(proc.stdout),
     readStream(proc.stderr),
   ]);
-  if (timer) clearTimeout(timer);
+  if (timer) {
+    clearTimeout(timer);
+  }
 
   return {
     exitCode,
@@ -495,15 +544,19 @@ async function runCommand(
 }
 
 async function readStream(stream: ReadableStream<Uint8Array> | null): Promise<string> {
-  if (!stream) return "";
+  if (!stream) {
+    return '';
+  }
   return new Response(stream).text();
 }
 
 function summarizeCommandFailure(result: CommandResult): string {
-  if (result.timedOut) return "timed out";
+  if (result.timedOut) {
+    return 'timed out';
+  }
   const text = (result.stderr || result.stdout).trim();
   if (text) {
-    return text.split(/\r?\n/).slice(-3).join(" ").trim();
+    return text.split(/\r?\n/).slice(-3).join(' ').trim();
   }
   return `exit ${result.exitCode}`;
 }
@@ -511,7 +564,7 @@ function summarizeCommandFailure(result: CommandResult): string {
 function fail(runtimeDir: string, message: string): AgentTerminalRuntimeInstallResult {
   return {
     ok: false,
-    status: "failed",
+    status: 'failed',
     runtimeDir,
     message,
   };
@@ -526,14 +579,16 @@ function resolveImportUrl(specifier: string): string {
 }
 
 function isBunVirtualPath(path: string): boolean {
-  const normalized = path.replace(/\\/g, "/");
-  return normalized.startsWith("/$bunfs/") ||
+  const normalized = path.replace(/\\/g, '/');
+  return (
+    normalized.startsWith('/$bunfs/') ||
     /^[A-Za-z]:\/(?:\$bunfs|~BUN)\//i.test(normalized) ||
-    /^\/[A-Za-z]:\/(?:\$bunfs|~BUN)\//i.test(normalized);
+    /^\/[A-Za-z]:\/(?:\$bunfs|~BUN)\//i.test(normalized)
+  );
 }
 
 function isTruthy(value: string | undefined): boolean {
-  return value === "1" || value?.toLowerCase() === "true" || value?.toLowerCase() === "yes";
+  return value === '1' || value?.toLowerCase() === 'true' || value?.toLowerCase() === 'yes';
 }
 
 function formatError(err: unknown): string {

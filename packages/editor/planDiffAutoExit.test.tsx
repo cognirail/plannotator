@@ -83,10 +83,8 @@ function Harness({
     doc.key,
   );
 
-  usePlanDiffViewAutoExit(
-    isPlanDiffActive && !htmlSurface,
-    planDiff.hasPreviousVersion,
-    () => setIsPlanDiffActive(false),
+  usePlanDiffViewAutoExit(isPlanDiffActive && !htmlSurface, planDiff.hasPreviousVersion, () =>
+    setIsPlanDiffActive(false),
   );
 
   apiRef.current = {
@@ -98,11 +96,7 @@ function Harness({
   return null;
 }
 
-function NavigationHarness({
-  apiRef,
-}: {
-  apiRef: { current: NavigationHarnessApi | null };
-}) {
+function NavigationHarness({ apiRef }: { apiRef: { current: NavigationHarnessApi | null } }) {
   const [isPlanDiffActive, setIsPlanDiffActive] = useState(false);
   const [contentsVisible, setContentsVisible] = useState(true);
   const exitPlanDiff = useCallback(() => setIsPlanDiffActive(false), []);
@@ -159,58 +153,73 @@ afterEach(async () => {
 });
 
 describe('usePlanDiffViewAutoExit', () => {
-  test.skipIf(!hasDom)('does not close a newly activated diff for an unchanged remembered Contents tab', async () => {
-    const harness = await mountNavigationHarness();
+  test.skipIf(!hasDom)(
+    'does not close a newly activated diff for an unchanged remembered Contents tab',
+    async () => {
+      const harness = await mountNavigationHarness();
 
-    await act(async () => harness.current().activate());
-    expect(harness.current().isPlanDiffActive).toBe(true);
+      await act(async () => harness.current().activate());
+      expect(harness.current().isPlanDiffActive).toBe(true);
 
-    await act(async () => harness.current().setContentsVisible(false));
-    await act(async () => harness.current().setContentsVisible(true));
-    expect(harness.current().isPlanDiffActive).toBe(false);
-  });
+      await act(async () => harness.current().setContentsVisible(false));
+      await act(async () => harness.current().setContentsVisible(true));
+      expect(harness.current().isPlanDiffActive).toBe(false);
+    },
+  );
 
-  test.skipIf(!hasDom)('exits diff view when the active document switches to one with no baseline', async () => {
-    const harness = await mountHarness();
+  test.skipIf(!hasDom)(
+    'exits diff view when the active document switches to one with no baseline',
+    async () => {
+      const harness = await mountHarness();
 
-    await act(async () => harness.current().activate());
-    expect(harness.current().isPlanDiffActive).toBe(true);
-    expect(harness.current().hasPreviousVersion).toBe(true);
+      await act(async () => harness.current().activate());
+      expect(harness.current().isPlanDiffActive).toBe(true);
+      expect(harness.current().hasPreviousVersion).toBe(true);
 
-    await act(async () => harness.current().switchDoc(DOC_WITHOUT_BASELINE));
-    expect(harness.current().hasPreviousVersion).toBe(false);
-    expect(harness.current().isPlanDiffActive).toBe(false);
-  });
+      await act(async () => harness.current().switchDoc(DOC_WITHOUT_BASELINE));
+      expect(harness.current().hasPreviousVersion).toBe(false);
+      expect(harness.current().isPlanDiffActive).toBe(false);
+    },
+  );
 
-  test.skipIf(!hasDom)('keeps diff view active when switching to a document that has its own baseline', async () => {
-    const harness = await mountHarness();
+  test.skipIf(!hasDom)(
+    'keeps diff view active when switching to a document that has its own baseline',
+    async () => {
+      const harness = await mountHarness();
 
-    await act(async () => harness.current().activate());
-    await act(async () => harness.current().switchDoc(SECOND_DOC_WITH_BASELINE));
+      await act(async () => harness.current().activate());
+      await act(async () => harness.current().switchDoc(SECOND_DOC_WITH_BASELINE));
 
-    expect(harness.current().hasPreviousVersion).toBe(true);
-    expect(harness.current().isPlanDiffActive).toBe(true);
-  });
+      expect(harness.current().hasPreviousVersion).toBe(true);
+      expect(harness.current().isPlanDiffActive).toBe(true);
+    },
+  );
 
-  test.skipIf(!hasDom)('never auto-exits on HTML surfaces, where usePlanDiff is fed nulls by design', async () => {
-    const harness = await mountHarness(true);
+  test.skipIf(!hasDom)(
+    'never auto-exits on HTML surfaces, where usePlanDiff is fed nulls by design',
+    async () => {
+      const harness = await mountHarness(true);
 
-    await act(async () => harness.current().activate());
-    // hasPreviousVersion is always false here (nulls in), but the caller
-    // gates `active` off, so the html diff toggle must stay on.
-    expect(harness.current().hasPreviousVersion).toBe(false);
-    expect(harness.current().isPlanDiffActive).toBe(true);
-  });
+      await act(async () => harness.current().activate());
+      // hasPreviousVersion is always false here (nulls in), but the caller
+      // gates `active` off, so the html diff toggle must stay on.
+      expect(harness.current().hasPreviousVersion).toBe(false);
+      expect(harness.current().isPlanDiffActive).toBe(true);
+    },
+  );
 
-  test.skipIf(!hasDom)('stays off for a stable root document with no baseline (plan review first version)', async () => {
-    const harness = await mountHarness();
+  test.skipIf(!hasDom)(
+    'stays off for a stable root document with no baseline (plan review first version)',
+    async () => {
+      const harness = await mountHarness();
 
-    await act(async () => harness.current().switchDoc(DOC_WITHOUT_BASELINE));
-    expect(harness.current().isPlanDiffActive).toBe(false);
+      await act(async () => harness.current().switchDoc(DOC_WITHOUT_BASELINE));
+      expect(harness.current().isPlanDiffActive).toBe(false);
 
-    // Activating with no baseline immediately snaps back off — the stuck
-    // state can never establish itself.
-    await act(async () => harness.current().activate());
-    expect(harness.current().isPlanDiffActive).toBe(false);
-  });
+      // Activating with no baseline immediately snaps back off — the stuck
+      // state can never establish itself.
+      await act(async () => harness.current().activate());
+      expect(harness.current().isPlanDiffActive).toBe(false);
+    },
+  );
 });

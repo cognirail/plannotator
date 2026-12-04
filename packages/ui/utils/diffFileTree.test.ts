@@ -20,7 +20,9 @@ const f = (path: string, overrides: Partial<DiffFileTreeFile> = {}): DiffFileTre
 function outline(nodes: DiffFileTreeNode[], out: string[] = []): string[] {
   for (const n of nodes) {
     out.push(`${n.depth}:${n.type === 'folder' ? 'd' : 'f'}:${n.name}`);
-    if (n.children) outline(n.children, out);
+    if (n.children) {
+      outline(n.children, out);
+    }
   }
   return out;
 }
@@ -49,11 +51,22 @@ describe('buildDiffFileTree', () => {
 
   test('folders sort before files, each group by name', () => {
     const tree = buildDiffFileTree([f('z.ts'), f('b/x.ts'), f('a.ts'), f('a/y.ts'), f('b/w.ts')]);
-    expect(outline(tree)).toEqual(['0:d:a', '1:f:y.ts', '0:d:b', '1:f:w.ts', '1:f:x.ts', '0:f:a.ts', '0:f:z.ts']);
+    expect(outline(tree)).toEqual([
+      '0:d:a',
+      '1:f:y.ts',
+      '0:d:b',
+      '1:f:w.ts',
+      '1:f:x.ts',
+      '0:f:a.ts',
+      '0:f:z.ts',
+    ]);
   });
 
   test('unwraps a lone root folder that holds only files', () => {
-    expect(outline(buildDiffFileTree([f('src/lib/a.ts'), f('src/lib/b.ts')]))).toEqual(['0:f:a.ts', '0:f:b.ts']);
+    expect(outline(buildDiffFileTree([f('src/lib/a.ts'), f('src/lib/b.ts')]))).toEqual([
+      '0:f:a.ts',
+      '0:f:b.ts',
+    ]);
     // ...but not when that folder also holds a folder.
     expect(outline(buildDiffFileTree([f('src/a.ts'), f('src/sub/b.ts')]))).toEqual([
       '0:d:src',
@@ -75,9 +88,15 @@ describe('buildDiffFileTree', () => {
   });
 
   test('file nodes carry the caller object and its input index', () => {
-    const files = [f('b.ts', { status: 'binary' }), f('a.ts', { status: 'renamed', oldPath: 'old.ts' })];
+    const files = [
+      f('b.ts', { status: 'binary' }),
+      f('a.ts', { status: 'renamed', oldPath: 'old.ts' }),
+    ];
     const tree = buildDiffFileTree(files);
-    expect(tree.map((n) => [n.name, n.fileIndex])).toEqual([['a.ts', 1], ['b.ts', 0]]);
+    expect(tree.map((n) => [n.name, n.fileIndex])).toEqual([
+      ['a.ts', 1],
+      ['b.ts', 0],
+    ]);
     expect(tree[0].file).toBe(files[1]);
     expect(getVisualFileOrder(tree)).toEqual([1, 0]);
   });
@@ -92,6 +111,8 @@ describe('tree helpers', () => {
     const tree = buildDiffFileTree([f('x/y/z/file.ts'), f('x/other.ts')]);
     const folders = getAllFolderPaths(tree);
     const ancestors = new Set(getAncestorPaths('x/y/z/file.ts'));
-    for (const folder of folders) expect(ancestors.has(folder)).toBe(true);
+    for (const folder of folders) {
+      expect(ancestors.has(folder)).toBe(true);
+    }
   });
 });

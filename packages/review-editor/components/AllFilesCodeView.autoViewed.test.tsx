@@ -28,7 +28,8 @@ import type { DiffFile } from '../types';
 // SPREAD is load-bearing (mock.module rewrites the live module record).
 const realPierreDiffs = { ...(await import('@pierre/diffs')) };
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 /** Item layout the fake viewer reports. Tops are absolute document offsets. */
 const ITEM_TOPS: Record<string, number> = {
@@ -80,7 +81,7 @@ mock.module('@pierre/diffs', () => ({
 mock.module('@pierre/diffs/react', () => ({
   CodeView: React.forwardRef(function MockCodeView(
     props: {
-      initialItems?: Array<{ id: string }>;
+      initialItems?: { id: string }[];
       className?: string;
       containerRef?: React.Ref<HTMLDivElement>;
       onScroll?: (position: number) => void;
@@ -91,13 +92,17 @@ mock.module('@pierre/diffs/react', () => ({
     lastCodeViewProps = props as unknown as Record<string, unknown>;
     useEffect(() => {
       emitScroll = (position: number) => props.onScroll?.(position);
-      return () => { emitScroll = null; };
+      return () => {
+        emitScroll = null;
+      };
     });
     useImperativeHandle(ref, () => ({
       addItems: () => {},
       getItem: (id: string) => {
         const item = itemsRef.current.get(id);
-        if (!item) return undefined;
+        if (!item) {
+          return undefined;
+        }
         return { ...item, collapsed: viewerState.collapsed.has(id) };
       },
       updateItem: (item: { id: string }) => {
@@ -173,7 +178,7 @@ async function render(overrides: Props = {}) {
     root!.render(
       <AllFilesCodeView
         files={FILES}
-        diffStyle="unified"
+        diffStyle='unified'
         annotations={[]}
         selectedAnnotationId={null}
         scrollTargetAnnotation={null}
@@ -201,11 +206,15 @@ async function scrollTo(position: number) {
 
 /** The reader's own wheel (window capture sees it wherever it lands). */
 async function wheel() {
-  await act(async () => { document.body.dispatchEvent(new Event('wheel', { bubbles: true })); });
+  await act(async () => {
+    document.body.dispatchEvent(new Event('wheel', { bubbles: true }));
+  });
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -269,7 +278,7 @@ describe.if(hasDom)('AllFilesCodeView auto-view emission', () => {
     await render({ onFileScrolledPast: (path) => passed.push(path) });
     await scrollTo(400);
     await scrollTo(960); // a.ts pending
-    await scrollTo(0);   // back to a.ts — going back is not moving on
+    await scrollTo(0); // back to a.ts — going back is not moving on
     await scrollTo(400);
     expect(passed).toEqual([]);
   });
@@ -315,7 +324,7 @@ describe.if(hasDom)('AllFilesCodeView auto-view emission', () => {
   test('the reading-file report carries the collapsed flag', async () => {
     // The owner needs it to stop the dwell clock on a folded card; without it
     // a long park on a collapsed header would count as reading.
-    const reports: Array<[string | null, boolean | undefined]> = [];
+    const reports: [string | null, boolean | undefined][] = [];
     viewerState.collapsed = new Set(['b.ts']);
     await render({
       onVisibleFileChange: (path, info) => reports.push([path, info?.collapsed]),
@@ -335,7 +344,9 @@ describe.if(hasDom)('AllFilesCodeView auto-view emission', () => {
     viewerState.height = 400;
     await render({ onFileScrolledPast: (path) => passed.push(path) });
     // Mount seed has run (and re-runs on the fileSetKey effect); no scroll yet.
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 60)); });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
     expect(passed).toEqual([]);
 
     // One real scroll event and the at-bottom signal is honoured again. The
@@ -372,7 +383,7 @@ describe.if(hasDom)('AllFilesCodeView auto-view emission', () => {
     expect(passed).toEqual(['c.ts']);
   });
 
-  test('after the restore window, a scroll with no input counts as the reader\'s', async () => {
+  test("after the restore window, a scroll with no input counts as the reader's", async () => {
     // A native scrollbar drag can send no press event, and Enter in Go to File
     // or a search field is a key in a text field: once the restore's own
     // scroll is over, every scroll counts as it always did.
@@ -387,7 +398,9 @@ describe.if(hasDom)('AllFilesCodeView auto-view emission', () => {
     await render({ files: [FILES[1]!, FILES[2]!], onFileScrolledPast });
     await scrollTo(100); // the restore's own scroll
     expect(passed).toEqual([]);
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
     await scrollTo(100);
     expect(passed).toEqual(['c.ts']);
   });
@@ -402,7 +415,9 @@ describe.if(hasDom)('AllFilesCodeView auto-view emission', () => {
     viewerState.scrollHeight = 600;
     viewerState.scrollTop = 100;
     await render({ files: [FILES[1]!, FILES[2]!], onFileScrolledPast });
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
     await scrollTo(100);
     expect(passed).toEqual(['c.ts']);
   });
@@ -429,7 +444,7 @@ describe.if(hasDom)('AllFilesCodeView auto-view emission', () => {
   test('without the handler the component behaves exactly as before', async () => {
     // The prop is optional (published-package rule): its absence must not
     // change the active-file reporting the file tree depends on.
-    const reports: Array<string | null> = [];
+    const reports: (string | null)[] = [];
     await render({ onVisibleFileChange: (path) => reports.push(path) });
     await scrollTo(1000);
     expect(reports.at(-1)).toBe('b.ts');

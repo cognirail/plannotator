@@ -11,19 +11,19 @@
  * Requires DOM (happy-dom) — runs under DOM_TESTS=1.
  */
 
-import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import React, { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { afterAll, afterEach, describe, expect, test } from 'bun:test';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import {
   resetStorageBackend,
   setStorageBackend,
   type StorageBackend,
-} from "@plannotator/ui/utils/storage";
+} from '@plannotator/ui/utils/storage';
 
-const hasDom = typeof document !== "undefined";
+const hasDom = typeof document !== 'undefined';
 
-const appModule = hasDom ? await import("./App") : null;
-const App = appModule?.default as typeof import("./App")["default"];
+const appModule = hasDom ? await import('./App') : null;
+const App = appModule?.default as (typeof import('./App'))['default'];
 
 const originalFetch = globalThis.fetch;
 const originalEventSource = globalThis.EventSource;
@@ -36,11 +36,11 @@ const memoryBackend: StorageBackend = {
 };
 
 function seedAnnouncementsSeen(): void {
-  memory.set("plannotator-look-feel-announcement-seen", "2");
-  memory.set("plannotator-announce-tui-herdr-seen", "1");
-  memory.set("plannotator-announce-inbox-seen", "1");
-  memory.set("plannotator-vim-mode-announcement-seen", "2");
-  memory.set("plannotator-plan-ai-announcement-seen", "1");
+  memory.set('plannotator-look-feel-announcement-seen', '2');
+  memory.set('plannotator-announce-tui-herdr-seen', '1');
+  memory.set('plannotator-announce-inbox-seen', '1');
+  memory.set('plannotator-vim-mode-announcement-seen', '2');
+  memory.set('plannotator-plan-ai-announcement-seen', '1');
 }
 
 class SilentEventSource {
@@ -64,17 +64,19 @@ class SilentEventSource {
 
   addEventListener(): void {}
   close(): void {}
-  dispatchEvent(): boolean { return true; }
+  dispatchEvent(): boolean {
+    return true;
+  }
   removeEventListener(): void {}
 }
 
 const PLAN = [
-  "# Unanchored target",
-  "",
-  "Alpha paragraph one ends at ALPHAEND.",
-  "",
-  "Beta paragraph two opens at BETASTART.",
-].join("\n");
+  '# Unanchored target',
+  '',
+  'Alpha paragraph one ends at ALPHAEND.',
+  '',
+  'Beta paragraph two opens at BETASTART.',
+].join('\n');
 
 /** Two comments recovered from a draft. `annDrifted` carries positions that
  *  still resolve — onto the first paragraph — while its quote is nowhere in the
@@ -84,25 +86,25 @@ const PLAN = [
 const DRAFT = {
   annotations: [
     {
-      id: "annDrifted",
-      blockId: "",
+      id: 'annDrifted',
+      blockId: '',
       startOffset: 0,
       endOffset: 34,
-      type: "COMMENT",
-      text: "this line no longer exists",
-      originalText: "A sentence removed in an earlier revision.",
+      type: 'COMMENT',
+      text: 'this line no longer exists',
+      originalText: 'A sentence removed in an earlier revision.',
       createdA: 1,
-      startMeta: { parentTagName: "P", parentIndex: 0, textOffset: 0 },
-      endMeta: { parentTagName: "P", parentIndex: 0, textOffset: 5 },
+      startMeta: { parentTagName: 'P', parentIndex: 0, textOffset: 0 },
+      endMeta: { parentTagName: 'P', parentIndex: 0, textOffset: 5 },
     },
     {
-      id: "annLive",
-      blockId: "",
+      id: 'annLive',
+      blockId: '',
       startOffset: 0,
       endOffset: 8,
-      type: "COMMENT",
-      text: "still fine",
-      originalText: "ALPHAEND",
+      type: 'COMMENT',
+      text: 'still fine',
+      originalText: 'ALPHAEND',
       createdA: 2,
     },
   ],
@@ -113,14 +115,17 @@ const DRAFT = {
 function fetchForPlan(plan: Record<string, unknown>): typeof fetch {
   return async (input, init) => {
     const rawUrl = input instanceof Request ? input.url : String(input);
-    if (rawUrl.startsWith("https://api.github.com/")) return new Response(null, { status: 404 });
-    const url = new URL(rawUrl, "http://localhost");
-    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-    if (url.pathname === "/api/plan") return Response.json(plan);
-    if (url.pathname === "/api/archive/plans") return Response.json({ plans: [] });
-    if (url.pathname === "/api/ai/capabilities") return Response.json({ available: false, providers: [] });
-    if (url.pathname === "/api/draft") {
-      if (method === "GET") return Response.json(DRAFT);
+    if (rawUrl.startsWith('https://api.github.com/')) return new Response(null, { status: 404 });
+    const url = new URL(rawUrl, 'http://localhost');
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : 'GET')
+    ).toUpperCase();
+    if (url.pathname === '/api/plan') return Response.json(plan);
+    if (url.pathname === '/api/archive/plans') return Response.json({ plans: [] });
+    if (url.pathname === '/api/ai/capabilities')
+      return Response.json({ available: false, providers: [] });
+    if (url.pathname === '/api/draft') {
+      if (method === 'GET') return Response.json(DRAFT);
       return Response.json({ ok: true });
     }
     return Response.json({});
@@ -146,27 +151,29 @@ async function mount(): Promise<void> {
   seedAnnouncementsSeen();
   globalThis.fetch = fetchForPlan({
     plan: PLAN,
-    origin: "claude-code",
-    mode: "annotate",
-    filePath: "/tmp/unanchored.md",
+    origin: 'claude-code',
+    mode: 'annotate',
+    filePath: '/tmp/unanchored.md',
     sharingEnabled: false,
     serverConfig: {},
   });
   // SAFETY: the App only uses EventSource's constructor, handlers, and close.
   globalThis.EventSource = SilentEventSource as unknown as typeof EventSource;
-  host = document.createElement("div");
+  host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => { root?.render(<App />); });
+  await act(async () => {
+    root?.render(<App />);
+  });
   for (let attempt = 0; attempt < 20; attempt += 1) await settle();
 }
 
 const findButton = (label: string): HTMLButtonElement | undefined =>
-  Array.from(document.querySelectorAll("button"))
-    .find((button) => button.textContent?.trim() === label);
+  Array.from(document.querySelectorAll('button')).find(
+    (button) => button.textContent?.trim() === label,
+  );
 
-const chipCount = (): number =>
-  document.querySelectorAll("[data-annotation-unanchored]").length;
+const chipCount = (): number => document.querySelectorAll('[data-annotation-unanchored]').length;
 
 afterEach(async () => {
   if (root) await act(async () => root?.unmount());
@@ -184,25 +191,29 @@ afterAll(() => {
   resetStorageBackend();
 });
 
-describe.if(hasDom)("markdown unanchored chip", () => {
-  test("marks only the comment the restore could not anchor", async () => {
+describe.if(hasDom)('markdown unanchored chip', () => {
+  test('marks only the comment the restore could not anchor', async () => {
     await mount();
     expect(chipCount()).toBe(0);
 
-    const restore = findButton("Restore");
-    if (!restore) throw new Error("Draft recovery dialog did not offer Restore");
-    await act(async () => { restore.click(); });
+    const restore = findButton('Restore');
+    if (!restore) throw new Error('Draft recovery dialog did not offer Restore');
+    await act(async () => {
+      restore.click();
+    });
     await settleRepaint();
 
     // Both comments are listed; exactly one of them is chipped.
-    expect(document.body.textContent).toContain("this line no longer exists");
-    expect(document.body.textContent).toContain("still fine");
+    expect(document.body.textContent).toContain('this line no longer exists');
+    expect(document.body.textContent).toContain('still fine');
     expect(chipCount()).toBe(1);
     // Deliberate copy pin: the chip's word is the whole signal.
-    expect(document.querySelector("[data-annotation-unanchored]")?.textContent)
-      .toContain("Unanchored");
+    expect(document.querySelector('[data-annotation-unanchored]')?.textContent).toContain(
+      'Unanchored',
+    );
     // The comment that did anchor is painted and unchipped.
-    expect(document.querySelector('[data-bind-id="annLive"], [data-highlight-id="annLive"]'))
-      .not.toBeNull();
+    expect(
+      document.querySelector('[data-bind-id="annLive"], [data-highlight-id="annLive"]'),
+    ).not.toBeNull();
   });
 });

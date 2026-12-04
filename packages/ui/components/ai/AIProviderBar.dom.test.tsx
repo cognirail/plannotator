@@ -43,8 +43,8 @@ describe.if(hasDom)('AIProviderBar select styling', () => {
         <AIProviderBar
           providers={[providerWithEffort]}
           selectedProviderId={providerWithEffort.id}
-          selectedModel="gpt-6-sol"
-          selectedReasoningEffort="low"
+          selectedModel='gpt-6-sol'
+          selectedReasoningEffort='low'
           onProviderChange={() => {}}
           onModelChange={() => {}}
           onReasoningEffortChange={() => {}}
@@ -75,14 +75,18 @@ describe.if(hasDom)('AIProviderBar with "Ask this session"', () => {
       name: 'session-bridge',
       label: 'Ask this session · Claude Code',
       models: [],
-      sessionBridge: { host: 'claude-code', status: 'ready', modes: { turn: true, transient: false } },
+      sessionBridge: {
+        host: 'claude-code',
+        status: 'ready',
+        modes: { turn: true, transient: false },
+      },
     };
     await act(async () =>
       root!.render(
         <AIProviderBar
           providers={[bridge]}
-          selectedProviderId="codex-sdk"
-          selectedModel="gpt-6-sol"
+          selectedProviderId='codex-sdk'
+          selectedModel='gpt-6-sol'
           onProviderChange={() => {}}
           onModelChange={() => {}}
           onReasoningEffortChange={() => {}}
@@ -91,7 +95,9 @@ describe.if(hasDom)('AIProviderBar with "Ask this session"', () => {
     );
 
     expect(host.querySelectorAll('select').length).toBe(0);
-    expect(host.querySelector('[data-ai-provider-session-bridge]')?.textContent).toContain('Ask this session · Claude Code');
+    expect(host.querySelector('[data-ai-provider-session-bridge]')?.textContent).toContain(
+      'Ask this session · Claude Code',
+    );
   });
 });
 
@@ -119,7 +125,9 @@ describe.if(hasDom)('AIProviderBar setup hint (#1814)', () => {
   // Sentinel text: what matters is that the line appears in both states and is
   // absent without a hint, not its wording (askSessionSetupHint owns that).
   test('renders under the provider picker and under the empty state', async () => {
-    expect((await render([providerWithEffort], 'HINT-SENTINEL'))?.textContent).toBe('HINT-SENTINEL');
+    expect((await render([providerWithEffort], 'HINT-SENTINEL'))?.textContent).toBe(
+      'HINT-SENTINEL',
+    );
     act(() => root?.unmount());
     host?.remove();
     expect((await render([], 'HINT-SENTINEL'))?.textContent).toBe('HINT-SENTINEL');

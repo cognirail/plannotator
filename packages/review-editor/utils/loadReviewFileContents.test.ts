@@ -2,14 +2,21 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import { loadReviewFileContents } from './loadReviewFileContents';
 
 const originalFetch = globalThis.fetch;
-afterEach(() => { globalThis.fetch = originalFetch; });
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
 
 const contents = (newContent: string) => ({ oldContent: 'before', newContent });
 const live = () => new AbortController().signal;
 
 /** A fetch whose answers the test gives, in order of the requests. */
 function heldFetch() {
-  const held: { url: string; signal: AbortSignal; reply: (res: Response) => void; fail: (error: Error) => void }[] = [];
+  const held: {
+    url: string;
+    signal: AbortSignal;
+    reply: (res: Response) => void;
+    fail: (error: Error) => void;
+  }[] = [];
   const request = mock((url: string, init?: RequestInit) => {
     const { promise, resolve, reject } = Promise.withResolvers<Response>();
     const signal = init!.signal!;
@@ -23,19 +30,33 @@ function heldFetch() {
 
 test('two readers of the same file of the same diff share one request', async () => {
   const { request, held } = heldFetch();
-  const file = { path: 'harbor/dock.py', oldPath: 'harbor/old_dock.py', base: 'main', snapshot: 's1', patch: '@@ -1 +1 @@' };
+  const file = {
+    path: 'harbor/dock.py',
+    oldPath: 'harbor/old_dock.py',
+    base: 'main',
+    snapshot: 's1',
+    patch: '@@ -1 +1 @@',
+  };
   const semantic = loadReviewFileContents(file, live());
   const allFiles = loadReviewFileContents({ ...file }, live());
   expect(request).toHaveBeenCalledTimes(1);
-  expect(held[0]!.url).toBe('/api/file-content?path=harbor%2Fdock.py&oldPath=harbor%2Fold_dock.py&base=main&snapshot=s1');
+  expect(held[0]!.url).toBe(
+    '/api/file-content?path=harbor%2Fdock.py&oldPath=harbor%2Fold_dock.py&base=main&snapshot=s1',
+  );
   held[0]!.reply(Response.json(contents('after')));
   expect(await Promise.all([semantic, allFiles])).toEqual([contents('after'), contents('after')]);
 });
 
 test('the same path in another diff (a PR review sends no snapshot) is read on its own', async () => {
   const { request, held } = heldFetch();
-  const layer = loadReviewFileContents({ path: 'harbor/dock.py', patch: '@@ -1 +1 @@ layer' }, live());
-  const fullStack = loadReviewFileContents({ path: 'harbor/dock.py', patch: '@@ -1,2 +1,2 @@ full stack' }, live());
+  const layer = loadReviewFileContents(
+    { path: 'harbor/dock.py', patch: '@@ -1 +1 @@ layer' },
+    live(),
+  );
+  const fullStack = loadReviewFileContents(
+    { path: 'harbor/dock.py', patch: '@@ -1,2 +1,2 @@ full stack' },
+    live(),
+  );
   expect(request).toHaveBeenCalledTimes(2);
   held[0]!.reply(Response.json(contents('layer')));
   held[1]!.reply(Response.json(contents('full stack')));
@@ -82,6 +103,10 @@ test('a reader whose signal is already aborted asks nothing', async () => {
   const { request } = heldFetch();
   const controller = new AbortController();
   controller.abort();
-  expect(await loadReviewFileContents({ path: 'harbor/dock.py', patch: 'p' }, controller.signal).catch((error: unknown) => error)).toHaveProperty('name', 'AbortError');
+  expect(
+    await loadReviewFileContents({ path: 'harbor/dock.py', patch: 'p' }, controller.signal).catch(
+      (error: unknown) => error,
+    ),
+  ).toHaveProperty('name', 'AbortError');
   expect(request).toHaveBeenCalledTimes(0);
 });

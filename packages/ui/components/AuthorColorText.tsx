@@ -7,13 +7,22 @@ import { watchAuthorColor } from '../utils/authorColorContrast';
  * inline markdown). Only a `<span>` with a colour, so the text, its offsets
  * and every annotation over it are those of the uncoloured words.
  */
-export const AuthorColorText: React.FC<{ color: AuthorColor; children: React.ReactNode }> = ({ color, children }) => {
+export const AuthorColorText: React.FC<{ color: AuthorColor; children: React.ReactNode }> = ({
+  color,
+  children,
+}) => {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     return watchAuthorColor(el, color);
     // `color` is a new object every render; its css is what identifies it.
   }, [color.css]);
-  return <span ref={ref} style={{ color: color.css }}>{children}</span>;
+  return (
+    <span ref={ref} style={{ color: color.css }}>
+      {children}
+    </span>
+  );
 };
