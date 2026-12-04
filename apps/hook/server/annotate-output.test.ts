@@ -200,7 +200,7 @@ describe("annotate client-lease call sites", () => {
     const bridge = "approvalNotesSupported: input.gate === true,";
     const bridgeSites = sites.filter((site) => site.includes(bridge));
     expect(bridgeSites).toHaveLength(1);
-    expect(bridgeSites[0]).toContain('mode: "annotate-last"');
+    expect(bridgeSites[0]).toMatch(/mode: (["'])annotate-last\1/);
     for (const site of sites.filter((site) => !site.includes(bridge))) {
       expect(site).toContain("approvalNotesSupported: supportsAnnotateApprovalNotes({");
     }

@@ -53,15 +53,22 @@ function trackedFiles(): string[] {
   return out.stdout.toString().split("\0").filter((file) => file && SCANNED.test(file) && !file.includes("node_modules/"));
 }
 
-/** Lines with shell (`\`) and PowerShell (`` ` ``) continuations joined, each with its first line number. */
+/**
+ * Lines with shell (`\`) and PowerShell (`` ` ``) continuations joined, and an argument array
+ * left open at a line end (one element per line) joined up to its `]`, each with its first line number.
+ */
 function logicalLines(text: string): { line: number; text: string }[] {
   const result: { line: number; text: string }[] = [];
   const lines = text.split(/\r?\n/);
+  const continues = (s: string) => /(?:\\|\s`)\s*$/.test(s);
+  const openArray = (s: string) => (s.match(/\[/g)?.length ?? 0) > (s.match(/\]/g)?.length ?? 0);
   for (let i = 0; i < lines.length; i++) {
     const start = i;
     let joined = lines[i];
-    while (/(?:\\|\s`)\s*$/.test(joined) && i + 1 < lines.length) {
-      joined = `${joined.replace(/(?:\\|`)\s*$/, "")} ${lines[++i].trim()}`;
+    while (i + 1 < lines.length && (continues(joined) || (openArray(joined) && i - start < 40))) {
+      joined = continues(joined)
+        ? `${joined.replace(/(?:\\|`)\s*$/, "")} ${lines[++i].trim()}`
+        : `${joined} ${lines[++i].trim()}`;
     }
     result.push({ line: start + 1, text: joined });
   }

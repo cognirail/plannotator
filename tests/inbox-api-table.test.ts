@@ -65,11 +65,11 @@ describe('the table and the server', () => {
 describe('the reader reads every route module', () => {
   test('a module inbox.ts imports that compares request paths is in ROUTE_FILES', () => {
     const inbox = readSource('packages/server/inbox.ts');
-    const imported = [...inbox.matchAll(/from "(\.\/[a-z0-9-]+|@plannotator\/shared\/[a-z0-9/-]+)"/g)].map((m) =>
-      m[1]!.startsWith('./') ? `packages/server/${m[1]!.slice(2)}.ts` : `packages/shared/${m[1]!.slice('@plannotator/shared/'.length)}.ts`,
+    const imported = [...inbox.matchAll(/from (["'])(\.\/[a-z0-9-]+|@plannotator\/shared\/[a-z0-9/-]+)\1/g)].map((m) =>
+      m[2]!.startsWith('./') ? `packages/server/${m[2]!.slice(2)}.ts` : `packages/shared/${m[2]!.slice('@plannotator/shared/'.length)}.ts`,
     );
     const listed = new Set<string>(ROUTE_FILES);
-    const routing = /(?:===|!==) "\/api\/|\/\^\\\/api\\\//;
+    const routing = /(?:===|!==) ["']\/api\/|\/\^\\\/api\\\//;
     const unread = [...new Set(imported)].filter((file) => {
       if (listed.has(file) || file in NOT_ROUTE_MODULES) return false;
       let text: string;

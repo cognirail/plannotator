@@ -513,7 +513,7 @@ describe("live proxy: security posture", () => {
     // The bind is a source-level contract: the literal loopback constant,
     // never getServerHostname() or any env-dependent interface.
     const source = readFileSync(join(import.meta.dir, "live-proxy.ts"), "utf-8");
-    expect(source).toContain('const LOOPBACK_HOST = "127.0.0.1";');
+    expect(source).toMatch(/const LOOPBACK_HOST = (["'])127\.0\.0\.1\1;/);
     expect(source).toContain("hostname: LOOPBACK_HOST");
     expect(source).not.toContain("getServerHostname");
   });

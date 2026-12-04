@@ -243,15 +243,15 @@ export function windowRoutesFromCode(): WindowRoutes {
   for (const text of texts) {
     for (const m of text.matchAll(/\bconst ([A-Z][A-Z0-9_]*) = (["'])(\/[^"'\s]*)\2/g)) consts.set(m[1]!, m[3]!);
     // A list of whole paths: `const SYSTEM_READ_PATHS = ["/api/…", …]`, read by `.includes(path)`.
-    for (const m of text.matchAll(/\bconst ([A-Z][A-Z0-9_]*) = \[((?:\s*"\/[^"\s]*",?)+)\s*\]/g)) {
-      for (const p of m[2]!.matchAll(/"(\/[^"\s]*)"/g)) lists.push([m[1]!, p[1]!]);
+    for (const m of text.matchAll(/\bconst ([A-Z][A-Z0-9_]*) = \[((?:\s*(["'])\/[^"'\s]*\3,?)+)\s*\]/g)) {
+      for (const p of m[2]!.matchAll(/(["'])(\/[^"'\s]*)\1/g)) lists.push([m[1]!, p[2]!]);
     }
   }
   const isRoute = (p: string) => ROUTE_START.test(p);
   for (const text of texts) {
     // A whole path compared: `x === "/api/…"`, `"/api/…" === x`, `!==` too.
-    for (const m of text.matchAll(/(?:===|!==)\s*"(\/[^"\s]*)"|"(\/[^"\s]*)"\s*(?:===|!==)/g)) {
-      const p = m[1] ?? m[2]!;
+    for (const m of text.matchAll(/(?:===|!==)\s*(["'])(\/[^"'\s]*)\1|(["'])(\/[^"'\s]*)\3\s*(?:===|!==)/g)) {
+      const p = m[2] ?? m[4]!;
       if (isRoute(p)) exact.add(p);
     }
     for (const [name, value] of consts) {
@@ -265,7 +265,7 @@ export function windowRoutesFromCode(): WindowRoutes {
       for (const p of routesOfPattern(m[1]!)) if (isRoute(p)) exact.add(p);
     }
     // A prefix taken whole.
-    for (const m of text.matchAll(/startsWith\("(\/[^"\s]*)"\)/g)) if (isRoute(m[1]!)) prefixes.add(m[1]!);
+    for (const m of text.matchAll(/startsWith\((["'])(\/[^"'\s]*)\1\)/g)) if (isRoute(m[2]!)) prefixes.add(m[2]!);
   }
   // A list is served when a route file reads it (`.includes(path)`, `new Set(LIST)`), not only where it is made.
   for (const [name, value] of lists) {

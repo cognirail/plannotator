@@ -261,7 +261,7 @@ describe('the bump file list', () => {
   test('is exactly the files scripts/check-release-version.mjs checks, plus the search index', () => {
     const checker = readFileSync(join(root, 'scripts/check-release-version.mjs'), 'utf8');
     // Quoted .json/.yml paths only: the Droid manifest is named in a comment, unquoted, because it is exempt.
-    const checked = [...checker.matchAll(/"([^"\s]+\.(?:json|yml))"/g)].map((m) => m[1]);
+    const checked = [...checker.matchAll(/(["'])([^"'\s]+\.(?:json|yml))\1/g)].map((m) => m[2]);
     expect([...checked].sort()).toEqual(BUMP_FILES.filter((f) => f !== FEEDBACK_INDEX_FILE).sort());
   });
 

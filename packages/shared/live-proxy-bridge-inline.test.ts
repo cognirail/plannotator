@@ -56,6 +56,6 @@ describe("live proxy bridge delivery", () => {
   test("both runtimes still hand the inline string exports to the composer", () => {
     expect(read("apps/hook/server/index.ts")).toContain("bridgeScript: BRIDGE_SCRIPT,");
     expect(read("apps/pi-extension/plannotator-browser.ts")).toContain("bridgeScript: bridge.BRIDGE_SCRIPT,");
-    expect(read("packages/shared/live-proxy-core.ts")).toContain("+ sources.bridgeScript");
+    expect(read("packages/shared/live-proxy-core.ts")).toMatch(/\+\s*sources\.bridgeScript\b/);
   });
 });

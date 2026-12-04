@@ -562,7 +562,7 @@ describe("no eager opencode spawn at runtime startup", () => {
 	]) {
 		test(`${relPath} defers opencode model discovery`, () => {
 			const src = readFileSync(resolve(repoRoot, relPath), "utf8");
-			const start = src.indexOf('"opencode-sdk"');
+			const start = src.search(/["']opencode-sdk["']/);
 			expect(start).toBeGreaterThan(-1);
 			const end = src.indexOf("OpenCode not available", start);
 			expect(end).toBeGreaterThan(start);

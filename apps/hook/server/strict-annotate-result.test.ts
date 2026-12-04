@@ -145,15 +145,17 @@ describe("annotate startup failure exit codes", () => {
       join(import.meta.dir, "index.ts"),
       "utf8",
     );
-    const start = source.indexOf('} else if (args[0] === "annotate") {');
-    const end = source.indexOf(
+    // Quotes read as `"`, so a formatter's quote style does not move the branch heads.
+    const unquoted = source.replaceAll("'", '"');
+    const start = unquoted.indexOf('} else if (args[0] === "annotate") {');
+    const end = unquoted.indexOf(
       '} else if (args[0] === "annotate-last" || args[0] === "last") {',
       start,
     );
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
 
-    const annotateStartupBlock = source.slice(start, end);
+    const annotateStartupBlock = unquoted.slice(start, end);
     // No bare exit(1) anywhere in the annotate startup path — that code is the
     // reviewer-requested-changes signal once a strict flag is in play. (The
     // tolerant handoff's `process.exit(0)` is fine: exit 0 is never a strict

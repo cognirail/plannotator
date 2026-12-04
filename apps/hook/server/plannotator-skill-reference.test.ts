@@ -80,13 +80,13 @@ function extractFlagsFromParserSource(source: string): Set<string> {
   const flags = new Set<string>();
   // args.indexOf("--x") / args.includes("--x")
   for (const m of source.matchAll(
-    /args\.(?:indexOf|includes)\(\s*"(--[a-z][a-z0-9-]*)"/g,
+    /args\.(?:indexOf|includes)\(\s*["'](--[a-z][a-z0-9-]*)["']/g,
   )) {
     flags.add(m[1]);
   }
   // case "--x": / === "--x" / !== "--x" comparisons in hand-rolled parsers
   for (const m of source.matchAll(
-    /(?:case\s+|[=!]==\s*)"(--[a-z][a-z0-9-]*)"/g,
+    /(?:case\s+|[=!]==\s*)["'](--[a-z][a-z0-9-]*)["']/g,
   )) {
     flags.add(m[1]);
   }
@@ -122,7 +122,7 @@ for (const m of formatTopLevelHelp().matchAll(
 }
 // Dispatch sites (`args[0] === "install-runtime"` etc.) cover internal
 // subcommands that have no usage entry but that the skill may still name.
-for (const m of indexSource.matchAll(/args\[0\] === "([a-z][a-z0-9-]*)"/g)) {
+for (const m of indexSource.matchAll(/args\[0\] === ["']([a-z][a-z0-9-]*)["']/g)) {
   cliSubcommands.add(m[1]);
 }
 

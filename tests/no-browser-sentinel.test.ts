@@ -110,6 +110,13 @@ describe("PLANNOTATOR_BROWSER in tests and scripts", () => {
     expect(one("// never PLANNOTATOR_BROWSER: 'none', it opens a real tab")).toEqual([]);
     expect(one("# never PLANNOTATOR_BROWSER=none\n", "x.sh")).toEqual([]);
     expect(one(`// ${SENTINEL_UNDER_TEST_MARK}\nprocess.env.PLANNOTATOR_BROWSER = "none";`)).toEqual([]);
+    // Where a formatter moves the mark: into the block the line opens, or to the end of the wrapped statement.
+    expect(one(`describe("PLANNOTATOR_BROWSER=none", () => {\n  // ${SENTINEL_UNDER_TEST_MARK}\n});`)).toEqual([]);
+    expect(one(`expect(x).toBe(\n  "PLANNOTATOR_BROWSER=none",\n); // ${SENTINEL_UNDER_TEST_MARK}`)).toEqual([]);
+    // A mark on a later statement does not cover the line.
+    expect(one(`process.env.PLANNOTATOR_BROWSER = "none";\nlaunch();\nconst y = 1; // ${SENTINEL_UNDER_TEST_MARK}`)).toHaveLength(1);
+    // A `//` inside a string is not a comment: the statement still ends on its own line.
+    expect(one(`spawn(["x", "https://e.test", "--browser", "none"]);\nexpect(a).toBe(\n  b,\n); // ${SENTINEL_UNDER_TEST_MARK}`)).toHaveLength(1);
   });
 
   test("every value the scan matches is one browser.ts reads as unset", () => {

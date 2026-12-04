@@ -20,7 +20,20 @@ const APP = readFileSync(join(import.meta.dir, '..', 'App.tsx'), 'utf8');
 
 /** Every `fetchDiffSwitch(...)` call in App.tsx, with its argument text. */
 function fetchDiffSwitchCalls(): string[] {
-  return [...APP.matchAll(/fetchDiffSwitch\(([^;\n]*)\)/g)].map((m) => m[1]);
+  // One line per call even when a formatter wraps it: whitespace runs read as one space, no trailing comma.
+  const flat = APP.replace(/\s+/g, ' ').replace(/,\s*([}\])])/g, ' $1');
+  // Each call's arguments up to its own closing parenthesis, so two calls in one statement stay two.
+  return [...flat.matchAll(/fetchDiffSwitch\(/g)].map((m) => {
+    const start = m.index! + m[0].length;
+    let depth = 1;
+    let end = start;
+    while (end < flat.length && depth > 0) {
+      const ch = flat[end++];
+      if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+    }
+    return flat.slice(start, end - 1);
+  });
 }
 
 describe('Rule 5 call-site scope', () => {
