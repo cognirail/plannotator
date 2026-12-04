@@ -147,7 +147,7 @@ describe("the cut stays cut", () => {
 			}
 			// Auth-flow words, any case. The one exception is the literal "oauth"
 			// in the Linear grammar's reserved workspace slugs (a URL it refuses).
-			const code = text.replace(/RESERVED_WORKSPACES = new Set\(\["oauth", /u, "RESERVED_WORKSPACES = new Set([");
+			const code = text.replace(/RESERVED_WORKSPACES = new Set\(\[(["'])oauth\1, /u, "RESERVED_WORKSPACES = new Set([");
 			for (const word of ["refresh_token", "client_secret", "grant_type", "/login/oauth", "oauth"]) {
 				expect(code.toLowerCase().includes(word), `${file} contains ${word}`).toBe(false);
 			}

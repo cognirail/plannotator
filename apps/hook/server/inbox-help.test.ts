@@ -157,8 +157,8 @@ describe("the guide against what it describes", () => {
 
   test("names every flag and subcommand the inbox parser accepts", () => {
     const parser = readFileSync(resolve(import.meta.dir, "inbox-command.ts"), "utf-8");
-    const flags = [...parser.matchAll(/arg === "(--[a-z][a-z0-9-]*)"/g)].map((m) => m[1]!);
-    const subcommands = [...parser.matchAll(/args\[0\] === "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]!);
+    const flags = [...parser.matchAll(/arg === ["'](--[a-z][a-z0-9-]*)["']/g)].map((m) => m[1]!);
+    const subcommands = [...parser.matchAll(/args\[0\] === ["']([a-z][a-z0-9-]*)["']/g)].map((m) => m[1]!);
     expect(flags.length).toBeGreaterThan(0);
     for (const flag of flags) expect(help).toContain(`plannotator inbox ${flag}`);
     for (const sub of subcommands) expect(help).toContain(`plannotator inbox ${sub}`);

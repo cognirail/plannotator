@@ -61,14 +61,31 @@ function isJsLike(file: string): boolean {
 const lineOf = (text: string, index: number) => text.slice(0, index).split("\n").length;
 
 /** Each `<line>: <match>` where `source` sets PLANNOTATOR_BROWSER (or `--browser`) to a no-op sentinel. */
+/**
+ * Whether the mark covers line `line` (1-based): on that line or the line above, as written by hand, or where a
+ * formatter moves a trailing comment: to the first line inside the block the line opens, or to the end of the
+ * statement the line belongs to when the formatter wrapped it. A mark on a later statement covers nothing here.
+ */
+function markedUnderTest(raw: string[], code: string[], line: number): boolean {
+  const at = (n: number) => raw[n - 1] ?? "";
+  const has = (n: number) => at(n).includes(SENTINEL_UNDER_TEST_MARK);
+  if (has(line) || has(line - 1)) return true;
+  if (/\{\s*$/.test(at(line)) && /^\s*\/\//.test(at(line + 1)) && has(line + 1)) return true;
+  for (let n = line; n <= line + 3; n++) {
+    if ((code[n - 1] ?? "").trimEnd().endsWith(";")) return n !== line && has(n);
+  }
+  return false;
+}
+
 export function sentinelBrowserFindings(source: string, file = "x.ts"): string[] {
   const raw = source.split("\n");
   const text = file.endsWith(".json") ? source : isJsLike(file) ? stripComments(source) : stripHashComments(source);
+  const codeLines = text.split("\n");
   const found = new Map<number, string>();
   for (const pattern of PATTERNS) {
     for (const match of text.matchAll(pattern)) {
       const line = lineOf(text, match.index ?? 0);
-      if ([raw[line - 1], raw[line - 2]].some((l) => l?.includes(SENTINEL_UNDER_TEST_MARK))) continue;
+      if (markedUnderTest(raw, codeLines, line)) continue;
       if (!found.has(line)) found.set(line, `${line}: ${match[0].trim()}`);
     }
   }

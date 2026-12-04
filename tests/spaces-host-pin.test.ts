@@ -44,7 +44,7 @@ describe("no test reaches a Spaces host", () => {
   test("this test process is pinned to a closed loopback port", () => {
     expect(process.env.PLANNOTATOR_SPACES_URL).toBe(DEAD);
     expect(resolveSpacesUrl()).toBe(DEAD);
-    expect(readFileSync(join(root, "tests/setup/feedback-archive-off.ts"), "utf8")).toContain(`process.env.PLANNOTATOR_SPACES_URL = "${DEAD}"`);
+    expect(readFileSync(join(root, "tests/setup/feedback-archive-off.ts"), "utf8")).toMatch(new RegExp(`process\\.env\\.PLANNOTATOR_SPACES_URL = (["'])${DEAD.replaceAll('.', '\\.')}\\1`));
     for (const file of ["tests/e2e/playwright.config.ts", "tests/e2e/global-setup.ts"]) {
       expect(readFileSync(join(root, file), "utf8")).toContain(`process.env.PLANNOTATOR_SPACES_URL = '${DEAD}'`);
     }

@@ -27,8 +27,8 @@ describe('iframe isolation', () => {
   // on embedded documents must agree, since an embed gets their intersection.
   test('the srcdoc sandbox and the embedded-document CSP allow modals and never same-origin', () => {
     // ui does not depend on shared, so read the CSP constant from source.
-    const csp = read(join(REPO, 'packages/shared/html-assets.ts')).match(/export const HTML_ASSET_DOCUMENT_CSP = "([^"]*)";/);
-    const HTML_ASSET_DOCUMENT_CSP = csp?.[1] ?? '';
+    const csp = read(join(REPO, 'packages/shared/html-assets.ts')).match(/export const HTML_ASSET_DOCUMENT_CSP = (["'])([^"']*)\1;/);
+    const HTML_ASSET_DOCUMENT_CSP = csp?.[2] ?? '';
     expect(HTML_VIEWER_SANDBOX.split(' ').sort()).toEqual(['allow-modals', 'allow-scripts']);
     expect(HTML_ASSET_DOCUMENT_CSP).toBe('sandbox allow-scripts allow-modals');
     for (const policy of [HTML_VIEWER_SANDBOX, HTML_ASSET_DOCUMENT_CSP]) {

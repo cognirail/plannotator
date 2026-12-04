@@ -481,7 +481,7 @@ describe('card layout rules in frame.css', () => {
     });
     expect(rowSource.join('\n')).toContain('before:absolute');
     for (const source of rowSource) {
-      const literals = [...source.matchAll(/"([^"\n]*)"|`([^`]*)`/g)].map(([, plain, template]) => plain ?? template ?? '');
+      const literals = [...source.matchAll(/"([^"\n]*)"|'([^'"\n]*)'|`([^`]*)`/g)].map(([, double, single, template]) => double ?? single ?? template ?? '');
       for (const classes of literals) {
         for (const word of classes.split(/\s+/)) {
           expect(word).not.toMatch(/^(?:[a-z0-9-]+:)*(border|ring|shadow|inset-shadow|outline-(?!none)|bg-(linear|radial|conic|gradient)|from-|via-|to-)/);

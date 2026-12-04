@@ -22,5 +22,5 @@ test('only the window names the close and reopen routes, and only the route runs
 });
 
 test("the review agents may still not close a PR themselves", () => {
-  expect(readFileSync(join(repoRoot, 'packages/server/marker-review.ts'), 'utf8')).toContain('"--deny-tool=shell(gh pr close)"');
+  expect(readFileSync(join(repoRoot, 'packages/server/marker-review.ts'), 'utf8')).toMatch(/(["'])--deny-tool=shell\(gh pr close\)\1/);
 });

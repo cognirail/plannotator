@@ -26,14 +26,14 @@ function extractInlineRoutes(filePath: string): string[] {
   return routes;
 }
 
-/** Extract AI endpoint object keys: "/api/ai/foo": async ... */
+/** Extract AI endpoint object keys: "/api/ai/foo": async ... (either quote) */
 function extractAIEndpointKeys(filePath: string): string[] {
   const src = readFileSync(filePath, "utf-8");
   const routes: string[] = [];
-  const re = /"(\/api\/ai\/[^"]+)"\s*:\s*async/g;
+  const re = /(["'])(\/api\/ai\/[^"']+)\1\s*:\s*async/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(src)) !== null) {
-    routes.push(m[1]);
+    routes.push(m[2]);
   }
   return routes;
 }

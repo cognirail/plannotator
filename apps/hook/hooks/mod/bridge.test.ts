@@ -142,7 +142,7 @@ describe('Ask this session over the pull bridge', () => {
 
   test("the empty-reason words are the server's own fallback for a failed question", () => {
     const source = readFileSync(join(import.meta.dir, '../../../../packages/ai/session-bridge.ts'), 'utf8')
-    expect(source).toContain(`message || ${JSON.stringify(SESSION_COULD_NOT_ANSWER_TEXT)}`)
+    expect(source.replaceAll("'", '"')).toContain(`message || ${JSON.stringify(SESSION_COULD_NOT_ANSWER_TEXT)}`)
   })
 
   test('Claude mid-turn reads as busy, and an interrupt aborts the running turn', async () => {

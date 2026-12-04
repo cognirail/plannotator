@@ -258,7 +258,7 @@ describe("POST /ping", () => {
     ]);
     const source = readFileSync(join(import.meta.dir, "..", "src", "handler.ts"), "utf-8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
     // The one header it reads is Content-Length, to refuse a large body unread.
-    expect([...source.matchAll(/req\.headers[^;]*/g)].map((m) => m[0])).toEqual(['req.headers.get("content-length") ?? "0")']);
+    expect([...source.matchAll(/req\.headers[^;]*/g)].map((m) => m[0].replaceAll("'", '"'))).toEqual(['req.headers.get("content-length") ?? "0")']);
     expect(source).not.toMatch(/\.cf\b|console\./);
   });
 });

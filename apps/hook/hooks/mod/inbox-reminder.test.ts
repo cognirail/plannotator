@@ -65,7 +65,8 @@ describe('PLANNOTATOR_INBOX_REMINDER', () => {
   test('register.ts sets it under exactly this name (a string literal, as claude plugin validate needs)', () => {
     const source = readFileSync(join(import.meta.dir, 'register.ts'), 'utf8')
     expect(INBOX_REMINDER_ENV).toBe('PLANNOTATOR_INBOX_REMINDER')
-    expect(source).toContain(`$.env.set('${INBOX_REMINDER_ENV}', inboxReminderEnvValue(`)
+    // A formatter may break the call after `(`.
+    expect(source).toMatch(new RegExp(String.raw`\$\.env\.set\(\s*'${INBOX_REMINDER_ENV}',\s*inboxReminderEnvValue\(`))
   })
 })
 

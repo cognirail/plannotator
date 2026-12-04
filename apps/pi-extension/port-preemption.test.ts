@@ -103,7 +103,9 @@ describe("startServerWithSelfPreemption", () => {
 describe("self-preemption call sites", () => {
 	test("all four server starts in plannotator-browser.ts are wrapped", () => {
 		const src = readFileSync(join(import.meta.dir, "plannotator-browser.ts"), "utf-8");
-		const count = (needle: string) => src.split(needle).length - 1;
+		// Whitespace-insensitive: a formatter may break the call after `() =>`.
+		const flat = src.replace(/\s+/g, "");
+		const count = (needle: string) => flat.split(needle.replace(/\s+/g, "")).length - 1;
 		expect(count("await startServerWithSelfPreemption(() => startPlanReviewServer(")).toBe(2);
 		expect(count("await startServerWithSelfPreemption(() => startReviewServer(")).toBe(1);
 		expect(count("await startServerWithSelfPreemption(() => startAnnotateServer(")).toBe(1);

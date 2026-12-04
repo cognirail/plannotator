@@ -173,7 +173,7 @@ describe("Claude model discovery", () => {
   for (const relPath of ["packages/server/ai-runtime.ts", "apps/pi-extension/server/ai-runtime.ts"]) {
     test(`${relPath} defers Claude model discovery`, () => {
       const src = readFileSync(resolve(import.meta.dir, "../../..", relPath), "utf8");
-      const start = src.indexOf('"claude-agent-sdk"');
+      const start = src.search(/["']claude-agent-sdk["']/);
       const end = src.indexOf("Claude SDK not available", start);
       expect(start).toBeGreaterThan(-1);
       expect(end).toBeGreaterThan(start);
