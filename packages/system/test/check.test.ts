@@ -3,7 +3,15 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MAX_FILE_BYTES } from '../src/format/keys.ts';
 import { check, load } from '../src/node/index.ts';
-import { edited, git, isolateGitConfig, revisionOfSize, smallDrawing, tempDir, writeTree } from './helpers.ts';
+import {
+  edited,
+  git,
+  isolateGitConfig,
+  revisionOfSize,
+  smallDrawing,
+  tempDir,
+  writeTree,
+} from './helpers.ts';
 
 isolateGitConfig();
 const cleanups: (() => void)[] = [];
@@ -33,7 +41,10 @@ function smallRepo(code: Record<string, string> = { 'src/main.ts': '', 'src/api/
 describe('check', () => {
   test('a band whose written spans pass 12 columns is still clean: spans are a preference, and a full band is narrowed to fit', async () => {
     const r = smallRepo();
-    writeTree(r.dir, { 'sheets/L-101.yaml': 'sheet: L-101\nscope: app\nkind: logical\ntitle: The app\nbands:\n  - { id: inside, row: [api 4, ~ 8] }\n  - { id: more, row: [~ 6, [api, 10]] }\n' });
+    writeTree(r.dir, {
+      'sheets/L-101.yaml':
+        'sheet: L-101\nscope: app\nkind: logical\ntitle: The app\nbands:\n  - { id: inside, row: [api 4, ~ 8] }\n  - { id: more, row: [~ 6, [api, 10]] }\n',
+    });
     const over = await check({ dir: r.dir, root: r.root, at: r.sha });
     expect(over).toEqual({ errors: [], warnings: [], missing: [] });
   });
@@ -50,12 +61,20 @@ describe('check', () => {
 
   test("with no --at, the drawing's own sources.repos.self.at is used", async () => {
     const { root, dir, sha } = smallRepo();
-    writeTree(dir, { 'system.yaml': smallDrawing()['system.yaml']!.replace('at: 1a2b3c4', `at: ${sha}`) });
+    writeTree(dir, {
+      'system.yaml': smallDrawing()['system.yaml']!.replace('at: 1a2b3c4', `at: ${sha}`),
+    });
     expect(await check({ dir, root })).toEqual({ errors: [], warnings: [], missing: [] });
-    writeTree(dir, { 'system.yaml': smallDrawing()['system.yaml']!.replace('at: 1a2b3c4', 'at: abcdef0') });
+    writeTree(dir, {
+      'system.yaml': smallDrawing()['system.yaml']!.replace('at: 1a2b3c4', 'at: abcdef0'),
+    });
     const r = await check({ dir, root });
     expect(r.errors).toEqual([
-      { file: 'system.yaml', field: 'sources.repos.self.at', message: `abcdef0 is not a commit in ${root}; fetch it, or check at another commit (--at)` },
+      {
+        file: 'system.yaml',
+        field: 'sources.repos.self.at',
+        message: `abcdef0 is not a commit in ${root}; fetch it, or check at another commit (--at)`,
+      },
     ]);
   });
 
@@ -75,8 +94,16 @@ describe('check', () => {
     const sha = commit(root);
     const r = await check({ dir, root, at: sha });
     expect(r.errors).toEqual([
-      { file: 'system.yaml', field: 'parts.app.code', message: 'src/main.ts is a symlink; cite the file it points to' },
-      { file: 'system.yaml', field: 'parts.api.code', message: 'src/api is a symlink; cite the file it points to' },
+      {
+        file: 'system.yaml',
+        field: 'parts.app.code',
+        message: 'src/main.ts is a symlink; cite the file it points to',
+      },
+      {
+        file: 'system.yaml',
+        field: 'parts.api.code',
+        message: 'src/api is a symlink; cite the file it points to',
+      },
     ]);
     // the line cites src/api/index.ts, which is not in the tree at all
     expect(r.missing).toEqual(['src/api/index.ts']);
@@ -114,24 +141,42 @@ describe('check', () => {
     symlinkSync(join(root, 'real', 'index.ts'), join(root, 'src', 'api', 'index.ts'));
     const r = await check({ dir, root });
     expect(r.missing).toEqual(['src/main.ts']);
-    expect(r.errors).toEqual([{ file: 'system.yaml', field: 'flows.use.code', message: 'src/api/index.ts is a symlink; cite the file it points to' }]);
+    expect(r.errors).toEqual([
+      {
+        file: 'system.yaml',
+        field: 'flows.use.code',
+        message: 'src/api/index.ts is a symlink; cite the file it points to',
+      },
+    ]);
   });
 
   test('a sheet still under wanted: is a warning naming it: a finished draw lists none', async () => {
     const r = smallRepo();
-    writeTree(r.dir, { 'system.yaml': `${smallDrawing()['system.yaml']}wanted:\n  - { code: F-201, kind: flow, question: "How a request runs." }\n` });
+    writeTree(r.dir, {
+      'system.yaml': `${smallDrawing()['system.yaml']}wanted:\n  - { code: F-201, kind: flow, question: "How a request runs." }\n`,
+    });
     const c = await check({ dir: r.dir, root: r.root, at: r.sha });
     expect(c.errors).toEqual([]);
-    expect(c.warnings).toEqual([expect.objectContaining({ file: 'system.yaml', field: 'wanted', message: expect.stringContaining('Sheet F-201') })]);
+    expect(c.warnings).toEqual([
+      expect.objectContaining({
+        file: 'system.yaml',
+        field: 'wanted',
+        message: expect.stringContaining('Sheet F-201'),
+      }),
+    ]);
     // it asks for the sheet to be drawn, never for it to be dropped to make the check pass
-    expect(c.warnings[0]!.message).toBe('Sheet F-201 is listed under wanted, but no file draws it yet. Draw it, then remove it from wanted.');
+    expect(c.warnings[0]!.message).toBe(
+      'Sheet F-201 is listed under wanted, but no file draws it yet. Draw it, then remove it from wanted.',
+    );
     expect(c.warnings[0]!.message).not.toMatch(/take it out|leave it out|drop|instead|decided/i);
   });
 
   test('a folder with no drawing is an error, not a clean check', async () => {
     const root = temp();
     const dir = join(root, '.plannotator', 'system');
-    expect((await check({ dir, root })).errors).toEqual([{ file: 'system.yaml', field: '', message: `no drawing in ${dir}` }]);
+    expect((await check({ dir, root })).errors).toEqual([
+      { file: 'system.yaml', field: '', message: `no drawing in ${dir}` },
+    ]);
   });
 });
 
@@ -144,15 +189,29 @@ describe('load from disk', () => {
     symlinkSync(join(root, 'real.yaml'), join(dir, 'system.yaml'));
     const r = await load(dir);
     expect(r.model).toBeNull();
-    expect(r.errors).toEqual([{ file: 'system.yaml', field: '', message: 'is a symlink; a drawing file is a plain file in the drawing folder' }]);
+    expect(r.errors).toEqual([
+      {
+        file: 'system.yaml',
+        field: '',
+        message: 'is a symlink; a drawing file is a plain file in the drawing folder',
+      },
+    ]);
   });
 
   test('a file that is not UTF-8 is an error, and the rest still loads', async () => {
     const root = temp();
-    const files = edited('system.yaml', (t) => `${t}wanted:\n  - { code: F-101, kind: flow, question: x }\n`);
-    writeTree(root, { ...files, 'sheets/F-101.yaml': new Uint8Array([0x73, 0x68, 0xff, 0xfe, 0x0a]) });
+    const files = edited(
+      'system.yaml',
+      (t) => `${t}wanted:\n  - { code: F-101, kind: flow, question: x }\n`,
+    );
+    writeTree(root, {
+      ...files,
+      'sheets/F-101.yaml': new Uint8Array([0x73, 0x68, 0xff, 0xfe, 0x0a]),
+    });
     const r = await load(root);
-    expect(r.errors).toEqual([{ file: 'sheets/F-101.yaml', field: '', message: 'is not UTF-8 text' }]);
+    expect(r.errors).toEqual([
+      { file: 'sheets/F-101.yaml', field: '', message: 'is not UTF-8 text' },
+    ]);
     expect(Object.keys(r.model!.sheets).sort()).toEqual(['C-001', 'L-101']);
   });
 
@@ -161,7 +220,13 @@ describe('load from disk', () => {
     const big = `revision: PR-1\ntitle: "${'x'.repeat(1024 * 1024)}"\n`;
     writeTree(root, { ...smallDrawing(), 'revisions/PR-1.yaml': big });
     const r = await load(root);
-    expect(r.errors).toEqual([{ file: 'revisions/PR-1.yaml', field: '', message: `is ${big.length} bytes; this Plannotator reads at most 1048576 bytes in one file` }]);
+    expect(r.errors).toEqual([
+      {
+        file: 'revisions/PR-1.yaml',
+        field: '',
+        message: `is ${big.length} bytes; this Plannotator reads at most 1048576 bytes in one file`,
+      },
+    ]);
     expect(r.model).not.toBeNull();
   });
 });
@@ -169,14 +234,24 @@ describe('load from disk', () => {
 describe('the caps, read from disk', () => {
   const bigDrawing = () => {
     const files: Record<string, string> = { ...smallDrawing() };
-    for (let i = 1; i <= 9; i++) files[`revisions/PR-${i}.yaml`] = revisionOfSize(`PR-${i}`, MAX_FILE_BYTES - 100);
+    for (let i = 1; i <= 9; i++) {
+      files[`revisions/PR-${i}.yaml`] = revisionOfSize(`PR-${i}`, MAX_FILE_BYTES - 100);
+    }
     return files;
   };
-  const capError = { file: '', field: '', message: 'the drawing is over 8388608 bytes; this Plannotator reads at most that in one drawing' };
+  const capError = {
+    file: '',
+    field: '',
+    message:
+      'the drawing is over 8388608 bytes; this Plannotator reads at most that in one drawing',
+  };
 
   test('a file of exactly 1 MiB on disk is read', async () => {
     const root = temp();
-    writeTree(root, { ...smallDrawing(), 'revisions/PR-1.yaml': revisionOfSize('PR-1', MAX_FILE_BYTES) });
+    writeTree(root, {
+      ...smallDrawing(),
+      'revisions/PR-1.yaml': revisionOfSize('PR-1', MAX_FILE_BYTES),
+    });
     const r = await load(root);
     expect(r.errors).toEqual([]);
     expect(Object.keys(r.model!.revisions)).toEqual(['PR-1']);
@@ -186,8 +261,13 @@ describe('the caps, read from disk', () => {
     const root = temp();
     const files: Record<string, string> = { ...smallDrawing() };
     const used = Object.values(files).reduce((n, t) => n + t.length, 0);
-    for (let i = 1; i <= 7; i++) files[`revisions/PR-${i}.yaml`] = revisionOfSize(`PR-${i}`, MAX_FILE_BYTES);
-    files['revisions/PR-8.yaml'] = revisionOfSize('PR-8', 8 * MAX_FILE_BYTES - used - 7 * MAX_FILE_BYTES);
+    for (let i = 1; i <= 7; i++) {
+      files[`revisions/PR-${i}.yaml`] = revisionOfSize(`PR-${i}`, MAX_FILE_BYTES);
+    }
+    files['revisions/PR-8.yaml'] = revisionOfSize(
+      'PR-8',
+      8 * MAX_FILE_BYTES - used - 7 * MAX_FILE_BYTES,
+    );
     writeTree(root, files);
     const r = await load(root);
     expect(r.errors).toEqual([]);

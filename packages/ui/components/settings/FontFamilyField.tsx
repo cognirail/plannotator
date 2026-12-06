@@ -14,7 +14,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { isFontInstalled } from '../../utils/fontDetect';
 import { MAX_FONT_FAMILY_LENGTH, normalizeFontFamilyName } from '../../utils/cssFontFamily';
-import type { ReviewSettingsControls, ReviewSettingsNoteProps, ReviewSettingsSelectProps, ReviewSettingsTextFieldProps } from './reviewSettingsControls';
+import type {
+  ReviewSettingsControls,
+  ReviewSettingsNoteProps,
+  ReviewSettingsSelectProps,
+  ReviewSettingsTextFieldProps,
+} from './reviewSettingsControls';
 
 /** Sentinel for the "Custom…" select option — never persisted as a font name. */
 const CUSTOM_FONT_SENTINEL = '__custom__';
@@ -32,26 +37,41 @@ type FontFieldControls = Pick<ReviewSettingsControls, 'Select' | 'TextField' | '
 
 // Settings → Display's controls (the Document font row in plan review and
 // annotate). Their markup and classes must not change with Settings → Reviews.
-function DisplaySelect<T extends string>({ label, value, options, onChange, fontFamily }: ReviewSettingsSelectProps<T>) {
+function DisplaySelect<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  fontFamily,
+}: ReviewSettingsSelectProps<T>) {
   return (
     <select
       value={value}
       aria-label={label}
       onChange={(e) => onChange(e.target.value as T)}
-      className="w-full px-3 py-1.5 text-sm rounded-md bg-muted/50 border border-border text-foreground"
-      style={fontFamily ? { fontFamily } : undefined}
-    >
+      className='w-full px-3 py-1.5 text-sm rounded-md bg-muted/50 border border-border text-foreground'
+      style={fontFamily ? { fontFamily } : undefined}>
       {options.map((opt) => (
-        <option key={opt.value} value={opt.value}>{opt.label}</option>
+        <option key={opt.value} value={opt.value}>
+          {opt.label}
+        </option>
       ))}
     </select>
   );
 }
 
-function DisplayTextField({ label, value, onChange, placeholder, fontFamily, autoFocus, maxLength }: ReviewSettingsTextFieldProps) {
+function DisplayTextField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  fontFamily,
+  autoFocus,
+  maxLength,
+}: ReviewSettingsTextFieldProps) {
   return (
     <input
-      type="text"
+      type='text'
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
@@ -59,19 +79,27 @@ function DisplayTextField({ label, value, onChange, placeholder, fontFamily, aut
       maxLength={maxLength}
       autoFocus={autoFocus}
       spellCheck={false}
-      className="w-full px-3 py-1.5 text-sm rounded-md bg-muted/50 border border-border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
+      className='w-full px-3 py-1.5 text-sm rounded-md bg-muted/50 border border-border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring'
       style={fontFamily ? { fontFamily } : undefined}
     />
   );
 }
 
-const DISPLAY_NOTE_TONE = { muted: 'text-muted-foreground', warning: 'text-warning', success: 'text-success' } as const;
+const DISPLAY_NOTE_TONE = {
+  muted: 'text-muted-foreground',
+  warning: 'text-warning',
+  success: 'text-success',
+} as const;
 
 function DisplayNote({ tone = 'muted', ...rest }: ReviewSettingsNoteProps) {
   return <span {...rest} className={DISPLAY_NOTE_TONE[tone]} />;
 }
 
-const DISPLAY_FONT_CONTROLS: FontFieldControls = { Select: DisplaySelect, TextField: DisplayTextField, Note: DisplayNote };
+const DISPLAY_FONT_CONTROLS: FontFieldControls = {
+  Select: DisplaySelect,
+  TextField: DisplayTextField,
+  Note: DisplayNote,
+};
 
 export const FontFamilyField: React.FC<{
   label: string;
@@ -96,12 +124,29 @@ export const FontFamilyField: React.FC<{
   /** Load a built-in's web font for the preview, if it has one. */
   loadFont?: (value: string) => void;
   previewClassName?: string;
-}> = ({ label, description, showLabel = true, controls, value, onSave, options, previewStack, previewText, customAriaLabel, customPlaceholder, notFoundText, loadFont, previewClassName = '' }) => {
+}> = ({
+  label,
+  description,
+  showLabel = true,
+  controls,
+  value,
+  onSave,
+  options,
+  previewStack,
+  previewText,
+  customAriaLabel,
+  customPlaceholder,
+  notFoundText,
+  loadFont,
+  previewClassName = '',
+}) => {
   const isBuiltIn = (v: string) => options.some((opt) => opt.value === v);
   // Custom font: progressive disclosure. customFontMode keeps the input open
   // while the user picks "Custom…" or has a non-built-in font saved.
   const [customFontMode, setCustomFontMode] = useState(() => !!value && !isBuiltIn(value));
-  const [customFontDraft, setCustomFontDraft] = useState(() => (value && !isBuiltIn(value) ? value : ''));
+  const [customFontDraft, setCustomFontDraft] = useState(() =>
+    value && !isBuiltIn(value) ? value : '',
+  );
   const customFontSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Pending debounced value. Non-null means "typed but not yet saved" — it is
   // flushed (not discarded) on unmount, and cancelled when a built-in is
@@ -118,13 +163,17 @@ export const FontFamilyField: React.FC<{
 
   // Load font for the preview swatch
   useEffect(() => {
-    if (value) loadFont?.(value);
+    if (value) {
+      loadFont?.(value);
+    }
   }, [value, loadFont]);
 
   // Adopt external changes (late server hydration, edits from elsewhere) into
   // the draft — but never clobber typing that hasn't been saved yet.
   useEffect(() => {
-    if (pendingFontSave.current !== null) return;
+    if (pendingFontSave.current !== null) {
+      return;
+    }
     if (value && !isBuiltIn(value) && value !== normalizeFontFamilyName(customFontDraft)) {
       setCustomFontDraft(value);
     }
@@ -138,12 +187,15 @@ export const FontFamilyField: React.FC<{
 
   // Flush a pending save on unmount so closing the panel mid-debounce
   // doesn't lose the typed font.
-  useEffect(() => () => {
-    clearTimeout(customFontSaveTimer.current);
-    if (pendingFontSave.current !== null) {
-      onSaveRef.current(pendingFontSave.current);
-    }
-  }, []);
+  useEffect(
+    () => () => {
+      clearTimeout(customFontSaveTimer.current);
+      if (pendingFontSave.current !== null) {
+        onSaveRef.current(pendingFontSave.current);
+      }
+    },
+    [],
+  );
 
   const handleCustomFontInput = (next: string) => {
     setCustomFontDraft(next);
@@ -162,11 +214,11 @@ export const FontFamilyField: React.FC<{
   const displayLook = !controls;
   const { Select, TextField, Note } = controls ?? DISPLAY_FONT_CONTROLS;
   return (
-    <div className="space-y-2">
+    <div className='space-y-2'>
       {showLabel && (
         <div>
-          <div className="text-sm font-medium">{label}</div>
-          <div className="text-xs text-muted-foreground">{description}</div>
+          <div className='text-sm font-medium'>{label}</div>
+          <div className='text-xs text-muted-foreground'>{description}</div>
         </div>
       )}
       <Select
@@ -188,7 +240,7 @@ export const FontFamilyField: React.FC<{
         fontFamily={value && !customActive ? stackFamily(previewStack(value)) : undefined}
       />
       {customActive && (
-        <div className="space-y-1">
+        <div className='space-y-1'>
           <TextField
             value={customFontDraft}
             onChange={handleCustomFontInput}
@@ -198,13 +250,13 @@ export const FontFamilyField: React.FC<{
             autoFocus={!customFontDraft}
             fontFamily={stackFamily(previewStack(customFontDraft))}
           />
-          <div className={displayLook ? 'text-[11px]' : undefined} aria-live="polite">
+          <div className={displayLook ? 'text-[11px]' : undefined} aria-live='polite'>
             {!normalizeFontFamilyName(customFontDraft) ? (
               <Note>Any font installed on this machine works — type its family name.</Note>
             ) : customFontInstalled === true ? (
-              <Note tone="success">✓ Found on this machine</Note>
+              <Note tone='success'>✓ Found on this machine</Note>
             ) : customFontInstalled === false ? (
-              <Note tone="warning">{notFoundText}</Note>
+              <Note tone='warning'>{notFoundText}</Note>
             ) : null}
           </div>
         </div>
@@ -213,8 +265,7 @@ export const FontFamilyField: React.FC<{
       {value && (
         <div
           className={`text-xs text-muted-foreground ${displayLook ? 'px-1 py-1 rounded bg-muted/30 ' : ''}${previewClassName}`}
-          style={stackStyle(previewStack(value))}
-        >
+          style={stackStyle(previewStack(value))}>
           {previewText}
         </div>
       )}

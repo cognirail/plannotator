@@ -34,15 +34,25 @@ export function shelveCommentDraft(scope: string, draft: ShelvedCommentDraft): v
 }
 
 /** The drafts waiting in `scope`, oldest first; an entry whose words no longer wait (`waits` false) is dropped. */
-export function shelvedCommentDrafts(scope: string, waits: (draftKey: string) => boolean): ShelvedCommentDraft[] {
+export function shelvedCommentDrafts(
+  scope: string,
+  waits: (draftKey: string) => boolean,
+): ShelvedCommentDraft[] {
   const shelf = shelves.get(scope);
-  if (!shelf) return [];
+  if (!shelf) {
+    return [];
+  }
   const kept: ShelvedCommentDraft[] = [];
   for (const [key, draft] of [...shelf]) {
-    if (waits(key)) kept.push(draft);
-    else shelf.delete(key);
+    if (waits(key)) {
+      kept.push(draft);
+    } else {
+      shelf.delete(key);
+    }
   }
-  if (shelf.size === 0) shelves.delete(scope);
+  if (shelf.size === 0) {
+    shelves.delete(scope);
+  }
   return kept;
 }
 

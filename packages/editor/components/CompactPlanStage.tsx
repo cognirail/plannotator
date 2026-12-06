@@ -64,9 +64,9 @@ export const CompactPlanStage: React.FC<CompactPlanStageProps> = ({
   return (
     <section
       id={id}
-      data-pn-compact-plan-stage="true"
+      data-pn-compact-plan-stage='true'
       data-pn-panel-side={animated ? 'right' : undefined}
-      data-pn-panel-state={animated ? closing ? 'closed' : 'open' : undefined}
+      data-pn-panel-state={animated ? (closing ? 'closed' : 'open') : undefined}
       aria-hidden={closing || undefined}
       inert={closing || undefined}
       // A transient task surface is never part of the printed document. Without
@@ -74,40 +74,44 @@ export const CompactPlanStage: React.FC<CompactPlanStageProps> = ({
       // puts the full-viewport overlay over the plan (print.css hides
       // [data-print-hide]).
       data-print-hide
-      role="dialog"
-      aria-modal="true"
+      role='dialog'
+      aria-modal='true'
       aria-label={title}
       onKeyDown={handleKeyDown}
-      className="pn-visible-viewport-stage z-[90] flex flex-col overflow-hidden bg-card text-foreground"
-    >
-      <header className="flex min-h-[52px] flex-shrink-0 items-center justify-between gap-3 border-b border-border/50 px-3">
-        <div className="min-w-0 py-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-sm font-semibold tracking-tight">{title}</h1>
+      className='pn-visible-viewport-stage z-[90] flex flex-col overflow-hidden bg-card text-foreground'>
+      <header className='flex min-h-[52px] flex-shrink-0 items-center justify-between gap-3 border-b border-border/50 px-3'>
+        <div className='min-w-0 py-2'>
+          <div className='flex min-w-0 items-center gap-2'>
+            <h1 className='truncate text-sm font-semibold tracking-tight'>{title}</h1>
             {typeof count === 'number' && count > 0 && (
-              <span className="flex h-[18px] min-w-[18px] flex-shrink-0 items-center justify-center rounded-full bg-primary/10 px-1 font-mono text-[10px] font-medium tabular-nums text-primary">
+              <span className='flex h-[18px] min-w-[18px] flex-shrink-0 items-center justify-center rounded-full bg-primary/10 px-1 font-mono text-[10px] font-medium tabular-nums text-primary'>
                 {count > 99 ? '99+' : count}
               </span>
             )}
           </div>
-          {subtitle && <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>}
+          {subtitle && <p className='truncate text-[11px] text-muted-foreground'>{subtitle}</p>}
         </div>
         <button
           ref={closeButtonRef}
-          type="button"
+          type='button'
           onClick={onClose}
-          data-pn-touch-target="true"
-          data-pn-touch-target-icon="true"
-          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+          data-pn-touch-target='true'
+          data-pn-touch-target-icon='true'
+          className='flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60'
           aria-label={`Close ${title}`}
-          title={`Close ${title}`}
-        >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          title={`Close ${title}`}>
+          <svg
+            className='h-4 w-4'
+            fill='none'
+            viewBox='0 0 24 24'
+            stroke='currentColor'
+            strokeWidth={2}
+            aria-hidden='true'>
+            <path strokeLinecap='round' strokeLinejoin='round' d='M6 18L18 6M6 6l12 12' />
           </svg>
         </button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+      <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>{children}</div>
     </section>
   );
 };

@@ -40,7 +40,11 @@ const workflow = readFileSync(join(repoRoot, '.github/workflows/test.yml'), 'utf
 
 /** Every lane of the workflow's matrices: the full list each falls back to (the plan picks fewer on a PR). */
 function matrixLanes(): string[] {
-  return [...workflow.matchAll(/^\s*lane:\s*\$\{\{ fromJSON\(needs\.plan\.outputs\.\w+ \|\| '(\[[^']*\])'\) \}\}/gm)].flatMap((m) => JSON.parse(m[1]) as string[]);
+  return [
+    ...workflow.matchAll(
+      /^\s*lane:\s*\$\{\{ fromJSON\(needs\.plan\.outputs\.\w+ \|\| '(\[[^']*\])'\) \}\}/gm,
+    ),
+  ].flatMap((m) => JSON.parse(m[1]) as string[]);
 }
 
 describe('Test workflow lanes', () => {
@@ -54,7 +58,11 @@ describe('Test workflow lanes', () => {
   test('the unit and dom jobs run their lane through the script, after vendor.sh', () => {
     // A matrix that names every lane runs nothing if its job stops calling the
     // script (or calls it before the Pi extension's shared copies exist).
-    const jobs = (Bun.YAML.parse(workflow) as { jobs: Record<string, { steps?: { run?: string; env?: Record<string, string> }[] }> }).jobs;
+    const jobs = (
+      Bun.YAML.parse(workflow) as {
+        jobs: Record<string, { steps?: { run?: string; env?: Record<string, string> }[] }>;
+      }
+    ).jobs;
     for (const name of ['unit', 'dom']) {
       const runs = (jobs[name]?.steps ?? []).map((step) => step.run?.trim());
       const vendor = runs.indexOf('bash apps/pi-extension/vendor.sh');
@@ -71,7 +79,9 @@ describe('Test workflow lanes', () => {
     for (let k = 1; k <= UNIT_SHARDS; k++) {
       const [run] = laneRuns(`unit-${k}`);
       expect(run.args).toContain(`--shard=${k}/${UNIT_SHARDS}`);
-      const ignored = run.args.filter((a) => a.startsWith('--path-ignore-patterns=')).map((a) => a.slice('--path-ignore-patterns='.length));
+      const ignored = run.args
+        .filter((a) => a.startsWith('--path-ignore-patterns='))
+        .map((a) => a.slice('--path-ignore-patterns='.length));
       expect([...ignored].sort()).toEqual([...patterns, ...heavyFiles()].sort());
     }
   });
@@ -81,10 +91,13 @@ describe('Test workflow lanes', () => {
     expect(files.length).toBe(new Set(files).size);
     for (const file of files) {
       expect(existsSync(join(repoRoot, file)), file).toBe(true);
-      for (const pattern of bunfigIgnorePatterns()) expect(new Bun.Glob(pattern).match(file), `${file} vs ${pattern}`).toBe(false);
+      for (const pattern of bunfigIgnorePatterns())
+        expect(new Bun.Glob(pattern).match(file), `${file} vs ${pattern}`).toBe(false);
     }
     for (const [lane, list] of Object.entries(HEAVY_LANES)) {
-      expect(laneRuns(lane).map((run) => run.args)).toEqual(list.map((file) => ['test', `./${file}`]));
+      expect(laneRuns(lane).map((run) => run.args)).toEqual(
+        list.map((file) => ['test', `./${file}`]),
+      );
     }
   });
 
@@ -119,7 +132,10 @@ describe('Test workflow lanes', () => {
     expect(laneRuns('heavy-mod', affected).map((r) => r.args)).toEqual([['test', `./${heavy}`]]);
     expect(laneRuns('heavy-agents', affected)).toEqual([]);
     const [dom] = laneRuns('dom-1', { files: ['c.test.tsx'], shards: 1 });
-    expect(dom).toEqual({ args: ['test', '--isolate', '--shard=1/1', './c.test.tsx'], env: { DOM_TESTS: '1' } });
+    expect(dom).toEqual({
+      args: ['test', '--isolate', '--shard=1/1', './c.test.tsx'],
+      env: { DOM_TESTS: '1' },
+    });
   });
 
   test('an unset, empty or unreadable affected list runs the full lane', () => {
@@ -127,7 +143,9 @@ describe('Test workflow lanes', () => {
     expect(affectedFromEnv({ CI_AFFECTED_TESTS: '' })).toBeNull();
     expect(affectedFromEnv({ CI_AFFECTED_TESTS: 'not json' })).toBeNull();
     expect(affectedFromEnv({ CI_AFFECTED_TESTS: '{"a":1}' })).toBeNull();
-    expect(affectedFromEnv({ CI_AFFECTED_TESTS: '["x.test.ts"]', CI_AFFECTED_SHARDS: '1' })).toEqual({ files: ['x.test.ts'], shards: 1 });
+    expect(
+      affectedFromEnv({ CI_AFFECTED_TESTS: '["x.test.ts"]', CI_AFFECTED_SHARDS: '1' }),
+    ).toEqual({ files: ['x.test.ts'], shards: 1 });
   });
 
   test('an unknown lane is refused', () => {
@@ -142,14 +160,30 @@ describe('a runaway lane fails like a test, naming its file', () => {
   const leak = `Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 10_000)'], { stdio: ['ignore', 'inherit', 'inherit'] });`;
   const watch = (script: string, over: Partial<WatchOptions> = {}) => {
     const out: string[] = [];
-    const write: WatchOptions['write'] = (_stream, chunk) => void out.push(typeof chunk === 'string' ? chunk : new TextDecoder().decode(chunk));
-    const opts: WatchOptions = { cwd: repoRoot, env: { ...process.env }, maxLines: 200, deadline: Date.now() + 60_000, label: 'lane t', graceMs: 300, write, ...over };
+    const write: WatchOptions['write'] = (_stream, chunk) =>
+      void out.push(typeof chunk === 'string' ? chunk : new TextDecoder().decode(chunk));
+    const opts: WatchOptions = {
+      cwd: repoRoot,
+      env: { ...process.env },
+      maxLines: 200,
+      deadline: Date.now() + 60_000,
+      label: 'lane t',
+      graceMs: 300,
+      write,
+      ...over,
+    };
     const started = Date.now();
-    return runWatched(child(script), opts).then((result) => ({ ...result, out: out.join(''), ms: Date.now() - started }));
+    return runWatched(child(script), opts).then((result) => ({
+      ...result,
+      out: out.join(''),
+      ms: Date.now() - started,
+    }));
   };
 
   test('a run that prints past the limit is stopped, prints the error line naming its file, and fails', async () => {
-    const run = await watch("console.error('packages/a/one.test.ts:'); console.error('packages/b/two.test.tsx:'); for (;;) console.error('x'.repeat(10));");
+    const run = await watch(
+      "console.error('packages/a/one.test.ts:'); console.error('packages/b/two.test.tsx:'); for (;;) console.error('x'.repeat(10));",
+    );
     expect(run.exitCode).toBe(1);
     expect(run.out).toContain('::error::lane t: stopped because it printed more than 200 lines');
     expect(run.out).toContain('while running packages/b/two.test.tsx');
@@ -157,9 +191,14 @@ describe('a runaway lane fails like a test, naming its file', () => {
   });
 
   test('a hung run whose leaked process holds the pipes is stopped at the deadline and still ends', async () => {
-    const run = await watch(`console.error('packages/a/slow.test.ts:'); ${leak} setTimeout(() => {}, 60_000);`, { deadline: Date.now() + 1_000 });
+    const run = await watch(
+      `console.error('packages/a/slow.test.ts:'); ${leak} setTimeout(() => {}, 60_000);`,
+      { deadline: Date.now() + 1_000 },
+    );
     expect(run.exitCode).toBe(1);
-    expect(run.out).toContain("::error::lane t: stopped because it reached the lane's time limit while running packages/a/slow.test.ts");
+    expect(run.out).toContain(
+      "::error::lane t: stopped because it reached the lane's time limit while running packages/a/slow.test.ts",
+    );
     expect(run.ms).toBeLessThan(5_000);
   });
 
@@ -174,14 +213,18 @@ describe('a runaway lane fails like a test, naming its file', () => {
   });
 
   test('a run within its limits passes its output through and keeps its exit code', async () => {
-    const run = await watch("console.log('packages/a/ok.test.ts:'); console.log('(pass) fine'); process.exit(0)");
+    const run = await watch(
+      "console.log('packages/a/ok.test.ts:'); console.log('(pass) fine'); process.exit(0)",
+    );
     expect(run).toMatchObject({ exitCode: 0, stopped: undefined });
     expect(run.out).toBe('packages/a/ok.test.ts:\n(pass) fine\n');
   });
 
   test('the limits leave a full lane room (about 18k lines, 14 min) inside the job limit', () => {
     expect(LANE_OUTPUT_LIMIT_LINES).toBeGreaterThanOrEqual(10 * 18_000);
-    const jobMinutes = [...workflow.matchAll(/^  (unit|dom):[\s\S]*?timeout-minutes: (\d+)/gm)].map((m) => Number(m[2]));
+    const jobMinutes = [...workflow.matchAll(/^  (unit|dom):[\s\S]*?timeout-minutes: (\d+)/gm)].map(
+      (m) => Number(m[2]),
+    );
     expect(jobMinutes).toHaveLength(2);
     for (const minutes of jobMinutes) expect(LANE_TIME_LIMIT_MS).toBeLessThan(minutes * 60_000);
     expect(LANE_TIME_LIMIT_MS).toBeGreaterThan(14 * 60_000);

@@ -3,7 +3,11 @@ import type { AIContext } from '@plannotator/core';
 import type { AIQuestion, AIResponse } from '../types';
 import { generateId } from '../utils/generateId';
 import { SESSION_ASK_ERROR_CODES } from '../utils/aiProvider';
-import { readAIChatSnapshot, writeAIChatSnapshot, type AIChatSnapshot } from '../utils/aiChatPersistence';
+import {
+  readAIChatSnapshot,
+  writeAIChatSnapshot,
+  type AIChatSnapshot,
+} from '../utils/aiChatPersistence';
 
 export interface AIChatEntry {
   question: AIQuestion;
@@ -72,7 +76,9 @@ export function draftAnnotationsToSend(
   sessionId: string,
   current: string | undefined,
 ): string | undefined {
-  if (current === undefined) return undefined;
+  if (current === undefined) {
+    return undefined;
+  }
   const seen = delivered?.sessionId === sessionId ? delivered.text : '';
   return current === seen ? undefined : current;
 }
@@ -81,7 +87,13 @@ export function draftAnnotationsToSend(
 const BRIDGE_DRAFTS_KEY = 'session-bridge';
 
 /** Stream messages that show the session received the question. */
-const DELIVERED_MESSAGE_TYPES = new Set(['text_delta', 'text', 'tool_use', 'tool_result', 'result']);
+const DELIVERED_MESSAGE_TYPES = new Set([
+  'text_delta',
+  'text',
+  'tool_use',
+  'tool_result',
+  'result',
+]);
 
 /**
  * A busy "Ask this session" answer still offers its choice ("Ask when it
@@ -89,7 +101,7 @@ const DELIVERED_MESSAGE_TYPES = new Set(['text_delta', 'text', 'tool_use', 'tool
  * and clearing the thread would drop it without a word.
  */
 export function hasPendingBusyChoice(messages: AIChatEntry[]): boolean {
-  return messages.some(m => m.response.errorCode === SESSION_ASK_ERROR_CODES.agentBusy);
+  return messages.some((m) => m.response.errorCode === SESSION_ASK_ERROR_CODES.agentBusy);
 }
 
 /** Overrides for re-asking a question that ended in a busy/gone/blocked answer. */
@@ -116,10 +128,13 @@ interface UseAIChatOptions {
 /** `line 41` / `lines 41–44` (the export's spelling) for a selection's
  *  source lines; `null` when the scope carries no valid line. */
 function selectionLinesLabel(lineStart: unknown, lineEnd: unknown): string | null {
-  if (typeof lineStart !== 'number' || !Number.isInteger(lineStart) || lineStart < 1) return null;
-  const end = typeof lineEnd === 'number' && Number.isInteger(lineEnd) && lineEnd > lineStart
-    ? lineEnd
-    : lineStart;
+  if (typeof lineStart !== 'number' || !Number.isInteger(lineStart) || lineStart < 1) {
+    return null;
+  }
+  const end =
+    typeof lineEnd === 'number' && Number.isInteger(lineEnd) && lineEnd > lineStart
+      ? lineEnd
+      : lineStart;
   return end === lineStart ? `line ${lineStart}` : `lines ${lineStart}–${end}`;
 }
 
@@ -131,13 +146,12 @@ export function buildDefaultPrompt(params: AskAIParams): string {
 
   const base = ((): string => {
     if (params.filePath && params.lineStart != null && params.lineEnd != null) {
-      const lineRef = params.lineStart === params.lineEnd
-        ? `line ${params.lineStart}`
-        : `lines ${params.lineStart}-${params.lineEnd}`;
+      const lineRef =
+        params.lineStart === params.lineEnd
+          ? `line ${params.lineStart}`
+          : `lines ${params.lineStart}-${params.lineEnd}`;
       const sideLabel = params.side === 'new' ? 'new (added)' : 'old (removed)';
-      const codeBlock = params.selectedCode
-        ? `\n\`\`\`\n${params.selectedCode}\n\`\`\`\n`
-        : '';
+      const codeBlock = params.selectedCode ? `\n\`\`\`\n${params.selectedCode}\n\`\`\`\n` : '';
       return `Re: ${params.filePath}, ${lineRef} (${sideLabel} side)${codeBlock}\n${params.prompt}`;
     }
 
@@ -150,17 +164,22 @@ export function buildDefaultPrompt(params: AskAIParams): string {
       const lines = selectionLinesLabel(params.scope.lineStart, params.scope.lineEnd);
       const sourceParts = [params.scope.sourcePath, lines].filter(Boolean);
       const source = sourceParts.length > 0 ? `\nSource: ${sourceParts.join(', ')}` : '';
-      const selection = params.scope.text ? `\n\nSelected text:\n\`\`\`\n${params.scope.text}\n\`\`\`` : '';
-      const detail = params.scope.detail?.trim() ? `\n\nSelected element:\n${params.scope.detail.trim()}` : '';
+      const selection = params.scope.text
+        ? `\n\nSelected text:\n\`\`\`\n${params.scope.text}\n\`\`\``
+        : '';
+      const detail = params.scope.detail?.trim()
+        ? `\n\nSelected element:\n${params.scope.detail.trim()}`
+        : '';
       return `${label}${source}${selection}${detail}\n\n${params.prompt}`;
     }
 
     // General question (no explicit file/line/selection): tell the agent what the
     // user is currently looking at so it can scope its own investigation.
     if (params.viewing) {
-      const note = params.viewing.scope === 'file' && params.viewing.filePath
-        ? `[The user is currently viewing ${params.viewing.filePath}]`
-        : '[The user is currently viewing all changed files]';
+      const note =
+        params.viewing.scope === 'file' && params.viewing.filePath
+          ? `[The user is currently viewing ${params.viewing.filePath}]`
+          : '[The user is currently viewing all changed files]';
       return `${note}\n${params.prompt}`;
     }
 
@@ -302,67 +321,82 @@ export function useAIChat({
   threadRef.current = thread;
 
   const updateMessages = useCallback((updater: (messages: AIChatEntry[]) => AIChatEntry[]) => {
-    setThread(prev => ({ ...prev, messages: updater(prev.messages) }));
+    setThread((prev) => ({ ...prev, messages: updater(prev.messages) }));
   }, []);
 
-  const updatePermissions = useCallback((updater: (permissions: PendingPermission[]) => PendingPermission[]) => {
-    setThread(prev => ({ ...prev, permissionRequests: updater(prev.permissionRequests) }));
-  }, []);
+  const updatePermissions = useCallback(
+    (updater: (permissions: PendingPermission[]) => PendingPermission[]) => {
+      setThread((prev) => ({ ...prev, permissionRequests: updater(prev.permissionRequests) }));
+    },
+    [],
+  );
 
   const setSessionId = useCallback((sessionId: string | null) => {
     sessionIdRef.current = sessionId;
-    setThread(prev => ({ ...prev, sessionId }));
+    setThread((prev) => ({ ...prev, sessionId }));
   }, []);
 
-  const createSession = useCallback(async (signal: AbortSignal, epoch: number, providerOverride?: string): Promise<string> => {
-    if (!context) {
-      throw new Error('AI context is unavailable');
-    }
-
-    const requestId = ++createRequestRef.current;
-    setIsCreatingSession(true);
-    try {
-      const res = await aiTransport.session(providerOverride ? {
-        context,
-        providerId: providerOverride,
-      } : {
-        context,
-        ...(providerId && { providerId }),
-        ...(model && { model }),
-        ...(reasoningEffort && { reasoningEffort }),
-      }, signal);
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: 'Failed to create AI session' }));
-        throw new Error(data.error || `HTTP ${res.status}`);
+  const createSession = useCallback(
+    async (signal: AbortSignal, epoch: number, providerOverride?: string): Promise<string> => {
+      if (!context) {
+        throw new Error('AI context is unavailable');
       }
 
-      const data = await res.json() as { sessionId: string };
-      if (signal.aborted || epoch !== sessionEpochRef.current) {
-        void safeAbort(data.sessionId); // fire-and-forget cleanup of the orphaned session
-        throw createAbortError('AI session creation was superseded');
+      const requestId = ++createRequestRef.current;
+      setIsCreatingSession(true);
+      try {
+        const res = await aiTransport.session(
+          providerOverride
+            ? {
+                context,
+                providerId: providerOverride,
+              }
+            : {
+                context,
+                ...(providerId && { providerId }),
+                ...(model && { model }),
+                ...(reasoningEffort && { reasoningEffort }),
+              },
+          signal,
+        );
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({ error: 'Failed to create AI session' }));
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        const data = (await res.json()) as { sessionId: string };
+        if (signal.aborted || epoch !== sessionEpochRef.current) {
+          void safeAbort(data.sessionId); // fire-and-forget cleanup of the orphaned session
+          throw createAbortError('AI session creation was superseded');
+        }
+        setSessionId(data.sessionId);
+        return data.sessionId;
+      } finally {
+        if (createRequestRef.current === requestId) {
+          setIsCreatingSession(false);
+        }
       }
-      setSessionId(data.sessionId);
-      return data.sessionId;
-    } finally {
-      if (createRequestRef.current === requestId) {
-        setIsCreatingSession(false);
-      }
-    }
-  }, [context, model, providerId, reasoningEffort, setSessionId]);
+    },
+    [context, model, providerId, reasoningEffort, setSessionId],
+  );
 
   // Stop cancels the turn. Supersede closes the old answer but lets a session
   // bridge's host keep working until the reviewer chooses to interrupt it.
   // Both clear the server's query before the next one. Best-effort (never rejects).
   const postServerAbort = useCallback((reason?: 'supersede'): Promise<unknown> => {
     const sessionId = sessionIdRef.current; // capture the session being aborted now
-    if (!sessionId) return Promise.resolve();
+    if (!sessionId) {
+      return Promise.resolve();
+    }
     return safeAbort(sessionId, reason);
   }, []);
 
   // The params each question was asked with, so a busy answer can be
   // re-asked ("Ask when it finishes", "Interrupt and ask now").
-  const paramsByQuestionRef = useRef(new Map<string, AskAIParams>(restoredRef.current?.paramsByQuestion));
+  const paramsByQuestionRef = useRef(
+    new Map<string, AskAIParams>(restoredRef.current?.paramsByQuestion),
+  );
   // The draft list the agent session last RECEIVED, so an unchanged list is
   // not pasted into it again on every question. Kept for the page, not per
   // Plannotator AI session: every Ask AI session (a new thread, a document
@@ -370,302 +404,391 @@ export function useAIChat({
   // the bridge, which keeps what it already read. Per AI session, a new thread
   // re-sent the whole list, and drafts cleared after one never reached the
   // session as cleared.
-  const deliveredDraftsRef = useRef<{ sessionId: string; text: string } | null>(restoredRef.current?.deliveredDrafts ?? null);
+  const deliveredDraftsRef = useRef<{ sessionId: string; text: string } | null>(
+    restoredRef.current?.deliveredDrafts ?? null,
+  );
 
-  const ask = useCallback(async (params: AskAIParams, askOptions?: { providerId?: string }) => {
-    const epoch = sessionEpochRef.current;
-    const stopGeneration = stopGenerationRef.current;
-    const previous = abortRef.current;
-    if (previous) {
-      supersededRef.current.add(previous);
-      pendingAbortRef.current = postServerAbort('supersede');
-    }
-    // Let the server distinguish supersede from Stop before disconnecting:
-    // cancelling the SSE fetch first would still abort the host's turn.
-    const pendingAbort = pendingAbortRef.current;
-    if (pendingAbort) {
-      await pendingAbort;
-      if (pendingAbortRef.current === pendingAbort) pendingAbortRef.current = null;
-    }
-    if (epoch !== sessionEpochRef.current) return;
-
-    const questionId = generateId('ai-question');
-    paramsByQuestionRef.current.set(questionId, params);
-    const question: AIQuestion = {
-      id: questionId,
-      prompt: params.displayPrompt ?? params.prompt,
-      scope: params.scope,
-      filePath: params.filePath,
-      lineStart: params.lineStart,
-      lineEnd: params.lineEnd,
-      side: params.side,
-      selectedCode: params.selectedCode,
-      createdAt: Date.now(),
-    };
-
-    // Stop was pressed while this question waited for the previous answer to
-    // close. Its asker has already let go of the words, so keep the question in
-    // the thread as a stopped answer that retry() can send, and send nothing.
-    if (stopGeneration !== stopGenerationRef.current) {
-      updateMessages(prev => [...prev, {
-        question,
-        response: { questionId, text: '', isStreaming: false, createdAt: Date.now() },
-      }]);
-      return;
-    }
-    previous?.abort();
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setError(null);
-
-    const response: AIResponse = {
-      questionId,
-      text: '',
-      isStreaming: true,
-      createdAt: Date.now(),
-    };
-
-    updateMessages(prev => [...prev, { question, response }]);
-    setIsStreaming(true);
-
-    try {
-      let sid = sessionIdRef.current;
-      const reusedSession = !askOptions?.providerId && !!sid;
-      if (askOptions?.providerId) {
-        sid = await createSession(controller.signal, epoch, askOptions.providerId);
-      } else if (!sid) {
-        sid = await createSession(controller.signal, epoch);
+  const ask = useCallback(
+    async (params: AskAIParams, askOptions?: { providerId?: string }) => {
+      const epoch = sessionEpochRef.current;
+      const stopGeneration = stopGenerationRef.current;
+      const previous = abortRef.current;
+      if (previous) {
+        supersededRef.current.add(previous);
+        pendingAbortRef.current = postServerAbort('supersede');
       }
-
-      if (controller.signal.aborted || supersededRef.current.has(controller) || epoch !== sessionEpochRef.current) {
-        throw createAbortError('AI question was superseded');
-      }
-
-      const fullPrompt = buildPrompt(params);
-      const drafts = draftAnnotationsToSend(deliveredDraftsRef.current, BRIDGE_DRAFTS_KEY, params.draftAnnotations);
-      // Recorded once the session shows it received the question, so a busy,
-      // gone or failed ask sends the list again next time.
-      let deliveredCalled = false;
-      const markDraftsDelivered = (msg: { type?: unknown; code?: unknown }) => {
-        const received = DELIVERED_MESSAGE_TYPES.has(String(msg.type))
-          || (msg.type === 'error' && msg.code === SESSION_ASK_ERROR_CODES.takenOver);
-        if (!received) return;
-        if (drafts !== undefined) deliveredDraftsRef.current = { sessionId: BRIDGE_DRAFTS_KEY, text: drafts };
-        if (!deliveredCalled) {
-          deliveredCalled = true;
-          try {
-            params.onDelivered?.();
-          } catch {
-            // A caller's bookkeeping must never break the stream.
-          }
-        }
-      };
-      const sendQuery = (sessionId: string) => aiTransport.query({
-        sessionId,
-        prompt: fullPrompt,
-        ...(params.contextUpdate && { contextUpdate: params.contextUpdate }),
-        ...(params.busyPolicy && { busyPolicy: params.busyPolicy }),
-        ...(drafts !== undefined && { draftAnnotations: drafts }),
-      }, controller.signal);
-      let res = await sendQuery(sid);
-      // A chat restored after a reload (or a long-lived tab) can hold a session
-      // the server has since dropped (it keeps a limited number). Start a new
-      // one quietly instead of failing this and every later question.
-      if (res.status === 404 && reusedSession) {
-        await res.body?.cancel().catch(() => {});
-        if (controller.signal.aborted || supersededRef.current.has(controller) || epoch !== sessionEpochRef.current) {
-          throw createAbortError('AI question was superseded');
-        }
-        if (sessionIdRef.current === sid) setSessionId(null);
-        sid = await createSession(controller.signal, epoch);
-        if (controller.signal.aborted || supersededRef.current.has(controller) || epoch !== sessionEpochRef.current) {
-          throw createAbortError('AI question was superseded');
-        }
-        res = await sendQuery(sid);
-      }
-
-      if (!res.ok || !res.body) {
-        const data = await res.json().catch(() => ({ error: 'Query failed' }));
-        throw new Error(data.error || `HTTP ${res.status}`);
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (controller.signal.aborted || supersededRef.current.has(controller) || epoch !== sessionEpochRef.current) {
-          throw createAbortError('AI question was superseded');
-        }
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        const lines = buffer.split('\n');
-        buffer = lines.pop()!;
-
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue;
-          const data = line.slice(6);
-          if (data === '[DONE]') continue;
-
-          try {
-            const msg = JSON.parse(data);
-            markDraftsDelivered(msg);
-
-            if (msg.type === 'text_delta') {
-              updateMessages(prev =>
-                prev.map(m =>
-                  m.question.id === questionId
-                    ? { ...m, response: m.response.status
-                        ? { ...m.response, text: m.response.text + msg.delta, status: undefined }
-                        : { ...m.response, text: m.response.text + msg.delta } }
-                    : m
-                )
-              );
-            } else if (msg.type === 'status') {
-              // "Ask this session": waiting on / interrupting a busy session.
-              const status = msg.status === 'waiting' || msg.status === 'interrupting' ? msg.status : undefined;
-              updateMessages(prev =>
-                prev.map(m =>
-                  m.question.id === questionId
-                    ? { ...m, response: { ...m.response, status } }
-                    : m
-                )
-              );
-            } else if (msg.type === 'text') {
-              updateMessages(prev =>
-                prev.map(m =>
-                  m.question.id === questionId && !m.response.text
-                    ? { ...m, response: { ...m.response, text: msg.text } }
-                    : m
-                )
-              );
-            } else if (msg.type === 'permission_request') {
-              updatePermissions(prev => [...prev, {
-                requestId: msg.requestId,
-                toolName: msg.toolName,
-                toolInput: msg.toolInput,
-                title: msg.title,
-                displayName: msg.displayName,
-                description: msg.description,
-                toolUseId: msg.toolUseId,
-              }]);
-            } else if (msg.type === 'error' && msg.code === SESSION_ASK_ERROR_CODES.takenOver) {
-              // "Ask this session": the person typed into the session while it
-              // answered. The answer so far stands; the reason is a note under
-              // it, not an error that would replace it.
-              updateMessages(prev =>
-                prev.map(m =>
-                  m.question.id === questionId
-                    ? {
-                        ...m,
-                        response: {
-                          ...m.response,
-                          notice: typeof msg.error === 'string' ? msg.error : undefined,
-                          ...(m.response.status && { status: undefined }),
-                          isStreaming: false,
-                        },
-                      }
-                    : m
-                )
-              );
-            } else if (msg.type === 'error') {
-              updateMessages(prev =>
-                prev.map(m =>
-                  m.question.id === questionId
-                    ? {
-                        ...m,
-                        response: {
-                          ...m.response,
-                          error: msg.error,
-                          ...(typeof msg.code === 'string' && { errorCode: msg.code }),
-                          ...(m.response.status && { status: undefined }),
-                          isStreaming: false,
-                        },
-                      }
-                    : m
-                )
-              );
-              setError(msg.error);
-            } else if (msg.type === 'result') {
-              updateMessages(prev =>
-                prev.map(m => {
-                  if (m.question.id !== questionId) return m;
-                  const resultText = msg.result ?? '';
-                  return {
-                    ...m,
-                    response: {
-                      ...m.response,
-                      text: m.response.text || resultText,
-                      isStreaming: false,
-                    },
-                  };
-                })
-              );
-            }
-          } catch {
-            // Ignore malformed SSE lines.
-          }
+      // Let the server distinguish supersede from Stop before disconnecting:
+      // cancelling the SSE fetch first would still abort the host's turn.
+      const pendingAbort = pendingAbortRef.current;
+      if (pendingAbort) {
+        await pendingAbort;
+        if (pendingAbortRef.current === pendingAbort) {
+          pendingAbortRef.current = null;
         }
       }
-
-      updateMessages(prev =>
-        prev.map(m =>
-          m.question.id === questionId && (m.response.isStreaming || m.response.status)
-            ? { ...m, response: { ...m.response, isStreaming: false, ...(m.response.status && { status: undefined }) } }
-            : m
-        )
-      );
-    } catch (err) {
-      if (epoch !== sessionEpochRef.current) return;
-      if (controller.signal.aborted || supersededRef.current.has(controller) || (err instanceof Error && err.name === 'AbortError')) {
-        updateMessages(prev =>
-          prev.map(m =>
-            m.question.id === questionId
-              ? { ...m, response: { ...m.response, isStreaming: false, ...(m.response.status && { status: undefined }) } }
-              : m
-          )
-        );
+      if (epoch !== sessionEpochRef.current) {
         return;
       }
 
-      const message = err instanceof Error ? err.message : String(err);
-      setError(message);
-      updateMessages(prev =>
-        prev.map(m =>
-          m.question.id === questionId
-            ? { ...m, response: { ...m.response, error: message, isStreaming: false } }
-            : m
-        )
-      );
-    } finally {
-      if (abortRef.current === controller && !supersededRef.current.has(controller)) {
-        setIsStreaming(false);
-        abortRef.current = null;
+      const questionId = generateId('ai-question');
+      paramsByQuestionRef.current.set(questionId, params);
+      const question: AIQuestion = {
+        id: questionId,
+        prompt: params.displayPrompt ?? params.prompt,
+        scope: params.scope,
+        filePath: params.filePath,
+        lineStart: params.lineStart,
+        lineEnd: params.lineEnd,
+        side: params.side,
+        selectedCode: params.selectedCode,
+        createdAt: Date.now(),
+      };
+
+      // Stop was pressed while this question waited for the previous answer to
+      // close. Its asker has already let go of the words, so keep the question in
+      // the thread as a stopped answer that retry() can send, and send nothing.
+      if (stopGeneration !== stopGenerationRef.current) {
+        updateMessages((prev) => [
+          ...prev,
+          {
+            question,
+            response: { questionId, text: '', isStreaming: false, createdAt: Date.now() },
+          },
+        ]);
+        return;
       }
-    }
-  }, [buildPrompt, createSession, updateMessages, updatePermissions, postServerAbort]);
+      previous?.abort();
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setError(null);
+
+      const response: AIResponse = {
+        questionId,
+        text: '',
+        isStreaming: true,
+        createdAt: Date.now(),
+      };
+
+      updateMessages((prev) => [...prev, { question, response }]);
+      setIsStreaming(true);
+
+      try {
+        let sid = sessionIdRef.current;
+        const reusedSession = !askOptions?.providerId && !!sid;
+        if (askOptions?.providerId) {
+          sid = await createSession(controller.signal, epoch, askOptions.providerId);
+        } else if (!sid) {
+          sid = await createSession(controller.signal, epoch);
+        }
+
+        if (
+          controller.signal.aborted ||
+          supersededRef.current.has(controller) ||
+          epoch !== sessionEpochRef.current
+        ) {
+          throw createAbortError('AI question was superseded');
+        }
+
+        const fullPrompt = buildPrompt(params);
+        const drafts = draftAnnotationsToSend(
+          deliveredDraftsRef.current,
+          BRIDGE_DRAFTS_KEY,
+          params.draftAnnotations,
+        );
+        // Recorded once the session shows it received the question, so a busy,
+        // gone or failed ask sends the list again next time.
+        let deliveredCalled = false;
+        const markDraftsDelivered = (msg: { type?: unknown; code?: unknown }) => {
+          const received =
+            DELIVERED_MESSAGE_TYPES.has(String(msg.type)) ||
+            (msg.type === 'error' && msg.code === SESSION_ASK_ERROR_CODES.takenOver);
+          if (!received) {
+            return;
+          }
+          if (drafts !== undefined) {
+            deliveredDraftsRef.current = { sessionId: BRIDGE_DRAFTS_KEY, text: drafts };
+          }
+          if (!deliveredCalled) {
+            deliveredCalled = true;
+            try {
+              params.onDelivered?.();
+            } catch {
+              // A caller's bookkeeping must never break the stream.
+            }
+          }
+        };
+        const sendQuery = (sessionId: string) =>
+          aiTransport.query(
+            {
+              sessionId,
+              prompt: fullPrompt,
+              ...(params.contextUpdate && { contextUpdate: params.contextUpdate }),
+              ...(params.busyPolicy && { busyPolicy: params.busyPolicy }),
+              ...(drafts !== undefined && { draftAnnotations: drafts }),
+            },
+            controller.signal,
+          );
+        let res = await sendQuery(sid);
+        // A chat restored after a reload (or a long-lived tab) can hold a session
+        // the server has since dropped (it keeps a limited number). Start a new
+        // one quietly instead of failing this and every later question.
+        if (res.status === 404 && reusedSession) {
+          await res.body?.cancel().catch(() => {});
+          if (
+            controller.signal.aborted ||
+            supersededRef.current.has(controller) ||
+            epoch !== sessionEpochRef.current
+          ) {
+            throw createAbortError('AI question was superseded');
+          }
+          if (sessionIdRef.current === sid) {
+            setSessionId(null);
+          }
+          sid = await createSession(controller.signal, epoch);
+          if (
+            controller.signal.aborted ||
+            supersededRef.current.has(controller) ||
+            epoch !== sessionEpochRef.current
+          ) {
+            throw createAbortError('AI question was superseded');
+          }
+          res = await sendQuery(sid);
+        }
+
+        if (!res.ok || !res.body) {
+          const data = await res.json().catch(() => ({ error: 'Query failed' }));
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (
+            controller.signal.aborted ||
+            supersededRef.current.has(controller) ||
+            epoch !== sessionEpochRef.current
+          ) {
+            throw createAbortError('AI question was superseded');
+          }
+          if (done) {
+            break;
+          }
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split('\n');
+          buffer = lines.pop()!;
+
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) {
+              continue;
+            }
+            const data = line.slice(6);
+            if (data === '[DONE]') {
+              continue;
+            }
+
+            try {
+              const msg = JSON.parse(data);
+              markDraftsDelivered(msg);
+
+              if (msg.type === 'text_delta') {
+                updateMessages((prev) =>
+                  prev.map((m) =>
+                    m.question.id === questionId
+                      ? {
+                          ...m,
+                          response: m.response.status
+                            ? {
+                                ...m.response,
+                                text: m.response.text + msg.delta,
+                                status: undefined,
+                              }
+                            : { ...m.response, text: m.response.text + msg.delta },
+                        }
+                      : m,
+                  ),
+                );
+              } else if (msg.type === 'status') {
+                // "Ask this session": waiting on / interrupting a busy session.
+                const status =
+                  msg.status === 'waiting' || msg.status === 'interrupting'
+                    ? msg.status
+                    : undefined;
+                updateMessages((prev) =>
+                  prev.map((m) =>
+                    m.question.id === questionId
+                      ? { ...m, response: { ...m.response, status } }
+                      : m,
+                  ),
+                );
+              } else if (msg.type === 'text') {
+                updateMessages((prev) =>
+                  prev.map((m) =>
+                    m.question.id === questionId && !m.response.text
+                      ? { ...m, response: { ...m.response, text: msg.text } }
+                      : m,
+                  ),
+                );
+              } else if (msg.type === 'permission_request') {
+                updatePermissions((prev) => [
+                  ...prev,
+                  {
+                    requestId: msg.requestId,
+                    toolName: msg.toolName,
+                    toolInput: msg.toolInput,
+                    title: msg.title,
+                    displayName: msg.displayName,
+                    description: msg.description,
+                    toolUseId: msg.toolUseId,
+                  },
+                ]);
+              } else if (msg.type === 'error' && msg.code === SESSION_ASK_ERROR_CODES.takenOver) {
+                // "Ask this session": the person typed into the session while it
+                // answered. The answer so far stands; the reason is a note under
+                // it, not an error that would replace it.
+                updateMessages((prev) =>
+                  prev.map((m) =>
+                    m.question.id === questionId
+                      ? {
+                          ...m,
+                          response: {
+                            ...m.response,
+                            notice: typeof msg.error === 'string' ? msg.error : undefined,
+                            ...(m.response.status && { status: undefined }),
+                            isStreaming: false,
+                          },
+                        }
+                      : m,
+                  ),
+                );
+              } else if (msg.type === 'error') {
+                updateMessages((prev) =>
+                  prev.map((m) =>
+                    m.question.id === questionId
+                      ? {
+                          ...m,
+                          response: {
+                            ...m.response,
+                            error: msg.error,
+                            ...(typeof msg.code === 'string' && { errorCode: msg.code }),
+                            ...(m.response.status && { status: undefined }),
+                            isStreaming: false,
+                          },
+                        }
+                      : m,
+                  ),
+                );
+                setError(msg.error);
+              } else if (msg.type === 'result') {
+                updateMessages((prev) =>
+                  prev.map((m) => {
+                    if (m.question.id !== questionId) {
+                      return m;
+                    }
+                    const resultText = msg.result ?? '';
+                    return {
+                      ...m,
+                      response: {
+                        ...m.response,
+                        text: m.response.text || resultText,
+                        isStreaming: false,
+                      },
+                    };
+                  }),
+                );
+              }
+            } catch {
+              // Ignore malformed SSE lines.
+            }
+          }
+        }
+
+        updateMessages((prev) =>
+          prev.map((m) =>
+            m.question.id === questionId && (m.response.isStreaming || m.response.status)
+              ? {
+                  ...m,
+                  response: {
+                    ...m.response,
+                    isStreaming: false,
+                    ...(m.response.status && { status: undefined }),
+                  },
+                }
+              : m,
+          ),
+        );
+      } catch (err) {
+        if (epoch !== sessionEpochRef.current) {
+          return;
+        }
+        if (
+          controller.signal.aborted ||
+          supersededRef.current.has(controller) ||
+          (err instanceof Error && err.name === 'AbortError')
+        ) {
+          updateMessages((prev) =>
+            prev.map((m) =>
+              m.question.id === questionId
+                ? {
+                    ...m,
+                    response: {
+                      ...m.response,
+                      isStreaming: false,
+                      ...(m.response.status && { status: undefined }),
+                    },
+                  }
+                : m,
+            ),
+          );
+          return;
+        }
+
+        const message = err instanceof Error ? err.message : String(err);
+        setError(message);
+        updateMessages((prev) =>
+          prev.map((m) =>
+            m.question.id === questionId
+              ? { ...m, response: { ...m.response, error: message, isStreaming: false } }
+              : m,
+          ),
+        );
+      } finally {
+        if (abortRef.current === controller && !supersededRef.current.has(controller)) {
+          setIsStreaming(false);
+          abortRef.current = null;
+        }
+      }
+    },
+    [buildPrompt, createSession, updateMessages, updatePermissions, postServerAbort],
+  );
 
   /**
    * Re-ask an earlier question in place of its answer: the busy-session choice
    * ("Ask when it finishes" / "Interrupt and ask now"). `providerId` re-asks
    * on another provider for hosts that offer one.
    */
-  const retry = useCallback((questionId: string, options: AIRetryOptions = {}) => {
-    const original = paramsByQuestionRef.current.get(questionId);
-    if (!original) return;
-    paramsByQuestionRef.current.delete(questionId);
-    updateMessages(prev => prev.filter(m => m.question.id !== questionId));
-    const { busyPolicy: _previousPolicy, ...base } = original;
-    const params: AskAIParams = {
-      ...base,
-      ...options.params,
-      ...(options.busyPolicy && { busyPolicy: options.busyPolicy }),
-    };
-    return ask(params, options.providerId ? { providerId: options.providerId } : undefined);
-  }, [ask, updateMessages]);
+  const retry = useCallback(
+    (questionId: string, options: AIRetryOptions = {}) => {
+      const original = paramsByQuestionRef.current.get(questionId);
+      if (!original) {
+        return;
+      }
+      paramsByQuestionRef.current.delete(questionId);
+      updateMessages((prev) => prev.filter((m) => m.question.id !== questionId));
+      const { busyPolicy: _previousPolicy, ...base } = original;
+      const params: AskAIParams = {
+        ...base,
+        ...options.params,
+        ...(options.busyPolicy && { busyPolicy: options.busyPolicy }),
+      };
+      return ask(params, options.providerId ? { providerId: options.providerId } : undefined);
+    },
+    [ask, updateMessages],
+  );
 
   const abort = useCallback(() => {
     // Invalidate asks waiting for an abort acknowledgment before they can dispatch.
@@ -678,25 +801,32 @@ export function useAIChat({
 
     // Drop any still-undecided permission cards: abort cancels them server-side,
     // so leaving them on screen would be a dead Allow/Deny the agent never hears.
-    updatePermissions(prev => prev.filter(p => p.decided));
+    updatePermissions((prev) => prev.filter((p) => p.decided));
 
     // Record the abort so a quick follow-up question waits for it (see ask()).
     pendingAbortRef.current = postServerAbort();
   }, [updatePermissions, postServerAbort]);
 
-  const respondToPermission = useCallback((requestId: string, allow: boolean) => {
-    if (!sessionIdRef.current) return;
+  const respondToPermission = useCallback(
+    (requestId: string, allow: boolean) => {
+      if (!sessionIdRef.current) {
+        return;
+      }
 
-    updatePermissions(prev =>
-      prev.map(p => p.requestId === requestId ? { ...p, decided: allow ? 'allow' : 'deny' } : p)
-    );
+      updatePermissions((prev) =>
+        prev.map((p) =>
+          p.requestId === requestId ? { ...p, decided: allow ? 'allow' : 'deny' } : p,
+        ),
+      );
 
-    aiTransport.permission({
-      sessionId: sessionIdRef.current,
-      requestId,
-      allow,
-    });
-  }, [updatePermissions]);
+      aiTransport.permission({
+        sessionId: sessionIdRef.current,
+        requestId,
+        allow,
+      });
+    },
+    [updatePermissions],
+  );
 
   const resetSession = useCallback(() => {
     sessionEpochRef.current += 1;
@@ -707,9 +837,13 @@ export function useAIChat({
       pendingAbortRef.current = postServerAbort();
     }
     setSessionId(null);
-    updateMessages(prev => prev.map(m => m.response.isStreaming || m.response.status
-      ? { ...m, response: { ...m.response, isStreaming: false, status: undefined } }
-      : m));
+    updateMessages((prev) =>
+      prev.map((m) =>
+        m.response.isStreaming || m.response.status
+          ? { ...m, response: { ...m.response, isStreaming: false, status: undefined } }
+          : m,
+      ),
+    );
     setIsCreatingSession(false);
     setIsStreaming(false);
   }, [postServerAbort, setSessionId, updateMessages]);
@@ -739,14 +873,20 @@ export function useAIChat({
   // kept: with "Ask this session" a new chat reaches the SAME host session,
   // which still remembers it.
   const newChat = useCallback((): boolean => {
-    if (abortRef.current) return false;
-    if (hasPendingBusyChoice(threadRef.current.messages)) return false;
+    if (abortRef.current) {
+      return false;
+    }
+    if (hasPendingBusyChoice(threadRef.current.messages)) {
+      return false;
+    }
     resetThread();
     return true;
   }, [resetThread]);
 
   useEffect(() => {
-    if (hydratedKey === storageKey) return;
+    if (hydratedKey === storageKey) {
+      return;
+    }
     resetSession();
     const saved = readAIChatSnapshot(storageKey);
     const restored = saved?.thread ?? createThread(threadTitle);
@@ -761,8 +901,15 @@ export function useAIChat({
   useEffect(() => {
     // /api/plan and /api/diff arrive after the first render. Never save the
     // initial empty thread over the snapshot we are about to hydrate.
-    if (hydratedKey !== storageKey) return;
-    writeAIChatSnapshot(storageKey, thread, paramsByQuestionRef.current, deliveredDraftsRef.current);
+    if (hydratedKey !== storageKey) {
+      return;
+    }
+    writeAIChatSnapshot(
+      storageKey,
+      thread,
+      paramsByQuestionRef.current,
+      deliveredDraftsRef.current,
+    );
   }, [storageKey, hydratedKey, thread]);
 
   useEffect(() => {

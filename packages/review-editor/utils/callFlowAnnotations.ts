@@ -18,11 +18,11 @@ function hasSourceRange(target: CallFlowAnnotationTarget): target is CallFlowAnn
   lineEnd: number;
 } {
   return Boolean(
-    target.filePath
-    && Number.isInteger(target.lineStart)
-    && Number.isInteger(target.lineEnd)
-    && (target.lineStart ?? 0) >= 1
-    && (target.lineEnd ?? 0) >= (target.lineStart ?? 0),
+    target.filePath &&
+    Number.isInteger(target.lineStart) &&
+    Number.isInteger(target.lineEnd) &&
+    (target.lineStart ?? 0) >= 1 &&
+    (target.lineEnd ?? 0) >= (target.lineStart ?? 0),
   );
 }
 
@@ -37,21 +37,31 @@ export function resolveCallFlowAnnotationPlacement(
   targets: readonly CallFlowAnnotationTarget[],
   files: readonly DiffFile[],
 ): CallFlowAnnotationPlacement | null {
-  if (targets.length === 0) return null;
+  if (targets.length === 0) {
+    return null;
+  }
 
   const normalizedTargets = targets.map((target) => {
-    if (!target.filePath) return target;
-    const file = files.find((candidate) => (
-      candidate.path === target.filePath || candidate.oldPath === target.filePath
-    ));
+    if (!target.filePath) {
+      return target;
+    }
+    const file = files.find(
+      (candidate) => candidate.path === target.filePath || candidate.oldPath === target.filePath,
+    );
     return file ? { ...target, filePath: file.path } : target;
   });
 
   for (const target of normalizedTargets) {
-    if (!hasSourceRange(target)) continue;
+    if (!hasSourceRange(target)) {
+      continue;
+    }
     const file = files.find((candidate) => candidate.path === target.filePath);
-    if (!file) continue;
-    if (!isLineRangeInPatch(file.patch, target.lineStart, target.lineEnd, target.side)) continue;
+    if (!file) {
+      continue;
+    }
+    if (!isLineRangeInPatch(file.patch, target.lineStart, target.lineEnd, target.side)) {
+      continue;
+    }
     return {
       scope: 'line',
       filePath: target.filePath,

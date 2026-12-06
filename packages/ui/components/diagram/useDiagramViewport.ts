@@ -104,16 +104,28 @@ export function fitInHost(
 ): { readonly viewport: Viewport; readonly reserve: number } {
   const availableWidth = Math.max(1, host.width - FIT_PADDING_PX * 2);
   const availableHeight = Math.max(1, host.height - FIT_PADDING_PX * 2);
-  const scale = clampScale(Math.min(fitMaxScale, availableWidth / content.width, availableHeight / content.height));
+  const scale = clampScale(
+    Math.min(fitMaxScale, availableWidth / content.width, availableHeight / content.height),
+  );
   const width = content.width * scale;
   const height = content.height * scale;
   const x = (host.width - width) / 2;
   const y = (host.height - height) / 2;
   const reaches =
-    controls !== null && x < controls.right && x + width > controls.left && y + height > host.height - controls.height;
-  if (!reaches) return { viewport: { x, y, scale }, reserve: 0 };
+    controls !== null &&
+    x < controls.right &&
+    x + width > controls.left &&
+    y + height > host.height - controls.height;
+  if (!reaches) {
+    return { viewport: { x, y, scale }, reserve: 0 };
+  }
   // Whole pixels, so a box grown by it measures the same next time (no resize after resize).
-  const reserve = Math.ceil(Math.min(controls.height, Math.max(0, height + FIT_PADDING_PX * 2 + controls.height - host.height)));
+  const reserve = Math.ceil(
+    Math.min(
+      controls.height,
+      Math.max(0, height + FIT_PADDING_PX * 2 + controls.height - host.height),
+    ),
+  );
   const above = host.height + reserve - controls.height;
   return { viewport: { x, y: (above - height) / 2, scale }, reserve };
 }
@@ -133,12 +145,23 @@ export interface FitWidth {
  * in the room between `pad` and `bottom`; a drawing taller than that room starts at its top and the rest is a pan away.
  * `whole`: also fit its height in that room, so all of it shows (Fit, after the first view).
  */
-export function fitWidthInHost(host: ContentSize, content: ContentSize, fit: FitWidth, whole = false): Viewport {
+export function fitWidthInHost(
+  host: ContentSize,
+  content: ContentSize,
+  fit: FitWidth,
+  whole = false,
+): Viewport {
   const room = host.height - fit.pad - fit.bottom;
   const across = Math.max(1, host.width - fit.pad * 2) / content.width;
-  const scale = clampScale(Math.min(fit.maxScale, across, whole ? Math.max(1, room) / content.height : Infinity));
+  const scale = clampScale(
+    Math.min(fit.maxScale, across, whole ? Math.max(1, room) / content.height : Infinity),
+  );
   const height = content.height * scale;
-  return { x: (host.width - content.width * scale) / 2, y: fit.pad + Math.max(0, (room - height) / 2), scale };
+  return {
+    x: (host.width - content.width * scale) / 2,
+    y: fit.pad + Math.max(0, (room - height) / 2),
+    scale,
+  };
 }
 
 /** With `commitAtRest`, React hears of a moving camera this long after its last move at the latest (a drag held still). */
@@ -198,11 +221,15 @@ export interface DiagramCamera {
 }
 
 function sizesKey(content: ContentSize | null, frame: ContentSize | null): string {
-  return content && frame ? `${content.width} ${content.height} ${frame.width} ${frame.height}` : '';
+  return content && frame
+    ? `${content.width} ${content.height} ${frame.width} ${frame.height}`
+    : '';
 }
 
 function sameView(a: Viewport, b: Viewport): boolean {
-  return Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.scale - b.scale) < 1e-6;
+  return (
+    Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.scale - b.scale) < 1e-6
+  );
 }
 
 export function useDiagramViewport(
@@ -211,7 +238,10 @@ export function useDiagramViewport(
   /** The largest scale Fit may choose (zoom keeps the full range). Default: no limit below `ZOOM_MAX`. */
   fitMaxScale: number = ZOOM_MAX,
   /** Opt-in: keep the drawing clear of this strip at rest by growing the host's box (`fitInHost`). */
-  keepClear?: { readonly stripRef: RefObject<HTMLElement | null>; readonly reserve: ControlsReserve },
+  keepClear?: {
+    readonly stripRef: RefObject<HTMLElement | null>;
+    readonly reserve: ControlsReserve;
+  },
   /** Opt-in: Fit fits the host's width (`fitWidthInHost`). Absent: the whole drawing in the box, as before. */
   fitWidth?: FitWidth,
   /** Opt-in: write the transform straight to an element, and commit to React only at rest (`ViewportMotion`). */
@@ -236,7 +266,9 @@ export function useDiagramViewport(
 
   const write = useCallback((view: Viewport) => {
     const wrapper = motionRef.current?.wrapperRef.current;
-    if (wrapper) wrapper.style.transform = viewTransform(view);
+    if (wrapper) {
+      wrapper.style.transform = viewTransform(view);
+    }
   }, []);
   // After every render too: a host that renders the wrapper again finds the camera where it is.
   useLayoutEffect(() => write(liveRef.current));
@@ -254,9 +286,13 @@ export function useDiagramViewport(
   const contentRef = useRef(content);
   contentRef.current = content;
   const frameSize = useCallback((): ContentSize | null => {
-    if (frameRef.current) return frameRef.current;
+    if (frameRef.current) {
+      return frameRef.current;
+    }
     const rect = hostRef.current?.getBoundingClientRect();
-    return rect && rect.width > 0 && rect.height > 0 ? (frameRef.current = { width: rect.width, height: rect.height }) : null;
+    return rect && rect.width > 0 && rect.height > 0
+      ? (frameRef.current = { width: rect.width, height: rect.height })
+      : null;
   }, [hostRef]);
   // Room past the bounds a program-made move left the view (`CameraSlack`).
   const slackRef = useRef<CameraSlack>(NO_SLACK);
@@ -268,11 +304,14 @@ export function useDiagramViewport(
   const nudgeRef = useRef<object | null>(null);
   /** Where the camera may rest: never with less of the drawing in the frame than `inSight` keeps (slack a reveal left can
    * grow past that through a zoom), unless a note's nudge has it. As is without a laid-out host and a drawing. */
-  const sighted = useCallback((view: Viewport): Viewport => {
-    const size = contentRef.current;
-    const frame = frameSize();
-    return size && frame && !nudgeRef.current ? inSight(view, size, frame) : view;
-  }, [frameSize]);
+  const sighted = useCallback(
+    (view: Viewport): Viewport => {
+      const size = contentRef.current;
+      const frame = frameSize();
+      return size && frame && !nudgeRef.current ? inSight(view, size, frame) : view;
+    },
+    [frameSize],
+  );
 
   /**
    * Puts `next` on screen now; React hears of it now, or with `commitAtRest` at rest (`rest`: this move is a rest).
@@ -280,26 +319,42 @@ export function useDiagramViewport(
    * slack a program left; absent for a program-made move, which leaves as slack how far past the bounds it put the view
    * (only a reveal or a note goes past them: a reveal only as far as `seen` allows). A rest is held in sight (`sighted`).
    */
-  const setViewport = useCallback((view: Viewport, rest = false, slack?: 'keep') => {
-    const next = rest ? sighted(view) : view;
-    const size = contentRef.current;
-    const frame = frameSize();
-    slackRef.current = !size || !frame ? NO_SLACK
-      : slack === 'keep' ? keepSlack(slackRef.current, next, size, frame) : overshoot(next, size, frame);
-    movesRef.current++;
-    liveRef.current = next;
-    write(next);
-    for (const listener of listenersRef.current) listener(next);
-    if (!motionRef.current?.commitAtRest || rest) commit();
-    else commitLater();
-  }, [commit, commitLater, frameSize, sighted, write]);
+  const setViewport = useCallback(
+    (view: Viewport, rest = false, slack?: 'keep') => {
+      const next = rest ? sighted(view) : view;
+      const size = contentRef.current;
+      const frame = frameSize();
+      slackRef.current =
+        !size || !frame
+          ? NO_SLACK
+          : slack === 'keep'
+            ? keepSlack(slackRef.current, next, size, frame)
+            : overshoot(next, size, frame);
+      movesRef.current++;
+      liveRef.current = next;
+      write(next);
+      for (const listener of listenersRef.current) {
+        listener(next);
+      }
+      if (!motionRef.current?.commitAtRest || rest) {
+        commit();
+      } else {
+        commitLater();
+      }
+    },
+    [commit, commitLater, frameSize, sighted, write],
+  );
 
   /** Cancels an ease's or a coast's next frame. What was under way, if anything. */
   const cancelFrames = useCallback((): 'ease' | 'coast' | null => {
     const ease = easeRef.current;
     const glide = coastRef.current;
-    if (ease) ease.win.cancelAnimationFrame(ease.frame);
-    if (glide) glide.win.cancelAnimationFrame(glide.frame);
+    if (ease) {
+      ease.win.cancelAnimationFrame(ease.frame);
+    }
+    if (glide) {
+      glide.win.cancelAnimationFrame(glide.frame);
+    }
     easeRef.current = null;
     coastRef.current = null;
     return glide ? 'coast' : ease ? 'ease' : null;
@@ -312,56 +367,77 @@ export function useDiagramViewport(
     const settling = settleTimer.current !== undefined;
     clearTimeout(settleTimer.current);
     settleTimer.current = undefined;
-    if (stopped && motionRef.current?.commitAtRest) commitLater();
-    if (stopped === 'coast' && speed <= COAST_CATCH_SPEED) return null;
+    if (stopped && motionRef.current?.commitAtRest) {
+      commitLater();
+    }
+    if (stopped === 'coast' && speed <= COAST_CATCH_SPEED) {
+      return null;
+    }
     return stopped ?? (settling ? 'wheel' : null);
   }, [cancelFrames, commitLater]);
   // Unmounted: no frame, no settle and no commit runs after.
-  useEffect(() => () => {
-    cancelFrames();
-    clearTimeout(settleTimer.current);
-    clearTimeout(restTimer.current);
-    settleTimer.current = undefined;
-    restTimer.current = undefined;
-  }, [cancelFrames]);
+  useEffect(
+    () => () => {
+      cancelFrames();
+      clearTimeout(settleTimer.current);
+      clearTimeout(restTimer.current);
+      settleTimer.current = undefined;
+      restTimer.current = undefined;
+    },
+    [cancelFrames],
+  );
 
   /** `view` inside the bounds; as is without a laid-out host and a drawing (happy-dom, a hidden tab). */
-  const bounded = useCallback((view: Viewport): Viewport => {
-    const size = contentRef.current;
-    const frame = frameSize();
-    return size && frame ? clampView(view, size, frame) : view;
-  }, [frameSize]);
+  const bounded = useCallback(
+    (view: Viewport): Viewport => {
+      const size = contentRef.current;
+      const frame = frameSize();
+      return size && frame ? clampView(view, size, frame) : view;
+    },
+    [frameSize],
+  );
   /** A program-made move that may leave slack, held back so the drawing stays in sight (`inSight`). */
-  const seen = useCallback((view: Viewport): Viewport => {
-    const size = contentRef.current;
-    const frame = frameSize();
-    return size && frame ? inSight(view, size, frame) : view;
-  }, [frameSize]);
+  const seen = useCallback(
+    (view: Viewport): Viewport => {
+      const size = contentRef.current;
+      const frame = frameSize();
+      return size && frame ? inSight(view, size, frame) : view;
+    },
+    [frameSize],
+  );
 
   /** A program-made move: eased to `target`, or at once under reduced motion. `slack`: `'keep'` for a spring back, the
    * end of the hand's own gesture (`setViewport`). */
-  const easeTo = useCallback((target: Viewport, duration = CAMERA_EASE_MS, slack?: 'keep') => {
-    stopMotion();
-    handRef.current = false;
-    const from = liveRef.current;
-    const view = hostRef.current?.ownerDocument.defaultView;
-    if (!view || typeof view.requestAnimationFrame !== 'function' || prefersReducedMotion(view) || sameView(from, target)) {
-      setViewport(target, true, slack);
-      return;
-    }
-    const start = view.performance.now();
-    const step = (time: number) => {
-      const elapsed = time - start;
-      if (elapsed >= duration) {
-        easeRef.current = null;
+  const easeTo = useCallback(
+    (target: Viewport, duration = CAMERA_EASE_MS, slack?: 'keep') => {
+      stopMotion();
+      handRef.current = false;
+      const from = liveRef.current;
+      const view = hostRef.current?.ownerDocument.defaultView;
+      if (
+        !view ||
+        typeof view.requestAnimationFrame !== 'function' ||
+        prefersReducedMotion(view) ||
+        sameView(from, target)
+      ) {
         setViewport(target, true, slack);
         return;
       }
-      setViewport(interpolateView(from, target, easeOutCubic(elapsed / duration)), false, slack);
+      const start = view.performance.now();
+      const step = (time: number) => {
+        const elapsed = time - start;
+        if (elapsed >= duration) {
+          easeRef.current = null;
+          setViewport(target, true, slack);
+          return;
+        }
+        setViewport(interpolateView(from, target, easeOutCubic(elapsed / duration)), false, slack);
+        easeRef.current = { frame: view.requestAnimationFrame(step), to: target, win: view };
+      };
       easeRef.current = { frame: view.requestAnimationFrame(step), to: target, win: view };
-    };
-    easeRef.current = { frame: view.requestAnimationFrame(step), to: target, win: view };
-  }, [hostRef, setViewport, stopMotion]);
+    },
+    [hostRef, setViewport, stopMotion],
+  );
   /** Where the camera is going: an ease's end, else where it is. */
   const base = () => easeRef.current?.to ?? liveRef.current;
   const fitMaxRef = useRef(fitMaxScale);
@@ -381,54 +457,71 @@ export function useDiagramViewport(
   const wholeRef = useRef(false);
 
   // `eased`: the person asked for it (Fit); a first arrival or a resize lands at once.
-  const refit = useCallback((eased = false) => {
-    const host = hostRef.current;
-    const size = contentRef.current;
-    const place = (next: Viewport) => {
-      if (eased) easeTo(next);
-      else {
-        stopMotion();
-        setViewport(next, true);
+  const refit = useCallback(
+    (eased = false) => {
+      const host = hostRef.current;
+      const size = contentRef.current;
+      const place = (next: Viewport) => {
+        if (eased) {
+          easeTo(next);
+        } else {
+          stopMotion();
+          setViewport(next, true);
+        }
+      };
+      if (host === null || size === null || size.width <= 0 || size.height <= 0) {
+        place(IDENTITY);
+        return;
       }
-    };
-    if (host === null || size === null || size.width <= 0 || size.height <= 0) {
-      place(IDENTITY);
-      return;
-    }
-    const rect = host.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) {
-      // No layout (a hidden tab, happy-dom): identity until a size arrives.
-      frameRef.current = null;
-      place(IDENTITY);
-      return;
-    }
-    frameRef.current = { width: rect.width, height: rect.height };
-    sizedRef.current = sizesKey(size, frameRef.current);
-    const byWidth = fitWidthRef.current;
-    if (byWidth !== undefined) {
+      const rect = host.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        // No layout (a hidden tab, happy-dom): identity until a size arrives.
+        frameRef.current = null;
+        place(IDENTITY);
+        return;
+      }
+      frameRef.current = { width: rect.width, height: rect.height };
+      sizedRef.current = sizesKey(size, frameRef.current);
+      const byWidth = fitWidthRef.current;
+      if (byWidth !== undefined) {
+        adjustedRef.current = false;
+        place(
+          fitWidthInHost(
+            { width: rect.width, height: rect.height },
+            size,
+            byWidth,
+            wholeRef.current,
+          ),
+        );
+        return;
+      }
+      const keep = keepClearRef.current;
+      const strip = keep?.stripRef.current?.getBoundingClientRect();
+      const controls =
+        keep !== undefined && strip !== undefined && strip.width > 0 && strip.height > 0
+          ? {
+              left: strip.left - rect.left,
+              right: strip.right - rect.left,
+              height: rect.bottom - strip.top,
+            }
+          : null;
+      // The box as the host sized it: the reserve it added for the strip is taken off again, so the reserve is decided
+      // the same way every time (a box grown for the strip does not then find the strip clear and shrink back).
+      const applied = keep?.reserve.px ?? 0;
+      const { viewport: next, reserve } = fitInHost(
+        { width: rect.width, height: Math.max(1, rect.height - applied) },
+        size,
+        fitMaxRef.current,
+        controls,
+      );
       adjustedRef.current = false;
-      place(fitWidthInHost({ width: rect.width, height: rect.height }, size, byWidth, wholeRef.current));
-      return;
-    }
-    const keep = keepClearRef.current;
-    const strip = keep?.stripRef.current?.getBoundingClientRect();
-    const controls =
-      keep !== undefined && strip !== undefined && strip.width > 0 && strip.height > 0
-        ? { left: strip.left - rect.left, right: strip.right - rect.left, height: rect.bottom - strip.top }
-        : null;
-    // The box as the host sized it: the reserve it added for the strip is taken off again, so the reserve is decided
-    // the same way every time (a box grown for the strip does not then find the strip clear and shrink back).
-    const applied = keep?.reserve.px ?? 0;
-    const { viewport: next, reserve } = fitInHost(
-      { width: rect.width, height: Math.max(1, rect.height - applied) },
-      size,
-      fitMaxRef.current,
-      controls,
-    );
-    adjustedRef.current = false;
-    place(next);
-    if (keep !== undefined && reserve !== applied) keep.reserve.onChange(reserve);
-  }, [easeTo, hostRef, setViewport, stopMotion]);
+      place(next);
+      if (keep !== undefined && reserve !== applied) {
+        keep.reserve.onChange(reserve);
+      }
+    },
+    [easeTo, hostRef, setViewport, stopMotion],
+  );
 
   const fit = useCallback(() => {
     wholeRef.current = true;
@@ -447,14 +540,20 @@ export function useDiagramViewport(
       const size = contentRef.current;
       const frame = frameSize();
       const sizes = sizesKey(size, frame);
-      if (sizes === sizedRef.current) return;
+      if (sizes === sizedRef.current) {
+        return;
+      }
       sizedRef.current = sizes;
       slackRef.current = NO_SLACK;
-      if (handRef.current || settleTimer.current !== undefined) return;
+      if (handRef.current || settleTimer.current !== undefined) {
+        return;
+      }
       // Where an ease is going, else where the camera is.
       const from = easeRef.current?.to ?? liveRef.current;
       const target = bounded(from);
-      if (target === from) return;
+      if (target === from) {
+        return;
+      }
       if (hostRef.current?.ownerDocument.visibilityState !== 'hidden') {
         easeTo(target, SPRING_BACK_MS, 'keep');
         return;
@@ -462,43 +561,75 @@ export function useDiagramViewport(
       stopMotion();
       setViewport(target, true, 'keep');
     };
-    if (!adjustedRef.current) refit();
-    else keepView();
+    if (!adjustedRef.current) {
+      refit();
+    } else {
+      keepView();
+    }
     const host = hostRef.current;
-    if (host === null || typeof ResizeObserver === 'undefined') return;
+    if (host === null || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver(() => {
       frameRef.current = null;
-      if (!adjustedRef.current) refit();
-      else keepView();
+      if (!adjustedRef.current) {
+        refit();
+      } else {
+        keepView();
+      }
     });
     observer.observe(host);
     return () => observer.disconnect();
-  }, [refit, bounded, easeTo, setViewport, stopMotion, frameSize, hostRef, content, fitMaxScale, fitWidthKey]);
+  }, [
+    refit,
+    bounded,
+    easeTo,
+    setViewport,
+    stopMotion,
+    frameSize,
+    hostRef,
+    content,
+    fitMaxScale,
+    fitWidthKey,
+  ]);
 
   // `from` zoomed by `factor` about a client point (default: the host's centre), so the part under the pointer stays
   // under it.
-  const zoomed = useCallback((from: Viewport, factor: number, clientX?: number, clientY?: number): Viewport => {
-    const scale = clampScale(from.scale * factor);
-    if (scale === from.scale) return from;
-    const rect = hostRef.current?.getBoundingClientRect();
-    const px = clientX !== undefined && rect ? clientX - rect.left : (rect?.width ?? 0) / 2;
-    const py = clientY !== undefined && rect ? clientY - rect.top : (rect?.height ?? 0) / 2;
-    const ratio = scale / from.scale;
-    return { x: px - (px - from.x) * ratio, y: py - (py - from.y) * ratio, scale };
-  }, [hostRef]);
+  const zoomed = useCallback(
+    (from: Viewport, factor: number, clientX?: number, clientY?: number): Viewport => {
+      const scale = clampScale(from.scale * factor);
+      if (scale === from.scale) {
+        return from;
+      }
+      const rect = hostRef.current?.getBoundingClientRect();
+      const px = clientX !== undefined && rect ? clientX - rect.left : (rect?.width ?? 0) / 2;
+      const py = clientY !== undefined && rect ? clientY - rect.top : (rect?.height ?? 0) / 2;
+      const ratio = scale / from.scale;
+      return { x: px - (px - from.x) * ratio, y: py - (py - from.y) * ratio, scale };
+    },
+    [hostRef],
+  );
 
-  const zoomBy = useCallback((factor: number, clientX?: number, clientY?: number) => {
-    stopMotion();
-    adjustedRef.current = true;
-    handRef.current = true;
-    const next = zoomed(liveRef.current, factor, clientX, clientY);
-    if (next !== liveRef.current) setViewport(next, false, 'keep');
-  }, [setViewport, stopMotion, zoomed]);
+  const zoomBy = useCallback(
+    (factor: number, clientX?: number, clientY?: number) => {
+      stopMotion();
+      adjustedRef.current = true;
+      handRef.current = true;
+      const next = zoomed(liveRef.current, factor, clientX, clientY);
+      if (next !== liveRef.current) {
+        setViewport(next, false, 'keep');
+      }
+    },
+    [setViewport, stopMotion, zoomed],
+  );
 
-  const zoomStep = useCallback((factor: number) => {
-    adjustedRef.current = true;
-    easeTo(bounded(zoomed(base(), factor)));
-  }, [bounded, easeTo, zoomed]);
+  const zoomStep = useCallback(
+    (factor: number) => {
+      adjustedRef.current = true;
+      easeTo(bounded(zoomed(base(), factor)));
+    },
+    [bounded, easeTo, zoomed],
+  );
 
   // A double tap: from Fit it zooms in about the finger (the image viewer's
   // step, twice the Fit scale); from any zoom or pan it goes back to Fit.
@@ -514,54 +645,79 @@ export function useDiagramViewport(
     [bounded, easeTo, fit, zoomed],
   );
 
-  const panBy = useCallback((dx: number, dy: number) => {
-    stopMotion();
-    adjustedRef.current = true;
-    handRef.current = true;
-    const size = contentRef.current;
-    const frame = frameSize();
-    const current = liveRef.current;
-    setViewport(size && frame ? panWithin(current, dx, dy, size, frame, slackRef.current) : { ...current, x: current.x + dx, y: current.y + dy }, false, 'keep');
-  }, [frameSize, setViewport, stopMotion]);
+  const panBy = useCallback(
+    (dx: number, dy: number) => {
+      stopMotion();
+      adjustedRef.current = true;
+      handRef.current = true;
+      const size = contentRef.current;
+      const frame = frameSize();
+      const current = liveRef.current;
+      setViewport(
+        size && frame
+          ? panWithin(current, dx, dy, size, frame, slackRef.current)
+          : { ...current, x: current.x + dx, y: current.y + dy },
+        false,
+        'keep',
+      );
+    },
+    [frameSize, setViewport, stopMotion],
+  );
 
-  const panStep = useCallback((dx: number, dy: number) => {
-    adjustedRef.current = true;
-    const from = base();
-    easeTo(bounded({ ...from, x: from.x + dx, y: from.y + dy }));
-  }, [bounded, easeTo]);
+  const panStep = useCallback(
+    (dx: number, dy: number) => {
+      adjustedRef.current = true;
+      const from = base();
+      easeTo(bounded({ ...from, x: from.x + dx, y: from.y + dy }));
+    },
+    [bounded, easeTo],
+  );
 
   // A move made for the person, not by them (a note making room): a resize still refits, and a double tap still zooms
   // in. It is instant, and goes the whole way: the note asks only for what shows its part beside it, so it is not held
   // back (`inSight`), which would leave some of the part under the note and the note asking again; nor is a rest while
   // the note is open. The returned undo (the note closing) moves the view back and says so, unless something has moved
   // it since.
-  const nudgeBy = useCallback((dx: number, dy: number) => {
-    stopMotion();
-    const current = liveRef.current;
-    const nudge = {};
-    nudgeRef.current = nudge;
-    setViewport({ ...current, x: current.x + dx, y: current.y + dy }, true);
-    const at = movesRef.current;
-    return () => {
-      if (nudgeRef.current === nudge) nudgeRef.current = null;
-      if (movesRef.current !== at) return false;
-      setViewport(current, true);
-      return true;
-    };
-  }, [setViewport, stopMotion]);
+  const nudgeBy = useCallback(
+    (dx: number, dy: number) => {
+      stopMotion();
+      const current = liveRef.current;
+      const nudge = {};
+      nudgeRef.current = nudge;
+      setViewport({ ...current, x: current.x + dx, y: current.y + dy }, true);
+      const at = movesRef.current;
+      return () => {
+        if (nudgeRef.current === nudge) {
+          nudgeRef.current = null;
+        }
+        if (movesRef.current !== at) {
+          return false;
+        }
+        setViewport(current, true);
+        return true;
+      };
+    },
+    [setViewport, stopMotion],
+  );
 
   const panIntoView = useCallback(
     (target: ScreenRect) => {
       const host = hostRef.current;
-      if (host === null) return;
+      if (host === null) {
+        return;
+      }
       const rect = host.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      if (rect.width <= 0 || rect.height <= 0) {
+        return;
+      }
       const inside =
         target.left >= 0 &&
         target.top >= 0 &&
         target.left + target.width <= rect.width &&
         target.top + target.height <= rect.height;
-      if (inside) return;
+      if (inside) {
+        return;
+      }
       const dx = rect.width / 2 - (target.left + target.width / 2);
       const dy = rect.height / 2 - (target.top + target.height / 2);
       const current = liveRef.current;
@@ -570,20 +726,28 @@ export function useDiagramViewport(
     [easeTo, hostRef, seen],
   );
 
-  const zoomToBox = useCallback((box: CameraBox) => {
-    const frame = frameSize();
-    if (!frame) return;
-    adjustedRef.current = true;
-    easeTo(bounded(viewForBox(box, frame, ZOOM_MAX)));
-  }, [bounded, easeTo, frameSize]);
+  const zoomToBox = useCallback(
+    (box: CameraBox) => {
+      const frame = frameSize();
+      if (!frame) {
+        return;
+      }
+      adjustedRef.current = true;
+      easeTo(bounded(viewForBox(box, frame, ZOOM_MAX)));
+    },
+    [bounded, easeTo, frameSize],
+  );
 
   /** Where the camera comes to rest from `view` when the hand lets go: inside the bounds, or the slack a program left,
    * and in sight (`sighted`). */
-  const rested = useCallback((view: Viewport): Viewport => {
-    const size = contentRef.current;
-    const frame = frameSize();
-    return size && frame ? sighted(clampView(view, size, frame, slackRef.current)) : view;
-  }, [frameSize, sighted]);
+  const rested = useCallback(
+    (view: Viewport): Viewport => {
+      const size = contentRef.current;
+      const frame = frameSize();
+      return size && frame ? sighted(clampView(view, size, frame, slackRef.current)) : view;
+    },
+    [frameSize, sighted],
+  );
 
   // The end of a wheel (or a pinch's last finger): a drawing past a bound springs back; else the camera rests here.
   const settle = useCallback(() => {
@@ -591,59 +755,87 @@ export function useDiagramViewport(
     settleTimer.current = undefined;
     handRef.current = false;
     const target = rested(liveRef.current);
-    if (target !== liveRef.current) easeTo(target, SPRING_BACK_MS, 'keep');
-    else if (motionRef.current?.commitAtRest) commit();
-  }, [commit, easeTo, rested]);
-
-  const wheelPan = useCallback((dx: number, dy: number) => {
-    panBy(dx, dy);
-    settleTimer.current = setTimeout(settle, WHEEL_SETTLE_MS);
-  }, [panBy, settle]);
-
-  const wheelZoom = useCallback((factor: number, clientX: number, clientY: number) => {
-    zoomBy(factor, clientX, clientY);
-    settleTimer.current = setTimeout(settle, WHEEL_SETTLE_MS);
-  }, [settle, zoomBy]);
-
-  const release = useCallback((samples: readonly PanSample[], at?: number) => {
-    stopMotion();
-    handRef.current = false;
-    const size = contentRef.current;
-    const frame = frameSize();
-    const view = hostRef.current?.ownerDocument.defaultView;
-    if (!size || !frame || !view) {
-      if (motionRef.current?.commitAtRest) commit();
-      return;
-    }
-    const target = rested(liveRef.current);
     if (target !== liveRef.current) {
       easeTo(target, SPRING_BACK_MS, 'keep');
-      return;
+    } else if (motionRef.current?.commitAtRest) {
+      commit();
     }
-    // Judged at the lift's own time, not the handler's: on a busy page the handler runs late, and a flick still coasts.
-    let velocity = releaseVelocity(samples, at ?? view.performance.now(), frame.width);
-    if ((velocity.vx === 0 && velocity.vy === 0) || prefersReducedMotion(view) || typeof view.requestAnimationFrame !== 'function') {
-      if (motionRef.current?.commitAtRest) commit();
-      return;
-    }
-    // From the hand's last move, so the coast's first frame carries on from it without a still frame between.
-    let last = samples[samples.length - 1]?.t ?? view.performance.now();
-    const step = (time: number) => {
-      // A frame late by more than a few (a busy page) is not a reason to leap.
-      const dt = Math.min(64, Math.max(0, time - last));
-      last = time;
-      const next = coast(liveRef.current, velocity, dt, size, frame, slackRef.current);
-      velocity = next;
-      if (next.done) {
-        coastRef.current = null;
-        setViewport(next.view, true, 'keep');
+  }, [commit, easeTo, rested]);
+
+  const wheelPan = useCallback(
+    (dx: number, dy: number) => {
+      panBy(dx, dy);
+      settleTimer.current = setTimeout(settle, WHEEL_SETTLE_MS);
+    },
+    [panBy, settle],
+  );
+
+  const wheelZoom = useCallback(
+    (factor: number, clientX: number, clientY: number) => {
+      zoomBy(factor, clientX, clientY);
+      settleTimer.current = setTimeout(settle, WHEEL_SETTLE_MS);
+    },
+    [settle, zoomBy],
+  );
+
+  const release = useCallback(
+    (samples: readonly PanSample[], at?: number) => {
+      stopMotion();
+      handRef.current = false;
+      const size = contentRef.current;
+      const frame = frameSize();
+      const view = hostRef.current?.ownerDocument.defaultView;
+      if (!size || !frame || !view) {
+        if (motionRef.current?.commitAtRest) {
+          commit();
+        }
         return;
       }
-      setViewport(next.view, false, 'keep');
-      coastRef.current = { frame: view.requestAnimationFrame(step), win: view, speed: Math.hypot(next.vx, next.vy) };
-    };
-    coastRef.current = { frame: view.requestAnimationFrame(step), win: view, speed: Math.hypot(velocity.vx, velocity.vy) };
-  }, [commit, easeTo, frameSize, hostRef, rested, setViewport, stopMotion]);
+      const target = rested(liveRef.current);
+      if (target !== liveRef.current) {
+        easeTo(target, SPRING_BACK_MS, 'keep');
+        return;
+      }
+      // Judged at the lift's own time, not the handler's: on a busy page the handler runs late, and a flick still coasts.
+      let velocity = releaseVelocity(samples, at ?? view.performance.now(), frame.width);
+      if (
+        (velocity.vx === 0 && velocity.vy === 0) ||
+        prefersReducedMotion(view) ||
+        typeof view.requestAnimationFrame !== 'function'
+      ) {
+        if (motionRef.current?.commitAtRest) {
+          commit();
+        }
+        return;
+      }
+      // From the hand's last move, so the coast's first frame carries on from it without a still frame between.
+      let last = samples[samples.length - 1]?.t ?? view.performance.now();
+      const step = (time: number) => {
+        // A frame late by more than a few (a busy page) is not a reason to leap.
+        const dt = Math.min(64, Math.max(0, time - last));
+        last = time;
+        const next = coast(liveRef.current, velocity, dt, size, frame, slackRef.current);
+        velocity = next;
+        if (next.done) {
+          coastRef.current = null;
+          setViewport(next.view, true, 'keep');
+          return;
+        }
+        setViewport(next.view, false, 'keep');
+        coastRef.current = {
+          frame: view.requestAnimationFrame(step),
+          win: view,
+          speed: Math.hypot(next.vx, next.vy),
+        };
+      };
+      coastRef.current = {
+        frame: view.requestAnimationFrame(step),
+        win: view,
+        speed: Math.hypot(velocity.vx, velocity.vy),
+      };
+    },
+    [commit, easeTo, frameSize, hostRef, rested, setViewport, stopMotion],
+  );
 
   const subscribe = useCallback((listener: (view: Viewport) => void) => {
     listenersRef.current.add(listener);
@@ -655,7 +847,21 @@ export function useDiagramViewport(
   const view = useCallback(() => liveRef.current, []);
 
   return {
-    viewport, view, fit, zoomBy, zoomStep, toggleZoom, panBy, panStep, nudgeBy, panIntoView, zoomToBox,
-    interrupt: stopMotion, release, wheelPan, wheelZoom, subscribe,
+    viewport,
+    view,
+    fit,
+    zoomBy,
+    zoomStep,
+    toggleZoom,
+    panBy,
+    panStep,
+    nudgeBy,
+    panIntoView,
+    zoomToBox,
+    interrupt: stopMotion,
+    release,
+    wheelPan,
+    wheelZoom,
+    subscribe,
   };
 }

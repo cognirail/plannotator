@@ -30,9 +30,10 @@ const hasDom = typeof document !== 'undefined';
 
 // Viewer pulls in web-highlighter, which reads `window` at module-eval time.
 const viewerMod = hasDom ? await import('../Viewer') : null;
-const Viewer = viewerMod?.Viewer as typeof import('../Viewer')['Viewer'];
+const Viewer = viewerMod?.Viewer as (typeof import('../Viewer'))['Viewer'];
 const contextMod = hasDom ? await import('./QuestionContext') : null;
-const QuestionContext = contextMod?.QuestionContext as typeof import('./QuestionContext')['QuestionContext'];
+const QuestionContext =
+  contextMod?.QuestionContext as (typeof import('./QuestionContext'))['QuestionContext'];
 const targeting = hasDom ? await import('../../utils/blockTargeting') : null;
 const blockquoteMod = hasDom ? await import('./BlockquoteBlock') : null;
 
@@ -57,12 +58,16 @@ let host: HTMLElement | null = null;
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 async function mountViewer(markdown: string, reports: AnnotationRestoreReport[] = []) {
@@ -80,7 +85,7 @@ async function mountViewer(markdown: string, reports: AnnotationRestoreReport[] 
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
+        mode='comment'
         taterMode={false}
         disableCodePathValidation
         onRestoreReport={(report) => reports.push(report)}
@@ -92,7 +97,9 @@ async function mountViewer(markdown: string, reports: AnnotationRestoreReport[] 
 
 const quoteBlockId = (markdown: string): string => {
   const block = parseMarkdownToBlocks(markdown).find((b) => b.type === 'blockquote');
-  if (!block) throw new Error('no quote block');
+  if (!block) {
+    throw new Error('no quote block');
+  }
   return block.id;
 };
 
@@ -160,14 +167,21 @@ describe.skipIf(!hasDom)('BlockquoteBlock in the Viewer', () => {
       createdA: 1,
     });
     await act(async () => {
-      ref.current!.applySharedAnnotations([comment('annProse', 'Then restart OMP'), comment('annCode', 'plugin install')]);
+      ref.current!.applySharedAnnotations([
+        comment('annProse', 'Then restart OMP'),
+        comment('annCode', 'plugin install'),
+      ]);
     });
     const report = reports.at(-1)!;
     expect(report.unanchored).toEqual([]);
     expect(report.moved).toBeUndefined();
     const quote = host.querySelector('blockquote')!;
     const marks = Array.from(quote.querySelectorAll<HTMLElement>('mark'));
-    const text = (id: string) => marks.filter((m) => m.dataset.bindId === id).map((m) => m.textContent).join('');
+    const text = (id: string) =>
+      marks
+        .filter((m) => m.dataset.bindId === id)
+        .map((m) => m.textContent)
+        .join('');
     expect(text('annProse')).toBe('Then restart OMP');
     expect(text('annCode')).toBe('plugin install');
     expect(marks.find((m) => m.dataset.bindId === 'annCode')!.closest('pre')).not.toBeNull();
@@ -176,7 +190,9 @@ describe.skipIf(!hasDom)('BlockquoteBlock in the Viewer', () => {
   test('pinpoint and vim see the quote as one text block, not a code block', async () => {
     const { host } = await mountViewer(DOC);
     const graph = targeting!.buildSemanticTargetGraph(host);
-    const quoteTargets = graph.targets.filter((t) => t.blockId === quoteBlockId(DOC) && graph.blockKeys.includes(t.key));
+    const quoteTargets = graph.targets.filter(
+      (t) => t.blockId === quoteBlockId(DOC) && graph.blockKeys.includes(t.key),
+    );
     expect(quoteTargets.map((t) => t.kind)).toEqual(['block']);
   });
 });
@@ -198,7 +214,7 @@ describe.skipIf(!hasDom)('issue refs, nesting depth and display math', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="comment"
+          mode='comment'
           taterMode={false}
           disableCodePathValidation
           refRepo={refRepo}
@@ -250,7 +266,9 @@ describe.skipIf(!hasDom)('issue refs, nesting depth and display math', () => {
       .map((n) => n.outerHTML);
 
   async function unmount() {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
     host?.remove();
     host = null;
@@ -280,7 +298,11 @@ describe.skipIf(!hasDom)('issue refs, nesting depth and display math', () => {
   });
 
   test('on GitLab, `users: false` keeps !45 and #12 linking and leaves @charlie unlinked', async () => {
-    const el = await mountWithRepo('@charlie opened !45 for #12.', { display: 'group/web', host: 'gitlab.example.com', users: false });
+    const el = await mountWithRepo('@charlie opened !45 for #12.', {
+      display: 'group/web',
+      host: 'gitlab.example.com',
+      users: false,
+    });
     const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('https://gitlab.example.com/group/web/-/merge_requests/45');
     expect(hrefs).toContain('https://gitlab.example.com/group/web/-/issues/12');
@@ -301,7 +323,9 @@ describe.skipIf(!hasDom)('issue refs, nesting depth and display math', () => {
     const { host } = await mountViewer(markdown);
     const graph = targeting!.buildSemanticTargetGraph(host);
     const blockId = quoteBlockId(markdown);
-    const kinds = graph.targets.filter((t) => t.blockId === blockId && graph.blockKeys.includes(t.key)).map((t) => t.kind);
+    const kinds = graph.targets
+      .filter((t) => t.blockId === blockId && graph.blockKeys.includes(t.key))
+      .map((t) => t.kind);
     expect(kinds).toEqual(['block']);
   });
 });
@@ -313,7 +337,7 @@ describe.skipIf(!hasDom)('BlockquoteBlock in a question card context', () => {
     document.body.appendChild(host);
     await act(async () => {
       root = createRoot(host!);
-      root.render(<QuestionContext id="ctx" markdown={markdown} />);
+      root.render(<QuestionContext id='ctx' markdown={markdown} />);
     });
     const context = host.querySelector('[data-question-part="context"]')!;
     const quotes = context.querySelectorAll('blockquote');

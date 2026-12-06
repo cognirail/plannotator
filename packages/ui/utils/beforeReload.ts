@@ -18,10 +18,15 @@ export function flushBeforeReload(flush: Flush): () => void {
 }
 
 /** Every registered flush, together, then `reload` (the page's own by default), no later than `limitMs`. */
-export async function reloadAfterFlush(reload: () => void = () => window.location.reload(), limitMs = 2000): Promise<void> {
+export async function reloadAfterFlush(
+  reload: () => void = () => window.location.reload(),
+  limitMs = 2000,
+): Promise<void> {
   const sent = Promise.allSettled([...flushes].map(async (flush) => flush()));
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([sent, new Promise<void>((done) => (timer = setTimeout(done, limitMs)))]);
-  if (timer !== undefined) clearTimeout(timer);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+  }
   reload();
 }

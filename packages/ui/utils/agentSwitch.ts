@@ -109,10 +109,14 @@ export function getEffectiveAgentName(settings: AgentSwitchSettings): string | u
  */
 export function agentSwitchTargetLabel(
   setting: AgentSwitchSettings,
-  agents: ReadonlyArray<{ id: string; name: string }>,
+  agents: readonly { id: string; name: string }[],
 ): string | null {
-  if (setting.switchTo === 'disabled') return null;
-  if (setting.switchTo === 'custom') return setting.customName || null;
+  if (setting.switchTo === 'disabled') {
+    return null;
+  }
+  if (setting.switchTo === 'custom') {
+    return setting.customName || null;
+  }
   const match = agents.find((a) => a.id.toLowerCase() === setting.switchTo.toLowerCase());
   return match?.name ?? setting.switchTo;
 }

@@ -14,10 +14,16 @@ export const ReviewCenterArea: React.FC<{
 }> = ({ onReady, mode, singlePane, reviewKey }) => {
   const [panes] = useState(usesPaneLayout);
   if (panes) {
-    return <ReviewWorkspace onReady={onReady as unknown as Parameters<typeof ReviewWorkspace>[0]['onReady']} singlePane={singlePane} reviewKey={reviewKey} />;
+    return (
+      <ReviewWorkspace
+        onReady={onReady as unknown as Parameters<typeof ReviewWorkspace>[0]['onReady']}
+        singlePane={singlePane}
+        reviewKey={reviewKey}
+      />
+    );
   }
   return (
-    <div className="relative h-full">
+    <div className='relative h-full'>
       <DockviewReact
         className={`h-full ${mode === 'light' ? 'dockview-theme-light' : 'dockview-theme-dark'}`}
         components={reviewPanelComponents}

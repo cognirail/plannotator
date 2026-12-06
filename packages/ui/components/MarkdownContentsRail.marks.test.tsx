@@ -18,9 +18,9 @@ import { AnnotationType, type Annotation } from '../types';
 import { expectFocusOn } from '../../../tests/helpers/focus';
 
 const hasDom = typeof document !== 'undefined';
-const { MarkdownContentsRail, buildMarkdownContentsModel } = (hasDom
-  ? await import('./MarkdownContentsRail')
-  : {}) as typeof import('./MarkdownContentsRail');
+const { MarkdownContentsRail, buildMarkdownContentsModel } = (
+  hasDom ? await import('./MarkdownContentsRail') : {}
+) as typeof import('./MarkdownContentsRail');
 
 const MARKDOWN = `# Overview
 
@@ -51,7 +51,13 @@ const TODAYS_CLOSED_RAIL =
 const TODAYS_OPEN_RAIL =
   '<nav class="pn-contents-rail" aria-label="Document contents" style="left: 620px; top: 300px; --pn-contents-dock-width: 36px; --pn-contents-panel-gap: 6px; --pn-contents-panel-width: 256px;" data-revealed=""><div class="pn-contents-rail-dock" aria-hidden="true"></div><div class="pn-contents-rail-surface" aria-hidden="true"></div><div class="pn-contents-rail-title" aria-hidden="true">Contents</div><div class="pn-contents-rail-list" role="list"><button type="button" class="pn-contents-rail-marker" data-contents-index="0" data-current="" data-level="1" data-depth="0" aria-label="Go to Overview" aria-expanded="true" aria-current="location" tabindex="0" data-highlighted=""><span class="pn-contents-rail-tick" aria-hidden="true"><span class="pn-contents-rail-line"></span></span><span class="pn-contents-rail-label" aria-hidden="true">Overview</span></button><button type="button" class="pn-contents-rail-marker" data-contents-index="1" data-level="2" data-depth="1" aria-label="Go to Overview / Planning" aria-expanded="true" tabindex="-1"><span class="pn-contents-rail-tick" aria-hidden="true"><span class="pn-contents-rail-line"></span></span><span class="pn-contents-rail-label" aria-hidden="true">Planning</span></button><button type="button" class="pn-contents-rail-marker" data-contents-index="2" data-level="3" data-depth="2" aria-label="Go to Overview / Planning / Risks" aria-expanded="true" tabindex="-1"><span class="pn-contents-rail-tick" aria-hidden="true"><span class="pn-contents-rail-line"></span></span><span class="pn-contents-rail-label" aria-hidden="true">Risks</span></button><button type="button" class="pn-contents-rail-marker" data-contents-index="3" data-level="2" data-depth="1" aria-label="Go to Overview / Review" aria-expanded="true" tabindex="-1"><span class="pn-contents-rail-tick" aria-hidden="true"><span class="pn-contents-rail-line"></span></span><span class="pn-contents-rail-label" aria-hidden="true">Review</span></button><button type="button" class="pn-contents-rail-marker" data-contents-index="4" data-level="4" data-depth="3" aria-label="Go to Overview / Review / Evidence" aria-expanded="true" tabindex="-1"><span class="pn-contents-rail-tick" aria-hidden="true"><span class="pn-contents-rail-line"></span></span><span class="pn-contents-rail-label" aria-hidden="true">Evidence</span></button></div></nav>';
 
-const note = (id: string, type: AnnotationType, originalText: string, text: string, extra: Partial<Annotation> = {}): Annotation => ({
+const note = (
+  id: string,
+  type: AnnotationType,
+  originalText: string,
+  text: string,
+  extra: Partial<Annotation> = {},
+): Annotation => ({
   id,
   blockId: '',
   startOffset: 0,
@@ -65,7 +71,13 @@ const note = (id: string, type: AnnotationType, originalText: string, text: stri
 
 /** The page's highlights: which section (heading index) each annotation's mark is drawn in. */
 const ANNOTATIONS: Annotation[] = [
-  note('c1', AnnotationType.COMMENT, 'Four workers to start', 'Four is a guess. Size it from the peak retry rate.', { author: 'Ada' }),
+  note(
+    'c1',
+    AnnotationType.COMMENT,
+    'Four workers to start',
+    'Four is a guess. Size it from the peak retry rate.',
+    { author: 'Ada' },
+  ),
   note('d1', AnnotationType.DELETION, 'the old cron job', ''),
   note('g1', AnnotationType.GLOBAL_COMMENT, '', 'Looks right overall.'),
   note('c2', AnnotationType.COMMENT, 'risk one', 'First risk.'),
@@ -78,7 +90,9 @@ const SECTION_OF: Record<string, number> = { c1: 1, d1: 1, c2: 2, c3: 2, c4: 2, 
 interface Fixture {
   readonly root: Root;
   readonly viewport: HTMLElement;
-  readonly render: (props?: Partial<import('./MarkdownContentsRail').MarkdownContentsRailProps>) => void;
+  readonly render: (
+    props?: Partial<import('./MarkdownContentsRail').MarkdownContentsRailProps>,
+  ) => void;
 }
 
 function mountRail(): Fixture {
@@ -111,24 +125,36 @@ function mountRail(): Fixture {
     heading.dataset.blockType = 'heading';
     heading.dataset.blockId = item.blockId;
     heading.textContent = item.label;
-    heading.getBoundingClientRect = () => new DOMRect(80, 40 + index * 220 - viewport.scrollTop, 500, 32);
+    heading.getBoundingClientRect = () =>
+      new DOMRect(80, 40 + index * 220 - viewport.scrollTop, 500, 32);
     content.append(heading);
     const paragraph = document.createElement('p');
     for (const annotation of ANNOTATIONS) {
-      if (SECTION_OF[annotation.id] !== index) continue;
+      if (SECTION_OF[annotation.id] !== index) {
+        continue;
+      }
       const mark = document.createElement('mark');
       mark.className = 'annotation-highlight';
       // The highlighter's marks carry data-highlight-id; manual ones data-bind-id.
-      if (annotation.id === 'd1') mark.dataset.bindId = annotation.id;
-      else mark.dataset.highlightId = annotation.id;
+      if (annotation.id === 'd1') {
+        mark.dataset.bindId = annotation.id;
+      } else {
+        mark.dataset.highlightId = annotation.id;
+      }
       mark.textContent = annotation.originalText;
       paragraph.append(mark, ' ');
     }
     content.append(paragraph);
   });
   const root = createRoot(mount);
-  const render = (props: Partial<import('./MarkdownContentsRail').MarkdownContentsRailProps> = {}) =>
-    act(() => root.render(<MarkdownContentsRail markdown={MARKDOWN} scrollViewport={viewport} {...props} />));
+  const render = (
+    props: Partial<import('./MarkdownContentsRail').MarkdownContentsRailProps> = {},
+  ) =>
+    act(() =>
+      root.render(
+        <MarkdownContentsRail markdown={MARKDOWN} scrollViewport={viewport} {...props} />,
+      ),
+    );
   return { root, viewport, render };
 }
 
@@ -146,42 +172,66 @@ const CLOSED_RAIL_WITH_ANNOTATIONS = TODAYS_CLOSED_RAIL.replace(
   'aria-label="Open document contents at Overview"',
   'aria-label="Open document contents at Overview, 1 annotation"',
 )
-  .replace('aria-label="Open document contents at Overview / Planning"', 'aria-label="Open document contents at Overview / Planning, 2 annotations"')
-  .replace('aria-label="Open document contents at Overview / Planning / Risks"', 'aria-label="Open document contents at Overview / Planning / Risks, 4 annotations"');
+  .replace(
+    'aria-label="Open document contents at Overview / Planning"',
+    'aria-label="Open document contents at Overview / Planning, 2 annotations"',
+  )
+  .replace(
+    'aria-label="Open document contents at Overview / Planning / Risks"',
+    'aria-label="Open document contents at Overview / Planning / Risks, 4 annotations"',
+  );
 
 const nav = () => document.querySelector<HTMLElement>('nav[aria-label="Document contents"]');
 const ticks = () => [...document.querySelectorAll<HTMLButtonElement>('[data-contents-index]')];
-const marks = (row?: number) =>
-  [...document.querySelectorAll<HTMLButtonElement>(`.pn-contents-rail-mark${row === undefined ? '' : `[data-row="${row}"]`}`)];
-const more = (row: number) => document.querySelector<HTMLButtonElement>(`.pn-contents-rail-more[data-row="${row}"]`);
+const marks = (row?: number) => [
+  ...document.querySelectorAll<HTMLButtonElement>(
+    `.pn-contents-rail-mark${row === undefined ? '' : `[data-row="${row}"]`}`,
+  ),
+];
+const more = (row: number) =>
+  document.querySelector<HTMLButtonElement>(`.pn-contents-rail-more[data-row="${row}"]`);
 const card = () => document.querySelector<HTMLElement>('.pn-contents-rail-card');
 const key = (target: EventTarget, init: KeyboardEventInit) =>
-  act(() => void target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })));
+  act(
+    () =>
+      void target.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
+      ),
+  );
 
 const realRaf = hasDom ? globalThis.requestAnimationFrame : undefined;
 const realCaf = hasDom ? globalThis.cancelAnimationFrame : undefined;
 const realMatchMedia = hasDom ? window.matchMedia : undefined;
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   globalThis.requestAnimationFrame = ((callback: FrameRequestCallback) =>
     window.setTimeout(() => callback(performance.now()), 0)) as typeof requestAnimationFrame;
-  globalThis.cancelAnimationFrame = ((handle: number) => window.clearTimeout(handle)) as typeof cancelAnimationFrame;
+  globalThis.cancelAnimationFrame = ((handle: number) =>
+    window.clearTimeout(handle)) as typeof cancelAnimationFrame;
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   globalThis.requestAnimationFrame = realRaf!;
   globalThis.cancelAnimationFrame = realCaf!;
   window.matchMedia = realMatchMedia!;
 });
 
 beforeEach(() => {
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 afterEach(() => {
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 describe.if(hasDom)('contents rail annotation marks', () => {
@@ -195,7 +245,9 @@ describe.if(hasDom)('contents rail annotation marks', () => {
     act(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
 
     // Annotations without a handler, a handler without annotations, a handler with none placed: no marks.
-    const unplaced = ANNOTATIONS.filter((annotation) => annotation.type !== AnnotationType.GLOBAL_COMMENT).map((annotation) => ({
+    const unplaced = ANNOTATIONS.filter(
+      (annotation) => annotation.type !== AnnotationType.GLOBAL_COMMENT,
+    ).map((annotation) => ({
       ...annotation,
       id: `elsewhere-${annotation.id}`,
     }));
@@ -225,8 +277,12 @@ describe.if(hasDom)('contents rail annotation marks', () => {
 
     // Open: the row's dots at its end, seven at most; the label makes room for them.
     act(() => ticks()[0]!.click());
-    expect(document.querySelectorAll('.pn-contents-rail-list > .pn-contents-rail-mark')).toHaveLength(7);
-    expect(marks(0).map((mark) => [mark.dataset.markId, mark.dataset.kind])).toEqual([['g1', 'global']]);
+    expect(
+      document.querySelectorAll('.pn-contents-rail-list > .pn-contents-rail-mark'),
+    ).toHaveLength(7);
+    expect(marks(0).map((mark) => [mark.dataset.markId, mark.dataset.kind])).toEqual([
+      ['g1', 'global'],
+    ]);
     expect(marks(1).map((mark) => [mark.dataset.markId, mark.dataset.kind])).toEqual([
       ['c1', 'comment'],
       ['d1', 'deletion'],
@@ -251,7 +307,11 @@ describe.if(hasDom)('contents rail annotation marks', () => {
   test('a click or Enter on a dot selects its annotation through the host; the selected dot is marked', async () => {
     const fixture = mountRail();
     const select = mock((_id: string) => {});
-    fixture.render({ annotations: ANNOTATIONS, onSelectAnnotation: select, selectedAnnotationId: 'c1' });
+    fixture.render({
+      annotations: ANNOTATIONS,
+      onSelectAnnotation: select,
+      selectedAnnotationId: 'c1',
+    });
     await settle();
     act(() => ticks()[0]!.click());
     expect(marks(1).map((mark) => mark.dataset.selected)).toEqual(['', undefined]);
@@ -335,7 +395,9 @@ describe.if(hasDom)('contents rail annotation marks', () => {
     expect(shown.querySelector('[data-annotation-author]')!.textContent).toBe('Ada');
     expect(shown.querySelector('[data-annotation-time]')!.textContent).toBe('2m');
     expect(shown.querySelector('.font-mono')!.textContent).toBe('"Four workers to start"');
-    expect(shown.querySelector('.pn-contents-rail-card-text')!.textContent).toBe('Four is a guess. Size it from the peak retry rate.');
+    expect(shown.querySelector('.pn-contents-rail-card-text')!.textContent).toBe(
+      'Four is a guess. Size it from the peak retry rate.',
+    );
     act(() => void c1.dispatchEvent(new Event('pointerout', { bubbles: true })));
     expect(card()).toBeNull();
     expect(c1.dataset.highlighted).toBeUndefined();
@@ -375,23 +437,43 @@ describe.if(hasDom)('contents rail annotation marks', () => {
     fixture.viewport.querySelectorAll('p')[3]!.append(mark);
     fixture.render({ annotations: covered, onSelectAnnotation: () => {} });
     await settle();
-    expect(ticks()[3]!.getAttribute('aria-label')).toBe('Open document contents at Overview / Review, 3 annotations');
+    expect(ticks()[3]!.getAttribute('aria-label')).toBe(
+      'Open document contents at Overview / Review, 3 annotations',
+    );
     act(() => ticks()[0]!.click());
-    expect(marks(3).map((entry) => entry.dataset.markId)).toEqual(['b-outer', 'a-inner', 'c-third']);
+    expect(marks(3).map((entry) => entry.dataset.markId)).toEqual([
+      'b-outer',
+      'a-inner',
+      'c-third',
+    ]);
     act(() => fixture.root.unmount());
   });
 
   test('a comment and its replies are one dot, the comment’s; a reply to a global comment adds none', async () => {
     const fixture = mountRail();
     const replies = Array.from({ length: 6 }, (_, index) =>
-      note(`c1-r${index}`, AnnotationType.COMMENT, 'Four workers to start', `Reply ${index}.`, { inReplyTo: 'c1' }),
+      note(`c1-r${index}`, AnnotationType.COMMENT, 'Four workers to start', `Reply ${index}.`, {
+        inReplyTo: 'c1',
+      }),
     );
-    const threaded = [...ANNOTATIONS, ...replies, note('g1-r', AnnotationType.COMMENT, '', 'Agreed.', { inReplyTo: 'g1' })];
+    const threaded = [
+      ...ANNOTATIONS,
+      ...replies,
+      note('g1-r', AnnotationType.COMMENT, '', 'Agreed.', { inReplyTo: 'g1' }),
+    ];
     const select = mock((_id: string) => {});
-    fixture.render({ annotations: threaded, onSelectAnnotation: select, selectedAnnotationId: 'c1-r4' });
+    fixture.render({
+      annotations: threaded,
+      onSelectAnnotation: select,
+      selectedAnnotationId: 'c1-r4',
+    });
     await settle();
     // Closed, the ticks count threads: the comment and its six replies are one.
-    expect(ticks().map((tick) => tick.getAttribute('aria-label')).slice(0, 2)).toEqual([
+    expect(
+      ticks()
+        .map((tick) => tick.getAttribute('aria-label'))
+        .slice(0, 2),
+    ).toEqual([
       'Open document contents at Overview, 1 annotation',
       'Open document contents at Overview / Planning, 2 annotations',
     ]);
@@ -401,7 +483,9 @@ describe.if(hasDom)('contents rail annotation marks', () => {
     // A selected reply marks its thread's dot; the card is the root's.
     expect(marks(1)[0]!.getAttribute('aria-current')).toBe('true');
     act(() => void marks(1)[0]!.dispatchEvent(new Event('pointerover', { bubbles: true })));
-    expect(card()!.querySelector('.pn-contents-rail-card-text')!.textContent).toBe('Four is a guess. Size it from the peak retry rate.');
+    expect(card()!.querySelector('.pn-contents-rail-card-text')!.textContent).toBe(
+      'Four is a guess. Size it from the peak retry rate.',
+    );
     act(() => marks(1)[0]!.click());
     expect(select).toHaveBeenLastCalledWith('c1');
     act(() => fixture.root.unmount());
@@ -412,7 +496,11 @@ describe.if(hasDom)('contents rail annotation marks', () => {
     fixture.render({ annotations: ANNOTATIONS, onSelectAnnotation: () => {} });
     await settle();
     const escape = () => {
-      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
       act(() => void document.body.dispatchEvent(event));
       return event.defaultPrevented;
     };
@@ -440,7 +528,9 @@ describe.if(hasDom)('contents rail annotation marks', () => {
 
   test('open, a row’s “+N” is named as its tick, with the count; it goes to the heading', async () => {
     const fixture = mountRail();
-    const many = Array.from({ length: 9 }, (_, index) => note(`m${index}`, AnnotationType.COMMENT, `risk ${index}`, `Risk ${index}.`));
+    const many = Array.from({ length: 9 }, (_, index) =>
+      note(`m${index}`, AnnotationType.COMMENT, `risk ${index}`, `Risk ${index}.`),
+    );
     for (const annotation of many) {
       const mark = document.createElement('mark');
       mark.dataset.highlightId = annotation.id;
@@ -451,7 +541,9 @@ describe.if(hasDom)('contents rail annotation marks', () => {
     act(() => ticks()[0]!.click());
     const plus = more(2)!;
     expect(plus.textContent).toBe('+2');
-    expect(plus.getAttribute('aria-label')).toBe('Go to Overview / Planning / Risks, 2 more annotations');
+    expect(plus.getAttribute('aria-label')).toBe(
+      'Go to Overview / Planning / Risks, 2 more annotations',
+    );
     act(() => plus.click());
     expect(ticks()[2]!.getAttribute('aria-current')).toBe('location');
     act(() => fixture.root.unmount());
@@ -459,14 +551,21 @@ describe.if(hasDom)('contents rail annotation marks', () => {
 
   test('a new highlight is placed again on the rail’s own triggers', async () => {
     const fixture = mountRail();
-    fixture.render({ annotations: [...ANNOTATIONS, note('late', AnnotationType.COMMENT, 'late words', 'Late.')], onSelectAnnotation: () => {} });
+    fixture.render({
+      annotations: [...ANNOTATIONS, note('late', AnnotationType.COMMENT, 'late words', 'Late.')],
+      onSelectAnnotation: () => {},
+    });
     await settle();
-    expect(ticks()[4]!.getAttribute('aria-label')).toBe('Open document contents at Overview / Review / Evidence');
+    expect(ticks()[4]!.getAttribute('aria-label')).toBe(
+      'Open document contents at Overview / Review / Evidence',
+    );
     const mark = document.createElement('mark');
     mark.dataset.highlightId = 'late';
     act(() => void fixture.viewport.querySelectorAll('p')[4]!.append(mark));
     await settle();
-    expect(ticks()[4]!.getAttribute('aria-label')).toBe('Open document contents at Overview / Review / Evidence, 1 annotation');
+    expect(ticks()[4]!.getAttribute('aria-label')).toBe(
+      'Open document contents at Overview / Review / Evidence, 1 annotation',
+    );
     act(() => ticks()[0]!.click());
     expect(marks(4).map((entry) => entry.dataset.markId)).toEqual(['late']);
     act(() => fixture.root.unmount());

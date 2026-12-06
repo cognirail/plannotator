@@ -20,7 +20,11 @@ export interface PatchHunk extends CallTreeHunk {
 }
 
 /** The hunks of one file's unified patch. */
-export function listPatchHunks(file: { path: string; oldPath?: string; patch: string }): PatchHunk[] {
+export function listPatchHunks(file: {
+  path: string;
+  oldPath?: string;
+  patch: string;
+}): PatchHunk[] {
   const hunks: PatchHunk[] = [];
   let current: PatchHunk | null = null;
   let oldLine = 0;
@@ -53,17 +57,25 @@ export function listPatchHunks(file: { path: string; oldPath?: string; patch: st
       seenChange = false;
       continue;
     }
-    if (!current) continue;
+    if (!current) {
+      continue;
+    }
     const marker = line[0];
     if (marker === ' ') {
-      if (!seenChange) lastContextNew = newLine;
+      if (!seenChange) {
+        lastContextNew = newLine;
+      }
       oldLine += 1;
       newLine += 1;
     } else if (marker === '+' || marker === '-') {
       if (!seenChange) {
         seenChange = true;
-        current.firstChange = marker === '+' ? { side: 'new', line: newLine } : { side: 'old', line: oldLine };
-        current.anchor = lastContextNew !== null ? { side: 'new', line: lastContextNew } : { ...current.firstChange };
+        current.firstChange =
+          marker === '+' ? { side: 'new', line: newLine } : { side: 'old', line: oldLine };
+        current.anchor =
+          lastContextNew !== null
+            ? { side: 'new', line: lastContextNew }
+            : { ...current.firstChange };
       }
       const changed = current.changed;
       if (marker === '+') {
@@ -90,22 +102,36 @@ export function functionAroundHunk(
 ): CallTreeFunctionRange | undefined {
   let best: { change: SemanticDiffChange; size: number } | null = null;
   for (const change of changes) {
-    const fileMatches = change.filePath === hunk.file
-      || (hunk.oldFile !== undefined && (change.oldFilePath === hunk.oldFile || change.filePath === hunk.oldFile));
-    if (!fileMatches) continue;
+    const fileMatches =
+      change.filePath === hunk.file ||
+      (hunk.oldFile !== undefined &&
+        (change.oldFilePath === hunk.oldFile || change.filePath === hunk.oldFile));
+    if (!fileMatches) {
+      continue;
+    }
     const { side, line } = hunk.firstChange;
     const start = side === 'new' ? change.startLine : change.oldStartLine;
     const end = side === 'new' ? change.endLine : change.oldEndLine;
-    if (start == null || end == null || line < start || line > end) continue;
+    if (start == null || end == null || line < start || line > end) {
+      continue;
+    }
     const size = end - start;
-    if (!best || size < best.size) best = { change, size };
+    if (!best || size < best.size) {
+      best = { change, size };
+    }
   }
-  if (!best) return undefined;
+  if (!best) {
+    return undefined;
+  }
   const { change } = best;
   return {
     name: change.entityName,
-    ...(change.startLine != null && change.endLine != null ? { newStart: change.startLine, newEnd: change.endLine } : {}),
-    ...(change.oldStartLine != null && change.oldEndLine != null ? { oldStart: change.oldStartLine, oldEnd: change.oldEndLine } : {}),
+    ...(change.startLine != null && change.endLine != null
+      ? { newStart: change.startLine, newEnd: change.endLine }
+      : {}),
+    ...(change.oldStartLine != null && change.oldEndLine != null
+      ? { oldStart: change.oldStartLine, oldEnd: change.oldEndLine }
+      : {}),
   };
 }
 
@@ -117,12 +143,14 @@ export interface CallTreeHunkTarget {
 
 /** Every hunk the analysis can draw a Call tree for, with that tree. Hunks it cannot are left out. */
 export function callTreeHunkTargets(
-  files: ReadonlyArray<{ path: string; oldPath?: string; patch: string }>,
+  files: readonly { path: string; oldPath?: string; patch: string }[],
   trees: readonly CallTreeSourceTree[],
   semChanges: readonly SemanticDiffChange[],
   range: { from?: string; to?: string } = {},
 ): CallTreeHunkTarget[] {
-  if (trees.length === 0) return [];
+  if (trees.length === 0) {
+    return [];
+  }
   const targets: CallTreeHunkTarget[] = [];
   for (const file of files) {
     for (const hunk of listPatchHunks(file)) {
@@ -130,8 +158,14 @@ export function callTreeHunkTargets(
       // Without sem, only the changed lines decide: a context line is often
       // another function (an entry defined just above the change).
       const location = findCallTreeRoot(trees, { ...hunk, ...hunk.changed }, fn);
-      if (!location) continue;
-      targets.push({ filePath: file.path, hunk, doc: callTreeAt(trees, location, { ...range, ...(fn ? { title: fn.name } : {}) }) });
+      if (!location) {
+        continue;
+      }
+      targets.push({
+        filePath: file.path,
+        hunk,
+        doc: callTreeAt(trees, location, { ...range, ...(fn ? { title: fn.name } : {}) }),
+      });
     }
   }
   return targets;

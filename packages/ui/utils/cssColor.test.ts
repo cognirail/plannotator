@@ -51,7 +51,9 @@ describe('parseCssColor', () => {
     const over = parseOpaqueColor('#ffffff99', parseCssColor('#000000')!)!;
     expect(over.a).toBe(1);
     expect(toHex(over)).toBe('#999999');
-    expect(toHex(compositeOver({ r: 1, g: 0, b: 0, a: 0 }, parseCssColor('#123456')!))).toBe('#123456');
+    expect(toHex(compositeOver({ r: 1, g: 0, b: 0, a: 0 }, parseCssColor('#123456')!))).toBe(
+      '#123456',
+    );
   });
 
   test('rejects what only the engine can resolve', () => {

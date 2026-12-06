@@ -19,7 +19,9 @@ import { MarkdownViewMenu } from '../../components/MarkdownViewMenu';
 import { PackageChangesCard } from '../../components/PackageChangesCard';
 import { useCommitFolding } from './commitFolding';
 // Lazy: loaded the first time a Markdown file is previewed.
-const MarkdownFilePreview = React.lazy(async () => ({ default: (await import('../../components/MarkdownFilePreview')).MarkdownFilePreview }));
+const MarkdownFilePreview = React.lazy(async () => ({
+  default: (await import('../../components/MarkdownFilePreview')).MarkdownFilePreview,
+}));
 import type { DiffFile } from '../../types';
 import { useReviewState, useReviewStateOptional } from '../ReviewStateContext';
 import { PaneSlotContext, usePaneDiffStyle } from '../../workspace/paneContext';
@@ -29,9 +31,19 @@ import { PaneSlotContext, usePaneDiffStyle } from '../../workspace/paneContext';
  * slot republishes only on updateItem, but a context consumer inside it still
  * re-renders, so Changes <-> Read updates the label without touching the item.
  */
-function ReviewMarkdownViewControl({ file, iconOnly, touch }: { file: DiffFile; iconOnly: boolean; touch: boolean }) {
+function ReviewMarkdownViewControl({
+  file,
+  iconOnly,
+  touch,
+}: {
+  file: DiffFile;
+  iconOnly: boolean;
+  touch: boolean;
+}) {
   const preview = useReviewStateOptional()?.markdownPreview;
-  if (!preview) return null;
+  if (!preview) {
+    return null;
+  }
   return (
     <MarkdownViewMenu
       filePath={file.path}
@@ -51,12 +63,16 @@ const IMAGE_PREVIEW_INSET = 32;
 function usePaneWidth(enabled: boolean): number {
   const slot = useContext(PaneSlotContext);
   const element = slot ? slot.store.paneElement(slot.paneIndex) : null;
-  const [width, setWidth] = useState(() => (enabled ? element?.clientWidth ?? 0 : 0));
+  const [width, setWidth] = useState(() => (enabled ? (element?.clientWidth ?? 0) : 0));
   useLayoutEffect(() => {
-    if (!enabled || !element) return;
+    if (!enabled || !element) {
+      return;
+    }
     const read = () => setWidth(element.clientWidth);
     read();
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver(read);
     observer.observe(element);
     return () => observer.disconnect();
@@ -69,7 +85,10 @@ export const ReviewAllFilesDiffPanel: React.FC<IDockviewPanelProps> = () => {
   const paneDiffStyle = usePaneDiffStyle(state.diffStyle);
   // Comments outside the diff live in whole-file views, not on the diff.
   const diffOnlyAnnotations = useMemo(
-    () => (state.allAnnotations.some((a) => a.outsideDiff) ? state.allAnnotations.filter((a) => !a.outsideDiff) : state.allAnnotations),
+    () =>
+      state.allAnnotations.some((a) => a.outsideDiff)
+        ? state.allAnnotations.filter((a) => !a.outsideDiff)
+        : state.allAnnotations,
     [state.allAnnotations],
   );
 
@@ -87,14 +106,21 @@ export const ReviewAllFilesDiffPanel: React.FC<IDockviewPanelProps> = () => {
   const renderImagePreview = useMemo(
     () =>
       state.imagePreviewAvailable
-        ? ({ file, fallback, tooLargeFallback, onHeightChange }: Parameters<NonNullable<React.ComponentProps<typeof AllFilesCodeView>['renderImagePreview']>>[0]) => (
+        ? ({
+            file,
+            fallback,
+            tooLargeFallback,
+            onHeightChange,
+          }: Parameters<
+            NonNullable<React.ComponentProps<typeof AllFilesCodeView>['renderImagePreview']>
+          >[0]) => (
             <ImageDiffPreview
               key={`${snapshotId ?? ''}:${file.path}`}
               filePath={file.path}
               status={file.status}
               patch={file.patch}
               snapshotId={snapshotId}
-              variant="all-files"
+              variant='all-files'
               compact={compact}
               fallback={fallback}
               tooLargeFallback={tooLargeFallback}
@@ -157,26 +183,34 @@ export const ReviewAllFilesDiffPanel: React.FC<IDockviewPanelProps> = () => {
             show: preview.show,
             onEditingFileChange: preview.setEditingFile,
             registerViewTarget: preview.registerViewTarget,
-            renderViewControl: ({ file, iconOnly, touch }: { file: DiffFile; iconOnly: boolean; touch: boolean }) => (
-              <ReviewMarkdownViewControl file={file} iconOnly={iconOnly} touch={touch} />
-            ),
+            renderViewControl: ({
+              file,
+              iconOnly,
+              touch,
+            }: {
+              file: DiffFile;
+              iconOnly: boolean;
+              touch: boolean;
+            }) => <ReviewMarkdownViewControl file={file} iconOnly={iconOnly} touch={touch} />,
             render: ({ file, onHeightChange }: { file: DiffFile; onHeightChange: () => void }) => (
-              <LazyBlockBoundary key={`${reviewSnapshotId ?? ''}:${file.path}`} fallback={(notice) => <MarkdownPreviewFailed notice={notice} />}>
-              <React.Suspense fallback={null}>
-              <MarkdownFilePreview
+              <LazyBlockBoundary
                 key={`${reviewSnapshotId ?? ''}:${file.path}`}
-                filePath={file.path}
-                oldPath={file.oldPath}
-                status={file.status}
-                patch={file.patch}
-                reviewBase={reviewBase}
-                reviewSnapshotId={reviewSnapshotId}
-                imageSnapshotId={snapshotId}
-                imagesAvailable={imagesAvailable}
-                variant="all-files"
-                onHeightChange={onHeightChange}
-              />
-              </React.Suspense>
+                fallback={(notice) => <MarkdownPreviewFailed notice={notice} />}>
+                <React.Suspense fallback={null}>
+                  <MarkdownFilePreview
+                    key={`${reviewSnapshotId ?? ''}:${file.path}`}
+                    filePath={file.path}
+                    oldPath={file.oldPath}
+                    status={file.status}
+                    patch={file.patch}
+                    reviewBase={reviewBase}
+                    reviewSnapshotId={reviewSnapshotId}
+                    imageSnapshotId={snapshotId}
+                    imagesAvailable={imagesAvailable}
+                    variant='all-files'
+                    onHeightChange={onHeightChange}
+                  />
+                </React.Suspense>
               </LazyBlockBoundary>
             ),
           }
@@ -189,27 +223,51 @@ export const ReviewAllFilesDiffPanel: React.FC<IDockviewPanelProps> = () => {
   // AllFilesCodeView (leadingContent is in its effect deps).
   const svgVersion = useSvgViewVersion();
   // A changed SVG: Image / Source through the same seam (image-diff/SvgViews.tsx).
-  const markdownPreview = useSvgViews(baseMarkdownPreview, { files: state.files, enabled: imagesAvailable, snapshotId, compact });
+  const markdownPreview = useSvgViews(baseMarkdownPreview, {
+    files: state.files,
+    enabled: imagesAvailable,
+    snapshotId,
+    compact,
+  });
 
   const leadingContent = useMemo(
-    () => (commitInfo ? <CommitDescriptionHeader key={commitInfo.sha} info={commitInfo} /> : undefined),
+    () =>
+      commitInfo ? <CommitDescriptionHeader key={commitInfo.sha} info={commitInfo} /> : undefined,
     [commitInfo],
   );
 
   const hasImages = useMemo(
-    () => imagesAvailable && state.files.some((file) => isImagePreviewCandidate(file.patch, file.path, file.oldPath) || isSvgPath(file.path)),
+    () =>
+      imagesAvailable &&
+      state.files.some(
+        (file) =>
+          isImagePreviewCandidate(file.patch, file.path, file.oldPath) || isSvgPath(file.path),
+      ),
     [imagesAvailable, state.files],
   );
   const imageSizesReady = useImageSizesReady(snapshotId, hasImages);
   const paneWidth = usePaneWidth(hasImages);
-  const filesByPath = useMemo(() => new Map(state.files.map((file) => [file.path, file])), [state.files]);
+  const filesByPath = useMemo(
+    () => new Map(state.files.map((file) => [file.path, file])),
+    [state.files],
+  );
   const headerHeightHint = useCallback(
     (_itemId: string, path: string) => {
-      if (!hasImages || paneWidth <= 0) return undefined;
+      if (!hasImages || paneWidth <= 0) {
+        return undefined;
+      }
       const file = filesByPath.get(path);
-      if (!file) return undefined;
+      if (!file) {
+        return undefined;
+      }
       const svg = isSvgPath(file.path) || isSvgPath(file.oldPath);
-      if (svg ? svgViewOf(file.path) !== 'image' : !isImagePreviewCandidate(file.patch, file.path, file.oldPath)) return undefined;
+      if (
+        svg
+          ? svgViewOf(file.path) !== 'image'
+          : !isImagePreviewCandidate(file.patch, file.path, file.oldPath)
+      ) {
+        return undefined;
+      }
       const settings = imageDiffSettings();
       const preview = imagePreviewHeight({
         sizes: peekImageSizes(snapshotId)?.[path],
@@ -219,103 +277,109 @@ export const ReviewAllFilesDiffPanel: React.FC<IDockviewPanelProps> = () => {
         zoom: settings.zoom,
         dpr: typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1,
       });
-      return preview == null ? undefined : (compact ? COMPACT_FILE_HEADER_HEIGHT : FILE_HEADER_HEIGHT) + preview;
+      return preview == null
+        ? undefined
+        : (compact ? COMPACT_FILE_HEADER_HEIGHT : FILE_HEADER_HEIGHT) + preview;
     },
     [hasImages, paneWidth, filesByPath, snapshotId, compact, svgVersion],
   );
-  if (!imageSizesReady) return null;
+  if (!imageSizesReady) {
+    return null;
+  }
 
   if (state.filteredDiffFiles?.length === 0 && state.onClearFileFilter) {
     return <NoMatchingReviewFiles onClear={state.onClearFileFilter} />;
   }
   return (
     <>
-    <AllFilesCodeView
-      files={state.filteredDiffFiles ?? state.files}
-      {...(state.callTreeHunkNotes && state.callTreeHunkNotes.length > 0 ? { hostLineNotes: state.callTreeHunkNotes } : {})}
-      diffStyle={paneDiffStyle}
-      diffOverflow={state.diffOverflow}
-      diffIndicators={state.diffIndicators}
-      lineDiffType={state.lineDiffType}
-      disableLineNumbers={state.disableLineNumbers}
-      disableBackground={state.disableBackground}
-      expandUnchanged={state.expandUnchanged}
-      fontFamily={state.fontFamily}
-      fontSize={state.fontSize}
-      annotations={diffOnlyAnnotations}
-      selectedAnnotationId={state.selectedAnnotationId}
-      scrollTargetAnnotation={state.scrollTargetAnnotation}
-      pendingSelection={state.pendingSelection}
-      reviewBase={state.reviewBase}
-      reviewSnapshotId={state.feedbackDiffContext?.snapshotId}
-      semDiffClient={state.semDiffClient}
-      semanticChoices={state.semanticChoices}
-      lineTarget={state.allFilesLineTarget}
-      powerUp={state.powerUp}
-      onPowerUpStatus={state.onPowerUpStatus}
-      contextExpansionAvailable={state.contextExpansionAvailable}
-      renderImagePreview={renderImagePreview}
-      renderImageViewControl={renderImageViewControl}
-      renderPackageChanges={renderPackageChanges}
-      markdownPreview={markdownPreview}
-      compactTouchLayout={state.isCompactTouchLayout}
-      onLineSelection={state.onLineSelection}
-      onAddAnnotationForFile={state.onAddAnnotationForFile}
-      onEditAnnotation={state.onEditAnnotation}
-      onSelectAnnotation={state.onSelectAnnotation}
-      onDeleteAnnotation={state.onDeleteAnnotation}
-      onExplainAnnotation={state.aiAvailable ? state.onExplainAnnotation : undefined}
-      agentFindingSources={state.agentFindingSources}
-      onAddFileCommentForFile={state.onAddFileCommentForFile}
-      viewedFiles={state.viewedFiles}
-      onToggleViewed={state.onToggleViewed}
-      generatedFiles={state.generatedFiles}
-      expandedGeneratedFiles={state.expandedGeneratedFiles}
-      onGeneratedFileCollapsedChange={state.onGeneratedFileCollapsedChange}
-      showViewedControls={state.showViewedControls}
-      stagedFiles={state.stagedFiles}
-      onStage={state.onStage}
-      canStageFiles={state.canStageFiles}
-      showStageControls={state.showStageControls}
-      canStagePath={state.canStagePath}
-      stagingFile={state.stagingFile}
-      stageError={state.stageError}
-      prUrl={state.prMetadata?.url}
-      prDiffScope={state.prDiffScope}
-      // Debounced like ReviewDiffPanel: searchMatches derive from the
-      // debounced query, so painting marks from the raw query mid-debounce
-      // mismatches mark ids and re-walks every rendered item per keystroke.
-      searchQuery={state.isSearchPending ? '' : state.debouncedSearchQuery}
-      searchMatches={state.searchMatches}
-      activeSearchMatchId={state.activeSearchMatchId}
-      activeSearchMatch={state.allFilesActiveSearchMatch}
-      onCodeNavRequest={state.onCodeNavRequest}
-      onTokenHoverEnter={state.onTokenHoverEnter}
-      onTokenHoverLeave={state.onTokenHoverLeave}
-      onTokenTarget={state.onTokenTarget}
-      onVisibleFileChange={state.onAllFilesVisibleFileChange}
-      onFileScrolledPast={state.onAllFilesFileScrolledPast}
-      fileOrder={state.allFilesOrder}
-      registerCollapseAllToggle={state.registerAllFilesCollapseToggle}
-      onAllCollapsedChange={state.onAllFilesCollapsedChange}
-      isActive={state.isAllFilesActive}
-      aiAvailable={state.aiAvailable}
-      onAskAIForFile={state.onAskAIForFile}
-      isAILoading={state.isAILoading}
-      onViewAIResponse={state.onViewAIResponse}
-      getAIHistoryForFile={state.getAIHistoryForFile}
-      defaultCollapsed={commitFolding.defaultCollapsed}
-      onCollapseAllPressed={commitFolding.onCollapseAllPressed}
-      leadingContent={leadingContent}
-      minimap
-      // EXPERIMENTAL edit-to-suggestion mode. This plain all-files panel is
-      // the ONLY surface that opts in (Guided Review's viewport manager
-      // evicts CodeViews, which would destroy an active editor session).
-      enableEditSuggestions={state.editSuggestionsEnabled}
-      onAddSuggestionsForFile={state.onAddSuggestionsForFile}
-      onAddEditorCommentForFile={state.onAddEditorCommentForFile}
-      headerHeightHint={headerHeightHint}
-    />
+      <AllFilesCodeView
+        files={state.filteredDiffFiles ?? state.files}
+        {...(state.callTreeHunkNotes && state.callTreeHunkNotes.length > 0
+          ? { hostLineNotes: state.callTreeHunkNotes }
+          : {})}
+        diffStyle={paneDiffStyle}
+        diffOverflow={state.diffOverflow}
+        diffIndicators={state.diffIndicators}
+        lineDiffType={state.lineDiffType}
+        disableLineNumbers={state.disableLineNumbers}
+        disableBackground={state.disableBackground}
+        expandUnchanged={state.expandUnchanged}
+        fontFamily={state.fontFamily}
+        fontSize={state.fontSize}
+        annotations={diffOnlyAnnotations}
+        selectedAnnotationId={state.selectedAnnotationId}
+        scrollTargetAnnotation={state.scrollTargetAnnotation}
+        pendingSelection={state.pendingSelection}
+        reviewBase={state.reviewBase}
+        reviewSnapshotId={state.feedbackDiffContext?.snapshotId}
+        semDiffClient={state.semDiffClient}
+        semanticChoices={state.semanticChoices}
+        lineTarget={state.allFilesLineTarget}
+        powerUp={state.powerUp}
+        onPowerUpStatus={state.onPowerUpStatus}
+        contextExpansionAvailable={state.contextExpansionAvailable}
+        renderImagePreview={renderImagePreview}
+        renderImageViewControl={renderImageViewControl}
+        renderPackageChanges={renderPackageChanges}
+        markdownPreview={markdownPreview}
+        compactTouchLayout={state.isCompactTouchLayout}
+        onLineSelection={state.onLineSelection}
+        onAddAnnotationForFile={state.onAddAnnotationForFile}
+        onEditAnnotation={state.onEditAnnotation}
+        onSelectAnnotation={state.onSelectAnnotation}
+        onDeleteAnnotation={state.onDeleteAnnotation}
+        onExplainAnnotation={state.aiAvailable ? state.onExplainAnnotation : undefined}
+        agentFindingSources={state.agentFindingSources}
+        onAddFileCommentForFile={state.onAddFileCommentForFile}
+        viewedFiles={state.viewedFiles}
+        onToggleViewed={state.onToggleViewed}
+        generatedFiles={state.generatedFiles}
+        expandedGeneratedFiles={state.expandedGeneratedFiles}
+        onGeneratedFileCollapsedChange={state.onGeneratedFileCollapsedChange}
+        showViewedControls={state.showViewedControls}
+        stagedFiles={state.stagedFiles}
+        onStage={state.onStage}
+        canStageFiles={state.canStageFiles}
+        showStageControls={state.showStageControls}
+        canStagePath={state.canStagePath}
+        stagingFile={state.stagingFile}
+        stageError={state.stageError}
+        prUrl={state.prMetadata?.url}
+        prDiffScope={state.prDiffScope}
+        // Debounced like ReviewDiffPanel: searchMatches derive from the
+        // debounced query, so painting marks from the raw query mid-debounce
+        // mismatches mark ids and re-walks every rendered item per keystroke.
+        searchQuery={state.isSearchPending ? '' : state.debouncedSearchQuery}
+        searchMatches={state.searchMatches}
+        activeSearchMatchId={state.activeSearchMatchId}
+        activeSearchMatch={state.allFilesActiveSearchMatch}
+        onCodeNavRequest={state.onCodeNavRequest}
+        onTokenHoverEnter={state.onTokenHoverEnter}
+        onTokenHoverLeave={state.onTokenHoverLeave}
+        onTokenTarget={state.onTokenTarget}
+        onVisibleFileChange={state.onAllFilesVisibleFileChange}
+        onFileScrolledPast={state.onAllFilesFileScrolledPast}
+        fileOrder={state.allFilesOrder}
+        registerCollapseAllToggle={state.registerAllFilesCollapseToggle}
+        onAllCollapsedChange={state.onAllFilesCollapsedChange}
+        isActive={state.isAllFilesActive}
+        aiAvailable={state.aiAvailable}
+        onAskAIForFile={state.onAskAIForFile}
+        isAILoading={state.isAILoading}
+        onViewAIResponse={state.onViewAIResponse}
+        getAIHistoryForFile={state.getAIHistoryForFile}
+        defaultCollapsed={commitFolding.defaultCollapsed}
+        onCollapseAllPressed={commitFolding.onCollapseAllPressed}
+        leadingContent={leadingContent}
+        minimap
+        // EXPERIMENTAL edit-to-suggestion mode. This plain all-files panel is
+        // the ONLY surface that opts in (Guided Review's viewport manager
+        // evicts CodeViews, which would destroy an active editor session).
+        enableEditSuggestions={state.editSuggestionsEnabled}
+        onAddSuggestionsForFile={state.onAddSuggestionsForFile}
+        onAddEditorCommentForFile={state.onAddEditorCommentForFile}
+        headerHeightHint={headerHeightHint}
+      />
     </>
   );
 };

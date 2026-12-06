@@ -25,7 +25,8 @@ import type { AllFilesCodeViewProps } from './AllFilesCodeView';
 type SelectedLineRange = NonNullable<Parameters<AllFilesCodeViewProps['onLineSelection']>[0]>;
 
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -38,8 +39,16 @@ mock.module('../hooks/usePierreTheme', () => ({
   usePierreTheme: () => ({ type: 'light', css: '' }),
 }));
 
-type Item = { id: string; type: 'diff'; version?: number; annotations: unknown[]; fileDiff: unknown };
-type Options = { onGutterUtilityClick?: (range: SelectedLineRange, context: { item: Item }) => void };
+type Item = {
+  id: string;
+  type: 'diff';
+  version?: number;
+  annotations: unknown[];
+  fileDiff: unknown;
+};
+type Options = {
+  onGutterUtilityClick?: (range: SelectedLineRange, context: { item: Item }) => void;
+};
 let items = new Map<string, Item>();
 let options: Options = {};
 /** While set, the stand-in CodeView throws when it is handed a selection. */
@@ -47,7 +56,13 @@ const poison = { on: false };
 
 mock.module('@pierre/diffs/react', () => ({
   CodeView: React.forwardRef(function MockCodeView(
-    props: { initialItems?: Item[]; containerRef?: React.Ref<HTMLDivElement>; className?: string; options: Options; selectedLines?: unknown },
+    props: {
+      initialItems?: Item[];
+      containerRef?: React.Ref<HTMLDivElement>;
+      className?: string;
+      options: Options;
+      selectedLines?: unknown;
+    },
     ref: React.ForwardedRef<unknown>,
   ) {
     const seeded = useRef(false);
@@ -56,7 +71,9 @@ mock.module('@pierre/diffs/react', () => ({
       items = new Map((props.initialItems ?? []).map((item) => [item.id, { ...item }]));
     }
     options = props.options;
-    if (poison.on && props.selectedLines != null) throw new TypeError('can\'t access property "side", range is undefined');
+    if (poison.on && props.selectedLines != null) {
+      throw new TypeError('can\'t access property "side", range is undefined');
+    }
     useImperativeHandle(ref, () => ({
       addItems: () => {},
       getItem: (id: string) => items.get(id),
@@ -92,11 +109,12 @@ const { AllFilesCodeView } = await import('./AllFilesCodeView');
 
 const hasDom = typeof document !== 'undefined';
 const roots: { root: Root; box: HTMLElement }[] = [];
-const restores: Array<() => void> = [];
+const restores: (() => void)[] = [];
 
 const file: DiffFile = {
   path: 'Sources/Harbor/Berth.swift',
-  patch: 'diff --git a/Sources/Harbor/Berth.swift b/Sources/Harbor/Berth.swift\n--- a/Sources/Harbor/Berth.swift\n+++ b/Sources/Harbor/Berth.swift\n@@ -1,3 +1,3 @@\n struct Berth {\n-  let slot = 1\n+  let slot = 2\n }\n',
+  patch:
+    'diff --git a/Sources/Harbor/Berth.swift b/Sources/Harbor/Berth.swift\n--- a/Sources/Harbor/Berth.swift\n+++ b/Sources/Harbor/Berth.swift\n@@ -1,3 +1,3 @@\n struct Berth {\n-  let slot = 1\n+  let slot = 2\n }\n',
   additions: 1,
   deletions: 1,
   status: 'modified',
@@ -114,7 +132,7 @@ function Host() {
   return (
     <AllFilesCodeView
       files={[file]}
-      diffStyle="unified"
+      diffStyle='unified'
       annotations={[]}
       selectedAnnotationId={null}
       scrollTargetAnnotation={null}
@@ -175,7 +193,9 @@ afterEach(async () => {
   options = {};
   poison.on = false;
   selections = [];
-  while (restores.length > 0) restores.pop()!();
+  while (restores.length > 0) {
+    restores.pop()!();
+  }
 });
 
 afterAll(() => {

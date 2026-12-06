@@ -2,7 +2,10 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { AnnotationToolbar } from './AnnotationToolbar';
-import { resetTouchSelectionToolbar, setTouchSelectionToolbar } from '../utils/touchToolbarPlacement';
+import {
+  resetTouchSelectionToolbar,
+  setTouchSelectionToolbar,
+} from '../utils/touchToolbarPlacement';
 
 /**
  * The toolbar's touch placement is a host opt-in (`touchSelectionToolbar`):
@@ -17,15 +20,18 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 let anchor: HTMLElement | null = null;
 let originalMatchMedia: typeof window.matchMedia | undefined;
-const restorers: Array<() => void> = [];
+const restorers: (() => void)[] = [];
 
 /** Replace a property for one test; afterEach puts the original back. */
 function stubProperty(target: object, key: string, descriptor: PropertyDescriptor) {
   const own = Object.getOwnPropertyDescriptor(target, key);
   Object.defineProperty(target, key, { configurable: true, ...descriptor });
   restorers.push(() => {
-    if (own) Object.defineProperty(target, key, own);
-    else delete (target as Record<string, unknown>)[key];
+    if (own) {
+      Object.defineProperty(target, key, own);
+    } else {
+      delete (target as Record<string, unknown>)[key];
+    }
   });
 }
 
@@ -34,9 +40,10 @@ function phoneScreen(width: number) {
   stubProperty(window, 'innerWidth', { value: 390 });
   stubProperty(window, 'innerHeight', { value: 844 });
   stubProperty(window, 'visualViewport', { value: null });
-  const measured = (size: number) => function (this: HTMLElement) {
-    return this.classList?.contains('annotation-toolbar') ? size : 0;
-  };
+  const measured = (size: number) =>
+    function (this: HTMLElement) {
+      return this.classList?.contains('annotation-toolbar') ? size : 0;
+    };
   stubProperty(HTMLElement.prototype, 'offsetWidth', { get: measured(width) });
   stubProperty(HTMLElement.prototype, 'offsetHeight', { get: measured(54) });
 }
@@ -55,17 +62,25 @@ function pointerMatchMedia(coarse: boolean) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   anchor?.remove();
   anchor = null;
   resetTouchSelectionToolbar();
-  while (restorers.length) restorers.pop()!();
-  if (originalMatchMedia) window.matchMedia = originalMatchMedia;
+  while (restorers.length) {
+    restorers.pop()!();
+  }
+  if (originalMatchMedia) {
+    window.matchMedia = originalMatchMedia;
+  }
   originalMatchMedia = undefined;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 async function mount(opts: {
@@ -79,13 +94,24 @@ async function mount(opts: {
 }) {
   originalMatchMedia ??= window.matchMedia;
   window.matchMedia = pointerMatchMedia(opts.coarse) as typeof window.matchMedia;
-  if (opts.optIn) setTouchSelectionToolbar(true);
+  if (opts.optIn) {
+    setTouchSelectionToolbar(true);
+  }
   anchor = document.createElement('span');
   anchor.textContent = 'selected words';
   const { left, top, width, height } = opts.rect;
-  anchor.getBoundingClientRect = () => ({
-    left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}),
-  }) as DOMRect;
+  anchor.getBoundingClientRect = () =>
+    ({
+      left,
+      top,
+      width,
+      height,
+      right: left + width,
+      bottom: top + height,
+      x: left,
+      y: top,
+      toJSON: () => ({}),
+    }) as DOMRect;
   document.body.appendChild(anchor);
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -94,7 +120,7 @@ async function mount(opts: {
     root?.render(
       <AnnotationToolbar
         element={anchor!}
-        positionMode="center-above"
+        positionMode='center-above'
         onAnnotate={() => {}}
         onClose={opts.onClose ?? (() => {})}
         onRequestComment={opts.onRequestComment ?? (() => {})}
@@ -105,13 +131,19 @@ async function mount(opts: {
     );
   });
   const toolbar = document.querySelector<HTMLElement>('.annotation-toolbar');
-  if (!toolbar) throw new Error('annotation toolbar did not render');
+  if (!toolbar) {
+    throw new Error('annotation toolbar did not render');
+  }
   return toolbar;
 }
 
 describe.if(hasDom)('AnnotationToolbar touch placement', () => {
   test('opted in on a touch screen: below the selection, inside the left edge, marked for thumb-sized buttons', async () => {
-    const toolbar = await mount({ optIn: true, coarse: true, rect: { left: 2, top: 300, width: 24, height: 22 } });
+    const toolbar = await mount({
+      optIn: true,
+      coarse: true,
+      rect: { left: 2, top: 300, width: 24, height: 22 },
+    });
     expect(toolbar.dataset.pnAnnotationToolbarTouch).toBe('below');
     expect(toolbar.dataset.pnAnnotationToolbarCentered).toBeUndefined();
     expect(toolbar.style.transform).toBe('');
@@ -134,14 +166,22 @@ describe.if(hasDom)('AnnotationToolbar touch placement', () => {
   test('placed from its measured size: a 300px toolbar at the right edge ends 8px from it', async () => {
     // Wider than the first estimate, so only the measure-and-re-place pass gets this right.
     phoneScreen(300);
-    const toolbar = await mount({ optIn: true, coarse: true, rect: { left: 350, top: 300, width: 30, height: 22 } });
+    const toolbar = await mount({
+      optIn: true,
+      coarse: true,
+      rect: { left: 350, top: 300, width: 30, height: 22 },
+    });
     expect(parseFloat(toolbar.style.left)).toBe(390 - 8 - 300);
     expect(parseFloat(toolbar.style.maxWidth)).toBe(390 - 16);
   });
 
   test('a selection scrolled out of sight hides the toolbar instead of pinning it to an edge', async () => {
     phoneScreen(276);
-    const toolbar = await mount({ optIn: true, coarse: true, rect: { left: 100, top: -300, width: 30, height: 22 } });
+    const toolbar = await mount({
+      optIn: true,
+      coarse: true,
+      rect: { left: 100, top: -300, width: 30, height: 22 },
+    });
     expect(toolbar.dataset.pnAnnotationToolbarTouch).toBe('hidden');
     expect(toolbar.style.visibility).toBe('hidden');
   });
@@ -153,7 +193,9 @@ describe.if(hasDom)('AnnotationToolbar touch placement', () => {
       optIn: true,
       coarse: true,
       closeOnScrollOut: true,
-      onClose: () => { closes += 1; },
+      onClose: () => {
+        closes += 1;
+      },
       // The first mark is above the screen; the selection runs down to 400.
       rect: { left: 40, top: -100, width: 200, height: 22 },
       touchAnchorRect: () => ({ left: 16, right: 370, top: -100, bottom: 400 }),
@@ -165,30 +207,44 @@ describe.if(hasDom)('AnnotationToolbar touch placement', () => {
 
   test('while hidden its keys act on nothing; shown, a typed letter starts a comment', async () => {
     phoneScreen(276);
-    const typed: Array<string | undefined> = [];
+    const typed: (string | undefined)[] = [];
     await mount({
       optIn: true,
       coarse: true,
-      onRequestComment: (c) => { typed.push(c); },
+      onRequestComment: (c) => {
+        typed.push(c);
+      },
       rect: { left: 100, top: -300, width: 30, height: 22 },
     });
-    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); });
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    });
     expect(typed).toEqual([]);
-    if (root) await act(async () => root?.unmount());
+    if (root) {
+      await act(async () => root?.unmount());
+    }
     root = null;
     document.body.replaceChildren();
     await mount({
       optIn: true,
       coarse: true,
-      onRequestComment: (c) => { typed.push(c); },
+      onRequestComment: (c) => {
+        typed.push(c);
+      },
       rect: { left: 100, top: 300, width: 30, height: 22 },
     });
-    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); });
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    });
     expect(typed).toEqual(['a']);
   });
 
   test('opted in with a mouse: the desktop toolbar, centered above', async () => {
-    const toolbar = await mount({ optIn: true, coarse: false, rect: { left: 200, top: 300, width: 40, height: 22 } });
+    const toolbar = await mount({
+      optIn: true,
+      coarse: false,
+      rect: { left: 200, top: 300, width: 40, height: 22 },
+    });
     expect(toolbar.dataset.pnAnnotationToolbarTouch).toBeUndefined();
     expect(toolbar.dataset.pnAnnotationToolbarCentered).toBe('true');
     expect(toolbar.style.top).toBe('252px');
@@ -198,7 +254,11 @@ describe.if(hasDom)('AnnotationToolbar touch placement', () => {
   });
 
   test('a host that did not opt in keeps the desktop toolbar on a touch screen', async () => {
-    const toolbar = await mount({ optIn: false, coarse: true, rect: { left: 200, top: 300, width: 40, height: 22 } });
+    const toolbar = await mount({
+      optIn: false,
+      coarse: true,
+      rect: { left: 200, top: 300, width: 40, height: 22 },
+    });
     expect(toolbar.dataset.pnAnnotationToolbarTouch).toBeUndefined();
     expect(toolbar.style.top).toBe('252px');
     expect(toolbar.style.transform).toBe('translateX(-50%)');

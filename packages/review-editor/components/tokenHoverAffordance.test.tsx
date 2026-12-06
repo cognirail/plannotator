@@ -26,12 +26,13 @@ interface CapturedOptions {
 
 let fileDiffOptions: CapturedOptions | null = null;
 let codeViewOptions: CapturedOptions | null = null;
-let codeViewItems: Array<{ id: string }> = [];
+let codeViewItems: { id: string }[] = [];
 
 // Spread-captured before the mock replaces the module record (see
 // DiffViewer.compactTouchSelection.test.tsx for why).
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -51,7 +52,7 @@ mock.module('@pierre/diffs/react', () => ({
     return null;
   },
   CodeView: React.forwardRef(function StandInCodeView(
-    props: { initialItems?: Array<{ id: string }>; options: CapturedOptions; className?: string },
+    props: { initialItems?: { id: string }[]; options: CapturedOptions; className?: string },
     ref: React.ForwardedRef<unknown>,
   ) {
     codeViewOptions = props.options;
@@ -113,7 +114,9 @@ const PATCH = [
   '',
 ].join('\n');
 
-const FILES: DiffFile[] = [{ path: 'run.ts', patch: PATCH, additions: 2, deletions: 0, status: 'modified' }];
+const FILES: DiffFile[] = [
+  { path: 'run.ts', patch: PATCH, additions: 2, deletions: 0, status: 'modified' },
+];
 
 /** The review app's rule: a card can open only for a symbol. */
 const host = (props: DiffTokenEventBaseProps, filePath: string): boolean =>
@@ -140,7 +143,8 @@ function tokenProps(tokenElement: HTMLElement): DiffTokenEventBaseProps {
     tokenText: tokenElement.textContent ?? '',
     lineNumber: 3,
     lineCharStart: Number(tokenElement.getAttribute('data-char')),
-    lineCharEnd: Number(tokenElement.getAttribute('data-char')) + (tokenElement.textContent ?? '').length,
+    lineCharEnd:
+      Number(tokenElement.getAttribute('data-char')) + (tokenElement.textContent ?? '').length,
     side: 'additions',
   } as DiffTokenEventBaseProps;
 }
@@ -167,7 +171,9 @@ describe.if(hasDom)('the hover affordance marks only tokens a card can open for'
   }
 
   afterEach(async () => {
-    if (root) await act(async () => root!.unmount());
+    if (root) {
+      await act(async () => root!.unmount());
+    }
     root = null;
     mountPoint?.remove();
     mountPoint = null;
@@ -186,7 +192,9 @@ describe.if(hasDom)('the hover affordance marks only tokens a card can open for'
     const [comment] = line(['  /** Traces each step. */']);
     const [, field, , symbol, semicolon] = line(['  ', 'tracing', '?: ', 'StepTracing', ';']);
 
-    for (const element of [comment, field, symbol, semicolon]) enter(element);
+    for (const element of [comment, field, symbol, semicolon]) {
+      enter(element);
+    }
 
     expect(comment.classList.contains('pn-token-hover')).toBe(false);
     expect(semicolon.classList.contains('pn-token-hover')).toBe(false);
@@ -198,8 +206,8 @@ describe.if(hasDom)('the hover affordance marks only tokens a card can open for'
     await render(
       <DiffViewer
         patch={PATCH}
-        filePath="run.ts"
-        diffStyle="unified"
+        filePath='run.ts'
+        diffStyle='unified'
         annotations={[]}
         selectedAnnotationId={null}
         scrollTargetAnnotation={null}
@@ -215,7 +223,9 @@ describe.if(hasDom)('the hover affordance marks only tokens a card can open for'
       />,
     );
     const enter = fileDiffOptions?.onTokenEnter;
-    if (!enter) throw new Error('DiffViewer wired no token enter');
+    if (!enter) {
+      throw new Error('DiffViewer wired no token enter');
+    }
     expectOnlySymbolsMarked((element) => enter(tokenProps(element), pointer()));
   });
 
@@ -223,7 +233,7 @@ describe.if(hasDom)('the hover affordance marks only tokens a card can open for'
     await render(
       <AllFilesCodeView
         files={FILES}
-        diffStyle="unified"
+        diffStyle='unified'
         annotations={[]}
         selectedAnnotationId={null}
         scrollTargetAnnotation={null}
@@ -239,8 +249,12 @@ describe.if(hasDom)('the hover affordance marks only tokens a card can open for'
       />,
     );
     const enter = codeViewOptions?.onTokenEnter;
-    const item = codeViewItems.find((candidate) => (candidate as { type?: string }).type === 'diff');
-    if (!enter || !item) throw new Error('AllFilesCodeView wired no token enter or diff item');
+    const item = codeViewItems.find(
+      (candidate) => (candidate as { type?: string }).type === 'diff',
+    );
+    if (!enter || !item) {
+      throw new Error('AllFilesCodeView wired no token enter or diff item');
+    }
     expectOnlySymbolsMarked((element) => enter(tokenProps(element), pointer(), { item }));
   });
 });

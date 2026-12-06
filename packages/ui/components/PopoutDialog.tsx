@@ -20,12 +20,18 @@ export const ANNOTATION_SELECTORS = [
  * `body:has([data-diagram-popout])` matches.
  */
 const markPopoutOpen = (el: HTMLElement | null) => {
-  if (!el) return undefined;
+  if (!el) {
+    return undefined;
+  }
   const body = el.ownerDocument.body;
   const releases = [holdPageMark(body, 'data-pn-popout')];
-  if (el.hasAttribute('data-diagram-popout')) releases.push(holdPageMark(body, 'data-pn-diagram-popout'));
+  if (el.hasAttribute('data-diagram-popout')) {
+    releases.push(holdPageMark(body, 'data-pn-diagram-popout'));
+  }
   return () => {
-    for (const release of releases) release();
+    for (const release of releases) {
+      release();
+    }
   };
 };
 
@@ -61,7 +67,9 @@ export const PopoutDialog: React.FC<PopoutDialogProps> = ({
   const handleBackdropClick = useCallback(
     (e: React.MouseEvent) => {
       const target = e.target as Element;
-      if (ANNOTATION_SELECTORS.some((sel) => target.closest(sel))) return;
+      if (ANNOTATION_SELECTORS.some((sel) => target.closest(sel))) {
+        return;
+      }
       onClose();
     },
     [onClose],
@@ -69,7 +77,9 @@ export const PopoutDialog: React.FC<PopoutDialogProps> = ({
 
   const handleOpenChange = useCallback(
     (next: boolean, eventDetails: Dialog.Root.ChangeEventDetails) => {
-      if (next) return;
+      if (next) {
+        return;
+      }
       // Interactions with annotation UI (toolbars/popovers portal outside the
       // dialog) must not dismiss the popout — the Radix version guarded this
       // via onInteractOutside preventDefault; Base UI expresses it as
@@ -85,7 +95,10 @@ export const PopoutDialog: React.FC<PopoutDialogProps> = ({
         ];
         if (
           candidates.some(
-            (el) => el instanceof Element && (ANNOTATION_SELECTORS.some((sel) => el.closest(sel)) || (relatedSurface && el.closest(relatedSurface))),
+            (el) =>
+              el instanceof Element &&
+              (ANNOTATION_SELECTORS.some((sel) => el.closest(sel)) ||
+                (relatedSurface && el.closest(relatedSurface))),
           )
         ) {
           eventDetails.cancel();
@@ -104,29 +117,32 @@ export const PopoutDialog: React.FC<PopoutDialogProps> = ({
             div for the dark scrim + blur while keeping annotation toolbars
             (which portal outside the dialog) interactive. */}
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]"
+          className='fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]'
           onClick={handleBackdropClick}
-          aria-hidden="true"
+          aria-hidden='true'
         />
         <Dialog.Popup
           className={`fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 bg-background border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden ${className ?? 'w-[calc(100vw-4rem)] max-w-[min(calc(100vw-4rem),1500px)] max-h-[calc(100vh-4rem)]'}`}
-          data-popout="true"
+          data-popout='true'
           ref={getPageMarks() ? markPopoutOpen : undefined}
           initialFocus={false}
           {...(returnFocus ? { finalFocus: () => returnFocus() } : {})}
-          {...dataAttributes}
-        >
-          <Dialog.Title className="sr-only">{title}</Dialog.Title>
+          {...dataAttributes}>
+          <Dialog.Title className='sr-only'>{title}</Dialog.Title>
           <Dialog.Close
             render={
               <button
-                className="absolute top-3 right-3 z-20 p-1.5 rounded-md text-muted-foreground/70 hover:bg-muted hover:text-foreground transition-colors"
-                aria-label="Close"
+                className='absolute top-3 right-3 z-20 p-1.5 rounded-md text-muted-foreground/70 hover:bg-muted hover:text-foreground transition-colors'
+                aria-label='Close'
               />
-            }
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            }>
+            <svg
+              className='w-4 h-4'
+              fill='none'
+              viewBox='0 0 24 24'
+              stroke='currentColor'
+              strokeWidth={2}>
+              <path strokeLinecap='round' strokeLinejoin='round' d='M6 18L18 6M6 6l12 12' />
             </svg>
           </Dialog.Close>
 

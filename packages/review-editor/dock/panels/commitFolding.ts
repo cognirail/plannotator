@@ -17,23 +17,32 @@ export interface CommitFolding {
 
 /** The folding for the commit on screen: the same object while it is the same commit. */
 export function commitFoldingFor(prev: CommitFolding | null, sha: string | null): CommitFolding {
-  if (prev && prev.sha === sha) return prev;
+  if (prev && prev.sha === sha) {
+    return prev;
+  }
   const keptExpanded = prev?.keptExpanded ?? false;
   return { sha, collapsed: sha !== null && !keptExpanded, keptExpanded };
 }
 
 /** A Collapse all / Expand all press: remembered only on a commit diff; the seed on screen stays. */
 export function commitFoldingPressed(prev: CommitFolding, collapsed: boolean): CommitFolding {
-  if (prev.sha === null) return prev;
+  if (prev.sha === null) {
+    return prev;
+  }
   return { ...prev, keptExpanded: !collapsed };
 }
 
 /** `commitFoldingFor` kept across renders, for the all-files panel. */
-export function useCommitFolding(sha: string | null): { defaultCollapsed: boolean; onCollapseAllPressed: (collapsed: boolean) => void } {
+export function useCommitFolding(sha: string | null): {
+  defaultCollapsed: boolean;
+  onCollapseAllPressed: (collapsed: boolean) => void;
+} {
   const folding = useRef<CommitFolding | null>(null);
   folding.current = commitFoldingFor(folding.current, sha);
   const onCollapseAllPressed = useCallback((collapsed: boolean) => {
-    if (folding.current) folding.current = commitFoldingPressed(folding.current, collapsed);
+    if (folding.current) {
+      folding.current = commitFoldingPressed(folding.current, collapsed);
+    }
   }, []);
   return { defaultCollapsed: folding.current.collapsed, onCollapseAllPressed };
 }

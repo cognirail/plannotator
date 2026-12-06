@@ -27,7 +27,9 @@ describe('iframe isolation', () => {
   // on embedded documents must agree, since an embed gets their intersection.
   test('the srcdoc sandbox and the embedded-document CSP allow modals and never same-origin', () => {
     // ui does not depend on shared, so read the CSP constant from source.
-    const csp = read(join(REPO, 'packages/shared/html-assets.ts')).match(/export const HTML_ASSET_DOCUMENT_CSP = (["'])([^"']*)\1;/);
+    const csp = read(join(REPO, 'packages/shared/html-assets.ts')).match(
+      /export const HTML_ASSET_DOCUMENT_CSP = (["'])([^"']*)\1;/,
+    );
     const HTML_ASSET_DOCUMENT_CSP = csp?.[2] ?? '';
     expect(HTML_VIEWER_SANDBOX.split(' ').sort()).toEqual(['allow-modals', 'allow-scripts']);
     expect(HTML_ASSET_DOCUMENT_CSP).toBe('sandbox allow-scripts allow-modals');
@@ -63,7 +65,9 @@ describe('iframe isolation', () => {
   test('nothing under components/html-viewer imports the engine', () => {
     const dir = join(UI, 'components/html-viewer');
     for (const name of readdirSync(dir)) {
-      if (!/\.(ts|tsx)$/.test(name)) continue;
+      if (!/\.(ts|tsx)$/.test(name)) {
+        continue;
+      }
       const source = read(join(dir, name));
       expect(source).not.toMatch(/from ['"][^'"]*webmcp/);
     }
@@ -72,7 +76,9 @@ describe('iframe isolation', () => {
   test('document.modelContext is spelled in exactly one engine file', () => {
     const dir = join(UI, 'webmcp');
     const offenders = readdirSync(dir).filter((name) => {
-      if (!/\.tsx?$/.test(name) || /\.test\.tsx?$/.test(name)) return false;
+      if (!/\.tsx?$/.test(name) || /\.test\.tsx?$/.test(name)) {
+        return false;
+      }
       return read(join(dir, name)).includes("'modelContext'");
     });
     expect(offenders).toEqual(['modelContext.ts']);

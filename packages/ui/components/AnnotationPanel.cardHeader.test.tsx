@@ -24,15 +24,26 @@ const ann = (over: Partial<Annotation> & { id: string }): Annotation => ({
   endOffset: 5,
   type: AnnotationType.COMMENT,
   originalText: 'hello world',
-  createdA: 1700000000000,
+  createdA: 1_700_000_000_000,
   author: 'brave-yam-tater',
   ...over,
 });
 
 const CARDS: Annotation[] = [
   ann({ id: 'a1', text: 'a comment' }),
-  ann({ id: 'a2', type: AnnotationType.DELETION, originalText: 'strike me', createdA: 1700000001000 }),
-  ann({ id: 'a3', type: AnnotationType.GLOBAL_COMMENT, text: 'a global note', originalText: '', createdA: 1700000002000 }),
+  ann({
+    id: 'a2',
+    type: AnnotationType.DELETION,
+    originalText: 'strike me',
+    createdA: 1_700_000_001_000,
+  }),
+  ann({
+    id: 'a3',
+    type: AnnotationType.GLOBAL_COMMENT,
+    text: 'a global note',
+    originalText: '',
+    createdA: 1_700_000_002_000,
+  }),
 ];
 
 let root: Root | null = null;
@@ -49,11 +60,15 @@ async function mount(ui: React.ReactElement) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 const baseProps = {
@@ -66,7 +81,7 @@ const baseProps = {
 };
 
 const stamp = (a: Annotation) => (
-  <button type="button" data-test-stamp={a.id}>
+  <button type='button' data-test-stamp={a.id}>
     Resolved
   </button>
 );
@@ -89,7 +104,9 @@ describe.if(hasDom)('AnnotationPanel renderCardHeader', () => {
     for (const card of cards) {
       const slot = card.querySelector<HTMLElement>('[data-annotation-card-header]');
       expect(slot).not.toBeNull();
-      expect(slot!.querySelector(`[data-test-stamp="${card.getAttribute('data-annotation-id')}"]`)).not.toBeNull();
+      expect(
+        slot!.querySelector(`[data-test-stamp="${card.getAttribute('data-annotation-id')}"]`),
+      ).not.toBeNull();
       // The header row is the card's FIRST element child (type word, chips,
       // author · time). A slot rendered anywhere else would still be "in the
       // card" while looking nothing like a stamp.
@@ -105,14 +122,22 @@ describe.if(hasDom)('AnnotationPanel renderCardHeader', () => {
   test('a click inside the slot does not select the card', async () => {
     const selected: string[] = [];
     await mount(
-      <AnnotationPanel {...baseProps} onSelect={(id) => selected.push(id)} renderCardHeader={stamp} />,
+      <AnnotationPanel
+        {...baseProps}
+        onSelect={(id) => selected.push(id)}
+        renderCardHeader={stamp}
+      />,
     );
     const button = document.querySelector<HTMLButtonElement>('[data-test-stamp="a1"]')!;
-    await act(async () => { button.click(); });
+    await act(async () => {
+      button.click();
+    });
     expect(selected).toEqual([]);
     // The card itself still selects, so the stopPropagation is scoped.
     const card = document.querySelector<HTMLElement>('[data-annotation-id="a1"]')!;
-    await act(async () => { card.click(); });
+    await act(async () => {
+      card.click();
+    });
     expect(selected).toEqual(['a1']);
   });
 
@@ -129,7 +154,7 @@ describe.if(hasDom)('AnnotationPanel renderCardHeader', () => {
       <AnnotationPanel
         {...baseProps}
         onSelect={() => {}}
-        annotationScope="all"
+        annotationScope='all'
         onAnnotationScopeChange={() => {}}
         documentGroups={[
           { path: '', label: 'notes.md', isCurrent: true, annotations: [CARDS[0]] },

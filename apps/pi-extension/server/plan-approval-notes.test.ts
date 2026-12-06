@@ -10,25 +10,31 @@
  * them (the Claude Code mod, OpenCode, Pi) never gets the row. Absent must
  * read as false so an unknown host is never offered a row that loses text.
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { startPlanReviewServer } from "./serverPlan.ts";
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startPlanReviewServer } from './serverPlan.ts';
 
-const MINIMAL_HTML = "<html><body>Plannotator</body></html>";
-const ENV_KEYS = ["PLANNOTATOR_DATA_DIR", "PLANNOTATOR_AI", "PLANNOTATOR_PORT", "PLANNOTATOR_REMOTE", "PLANNOTATOR_FEEDBACK_HISTORY"] as const;
+const MINIMAL_HTML = '<html><body>Plannotator</body></html>';
+const ENV_KEYS = [
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_AI',
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_REMOTE',
+  'PLANNOTATOR_FEEDBACK_HISTORY',
+] as const;
 const saved: Record<string, string | undefined> = {};
 const tempDirs: string[] = [];
 
 beforeEach(() => {
   for (const key of ENV_KEYS) saved[key] = process.env[key];
-  const dir = mkdtempSync(join(tmpdir(), "plannotator-pi-plan-notes-"));
+  const dir = mkdtempSync(join(tmpdir(), 'plannotator-pi-plan-notes-'));
   tempDirs.push(dir);
   process.env.PLANNOTATOR_DATA_DIR = dir;
-  process.env.PLANNOTATOR_AI = "disabled";
-  process.env.PLANNOTATOR_REMOTE = "0";
-  process.env.PLANNOTATOR_FEEDBACK_HISTORY = "0";
+  process.env.PLANNOTATOR_AI = 'disabled';
+  process.env.PLANNOTATOR_REMOTE = '0';
+  process.env.PLANNOTATOR_FEEDBACK_HISTORY = '0';
   delete process.env.PLANNOTATOR_PORT;
 });
 
@@ -46,39 +52,49 @@ function newPlan(): string {
 }
 
 async function advert(options: { approvalNotesSupported?: boolean }) {
-  const server = await startPlanReviewServer({ plan: newPlan(), htmlContent: MINIMAL_HTML, origin: "pi", ...options });
+  const server = await startPlanReviewServer({
+    plan: newPlan(),
+    htmlContent: MINIMAL_HTML,
+    origin: 'pi',
+    ...options,
+  });
   try {
-    const body = (await (await fetch(`${server.url}/api/plan`)).json()) as { approvalNotesSupported?: unknown };
+    const body = (await (await fetch(`${server.url}/api/plan`)).json()) as {
+      approvalNotesSupported?: unknown;
+    };
     return body.approvalNotesSupported;
   } finally {
     await server.stop();
   }
 }
 
-describe("plan /api/plan approvalNotesSupported", () => {
-  test("absent option advertises false", async () => {
+describe('plan /api/plan approvalNotesSupported', () => {
+  test('absent option advertises false', async () => {
     expect(await advert({})).toBe(false);
   });
 
-  test("a host that delivers notes on approval advertises true", async () => {
+  test('a host that delivers notes on approval advertises true', async () => {
     expect(await advert({ approvalNotesSupported: true })).toBe(true);
   });
 
   test("the approval's feedback and the bare approval reach the decision unchanged", async () => {
-    for (const body of [{ feedback: "# Plan Feedback\n\nKeep it small.\n" }, {}]) {
+    for (const body of [{ feedback: '# Plan Feedback\n\nKeep it small.\n' }, {}]) {
       const server = await startPlanReviewServer({
-        plan: newPlan(), htmlContent: MINIMAL_HTML, origin: "pi", approvalNotesSupported: true,
+        plan: newPlan(),
+        htmlContent: MINIMAL_HTML,
+        origin: 'pi',
+        approvalNotesSupported: true,
       });
       try {
         const response = await fetch(`${server.url}/api/approve`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ planSave: { enabled: false }, ...body }),
         });
         expect(response.status).toBe(200);
         const decision = await server.waitForDecision();
         expect(decision.approved).toBe(true);
-        expect(decision.feedback).toBe("feedback" in body ? body.feedback : undefined);
+        expect(decision.feedback).toBe('feedback' in body ? body.feedback : undefined);
       } finally {
         await server.stop();
       }

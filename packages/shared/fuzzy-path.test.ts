@@ -23,7 +23,9 @@ describe('fuzzySearchPaths', () => {
     expect(results[0].path).toBe('packages/ui/utils/diffFileTree.ts');
     // The name the query covers most wins over a longer name holding it.
     const order = results.map((r) => r.path);
-    expect(order.indexOf('packages/ui/components/DiffFileTree.tsx')).toBeLessThan(order.indexOf('packages/ui/hooks/useDiffFileTreeExpansion.ts'));
+    expect(order.indexOf('packages/ui/components/DiffFileTree.tsx')).toBeLessThan(
+      order.indexOf('packages/ui/hooks/useDiffFileTreeExpansion.ts'),
+    );
     expect(results.map((r) => r.path)).not.toContain('docs/tree/diff/README.md');
     expect(scoreFuzzyPath('a/b.ts', prepareFuzzyQuery('ba'))).toBeNull();
   });
@@ -36,10 +38,14 @@ describe('fuzzySearchPaths', () => {
   test('a preferred path (a changed file) wins a tie and nothing more', () => {
     const tie = ['a/x/index.ts', 'b/x/index.ts'];
     expect(fuzzySearchPaths(tie, 'index')[0].path).toBe('a/x/index.ts');
-    expect(fuzzySearchPaths(tie, 'index', { preferred: new Set(['b/x/index.ts']) })[0].path).toBe('b/x/index.ts');
+    expect(fuzzySearchPaths(tie, 'index', { preferred: new Set(['b/x/index.ts']) })[0].path).toBe(
+      'b/x/index.ts',
+    );
     // A clearly better match still beats a preferred one.
     const gap = ['src/review.ts', 'src/r/e/v/i/e/w.ts'];
-    expect(fuzzySearchPaths(gap, 'review', { preferred: new Set(['src/r/e/v/i/e/w.ts']) })[0].path).toBe('src/review.ts');
+    expect(
+      fuzzySearchPaths(gap, 'review', { preferred: new Set(['src/r/e/v/i/e/w.ts']) })[0].path,
+    ).toBe('src/review.ts');
   });
 
   test('an empty query answers nothing; the limit holds', () => {
@@ -49,7 +55,8 @@ describe('fuzzySearchPaths', () => {
 
   test('200,000 paths scan fast enough to run on each keystroke', () => {
     const big: string[] = [];
-    for (let i = 0; i < 200_000; i += 1) big.push(`packages/module${i % 400}/src/feature${i}/component${i % 37}.tsx`);
+    for (let i = 0; i < 200_000; i += 1)
+      big.push(`packages/module${i % 400}/src/feature${i}/component${i % 37}.tsx`);
     const lower = big.map((p) => p.toLowerCase());
     const started = performance.now();
     const results = fuzzySearchPaths(big, 'feat123comp', { lowerPaths: lower });

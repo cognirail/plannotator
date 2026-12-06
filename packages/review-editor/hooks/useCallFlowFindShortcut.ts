@@ -24,16 +24,24 @@ export function useCallFlowFindShortcut({
   readonly openSearch: () => void;
 }): void {
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     const onFind = (event: KeyboardEvent) => {
       if (
-        !(event.metaKey || event.ctrlKey)
-        || event.shiftKey
-        || event.altKey
-        || event.key.toLocaleLowerCase() !== 'f'
-      ) return;
-      if (document.visibilityState === 'hidden') return;
-      if (surface === 'dock' && document.querySelector('[data-call-flow-lens="true"]')) return;
+        !(event.metaKey || event.ctrlKey) ||
+        event.shiftKey ||
+        event.altKey ||
+        event.key.toLocaleLowerCase() !== 'f'
+      ) {
+        return;
+      }
+      if (document.visibilityState === 'hidden') {
+        return;
+      }
+      if (surface === 'dock' && document.querySelector('[data-call-flow-lens="true"]')) {
+        return;
+      }
 
       event.preventDefault();
       event.stopImmediatePropagation();

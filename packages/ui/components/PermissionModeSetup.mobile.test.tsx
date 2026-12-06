@@ -14,11 +14,15 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe.if(hasDom)('PermissionModeSetup shell', () => {
@@ -31,7 +35,9 @@ describe.if(hasDom)('PermissionModeSetup shell', () => {
     });
 
     const card = document.querySelector<HTMLElement>('.bg-card.max-w-lg');
-    if (!card) throw new Error('permission mode card did not render');
+    if (!card) {
+      throw new Error('permission mode card did not render');
+    }
     expect(card.style.maxHeight).toContain('--pn-viewport-height');
     expect(card.className).toContain('flex-col');
 
@@ -42,8 +48,9 @@ describe.if(hasDom)('PermissionModeSetup shell', () => {
 
     // The confirm control stays inside the card, below the scrolling region,
     // so it can never be pushed past the viewport edge.
-    const confirm = Array.from(card.querySelectorAll('button'))
-      .find((button) => button.textContent?.trim() === 'Continue');
+    const confirm = Array.from(card.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Continue',
+    );
     expect(confirm).not.toBeUndefined();
   });
 });

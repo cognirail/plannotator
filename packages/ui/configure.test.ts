@@ -41,7 +41,8 @@ const realResetFileTreeBackend = useFileBrowser.resetFileTreeBackend;
 const realSetDraftTransport = useAnnotationDraft.setDraftTransport;
 const realResetDraftTransport = useAnnotationDraft.resetDraftTransport;
 const realSetExternalAnnotationTransport = useExternalAnnotations.setExternalAnnotationTransport;
-const realResetExternalAnnotationTransport = useExternalAnnotations.resetExternalAnnotationTransport;
+const realResetExternalAnnotationTransport =
+  useExternalAnnotations.resetExternalAnnotationTransport;
 const realSetAITransport = useAIChat.setAITransport;
 const realResetAITransport = useAIChat.resetAITransport;
 const realSetWebMcpPolicy = webmcpPolicy.setWebMcpPolicy;
@@ -56,7 +57,9 @@ const setUploadTransport = mock((_: UploadTransport) => {});
 const setIdentityProvider = mock((_: IdentityProvider) => {});
 const setFileTreeBackend = mock((_: FileTreeBackend) => {});
 const setDraftTransport = mock((_: DraftTransport) => {});
-const setExternalAnnotationTransport = mock((_: ExternalAnnotationTransport<{ id: string; source?: string }>) => {});
+const setExternalAnnotationTransport = mock(
+  (_: ExternalAnnotationTransport<{ id: string; source?: string }>) => {},
+);
 const setAITransport = mock((_: AITransport) => {});
 const setWebMcpPolicy = mock((_: webmcpPolicy.WebMcpPolicy) => {});
 
@@ -68,9 +71,16 @@ const loadFromBackend = spyOn(configStore, 'loadFromBackend').mockImplementation
 // Shape-correct fakes (only need to satisfy the front door's optional fields).
 const imageSrcResolver: ImageSrcResolver = (path) => path;
 const docPreviewFetcher: DocPreviewFetcher = async () => null;
-const storageBackend: StorageBackend = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+const storageBackend: StorageBackend = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
 const uploadTransport: UploadTransport = { upload: async () => ({ path: '/tmp/x.png' }) };
-const identityProvider: IdentityProvider = { getIdentity: () => 'tater', isCurrentUser: () => false };
+const identityProvider: IdentityProvider = {
+  getIdentity: () => 'tater',
+  isCurrentUser: () => false,
+};
 const fileTreeBackend: FileTreeBackend = {
   loadTree: async () => new Response('{}'),
   loadVaultTree: async () => new Response('{}'),
@@ -261,9 +271,18 @@ describe('configurePlannotatorUI routing', () => {
     const { configurePlannotatorUI } = await import('./configure');
 
     [
-      setImageSrcResolver, setDocPreviewFetcher, setStorageBackend, setUploadTransport,
-      setIdentityProvider, setFileTreeBackend, setDraftTransport, setExternalAnnotationTransport,
-      setAITransport, setServerSync, loadFromBackend, setWebMcpPolicy,
+      setImageSrcResolver,
+      setDocPreviewFetcher,
+      setStorageBackend,
+      setUploadTransport,
+      setIdentityProvider,
+      setFileTreeBackend,
+      setDraftTransport,
+      setExternalAnnotationTransport,
+      setAITransport,
+      setServerSync,
+      loadFromBackend,
+      setWebMcpPolicy,
     ].forEach((m) => m.mockClear());
 
     configurePlannotatorUI({ storageBackend });

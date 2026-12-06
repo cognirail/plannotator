@@ -53,7 +53,7 @@ async function mount(ui: React.ReactElement): Promise<void> {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => root?.render(ui));
-  await act(async () => new Promise(resolve => setTimeout(resolve, 0)));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 function dialog(): HTMLElement | null {
@@ -66,18 +66,24 @@ function collapseButton(): HTMLButtonElement | null {
 
 async function pressEscapeInComposer(): Promise<void> {
   const textarea = document.querySelector<HTMLTextAreaElement>('textarea');
-  if (!textarea) throw new Error('composer textarea did not render');
+  if (!textarea) {
+    throw new Error('composer textarea did not render');
+  }
   await act(async () => {
-    textarea.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'Escape',
-      bubbles: true,
-      cancelable: true,
-    }));
+    textarea.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   originalMatchMedia = window.matchMedia;
   originalWidth = window.innerWidth;
   originalHeight = window.innerHeight;
@@ -86,13 +92,17 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   if (hasDom) {
     document.body.replaceChildren();
-    if (originalMatchMedia) window.matchMedia = originalMatchMedia;
+    if (originalMatchMedia) {
+      window.matchMedia = originalMatchMedia;
+    }
     setViewport(originalWidth, originalHeight);
   }
 });
@@ -102,7 +112,7 @@ describe.if(hasDom)('CommentPopover forced expansion', () => {
     await mount(
       <CommentPopover
         anchorRect={CRAMPED_ANCHOR as DOMRect}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
         onSubmit={() => {}}
         onClose={() => {}}
@@ -118,10 +128,12 @@ describe.if(hasDom)('CommentPopover forced expansion', () => {
     await mount(
       <CommentPopover
         anchorRect={CRAMPED_ANCHOR as DOMRect}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
         onSubmit={() => {}}
-        onClose={() => { closes += 1; }}
+        onClose={() => {
+          closes += 1;
+        }}
       />,
     );
     expect(dialog()).not.toBeNull();
@@ -135,17 +147,21 @@ describe.if(hasDom)('CommentPopover forced expansion', () => {
     await mount(
       <CommentPopover
         anchorRect={ROOMY_ANCHOR as DOMRect}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
         onSubmit={() => {}}
-        onClose={() => { closes += 1; }}
+        onClose={() => {
+          closes += 1;
+        }}
       />,
     );
     // Roomy anchor: opens as a popover.
     expect(dialog()).toBeNull();
 
     const expand = document.querySelector<HTMLButtonElement>('button[title="Expand"]');
-    if (!expand) throw new Error('popover did not render its Expand control');
+    if (!expand) {
+      throw new Error('popover did not render its Expand control');
+    }
     await act(async () => expand.click());
     expect(dialog()).not.toBeNull();
     expect(collapseButton()).not.toBeNull();

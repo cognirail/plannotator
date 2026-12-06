@@ -66,7 +66,9 @@ function fitFillForInk(fill: RgbColor, ink: RgbColor): RgbColor {
   const step = isDarkBackground(ink) ? 0.02 : -0.02;
   for (let i = 0; i < 48 && contrastRatio(ink, current) < PELE_TEXT_MIN; i++) {
     const L = rgbToOklch(current).L + step;
-    if (L < 0.02 || L > 0.995) break;
+    if (L < 0.02 || L > 0.995) {
+      break;
+    }
     current = quantize(withOklchLightness(current, L));
   }
   return current;
@@ -82,7 +84,9 @@ export function buildPeleThemeVariables(
   mode: MermaidThemeMode,
 ): PeleThemeVariables | null {
   const spec = buildMermaidThemeVariables(tokens, mode);
-  if (spec === null || tokens === undefined) return null;
+  if (spec === null || tokens === undefined) {
+    return null;
+  }
   const v = spec.themeVariables as Record<string, string>;
   const color = (name: string): RgbColor => parseCssColor(v[name]) as RgbColor;
   const canvas = color('background');
@@ -95,7 +99,9 @@ export function buildPeleThemeVariables(
     (current, fill) => ensureContrast(current, fill, PELE_TEXT_MIN, inks),
     quantize(parseOpaqueColor(tokens['muted-foreground'], page) ?? fg),
   );
-  const series = Array.from({ length: PELE_SERIES_COUNT }, (_, i) => toHex(fitFillForInk(color(`cScale${i}`), canvas)));
+  const series = Array.from({ length: PELE_SERIES_COUNT }, (_, i) =>
+    toHex(fitFillForInk(color(`cScale${i}`), canvas)),
+  );
   const font = spec.themeVariables.fontFamily;
   return {
     '--pele-bg': toHex(canvas),
@@ -113,14 +119,24 @@ export function buildPeleThemeVariables(
 }
 
 /** Pele's variables for the live page (the document's theme tokens). */
-export function readPeleThemeVariables(mode: MermaidThemeMode, root?: Element | null): PeleThemeVariables | null {
+export function readPeleThemeVariables(
+  mode: MermaidThemeMode,
+  root?: Element | null,
+): PeleThemeVariables | null {
   return buildPeleThemeVariables(readThemeTokens(root), mode);
 }
 
 /** Set the variables on the element that wraps a Pele drawing (its svg root). */
-export function applyPeleThemeVariables(el: SVGElement | HTMLElement, vars: PeleThemeVariables | null): void {
-  if (vars === null) return;
-  for (const [name, value] of Object.entries(vars)) el.style.setProperty(name, value);
+export function applyPeleThemeVariables(
+  el: SVGElement | HTMLElement,
+  vars: PeleThemeVariables | null,
+): void {
+  if (vars === null) {
+    return;
+  }
+  for (const [name, value] of Object.entries(vars)) {
+    el.style.setProperty(name, value);
+  }
 }
 
 /** A shadow value as `buildMermaidShadow` writes it: numbers and one colour, nothing else. */
@@ -141,10 +157,18 @@ export function peleShadowCss(
   tokens: MermaidThemeTokens | undefined = readThemeTokens(),
 ): string | null {
   const id = svg.getAttribute('id') ?? '';
-  if (!/^[\w-]+$/u.test(id) || /\bpele-(?:mindmap|gantt)\b/u.test(svg.getAttribute('class') ?? '')) return null;
+  if (
+    !/^[\w-]+$/u.test(id) ||
+    /\bpele-(?:mindmap|gantt)\b/u.test(svg.getAttribute('class') ?? '')
+  ) {
+    return null;
+  }
   const amount = clampShadowAmount(shadowAmount);
   const spec = buildMermaidThemeVariables(tokens, mode, { shadowAmount: amount });
-  const shadow = spec === null ? buildMermaidShadow(undefined, amount) : spec.themeVariables.dropShadow;
-  if (typeof shadow !== 'string' || !SHADOW_VALUE.test(shadow)) return null;
+  const shadow =
+    spec === null ? buildMermaidShadow(undefined, amount) : spec.themeVariables.dropShadow;
+  if (typeof shadow !== 'string' || !SHADOW_VALUE.test(shadow)) {
+    return null;
+  }
   return `#${id} g.pele-node > :first-child, #${id} g.pele-cluster > rect:first-child, #${id} g.pele-note > :first-child { filter: ${shadow}; }`;
 }

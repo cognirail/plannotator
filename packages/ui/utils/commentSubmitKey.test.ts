@@ -33,8 +33,12 @@ describe('isCommentSubmitKey', () => {
     for (const enterSaves of [false, true]) {
       expect(isCommentSubmitKey(enter({ isComposing: true }), enterSaves)).toBe(false);
       expect(isCommentSubmitKey(enter({ keyCode: 229 }), enterSaves)).toBe(false);
-      expect(isCommentSubmitKey(enter({ nativeEvent: { isComposing: true } }), enterSaves)).toBe(false);
-      expect(isCommentSubmitKey(enter({ nativeEvent: { keyCode: 229 }, ctrlKey: true }), enterSaves)).toBe(false);
+      expect(isCommentSubmitKey(enter({ nativeEvent: { isComposing: true } }), enterSaves)).toBe(
+        false,
+      );
+      expect(
+        isCommentSubmitKey(enter({ nativeEvent: { keyCode: 229 }, ctrlKey: true }), enterSaves),
+      ).toBe(false);
     }
     expect(isImeCompositionKey(enter({ keyCode: 13 }))).toBe(false);
   });

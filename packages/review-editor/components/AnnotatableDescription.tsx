@@ -60,9 +60,11 @@ export const AnnotatableDescription = React.memo(function AnnotatableDescription
   // change so highlights re-bind after the description content updates.
   const prevIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    const ids = new Set(descriptionAnnotations.map(a => a.id));
+    const ids = new Set(descriptionAnnotations.map((a) => a.id));
     for (const id of prevIdsRef.current) {
-      if (!ids.has(id)) hook.removeHighlight(id);
+      if (!ids.has(id)) {
+        hook.removeHighlight(id);
+      }
     }
     hook.applyAnnotations(descriptionAnnotations);
     prevIdsRef.current = ids;

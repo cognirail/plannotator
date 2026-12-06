@@ -21,11 +21,15 @@ async function mount(ui: React.ReactElement): Promise<void> {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe('shared mobile control foundation', () => {
@@ -42,8 +46,8 @@ describe('shared mobile control foundation', () => {
   });
 
   test('marks canonical buttons without changing their visual size classes', () => {
-    const labelled = renderToStaticMarkup(<Button size="xxs">Save</Button>);
-    const icon = renderToStaticMarkup(<Button size="icon" aria-label="Close" />);
+    const labelled = renderToStaticMarkup(<Button size='xxs'>Save</Button>);
+    const icon = renderToStaticMarkup(<Button size='icon' aria-label='Close' />);
 
     expect(labelled).toContain('data-pn-touch-target="true"');
     expect(labelled).not.toContain('data-pn-touch-target-icon');
@@ -53,9 +57,9 @@ describe('shared mobile control foundation', () => {
   });
 
   test('marks legacy buttons and identifies icon-only variants', () => {
-    const labelled = renderToStaticMarkup(<LegacyButton size="sm">Skip</LegacyButton>);
+    const labelled = renderToStaticMarkup(<LegacyButton size='sm'>Skip</LegacyButton>);
     const icon = renderToStaticMarkup(
-      <LegacyButton size="icon" variant="icon" aria-label="Options" />,
+      <LegacyButton size='icon' variant='icon' aria-label='Options' />,
     );
 
     expect(labelled).toContain('data-pn-touch-target="true"');
@@ -65,26 +69,29 @@ describe('shared mobile control foundation', () => {
     expect(icon).toContain('h-8 w-8');
   });
 
-  test.skipIf(!hasDom)('centers shared dialogs inside the observed safe visible viewport', async () => {
-    await mount(
-      <Dialog open>
-        <DialogContent>
-          <DialogTitle>Mobile-safe dialog</DialogTitle>
-          <DialogDescription>Representative content</DialogDescription>
-        </DialogContent>
-      </Dialog>,
-    );
+  test.skipIf(!hasDom)(
+    'centers shared dialogs inside the observed safe visible viewport',
+    async () => {
+      await mount(
+        <Dialog open>
+          <DialogContent>
+            <DialogTitle>Mobile-safe dialog</DialogTitle>
+            <DialogDescription>Representative content</DialogDescription>
+          </DialogContent>
+        </Dialog>,
+      );
 
-    const visibleViewport = document.querySelector<HTMLElement>('.pn-visible-viewport-overlay');
-    const popup = document.querySelector<HTMLElement>('[role="dialog"]');
-    const close = document.querySelector<HTMLButtonElement>('button[data-pn-touch-target-icon]');
+      const visibleViewport = document.querySelector<HTMLElement>('.pn-visible-viewport-overlay');
+      const popup = document.querySelector<HTMLElement>('[role="dialog"]');
+      const close = document.querySelector<HTMLButtonElement>('button[data-pn-touch-target-icon]');
 
-    expect(visibleViewport).not.toBeNull();
-    expect(visibleViewport?.className).toContain('pointer-events-none');
-    expect(popup?.className).toContain('pointer-events-auto');
-    expect(popup?.className).toContain('max-h-[min(640px,85vh,100%)]');
-    expect(close?.getAttribute('data-pn-touch-target')).toBe('true');
-    expect(close?.getAttribute('aria-label')).toBeNull();
-    expect(close?.textContent).toContain('Close');
-  });
+      expect(visibleViewport).not.toBeNull();
+      expect(visibleViewport?.className).toContain('pointer-events-none');
+      expect(popup?.className).toContain('pointer-events-auto');
+      expect(popup?.className).toContain('max-h-[min(640px,85vh,100%)]');
+      expect(close?.getAttribute('data-pn-touch-target')).toBe('true');
+      expect(close?.getAttribute('aria-label')).toBeNull();
+      expect(close?.textContent).toContain('Close');
+    },
+  );
 });

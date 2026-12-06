@@ -17,7 +17,13 @@
  * that a label cannot leave an Inbox tile there.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { buildDiagramUiBundle, clickEveryLabelElement, NAVIGATING_LABELS, openDiagramPage, PICTURE_HOST } from './diagram-ui-bundle';
+import {
+  buildDiagramUiBundle,
+  clickEveryLabelElement,
+  NAVIGATING_LABELS,
+  openDiagramPage,
+  PICTURE_HOST,
+} from './diagram-ui-bundle';
 
 let bundle = '';
 /** The switch as shipped: Pele draws what it can, Mermaid the rest. */
@@ -32,11 +38,17 @@ const ANY_LABEL = '#host foreignObject *, #host text, #host tspan';
 
 const flow = (label: string) => `flowchart LR\n  A["${label}"] --> B[ok]`;
 const render = (page: Page, source: string) =>
-  page.evaluate((s) => (window as any).__d.render(s) as Promise<{ ok: boolean; refused: boolean; message: string }>, source);
-const measure = (page: Page, source: string) => page.evaluate((s) => (window as any).__d.measure(s) as Promise<string | null>, source);
+  page.evaluate(
+    (s) =>
+      (window as any).__d.render(s) as Promise<{ ok: boolean; refused: boolean; message: string }>,
+    source,
+  );
+const measure = (page: Page, source: string) =>
+  page.evaluate((s) => (window as any).__d.measure(s) as Promise<string | null>, source);
 
 /** What navigates or submits, in drawn markup. */
-const NAVIGATING = /<(?:form|button|input|select|textarea|map|area|base)\b|\s(?:formaction|action|ping|usemap)=/i;
+const NAVIGATING =
+  /<(?:form|button|input|select|textarea|map|area|base)\b|\s(?:formaction|action|ping|usemap)=/i;
 
 test('a click anywhere in a label never navigates the tab or submits a form', async ({ page }) => {
   const { requests, navigations } = await openDiagramPage(page, bundle);
@@ -46,7 +58,12 @@ test('a click anywhere in a label never navigates the tab or submits a form', as
     expect(r.ok, `${label}: ${r.message}`).toBe(true);
     expect(await clickEveryLabelElement(page), label).toBeGreaterThan(0);
     await page.waitForTimeout(250);
-    expect([label, page.url(), navigations, requests.filter((x) => x.startsWith('document '))]).toEqual([label, start, [], []]);
+    expect([
+      label,
+      page.url(),
+      navigations,
+      requests.filter((x) => x.startsWith('document ')),
+    ]).toEqual([label, start, [], []]);
     expect(NAVIGATING.test(await page.locator('#host').innerHTML()), label).toBe(false);
   }
   // A form's words are kept, as text.
@@ -54,17 +71,28 @@ test('a click anywhere in a label never navigates the tab or submits a form', as
   expect(await page.locator('#host').textContent()).toContain('Go');
 });
 
-test('as shipped (Pele where it can, Mermaid the rest), a click anywhere in a label never navigates the tab or submits a form', async ({ page }) => {
+test('as shipped (Pele where it can, Mermaid the rest), a click anywhere in a label never navigates the tab or submits a form', async ({
+  page,
+}) => {
   const { requests, navigations } = await openDiagramPage(page, shipped);
   const start = page.url();
   const engines = new Set<string>();
   for (const label of NAVIGATING_LABELS) {
     const r = await render(page, flow(label));
     expect(r.ok, `${label}: ${r.message}`).toBe(true);
-    engines.add((await page.locator('#host > svg').getAttribute('class'))?.includes('pele') ? 'pele' : 'mermaid');
+    engines.add(
+      (await page.locator('#host > svg').getAttribute('class'))?.includes('pele')
+        ? 'pele'
+        : 'mermaid',
+    );
     expect(await clickEveryLabelElement(page, ANY_LABEL), label).toBeGreaterThan(0);
     await page.waitForTimeout(250);
-    expect([label, page.url(), navigations, requests.filter((x) => x.startsWith('document '))]).toEqual([label, start, [], []]);
+    expect([
+      label,
+      page.url(),
+      navigations,
+      requests.filter((x) => x.startsWith('document ')),
+    ]).toEqual([label, start, [], []]);
     expect(NAVIGATING.test(await page.locator('#host').innerHTML()), label).toBe(false);
   }
   // Pele draws every one of them (as its words); the Mermaid-forced test above covers Mermaid's drawing.
@@ -80,7 +108,9 @@ test('as shipped, every diagram that drew before still draws', async ({ page }) 
   }
 });
 
-test("Mermaid's own drawing never holds what navigates, and a directive cannot loosen that", async ({ page }) => {
+test("Mermaid's own drawing never holds what navigates, and a directive cannot loosen that", async ({
+  page,
+}) => {
   await openDiagramPage(page, bundle);
   for (const label of NAVIGATING_LABELS) {
     const raw = await measure(page, flow(label));
@@ -92,7 +122,13 @@ test("Mermaid's own drawing never holds what navigates, and a directive cannot l
   expect(raw).not.toBeNull();
   expect(NAVIGATING.test(raw!)).toBe(false);
   // The control: the same markup without a label pass in the way is a form.
-  expect(await page.evaluate((html) => { const d = document.createElement('div'); d.innerHTML = html; return d.querySelector('form button') !== null; }, NAVIGATING_LABELS[1]!)).toBe(true);
+  expect(
+    await page.evaluate((html) => {
+      const d = document.createElement('div');
+      d.innerHTML = html;
+      return d.querySelector('form button') !== null;
+    }, NAVIGATING_LABELS[1]!),
+  ).toBe(true);
 });
 
 /** Diagrams that drew before this change, and draw the same now. */
@@ -117,7 +153,9 @@ const DRAWS = [
   // A picture: a node's, a label's.
   'flowchart LR\n  A@{ img: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", label: "pic", w: 40, h: 40 } --> B',
   `flowchart LR\n  A@{ img: "${PICTURE_HOST}/node.png", label: "pic", w: 40, h: 40 } --> B`,
-  flow("<img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' width=20 height=20> logo"),
+  flow(
+    "<img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' width=20 height=20> logo",
+  ),
   flow(`<img src='${PICTURE_HOST}/label.png' width=20 height=20> logo`),
 ];
 
@@ -129,13 +167,32 @@ test('every diagram that drew before draws the same, pictures included', async (
     const raw = await measure(page, source);
     expect(raw, source).not.toBeNull();
     // Nothing the post-pass's new rules do applies to these diagrams.
-    expect([source, await page.evaluate((m) => (window as any).__d.labelRulesChanged(m), raw)]).toEqual([source, []]);
+    expect([
+      source,
+      await page.evaluate((m) => (window as any).__d.labelRulesChanged(m), raw),
+    ]).toEqual([source, []]);
   }
   await render(page, DRAWS[0]!);
-  expect(await page.evaluate(() => ['b', 'i', 'br', 'strong', 'em', 'u', 'code'].map((t) => document.querySelectorAll(`#host foreignObject ${t}`).length > 0))).toEqual([true, true, true, true, true, true, true]);
+  expect(
+    await page.evaluate(() =>
+      ['b', 'i', 'br', 'strong', 'em', 'u', 'code'].map(
+        (t) => document.querySelectorAll(`#host foreignObject ${t}`).length > 0,
+      ),
+    ),
+  ).toEqual([true, true, true, true, true, true, true]);
   await render(page, DRAWS[1]!);
-  expect(await page.locator('#host foreignObject span', { hasText: 'red' }).last().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 0, 0)');
-  expect(await page.locator('#host foreignObject span', { hasText: 'big' }).last().evaluate((e) => getComputedStyle(e).position)).toBe('relative');
+  expect(
+    await page
+      .locator('#host foreignObject span', { hasText: 'red' })
+      .last()
+      .evaluate((e) => getComputedStyle(e).color),
+  ).toBe('rgb(255, 0, 0)');
+  expect(
+    await page
+      .locator('#host foreignObject span', { hasText: 'big' })
+      .last()
+      .evaluate((e) => getComputedStyle(e).position),
+  ).toBe('relative');
   await render(page, DRAWS[2]!);
   expect(await page.locator('#host foreignObject i.fa.fa-car').count()).toBe(1);
   await render(page, DRAWS[3]!);
@@ -144,7 +201,9 @@ test('every diagram that drew before draws the same, pictures included', async (
   await render(page, DRAWS[DRAWS.length - 1]!);
   const picture = page.locator('#host foreignObject img');
   expect(await picture.getAttribute('src')).toBe(`${PICTURE_HOST}/label.png`);
-  await expect.poll(() => picture.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(1);
+  await expect
+    .poll(() => picture.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBe(1);
   // So does a picture node's.
   await render(page, DRAWS[DRAWS.length - 3]!);
   expect(await page.locator(`#host image[href="${PICTURE_HOST}/node.png"]`).count()).toBe(1);

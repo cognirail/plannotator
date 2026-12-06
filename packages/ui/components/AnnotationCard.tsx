@@ -12,7 +12,16 @@
 // included, to the live storage: cookies on an unconfigured page, the host's
 // own backend once `configurePlannotatorUI` installs one. Its look is
 // Tailwind classes on its own elements only.
-import React, { createContext, forwardRef, memo, useContext, useEffect, useId, useRef, useState } from 'react';
+import React, {
+  createContext,
+  forwardRef,
+  memo,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { AnnotationType, type Annotation } from '../types';
 import type { MentionSource } from '../utils/mentions';
 import { useMentionAutocomplete } from '../hooks/useMentionAutocomplete';
@@ -39,7 +48,10 @@ import { PencilIcon, TrashCardIcon } from '../icons/AnnotationCardIcons';
  *  its image, and how to load the image for the crop thumbnail.
  *  `AnnotationPanel` provides it; a card outside a panel reads the default
  *  (no number, no crop; the file, size and line still show). */
-export const RegionCardContext = createContext<{ numbers: ReadonlyMap<string, number>; thumbSrc?: (src: string) => string | null }>({
+export const RegionCardContext = createContext<{
+  numbers: ReadonlyMap<string, number>;
+  thumbSrc?: (src: string) => string | null;
+}>({
   numbers: new Map(),
 });
 
@@ -64,15 +76,14 @@ const AnnotationText: React.FC<{
           <a
             key={i}
             href={`#${part.anchor}`}
-            className="rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className='rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
             onClick={(e) => {
               // The host scrolls; the card's own onSelect would scroll to the
               // annotation instead, and the URL hash stays as it was.
               e.preventDefault();
               e.stopPropagation();
               onNavigateAnchor!(`#${part.anchor}`);
-            }}
-          >
+            }}>
             {part.label}
           </a>
         ),
@@ -112,7 +123,12 @@ const AnnotationEditComposer: React.FC<{
   images?: Annotation['images'];
 }> = ({ value, onChange, onSave, onCancel, mentionSource, caretAtEnd = false, images }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const mention = useMentionAutocomplete({ text: value, setText: onChange, textareaRef, source: mentionSource });
+  const mention = useMentionAutocomplete({
+    text: value,
+    setText: onChange,
+    textareaRef,
+    source: mentionSource,
+  });
   const listboxId = `annotation-card-mentions-${useId().replace(/:/g, '')}`;
   const menuOpen = mention.menu !== null;
   const enterSavesComment = useConfigValue('enterSavesComment');
@@ -121,8 +137,14 @@ const AnnotationEditComposer: React.FC<{
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.focus();
-      if (caretAtEnd) textareaRef.current.setSelectionRange(textareaRef.current.value.length, textareaRef.current.value.length);
-      else textareaRef.current.select();
+      if (caretAtEnd) {
+        textareaRef.current.setSelectionRange(
+          textareaRef.current.value.length,
+          textareaRef.current.value.length,
+        );
+      } else {
+        textareaRef.current.select();
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -131,7 +153,9 @@ const AnnotationEditComposer: React.FC<{
     // The menu is offered the key FIRST: while it is open Escape closes it
     // (and only a second Escape cancels the edit), and an arrowed-to row
     // takes Enter. Mod+Enter is never consumed by the menu.
-    if (holdsImeEscape(e) || mention.onKeyDown(e)) return;
+    if (holdsImeEscape(e) || mention.onKeyDown(e)) {
+      return;
+    }
     if (isCommentSubmitKey(e, enterSavesComment)) {
       e.preventDefault();
       onSave(mention.mentionIds);
@@ -144,25 +168,35 @@ const AnnotationEditComposer: React.FC<{
   return (
     <div onClick={(e: React.MouseEvent) => e.stopPropagation()}>
       <textarea
-        data-pn-mobile-editable="true"
+        data-pn-mobile-editable='true'
         ref={textareaRef}
         value={value}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => { onChange(e.target.value); mention.onSelect(); }}
+        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+          onChange(e.target.value);
+          mention.onSelect();
+        }}
         onSelect={mention.onSelect}
         onKeyDown={handleKeyDown}
-        placeholder="Add your comment..."
-        aria-label="Annotation comment"
+        placeholder='Add your comment...'
+        aria-label='Annotation comment'
         aria-autocomplete={mentionSource ? 'list' : undefined}
         aria-haspopup={mentionSource ? 'listbox' : undefined}
         aria-controls={menuOpen ? listboxId : undefined}
         aria-owns={menuOpen ? listboxId : undefined}
         aria-activedescendant={mentionActiveOptionId(listboxId, mention.menu)}
-        className="w-full resize-none rounded-lg border border-border/50 bg-card px-2.5 py-2 text-base leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
+        className='w-full resize-none rounded-lg border border-border/50 bg-card px-2.5 py-2 text-base leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary/40 focus:ring-1 focus:ring-primary/20'
         style={{ fieldSizing: 'content', minHeight: 44 } as React.CSSProperties}
       />
-      <div className="mt-1.5 flex justify-end gap-1.5">
-        <Button variant="ghost" size="xxs" onClick={onCancel}>Cancel</Button>
-        <Button size="xxs" disabled={!hasUnsavedCommentContent(value, images)} onClick={() => onSave(mention.mentionIds)}>Save</Button>
+      <div className='mt-1.5 flex justify-end gap-1.5'>
+        <Button variant='ghost' size='xxs' onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          size='xxs'
+          disabled={!hasUnsavedCommentContent(value, images)}
+          onClick={() => onSave(mention.mentionIds)}>
+          Save
+        </Button>
       </div>
       <MentionAutocompleteMenu id={listboxId} menu={mention.menu} onSelect={mention.select} />
     </div>
@@ -276,7 +310,15 @@ const AnnotationCardView = forwardRef<HTMLDivElement, AnnotationCardProps>(funct
   const reopenedRef = useRef<{ id: string; text: string } | null>(null);
   const [caretAtEnd, setCaretAtEnd] = useState(false);
   useEffect(() => {
-    if (!reopenEdit || readOnly || !onEdit || reopenEdit.id !== annotation.id || reopenedRef.current === reopenEdit) return;
+    if (
+      !reopenEdit ||
+      readOnly ||
+      !onEdit ||
+      reopenEdit.id !== annotation.id ||
+      reopenedRef.current === reopenEdit
+    ) {
+      return;
+    }
     reopenedRef.current = reopenEdit;
     setCaretAtEnd(true);
     setEditText(reopenEdit.text);
@@ -296,8 +338,11 @@ const AnnotationCardView = forwardRef<HTMLDivElement, AnnotationCardProps>(funct
       // only when a source was supplied AND at least one id survived to save,
       // so an untouched or pick-less edit can never wipe tags the annotation
       // already carries.
-      if (mentionSource && mentions.length > 0) onEdit({ text: editText, mentions });
-      else onEdit({ text: editText });
+      if (mentionSource && mentions.length > 0) {
+        onEdit({ text: editText, mentions });
+      } else {
+        onEdit({ text: editText });
+      }
     }
     setIsEditing(false);
   };
@@ -341,71 +386,82 @@ const AnnotationCardView = forwardRef<HTMLDivElement, AnnotationCardProps>(funct
       className={cn(
         'group w-full cursor-pointer rounded-lg px-3 py-2.5 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
         isSelected ? 'bg-surface-1 ring-1 ring-border/50' : 'hover:bg-surface-1/50',
-      )}
-    >
+      )}>
       {/* Header: type word + author · time + actions */}
-      <div className="mb-1.5 flex items-center gap-1.5">
+      <div className='mb-1.5 flex items-center gap-1.5'>
         <span className={cn('text-[11px] font-medium', typeColor)}>{typeLabel}</span>
-        {region && regionNumber !== undefined && <RegionNumber n={regionNumber} selected={isSelected} />}
+        {region && regionNumber !== undefined && (
+          <RegionNumber n={regionNumber} selected={isSelected} />
+        )}
         {region && (
-          <span data-annotation-region="true" className="text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground">
+          <span
+            data-annotation-region='true'
+            className='text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground'>
             Region
           </span>
         )}
         {annotation.diffContext && (
-          <span className="text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground">
+          <span className='text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground'>
             diff
           </span>
         )}
         {annotation.pageUrl && (
           <HostTitle title={annotation.pageUrl}>
-            <span className="text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground truncate max-w-[10rem]">
+            <span className='text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground truncate max-w-[10rem]'>
               {annotation.pageUrl}
             </span>
           </HostTitle>
         )}
         {unanchored && (
-          <HostTitle title="This comment no longer matches a location in the document">
-            <span data-annotation-unanchored="true" className="text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground">
+          <HostTitle title='This comment no longer matches a location in the document'>
+            <span
+              data-annotation-unanchored='true'
+              className='text-[9px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground'>
               Unanchored
             </span>
           </HostTitle>
         )}
-        <AnnotationCardByline author={annotation.author} isMe={isMe} timestamp={annotation.createdA} annotation={annotation} lead={bylineLead} />
+        <AnnotationCardByline
+          author={annotation.author}
+          isMe={isMe}
+          timestamp={annotation.createdA}
+          annotation={annotation}
+          lead={bylineLead}
+        />
         {/* Host header slot (a status stamp etc.) — interactions inside it
             must not toggle card selection, exactly like the footer slot.
             Rendered under readOnly too: its contents are host-owned. */}
         {header != null && header !== false && (
           <div
-            data-annotation-card-header="true"
-            className="flex min-w-0 items-center"
+            data-annotation-card-header='true'
+            className='flex min-w-0 items-center'
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
-            onKeyDown={(e: React.KeyboardEvent) => e.stopPropagation()}
-          >
+            onKeyDown={(e: React.KeyboardEvent) => e.stopPropagation()}>
             {header}
           </div>
         )}
         {!readOnly && (onEdit || onDelete) && (
-          <div className="ml-auto flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+          <div className='ml-auto flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'>
             {onEdit && annotation.type !== AnnotationType.DELETION && !isEditing && (
-              <HostTitle title="Edit annotation" name>
+              <HostTitle title='Edit annotation' name>
                 <button
-                  type="button"
+                  type='button'
                   onClick={handleStartEdit}
-                  className="relative rounded-md p-1.5 text-muted-foreground transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-foreground"
-                >
-                  <PencilIcon className="w-3 h-3" />
+                  className="relative rounded-md p-1.5 text-muted-foreground transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-foreground">
+                  <PencilIcon className='w-3 h-3' />
                 </button>
               </HostTitle>
             )}
             {onDelete && (
-              <HostTitle title="Delete annotation" name>
+              <HostTitle title='Delete annotation' name>
                 <button
-                  type="button"
-                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => { e.stopPropagation(); onDelete(); }}
-                  className="relative rounded-md p-1.5 text-muted-foreground transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-destructive"
-                >
-                  <TrashCardIcon className="w-3 h-3" />
+                  type='button'
+                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                    e.stopPropagation();
+                    onDelete();
+                  }}
+                  className="relative rounded-md p-1.5 text-muted-foreground transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-destructive">
+                  <TrashCardIcon className='w-3 h-3' />
                 </button>
               </HostTitle>
             )}
@@ -447,43 +503,42 @@ const AnnotationCardView = forwardRef<HTMLDivElement, AnnotationCardProps>(funct
           )}
           {/* Quote — the annotated text */}
           {!region && parts?.quote !== false && (
-            <p data-annotation-quote="true" className={ANNOTATION_QUOTE_CLASS}>
+            <p data-annotation-quote='true' className={ANNOTATION_QUOTE_CLASS}>
               "{annotation.originalText}"
             </p>
           )}
 
           {/* Comment/Replacement Text */}
-          {annotation.type !== AnnotationType.DELETION && (
-            isEditing ? (
-              editComposer
-            ) : (
-              shownText && (
-                <AnnotationText
-                  text={shownText}
-                  className={ANNOTATION_TEXT_CLASS}
-                  sectionRefs={sectionRefs}
-                  onNavigateAnchor={onNavigateAnchor}
-                />
-              )
-            )
-          )}
+          {annotation.type !== AnnotationType.DELETION &&
+            (isEditing
+              ? editComposer
+              : shownText && (
+                  <AnnotationText
+                    text={shownText}
+                    className={ANNOTATION_TEXT_CLASS}
+                    sectionRefs={sectionRefs}
+                    onNavigateAnchor={onNavigateAnchor}
+                  />
+                ))}
           {body != null && body !== false && body}
         </>
       )}
 
       {/* Attached Images */}
       {parts?.images !== false && annotation.images && annotation.images.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className='mt-2 flex flex-wrap gap-1.5'>
           {annotation.images.map((img, idx) => (
-            <div key={idx} className="text-center">
+            <div key={idx} className='text-center'>
               <ImageThumbnail
                 path={img.path}
-                size="sm"
+                size='sm'
                 showRemove={false}
                 file={img.kind === 'file'}
               />
               <HostTitle title={img.name} cut>
-                <div className="text-[9px] text-muted-foreground truncate max-w-[3rem]">{img.name}</div>
+                <div className='text-[9px] text-muted-foreground truncate max-w-[3rem]'>
+                  {img.name}
+                </div>
               </HostTitle>
             </div>
           ))}
@@ -494,11 +549,10 @@ const AnnotationCardView = forwardRef<HTMLDivElement, AnnotationCardProps>(funct
           must not toggle card selection. */}
       {footer != null && footer !== false && (
         <div
-          data-annotation-card-footer="true"
-          className="mt-2"
+          data-annotation-card-footer='true'
+          className='mt-2'
           onClick={(e: React.MouseEvent) => e.stopPropagation()}
-          onKeyDown={(e: React.KeyboardEvent) => e.stopPropagation()}
-        >
+          onKeyDown={(e: React.KeyboardEvent) => e.stopPropagation()}>
           {footer}
         </div>
       )}

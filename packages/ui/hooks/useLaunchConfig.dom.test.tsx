@@ -11,8 +11,26 @@ const catalogModule = hasDom ? await import('./useModelCatalogs') : null;
 type Config = ReturnType<NonNullable<typeof hookModule>['useLaunchConfig']>;
 
 const claudeModels = [
-  { id: 'opus', label: 'Opus 5.5 (latest)', resolvedId: 'claude-opus-5-5', reasoningEfforts: [{ id: 'low', label: 'Low' }, { id: 'high', label: 'High' }], defaultReasoningEffort: 'high' },
-  { id: 'sonnet', label: 'Sonnet 5.5 (latest)', default: true, reasoningEfforts: [{ id: 'low', label: 'Low' }, { id: 'high', label: 'High' }], defaultReasoningEffort: 'high' },
+  {
+    id: 'opus',
+    label: 'Opus 5.5 (latest)',
+    resolvedId: 'claude-opus-5-5',
+    reasoningEfforts: [
+      { id: 'low', label: 'Low' },
+      { id: 'high', label: 'High' },
+    ],
+    defaultReasoningEffort: 'high',
+  },
+  {
+    id: 'sonnet',
+    label: 'Sonnet 5.5 (latest)',
+    default: true,
+    reasoningEfforts: [
+      { id: 'low', label: 'Low' },
+      { id: 'high', label: 'High' },
+    ],
+    defaultReasoningEffort: 'high',
+  },
 ];
 
 const capabilities: AgentCapabilities = {
@@ -34,7 +52,9 @@ let memory = new Map<string, string>();
 const realFetch = globalThis.fetch;
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   memory = new Map();
   storage!.setStorageBackend({
     getItem: (k) => memory.get(k) ?? null,
@@ -45,9 +65,22 @@ beforeEach(() => {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.startsWith('/api/ai/capabilities')) {
-      return Response.json({ providers: [{ id: 'claude-agent-sdk', models: claudeModels, modelsSource: 'discovered', toolVersion: '2.1.323' }] });
+      return Response.json({
+        providers: [
+          {
+            id: 'claude-agent-sdk',
+            models: claudeModels,
+            modelsSource: 'discovered',
+            toolVersion: '2.1.323',
+          },
+        ],
+      });
     }
-    if (url === '/api/agents/review-profiles') return Response.json({ profiles: [{ id: 'builtin:default', label: 'Default', default: true }] });
+    if (url === '/api/agents/review-profiles') {
+      return Response.json({
+        profiles: [{ id: 'builtin:default', label: 'Default', default: true }],
+      });
+    }
     return new Response('{}', { status: 404 });
   }) as typeof fetch;
 });
@@ -73,8 +106,19 @@ describe.if(hasDom)('launch pad defaults', () => {
     await mount();
     expect(latest!.guide.ready).toBe(true);
     expect(latest!.review.ready).toBe(true);
-    expect(latest!.guide.buildParams()).toEqual({ provider: 'guide', label: 'Guided Review', engine: 'claude', model: 'sonnet', effort: 'low' });
-    expect(latest!.review.buildParams()).toEqual({ provider: 'claude', label: 'Code Review', model: 'opus', effort: 'high' });
+    expect(latest!.guide.buildParams()).toEqual({
+      provider: 'guide',
+      label: 'Guided Review',
+      engine: 'claude',
+      model: 'sonnet',
+      effort: 'low',
+    });
+    expect(latest!.review.buildParams()).toEqual({
+      provider: 'claude',
+      label: 'Code Review',
+      model: 'opus',
+      effort: 'high',
+    });
     expect(latest!.guide.summary).toBe('Claude · Sonnet 5.5 · Low');
     expect(latest!.guide.notice).toBeNull();
   });
@@ -85,20 +129,32 @@ describe.if(hasDom)('launch pad defaults', () => {
     await act(async () => latest!.review.setEffort('low'));
     await act(async () => root!.unmount());
     await mount();
-    expect(latest!.review.buildParams()).toEqual({ provider: 'claude', label: 'Code Review', model: 'sonnet', effort: 'low' });
+    expect(latest!.review.buildParams()).toEqual({
+      provider: 'claude',
+      label: 'Code Review',
+      model: 'sonnet',
+      effort: 'low',
+    });
   });
 
   test('a saved model the installed CLI no longer offers falls back to its family and says so once', async () => {
-    storage!.setItem('plannotator.agents', JSON.stringify({ guideClaude: { model: 'claude-opus-4-1', perModel: {} } }));
+    storage!.setItem(
+      'plannotator.agents',
+      JSON.stringify({ guideClaude: { model: 'claude-opus-4-1', perModel: {} } }),
+    );
     await mount();
     expect(latest!.guide.model).toBe('opus');
-    expect(latest!.guide.notice).toBe("claude-opus-4-1 isn't offered by Claude any more. Using Opus 5.5 (latest).");
+    expect(latest!.guide.notice).toBe(
+      "claude-opus-4-1 isn't offered by Claude any more. Using Opus 5.5 (latest).",
+    );
     expect(latest!.guide.buildParams().model).toBe('opus');
   });
 
   test('instructions typed in the guide details ride the launch', async () => {
     await mount();
-    expect(latest!.guide.buildParams({ instructions: '  name the risky files first ' }).instructions).toBe('name the risky files first');
+    expect(
+      latest!.guide.buildParams({ instructions: '  name the risky files first ' }).instructions,
+    ).toBe('name the risky files first');
     expect('instructions' in latest!.review.buildParams({ instructions: 'x' })).toBe(false);
   });
 });

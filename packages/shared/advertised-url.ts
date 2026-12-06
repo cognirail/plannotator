@@ -1,9 +1,9 @@
-import { loadConfig, resolvePublicUrl, resolveUrlHost } from "./config";
-import { parsePortSelection } from "./port-range";
-import { isAutoUrlHost, resolveAutoHostCached } from "./tailscale";
-import { isLocalhostHostname } from "./loopback-host";
+import { loadConfig, resolvePublicUrl, resolveUrlHost } from './config';
+import { parsePortSelection } from './port-range';
+import { isAutoUrlHost, resolveAutoHostCached } from './tailscale';
+import { isLocalhostHostname } from './loopback-host';
 
-const LOCAL_ONLY_HOSTS = new Set(["localhost", "0.0.0.0", "[::]", "[::1]"]);
+const LOCAL_ONLY_HOSTS = new Set(['localhost', '0.0.0.0', '[::]', '[::1]']);
 const IPV4_LOOPBACK_RE = /^127(?:\.\d{1,3}){3}$/;
 const IPV4_MAPPED_LOOPBACK_RE = /^\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\]$/;
 
@@ -39,8 +39,11 @@ export function resolveAdvertisedSessionUrl(port: number, isRemote: boolean): st
   if (!isRemote) {
     const configuredHost = resolveUrlHost(config);
     const localHost =
-      configuredHost !== undefined && isLocalhostHostname(configuredHost) ? configuredHost : undefined;
-    const override = resolvePublicUrl(config) ?? (localHost === undefined ? configuredHost : undefined);
+      configuredHost !== undefined && isLocalhostHostname(configuredHost)
+        ? configuredHost
+        : undefined;
+    const override =
+      resolvePublicUrl(config) ?? (localHost === undefined ? configuredHost : undefined);
     if (override !== undefined && !warnedLocalAdvertisedUrlOverride) {
       warnedLocalAdvertisedUrlOverride = true;
       process.stderr.write(
@@ -59,11 +62,11 @@ export function resolveAdvertisedSessionUrl(port: number, isRemote: boolean): st
 
   const configuredHost = resolveUrlHost(config);
   const remoteHost =
-    configuredHost !== undefined && isLocalhostHostname(configuredHost) ? undefined : configuredHost;
+    configuredHost !== undefined && isLocalhostHostname(configuredHost)
+      ? undefined
+      : configuredHost;
   const host =
-    remoteHost !== undefined && isAutoUrlHost(remoteHost)
-      ? resolveAutoHostCached()
-      : remoteHost;
+    remoteHost !== undefined && isAutoUrlHost(remoteHost) ? resolveAutoHostCached() : remoteHost;
   return host === undefined ? localhostUrl(port) : `http://${host}:${port}`;
 }
 
@@ -72,10 +75,10 @@ export function isLocalOnlyAdvertisedUrl(value: string): boolean {
   if (!URL.canParse(value)) {
     return true;
   }
-  const hostname = new URL(value).hostname.toLowerCase().replace(/\.$/, "");
+  const hostname = new URL(value).hostname.toLowerCase().replace(/\.$/, '');
   return (
     LOCAL_ONLY_HOSTS.has(hostname) ||
-    hostname.endsWith(".localhost") ||
+    hostname.endsWith('.localhost') ||
     IPV4_LOOPBACK_RE.test(hostname) ||
     IPV4_MAPPED_LOOPBACK_RE.test(hostname)
   );

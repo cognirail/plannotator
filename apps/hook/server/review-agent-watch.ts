@@ -35,13 +35,13 @@
  * Anything else (a terminal, a file, another host's result file, a launch with
  * no lease file yet) has no watch, and the review runs exactly as before.
  */
-import { readFileSync, writeSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve, sep } from "node:path";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
-import type { AgentPresence } from "@plannotator/shared/review-agent-gone";
-import { AGENT_GONE_CLI_LINE } from "@plannotator/shared/review-agent-gone-words";
-import { takeHostResultPath } from "./host-result";
-import { PARENT_CHECK_MS, stdoutIsPipe, watchesParent } from "./orphan-plan-review";
+import { readFileSync, writeSync } from 'node:fs';
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
+import type { AgentPresence } from '@plannotator/shared/review-agent-gone';
+import { AGENT_GONE_CLI_LINE } from '@plannotator/shared/review-agent-gone-words';
+import { takeHostResultPath } from './host-result';
+import { PARENT_CHECK_MS, stdoutIsPipe, watchesParent } from './orphan-plan-review';
 
 /**
  * The CLI's exit code when the review ended because its agent is gone. Not 0:
@@ -74,7 +74,7 @@ export const PROBE_EVERY_MS = PARENT_CHECK_MS;
 export const PROBE_MAX_GAP_MS = 60_000;
 
 export interface AgentWatch {
-  readonly kind: "parent" | "mod";
+  readonly kind: 'parent' | 'mod';
   /** For Send: can a decision be received now. */
   presence(): AgentPresence;
   /** For the page and for ending a local review: the agent is surely gone (see the top of this file). */
@@ -82,15 +82,15 @@ export interface AgentWatch {
 }
 
 /** Whether stdout still has a reader: "closed" only on EPIPE. */
-export type ReaderProbe = () => "open" | "closed";
+export type ReaderProbe = () => 'open' | 'closed';
 
 /** Only EPIPE (no process holds the read end) counts as closed; any other outcome is open. */
-function writeProbe(text: string): "open" | "closed" {
+function writeProbe(text: string): 'open' | 'closed' {
   try {
     writeSync(1, text);
-    return "open";
+    return 'open';
   } catch (error) {
-    return (error as NodeJS.ErrnoException | null)?.code === "EPIPE" ? "closed" : "open";
+    return (error as NodeJS.ErrnoException | null)?.code === 'EPIPE' ? 'closed' : 'open';
   }
 }
 
@@ -103,10 +103,14 @@ function writeProbe(text: string): "open" | "closed" {
  * blank line (see "When the agent that asked for a review is gone" in
  * docs/agent-guides/code-review.md for the `| head` case).
  */
-export function probeStdoutReader(platform: NodeJS.Platform = process.platform): "open" | "closed" {
-  if (writeProbe("") === "closed") return "closed";
-  if (platform === "darwin") return "open";
-  return writeProbe("\n");
+export function probeStdoutReader(platform: NodeJS.Platform = process.platform): 'open' | 'closed' {
+  if (writeProbe('') === 'closed') {
+    return 'closed';
+  }
+  if (platform === 'darwin') {
+    return 'open';
+  }
+  return writeProbe('\n');
 }
 
 /** The process reading stdout. */
@@ -123,13 +127,21 @@ export function parentAgentWatch(options: {
   let nextProbeAt = 0;
   let gap = PROBE_EVERY_MS;
   const suspicious = () =>
-    options.platform === "win32" ? !options.parentExists(options.startPpid) : options.currentPpid() !== options.startPpid;
+    options.platform === 'win32'
+      ? !options.parentExists(options.startPpid)
+      : options.currentPpid() !== options.startPpid;
   const check = (force: boolean): boolean => {
-    if (closed) return true;
-    if (!suspicious()) return false;
+    if (closed) {
+      return true;
+    }
+    if (!suspicious()) {
+      return false;
+    }
     const t = now();
-    if (!force && t < nextProbeAt) return false;
-    if (options.probeReader() === "closed") {
+    if (!force && t < nextProbeAt) {
+      return false;
+    }
+    if (options.probeReader() === 'closed') {
       closed = true;
       return true;
     }
@@ -138,8 +150,8 @@ export function parentAgentWatch(options: {
     return false;
   };
   return {
-    kind: "parent",
-    presence: () => (check(true) ? "gone" : "here"),
+    kind: 'parent',
+    presence: () => (check(true) ? 'gone' : 'here'),
     ended: () => check(false),
   };
 }
@@ -152,14 +164,21 @@ interface WatcherLease {
 
 /** `watcher.json` as the mod writes it (`{ owner, at, touchedAt, pid? }`), else null. */
 export function parseWatcherLease(text: string | null): WatcherLease | null {
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   try {
     const body = JSON.parse(text) as { owner?: unknown; at?: unknown; pid?: unknown } | null;
-    if (!body || typeof body !== "object" || typeof body.at !== "number") return null;
+    if (!body || typeof body !== 'object' || typeof body.at !== 'number') {
+      return null;
+    }
     return {
-      owner: typeof body.owner === "string" && body.owner ? body.owner : null,
+      owner: typeof body.owner === 'string' && body.owner ? body.owner : null,
       at: body.at,
-      pid: typeof body.pid === "number" && Number.isInteger(body.pid) && body.pid > 1 ? body.pid : null,
+      pid:
+        typeof body.pid === 'number' && Number.isInteger(body.pid) && body.pid > 1
+          ? body.pid
+          : null,
     };
   } catch {
     return null;
@@ -179,7 +198,9 @@ export function modLeaseAgentWatch(options: {
   const look = (): { lease: WatcherLease; stillFor: number } | null => {
     const t = options.now();
     // Asleep since the last look: the mod could not renew either.
-    if (lastLookAt !== null && t - lastLookAt > SLEEP_GAP_MS) renewedAt = t;
+    if (lastLookAt !== null && t - lastLookAt > SLEEP_GAP_MS) {
+      renewedAt = t;
+    }
     lastLookAt = t;
     const lease = parseWatcherLease(options.readLease());
     // No lease (not written yet, unreadable): nothing to judge by.
@@ -188,21 +209,25 @@ export function modLeaseAgentWatch(options: {
       return null;
     }
     // Renewed: the stamp moved under a holder (whatever clock wrote it).
-    if (lease.owner && lease.at !== lastStamp) renewedAt = t;
+    if (lease.owner && lease.at !== lastStamp) {
+      renewedAt = t;
+    }
     lastStamp = lease.at;
     return { lease, stillFor: t - renewedAt };
   };
   // The process that held it is gone (a lease without a pid is never judged).
   const holderGone = (lease: WatcherLease) => lease.pid !== null && !options.pidAlive(lease.pid);
   return {
-    kind: "mod",
+    kind: 'mod',
     // Send: the holder's process is gone and nobody holds the lease (released
     // at session end, or not renewed for `MOD_LEASE_STALE_MS`): nobody can take
     // a decision now. A resume that takes the lease again answers "here".
     presence: () => {
       const seen = look();
-      if (!seen || !holderGone(seen.lease)) return "here";
-      return !seen.lease.owner || seen.stillFor >= MOD_LEASE_STALE_MS ? "gone" : "here";
+      if (!seen || !holderGone(seen.lease)) {
+        return 'here';
+      }
+      return !seen.lease.owner || seen.stillFor >= MOD_LEASE_STALE_MS ? 'gone' : 'here';
     },
     // The page and the end: not renewed for the whole grace, and the holder is
     // gone. Not latched: a resume takes the lease again, and the agent is back.
@@ -215,7 +240,10 @@ export function modLeaseAgentWatch(options: {
 
 /** Whether the result file is a Claude Code mod launch's (`<data dir>/claude-code-mod/<session>/<launch>/result.json`). */
 export function isClaudeCodeModLaunch(resultFile: string, dataDir: string): boolean {
-  return isAbsolute(resultFile) && resolve(resultFile).startsWith(resolve(dataDir, "claude-code-mod") + sep);
+  return (
+    isAbsolute(resultFile) &&
+    resolve(resultFile).startsWith(resolve(dataDir, 'claude-code-mod') + sep)
+  );
 }
 
 /** Whether a process with this pid exists. A refusal (EPERM) means it does. */
@@ -224,7 +252,7 @@ export function processExists(pid: number): boolean {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException | null)?.code !== "ESRCH";
+    return (error as NodeJS.ErrnoException | null)?.code !== 'ESRCH';
   }
 }
 
@@ -240,12 +268,14 @@ export function reviewAgentWatch(input: {
   probeReader?: ReaderProbe;
 }): AgentWatch | null {
   if (input.hostResultFile) {
-    if (!isClaudeCodeModLaunch(input.hostResultFile, input.dataDir)) return null;
-    const leasePath = join(dirname(input.hostResultFile), "watcher.json");
+    if (!isClaudeCodeModLaunch(input.hostResultFile, input.dataDir)) {
+      return null;
+    }
+    const leasePath = join(dirname(input.hostResultFile), 'watcher.json');
     return modLeaseAgentWatch({
       readLease: () => {
         try {
-          return readFileSync(leasePath, "utf8");
+          return readFileSync(leasePath, 'utf8');
         } catch {
           return null;
         }
@@ -254,7 +284,15 @@ export function reviewAgentWatch(input: {
       pidAlive: processExists,
     });
   }
-  if (!watchesParent({ hostResultFile: false, stdoutPiped: input.stdoutPiped, startPpid: input.startPpid })) return null;
+  if (
+    !watchesParent({
+      hostResultFile: false,
+      stdoutPiped: input.stdoutPiped,
+      startPpid: input.startPpid,
+    })
+  ) {
+    return null;
+  }
   return parentAgentWatch({
     startPpid: input.startPpid,
     platform: input.platform,
@@ -275,7 +313,9 @@ export function cliReviewAgentWatch(): AgentWatch | null {
     dataDir: getPlannotatorDataDir(),
   });
   // The probe must see EPIPE as an error, not die of SIGPIPE.
-  if (watch?.kind === "parent") process.on("SIGPIPE", () => {});
+  if (watch?.kind === 'parent') {
+    process.on('SIGPIPE', () => {});
+  }
   return watch;
 }
 
@@ -292,9 +332,13 @@ export const AGENT_GONE_NO_TAB_MS = 2 * 60_000;
  * (`PLANNOTATOR_TEST_SANDBOX`): `PLANNOTATOR_TEST_REVIEW_NO_TAB_MS`.
  */
 export function noTabMsFromEnv(env: Record<string, string | undefined>): number | undefined {
-  if (!env.PLANNOTATOR_TEST_SANDBOX) return undefined;
+  if (!env.PLANNOTATOR_TEST_SANDBOX) {
+    return undefined;
+  }
   const value = Number(env.PLANNOTATOR_TEST_REVIEW_NO_TAB_MS);
-  return env.PLANNOTATOR_TEST_REVIEW_NO_TAB_MS && Number.isFinite(value) && value >= 0 ? value : undefined;
+  return env.PLANNOTATOR_TEST_REVIEW_NO_TAB_MS && Number.isFinite(value) && value >= 0
+    ? value
+    : undefined;
 }
 
 /**
@@ -327,10 +371,14 @@ export function endReviewWhenAgentGone(
     clearInterval(timer);
   };
   const timer = setInterval(() => {
-    if (stopped) return;
+    if (stopped) {
+      return;
+    }
     const gone = watch.ended();
     if (gone !== announced) {
-      if (!server.setAgentGone(gone)) return stop();
+      if (!server.setAgentGone(gone)) {
+        return stop();
+      }
       announced = gone;
     }
     if (!gone || server.openTabs() > 0) {
@@ -338,9 +386,13 @@ export function endReviewWhenAgentGone(
       return;
     }
     looksWithNoTab += 1;
-    if (looksWithNoTab < noTabLooks) return;
+    if (looksWithNoTab < noTabLooks) {
+      return;
+    }
     // Decided meanwhile: leave it to deliver that decision.
-    if (!server.setAgentGone(true)) return stop();
+    if (!server.setAgentGone(true)) {
+      return stop();
+    }
     stop();
     console.error(AGENT_GONE_CLI_LINE);
     server.stop();

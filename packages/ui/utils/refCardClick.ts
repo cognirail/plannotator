@@ -40,16 +40,22 @@ export function refUrlIsWhole(href: string): boolean {
   } catch {
     return false;
   }
-  if (url.hash.length > 1) return false;
+  if (url.hash.length > 1) {
+    return false;
+  }
   const forge = parseForgeRefUrl(href);
-  if (!forge) return true;
+  if (!forge) {
+    return true;
+  }
   const parts = url.pathname.split('/').filter(Boolean);
   return parts[parts.length - 1] === String(forge.number);
 }
 
 /** A marked prose ref with click to pin on, whose URL is the page itself: a click opens its card. */
 export function refCardClickPins(a: Element): boolean {
-  if (!clickPins || !a.hasAttribute(REF_CARD_PROSE_ATTR)) return false;
+  if (!clickPins || !a.hasAttribute(REF_CARD_PROSE_ATTR)) {
+    return false;
+  }
   const href = (a as HTMLAnchorElement).href || a.getAttribute('href') || '';
   return refUrlIsWhole(href) && clickOpens(href);
 }
@@ -64,7 +70,9 @@ function clickOpens(href: string): boolean {
  * The attributes the prose renderer puts on a ref's link: the mark, and, when a click opens its card, that it has
  * one (`aria-haspopup`, `aria-expanded`; the card's controller sets `aria-controls` and the expanded state).
  */
-export function proseRefLinkProps(href: string | null | undefined): Record<string, string | boolean> {
+export function proseRefLinkProps(
+  href: string | null | undefined,
+): Record<string, string | boolean> {
   const props: Record<string, string | boolean> = { [REF_CARD_PROSE_ATTR]: '' };
   if (clickPins && href && refUrlIsWhole(href) && clickOpens(href)) {
     props['aria-haspopup'] = 'dialog';

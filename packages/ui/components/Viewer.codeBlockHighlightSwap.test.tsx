@@ -34,11 +34,12 @@ const hasDom = typeof document !== 'undefined';
 // at module-eval time. Import lazily so this file loads under the DOM-less
 // default `bun test` run.
 const viewerMod = hasDom ? await import('./Viewer') : null;
-const Viewer = viewerMod?.Viewer as typeof import('./Viewer')['Viewer'];
+const Viewer = viewerMod?.Viewer as (typeof import('./Viewer'))['Viewer'];
 type ViewerHandle = import('./Viewer').ViewerHandle;
 const themeMod = hasDom ? await import('./ThemeProvider') : null;
-const ThemeProvider = themeMod?.ThemeProvider as typeof import('./ThemeProvider')['ThemeProvider'];
-const useTheme = themeMod?.useTheme as typeof import('./ThemeProvider')['useTheme'];
+const ThemeProvider =
+  themeMod?.ThemeProvider as (typeof import('./ThemeProvider'))['ThemeProvider'];
+const useTheme = themeMod?.useTheme as (typeof import('./ThemeProvider'))['useTheme'];
 
 const CODE = 'const archived = true;';
 const codeBlocks: Block[] = [
@@ -62,7 +63,7 @@ function fakePierre(attach: 'immediate' | 'gated'): {
   mod: typeof import('@pierre/diffs');
   release: () => void;
 } {
-  const pending: Array<() => void> = [];
+  const pending: (() => void)[] = [];
   const mod = {
     getSharedHighlighter: () =>
       attach === 'immediate'
@@ -132,7 +133,9 @@ const Harness: React.FC<{ initial: Annotation[] }> = ({ initial }) => {
     };
     controls.repaintAnnotation = (id: string) => {
       const annotation = annotations.find((candidate) => candidate.id === id);
-      if (!annotation) return;
+      if (!annotation) {
+        return;
+      }
       syncHistoryHighlight(viewerRef.current, annotation, true);
     };
   });
@@ -145,8 +148,8 @@ const Harness: React.FC<{ initial: Annotation[] }> = ({ initial }) => {
       onAddAnnotation={(annotation) => setAnnotations((prev) => [...prev, annotation])}
       onSelectAnnotation={() => {}}
       selectedAnnotationId={null}
-      mode="redline"
-      inputMethod="pinpoint"
+      mode='redline'
+      inputMethod='pinpoint'
       taterMode={false}
       disableCodePathValidation
     />
@@ -162,11 +165,10 @@ async function mountHarness(initial: Annotation[] = []): Promise<void> {
       // A fresh storage key per mount: ThemeProvider persists the palette, and
       // a leftover cookie would otherwise decide the starting theme.
       <ThemeProvider
-        defaultTheme="dark"
-        defaultColorTheme="github"
+        defaultTheme='dark'
+        defaultColorTheme='github'
         colorThemeStorageKey={`plannotator-color-theme-swap-test-${++keySeq}`}
-        storageKey={`plannotator-theme-swap-test-${keySeq}`}
-      >
+        storageKey={`plannotator-theme-swap-test-${keySeq}`}>
         <Harness initial={initial} />
       </ThemeProvider>,
     );
@@ -183,7 +185,9 @@ async function flush(): Promise<void> {
 
 function codeEl(): HTMLElement {
   const el = document.querySelector<HTMLElement>('[data-block-id="code-1"] code');
-  if (!el) throw new Error('fenced code block did not render');
+  if (!el) {
+    throw new Error('fenced code block did not render');
+  }
   return el;
 }
 
@@ -206,7 +210,9 @@ afterEach(async () => {
   controls.setColorTheme = () => {};
   controls.removeAnnotation = () => {};
   controls.repaintAnnotation = () => {};
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
   __resetCodeHighlightCacheForTests();
 });
 
@@ -257,7 +263,9 @@ describe('code-block annotations across highlight swaps', () => {
     await flush();
 
     const block = document.querySelector<HTMLElement>('[data-block-id="code-1"]');
-    if (!block) throw new Error('fenced code block did not render');
+    if (!block) {
+      throw new Error('fenced code block did not render');
+    }
     await act(async () => {
       block.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       block.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -266,7 +274,9 @@ describe('code-block annotations across highlight swaps', () => {
     const annotationId = codeEl()
       .querySelector<HTMLElement>('mark[data-bind-id]')
       ?.getAttribute('data-bind-id');
-    if (!annotationId) throw new Error('fenced code block was not annotated');
+    if (!annotationId) {
+      throw new Error('fenced code block was not annotated');
+    }
 
     await act(async () => {
       controls.repaintAnnotation(annotationId);
@@ -342,8 +352,9 @@ describe('code-block annotations across highlight swaps', () => {
 
     // Two annotations, one fence: the later one owns the mark, exactly as it
     // does when a block is annotated twice.
-    expect(codeEl().querySelector('mark[data-bind-id]')?.getAttribute('data-bind-id'))
-      .toBe(newer.id);
+    expect(codeEl().querySelector('mark[data-bind-id]')?.getAttribute('data-bind-id')).toBe(
+      newer.id,
+    );
 
     await act(async () => {
       controls.removeAnnotation(newer.id);

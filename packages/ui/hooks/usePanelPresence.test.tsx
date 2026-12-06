@@ -10,15 +10,22 @@ let host: HTMLElement | null = null;
 
 function Harness({ open, animated = true }: { open: boolean; animated?: boolean }) {
   const panel = usePanelPresence(open, animated);
-  return panel.present ? <section inert={panel.closing} aria-hidden={panel.closing || undefined}>
-    <input defaultValue="Draft" />
-  </section> : null;
+  return panel.present ? (
+    <section inert={panel.closing} aria-hidden={panel.closing || undefined}>
+      <input defaultValue='Draft' />
+    </section>
+  ) : null;
 }
 
 async function mount(reduced = false) {
   window.matchMedia = ((media: string) => ({
-    media, matches: reduced, onchange: null,
-    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+    media,
+    matches: reduced,
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
     dispatchEvent: () => true,
   })) as typeof window.matchMedia;
   host = document.createElement('div');
@@ -29,15 +36,21 @@ async function mount(reduced = false) {
 }
 
 async function finishExit() {
-  await act(async () => { await new Promise(resolve => setTimeout(resolve, PANEL_TRANSITION_MS + 30)); });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, PANEL_TRANSITION_MS + 30));
+  });
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom && originalMatchMedia) window.matchMedia = originalMatchMedia;
+  if (hasDom && originalMatchMedia) {
+    window.matchMedia = originalMatchMedia;
+  }
 });
 
 describe.if(hasDom)('panel exit presence', () => {

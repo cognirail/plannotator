@@ -29,7 +29,9 @@ export function DeferredMarkdownContentsRail(props: MarkdownContentsRailProps) {
 
   useEffect(() => scheduleMarkdownContentsRail(() => setReady(true)), []);
 
-  if (!ready) return null;
+  if (!ready) {
+    return null;
+  }
   return (
     <Suspense fallback={null}>
       <MarkdownContentsRail {...props} />

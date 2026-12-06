@@ -186,7 +186,9 @@ export function shouldUseExpandedComposer({
 /** Returns whether the device's primary pointing input is coarse. */
 export function hasPrimaryCoarsePointer(targetWindow?: Window): boolean {
   const resolvedWindow = targetWindow ?? (typeof window === 'undefined' ? undefined : window);
-  if (!resolvedWindow?.matchMedia) return false;
+  if (!resolvedWindow?.matchMedia) {
+    return false;
+  }
   return resolvedWindow.matchMedia('(pointer: coarse)').matches;
 }
 
@@ -197,7 +199,10 @@ export function hasPrimaryCoarsePointer(targetWindow?: Window): boolean {
  * two agree, or `innerHeight` is the larger (a desktop scrollbar), so the larger one is kept.
  */
 export function layoutViewportHeight(targetWindow: Window): number {
-  return Math.max(targetWindow.innerHeight, targetWindow.document?.documentElement?.clientHeight ?? 0);
+  return Math.max(
+    targetWindow.innerHeight,
+    targetWindow.document?.documentElement?.clientHeight ?? 0,
+  );
 }
 
 function readViewportEnvironment(targetWindow: Window): ViewportEnvironment {
@@ -217,21 +222,24 @@ function readViewportEnvironment(targetWindow: Window): ViewportEnvironment {
   });
 }
 
-function environmentsEqual(
-  left: ViewportEnvironment | null,
-  right: ViewportEnvironment,
-): boolean {
-  return !!left
-    && left.width === right.width
-    && left.height === right.height
-    && left.offsetTop === right.offsetTop
-    && left.offsetLeft === right.offsetLeft
-    && left.keyboardInset === right.keyboardInset;
+function environmentsEqual(left: ViewportEnvironment | null, right: ViewportEnvironment): boolean {
+  return (
+    !!left &&
+    left.width === right.width &&
+    left.height === right.height &&
+    left.offsetTop === right.offsetTop &&
+    left.offsetLeft === right.offsetLeft &&
+    left.keyboardInset === right.keyboardInset
+  );
 }
 
 function getViewportEnvironmentSnapshot(): ViewportEnvironment {
-  if (currentEnvironment) return currentEnvironment;
-  if (typeof window === 'undefined') return ZERO_ENVIRONMENT;
+  if (currentEnvironment) {
+    return currentEnvironment;
+  }
+  if (typeof window === 'undefined') {
+    return ZERO_ENVIRONMENT;
+  }
   currentEnvironment = readViewportEnvironment(window);
   return currentEnvironment;
 }
@@ -267,15 +275,21 @@ function startViewportEnvironmentObserver(
     const nextValues = cssValues(nextEnvironment);
     for (const property of VIEWPORT_PROPERTIES) {
       const nextValue = nextValues[property];
-      if (writtenValues.get(property) === nextValue) continue;
+      if (writtenValues.get(property) === nextValue) {
+        continue;
+      }
       rootStyle.setProperty(property, nextValue);
       writtenValues.set(property, nextValue);
     }
-    if (changed) environmentListeners.forEach(listener => listener());
+    if (changed) {
+      environmentListeners.forEach((listener) => listener());
+    }
   };
 
   const scheduleWrite = () => {
-    if (animationFrame !== null) return;
+    if (animationFrame !== null) {
+      return;
+    }
     animationFrame = targetWindow.requestAnimationFrame(write);
   };
 
@@ -295,18 +309,25 @@ function startViewportEnvironmentObserver(
     targetDocument.removeEventListener('visibilitychange', scheduleWrite);
     visualViewport?.removeEventListener('resize', scheduleWrite);
     visualViewport?.removeEventListener('scroll', scheduleWrite);
-    if (animationFrame !== null) targetWindow.cancelAnimationFrame(animationFrame);
+    if (animationFrame !== null) {
+      targetWindow.cancelAnimationFrame(animationFrame);
+    }
 
     for (const property of VIEWPORT_PROPERTIES) {
       const previousValue = previousValues.get(property) ?? '';
-      if (previousValue) rootStyle.setProperty(property, previousValue);
-      else rootStyle.removeProperty(property);
+      if (previousValue) {
+        rootStyle.setProperty(property, previousValue);
+      } else {
+        rootStyle.removeProperty(property);
+      }
     }
   };
 }
 
 function acquireViewportEnvironment(): () => void {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return () => {};
+  }
 
   subscriberCount += 1;
   if (subscriberCount === 1) {
@@ -315,10 +336,14 @@ function acquireViewportEnvironment(): () => void {
 
   let released = false;
   return () => {
-    if (released) return;
+    if (released) {
+      return;
+    }
     released = true;
     subscriberCount = Math.max(0, subscriberCount - 1);
-    if (subscriberCount !== 0) return;
+    if (subscriberCount !== 0) {
+      return;
+    }
     stopObserving?.();
     stopObserving = null;
     currentEnvironment = null;

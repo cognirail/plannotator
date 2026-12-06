@@ -52,7 +52,7 @@ export interface SearchableLine {
 }
 
 function isDiffMetadataLine(line: string): boolean {
-  return DIFF_METADATA_PREFIXES.some(prefix => line.startsWith(prefix));
+  return DIFF_METADATA_PREFIXES.some((prefix) => line.startsWith(prefix));
 }
 
 function buildSearchableLinesForPatch(file: ReviewSearchableDiffFile): SearchableLine[] {
@@ -118,7 +118,7 @@ function buildSearchableLinesForPatch(file: ReviewSearchableDiffFile): Searchabl
 }
 
 export function buildSearchIndex(files: ReviewSearchableDiffFile[]): SearchableLine[] {
-  return files.flatMap(file => buildSearchableLinesForPatch(file));
+  return files.flatMap((file) => buildSearchableLinesForPatch(file));
 }
 
 function buildSnippet(text: string, start: number, end: number): string {
@@ -129,21 +129,31 @@ function buildSnippet(text: string, start: number, end: number): string {
   return `${prefix}${text.slice(snippetStart, snippetEnd)}${suffix}`;
 }
 
-export function findMatchesInIndex(index: SearchableLine[], query: string, visiblePaths?: ReadonlySet<string>): ReviewSearchMatch[] {
+export function findMatchesInIndex(
+  index: SearchableLine[],
+  query: string,
+  visiblePaths?: ReadonlySet<string>,
+): ReviewSearchMatch[] {
   const trimmedQuery = query.trim();
-  if (!trimmedQuery) return [];
+  if (!trimmedQuery) {
+    return [];
+  }
 
   const normalizedQuery = trimmedQuery.toLowerCase();
   const matches: ReviewSearchMatch[] = [];
 
   index.forEach((line) => {
-    if (visiblePaths && !visiblePaths.has(line.filePath)) return;
+    if (visiblePaths && !visiblePaths.has(line.filePath)) {
+      return;
+    }
     let fromIndex = 0;
     let matchCountForLine = 0;
 
     while (fromIndex <= line.normalizedText.length) {
       const matchStart = line.normalizedText.indexOf(normalizedQuery, fromIndex);
-      if (matchStart === -1) break;
+      if (matchStart === -1) {
+        break;
+      }
 
       const matchEnd = matchStart + normalizedQuery.length;
       matches.push({
@@ -166,7 +176,10 @@ export function findMatchesInIndex(index: SearchableLine[], query: string, visib
   return matches;
 }
 
-export function findReviewSearchMatches(files: ReviewSearchableDiffFile[], query: string): ReviewSearchMatch[] {
+export function findReviewSearchMatches(
+  files: ReviewSearchableDiffFile[],
+  query: string,
+): ReviewSearchMatch[] {
   return findMatchesInIndex(buildSearchIndex(files), query);
 }
 
@@ -194,14 +207,19 @@ export function groupReviewSearchMatches(
   return files
     .map((file, fileIndex) => groups.get(file.path) ?? null)
     .filter((group): group is ReviewSearchFileGroup => group !== null)
-    .map(group => ({
+    .map((group) => ({
       ...group,
-      fileIndex: group.fileIndex >= 0 ? group.fileIndex : (fileIndexByPath.get(group.filePath) ?? -1),
+      fileIndex:
+        group.fileIndex >= 0 ? group.fileIndex : (fileIndexByPath.get(group.filePath) ?? -1),
     }));
 }
 
 export function getReviewSearchSideLabel(side: ReviewSearchSide): string {
-  if (side === 'addition') return 'new';
-  if (side === 'deletion') return 'old';
+  if (side === 'addition') {
+    return 'new';
+  }
+  if (side === 'deletion') {
+    return 'old';
+  }
   return 'ctx';
 }

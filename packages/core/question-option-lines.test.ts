@@ -11,7 +11,7 @@ import { parseInboxQuestionBlocks, prototypeTargets } from './inbox-questions';
 
 const BODY = [
   'Which checkout ships?',
-  '- [ ] A · Classic — today\'s layout',
+  "- [ ] A · Classic — today's layout",
   '    Pros: known; no retraining',
   '    Cons: Pay sits below the fold',
   '    Prototype: http://localhost:4000/checkout?v=a',
@@ -33,7 +33,12 @@ describe('option lines', () => {
     expect(read.choices.map((c) => c.label)).toEqual(plain.choices.map((c) => c.label));
     expect(read.choices.map((c) => c.recommended)).toEqual([false, true, false]);
     const [a, b, c] = read.choices;
-    expect(a).toMatchObject({ description: "today's layout", pros: ['known', 'no retraining'], cons: ['Pay sits below the fold'], prototype: { target: 'http://localhost:4000/checkout?v=a' } });
+    expect(a).toMatchObject({
+      description: "today's layout",
+      pros: ['known', 'no retraining'],
+      cons: ['Pay sits below the fold'],
+      prototype: { target: 'http://localhost:4000/checkout?v=a' },
+    });
     expect(b).toMatchObject({
       description: 'the amount and Pay at the top Pros: a second Pros line is description',
       pros: ['the amount due is seen first'],
@@ -47,13 +52,21 @@ describe('option lines', () => {
 
   test('off (plan review, annotate): every line stays in the description, word for word', () => {
     const plain = parseQuestionBlock('question', BODY)!;
-    expect(plain.choices[0]!.description).toBe("today's layout Pros: known; no retraining Cons: Pay sits below the fold Prototype: http://localhost:4000/checkout?v=a");
+    expect(plain.choices[0]!.description).toBe(
+      "today's layout Pros: known; no retraining Cons: Pay sits below the fold Prototype: http://localhost:4000/checkout?v=a",
+    );
     expect(plain.choices.some((c) => c.pros || c.cons || c.prototype)).toBe(false);
     expect(plain.prototype).toBeUndefined();
   });
 
   test("a question's own Prototype: line is its shared page, never context; off, it stays context", () => {
-    const body = ['Which invoice?', '- [ ] A · Classic', '- [ ] B · Total first', 'Prototype: proto/invoice.html', 'Recommended: B · Total first'].join('\n');
+    const body = [
+      'Which invoice?',
+      '- [ ] A · Classic',
+      '- [ ] B · Total first',
+      'Prototype: proto/invoice.html',
+      'Recommended: B · Total first',
+    ].join('\n');
     const read = parseQuestionBlock('question', body, { optionLines: true })!;
     expect(read.prototype).toEqual({ target: 'proto/invoice.html' });
     expect(read.context).toBe('');
@@ -61,7 +74,16 @@ describe('option lines', () => {
   });
 
   test('prose is never a prototype: a value with spaces, an empty list, a line inside a code fence', () => {
-    const body = ['Which?', '- [ ] A', '    Try: run it twice before you pick', '    Pros:', '- [ ] B', '    ```', '    Prototype: proto/b.html', '    ```'].join('\n');
+    const body = [
+      'Which?',
+      '- [ ] A',
+      '    Try: run it twice before you pick',
+      '    Pros:',
+      '- [ ] B',
+      '    ```',
+      '    Prototype: proto/b.html',
+      '    ```',
+    ].join('\n');
     const read = parseQuestionBlock('question', body, { optionLines: true })!;
     expect(read.choices[0]!.prototype).toBeUndefined();
     expect(read.choices[0]!.pros).toBeUndefined();
@@ -72,11 +94,24 @@ describe('option lines', () => {
   test('the Inbox keeps them on the record, and lists each prototype with the question and option that name it', () => {
     const markdown = `:::question\n${BODY}\n:::\n\n:::question\nWhich invoice?\n- [ ] Lean\n- [ ] Full\nPrototype: <proto/invoice.html>\n:::`;
     const [first, second] = parseInboxQuestionBlocks(markdown);
-    expect(first!.parsed.choices[0]).toMatchObject({ pros: ['known', 'no retraining'], prototype: { target: 'http://localhost:4000/checkout?v=a' } });
+    expect(first!.parsed.choices[0]).toMatchObject({
+      pros: ['known', 'no retraining'],
+      prototype: { target: 'http://localhost:4000/checkout?v=a' },
+    });
     expect(second!.parsed.prototype).toEqual({ target: 'proto/invoice.html' });
     expect(prototypeTargets(markdown)).toEqual([
-      { target: 'http://localhost:4000/checkout?v=a', prompt: 'Which checkout ships?', label: 'A · Classic', kind: 'app' },
-      { target: 'proto/b.html', prompt: 'Which checkout ships?', label: 'B · Total first', kind: 'file' },
+      {
+        target: 'http://localhost:4000/checkout?v=a',
+        prompt: 'Which checkout ships?',
+        label: 'A · Classic',
+        kind: 'app',
+      },
+      {
+        target: 'proto/b.html',
+        prompt: 'Which checkout ships?',
+        label: 'B · Total first',
+        kind: 'file',
+      },
       { target: 'proto/invoice.html', prompt: 'Which invoice?', label: null, kind: 'file' },
     ]);
   });

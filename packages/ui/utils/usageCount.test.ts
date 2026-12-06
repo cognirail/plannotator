@@ -30,7 +30,10 @@ afterEach(() => {
   usage?.setUsageCount(false);
 });
 
-const settle = () => new Promise((resolve) => queueMicrotask(() => resolve(null))).then(() => new Promise((r) => setTimeout(r, 0)));
+const settle = () =>
+  new Promise((resolve) => queueMicrotask(() => resolve(null))).then(
+    () => new Promise((r) => setTimeout(r, 0)),
+  );
 
 describe.skipIf(!hasDom)('toolbar usage counts', () => {
   test('by default nothing is sent, no timer is armed and no listener is added', async () => {
@@ -54,7 +57,7 @@ describe.skipIf(!hasDom)('toolbar usage counts', () => {
     expect(calls).toEqual([]);
   });
 
-  test('turned on by the host, a batch goes to the page\'s own server before a decision, and on pagehide', async () => {
+  test("turned on by the host, a batch goes to the page's own server before a decision, and on pagehide", async () => {
     configure!.configurePlannotatorUI({ usageCount: true });
     usage!.countToolbarAction('comment');
     usage!.countToolbarAction('comment');

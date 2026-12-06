@@ -34,7 +34,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -47,7 +49,10 @@ afterEach(async () => {
   }
 });
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 30));
+  });
 
 /** A host that opts in, as plan review and annotate do. */
 function OptedIn({ children }: { children: React.ReactNode }) {
@@ -66,7 +71,7 @@ function Harness() {
       onAddAnnotation={(a) => setAnnotations((prev) => [...prev, a])}
       onSelectAnnotation={() => {}}
       selectedAnnotationId={null}
-      mode="redline"
+      mode='redline'
       taterMode={false}
       stickyActions={false}
       disableCodePathValidation
@@ -83,7 +88,9 @@ async function mount(node: React.ReactNode = <Harness />): Promise<HTMLElement> 
   });
   await settle();
   const article = host.querySelector<HTMLElement>('article[data-print-region="article"]');
-  if (!article) throw new Error('Viewer did not render its annotation container');
+  if (!article) {
+    throw new Error('Viewer did not render its annotation container');
+  }
   return article;
 }
 
@@ -91,13 +98,19 @@ function firstText(article: HTMLElement, blockId: string): Text {
   const block = article.querySelector<HTMLElement>(`[data-block-id="${blockId}"]`)!;
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if ((n.textContent ?? '').length > 0) return n as Text;
+    if ((n.textContent ?? '').length > 0) {
+      return n as Text;
+    }
   }
   throw new Error(`block ${blockId} has no text`);
 }
 
 /** Select from one block's text to another's and let the Viewer make a comment from it. */
-async function comment(article: HTMLElement, from: { blockId: string; at: number }, to: { blockId: string; at: number }) {
+async function comment(
+  article: HTMLElement,
+  from: { blockId: string; at: number },
+  to: { blockId: string; at: number },
+) {
   const range = document.createRange();
   range.setStart(firstText(article, from.blockId), from.at);
   range.setEnd(firstText(article, to.blockId), to.at);
@@ -139,12 +152,18 @@ function drawnLabelOf(block: Element): string | null {
   const walk = (rules: CSSRuleList): string | null => {
     for (const rule of Array.from(rules)) {
       if (rule instanceof CSSMediaRule) {
-        if (!window.matchMedia(rule.media.mediaText).matches) continue;
+        if (!window.matchMedia(rule.media.mediaText).matches) {
+          continue;
+        }
         const found = walk(rule.cssRules);
-        if (found) return found;
+        if (found) {
+          return found;
+        }
       } else if (rule instanceof CSSStyleRule && rule.style.getPropertyValue('content')) {
         for (const part of rule.selectorText.split(',')) {
-          if (!part.trim().endsWith('::before')) continue;
+          if (!part.trim().endsWith('::before')) {
+            continue;
+          }
           if (block.matches(part.trim().slice(0, -'::before'.length))) {
             return rule.style.getPropertyValue('content').includes('attr(data-doc-source-line)')
               ? block.getAttribute('data-doc-source-line')
@@ -157,13 +176,17 @@ function drawnLabelOf(block: Element): string | null {
   };
   for (const sheet of Array.from(document.styleSheets)) {
     const found = walk(sheet.cssRules);
-    if (found) return found;
+    if (found) {
+      return found;
+    }
   }
   return null;
 }
 
 async function flip(value: boolean) {
-  await act(async () => { configStore.set('documentSourceLineNumbers', value); });
+  await act(async () => {
+    configStore.set('documentSourceLineNumbers', value);
+  });
   await settle();
 }
 
@@ -172,7 +195,11 @@ describe.if(hasDom)('Source line numbers toggled over painted comments', () => {
     configStore.set('documentSourceLineNumbers', false);
     const article = await mount();
 
-    await comment(article, { blockId: FIRST.id, at: 6 }, { blockId: SECOND.id, at: 'Second'.length });
+    await comment(
+      article,
+      { blockId: FIRST.id, at: 6 },
+      { blockId: SECOND.id, at: 'Second'.length },
+    );
     expect(markIn(article, FIRST.id)).toBe('paragraph here.');
     expect(markIn(article, SECOND.id)).toBe('Second');
 
@@ -180,7 +207,9 @@ describe.if(hasDom)('Source line numbers toggled over painted comments', () => {
     expect(article.isConnected).toBe(true);
     expect(host!.querySelector('article[data-print-region="article"]')).toBe(article);
     expect(markIn(article, SECOND.id)).toBe('Second');
-    expect(article.querySelector(`[data-block-id="${SECOND.id}"]`)?.textContent).toBe('Second paragraph here.');
+    expect(article.querySelector(`[data-block-id="${SECOND.id}"]`)?.textContent).toBe(
+      'Second paragraph here.',
+    );
 
     await flip(false);
     expect(article.isConnected).toBe(true);
@@ -188,11 +217,15 @@ describe.if(hasDom)('Source line numbers toggled over painted comments', () => {
     expect(markIn(article, SECOND.id)).toBe('Second');
   });
 
-  test('a comment starting at a paragraph\'s first character survives the switch', async () => {
+  test("a comment starting at a paragraph's first character survives the switch", async () => {
     configStore.set('documentSourceLineNumbers', false);
     const article = await mount();
 
-    await comment(article, { blockId: SECOND.id, at: 0 }, { blockId: SECOND.id, at: 'Second'.length });
+    await comment(
+      article,
+      { blockId: SECOND.id, at: 0 },
+      { blockId: SECOND.id, at: 'Second'.length },
+    );
     expect(markIn(article, SECOND.id)).toBe('Second');
 
     await flip(true);
@@ -221,11 +254,15 @@ describe.if(hasDom)('Source line numbers toggled over painted comments', () => {
     const article = await mount(
       <OptedIn>
         <Harness />
-        <div data-outside-viewer=""><BlockRenderer block={SECOND} /></div>
+        <div data-outside-viewer=''>
+          <BlockRenderer block={SECOND} />
+        </div>
       </OptedIn>,
     );
     const block = article.querySelector<HTMLElement>(`[data-block-id="${SECOND.id}"]`)!;
-    const outside = host!.querySelector<HTMLElement>('[data-outside-viewer] [data-doc-source-line]')!;
+    const outside = host!.querySelector<HTMLElement>(
+      '[data-outside-viewer] [data-doc-source-line]',
+    )!;
 
     expect(document.documentElement.hasAttribute('data-doc-source-lines')).toBe(true);
     expect(drawnLabel(block)).toBe('5');

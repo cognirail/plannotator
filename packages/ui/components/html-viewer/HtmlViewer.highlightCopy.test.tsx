@@ -18,13 +18,20 @@ const htmlViewerModule = hasDom ? await import('./HtmlViewer') : null;
 let root: Root | null = null;
 
 afterEach(async () => {
-  if (!hasDom) return;
-  if (root) await act(async () => root!.unmount());
+  if (!hasDom) {
+    return;
+  }
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   document.body.replaceChildren();
 });
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
 async function mount() {
   const HtmlViewer = htmlViewerModule!.HtmlViewer;
@@ -34,13 +41,13 @@ async function mount() {
   await act(async () => {
     root!.render(
       <HtmlViewer
-        rawHtml="<html><body><p>The refund service retries a failed payout.</p></body></html>"
+        rawHtml='<html><body><p>The refund service retries a failed payout.</p></body></html>'
         annotations={[]}
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
-        inputMethod="drag"
+        mode='selection'
+        inputMethod='drag'
       />,
     );
   });
@@ -62,12 +69,18 @@ const selection = {
 async function openComposer() {
   const fromBridge = await mount();
   await fromBridge(selection);
-  const comment = document.querySelector<HTMLButtonElement>('.annotation-toolbar button.text-annotation-comment');
-  if (!comment) throw new Error('no toolbar Comment button');
+  const comment = document.querySelector<HTMLButtonElement>(
+    '.annotation-toolbar button.text-annotation-comment',
+  );
+  if (!comment) {
+    throw new Error('no toolbar Comment button');
+  }
   await act(async () => comment.click());
   await settle();
   const area = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!area) throw new Error('no composer');
+  if (!area) {
+    throw new Error('no composer');
+  }
   area.focus();
   return area;
 }
@@ -75,27 +88,52 @@ async function openComposer() {
 function copyAt(target: EventTarget) {
   const data = new Map<string, string>();
   const event = new Event('copy', { bubbles: true, cancelable: true }) as ClipboardEvent;
-  Object.defineProperty(event, 'clipboardData', { value: { setData: (k: string, v: string) => data.set(k, v), getData: (k: string) => data.get(k) ?? '' } });
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      setData: (k: string, v: string) => data.set(k, v),
+      getData: (k: string) => data.get(k) ?? '',
+    },
+  });
   target.dispatchEvent(event);
-  return { prevented: event.defaultPrevented, plain: data.get('text/plain'), html: data.get('text/html') };
+  return {
+    prevented: event.defaultPrevented,
+    plain: data.get('text/plain'),
+    html: data.get('text/html'),
+  };
 }
 
-test.skipIf(!hasDom)('composer open, focus in its empty textarea: Ctrl+C copies the selected words', async () => {
-  const area = await openComposer();
-  expect(copyAt(area)).toEqual({ prevented: true, plain: 'retries a failed payout', html: undefined });
-});
+test.skipIf(!hasDom)(
+  'composer open, focus in its empty textarea: Ctrl+C copies the selected words',
+  async () => {
+    const area = await openComposer();
+    expect(copyAt(area)).toEqual({
+      prevented: true,
+      plain: 'retries a failed payout',
+      html: undefined,
+    });
+  },
+);
 
-test.skipIf(!hasDom)('composer open, focus outside it: Ctrl+C copies the selected words', async () => {
-  const area = await openComposer();
-  area.blur();
-  expect(copyAt(document.body)).toMatchObject({ prevented: true, plain: 'retries a failed payout' });
-});
+test.skipIf(!hasDom)(
+  'composer open, focus outside it: Ctrl+C copies the selected words',
+  async () => {
+    const area = await openComposer();
+    area.blur();
+    expect(copyAt(document.body)).toMatchObject({
+      prevented: true,
+      plain: 'retries a failed payout',
+    });
+  },
+);
 
-test.skipIf(!hasDom)('toolbar up, no composer: the parent leaves the copy to the frame', async () => {
-  const fromBridge = await mount();
-  await fromBridge(selection);
-  expect(copyAt(document.body)).toMatchObject({ prevented: false, plain: undefined });
-});
+test.skipIf(!hasDom)(
+  'toolbar up, no composer: the parent leaves the copy to the frame',
+  async () => {
+    const fromBridge = await mount();
+    await fromBridge(selection);
+    expect(copyAt(document.body)).toMatchObject({ prevented: false, plain: undefined });
+  },
+);
 
 test.skipIf(!hasDom)('text selected in the composer copies natively', async () => {
   const area = await openComposer();

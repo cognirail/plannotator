@@ -40,8 +40,12 @@ describe.if(hasDom)('PlanCleanDiffView seams (DOM)', () => {
   }
 
   afterEach(async () => {
-    for (const root of roots) await act(async () => root.unmount());
-    for (const host of hosts) host.remove();
+    for (const root of roots) {
+      await act(async () => root.unmount());
+    }
+    for (const host of hosts) {
+      host.remove();
+    }
     roots = [];
     hosts = [];
   });
@@ -52,11 +56,17 @@ describe.if(hasDom)('PlanCleanDiffView seams (DOM)', () => {
     expect(el.querySelector('[data-plan-diff-gutter]')).toBeNull();
     expect(el.querySelector('[data-plan-diff-fold]')).toBeNull();
     const unchanged = el.querySelector('.plan-diff-unchanged')!;
-    expect(unchanged.className).toBe('plan-diff-unchanged opacity-60 hover:opacity-100 transition-opacity');
+    expect(unchanged.className).toBe(
+      'plan-diff-unchanged opacity-60 hover:opacity-100 transition-opacity',
+    );
     // Every block renders directly under the list (no gutter wrappers).
     const root = el.firstElementChild!;
     expect(root.className).toBe('space-y-1');
-    expect(Array.from(root.children).every((child) => !child.querySelector(':scope > [data-plan-diff-gutter]'))).toBe(true);
+    expect(
+      Array.from(root.children).every(
+        (child) => !child.querySelector(':scope > [data-plan-diff-gutter]'),
+      ),
+    ).toBe(true);
     expect(root.children.length).toBe(blocks.length);
     // All five sections are on screen.
     expect(el.textContent).toContain('Section 1');
@@ -69,12 +79,17 @@ describe.if(hasDom)('PlanCleanDiffView seams (DOM)', () => {
     const text = Array.from(el.querySelectorAll('p, h2'));
     expect(text.some((node) => node.closest('.plan-diff-unchanged'))).toBe(true);
     for (const node of text) {
-      expect(node.closest('[data-block-id], [data-diff-block-index], [data-doc-text]')).not.toBeNull();
+      expect(
+        node.closest('[data-block-id], [data-diff-block-index], [data-doc-text]'),
+      ).not.toBeNull();
     }
   });
 
   test('lineGutter labels each block with its source lines', async () => {
-    const { blocks } = computePlanDiff('Intro.\n\nOld line.\n\nGone.\n', 'Intro.\n\nNew line.\n\nTail.\n\nMore.\n');
+    const { blocks } = computePlanDiff(
+      'Intro.\n\nOld line.\n\nGone.\n',
+      'Intro.\n\nNew line.\n\nTail.\n\nMore.\n',
+    );
     const el = await render(<PlanCleanDiffView blocks={blocks} wordLevel={false} lineGutter />);
     const labels = Array.from(el.querySelectorAll('[data-plan-diff-gutter]')).map((g) =>
       Array.from(g.children).map((line) => line.textContent),
@@ -92,13 +107,17 @@ describe.if(hasDom)('PlanCleanDiffView seams (DOM)', () => {
   test('a removed block is labelled with its old lines', async () => {
     const { blocks } = computePlanDiff('Keep.\n\nDrop me.\n', 'Keep.\n');
     const el = await render(<PlanCleanDiffView blocks={blocks} lineGutter />);
-    const texts = Array.from(el.querySelectorAll('[data-plan-diff-gutter]')).map((g) => g.textContent);
+    const texts = Array.from(el.querySelectorAll('[data-plan-diff-gutter]')).map(
+      (g) => g.textContent,
+    );
     expect(texts).toContain('old 3');
   });
 
   test('foldUnchanged hides long unchanged runs behind a row that expands in place', async () => {
     const { blocks } = computePlanDiff(OLD, NEW);
-    const el = await render(<PlanCleanDiffView blocks={blocks} wordLevel={false} foldUnchanged lineGutter />);
+    const el = await render(
+      <PlanCleanDiffView blocks={blocks} wordLevel={false} foldUnchanged lineGutter />,
+    );
     const row = el.querySelector<HTMLButtonElement>('[data-plan-diff-fold]')!;
     expect(row).not.toBeNull();
     expect(row.getAttribute('aria-expanded')).toBe('false');
@@ -126,7 +145,9 @@ describe.if(hasDom)('PlanCleanDiffView seams (DOM)', () => {
       seen.push({ content: block.content, side });
       return <p data-host-block={side}>{block.content}</p>;
     };
-    const el = await render(<PlanCleanDiffView blocks={blocks} wordLevel={false} renderBlock={renderBlock} />);
+    const el = await render(
+      <PlanCleanDiffView blocks={blocks} wordLevel={false} renderBlock={renderBlock} />,
+    );
     expect(el.querySelector('[data-host-block="old"]')?.textContent).toBe('Old text.');
     expect(el.querySelector('[data-host-block="new"]')?.textContent).toBe('Keep.');
     expect(seen).toContainEqual({ content: 'New text.', side: 'new' });
@@ -134,16 +155,26 @@ describe.if(hasDom)('PlanCleanDiffView seams (DOM)', () => {
 
   test('unchangedClassName replaces the default dimming', async () => {
     const { blocks } = computePlanDiff('Keep.\n\nA\n', 'Keep.\n\nB\n');
-    const el = await render(<PlanCleanDiffView blocks={blocks} unchangedClassName="opacity-80" />);
-    expect(el.querySelector('.plan-diff-unchanged')!.className).toBe('plan-diff-unchanged opacity-80');
+    const el = await render(<PlanCleanDiffView blocks={blocks} unchangedClassName='opacity-80' />);
+    expect(el.querySelector('.plan-diff-unchanged')!.className).toBe(
+      'plan-diff-unchanged opacity-80',
+    );
   });
 
   test('a host’s image and link rules reach the diff; without them, images and links render as before', async () => {
-    const changed = 'Intro.\n\n![shot](https://img.example/a.png) [spec](docs/spec.md) [mail](mailto:a@example.com) [site](https://example.com/)\n';
+    const changed =
+      'Intro.\n\n![shot](https://img.example/a.png) [spec](docs/spec.md) [mail](mailto:a@example.com) [site](https://example.com/)\n';
     const { blocks } = computePlanDiff('Intro.\n', changed);
     const plain = await render(<PlanCleanDiffView blocks={blocks} wordLevel={false} />);
-    const plainHrefs = Array.from(plain.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'));
-    expect(plainHrefs).toEqual(['https://img.example/a.png', 'docs/spec.md', 'mailto:a@example.com', 'https://example.com/']);
+    const plainHrefs = Array.from(plain.querySelectorAll('a[href]')).map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(plainHrefs).toEqual([
+      'https://img.example/a.png',
+      'docs/spec.md',
+      'mailto:a@example.com',
+      'https://example.com/',
+    ]);
 
     const ruled = await render(
       <ImageResolverContext.Provider value={(src) => ({ kind: 'unavailable', title: src })}>
@@ -156,7 +187,13 @@ describe.if(hasDom)('PlanCleanDiffView seams (DOM)', () => {
     );
     expect(ruled.querySelector('img')).toBeNull();
     expect(ruled.querySelector('[data-image-unavailable]')!.textContent).toBe('shot');
-    expect(Array.from(ruled.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'))).toEqual(['https://example.com/']);
-    expect(Array.from(ruled.querySelectorAll('[data-local-link="unavailable"]')).map((s) => s.textContent)).toEqual(['spec', 'mail']);
+    expect(
+      Array.from(ruled.querySelectorAll('a[href]')).map((a) => a.getAttribute('href')),
+    ).toEqual(['https://example.com/']);
+    expect(
+      Array.from(ruled.querySelectorAll('[data-local-link="unavailable"]')).map(
+        (s) => s.textContent,
+      ),
+    ).toEqual(['spec', 'mail']);
   });
 });

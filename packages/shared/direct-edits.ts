@@ -42,20 +42,30 @@ export function isEmptyFeedbackSentinel(feedback: string): boolean {
 }
 
 export function computeEditStats(base: string, edited: string): EditStats {
-  const patch = structuredPatch('plan.md', 'plan.md', base, edited, undefined, undefined, { context: 0 });
+  const patch = structuredPatch('plan.md', 'plan.md', base, edited, undefined, undefined, {
+    context: 0,
+  });
   let added = 0;
   let removed = 0;
   for (const hunk of patch.hunks) {
     for (const line of hunk.lines) {
-      if (line.startsWith('+')) added++;
-      else if (line.startsWith('-')) removed++;
+      if (line.startsWith('+')) {
+        added++;
+      } else if (line.startsWith('-')) {
+        removed++;
+      }
     }
   }
   return { added, removed };
 }
 
-export function normalizeEditedMarkdown(base: string | null, current: string | null | undefined): string | null {
-  if (base === null || current == null || current === base) return null;
+export function normalizeEditedMarkdown(
+  base: string | null,
+  current: string | null | undefined,
+): string | null {
+  if (base === null || current == null || current === base) {
+    return null;
+  }
   return current;
 }
 
@@ -67,7 +77,9 @@ export function buildDirectEditsSection(
   options: { label?: string; preamble?: string } = {},
 ): string {
   const edited = normalizeEditedMarkdown(base, current);
-  if (base === null || edited === null) return '';
+  if (base === null || edited === null) {
+    return '';
+  }
 
   const label = options.label ?? 'plan.md';
   const patch = createTwoFilesPatch(
@@ -79,15 +91,22 @@ export function buildDirectEditsSection(
     undefined,
     { context: 3 },
   );
-  const preamble = options.preamble ?? (sourceConverted
-    ? 'The user edited a markdown conversion of the original source. This diff describes the desired content changes (it is not a literal patch to a file on disk):'
-    : 'The user edited the document directly. Apply these exact changes — a unified diff against the version you submitted:');
+  const preamble =
+    options.preamble ??
+    (sourceConverted
+      ? 'The user edited a markdown conversion of the original source. This diff describes the desired content changes (it is not a literal patch to a file on disk):'
+      : 'The user edited the document directly. Apply these exact changes — a unified diff against the version you submitted:');
 
   return ['# Direct Edits', '', preamble, '', '```diff', patch.trimEnd(), '```'].join('\n');
 }
 
-export function composeFeedbackWithDirectEdits(annotationsText: string, editsSection: string): string {
-  if (!editsSection) return annotationsText;
+export function composeFeedbackWithDirectEdits(
+  annotationsText: string,
+  editsSection: string,
+): string {
+  if (!editsSection) {
+    return annotationsText;
+  }
   return EMPTY_FEEDBACK_SENTINELS.has(annotationsText)
     ? editsSection
     : `${editsSection}\n\n---\n\n${annotationsText}`;
@@ -95,7 +114,9 @@ export function composeFeedbackWithDirectEdits(annotationsText: string, editsSec
 
 export function buildSavedFileChangesSection(changes: SavedFileChangeInput[]): string {
   const changed = changes.filter((change) => change.beforeText !== change.afterText);
-  if (changed.length === 0) return '';
+  if (changed.length === 0) {
+    return '';
+  }
 
   const sections = changed.map((change) => {
     const patch = createTwoFilesPatch(
@@ -119,7 +140,9 @@ export function buildSavedFileChangesSection(changes: SavedFileChangeInput[]): s
   ].join('\n\n');
 }
 
-export function buildSavedFileChangePanelItems(changes: SavedFileChangePanelInput[]): DirectEditPanelItem[] {
+export function buildSavedFileChangePanelItems(
+  changes: SavedFileChangePanelInput[],
+): DirectEditPanelItem[] {
   return changes.map((change) => {
     const stats = computeEditStats(change.beforeText, change.afterText);
     return {
@@ -148,7 +171,15 @@ export function buildPlanEditPanelItem(base: string, edited: string): DirectEdit
     id: 'plan',
     added: stats.added,
     removed: stats.removed,
-    diffText: createTwoFilesPatch('plan.md (original)', 'plan.md (edited)', base, edited, undefined, undefined, { context: 3 }),
+    diffText: createTwoFilesPatch(
+      'plan.md (original)',
+      'plan.md (edited)',
+      base,
+      edited,
+      undefined,
+      undefined,
+      { context: 3 },
+    ),
   };
 }
 
@@ -158,7 +189,11 @@ export function composeFeedbackWithEditSections(
   savedChangesSection: string,
 ): string {
   const feedback = composeFeedbackWithDirectEdits(annotationsText, editsSection);
-  if (!savedChangesSection) return feedback;
-  if (!editsSection && isEmptyFeedbackSentinel(annotationsText)) return savedChangesSection;
+  if (!savedChangesSection) {
+    return feedback;
+  }
+  if (!editsSection && isEmptyFeedbackSentinel(annotationsText)) {
+    return savedChangesSection;
+  }
   return `${savedChangesSection}\n\n---\n\n${feedback}`;
 }

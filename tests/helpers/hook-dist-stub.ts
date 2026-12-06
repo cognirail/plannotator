@@ -8,17 +8,18 @@
  * meanwhile (`build:hook` in another terminal) is never deleted, and the dist
  * folder itself is never removed (a build may be writing into it).
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
-export const HOOK_DIST_DIR = resolve(import.meta.dirname, "..", "..", "apps", "hook", "dist");
+export const HOOK_DIST_DIR = resolve(import.meta.dirname, '..', '..', 'apps', 'hook', 'dist');
 
 /** What a stub page holds, marked so `removeStubbedHtml` can tell it from a real build. */
-export const STUB_HTML = "<!doctype html><title>test</title><!-- plannotator test stub: tests/helpers/hook-dist-stub.ts -->";
+export const STUB_HTML =
+  '<!doctype html><title>test</title><!-- plannotator test stub: tests/helpers/hook-dist-stub.ts -->';
 
-const PAGES = ["index.html", "review.html", "inbox.html"] as const;
+const PAGES = ['index.html', 'review.html', 'inbox.html'] as const;
 
-const isStub = (path: string): boolean => readFileSync(path, "utf8") === STUB_HTML;
+const isStub = (path: string): boolean => readFileSync(path, 'utf8') === STUB_HTML;
 
 /** Write a marked stub for each built page that is missing. Returns what to pass to `removeStubbedHtml`. */
 export function stubHookDistHtml(): string[] {
@@ -28,10 +29,10 @@ export function stubHookDistHtml(): string[] {
     if (existsSync(path)) continue;
     try {
       // `wx`: never over a page that appeared since the check.
-      writeFileSync(path, STUB_HTML, { flag: "wx" });
+      writeFileSync(path, STUB_HTML, { flag: 'wx' });
       made.push(path);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
   }
   return made;

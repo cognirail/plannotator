@@ -34,9 +34,14 @@ export type GuideChapterStep = (step: 1 | -1) => void;
 
 /** Not while typing, not for a key something else used, and not while a menu, dialog or list box has the focus (as the file tree's J / K). */
 function chapterKeyAllowed(event: KeyboardEvent): boolean {
-  if (event.defaultPrevented || isTypingOrigin(event)) return false;
+  if (event.defaultPrevented || isTypingOrigin(event)) {
+    return false;
+  }
   const active = typeof document === 'undefined' ? null : document.activeElement;
-  return !(active instanceof HTMLElement && active.closest('[role="menu"], [role="dialog"], [role="listbox"]'));
+  return !(
+    active instanceof HTMLElement &&
+    active.closest('[role="menu"], [role="dialog"], [role="listbox"]')
+  );
 }
 
 /** J / K step through the guide's chapters. Mounted only with the open guide, so with no guide open the keys do nothing here. */
@@ -46,7 +51,9 @@ export function useGuideChapterKeys(stepRef: MutableRefObject<GuideChapterStep |
       when: chapterKeyAllowed,
       handle: (event: KeyboardEvent) => {
         const stepChapter = stepRef.current;
-        if (!stepChapter) return;
+        if (!stepChapter) {
+          return;
+        }
         event.preventDefault();
         stepChapter(direction);
       },

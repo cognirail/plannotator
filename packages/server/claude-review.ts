@@ -1,13 +1,13 @@
 import {
   composeReviewPrompt,
   type ResolvedReviewProfile,
-} from "@plannotator/shared/review-profiles";
+} from '@plannotator/shared/review-profiles';
 import {
   transformSeverityFindings,
   type ReviewSeverity,
   type ReviewFinding,
   type ReviewAnnotationInput,
-} from "./review-findings";
+} from './review-findings';
 
 /**
  * Claude Code Review Agent — prompt, command builder, and JSONL output parser.
@@ -44,40 +44,40 @@ export interface ClaudeReviewOutput {
 // ---------------------------------------------------------------------------
 
 export const CLAUDE_REVIEW_SCHEMA_JSON = JSON.stringify({
-  type: "object",
+  type: 'object',
   properties: {
     findings: {
-      type: "array",
+      type: 'array',
       items: {
-        type: "object",
+        type: 'object',
         properties: {
-          severity: { type: "string", enum: ["important", "nit", "pre_existing"] },
+          severity: { type: 'string', enum: ['important', 'nit', 'pre_existing'] },
           // Nullable, not omitted: keep every property in `required` so the
           // schema is valid under strict structured-output validators too. A
           // whole-file finding sets line/end_line null; a general finding also
           // sets file null.
-          file: { type: ["string", "null"] },
-          line: { type: ["integer", "null"] },
-          end_line: { type: ["integer", "null"] },
-          description: { type: "string" },
-          reasoning: { type: "string" },
+          file: { type: ['string', 'null'] },
+          line: { type: ['integer', 'null'] },
+          end_line: { type: ['integer', 'null'] },
+          description: { type: 'string' },
+          reasoning: { type: 'string' },
         },
-        required: ["severity", "file", "line", "end_line", "description", "reasoning"],
+        required: ['severity', 'file', 'line', 'end_line', 'description', 'reasoning'],
         additionalProperties: false,
       },
     },
     summary: {
-      type: "object",
+      type: 'object',
       properties: {
-        important: { type: "integer" },
-        nit: { type: "integer" },
-        pre_existing: { type: "integer" },
+        important: { type: 'integer' },
+        nit: { type: 'integer' },
+        pre_existing: { type: 'integer' },
       },
-      required: ["important", "nit", "pre_existing"],
+      required: ['important', 'nit', 'pre_existing'],
       additionalProperties: false,
     },
   },
-  required: ["findings", "summary"],
+  required: ['findings', 'summary'],
   additionalProperties: false,
 });
 
@@ -225,11 +225,11 @@ export interface ClaudeJobCommandOptions {
  * shape (#1627).
  */
 export const CLAUDE_JOB_SHELL_GUIDANCE =
-  "Shell access in this session is limited to an allowlist of read-only commands, " +
-  "and anything outside it is refused without a prompt. Run each command on its own " +
-  "as one simple invocation: no `&&`, `||`, `;`, pipes, redirects, `$(...)` or shell " +
-  "variables. If you need a value from one command (such as a merge-base sha), run it, " +
-  "read the output, then pass the literal value to the next command.";
+  'Shell access in this session is limited to an allowlist of read-only commands, ' +
+  'and anything outside it is refused without a prompt. Run each command on its own ' +
+  'as one simple invocation: no `&&`, `||`, `;`, pipes, redirects, `$(...)` or shell ' +
+  'variables. If you need a value from one command (such as a merge-base sha), run it, ' +
+  'read the output, then pass the literal value to the next command.';
 
 /**
  * Arguments that keep a Claude agent job hermetic and runnable (#1627):
@@ -261,10 +261,14 @@ export const CLAUDE_JOB_SHELL_GUIDANCE =
  */
 export function claudeJobIsolationArgs(opts?: ClaudeJobCommandOptions): string[] {
   return [
-    "--setting-sources", "user",
-    "--strict-mcp-config",
-    "--append-system-prompt", CLAUDE_JOB_SHELL_GUIDANCE,
-    ...(opts?.sandbox === false ? ["--settings", JSON.stringify({ sandbox: { enabled: false } })] : []),
+    '--setting-sources',
+    'user',
+    '--strict-mcp-config',
+    '--append-system-prompt',
+    CLAUDE_JOB_SHELL_GUIDANCE,
+    ...(opts?.sandbox === false
+      ? ['--settings', JSON.stringify({ sandbox: { enabled: false } })]
+      : []),
   ];
 }
 
@@ -284,20 +288,41 @@ export function claudeJobIsolationArgs(opts?: ClaudeJobCommandOptions): string[]
  * `gh`/`glab` list commands (the prompts forbid browsing issues).
  */
 export const CLAUDE_JOB_ALLOWED_TOOLS: readonly string[] = [
-  "Agent", "Read", "Glob", "Grep",
+  'Agent',
+  'Read',
+  'Glob',
+  'Grep',
   // Git (read-only). `git ls-files` lists untracked files for since-base.
-  "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
-  "Bash(git blame:*)", "Bash(git merge-base:*)", "Bash(git rev-parse:*)",
-  "Bash(git ls-files:*)", "Bash(git ls-tree:*)",
-  "Bash(git branch)", "Bash(git branch --show-current)",
-  "Bash(git remote)", "Bash(git remote -v)", "Bash(git remote get-url:*)",
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git log:*)',
+  'Bash(git show:*)',
+  'Bash(git blame:*)',
+  'Bash(git merge-base:*)',
+  'Bash(git rev-parse:*)',
+  'Bash(git ls-files:*)',
+  'Bash(git ls-tree:*)',
+  'Bash(git branch)',
+  'Bash(git branch --show-current)',
+  'Bash(git remote)',
+  'Bash(git remote -v)',
+  'Bash(git remote get-url:*)',
   // JJ (read-only). `jj cat` is the pre-0.19 name of `jj file show`.
-  "Bash(jj status:*)", "Bash(jj diff:*)", "Bash(jj log:*)", "Bash(jj show:*)",
-  "Bash(jj file show:*)", "Bash(jj cat:*)", "Bash(jj bookmark list:*)",
+  'Bash(jj status:*)',
+  'Bash(jj diff:*)',
+  'Bash(jj log:*)',
+  'Bash(jj show:*)',
+  'Bash(jj file show:*)',
+  'Bash(jj cat:*)',
+  'Bash(jj bookmark list:*)',
   // PR/MR context in PR mode, and the issues a PR body links to.
-  "Bash(gh pr view:*)", "Bash(gh pr diff:*)", "Bash(gh issue view:*)",
-  "Bash(glab mr view:*)", "Bash(glab mr diff:*)", "Bash(glab issue view:*)",
-  "Bash(wc:*)",
+  'Bash(gh pr view:*)',
+  'Bash(gh pr diff:*)',
+  'Bash(gh issue view:*)',
+  'Bash(glab mr view:*)',
+  'Bash(glab mr diff:*)',
+  'Bash(glab issue view:*)',
+  'Bash(wc:*)',
 ];
 
 /**
@@ -317,28 +342,50 @@ export const CLAUDE_JOB_ALLOWED_TOOLS: readonly string[] = [
  * boundary. Claude Code's sandbox is that boundary where it is enabled.
  */
 export const CLAUDE_JOB_DISALLOWED_TOOLS: readonly string[] = [
-  "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch",
-  "Bash(python:*)", "Bash(python3:*)", "Bash(node:*)", "Bash(npx:*)",
-  "Bash(bun:*)", "Bash(bunx:*)", "Bash(sh:*)", "Bash(bash:*)", "Bash(zsh:*)",
-  "Bash(curl:*)", "Bash(wget:*)",
+  'Edit',
+  'Write',
+  'NotebookEdit',
+  'WebFetch',
+  'WebSearch',
+  'Bash(python:*)',
+  'Bash(python3:*)',
+  'Bash(node:*)',
+  'Bash(npx:*)',
+  'Bash(bun:*)',
+  'Bash(bunx:*)',
+  'Bash(sh:*)',
+  'Bash(bash:*)',
+  'Bash(zsh:*)',
+  'Bash(curl:*)',
+  'Bash(wget:*)',
   // git: file-writing output and config injection, in any subcommand position.
-  "Bash(git * --out*)", "Bash(git -c *)", "Bash(git --config-env*)",
-  "Bash(git * --config-env*)",
+  'Bash(git * --out*)',
+  'Bash(git -c *)',
+  'Bash(git --config-env*)',
+  'Bash(git * --config-env*)',
   // Commands no job needs whose options run programs or write remotely.
-  "Bash(git grep *)", "Bash(git ls-remote *)", "Bash(gh api *)", "Bash(glab api *)",
+  'Bash(git grep *)',
+  'Bash(git ls-remote *)',
+  'Bash(gh api *)',
+  'Bash(glab api *)',
   // jj: config injection (global flags, accepted anywhere) and external tools.
-  "Bash(jj --config*)", "Bash(jj * --config*)", "Bash(jj * --tool*)",
+  'Bash(jj --config*)',
+  'Bash(jj * --config*)',
+  'Bash(jj * --tool*)',
   // Plannotator's Inbox MCP server, by name, as Ask AI does (claude-agent-sdk.ts).
   // `--strict-mcp-config` already loads no MCP server; this holds whatever the transport.
-  "mcp__plannotator-inbox",
+  'mcp__plannotator-inbox',
 ];
 
 /** `--tools` / `--allowedTools` / `--disallowedTools` for a Claude agent job. */
 export function claudeJobToolArgs(): string[] {
   return [
-    "--tools", "Agent,Bash,Read,Glob,Grep",
-    "--allowedTools", CLAUDE_JOB_ALLOWED_TOOLS.join(","),
-    "--disallowedTools", CLAUDE_JOB_DISALLOWED_TOOLS.join(","),
+    '--tools',
+    'Agent,Bash,Read,Glob,Grep',
+    '--allowedTools',
+    CLAUDE_JOB_ALLOWED_TOOLS.join(','),
+    '--disallowedTools',
+    CLAUDE_JOB_DISALLOWED_TOOLS.join(','),
   ];
 }
 
@@ -354,20 +401,25 @@ export interface ClaudeCommandResult {
  */
 export function buildClaudeCommand(
   prompt: string,
-  model: string = "opus",
+  model: string = 'opus',
   effort?: string,
   opts?: ClaudeJobCommandOptions,
 ): ClaudeCommandResult {
   return {
     command: [
-      "claude", "-p",
-      "--permission-mode", "dontAsk",
-      "--output-format", "stream-json",
-      "--verbose",
-      "--json-schema", CLAUDE_REVIEW_SCHEMA_JSON,
-      "--no-session-persistence",
-      "--model", model,
-      ...(effort ? ["--effort", effort] : []),
+      'claude',
+      '-p',
+      '--permission-mode',
+      'dontAsk',
+      '--output-format',
+      'stream-json',
+      '--verbose',
+      '--json-schema',
+      CLAUDE_REVIEW_SCHEMA_JSON,
+      '--no-session-persistence',
+      '--model',
+      model,
+      ...(effort ? ['--effort', effort] : []),
       ...claudeJobToolArgs(),
       ...claudeJobIsolationArgs(opts),
     ],
@@ -403,26 +455,38 @@ export function findClaudeStructuredOutput<T>(
   accept: (output: unknown) => T | null,
   onUnparsedLine?: (line: string) => T | null,
 ): T | null {
-  if (!stdout.trim()) return null;
+  if (!stdout.trim()) {
+    return null;
+  }
 
   const lines = stdout.trim().split('\n');
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = lines[i].trim();
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
 
     let event: unknown;
     try {
       event = JSON.parse(line);
     } catch {
       const recovered = onUnparsedLine?.(line) ?? null;
-      if (recovered !== null) return recovered;
+      if (recovered !== null) {
+        return recovered;
+      }
       continue;
     }
-    if (!event || typeof event !== 'object') continue;
+    if (!event || typeof event !== 'object') {
+      continue;
+    }
     const record = event as Record<string, unknown>;
-    if (record.type !== 'result' || record.is_error || record.structured_output == null) continue;
+    if (record.type !== 'result' || record.is_error || record.structured_output == null) {
+      continue;
+    }
     const output = accept(record.structured_output);
-    if (output !== null) return output;
+    if (output !== null) {
+      return output;
+    }
   }
 
   return null;
@@ -435,7 +499,9 @@ export function findClaudeStructuredOutput<T>(
  */
 export function parseClaudeStreamOutput(stdout: string): ClaudeReviewOutput | null {
   return findClaudeStructuredOutput(stdout, (output) =>
-    output && typeof output === 'object' && Array.isArray((output as { findings?: unknown }).findings)
+    output &&
+    typeof output === 'object' &&
+    Array.isArray((output as { findings?: unknown }).findings)
       ? (output as ClaudeReviewOutput)
       : null,
   );
@@ -454,7 +520,7 @@ export function transformClaudeFindings(
 ): ReviewAnnotationInput[] {
   // Routing (line / whole-file / general) is shared with the marker engines in
   // review-findings.ts — nothing is dropped; only the author differs.
-  return transformSeverityFindings(findings, source, "Claude Code", cwd, pathTransform);
+  return transformSeverityFindings(findings, source, 'Claude Code', cwd, pathTransform);
 }
 
 // ---------------------------------------------------------------------------
@@ -470,20 +536,29 @@ export function formatClaudeLogEvent(line: string): string | null {
     const event = JSON.parse(line);
 
     // Skip the final result event — handled separately
-    if (event.type === 'result') return null;
+    if (event.type === 'result') {
+      return null;
+    }
 
     // Assistant messages (the agent's thinking/responses)
     if (event.type === 'assistant' && event.message?.content) {
-      const parts = Array.isArray(event.message.content) ? event.message.content : [event.message.content];
-      const texts = parts
-        .filter((p: any) => p.type === 'text' && p.text)
-        .map((p: any) => p.text);
-      if (texts.length > 0) return texts.join('\n');
+      const parts = Array.isArray(event.message.content)
+        ? event.message.content
+        : [event.message.content];
+      const texts = parts.filter((p: any) => p.type === 'text' && p.text).map((p: any) => p.text);
+      if (texts.length > 0) {
+        return texts.join('\n');
+      }
 
       // Tool use events (only reached if no text parts found)
       const tools = parts.filter((p: any) => p.type === 'tool_use');
       if (tools.length > 0) {
-        return tools.map((t: any) => `[${t.name}] ${typeof t.input === 'string' ? t.input.slice(0, 100) : JSON.stringify(t.input).slice(0, 100)}`).join('\n');
+        return tools
+          .map(
+            (t: any) =>
+              `[${t.name}] ${typeof t.input === 'string' ? t.input.slice(0, 100) : JSON.stringify(t.input).slice(0, 100)}`,
+          )
+          .join('\n');
       }
     }
 
@@ -499,18 +574,25 @@ export function formatClaudeLogEvent(line: string): string | null {
 
 /** Job warning shown when a Claude job could not run a single shell command. */
 export const CLAUDE_SHELL_BLOCKED_WARNING =
-  "Claude Code refused every shell command this job tried, so it could not inspect the repository with git. " +
-  "If your Claude Code settings enable its sandbox and the sandbox cannot start on this machine " +
-  "(for example Linux without bubblewrap and socat), set PLANNOTATOR_CLAUDE_SANDBOX=0 or " +
-  "{ \"claudeSandbox\": false } in ~/.plannotator/config.json and run the job again.";
+  'Claude Code refused every shell command this job tried, so it could not inspect the repository with git. ' +
+  'If your Claude Code settings enable its sandbox and the sandbox cannot start on this machine ' +
+  '(for example Linux without bubblewrap and socat), set PLANNOTATOR_CLAUDE_SANDBOX=0 or ' +
+  '{ "claudeSandbox": false } in ~/.plannotator/config.json and run the job again.';
 
 /** A Bash tool_result that reads as a refusal rather than a command's own failure. */
 function isBashRefusal(content: unknown): boolean {
-  const text = typeof content === "string"
-    ? content
-    : Array.isArray(content)
-      ? content.map((c) => (c && typeof c === "object" && typeof (c as { text?: unknown }).text === "string" ? (c as { text: string }).text : "")).join(" ")
-      : "";
+  const text =
+    typeof content === 'string'
+      ? content
+      : Array.isArray(content)
+        ? content
+            .map((c) =>
+              c && typeof c === 'object' && typeof (c as { text?: unknown }).text === 'string'
+                ? (c as { text: string }).text
+                : '',
+            )
+            .join(' ')
+        : '';
   return /permission to use bash has been denied|sandbox/i.test(text);
 }
 
@@ -524,16 +606,21 @@ function ruleMatchers(tools: string): RegExp[] {
   for (const m of tools.matchAll(/Bash\(([^)]*)\)/g)) {
     let pattern = m[1].trim();
     let prefixForm = false;
-    if (pattern.endsWith(":*")) {
+    if (pattern.endsWith(':*')) {
       prefixForm = true;
       pattern = pattern.slice(0, -2);
-    } else if (pattern.endsWith(" *") && pattern.indexOf("*") === pattern.length - 1) {
+    } else if (pattern.endsWith(' *') && pattern.indexOf('*') === pattern.length - 1) {
       prefixForm = true;
       pattern = pattern.slice(0, -2);
     }
-    if (!pattern) continue;
-    const body = pattern.split("*").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*");
-    out.push(new RegExp(`^${body}${prefixForm ? "(\\s|$)" : "$"}`));
+    if (!pattern) {
+      continue;
+    }
+    const body = pattern
+      .split('*')
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.*');
+    out.push(new RegExp(`^${body}${prefixForm ? '(\\s|$)' : '$'}`));
   }
   return out;
 }
@@ -545,9 +632,16 @@ function ruleMatchers(tools: string): RegExp[] {
  * read-only set. `allowedTools` / `disallowedTools` are the comma-joined
  * `--allowedTools` / `--disallowedTools` values.
  */
-export function claudeRulesAdmit(command: string, allowedTools: string, disallowedTools = ""): boolean {
+export function claudeRulesAdmit(
+  command: string,
+  allowedTools: string,
+  disallowedTools = '',
+): boolean {
   const cmd = command.trim();
-  return ruleMatchers(allowedTools).some((re) => re.test(cmd)) && !ruleMatchers(disallowedTools).some((re) => re.test(cmd));
+  return (
+    ruleMatchers(allowedTools).some((re) => re.test(cmd)) &&
+    !ruleMatchers(disallowedTools).some((re) => re.test(cmd))
+  );
 }
 
 /** A command the job's allowlist admits outright: one invocation with no shell
@@ -556,9 +650,13 @@ export function claudeRulesAdmit(command: string, allowedTools: string, disallow
  *  unless the shell itself is unavailable (the sandbox cannot start and the
  *  unsandboxed fallback needs a permission prompt). */
 function isPlainAllowlistedCommand(command: unknown, allow: RegExp[], deny: RegExp[]): boolean {
-  if (typeof command !== "string") return false;
+  if (typeof command !== 'string') {
+    return false;
+  }
   const cmd = command.trim();
-  if (!cmd || /[|&;<>`$\n\\(){}]/.test(cmd)) return false;
+  if (!cmd || /[|&;<>`$\n\\(){}]/.test(cmd)) {
+    return false;
+  }
   return allow.some((re) => re.test(cmd)) && !deny.some((re) => re.test(cmd));
 }
 
@@ -579,54 +677,79 @@ function isPlainAllowlistedCommand(command: unknown, allow: RegExp[], deny: RegE
  * values; without an allowlist nothing counts, and a command a deny rule
  * refuses by design never counts.
  */
-export function detectClaudeShellBlocked(stdout: string, allowedTools: string, disallowedTools = ""): boolean {
+export function detectClaudeShellBlocked(
+  stdout: string,
+  allowedTools: string,
+  disallowedTools = '',
+): boolean {
   const matchers = ruleMatchers(allowedTools);
-  if (matchers.length === 0) return false;
+  if (matchers.length === 0) {
+    return false;
+  }
   const denyMatchers = ruleMatchers(disallowedTools);
   const bashCommands = new Map<string, unknown>();
   const refused = new Set<string>();
   let succeeded = 0;
-  for (const raw of stdout.split("\n")) {
+  for (const raw of stdout.split('\n')) {
     const line = raw.trim();
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     let event: any;
-    try { event = JSON.parse(line); } catch { continue; }
-    if (event?.type === "assistant" && Array.isArray(event.message?.content)) {
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (event?.type === 'assistant' && Array.isArray(event.message?.content)) {
       for (const block of event.message.content) {
-        if (block?.type === "tool_use" && block.name === "Bash" && typeof block.id === "string") {
+        if (block?.type === 'tool_use' && block.name === 'Bash' && typeof block.id === 'string') {
           bashCommands.set(block.id, block.input?.command);
         }
       }
-    } else if (event?.type === "user" && Array.isArray(event.message?.content)) {
+    } else if (event?.type === 'user' && Array.isArray(event.message?.content)) {
       for (const block of event.message.content) {
-        if (block?.type !== "tool_result" || !bashCommands.has(block.tool_use_id)) continue;
-        if (block.is_error !== true) succeeded++;
-        else if (isBashRefusal(block.content)) refused.add(block.tool_use_id);
+        if (block?.type !== 'tool_result' || !bashCommands.has(block.tool_use_id)) {
+          continue;
+        }
+        if (block.is_error !== true) {
+          succeeded++;
+        } else if (isBashRefusal(block.content)) {
+          refused.add(block.tool_use_id);
+        }
       }
-    } else if (event?.type === "result" && Array.isArray(event.permission_denials)) {
+    } else if (event?.type === 'result' && Array.isArray(event.permission_denials)) {
       for (const d of event.permission_denials) {
-        if (d?.tool_name !== "Bash" || typeof d.tool_use_id !== "string") continue;
+        if (d?.tool_name !== 'Bash' || typeof d.tool_use_id !== 'string') {
+          continue;
+        }
         refused.add(d.tool_use_id);
         // A denial carries its own input; keep it when the tool_use line was missed.
-        if (!bashCommands.has(d.tool_use_id)) bashCommands.set(d.tool_use_id, d.tool_input?.command);
+        if (!bashCommands.has(d.tool_use_id)) {
+          bashCommands.set(d.tool_use_id, d.tool_input?.command);
+        }
       }
     }
   }
-  if (succeeded > 0) return false;
+  if (succeeded > 0) {
+    return false;
+  }
   for (const id of refused) {
-    if (isPlainAllowlistedCommand(bashCommands.get(id), matchers, denyMatchers)) return true;
+    if (isPlainAllowlistedCommand(bashCommands.get(id), matchers, denyMatchers)) {
+      return true;
+    }
   }
   return false;
 }
 
 /** The `--allowedTools` value of a spawned command, or "" when absent. */
 export function allowedToolsOf(command: readonly string[]): string {
-  const i = command.indexOf("--allowedTools");
-  return i === -1 ? "" : (command[i + 1] ?? "");
+  const i = command.indexOf('--allowedTools');
+  return i === -1 ? '' : (command[i + 1] ?? '');
 }
 
 /** The `--disallowedTools` value of a spawned command, or "" when absent. */
 export function disallowedToolsOf(command: readonly string[]): string {
-  const i = command.indexOf("--disallowedTools");
-  return i === -1 ? "" : (command[i + 1] ?? "");
+  const i = command.indexOf('--disallowedTools');
+  return i === -1 ? '' : (command[i + 1] ?? '');
 }

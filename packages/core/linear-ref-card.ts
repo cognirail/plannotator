@@ -7,7 +7,7 @@
  * packages/server/inbox-linear-cards.ts; the card is
  * packages/ui/components/LinearRefCardView.tsx.
  */
-import type { ForgeRef, ForgeRefCardData } from "./forge-ref-card";
+import type { ForgeRef, ForgeRefCardData } from './forge-ref-card';
 
 /**
  * A Linear issue, as its link names it: `owner` is the workspace's URL key,
@@ -15,12 +15,12 @@ import type { ForgeRef, ForgeRefCardData } from "./forge-ref-card";
  * `ForgeRef` so the hover card's cache and controller take it unchanged.
  */
 export interface LinearRef {
-  platform: "linear";
-  host: "linear.app";
+  platform: 'linear';
+  host: 'linear.app';
   owner: string;
   repo: string;
   number: number;
-  kind: "issue";
+  kind: 'issue';
 }
 
 /** Which bare identifiers (`ENG-123`) a host links to Linear: the workspace's URL key and its team keys. */
@@ -37,7 +37,7 @@ export interface LinearCardFields {
   team: string;
   /** The workflow state as the team names it ("In Review"), its type and colour (six hex digits, no `#`). */
   stateName: string;
-  stateType: "triage" | "backlog" | "unstarted" | "started" | "completed" | "canceled" | null;
+  stateType: 'triage' | 'backlog' | 'unstarted' | 'started' | 'completed' | 'canceled' | null;
   stateColor: string;
   /** "Urgent", "High", "Medium", "Low", or null for no priority. */
   priority: string | null;
@@ -46,7 +46,10 @@ export interface LinearCardFields {
 }
 
 /** A Linear card's data: the forge card's shape (`platform: "linear"`, `repo` the team key) with `linear`. */
-export type LinearCardData = Omit<ForgeRefCardData, "platform"> & { platform: "linear"; linear: LinearCardFields };
+export type LinearCardData = Omit<ForgeRefCardData, 'platform'> & {
+  platform: 'linear';
+  linear: LinearCardFields;
+};
 
 const NAME = /^[A-Za-z0-9_.-]{1,100}$/;
 export const LINEAR_TEAM_KEY = /^[A-Za-z][A-Za-z0-9]{0,9}$/;
@@ -64,12 +67,31 @@ export function parseLinearRefUrl(href: string): LinearRef | null {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.port || url.hostname.toLowerCase() !== "linear.app") return null;
-  const [workspace, issue, identifier] = url.pathname.split("/").filter(Boolean);
-  if (!workspace || issue !== "issue" || !identifier || !NAME.test(workspace)) return null;
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.port ||
+    url.hostname.toLowerCase() !== 'linear.app'
+  ) {
+    return null;
+  }
+  const [workspace, issue, identifier] = url.pathname.split('/').filter(Boolean);
+  if (!workspace || issue !== 'issue' || !identifier || !NAME.test(workspace)) {
+    return null;
+  }
   const m = IDENTIFIER.exec(identifier);
-  if (!m) return null;
-  return { platform: "linear", host: "linear.app", owner: workspace.toLowerCase(), repo: m[1]!.toUpperCase(), number: Number(m[2]), kind: "issue" };
+  if (!m) {
+    return null;
+  }
+  return {
+    platform: 'linear',
+    host: 'linear.app',
+    owner: workspace.toLowerCase(),
+    repo: m[1]!.toUpperCase(),
+    number: Number(m[2]),
+    kind: 'issue',
+  };
 }
 
 /** The ref as the hover card's seam carries it (a `ForgeRef` whose `platform` is "linear" at runtime). */
@@ -78,8 +100,8 @@ export function linearAsForgeRef(ref: LinearRef): ForgeRef {
 }
 
 /** The ref is a Linear one (whatever its static type). */
-export function isLinearRef(ref: { platform: string }): ref is { platform: "linear" } {
-  return ref.platform === "linear";
+export function isLinearRef(ref: { platform: string }): ref is { platform: 'linear' } {
+  return ref.platform === 'linear';
 }
 
 /** The issue's link for a bare identifier. */
@@ -93,14 +115,22 @@ export function linearIssueUrl(workspace: string, identifier: string): string {
  * these keys link, so `UTF-8` or `ISO-9001` stay text. `previousChar` is the
  * character before `text` (a match at 0 after a word character is not one).
  */
-export function findLinearIdentifiers(text: string, refs: LinearIssueRefs, previousChar = ""): { start: number; end: number; identifier: string }[] {
+export function findLinearIdentifiers(
+  text: string,
+  refs: LinearIssueRefs,
+  previousChar = '',
+): { start: number; end: number; identifier: string }[] {
   const teams = refs.teams.filter((t) => LINEAR_TEAM_KEY.test(t));
-  if (teams.length === 0) return [];
-  const pattern = new RegExp(`(?<![\\w/.-])(${teams.join("|")})-([1-9]\\d{0,8})(?![\\w-])`, "g");
+  if (teams.length === 0) {
+    return [];
+  }
+  const pattern = new RegExp(`(?<![\\w/.-])(${teams.join('|')})-([1-9]\\d{0,8})(?![\\w-])`, 'g');
   const found: { start: number; end: number; identifier: string }[] = [];
   for (const m of text.matchAll(pattern)) {
     const i = m.index!;
-    if (i === 0 && /[\w/.-]/.test(previousChar)) continue;
+    if (i === 0 && /[\w/.-]/.test(previousChar)) {
+      continue;
+    }
     found.push({ start: i, end: i + m[0].length, identifier: m[0] });
   }
   return found;

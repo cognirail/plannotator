@@ -13,8 +13,8 @@
  * compiles a probe to show they work on the Bun in use.
  */
 export const COMPILE_NO_AUTOLOAD_FLAGS = [
-  "--no-compile-autoload-dotenv",
-  "--no-compile-autoload-bunfig",
-  "--no-compile-autoload-tsconfig",
-  "--no-compile-autoload-package-json",
+  '--no-compile-autoload-dotenv',
+  '--no-compile-autoload-bunfig',
+  '--no-compile-autoload-tsconfig',
+  '--no-compile-autoload-package-json',
 ] as const;

@@ -70,7 +70,7 @@ export type MermaidDiagramType =
   | 'c4'
   | 'other';
 
-const KEYWORDS: ReadonlyArray<readonly [RegExp, MermaidDiagramType]> = [
+const KEYWORDS: readonly (readonly [RegExp, MermaidDiagramType])[] = [
   [/^(?:flowchart|graph)\b/u, 'flowchart'],
   [/^sequenceDiagram\b/u, 'sequence'],
   [/^stateDiagram(?:-v2)?\b/u, 'state'],
@@ -99,16 +99,26 @@ const KEYWORDS: ReadonlyArray<readonly [RegExp, MermaidDiagramType]> = [
 export function mermaidDiagramTypeOf(source: string): MermaidDiagramType {
   const lines = source.replace(/\r\n?/gu, '\n').split('\n');
   let i = 0;
-  while (i < lines.length && (lines[i] ?? '').trim() === '') i += 1;
+  while (i < lines.length && (lines[i] ?? '').trim() === '') {
+    i += 1;
+  }
   if ((lines[i] ?? '').trim() === '---') {
     i += 1;
-    while (i < lines.length && (lines[i] ?? '').trim() !== '---') i += 1;
+    while (i < lines.length && (lines[i] ?? '').trim() !== '---') {
+      i += 1;
+    }
     i += 1;
   }
   for (; i < lines.length; i += 1) {
     const line = (lines[i] ?? '').trim();
-    if (line === '' || line.startsWith('%%')) continue;
-    for (const [pattern, type] of KEYWORDS) if (pattern.test(line)) return type;
+    if (line === '' || line.startsWith('%%')) {
+      continue;
+    }
+    for (const [pattern, type] of KEYWORDS) {
+      if (pattern.test(line)) {
+        return type;
+      }
+    }
     return 'other';
   }
   return 'other';
@@ -127,8 +137,13 @@ export interface EngineCapability {
  * same anchors. Every other type is a whole-diagram comment under both
  * engines.
  */
-export const PELE_CAPABILITIES: Readonly<Record<MermaidDiagramType, Readonly<Record<DiagramEngine, EngineCapability>>>> = (() => {
-  const both = (mermaid: boolean, pele: boolean) => ({ mermaid: { partComments: mermaid }, pele: { partComments: pele } });
+export const PELE_CAPABILITIES: Readonly<
+  Record<MermaidDiagramType, Readonly<Record<DiagramEngine, EngineCapability>>>
+> = (() => {
+  const both = (mermaid: boolean, pele: boolean) => ({
+    mermaid: { partComments: mermaid },
+    pele: { partComments: pele },
+  });
   return {
     flowchart: both(true, true),
     sequence: both(true, true),
@@ -186,10 +201,19 @@ export interface EngineChoice {
  * source only. The render-time fallbacks (Pele's `supports()` says no, or it
  * throws) are `diagram-render.ts`'s, which call this first.
  */
-export function diagramEngineFor(source: string, context: { readonly mode: DiagramEngineMode }): EngineChoice {
-  if (context.mode === 'mermaid') return { engine: 'mermaid', reason: 'switch' };
-  if (context.mode === 'pele') return { engine: 'pele' };
+export function diagramEngineFor(
+  source: string,
+  context: { readonly mode: DiagramEngineMode },
+): EngineChoice {
+  if (context.mode === 'mermaid') {
+    return { engine: 'mermaid', reason: 'switch' };
+  }
+  if (context.mode === 'pele') {
+    return { engine: 'pele' };
+  }
   const capability = PELE_CAPABILITIES[mermaidDiagramTypeOf(source)];
-  if (capability.mermaid.partComments && !capability.pele.partComments) return { engine: 'mermaid', reason: 'part-comments' };
+  if (capability.mermaid.partComments && !capability.pele.partComments) {
+    return { engine: 'mermaid', reason: 'part-comments' };
+  }
   return { engine: 'pele' };
 }

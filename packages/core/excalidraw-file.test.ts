@@ -20,8 +20,21 @@ import {
   parseExcalidrawFile,
 } from './excalidraw-file';
 
-const box = (id: string, extra: Record<string, unknown> = {}) => ({ id, type: 'rectangle', x: 0, y: 0, width: 100, height: 40, ...extra });
-const drawing = (elements: unknown[], files: Record<string, unknown> = {}) => JSON.stringify({ type: 'excalidraw', version: 2, source: 'test', elements, appState: {}, files }, null, 2);
+const box = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  type: 'rectangle',
+  x: 0,
+  y: 0,
+  width: 100,
+  height: 40,
+  ...extra,
+});
+const drawing = (elements: unknown[], files: Record<string, unknown> = {}) =>
+  JSON.stringify(
+    { type: 'excalidraw', version: 2, source: 'test', elements, appState: {}, files },
+    null,
+    2,
+  );
 
 describe('parseExcalidrawFile', () => {
   test('a drawing parses; deleted elements are left out', () => {
@@ -31,10 +44,17 @@ describe('parseExcalidrawFile', () => {
 
   test('not a drawing, or past a cap, is null (shown as text)', () => {
     expect(parseExcalidrawFile('{ not json')).toBeNull();
-    expect(parseExcalidrawFile(JSON.stringify({ type: 'something-else', elements: [] }))).toBeNull();
-    expect(parseExcalidrawFile(JSON.stringify({ type: 'excalidraw', elements: 'nope' }))).toBeNull();
+    expect(
+      parseExcalidrawFile(JSON.stringify({ type: 'something-else', elements: [] })),
+    ).toBeNull();
+    expect(
+      parseExcalidrawFile(JSON.stringify({ type: 'excalidraw', elements: 'nope' })),
+    ).toBeNull();
     expect(parseExcalidrawFile(drawing([{ type: 'rectangle' }]))).toBeNull();
-    const many = Array.from({ length: EXCALIDRAW_MAX_ELEMENTS + 1 }, (_, i) => ({ id: `e${i}`, type: 'line' }));
+    const many = Array.from({ length: EXCALIDRAW_MAX_ELEMENTS + 1 }, (_, i) => ({
+      id: `e${i}`,
+      type: 'line',
+    }));
     expect(parseExcalidrawFile(JSON.stringify({ type: 'excalidraw', elements: many }))).toBeNull();
     const long = drawing([box('big', { text: 'x'.repeat(EXCALIDRAW_MAX_CHARS) })]);
     expect(parseExcalidrawFile(long)).toBeNull();
@@ -46,7 +66,11 @@ describe('parseExcalidrawFile', () => {
       drawing([box('linked', { link: 'https://example.test/track' })], {
         local: { id: 'local', mimeType: 'image/png', dataURL: png },
         remote: { id: 'remote', mimeType: 'image/png', dataURL: 'https://example.test/pixel.png' },
-        svg: { id: 'svg', mimeType: 'image/svg+xml', dataURL: 'data:image/svg+xml;base64,PHN2Zy8+' },
+        svg: {
+          id: 'svg',
+          mimeType: 'image/svg+xml',
+          dataURL: 'data:image/svg+xml;base64,PHN2Zy8+',
+        },
         scheme: { id: 'scheme', mimeType: 'image/png', dataURL: '//example.test/pixel.png' },
       }),
     );
@@ -59,7 +83,12 @@ describe('parseExcalidrawFile', () => {
 describe('excalidrawElementLine', () => {
   test('names the line of the element id, not a binding that mentions it', () => {
     const text = drawing([
-      { id: 'arrow-1', type: 'arrow', startBinding: { elementId: 'build' }, endBinding: { elementId: 'publish' } },
+      {
+        id: 'arrow-1',
+        type: 'arrow',
+        startBinding: { elementId: 'build' },
+        endBinding: { elementId: 'publish' },
+      },
       box('build'),
       box('publish'),
     ]);
@@ -80,7 +109,13 @@ describe('excalidrawElementLine', () => {
   const SAVED = drawing([
     box('build', { boundElements: [{ type: 'arrow', id: 'arrow-1' }] }),
     box('publish', { boundElements: [{ type: 'arrow', id: 'arrow-1' }] }),
-    { id: 'arrow-1', type: 'arrow', startBinding: { elementId: 'build' }, endBinding: { elementId: 'publish' }, customData: { id: 'arrow-1' } },
+    {
+      id: 'arrow-1',
+      type: 'arrow',
+      startBinding: { elementId: 'build' },
+      endBinding: { elementId: 'publish' },
+      customData: { id: 'arrow-1' },
+    },
   ]);
   const ownLine = (text: string, element: number) => {
     const lines = text.split('\n');
@@ -124,6 +159,13 @@ describe('isExcalidrawDrawable', () => {
     expect(isExcalidrawDrawable(drawing([box('build')]))).toBe(true);
     expect(isExcalidrawDrawable('{ "type": "excalidraw", "elements": [')).toBe(false);
     expect(isExcalidrawDrawable(drawing([]))).toBe(false);
-    expect(isExcalidrawDrawable(drawing([{ id: 'w', type: 'widget' }, { id: 's', type: 'selection' }]))).toBe(false);
+    expect(
+      isExcalidrawDrawable(
+        drawing([
+          { id: 'w', type: 'widget' },
+          { id: 's', type: 'selection' },
+        ]),
+      ),
+    ).toBe(false);
   });
 });

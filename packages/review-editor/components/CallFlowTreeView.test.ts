@@ -60,7 +60,13 @@ describe('Call Flow source selections', () => {
   });
 
   test('carries the entry and source anchor into a durable Call Flow target', () => {
-    expect(annotationTargetForCallFlowNode(node({ endLine: 43 }), 'checkout()', 'checkout:0/authorize:0')).toEqual({
+    expect(
+      annotationTargetForCallFlowNode(
+        node({ endLine: 43 }),
+        'checkout()',
+        'checkout:0/authorize:0',
+      ),
+    ).toEqual({
       treePath: 'checkout:0/authorize:0',
       entry: 'checkout()',
       label: 'authorize()',
@@ -72,11 +78,13 @@ describe('Call Flow source selections', () => {
   });
 
   test('carries a source-less structural row as a durable Call Flow target', () => {
-    expect(annotationTargetForCallFlowNode(
-      node({ kind: 'branch', file: undefined, line: undefined }),
-      'checkout()',
-      'checkout:0/branch:0',
-    )).toEqual({
+    expect(
+      annotationTargetForCallFlowNode(
+        node({ kind: 'branch', file: undefined, line: undefined }),
+        'checkout()',
+        'checkout:0/branch:0',
+      ),
+    ).toEqual({
       treePath: 'checkout:0/branch:0',
       entry: 'checkout()',
       label: 'authorize()',
@@ -86,18 +94,22 @@ describe('Call Flow source selections', () => {
 
   test('keeps outside-patch rows annotatable while disabling only source navigation', () => {
     const treeNode = node({});
-    const outside = renderToStaticMarkup(React.createElement(CallFlowTreeView, {
-      trees: [callTree('checkout()', treeNode)],
-      onOpenNode: () => {},
-      onAnnotateTargets: () => true,
-      canInteractWithNode: () => false,
-    }));
-    const inside = renderToStaticMarkup(React.createElement(CallFlowTreeView, {
-      trees: [callTree('checkout()', treeNode)],
-      onOpenNode: () => {},
-      onAnnotateTargets: () => true,
-      canInteractWithNode: () => true,
-    }));
+    const outside = renderToStaticMarkup(
+      React.createElement(CallFlowTreeView, {
+        trees: [callTree('checkout()', treeNode)],
+        onOpenNode: () => {},
+        onAnnotateTargets: () => true,
+        canInteractWithNode: () => false,
+      }),
+    );
+    const inside = renderToStaticMarkup(
+      React.createElement(CallFlowTreeView, {
+        trees: [callTree('checkout()', treeNode)],
+        onOpenNode: () => {},
+        onAnnotateTargets: () => true,
+        canInteractWithNode: () => true,
+      }),
+    );
 
     expect(outside).toContain('disabled=""');
     expect(outside).toContain('Outside the reviewed patch');
@@ -125,10 +137,12 @@ describe('Call Flow source selections', () => {
         }),
       ],
     });
-    const markup = renderToStaticMarkup(React.createElement(CallFlowTreeView, {
-      trees: [callTree('checkout()', treeNode)],
-      onOpenNode: () => {},
-    }));
+    const markup = renderToStaticMarkup(
+      React.createElement(CallFlowTreeView, {
+        trees: [callTree('checkout()', treeNode)],
+        onOpenNode: () => {},
+      }),
+    );
     const text = textOf(markup);
 
     expect(text).not.toContain('unchangedContext()');
@@ -154,11 +168,13 @@ describe('Call Flow source selections', () => {
         node({ key: 'after-context', label: 'afterContext()', status: 'same' }),
       ],
     });
-    const markup = renderToStaticMarkup(React.createElement(CallFlowTreeView, {
-      trees: [callTree('checkout()', treeNode)],
-      onOpenNode: () => {},
-      initialContext: 'nearby',
-    }));
+    const markup = renderToStaticMarkup(
+      React.createElement(CallFlowTreeView, {
+        trees: [callTree('checkout()', treeNode)],
+        onOpenNode: () => {},
+        initialContext: 'nearby',
+      }),
+    );
     const text = textOf(markup);
 
     expect(text).toContain('nearbyContext()');

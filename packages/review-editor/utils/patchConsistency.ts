@@ -21,7 +21,9 @@
 const HUNK_HEADER_RE = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/gm;
 
 function countLines(content: string): number {
-  if (content.length === 0) return 0;
+  if (content.length === 0) {
+    return 0;
+  }
   const segments = content.split('\n').length;
   // A trailing newline does not start an extra line (git semantics).
   return content.endsWith('\n') ? segments - 1 : segments;
@@ -35,7 +37,9 @@ export function isContentConsistentWithPatch(
   // Only the both-sides case is verifiable from totals alone. One-sided
   // fetches (added / deleted files) pass through — processFile receives a
   // single file there and cannot produce a two-sided context mismatch.
-  if (oldContent == null || newContent == null) return true;
+  if (oldContent == null || newContent == null) {
+    return true;
+  }
 
   let net = 0;
   let sawHunk = false;
@@ -46,7 +50,9 @@ export function isContentConsistentWithPatch(
     net += newCount - oldCount;
   }
   // No hunks → nothing to reconcile against (binary / metadata-only patch).
-  if (!sawHunk) return true;
+  if (!sawHunk) {
+    return true;
+  }
 
   return countLines(newContent) - countLines(oldContent) === net;
 }

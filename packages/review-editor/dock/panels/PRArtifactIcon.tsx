@@ -20,8 +20,8 @@ export function PRArtifactIcon({
   return (
     <img
       src={ARTIFACT_ICON[kind]}
-      alt=""
-      aria-hidden="true"
+      alt=''
+      aria-hidden='true'
       className={`${className} object-contain`}
     />
   );

@@ -11,9 +11,15 @@ import { expectFocusOn } from '../../../tests/helpers/focus';
 
 const hasDom = typeof document !== 'undefined';
 
-const { ReviewPRArtifactsPanel } = (hasDom ? await import('../dock/panels/ReviewPRArtifactsPanel') : {}) as typeof import('../dock/panels/ReviewPRArtifactsPanel');
-const { MarkdownBody } = (hasDom ? await import('./MarkdownBody') : {}) as typeof import('./MarkdownBody');
-const { AnnotatableDescription } = (hasDom ? await import('./AnnotatableDescription') : {}) as typeof import('./AnnotatableDescription');
+const { ReviewPRArtifactsPanel } = (
+  hasDom ? await import('../dock/panels/ReviewPRArtifactsPanel') : {}
+) as typeof import('../dock/panels/ReviewPRArtifactsPanel');
+const { MarkdownBody } = (
+  hasDom ? await import('./MarkdownBody') : {}
+) as typeof import('./MarkdownBody');
+const { AnnotatableDescription } = (
+  hasDom ? await import('./AnnotatableDescription') : {}
+) as typeof import('./AnnotatableDescription');
 
 const SHOT = 'https://github.com/user-attachments/assets/1111-shot';
 const CLIP = 'https://github.com/user-attachments/assets/2222-clip';
@@ -44,7 +50,9 @@ const context: PRContext = {
   reviewDecision: '',
   mergeable: 'MERGEABLE',
   mergeStateStatus: 'CLEAN',
-  comments: [{ id: 'c1', author: 'hubot', body: COMMENT, createdAt: '2026-11-01T00:00:00Z', url: '' }],
+  comments: [
+    { id: 'c1', author: 'hubot', body: COMMENT, createdAt: '2026-11-01T00:00:00Z', url: '' },
+  ],
   reviews: [],
   reviewThreads: [],
   checks: [],
@@ -94,8 +102,12 @@ describe.if(hasDom)('PR text pictures and videos open in Artifacts (DOM)', () =>
   }
 
   afterEach(async () => {
-    for (const root of roots) await act(async () => root.unmount());
-    for (const host of hosts) host.remove();
+    for (const root of roots) {
+      await act(async () => root.unmount());
+    }
+    for (const host of hosts) {
+      host.remove();
+    }
     roots = [];
     hosts = [];
     localStorage.clear();
@@ -126,7 +138,12 @@ describe.if(hasDom)('PR text pictures and videos open in Artifacts (DOM)', () =>
     expect(plain.defaultPrevented).toBe(true);
     expect(openPRArtifact.mock.calls.at(-1)).toEqual([idOf(CLIP)]);
 
-    const newTab = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true });
+    const newTab = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      metaKey: true,
+    });
     await act(async () => clip.dispatchEvent(newTab));
     expect(newTab.defaultPrevented).toBe(false);
     expect(openPRArtifact.mock.calls.length).toBe(3);
@@ -147,12 +164,17 @@ describe.if(hasDom)('PR text pictures and videos open in Artifacts (DOM)', () =>
   });
 
   test('a screenshot written as an <img> tag in a description table opens its artifact', async () => {
-    const table = ['| Before | After |', '| --- | --- |', `| <img width="560" alt="Before" src="${SHOT}"> | text |`].join('\n');
+    const table = [
+      '| Before | After |',
+      '| --- | --- |',
+      `| <img width="560" alt="Before" src="${SHOT}"> | text |`,
+    ].join('\n');
     const withTable = { ...context, body: table };
     const tableArtifacts = buildPRArtifacts(metadata, withTable);
     const openPRArtifact = mock((_id: string) => {});
     const host = await render(
-      <ReviewStateProvider value={state({ prContext: withTable, prArtifacts: tableArtifacts, openPRArtifact })}>
+      <ReviewStateProvider
+        value={state({ prContext: withTable, prArtifacts: tableArtifacts, openPRArtifact })}>
         <AnnotatableDescription markdown={table} />
       </ReviewStateProvider>,
     );
@@ -169,10 +191,14 @@ describe.if(hasDom)('PR text pictures and videos open in Artifacts (DOM)', () =>
   });
 
   test('the panel opens at the clicked item, un-hides it, and puts focus on its row', async () => {
-    localStorage.setItem(`plannotator-pr-artifacts:hidden:${metadata.url}`, JSON.stringify([idOf(CLIP)]));
+    localStorage.setItem(
+      `plannotator-pr-artifacts:hidden:${metadata.url}`,
+      JSON.stringify([idOf(CLIP)]),
+    );
     const onPRArtifactFocusHandled = mock((_seq: number) => {});
     const host = await render(
-      <ReviewStateProvider value={state({ prArtifactFocus: { id: idOf(CLIP), seq: 7 }, onPRArtifactFocusHandled })}>
+      <ReviewStateProvider
+        value={state({ prArtifactFocus: { id: idOf(CLIP), seq: 7 }, onPRArtifactFocusHandled })}>
         <ReviewPRArtifactsPanel {...({} as React.ComponentProps<typeof ReviewPRArtifactsPanel>)} />
       </ReviewStateProvider>,
     );
@@ -180,7 +206,7 @@ describe.if(hasDom)('PR text pictures and videos open in Artifacts (DOM)', () =>
     const row = host.querySelector<HTMLElement>(`[data-artifact-row="${idOf(CLIP)}"]`)!;
     expect(row).not.toBeNull();
     expect(row.getAttribute('aria-current')).toBe('true');
-    expectFocusOn(row, 'the clicked item\'s row');
+    expectFocusOn(row, "the clicked item's row");
     expect(host.querySelector('video')).not.toBeNull();
     expect(onPRArtifactFocusHandled.mock.calls).toEqual([[7]]);
   });

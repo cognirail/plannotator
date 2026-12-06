@@ -10,8 +10,8 @@
  * folder's `*.json` files, so an older binary never sees them either.
  */
 
-import { connect } from "net";
-import { join } from "path";
+import { connect } from 'net';
+import { join } from 'path';
 import {
   mkdirSync,
   writeFileSync,
@@ -20,14 +20,14 @@ import {
   renameSync,
   unlinkSync,
   existsSync,
-} from "fs";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
+} from 'fs';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
 
 export interface SessionInfo {
   pid: number;
   port: number;
   url: string;
-  mode: "plan" | "review" | "annotate" | "archive" | "goal-setup";
+  mode: 'plan' | 'review' | 'annotate' | 'archive' | 'goal-setup';
   project: string;
   startedAt: string;
   label: string;
@@ -42,10 +42,10 @@ export interface SessionInfo {
 }
 
 /** Hosts that run Plannotator's servers in their own process. */
-export type InProcessHost = "opencode";
+export type InProcessHost = 'opencode';
 
 function getSessionsDir(): string {
-  const dir = join(getPlannotatorDataDir(), "sessions");
+  const dir = join(getPlannotatorDataDir(), 'sessions');
   mkdirSync(dir, { recursive: true });
   return dir;
 }
@@ -85,17 +85,19 @@ export function registerSession(info: SessionInfo): void {
 function writeAtomic(path: string, body: string): void {
   const tmp = `${path}.${Math.random().toString(36).slice(2)}.tmp`;
   try {
-    writeFileSync(tmp, body, "utf-8");
+    writeFileSync(tmp, body, 'utf-8');
     try {
       renameSync(tmp, path);
     } catch {
       // Windows refuses the rename while a reader holds the old file open:
       // write it directly instead (the old, non-atomic behaviour).
-      writeFileSync(path, body, "utf-8");
+      writeFileSync(path, body, 'utf-8');
     }
   } finally {
     try {
-      if (existsSync(tmp)) unlinkSync(tmp);
+      if (existsSync(tmp)) {
+        unlinkSync(tmp);
+      }
     } catch {}
   }
 }
@@ -106,7 +108,9 @@ function writeAtomic(path: string, body: string): void {
 export function unregisterSession(pid: number = process.pid): void {
   try {
     const filePath = sessionPath(pid);
-    if (existsSync(filePath)) unlinkSync(filePath);
+    if (existsSync(filePath)) {
+      unlinkSync(filePath);
+    }
   } catch {
     // Ignore delete failures (including an unwritable sessions dir).
   }
@@ -128,11 +132,13 @@ export function listSessions(): SessionInfo[] {
   }
 
   for (const entry of entries) {
-    if (!entry.endsWith(".json")) continue;
+    if (!entry.endsWith('.json')) {
+      continue;
+    }
 
     const filePath = join(dir, entry);
     try {
-      const data: SessionInfo = JSON.parse(readFileSync(filePath, "utf-8"));
+      const data: SessionInfo = JSON.parse(readFileSync(filePath, 'utf-8'));
 
       if (isAlive(data.pid)) {
         active.push(data);
@@ -151,9 +157,7 @@ export function listSessions(): SessionInfo[] {
   }
 
   // Sort by most recent first
-  return active.sort(
-    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-  );
+  return active.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
 }
 
 /**
@@ -163,7 +167,7 @@ export function listSessions(): SessionInfo[] {
  * not their business.
  */
 export function listLiveSessions(): SessionInfo[] {
-  const dir = join(getPlannotatorDataDir(), "sessions");
+  const dir = join(getPlannotatorDataDir(), 'sessions');
   let entries: string[];
   try {
     entries = readdirSync(dir);
@@ -172,10 +176,14 @@ export function listLiveSessions(): SessionInfo[] {
   }
   const live: SessionInfo[] = [];
   for (const entry of entries) {
-    if (!entry.endsWith(".json")) continue;
+    if (!entry.endsWith('.json')) {
+      continue;
+    }
     try {
-      const data = JSON.parse(readFileSync(join(dir, entry), "utf-8")) as SessionInfo;
-      if (typeof data?.pid === "number" && isAlive(data.pid)) live.push(data);
+      const data = JSON.parse(readFileSync(join(dir, entry), 'utf-8')) as SessionInfo;
+      if (typeof data?.pid === 'number' && isAlive(data.pid)) {
+        live.push(data);
+      }
     } catch {
       // Unreadable or half-written: skipped, never removed here.
     }
@@ -184,7 +192,7 @@ export function listLiveSessions(): SessionInfo[] {
 }
 
 function inProcessDir(host: InProcessHost): string {
-  return join(getPlannotatorDataDir(), "sessions", host);
+  return join(getPlannotatorDataDir(), 'sessions', host);
 }
 
 const ownInProcessFiles = new Set<string>();
@@ -197,7 +205,10 @@ let exitCleanupArmed = false;
  * would change the host's own signal handling), so the readers drop an entry
  * whose process is gone or whose port no longer answers.
  */
-export function registerInProcessSession(host: InProcessHost, info: Omit<SessionInfo, "pid" | "host">): () => void {
+export function registerInProcessSession(
+  host: InProcessHost,
+  info: Omit<SessionInfo, 'pid' | 'host'>,
+): () => void {
   let path: string;
   try {
     const dir = inProcessDir(host);
@@ -211,12 +222,16 @@ export function registerInProcessSession(host: InProcessHost, info: Omit<Session
   }
   if (!exitCleanupArmed) {
     exitCleanupArmed = true;
-    process.on("exit", () => {
-      for (const file of ownInProcessFiles) removeFile(file);
+    process.on('exit', () => {
+      for (const file of ownInProcessFiles) {
+        removeFile(file);
+      }
     });
   }
   return () => {
-    if (ownInProcessFiles.delete(path)) removeFile(path);
+    if (ownInProcessFiles.delete(path)) {
+      removeFile(path);
+    }
   };
 }
 
@@ -229,11 +244,15 @@ function sweepDeadEntries(dir: string): void {
     return;
   }
   for (const entry of entries) {
-    if (!entry.endsWith(".json")) continue;
+    if (!entry.endsWith('.json')) {
+      continue;
+    }
     const filePath = join(dir, entry);
     try {
-      const { pid } = JSON.parse(readFileSync(filePath, "utf-8")) as { pid?: unknown };
-      if (typeof pid === "number" && isGone(pid)) removeFile(filePath);
+      const { pid } = JSON.parse(readFileSync(filePath, 'utf-8')) as { pid?: unknown };
+      if (typeof pid === 'number' && isGone(pid)) {
+        removeFile(filePath);
+      }
     } catch {}
   }
 }
@@ -244,7 +263,7 @@ function isGone(pid: number): boolean {
     process.kill(pid, 0);
     return false;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code !== "EPERM";
+    return (error as NodeJS.ErrnoException).code !== 'EPERM';
   }
 }
 
@@ -257,14 +276,14 @@ function removeFile(path: string): void {
 /** True when something accepts connections on the loopback port. */
 function portAnswers(port: number, timeoutMs = 500): Promise<boolean> {
   return new Promise((resolve) => {
-    const socket = connect({ host: "127.0.0.1", port });
+    const socket = connect({ host: '127.0.0.1', port });
     const done = (ok: boolean) => {
       socket.destroy();
       resolve(ok);
     };
     socket.setTimeout(timeoutMs, () => done(false));
-    socket.once("connect", () => done(true));
-    socket.once("error", () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
   });
 }
 
@@ -277,7 +296,7 @@ export async function listInProcessSessions(host: InProcessHost): Promise<Sessio
   const dir = inProcessDir(host);
   let entries: string[];
   try {
-    entries = readdirSync(dir).filter((entry) => entry.endsWith(".json"));
+    entries = readdirSync(dir).filter((entry) => entry.endsWith('.json'));
   } catch {
     return [];
   }
@@ -285,8 +304,13 @@ export async function listInProcessSessions(host: InProcessHost): Promise<Sessio
     entries.map(async (entry): Promise<SessionInfo | null> => {
       const filePath = join(dir, entry);
       try {
-        const data = JSON.parse(readFileSync(filePath, "utf-8")) as SessionInfo;
-        if (typeof data?.pid === "number" && typeof data.port === "number" && isAlive(data.pid) && (await portAnswers(data.port))) {
+        const data = JSON.parse(readFileSync(filePath, 'utf-8')) as SessionInfo;
+        if (
+          typeof data?.pid === 'number' &&
+          typeof data.port === 'number' &&
+          isAlive(data.pid) &&
+          (await portAnswers(data.port))
+        ) {
           return { ...data, host };
         }
       } catch {}

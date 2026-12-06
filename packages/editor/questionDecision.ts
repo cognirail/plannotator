@@ -14,7 +14,10 @@ interface AnnotationLike {
 
 /** An answer to a `:::question` block: drawn by the question card from the
  *  annotation, never a text highlight (the `ann-checkbox-*` rule). */
-export const isQuestionAnswerRow = (annotation: { id: string; questionAnswer?: unknown }): boolean =>
+export const isQuestionAnswerRow = (annotation: {
+  id: string;
+  questionAnswer?: unknown;
+}): boolean =>
   annotation.questionAnswer != null || annotation.id.startsWith(QUESTION_ANSWER_ANNOTATION_PREFIX);
 
 /**
@@ -27,10 +30,12 @@ export const isQuestionAnswerRow = (annotation: { id: string; questionAnswer?: u
  */
 export const questionAnswerRemapper = (blocks: ReadonlyArray<QuestionSourceBlock>) => {
   const blockByKey = new Map(indexQuestionBlocks(blocks).map((q) => [q.question.key, q.blockId]));
-  return <T extends { id: string; blockId: string; questionAnswer?: unknown }>(annotation: T): T => {
+  return <T extends { id: string; blockId: string; questionAnswer?: unknown }>(
+    annotation: T,
+  ): T => {
     if (!isQuestionAnswerRow(annotation)) return annotation;
     const key = (annotation.questionAnswer as { key?: unknown } | undefined)?.key;
-    const blockId = typeof key === 'string' ? blockByKey.get(key) ?? '' : '';
+    const blockId = typeof key === 'string' ? (blockByKey.get(key) ?? '') : '';
     return blockId === annotation.blockId ? annotation : { ...annotation, blockId };
   };
 };
@@ -55,10 +60,10 @@ export const isAnswersOnlyFeedback = (input: {
   hasDirectEdits: boolean;
   hasSavedFileChanges: boolean;
 }): boolean =>
-  input.answerCount > 0
-  && input.feedbackCount === input.answerCount
-  && !input.hasDirectEdits
-  && !input.hasSavedFileChanges;
+  input.answerCount > 0 &&
+  input.feedbackCount === input.answerCount &&
+  !input.hasDirectEdits &&
+  !input.hasSavedFileChanges;
 
 /** Frozen label (owner-approved mock): the plan-review primary when only
  *  answers are ready to send. */
@@ -85,7 +90,11 @@ export const planDenyFeedbackFields = (
  * or `feedback`. Answers are named separately from other annotations; with
  * no answers the wording is what it always was.
  */
-export const describeFeedbackLoss = (annotationCount: number, hasDirectEdits: boolean, answerCount = 0): string => {
+export const describeFeedbackLoss = (
+  annotationCount: number,
+  hasDirectEdits: boolean,
+  answerCount = 0,
+): string => {
   const answers = Math.min(Math.max(answerCount, 0), annotationCount);
   const others = annotationCount - answers;
   const parts = [

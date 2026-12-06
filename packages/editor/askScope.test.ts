@@ -8,21 +8,40 @@
 import { describe, expect, test } from 'bun:test';
 import { askScopeFromContext } from './askScope';
 
-const selection = { kind: 'selection' as const, label: 'Selected text', text: 'retry the job', sourcePath: '/docs/plan.md' };
+const selection = {
+  kind: 'selection' as const,
+  label: 'Selected text',
+  text: 'retry the job',
+  sourcePath: '/docs/plan.md',
+};
 const plain = { documentPath: '/docs/plan.md', sourceConverted: false };
 
 describe('askScopeFromContext', () => {
   test('carries both lines through', () => {
-    expect(askScopeFromContext({ ...selection, lineStart: 8, lineEnd: 9 }, plain)).toMatchObject({ lineStart: 8, lineEnd: 9 });
+    expect(askScopeFromContext({ ...selection, lineStart: 8, lineEnd: 9 }, plain)).toMatchObject({
+      lineStart: 8,
+      lineEnd: 9,
+    });
   });
 
   test('a lone lineStart becomes a one-line range', () => {
-    expect(askScopeFromContext({ ...selection, lineStart: 8 }, plain)).toMatchObject({ lineStart: 8, lineEnd: 8 });
+    expect(askScopeFromContext({ ...selection, lineStart: 8 }, plain)).toMatchObject({
+      lineStart: 8,
+      lineEnd: 8,
+    });
   });
 
   test('a converted source drops the lines but keeps the rest', () => {
-    const scope = askScopeFromContext({ ...selection, lineStart: 8, lineEnd: 9 }, { ...plain, sourceConverted: true });
-    expect(scope).toEqual({ kind: 'selection', label: 'Selected text', text: 'retry the job', sourcePath: '/docs/plan.md' });
+    const scope = askScopeFromContext(
+      { ...selection, lineStart: 8, lineEnd: 9 },
+      { ...plain, sourceConverted: true },
+    );
+    expect(scope).toEqual({
+      kind: 'selection',
+      label: 'Selected text',
+      text: 'retry the job',
+      sourcePath: '/docs/plan.md',
+    });
   });
 
   test('a context without lines gets no line keys; a missing path falls back to the document', () => {

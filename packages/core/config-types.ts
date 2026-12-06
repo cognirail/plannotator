@@ -1,4 +1,5 @@
-export type DefaultDiffType = 'since-base' | 'local-vs-remote' | 'uncommitted' | 'unstaged' | 'staged' | 'merge-base' | 'all';
+export type DefaultDiffType =
+  'since-base' | 'local-vs-remote' | 'uncommitted' | 'unstaged' | 'staged' | 'merge-base' | 'all';
 /** The diff types a Jujutsu review can open on by default. */
 export type JjDefaultDiffType = 'jj-current' | 'jj-last' | 'jj-line' | 'jj-evolog' | 'jj-all';
 
@@ -29,7 +30,9 @@ export type AnnotateView = (typeof ANNOTATE_VIEWS)[number];
 
 /** A known view, or undefined (unset, a typo, another type: today's default). */
 export function parseAnnotateView(value: unknown): AnnotateView | undefined {
-  return (ANNOTATE_VIEWS as readonly unknown[]).includes(value) ? (value as AnnotateView) : undefined;
+  return (ANNOTATE_VIEWS as readonly unknown[]).includes(value)
+    ? (value as AnnotateView)
+    : undefined;
 }
 
 export interface DiffOptions {

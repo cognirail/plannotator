@@ -13,8 +13,11 @@ const realLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 const realSession = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
 
 function restoreGlobal(name: string, descriptor: PropertyDescriptor | undefined) {
-  if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-  else delete (globalThis as Record<string, unknown>)[name];
+  if (descriptor) {
+    Object.defineProperty(globalThis, name, descriptor);
+  } else {
+    delete (globalThis as Record<string, unknown>)[name];
+  }
 }
 
 afterEach(() => {
@@ -24,7 +27,9 @@ afterEach(() => {
 
 describe('saved geometry coming in', () => {
   test('a saved geometry is taken as it is', () => {
-    const store = new ChatWindowStore({ initialGeometry: { w: 500, h: 600, right: 40, bottom: 50 } });
+    const store = new ChatWindowStore({
+      initialGeometry: { w: 500, h: 600, right: 40, bottom: 50 },
+    });
     expect(store.geometry()).toEqual({ w: 500, h: 600, right: 40, bottom: 50 });
   });
 
@@ -40,7 +45,12 @@ describe('saved geometry coming in', () => {
   });
 
   test('a corrupted value falls back to the default dock, field by field', () => {
-    for (const saved of [null, 'oops', 7, { w: 'wide', h: Number.NaN, right: null, bottom: Infinity }]) {
+    for (const saved of [
+      null,
+      'oops',
+      7,
+      { w: 'wide', h: Number.NaN, right: null, bottom: Infinity },
+    ]) {
       const store = new ChatWindowStore({ initialGeometry: saved });
       expect(store.geometry()).toEqual({
         w: CHAT_WINDOW_DEFAULT.width,

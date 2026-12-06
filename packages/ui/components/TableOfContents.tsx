@@ -44,7 +44,9 @@ function flattenToc(items: TocItem[]): TocItem[] {
   const walk = (list: TocItem[]) => {
     for (const it of list) {
       out.push(it);
-      if (it.children.length) walk(it.children);
+      if (it.children.length) {
+        walk(it.children);
+      }
     }
   };
   walk(items);
@@ -80,14 +82,14 @@ export function TableOfContents({
   // Annotation count per section (kept — production feature).
   const annotationCounts = useMemo(
     () => getAnnotationCountBySection(blocks, annotations),
-    [blocks, annotations]
+    [blocks, annotations],
   );
 
   // Build the hierarchy (filters to heading levels ≤ maxLevel and attaches
   // counts), then flatten to a plain list.
   const tocItems = useMemo(
     () => flattenToc(buildTocHierarchy(blocks, annotationCounts, maxLevel)),
-    [blocks, annotationCounts, maxLevel]
+    [blocks, annotationCounts, maxLevel],
   );
 
   // The real scroll element is the OverlayScrollArea viewport, not <main>.
@@ -105,11 +107,13 @@ export function TableOfContents({
         const containerRect = getScrollViewportRect(scrollContainer);
         const targetRect = target.getBoundingClientRect();
         const offsetPosition =
-          getScrollViewportTop(scrollContainer) + (targetRect.top - containerRect.top) - headerOffset;
+          getScrollViewportTop(scrollContainer) +
+          (targetRect.top - containerRect.top) -
+          headerOffset;
         scrollViewportTo(scrollContainer, { top: offsetPosition, behavior: 'smooth' });
       }
     },
-    [onNavigate, scrollViewport]
+    [onNavigate, scrollViewport],
   );
 
   // A linked document with no headings of its own — most obviously a raw-HTML
@@ -126,48 +130,54 @@ export function TableOfContents({
       // managing my own container styling" (e.g. SidebarContainer wrapping
       // us in an OverlayScrollArea), which should NOT trigger the default.
       className={className ?? 'bg-card/50 backdrop-blur-sm border-r border-border overflow-y-auto'}
-      aria-label="Table of contents"
-      style={style}
-    >
-      <div className="p-1.5">
+      aria-label='Table of contents'
+      style={style}>
+      <div className='p-1.5'>
         {linkedDocFilepath && (
-          <div className="mb-2 px-0.5 pb-1.5 border-b border-border/50">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-medium text-primary/80">Viewing</span>
+          <div className='mb-2 px-0.5 pb-1.5 border-b border-border/50'>
+            <div className='flex items-center justify-between'>
+              <span className='text-[10px] font-medium text-primary/80'>Viewing</span>
               {onLinkedDocBack && (
                 <button
                   onClick={onLinkedDocBack}
-                  className="flex items-center gap-0.5 text-[10px] font-medium text-primary hover:text-primary/80 transition-colors"
-                >
-                  <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                  className='flex items-center gap-0.5 text-[10px] font-medium text-primary hover:text-primary/80 transition-colors'>
+                  <svg
+                    className='w-2.5 h-2.5'
+                    fill='none'
+                    viewBox='0 0 24 24'
+                    stroke='currentColor'
+                    strokeWidth={2.5}>
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      d='M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18'
+                    />
                   </svg>
                   Back to {backLabel || 'plan'}
                 </button>
               )}
             </div>
-            <p className="text-[11px] text-foreground/70 truncate mt-0.5" title={linkedDocFilepath}>
+            <p className='text-[11px] text-foreground/70 truncate mt-0.5' title={linkedDocFilepath}>
               {basenameFromPath(linkedDocFilepath)}
             </p>
           </div>
         )}
-        <div className="flex flex-col gap-0.5">
+        <div className='flex flex-col gap-0.5'>
           {tocItems.map((item) => {
             const isActive = item.id === activeId;
             return (
               <button
                 key={item.id}
-                type="button"
+                type='button'
                 onClick={() => handleNavigate(item.id)}
                 aria-current={isActive ? 'location' : undefined}
                 className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] font-medium leading-snug transition-colors ${itemClasses(
                   item.level,
-                  isActive
-                )}`}
-              >
-                <span className="line-clamp-2">{item.content}</span>
+                  isActive,
+                )}`}>
+                <span className='line-clamp-2'>{item.content}</span>
                 {item.annotationCount > 0 && (
-                  <span className="ml-1 flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary/10 px-1 font-mono text-[9px] text-primary">
+                  <span className='ml-1 flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary/10 px-1 font-mono text-[9px] text-primary'>
                     {item.annotationCount}
                   </span>
                 )}

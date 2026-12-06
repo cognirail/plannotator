@@ -66,13 +66,20 @@ const round = (n: number, places = 3) => Number(n.toFixed(places));
 
 function hexToRgba(hex: string): Rgba {
   let h = hex.slice(1);
-  if (h.length <= 4) h = h.split('').map((c) => c + c).join('');
+  if (h.length <= 4) {
+    h = h
+      .split('')
+      .map((c) => c + c)
+      .join('');
+  }
   const n = (i: number) => parseInt(h.slice(i, i + 2), 16);
   return [n(0), n(2), n(4), h.length === 8 ? round(n(6) / 255) : 1];
 }
 
 function alphaOf(token: string | undefined): number | null {
-  if (token === undefined) return 1;
+  if (token === undefined) {
+    return 1;
+  }
   const v = parseFloat(token);
   return clamp(token.endsWith('%') ? v / 100 : v, 0, 1);
 }
@@ -83,18 +90,38 @@ export function hslToRgb(h: number, s: number, l: number): Rgb {
   const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
   const m = l - c / 2;
   const [r, g, b] =
-    hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x] : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x];
+    hue < 60
+      ? [c, x, 0]
+      : hue < 120
+        ? [x, c, 0]
+        : hue < 180
+          ? [0, c, x]
+          : hue < 240
+            ? [0, x, c]
+            : hue < 300
+              ? [x, 0, c]
+              : [c, 0, x];
   return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
 }
 
 export function rgbToHsl([r, g, b]: Rgb): [number, number, number] {
-  const rn = r / 255, gn = g / 255, bn = b / 255;
-  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+  const rn = r / 255,
+    gn = g / 255,
+    bn = b / 255;
+  const max = Math.max(rn, gn, bn),
+    min = Math.min(rn, gn, bn);
   const l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
+  if (max === min) {
+    return [0, 0, l];
+  }
   const d = max - min;
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  const h = max === rn ? (gn - bn) / d + (gn < bn ? 6 : 0) : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+  const h =
+    max === rn
+      ? (gn - bn) / d + (gn < bn ? 6 : 0)
+      : max === gn
+        ? (bn - rn) / d + 2
+        : (rn - gn) / d + 4;
   return [h * 60, s, l];
 }
 
@@ -104,22 +131,37 @@ function parseFunction(name: string, body: string): AuthorColor | null {
   let alpha: string | undefined;
   if (commas) {
     tokens = body.split(',').map((t) => t.trim());
-    if (tokens.length === 4) alpha = tokens.pop();
+    if (tokens.length === 4) {
+      alpha = tokens.pop();
+    }
   } else {
     const [main, rest, ...extra] = body.split('/');
-    if (extra.length) return null;
+    if (extra.length) {
+      return null;
+    }
     tokens = main.trim().split(/\s+/);
-    if (rest !== undefined) alpha = rest.trim();
+    if (rest !== undefined) {
+      alpha = rest.trim();
+    }
   }
-  if (tokens.length !== 3 || ![...tokens, ...(alpha === undefined ? [] : [alpha])].every((t) => NUM_RE.test(t))) return null;
+  if (
+    tokens.length !== 3 ||
+    ![...tokens, ...(alpha === undefined ? [] : [alpha])].every((t) => NUM_RE.test(t))
+  ) {
+    return null;
+  }
   const a = alphaOf(alpha)!;
   const num = (t: string) => parseFloat(t);
   if (name.startsWith('rgb')) {
-    const ch = tokens.map((t) => Math.round(clamp(t.endsWith('%') ? (num(t) / 100) * 255 : num(t), 0, 255))) as Rgb;
+    const ch = tokens.map((t) =>
+      Math.round(clamp(t.endsWith('%') ? (num(t) / 100) * 255 : num(t), 0, 255)),
+    ) as Rgb;
     const css = a < 1 ? `rgba(${ch.join(', ')}, ${round(a)})` : `rgb(${ch.join(', ')})`;
     return { css, rgba: [...ch, a] };
   }
-  if (tokens[0].endsWith('%')) return null;
+  if (tokens[0].endsWith('%')) {
+    return null;
+  }
   const h = round(((num(tokens[0]) % 360) + 360) % 360);
   const s = round(clamp(num(tokens[1]), 0, 100));
   const l = round(clamp(num(tokens[2]), 0, 100));
@@ -134,23 +176,31 @@ function parseFunction(name: string, body: string): AuthorColor | null {
 export const AUTHOR_COLOR_MIN_ALPHA = 0.5;
 
 function readValue(value: string): AuthorColor | null {
-  if (HEX_RE.test(value)) return { css: value, rgba: hexToRgba(value) };
+  if (HEX_RE.test(value)) {
+    return { css: value, rgba: hexToRgba(value) };
+  }
   const named = NAMED.get(value);
-  if (named) return { css: value, rgba: hexToRgba(`#${named}`) };
+  if (named) {
+    return { css: value, rgba: hexToRgba(`#${named}`) };
+  }
   const fn = FN_RE.exec(value);
   return fn ? parseFunction(fn[1], fn[2]) : null;
 }
 
 /** One colour value (a `color:` value or a `<font color>`), or null when it is not one this accepts. */
 export function parseAuthorColor(raw: string): AuthorColor | null {
-  if (raw.length > MAX_VALUE) return null;
+  if (raw.length > MAX_VALUE) {
+    return null;
+  }
   const color = readValue(raw.trim().toLowerCase());
   return color && color.rgba[3] >= AUTHOR_COLOR_MIN_ALPHA ? color : null;
 }
 
 /** A style attribute that is exactly one `color` declaration, else null (the whole style is dropped). */
 export function parseColorStyle(style: string): AuthorColor | null {
-  if (style.length > MAX_STYLE || style.includes('\\') || style.includes('/*')) return null;
+  if (style.length > MAX_STYLE || style.includes('\\') || style.includes('/*')) {
+    return null;
+  }
   const match = STYLE_RE.exec(style.trim().toLowerCase());
   return match ? parseAuthorColor(match[1]) : null;
 }
@@ -162,7 +212,8 @@ export function parseColorStyle(style: string): AuthorColor | null {
  * either way; a font's colour may be bare, as in old HTML). Any other
  * attribute, or none, and the tag is not this form.
  */
-const OPEN_RE = /<(span)\s+style\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)')\s*>|<(font)\s+color\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s"'<>=`]+))\s*>/iy;
+const OPEN_RE =
+  /<(span)\s+style\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)')\s*>|<(font)\s+color\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s"'<>=`]+))\s*>/iy;
 const TAG_RE = { span: /<(\/?)span(?=[\s>])[^<>]*>/gi, font: /<(\/?)font(?=[\s>])[^<>]*>/gi };
 
 /**
@@ -192,10 +243,14 @@ export function matchAuthorColor(text: string): AuthorColorMatch | null {
 }
 
 function matchAt(text: string, at: number): AuthorColorMatch | null {
-  if (text[at] !== '<') return null;
+  if (text[at] !== '<') {
+    return null;
+  }
   OPEN_RE.lastIndex = at;
   const open = OPEN_RE.exec(text);
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
   const isSpan = !!open[1];
   const attr = isSpan ? (open[2] ?? open[3]) : (open[5] ?? open[6] ?? open[7]);
   const color = isSpan ? parseColorStyle(attr) : parseAuthorColor(attr);
@@ -205,8 +260,12 @@ function matchAt(text: string, at: number): AuthorColorMatch | null {
   let depth = 1;
   for (let seen = 0, m = tags.exec(text); m && seen < MAX_TAGS; seen++, m = tags.exec(text)) {
     depth += m[1] ? -1 : 1;
-    if (depth > MAX_DEPTH) return null;
-    if (depth === 0) return { color, inner: text.slice(start, m.index), length: m.index + m[0].length - at };
+    if (depth > MAX_DEPTH) {
+      return null;
+    }
+    if (depth === 0) {
+      return { color, inner: text.slice(start, m.index), length: m.index + m[0].length - at };
+    }
   }
   return null;
 }
@@ -229,7 +288,9 @@ function codeSpanEnds(text: string): (at: number) => number {
   return (at) => {
     const n = width.get(at)!;
     const list = starts.get(n)!;
-    while (list.next < list.at.length && list.at[list.next] <= at) list.next++;
+    while (list.next < list.at.length && list.at[list.next] <= at) {
+      list.next++;
+    }
     return list.next < list.at.length ? list.at[list.next] + n : at + n;
   };
 }
@@ -239,7 +300,9 @@ function codeSpanEnds(text: string): (at: number) => number {
  * CSV carry. A code span is copied as written, tags and all.
  */
 export function stripAuthorColor(text: string): string {
-  if (!text.includes('<')) return text;
+  if (!text.includes('<')) {
+    return text;
+  }
   const codeEnd = text.includes('`') ? codeSpanEnds(text) : null;
   const next = /[<`]/g;
   let out = '';
@@ -271,13 +334,16 @@ export function relativeLuminance([r, g, b]: Rgb): number {
 }
 
 export function contrastRatio(a: Rgb, b: Rgb): number {
-  const la = relativeLuminance(a), lb = relativeLuminance(b);
+  const la = relativeLuminance(a),
+    lb = relativeLuminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
 /** `fg` painted over an opaque `bg`. */
 export function composite([r, g, b, a]: Rgba, bg: Rgb): Rgb {
-  return [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)].map(Math.round) as Rgb;
+  return [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)].map(
+    Math.round,
+  ) as Rgb;
 }
 
 /** WCAG's ratio for large text and UI parts: the floor an author's colour is held to. */
@@ -289,16 +355,25 @@ export const AUTHOR_COLOR_MIN_CONTRAST = 3;
  * lightness shift (lighter on a dark page, darker on a light one) that
  * reaches it, opaque.
  */
-export function readableAuthorColor(fg: Rgba, bg: Rgb, min = AUTHOR_COLOR_MIN_CONTRAST): Rgb | null {
-  if (contrastRatio(composite(fg, bg), bg) >= min) return null;
+export function readableAuthorColor(
+  fg: Rgba,
+  bg: Rgb,
+  min = AUTHOR_COLOR_MIN_CONTRAST,
+): Rgb | null {
+  if (contrastRatio(composite(fg, bg), bg) >= min) {
+    return null;
+  }
   const [h, s, l] = rgbToHsl([fg[0], fg[1], fg[2]]);
   const lighter = contrastRatio([255, 255, 255], bg) >= contrastRatio([0, 0, 0], bg);
   let near = l;
   let far = lighter ? 1 : 0;
   for (let i = 0; i < 24; i++) {
     const mid = (near + far) / 2;
-    if (contrastRatio(hslToRgb(h, s, mid), bg) >= min) far = mid;
-    else near = mid;
+    if (contrastRatio(hslToRgb(h, s, mid), bg) >= min) {
+      far = mid;
+    } else {
+      near = mid;
+    }
   }
   return hslToRgb(h, s, far);
 }

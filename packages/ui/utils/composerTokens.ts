@@ -38,9 +38,7 @@ export type ComposerTokenRange =
  * already found, unchanged. Order, spans and duplicates are preserved — a
  * name referenced twice highlights twice.
  */
-export function skillTokenRanges(
-  tokens: readonly SkillReferenceToken[],
-): ComposerTokenRange[] {
+export function skillTokenRanges(tokens: readonly SkillReferenceToken[]): ComposerTokenRange[] {
   return tokens.map((skill) => ({
     kind: 'skill',
     start: skill.start,
@@ -77,7 +75,9 @@ export function mentionTokenRanges(
     const token = mentionToken(person);
     // A person whose label sanitizes to nothing would make every bare `@` a
     // chip; and a token already claimed belongs to the person listed first.
-    if (token.length <= 1 || claimed.has(token)) continue;
+    if (token.length <= 1 || claimed.has(token)) {
+      continue;
+    }
     claimed.add(token);
     let from = text.indexOf(token);
     while (from !== -1) {
@@ -116,21 +116,24 @@ export function mergeTokenRanges(
   const candidates: { range: ComposerTokenRange; priority: number }[] = [];
   groups.forEach((group, priority) => {
     for (const range of group) {
-      if (!Number.isInteger(range.start) || !Number.isInteger(range.end)) continue;
-      if (range.start < 0 || range.end > text.length || range.end <= range.start) continue;
+      if (!Number.isInteger(range.start) || !Number.isInteger(range.end)) {
+        continue;
+      }
+      if (range.start < 0 || range.end > text.length || range.end <= range.start) {
+        continue;
+      }
       candidates.push({ range, priority });
     }
   });
   candidates.sort(
-    (a, b) =>
-      a.range.start - b.range.start ||
-      b.range.end - a.range.end ||
-      a.priority - b.priority,
+    (a, b) => a.range.start - b.range.start || b.range.end - a.range.end || a.priority - b.priority,
   );
   const merged: ComposerTokenRange[] = [];
   let pos = 0;
   for (const { range } of candidates) {
-    if (range.start < pos) continue;
+    if (range.start < pos) {
+      continue;
+    }
     merged.push(range);
     pos = range.end;
   }

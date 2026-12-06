@@ -34,18 +34,22 @@
  * literal and the hook a function literal, as the engine requires.
  */
 export function register(on: any) {
-  on('tool.run', { tool: ['Bash', /^mcp__.+__plannotator$/] }, async ($: any, e: any, next: any) => {
-    let answer: unknown
-    try {
-      // Asked first with no call: the action answers nothing, and where there is
-      // none this throws before anything else on `$` runs.
-      await $.plannotatorRun.open({})
-      const sessionId = String(await $.session.id())
-      answer = await $.plannotatorRun.open({ e, sessionId })
-    } catch {
-      // As if this hook were not here.
-      answer = undefined
-    }
-    return answer && typeof answer === 'object' ? answer : next(e)
-  })
+  on(
+    'tool.run',
+    { tool: ['Bash', /^mcp__.+__plannotator$/] },
+    async ($: any, e: any, next: any) => {
+      let answer: unknown;
+      try {
+        // Asked first with no call: the action answers nothing, and where there is
+        // none this throws before anything else on `$` runs.
+        await $.plannotatorRun.open({});
+        const sessionId = String(await $.session.id());
+        answer = await $.plannotatorRun.open({ e, sessionId });
+      } catch {
+        // As if this hook were not here.
+        answer = undefined;
+      }
+      return answer && typeof answer === 'object' ? answer : next(e);
+    },
+  );
 }

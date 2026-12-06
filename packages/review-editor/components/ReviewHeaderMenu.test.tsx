@@ -9,7 +9,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -19,22 +21,24 @@ async function renderMenu(compactTouchLayout: boolean) {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root?.render(
-    <ThemeProvider defaultTheme="dark">
-      <ReviewHeaderMenu
-        onOpenSettings={() => {}}
-        onOpenExport={() => {}}
-        onCopyAgentInstructions={() => {}}
-        onToggleFileTree={() => {}}
-        onToggleSidebar={() => {}}
-        isFileTreeOpen={false}
-        isSidebarOpen={false}
-        compactTouchLayout={compactTouchLayout}
-        agentInstructionsEnabled={false}
-        appVersion="test"
-      />
-    </ThemeProvider>,
-  ));
+  await act(async () =>
+    root?.render(
+      <ThemeProvider defaultTheme='dark'>
+        <ReviewHeaderMenu
+          onOpenSettings={() => {}}
+          onOpenExport={() => {}}
+          onCopyAgentInstructions={() => {}}
+          onToggleFileTree={() => {}}
+          onToggleSidebar={() => {}}
+          isFileTreeOpen={false}
+          isSidebarOpen={false}
+          compactTouchLayout={compactTouchLayout}
+          agentInstructionsEnabled={false}
+          appVersion='test'
+        />
+      </ThemeProvider>,
+    ),
+  );
   return host.querySelector<HTMLButtonElement>('button[aria-label="Options"]');
 }
 

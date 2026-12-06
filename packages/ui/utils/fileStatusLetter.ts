@@ -17,9 +17,18 @@ const LETTERS: Record<FileStatusKey, FileStatusLetter> = {
   untracked: { letter: 'U', title: 'Untracked file', className: NEUTRAL },
 };
 
-export function fileStatusLetter(status: string, options: { oldPath?: string; untracked?: boolean } = {}): FileStatusLetter {
-  const key: FileStatusKey = options.untracked ? 'untracked' : status in LETTERS ? (status as FileStatusKey) : 'modified';
+export function fileStatusLetter(
+  status: string,
+  options: { oldPath?: string; untracked?: boolean } = {},
+): FileStatusLetter {
+  const key: FileStatusKey = options.untracked
+    ? 'untracked'
+    : status in LETTERS
+      ? (status as FileStatusKey)
+      : 'modified';
   const meta = LETTERS[key];
-  if (key === 'renamed' && options.oldPath) return { ...meta, title: `Renamed from ${options.oldPath}` };
+  if (key === 'renamed' && options.oldPath) {
+    return { ...meta, title: `Renamed from ${options.oldPath}` };
+  }
   return meta;
 }

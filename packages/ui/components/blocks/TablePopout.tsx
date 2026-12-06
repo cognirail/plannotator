@@ -92,7 +92,16 @@ const TablePopoutImpl: React.FC<TablePopoutProps> = ({
         ),
       }),
     );
-  }, [columnIds, headers, imageBaseDir, onImageClick, onOpenLinkedDoc, onNavigateAnchor, githubRepo, repoHost]);
+  }, [
+    columnIds,
+    headers,
+    imageBaseDir,
+    onImageClick,
+    onOpenLinkedDoc,
+    onNavigateAnchor,
+    githubRepo,
+    repoHost,
+  ]);
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
@@ -100,9 +109,7 @@ const TablePopoutImpl: React.FC<TablePopoutProps> = ({
   const [copiedCsv, setCopiedCsv] = useState(false);
 
   const getVisibleRowsData = (): string[][] =>
-    table.getRowModel().rows.map((row) =>
-      columnIds.map((id) => row.getValue<string>(id) ?? ''),
-    );
+    table.getRowModel().rows.map((row) => columnIds.map((id) => row.getValue<string>(id) ?? ''));
 
   const handleCopyMarkdown = async () => {
     if (await copyTextToClipboard(buildMarkdownTable(headers, getVisibleRowsData()))) {
@@ -141,29 +148,37 @@ const TablePopoutImpl: React.FC<TablePopoutProps> = ({
     <PopoutDialog
       open={open}
       onClose={onClose}
-      title="Table"
+      title='Table'
       container={container}
-      dataAttributes={{ 'data-block-id': block.id }}
-    >
-      <div className="flex items-center gap-3 px-5 pt-4 pb-3 pr-12">
-        <div className="relative max-w-sm flex-1">
-          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z" />
+      dataAttributes={{ 'data-block-id': block.id }}>
+      <div className='flex items-center gap-3 px-5 pt-4 pb-3 pr-12'>
+        <div className='relative max-w-sm flex-1'>
+          <svg
+            className='absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none'
+            fill='none'
+            viewBox='0 0 24 24'
+            stroke='currentColor'
+            strokeWidth={2}>
+            <path
+              strokeLinecap='round'
+              strokeLinejoin='round'
+              d='M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z'
+            />
           </svg>
           <input
-            type="text"
+            type='text'
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
-            placeholder="Filter rows…"
-            className="w-full pl-8 pr-3 py-1.5 text-sm bg-muted/40 border border-border/60 rounded-md focus:outline-none focus:ring-1 focus:ring-primary/50 focus:border-primary/50"
+            placeholder='Filter rows…'
+            className='w-full pl-8 pr-3 py-1.5 text-sm bg-muted/40 border border-border/60 rounded-md focus:outline-none focus:ring-1 focus:ring-primary/50 focus:border-primary/50'
           />
         </div>
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className='text-xs text-muted-foreground tabular-nums'>
           {visibleRows.length === totalRows
             ? `${totalRows} row${totalRows === 1 ? '' : 's'}`
             : `${visibleRows.length} of ${totalRows}`}
         </span>
-        <div className="ml-auto flex items-center gap-1">
+        <div className='ml-auto flex items-center gap-1'>
           <button
             onClick={handleCopyMarkdown}
             title={
@@ -174,16 +189,31 @@ const TablePopoutImpl: React.FC<TablePopoutProps> = ({
                   : `Copy ${visibleRows.length} row${visibleRows.length === 1 ? '' : 's'} as markdown`
             }
             className={`p-1.5 rounded-md transition-colors ${
-              copiedMd ? 'text-success' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-            }`}
-          >
+              copiedMd
+                ? 'text-success'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}>
             {copiedMd ? (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              <svg
+                className='w-4 h-4'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={2.5}>
+                <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
               </svg>
             ) : (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              <svg
+                className='w-4 h-4'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={2}>
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
+                />
               </svg>
             )}
           </button>
@@ -198,27 +228,25 @@ const TablePopoutImpl: React.FC<TablePopoutProps> = ({
             }
             className={`px-2 py-1 rounded-md text-[10px] font-bold tracking-tight uppercase leading-none transition-colors ${
               copiedCsv ? 'text-success' : 'text-primary hover:bg-primary/10'
-            }`}
-          >
+            }`}>
             {copiedCsv ? '✓' : 'CSV'}
           </button>
         </div>
       </div>
 
-      <div className="overflow-auto flex-1 px-5 pb-5">
-        <table className="min-w-full border-collapse text-sm">
+      <div className='overflow-auto flex-1 px-5 pb-5'>
+        <table className='min-w-full border-collapse text-sm'>
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id} className="border-b border-border">
+              <tr key={headerGroup.id} className='border-b border-border'>
                 {headerGroup.headers.map((header) => {
                   const sort = header.column.getIsSorted();
                   return (
                     <th
                       key={header.id}
                       onClick={header.column.getToggleSortingHandler()}
-                      className="px-3 py-2 text-left font-semibold text-foreground/90 bg-muted/30 sticky top-0 z-10 select-none cursor-pointer hover:bg-muted/50 transition-colors"
-                    >
-                      <span className="inline-flex items-center gap-1.5">
+                      className='px-3 py-2 text-left font-semibold text-foreground/90 bg-muted/30 sticky top-0 z-10 select-none cursor-pointer hover:bg-muted/50 transition-colors'>
+                      <span className='inline-flex items-center gap-1.5'>
                         {flexRender(header.column.columnDef.header, header.getContext())}
                         <SortIndicator dir={sort} />
                       </span>
@@ -231,15 +259,17 @@ const TablePopoutImpl: React.FC<TablePopoutProps> = ({
           <tbody>
             {visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={columnIds.length} className="px-3 py-8 text-center text-sm text-muted-foreground">
+                <td
+                  colSpan={columnIds.length}
+                  className='px-3 py-8 text-center text-sm text-muted-foreground'>
                   No rows match the filter.
                 </td>
               </tr>
             ) : (
               visibleRows.map((row) => (
-                <tr key={row.id} className="border-b border-border/50 hover:bg-muted/20">
+                <tr key={row.id} className='border-b border-border/50 hover:bg-muted/20'>
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-3 py-2 text-foreground/80">
+                    <td key={cell.id} className='px-3 py-2 text-foreground/80'>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}
@@ -276,7 +306,7 @@ const SortIndicator: React.FC<{ dir: false | 'asc' | 'desc' }> = ({ dir }) => {
   const activeUp = dir === 'asc';
   const activeDown = dir === 'desc';
   return (
-    <span className="inline-flex flex-col leading-none text-[9px]">
+    <span className='inline-flex flex-col leading-none text-[9px]'>
       <span className={activeUp ? 'text-foreground' : 'text-muted-foreground/40'}>▲</span>
       <span className={activeDown ? 'text-foreground' : 'text-muted-foreground/40'}>▼</span>
     </span>

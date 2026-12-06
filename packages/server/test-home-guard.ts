@@ -12,10 +12,10 @@
  * follows $HOME. It reads nothing from that folder. Skipped on Windows, where
  * `os.homedir()` follows USERPROFILE.
  */
-import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { homedir } from "node:os";
-import { resolve } from "node:path";
+import { spawnSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
 
 /** The real path, so a symlink to the home is the same folder. Only resolves the path. */
 function canonical(path: string): string {
@@ -28,7 +28,10 @@ function canonical(path: string): string {
 
 function accountHomeFromShell(): string | null {
   // windows-hide-guard: POSIX only (/bin/sh).
-  const out = spawnSync("/bin/sh", ["-c", 'eval echo "~$(id -un)"'], { encoding: "utf8", env: { PATH: "/usr/bin:/bin" } }).stdout?.trim();
+  const out = spawnSync('/bin/sh', ['-c', 'eval echo "~$(id -un)"'], {
+    encoding: 'utf8',
+    env: { PATH: '/usr/bin:/bin' },
+  }).stdout?.trim();
   return out || null;
 }
 
@@ -39,12 +42,14 @@ export function testHomeRefusal(
   accountHome: () => string | null = accountHomeFromShell,
   osHome: () => string = homedir,
 ): string | null {
-  if (!env.PLANNOTATOR_TEST_SANDBOX || platform === "win32") return null;
+  if (!env.PLANNOTATOR_TEST_SANDBOX || platform === 'win32') {
+    return null;
+  }
   const home = env.HOME?.trim();
   const account = accountHome();
   const real = account ? canonical(account) : null;
   if (!home || canonical(home) === real) {
-    return `PLANNOTATOR_TEST_SANDBOX is set and HOME is ${home || "not set"}, which is the real home. Set HOME to a scratch folder in this test's env.`;
+    return `PLANNOTATOR_TEST_SANDBOX is set and HOME is ${home || 'not set'}, which is the real home. Set HOME to a scratch folder in this test's env.`;
   }
   if (real && canonical(osHome()) === real) {
     return `PLANNOTATOR_TEST_SANDBOX is set and HOME is ${home}, but os.homedir() is still the real home (${account}): HOME was changed after the process started. Start the process with a scratch HOME in its env (bun run test:sandbox does).`;
@@ -54,5 +59,7 @@ export function testHomeRefusal(
 
 export function assertTestHome(): void {
   const refusal = testHomeRefusal();
-  if (refusal) throw new Error(refusal);
+  if (refusal) {
+    throw new Error(refusal);
+  }
 }

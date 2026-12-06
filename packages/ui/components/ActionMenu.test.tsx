@@ -16,25 +16,30 @@ async function renderMenu(panelWidth?: 'default' | 'wide'): Promise<HTMLElement>
     root!.render(
       <ActionMenu
         panelWidth={panelWidth}
-        renderTrigger={({ toggleMenu }) => <button onClick={toggleMenu}>Open</button>}
-      >
+        renderTrigger={({ toggleMenu }) => <button onClick={toggleMenu}>Open</button>}>
         {() => <div>Panel</div>}
       </ActionMenu>,
     );
   });
   const trigger = host.querySelector('button');
-  if (!trigger) throw new Error('ActionMenu trigger did not render');
+  if (!trigger) {
+    throw new Error('ActionMenu trigger did not render');
+  }
   await act(async () => trigger.click());
-  const panel = Array.from(host.querySelectorAll('div')).find(element =>
-    element.textContent === 'Panel' && element.classList.contains('absolute')
+  const panel = Array.from(host.querySelectorAll('div')).find(
+    (element) => element.textContent === 'Panel' && element.classList.contains('absolute'),
   );
-  if (!panel) throw new Error('ActionMenu panel did not open');
+  if (!panel) {
+    throw new Error('ActionMenu panel did not open');
+  }
   return panel;
 }
 
 describe('ActionMenu panel geometry', () => {
   afterEach(async () => {
-    if (root) await act(async () => root!.unmount());
+    if (root) {
+      await act(async () => root!.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
@@ -55,7 +60,9 @@ describe('ActionMenu panel geometry', () => {
 
 describe('ActionMenu Escape with vim document focus', () => {
   afterEach(async () => {
-    if (root) await act(async () => root!.unmount());
+    if (root) {
+      await act(async () => root!.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
@@ -89,8 +96,7 @@ describe('ActionMenu Escape with vim document focus', () => {
         <>
           <VimHarness />
           <ActionMenu
-            renderTrigger={({ toggleMenu }) => <button onClick={toggleMenu}>Open</button>}
-          >
+            renderTrigger={({ toggleMenu }) => <button onClick={toggleMenu}>Open</button>}>
             {() => <div>Panel</div>}
           </ActionMenu>
         </>,
@@ -98,7 +104,9 @@ describe('ActionMenu Escape with vim document focus', () => {
     });
 
     const trigger = host.querySelector('button');
-    if (!trigger) throw new Error('ActionMenu trigger did not render');
+    if (!trigger) {
+      throw new Error('ActionMenu trigger did not render');
+    }
     await act(async () => trigger.click());
     expect(host.querySelector('[data-pn-dismissable-popover]')).not.toBeNull();
 

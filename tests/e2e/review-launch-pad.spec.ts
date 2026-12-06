@@ -14,7 +14,19 @@
 
 import { expect, test } from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { accessSync, chmodSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  accessSync,
+  chmodSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { NO_BROWSER } from '../helpers/no-browser';
@@ -40,8 +52,16 @@ const GUIDE = {
   title: 'Billing parts, read the core first',
   intent: 'Splits billing into parts.',
   sections: [
-    { title: 'Core', overview: 'The first part.', diffs: [{ file: 'src/billing/part0.ts', summary: 'The base.' }] },
-    { title: 'Routes', overview: 'Wiring.', diffs: [{ file: 'src/api/routes.ts', summary: 'Exposes it.' }] },
+    {
+      title: 'Core',
+      overview: 'The first part.',
+      diffs: [{ file: 'src/billing/part0.ts', summary: 'The base.' }],
+    },
+    {
+      title: 'Routes',
+      overview: 'Wiring.',
+      diffs: [{ file: 'src/api/routes.ts', summary: 'Exposes it.' }],
+    },
   ],
   unplacedFiles: ['README.md'],
 };
@@ -114,7 +134,9 @@ function buildRepo(root: string): string {
   return repo;
 }
 
-test('with no guide yet, Guide opens the launch panel, and one click on Start in the Agents tab runs a Guided Review', async ({ browser }) => {
+test('with no guide yet, Guide opens the launch panel, and one click on Start in the Agents tab runs a Guided Review', async ({
+  browser,
+}) => {
   test.skip(!existsSync(binary), `compile the binary first: ${binary}`);
   test.setTimeout(90_000);
   const root = mkdtempSync(join(tmpdir(), 'plannotator-launch-pad-'));
@@ -140,10 +162,18 @@ test('with no guide yet, Guide opens the launch panel, and one click on Start in
         PLANNOTATOR_UPDATE_CHECK: '0',
       },
     });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-    await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })));
+    await context.addCookies(
+      Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })),
+    );
     const page = await context.newPage();
     await page.goto(url);
     await expect(page.locator('[data-review-sticky-tools]')).toBeVisible();
@@ -170,7 +200,9 @@ test('with no guide yet, Guide opens the launch panel, and one click on Start in
 
     await page.getByRole('button', { name: 'Go back' }).click();
     await expect(page.locator('[data-guide-group="diff"] [data-saved-guide]')).toHaveCount(1);
-    await expect(page.locator('[data-guide-group="diff"] [data-guide-progress]')).toHaveText('2 chapters, not started');
+    await expect(page.locator('[data-guide-group="diff"] [data-guide-progress]')).toHaveText(
+      '2 chapters, not started',
+    );
     await context.close();
   } finally {
     if (child && child.exitCode === null) {

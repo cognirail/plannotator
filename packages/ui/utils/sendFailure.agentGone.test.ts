@@ -38,7 +38,9 @@ async function failureFor(res: Response) {
 describe('agent gone', () => {
   test("the server's refusal reads as agent-gone: no Retry, and a reason that is not an outage", async () => {
     // What both review servers answer (packages/shared/review-agent-gone.ts).
-    const failure = await failureFor(Response.json({ error: 'gone', code: SERVER_AGENT_GONE_CODE }, { status: 410 }));
+    const failure = await failureFor(
+      Response.json({ error: 'gone', code: SERVER_AGENT_GONE_CODE }, { status: 410 }),
+    );
     expect(failure).toEqual({ kind: 'agent-gone' });
     expect(canRetrySend(failure!)).toBe(false);
     // Not an outage: the server answered.
@@ -46,30 +48,43 @@ describe('agent gone', () => {
   });
 
   // L2: Pi between sessions answers 409 agent_away: Retry stays, since a session may be back a moment later.
-  test("no session right now (Pi between sessions): Retry stays, and the reason says so", async () => {
-    const failure = await failureFor(Response.json({ error: 'away', code: SERVER_AGENT_AWAY_CODE }, { status: 409 }));
+  test('no session right now (Pi between sessions): Retry stays, and the reason says so', async () => {
+    const failure = await failureFor(
+      Response.json({ error: 'away', code: SERVER_AGENT_AWAY_CODE }, { status: 409 }),
+    );
     expect(failure).toEqual({ kind: 'agent-away' });
     expect(canRetrySend(failure!)).toBe(true);
   });
 
   // L1: OpenCode with no session never had an agent to lose.
   test('a review with no session: no Retry, and it never claims an agent is gone', async () => {
-    const failure = await failureFor(Response.json({ error: 'none', code: SERVER_NO_SESSION_CODE }, { status: 410 }));
+    const failure = await failureFor(
+      Response.json({ error: 'none', code: SERVER_NO_SESSION_CODE }, { status: 410 }),
+    );
     expect(failure).toEqual({ kind: 'no-session' });
     expect(canRetrySend(failure!)).toBe(false);
   });
 
   test("the page's codes are the servers' codes", () => {
-    expect([AGENT_GONE_CODE, AGENT_AWAY_CODE, NO_SESSION_CODE]).toEqual([SERVER_AGENT_GONE_CODE, SERVER_AGENT_AWAY_CODE, SERVER_NO_SESSION_CODE]);
+    expect([AGENT_GONE_CODE, AGENT_AWAY_CODE, NO_SESSION_CODE]).toEqual([
+      SERVER_AGENT_GONE_CODE,
+      SERVER_AGENT_AWAY_CODE,
+      SERVER_NO_SESSION_CODE,
+    ]);
   });
 
   test('any other 410 stays a plain rejection', async () => {
-    expect(await failureFor(Response.json({ error: 'x' }, { status: 410 }))).toEqual({ kind: 'rejected', status: 410 });
+    expect(await failureFor(Response.json({ error: 'x' }, { status: 410 }))).toEqual({
+      kind: 'rejected',
+      status: 410,
+    });
   });
 
   test('a send after the page heard the agent is gone: an unreachable server reads as agent-gone, any other answer as itself', () => {
     const unreachable = new DecisionSendError({ kind: 'unreachable' });
-    expect(sendFailureOf(sendErrorAfterAgentGone(unreachable, true))).toEqual({ kind: 'agent-gone' });
+    expect(sendFailureOf(sendErrorAfterAgentGone(unreachable, true))).toEqual({
+      kind: 'agent-gone',
+    });
     expect(sendErrorAfterAgentGone(unreachable, false)).toBe(unreachable);
     const decided = new DecisionSendError({ kind: 'decided' });
     expect(sendErrorAfterAgentGone(decided, true)).toBe(decided);

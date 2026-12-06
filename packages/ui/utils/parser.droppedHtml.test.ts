@@ -22,10 +22,16 @@ const shape = (md: string) => parseMarkdownToBlocks(md).map((b) => [b.type, b.co
 
 describe('a line that opens raw HTML the sanitizer drops is an HTML block', () => {
   test.each([
-    ['an iframe', '<iframe src="https://example.invalid/embed" width="100%" height="320"></iframe>'],
+    [
+      'an iframe',
+      '<iframe src="https://example.invalid/embed" width="100%" height="320"></iframe>',
+    ],
     ['a script', '<script>document.title = "ran"</script>'],
     ['a three-line style', '<style>\n.x { color: red; }\n</style>'],
-    ['an iframe whose attributes run over four lines', '<iframe\n  src="https://example.invalid/m"\n  width="100%"\n  height="320"></iframe>'],
+    [
+      'an iframe whose attributes run over four lines',
+      '<iframe\n  src="https://example.invalid/m"\n  width="100%"\n  height="320"></iframe>',
+    ],
     ['a form', '<form action="https://example.invalid"><input name="q"><button>Go</button></form>'],
     ['an object', '<object data="https://example.invalid/x.pdf"></object>'],
     ['an embed', '<embed src="https://example.invalid/x.swf">'],
@@ -41,7 +47,11 @@ describe('a line that opens raw HTML the sanitizer drops is an HTML block', () =
   });
 
   test('an iframe never closed is its own line only: what follows stays, with or without a blank line', () => {
-    expect(shape('<iframe src="https://example.invalid/open">\n\nA normal paragraph that must stay.\n\n## Heading\n\nMore.')).toEqual([
+    expect(
+      shape(
+        '<iframe src="https://example.invalid/open">\n\nA normal paragraph that must stay.\n\n## Heading\n\nMore.',
+      ),
+    ).toEqual([
       ['html', '<iframe src="https://example.invalid/open">'],
       ['paragraph', 'A normal paragraph that must stay.'],
       ['heading', 'Heading'],
@@ -60,11 +70,17 @@ describe('a line that opens raw HTML the sanitizer drops is an HTML block', () =
   });
 
   test('prose that starts with a tag, a tag-like word, a fence and a list item stay what they were', () => {
-    expect(shape('<script> tags are blocked by the policy.')).toEqual([['paragraph', '<script> tags are blocked by the policy.']]);
+    expect(shape('<script> tags are blocked by the policy.')).toEqual([
+      ['paragraph', '<script> tags are blocked by the policy.'],
+    ]);
     expect(shape('<scriptless> stays text')).toEqual([['paragraph', '<scriptless> stays text']]);
-    expect(shape('```html\n<iframe src="x"></iframe>\n```').map(([type]) => type)).toEqual(['code']);
+    expect(shape('```html\n<iframe src="x"></iframe>\n```').map(([type]) => type)).toEqual([
+      'code',
+    ]);
     expect(shape('- <iframe src="x"></iframe> item').map(([type]) => type)).toEqual(['list-item']);
-    expect(shape('<details><summary>More</summary>\n\n**text**\n\n</details>').map(([type]) => type)).toEqual(['html']);
+    expect(
+      shape('<details><summary>More</summary>\n\n**text**\n\n</details>').map(([type]) => type),
+    ).toEqual(['html']);
   });
 
   test.each([
@@ -89,33 +105,67 @@ describe('a line that opens raw HTML the sanitizer drops is an HTML block', () =
   });
 
   test('the question-block splitter sees the same blocks: a question after a dropped block is found', () => {
-    const md = ['<iframe src="x">', '', ':::question', 'Ship it?', '- Yes', '- No', ':::'].join('\n');
+    const md = ['<iframe src="x">', '', ':::question', 'Ship it?', '- Yes', '- No', ':::'].join(
+      '\n',
+    );
     expect(findQuestionBlocks(md).length).toBe(1);
     // An unclosed opener on the line before cannot hide the question either.
-    expect(findQuestionBlocks(['<script src="x">', ':::question', 'Ship it?', '- Yes', ':::'].join('\n')).length).toBe(1);
+    expect(
+      findQuestionBlocks(['<script src="x">', ':::question', 'Ship it?', '- Yes', ':::'].join('\n'))
+        .length,
+    ).toBe(1);
   });
 });
 
 describe('raw HTML inside a line', () => {
   test('sub, sup, kbd and mark with their close tag are elements; without one they are text', () => {
-    expect(matchInlineHtml('<sub>2</sub>O')).toEqual({ kind: 'element', tag: 'sub', inner: '2', length: 12 });
-    expect(matchInlineHtml('<KBD>Ctrl</KBD>')).toMatchObject({ kind: 'element', tag: 'kbd', inner: 'Ctrl' });
+    expect(matchInlineHtml('<sub>2</sub>O')).toEqual({
+      kind: 'element',
+      tag: 'sub',
+      inner: '2',
+      length: 12,
+    });
+    expect(matchInlineHtml('<KBD>Ctrl</KBD>')).toMatchObject({
+      kind: 'element',
+      tag: 'kbd',
+      inner: 'Ctrl',
+    });
     expect(matchInlineHtml('<mark>unclosed')).toBeNull();
   });
 
   test('a dropped tag: with its content where that is code, its words kept where they are prose', () => {
-    expect(matchInlineHtml('<iframe src="x"></iframe> here.')).toEqual({ kind: 'drop', length: 25 });
+    expect(matchInlineHtml('<iframe src="x"></iframe> here.')).toEqual({
+      kind: 'drop',
+      length: 25,
+    });
     expect(matchInlineHtml('<script>alert(1)</script>after')).toEqual({ kind: 'drop', length: 25 });
-    expect(matchInlineHtml('<form action="x"><button>Go</button></form>')).toEqual({ kind: 'unwrap', inner: '<button>Go</button>', length: 43 });
+    expect(matchInlineHtml('<form action="x"><button>Go</button></form>')).toEqual({
+      kind: 'unwrap',
+      inner: '<button>Go</button>',
+      length: 43,
+    });
     expect(matchInlineHtml('<iframe/> and on')).toEqual({ kind: 'drop', length: 9 });
     expect(matchInlineHtml('<embed src="x.swf"> and on')).toEqual({ kind: 'drop', length: 19 });
   });
 
-  test('words the sanitizer keeps stay: a textarea\'s, an object\'s or a canvas\'s fallback, a button\'s label', () => {
-    expect(matchInlineHtml('<textarea name="n">some words</textarea>')).toEqual({ kind: 'unwrap', inner: 'some words', length: 40 });
-    expect(matchInlineHtml('<object data="x.pdf">[the PDF](x.pdf)</object>')).toMatchObject({ kind: 'unwrap', inner: '[the PDF](x.pdf)' });
-    expect(matchInlineHtml('<canvas id="c">No canvas here.</canvas>')).toMatchObject({ kind: 'unwrap', inner: 'No canvas here.' });
-    expect(matchInlineHtml('<button>Download</button>')).toMatchObject({ kind: 'unwrap', inner: 'Download' });
+  test("words the sanitizer keeps stay: a textarea's, an object's or a canvas's fallback, a button's label", () => {
+    expect(matchInlineHtml('<textarea name="n">some words</textarea>')).toEqual({
+      kind: 'unwrap',
+      inner: 'some words',
+      length: 40,
+    });
+    expect(matchInlineHtml('<object data="x.pdf">[the PDF](x.pdf)</object>')).toMatchObject({
+      kind: 'unwrap',
+      inner: '[the PDF](x.pdf)',
+    });
+    expect(matchInlineHtml('<canvas id="c">No canvas here.</canvas>')).toMatchObject({
+      kind: 'unwrap',
+      inner: 'No canvas here.',
+    });
+    expect(matchInlineHtml('<button>Download</button>')).toMatchObject({
+      kind: 'unwrap',
+      inner: 'Download',
+    });
   });
 
   test('a capitalised component name is text: `<Button>`, `<Kbd>`, `<Script>`', () => {
@@ -137,9 +187,15 @@ describe('raw HTML inside a line', () => {
       length: 39,
     });
     // A close in a later sentence, past a code span: not looked for there; the tag stays text.
-    expect(matchInlineHtml('<sub>see the note. Run `make` first, then the rest.</sub> after')).toBeNull();
+    expect(
+      matchInlineHtml('<sub>see the note. Run `make` first, then the rest.</sub> after'),
+    ).toBeNull();
     // Backticks that open no code span (no closing run) are text, and do not stop the search.
-    expect(matchInlineHtml('<kbd>`</kbd> is the backtick key')).toMatchObject({ kind: 'element', tag: 'kbd', inner: '`' });
+    expect(matchInlineHtml('<kbd>`</kbd> is the backtick key')).toMatchObject({
+      kind: 'element',
+      tag: 'kbd',
+      inner: '`',
+    });
   });
 
   test('a paragraph draws nothing when it holds only dropped HTML, HTML comments and white space', () => {

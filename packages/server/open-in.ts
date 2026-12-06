@@ -17,9 +17,9 @@
  *   - terminal               -> open the file's parent directory
  */
 
-import { childEnv, childPath } from "@plannotator/shared/child-env";
-import path from "node:path";
-import { spawn } from "node:child_process";
+import { childEnv, childPath } from '@plannotator/shared/child-env';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
 import {
   OPEN_IN_APPS,
   checkOpenInAppId,
@@ -31,24 +31,24 @@ import {
   type OpenInApp,
   type OpenInKind,
   type OpenInPlatform,
-} from "@plannotator/shared/open-in-apps";
-import { resolveOpenInTarget } from "@plannotator/shared/html-assets-node";
-import { locateOpenInApp } from "@plannotator/shared/open-in-locate";
-import { isSameOriginOrNoOrigin } from "@plannotator/shared/request-origin";
-import { checkServerSession, serverSessionMismatchBody } from "@plannotator/shared/server-session";
-import { isRemoteSession } from "./remote";
+} from '@plannotator/shared/open-in-apps';
+import { resolveOpenInTarget } from '@plannotator/shared/html-assets-node';
+import { locateOpenInApp } from '@plannotator/shared/open-in-locate';
+import { isSameOriginOrNoOrigin } from '@plannotator/shared/request-origin';
+import { checkServerSession, serverSessionMismatchBody } from '@plannotator/shared/server-session';
+import { isRemoteSession } from './remote';
 
 export type OpenInLaunchResult = { ok: true } | { ok: false; error: string };
 
 /** The catalog's name for this host's platform. */
 export function currentPlatform(): OpenInPlatform {
   switch (process.platform) {
-    case "darwin":
-      return "mac";
-    case "win32":
-      return "win";
+    case 'darwin':
+      return 'mac';
+    case 'win32':
+      return 'win';
     default:
-      return "linux";
+      return 'linux';
   }
 }
 
@@ -92,7 +92,7 @@ function runArgv(
       // windows-hide-guard: starts the app window the person asked for, which windowsHide would start hidden.
       child = spawn(cmd, args, {
         detached: true,
-        stdio: ["ignore", "ignore", "pipe"],
+        stdio: ['ignore', 'ignore', 'pipe'],
         ...(opts?.cwd && { cwd: opts.cwd }),
       });
     } catch (err) {
@@ -100,16 +100,19 @@ function runArgv(
       return;
     }
 
-    let stderr = "";
-    child.stderr?.on("data", (chunk: Buffer) => {
-      if (stderr.length < LAUNCH_STDERR_CAP_BYTES) stderr += chunk.toString();
+    let stderr = '';
+    child.stderr?.on('data', (chunk: Buffer) => {
+      if (stderr.length < LAUNCH_STDERR_CAP_BYTES) {
+        stderr += chunk.toString();
+      }
     });
 
     let settled = false;
-    let exitInfo: { code: number | null; signal: NodeJS.Signals | null } | null =
-      null;
+    let exitInfo: { code: number | null; signal: NodeJS.Signals | null } | null = null;
     const finish = (result: OpenInLaunchResult) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       clearTimeout(deadline);
       resolve(result);
@@ -117,30 +120,35 @@ function runArgv(
 
     // Same failure shape as before: friendly not-found, else exit + stderr.
     const concludeExit = () => {
-      if (!exitInfo) return;
+      if (!exitInfo) {
+        return;
+      }
       if (/not found|ENOENT/i.test(stderr)) {
         finish({ ok: false, error: `${friendlyName} not found` });
         return;
       }
-      const status = exitInfo.code ?? exitInfo.signal ?? "unknown";
+      const status = exitInfo.code ?? exitInfo.signal ?? 'unknown';
       finish({
         ok: false,
-        error: `Failed to open ${friendlyName} (exit ${status})${stderr ? `: ${stderr.trim()}` : ""}`,
+        error: `Failed to open ${friendlyName} (exit ${status})${stderr ? `: ${stderr.trim()}` : ''}`,
       });
     };
 
     // Still running at the deadline: it launched. A failure observed just
     // before the deadline still reports as a failure.
     const deadline = setTimeout(() => {
-      if (exitInfo) concludeExit();
-      else finish({ ok: true });
+      if (exitInfo) {
+        concludeExit();
+      } else {
+        finish({ ok: true });
+      }
     }, LAUNCH_GRACE_MS);
 
-    child.once("error", (err) => {
+    child.once('error', (err) => {
       finish(failure(err instanceof Error ? err.message : String(err)));
     });
 
-    child.once("exit", (code, signal) => {
+    child.once('exit', (code, signal) => {
       if (code === 0) {
         finish({ ok: true });
         return;
@@ -152,7 +160,7 @@ function runArgv(
       setTimeout(concludeExit, 50);
     });
 
-    child.once("close", (code, signal) => {
+    child.once('close', (code, signal) => {
       if (code === 0) {
         finish({ ok: true });
         return;
@@ -177,7 +185,7 @@ function spawnDetached(
 ): Promise<OpenInLaunchResult> {
   try {
     // windows-hide-guard: starts the app window the person asked for, which windowsHide would start hidden.
-    Bun.spawn([cmd, ...args], { env: childEnv(), stdout: "ignore", stderr: "ignore" });
+    Bun.spawn([cmd, ...args], { env: childEnv(), stdout: 'ignore', stderr: 'ignore' });
     return Promise.resolve({ ok: true });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -193,14 +201,14 @@ function spawnDetached(
  */
 export function revealFile(absPath: string): Promise<OpenInLaunchResult> {
   const platform = currentPlatform();
-  if (platform === "mac") {
-    return runArgv("open", ["-R", absPath], "Finder");
+  if (platform === 'mac') {
+    return runArgv('open', ['-R', absPath], 'Finder');
   }
-  if (platform === "win") {
+  if (platform === 'win') {
     // explorer.exe exits non-zero even on success; launch fire-and-forget.
-    return spawnDetached("explorer", [`/select,${absPath}`], "Explorer");
+    return spawnDetached('explorer', [`/select,${absPath}`], 'Explorer');
   }
-  return runArgv("xdg-open", [path.dirname(absPath)], "file manager");
+  return runArgv('xdg-open', [path.dirname(absPath)], 'file manager');
 }
 
 /** The catalog binary's argv for a file, at `line` when the app's launcher takes one. */
@@ -219,9 +227,9 @@ export function openWithApp(
   line?: number,
 ): Promise<OpenInLaunchResult> {
   const platform = currentPlatform();
-  const target = app.kind === "terminal" ? path.dirname(absPath) : absPath;
+  const target = app.kind === 'terminal' ? path.dirname(absPath) : absPath;
 
-  if (platform === "mac") {
+  if (platform === 'mac') {
     if (!app.mac?.appName) {
       return Promise.resolve({
         ok: false,
@@ -231,10 +239,10 @@ export function openWithApp(
     // The installed bundle's name (an app may install under more than one).
     const appName = locateApp(app, platform) ?? app.mac.appName;
     // A line rides a URL scheme, or the app launcher's own `--line` (openInMacArgv).
-    return runArgv("open", openInMacArgv(app, appName, target, line), app.label);
+    return runArgv('open', openInMacArgv(app, appName, target, line), app.label);
   }
 
-  if (platform === "win") {
+  if (platform === 'win') {
     const bin = app.win?.bin;
     if (!bin) {
       return Promise.resolve({
@@ -242,11 +250,11 @@ export function openWithApp(
         error: `${app.label} is not available on Windows`,
       });
     }
-    if (app.kind === "terminal") {
+    if (app.kind === 'terminal') {
       // Open a new console window for the terminal. The directory is passed via
       // cwd (NOT a cmd argument) so a repo-controlled path never reaches cmd's
       // parser; `start` inherits that cwd. bin is a trusted catalog value.
-      return runArgv("cmd", ["/c", "start", "", bin], app.label, { cwd: target });
+      return runArgv('cmd', ['/c', 'start', '', bin], app.label, { cwd: target });
     }
     // An `exeOnly` app runs only its own .exe, by absolute path: never a
     // .cmd/.bat, which cmd.exe would run with the file path on its command line.
@@ -282,10 +290,14 @@ export function openWithApp(
  */
 export function openWithSystemDefault(absPath: string): Promise<OpenInLaunchResult> {
   const platform = currentPlatform();
-  if (platform === "mac") return runArgv("open", [absPath], "the default app");
+  if (platform === 'mac') {
+    return runArgv('open', [absPath], 'the default app');
+  }
   // explorer.exe exits non-zero even on success; launch fire-and-forget.
-  if (platform === "win") return spawnDetached("explorer", [absPath], "the default app");
-  return runArgv("xdg-open", [absPath], "the default app");
+  if (platform === 'win') {
+    return spawnDetached('explorer', [absPath], 'the default app');
+  }
+  return runArgv('xdg-open', [absPath], 'the default app');
 }
 
 /**
@@ -299,10 +311,12 @@ export async function openFileInApp(
   line?: number,
 ): Promise<OpenInLaunchResult> {
   const checked = checkOpenInAppId(appId);
-  if (!checked.ok) return { ok: false, error: checked.error };
+  if (!checked.ok) {
+    return { ok: false, error: checked.error };
+  }
   const app = checked.app;
 
-  if (app.kind === "file-manager") {
+  if (app.kind === 'file-manager') {
     return revealFile(absPath);
   }
 
@@ -326,7 +340,7 @@ function locateApp(app: OpenInApp, platform: OpenInPlatform): string | null {
  *     `.exe`, on PATH or in an install folder).
  */
 function isAppAvailable(app: OpenInApp, platform: OpenInPlatform): boolean {
-  if (app.id === "reveal") {
+  if (app.id === 'reveal') {
     return true;
   }
   return locateApp(app, platform) !== null;
@@ -349,11 +363,13 @@ export function getAvailableOpenInApps(): AvailableOpenInApp[] {
   const result: AvailableOpenInApp[] = [];
 
   for (const app of OPEN_IN_APPS) {
-    if (!isAppAvailable(app, platform)) continue;
+    if (!isAppAvailable(app, platform)) {
+      continue;
+    }
 
     let label = app.label;
     let icon = app.icon;
-    if (app.id === "reveal") {
+    if (app.id === 'reveal') {
       label = resolveRevealLabel(platform);
       icon = resolveRevealIcon(platform);
     }
@@ -425,7 +441,7 @@ export async function handleOpenIn(
 ): Promise<Response> {
   if (openInExposed(options.exposed)) {
     return Response.json(
-      { ok: false, error: "Open in app is unavailable in sessions other devices can reach" },
+      { ok: false, error: 'Open in app is unavailable in sessions other devices can reach' },
       { status: 400 },
     );
   }
@@ -434,13 +450,13 @@ export async function handleOpenIn(
   // another site must never reach it with a preflight-free text/plain POST.
   if (
     !isSameOriginOrNoOrigin(
-      req.headers.get("origin"),
+      req.headers.get('origin'),
       new URL(req.url).host,
-      req.headers.get("sec-fetch-site"),
+      req.headers.get('sec-fetch-site'),
     )
   ) {
     return Response.json(
-      { ok: false, error: "Cross-origin requests are not allowed" },
+      { ok: false, error: 'Cross-origin requests are not allowed' },
       { status: 403 },
     );
   }
@@ -449,26 +465,26 @@ export async function handleOpenIn(
   try {
     body = (await req.json()) as typeof body;
   } catch {
-    return Response.json({ ok: false, error: "Invalid request" }, { status: 400 });
+    return Response.json({ ok: false, error: 'Invalid request' }, { status: 400 });
   }
-  if (!body || typeof body !== "object") {
-    return Response.json({ ok: false, error: "Invalid request" }, { status: 400 });
+  if (!body || typeof body !== 'object') {
+    return Response.json({ ok: false, error: 'Invalid request' }, { status: 400 });
   }
 
   // Stale-tab guard: a tab left open on a reused port must not launch apps
   // for a session it never showed. Missing is accepted.
   if (
     options.serverSession !== undefined &&
-    checkServerSession(body, options.serverSession) === "mismatch"
+    checkServerSession(body, options.serverSession) === 'mismatch'
   ) {
     return Response.json(serverSessionMismatchBody(), { status: 409 });
   }
 
-  const filePath = typeof body.filePath === "string" ? body.filePath : "";
+  const filePath = typeof body.filePath === 'string' ? body.filePath : '';
   if (!filePath) {
-    return Response.json({ ok: false, error: "Missing filePath" }, { status: 400 });
+    return Response.json({ ok: false, error: 'Missing filePath' }, { status: 400 });
   }
-  const base = typeof body.base === "string" ? body.base : null;
+  const base = typeof body.base === 'string' ? body.base : null;
   const app = checkOpenInAppId(body.appId);
   if (!app.ok) {
     return Response.json({ ok: false, error: app.error }, { status: 400 });
@@ -476,7 +492,7 @@ export async function handleOpenIn(
 
   const abs = resolveOpenInTarget(filePath, base, options.resolveRoot);
   if (abs == null) {
-    return Response.json({ ok: false, error: "Access denied" }, { status: 403 });
+    return Response.json({ ok: false, error: 'Access denied' }, { status: 403 });
   }
 
   const result = await openFileInApp(abs, app.app.id, parseOpenInLine(body.line));

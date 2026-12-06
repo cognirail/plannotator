@@ -29,7 +29,14 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { buildEmbedDocument, EMBED_SANDBOX, embedFragment, embedThemeMessage, readEmbedMessage, type EmbedTheme } from '@plannotator/core/html-embed';
+import {
+  buildEmbedDocument,
+  EMBED_SANDBOX,
+  embedFragment,
+  embedThemeMessage,
+  readEmbedMessage,
+  type EmbedTheme,
+} from '@plannotator/core/html-embed';
 import type { Annotation } from '../../types';
 import { HtmlViewer, type HtmlViewerFrame } from '../html-viewer/HtmlViewer';
 import type { ViewerHandle } from '../Viewer';
@@ -85,7 +92,10 @@ export function AnnotatableEmbedFrame({
   const spoke = useRef(false);
   const themeRef = useRef(theme);
   themeRef.current = theme;
-  const sendTheme = useCallback(() => frameOf()?.contentWindow?.postMessage(embedThemeMessage(themeRef.current), '*'), [frameOf]);
+  const sendTheme = useCallback(
+    () => frameOf()?.contentWindow?.postMessage(embedThemeMessage(themeRef.current), '*'),
+    [frameOf],
+  );
   useEmbedMessages(frameOf, {
     onHeight,
     onEscape,
@@ -97,14 +107,18 @@ export function AnnotatableEmbedFrame({
     },
   });
   useEffect(() => {
-    if (spoke.current) sendTheme();
+    if (spoke.current) {
+      sendTheme();
+    }
   }, [theme, sendTheme]);
 
   const list = useMemo(() => [...annotations], [annotations]);
   const add = useCallback(
     (annotation: Annotation) => {
       void onAdd(annotation).then((kept) => {
-        if (!kept) viewerRef.current?.removeHighlight(annotation.id);
+        if (!kept) {
+          viewerRef.current?.removeHighlight(annotation.id);
+        }
       });
     },
     [onAdd],
@@ -114,10 +128,13 @@ export function AnnotatableEmbedFrame({
   const openLink = useCallback(
     (href: string, served?: HtmlViewerFrame) => {
       const frame = frameOf();
-      if (!frame) return;
+      if (!frame) {
+        return;
+      }
       const web = readEmbedMessage({ pnEmbed: 1, kind: 'link', url: href });
-      if (web?.kind === 'link') openEmbedLink(frame, web.url);
-      else if (href.charAt(0) === '?') {
+      if (web?.kind === 'link') {
+        openEmbedLink(frame, web.url);
+      } else if (href.charAt(0) === '?') {
         const at = href.indexOf('#');
         served?.reload(at < 0 ? href : href.slice(0, at), at < 0 ? start : href.slice(at));
       }
@@ -143,8 +160,8 @@ export function AnnotatableEmbedFrame({
         onAddAnnotation={add}
         onSelectAnnotation={onSelect}
         selectedAnnotationId={selectedId}
-        mode="selection"
-        inputMethod="pinpoint"
+        mode='selection'
+        inputMethod='pinpoint'
         annotateModeActive={armed}
         onAnnotateModeExit={onDisarm}
         // Off: the markers stay and open their comments; nothing new is made.

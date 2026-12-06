@@ -1,8 +1,8 @@
-import { describe, it, expect, mock, afterEach } from "bun:test";
-import { createIpcServer } from "./ipc-server";
-import type * as http from "http";
+import { describe, it, expect, mock, afterEach } from 'bun:test';
+import { createIpcServer } from './ipc-server';
+import type * as http from 'http';
 
-describe("createIpcServer", () => {
+describe('createIpcServer', () => {
   let server: http.Server | undefined;
 
   afterEach(() => {
@@ -10,7 +10,7 @@ describe("createIpcServer", () => {
     server = undefined;
   });
 
-  it("starts on a random port", async () => {
+  it('starts on a random port', async () => {
     const onUrl = mock((_url: string) => {});
     const result = await createIpcServer(onUrl);
     server = result.server;
@@ -18,20 +18,20 @@ describe("createIpcServer", () => {
     expect(result.port).toBeGreaterThan(0);
   });
 
-  it("calls onUrl for GET /open?url=...", async () => {
+  it('calls onUrl for GET /open?url=...', async () => {
     const onUrl = mock((_url: string) => {});
     const result = await createIpcServer(onUrl);
     server = result.server;
 
     const res = await fetch(
-      `http://127.0.0.1:${result.port}/open?url=${encodeURIComponent("http://localhost:3000")}`,
+      `http://127.0.0.1:${result.port}/open?url=${encodeURIComponent('http://localhost:3000')}`,
     );
 
     expect(res.status).toBe(200);
-    expect(onUrl).toHaveBeenCalledWith("http://localhost:3000");
+    expect(onUrl).toHaveBeenCalledWith('http://localhost:3000');
   });
 
-  it("returns 404 for unknown paths", async () => {
+  it('returns 404 for unknown paths', async () => {
     const onUrl = mock((_url: string) => {});
     const result = await createIpcServer(onUrl);
     server = result.server;
@@ -42,7 +42,7 @@ describe("createIpcServer", () => {
     expect(onUrl).not.toHaveBeenCalled();
   });
 
-  it("returns 404 when url param is missing", async () => {
+  it('returns 404 when url param is missing', async () => {
     const onUrl = mock((_url: string) => {});
     const result = await createIpcServer(onUrl);
     server = result.server;
@@ -53,12 +53,12 @@ describe("createIpcServer", () => {
     expect(onUrl).not.toHaveBeenCalled();
   });
 
-  it("handles URLs with query parameters", async () => {
+  it('handles URLs with query parameters', async () => {
     const onUrl = mock((_url: string) => {});
     const result = await createIpcServer(onUrl);
     server = result.server;
 
-    const target = "http://localhost:3000?tab=review&id=123";
+    const target = 'http://localhost:3000?tab=review&id=123';
     const res = await fetch(
       `http://127.0.0.1:${result.port}/open?url=${encodeURIComponent(target)}`,
     );

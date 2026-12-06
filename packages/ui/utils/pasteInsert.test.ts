@@ -19,16 +19,25 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 
 const hasDom = typeof document !== 'undefined';
-const { installPlainTextPaste, plainTextPasteInsertion, chromiumPasteBugAffected, FORCE_PLAIN_TEXT_PASTE_FLAG } = (hasDom ? await import('./pasteInsert') : {}) as typeof import('./pasteInsert');
+const {
+  installPlainTextPaste,
+  plainTextPasteInsertion,
+  chromiumPasteBugAffected,
+  FORCE_PLAIN_TEXT_PASTE_FLAG,
+} = (hasDom ? await import('./pasteInsert') : {}) as typeof import('./pasteInsert');
 
 let uninstall: (() => void) | null = null;
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   // On, and taking script-dispatched events: the gate and the isTrusted check are proved apart, below.
   uninstall = installPlainTextPaste(window, { enabled: true, allowUntrusted: true });
 });
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   uninstall?.();
   uninstall = null;
   document.body.innerHTML = '';
@@ -40,14 +49,25 @@ interface Clip {
 }
 
 function pasteEvent(clip: Clip): ClipboardEvent {
-  const event = new Event('paste', { bubbles: true, cancelable: true, composed: true }) as ClipboardEvent;
+  const event = new Event('paste', {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+  }) as ClipboardEvent;
   const files = clip.files ?? [];
   const items = [
-    ...(clip.text !== undefined ? [{ kind: 'string', type: 'text/plain', getAsFile: () => null }] : []),
+    ...(clip.text !== undefined
+      ? [{ kind: 'string', type: 'text/plain', getAsFile: () => null }]
+      : []),
     ...files.map((file) => ({ kind: 'file', type: file.type, getAsFile: () => file })),
   ];
   Object.defineProperty(event, 'clipboardData', {
-    value: { files, items, types: items.map((i) => i.type), getData: (type: string) => (type === 'text/plain' ? (clip.text ?? '') : '') },
+    value: {
+      files,
+      items,
+      types: items.map((i) => i.type),
+      getData: (type: string) => (type === 'text/plain' ? (clip.text ?? '') : ''),
+    },
   });
   return event;
 }
@@ -71,7 +91,9 @@ function field<T extends HTMLElement>(html: string): T {
 }
 
 test('a text paste into a focused textarea is inserted once by the page, at the caret, with an input event', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const box = field<HTMLTextAreaElement>('<textarea></textarea>');
   box.value = 'Hello world';
   box.setSelectionRange(5, 5);
@@ -84,7 +106,9 @@ test('a text paste into a focused textarea is inserted once by the page, at the 
 });
 
 test('a selected range is replaced, as the browser would', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const box = field<HTMLTextAreaElement>('<textarea></textarea>');
   box.value = 'Keep these words';
   box.setSelectionRange(5, 10);
@@ -93,7 +117,9 @@ test('a selected range is replaced, as the browser would', () => {
 });
 
 test('text inputs take it too; line breaks become \\n in a textarea and spaces in an input', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   for (const type of ['text', 'search', 'url', 'tel', 'password']) {
     const input = field<HTMLInputElement>(`<input type="${type}">`);
     expect(paste(input, { text: 'a\r\nb\nc' }).taken).toBe(true);
@@ -105,7 +131,9 @@ test('text inputs take it too; line breaks become \\n in a textarea and spaces i
 });
 
 test('maxlength cuts the text to the room left, never splitting a surrogate pair; no room leaves it to the browser', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const input = field<HTMLInputElement>('<input maxlength="5">');
   input.value = 'ab';
   input.setSelectionRange(2, 2);
@@ -128,7 +156,9 @@ test('maxlength cuts the text to the room left, never splitting a surrogate pair
 });
 
 test('pastes carrying files are left native: paste-to-attach keeps working', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const box = field<HTMLTextAreaElement>('<textarea></textarea>');
   const image = new File([new Uint8Array([1])], 'image.png', { type: 'image/png' });
   expect(paste(box, { files: [image] })).toEqual({ taken: false, inputs: 0 });
@@ -138,7 +168,9 @@ test('pastes carrying files are left native: paste-to-attach keeps working', () 
 });
 
 test('an empty paste, a cancelled one, and one mid IME composition are left alone', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const box = field<HTMLTextAreaElement>('<textarea></textarea>');
   expect(paste(box, { text: '' }).taken).toBe(false);
   expect(paste(box, {}).taken).toBe(false);
@@ -158,7 +190,9 @@ test('an empty paste, a cancelled one, and one mid IME composition are left alon
 });
 
 test('read-only, disabled and unfocused fields are left alone', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const readOnly = field<HTMLTextAreaElement>('<textarea readonly></textarea>');
   expect(paste(readOnly, { text: 'x' }).taken).toBe(false);
   const disabled = field<HTMLInputElement>('<input disabled>');
@@ -171,7 +205,9 @@ test('read-only, disabled and unfocused fields are left alone', () => {
 });
 
 test('contenteditable, code editors, email, number and opted-out fields stay native', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const editable = field<HTMLDivElement>('<div contenteditable="true"></div>');
   expect(paste(editable, { text: 'x' }).taken).toBe(false);
   for (const html of [
@@ -191,7 +227,9 @@ test('contenteditable, code editors, email, number and opted-out fields stay nat
 });
 
 test('the decision alone: plainTextPasteInsertion names the field, text and range', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   const box = field<HTMLTextAreaElement>('<textarea></textarea>');
   box.value = 'abc';
   box.setSelectionRange(1, 2);
@@ -201,15 +239,25 @@ test('the decision alone: plainTextPasteInsertion names the field, text and rang
   expect(plainTextPasteInsertion(event, true)).toBeNull();
 });
 
-const MAC_CHROME = (v: number) => `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v}.0.0.0 Safari/537.36`;
+const MAC_CHROME = (v: number) =>
+  `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v}.0.0.0 Safari/537.36`;
 const hints = (v: number, platform = 'macOS') => ({
   userAgent: MAC_CHROME(v),
   platform: 'MacIntel',
-  userAgentData: { platform, brands: [{ brand: 'Not.A/Brand', version: '99' }, { brand: 'Chromium', version: String(v) }, { brand: 'Google Chrome', version: String(v) }] },
+  userAgentData: {
+    platform,
+    brands: [
+      { brand: 'Not.A/Brand', version: '99' },
+      { brand: 'Chromium', version: String(v) },
+      { brand: 'Google Chrome', version: String(v) },
+    ],
+  },
 });
 
 test('the gate: Chromium 155 and 156 on macOS only', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   // Client hints (Chrome, Edge, Brave, Arc all carry the Chromium brand).
   expect(chromiumPasteBugAffected(hints(155))).toBe(true);
   expect(chromiumPasteBugAffected(hints(156))).toBe(true);
@@ -225,22 +273,38 @@ test('the gate: Chromium 155 and 156 on macOS only', () => {
   expect(chromiumPasteBugAffected({ userAgent: MAC_CHROME(157) })).toBe(false);
   // Not macOS.
   expect(
-    chromiumPasteBugAffected({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', platform: 'Win32' }),
+    chromiumPasteBugAffected({
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36',
+      platform: 'Win32',
+    }),
   ).toBe(false);
   expect(
-    chromiumPasteBugAffected({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36', platform: 'Linux x86_64' }),
+    chromiumPasteBugAffected({
+      userAgent:
+        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36',
+      platform: 'Linux x86_64',
+    }),
   ).toBe(false);
   // Safari, Firefox, Chrome on iOS (WebKit).
   expect(
     chromiumPasteBugAffected({
-      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
       platform: 'MacIntel',
     }),
   ).toBe(false);
-  expect(chromiumPasteBugAffected({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0', platform: 'MacIntel' })).toBe(false);
   expect(
     chromiumPasteBugAffected({
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/155.0.0.0 Mobile/15E148 Safari/604.1',
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0',
+      platform: 'MacIntel',
+    }),
+  ).toBe(false);
+  expect(
+    chromiumPasteBugAffected({
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/155.0.0.0 Mobile/15E148 Safari/604.1',
       platform: 'iPhone',
     }),
   ).toBe(false);
@@ -248,7 +312,9 @@ test('the gate: Chromium 155 and 156 on macOS only', () => {
 });
 
 test('by default, outside the affected engine (here, happy-dom), nothing is taken; the force flag turns it on', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   uninstall?.();
   uninstall = installPlainTextPaste(window, { allowUntrusted: true });
   const box = field<HTMLTextAreaElement>('<textarea></textarea>');
@@ -264,7 +330,9 @@ test('by default, outside the affected engine (here, happy-dom), nothing is take
 });
 
 test('a script-dispatched (untrusted) paste inserts nothing', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   uninstall?.();
   uninstall = installPlainTextPaste(window, { enabled: true });
   const box = field<HTMLTextAreaElement>('<textarea></textarea>');
@@ -273,7 +341,9 @@ test('a script-dispatched (untrusted) paste inserts nothing', () => {
 });
 
 test('a lost compositionend does not leave it off: focus moving or the window blurring ends the composition', () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   document.body.innerHTML = '<textarea id="a"></textarea><textarea id="b"></textarea>';
   const a = document.getElementById('a') as HTMLTextAreaElement;
   const b = document.getElementById('b') as HTMLTextAreaElement;

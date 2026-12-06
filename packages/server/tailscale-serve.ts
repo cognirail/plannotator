@@ -42,10 +42,10 @@ import {
   TAILSCALE_SERVE_TIMEOUT_MS,
   type TailscaleRunResult,
   type TailscaleRunner,
-} from "@plannotator/shared/tailscale";
-import { allowServedHostname, resetServedHostnamesForTests } from "./request-host-guard";
-import { handleServerReady, SESSION_READY_LINE_PREFIX } from "./shared-handlers";
-import { writeUrlQr } from "./qr";
+} from '@plannotator/shared/tailscale';
+import { allowServedHostname, resetServedHostnamesForTests } from './request-host-guard';
+import { handleServerReady, SESSION_READY_LINE_PREFIX } from './shared-handlers';
+import { writeUrlQr } from './qr';
 
 const activePorts = new Set<number>();
 let exitCleanupInstalled = false;
@@ -61,7 +61,10 @@ export interface TailscaleStep {
 export type TailscaleSteps<T> = Generator<TailscaleStep, T, TailscaleRunResult>;
 
 /** A runner that may answer later: the Inbox's child-process runner, or a test's scripted one. */
-export type TailscaleRunnerAsync = (args: string[], timeoutMs: number) => TailscaleRunResult | Promise<TailscaleRunResult>;
+export type TailscaleRunnerAsync = (
+  args: string[],
+  timeoutMs: number,
+) => TailscaleRunResult | Promise<TailscaleRunResult>;
 
 /** Run `steps` with a runner that answers at once. A runner that throws throws at the step's `yield`. */
 export function runTailscaleSteps<T>(steps: TailscaleSteps<T>, run: TailscaleRunner): T {
@@ -80,7 +83,10 @@ export function runTailscaleSteps<T>(steps: TailscaleSteps<T>, run: TailscaleRun
 }
 
 /** Run `steps` without blocking the event loop between calls: the same sequence, the same answers. */
-export async function runTailscaleStepsAsync<T>(steps: TailscaleSteps<T>, run: TailscaleRunnerAsync): Promise<T> {
+export async function runTailscaleStepsAsync<T>(
+  steps: TailscaleSteps<T>,
+  run: TailscaleRunnerAsync,
+): Promise<T> {
   let next = steps.next();
   while (!next.done) {
     let result: TailscaleRunResult;
@@ -102,7 +108,9 @@ export function* serveOffSteps(port: number): TailscaleSteps<boolean> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const result = yield step(buildServeOffArgs(port), TAILSCALE_SERVE_TIMEOUT_MS);
-      if (!result.error && result.status === 0) return true;
+      if (!result.error && result.status === 0) {
+        return true;
+      }
     } catch {
       // Fall through to the retry / warning.
     }
@@ -144,11 +152,11 @@ function onSigHup(): void {
 /** Why publishing failed, for a caller that words it for its own screen (the Inbox's Settings). */
 export class TailscaleServeError extends Error {
   constructor(
-    readonly code: "unavailable" | "malformed" | "conflict" | "serve_failed" | "no_url",
+    readonly code: 'unavailable' | 'malformed' | 'conflict' | 'serve_failed' | 'no_url',
     message: string,
   ) {
     super(message);
-    this.name = "TailscaleServeError";
+    this.name = 'TailscaleServeError';
   }
 }
 
@@ -183,28 +191,36 @@ export function enableTailscaleServe(
   options: TailscaleServeOptions = {},
 ): { url: string } {
   const { url } = runTailscaleSteps(enableServeSteps(port, options), run);
-  if (!options.persist) registerServeMapping(new URL(url).hostname, options.httpsPort ?? port, run);
+  if (!options.persist) {
+    registerServeMapping(new URL(url).hostname, options.httpsPort ?? port, run);
+  }
   return { url };
 }
 
 /** `enableTailscaleServe`'s calls, up to the URL (the mapping is made, or the reason it was not, thrown). */
-export function* enableServeSteps(port: number, options: TailscaleServeOptions = {}): TailscaleSteps<{ url: string }> {
+export function* enableServeSteps(
+  port: number,
+  options: TailscaleServeOptions = {},
+): TailscaleSteps<{ url: string }> {
   const httpsPort = options.httpsPort ?? port;
-  const status = yield step(["serve", "status", "--json"], TAILSCALE_SERVE_TIMEOUT_MS);
+  const status = yield step(['serve', 'status', '--json'], TAILSCALE_SERVE_TIMEOUT_MS);
   if (status.error || status.status !== 0) {
-    throw new TailscaleServeError("unavailable", `--tailscale: ${describeTailscaleFailure(status)}`);
-  }
-  const existing = serveStatusProxy(status.stdout, httpsPort);
-  if (existing.state === "malformed") {
     throw new TailscaleServeError(
-      "malformed",
-      "--tailscale: could not parse `tailscale serve status --json` output; " +
-        "refusing to modify the serve config. Inspect it with `tailscale serve status`.",
+      'unavailable',
+      `--tailscale: ${describeTailscaleFailure(status)}`,
     );
   }
-  if (existing.state === "mapped" && !(options.ownTargets ?? []).includes(existing.proxy)) {
+  const existing = serveStatusProxy(status.stdout, httpsPort);
+  if (existing.state === 'malformed') {
     throw new TailscaleServeError(
-      "conflict",
+      'malformed',
+      '--tailscale: could not parse `tailscale serve status --json` output; ' +
+        'refusing to modify the serve config. Inspect it with `tailscale serve status`.',
+    );
+  }
+  if (existing.state === 'mapped' && !(options.ownTargets ?? []).includes(existing.proxy)) {
+    throw new TailscaleServeError(
+      'conflict',
       `--tailscale: tailscale serve already routes port ${httpsPort} (background or foreground session). ` +
         `Clear it with \`tailscale serve --https=${httpsPort} off\` if it is stale, ` +
         `or set PLANNOTATOR_PORT to a free port.`,
@@ -212,22 +228,31 @@ export function* enableServeSteps(port: number, options: TailscaleServeOptions =
   }
   const serve = yield step(buildServeArgs(port, httpsPort), TAILSCALE_SERVE_TIMEOUT_MS);
   const failed = Boolean(serve.error) || serve.status !== 0;
-  const url = failed ? undefined : extractServeHttpsUrl(`${serve.stdout}\n${serve.stderr}`, httpsPort);
+  const url = failed
+    ? undefined
+    : extractServeHttpsUrl(`${serve.stdout}\n${serve.stderr}`, httpsPort);
   if (!url) {
     // Serve off for the tailnet: Tailscale prints its link to turn it on, then
     // exits 0 or waits (we time out). No mapping was made, so none to take down.
     const explained = explainTailscaleSetup(serve);
-    if (explained) throw new TailscaleServeError("serve_failed", `--tailscale: ${explained}`);
+    if (explained) {
+      throw new TailscaleServeError('serve_failed', `--tailscale: ${explained}`);
+    }
   }
   if (failed) {
-    throw new TailscaleServeError("serve_failed", `--tailscale: could not start tailscale serve. ${describeTailscaleFailure(serve)}`);
+    throw new TailscaleServeError(
+      'serve_failed',
+      `--tailscale: could not start tailscale serve. ${describeTailscaleFailure(serve)}`,
+    );
   }
   if (!url) {
     // The mapping may exist even though we could not read a URL for our
     // port; take our own port back down rather than leak it.
-    if (!(yield* serveOffSteps(httpsPort))) warnLeakedMapping(httpsPort);
+    if (!(yield* serveOffSteps(httpsPort))) {
+      warnLeakedMapping(httpsPort);
+    }
     throw new TailscaleServeError(
-      "no_url",
+      'no_url',
       `--tailscale: could not find an https:// URL for port ${httpsPort} in \`tailscale serve\` output.`,
     );
   }
@@ -248,14 +273,14 @@ function registerServeMapping(hostname: string, httpsPort: number, run: Tailscal
   cleanupRunner = run;
   if (!exitCleanupInstalled) {
     exitCleanupInstalled = true;
-    process.on("exit", onProcessExit);
+    process.on('exit', onProcessExit);
     // SIGHUP is routed through process.exit ONLY once a mapping exists.
     // Installing any SIGHUP listener overrides the ignored disposition
     // `nohup` relies on, so sessions without a serve mapping must never gain
     // one — `nohup plannotator review &` has to keep surviving terminal
     // close. With a mapping, terminal close must run the exit cleanup above
     // or the `--bg` mapping leaks.
-    process.once("SIGHUP", onSigHup);
+    process.once('SIGHUP', onSigHup);
   }
 }
 
@@ -269,12 +294,16 @@ function registerServeMapping(hostname: string, httpsPort: number, run: Tailscal
  * it does not print a second ready line, and with `skipBrowserOpen` because
  * the advertised URL is meant for another device.
  */
-export async function announceTailscaleSession(url: string, port: number, line = "Served over your tailnet: open it on your device (the URL above)."): Promise<void> {
+export async function announceTailscaleSession(
+  url: string,
+  port: number,
+  line = 'Served over your tailnet: open it on your device (the URL above).',
+): Promise<void> {
   process.stderr.write(`\n  ${SESSION_READY_LINE_PREFIX}${url}\n`);
   process.stderr.write(`  ${line}\n`);
   // The URL makes a device hop; the QR skips the retyping (TTY only).
   writeUrlQr(url);
-  process.stderr.write("\n");
+  process.stderr.write('\n');
   await handleServerReady(url, false, port, { skipBrowserOpen: true, announce: false });
 }
 
@@ -282,10 +311,12 @@ export async function announceTailscaleSession(url: string, port: number, line =
  * Take down a mapping a caller kept with `persist` (the Inbox's switch going
  * off). True when the CLI reported success.
  */
-export function removeTailscaleServe(httpsPort: number, run: TailscaleRunner = runTailscale): boolean {
+export function removeTailscaleServe(
+  httpsPort: number,
+  run: TailscaleRunner = runTailscale,
+): boolean {
   return runServeOff(httpsPort, run);
 }
-
 
 /**
  * Take down the mapping on `httpsPort` only when it points at one of
@@ -308,10 +339,12 @@ export function takeDownOwnServeMapping(
  * read, or that names no state, is not taken as "not running".
  */
 function saysNotRunning(status: TailscaleRunResult): boolean {
-  if (status.error || status.status !== 0) return false;
+  if (status.error || status.status !== 0) {
+    return false;
+  }
   try {
     const state = (JSON.parse(status.stdout) as { BackendState?: unknown }).BackendState;
-    return typeof state === "string" && state !== "Running";
+    return typeof state === 'string' && state !== 'Running';
   } catch {
     return false;
   }
@@ -321,21 +354,37 @@ function saysNotRunning(status: TailscaleRunResult): boolean {
  * A take-down's answer. "later": Tailscale is not running, so nothing could be taken down and nothing can be read;
  * the mapping may come back with Tailscale. A caller keeps its record as a take-down still owed, and need not refuse.
  */
-export type TakeDownAnswer = "removed" | "none" | "failed" | "later";
+export type TakeDownAnswer = 'removed' | 'none' | 'failed' | 'later';
 
 /**
  * `takeDownOwnServeMapping`'s calls. Nothing on the port while Tailscale is not running is not "none": the mapping
  * may come back with Tailscale, so it answers "later" and a caller keeps its record.
  */
-export function* takeDownOwnServeSteps(httpsPort: number, targets: readonly string[]): TailscaleSteps<TakeDownAnswer> {
-  if (targets.length === 0) return "none";
-  const status = yield step(["serve", "status", "--json"], TAILSCALE_SERVE_TIMEOUT_MS);
-  if (status.error || status.status !== 0) return "failed";
+export function* takeDownOwnServeSteps(
+  httpsPort: number,
+  targets: readonly string[],
+): TailscaleSteps<TakeDownAnswer> {
+  if (targets.length === 0) {
+    return 'none';
+  }
+  const status = yield step(['serve', 'status', '--json'], TAILSCALE_SERVE_TIMEOUT_MS);
+  if (status.error || status.status !== 0) {
+    return 'failed';
+  }
   const existing = serveStatusProxy(status.stdout, httpsPort);
-  if (existing.state === "malformed") return "failed";
-  if (existing.state === "free" && saysNotRunning(yield step(["status", "--json"], TAILSCALE_CLI_TIMEOUT_MS))) return "later";
-  if (existing.state !== "mapped" || !targets.includes(existing.proxy)) return "none";
-  return (yield* serveOffSteps(httpsPort)) ? "removed" : "failed";
+  if (existing.state === 'malformed') {
+    return 'failed';
+  }
+  if (
+    existing.state === 'free' &&
+    saysNotRunning(yield step(['status', '--json'], TAILSCALE_CLI_TIMEOUT_MS))
+  ) {
+    return 'later';
+  }
+  if (existing.state !== 'mapped' || !targets.includes(existing.proxy)) {
+    return 'none';
+  }
+  return (yield* serveOffSteps(httpsPort)) ? 'removed' : 'failed';
 }
 
 /**
@@ -345,7 +394,9 @@ export function* takeDownOwnServeSteps(httpsPort: number, targets: readonly stri
  * cleanup retries it.
  */
 export function disableTailscaleServe(port: number, run: TailscaleRunner = runTailscale): void {
-  if (!activePorts.has(port)) return;
+  if (!activePorts.has(port)) {
+    return;
+  }
   if (runServeOff(port, run)) {
     activePorts.delete(port);
   } else {
@@ -365,7 +416,7 @@ export function resetTailscaleServeForTests(): void {
   cleanupRunner = runTailscale;
   if (exitCleanupInstalled) {
     exitCleanupInstalled = false;
-    process.removeListener("exit", onProcessExit);
-    process.removeListener("SIGHUP", onSigHup);
+    process.removeListener('exit', onProcessExit);
+    process.removeListener('SIGHUP', onSigHup);
   }
 }

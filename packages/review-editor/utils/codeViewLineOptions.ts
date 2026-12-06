@@ -14,7 +14,12 @@ export interface CodeViewLineOptionsInput {
  * them into the options it passes CodeView, and longLineDrawnWhole.test.ts
  * draws through CodeView with them.
  */
-export function codeViewLineOptions({ diffStyle, overflow, diffIndicators, lineDiffType }: CodeViewLineOptionsInput) {
+export function codeViewLineOptions({
+  diffStyle,
+  overflow,
+  diffIndicators,
+  lineDiffType,
+}: CodeViewLineOptionsInput) {
   return {
     diffStyle,
     overflow,

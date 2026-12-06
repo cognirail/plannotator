@@ -47,13 +47,16 @@ describe('MarkdownBody', () => {
 
   test('leaves non-video links and mixed paragraphs alone', () => {
     const html = renderToString(
-      <MarkdownBody markdown={'See [the docs](https://example.com/page) and https://x.test/a.webm plus text'} />
+      <MarkdownBody
+        markdown={'See [the docs](https://example.com/page) and https://x.test/a.webm plus text'}
+      />,
     );
     expect(html).not.toContain('<video');
   });
 
   test('a quoted code fence renders as code inside one quote', () => {
-    const md = '> Run this:\n>\n> ```\n> omp plugin install @plannotator/pi-extension\n> ```\n>\n> Then restart.';
+    const md =
+      '> Run this:\n>\n> ```\n> omp plugin install @plannotator/pi-extension\n> ```\n>\n> Then restart.';
     const html = renderToString(<MarkdownBody markdown={md} />);
     expect(html.match(/<blockquote/g)).toHaveLength(1);
     expect(html).toContain('<pre');

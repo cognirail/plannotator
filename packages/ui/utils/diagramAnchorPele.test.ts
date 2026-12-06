@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { installInertDiagramSvgParser, parseInertSvg } from '../test-setup/diagramSvg';
 import { setPeleInBuildForTests } from '../test-setup/pele';
-import { diagramFamilyOf, diagramSourceLine, MERMAID_FINDER, type DiagramFinder, type DiagramTarget } from './diagram-anchor';
+import {
+  diagramFamilyOf,
+  diagramSourceLine,
+  MERMAID_FINDER,
+  type DiagramFinder,
+  type DiagramTarget,
+} from './diagram-anchor';
 import { PELE_COMPAT_FINDER, PELE_FINDER } from './diagram-anchor-pele';
 import { __setDiagramEngineModeForTests } from './diagram-engine';
 import { renderDiagram } from './diagram-render';
@@ -14,7 +20,9 @@ const RENDER_ID = 'diagram-fixture';
 
 function load(name: string): SVGSVGElement {
   const svg = parseInertSvg(readFileSync(join(FIXTURES, `${name}.svg`), 'utf8'));
-  if (svg === null) throw new Error(`fixture ${name} has no SVG root`);
+  if (svg === null) {
+    throw new Error(`fixture ${name} has no SVG root`);
+  }
   return svg;
 }
 
@@ -25,50 +33,119 @@ describe.if(hasDom)('Pele flowchart anchors', () => {
     const node = svg.querySelector('.pele-node[data-id="B"]');
     const edge = svg.querySelector('.pele-edge[data-id="L_A_B_0"]');
     expect(node && PELE_FINDER.targetFromElement(svg, node, RENDER_ID)).toEqual({
-      family: 'flowchart', kind: 'node', id: 'B', label: 'Approve?',
+      family: 'flowchart',
+      kind: 'node',
+      id: 'B',
+      label: 'Approve?',
     });
     expect(edge && PELE_FINDER.targetFromElement(svg, edge, RENDER_ID)).toEqual({
-      family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'yes',
+      family: 'flowchart',
+      kind: 'edge',
+      from: 'A',
+      to: 'B',
+      label: 'yes',
     });
     const edgeLabel = svg.querySelector('.pele-edge-label[data-id="L_A_B_0"]');
     expect(edgeLabel && PELE_FINDER.targetFromElement(svg, edgeLabel, RENDER_ID)).toEqual({
-      family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'yes',
+      family: 'flowchart',
+      kind: 'edge',
+      from: 'A',
+      to: 'B',
+      label: 'yes',
     });
   });
 
   test('restores by stable ids, unique label fallback and source line, refusing ambiguous duplicate edges', () => {
     const svg = load('pele-flowchart');
-    const node = PELE_FINDER.findTarget(svg, { family: 'flowchart', kind: 'node', id: 'B', label: '' }, RENDER_ID);
+    const node = PELE_FINDER.findTarget(
+      svg,
+      { family: 'flowchart', kind: 'node', id: 'B', label: '' },
+      RENDER_ID,
+    );
     expect(node?.getAttribute('data-id')).toBe('B');
-    expect(PELE_FINDER.findTarget(svg, { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: '' }, RENDER_ID)?.getAttribute('data-id')).toBe('L_A_B_0');
-    expect(PELE_FINDER.findTarget(svg, { family: 'flowchart', kind: 'node', id: 'old', label: 'Approve?' }, RENDER_ID)?.getAttribute('data-id')).toBe('B');
-    expect(PELE_FINDER.findTarget(svg, { family: 'flowchart', kind: 'node', id: 'missing', label: 'Nowhere' }, RENDER_ID)).toBeNull();
-    expect(PELE_FINDER.sourceLine('flowchart TD\n A[Reviewer] --> B[Approve?]\n B --> C[Done]', { family: 'flowchart', kind: 'node', id: 'B', label: '' })).toEqual([2, 2]);
-    expect(PELE_FINDER.sourceLine('flowchart TD\n A --> B', { family: 'flowchart', kind: 'node', id: 'Missing', label: '' })).toBeNull();
+    expect(
+      PELE_FINDER.findTarget(
+        svg,
+        { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: '' },
+        RENDER_ID,
+      )?.getAttribute('data-id'),
+    ).toBe('L_A_B_0');
+    expect(
+      PELE_FINDER.findTarget(
+        svg,
+        { family: 'flowchart', kind: 'node', id: 'old', label: 'Approve?' },
+        RENDER_ID,
+      )?.getAttribute('data-id'),
+    ).toBe('B');
+    expect(
+      PELE_FINDER.findTarget(
+        svg,
+        { family: 'flowchart', kind: 'node', id: 'missing', label: 'Nowhere' },
+        RENDER_ID,
+      ),
+    ).toBeNull();
+    expect(
+      PELE_FINDER.sourceLine('flowchart TD\n A[Reviewer] --> B[Approve?]\n B --> C[Done]', {
+        family: 'flowchart',
+        kind: 'node',
+        id: 'B',
+        label: '',
+      }),
+    ).toEqual([2, 2]);
+    expect(
+      PELE_FINDER.sourceLine('flowchart TD\n A --> B', {
+        family: 'flowchart',
+        kind: 'node',
+        id: 'Missing',
+        label: '',
+      }),
+    ).toBeNull();
 
     // A second A -> B edge with the same label: the two cannot be told apart, so neither is offered or restored.
     const edge = svg.querySelector('.pele-edge[data-id="L_A_B_0"]')!;
     const duplicate = edge.cloneNode(true) as Element;
     duplicate.setAttribute('data-id', 'L_A_B_1');
     edge.parentElement!.appendChild(duplicate);
-    const duplicateLabel = svg.querySelector('.pele-edge-label[data-id="L_A_B_0"]')!.cloneNode(true) as Element;
+    const duplicateLabel = svg
+      .querySelector('.pele-edge-label[data-id="L_A_B_0"]')!
+      .cloneNode(true) as Element;
     duplicateLabel.setAttribute('data-id', 'L_A_B_1');
     svg.appendChild(duplicateLabel);
     expect(PELE_FINDER.targetFromElement(svg, duplicate, RENDER_ID)).toBeNull();
     expect(PELE_FINDER.targetFromElement(svg, edge, RENDER_ID)).toBeNull();
-    expect(PELE_FINDER.findTarget(svg, { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'yes' }, RENDER_ID)).toBeNull();
+    expect(
+      PELE_FINDER.findTarget(
+        svg,
+        { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'yes' },
+        RENDER_ID,
+      ),
+    ).toBeNull();
   });
 
   test('whole-diagram comments restore on non-flowcharts; foreign parts and duplicate labels do not bind', () => {
     const pie = parseInertSvg('<svg class="pele pele-pie" viewBox="0 0 100 100"/>')!;
-    expect(PELE_FINDER.findTarget(pie, { family: 'other', kind: 'diagram', label: '' }, RENDER_ID)).toBe(pie);
+    expect(
+      PELE_FINDER.findTarget(pie, { family: 'other', kind: 'diagram', label: '' }, RENDER_ID),
+    ).toBe(pie);
     const svg = load('pele-flowchart');
-    expect(PELE_FINDER.findTarget(svg, { family: 'class', kind: 'node', id: 'B', label: 'Approve?' }, RENDER_ID)).toBeNull();
+    expect(
+      PELE_FINDER.findTarget(
+        svg,
+        { family: 'class', kind: 'node', id: 'B', label: 'Approve?' },
+        RENDER_ID,
+      ),
+    ).toBeNull();
     const node = svg.querySelector('.pele-node[data-id="B"]')!;
     const duplicate = node.cloneNode(true) as Element;
     duplicate.setAttribute('data-id', 'renamed');
     node.parentElement!.appendChild(duplicate);
-    expect(PELE_FINDER.findTarget(svg, { family: 'flowchart', kind: 'node', id: 'gone', label: 'Approve?' }, RENDER_ID)).toBeNull();
+    expect(
+      PELE_FINDER.findTarget(
+        svg,
+        { family: 'flowchart', kind: 'node', id: 'gone', label: 'Approve?' },
+        RENDER_ID,
+      ),
+    ).toBeNull();
   });
 
   // What regresses: a label Pele wraps over two rows is stored as
@@ -79,8 +156,19 @@ describe.if(hasDom)('Pele flowchart anchors', () => {
       '<svg class="pele pele-flowchart" aria-roledescription="flowchart"><g class="pele-node pele-shape-rect" data-id="B"><rect/><text class="pele-label"><tspan x="0" y="-6.4">Detect installed</tspan><tspan x="0" y="17.6">agents</tspan></text></g></svg>',
     )!;
     const node = svg.querySelector('.pele-node[data-id="B"]')!;
-    expect(PELE_FINDER.targetFromElement(svg, node, RENDER_ID)).toEqual({ family: 'flowchart', kind: 'node', id: 'B', label: 'Detect installed agents' });
-    expect(PELE_FINDER.findTarget(svg, { family: 'flowchart', kind: 'node', id: 'gone', label: 'Detect installed agents' }, RENDER_ID)).toBe(node);
+    expect(PELE_FINDER.targetFromElement(svg, node, RENDER_ID)).toEqual({
+      family: 'flowchart',
+      kind: 'node',
+      id: 'B',
+      label: 'Detect installed agents',
+    });
+    expect(
+      PELE_FINDER.findTarget(
+        svg,
+        { family: 'flowchart', kind: 'node', id: 'gone', label: 'Detect installed agents' },
+        RENDER_ID,
+      ),
+    ).toBe(node);
   });
 
   test('compatibility finder chooses from the rendered SVG and leaves Mermaid SVG handling intact', () => {
@@ -123,38 +211,66 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
   const PELE_ID = 'parts';
   const source = (name: string): string => readFileSync(join(FIXTURES, `${name}.mmd`), 'utf8');
 
-  async function drawn(name: string): Promise<{ mermaid: SVGSVGElement; pele: SVGSVGElement; source: string }> {
-    const result = await renderDiagram('mermaid', PELE_ID, source(name), { colorTheme: 'github', mode: 'dark' });
-    if (result.ok === false) throw new Error(result.message);
+  async function drawn(
+    name: string,
+  ): Promise<{ mermaid: SVGSVGElement; pele: SVGSVGElement; source: string }> {
+    const result = await renderDiagram('mermaid', PELE_ID, source(name), {
+      colorTheme: 'github',
+      mode: 'dark',
+    });
+    if (result.ok === false) {
+      throw new Error(result.message);
+    }
     expect(result.svgNode.classList.contains('pele')).toBe(true);
     return { mermaid: load(name), pele: result.svgNode, source: source(name) };
   }
 
   /** Every target a click can make under one engine, by its JSON. */
-  function clickable(svg: Element, finder: DiagramFinder, renderId: string): Map<string, DiagramTarget> {
+  function clickable(
+    svg: Element,
+    finder: DiagramFinder,
+    renderId: string,
+  ): Map<string, DiagramTarget> {
     const targets = new Map<string, DiagramTarget>();
     for (const el of Array.from(svg.querySelectorAll(finder.targetSelector))) {
       const target = finder.targetFromElement(svg, el, renderId);
-      if (target !== null) targets.set(JSON.stringify(target), target);
+      if (target !== null) {
+        targets.set(JSON.stringify(target), target);
+      }
     }
     return targets;
   }
 
   /** The target the restored element stands for (a Mermaid frame restores to its group: read one of its lines). */
-  function restoredAs(svg: Element, finder: DiagramFinder, target: DiagramTarget, renderId: string): DiagramTarget | null {
+  function restoredAs(
+    svg: Element,
+    finder: DiagramFinder,
+    target: DiagramTarget,
+    renderId: string,
+  ): DiagramTarget | null {
     const el = finder.findTarget(svg, target, renderId);
-    if (el === null) return null;
-    const part = el.matches('g') && el.querySelector(':scope > line.loopLine') !== null ? el.querySelector(':scope > line.loopLine')! : el;
+    if (el === null) {
+      return null;
+    }
+    const part =
+      el.matches('g') && el.querySelector(':scope > line.loopLine') !== null
+        ? el.querySelector(':scope > line.loopLine')!
+        : el;
     return finder.targetFromElement(svg, part, renderId);
   }
 
   const identity = ({ label: _label, ...rest }: DiagramTarget) => JSON.stringify(rest);
 
-  function expectParity(svgs: { mermaid: SVGSVGElement; pele: SVGSVGElement }, compareLabels = true): DiagramTarget[] {
+  function expectParity(
+    svgs: { mermaid: SVGSVGElement; pele: SVGSVGElement },
+    compareLabels = true,
+  ): DiagramTarget[] {
     const underMermaid = clickable(svgs.mermaid, MERMAID_FINDER, RENDER_ID);
     const underPele = clickable(svgs.pele, PELE_FINDER, PELE_ID);
     const key = compareLabels ? (t: DiagramTarget) => JSON.stringify(t) : identity;
-    expect([...underPele.values()].map(key).sort()).toEqual([...underMermaid.values()].map(key).sort());
+    expect([...underPele.values()].map(key).sort()).toEqual(
+      [...underMermaid.values()].map(key).sort(),
+    );
     for (const target of underMermaid.values()) {
       // Made under Mermaid, restored under Pele: the same part, not a twin.
       expect(key(restoredAs(svgs.pele, PELE_FINDER, target, PELE_ID)!)).toBe(key(target));
@@ -167,7 +283,8 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
     return [...underPele.values()];
   }
 
-  const ids = (targets: readonly DiagramTarget[]) => targets.map((t) => `${t.kind} ${t.id ?? `${t.from} -> ${t.to}`}: ${t.label}`).sort();
+  const ids = (targets: readonly DiagramTarget[]) =>
+    targets.map((t) => `${t.kind} ${t.id ?? `${t.from} -> ${t.to}`}: ${t.label}`).sort();
 
   test('sequence: actors (the stick figure too), messages with a twin label, self-messages, notes and frames, nested ones first', async () => {
     const svgs = await drawn('20-sequence-parts');
@@ -196,9 +313,17 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
     expect([message('msg-3').from, message('msg-3').to]).toEqual(['A', 'A']);
     expect([message('msg-4').from, message('msg-4').to]).toEqual(['B', 'C']);
     // The two `ping`s are two parts, and each restores to its own.
-    expect(PELE_FINDER.findTarget(svgs.pele, message('msg-1'), PELE_ID)).not.toBe(PELE_FINDER.findTarget(svgs.pele, message('msg-4'), PELE_ID));
+    expect(PELE_FINDER.findTarget(svgs.pele, message('msg-1'), PELE_ID)).not.toBe(
+      PELE_FINDER.findTarget(svgs.pele, message('msg-4'), PELE_ID),
+    );
     // Every part's source line is the line that declares it, under either engine.
-    const line = (id: string) => svgs.source.split('\n')[(diagramSourceLine(svgs.source, targets.find((t) => t.id === id)!)?.[0] ?? 0) - 1]?.trim();
+    const line = (id: string) =>
+      svgs.source.split('\n')[
+        (diagramSourceLine(
+          svgs.source,
+          targets.find((t) => t.id === id)!,
+        )?.[0] ?? 0) - 1
+      ]?.trim();
     expect(line('msg-4')).toBe('B->>C: ping');
     expect(line('frame-1')).toBe('opt busy');
     expect(line('frame-2')).toBe('loop Every minute');
@@ -225,11 +350,22 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
       'node B: B',
       'node note-1: two lines',
     ]);
-    const line = (id: string) => svgs.source.split('\n')[(diagramSourceLine(svgs.source, targets.find((t) => t.id === id)!)?.[0] ?? 0) - 1]?.trim();
+    const line = (id: string) =>
+      svgs.source.split('\n')[
+        (diagramSourceLine(
+          svgs.source,
+          targets.find((t) => t.id === id)!,
+        )?.[0] ?? 0) - 1
+      ]?.trim();
     expect(line('frame-1')).toBe('critical crit');
     expect(line('frame-3')).toBe('loop');
     // Mermaid's placeholder for the missing label (a zero-width space) is no part of it.
-    expect([...clickable(svgs.mermaid, MERMAID_FINDER, RENDER_ID).values()]).toContainEqual({ family: 'sequence', kind: 'cluster', id: 'frame-3', label: 'loop' });
+    expect([...clickable(svgs.mermaid, MERMAID_FINDER, RENDER_ID).values()]).toContainEqual({
+      family: 'sequence',
+      kind: 'cluster',
+      id: 'frame-3',
+      label: 'loop',
+    });
   });
 
   // Pele ends a message to a `create`d actor at that actor's box (its
@@ -249,7 +385,9 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
     expect(ends('msg-9')).toBe('B -> C');
     expect(ends('msg-10')).toBe('C -> D');
     expect(ends('msg-11')).toBe('B -> A');
-    expect(targets.every((t) => t.kind !== 'edge' || (t.from !== undefined && t.to !== undefined))).toBe(true);
+    expect(
+      targets.every((t) => t.kind !== 'edge' || (t.from !== undefined && t.to !== undefined)),
+    ).toBe(true);
   });
 
   // Comments saved before these finders carry the anchor main's Mermaid
@@ -261,29 +399,74 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
   // on, under either engine, or old comments land on another part or list
   // as unanchored.
   test('anchors saved by the earlier Mermaid finder restore on the same part under either engine', async () => {
-    const cases: ReadonlyArray<readonly [string, DiagramTarget, readonly [number, number], DiagramTarget]> = [
-      ['25-sequence-frames-multiline', { family: 'sequence', kind: 'cluster', id: 'frame-3', label: 'loop ​' }, [12, 12], { family: 'sequence', kind: 'cluster', id: 'frame-3', label: 'loop' }],
-      ['20-sequence-parts', { family: 'sequence', kind: 'node', id: 'C', label: 'C' }, [4, 4], { family: 'sequence', kind: 'node', id: 'C', label: 'Charlie Dunn' }],
+    const cases: readonly (readonly [
+      string,
+      DiagramTarget,
+      readonly [number, number],
+      DiagramTarget,
+    ])[] = [
+      [
+        '25-sequence-frames-multiline',
+        { family: 'sequence', kind: 'cluster', id: 'frame-3', label: 'loop ​' },
+        [12, 12],
+        { family: 'sequence', kind: 'cluster', id: 'frame-3', label: 'loop' },
+      ],
+      [
+        '20-sequence-parts',
+        { family: 'sequence', kind: 'node', id: 'C', label: 'C' },
+        [4, 4],
+        { family: 'sequence', kind: 'node', id: 'C', label: 'Charlie Dunn' },
+      ],
       // Main numbered frames as drawn (the nested opt first) but gave frame-1 the loop's line.
-      ['20-sequence-parts', { family: 'sequence', kind: 'cluster', id: 'frame-1', label: 'opt [busy]' }, [9, 9], { family: 'sequence', kind: 'cluster', id: 'frame-1', label: 'opt [busy]' }],
-      ['27-class-namespace-annotation', { family: 'class', kind: 'node', id: 'Shape', label: '«interface»' }, [6, 6], { family: 'class', kind: 'node', id: 'Shape', label: 'Shape' }],
-      ['24-requirement-parts', { family: 'requirement', kind: 'node', id: 'r1', label: '<<Requirement>>' }, [2, 2], { family: 'requirement', kind: 'node', id: 'r1', label: 'r1' }],
+      [
+        '20-sequence-parts',
+        { family: 'sequence', kind: 'cluster', id: 'frame-1', label: 'opt [busy]' },
+        [9, 9],
+        { family: 'sequence', kind: 'cluster', id: 'frame-1', label: 'opt [busy]' },
+      ],
+      [
+        '27-class-namespace-annotation',
+        { family: 'class', kind: 'node', id: 'Shape', label: '«interface»' },
+        [6, 6],
+        { family: 'class', kind: 'node', id: 'Shape', label: 'Shape' },
+      ],
+      [
+        '24-requirement-parts',
+        { family: 'requirement', kind: 'node', id: 'r1', label: '<<Requirement>>' },
+        [2, 2],
+        { family: 'requirement', kind: 'node', id: 'r1', label: 'r1' },
+      ],
       // The second `User --> Order`; main gave it the first one's line.
-      ['22-class-parts', { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'owns' }, [7, 7], { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'owns' }],
+      [
+        '22-class-parts',
+        { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'owns' },
+        [7, 7],
+        { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'owns' },
+      ],
     ];
     for (const [fixture, made, sourceLine, part] of cases) {
       const svgs = await drawn(fixture);
       const saved: DiagramTarget = { v: 1, ...made, sourceLine } as DiagramTarget;
-      expect({ fixture, made, mermaid: restoredAs(svgs.mermaid, MERMAID_FINDER, saved, RENDER_ID) }).toEqual({ fixture, made, mermaid: part });
-      expect({ fixture, made, pele: restoredAs(svgs.pele, PELE_FINDER, saved, PELE_ID) }).toEqual({ fixture, made, pele: part });
+      expect({
+        fixture,
+        made,
+        mermaid: restoredAs(svgs.mermaid, MERMAID_FINDER, saved, RENDER_ID),
+      }).toEqual({ fixture, made, mermaid: part });
+      expect({ fixture, made, pele: restoredAs(svgs.pele, PELE_FINDER, saved, PELE_ID) }).toEqual({
+        fixture,
+        made,
+        pele: part,
+      });
     }
   });
 
   // A wrong end restores a comment onto another message of the same label,
   // so a point two actors could claim names neither, as it did before.
   test('sequence: a message end two actors could claim names neither', () => {
-    const A_BAR = '<rect class="pele-activation" data-id="A" x="20" y="60" width="30" height="200"/>';
-    const B_BAR = '<rect class="pele-activation" data-id="B" x="40" y="60" width="10" height="200"/>';
+    const A_BAR =
+      '<rect class="pele-activation" data-id="A" x="20" y="60" width="30" height="200"/>';
+    const B_BAR =
+      '<rect class="pele-activation" data-id="B" x="40" y="60" width="10" height="200"/>';
     const ends = (bars: string, end: number) => {
       const drawn = parseInertSvg(
         [
@@ -291,11 +474,18 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
           '<path class="pele-lifeline" data-id="A" d="M0,44V300"/><path class="pele-lifeline" data-id="B" d="M60,44V300"/><path class="pele-lifeline" data-id="C" d="M200,44V300"/>',
           bars,
           `<g class="pele-edge pele-message" data-id="i0"><path d="M${end},100H193"/></g>`,
-          ...['A', 'B', 'C'].map((name, i) => `<g class="pele-node pele-actor" data-id="${name}"><rect x="${[0, 60, 200][i]! - 30}" y="0" width="60" height="44"/></g>`),
+          ...['A', 'B', 'C'].map(
+            (name, i) =>
+              `<g class="pele-node pele-actor" data-id="${name}"><rect x="${[0, 60, 200][i]! - 30}" y="0" width="60" height="44"/></g>`,
+          ),
           '</g></svg>',
         ].join(''),
       )!;
-      const t = PELE_FINDER.targetFromElement(drawn, drawn.querySelector('g.pele-message')!, PELE_ID);
+      const t = PELE_FINDER.targetFromElement(
+        drawn,
+        drawn.querySelector('g.pele-message')!,
+        PELE_ID,
+      );
       return `${t?.from} -> ${t?.to}`;
     };
     // On A's bar (deep activations reach right to x=50) and 15 px off B's lifeline: the two readings disagree.
@@ -312,11 +502,23 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
     const targets = expectParity(svgs);
     const run = targets.filter((t) => t.label === 'Run');
     expect(run.map((t) => t.id).sort()).toEqual(['Run', 'Run2']);
-    expect(PELE_FINDER.findTarget(svgs.pele, run[0]!, PELE_ID)).not.toBe(PELE_FINDER.findTarget(svgs.pele, run[1]!, PELE_ID));
+    expect(PELE_FINDER.findTarget(svgs.pele, run[0]!, PELE_ID)).not.toBe(
+      PELE_FINDER.findTarget(svgs.pele, run[1]!, PELE_ID),
+    );
     expect(targets).toContainEqual({ family: 'state', kind: 'node', id: 'Busy', label: 'Busy' });
     expect(targets).toContainEqual({ family: 'state', kind: 'edge', id: 'edge3', label: 'retry' });
-    expect(targets).toContainEqual({ family: 'state', kind: 'edge', id: 'edge7', label: '"x" < y & z' });
-    expect(targets).toContainEqual({ family: 'state', kind: 'node', id: 'Idle----note', label: 'a note' });
+    expect(targets).toContainEqual({
+      family: 'state',
+      kind: 'edge',
+      id: 'edge7',
+      label: '"x" < y & z',
+    });
+    expect(targets).toContainEqual({
+      family: 'state',
+      kind: 'node',
+      id: 'Idle----note',
+      label: 'a note',
+    });
     expect(targets.some((t) => /_(?:start|end)$/u.test(t.id ?? ''))).toBe(false);
     expectParity(await drawn('26-state-pseudostates'));
   });
@@ -338,17 +540,45 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
       'node User: User',
     ]);
     // A comment made on that class under Mermaid (or Pele 1.3) still restores on it.
-    expect(PELE_FINDER.findTarget(svgs.pele, { family: 'class', kind: 'node', id: 'Odd', label: 'Odd &' }, PELE_ID)?.getAttribute('data-id')).toBe('Odd');
+    expect(
+      PELE_FINDER.findTarget(
+        svgs.pele,
+        { family: 'class', kind: 'node', id: 'Odd', label: 'Odd &' },
+        PELE_ID,
+      )?.getAttribute('data-id'),
+    ).toBe('Odd');
     const twins = targets.filter((t) => t.from === 'User' && t.to === 'Order');
     expect(twins.map((t) => t.label).sort()).toEqual(['owns', 'places']);
-    expect(PELE_FINDER.findTarget(svgs.pele, twins[0]!, PELE_ID)).not.toBe(PELE_FINDER.findTarget(svgs.pele, twins[1]!, PELE_ID));
-    expect(MERMAID_FINDER.findTarget(svgs.mermaid, twins[0]!, RENDER_ID)).not.toBe(MERMAID_FINDER.findTarget(svgs.mermaid, twins[1]!, RENDER_ID));
-    expect(targets).toContainEqual({ family: 'class', kind: 'edge', from: 'User', to: 'User', label: 'self' });
-    expect(targets).toContainEqual({ family: 'class', kind: 'node', id: 'Order', label: 'Order<T>' });
-    expect(PELE_FINDER.targetFromElement(svgs.pele, svgs.pele.querySelector('g.pele-note')!, PELE_ID)).toBeNull();
+    expect(PELE_FINDER.findTarget(svgs.pele, twins[0]!, PELE_ID)).not.toBe(
+      PELE_FINDER.findTarget(svgs.pele, twins[1]!, PELE_ID),
+    );
+    expect(MERMAID_FINDER.findTarget(svgs.mermaid, twins[0]!, RENDER_ID)).not.toBe(
+      MERMAID_FINDER.findTarget(svgs.mermaid, twins[1]!, RENDER_ID),
+    );
+    expect(targets).toContainEqual({
+      family: 'class',
+      kind: 'edge',
+      from: 'User',
+      to: 'User',
+      label: 'self',
+    });
+    expect(targets).toContainEqual({
+      family: 'class',
+      kind: 'node',
+      id: 'Order',
+      label: 'Order<T>',
+    });
+    expect(
+      PELE_FINDER.targetFromElement(svgs.pele, svgs.pele.querySelector('g.pele-note')!, PELE_ID),
+    ).toBeNull();
     // A class with an annotation is labelled by its name under both engines.
     const annotated = expectParity(await drawn('27-class-namespace-annotation'));
-    expect(annotated).toContainEqual({ family: 'class', kind: 'node', id: 'Shape', label: 'Shape' });
+    expect(annotated).toContainEqual({
+      family: 'class',
+      kind: 'node',
+      id: 'Shape',
+      label: 'Shape',
+    });
   });
 
   test('er: two relationships with the same ends, a self-relationship, an aliased entity', async () => {
@@ -356,16 +586,34 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
     const targets = expectParity(svgs);
     const twins = targets.filter((t) => t.from === 'CUSTOMER' && t.to === 'ORDER');
     expect(twins.map((t) => t.label).sort()).toEqual(['places', 'returns']);
-    expect(PELE_FINDER.findTarget(svgs.pele, twins[0]!, PELE_ID)).not.toBe(PELE_FINDER.findTarget(svgs.pele, twins[1]!, PELE_ID));
-    expect(targets).toContainEqual({ family: 'er', kind: 'edge', from: 'PERSON', to: 'PERSON', label: 'is married to' });
+    expect(PELE_FINDER.findTarget(svgs.pele, twins[0]!, PELE_ID)).not.toBe(
+      PELE_FINDER.findTarget(svgs.pele, twins[1]!, PELE_ID),
+    );
+    expect(targets).toContainEqual({
+      family: 'er',
+      kind: 'edge',
+      from: 'PERSON',
+      to: 'PERSON',
+      label: 'is married to',
+    });
     expect(targets).toContainEqual({ family: 'er', kind: 'node', id: 'p', label: 'Person A & B' });
   });
 
   test('requirement: a requirement or element is labelled by its name, not its type line', async () => {
     const svgs = await drawn('24-requirement-parts');
     const targets = expectParity(svgs);
-    expect(targets.filter((t) => t.kind === 'node').map((t) => t.label).sort()).toEqual(['e1', 'e2', 'r1', 'r2']);
-    expect(targets).toContainEqual({ family: 'requirement', kind: 'edge', id: 'e1-r2', label: '<<verifies>>' });
+    expect(
+      targets
+        .filter((t) => t.kind === 'node')
+        .map((t) => t.label)
+        .sort(),
+    ).toEqual(['e1', 'e2', 'r1', 'r2']);
+    expect(targets).toContainEqual({
+      family: 'requirement',
+      kind: 'edge',
+      id: 'e1-r2',
+      label: '<<verifies>>',
+    });
   });
 
   test('two relations that are the same in ends AND label cannot be told apart, so neither is offered under Pele', async () => {
@@ -374,19 +622,38 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
     const twin = edge.cloneNode(true) as Element;
     twin.setAttribute('data-id', 'id_User_Order_9');
     edge.parentElement!.appendChild(twin);
-    const label = svgs.pele.querySelector('g.pele-edge-label[data-id="id_User_Order_2"]')!.cloneNode(true) as Element;
+    const label = svgs.pele
+      .querySelector('g.pele-edge-label[data-id="id_User_Order_2"]')!
+      .cloneNode(true) as Element;
     label.setAttribute('data-id', 'id_User_Order_9');
     svgs.pele.appendChild(label);
     expect(PELE_FINDER.targetFromElement(svgs.pele, twin, PELE_ID)).toBeNull();
     expect(PELE_FINDER.targetFromElement(svgs.pele, edge, PELE_ID)).toBeNull();
-    expect(PELE_FINDER.findTarget(svgs.pele, { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'owns' }, PELE_ID)).toBeNull();
+    expect(
+      PELE_FINDER.findTarget(
+        svgs.pele,
+        { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'owns' },
+        PELE_ID,
+      ),
+    ).toBeNull();
     // The relation beside them keeps its own.
-    expect(PELE_FINDER.findTarget(svgs.pele, { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'places' }, PELE_ID)?.getAttribute('data-id')).toBe('id_User_Order_1');
+    expect(
+      PELE_FINDER.findTarget(
+        svgs.pele,
+        { family: 'class', kind: 'edge', from: 'User', to: 'Order', label: 'places' },
+        PELE_ID,
+      )?.getAttribute('data-id'),
+    ).toBe('id_User_Order_1');
   });
 
   async function peleOf(src: string): Promise<SVGSVGElement> {
-    const result = await renderDiagram('mermaid', PELE_ID, src, { colorTheme: 'github', mode: 'dark' });
-    if (result.ok === false) throw new Error(result.message);
+    const result = await renderDiagram('mermaid', PELE_ID, src, {
+      colorTheme: 'github',
+      mode: 'dark',
+    });
+    if (result.ok === false) {
+      throw new Error(result.message);
+    }
     expect(result.svgNode.classList.contains('pele')).toBe(true);
     return result.svgNode;
   }
@@ -396,26 +663,62 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
   // new click on either becomes a whole-diagram comment, where Mermaid tells
   // them apart by their label.
   test('flowchart: two edges with the same ends are told apart by their label, on a click and on a restore of a Mermaid-saved comment', async () => {
-    const pele = await peleOf('flowchart LR\n  A[Ask] -->|yes| B[Ship]\n  A -->|no| B\n  B --> C[Done]');
-    const edges = [...clickable(pele, PELE_FINDER, PELE_ID).values()].filter((t) => t.kind === 'edge' && t.from === 'A' && t.to === 'B');
+    const pele = await peleOf(
+      'flowchart LR\n  A[Ask] -->|yes| B[Ship]\n  A -->|no| B\n  B --> C[Done]',
+    );
+    const edges = [...clickable(pele, PELE_FINDER, PELE_ID).values()].filter(
+      (t) => t.kind === 'edge' && t.from === 'A' && t.to === 'B',
+    );
     expect(edges.map((t) => t.label).sort()).toEqual(['no', 'yes']);
     // A click on the line or on its label names the same edge.
     for (const label of ['yes', 'no']) {
-      const line = Array.from(pele.querySelectorAll('g.pele-edge[data-id]')).find((el) => PELE_FINDER.targetFromElement(pele, el, PELE_ID)?.label === label)!;
-      const text = pele.querySelector(`g.pele-edge-label[data-id="${line.getAttribute('data-id')}"]`)!;
-      expect(PELE_FINDER.targetFromElement(pele, text, PELE_ID)).toEqual({ family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label });
+      const line = Array.from(pele.querySelectorAll('g.pele-edge[data-id]')).find(
+        (el) => PELE_FINDER.targetFromElement(pele, el, PELE_ID)?.label === label,
+      )!;
+      const text = pele.querySelector(
+        `g.pele-edge-label[data-id="${line.getAttribute('data-id')}"]`,
+      )!;
+      expect(PELE_FINDER.targetFromElement(pele, text, PELE_ID)).toEqual({
+        family: 'flowchart',
+        kind: 'edge',
+        from: 'A',
+        to: 'B',
+        label,
+      });
       // Saved under Mermaid (its codec writes the edge as its ends and its label): restored onto that edge.
       const saved: DiagramTarget = { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label };
       expect(PELE_FINDER.findTarget(pele, saved, PELE_ID)).toBe(line);
     }
-    expect(PELE_FINDER.findTarget(pele, { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'maybe' }, PELE_ID)).toBeNull();
+    expect(
+      PELE_FINDER.findTarget(
+        pele,
+        { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'maybe' },
+        PELE_ID,
+      ),
+    ).toBeNull();
 
     // The same ends AND the same label: neither is offered; the edge beside them keeps its own.
     const twins = await peleOf('flowchart LR\n  A -->|yes| B\n  A -->|yes| B\n  A -->|no| B');
-    const offered = [...clickable(twins, PELE_FINDER, PELE_ID).values()].filter((t) => t.kind === 'edge');
-    expect(offered).toEqual([{ family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'no' }]);
-    expect(PELE_FINDER.findTarget(twins, { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'yes' }, PELE_ID)).toBeNull();
-    expect(PELE_FINDER.findTarget(twins, { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'no' }, PELE_ID)).not.toBeNull();
+    const offered = [...clickable(twins, PELE_FINDER, PELE_ID).values()].filter(
+      (t) => t.kind === 'edge',
+    );
+    expect(offered).toEqual([
+      { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'no' },
+    ]);
+    expect(
+      PELE_FINDER.findTarget(
+        twins,
+        { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'yes' },
+        PELE_ID,
+      ),
+    ).toBeNull();
+    expect(
+      PELE_FINDER.findTarget(
+        twins,
+        { family: 'flowchart', kind: 'edge', from: 'A', to: 'B', label: 'no' },
+        PELE_ID,
+      ),
+    ).not.toBeNull();
   });
 
   // What regresses: a comment on a subgraph made under one engine does not
@@ -428,7 +731,9 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
         '  subgraph Browser [Browser session]\n    UI[Diff viewer] --> Ann[Annotate code]\n  end\n  Serve --> UI',
     );
     const clusters = (svg: Element, finder: DiagramFinder, renderId: string) =>
-      [...clickable(svg, finder, renderId).values()].filter((t) => t.kind === 'cluster').sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+      [...clickable(svg, finder, renderId).values()]
+        .filter((t) => t.kind === 'cluster')
+        .sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
     const underMermaid = clusters(mermaid, MERMAID_FINDER, RENDER_ID);
     expect(underMermaid).toEqual([
       { family: 'flowchart', kind: 'cluster', id: 'Agent', label: 'Agent session' },
@@ -436,9 +741,13 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
     ]);
     expect(clusters(pele, PELE_FINDER, PELE_ID)).toEqual(underMermaid);
     // Pele draws a title an edge crosses above the edges, apart from its subgraph: a click there names the subgraph.
-    const title = pele.querySelector('g.pele-cluster-title[data-id="Browser"] > text.pele-cluster-label')!;
+    const title = pele.querySelector(
+      'g.pele-cluster-title[data-id="Browser"] > text.pele-cluster-label',
+    )!;
     expect(title.closest(PELE_FINDER.targetSelector)).not.toBeNull();
-    expect(PELE_FINDER.targetFromElement(pele, title.closest(PELE_FINDER.targetSelector)!, PELE_ID)).toEqual(underMermaid[1]!);
+    expect(
+      PELE_FINDER.targetFromElement(pele, title.closest(PELE_FINDER.targetSelector)!, PELE_ID),
+    ).toEqual(underMermaid[1]!);
     for (const target of underMermaid) {
       expect(restoredAs(pele, PELE_FINDER, target, PELE_ID)).toEqual(target);
       expect(restoredAs(mermaid, MERMAID_FINDER, target, RENDER_ID)).toEqual(target);
@@ -452,7 +761,11 @@ describe.if(hasDom)('Pele finders make the anchors Mermaid makes', () => {
     const mermaid = parseInertSvg(
       '<svg aria-roledescription="flowchart-v2"><g class="nodes"><g id="diagram-fixture-flowchart-A-0" class="node"><foreignObject><div><span class="nodeLabel"><p>Line1<br/>Line2</p></span></div></foreignObject></g></g></svg>',
     )!;
-    const saved = MERMAID_FINDER.targetFromElement(mermaid, mermaid.querySelector('g.node')!, RENDER_ID)!;
+    const saved = MERMAID_FINDER.targetFromElement(
+      mermaid,
+      mermaid.querySelector('g.node')!,
+      RENDER_ID,
+    )!;
     expect(saved).toEqual({ family: 'flowchart', kind: 'node', id: 'A', label: 'Line1Line2' });
     const pele = await peleOf('flowchart LR\n  Renamed[Line1<br>Line2] --> B[Other]');
     const node = pele.querySelector('g.pele-node[data-id="Renamed"]')!;

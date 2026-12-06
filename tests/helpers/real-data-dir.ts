@@ -19,11 +19,11 @@
  *
  * Node-safe (no Bun APIs): the Playwright specs run it under node.
  */
-import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
-import { homedir, tmpdir, userInfo } from "node:os";
-import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
-import { getDefaultPlannotatorDataDir } from "../../packages/shared/data-dir";
+import { spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, readlinkSync, realpathSync } from 'node:fs';
+import { homedir, tmpdir, userInfo } from 'node:os';
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { getDefaultPlannotatorDataDir } from '../../packages/shared/data-dir';
 
 let accountHomeCache: string | null | undefined;
 
@@ -35,8 +35,11 @@ let accountHomeCache: string | null | undefined;
 export function accountHome(): string | null {
   if (accountHomeCache !== undefined) return accountHomeCache;
   let home: string | null = null;
-  if (process.platform !== "win32") {
-    const out = spawnSync("/bin/sh", ["-c", 'eval echo "~$(id -un)"'], { encoding: "utf8", env: { PATH: "/usr/bin:/bin" } }).stdout?.trim();
+  if (process.platform !== 'win32') {
+    const out = spawnSync('/bin/sh', ['-c', 'eval echo "~$(id -un)"'], {
+      encoding: 'utf8',
+      env: { PATH: '/usr/bin:/bin' },
+    }).stdout?.trim();
     if (out && isAbsolute(out)) home = out;
   }
   if (!home) {
@@ -63,11 +66,11 @@ function homes(): string[] {
 export function realDataDirs(): string[] {
   const dirs = new Set<string>();
   for (const home of homes()) {
-    dirs.add(join(home, ".plannotator"));
+    dirs.add(join(home, '.plannotator'));
     dirs.add(getDefaultPlannotatorDataDir(home));
   }
   const xdg = process.env.XDG_DATA_HOME?.trim();
-  if (xdg && isAbsolute(xdg)) dirs.add(join(xdg, "plannotator"));
+  if (xdg && isAbsolute(xdg)) dirs.add(join(xdg, 'plannotator'));
   return [...dirs];
 }
 
@@ -102,14 +105,15 @@ function canonical(path: string, depth = 0): string {
     break;
   }
   const full = tail.length > 0 ? join(head, ...tail) : head;
-  return process.platform === "darwin" || process.platform === "win32" ? full.toLowerCase() : full;
+  return process.platform === 'darwin' || process.platform === 'win32' ? full.toLowerCase() : full;
 }
 
 /** Expand `~` the way Plannotator expands PLANNOTATOR_DATA_DIR, against every home. */
 function expansions(dir: string): string[] {
   const trimmed = dir.trim();
-  if (trimmed === "~") return homes();
-  if (trimmed.startsWith("~/") || trimmed.startsWith("~\\")) return homes().map((home) => join(home, trimmed.slice(2)));
+  if (trimmed === '~') return homes();
+  if (trimmed.startsWith('~/') || trimmed.startsWith('~\\'))
+    return homes().map((home) => join(home, trimmed.slice(2)));
   return [resolve(trimmed)];
 }
 
@@ -127,15 +131,15 @@ export function isRealDataDir(dir: string): boolean {
  * import-time sandbox (tests/setup/sandbox-data-dir.ts) set to the temp data
  * dir they made: a data dir at or inside it is a sandbox whatever TMPDIR says.
  */
-export const TEST_SANDBOX_ENV = "PLANNOTATOR_TEST_SANDBOX";
+export const TEST_SANDBOX_ENV = 'PLANNOTATOR_TEST_SANDBOX';
 
 /** The folders a scratch data dir lives under: the OS temp dir, $TMPDIR, /tmp and /var/tmp. */
 function scratchRoots(): string[] {
   const roots = new Set<string>([tmpdir()]);
   if (process.env.TMPDIR && isAbsolute(process.env.TMPDIR)) roots.add(process.env.TMPDIR);
-  if (process.platform !== "win32") {
-    roots.add("/tmp");
-    roots.add("/var/tmp");
+  if (process.platform !== 'win32') {
+    roots.add('/tmp');
+    roots.add('/var/tmp');
   }
   const marker = process.env[TEST_SANDBOX_ENV]?.trim();
   if (marker && isAbsolute(marker)) roots.add(marker);
@@ -166,13 +170,19 @@ export function isScratchDataDir(dir: string): boolean {
  */
 export function refuseRealDataDir(dir: string | undefined, what: string): string {
   if (!dir || !dir.trim()) {
-    throw new Error(`${what}: no data directory. Set PLANNOTATOR_DATA_DIR to a scratch folder; tests and dev scripts never use the default ~/.plannotator.`);
+    throw new Error(
+      `${what}: no data directory. Set PLANNOTATOR_DATA_DIR to a scratch folder; tests and dev scripts never use the default ~/.plannotator.`,
+    );
   }
   if (isRealDataDir(dir)) {
-    throw new Error(`${what}: refusing ${dir}, the real Plannotator data directory (${realDataDirs().join(", ")}). Use a scratch folder.`);
+    throw new Error(
+      `${what}: refusing ${dir}, the real Plannotator data directory (${realDataDirs().join(', ')}). Use a scratch folder.`,
+    );
   }
   if (!isScratchDataDir(dir)) {
-    throw new Error(`${what}: refusing ${dir}: not a scratch folder (inside ${tmpdir()} or /tmp). A data dir anywhere else may be a real Inbox.`);
+    throw new Error(
+      `${what}: refusing ${dir}: not a scratch folder (inside ${tmpdir()} or /tmp). A data dir anywhere else may be a real Inbox.`,
+    );
   }
   return dir;
 }
@@ -182,7 +192,7 @@ export function refuseRealDataDir(dir: string | undefined, what: string): string
  * Inbox test helper calls it before it starts, signals or removes anything,
  * so a test that pointed the env somewhere real fails instead of reaching it.
  */
-export function assertSandboxedDataDir(what = "Plannotator test"): string {
+export function assertSandboxedDataDir(what = 'Plannotator test'): string {
   return refuseRealDataDir(process.env.PLANNOTATOR_DATA_DIR, what);
 }
 
@@ -194,9 +204,14 @@ export function assertSandboxedDataDir(what = "Plannotator test"): string {
 export function refuseRealClaudeConfig(configDir: string, what: string): string {
   const path = canonical(configDir);
   const own = homes().map(canonical);
-  if (own.some((home) => path === home || path === canonical(join(home, ".claude")))) {
-    throw new Error(`${what}: refusing ${configDir}, the person's own Claude Code config. Use a scratch folder.`);
+  if (own.some((home) => path === home || path === canonical(join(home, '.claude')))) {
+    throw new Error(
+      `${what}: refusing ${configDir}, the person's own Claude Code config. Use a scratch folder.`,
+    );
   }
-  if (!isScratchDataDir(configDir)) throw new Error(`${what}: refusing ${configDir}: not a scratch folder (inside ${tmpdir()} or /tmp).`);
+  if (!isScratchDataDir(configDir))
+    throw new Error(
+      `${what}: refusing ${configDir}: not a scratch folder (inside ${tmpdir()} or /tmp).`,
+    );
   return configDir;
 }

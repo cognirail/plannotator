@@ -38,7 +38,12 @@ export const ROW_ICONS = `<svg xmlns="http://www.w3.org/2000/svg" style="display
 <symbol id="pn-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
 </svg>`;
 
-const icon = (name: string, size: number) => ({ name, width: size, height: size, viewBox: '0 0 24 24' });
+const icon = (name: string, size: number) => ({
+  name,
+  width: size,
+  height: size,
+  viewBox: '0 0 24 24',
+});
 const EYE_ICON = icon('pn-eye', 12);
 const THREAD_ICON = icon('pn-thread', 12);
 /**
@@ -58,17 +63,38 @@ const STAGED_PART: FileTreeRowPart = { text: '\u25cf', title: 'Staged', color: '
  */
 const RISK_ICON = { width: 10, height: 12, viewBox: '0 0 10 12' };
 export const RISK_BARS_PARTS: Record<'high' | 'medium', FileTreeRowPart> = {
-  high: { id: 'risk', disabled: true, icon: { name: 'pn-risk-high', ...RISK_ICON }, title: 'High risk', label: 'High risk' },
-  medium: { id: 'risk', disabled: true, icon: { name: 'pn-risk-medium', ...RISK_ICON }, title: 'Medium risk', label: 'Medium risk' },
+  high: {
+    id: 'risk',
+    disabled: true,
+    icon: { name: 'pn-risk-high', ...RISK_ICON },
+    title: 'High risk',
+    label: 'High risk',
+  },
+  medium: {
+    id: 'risk',
+    disabled: true,
+    icon: { name: 'pn-risk-medium', ...RISK_ICON },
+    title: 'Medium risk',
+    label: 'Medium risk',
+  },
 };
 
 /**
  * Whether a host's lead marks a file at the tree's root (no folder row above it): there the indent left of the icon is
  * only the row's padding, so the tree makes room for the mark (treeLook's `data-lead-room`).
  */
-export function leadAtRoot(rootFiles: Iterable<string>, fileLead: FileRowState['fileLead']): boolean {
-  if (!fileLead) return false;
-  for (const path of rootFiles) if (fileLead(path)) return true;
+export function leadAtRoot(
+  rootFiles: Iterable<string>,
+  fileLead: FileRowState['fileLead'],
+): boolean {
+  if (!fileLead) {
+    return false;
+  }
+  for (const path of rootFiles) {
+    if (fileLead(path)) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -87,8 +113,13 @@ const GIT_STATUS: Record<string, GitStatusEntry['status']> = {
   binary: 'modified',
 };
 
-export function gitStatusFor(file: DiffFile, getSectionEntry?: (path: string) => SectionEntry | undefined): GitStatusEntry['status'] {
-  if (getSectionEntry?.(file.path)?.group === 'untracked') return 'untracked';
+export function gitStatusFor(
+  file: DiffFile,
+  getSectionEntry?: (path: string) => SectionEntry | undefined,
+): GitStatusEntry['status'] {
+  if (getSectionEntry?.(file.path)?.group === 'untracked') {
+    return 'untracked';
+  }
   return GIT_STATUS[file.status] ?? 'modified';
 }
 
@@ -99,12 +130,26 @@ export function ancestorsOf(path: string): string[] {
 
 export function countParts(additions: number, deletions: number): FileTreeRowPart[] {
   const parts: FileTreeRowPart[] = [];
-  if (additions > 0) parts.push({ text: `+${shortCount(additions)}`, title: `${plural(additions, 'line')} added`, color: 'var(--success)' });
-  if (deletions > 0) parts.push({ text: `−${shortCount(deletions)}`, title: `${plural(deletions, 'line')} removed`, color: 'var(--destructive)' });
+  if (additions > 0) {
+    parts.push({
+      text: `+${shortCount(additions)}`,
+      title: `${plural(additions, 'line')} added`,
+      color: 'var(--success)',
+    });
+  }
+  if (deletions > 0) {
+    parts.push({
+      text: `−${shortCount(deletions)}`,
+      title: `${plural(deletions, 'line')} removed`,
+      color: 'var(--destructive)',
+    });
+  }
   return parts;
 }
 
-export function folderLineCounts(files: readonly DiffFile[]): Map<string, { additions: number; deletions: number }> {
+export function folderLineCounts(
+  files: readonly DiffFile[],
+): Map<string, { additions: number; deletions: number }> {
   const out = new Map<string, { additions: number; deletions: number }>();
   for (const file of files) {
     for (const dir of ancestorsOf(file.path)) {
@@ -119,14 +164,24 @@ export function folderLineCounts(files: readonly DiffFile[]): Map<string, { addi
 
 export function notePart(path: string, p: FileRowState): FileTreeRowPart | null {
   const threads = p.threadCount?.(path) ?? 0;
-  if (threads > 0) return { icon: THREAD_ICON, text: shortCount(threads), title: plural(threads, 'open thread') };
+  if (threads > 0) {
+    return { icon: THREAD_ICON, text: shortCount(threads), title: plural(threads, 'open thread') };
+  }
   const notes = p.annotationCounts.get(path) ?? 0;
-  if (notes > 0) return { text: shortCount(notes), title: plural(notes, 'comment'), color: 'var(--primary)' };
-  if (p.markdownPreviewedPaths?.has(path)) return { icon: EYE_ICON, title: 'Shown rendered' };
+  if (notes > 0) {
+    return { text: shortCount(notes), title: plural(notes, 'comment'), color: 'var(--primary)' };
+  }
+  if (p.markdownPreviewedPaths?.has(path)) {
+    return { icon: EYE_ICON, title: 'Shown rendered' };
+  }
   return null;
 }
 
-export function fileRowParts(file: DiffFile, p: FileRowState, mark: FileTreeRowPart | null = notePart(file.path, p)): FileTreeRowParts {
+export function fileRowParts(
+  file: DiffFile,
+  p: FileRowState,
+  mark: FileTreeRowPart | null = notePart(file.path, p),
+): FileTreeRowParts {
   const lead = p.fileLead?.(file.path) ?? null;
   const title = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
   return {
@@ -154,24 +209,33 @@ export const TreeRowMenu: React.FC<{
     close();
   };
   return (
-    <div role="menu" className="review-tree-menu" style={{ position: 'fixed', left: anchor.left, top: anchor.bottom }}>
+    <div
+      role='menu'
+      className='review-tree-menu'
+      style={{ position: 'fixed', left: anchor.left, top: anchor.bottom }}>
       {openToSide && (
         <button
-          type="button"
-          role="menuitem"
-          data-tree-open-to-side=""
+          type='button'
+          role='menuitem'
+          data-tree-open-to-side=''
           onClick={() => {
             openToSide(path);
             close();
-          }}
-        >
+          }}>
           Open to the side
         </button>
       )}
-      <button type="button" role="menuitem" onClick={() => choose(path)}>Copy path</button>
-      <button type="button" role="menuitem" onClick={() => choose(name)}>Copy filename</button>
+      <button type='button' role='menuitem' onClick={() => choose(path)}>
+        Copy path
+      </button>
+      <button type='button' role='menuitem' onClick={() => choose(name)}>
+        Copy filename
+      </button>
       {repoRoot && (
-        <button type="button" role="menuitem" onClick={() => choose(`${repoRoot.replace(/\/$/, '')}/${path}`)}>
+        <button
+          type='button'
+          role='menuitem'
+          onClick={() => choose(`${repoRoot.replace(/\/$/, '')}/${path}`)}>
           Copy full path
         </button>
       )}
@@ -196,21 +260,30 @@ export const FolderRowMenu: React.FC<{
     close();
   };
   return (
-    <div role="menu" className="review-tree-menu" style={{ position: 'fixed', left: anchor.left, top: anchor.bottom }}>
+    <div
+      role='menu'
+      className='review-tree-menu'
+      style={{ position: 'fixed', left: anchor.left, top: anchor.bottom }}>
       <button
-        type="button"
-        role="menuitem"
-        data-tree-folder-viewed=""
+        type='button'
+        role='menuitem'
+        data-tree-folder-viewed=''
         onClick={() => {
           onSetViewed(action.paths, action.viewed);
           close();
-        }}
-      >
+        }}>
         {folderViewedLabel(action)}
       </button>
-      {path && <button type="button" role="menuitem" onClick={() => choose(path)}>Copy path</button>}
+      {path && (
+        <button type='button' role='menuitem' onClick={() => choose(path)}>
+          Copy path
+        </button>
+      )}
       {path && repoRoot && (
-        <button type="button" role="menuitem" onClick={() => choose(`${repoRoot.replace(/\/$/, '')}/${path}`)}>
+        <button
+          type='button'
+          role='menuitem'
+          onClick={() => choose(`${repoRoot.replace(/\/$/, '')}/${path}`)}>
           Copy full path
         </button>
       )}

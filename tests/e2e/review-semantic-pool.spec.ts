@@ -15,7 +15,12 @@ function git(cwd: string, ...args: string[]) {
 }
 
 function source(file: number, order: number[]): string {
-  return order.map((fn) => `export function f${file}x${fn}(rows: number[], limit = ${fn + 3}) {\n  const kept = rows.filter((row) => row > ${fn});\n  return kept.slice(0, limit).map((row) => row * ${file + 2});\n}\n`).join('\n');
+  return order
+    .map(
+      (fn) =>
+        `export function f${file}x${fn}(rows: number[], limit = ${fn + 3}) {\n  const kept = rows.filter((row) => row > ${fn});\n  return kept.slice(0, limit).map((row) => row * ${file + 2});\n}\n`,
+    )
+    .join('\n');
 }
 
 function makeRepo(root: string): string {
@@ -28,7 +33,8 @@ function makeRepo(root: string): string {
   for (let i = 0; i < FILES; i++) writeFileSync(join(dir, `src/m${i}.ts`), source(i, before));
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'base');
-  for (let i = 0; i < FILES; i++) writeFileSync(join(dir, `src/m${i}.ts`), source(i, [4, 5, 6, 0, 1, 2, 7, 3]));
+  for (let i = 0; i < FILES; i++)
+    writeFileSync(join(dir, `src/m${i}.ts`), source(i, [4, 5, 6, 0, 1, 2, 7, 3]));
   return dir;
 }
 
@@ -53,8 +59,12 @@ async function review(root: string, cwd: string, name: string) {
     PLANNOTATOR_GIT_REMOTE_CHECK: '0',
   };
   const child: ChildProcess = spawn(binary, ['review'], { env, cwd, stdio: 'ignore' });
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
@@ -72,11 +82,34 @@ async function review(root: string, cwd: string, name: string) {
   return { url, close };
 }
 
-async function semanticCount(browser: Browser, url: string, cores: number): Promise<{ count: number; answering: number }> {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
-  const seen = ['plannotator-plan-look-choice-resolved=true', 'plannotator-edit-mode-announcement-seen=3', 'plannotator-announce-tui-herdr-seen=1', 'plannotator-announce-inbox-seen=1', 'plannotator-announce-ask-session-seen=1', 'plannotator-announce-agent-tool-seen=1', 'plannotator-guide-intro-seen=2', 'plannotator-guide-hint-acked=true', 'plannotator-review-dest-spotlight-seen=1', 'plannotator-auto-viewed-notice-seen=1'];
-  await context.addCookies(seen.map((pair) => ({ name: pair.split('=')[0]!, value: pair.split('=')[1]!, url })));
-  await context.addInitScript((n) => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => n }), cores);
+async function semanticCount(
+  browser: Browser,
+  url: string,
+  cores: number,
+): Promise<{ count: number; answering: number }> {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: 'reduce',
+  });
+  const seen = [
+    'plannotator-plan-look-choice-resolved=true',
+    'plannotator-edit-mode-announcement-seen=3',
+    'plannotator-announce-tui-herdr-seen=1',
+    'plannotator-announce-inbox-seen=1',
+    'plannotator-announce-ask-session-seen=1',
+    'plannotator-announce-agent-tool-seen=1',
+    'plannotator-guide-intro-seen=2',
+    'plannotator-guide-hint-acked=true',
+    'plannotator-review-dest-spotlight-seen=1',
+    'plannotator-auto-viewed-notice-seen=1',
+  ];
+  await context.addCookies(
+    seen.map((pair) => ({ name: pair.split('=')[0]!, value: pair.split('=')[1]!, url })),
+  );
+  await context.addInitScript(
+    (n) => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => n }),
+    cores,
+  );
   await context.addInitScript(() => {
     const Base = window.Worker;
     const answers: number[] = [];
@@ -86,7 +119,8 @@ async function semanticCount(browser: Browser, url: string, cores: number): Prom
         super(...args);
         const at = answers.push(0) - 1;
         this.addEventListener('message', (event: MessageEvent) => {
-          if (event.data && typeof event.data === 'object' && 'semanticOperations' in event.data) answers[at]!++;
+          if (event.data && typeof event.data === 'object' && 'semanticOperations' in event.data)
+            answers[at]!++;
         });
       }
     };
@@ -96,7 +130,10 @@ async function semanticCount(browser: Browser, url: string, cores: number): Prom
   const row = page.locator('[data-semantic-diff-count]');
   await expect(row).toBeVisible({ timeout: 60_000 });
   const count = Number((await row.textContent())?.match(/\d+/)?.[0] ?? -1);
-  const answering = await page.evaluate(() => (window as unknown as { __semAnswers: number[] }).__semAnswers.filter((n) => n > 0).length);
+  const answering = await page.evaluate(
+    () =>
+      (window as unknown as { __semAnswers: number[] }).__semAnswers.filter((n) => n > 0).length,
+  );
   await context.close();
   return { count, answering };
 }

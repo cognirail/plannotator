@@ -15,15 +15,15 @@
  * built app HTML at module load, so missing dist files are stood in with
  * placeholders and removed again afterwards; a real build is left alone.
  */
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { removeStubbedHtml, stubHookDistHtml } from "../../../tests/helpers/hook-dist-stub";
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { removeStubbedHtml, stubHookDistHtml } from '../../../tests/helpers/hook-dist-stub';
 
-const entry = resolve(import.meta.dir, "index.ts");
+const entry = resolve(import.meta.dir, 'index.ts');
 let stubbedDist: string[] = [];
 const tempDirs: string[] = [];
 
@@ -33,37 +33,41 @@ beforeAll(() => {
 
 afterAll(() => {
   removeStubbedHtml(stubbedDist);
-  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  for (const dir of tempDirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 function git(cwd: string, args: string[]): void {
-  const result = spawnSync("git", args, { cwd, encoding: "utf-8" });
-  if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(" ")} failed`);
+  const result = spawnSync('git', args, { cwd, encoding: 'utf-8' });
+  if (result.status !== 0) {
+    throw new Error(result.stderr || `git ${args.join(' ')} failed`);
+  }
 }
 
 function initRepo(): string {
-  const repoDir = mkdtempSync(join(tmpdir(), "plannotator-oc-advert-repo-"));
+  const repoDir = mkdtempSync(join(tmpdir(), 'plannotator-oc-advert-repo-'));
   tempDirs.push(repoDir);
-  git(repoDir, ["init", "-q"]);
-  git(repoDir, ["branch", "-M", "main"]);
-  git(repoDir, ["config", "user.email", "test@example.com"]);
-  git(repoDir, ["config", "user.name", "Test"]);
-  writeFileSync(join(repoDir, "app.ts"), "export const a = 1;\n");
-  git(repoDir, ["add", "app.ts"]);
-  git(repoDir, ["commit", "-q", "-m", "initial"]);
+  git(repoDir, ['init', '-q']);
+  git(repoDir, ['branch', '-M', 'main']);
+  git(repoDir, ['config', 'user.email', 'test@example.com']);
+  git(repoDir, ['config', 'user.name', 'Test']);
+  writeFileSync(join(repoDir, 'app.ts'), 'export const a = 1;\n');
+  git(repoDir, ['add', 'app.ts']);
+  git(repoDir, ['commit', '-q', '-m', 'initial']);
   // An uncommitted change so the default diff is non-empty.
-  writeFileSync(join(repoDir, "app.ts"), "export const a = 2;\n");
+  writeFileSync(join(repoDir, 'app.ts'), 'export const a = 2;\n');
   return repoDir;
 }
 
 async function reservePort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolvePort, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolvePort());
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolvePort());
   });
   const address = server.address();
-  const port = typeof address === "object" && address ? address.port : 0;
+  const port = typeof address === 'object' && address ? address.port : 0;
   await new Promise<void>((resolvePort) => server.close(() => resolvePort()));
   return port;
 }
@@ -76,22 +80,22 @@ async function runBridgeReview(stdinJson: object): Promise<{
   decision: string;
 }> {
   const repoDir = initRepo();
-  const dataDir = mkdtempSync(join(tmpdir(), "plannotator-oc-advert-data-"));
+  const dataDir = mkdtempSync(join(tmpdir(), 'plannotator-oc-advert-data-'));
   tempDirs.push(dataDir);
   const port = await reservePort();
   const env = {
     ...process.env,
     PLANNOTATOR_DATA_DIR: dataDir,
     PLANNOTATOR_PORT: String(port),
-    PLANNOTATOR_REMOTE: "0",
-    PLANNOTATOR_SKIP_BROWSER_OPEN: "1",
+    PLANNOTATOR_REMOTE: '0',
+    PLANNOTATOR_SKIP_BROWSER_OPEN: '1',
   };
-  const proc = Bun.spawn(["bun", "run", entry, "opencode-review"], {
+  const proc = Bun.spawn(['bun', 'run', entry, 'opencode-review'], {
     cwd: repoDir,
     env,
     stdin: new TextEncoder().encode(JSON.stringify(stdinJson)),
-    stdout: "pipe",
-    stderr: "pipe",
+    stdout: 'pipe',
+    stderr: 'pipe',
   });
   try {
     const base = `http://127.0.0.1:${port}`;
@@ -111,11 +115,13 @@ async function runBridgeReview(stdinJson: object): Promise<{
       }
       await Bun.sleep(100);
     }
-    if (!up) throw new Error("review server did not come up");
-    await fetch(`${base}/api/exit`, { method: "POST" });
+    if (!up) {
+      throw new Error('review server did not come up');
+    }
+    await fetch(`${base}/api/exit`, { method: 'POST' });
     const [stdout, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
     expect(code).toBe(0);
-    const lines = stdout.split(/\r?\n/).filter((line) => line.trim().startsWith("{"));
+    const lines = stdout.split(/\r?\n/).filter((line) => line.trim().startsWith('{'));
     const record = JSON.parse(lines[lines.length - 1]!) as { decision: string };
     return { advert, decision: record.decision };
   } finally {
@@ -123,19 +129,19 @@ async function runBridgeReview(stdinJson: object): Promise<{
   }
 }
 
-describe("opencode-review approval-notes handshake", () => {
-  test("stdin without the plugin declaration serves approvalNotesSupported: false", async () => {
+describe('opencode-review approval-notes handshake', () => {
+  test('stdin without the plugin declaration serves approvalNotesSupported: false', async () => {
     // The old-plugin shape: no supportsApprovalNotes field at all. Fail
     // closed — the client then renders no approve-carrying items, so an old
     // bridge can never be handed a note it would discard.
-    const result = await runBridgeReview({ arguments: "" });
+    const result = await runBridgeReview({ arguments: '' });
     expect(result.advert).toBe(false);
-    expect(result.decision).toBe("dismissed");
+    expect(result.decision).toBe('dismissed');
   }, 30_000);
 
   test("the plugin's supportsApprovalNotes: true declaration flips the advert on", async () => {
-    const result = await runBridgeReview({ arguments: "", supportsApprovalNotes: true });
+    const result = await runBridgeReview({ arguments: '', supportsApprovalNotes: true });
     expect(result.advert).toBe(true);
-    expect(result.decision).toBe("dismissed");
+    expect(result.decision).toBe('dismissed');
   }, 30_000);
 });

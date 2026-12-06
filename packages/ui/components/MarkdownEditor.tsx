@@ -30,7 +30,11 @@ export type {
    over selected text (multi-line and table-cell aware). Both compose
    through the `extensions` prop and theme via the --atomic-editor-menu-*
    CSS variables. */
-export { defaultSlashCommands, slashCommandSource, slashCommands } from '@plannotator/atomic-editor';
+export {
+  defaultSlashCommands,
+  slashCommandSource,
+  slashCommands,
+} from '@plannotator/atomic-editor';
 export type { SlashCommandItem, SlashCommandsConfig } from '@plannotator/atomic-editor';
 export { selectionToolbar } from '@plannotator/atomic-editor';
 export type { SelectionToolbarConfig, InlineFormat } from '@plannotator/atomic-editor';
@@ -48,11 +52,7 @@ export type { LinkWidgetSpec, LinkWidgetLink } from '@plannotator/atomic-editor'
    callbacks can close over live route state; nothing enters configurePlannotatorUI.
    The package owns paragraph-safe splicing while the host owns embed grammar. */
 export { embedPicker, embedSlashItem } from './MarkdownEditor/embedPicker';
-export type {
-  EmbedKind,
-  EmbedPickerConfig,
-  EmbedTarget,
-} from './MarkdownEditor/embedPicker';
+export type { EmbedKind, EmbedPickerConfig, EmbedTarget } from './MarkdownEditor/embedPicker';
 export { planEmbedInsert } from '@plannotator/core/embed-insert';
 export type { EmbedInsertPlan } from '@plannotator/core/embed-insert';
 

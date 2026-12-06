@@ -1,30 +1,30 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { createTestEnvironment } from "../../tests/helpers/environment";
-import { closeServer, occupyConsecutivePorts } from "../../tests/helpers/ports";
-import { startPlannotatorServer } from "./index";
-import { handleServerReady } from "./shared-handlers";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { createTestEnvironment } from '../../tests/helpers/environment';
+import { closeServer, occupyConsecutivePorts } from '../../tests/helpers/ports';
+import { startPlannotatorServer } from './index';
+import { handleServerReady } from './shared-handlers';
 
 const envKeys = [
-  "PLANNOTATOR_PORT",
-  "PLANNOTATOR_REMOTE",
-  "PLANNOTATOR_DATA_DIR",
-  "PLANNOTATOR_SKIP_BROWSER_OPEN",
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_REMOTE',
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_SKIP_BROWSER_OPEN',
 ] as const;
-const environment = createTestEnvironment(envKeys, "plannotator-port-compat-");
+const environment = createTestEnvironment(envKeys, 'plannotator-port-compat-');
 
 afterEach(() => environment.restore());
 
-describe("Bun startup port compatibility", () => {
-  test("unset local startup keeps its random URL and browser-ready handoff", async () => {
+describe('Bun startup port compatibility', () => {
+  test('unset local startup keeps its random URL and browser-ready handoff', async () => {
     environment.reset();
-    process.env.PLANNOTATOR_REMOTE = "0";
+    process.env.PLANNOTATOR_REMOTE = '0';
     process.env.PLANNOTATOR_DATA_DIR = environment.makeTempDir();
     let ready: { url: string; isRemote: boolean; port: number } | undefined;
 
     const server = await startPlannotatorServer({
-      plan: "# Port compatibility",
-      origin: "codex",
-      htmlContent: "<!doctype html><html><body>plan</body></html>",
+      plan: '# Port compatibility',
+      origin: 'codex',
+      htmlContent: '<!doctype html><html><body>plan</body></html>',
       onReady: (url, isRemote, port) => {
         ready = { url, isRemote, port };
       },
@@ -52,19 +52,19 @@ describe("Bun startup port compatibility", () => {
     }
   });
 
-  test("a fixed numeric port keeps the same ready URL", async () => {
+  test('a fixed numeric port keeps the same ready URL', async () => {
     environment.reset();
     const { start, servers } = await occupyConsecutivePorts(1);
     await closeServer(servers[0]);
-    process.env.PLANNOTATOR_REMOTE = "0";
+    process.env.PLANNOTATOR_REMOTE = '0';
     process.env.PLANNOTATOR_PORT = String(start);
     process.env.PLANNOTATOR_DATA_DIR = environment.makeTempDir();
     let ready: { url: string; isRemote: boolean; port: number } | undefined;
 
     const server = await startPlannotatorServer({
-      plan: "# Fixed port compatibility",
-      origin: "codex",
-      htmlContent: "<!doctype html><html><body>plan</body></html>",
+      plan: '# Fixed port compatibility',
+      origin: 'codex',
+      htmlContent: '<!doctype html><html><body>plan</body></html>',
       onReady: (url, isRemote, port) => {
         ready = { url, isRemote, port };
       },
@@ -79,29 +79,31 @@ describe("Bun startup port compatibility", () => {
     }
   });
 
-  test("an async ready failure releases the fixed port before startup rejects", async () => {
+  test('an async ready failure releases the fixed port before startup rejects', async () => {
     environment.reset();
     const { start, servers } = await occupyConsecutivePorts(1);
     await closeServer(servers[0]);
-    process.env.PLANNOTATOR_REMOTE = "0";
+    process.env.PLANNOTATOR_REMOTE = '0';
     process.env.PLANNOTATOR_PORT = String(start);
     process.env.PLANNOTATOR_DATA_DIR = environment.makeTempDir();
-    const readyError = new Error("ready handoff failed");
+    const readyError = new Error('ready handoff failed');
 
-    await expect(startPlannotatorServer({
-      plan: "# Ready failure cleanup",
-      origin: "codex",
-      htmlContent: "<!doctype html><html><body>plan</body></html>",
-      onReady: async () => {
-        await Promise.resolve();
-        throw readyError;
-      },
-    })).rejects.toBe(readyError);
+    await expect(
+      startPlannotatorServer({
+        plan: '# Ready failure cleanup',
+        origin: 'codex',
+        htmlContent: '<!doctype html><html><body>plan</body></html>',
+        onReady: async () => {
+          await Promise.resolve();
+          throw readyError;
+        },
+      }),
+    ).rejects.toBe(readyError);
 
     const replacement = Bun.serve({
-      hostname: "127.0.0.1",
+      hostname: '127.0.0.1',
       port: start,
-      fetch: () => new Response("reused"),
+      fetch: () => new Response('reused'),
     });
     await replacement.stop(true);
   });

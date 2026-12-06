@@ -23,7 +23,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -40,14 +42,23 @@ async function mount() {
   document.body.appendChild(host);
   await act(async () => {
     root = createRoot(host!);
-    root.render(<PlanCleanDiffView blocks={blocks} wordLevel={false} mode="selection" onAddAnnotation={() => {}} />);
+    root.render(
+      <PlanCleanDiffView
+        blocks={blocks}
+        wordLevel={false}
+        mode='selection'
+        onAddAnnotation={() => {}}
+      />,
+    );
   });
   return host!;
 }
 
 function addedBlock(el: HTMLElement) {
   const block = el.querySelector<HTMLElement>('.plan-diff-added');
-  if (!block) throw new Error('no added block');
+  if (!block) {
+    throw new Error('no added block');
+  }
   return block;
 }
 
@@ -56,7 +67,11 @@ async function dragThenClick(block: HTMLElement, phrase?: string) {
   if (phrase) {
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     let node: Text | null = null;
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent?.includes(phrase)) node = n as Text;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.textContent?.includes(phrase)) {
+        node = n as Text;
+      }
+    }
     const at = node!.textContent!.indexOf(phrase);
     const range = document.createRange();
     range.setStart(node!, at);
@@ -65,10 +80,14 @@ async function dragThenClick(block: HTMLElement, phrase?: string) {
     window.getSelection()!.addRange(range);
   }
   await act(async () => block.click());
-  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
   // The composer's textarea takes the focus, and the page selection goes.
   const area = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!area) throw new Error('no composer');
+  if (!area) {
+    throw new Error('no composer');
+  }
   window.getSelection()!.removeAllRanges();
   area.focus();
   return area;
@@ -77,16 +96,24 @@ async function dragThenClick(block: HTMLElement, phrase?: string) {
 function copyAt(target: EventTarget) {
   const data = new Map<string, string>();
   const event = new Event('copy', { bubbles: true, cancelable: true }) as ClipboardEvent;
-  Object.defineProperty(event, 'clipboardData', { value: { setData: (k: string, v: string) => data.set(k, v), getData: (k: string) => data.get(k) ?? '' } });
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      setData: (k: string, v: string) => data.set(k, v),
+      getData: (k: string) => data.get(k) ?? '',
+    },
+  });
   target.dispatchEvent(event);
   return { prevented: event.defaultPrevented, plain: data.get('text/plain') };
 }
 
-test.skipIf(!hasDom)('a drag that opened the block composer: Ctrl+C copies the dragged words', async () => {
-  const el = await mount();
-  const area = await dragThenClick(addedBlock(el), 'payout four times');
-  expect(copyAt(area)).toEqual({ prevented: true, plain: 'payout four times' });
-});
+test.skipIf(!hasDom)(
+  'a drag that opened the block composer: Ctrl+C copies the dragged words',
+  async () => {
+    const el = await mount();
+    const area = await dragThenClick(addedBlock(el), 'payout four times');
+    expect(copyAt(area)).toEqual({ prevented: true, plain: 'payout four times' });
+  },
+);
 
 test.skipIf(!hasDom)('a bare click (nothing dragged) leaves Ctrl+C native', async () => {
   const el = await mount();

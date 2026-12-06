@@ -15,20 +15,28 @@
  * `windows-hide-guard: <why>` in a comment on the call's line or the line
  * above (for example: macOS only).
  */
-import { callArgs, stripComments } from "./real-inbox-scan";
-import { childProcessBindings, lineOf, objectProperties } from "./child-env-scan";
+import { callArgs, stripComments } from './real-inbox-scan';
+import { childProcessBindings, lineOf, objectProperties } from './child-env-scan';
 
 /** The marker that lets one call through: `windows-hide-guard: <why no console window can open>`. */
-export const WINDOWS_HIDE_EXEMPT_MARK = "windows-hide-guard:";
+export const WINDOWS_HIDE_EXEMPT_MARK = 'windows-hide-guard:';
 
 /** Every node:child_process call that starts a process. */
-const NODE_CALLS = new Set(["spawn", "spawnSync", "exec", "execSync", "execFile", "execFileSync", "fork"]);
+const NODE_CALLS = new Set([
+  'spawn',
+  'spawnSync',
+  'exec',
+  'execSync',
+  'execFile',
+  'execFileSync',
+  'fork',
+]);
 
 function exempt(rawLines: string[], line: number): boolean {
-  return [line, line - 1].some((n) => (rawLines[n - 1] ?? "").includes(WINDOWS_HIDE_EXEMPT_MARK));
+  return [line, line - 1].some((n) => (rawLines[n - 1] ?? '').includes(WINDOWS_HIDE_EXEMPT_MARK));
 }
 
-type HideVerdict = "ok" | "missing" | "unreadable";
+type HideVerdict = 'ok' | 'missing' | 'unreadable';
 
 /** Index of the first top-level `token` in `text` (outside brackets and strings), or -1. A `?` must be a conditional: not `?.` or `??`. */
 function topLevelIndex(text: string, token: string): number {
@@ -37,20 +45,21 @@ function topLevelIndex(text: string, token: string): number {
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
     if (quote) {
-      if (c === "\\") i++;
+      if (c === '\\') i++;
       else if (c === quote) quote = null;
-    } else if (c === '"' || c === "'" || c === "`") quote = c;
-    else if (c === "(" || c === "[" || c === "{") depth++;
-    else if (c === ")" || c === "]" || c === "}") depth--;
+    } else if (c === '"' || c === "'" || c === '`') quote = c;
+    else if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
     else if (depth === 0 && text.startsWith(token, i)) {
-      if (token === "?" && (text[i + 1] === "." || text[i + 1] === "?" || text[i - 1] === "?")) continue;
+      if (token === '?' && (text[i + 1] === '.' || text[i + 1] === '?' || text[i - 1] === '?'))
+        continue;
       return i;
     }
   }
   return -1;
 }
 
-const isObjectLiteral = (text: string) => text.startsWith("{") && text.endsWith("}");
+const isObjectLiteral = (text: string) => text.startsWith('{') && text.endsWith('}');
 
 /**
  * A spread that only adds inline object literals naming no `windowsHide`
@@ -61,15 +70,19 @@ function harmlessSpread(prop: string): boolean {
   if (/\bwindowsHide\b/.test(prop)) return false;
   const body = prop.slice(3).trim();
   if (isObjectLiteral(body)) return true;
-  if (!body.startsWith("(") || !body.endsWith(")")) return false;
+  if (!body.startsWith('(') || !body.endsWith(')')) return false;
   const inner = body.slice(1, -1).trim();
-  const question = topLevelIndex(inner, "?");
+  const question = topLevelIndex(inner, '?');
   if (question !== -1) {
     const branches = inner.slice(question + 1);
-    const colon = topLevelIndex(branches, ":");
-    return colon !== -1 && isObjectLiteral(branches.slice(0, colon).trim()) && isObjectLiteral(branches.slice(colon + 1).trim());
+    const colon = topLevelIndex(branches, ':');
+    return (
+      colon !== -1 &&
+      isObjectLiteral(branches.slice(0, colon).trim()) &&
+      isObjectLiteral(branches.slice(colon + 1).trim())
+    );
   }
-  const and = topLevelIndex(inner, "&&");
+  const and = topLevelIndex(inner, '&&');
   return and !== -1 && isObjectLiteral(inner.slice(and + 2).trim());
 }
 
@@ -78,26 +91,26 @@ function hideOf(literal: string): HideVerdict {
   let verdict: HideVerdict | null = null;
   let spread = false;
   for (const prop of objectProperties(literal)) {
-    if (prop.startsWith("...")) {
+    if (prop.startsWith('...')) {
       if (harmlessSpread(prop)) continue;
       spread = true;
-      if (verdict !== null) verdict = "unreadable";
+      if (verdict !== null) verdict = 'unreadable';
       continue;
     }
     const m = prop.match(/^(?:windowsHide|"windowsHide"|'windowsHide')\s*(?::\s*([\s\S]*))?$/);
     if (!m) continue;
-    verdict = (m[1] ?? "").trim() === "true" ? "ok" : "missing";
+    verdict = (m[1] ?? '').trim() === 'true' ? 'ok' : 'missing';
   }
-  return verdict ?? (spread ? "unreadable" : "missing");
+  return verdict ?? (spread ? 'unreadable' : 'missing');
 }
 
 /** Local names bound to Bun Shell's `$` (`import { $ } from "bun"`). */
 function bunShellNames(text: string): Set<string> {
   const names = new Set<string>();
   for (const m of text.matchAll(/import\s+\{([^}]*)\}\s+from\s+["']bun["']/g)) {
-    for (const part of m[1]!.split(",")) {
+    for (const part of m[1]!.split(',')) {
       const [orig, alias] = part.trim().split(/\s+as\s+/);
-      if (orig?.trim() === "$") names.add((alias ?? orig).trim());
+      if (orig?.trim() === '$') names.add((alias ?? orig).trim());
     }
   }
   return names;
@@ -109,7 +122,7 @@ function bunShellNames(text: string): Set<string> {
  */
 export function windowsHideFindings(source: string): string[] {
   const text = stripComments(source);
-  const rawLines = source.split("\n");
+  const rawLines = source.split('\n');
   const findings: string[] = [];
   const { names, namespaces } = childProcessBindings(text, NODE_CALLS);
 
@@ -118,7 +131,7 @@ export function windowsHideFindings(source: string): string[] {
     calls.push({ index: m.index!, open: m.index! + m[0].length - 1, kind: `Bun.${m[1]}` });
   }
   for (const name of names) {
-    const re = new RegExp(`(?<![\\w$.])${name.replace(/\$/g, "\\$")}\\s*\\(`, "g");
+    const re = new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}\\s*\\(`, 'g');
     for (const m of text.matchAll(re)) {
       // A declaration, not a call: `function spawn(`, or a method `async spawn(…) {`.
       if (/(?:function|async)\s+$/.test(text.slice(Math.max(0, m.index! - 12), m.index!))) continue;
@@ -126,7 +139,10 @@ export function windowsHideFindings(source: string): string[] {
     }
   }
   for (const ns of namespaces) {
-    const re = new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\s*\\.\\s*(${[...NODE_CALLS].join("|")})\\s*\\(`, "g");
+    const re = new RegExp(
+      `(?<![\\w$.])${ns.replace(/\$/g, '\\$')}\\s*\\.\\s*(${[...NODE_CALLS].join('|')})\\s*\\(`,
+      'g',
+    );
     for (const m of text.matchAll(re)) {
       calls.push({ index: m.index!, open: m.index! + m[0].length - 1, kind: `${ns}.${m[1]}` });
     }
@@ -134,12 +150,15 @@ export function windowsHideFindings(source: string): string[] {
 
   const shells: number[] = [...text.matchAll(/\bBun\s*\.\s*\$\s*`/g)].map((m) => m.index!);
   for (const name of bunShellNames(text)) {
-    const re = new RegExp(`(?<![\\w$.])${name.replace(/\$/g, "\\$")}\\s*\``, "g");
+    const re = new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}\\s*\``, 'g');
     for (const m of text.matchAll(re)) shells.push(m.index!);
   }
   for (const index of shells) {
     const line = lineOf(text, index);
-    if (!exempt(rawLines, line)) findings.push(`${line}: Bun Shell cannot hide a console window; use Bun.spawn with windowsHide: true`);
+    if (!exempt(rawLines, line))
+      findings.push(
+        `${line}: Bun Shell cannot hide a console window; use Bun.spawn with windowsHide: true`,
+      );
   }
 
   for (const call of calls) {
@@ -148,19 +167,27 @@ export function windowsHideFindings(source: string): string[] {
     const args = callArgs(text, call.open);
     // Bun.spawn({ cmd, … }) takes one options object; every other form takes
     // the options after the command (and after an args array).
-    const candidates = call.kind.startsWith("Bun.") && args[0]?.startsWith("{") ? [args[0]] : args.slice(1);
-    const literal = candidates.find((a) => a.startsWith("{"));
+    const candidates =
+      call.kind.startsWith('Bun.') && args[0]?.startsWith('{') ? [args[0]] : args.slice(1);
+    const literal = candidates.find((a) => a.startsWith('{'));
     let verdict: HideVerdict;
     if (literal) verdict = hideOf(literal);
     else {
       // Only arrays or a callback after the command: no options at all.
-      const others = candidates.filter((a) => !a.startsWith("[") && !/^(?:\([^)]*\)|[\w$]+)\s*=>/.test(a) && !a.startsWith("function"));
-      verdict = others.length === 0 ? "missing" : "unreadable";
+      const others = candidates.filter(
+        (a) =>
+          !a.startsWith('[') && !/^(?:\([^)]*\)|[\w$]+)\s*=>/.test(a) && !a.startsWith('function'),
+      );
+      verdict = others.length === 0 ? 'missing' : 'unreadable';
     }
-    if (verdict === "ok") continue;
-    findings.push(`${line}: ${call.kind} ${verdict === "missing"
-      ? "has no windowsHide: true, so on Windows it can open a console window"
-      : "passes options the scan cannot read; write them inline with windowsHide: true"}`);
+    if (verdict === 'ok') continue;
+    findings.push(
+      `${line}: ${call.kind} ${
+        verdict === 'missing'
+          ? 'has no windowsHide: true, so on Windows it can open a console window'
+          : 'passes options the scan cannot read; write them inline with windowsHide: true'
+      }`,
+    );
   }
   return findings.sort((a, b) => Number.parseInt(a) - Number.parseInt(b));
 }

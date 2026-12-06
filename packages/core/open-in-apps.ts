@@ -196,17 +196,41 @@ export const OPEN_IN_APPS: OpenInApp[] = [
     win: ['idea64.exe'],
     linux: ['idea', 'intellij-idea', 'intellij-idea-ultimate', 'intellij-idea-community'],
   }),
-  jetbrainsIde('webstorm', 'WebStorm', 'jetbrains-ws', { mac: ['WebStorm'], win: ['webstorm64.exe'], linux: ['webstorm'] }),
+  jetbrainsIde('webstorm', 'WebStorm', 'jetbrains-ws', {
+    mac: ['WebStorm'],
+    win: ['webstorm64.exe'],
+    linux: ['webstorm'],
+  }),
   jetbrainsIde('pycharm', 'PyCharm', 'jetbrains-pc', {
     mac: ['PyCharm', 'PyCharm CE'],
     win: ['pycharm64.exe'],
     linux: ['pycharm', 'pycharm-professional', 'pycharm-community'],
   }),
-  jetbrainsIde('goland', 'GoLand', 'jetbrains-go', { mac: ['GoLand'], win: ['goland64.exe'], linux: ['goland'] }),
-  jetbrainsIde('rider', 'Rider', 'jetbrains-rd', { mac: ['Rider'], win: ['rider64.exe'], linux: ['rider'] }),
-  jetbrainsIde('phpstorm', 'PhpStorm', 'jetbrains-ps', { mac: ['PhpStorm'], win: ['phpstorm64.exe'], linux: ['phpstorm'] }),
-  jetbrainsIde('rubymine', 'RubyMine', 'jetbrains-rm', { mac: ['RubyMine'], win: ['rubymine64.exe'], linux: ['rubymine'] }),
-  jetbrainsIde('clion', 'CLion', 'jetbrains-cl', { mac: ['CLion'], win: ['clion64.exe'], linux: ['clion'] }),
+  jetbrainsIde('goland', 'GoLand', 'jetbrains-go', {
+    mac: ['GoLand'],
+    win: ['goland64.exe'],
+    linux: ['goland'],
+  }),
+  jetbrainsIde('rider', 'Rider', 'jetbrains-rd', {
+    mac: ['Rider'],
+    win: ['rider64.exe'],
+    linux: ['rider'],
+  }),
+  jetbrainsIde('phpstorm', 'PhpStorm', 'jetbrains-ps', {
+    mac: ['PhpStorm'],
+    win: ['phpstorm64.exe'],
+    linux: ['phpstorm'],
+  }),
+  jetbrainsIde('rubymine', 'RubyMine', 'jetbrains-rm', {
+    mac: ['RubyMine'],
+    win: ['rubymine64.exe'],
+    linux: ['rubymine'],
+  }),
+  jetbrainsIde('clion', 'CLion', 'jetbrains-cl', {
+    mac: ['CLion'],
+    win: ['clion64.exe'],
+    linux: ['clion'],
+  }),
   // RustRover's docs name `rustrover.exe`; `rustrover64.exe` is its siblings' pattern.
   jetbrainsIde('rustrover', 'RustRover', 'jetbrains-rr', {
     mac: ['RustRover'],
@@ -284,9 +308,7 @@ export function getOpenInApp(id: string): OpenInApp | undefined {
   return OPEN_IN_APPS.find((app) => app.id === id);
 }
 
-export type OpenInAppIdCheck =
-  | { ok: true; app: OpenInApp }
-  | { ok: false; error: string };
+export type OpenInAppIdCheck = { ok: true; app: OpenInApp } | { ok: false; error: string };
 
 /**
  * Validate the `appId` of a POST /api/open-in request (both runtimes).
@@ -302,7 +324,9 @@ export function checkOpenInAppId(raw: unknown): OpenInAppIdCheck {
     return { ok: false, error: 'Missing appId' };
   }
   const app = getOpenInApp(raw);
-  if (!app) return { ok: false, error: 'Unknown app' };
+  if (!app) {
+    return { ok: false, error: 'Unknown app' };
+  }
   return { ok: true, app };
 }
 
@@ -311,10 +335,18 @@ export function checkOpenInAppId(raw: unknown): OpenInAppIdCheck {
  * Shared so the Bun and Pi launchers cannot drift.
  */
 export function openInFileArgv(app: OpenInApp, target: string, line?: number): string[] {
-  if (!line || app.kind !== 'editor') return [target];
-  if (app.line?.cli === 'goto') return ['--goto', `${target}:${line}`];
-  if (app.line?.cli === 'suffix') return [`${target}:${line}`];
-  if (app.line?.cli === 'line-flag') return ['--line', String(line), target];
+  if (!line || app.kind !== 'editor') {
+    return [target];
+  }
+  if (app.line?.cli === 'goto') {
+    return ['--goto', `${target}:${line}`];
+  }
+  if (app.line?.cli === 'suffix') {
+    return [`${target}:${line}`];
+  }
+  if (app.line?.cli === 'line-flag') {
+    return ['--line', String(line), target];
+  }
   return [target];
 }
 
@@ -324,7 +356,9 @@ export function openInFileArgv(app: OpenInApp, target: string, line?: number): s
  */
 export function openInMacOpened(app: OpenInApp, target: string, line?: number): string {
   const scheme = line && app.kind === 'editor' ? app.line?.mac : undefined;
-  if (!scheme) return target;
+  if (!scheme) {
+    return target;
+  }
   return `${scheme}://file${target.split('/').map(encodeURIComponent).join('/')}:${line}`;
 }
 
@@ -337,7 +371,12 @@ export function openInMacOpened(app: OpenInApp, target: string, line?: number): 
  *  - otherwise `-a <app> <opened>`, `<opened>` from openInMacOpened.
  * No shell is involved; `target` is the server's validated absolute path.
  */
-export function openInMacArgv(app: OpenInApp, appName: string, target: string, line?: number): string[] {
+export function openInMacArgv(
+  app: OpenInApp,
+  appName: string,
+  target: string,
+  line?: number,
+): string[] {
   const launcherLine = line ?? app.line?.macDefaultLine;
   if (launcherLine && app.kind === 'editor' && app.line?.macArgs === 'line-flag') {
     return ['-na', appName, '--args', '--line', String(launcherLine), target];
@@ -347,8 +386,12 @@ export function openInMacArgv(app: OpenInApp, appName: string, target: string, l
 
 /** The names a catalog app is looked for under on `platform`, in order. */
 export function openInCandidateNames(app: OpenInApp, platform: OpenInPlatform): string[] {
-  if (platform === 'mac') return app.mac ? [app.mac.appName, ...(app.mac.also ?? [])] : [];
-  if (platform === 'win') return app.win ? [app.win.bin, ...(app.win.also ?? [])] : [];
+  if (platform === 'mac') {
+    return app.mac ? [app.mac.appName, ...(app.mac.also ?? [])] : [];
+  }
+  if (platform === 'win') {
+    return app.win ? [app.win.bin, ...(app.win.also ?? [])] : [];
+  }
   return app.linux ? [app.linux.bin, ...(app.linux.also ?? [])] : [];
 }
 
@@ -359,7 +402,7 @@ export function openInCandidateNames(app: OpenInApp, platform: OpenInPlatform): 
  * and `%PROGRAMFILES%`, where the standalone installer puts `JetBrains\<IDE>`).
  * Each entry is an environment variable and the path below it.
  */
-export const OPEN_IN_WIN_INSTALL_ROOTS: ReadonlyArray<{ env: string; sub: string }> = [
+export const OPEN_IN_WIN_INSTALL_ROOTS: readonly { env: string; sub: string }[] = [
   { env: 'LOCALAPPDATA', sub: 'Programs' },
   { env: 'ProgramFiles', sub: 'JetBrains' },
 ];

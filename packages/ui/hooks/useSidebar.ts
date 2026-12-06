@@ -6,9 +6,9 @@
  * and the review editor (right sidebar).
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback } from 'react';
 
-export type SidebarTab = "toc" | "versions" | "files" | "archive" | "messages";
+export type SidebarTab = 'toc' | 'versions' | 'files' | 'archive' | 'messages';
 
 export interface UseSidebarReturn<T extends string = SidebarTab> {
   isOpen: boolean;
@@ -24,13 +24,18 @@ export interface UseSidebarReturn<T extends string = SidebarTab> {
   toggleTab: (tab: T) => void;
 }
 
-export function useSidebar<T extends string = SidebarTab>(initialOpen: boolean, defaultTab?: T): UseSidebarReturn<T> {
+export function useSidebar<T extends string = SidebarTab>(
+  initialOpen: boolean,
+  defaultTab?: T,
+): UseSidebarReturn<T> {
   const [isOpen, setIsOpen] = useState(initialOpen);
-  const [activeTab, setActiveTab] = useState<T>((defaultTab ?? "toc") as T);
+  const [activeTab, setActiveTab] = useState<T>((defaultTab ?? 'toc') as T);
 
   const open = useCallback((tab?: T) => {
     setIsOpen(true);
-    if (tab) setActiveTab(tab);
+    if (tab) {
+      setActiveTab(tab);
+    }
   }, []);
 
   const close = useCallback(() => {
@@ -48,7 +53,7 @@ export function useSidebar<T extends string = SidebarTab>(initialOpen: boolean, 
         setActiveTab(tab);
       }
     },
-    [isOpen, activeTab]
+    [isOpen, activeTab],
   );
 
   return { isOpen, activeTab, open, close, toggleTab };

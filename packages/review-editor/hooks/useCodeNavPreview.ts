@@ -25,7 +25,9 @@ function formatMegabytes(bytes: number): string {
 export function codeNavPreviewErrorMessage(body: CodeNavFileError | null): string {
   switch (body?.reason) {
     case 'too-large': {
-      if (body.size == null || body.maxBytes == null) return 'This file is too large to preview.';
+      if (body.size == null || body.maxBytes == null) {
+        return 'This file is too large to preview.';
+      }
       const size = formatMegabytes(body.size);
       const limit = formatMegabytes(body.maxBytes);
       // A file just over the limit rounds to the limit itself ("5 MB; the
@@ -50,70 +52,74 @@ export function useCodeNavPreview() {
   const cacheRef = useRef(new Map<string, string>());
   const abortRef = useRef<AbortController | null>(null);
 
-  const selectLocation = useCallback(
-    async (filePath: string, line: number) => {
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
+  const selectLocation = useCallback(async (filePath: string, line: number) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
-      const cache = cacheRef.current;
-      const cached = cache.get(filePath);
+    const cache = cacheRef.current;
+    const cached = cache.get(filePath);
 
-      setError(null);
-      if (cached) {
-        setIsLoading(false);
-        const allLines = cached.split('\n');
-        setPreviewData({
-          lines: allLines,
-          startLine: 1,
-          targetLine: line,
-          filePath,
-        });
+    setError(null);
+    if (cached) {
+      setIsLoading(false);
+      const allLines = cached.split('\n');
+      setPreviewData({
+        lines: allLines,
+        startLine: 1,
+        targetLine: line,
+        filePath,
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await fetch(`/api/code-nav/file?path=${encodeURIComponent(filePath)}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as CodeNavFileError | null;
+        if (controller.signal.aborted) {
+          return;
+        }
+        setPreviewData(null);
+        setError(codeNavPreviewErrorMessage(body));
+        return;
+      }
+      const data: { content: string } = await res.json();
+
+      if (cache.size >= MAX_CACHE_ENTRIES) {
+        const firstKey = cache.keys().next().value;
+        if (firstKey) {
+          cache.delete(firstKey);
+        }
+      }
+      cache.set(filePath, data.content);
+
+      if (controller.signal.aborted) {
         return;
       }
 
-      setIsLoading(true);
-      try {
-        const res = await fetch(
-          `/api/code-nav/file?path=${encodeURIComponent(filePath)}`,
-          { signal: controller.signal },
-        );
-        if (!res.ok) {
-          const body = (await res.json().catch(() => null)) as CodeNavFileError | null;
-          if (controller.signal.aborted) return;
-          setPreviewData(null);
-          setError(codeNavPreviewErrorMessage(body));
-          return;
-        }
-        const data: { content: string } = await res.json();
-
-        if (cache.size >= MAX_CACHE_ENTRIES) {
-          const firstKey = cache.keys().next().value;
-          if (firstKey) cache.delete(firstKey);
-        }
-        cache.set(filePath, data.content);
-
-        if (controller.signal.aborted) return;
-
-        const allLines = data.content.split('\n');
-        setPreviewData({
-          lines: allLines,
-          startLine: 1,
-          targetLine: line,
-          filePath,
-        });
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        setPreviewData(null);
-        setError(codeNavPreviewErrorMessage(null));
-      } finally {
-        if (abortRef.current === controller) {
-          setIsLoading(false);
-        }
+      const allLines = data.content.split('\n');
+      setPreviewData({
+        lines: allLines,
+        startLine: 1,
+        targetLine: line,
+        filePath,
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
       }
-    },
-    [],
-  );
+      setPreviewData(null);
+      setError(codeNavPreviewErrorMessage(null));
+    } finally {
+      if (abortRef.current === controller) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
 
   const clear = useCallback(() => {
     abortRef.current?.abort();

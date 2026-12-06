@@ -62,8 +62,16 @@ function answer(number: number, body = 'A picker for widgets.'): ForgeRefCardRes
   };
 }
 
-const NOT_FOUND: ForgeRefCardResult = { ok: false, error: 'not_found', fetchedAt: 0 } as ForgeRefCardResult;
-const SIGNED_OUT_ANSWER: ForgeRefCardResult = { ok: false, error: 'signed_out', fetchedAt: 0 } as ForgeRefCardResult;
+const NOT_FOUND: ForgeRefCardResult = {
+  ok: false,
+  error: 'not_found',
+  fetchedAt: 0,
+} as ForgeRefCardResult;
+const SIGNED_OUT_ANSWER: ForgeRefCardResult = {
+  ok: false,
+  error: 'signed_out',
+  fetchedAt: 0,
+} as ForgeRefCardResult;
 
 /** The transport's answers by href; `held` hrefs wait until released. */
 let answers: Map<string, ForgeRefCardResult | null>;
@@ -76,23 +84,43 @@ function Region({ onlyWithData }: { onlyWithData?: boolean }) {
   const card = useRefHoverCards(root, { delayMs: 20, onlyWithData });
   return (
     <div>
-      <div ref={root} data-region="">
+      <div ref={root} data-region=''>
         <p>
-          See <a href={PR} target="_blank" rel="noopener noreferrer" {...prose}>#12</a>, <a href={OTHER} target="_blank" rel="noopener noreferrer" {...prose}>#14</a>,{' '}
-          <a href={UNKNOWN} target="_blank" rel="noopener noreferrer" {...prose}>#99</a>, <a href={SIGNED_OUT} {...prose}>g/p#3</a>,{' '}
-          <a href={SIGNED_OUT_TOO} {...prose}>g/p!4</a> and <a href="https://example.com/x">a plain link</a>.
+          See{' '}
+          <a href={PR} target='_blank' rel='noopener noreferrer' {...prose}>
+            #12
+          </a>
+          ,{' '}
+          <a href={OTHER} target='_blank' rel='noopener noreferrer' {...prose}>
+            #14
+          </a>
+          ,{' '}
+          <a href={UNKNOWN} target='_blank' rel='noopener noreferrer' {...prose}>
+            #99
+          </a>
+          ,{' '}
+          <a href={SIGNED_OUT} {...prose}>
+            g/p#3
+          </a>
+          ,{' '}
+          <a href={SIGNED_OUT_TOO} {...prose}>
+            g/p!4
+          </a>{' '}
+          and <a href='https://example.com/x'>a plain link</a>.
         </p>
         {PERMALINKS.map((href) => (
-          <a key={href} href={href} target="_blank" rel="noopener noreferrer" {...prose}>
+          <a key={href} href={href} target='_blank' rel='noopener noreferrer' {...prose}>
             {href}
           </a>
         ))}
         {/* An explicit "go to the forge" link, as code review's "Open PR ↗": no mark. */}
-        <a href={PR} target="_blank" rel="noopener noreferrer" data-explicit="">
+        <a href={PR} target='_blank' rel='noopener noreferrer' data-explicit=''>
           Open PR ↗
         </a>
       </div>
-      <button type="button" data-outside="">outside</button>
+      <button type='button' data-outside=''>
+        outside
+      </button>
       {card}
     </div>
   );
@@ -106,11 +134,15 @@ function TwoRegions() {
   const b = useRefHoverCards(second, { delayMs: 20 });
   return (
     <div>
-      <div ref={first} data-region="">
-        <a href={PR} {...prose}>#12</a>
+      <div ref={first} data-region=''>
+        <a href={PR} {...prose}>
+          #12
+        </a>
       </div>
-      <div ref={second} data-second="">
-        <a href={OTHER} {...prose}>#14</a>
+      <div ref={second} data-second=''>
+        <a href={OTHER} {...prose}>
+          #14
+        </a>
       </div>
       {a}
       {b}
@@ -124,15 +156,21 @@ let container: HTMLDivElement | null = null;
 let followed: string[];
 const onWindowClick = (e: Event) => {
   const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-  if (a && !e.defaultPrevented) followed.push(a.href);
+  if (a && !e.defaultPrevented) {
+    followed.push(a.href);
+  }
   e.preventDefault();
 };
 
-const settle = (ms = 0) => act(async () => {
-  await new Promise((r) => setTimeout(r, ms));
-});
+const settle = (ms = 0) =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
 
-async function mount(onlyWithData = false, tree: React.ReactNode = <Region onlyWithData={onlyWithData} />) {
+async function mount(
+  onlyWithData = false,
+  tree: React.ReactNode = <Region onlyWithData={onlyWithData} />,
+) {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -140,7 +178,10 @@ async function mount(onlyWithData = false, tree: React.ReactNode = <Region onlyW
   return container;
 }
 
-const link = (href: string) => container!.querySelector<HTMLAnchorElement>(`[data-region] a[href="${href}"][${REF_CARD_PROSE_ATTR}]`)!;
+const link = (href: string) =>
+  container!.querySelector<HTMLAnchorElement>(
+    `[data-region] a[href="${href}"][${REF_CARD_PROSE_ATTR}]`,
+  )!;
 const hover = (el: Element) =>
   act(async () => {
     el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
@@ -152,7 +193,9 @@ async function click(el: Element, init: MouseEventInit = {}): Promise<{ followed
   const before = followed.length;
   let now = false;
   await act(async () => {
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1, ...init }));
+    el.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1, ...init }),
+    );
     now = followed.length > before;
   });
   return { followed: now };
@@ -167,7 +210,9 @@ async function key(el: Element, k: string) {
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   answers = new Map([
     [PR, answer(12, `Stacked on ${OTHER} and [the other one](${OTHER}).`)],
     [OTHER, answer(14)],
@@ -181,7 +226,9 @@ beforeEach(() => {
   followed = [];
   setRefCardTransport(async (href) => {
     asked.push(href);
-    if (holdAll) return new Promise((resolve) => held.set(href, resolve));
+    if (holdAll) {
+      return new Promise((resolve) => held.set(href, resolve));
+    }
     return answers.get(href) ?? null;
   });
   setRefCardAction(null);
@@ -190,7 +237,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   window.removeEventListener('click', onWindowClick);
   act(() => root?.unmount());
   root = null;
@@ -259,7 +308,9 @@ describe.if(hasDom)('a click on a ref link opens its card', () => {
     await settle();
     expect(card()).not.toBeNull();
     await act(async () => {
-      container!.querySelector('[data-outside]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+      container!
+        .querySelector('[data-outside]')!
+        .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
     });
     expect(card()).toBeNull();
   });
@@ -323,11 +374,16 @@ describe.if(hasDom)('a click on a ref link opens its card', () => {
     await mount();
     await click(link(PR));
     await settle();
-    const inBody = () => [...card()!.querySelectorAll<HTMLElement>('[data-ref-card-href]')].find((el) => el.textContent === OTHER)!;
+    const inBody = () =>
+      [...card()!.querySelectorAll<HTMLElement>('[data-ref-card-href]')].find(
+        (el) => el.textContent === OTHER,
+      )!;
     await click(inBody(), { metaKey: true });
     expect(card()?.querySelector('[data-ref-card-confirm]')?.textContent).toContain(OTHER);
     // A labelled link is not a ref written in the text: it asks first, as every other link does.
-    const labelled = [...card()!.querySelectorAll<HTMLElement>('[data-ref-card-href]')].find((el) => el.textContent === 'the other one')!;
+    const labelled = [...card()!.querySelectorAll<HTMLElement>('[data-ref-card-href]')].find(
+      (el) => el.textContent === 'the other one',
+    )!;
     await click(labelled);
     expect(card()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 12');
     expect(card()?.querySelector('[data-ref-card-confirm]')?.textContent).toContain(OTHER);
@@ -349,7 +405,9 @@ describe.if(hasDom)('a click on a ref link opens its card', () => {
     const seen: ForgeRef[] = [];
     setRefCardAction((ref) => {
       seen.push(ref);
-      return ref.number === 12 ? { label: 'Open in Reviews', open: () => opened.push(ref.number) } : null;
+      return ref.number === 12
+        ? { label: 'Open in Reviews', open: () => opened.push(ref.number) }
+        : null;
     });
     await click(link(PR));
     await settle();
@@ -371,86 +429,99 @@ describe.if(hasDom)('a click on a ref link opens its card', () => {
 
   test('a link that is no ref is left alone', async () => {
     await mount();
-    expect((await click(container!.querySelector('a[href="https://example.com/x"]')!)).followed).toBe(true);
+    expect(
+      (await click(container!.querySelector('a[href="https://example.com/x"]')!)).followed,
+    ).toBe(true);
     expect(asked).toEqual([]);
   });
 });
 
-describe.if(hasDom)('a click where cards show only with data (plan review, annotate, code review)', () => {
-  test('a ref known to have no card follows the link at once, as before', async () => {
-    await mount(true);
-    // A hover asked; the forge does not know it.
-    await act(async () => {
-      link(UNKNOWN).dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+describe.if(hasDom)(
+  'a click where cards show only with data (plan review, annotate, code review)',
+  () => {
+    test('a ref known to have no card follows the link at once, as before', async () => {
+      await mount(true);
+      // A hover asked; the forge does not know it.
+      await act(async () => {
+        link(UNKNOWN).dispatchEvent(
+          new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+        );
+      });
+      await settle(60);
+      expect(card()).toBeNull();
+      expect((await click(link(UNKNOWN))).followed).toBe(true);
+      expect(card()).toBeNull();
     });
-    await settle(60);
-    expect(card()).toBeNull();
-    expect((await click(link(UNKNOWN))).followed).toBe(true);
-    expect(card()).toBeNull();
-  });
 
-  test('a ref not asked yet: the loading card at once, its Open on GitHub the link; no card: the quiet failure, and the next click follows the link', async () => {
-    await mount(true);
-    holdAll = true;
-    expect((await click(link(UNKNOWN))).followed).toBe(false);
-    // Never a dead click: the card is there at once, its link a real one (no delayed programmatic click).
-    expect(card()?.querySelector('[data-ref-card-loading]')).not.toBeNull();
-    expect(card()?.querySelector<HTMLAnchorElement>('[data-ref-card-open]')?.href).toBe(UNKNOWN);
-    await act(async () => held.get(UNKNOWN)?.(NOT_FOUND));
-    await settle(10);
-    expect(followed).toEqual([]);
-    expect(card()?.querySelector('[data-ref-card-error]')).not.toBeNull();
-    expect(card()?.querySelector<HTMLAnchorElement>('[data-ref-card-open]')?.href).toBe(UNKNOWN);
-    // Now known to have none: the click is the link's, at once.
-    expect((await click(link(UNKNOWN))).followed).toBe(true);
-    expect(card()).toBeNull();
-  });
-
-  test('a press asks at once: a ref with no card answered by the click follows the link, no card drawn', async () => {
-    await mount(true);
-    await act(async () => {
-      link(UNKNOWN).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0 }));
+    test('a ref not asked yet: the loading card at once, its Open on GitHub the link; no card: the quiet failure, and the next click follows the link', async () => {
+      await mount(true);
+      holdAll = true;
+      expect((await click(link(UNKNOWN))).followed).toBe(false);
+      // Never a dead click: the card is there at once, its link a real one (no delayed programmatic click).
+      expect(card()?.querySelector('[data-ref-card-loading]')).not.toBeNull();
+      expect(card()?.querySelector<HTMLAnchorElement>('[data-ref-card-open]')?.href).toBe(UNKNOWN);
+      await act(async () => held.get(UNKNOWN)?.(NOT_FOUND));
+      await settle(10);
+      expect(followed).toEqual([]);
+      expect(card()?.querySelector('[data-ref-card-error]')).not.toBeNull();
+      expect(card()?.querySelector<HTMLAnchorElement>('[data-ref-card-open]')?.href).toBe(UNKNOWN);
+      // Now known to have none: the click is the link's, at once.
+      expect((await click(link(UNKNOWN))).followed).toBe(true);
+      expect(card()).toBeNull();
     });
-    expect(asked).toEqual([UNKNOWN]);
-    await settle();
-    expect((await click(link(UNKNOWN))).followed).toBe(true);
-    expect(card()).toBeNull();
-  });
 
-  test('a ref not asked yet with a card: it opens pinned', async () => {
-    await mount(true);
-    await click(link(PR));
-    await settle(10);
-    expect(card()?.hasAttribute('data-ref-card-pinned')).toBe(true);
-    expect(card()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 12');
-    expect(followed).toEqual([]);
-  });
-
-  test('a slow answer shows the loading card meanwhile, and a card once it comes', async () => {
-    holdAll = true;
-    await mount(true);
-    await click(link(PR));
-    expect(card()?.querySelector('[data-ref-card-loading]')).not.toBeNull();
-    await act(async () => held.get(PR)?.(answers.get(PR) ?? null));
-    await settle();
-    expect(card()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 12');
-  });
-
-  test('a known card opens at once on a click', async () => {
-    await mount(true);
-    await act(async () => {
-      link(PR).dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    test('a press asks at once: a ref with no card answered by the click follows the link, no card drawn', async () => {
+      await mount(true);
+      await act(async () => {
+        link(UNKNOWN).dispatchEvent(
+          new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0 }),
+        );
+      });
+      expect(asked).toEqual([UNKNOWN]);
+      await settle();
+      expect((await click(link(UNKNOWN))).followed).toBe(true);
+      expect(card()).toBeNull();
     });
-    await settle(60);
-    await act(async () => {
-      link(PR).dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }));
+
+    test('a ref not asked yet with a card: it opens pinned', async () => {
+      await mount(true);
+      await click(link(PR));
+      await settle(10);
+      expect(card()?.hasAttribute('data-ref-card-pinned')).toBe(true);
+      expect(card()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 12');
+      expect(followed).toEqual([]);
     });
-    await settle(400);
-    expect(card()).toBeNull();
-    await click(link(PR));
-    expect(card()?.hasAttribute('data-ref-card-pinned')).toBe(true);
-  });
-});
+
+    test('a slow answer shows the loading card meanwhile, and a card once it comes', async () => {
+      holdAll = true;
+      await mount(true);
+      await click(link(PR));
+      expect(card()?.querySelector('[data-ref-card-loading]')).not.toBeNull();
+      await act(async () => held.get(PR)?.(answers.get(PR) ?? null));
+      await settle();
+      expect(card()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 12');
+    });
+
+    test('a known card opens at once on a click', async () => {
+      await mount(true);
+      await act(async () => {
+        link(PR).dispatchEvent(
+          new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+        );
+      });
+      await settle(60);
+      await act(async () => {
+        link(PR).dispatchEvent(
+          new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }),
+        );
+      });
+      await settle(400);
+      expect(card()).toBeNull();
+      await click(link(PR));
+      expect(card()?.hasAttribute('data-ref-card-pinned')).toBe(true);
+    });
+  },
+);
 
 describe.if(hasDom)('which links a click pins', () => {
   test('an explicit "go to the forge" link (no prose mark) follows on a plain click; its hover is unchanged', async () => {
@@ -479,7 +550,13 @@ describe.if(hasDom)('which links a click pins', () => {
     expect(refUrlIsWhole(`${PR}/`)).toBe(true);
     expect(refUrlIsWhole(`${PR}?notification_referrer_id=1`)).toBe(true);
     expect(refUrlIsWhole('https://gitlab.com/g/sub/p/-/merge_requests/7')).toBe(true);
-    for (const href of [...PERMALINKS, 'https://gitlab.com/g/p/-/merge_requests/7/diffs', 'https://bitbucket.org/w/r/pull-requests/3/overview']) expect(refUrlIsWhole(href)).toBe(false);
+    for (const href of [
+      ...PERMALINKS,
+      'https://gitlab.com/g/p/-/merge_requests/7/diffs',
+      'https://bitbucket.org/w/r/pull-requests/3/overview',
+    ]) {
+      expect(refUrlIsWhole(href)).toBe(false);
+    }
   });
 
   test('a host that did not turn click to pin on: a plain click follows a ref as before (a tap still shows the sheet)', async () => {
@@ -491,7 +568,9 @@ describe.if(hasDom)('which links a click pins', () => {
     // Space is the page's (it scrolls), as before.
     expect((await key(link(PR), ' ')).defaultPrevented).toBe(false);
     await act(async () => {
-      link(PR).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+      link(PR).dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+      );
     });
     expect((await click(link(PR))).followed).toBe(false);
     await settle();
@@ -515,7 +594,9 @@ describe.if(hasDom)('a ref with no card follows its link', () => {
     await settle();
     expect(card()?.querySelector('[data-ref-card-error]')).not.toBeNull();
     await act(async () => {
-      container!.querySelector('[data-outside]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+      container!
+        .querySelector('[data-outside]')!
+        .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
     });
     asked = [];
     expect((await click(link(SIGNED_OUT_TOO))).followed).toBe(true);
@@ -536,8 +617,12 @@ describe.if(hasDom)('a pinned card stays pinned', () => {
     expect(card()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 12');
     expect(card()?.hasAttribute('data-ref-card-pinned')).toBe(true);
     await act(async () => {
-      link(OTHER).dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }));
-      link(PR).dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }));
+      link(OTHER).dispatchEvent(
+        new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }),
+      );
+      link(PR).dispatchEvent(
+        new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }),
+      );
     });
     await settle(400);
     expect(card()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 12');
@@ -564,7 +649,12 @@ describe.if(hasDom)('a pinned card stays pinned', () => {
     await key(a, ' ');
     await settle();
     expect(card()).not.toBeNull();
-    const repeat = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: ' ', repeat: true });
+    const repeat = new KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      key: ' ',
+      repeat: true,
+    });
     await act(async () => {
       a.dispatchEvent(repeat);
     });
@@ -627,7 +717,11 @@ describe.if(hasDom)("the host's link is asked when it is followed", () => {
   test('a PR the host stops listing loses its link; one gone between draw and press opens the forge instead', async () => {
     let listed = true;
     const opened: string[] = [];
-    setRefCardAction((ref) => (listed && ref.number === 12 ? { label: 'Open in Reviews', open: () => opened.push('reviews') } : null));
+    setRefCardAction((ref) =>
+      listed && ref.number === 12
+        ? { label: 'Open in Reviews', open: () => opened.push('reviews') }
+        : null,
+    );
     await mount();
     await click(link(PR));
     await settle();

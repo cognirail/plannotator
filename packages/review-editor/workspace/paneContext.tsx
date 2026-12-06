@@ -25,16 +25,22 @@ export function usePaneDiffStyle(saved: 'split' | 'unified'): 'split' | 'unified
   const layout = useSyncExternalStore(slot?.store.subscribe ?? noSubscribe, getLayout, getLayout);
   const shown = !!slot && layout.panes[slot.paneIndex]?.activeId === slot.tabId;
   useEffect(() => {
-    if (!slot || !shown) return;
+    if (!slot || !shown) {
+      return;
+    }
     reportShownDiffPane(slot.tabId, narrow);
     return () => reportShownDiffPane(slot.tabId, null);
   }, [slot, shown, narrow]);
   useEffect(() => {
     const pane = slot?.store.paneElement(slot.paneIndex);
-    if (!pane) return;
+    if (!pane) {
+      return;
+    }
     const measure = () => setNarrow(pane.clientWidth > 0 && pane.clientWidth < UNIFIED_PANE_WIDTH);
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver(measure);
     observer.observe(pane);
     return () => observer.disconnect();

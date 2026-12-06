@@ -16,7 +16,12 @@ const hasDom = typeof document !== 'undefined';
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
-const file = (path: string, additions = 1, deletions = 0, status: DiffFile['status'] = 'modified'): DiffFile => ({
+const file = (
+  path: string,
+  additions = 1,
+  deletions = 0,
+  status: DiffFile['status'] = 'modified',
+): DiffFile => ({
   path,
   patch: '@@ -1 +1 @@\n-old\n+new',
   additions,
@@ -85,16 +90,26 @@ async function rerender(element: React.ReactElement) {
   await settle();
 }
 
-const shadow = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-changes-tree]')!.shadowRoot!;
-const rowEls = (el: HTMLElement) => [...shadow(el).querySelectorAll<HTMLElement>('[data-type="item"]')];
+const shadow = (el: HTMLElement) =>
+  el.querySelector<HTMLElement>('[data-changes-tree]')!.shadowRoot!;
+const rowEls = (el: HTMLElement) => [
+  ...shadow(el).querySelectorAll<HTMLElement>('[data-type="item"]'),
+];
 const rows = (el: HTMLElement) => rowEls(el).map((row) => row.dataset.itemPath);
 const row = (el: HTMLElement, path: string) => rowEls(el).find((r) => r.dataset.itemPath === path)!;
 const trail = (el: HTMLElement, path: string) =>
-  [...row(el, path).querySelectorAll('[data-item-section="trail"] > span')].map((cell) => cell.textContent);
-const selected = (el: HTMLElement) => rowEls(el).filter((r) => r.dataset.itemSelected === 'true').map((r) => r.dataset.itemPath);
+  [...row(el, path).querySelectorAll('[data-item-section="trail"] > span')].map(
+    (cell) => cell.textContent,
+  );
+const selected = (el: HTMLElement) =>
+  rowEls(el)
+    .filter((r) => r.dataset.itemSelected === 'true')
+    .map((r) => r.dataset.itemPath);
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -133,7 +148,16 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
 
   test('rows carry no viewed or git add button; a viewed file is dimmed and its group counts it', async () => {
     const el = await mount(
-      <Tree files={working} activeFileIndex={0} sinceBaseSections={sections} stagedFiles={new Set(['src/staged.ts'])} viewedFiles={new Set(['src/edited.ts'])} groupBy="status" onSelectGroupBy={() => {}} statusGroupingAvailable />,
+      <Tree
+        files={working}
+        activeFileIndex={0}
+        sinceBaseSections={sections}
+        stagedFiles={new Set(['src/staged.ts'])}
+        viewedFiles={new Set(['src/edited.ts'])}
+        groupBy='status'
+        onSelectGroupBy={() => {}}
+        statusGroupingAvailable
+      />,
     );
     expect(rowEls(el).some((r) => r.querySelector('[data-item-part-id]'))).toBe(false);
     expect(row(el, 'Unstaged/edited.ts').dataset.itemMuted).toBe('true');
@@ -142,12 +166,24 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
   });
 
   test('a file row reads name, its comment count, its numbers and its status letter at the right edge', async () => {
-    const annotations = [{ filePath: 'src/edited.ts' }, { filePath: 'src/edited.ts' }] as React.ComponentProps<typeof FileTree>['annotations'];
-    const el = await mount(<Tree files={working} activeFileIndex={0} sinceBaseSections={sections} annotations={annotations} />);
+    const annotations = [
+      { filePath: 'src/edited.ts' },
+      { filePath: 'src/edited.ts' },
+    ] as React.ComponentProps<typeof FileTree>['annotations'];
+    const el = await mount(
+      <Tree
+        files={working}
+        activeFileIndex={0}
+        sinceBaseSections={sections}
+        annotations={annotations}
+      />,
+    );
     const sectionsOf = (path: string) =>
       [...row(el, path).querySelectorAll<HTMLElement>('[data-item-section]')]
         .map((section) => section.dataset.itemSection)
-        .filter((name) => name === 'lead' || name === 'content' || name === 'trail' || name === 'git');
+        .filter(
+          (name) => name === 'lead' || name === 'content' || name === 'trail' || name === 'git',
+        );
     expect(sectionsOf('edited.ts')).toEqual(['content', 'trail', 'git']);
     expect(row(el, 'edited.ts').querySelector('[data-item-section="git"]')?.textContent).toBe('M');
     expect(row(el, 'new.ts').querySelector('[data-item-section="git"]')?.textContent).toBe('U');
@@ -162,9 +198,18 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
     const viewedFiles = new Set<string>();
     const annotations: NonNullable<TreeProps['annotations']> = [];
     const tree = (staged: string[], extra: TreeProps = {}) => (
-      <Tree files={working} activeFileIndex={0} sinceBaseSections={sections} viewedFiles={viewedFiles} annotations={annotations} stagedFiles={new Set(staged)} {...extra} />
+      <Tree
+        files={working}
+        activeFileIndex={0}
+        sinceBaseSections={sections}
+        viewedFiles={viewedFiles}
+        annotations={annotations}
+        stagedFiles={new Set(staged)}
+        {...extra}
+      />
     );
-    const mark = (el: HTMLElement, path: string) => row(el, path).querySelector<HTMLElement>('[data-item-section="trail"] [title="Staged"]');
+    const mark = (el: HTMLElement, path: string) =>
+      row(el, path).querySelector<HTMLElement>('[data-item-section="trail"] [title="Staged"]');
     const el = await mount(tree(['src/staged.ts']));
     expect(mark(el, 'staged.ts')).not.toBeNull();
     // A mark, not a button.
@@ -181,40 +226,92 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
 
   test('grouped by git status, the Staged group says it and its rows carry no mark', async () => {
     const el = await mount(
-      <Tree files={working} activeFileIndex={0} sinceBaseSections={sections} stagedFiles={new Set(['src/staged.ts'])} groupBy="status" onSelectGroupBy={() => {}} statusGroupingAvailable />,
+      <Tree
+        files={working}
+        activeFileIndex={0}
+        sinceBaseSections={sections}
+        stagedFiles={new Set(['src/staged.ts'])}
+        groupBy='status'
+        onSelectGroupBy={() => {}}
+        statusGroupingAvailable
+      />,
     );
     expect(rows(el)).toContain('Staged/staged.ts');
     expect(row(el, 'Staged/staged.ts').querySelector('[title="Staged"]')).toBeNull();
   });
 
   test('a renamed file names its old path then its new path on hover', async () => {
-    const el = await mount(<Tree files={[{ ...file('docs/setup.md'), status: 'renamed', oldPath: 'docs/old-setup.md' }, file('src/a.ts')]} activeFileIndex={1} />);
+    const el = await mount(
+      <Tree
+        files={[
+          { ...file('docs/setup.md'), status: 'renamed', oldPath: 'docs/old-setup.md' },
+          file('src/a.ts'),
+        ]}
+        activeFileIndex={1}
+      />,
+    );
     const path = rows(el).find((p) => p?.endsWith('setup.md'))!;
     expect(row(el, path).getAttribute('title')).toBe('docs/old-setup.md → docs/setup.md');
   });
 
   test('hide viewed files drops viewed rows but keeps the open one', async () => {
     const files = [file('src/a.ts'), file('src/b.ts'), file('src/c.ts')];
-    const el = await mount(<Tree files={files} activeFileIndex={0} viewedFiles={new Set(['src/a.ts', 'src/b.ts'])} hideViewedFiles />);
-    const names = rows(el).filter((p) => !p?.endsWith('/')).map((p) => p?.split('/').pop());
+    const el = await mount(
+      <Tree
+        files={files}
+        activeFileIndex={0}
+        viewedFiles={new Set(['src/a.ts', 'src/b.ts'])}
+        hideViewedFiles
+      />,
+    );
+    const names = rows(el)
+      .filter((p) => !p?.endsWith('/'))
+      .map((p) => p?.split('/').pop());
     expect(names).toEqual(['a.ts', 'c.ts']);
   });
 
   test('double-click keeps a file open; right-click offers the copy items', async () => {
     const onDoubleClickFile = mock((_index: number) => {});
-    const el = await mount(<Tree files={[file('src/a.ts'), file('src/b.ts')]} activeFileIndex={0} onDoubleClickFile={onDoubleClickFile} repoRoot="/repo" />);
+    const el = await mount(
+      <Tree
+        files={[file('src/a.ts'), file('src/b.ts')]}
+        activeFileIndex={0}
+        onDoubleClickFile={onDoubleClickFile}
+        repoRoot='/repo'
+      />,
+    );
     const b = rows(el).find((p) => p?.endsWith('b.ts'))!;
-    await act(async () => row(el, b).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true })));
+    await act(async () =>
+      row(el, b).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true })),
+    );
     expect(onDoubleClickFile).toHaveBeenCalledWith(1);
-    await act(async () => row(el, b).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, button: 2, clientX: 10, clientY: 10 })));
+    await act(async () =>
+      row(el, b).dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          button: 2,
+          clientX: 10,
+          clientY: 10,
+        }),
+      ),
+    );
     await settle();
-    const items = [...document.querySelectorAll('.review-tree-menu [role="menuitem"]')].map((item) => item.textContent);
+    const items = [...document.querySelectorAll('.review-tree-menu [role="menuitem"]')].map(
+      (item) => item.textContent,
+    );
     expect(items).toEqual(['Copy path', 'Copy filename', 'Copy full path']);
   });
 
   test('typing in the search box filters and opens nothing; Enter opens the match; arrows from the box open as they move', async () => {
     const onSelectFile = mock((_index: number) => {});
-    const files = [file('src/alpha.ts'), file('src/beta.ts'), file('src/gamma.ts'), file('src/gamut.ts')];
+    const files = [
+      file('src/alpha.ts'),
+      file('src/beta.ts'),
+      file('src/gamma.ts'),
+      file('src/gamut.ts'),
+    ];
     const el = await mount(<Tree files={files} activeFileIndex={0} onSelectFile={onSelectFile} />);
     const host = el.querySelector('[data-changes-tree]')!;
     await typeInSearch(host, 'gam');
@@ -230,14 +327,23 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
   });
 
   test('search matches the real path: a group label adds nothing, a merged folder path finds its files', async () => {
-    const files = [file('src/code/editor.ts'), file('src/app.ts'), file('lib/deep/util.ts'), file('README.md')];
+    const files = [
+      file('src/code/editor.ts'),
+      file('src/app.ts'),
+      file('lib/deep/util.ts'),
+      file('README.md'),
+    ];
     const el = await mount(<Tree groupByKind files={files} activeFileIndex={3} />);
     const host = el.querySelector('[data-changes-tree]')!;
-    const found = () => rows(el).filter((p) => p && !p.endsWith('/')).map((p) => p!.split(/[/\u2215]/).pop());
-    const clear = () => act(async () => {
-      searchInput(host).value = '';
-      searchInput(host).dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
-    });
+    const found = () =>
+      rows(el)
+        .filter((p) => p && !p.endsWith('/'))
+        .map((p) => p!.split(/[/\u2215]/).pop());
+    const clear = () =>
+      act(async () => {
+        searchInput(host).value = '';
+        searchInput(host).dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+      });
     await typeInSearch(host, 'code');
     expect(found()).toEqual(['editor.ts']);
     await clear();
@@ -250,14 +356,19 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
     const listen = (event: KeyboardEvent) => heard.push(event.key);
     window.addEventListener('keydown', listen);
     try {
-      const el = await mount(<Tree files={[file('src/a.ts'), file('src/b.ts')]} activeFileIndex={0} />);
+      const el = await mount(
+        <Tree files={[file('src/a.ts'), file('src/b.ts')]} activeFileIndex={0} />,
+      );
       const host = el.querySelector('[data-changes-tree]')!;
       const first = rowEls(el).find((r) => r.dataset.itemType === 'file')!;
       await act(async () => first.focus());
       await act(async () => key(first, 'v'));
       await settle();
       expect(heard).toEqual(['v']);
-      expect(host.shadowRoot!.querySelector<HTMLElement>('[data-file-tree-search-container]')!.dataset.open).toBe('false');
+      expect(
+        host.shadowRoot!.querySelector<HTMLElement>('[data-file-tree-search-container]')!.dataset
+          .open,
+      ).toBe('false');
       await act(async () => searchInput(host).focus());
       await act(async () => key(searchInput(host), 'Escape'));
       expect(heard).toEqual(['v']);
@@ -268,7 +379,9 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
   });
 
   test('Escape clears the search and keeps the box; Escape on the empty box lands on the current row, not the page', async () => {
-    const el = await mount(<Tree files={[file('src/a.ts'), file('src/b.ts')]} activeFileIndex={1} />);
+    const el = await mount(
+      <Tree files={[file('src/a.ts'), file('src/b.ts')]} activeFileIndex={1} />,
+    );
     const host = el.querySelector('[data-changes-tree]')!;
     await typeInSearch(host, 'b');
     await act(async () => key(searchInput(host), 'Escape'));
@@ -282,13 +395,20 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
   });
 
   test('Escape out of a search after stepping through its matches lands on the open file, not the last match', async () => {
-    const el = await mount(<Tree files={[file('src/alpha.ts'), file('src/beta.ts'), file('src/gamma.ts')]} activeFileIndex={0} />);
+    const el = await mount(
+      <Tree
+        files={[file('src/alpha.ts'), file('src/beta.ts'), file('src/gamma.ts')]}
+        activeFileIndex={0}
+      />,
+    );
     const host = el.querySelector('[data-changes-tree]')!;
     await typeInSearch(host, 'a');
     await act(async () => key(searchInput(host), 'ArrowDown'));
     await act(async () => key(searchInput(host), 'ArrowDown'));
     await settle();
-    expect(shadow(el).querySelector('[data-type="item"][tabindex="0"]')?.getAttribute('data-item-path')).toEndWith('gamma.ts');
+    expect(
+      shadow(el).querySelector('[data-type="item"][tabindex="0"]')?.getAttribute('data-item-path'),
+    ).toEndWith('gamma.ts');
     await act(async () => key(searchInput(host), 'Escape'));
     await settle();
     await act(async () => key(searchInput(host), 'Escape'));
@@ -297,7 +417,12 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
   });
 
   test('after a search is cleared, a click on a row moves focus to it and arrows walk the tree', async () => {
-    const el = await mount(<Tree files={[file('src/alpha.ts'), file('src/beta.ts'), file('src/gamma.ts')]} activeFileIndex={0} />);
+    const el = await mount(
+      <Tree
+        files={[file('src/alpha.ts'), file('src/beta.ts'), file('src/gamma.ts')]}
+        activeFileIndex={0}
+      />,
+    );
     const host = el.querySelector('[data-changes-tree]')!;
     await typeInSearch(host, 'beta');
     await act(async () => key(searchInput(host), 'Enter'));
@@ -311,8 +436,12 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
     await act(async () => {
       const down = new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true });
       target.dispatchEvent(down);
-      if (!down.defaultPrevented) target.focus();
-      target.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
+      if (!down.defaultPrevented) {
+        target.focus();
+      }
+      target.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }),
+      );
     });
     await settle();
     expect(shadow(el).activeElement?.getAttribute('data-item-path')).toBe(target.dataset.itemPath!);
@@ -323,10 +452,20 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
 
   test('group by git status: a file staged from its header moves to Staged', async () => {
     const tree = (staged: string[]) => (
-      <Tree files={working} activeFileIndex={0} sinceBaseSections={sections} stagedFiles={new Set(staged)} groupBy="status" onSelectGroupBy={() => {}} statusGroupingAvailable />
+      <Tree
+        files={working}
+        activeFileIndex={0}
+        sinceBaseSections={sections}
+        stagedFiles={new Set(staged)}
+        groupBy='status'
+        onSelectGroupBy={() => {}}
+        statusGroupingAvailable
+      />
     );
     const el = await mount(tree(['src/staged.ts']));
-    expect(rows(el).filter((path) => path?.endsWith('/') && !path.slice(0, -1).includes('/'))).toEqual(['Committed/', 'Staged/', 'Unstaged/', 'Untracked/']);
+    expect(
+      rows(el).filter((path) => path?.endsWith('/') && !path.slice(0, -1).includes('/')),
+    ).toEqual(['Committed/', 'Staged/', 'Unstaged/', 'Untracked/']);
     await rerender(tree(['src/staged.ts', 'src/edited.ts']));
     expect(rows(el)).toContain('Staged/edited.ts');
     expect(rows(el)).not.toContain('Unstaged/');
@@ -334,10 +473,16 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
 
   test('arrow keys inside the tree open the next file', async () => {
     const onSelectFile = mock((_index: number) => {});
-    const el = await mount(<Tree files={working} activeFileIndex={0} onSelectFile={onSelectFile} />);
+    const el = await mount(
+      <Tree files={working} activeFileIndex={0} onSelectFile={onSelectFile} />,
+    );
     const first = row(el, 'committed.ts');
     await act(async () => first.focus());
-    await act(async () => first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true })));
+    await act(async () =>
+      first.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }),
+      ),
+    );
     await settle();
     expect(onSelectFile).toHaveBeenCalledTimes(1);
     expect(rows(el).slice(0, 2)).toEqual(['committed.ts', 'edited.ts']);
@@ -345,7 +490,9 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
   });
 
   test('picking another file keeps every drawn row element and draws only the rows in view', async () => {
-    const many: DiffFile[] = Array.from({ length: 400 }, (_, i) => file(`src/area-${i % 4}/file-${String(i).padStart(3, '0')}.ts`));
+    const many: DiffFile[] = Array.from({ length: 400 }, (_, i) =>
+      file(`src/area-${i % 4}/file-${String(i).padStart(3, '0')}.ts`),
+    );
     const el = await mount(<Tree files={many} activeFileIndex={0} />);
     const before = rowEls(el);
     expect(before.length).toBeLessThan(80);
@@ -371,12 +518,26 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
   });
 
   test('a huge count reads 12.3k with the exact number in its tooltip', async () => {
-    const el = await mount(<Tree groupByKind files={[file('src/huge.ts', 12345, 9876), file('src/small.ts', 7, 0), file('README.md', 1, 1)]} activeFileIndex={0} />);
+    const el = await mount(
+      <Tree
+        groupByKind
+        files={[
+          file('src/huge.ts', 12_345, 9876),
+          file('src/small.ts', 7, 0),
+          file('README.md', 1, 1),
+        ]}
+        activeFileIndex={0}
+      />,
+    );
     const path = (name: string) => rows(el).find((p) => p?.endsWith(name))!;
     expect(trail(el, path('huge.ts'))).toEqual(['+12.3k', '\u22129,876']);
     expect(trail(el, path('small.ts'))).toEqual(['+7']);
-    const added = row(el, path('huge.ts')).querySelector<HTMLElement>('[data-item-section="trail"] > span')!;
-    expect(added.getAttribute('title') ?? added.querySelector('[title]')?.getAttribute('title')).toBe('12,345 lines added');
+    const added = row(el, path('huge.ts')).querySelector<HTMLElement>(
+      '[data-item-section="trail"] > span',
+    )!;
+    expect(
+      added.getAttribute('title') ?? added.querySelector('[title]')?.getAttribute('title'),
+    ).toBe('12,345 lines added');
   });
 
   test('clicking the file that is already selected opens it, as any other row would', async () => {
@@ -384,7 +545,16 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
     const files = [file('src/a.ts'), file('src/b.ts')];
     function Live() {
       const [active, setActive] = React.useState(0);
-      return <Tree files={files} activeFileIndex={active} onSelectFile={(index: number) => { opened.push(index); setActive(index); }} />;
+      return (
+        <Tree
+          files={files}
+          activeFileIndex={active}
+          onSelectFile={(index: number) => {
+            opened.push(index);
+            setActive(index);
+          }}
+        />
+      );
     }
     const el = await mount(<Live />);
     const path = rows(el).find((p) => p?.endsWith('a.ts'))!;
@@ -397,9 +567,11 @@ describe.skipIf(!hasDom)('The Changes tree on Pierre trees', () => {
   });
 });
 
-
 describe.skipIf(!hasDom)('The Changes tree outside the review app', () => {
-  const plain = (files: DiffFile[], props: Partial<React.ComponentProps<typeof ChangesTreeView>> = {}) => (
+  const plain = (
+    files: DiffFile[],
+    props: Partial<React.ComponentProps<typeof ChangesTreeView>> = {},
+  ) => (
     <ChangesTreeView
       tree={buildFileTree(files)}
       groups={null}
@@ -416,10 +588,26 @@ describe.skipIf(!hasDom)('The Changes tree outside the review app', () => {
 
   test('files the tree cannot place get rows of their own after it, each opening its own index', async () => {
     const onSelectFile = mock((_index: number) => {});
-    const files = [file('docs/index.md'), file('src/a.ts'), file('docs'), file('src/a.ts', 0, 1, 'deleted')];
-    const el = await mount(plain(files.slice(0, 2), { onSelectFile, extraFiles: [{ file: files[2]!, index: 2 }, { file: files[3]!, index: 3 }] }));
+    const files = [
+      file('docs/index.md'),
+      file('src/a.ts'),
+      file('docs'),
+      file('src/a.ts', 0, 1, 'deleted'),
+    ];
+    const el = await mount(
+      plain(files.slice(0, 2), {
+        onSelectFile,
+        extraFiles: [
+          { file: files[2]!, index: 2 },
+          { file: files[3]!, index: 3 },
+        ],
+      }),
+    );
     const paths = rows(el);
-    expect(paths.slice(-2).map((p) => p?.replace(/\u200b/g, ''))).toEqual(['docs', 'src\u2215a.ts']);
+    expect(paths.slice(-2).map((p) => p?.replace(/\u200b/g, ''))).toEqual([
+      'docs',
+      'src\u2215a.ts',
+    ]);
     await act(async () => row(el, paths.at(-1)!).click());
     expect(onSelectFile.mock.calls.at(-1)?.[0]).toBe(3);
     await act(async () => row(el, paths.at(-2)!).click());
@@ -430,7 +618,13 @@ describe.skipIf(!hasDom)('The Changes tree outside the review app', () => {
     const picks: unknown[][] = [];
     const handle = React.createRef<ChangesTreeHandle>();
     const files = [file('a.ts'), file('b.ts'), file('c.ts')];
-    const el = await mount(plain(files, { onSelectFile: (...args: unknown[]) => void picks.push(args), handleRef: handle, activePath: 'b.ts' }));
+    const el = await mount(
+      plain(files, {
+        onSelectFile: (...args: unknown[]) => void picks.push(args),
+        handleRef: handle,
+        activePath: 'b.ts',
+      }),
+    );
     await act(async () => handle.current!.focus());
     await settle();
     expectFocusOn(row(el, 'b.ts'), 'the open row b.ts');

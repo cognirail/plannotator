@@ -33,7 +33,9 @@ class FakeResizeObserver implements ResizeObserver {
   }
 
   emit(target: Element, width: number): void {
-    if (!this.observed.has(target)) return;
+    if (!this.observed.has(target)) {
+      return;
+    }
     const entry: ResizeObserverEntry = {
       target,
       contentRect: new DOMRectReadOnly(0, 0, width, 0),
@@ -45,7 +47,9 @@ class FakeResizeObserver implements ResizeObserver {
   }
 
   static emitWidth(target: Element, width: number): void {
-    for (const observer of FakeResizeObserver.instances) observer.emit(target, width);
+    for (const observer of FakeResizeObserver.instances) {
+      observer.emit(target, width);
+    }
   }
 }
 
@@ -64,9 +68,8 @@ class FakeIntersectionObserver implements IntersectionObserver {
   ) {
     this.root = options.root ?? null;
     this.rootMargin = options.rootMargin ?? '0px';
-    this.scrollMargin = (
-      options as IntersectionObserverInit & { scrollMargin?: string }
-    ).scrollMargin ?? '0px';
+    this.scrollMargin =
+      (options as IntersectionObserverInit & { scrollMargin?: string }).scrollMargin ?? '0px';
     this.thresholds = Array.isArray(options.threshold)
       ? options.threshold
       : [options.threshold ?? 0];
@@ -135,25 +138,34 @@ function ControlledLane(props: TestLaneProps) {
 
 function laneWrapper(): HTMLElement {
   const element = host?.querySelector<HTMLElement>('[data-sticky-header-lane]');
-  if (!element) throw new Error('Expected StickyHeaderLane wrapper to render');
+  if (!element) {
+    throw new Error('Expected StickyHeaderLane wrapper to render');
+  }
   return element;
 }
 
 function laneBar(): HTMLElement {
   const element = laneWrapper().firstElementChild;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected StickyHeaderLane bar to render');
+  if (!(element instanceof HTMLElement)) {
+    throw new Error('Expected StickyHeaderLane bar to render');
+  }
   return element;
 }
 
 function buttonFor(label: string): HTMLButtonElement | null {
-  return Array.from(laneBar().querySelectorAll<HTMLButtonElement>('button')).find((button) =>
-    button.querySelector<HTMLSpanElement>('span:not([aria-hidden])')?.textContent === label,
-  ) ?? null;
+  return (
+    Array.from(laneBar().querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) =>
+        button.querySelector<HTMLSpanElement>('span:not([aria-hidden])')?.textContent === label,
+    ) ?? null
+  );
 }
 
 function labelFor(label: string): HTMLSpanElement {
   const element = buttonFor(label)?.querySelector<HTMLSpanElement>('span:not([aria-hidden])');
-  if (!element) throw new Error(`Expected ${label} label to render`);
+  if (!element) {
+    throw new Error(`Expected ${label} label to render`);
+  }
   return element;
 }
 
@@ -204,12 +216,16 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host = null;
   viewport = null;
   actions = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
   Object.defineProperty(globalThis, 'ResizeObserver', {
     configurable: true,
     writable: true,
@@ -252,7 +268,9 @@ describe.if(hasDom)('StickyHeaderLane host seams', () => {
     expect(buttonFor('Label')).toBeNull();
 
     const pinpoint = buttonFor('Pinpoint');
-    if (!pinpoint) throw new Error('Expected Pinpoint button to render');
+    if (!pinpoint) {
+      throw new Error('Expected Pinpoint button to render');
+    }
     await act(async () => pinpoint.click());
     expect(buttonFor('Pinpoint')?.getAttribute('aria-pressed')).toBe('true');
   });
@@ -260,7 +278,9 @@ describe.if(hasDom)('StickyHeaderLane host seams', () => {
   test('always adds chrome only for the sticky intersection state', async () => {
     await mount({ visibility: 'always' });
     const observer = FakeIntersectionObserver.instances[0];
-    if (!observer) throw new Error('Expected sticky observer to be active');
+    if (!observer) {
+      throw new Error('Expected sticky observer to be active');
+    }
 
     await act(async () => observer.emit(false));
     expect(laneBar().classList.contains('opacity-100')).toBe(true);
@@ -277,7 +297,9 @@ describe.if(hasDom)('StickyHeaderLane host seams', () => {
 
   test('sticky false creates no intersection observer and scrolls in normal flow', async () => {
     await mount({ visibility: 'always', sticky: false });
-    if (!actions) throw new Error('Expected Viewer action measurement target');
+    if (!actions) {
+      throw new Error('Expected Viewer action measurement target');
+    }
 
     await act(async () => {
       FakeResizeObserver.emitWidth(laneWrapper(), 560);
@@ -297,7 +319,9 @@ describe.if(hasDom)('StickyHeaderLane host seams', () => {
 
   test('keeps measured wide, tight, and narrow layouts', async () => {
     await mount({ visibility: 'always' });
-    if (!actions) throw new Error('Expected Viewer action measurement target');
+    if (!actions) {
+      throw new Error('Expected Viewer action measurement target');
+    }
 
     await act(async () => {
       FakeResizeObserver.emitWidth(laneWrapper(), 900);

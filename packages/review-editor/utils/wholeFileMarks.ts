@@ -36,7 +36,9 @@ export function wholeFileMarks(patch: string): WholeFileMarks {
       inHunk = true;
       continue;
     }
-    if (!inHunk) continue;
+    if (!inHunk) {
+      continue;
+    }
     if (line.startsWith('+')) {
       addedRun.push(newLine);
       newLine += 1;
@@ -63,10 +65,14 @@ function selectorList(lines: readonly number[]): string {
 export function wholeFileMarksCss(marks: WholeFileMarks): string {
   const rules: string[] = [];
   if (marks.added.length > 0) {
-    rules.push(`${selectorList(marks.added)} { box-shadow: inset -3px 0 0 var(--diffs-addition-base, #3fb950); }`);
+    rules.push(
+      `${selectorList(marks.added)} { box-shadow: inset -3px 0 0 var(--diffs-addition-base, #3fb950); }`,
+    );
   }
   if (marks.modified.length > 0) {
-    rules.push(`${selectorList(marks.modified)} { box-shadow: inset -3px 0 0 var(--diffs-modified-base, #388bfd); }`);
+    rules.push(
+      `${selectorList(marks.modified)} { box-shadow: inset -3px 0 0 var(--diffs-modified-base, #388bfd); }`,
+    );
   }
   if (marks.removedBefore.length > 0) {
     rules.push(
@@ -87,7 +93,9 @@ export function removedOldLines(patch: string): number[] {
       inHunk = true;
       continue;
     }
-    if (!inHunk || line.startsWith('\\')) continue;
+    if (!inHunk || line.startsWith('\\')) {
+      continue;
+    }
     if (line.startsWith('diff --git')) {
       inHunk = false;
       continue;
@@ -103,6 +111,8 @@ export function removedOldLines(patch: string): number[] {
 }
 
 export function removedLinesCss(lines: readonly number[]): string {
-  if (lines.length === 0) return '';
+  if (lines.length === 0) {
+    return '';
+  }
   return `${selectorList(lines)} { box-shadow: inset -3px 0 0 var(--diffs-deletion-base, #f85149); }`;
 }

@@ -5,7 +5,7 @@
  */
 
 export interface HomeViewState {
-  mode: "home";
+  mode: 'home';
   repo: { name: string; branch: string; host: string } | null;
   defaults: { agent: string; model: string; effort: string };
   ghNote: string | null;
@@ -13,8 +13,8 @@ export interface HomeViewState {
     pr: { open: number; waiting: number; current: { number: number; title: string } | null } | null;
     local: { files: number; additions: number; deletions: number; baseLabel: string } | null;
   };
-  recent: Array<{
-    kind: "guide" | "draft";
+  recent: {
+    kind: 'guide' | 'draft';
     id: string;
     title: string;
     sub: string;
@@ -22,27 +22,27 @@ export interface HomeViewState {
     note: string | null;
     warn: boolean;
     when: string;
-  }>;
-  waiting: Array<{ url: string; number: number; title: string; sub: string; inThisRepo: boolean }>;
+  }[];
+  waiting: { url: string; number: number; title: string; sub: string; inThisRepo: boolean }[];
   notes: string[];
 }
 
 export interface ActivityRow {
   id: number;
   at: string;
-  kind: "message" | "tool" | "builder" | "plan" | "permission" | "info" | "error";
+  kind: 'message' | 'tool' | 'builder' | 'plan' | 'permission' | 'info' | 'error';
   title: string;
   detail?: string;
   status?: string;
   isError?: boolean;
   /** For tool calls: a file the call touched, as a link the extension opens. */
-  locations?: Array<{ path: string; line?: number }>;
+  locations?: { path: string; line?: number }[];
 }
 
 export interface GeneratingViewState {
-  mode: "generating";
+  mode: 'generating';
   id: string;
-  status: "starting" | "running" | "finishing" | "finished" | "stopped" | "failed";
+  status: 'starting' | 'running' | 'finishing' | 'finished' | 'stopped' | 'failed';
   statusMessage: string | null;
   kicker: string;
   title: string;
@@ -53,7 +53,13 @@ export interface GeneratingViewState {
   endedAt: number | null;
   cost: string | null;
   activity: ActivityRow[];
-  chapters: Array<{ n: number; id: string; title: string; added: boolean; files: Array<{ path: string; name: string; movedFrom: number | null }> }>;
+  chapters: {
+    n: number;
+    id: string;
+    title: string;
+    added: boolean;
+    files: { path: string; name: string; movedFrom: number | null }[];
+  }[];
   unplaced: string[];
   left: string[];
   summary: string;
@@ -63,13 +69,24 @@ export interface GeneratingViewState {
   /** Guide history is off: nothing of this run is saved. */
   memoryOnly: boolean;
   /** Permission requests waiting on the user, with every option the agent offers. */
-  pendingPermissions: Array<{ id: number; title: string; kind: string | null; target: string | null; options: Array<{ optionId: string; name: string; kind: string }> }>;
+  pendingPermissions: {
+    id: number;
+    title: string;
+    kind: string | null;
+    target: string | null;
+    options: { optionId: string; name: string; kind: string }[];
+  }[];
   /** How the agent's requests are answered: by the user, or automatically (and in which mode of the agent's own). */
   approvals: { auto: boolean; mode: string | null };
   /** Offer automatic approval inline (the first request reached the user while it was off). */
   offerAutoApprove: boolean;
   /** What in the agent's setup holds the run back, with one click that helps where there is one. */
-  bottlenecks: Array<{ key: string; title: string; detail: string | null; action: "approveRun" | "resumeWithApproval" | null }>;
+  bottlenecks: {
+    key: string;
+    title: string;
+    detail: string | null;
+    action: 'approveRun' | 'resumeWithApproval' | null;
+  }[];
 }
 
 export interface AnswerListItem {
@@ -79,12 +96,12 @@ export interface AnswerListItem {
   sub: string;
   when: string;
   isNew: boolean;
-  status: "answering" | "answered" | "text" | "stopped" | "failed";
+  status: 'answering' | 'answered' | 'text' | 'stopped' | 'failed';
 }
 
 /** An answer tab: the question, what it is about, the agent's work while it answers, then its page. */
 export interface AnswerViewState {
-  mode: "answer";
+  mode: 'answer';
   id: string;
   question: string;
   /** "Answer · Chapter 2 · deliver.ts 25–31". */
@@ -96,7 +113,7 @@ export interface AnswerViewState {
   jump: { label: string; link: string } | null;
   /** The selected code, shown while the agent works. */
   quote: { header: string; start: number; lines: string[] } | null;
-  status: "answering" | "answered" | "text" | "stopped" | "failed";
+  status: 'answering' | 'answered' | 'text' | 'stopped' | 'failed';
   statusMessage: string | null;
   startedAt: number;
   endedAt: number | null;
@@ -112,7 +129,7 @@ export interface AnswerViewState {
   stale: string | null;
   followUpOf: { id: string; question: string } | null;
   canFollowUp: boolean;
-  pendingPermissions: GeneratingViewState["pendingPermissions"];
+  pendingPermissions: GeneratingViewState['pendingPermissions'];
   offerAutoApprove: boolean;
   approvals: { auto: boolean; mode: string | null };
   signIn: string[] | null;
@@ -136,45 +153,52 @@ export interface LinkInfo {
 }
 
 export type ToExtension =
-  | { type: "ready" }
-  | { type: "command"; command: string; args?: unknown[] }
-  | { type: "link"; link: string; action: "open" | "definition" | "references" }
-  | { type: "linkInfo"; reqId: number; link: string }
-  | { type: "mermaidResult"; reqId: number; ok: boolean; message?: string; line?: number; unavailable?: boolean };
+  | { type: 'ready' }
+  | { type: 'command'; command: string; args?: unknown[] }
+  | { type: 'link'; link: string; action: 'open' | 'definition' | 'references' }
+  | { type: 'linkInfo'; reqId: number; link: string }
+  | {
+      type: 'mermaidResult';
+      reqId: number;
+      ok: boolean;
+      message?: string;
+      line?: number;
+      unavailable?: boolean;
+    };
 
 export type ToWebview =
-  | { type: "state"; state: ViewState }
-  | { type: "linkInfo"; reqId: number; info: LinkInfo }
-  | { type: "checkMermaid"; reqId: number; source: string };
+  | { type: 'state'; state: ViewState }
+  | { type: 'linkInfo'; reqId: number; info: LinkInfo }
+  | { type: 'checkMermaid'; reqId: number; source: string };
 
 /** Commands a webview may send. Anything else is ignored. */
 export const WEBVIEW_COMMANDS = [
-  "newReview",
-  "guideLocal",
-  "guidePullRequest",
-  "guideCurrentPR",
-  "openGuide",
-  "resumeDraft",
-  "saveDraftAsIs",
-  "deleteDraft",
-  "cancel",
-  "runInBackground",
-  "openLocation",
-  "openChapter",
-  "changeDefaults",
-  "openExternal",
-  "refresh",
-  "exportGuide",
-  "signIn",
-  "answerPermission",
-  "approveRun",
-  "approveAlways",
-  "resumeWithApproval",
-  "openAnswer",
-  "followUp",
-  "stopAnswer",
-  "answerMenu",
-  "openAnswerExternal",
+  'newReview',
+  'guideLocal',
+  'guidePullRequest',
+  'guideCurrentPR',
+  'openGuide',
+  'resumeDraft',
+  'saveDraftAsIs',
+  'deleteDraft',
+  'cancel',
+  'runInBackground',
+  'openLocation',
+  'openChapter',
+  'changeDefaults',
+  'openExternal',
+  'refresh',
+  'exportGuide',
+  'signIn',
+  'answerPermission',
+  'approveRun',
+  'approveAlways',
+  'resumeWithApproval',
+  'openAnswer',
+  'followUp',
+  'stopAnswer',
+  'answerMenu',
+  'openAnswerExternal',
 ] as const;
 
 export type WebviewCommand = (typeof WEBVIEW_COMMANDS)[number];

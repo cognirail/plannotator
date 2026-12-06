@@ -48,7 +48,9 @@ export const MERMAID_MATH_SLOT_EMPTY_MESSAGE =
 const slotRenderer: MathRenderer = {
   renderToString(tex, options) {
     const renderer = getMathRenderer();
-    if (!renderer) throw new Error(MERMAID_MATH_SLOT_EMPTY_MESSAGE);
+    if (!renderer) {
+      throw new Error(MERMAID_MATH_SLOT_EMPTY_MESSAGE);
+    }
     return renderer.renderToString(tex, options);
   },
 };

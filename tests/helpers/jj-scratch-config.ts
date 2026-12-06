@@ -24,10 +24,10 @@
  * tests/jj-scratch-config.test.ts proves the folder jj resolves is this one,
  * and fails on a test file that spawns jj without calling this.
  */
-import { afterAll, beforeAll, beforeEach } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { afterAll, beforeAll, beforeEach } from 'bun:test';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export interface ScratchJjConfig {
   /** The folder jj uses as its config dir (`<dir>/jj/repos/…`). Set once beforeAll has run. */
@@ -42,13 +42,16 @@ export function useScratchJjConfig(): ScratchJjConfig {
   let saved: string | undefined;
 
   const scratch = (): string => {
-    if (!dir) throw new Error("useScratchJjConfig: the scratch jj config folder exists only while the file's tests run");
+    if (!dir)
+      throw new Error(
+        "useScratchJjConfig: the scratch jj config folder exists only while the file's tests run",
+      );
     return dir;
   };
 
   beforeAll(() => {
     saved = process.env.XDG_CONFIG_HOME;
-    dir = realpathSync(mkdtempSync(join(tmpdir(), "plannotator-jj-config-")));
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'plannotator-jj-config-')));
     process.env.XDG_CONFIG_HOME = dir;
   });
   beforeEach(() => {
@@ -66,7 +69,10 @@ export function useScratchJjConfig(): ScratchJjConfig {
       return scratch();
     },
     env(extra) {
-      const env: Record<string, string | undefined> = { ...process.env, XDG_CONFIG_HOME: scratch() };
+      const env: Record<string, string | undefined> = {
+        ...process.env,
+        XDG_CONFIG_HOME: scratch(),
+      };
       for (const [key, value] of Object.entries(extra ?? {})) {
         if (value === undefined) delete env[key];
         else env[key] = value;

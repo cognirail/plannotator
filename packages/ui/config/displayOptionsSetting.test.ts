@@ -21,8 +21,12 @@ function installBackend(seed: Record<string, string> = {}): Map<string, string> 
   const values = new Map(Object.entries(seed));
   setStorageBackend({
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
   });
   return values;
 }
@@ -38,7 +42,12 @@ const LEAVES = [
   { name: 'planWidth', field: 'planWidth', value: 'wide', bad: ['huge', 1280] },
   { name: 'taterMode', field: 'taterMode', value: true, bad: ['true', 1] },
   { name: 'inputMethod', field: 'inputMethod', value: 'pinpoint', bad: ['click', true] },
-  { name: 'htmlAnnotateOnStartup', field: 'htmlAnnotateOnStartup', value: false, bad: ['false', 0] },
+  {
+    name: 'htmlAnnotateOnStartup',
+    field: 'htmlAnnotateOnStartup',
+    value: false,
+    bad: ['false', 0],
+  },
 ] as const;
 
 type LeafName = (typeof LEAVES)[number]['name'];
@@ -74,7 +83,9 @@ describe('displayOptions codecs', () => {
   test('the selection mode keeps reading the retired `word` as Select', () => {
     installBackend({ 'plannotator-input-method': 'word' });
     expect(SETTINGS.inputMethod.fromCookie()).toBe('drag');
-    expect(SETTINGS.inputMethod.fromServer({ displayOptions: { inputMethod: 'word' } })).toBe('drag');
+    expect(SETTINGS.inputMethod.fromServer({ displayOptions: { inputMethod: 'word' } })).toBe(
+      'drag',
+    );
   });
 });
 
@@ -98,7 +109,9 @@ describe('displayOptions in the store', () => {
   test('a browser with no cookies gets the config.json values', () => {
     installBackend();
     const store = new ConfigStoreForTest();
-    store.init({ displayOptions: { fontFamily: 'Georgia', taterMode: true, stickyActions: false } });
+    store.init({
+      displayOptions: { fontFamily: 'Georgia', taterMode: true, stickyActions: false },
+    });
     expect(store.get('documentFontFamily')).toBe('Georgia');
     expect(store.get('taterMode')).toBe(true);
     expect(store.get('stickyActionsEnabled')).toBe(false);
@@ -108,7 +121,9 @@ describe('displayOptions in the store', () => {
     installBackend();
     const store = new ConfigStoreForTest();
     const synced: Record<string, unknown>[] = [];
-    store.setServerSync((payload) => { synced.push(payload); });
+    store.setServerSync((payload) => {
+      synced.push(payload);
+    });
     store.set('documentTextSize', 17);
     store.set('inputMethod', 'pinpoint');
     await new Promise<void>((resolve) => setTimeout(resolve, 350));
@@ -119,7 +134,9 @@ describe('displayOptions in the store', () => {
     installBackend();
     configStore.loadFromBackend();
     const synced: Record<string, unknown>[] = [];
-    configStore.setServerSync((payload) => { synced.push(payload); });
+    configStore.setServerSync((payload) => {
+      synced.push(payload);
+    });
     const prefs = getUIPreferences();
     expect(prefs).toEqual({ tocEnabled: true, stickyActionsEnabled: true, planWidth: 'compact' });
     saveUIPreferences({ ...prefs, planWidth: 'wide' });

@@ -98,7 +98,12 @@ export function neutralizeSkillMarkerLines(body: string): string {
  *  and labeled so it can never read as the reviewer's own words. Body lines
  *  that imitate the markers are neutralized (see neutralizeSkillMarkerLines)
  *  so the body cannot close the block early or forge a sibling block. */
-function injectedSkillSection(name: string, body: SkillExportContent, audience: SkillBlockAudience, builtin = false): string {
+function injectedSkillSection(
+  name: string,
+  body: SkillExportContent,
+  audience: SkillBlockAudience,
+  builtin = false,
+): string {
   let out = `--- BEGIN SKILL INSTRUCTIONS: ${name} ---\n`;
   if (builtin) {
     // One of Plannotator's own skills (root `plannotator`): no folder to name, nothing truncated.
@@ -140,11 +145,13 @@ export function renderSkillReferencesBlock(
   refs: readonly SkillCatalogEntry[],
   options: SkillReferencesBlockOptions = {},
 ): string {
-  if (refs.length === 0) return '';
+  if (refs.length === 0) {
+    return '';
+  }
   const { injectedNames } = options;
   const audience = options.audience ?? REVIEWER_SKILL_AUDIENCE;
   const external = options.external === true;
-  const toInject: Array<{ name: string; body: SkillExportContent; builtin?: boolean }> = [];
+  const toInject: { name: string; body: SkillExportContent; builtin?: boolean }[] = [];
   let out = `${skillsReferencedHeading(audience)}\n`;
   for (const ref of refs) {
     if (ref.root === 'plannotator') {

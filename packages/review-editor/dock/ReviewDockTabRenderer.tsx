@@ -10,8 +10,13 @@ export const ReviewDockTabRenderer: React.FC<IDockviewPanelHeaderProps> = (props
   // The preview tab (a file opened with a single click) is italic until kept.
   const [preview, setPreview] = useState(() => isReviewFilePreviewParams(props.params));
   useEffect(() => {
-    setPreview(isReviewFilePreviewParams(props.params) || isReviewFilePreviewParams(props.api.getParameters()));
-    const disposable = props.api.onDidParametersChange((next) => setPreview(isReviewFilePreviewParams(next)));
+    setPreview(
+      isReviewFilePreviewParams(props.params) ||
+        isReviewFilePreviewParams(props.api.getParameters()),
+    );
+    const disposable = props.api.onDidParametersChange((next) =>
+      setPreview(isReviewFilePreviewParams(next)),
+    );
     return () => disposable.dispose();
   }, [props.api, props.params]);
 
@@ -29,24 +34,18 @@ export const ReviewDockTabRenderer: React.FC<IDockviewPanelHeaderProps> = (props
 
   return (
     <div
-      className="dv-review-tab"
+      className='dv-review-tab'
       title={preview ? `${title} (preview: double-click to keep it open)` : title}
       data-preview-tab={preview || undefined}
-      onDoubleClick={preview && state?.onKeepFileTab ? () => state.onKeepFileTab!(props.api.id) : undefined}
-    >
-      <span
-        className="dv-review-tab-label"
-        style={preview ? { fontStyle: 'italic' } : undefined}
-      >
+      onDoubleClick={
+        preview && state?.onKeepFileTab ? () => state.onKeepFileTab!(props.api.id) : undefined
+      }>
+      <span className='dv-review-tab-label' style={preview ? { fontStyle: 'italic' } : undefined}>
         {title}
       </span>
-      <button
-        className="dv-review-tab-close"
-        onClick={handleClose}
-        aria-label="Close"
-      >
-        <svg className="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
-          <path d="M8 8.707l3.646 3.647.708-.707L8.707 8l3.647-3.646-.707-.708L8 7.293 4.354 3.646l-.707.708L7.293 8l-3.646 3.646.707.708L8 8.707z" />
+      <button className='dv-review-tab-close' onClick={handleClose} aria-label='Close'>
+        <svg className='w-3.5 h-3.5' viewBox='0 0 16 16' fill='currentColor'>
+          <path d='M8 8.707l3.646 3.647.708-.707L8.707 8l3.647-3.646-.707-.708L8 7.293 4.354 3.646l-.707.708L7.293 8l-3.646 3.646.707.708L8 8.707z' />
         </svg>
       </button>
     </div>

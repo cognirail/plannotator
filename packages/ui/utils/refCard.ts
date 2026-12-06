@@ -14,14 +14,23 @@
  * this one only spares the round trip while a person moves between links.
  */
 
-import { forgeRefKey, parseForgeRefUrl, type ForgeRef, type ForgeRefCardResult } from '@plannotator/core/forge-ref-card';
+import {
+  forgeRefKey,
+  parseForgeRefUrl,
+  type ForgeRef,
+  type ForgeRefCardResult,
+} from '@plannotator/core/forge-ref-card';
 
 import { providedRefCardLocal, providedRefCardTarget } from './refCardProviders';
 
 export type { ForgeRef, ForgeRefCardResult } from '@plannotator/core/forge-ref-card';
 
 /** Fetch the card for a link. Resolve null when the host does not read that link. */
-export type RefCardTransport = (href: string, ref: ForgeRef, signal: AbortSignal) => Promise<ForgeRefCardResult | null>;
+export type RefCardTransport = (
+  href: string,
+  ref: ForgeRef,
+  signal: AbortSignal,
+) => Promise<ForgeRefCardResult | null>;
 
 let transport: RefCardTransport | null = null;
 /** Bitbucket Cloud links get a card too: only a host whose server reads them (the Inbox) turns it on. */
@@ -55,15 +64,24 @@ export function getRefCardTransport(): RefCardTransport | null {
 export function refCardRouteTransport(route: string): RefCardTransport {
   let off = false;
   return async (href, _ref, signal) => {
-    if (off) return null;
-    const res = await fetch(`${route}?url=${encodeURIComponent(href)}`, { signal, headers: { accept: 'application/json' } });
+    if (off) {
+      return null;
+    }
+    const res = await fetch(`${route}?url=${encodeURIComponent(href)}`, {
+      signal,
+      headers: { accept: 'application/json' },
+    });
     if (res.status === 404) {
       off = true;
       return null;
     }
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return null;
+    }
     const body = (await res.json()) as unknown;
-    return body && typeof body === 'object' && typeof (body as { ok?: unknown }).ok === 'boolean' ? (body as ForgeRefCardResult) : null;
+    return body && typeof body === 'object' && typeof (body as { ok?: unknown }).ok === 'boolean'
+      ? (body as ForgeRefCardResult)
+      : null;
   };
 }
 
@@ -81,10 +99,14 @@ const hostKey = (ref: ForgeRef) => `${ref.platform}:${ref.host}`;
 
 /** The ref a link names, when a transport is installed to fetch it; else null (no card). */
 export function refCardTarget(href: string | null | undefined): ForgeRef | null {
-  if (!transport || !href) return null;
+  if (!transport || !href) {
+    return null;
+  }
   const ref = parseForgeRefUrl(href);
   // Bitbucket issues get no card anywhere: the server reads only its pull requests.
-  if (ref) return ref.platform !== 'bitbucket' || (bitbucketCards && ref.kind === 'pull') ? ref : null;
+  if (ref) {
+    return ref.platform !== 'bitbucket' || (bitbucketCards && ref.kind === 'pull') ? ref : null;
+  }
   return providedRefCardTarget(href);
 }
 
@@ -101,7 +123,9 @@ export function forgetRefCard(ref: ForgeRef): void {
  */
 export function refCardKnownMissing(ref: ForgeRef): boolean {
   const own = peekRefCard(ref);
-  if (own !== undefined) return !own?.ok;
+  if (own !== undefined) {
+    return !own?.ok;
+  }
   const down = hostDown.get(hostKey(ref));
   return down !== undefined && Date.now() - down < REF_CARD_CLIENT_FRESH_MS;
 }
@@ -118,23 +142,36 @@ export function peekRefCard(ref: ForgeRef): ForgeRefCardResult | null | undefine
 /** The card for a link, through the installed transport (shared and cached per ref). */
 export function loadRefCard(href: string, ref: ForgeRef): Promise<ForgeRefCardResult | null> {
   const t = transport;
-  if (!t) return Promise.resolve(null);
+  if (!t) {
+    return Promise.resolve(null);
+  }
   const key = forgeRefKey(ref);
   // A provider that answers from the link alone (an X profile): no request, nothing kept.
   const local = providedRefCardLocal(ref, href);
-  if (local) return Promise.resolve(local);
+  if (local) {
+    return Promise.resolve(local);
+  }
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < REF_CARD_CLIENT_FRESH_MS) return hit.promise;
+  if (hit && Date.now() - hit.at < REF_CARD_CLIENT_FRESH_MS) {
+    return hit.promise;
+  }
   // Never aborted by one hover leaving: another hover may share it, and the server caches it anyway.
   const controller = new AbortController();
   const promise = t(href, ref, controller.signal).catch(() => null);
   const entry = { at: Date.now(), promise };
   cache.set(key, entry);
   void promise.then((r) => {
-    if (cache.get(key) === entry) settled.set(key, { at: Date.now(), result: r });
-    if (r?.ok) hostDown.delete(hostKey(ref));
-    else if (r && r.error !== 'not_found') hostDown.set(hostKey(ref), Date.now());
-    if (!r) cache.delete(key);
+    if (cache.get(key) === entry) {
+      settled.set(key, { at: Date.now(), result: r });
+    }
+    if (r?.ok) {
+      hostDown.delete(hostKey(ref));
+    } else if (r && r.error !== 'not_found') {
+      hostDown.set(hostKey(ref), Date.now());
+    }
+    if (!r) {
+      cache.delete(key);
+    }
   });
   return promise;
 }

@@ -23,7 +23,11 @@ export interface PermissionModeSettings {
   configured: boolean; // Whether user has explicitly set this
 }
 
-export const PERMISSION_MODE_OPTIONS: { value: PermissionMode; label: string; description: string }[] = [
+export const PERMISSION_MODE_OPTIONS: {
+  value: PermissionMode;
+  label: string;
+  description: string;
+}[] = [
   {
     value: 'acceptEdits',
     label: 'Auto-accept Edits',
@@ -32,7 +36,8 @@ export const PERMISSION_MODE_OPTIONS: { value: PermissionMode; label: string; de
   {
     value: 'auto',
     label: 'Auto Mode',
-    description: 'Autonomous execution with a safety classifier (requires Claude Code 2026-03+ and Sonnet 4.6+)',
+    description:
+      'Autonomous execution with a safety classifier (requires Claude Code 2026-03+ and Sonnet 4.6+)',
   },
   {
     value: 'bypassPermissions',

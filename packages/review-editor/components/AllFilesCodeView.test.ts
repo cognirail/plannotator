@@ -62,12 +62,29 @@ describe('projectFileAIMarkers', () => {
 });
 
 describe('the context notes seam', () => {
-  const comment = { id: 'c1', type: 'comment', filePath: 'src/target.ts', lineStart: 2, lineEnd: 4, side: 'new', text: 'Why?', createdAt: 1 } as unknown as CodeAnnotation;
+  const comment = {
+    id: 'c1',
+    type: 'comment',
+    filePath: 'src/target.ts',
+    lineStart: 2,
+    lineEnd: 4,
+    side: 'new',
+    text: 'Why?',
+    createdAt: 1,
+  } as unknown as CodeAnnotation;
   const marker = makeMessage('m1', 'src/target.ts');
 
   test('absent or empty: the projection is what it was without notes', () => {
-    const before = projectFileAnnotations([comment], [marker], 'src/target.ts', undefined, undefined);
-    expect(projectFileAnnotations([comment], [marker], 'src/target.ts', undefined, undefined, [])).toEqual(before);
+    const before = projectFileAnnotations(
+      [comment],
+      [marker],
+      'src/target.ts',
+      undefined,
+      undefined,
+    );
+    expect(
+      projectFileAnnotations([comment], [marker], 'src/target.ts', undefined, undefined, []),
+    ).toEqual(before);
     expect(before.map((a) => a.metadata.kind ?? 'annotation')).toEqual(['annotation', 'ai-marker']);
   });
 
@@ -77,10 +94,26 @@ describe('the context notes seam', () => {
       { id: 'n2', filePath: 'src/target.ts', side: 'old' as const, lineStart: 3, lineEnd: 3 },
       { id: 'n3', filePath: 'src/other.ts', side: 'new' as const, lineStart: 1, lineEnd: 1 },
     ];
-    const without = projectFileAnnotations([comment], [marker], 'src/target.ts', undefined, undefined);
-    const withNotes = projectFileAnnotations([comment], [marker], 'src/target.ts', undefined, undefined, notes);
+    const without = projectFileAnnotations(
+      [comment],
+      [marker],
+      'src/target.ts',
+      undefined,
+      undefined,
+    );
+    const withNotes = projectFileAnnotations(
+      [comment],
+      [marker],
+      'src/target.ts',
+      undefined,
+      undefined,
+      notes,
+    );
     const noteItems = withNotes.filter((a) => a.metadata.kind === 'context-note');
-    expect(noteItems.map((a) => [a.side, a.lineNumber, a.metadata.contextNoteId])).toEqual([['additions', 8, 'n1'], ['deletions', 3, 'n2']]);
+    expect(noteItems.map((a) => [a.side, a.lineNumber, a.metadata.contextNoteId])).toEqual([
+      ['additions', 8, 'n1'],
+      ['deletions', 3, 'n2'],
+    ]);
     expect(withNotes.filter((a) => a.metadata.kind !== 'context-note')).toEqual(without);
   });
 });

@@ -31,31 +31,49 @@ export function usePanelDrag({ selector, onClose, fallbackWidth }: PanelDragOpti
   // object also handles a complete gesture batched into a single render.
   useLayoutEffect(() => {
     element.current = document.querySelector<HTMLElement>(selector);
-    if (element.current) paint(element.current, frame.current);
+    if (element.current) {
+      paint(element.current, frame.current);
+    }
   }, [phase, selector]);
 
   const cancel = useCallback(() => {
-    if (!frame.current) return;
+    if (!frame.current) {
+      return;
+    }
     frame.current = null;
-    setPhase(value => value + 1);
+    setPhase((value) => value + 1);
   }, []);
 
   return {
     cancel,
-    gesture: reduced ? undefined : {
-      onMove: (distance: number) => {
-        frame.current = { distance };
-        if (!element.current?.isConnected) element.current = document.querySelector<HTMLElement>(selector);
-        if (element.current) paint(element.current, frame.current);
-      },
-      onEnd: (distance: number | null, velocity = 0) => {
-        if (distance !== null) {
-          const width = element.current?.getBoundingClientRect().width || fallbackWidth?.()
-            || window.visualViewport?.width || window.innerWidth;
-          if (distance >= width / 3 || (distance >= SWIPE_FLICK_MIN_PX && velocity >= SWIPE_FLICK_SPEED)) onClose();
-        }
-        cancel();
-      },
-    },
+    gesture: reduced
+      ? undefined
+      : {
+          onMove: (distance: number) => {
+            frame.current = { distance };
+            if (!element.current?.isConnected) {
+              element.current = document.querySelector<HTMLElement>(selector);
+            }
+            if (element.current) {
+              paint(element.current, frame.current);
+            }
+          },
+          onEnd: (distance: number | null, velocity = 0) => {
+            if (distance !== null) {
+              const width =
+                element.current?.getBoundingClientRect().width ||
+                fallbackWidth?.() ||
+                window.visualViewport?.width ||
+                window.innerWidth;
+              if (
+                distance >= width / 3 ||
+                (distance >= SWIPE_FLICK_MIN_PX && velocity >= SWIPE_FLICK_SPEED)
+              ) {
+                onClose();
+              }
+            }
+            cancel();
+          },
+        },
   };
 }

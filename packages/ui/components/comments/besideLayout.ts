@@ -43,11 +43,19 @@ export const NO_BESIDE: BesideGeometry = {
  * The geometry for a page `pageWidth` wide whose text is `textWidth` at its
  * widest and normally has `textPadding` of side room (both sides together).
  */
-export function besideGeometry(pageWidth: number, textWidth: number, textPadding: number): BesideGeometry {
+export function besideGeometry(
+  pageWidth: number,
+  textWidth: number,
+  textPadding: number,
+): BesideGeometry {
   const room = Math.floor(pageWidth - BESIDE_GUTTER - textWidth);
   const beside = { mode: 'beside', gutter: BESIDE_GUTTER } as const;
-  if (room >= textPadding && textPadding / 2 >= BESIDE_TEXT_GAP) return { ...beside, tight: false, crowded: false };
-  if (room >= BESIDE_TEXT_LEFT + BESIDE_TEXT_GAP) return { ...beside, tight: true, crowded: false };
+  if (room >= textPadding && textPadding / 2 >= BESIDE_TEXT_GAP) {
+    return { ...beside, tight: false, crowded: false };
+  }
+  if (room >= BESIDE_TEXT_LEFT + BESIDE_TEXT_GAP) {
+    return { ...beside, tight: true, crowded: false };
+  }
   if (room + textWidth - BESIDE_TEXT_LEFT - BESIDE_TEXT_GAP >= BESIDE_TEXT_FLOOR) {
     return { ...beside, tight: true, crowded: true };
   }

@@ -32,7 +32,7 @@ const hasDom = typeof document !== 'undefined';
 
 const mod = hasDom ? await import('./useAnnotationHighlighter') : null;
 const useAnnotationHighlighter =
-  mod?.useAnnotationHighlighter as typeof import('./useAnnotationHighlighter')['useAnnotationHighlighter'];
+  mod?.useAnnotationHighlighter as (typeof import('./useAnnotationHighlighter'))['useAnnotationHighlighter'];
 
 const LEAD = 'Lead words here ';
 const TAIL = ' tail words.';
@@ -67,19 +67,19 @@ function Harness({
   hookRef.current = hook as unknown as HookHandle;
   return (
     <div>
-      <div ref={containerRef} data-testid="doc">
-        <p data-block-id="block-1">
+      <div ref={containerRef} data-testid='doc'>
+        <p data-block-id='block-1'>
           {LEAD}
-          <button type="button">Copy</button>
+          <button type='button'>Copy</button>
           {TAIL}
         </p>
-        <p data-block-id="block-2">
+        <p data-block-id='block-2'>
           {SECOND}
-          <span className="annotation-exclude">Hidden</span>
+          <span className='annotation-exclude'>Hidden</span>
         </p>
-        <p data-block-id="block-3">{THIRD}</p>
+        <p data-block-id='block-3'>{THIRD}</p>
       </div>
-      <aside data-testid="panel">
+      <aside data-testid='panel'>
         <p>{PANEL}</p>
       </aside>
     </div>
@@ -92,7 +92,9 @@ let errorListener: ((event: Event) => void) | null = null;
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
@@ -101,7 +103,9 @@ afterEach(async () => {
     window.removeEventListener('error', errorListener);
     errorListener = null;
   }
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 async function mount(mode: 'redline' | 'selection' | 'comment') {
@@ -113,7 +117,9 @@ async function mount(mode: 'redline' | 'selection' | 'comment') {
   await act(async () => {
     root!.render(<Harness mode={mode} onAdd={(ann) => added.push(ann)} hookRef={hook} />);
   });
-  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
   const uncaught: string[] = [];
   errorListener = (event: Event) => {
@@ -161,67 +167,89 @@ const pointerEnd = async (target: HTMLElement, init: MouseEventInit = {}) => {
 };
 
 const paintedText = (container: HTMLElement): string =>
-  Array.from(container.querySelectorAll('mark')).map((m) => m.textContent ?? '').join('');
+  Array.from(container.querySelectorAll('mark'))
+    .map((m) => m.textContent ?? '')
+    .join('');
 
 describe('useAnnotationHighlighter: an end the painter cannot reach', () => {
-  test.skipIf(!hasDom)('a drag released inside a button in the text stops at the text before it', async () => {
-    const { container, first, button, added, uncaught } = await mount('redline');
-    // "words here " + part of the button's label: the release landed on it.
-    select(first.firstChild!, 5, button.firstChild!, 2);
+  test.skipIf(!hasDom)(
+    'a drag released inside a button in the text stops at the text before it',
+    async () => {
+      const { container, first, button, added, uncaught } = await mount('redline');
+      // "words here " + part of the button's label: the release landed on it.
+      select(first.firstChild!, 5, button.firstChild!, 2);
 
-    await pointerEnd(button);
+      await pointerEnd(button);
 
-    expect(added.length).toBe(1);
-    expect(paintedText(container)).toBe('words here ');
-    expect(added[0]!.originalText.trim()).toBe('words here');
-    expect(uncaught).toEqual([]);
-  });
+      expect(added.length).toBe(1);
+      expect(paintedText(container)).toBe('words here ');
+      expect(added[0]!.originalText.trim()).toBe('words here');
+      expect(uncaught).toEqual([]);
+    },
+  );
 
-  test.skipIf(!hasDom)('an end at the element boundary right before a button stops there too', async () => {
-    // The library resolves an element boundary to the child at its offset:
-    // here the button itself, which the painter skips before comparing.
-    const { container, first, button, added } = await mount('redline');
-    const buttonIndex = Array.from(first.childNodes).indexOf(button);
-    select(first.firstChild!, 5, first, buttonIndex);
+  test.skipIf(!hasDom)(
+    'an end at the element boundary right before a button stops there too',
+    async () => {
+      // The library resolves an element boundary to the child at its offset:
+      // here the button itself, which the painter skips before comparing.
+      const { container, first, button, added } = await mount('redline');
+      const buttonIndex = Array.from(first.childNodes).indexOf(button);
+      select(first.firstChild!, 5, first, buttonIndex);
 
-    await pointerEnd(first);
+      await pointerEnd(first);
 
-    expect(added.length).toBe(1);
-    expect(paintedText(container)).toBe('words here ');
-  });
+      expect(added.length).toBe(1);
+      expect(paintedText(container)).toBe('words here ');
+    },
+  );
 
-  test.skipIf(!hasDom)('a drag released inside excluded text stops at the text before it', async () => {
-    const { container, second, hidden, added } = await mount('redline');
-    select(second.firstChild!, 7, hidden.firstChild!, 3);
+  test.skipIf(!hasDom)(
+    'a drag released inside excluded text stops at the text before it',
+    async () => {
+      const { container, second, hidden, added } = await mount('redline');
+      select(second.firstChild!, 7, hidden.firstChild!, 3);
 
-    await pointerEnd(second);
+      await pointerEnd(second);
 
-    expect(added.length).toBe(1);
-    expect(paintedText(container)).toBe('paragraph beta.');
-    expect(added[0]!.originalText.trim()).toBe('paragraph beta.');
-  });
+      expect(added.length).toBe(1);
+      expect(paintedText(container)).toBe('paragraph beta.');
+      expect(added[0]!.originalText.trim()).toBe('paragraph beta.');
+    },
+  );
 
-  test.skipIf(!hasDom)('a caller-built range ending inside a button stops at the text before it', async () => {
-    const { container, first, button, added, hook } = await mount('selection');
+  test.skipIf(!hasDom)(
+    'a caller-built range ending inside a button stops at the text before it',
+    async () => {
+      const { container, first, button, added, hook } = await mount('selection');
 
-    await act(async () => {
-      hook.current!.highlightRange(rangeOf(first.firstChild!, 5, button.firstChild!, 2), 'redline');
-    });
+      await act(async () => {
+        hook.current!.highlightRange(
+          rangeOf(first.firstChild!, 5, button.firstChild!, 2),
+          'redline',
+        );
+      });
 
-    expect(added.length).toBe(1);
-    expect(paintedText(container)).toBe('words here ');
-  });
+      expect(added.length).toBe(1);
+      expect(paintedText(container)).toBe('words here ');
+    },
+  );
 
-  test.skipIf(!hasDom)('a taken touch selection ending inside a button stops at the text before it', async () => {
-    const { container, first, button, hook } = await mount('selection');
-    select(first.firstChild!, 5, button.firstChild!, 2);
+  test.skipIf(!hasDom)(
+    'a taken touch selection ending inside a button stops at the text before it',
+    async () => {
+      const { container, first, button, hook } = await mount('selection');
+      select(first.firstChild!, 5, button.firstChild!, 2);
 
-    let took = false;
-    await act(async () => { took = hook.current!.takeSelection!(); });
+      let took = false;
+      await act(async () => {
+        took = hook.current!.takeSelection!();
+      });
 
-    expect(took).toBe(true);
-    expect(paintedText(container)).toBe('words here ');
-  });
+      expect(took).toBe(true);
+      expect(paintedText(container)).toBe('words here ');
+    },
+  );
 
   test.skipIf(!hasDom)('a selection wholly inside a button is left alone', async () => {
     const { container, button, added } = await mount('redline');
@@ -233,34 +261,40 @@ describe('useAnnotationHighlighter: an end the painter cannot reach', () => {
     expect(container.querySelectorAll('mark').length).toBe(0);
   });
 
-  test.skipIf(!hasDom)('a selection that runs THROUGH a button still paints both sides', async () => {
-    // The regression pin: an end the painter can reach is not moved.
-    const { container, first, added } = await mount('redline');
-    const tail = first.lastChild!;
-    select(first.firstChild!, 5, tail, 5);
+  test.skipIf(!hasDom)(
+    'a selection that runs THROUGH a button still paints both sides',
+    async () => {
+      // The regression pin: an end the painter can reach is not moved.
+      const { container, first, added } = await mount('redline');
+      const tail = first.lastChild!;
+      select(first.firstChild!, 5, tail, 5);
 
-    await pointerEnd(first);
+      await pointerEnd(first);
 
-    expect(added.length).toBe(1);
-    expect(paintedText(container)).toBe('words here ' + TAIL.slice(0, 5));
-  });
+      expect(added.length).toBe(1);
+      expect(paintedText(container)).toBe('words here ' + TAIL.slice(0, 5));
+    },
+  );
 });
 
 describe('useAnnotationHighlighter: a selection that reaches outside the document', () => {
-  test.skipIf(!hasDom)('a drag from a panel after the document into it makes no highlight', async () => {
-    const { container, panel, second, added, hook, uncaught } = await mount('selection');
-    // Pressed in the panel, released in the second paragraph: in document
-    // order the range runs from the release point to the press point.
-    const panelText = panel.querySelector('p')!.firstChild!;
-    select(second.firstChild!, 7, panelText, 5);
+  test.skipIf(!hasDom)(
+    'a drag from a panel after the document into it makes no highlight',
+    async () => {
+      const { container, panel, second, added, hook, uncaught } = await mount('selection');
+      // Pressed in the panel, released in the second paragraph: in document
+      // order the range runs from the release point to the press point.
+      const panelText = panel.querySelector('p')!.firstChild!;
+      select(second.firstChild!, 7, panelText, 5);
 
-    await pointerEnd(second);
+      await pointerEnd(second);
 
-    expect(container.querySelectorAll('mark').length).toBe(0);
-    expect(hook.current!.toolbarState).toBeNull();
-    expect(added).toEqual([]);
-    expect(uncaught).toEqual([]);
-  });
+      expect(container.querySelectorAll('mark').length).toBe(0);
+      expect(hook.current!.toolbarState).toBeNull();
+      expect(added).toEqual([]);
+      expect(uncaught).toEqual([]);
+    },
+  );
 
   test.skipIf(!hasDom)('the same drag in redline mode deletes nothing', async () => {
     const { container, panel, second, added } = await mount('redline');
@@ -272,19 +306,22 @@ describe('useAnnotationHighlighter: a selection that reaches outside the documen
     expect(container.querySelectorAll('mark').length).toBe(0);
   });
 
-  test.skipIf(!hasDom)('a triple-click on the last block, which ends in the next element, still highlights it', async () => {
-    // Chromium ends a triple-click at offset 0 of whatever follows the block.
-    // After the LAST block that is an element outside the document, so the
-    // range's common ancestor is outside too; it carries no words from there
-    // and must keep working.
-    const { container, panel, third, added } = await mount('redline');
-    select(third.firstChild!, 0, panel, 0);
+  test.skipIf(!hasDom)(
+    'a triple-click on the last block, which ends in the next element, still highlights it',
+    async () => {
+      // Chromium ends a triple-click at offset 0 of whatever follows the block.
+      // After the LAST block that is an element outside the document, so the
+      // range's common ancestor is outside too; it carries no words from there
+      // and must keep working.
+      const { container, panel, third, added } = await mount('redline');
+      select(third.firstChild!, 0, panel, 0);
 
-    await pointerEnd(third);
+      await pointerEnd(third);
 
-    expect(added.length).toBe(1);
-    expect(added[0]!.originalText.trim()).toBe(THIRD);
-    expect(added[0]!.type).toBe(AnnotationType.DELETION);
-    expect(paintedText(container)).toBe(THIRD);
-  });
+      expect(added.length).toBe(1);
+      expect(added[0]!.originalText.trim()).toBe(THIRD);
+      expect(added[0]!.type).toBe(AnnotationType.DELETION);
+      expect(paintedText(container)).toBe(THIRD);
+    },
+  );
 });

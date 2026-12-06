@@ -12,7 +12,7 @@ const TOTAL_WIDTH = NATIVE_SIZE * FRAMES * SCALE; // 768px at 64px scale
 export const TaterSpriteSitting: React.FC = () => {
   return (
     <div
-      className="hidden md:block absolute pointer-events-none z-10"
+      className='hidden md:block absolute pointer-events-none z-10'
       style={{
         top: -40,
         right: -4,
@@ -23,8 +23,7 @@ export const TaterSpriteSitting: React.FC = () => {
         backgroundPosition: 'left center',
         animation: 'tater-sit 3s steps(12) infinite',
         imageRendering: 'pixelated',
-      }}
-    >
+      }}>
       <style>{`
         @keyframes tater-sit {
           to {

@@ -26,21 +26,27 @@
  * Privacy: the check and the star call GitHub with the person's own gh account; GitHub learns that account asked about
  * the repository. The result stays in config.json and goes nowhere else.
  */
-import { spawn } from "node:child_process";
-import { forgeCliSpawn } from "./cli-lookup";
-import { loadConfig, saveConfig, type PlannotatorConfig } from "./config";
-import { dailyPingAge, firstUseWeek, isMarkedReleaseBuild, readDailyPingState, utcDay } from "./daily-ping";
-import { getPlannotatorDataDir } from "./data-dir";
+import { spawn } from 'node:child_process';
+import { forgeCliSpawn } from './cli-lookup';
+import { loadConfig, saveConfig, type PlannotatorConfig } from './config';
+import {
+  dailyPingAge,
+  firstUseWeek,
+  isMarkedReleaseBuild,
+  readDailyPingState,
+  utcDay,
+} from './daily-ping';
+import { getPlannotatorDataDir } from './data-dir';
 
-export const STAR_ASK_REPO = "backnotprop/plannotator";
+export const STAR_ASK_REPO = 'backnotprop/plannotator';
 export const STAR_ASK_URL = `https://github.com/${STAR_ASK_REPO}`;
 /** The check and the star each wait this long for gh, then give up (the link fallback). */
-export const STAR_ASK_GH_TIMEOUT_MS = 3_000;
+export const STAR_ASK_GH_TIMEOUT_MS = 3000;
 /** Plan review, code review and annotate: the daily ping's age bucket from which a person is returning (week 2+). */
 export const STAR_ASK_MIN_AGE_WEEK = 2;
 
-export type StarAskAnswer = "starred" | "opened" | "not-now" | "already";
-export type StarAskSurface = "inbox" | "plan" | "review" | "annotate";
+export type StarAskAnswer = 'starred' | 'opened' | 'not-now' | 'already';
+export type StarAskSurface = 'inbox' | 'plan' | 'review' | 'annotate';
 
 /** config.json `starAsk`. */
 export interface StarAskRecord {
@@ -57,27 +63,45 @@ export interface StarAskRecord {
   checkedAt?: string;
 }
 
-const ANSWERS: readonly StarAskAnswer[] = ["starred", "opened", "not-now", "already"];
-const SURFACES: readonly StarAskSurface[] = ["inbox", "plan", "review", "annotate"];
+const ANSWERS: readonly StarAskAnswer[] = ['starred', 'opened', 'not-now', 'already'];
+const SURFACES: readonly StarAskSurface[] = ['inbox', 'plan', 'review', 'annotate'];
 
 /** The record as config.json holds it, keeping only the fields this module writes (a hand edit may hold anything). */
-export function readStarAskRecord(config: Pick<PlannotatorConfig, "starAsk"> | undefined): StarAskRecord | undefined {
+export function readStarAskRecord(
+  config: Pick<PlannotatorConfig, 'starAsk'> | undefined,
+): StarAskRecord | undefined {
   const raw = config?.starAsk as unknown;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return undefined;
+  }
   const r = raw as Record<string, unknown>;
   const out: StarAskRecord = {};
-  if (typeof r.shownAt === "string") out.shownAt = r.shownAt;
-  if (typeof r.answer === "string" && (ANSWERS as readonly string[]).includes(r.answer)) out.answer = r.answer as StarAskAnswer;
-  if (typeof r.answeredAt === "string") out.answeredAt = r.answeredAt;
-  if (typeof r.surface === "string" && (SURFACES as readonly string[]).includes(r.surface)) out.surface = r.surface as StarAskSurface;
-  if (typeof r.canStar === "boolean") out.canStar = r.canStar;
-  if (typeof r.checkedAt === "string") out.checkedAt = r.checkedAt;
+  if (typeof r.shownAt === 'string') {
+    out.shownAt = r.shownAt;
+  }
+  if (typeof r.answer === 'string' && (ANSWERS as readonly string[]).includes(r.answer)) {
+    out.answer = r.answer as StarAskAnswer;
+  }
+  if (typeof r.answeredAt === 'string') {
+    out.answeredAt = r.answeredAt;
+  }
+  if (typeof r.surface === 'string' && (SURFACES as readonly string[]).includes(r.surface)) {
+    out.surface = r.surface as StarAskSurface;
+  }
+  if (typeof r.canStar === 'boolean') {
+    out.canStar = r.canStar;
+  }
+  if (typeof r.checkedAt === 'string') {
+    out.checkedAt = r.checkedAt;
+  }
   return out;
 }
 
 /** Never shown and never answered: a surface may still ask. Any other value in config.json (a hand edit) is closed. */
 export function starAskOpen(record: StarAskRecord | undefined, raw: unknown = record): boolean {
-  if (raw !== undefined && (raw === null || typeof raw !== "object" || Array.isArray(raw))) return false;
+  if (raw !== undefined && (raw === null || typeof raw !== 'object' || Array.isArray(raw))) {
+    return false;
+  }
   return !record?.shownAt && !record?.answer;
 }
 
@@ -103,10 +127,17 @@ export function starAskRelease(): boolean {
  * or NODE_ENV=test) never, unless PLANNOTATOR_STAR_ASK_PREVIEW=1 asks for it (a scratch build's pictures, e2e; gh is
  * faked there).
  */
-export function starAskEnabled(env: NodeJS.ProcessEnv = process.env, release: boolean = starAskRelease()): boolean {
+export function starAskEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+  release: boolean = starAskRelease(),
+): boolean {
   // CI first: no preview flag can turn it on where a bot's gh login could star the repository.
-  if (env.CI) return false;
-  if (env.PLANNOTATOR_TEST_SANDBOX || env.NODE_ENV === "test") return env.PLANNOTATOR_STAR_ASK_PREVIEW === "1";
+  if (env.CI) {
+    return false;
+  }
+  if (env.PLANNOTATOR_TEST_SANDBOX || env.NODE_ENV === 'test') {
+    return env.PLANNOTATOR_STAR_ASK_PREVIEW === '1';
+  }
   return release;
 }
 
@@ -115,7 +146,10 @@ export function starAskEnabled(env: NodeJS.ProcessEnv = process.env, release: bo
  * (`ping.json` `firstWeek`, else the oldest time on the data folder, which works with the ping off too). Returning:
  * week 2 or later.
  */
-export function starAskReturning(dataDir: string = getPlannotatorDataDir(), now: number = Date.now()): boolean {
+export function starAskReturning(
+  dataDir: string = getPlannotatorDataDir(),
+  now: number = Date.now(),
+): boolean {
   const today = utcDay(now);
   const firstWeek = readDailyPingState(dataDir).firstWeek ?? firstUseWeek(dataDir, today);
   return dailyPingAge(firstWeek, today) >= STAR_ASK_MIN_AGE_WEEK;
@@ -138,73 +172,109 @@ export type GhRunner = (args: readonly string[], timeoutMs: number) => Promise<G
  * A runner for `command` (default `gh`, from the PATH: the person's own gh with their own login). A missing program
  * resolves with `code: null`; one that runs past `timeoutMs` is killed and resolves `timedOut`.
  */
-export const createGhRunner = (command = "gh"): GhRunner => (args, timeoutMs) =>
-  new Promise((resolve) => {
-    let stdout = "";
-    let stderr = "";
-    let done = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const finish = (result: GhResult) => {
-      if (done) return;
-      done = true;
-      if (timer) clearTimeout(timer);
-      resolve(result);
-    };
-    let child: ReturnType<typeof spawn>;
-    try {
-      // gh by absolute path, also from a folder this process's PATH lacks (cli-lookup.ts).
-      const spawnAs = forgeCliSpawn(command, { ...process.env, GH_PROMPT_DISABLED: "1" });
-      child = spawn(spawnAs.command, [...args], { stdio: ["ignore", "pipe", "pipe"], env: spawnAs.env, windowsHide: true });
-    } catch {
-      finish({ code: null, stdout, stderr });
-      return;
-    }
-    timer = setTimeout(() => {
+export const createGhRunner =
+  (command = 'gh'): GhRunner =>
+  (args, timeoutMs) =>
+    new Promise((resolve) => {
+      let stdout = '';
+      let stderr = '';
+      let done = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const finish = (result: GhResult) => {
+        if (done) {
+          return;
+        }
+        done = true;
+        if (timer) {
+          clearTimeout(timer);
+        }
+        resolve(result);
+      };
+      let child: ReturnType<typeof spawn>;
       try {
-        child.kill("SIGKILL");
+        // gh by absolute path, also from a folder this process's PATH lacks (cli-lookup.ts).
+        const spawnAs = forgeCliSpawn(command, { ...process.env, GH_PROMPT_DISABLED: '1' });
+        child = spawn(spawnAs.command, [...args], {
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: spawnAs.env,
+          windowsHide: true,
+        });
       } catch {
-        // Already gone.
+        finish({ code: null, stdout, stderr });
+        return;
       }
-      finish({ code: null, stdout, stderr, timedOut: true });
-    }, timeoutMs);
-    child.stdout?.on("data", (chunk) => (stdout += String(chunk)));
-    child.stderr?.on("data", (chunk) => (stderr += String(chunk)));
-    child.on("error", () => finish({ code: null, stdout, stderr }));
-    child.on("close", (code) => finish({ code: typeof code === "number" ? code : null, stdout, stderr }));
-  });
+      timer = setTimeout(() => {
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // Already gone.
+        }
+        finish({ code: null, stdout, stderr, timedOut: true });
+      }, timeoutMs);
+      child.stdout?.on('data', (chunk) => (stdout += String(chunk)));
+      child.stderr?.on('data', (chunk) => (stderr += String(chunk)));
+      child.on('error', () => finish({ code: null, stdout, stderr }));
+      child.on('close', (code) =>
+        finish({ code: typeof code === 'number' ? code : null, stdout, stderr }),
+      );
+    });
 
 /** The person's own gh. */
 export const runGh: GhRunner = createGhRunner();
 
 const GH_PATH = `user/starred/${STAR_ASK_REPO}`;
 /** The check: is the repository starred by the gh account? (`--include` prints the status line.) */
-export const STAR_ASK_CHECK_ARGS = ["api", "--include", "--hostname", "github.com", GH_PATH] as const;
+export const STAR_ASK_CHECK_ARGS = [
+  'api',
+  '--include',
+  '--hostname',
+  'github.com',
+  GH_PATH,
+] as const;
 /** The star, on the click only. */
-export const STAR_ASK_STAR_ARGS = ["api", "--include", "--hostname", "github.com", "-X", "PUT", GH_PATH] as const;
+export const STAR_ASK_STAR_ARGS = [
+  'api',
+  '--include',
+  '--hostname',
+  'github.com',
+  '-X',
+  'PUT',
+  GH_PATH,
+] as const;
 
 /** The HTTP status gh saw: the status line `--include` prints, else gh's "(HTTP 404)" error. Null: no answer. */
 export function ghHttpStatus(result: GhResult): number | null {
-  if (result.timedOut) return null;
+  if (result.timedOut) {
+    return null;
+  }
   const line = /^HTTP\/[\d.]+\s+(\d{3})\b/m.exec(result.stdout);
-  if (line) return Number(line[1]);
+  if (line) {
+    return Number(line[1]);
+  }
   const error = /\(HTTP (\d{3})\)/.exec(result.stderr);
   return error ? Number(error[1]) : null;
 }
 
-export type StarAskCheck = "starred" | "not-starred" | "unknown";
+export type StarAskCheck = 'starred' | 'not-starred' | 'unknown';
 
 /** 204: starred. 404: not starred. Anything else (gh missing, signed out, an error, the timeout): unknown. */
-export async function checkStarred(run: GhRunner, timeoutMs: number = STAR_ASK_GH_TIMEOUT_MS): Promise<StarAskCheck> {
+export async function checkStarred(
+  run: GhRunner,
+  timeoutMs: number = STAR_ASK_GH_TIMEOUT_MS,
+): Promise<StarAskCheck> {
   try {
     const status = ghHttpStatus(await withTimeout(run(STAR_ASK_CHECK_ARGS, timeoutMs), timeoutMs));
-    return status === 204 ? "starred" : status === 404 ? "not-starred" : "unknown";
+    return status === 204 ? 'starred' : status === 404 ? 'not-starred' : 'unknown';
   } catch {
-    return "unknown";
+    return 'unknown';
   }
 }
 
 /** Star it with gh: true only on GitHub's 204. */
-export async function starRepo(run: GhRunner, timeoutMs: number = STAR_ASK_GH_TIMEOUT_MS): Promise<boolean> {
+export async function starRepo(
+  run: GhRunner,
+  timeoutMs: number = STAR_ASK_GH_TIMEOUT_MS,
+): Promise<boolean> {
   try {
     return ghHttpStatus(await withTimeout(run(STAR_ASK_STAR_ARGS, timeoutMs), timeoutMs)) === 204;
   } catch {
@@ -215,7 +285,10 @@ export async function starRepo(run: GhRunner, timeoutMs: number = STAR_ASK_GH_TI
 /** A runner that never answers still ends at the timeout (a little after its own). */
 function withTimeout(pending: Promise<GhResult>, timeoutMs: number): Promise<GhResult> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => resolve({ code: null, stdout: "", stderr: "", timedOut: true }), timeoutMs + 250);
+    const timer = setTimeout(
+      () => resolve({ code: null, stdout: '', stderr: '', timedOut: true }),
+      timeoutMs + 250,
+    );
     pending.then(
       (result) => {
         clearTimeout(timer);
@@ -245,9 +318,15 @@ export const configStarAskStore: StarAskStore = {
     return { record: readStarAskRecord(config), raw: (config as { starAsk?: unknown }).starAsk };
   },
   write(record) {
-    if (!saveConfig({ starAsk: record })) return false;
+    if (!saveConfig({ starAsk: record })) {
+      return false;
+    }
     const back = readStarAskRecord(loadConfig({ quiet: true }));
-    return back?.shownAt === record.shownAt && back?.answer === record.answer && back?.checkedAt === record.checkedAt;
+    return (
+      back?.shownAt === record.shownAt &&
+      back?.answer === record.answer &&
+      back?.checkedAt === record.checkedAt
+    );
   },
 };
 
@@ -281,7 +360,10 @@ export interface StarAskService {
    * `shownAt`: only the check's result is kept (`checkedAt`, `canStar`), so a later load reuses it and never asks gh
    * again. Starred already: `answer: "already"`.
    */
-  check(surface: StarAskSurface, options?: Pick<StarAskClaimOptions, "gate">): Promise<StarAskClaim>;
+  check(
+    surface: StarAskSurface,
+    options?: Pick<StarAskClaimOptions, 'gate'>,
+  ): Promise<StarAskClaim>;
   /**
    * The surface draws the ask now: a compare-and-set on the record (still open, a check ran), stamping `shownAt` and
    * `surface`. Only the writer whose stamp is read back shows it (two processes at once: one).
@@ -292,7 +374,7 @@ export interface StarAskService {
   /** The click on "Star on GitHub" while the button stars with gh: only for the ask `surface` showed. */
   star(surface: StarAskSurface): Promise<{ starred: boolean }>;
   /** Not now, or the GitHub page opened from the link. */
-  answer(answer: "not-now" | "opened"): { ok: boolean };
+  answer(answer: 'not-now' | 'opened'): { ok: boolean };
 }
 
 export function createStarAsk(deps: StarAskDeps): StarAskService {
@@ -310,21 +392,27 @@ export function createStarAsk(deps: StarAskDeps): StarAskService {
   const service: StarAskService = {
     async check(surface, options = {}) {
       const gate = options.gate ?? (() => true);
-      if (checking || !deps.enabled() || !open() || !gate() || !deps.returning()) return no;
+      if (checking || !deps.enabled() || !open() || !gate() || !deps.returning()) {
+        return no;
+      }
       const before = deps.store.read().record;
       // One check per machine: a later load (or another surface) reuses the result.
-      if (before?.checkedAt) return { show: true, canStar: before.canStar === true };
+      if (before?.checkedAt) {
+        return { show: true, canStar: before.canStar === true };
+      }
       checking = true;
       try {
         const check = await checkStarred(deps.run, timeoutMs);
         // Another surface (or process) may have shown it while gh answered.
-        if (!open() || !gate()) return no;
-        const at = now().toISOString();
-        if (check === "starred") {
-          deps.store.write({ answer: "already", answeredAt: at, surface });
+        if (!open() || !gate()) {
           return no;
         }
-        const canStar = check === "not-starred";
+        const at = now().toISOString();
+        if (check === 'starred') {
+          deps.store.write({ answer: 'already', answeredAt: at, surface });
+          return no;
+        }
+        const canStar = check === 'not-starred';
         deps.store.write({ ...deps.store.read().record, checkedAt: at, canStar });
         return { show: true, canStar };
       } finally {
@@ -334,15 +422,28 @@ export function createStarAsk(deps: StarAskDeps): StarAskService {
 
     show(surface, options = {}) {
       const gate = options.gate ?? (() => true);
-      if (!deps.enabled() || !open() || !gate()) return no;
+      if (!deps.enabled() || !open() || !gate()) {
+        return no;
+      }
       const before = deps.store.read().record;
-      if (!before?.checkedAt) return no;
-      const record: StarAskRecord = { ...before, shownAt: now().toISOString(), surface, canStar: before.canStar === true };
+      if (!before?.checkedAt) {
+        return no;
+      }
+      const record: StarAskRecord = {
+        ...before,
+        shownAt: now().toISOString(),
+        surface,
+        canStar: before.canStar === true,
+      };
       // Not written (a read-only data dir): showing it anyway would show it on every load.
-      if (!(options.stamp ?? deps.store.write)(record)) return no;
+      if (!(options.stamp ?? deps.store.write)(record)) {
+        return no;
+      }
       // Two processes stamping at once: only the one whose stamp is read back shows it.
       const back = deps.store.read().record;
-      if (back?.shownAt !== record.shownAt || back?.surface !== surface) return no;
+      if (back?.shownAt !== record.shownAt || back?.surface !== surface) {
+        return no;
+      }
       return { show: true, canStar: record.canStar === true };
     },
 
@@ -355,11 +456,23 @@ export function createStarAsk(deps: StarAskDeps): StarAskService {
       // A double click stars once.
       starring ??= (async () => {
         const { record } = deps.store.read();
-        if (record?.surface !== surface) return { starred: false };
-        if (record?.answer === "starred") return { starred: true };
-        if (!record?.shownAt || record.answer || record.canStar !== true) return { starred: false };
+        if (record?.surface !== surface) {
+          return { starred: false };
+        }
+        if (record?.answer === 'starred') {
+          return { starred: true };
+        }
+        if (!record?.shownAt || record.answer || record.canStar !== true) {
+          return { starred: false };
+        }
         const starred = await starRepo(deps.run, timeoutMs);
-        if (starred) deps.store.write({ ...deps.store.read().record, answer: "starred", answeredAt: now().toISOString() });
+        if (starred) {
+          deps.store.write({
+            ...deps.store.read().record,
+            answer: 'starred',
+            answeredAt: now().toISOString(),
+          });
+        }
         return { starred };
       })().finally(() => {
         starring = null;
@@ -369,8 +482,12 @@ export function createStarAsk(deps: StarAskDeps): StarAskService {
 
     answer(answer) {
       const { record } = deps.store.read();
-      if (!record?.shownAt) return { ok: false };
-      if (record.answer) return { ok: true };
+      if (!record?.shownAt) {
+        return { ok: false };
+      }
+      if (record.answer) {
+        return { ok: true };
+      }
       return { ok: deps.store.write({ ...record, answer, answeredAt: now().toISOString() }) };
     },
   };
@@ -395,20 +512,36 @@ export async function starAskRoute(
   body: unknown,
   options: { remote?: boolean } = {},
 ): Promise<{ status: number; body: unknown } | null> {
-  if (path !== "/api/star-ask/claim" && path !== "/api/star-ask/shown" && path !== "/api/star-ask/answer") return null;
-  if (method !== "POST") return { status: 405, body: { error: "Use POST." } };
+  if (
+    path !== '/api/star-ask/claim' &&
+    path !== '/api/star-ask/shown' &&
+    path !== '/api/star-ask/answer'
+  ) {
+    return null;
+  }
+  if (method !== 'POST') {
+    return { status: 405, body: { error: 'Use POST.' } };
+  }
   // Remote mode (another device's browser): never asks, never runs gh, never stamps.
-  if (options.remote && path !== "/api/star-ask/answer") return { status: 200, body: path === "/api/star-ask/claim" ? { show: false, can_star: false } : { show: false } };
-  if (path === "/api/star-ask/claim") {
+  if (options.remote && path !== '/api/star-ask/answer') {
+    return {
+      status: 200,
+      body: path === '/api/star-ask/claim' ? { show: false, can_star: false } : { show: false },
+    };
+  }
+  if (path === '/api/star-ask/claim') {
     const check = await service.check(surface);
     return { status: 200, body: { show: check.show, can_star: check.canStar } };
   }
-  if (path === "/api/star-ask/shown") {
+  if (path === '/api/star-ask/shown') {
     const shown = service.show(surface);
     return { status: 200, body: { show: shown.show } };
   }
-  const answer = body && typeof body === "object" ? (body as { answer?: unknown }).answer : undefined;
-  if (answer !== "not-now" && answer !== "opened") return { status: 400, body: { error: "answer: not-now or opened." } };
+  const answer =
+    body && typeof body === 'object' ? (body as { answer?: unknown }).answer : undefined;
+  if (answer !== 'not-now' && answer !== 'opened') {
+    return { status: 400, body: { error: 'answer: not-now or opened.' } };
+  }
   return { status: 200, body: service.answer(answer) };
 }
 
@@ -420,7 +553,9 @@ let serviceForTests: StarAskService | null = null;
  * `release.json`; default `starAskRelease()`).
  */
 export function starAskService(release?: () => boolean): StarAskService {
-  if (serviceForTests) return serviceForTests;
+  if (serviceForTests) {
+    return serviceForTests;
+  }
   defaultService ??= createStarAsk({
     store: configStarAskStore,
     run: runGh,

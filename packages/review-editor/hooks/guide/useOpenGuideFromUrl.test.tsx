@@ -10,13 +10,17 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
-const { useOpenGuideFromUrl } = hasDom ? await import('./useOpenGuideFromUrl') : ({} as typeof import('./useOpenGuideFromUrl'));
+const { useOpenGuideFromUrl } = hasDom
+  ? await import('./useOpenGuideFromUrl')
+  : ({} as typeof import('./useOpenGuideFromUrl'));
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;

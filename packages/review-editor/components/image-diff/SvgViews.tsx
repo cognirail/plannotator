@@ -9,17 +9,29 @@ import { isSvgPath, setSvgView, svgViewOf, useSvgView, useSvgViewVersion } from 
 /** The All files view's rendered-file seam (Markdown previews, and SVGs through `useSvgViews`). */
 export type RenderedFilesSeam = NonNullable<AllFilesCodeViewProps['markdownPreview']>;
 
-const isSvgFile = (file: Pick<DiffFile, 'path' | 'oldPath'>) => isSvgPath(file.path) || isSvgPath(file.oldPath);
+const isSvgFile = (file: Pick<DiffFile, 'path' | 'oldPath'>) =>
+  isSvgPath(file.path) || isSvgPath(file.oldPath);
 
 /** An SVG's view control: the image menu with Image / Source. */
-export function SvgViewControl({ file, iconOnly, touch }: { file: DiffFile; iconOnly: boolean; touch: boolean }) {
+export function SvgViewControl({
+  file,
+  iconOnly,
+  touch,
+}: {
+  file: DiffFile;
+  iconOnly: boolean;
+  touch: boolean;
+}) {
   const view = useSvgView(file.path);
   return (
     <ImageViewMenu
       filePath={file.path}
       comparable={file.status !== 'added' && file.status !== 'deleted'}
       differencesAvailable={differencesSupported()}
-      source={{ active: view === 'source', onChoose: (source) => setSvgView(file.path, source ? 'source' : 'image') }}
+      source={{
+        active: view === 'source',
+        onChoose: (source) => setSvgView(file.path, source ? 'source' : 'image'),
+      }}
       iconOnly={iconOnly}
       touch={touch}
     />
@@ -33,25 +45,42 @@ export function SvgViewControl({ file, iconOnly, touch }: { file: DiffFile; icon
  */
 export function useSvgViews(
   base: RenderedFilesSeam | undefined,
-  options: { files: readonly DiffFile[]; enabled: boolean; snapshotId: string | undefined; compact: boolean; fetchImpl?: typeof fetch },
+  options: {
+    files: readonly DiffFile[];
+    enabled: boolean;
+    snapshotId: string | undefined;
+    compact: boolean;
+    fetchImpl?: typeof fetch;
+  },
 ): RenderedFilesSeam | undefined {
   const { files, enabled, snapshotId, compact, fetchImpl } = options;
   const svgVersion = useSvgViewVersion();
   const svgFiles = useMemo(() => (enabled ? files.filter(isSvgFile) : []), [enabled, files]);
   return useMemo(() => {
-    if (svgFiles.length === 0) return base;
-    const svgImagePaths = svgFiles.filter((file) => svgViewOf(file.path) === 'image').map((file) => file.path);
+    if (svgFiles.length === 0) {
+      return base;
+    }
+    const svgImagePaths = svgFiles
+      .filter((file) => svgViewOf(file.path) === 'image')
+      .map((file) => file.path);
     return {
       previewedPaths: new Set([...(base?.previewedPaths ?? []), ...svgImagePaths]),
       isPreviewable: (file: DiffFile) => isSvgFile(file) || (base?.isPreviewable(file) ?? false),
       show: (filePath: string, view: Parameters<RenderedFilesSeam['show']>[1]) => {
-        if (isSvgPath(filePath)) setSvgView(filePath, view === 'source' ? 'source' : 'image');
-        else base?.show(filePath, view);
+        if (isSvgPath(filePath)) {
+          setSvgView(filePath, view === 'source' ? 'source' : 'image');
+        } else {
+          base?.show(filePath, view);
+        }
       },
       onEditingFileChange: base?.onEditingFileChange,
       registerViewTarget: base?.registerViewTarget,
       renderViewControl: (args: { file: DiffFile; iconOnly: boolean; touch: boolean }) =>
-        isSvgFile(args.file) ? <SvgViewControl {...args} /> : base?.renderViewControl(args) ?? null,
+        isSvgFile(args.file) ? (
+          <SvgViewControl {...args} />
+        ) : (
+          (base?.renderViewControl(args) ?? null)
+        ),
       render: (args: { file: DiffFile; onHeightChange: () => void }) =>
         isSvgFile(args.file) ? (
           <ImageDiffPreview
@@ -60,14 +89,14 @@ export function useSvgViews(
             status={args.file.status}
             patch={args.file.patch}
             snapshotId={snapshotId}
-            variant="all-files"
+            variant='all-files'
             compact={compact}
             fallback={null}
             onHeightChange={args.onHeightChange}
             {...(fetchImpl ? { fetchImpl } : {})}
           />
         ) : (
-          base?.render(args) ?? null
+          (base?.render(args) ?? null)
         ),
     };
     // svgVersion: an Image / Source pick moves `previewedPaths`.

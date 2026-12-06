@@ -31,18 +31,18 @@
  * probes true resolves on the re-run.
  */
 
-import { existsSync, realpathSync, statSync } from "node:fs";
-import { resolveAtReference, stripAtPrefix } from "./at-reference";
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { resolveAtReference, stripAtPrefix } from './at-reference';
 import {
   getAnnotatableExtensionsHint,
   isAnnotatableDocPath,
   MAX_ANNOTATABLE_FILE_BYTES,
   resolveMarkdownFile,
   resolveUserPath,
-} from "./resolve-file";
-import { documentRenderKindForPath } from "@plannotator/core/annotatable";
-import type { AnnotateBundleFile } from "./annotate-bundle";
-import { looksLikeFilePath } from "./plannotator-tool";
+} from './resolve-file';
+import { documentRenderKindForPath } from '@plannotator/core/annotatable';
+import type { AnnotateBundleFile } from './annotate-bundle';
+import { looksLikeFilePath } from './plannotator-tool';
 
 export interface AnnotateTokenCandidate {
   /** The whitespace-delimited token the user typed. */
@@ -57,14 +57,14 @@ export interface AnnotateTokenCandidate {
 }
 
 export type AnnotateTokenSelection =
-  | { kind: "single"; candidate: AnnotateTokenCandidate }
+  | { kind: 'single'; candidate: AnnotateTokenCandidate }
   /**
    * Several arguments, and EVERY one names an existing regular file by its
    * path (see `probeAnnotateBundlePath`): one review of all of them, in the
    * typed order, duplicates dropped. Only returned when the caller passes a
    * `bundlePath` probe, i.e. when its host can open bundles.
    */
-  | { kind: "bundle"; files: AnnotateTokenCandidate[] }
+  | { kind: 'bundle'; files: AnnotateTokenCandidate[] }
   /**
    * Several arguments that all READ as file paths (`looksLikeFilePath`), and
    * some of them name nothing at all: an explicit list of files with a typo in
@@ -72,9 +72,9 @@ export type AnnotateTokenSelection =
    * files than were named); the host fails naming `missing`. Only returned
    * with `bundlePath` and `pathExists`; an existing path is never missing.
    */
-  | { kind: "missing"; missing: string[] }
-  | { kind: "multiple"; candidates: AnnotateTokenCandidate[] }
-  | { kind: "none"; words: string[] }
+  | { kind: 'missing'; missing: string[] }
+  | { kind: 'multiple'; candidates: AnnotateTokenCandidate[] }
+  | { kind: 'none'; words: string[] }
   /**
    * The input contains dash-prefixed tokens the caller did not recognize
    * (every known flag is stripped before selection runs). Tolerance must not
@@ -83,7 +83,7 @@ export type AnnotateTokenSelection =
    * prevent). Callers fall through to their unchanged pipeline so the
    * invocation fails the same way it did before tolerant resolution existed.
    */
-  | { kind: "flagged"; flagTokens: string[] };
+  | { kind: 'flagged'; flagTokens: string[] };
 
 export type AnnotateTokenProbe = (token: string) => string | null;
 
@@ -120,14 +120,18 @@ export function probeAnnotateToken(
   projectRoot: string,
   options?: ProbeAnnotateTokenOptions,
 ): string | null {
-  if (!token) return null;
+  if (!token) {
+    return null;
+  }
 
   // Unwrap the `@` reference marker and wrapping quotes before the URL
   // check: the pipeline strips them first (and re-strips harmlessly), so
   // `@https://example.com/page` in a multi-token invocation must count as a
   // URL candidate, not fall through to the handoff.
   const unwrapped = stripAtPrefix(token);
-  if (/^https?:\/\//i.test(unwrapped)) return unwrapped;
+  if (/^https?:\/\//i.test(unwrapped)) {
+    return unwrapped;
+  }
 
   const allowBareDirectory = options?.bareDirectories !== false;
   if (allowBareDirectory || /[\\/]/.test(token)) {
@@ -138,21 +142,29 @@ export function probeAnnotateToken(
         return false;
       }
     });
-    if (folder !== null) return resolveUserPath(folder, projectRoot);
+    if (folder !== null) {
+      return resolveUserPath(folder, projectRoot);
+    }
   }
 
   const html = resolveAtReference(token, (candidate) => {
     const abs = resolveUserPath(candidate, projectRoot);
     return /\.html?$/i.test(abs) && existsSync(abs);
   });
-  if (html !== null) return resolveUserPath(html, projectRoot);
+  if (html !== null) {
+    return resolveUserPath(html, projectRoot);
+  }
 
   let doc = resolveMarkdownFile(unwrapped, projectRoot);
-  if (doc.kind === "not_found" && unwrapped !== token) {
+  if (doc.kind === 'not_found' && unwrapped !== token) {
     doc = resolveMarkdownFile(token, projectRoot);
   }
-  if (doc.kind === "found") return doc.path;
-  if (doc.kind === "ambiguous") return unwrapped;
+  if (doc.kind === 'found') {
+    return doc.path;
+  }
+  if (doc.kind === 'ambiguous') {
+    return unwrapped;
+  }
 
   // Bare existence is file-only: directories are candidates exclusively via
   // the folder branch above, so disabling bare directories cannot be undone
@@ -164,7 +176,9 @@ export function probeAnnotateToken(
       return false;
     }
   });
-  if (literal !== null) return resolveUserPath(literal, projectRoot);
+  if (literal !== null) {
+    return resolveUserPath(literal, projectRoot);
+  }
 
   return null;
 }
@@ -175,12 +189,11 @@ export function probeAnnotateToken(
  * pre-pass: when this is true the unchanged pipeline runs and produces
  * exactly today's behavior.
  */
-export function annotateInputNamesExistingTarget(
-  input: string,
-  projectRoot: string,
-): boolean {
-  const trimmed = (input ?? "").trim();
-  if (!trimmed) return false;
+export function annotateInputNamesExistingTarget(input: string, projectRoot: string): boolean {
+  const trimmed = (input ?? '').trim();
+  if (!trimmed) {
+    return false;
+  }
   return probeAnnotateToken(trimmed, projectRoot) !== null;
 }
 
@@ -197,8 +210,12 @@ export function annotateInputNamesExistingTarget(
  * fails naming itself instead of turning the input into prose).
  */
 export function probeAnnotateBundlePath(token: string, projectRoot: string): string | null {
-  if (!token) return null;
-  if (/^https?:\/\//i.test(stripAtPrefix(token))) return null;
+  if (!token) {
+    return null;
+  }
+  if (/^https?:\/\//i.test(stripAtPrefix(token))) {
+    return null;
+  }
   const candidate = resolveAtReference(token, (value) => {
     try {
       return statSync(resolveUserPath(value, projectRoot)).isFile();
@@ -227,7 +244,9 @@ export interface SelectAnnotateTokenTargetOptions {
 
 /** Whether anything (file or directory) exists at the path `token` names. */
 export function annotatePathExists(token: string, projectRoot: string): boolean {
-  return resolveAtReference(token, (value) => existsSync(resolveUserPath(value, projectRoot))) !== null;
+  return (
+    resolveAtReference(token, (value) => existsSync(resolveUserPath(value, projectRoot))) !== null
+  );
 }
 
 /** Identity of a file for dropping duplicates: its real path when it has one. */
@@ -253,14 +272,15 @@ export function selectAnnotateTokenTarget(
   probe: AnnotateTokenProbe,
   options: SelectAnnotateTokenTargetOptions = {},
 ): AnnotateTokenSelection {
-  const tokens = (Array.isArray(rawInput)
-    ? rawInput.map((token) => token.trim())
-    : (rawInput ?? "").trim().split(/\s+/)
+  const tokens = (
+    Array.isArray(rawInput)
+      ? rawInput.map((token) => token.trim())
+      : (rawInput ?? '').trim().split(/\s+/)
   ).filter(Boolean);
 
-  const flagTokens = tokens.filter((token) => token.startsWith("-"));
+  const flagTokens = tokens.filter((token) => token.startsWith('-'));
   if (flagTokens.length > 0) {
-    return { kind: "flagged", flagTokens };
+    return { kind: 'flagged', flagTokens };
   }
 
   // Bundle rule (0.29): several arguments that are ALL existing files named
@@ -280,14 +300,16 @@ export function selectAnnotateTokenTarget(
         break;
       }
       const identity = bundleIdentity(value);
-      if (identities.has(identity)) continue;
+      if (identities.has(identity)) {
+        continue;
+      }
       identities.add(identity);
       files.push({ token, value });
     }
     if (allFiles) {
       return files.length === 1
-        ? { kind: "single", candidate: files[0] as AnnotateTokenCandidate }
-        : { kind: "bundle", files };
+        ? { kind: 'single', candidate: files[0] as AnnotateTokenCandidate }
+        : { kind: 'bundle', files };
     }
     // Every word reads as a file path, yet some name nothing at all (nothing
     // at the path, and nothing found by search): a list of files with a typo.
@@ -298,7 +320,9 @@ export function selectAnnotateTokenTarget(
     const pathExists = options.pathExists;
     if (pathExists && uniqueTokens.every((token) => looksLikeFilePath(stripAtPrefix(token)))) {
       const missing = uniqueTokens.filter((token) => !pathExists(token) && probe(token) === null);
-      if (missing.length > 0) return { kind: "missing", missing };
+      if (missing.length > 0) {
+        return { kind: 'missing', missing };
+      }
     }
   }
 
@@ -307,24 +331,27 @@ export function selectAnnotateTokenTarget(
   const candidates: AnnotateTokenCandidate[] = [];
 
   for (const token of tokens) {
-    if (seen.has(token)) continue;
+    if (seen.has(token)) {
+      continue;
+    }
     seen.add(token);
     words.push(token);
     const value = probe(token);
-    if (value !== null) candidates.push({ token, value });
+    if (value !== null) {
+      candidates.push({ token, value });
+    }
   }
 
   if (candidates.length === 1) {
-    return { kind: "single", candidate: candidates[0] };
+    return { kind: 'single', candidate: candidates[0] };
   }
   if (candidates.length > 1) {
-    return { kind: "multiple", candidates };
+    return { kind: 'multiple', candidates };
   }
-  return { kind: "none", words };
+  return { kind: 'none', words };
 }
 
-export const ANNOTATE_USAGE_TARGET =
-  "<file.md | file.txt | file.html | https://... | folder/>";
+export const ANNOTATE_USAGE_TARGET = '<file.md | file.txt | file.html | https://... | folder/>';
 
 /**
  * Tier-2 error: several tokens each name an existing target. Never guess;
@@ -339,7 +366,7 @@ export function buildAmbiguousAnnotateArgsMessage(
     ...candidates.map((candidate) => `  ${candidate.token} -> ${candidate.value}`),
     `Re-run with exactly one target: plannotator annotate ${ANNOTATE_USAGE_TARGET}`,
     ...(options.bundleHint ? [ANNOTATE_BUNDLE_HINT] : []),
-  ].join("\n");
+  ].join('\n');
 }
 
 /**
@@ -349,7 +376,7 @@ export function buildAmbiguousAnnotateArgsMessage(
  * keeps its own copy of this text).
  */
 export const ANNOTATE_BUNDLE_HINT =
-  "To review several files together, pass only their paths: plannotator annotate a.md b.html";
+  'To review several files together, pass only their paths: plannotator annotate a.md b.html';
 
 /**
  * The `missing` selection's error: an explicit list of files with one or more
@@ -357,14 +384,13 @@ export const ANNOTATE_BUNDLE_HINT =
  */
 export function buildMissingAnnotateFilesMessage(missing: readonly string[]): string {
   return [
-    `${missing.length === 1 ? "File" : "Files"} not found: ${missing.join(", ")}`,
-    "Every file of a review of several files must exist; nothing was opened. Fix the path and run the command again.",
-  ].join("\n");
+    `${missing.length === 1 ? 'File' : 'Files'} not found: ${missing.join(', ')}`,
+    'Every file of a review of several files must exist; nothing was opened. Fix the path and run the command again.',
+  ].join('\n');
 }
 
 export type AnnotateBundleResolution =
-  | { ok: true; files: AnnotateBundleFile[] }
-  | { ok: false; message: string };
+  { ok: true; files: AnnotateBundleFile[] } | { ok: false; message: string };
 
 /**
  * The bundle's files, checked and in order: every one must be a file annotate
@@ -382,21 +408,25 @@ export function resolveAnnotateBundleFiles(
   const identities = new Set<string>();
   for (const path of paths) {
     const identity = bundleIdentity(path);
-    if (identities.has(identity)) continue;
+    if (identities.has(identity)) {
+      continue;
+    }
     identities.add(identity);
     let size: number;
     try {
       const stat = statSync(path);
-      if (!stat.isFile()) return { ok: false, message: `Not a file: ${path}` };
+      if (!stat.isFile()) {
+        return { ok: false, message: `Not a file: ${path}` };
+      }
       size = stat.size;
     } catch {
       return { ok: false, message: `File not found: ${path}` };
     }
     if (!isAnnotatableDocPath(path)) {
-      const name = path.replace(/^.*[\\/]/, "");
-      const dot = name.lastIndexOf(".");
+      const name = path.replace(/^.*[\\/]/, '');
+      const dot = name.lastIndexOf('.');
       // ".env" is all extension; "Makefile" has none.
-      const ext = dot >= 0 ? name.slice(dot).toLowerCase() : "(no extension)";
+      const ext = dot >= 0 ? name.slice(dot).toLowerCase() : '(no extension)';
       const refusedEnv = /^\.env(?:\.|$)/i.test(name) || /\.env$/i.test(name);
       return {
         ok: false,
@@ -413,7 +443,11 @@ export function resolveAnnotateBundleFiles(
     const isHtml = /\.html?$/i.test(path);
     files.push({
       path,
-      renderAs: isHtml ? (options.convertHtml ? "markdown" : "html") : documentRenderKindForPath(path) ?? "markdown",
+      renderAs: isHtml
+        ? options.convertHtml
+          ? 'markdown'
+          : 'html'
+        : (documentRenderKindForPath(path) ?? 'markdown'),
     });
   }
   return { ok: true, files };
@@ -431,21 +465,21 @@ export function buildUnresolvedAnnotateArgsMessage(options: {
   agentHandoff?: boolean;
 }): string {
   const { words, flags = [], agentHandoff = false } = options;
-  const flagSuffix = flags.length > 0 ? ` ${flags.join(" ")}` : "";
+  const flagSuffix = flags.length > 0 ? ` ${flags.join(' ')}` : '';
   const lines = [
-    "Could not resolve the arguments below to a file, URL, or folder; nothing in them matches an existing path:",
-    "",
-    `  ${words.join(" ")}`,
-    "",
+    'Could not resolve the arguments below to a file, URL, or folder; nothing in them matches an existing path:',
+    '',
+    `  ${words.join(' ')}`,
+    '',
     `The annotate command needs a concrete target: plannotator annotate ${ANNOTATE_USAGE_TARGET}${flagSuffix}`,
   ];
   if (agentHandoff) {
     lines.push(
-      "",
-      "If you are an agent reading this: the arguments look like a natural-language description of what to annotate. Work out from the conversation which file, URL, or folder the user means, then run the command yourself with that concrete target:",
-      "",
+      '',
+      'If you are an agent reading this: the arguments look like a natural-language description of what to annotate. Work out from the conversation which file, URL, or folder the user means, then run the command yourself with that concrete target:',
+      '',
       `  plannotator annotate <path-or-url>${flagSuffix}`,
     );
   }
-  return lines.join("\n");
+  return lines.join('\n');
 }

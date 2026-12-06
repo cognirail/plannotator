@@ -22,23 +22,37 @@ export interface NavHistory {
 export const EMPTY_NAV_HISTORY: NavHistory = { back: [], forward: [] };
 export const MAX_NAV_HISTORY = 50;
 
-export function sameNavLocation(a: NavLocation | null | undefined, b: NavLocation | null | undefined): boolean {
-  if (!a || !b) return false;
+export function sameNavLocation(
+  a: NavLocation | null | undefined,
+  b: NavLocation | null | undefined,
+): boolean {
+  if (!a || !b) {
+    return false;
+  }
   return a.path === b.path && (a.line ?? null) === (b.line ?? null) && !b.restoreView;
 }
 
 /** A jump from `from`: it becomes the newest Back entry; Forward is dropped. */
 export function pushNavJump(history: NavHistory, from: NavLocation | null): NavHistory {
-  if (!from) return { back: history.back, forward: [] };
+  if (!from) {
+    return { back: history.back, forward: [] };
+  }
   const last = history.back[history.back.length - 1];
-  const back = sameNavLocation(last, from) ? history.back : [...history.back, from].slice(-MAX_NAV_HISTORY);
+  const back = sameNavLocation(last, from)
+    ? history.back
+    : [...history.back, from].slice(-MAX_NAV_HISTORY);
   return { back, forward: [] };
 }
 
 /** Back from `current`: the place to go and the history after it, or null at the start. */
-export function navigateBack(history: NavHistory, current: NavLocation | null): { target: NavLocation; history: NavHistory } | null {
+export function navigateBack(
+  history: NavHistory,
+  current: NavLocation | null,
+): { target: NavLocation; history: NavHistory } | null {
   const target = history.back[history.back.length - 1];
-  if (!target) return null;
+  if (!target) {
+    return null;
+  }
   return {
     target,
     history: {
@@ -48,9 +62,14 @@ export function navigateBack(history: NavHistory, current: NavLocation | null): 
   };
 }
 
-export function navigateForward(history: NavHistory, current: NavLocation | null): { target: NavLocation; history: NavHistory } | null {
+export function navigateForward(
+  history: NavHistory,
+  current: NavLocation | null,
+): { target: NavLocation; history: NavHistory } | null {
   const target = history.forward[history.forward.length - 1];
-  if (!target) return null;
+  if (!target) {
+    return null;
+  }
   return {
     target,
     history: {
@@ -71,10 +90,14 @@ function lineHasSymbol(text: string, symbol: string): boolean {
   let from = 0;
   for (;;) {
     const at = text.indexOf(symbol, from);
-    if (at === -1) return false;
+    if (at === -1) {
+      return false;
+    }
     const before = at > 0 ? text[at - 1] : '';
     const after = text[at + symbol.length] ?? '';
-    if (!IDENTIFIER_CHAR.test(before) && !IDENTIFIER_CHAR.test(after)) return true;
+    if (!IDENTIFIER_CHAR.test(before) && !IDENTIFIER_CHAR.test(after)) {
+      return true;
+    }
     from = at + 1;
   }
 }
@@ -86,14 +109,27 @@ function lineHasSymbol(text: string, symbol: string): boolean {
  * itself, else the nearest line within `radius` that has the symbol as a
  * whole word. Not found: null, and the tab opens at the top with a note.
  */
-export function findSymbolLine(content: string, symbol: string | undefined, line: number, radius = 200): number | null {
+export function findSymbolLine(
+  content: string,
+  symbol: string | undefined,
+  line: number,
+  radius = 200,
+): number | null {
   const lines = content.split('\n');
-  if (!symbol) return line >= 1 && line <= lines.length ? line : null;
+  if (!symbol) {
+    return line >= 1 && line <= lines.length ? line : null;
+  }
   const has = (n: number) => n >= 1 && n <= lines.length && lineHasSymbol(lines[n - 1], symbol);
-  if (has(line)) return line;
+  if (has(line)) {
+    return line;
+  }
   for (let step = 1; step <= radius; step += 1) {
-    if (has(line - step)) return line - step;
-    if (has(line + step)) return line + step;
+    if (has(line - step)) {
+      return line - step;
+    }
+    if (has(line + step)) {
+      return line + step;
+    }
   }
   return null;
 }
@@ -119,7 +155,9 @@ export interface JumpCrumb {
 
 /** "buildFileTree.ts:11", "All changes". */
 export function navLocationLabel(location: NavLocation): string {
-  if (location.path == null) return 'All changes';
+  if (location.path == null) {
+    return 'All changes';
+  }
   const name = location.path.slice(location.path.lastIndexOf('/') + 1);
   return location.line ? `${name}:${location.line}` : name;
 }

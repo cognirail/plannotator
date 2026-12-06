@@ -40,22 +40,35 @@ const savedRenderer = getMathRenderer();
 const savedSource = getMathRendererSource();
 let restoreParser: (() => void) | null = null;
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser = installInertDiagramSvgParser();
   setMathRenderer(katex);
-  __setMermaidRuntimeLoaderForTests(() => Promise.resolve({ initialize() {}, render: async () => ({ svg: SVG }) } as never));
+  __setMermaidRuntimeLoaderForTests(() =>
+    Promise.resolve({ initialize() {}, render: async () => ({ svg: SVG }) } as never),
+  );
 });
 afterAll(() => {
   restoreParser?.();
   __setMermaidRuntimeLoaderForTests(undefined);
   resetMathRenderer();
-  if (savedRenderer) setMathRenderer(savedRenderer, savedSource ?? 'host');
+  if (savedRenderer) {
+    setMathRenderer(savedRenderer, savedSource ?? 'host');
+  }
 });
 
 describe.if(hasDom)('a Mermaid math label', () => {
   test("KaTeX's wrapper is static, so WebKit paints the formula in its node", async () => {
-    const result = await renderDiagram('mermaid', 'math-label', 'flowchart LR\n  A["$$f = 0.30$$"] --> B[eu.csv]', THEME);
-    if (result.ok === false) throw new Error(result.message);
+    const result = await renderDiagram(
+      'mermaid',
+      'math-label',
+      'flowchart LR\n  A["$$f = 0.30$$"] --> B[eu.csv]',
+      THEME,
+    );
+    if (result.ok === false) {
+      throw new Error(result.message);
+    }
     const wrappers = Array.from(result.svgNode.querySelectorAll('.katex')) as HTMLElement[];
     expect(wrappers).toHaveLength(1);
     expect(wrappers[0]!.style.position).toBe('static');
@@ -65,10 +78,21 @@ describe.if(hasDom)('a Mermaid math label', () => {
   });
 
   test('a label with no math keeps no position of its own', async () => {
-    const result = await renderDiagram('mermaid', 'plain-label', 'flowchart LR\n  A["$$f = 0.30$$"] --> B[eu.csv]', THEME);
-    if (result.ok === false) throw new Error(result.message);
-    const plain = Array.from(result.svgNode.querySelectorAll('.nodeLabel')).find((el) => el.textContent === 'eu.csv') as HTMLElement;
+    const result = await renderDiagram(
+      'mermaid',
+      'plain-label',
+      'flowchart LR\n  A["$$f = 0.30$$"] --> B[eu.csv]',
+      THEME,
+    );
+    if (result.ok === false) {
+      throw new Error(result.message);
+    }
+    const plain = Array.from(result.svgNode.querySelectorAll('.nodeLabel')).find(
+      (el) => el.textContent === 'eu.csv',
+    ) as HTMLElement;
     expect(plain).toBeDefined();
-    for (const el of [plain, ...Array.from(plain.querySelectorAll('*'))] as HTMLElement[]) expect(el.style.position).toBe('');
+    for (const el of [plain, ...Array.from(plain.querySelectorAll('*'))] as HTMLElement[]) {
+      expect(el.style.position).toBe('');
+    }
   });
 });

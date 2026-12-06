@@ -35,7 +35,7 @@ const MAX_PLAIN_BREAKS = 20_000;
  */
 const MAX_NON_ASCII_IN_BLOCK = 10_000;
 /** While a text streams, because that is paid on every delta, and in plain text. */
-const MAX_NON_ASCII_IN_SMALL_BLOCK = 2_000;
+const MAX_NON_ASCII_IN_SMALL_BLOCK = 2000;
 const MAX_UNBROKEN_CHARS = 256;
 
 const SPACE = 32;
@@ -44,12 +44,14 @@ const LAST_ASCII = 126;
 function nonAsciiIn(text: string): number {
   let count = 0;
   for (let index = 0; index < text.length; index += 1) {
-    if (text.charCodeAt(index) > LAST_ASCII) count += 1;
+    if (text.charCodeAt(index) > LAST_ASCII) {
+      count += 1;
+    }
   }
   return count;
 }
 
-const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
+const isHighSurrogate = (code: number): boolean => code >= 0xd8_00 && code <= 0xdb_ff;
 
 /**
  * The text escaped, with a `<wbr>` in each word past the limit, or null if it has
@@ -85,7 +87,9 @@ function asPlainText(source: string): string {
     }
     const text = withBreaks(piece) ?? escapeHtml(piece);
     nonAscii += nonAsciiIn(piece);
-    if (nonAscii < MAX_NON_ASCII_IN_SMALL_BLOCK) return text;
+    if (nonAscii < MAX_NON_ASCII_IN_SMALL_BLOCK) {
+      return text;
+    }
     nonAscii = 0;
     return `${text}</p><p>`;
   });
@@ -131,7 +135,8 @@ const PROOF_FAILED = /javascript:|class=|data-c|onclick|onerror|<img|<script/i;
 /** The rich mode's proof: an image may stay, stripped, and nothing else changes.
  * It also has to take out a text field and disable a checkbox. */
 const RICH_PROOF_INPUT = `${PROOF_INPUT}<img src="javascript:alert(5)" class="c" data-c="1"><input type="text"><input type="checkbox">`;
-const RICH_PROOF_FAILED = /javascript:|class=|data-c|onclick|onerror|<script|type="text"|<input(?![^>]*\bdisabled)/i;
+const RICH_PROOF_FAILED =
+  /javascript:|class=|data-c|onclick|onerror|<script|type="text"|<input(?![^>]*\bdisabled)/i;
 
 type Sanitize = (html: string) => string;
 
@@ -148,31 +153,43 @@ function loadWhenNear(image: Element): void {
   const address = image.getAttribute('src');
   image.removeAttribute('src');
   image.setAttribute('loading', 'lazy');
-  if (address !== null) image.setAttribute('src', address);
+  if (address !== null) {
+    image.setAttribute('src', address);
+  }
 }
 
 function buildSanitizer(rich: boolean): Sanitize | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined') {
+    return null;
+  }
   // A private instance: a hook on the shared one would reach every other caller.
   const purifier = DOMPurify(window);
   let images = 0;
   purifier.addHook('afterSanitizeAttributes', (node) => {
     // No form control a message can write: a checkbox only, and never a live one.
     if (node.nodeName === 'INPUT') {
-      if (node.getAttribute('type')?.toLowerCase() === 'checkbox') node.setAttribute('disabled', '');
-      else node.remove();
+      if (node.getAttribute('type')?.toLowerCase() === 'checkbox') {
+        node.setAttribute('disabled', '');
+      } else {
+        node.remove();
+      }
       return;
     }
     // `rich`, because this hook also sees what the default's allowlist took out.
     if (rich && node.nodeName === 'IMG') {
       images += 1;
-      if (images > MAX_IMAGES_IN_TEXT) node.replaceWith(node.getAttribute('alt') ?? '');
-      else loadWhenNear(node);
+      if (images > MAX_IMAGES_IN_TEXT) {
+        node.replaceWith(node.getAttribute('alt') ?? '');
+      } else {
+        loadWhenNear(node);
+      }
       return;
     }
     // Links open in a new tab: a host must not lose its page to a link in a
     // message. Set after the allowlist has run, so only this code writes them.
-    if (node.nodeName !== 'A') return;
+    if (node.nodeName !== 'A') {
+      return;
+    }
     node.setAttribute('target', '_blank');
     node.setAttribute('rel', 'noopener noreferrer');
   });
@@ -182,7 +199,9 @@ function buildSanitizer(rich: boolean): Sanitize | null {
     return purifier.sanitize(html, config);
   };
   const proof = sanitize(rich ? RICH_PROOF_INPUT : PROOF_INPUT);
-  if ((rich ? RICH_PROOF_FAILED : PROOF_FAILED).test(proof) || !proof.includes('kept')) return null;
+  if ((rich ? RICH_PROOF_FAILED : PROOF_FAILED).test(proof) || !proof.includes('kept')) {
+    return null;
+  }
   return sanitize;
 }
 
@@ -234,8 +253,8 @@ const MAX_TEXT_CHARS = 256_000;
 const MAX_TABLE_CELLS = 100_000;
 const MAX_HTML_CHARS = 1_000_000;
 const MAX_STREAMED_HTML_CHARS = 250_000;
-const MAX_WORD_CHARS = 8_000;
-const MAX_SPACE_RUN = 1_000;
+const MAX_WORD_CHARS = 8000;
+const MAX_SPACE_RUN = 1000;
 /** About a tenth of a second of copying on a laptop. */
 const MAX_MASKING_WORK = 1_000_000_000;
 
@@ -253,10 +272,14 @@ const TABLE_DELIMITER = /^[ :|-]+$/;
  */
 function tableTooBig(src: string): boolean {
   const delimiterAt = src.indexOf('\n') + 1;
-  if (delimiterAt === 0) return false;
+  if (delimiterAt === 0) {
+    return false;
+  }
   const lineEnd = src.indexOf('\n', delimiterAt);
   const delimiter = src.slice(delimiterAt, lineEnd === -1 ? src.length : lineEnd);
-  if (!TABLE_DELIMITER.test(delimiter)) return false;
+  if (!TABLE_DELIMITER.test(delimiter)) {
+    return false;
+  }
   const columns = delimiter.split('|').length;
   let rows = 0;
   let at = lineEnd;
@@ -286,13 +309,19 @@ function tooMuchInline(text: string): boolean {
   for (let index = 0; index < text.length; index += 1) {
     const code = text.charCodeAt(index);
     spaces = code === SPACE ? spaces + 1 : 0;
-    if (spaces > MAX_SPACE_RUN) return true;
+    if (spaces > MAX_SPACE_RUN) {
+      return true;
+    }
     if (code <= SPACE) {
       word = 0;
     } else if (code <= LAST_ASCII) {
       word += 1;
-      if (word > MAX_WORD_CHARS) return true;
-      if (MASKED_MARKS.has(code)) marks += 1;
+      if (word > MAX_WORD_CHARS) {
+        return true;
+      }
+      if (MASKED_MARKS.has(code)) {
+        marks += 1;
+      }
     }
   }
   return marks * text.length > MAX_MASKING_WORK;
@@ -303,14 +332,18 @@ let blockLimit = MAX_NON_ASCII_IN_BLOCK;
 
 /** A tokenizer that matches nothing: `marked` asks it before every token. */
 function checkBudget(): undefined {
-  if (Date.now() > deadline) throw new Error('markdown budget spent');
+  if (Date.now() > deadline) {
+    throw new Error('markdown budget spent');
+  }
   return undefined;
 }
 
 /** Called with all the text of one block: a run of inline text, a code block or a
  * block of raw HTML. Past the limit the whole message draws as plain text. */
 function checkBlock(text: string): void {
-  if (nonAsciiIn(text) > blockLimit) throw new Error('block too costly to lay out');
+  if (nonAsciiIn(text) > blockLimit) {
+    throw new Error('block too costly to lay out');
+  }
 }
 
 const budgetExtension: MarkedExtension = {
@@ -332,8 +365,12 @@ const budgetExtension: MarkedExtension = {
     // that follows as already escaped, up to the closing tag, and writes it out as
     // it stands. Nothing here is escaped yet: escaping is this renderer's job.
     text(token) {
-      if ('escaped' in token) token.escaped = false;
-      if ('tokens' in token && token.tokens) return false;
+      if ('escaped' in token) {
+        token.escaped = false;
+      }
+      if ('tokens' in token && token.tokens) {
+        return false;
+      }
       return withBreaks(token.text) ?? false;
     },
     codespan({ text }) {
@@ -381,7 +418,8 @@ function rawHtmlAsText(token: Tokens.HTML | Tokens.Tag): string {
 
 /** CommonMark's open tag, which is what `marked` calls a tag. A tag spelled any
  * other way is text to `marked`, so it never gets here. */
-const RAW_DRAWN_TAG = /<(img|input)((?:\s+[a-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/gi;
+const RAW_DRAWN_TAG =
+  /<(img|input)((?:\s+[a-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/gi;
 const RAW_ATTRIBUTE = /([a-z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/gi;
 
 /** All an image in a message can say, in the order it is written. */
@@ -392,7 +430,9 @@ function rawAttributes(text: string): Map<string, string> {
   const found = new Map<string, string>();
   for (const [, name, double, single, bare] of text.matchAll(RAW_ATTRIBUTE)) {
     const key = name.toLowerCase();
-    if (!found.has(key)) found.set(key, double ?? single ?? bare ?? '');
+    if (!found.has(key)) {
+      found.set(key, double ?? single ?? bare ?? '');
+    }
   }
   return found;
 }
@@ -406,7 +446,9 @@ function asAttributeValue(value: string): string {
 function freshTag(tag: string, attributeText: string): string {
   const attributes = rawAttributes(attributeText);
   if (tag.toLowerCase() === 'input') {
-    if (attributes.get('type')?.toLowerCase() !== 'checkbox') return '';
+    if (attributes.get('type')?.toLowerCase() !== 'checkbox') {
+      return '';
+    }
     return `<input type="checkbox" disabled${attributes.has('checked') ? ' checked' : ''}>`;
   }
   const kept = RAW_IMAGE_ATTRIBUTES.filter((name) => attributes.has(name)).map(
@@ -433,7 +475,9 @@ function isComment(text: string): boolean {
  */
 function rawHtmlWithMedia(token: Tokens.HTML | Tokens.Tag): string {
   checkBlock(token.text);
-  if (isComment(token.text)) return '';
+  if (isComment(token.text)) {
+    return '';
+  }
   const asText = (text: string): string => withBreaks(text) ?? escapeHtml(text);
   let html = '';
   let from = 0;
@@ -518,11 +562,17 @@ function blankLinesBefore(tokens: readonly Token[], index: number): number {
     before = tokens[at].raw + before;
     reachedText = tokens[at].type !== 'space';
   }
-  if (!reachedText) return 0;
+  if (!reachedText) {
+    return 0;
+  }
   const lines = before.split('\n');
   lines.pop();
   let blank = 0;
-  for (let at = lines.length - 1; at >= 0 && lines[at].trim() === '' && blank < MAX_KEPT_BLANK_LINES; at -= 1) {
+  for (
+    let at = lines.length - 1;
+    at >= 0 && lines[at].trim() === '' && blank < MAX_KEPT_BLANK_LINES;
+    at -= 1
+  ) {
     blank += 1;
   }
   return blank >= 2 ? blank : 0;
@@ -546,7 +596,9 @@ const typedPersonMarkdown = new Marked(
       },
       paragraph(token) {
         const blank = keptBlankLines.get(token);
-        if (blank === undefined) return false;
+        if (blank === undefined) {
+          return false;
+        }
         return `${'<br>'.repeat(blank - 1)}<p>${this.parser.parseInline(token.tokens)}</p>\n`;
       },
     },
@@ -561,9 +613,13 @@ function parseMarkdown(markdown: Marked, source: string, streaming = false): str
   if (markdown === typedPersonMarkdown) {
     keptBlankLines = new WeakMap();
     tokens.forEach((token, index) => {
-      if (token.type !== 'paragraph') return;
+      if (token.type !== 'paragraph') {
+        return;
+      }
       const blank = blankLinesBefore(tokens, index);
-      if (blank > 0) keptBlankLines.set(token, blank);
+      if (blank > 0) {
+        keptBlankLines.set(token, blank);
+      }
     });
   }
   return markdown.parser(tokens);
@@ -590,7 +646,9 @@ function renderMessage(
   try {
     const html = parseMarkdown(markdown, source, streaming);
     const limit = streaming ? MAX_STREAMED_HTML_CHARS : MAX_HTML_CHARS;
-    if (html.length > limit) return { html: asPlainText(source), spent: true };
+    if (html.length > limit) {
+      return { html: asPlainText(source), spent: true };
+    }
     const clean = sanitize(html);
     return { html: clean, spent: Date.now() > deadline };
   } catch {
@@ -599,7 +657,9 @@ function renderMessage(
 }
 
 function markdownFor(literalHtml: boolean, rich: boolean, keepBlankLines = false): Marked {
-  if (literalHtml) return keepBlankLines ? typedPersonMarkdown : personMarkdown;
+  if (literalHtml) {
+    return keepBlankLines ? typedPersonMarkdown : personMarkdown;
+  }
   return rich ? richAgentMarkdown : agentMarkdown;
 }
 
@@ -634,7 +694,9 @@ export function chatTextRenderer(
   let held: { readonly text: string; readonly html: string } | null = null;
   return (text, streaming) => {
     if (streaming && held !== null && text.startsWith(held.text)) {
-      if (text.length < held.text.length * HELD_TEXT_GROWTH) return held.html;
+      if (text.length < held.text.length * HELD_TEXT_GROWTH) {
+        return held.html;
+      }
       held = { text, html: asPlainText(text) };
       return held.html;
     }

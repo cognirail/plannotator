@@ -18,7 +18,9 @@ const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repoRoot, '.lo
 const OWNER = 'cc-live-owner-1';
 const SECOND = 'pi-live-second-2';
 
-test('a comment reaches the agent that opened the review, its answer lands live on the lines, a tag wakes another, resolve folds it', async ({ browser }) => {
+test('a comment reaches the agent that opened the review, its answer lands live on the lines, a tag wakes another, resolve folds it', async ({
+  browser,
+}) => {
   test.skip(!existsSync(binary), `build the binary first: ${binary}`);
   const root = inboxScratch('plannotator-review-live-');
   const dataDir = join(root, 'data');
@@ -26,11 +28,17 @@ test('a comment reaches the agent that opened the review, its answer lands live 
   const connections: TagConnection[] = [];
   let review: ChildProcess | undefined;
   try {
-    const started = spawnSync(binary, ['inbox', '--background'], { env, encoding: 'utf8', timeout: 60_000 });
+    const started = spawnSync(binary, ['inbox', '--background'], {
+      env,
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
     expect(started.status, started.stderr).toBe(0);
     rememberInboxOf(dataDir);
     const inboxUrl = started.stdout.trim().replace(/\/$/, '');
-    const { token } = JSON.parse(readFileSync(join(dataDir, 'inbox', 'inbox.json'), 'utf8')) as { token: string };
+    const { token } = JSON.parse(readFileSync(join(dataDir, 'inbox', 'inbox.json'), 'utf8')) as {
+      token: string;
+    };
     const repo = buildRepo(root);
     const state = { busy: false, tags: true, sendNow: true, startedAt: Date.now() - 600_000 };
     const owner = new TagConnection(inboxUrl, token, OWNER, 'claude-code', repo, state);
@@ -38,12 +46,28 @@ test('a comment reaches the agent that opened the review, its answer lands live 
     connections.push(owner, second);
 
     const readyFile = join(root, 'ready.jsonl');
-    review = spawn(binary, ['review'], { env: { ...env, PLANNOTATOR_READY_FILE: readyFile, PLANNOTATOR_SESSION_TAG: `claude-code:${OWNER}` }, cwd: repo, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    review = spawn(binary, ['review'], {
+      env: {
+        ...env,
+        PLANNOTATOR_READY_FILE: readyFile,
+        PLANNOTATOR_SESSION_TAG: `claude-code:${OWNER}`,
+      },
+      cwd: repo,
+      stdio: 'ignore',
+    });
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
 
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })));
+    await context.addCookies(
+      Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })),
+    );
     const page = await context.newPage();
     await page.goto(url);
     const threadsTab = page.locator('[data-review-sidebar-tab="threads"]');
@@ -55,13 +79,31 @@ test('a comment reaches the agent that opened the review, its answer lands live 
       const res = await fetch('/api/live/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ comments: [{ anchor: { file: 'src/billing.ts', side: 'new', line_start: 2, line_end: 2, code: ['  if (amount < 0) throw new Error("bad");'] }, words: 'Can this say why?' }], idempotency_key: 'e2e-1' }),
+        body: JSON.stringify({
+          comments: [
+            {
+              anchor: {
+                file: 'src/billing.ts',
+                side: 'new',
+                line_start: 2,
+                line_end: 2,
+                code: ['  if (amount < 0) throw new Error("bad");'],
+              },
+              words: 'Can this say why?',
+            },
+          ],
+          idempotency_key: 'e2e-1',
+        }),
       });
       return (await res.json()) as { sent: string[] };
     });
     const commentId = sent.sent[0]!;
-    await expect.poll(() => owner.commands.find((c) => c.id === commentId)?.body ?? '').toContain('Answer it with reply_to');
-    expect(owner.commands.find((c) => c.id === commentId)!.body).toContain('if (amount < 0) throw new Error("bad");');
+    await expect
+      .poll(() => owner.commands.find((c) => c.id === commentId)?.body ?? '')
+      .toContain('Answer it with reply_to');
+    expect(owner.commands.find((c) => c.id === commentId)!.body).toContain(
+      'if (amount < 0) throw new Error("bad");',
+    );
     await owner.deliver(commentId);
 
     const card = page.locator(`[data-live-thread="${commentId}"]`);
@@ -72,11 +114,30 @@ test('a comment reaches the agent that opened the review, its answer lands live 
 
     const mcp = await fetch(`${inboxUrl}/mcp`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'send_message', arguments: { project_path: repo, reply_to: commentId, body: 'It throws RangeError("amount must be positive") now.', agent_session: OWNER, agent_host: 'claude-code' } } }),
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'send_message',
+          arguments: {
+            project_path: repo,
+            reply_to: commentId,
+            body: 'It throws RangeError("amount must be positive") now.',
+            agent_session: OWNER,
+            agent_host: 'claude-code',
+          },
+        },
+      }),
     });
     expect(mcp.status).toBe(200);
-    await expect(card.locator('[data-live-message][data-author="agent"]')).toContainText('RangeError');
+    await expect(card.locator('[data-live-message][data-author="agent"]')).toContainText(
+      'RangeError',
+    );
     await expect(card.locator('[data-live-delivery]')).toHaveText('· Read');
 
     await card.locator('[data-live-reply]').click();
@@ -101,32 +162,73 @@ test('a comment reaches the agent that opened the review, its answer lands live 
   }
 });
 
-test('the Inbox thread shows a review comment on its lines and opens the living review again, with its thread', async ({ browser }) => {
+test('the Inbox thread shows a review comment on its lines and opens the living review again, with its thread', async ({
+  browser,
+}) => {
   test.skip(!existsSync(binary), `build the binary first: ${binary}`);
   const root = inboxScratch('plannotator-review-live-inbox-');
   const dataDir = join(root, 'data');
   const env = liveEnv(root, dataDir);
   let owner: TagConnection | undefined;
   try {
-    const started = spawnSync(binary, ['inbox', '--background'], { env, encoding: 'utf8', timeout: 60_000 });
+    const started = spawnSync(binary, ['inbox', '--background'], {
+      env,
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
     expect(started.status, started.stderr).toBe(0);
     rememberInboxOf(dataDir);
     const inboxUrl = started.stdout.trim().replace(/\/$/, '');
-    const { token, serverSession } = JSON.parse(readFileSync(join(dataDir, 'inbox', 'inbox.json'), 'utf8')) as { token: string; serverSession: string };
+    const { token, serverSession } = JSON.parse(
+      readFileSync(join(dataDir, 'inbox', 'inbox.json'), 'utf8'),
+    ) as { token: string; serverSession: string };
     const repo = buildRepo(root);
-    owner = new TagConnection(inboxUrl, token, OWNER, 'claude-code', repo, { busy: false, tags: true, sendNow: true, startedAt: Date.now() - 600_000 });
-    await expect.poll(async () => {
-      const r = await fetch(`${inboxUrl}/api/inbox/review-threads/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ serverSession, project_path: repo, review: { key: 'branch:fix/charge', title: 'fix/charge' }, to: { host: 'claude-code', session: OWNER }, comments: [{ anchor: { file: 'src/billing.ts', side: 'new', line_start: 2, line_end: 2, code: ['  if (amount < 0) throw new Error("bad");'] }, words: 'Can this say why?' }], idempotency_key: 'inbox-1' }),
-      });
-      return r.status;
-    }).toBe(200);
-    const thread = ((await (await fetch(`${inboxUrl}/api/inbox/review-threads?project_path=${encodeURIComponent(repo)}&key=${encodeURIComponent('branch:fix/charge')}`)).json()) as { thread: { id: string } }).thread.id;
+    owner = new TagConnection(inboxUrl, token, OWNER, 'claude-code', repo, {
+      busy: false,
+      tags: true,
+      sendNow: true,
+      startedAt: Date.now() - 600_000,
+    });
+    await expect
+      .poll(async () => {
+        const r = await fetch(`${inboxUrl}/api/inbox/review-threads/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            serverSession,
+            project_path: repo,
+            review: { key: 'branch:fix/charge', title: 'fix/charge' },
+            to: { host: 'claude-code', session: OWNER },
+            comments: [
+              {
+                anchor: {
+                  file: 'src/billing.ts',
+                  side: 'new',
+                  line_start: 2,
+                  line_end: 2,
+                  code: ['  if (amount < 0) throw new Error("bad");'],
+                },
+                words: 'Can this say why?',
+              },
+            ],
+            idempotency_key: 'inbox-1',
+          }),
+        });
+        return r.status;
+      })
+      .toBe(200);
+    const thread = (
+      (await (
+        await fetch(
+          `${inboxUrl}/api/inbox/review-threads?project_path=${encodeURIComponent(repo)}&key=${encodeURIComponent('branch:fix/charge')}`,
+        )
+      ).json()) as { thread: { id: string } }
+    ).thread.id;
 
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url: inboxUrl })));
+    await context.addCookies(
+      Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url: inboxUrl })),
+    );
     const page = await context.newPage();
     await page.goto(`${inboxUrl}/#thread=${thread}`);
     const anchor = page.locator('[data-review-anchor]').first();
@@ -134,7 +236,10 @@ test('the Inbox thread shows a review comment on its lines and opens the living 
     await expect(anchor.locator('pre')).toHaveText('  if (amount < 0) throw new Error("bad");');
     const open = page.locator('[data-open-live-review] button');
     await expect(open).toHaveText('Open the review of fix/charge');
-    if (process.env.PLANNOTATOR_LIVE_SHOTS) await page.screenshot({ path: join(process.env.PLANNOTATOR_LIVE_SHOTS, '7-inbox-thread.png') });
+    if (process.env.PLANNOTATOR_LIVE_SHOTS)
+      await page.screenshot({
+        path: join(process.env.PLANNOTATOR_LIVE_SHOTS, '7-inbox-thread.png'),
+      });
     const [review] = await Promise.all([context.waitForEvent('page'), open.click()]);
     await review.waitForURL(/^http:\/\/(localhost|127\.0\.0\.1):\d+\/?$/, { timeout: 45_000 });
     const threadsTab = review.locator('[data-review-sidebar-tab="threads"]');
@@ -145,11 +250,18 @@ test('the Inbox thread shows a review comment on its lines and opens the living 
     await review.locator('body').click({ position: { x: 5, y: 300 } });
     await review.keyboard.press('ControlOrMeta+Enter');
     await expect(review.locator('[data-live-ended]')).toBeVisible({ timeout: 30_000 });
-    await expect(review.locator('[data-live-ended] a')).toHaveAttribute('href', new RegExp(`/#thread=${thread}$`));
-    await expect.poll(async () => {
-      const read = (await (await fetch(`${inboxUrl}/api/inbox/threads/${thread}`)).json()) as { thread?: { messages?: { body: string }[] } };
-      return (read.thread?.messages ?? []).map((m) => m.body);
-    }).toContain('I approved the review.');
+    await expect(review.locator('[data-live-ended] a')).toHaveAttribute(
+      'href',
+      new RegExp(`/#thread=${thread}$`),
+    );
+    await expect
+      .poll(async () => {
+        const read = (await (await fetch(`${inboxUrl}/api/inbox/threads/${thread}`)).json()) as {
+          thread?: { messages?: { body: string }[] };
+        };
+        return (read.thread?.messages ?? []).map((m) => m.body);
+      })
+      .toContain('I approved the review.');
     await review.locator('[data-live-ended] a').click();
     await review.waitForURL((url) => url.href.startsWith(inboxUrl), { timeout: 30_000 });
     const again = review.locator('[data-open-live-review] button');
@@ -165,8 +277,13 @@ test('the Inbox thread shows a review comment on its lines and opens the living 
   } finally {
     await owner?.stop();
     const sessions = join(dataDir, 'sessions');
-    for (const file of existsSync(sessions) ? readdirSync(sessions).filter((f) => f.endsWith('.json')) : []) {
-      const { url, mode } = JSON.parse(readFileSync(join(sessions, file), 'utf8')) as { url: string; mode: string };
+    for (const file of existsSync(sessions)
+      ? readdirSync(sessions).filter((f) => f.endsWith('.json'))
+      : []) {
+      const { url, mode } = JSON.parse(readFileSync(join(sessions, file), 'utf8')) as {
+        url: string;
+        mode: string;
+      };
       if (mode === 'review') await fetch(`${url}/api/exit`, { method: 'POST' }).catch(() => {});
     }
     await removeInboxScratch(root);

@@ -23,7 +23,9 @@ export function useCallFlowAutoInstall(
   const attempted = useRef<Set<CallFlowLanguageId>>(new Set());
 
   useEffect(() => {
-    if (!enabled || !consentAcknowledged) return;
+    if (!enabled || !consentAcknowledged) {
+      return;
+    }
 
     // The server executes a multi-target flight in order. If an optional pack
     // fails, every target after currentLanguageId was queued but never
@@ -32,10 +34,10 @@ export function useCallFlowAutoInstall(
     // releasing trailing ids after a core failure would implicitly retry the
     // failed core when the server prepends it again.
     if (
-      install.status.state === 'error'
-      && install.status.currentLanguageId
-      && install.status.currentLanguageId !== CALL_FLOW_CORE_LANGUAGE_ID
-      && install.status.languageIds
+      install.status.state === 'error' &&
+      install.status.currentLanguageId &&
+      install.status.currentLanguageId !== CALL_FLOW_CORE_LANGUAGE_ID &&
+      install.status.languageIds
     ) {
       const failedIndex = install.status.languageIds.indexOf(install.status.currentLanguageId);
       if (failedIndex >= 0) {
@@ -46,10 +48,10 @@ export function useCallFlowAutoInstall(
     }
 
     if (
-      !advert.enabled
-      || !advert.installable
-      || !advert.installPlan
-      || install.status.state === 'running'
+      !advert.enabled ||
+      !advert.installable ||
+      !advert.installPlan ||
+      install.status.state === 'running'
     ) {
       return;
     }
@@ -57,9 +59,21 @@ export function useCallFlowAutoInstall(
     const nextTargets = advert.installPlan.languageIds.filter(
       (languageId) => !attempted.current.has(languageId),
     );
-    if (nextTargets.length === 0) return;
+    if (nextTargets.length === 0) {
+      return;
+    }
 
-    for (const languageId of nextTargets) attempted.current.add(languageId);
+    for (const languageId of nextTargets) {
+      attempted.current.add(languageId);
+    }
     install.start(nextTargets);
-  }, [advert.enabled, advert.installPlan, advert.installable, consentAcknowledged, enabled, install.start, install.status.state]);
+  }, [
+    advert.enabled,
+    advert.installPlan,
+    advert.installable,
+    consentAcknowledged,
+    enabled,
+    install.start,
+    install.status.state,
+  ]);
 }

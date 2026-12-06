@@ -39,14 +39,24 @@ import {
   type EmbedMode,
   type EmbedTheme,
 } from '@plannotator/core/html-embed';
-import { buildHtmlBlockAnchor, matchHtmlBlockAnchor, parseHtmlBlockAnchor } from '@plannotator/core/html-block-anchor';
+import {
+  buildHtmlBlockAnchor,
+  matchHtmlBlockAnchor,
+  parseHtmlBlockAnchor,
+} from '@plannotator/core/html-block-anchor';
 import type { Annotation, Block } from '../../types';
 import { blockEndLine } from '../../utils/parser';
 import { CodeBlock } from '../blocks/CodeBlock';
 import { HostTitle } from '../HostTitle';
 import { PopoutDialog } from '../PopoutDialog';
 import { useTheme } from '../ThemeProvider';
-import { acquireEmbedLoad, claimEmbedLive, onEmbedLiveFreed, releaseEmbedLive, useNearViewport } from './loadGate';
+import {
+  acquireEmbedLoad,
+  claimEmbedLive,
+  onEmbedLiveFreed,
+  releaseEmbedLive,
+  useNearViewport,
+} from './loadGate';
 import { sourceLineAttrs } from '../../utils/sourceLineAttrs';
 
 /** A host that can serve embed documents (the Inbox: POST /api/inbox/embeds). */
@@ -115,7 +125,9 @@ export interface HtmlEmbedOpen {
 }
 
 /** The annotatable frame (ui's HtmlViewer and its bridge): fetched only when a block is first annotated. */
-const AnnotatableEmbedFrame = lazy(async () => ({ default: (await import('./AnnotatableEmbedFrame')).AnnotatableEmbedFrame }));
+const AnnotatableEmbedFrame = lazy(async () => ({
+  default: (await import('./AnnotatableEmbedFrame')).AnnotatableEmbedFrame,
+}));
 
 /** How tall a page shows in the text before "Show more" (30rem). */
 export const EMBED_CLIP_PX = 480;
@@ -130,7 +142,9 @@ function useEmbedTheme(): EmbedTheme {
     const vars: Record<string, string> = {};
     for (const name of EMBED_THEME_TOKENS) {
       const value = style.getPropertyValue(name).trim();
-      if (value) vars[name] = value;
+      if (value) {
+        vars[name] = value;
+      }
     }
     return { vars, scheme: resolvedMode === 'light' ? 'light' : 'dark' };
   }, [resolvedMode]);
@@ -155,8 +169,11 @@ export function setEmbedReadyTimeoutForTests(ms: number): void {
  * frame: it has focus, and the window has the person's activation (as T3 Code).
  */
 export function openEmbedLink(frame: HTMLIFrameElement, url: string): void {
-  const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
-  if (document.activeElement !== frame || activation?.isActive === false) return;
+  const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } })
+    .userActivation;
+  if (document.activeElement !== frame || activation?.isActive === false) {
+    return;
+  }
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
@@ -167,7 +184,11 @@ export function openEmbedLink(frame: HTMLIFrameElement, url: string): void {
  */
 export function useEmbedMessages(
   frameOf: () => HTMLIFrameElement | null,
-  handlers: { onHeight?: (height: number) => void; onEscape: (frame: HTMLIFrameElement | null) => void; onReady?: () => void },
+  handlers: {
+    onHeight?: (height: number) => void;
+    onEscape: (frame: HTMLIFrameElement | null) => void;
+    onReady?: () => void;
+  },
 ): void {
   const frameOfRef = useRef(frameOf);
   frameOfRef.current = frameOf;
@@ -178,16 +199,24 @@ export function useEmbedMessages(
     const onMessage = (event: MessageEvent) => {
       // Only this frame's own page: every other window (another embed, a page it framed) is ignored.
       const frame = frameOfRef.current();
-      if (!frame || event.source !== frame.contentWindow) return;
+      if (!frame || event.source !== frame.contentWindow) {
+        return;
+      }
       const message = readEmbedMessage(event.data);
-      if (!message) return;
+      if (!message) {
+        return;
+      }
       if (!spoke.current) {
         spoke.current = true;
         handlersRef.current.onReady?.();
       }
-      if (message.kind === 'height') handlersRef.current.onHeight?.(message.height);
-      else if (message.kind === 'link') openEmbedLink(frame, message.url);
-      else handlersRef.current.onEscape(frame);
+      if (message.kind === 'height') {
+        handlersRef.current.onHeight?.(message.height);
+      } else if (message.kind === 'link') {
+        openEmbedLink(frame, message.url);
+      } else {
+        handlersRef.current.onEscape(frame);
+      }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -225,7 +254,9 @@ function EmbedFrame({
   useEmbedMessages(() => ref.current, { onHeight, onEscape, onReady });
 
   useEffect(() => {
-    if (loaded.current) ref.current?.contentWindow?.postMessage(embedThemeMessage(theme), '*');
+    if (loaded.current) {
+      ref.current?.contentWindow?.postMessage(embedThemeMessage(theme), '*');
+    }
   }, [theme]);
 
   return (
@@ -234,12 +265,14 @@ function EmbedFrame({
       allowFullScreen
       src={src}
       sandbox={EMBED_SANDBOX}
-      referrerPolicy="no-referrer"
-      loading="lazy"
+      referrerPolicy='no-referrer'
+      loading='lazy'
       title={title}
       data-html-embed-frame={mode}
       onLoad={() => {
-        if (loaded.current) return;
+        if (loaded.current) {
+          return;
+        }
         loaded.current = true;
         handlers.current.onLoaded?.();
       }}
@@ -262,7 +295,17 @@ type Phase = 'far' | 'waiting' | 'loading' | 'ready' | 'failed';
  * `commentsReadOnly` (the Viewer's): no pen, so no comment starts here; the block's comments still draw and pick
  * (the annotatable frame stays read-only). Absent: as before.
  */
-export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: { block: Block; host: HtmlEmbedHost; open?: HtmlEmbedOpen; commentsReadOnly?: boolean }) {
+export function HtmlEmbedBlock({
+  block,
+  host,
+  open,
+  commentsReadOnly = false,
+}: {
+  block: Block;
+  host: HtmlEmbedHost;
+  open?: HtmlEmbedOpen;
+  commentsReadOnly?: boolean;
+}) {
   const figureRef = useRef<HTMLElement>(null);
   // Open big (`open`): on screen by definition, and never waiting for a live slot.
   const big = open !== undefined;
@@ -293,11 +336,17 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
     if (index > 0) {
       for (const annotation of annotate?.annotations ?? []) {
         const anchor = parseHtmlBlockAnchor(annotation.htmlBlockAnchor);
-        if (!anchor) continue;
+        if (!anchor) {
+          continue;
+        }
         const match = matchHtmlBlockAnchor(anchor, { index, id: embedId });
-        if (match === 'own') own.push(annotation);
-        else if (match === 'changed') changed.push(annotation.id);
-        else if (match === 'pending') pending = true;
+        if (match === 'own') {
+          own.push(annotation);
+        } else if (match === 'changed') {
+          changed.push(annotation.id);
+        } else if (match === 'pending') {
+          pending = true;
+        }
       }
     }
     return { own, changed, pending };
@@ -309,7 +358,9 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
   const [refused, setRefused] = useState(false);
   const wantsAnnotatable = index > 0 && !refused && (armed || mine.own.length > 0 || mine.pending);
   useEffect(() => {
-    if (wantsAnnotatable) setAnnotatable(true);
+    if (wantsAnnotatable) {
+      setAnnotatable(true);
+    }
   }, [wantsAnnotatable]);
   const annotatableUrl = useCallback(async (document: string): Promise<string | null> => {
     let next: string | null = null;
@@ -328,26 +379,52 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
   // The page's own verdict on the comments it was given (null until its first), and the block's report to the host.
   const [missing, setMissing] = useState<readonly string[] | null>(null);
   useEffect(() => {
-    if (embedId === null || (mine.own.length === 0 && mine.changed.length === 0)) return;
+    if (embedId === null || (mine.own.length === 0 && mine.changed.length === 0)) {
+      return;
+    }
     if (mine.own.length > 0 && missing === null) {
-      if (mine.changed.length > 0) hostRef.current.annotate?.onRestoreReport?.({ attempted: mine.changed, unanchored: mine.changed });
+      if (mine.changed.length > 0) {
+        hostRef.current.annotate?.onRestoreReport?.({
+          attempted: mine.changed,
+          unanchored: mine.changed,
+        });
+      }
       return;
     }
     const lost = new Set(missing ?? []);
     const own = mine.own.map((annotation) => annotation.id);
-    hostRef.current.annotate?.onRestoreReport?.({ attempted: [...own, ...mine.changed], unanchored: [...own.filter((id) => lost.has(id)), ...mine.changed] });
+    hostRef.current.annotate?.onRestoreReport?.({
+      attempted: [...own, ...mine.changed],
+      unanchored: [...own.filter((id) => lost.has(id)), ...mine.changed],
+    });
   }, [embedId, mine, missing]);
-  const selectedId = annotate?.selectedId != null && mine.own.some((annotation) => annotation.id === annotate.selectedId) ? annotate.selectedId : null;
+  const selectedId =
+    annotate?.selectedId != null &&
+    mine.own.some((annotation) => annotation.id === annotate.selectedId)
+      ? annotate.selectedId
+      : null;
   // The comment the host points at may sit under the clip: the block opens.
   useEffect(() => {
-    if (selectedId !== null) setExpanded(true);
+    if (selectedId !== null) {
+      setExpanded(true);
+    }
   }, [selectedId]);
   const addComment = useCallback(
     async (annotation: Annotation): Promise<boolean> => {
       const add = hostRef.current.annotate?.onAdd;
-      const first = typeof block.startLine === 'number' && block.startLine >= 1 ? block.startLine : null;
-      const anchor = embedId === null ? null : buildHtmlBlockAnchor(index, embedId, first === null ? null : [first, Math.max(first, blockEndLine(block))]);
-      if (!add || !anchor) return false;
+      const first =
+        typeof block.startLine === 'number' && block.startLine >= 1 ? block.startLine : null;
+      const anchor =
+        embedId === null
+          ? null
+          : buildHtmlBlockAnchor(
+              index,
+              embedId,
+              first === null ? null : [first, Math.max(first, blockEndLine(block))],
+            );
+      if (!add || !anchor) {
+        return false;
+      }
       // Back to Interact once a comment is added (the owner's decision): the pen is for one comment at a time.
       setArmed(false);
       const kept = await add({ ...annotation, blockId: block.id, htmlBlockAnchor: anchor });
@@ -359,19 +436,25 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
   const ownIdsRef = useRef<ReadonlySet<string>>(new Set());
   ownIdsRef.current = useMemo(() => new Set(mine.own.map((annotation) => annotation.id)), [mine]);
   const selectComment = useCallback((id: string | null) => {
-    if (id !== null && !ownIdsRef.current.has(id)) return;
+    if (id !== null && !ownIdsRef.current.has(id)) {
+      return;
+    }
     hostRef.current.annotate?.onSelect?.(id);
   }, []);
   const disarm = useCallback(() => setArmed(false), []);
 
   // Near the screen: take a live slot (or wait for one), a load permit, then the page's URL.
   useEffect(() => {
-    if (!near || showCode) return;
+    if (!near || showCode) {
+      return;
+    }
     let cancelled = false;
     let holdsLive = false;
     let stopWaiting: (() => void) | null = null;
     const start = () => {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       if (!claimEmbedLive(forced || big)) {
         setPhase('waiting');
         stopWaiting = onEmbedLiveFreed(() => {
@@ -384,7 +467,9 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
       holdsLive = true;
       setPhase('loading');
       void acquireEmbedLoad().then(async (release) => {
-        if (cancelled) return release();
+        if (cancelled) {
+          return release();
+        }
         releaseLoad.current = release;
         let next: string | null = null;
         try {
@@ -392,7 +477,9 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
         } catch {
           next = null;
         }
-        if (cancelled) return release();
+        if (cancelled) {
+          return release();
+        }
         if (next === null) {
           release();
           setPhase('failed');
@@ -407,7 +494,9 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
       stopWaiting?.();
       releaseLoad.current?.();
       releaseLoad.current = null;
-      if (holdsLive) releaseEmbedLive();
+      if (holdsLive) {
+        releaseEmbedLive();
+      }
       setUrl(null);
     };
   }, [near, showCode, forced, big, block.content]);
@@ -426,14 +515,21 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
 
   // A page that never speaks (the frame was refused, or the Inbox lost it): its code instead.
   useEffect(() => {
-    if (phase !== 'loading' || url === null) return;
-    const timer = setTimeout(() => setPhase((now) => (now === 'loading' ? 'failed' : now)), readyTimeoutMs);
+    if (phase !== 'loading' || url === null) {
+      return;
+    }
+    const timer = setTimeout(
+      () => setPhase((now) => (now === 'loading' ? 'failed' : now)),
+      readyTimeoutMs,
+    );
     return () => clearTimeout(timer);
   }, [phase, url]);
 
   const escapeInline = useCallback((frame: HTMLIFrameElement | null) => {
     // Escape in the page hands the keyboard back to the document (the host's own Escape comes next).
-    if (frame && document.activeElement === frame) frame.blur();
+    if (frame && document.activeElement === frame) {
+      frame.blur();
+    }
   }, []);
   // Open big: Escape in the page turns the pen off, else closes, as Full screen's page does.
   const openRef = useRef(open);
@@ -441,21 +537,28 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
   const armedRef = useRef(armed);
   armedRef.current = armed;
   const escapeBig = useCallback(() => {
-    if (armedRef.current) setArmed(false);
-    else openRef.current?.onClose();
+    if (armedRef.current) {
+      setArmed(false);
+    } else {
+      openRef.current?.onClose();
+    }
   }, []);
   const escapePage = big ? escapeBig : escapeInline;
 
   const clipped = !big && !expanded && height !== undefined && height > EMBED_CLIP_PX;
   const title = host.author ? `HTML from ${host.author}` : 'HTML page';
-  const caption = host.author ? `From ${host.author}. It runs in a sandbox and can load from the web.` : 'It runs in a sandbox and can load from the web.';
+  const caption = host.author
+    ? `From ${host.author}. It runs in a sandbox and can load from the web.`
+    : 'It runs in a sandbox and can load from the web.';
   const live = !showCode && url !== null;
   const penShown = annotate !== undefined && index > 0 && !commentsReadOnly;
   // `commentsReadOnly` turned on with the pen on: the pen goes off with it.
   const penOn = armed && live && !commentsReadOnly;
   // The pen is off with the page: its code, or no page yet.
   useEffect(() => {
-    if (!live) setArmed(false);
+    if (!live) {
+      setArmed(false);
+    }
   }, [live]);
 
   // The annotatable document has to speak too, as the light frame does: one that never does (the host lost
@@ -471,7 +574,9 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
     ready();
   }, [ready]);
   useEffect(() => {
-    if (!annotatableShown || annotatableSpoke) return;
+    if (!annotatableShown || annotatableSpoke) {
+      return;
+    }
     const timer = setTimeout(() => {
       setRefused(true);
       setAnnotatable(false);
@@ -482,16 +587,17 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
   }, [annotatableShown, annotatableSpoke, url]);
 
   const body = useMemo(() => {
-    if (showCode || phase === 'failed') return <CodeBlock block={block} isHovered={false} />;
+    if (showCode || phase === 'failed') {
+      return <CodeBlock block={block} isHovered={false} />;
+    }
     if (phase === 'waiting') {
       return (
         <button
-          type="button"
-          data-html-embed-waiting=""
-          className="flex w-full items-center justify-center rounded-lg border border-dashed border-border py-6 text-xs text-muted-foreground hover:text-foreground"
+          type='button'
+          data-html-embed-waiting=''
+          className='flex w-full items-center justify-center rounded-lg border border-dashed border-border py-6 text-xs text-muted-foreground hover:text-foreground'
           style={{ minHeight: height ? Math.min(height, EMBED_CLIP_PX) : EMBED_FIRST_HEIGHT }}
-          onClick={() => setForced(true)}
-        >
+          onClick={() => setForced(true)}>
           Show page
         </button>
       );
@@ -500,115 +606,128 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
   }, [showCode, phase, block, height]);
 
   const page = body ?? (
-        <div className="relative">
-          <div
-            data-html-embed-clip=""
-            style={{
-              maxHeight: clipped ? EMBED_CLIP_PX : undefined,
-              overflow: 'hidden',
-              // A fade that needs no background color: the message shows through it.
-              maskImage: clipped ? 'linear-gradient(to bottom, black calc(100% - 72px), transparent)' : undefined,
-              WebkitMaskImage: clipped ? 'linear-gradient(to bottom, black calc(100% - 72px), transparent)' : undefined,
-            }}
-          >
-            {live && annotatable && annotate ? (
-              <Suspense fallback={<div aria-hidden="true" style={{ height: height ?? EMBED_FIRST_HEIGHT }} />}>
-                <AnnotatableEmbedFrame
-                  key={url}
-                  html={block.content}
-                  frameUrl={annotatableUrl}
-                  theme={theme}
-                  title={title}
-                  height={height}
-                  onHeight={setHeight}
-                  onEscape={escapePage}
-                  onReady={annotatableReady}
-                  armed={penOn}
-                  onDisarm={disarm}
-                  annotations={mine.own}
-                  onAdd={addComment}
-                  selectedId={selectedId}
-                  onSelect={selectComment}
-                  onUnanchored={setMissing}
-                  allowImages={annotate.allowImages !== false}
-                />
-              </Suspense>
-            ) : live ? (
-              <EmbedFrame
-                key={url}
-                url={url}
-                theme={theme}
-                mode="inline"
-                title={title}
-                height={height}
-                onHeight={setHeight}
-                onEscape={escapePage}
-                onLoaded={loaded}
-                onReady={ready}
-              />
-            ) : (
-              <div aria-hidden="true" style={{ height: height ?? EMBED_FIRST_HEIGHT }} />
-            )}
-          </div>
-          {clipped && (
-            <div className="absolute inset-x-0 bottom-1 flex justify-center">
-              <button
-                type="button"
-                data-html-embed-more=""
-                className="rounded-full border border-border bg-background px-3.5 py-1 text-xs font-medium text-foreground shadow-sm hover:bg-muted"
-                onClick={() => setExpanded(true)}
-              >
-                Show more
-              </button>
-            </div>
-          )}
+    <div className='relative'>
+      <div
+        data-html-embed-clip=''
+        style={{
+          maxHeight: clipped ? EMBED_CLIP_PX : undefined,
+          overflow: 'hidden',
+          // A fade that needs no background color: the message shows through it.
+          maskImage: clipped
+            ? 'linear-gradient(to bottom, black calc(100% - 72px), transparent)'
+            : undefined,
+          WebkitMaskImage: clipped
+            ? 'linear-gradient(to bottom, black calc(100% - 72px), transparent)'
+            : undefined,
+        }}>
+        {live && annotatable && annotate ? (
+          <Suspense
+            fallback={<div aria-hidden='true' style={{ height: height ?? EMBED_FIRST_HEIGHT }} />}>
+            <AnnotatableEmbedFrame
+              key={url}
+              html={block.content}
+              frameUrl={annotatableUrl}
+              theme={theme}
+              title={title}
+              height={height}
+              onHeight={setHeight}
+              onEscape={escapePage}
+              onReady={annotatableReady}
+              armed={penOn}
+              onDisarm={disarm}
+              annotations={mine.own}
+              onAdd={addComment}
+              selectedId={selectedId}
+              onSelect={selectComment}
+              onUnanchored={setMissing}
+              allowImages={annotate.allowImages !== false}
+            />
+          </Suspense>
+        ) : live ? (
+          <EmbedFrame
+            key={url}
+            url={url}
+            theme={theme}
+            mode='inline'
+            title={title}
+            height={height}
+            onHeight={setHeight}
+            onEscape={escapePage}
+            onLoaded={loaded}
+            onReady={ready}
+          />
+        ) : (
+          <div aria-hidden='true' style={{ height: height ?? EMBED_FIRST_HEIGHT }} />
+        )}
+      </div>
+      {clipped && (
+        <div className='absolute inset-x-0 bottom-1 flex justify-center'>
+          <button
+            type='button'
+            data-html-embed-more=''
+            className='rounded-full border border-border bg-background px-3.5 py-1 text-xs font-medium text-foreground shadow-sm hover:bg-muted'
+            onClick={() => setExpanded(true)}>
+            Show more
+          </button>
         </div>
+      )}
+    </div>
   );
   const codeButton = (
-        <button
-          type="button"
-          data-html-embed-code=""
-          aria-pressed={showCode}
-          className={`rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground ${showCode ? 'bg-muted text-foreground' : ''}`}
-          onClick={() => setShowCode((value) => !value)}
-        >
-          Code
-        </button>
+    <button
+      type='button'
+      data-html-embed-code=''
+      aria-pressed={showCode}
+      className={`rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground ${showCode ? 'bg-muted text-foreground' : ''}`}
+      onClick={() => setShowCode((value) => !value)}>
+      Code
+    </button>
   );
   const pen = penShown && (
-          // On: its name says what a press does next, as the pen over an attached page.
-          <HostTitle title={penOn ? 'Interact' : 'Annotate'} name>
-            <button
-              type="button"
-              data-html-embed-annotate=""
-              aria-pressed={penOn}
-              disabled={!live}
-              className={`rounded px-1.5 py-[3px] disabled:pointer-events-none disabled:opacity-50 max-sm:-my-2 max-sm:px-2.5 max-sm:py-2.5 ${penOn ? 'bg-primary text-primary-foreground' : 'hover:bg-muted hover:text-foreground'}`}
-              onClick={() => {
-                setRefused(false);
-                setArmed((value) => !value);
-              }}
-            >
-              <PenLine aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
-          </HostTitle>
+    // On: its name says what a press does next, as the pen over an attached page.
+    <HostTitle title={penOn ? 'Interact' : 'Annotate'} name>
+      <button
+        type='button'
+        data-html-embed-annotate=''
+        aria-pressed={penOn}
+        disabled={!live}
+        className={`rounded px-1.5 py-[3px] disabled:pointer-events-none disabled:opacity-50 max-sm:-my-2 max-sm:px-2.5 max-sm:py-2.5 ${penOn ? 'bg-primary text-primary-foreground' : 'hover:bg-muted hover:text-foreground'}`}
+        onClick={() => {
+          setRefused(false);
+          setArmed((value) => !value);
+        }}>
+        <PenLine aria-hidden='true' className='h-3.5 w-3.5' />
+      </button>
+    </HostTitle>
   );
   const phaseAttr = showCode ? 'code' : phase;
-  const commentsAttr = mine.own.length > 0 ? mine.own.map((annotation) => annotation.id).join(' ') : undefined;
+  const commentsAttr =
+    mine.own.length > 0 ? mine.own.map((annotation) => annotation.id).join(' ') : undefined;
 
   if (open) {
     // Big: Full screen's popout and title bar, the page whole below it, the caption's tools in the bar.
     return (
-      <PopoutDialog open onClose={open.onClose} title={title} className="h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none" dataAttributes={{ 'data-html-embed-open': '' }}>
-        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pl-4 pr-12 text-xs font-medium text-foreground">
-          <span className="min-w-0 flex-1 truncate">{title}</span>
-          <span className="flex shrink-0 items-center gap-1 font-normal text-muted-foreground">
+      <PopoutDialog
+        open
+        onClose={open.onClose}
+        title={title}
+        className='h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none'
+        dataAttributes={{ 'data-html-embed-open': '' }}>
+        <div className='flex h-9 shrink-0 items-center gap-1 border-b border-border pl-4 pr-12 text-xs font-medium text-foreground'>
+          <span className='min-w-0 flex-1 truncate'>{title}</span>
+          <span className='flex shrink-0 items-center gap-1 font-normal text-muted-foreground'>
             {codeButton}
             {pen}
           </span>
         </div>
-        <div className="min-h-0 flex-1 overflow-auto px-4">
-          <figure ref={figureRef} data-block-id={block.id} data-html-embed="" data-html-embed-phase={phaseAttr} data-html-embed-comments={commentsAttr} className="relative my-4">
+        <div className='min-h-0 flex-1 overflow-auto px-4'>
+          <figure
+            ref={figureRef}
+            data-block-id={block.id}
+            data-html-embed=''
+            data-html-embed-phase={phaseAttr}
+            data-html-embed-comments={commentsAttr}
+            className='relative my-4'>
             {page}
           </figure>
         </div>
@@ -617,27 +736,38 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
   }
 
   return (
-    <figure ref={figureRef} data-block-id={block.id} data-html-embed="" data-html-embed-phase={phaseAttr} data-html-embed-comments={commentsAttr} className="relative my-4" {...(showCode || phase === 'failed' ? undefined : sourceLineAttrs(block))}>
+    <figure
+      ref={figureRef}
+      data-block-id={block.id}
+      data-html-embed=''
+      data-html-embed-phase={phaseAttr}
+      data-html-embed-comments={commentsAttr}
+      className='relative my-4'
+      {...(showCode || phase === 'failed' ? undefined : sourceLineAttrs(block))}>
       {page}
-      <figcaption data-html-embed-caption="" className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-        <Code aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      <figcaption
+        data-html-embed-caption=''
+        className='mt-1 flex items-center gap-1 text-xs text-muted-foreground'>
+        <Code aria-hidden='true' className='h-3.5 w-3.5 shrink-0' />
         <HostTitle title={caption}>
-          <span className="truncate">HTML · sandboxed</span>
+          <span className='truncate'>HTML · sandboxed</span>
         </HostTitle>
-        <span className="flex-1" />
+        <span className='flex-1' />
         {expanded && !showCode && (
-          <button type="button" className="rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground" onClick={() => setExpanded(false)}>
+          <button
+            type='button'
+            className='rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground'
+            onClick={() => setExpanded(false)}>
             Show less
           </button>
         )}
         {codeButton}
         <button
-          type="button"
-          data-html-embed-full=""
+          type='button'
+          data-html-embed-full=''
           disabled={url === null || showCode}
-          className="rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-          onClick={() => setFull(true)}
-        >
+          className='rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50'
+          onClick={() => setFull(true)}>
           Full screen
         </button>
         {pen}
@@ -647,12 +777,19 @@ export function HtmlEmbedBlock({ block, host, open, commentsReadOnly = false }: 
           open
           onClose={() => setFull(false)}
           title={title}
-          className="h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none"
-          dataAttributes={{ 'data-html-embed-popout': '' }}
-        >
-          <div className="flex h-9 shrink-0 items-center border-b border-border pl-4 pr-12 text-xs font-medium text-foreground">{title}</div>
-          <div className="min-h-0 flex-1">
-            <EmbedFrame url={url} theme={theme} mode="full" title={title} onEscape={() => setFull(false)} />
+          className='h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none'
+          dataAttributes={{ 'data-html-embed-popout': '' }}>
+          <div className='flex h-9 shrink-0 items-center border-b border-border pl-4 pr-12 text-xs font-medium text-foreground'>
+            {title}
+          </div>
+          <div className='min-h-0 flex-1'>
+            <EmbedFrame
+              url={url}
+              theme={theme}
+              mode='full'
+              title={title}
+              onEscape={() => setFull(false)}
+            />
           </div>
         </PopoutDialog>
       )}

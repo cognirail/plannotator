@@ -22,8 +22,12 @@ import {
   crossOriginRefusalBody,
   isSameOriginOrNoOrigin,
   isStateChangingMethod,
-} from "@plannotator/shared/request-origin";
-import { ALLOWED_HOSTS_ENV, isOriginNamedInAllowedHosts, parseAllowedHosts } from "@plannotator/shared/request-host";
+} from '@plannotator/shared/request-origin';
+import {
+  ALLOWED_HOSTS_ENV,
+  isOriginNamedInAllowedHosts,
+  parseAllowedHosts,
+} from '@plannotator/shared/request-host';
 
 /**
  * Whether a request may change state: no Origin, the session's own origin,
@@ -31,16 +35,26 @@ import { ALLOWED_HOSTS_ENV, isOriginNamedInAllowedHosts, parseAllowedHosts } fro
  * each call).
  */
 export function isSameOriginRequest(req: Request): boolean {
-  const origin = req.headers.get("origin");
-  const site = req.headers.get("sec-fetch-site");
-  const host = req.headers.get("host") ?? new URL(req.url).host;
-  if (isSameOriginOrNoOrigin(origin, host, site)) return true;
-  return isOriginNamedInAllowedHosts(origin, site, parseAllowedHosts(process.env[ALLOWED_HOSTS_ENV]));
+  const origin = req.headers.get('origin');
+  const site = req.headers.get('sec-fetch-site');
+  const host = req.headers.get('host') ?? new URL(req.url).host;
+  if (isSameOriginOrNoOrigin(origin, host, site)) {
+    return true;
+  }
+  return isOriginNamedInAllowedHosts(
+    origin,
+    site,
+    parseAllowedHosts(process.env[ALLOWED_HOSTS_ENV]),
+  );
 }
 
 /** A 403 response when a state-changing request came from another site, else null. */
 export function refuseCrossOriginWrite(req: Request): Response | null {
-  if (!isStateChangingMethod(req.method)) return null;
-  if (isSameOriginRequest(req)) return null;
+  if (!isStateChangingMethod(req.method)) {
+    return null;
+  }
+  if (isSameOriginRequest(req)) {
+    return null;
+  }
   return Response.json(crossOriginRefusalBody(), { status: 403 });
 }

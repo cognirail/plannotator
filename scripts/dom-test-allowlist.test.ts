@@ -49,8 +49,7 @@ describe('DOM test allowlist', () => {
   test('every DOM-gated test file is in tests/dom-test-list.txt or an own-process DOM step of the CI workflow', () => {
     const listed = new Set([...domListFiles(), ...ownProcessDomStepFiles()]);
 
-    const gated = SEARCH_ROOTS
-      .flatMap((root) => testFiles(join(repoRoot, root)))
+    const gated = SEARCH_ROOTS.flatMap((root) => testFiles(join(repoRoot, root)))
       .filter((file) => !DOM_GATE_SELF.has(file))
       .filter((file) => isDomGated(readFileSync(join(repoRoot, file), 'utf8')));
 

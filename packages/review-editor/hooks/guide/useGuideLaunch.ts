@@ -80,10 +80,14 @@ export function useGuideLaunch(
   const availableEngines = GUIDE_ENGINES.filter(providerAvailable);
   // A persisted engine can be unavailable on this machine — fall back to the
   // first available one rather than a dead selection.
-  const engine: ReviewEngine = providerAvailable(guideEngine) ? guideEngine : (availableEngines[0] ?? guideEngine);
+  const engine: ReviewEngine = providerAvailable(guideEngine)
+    ? guideEngine
+    : (availableEngines[0] ?? guideEngine);
   const loadCatalog = catalogs.load;
   useEffect(() => {
-    if (loadModels) loadCatalog(engine);
+    if (loadModels) {
+      loadCatalog(engine);
+    }
   }, [loadModels, loadCatalog, engine]);
 
   // Marker model catalogs are discovered server-side and delivered on the
@@ -94,9 +98,14 @@ export function useGuideLaunch(
   // saved-default user with a blank pill and no way back after picking a
   // concrete model. Cursor REPLACES: its discovered list natively includes
   // 'auto', so prepending would duplicate it.
-  const markerModels = (id: 'cursor' | 'opencode' | 'pi' | 'copilot', fallback: GuideModelOption[]): GuideModelOption[] => {
+  const markerModels = (
+    id: 'cursor' | 'opencode' | 'pi' | 'copilot',
+    fallback: GuideModelOption[],
+  ): GuideModelOption[] => {
     const models = capabilities?.providers.find((p) => p.id === id)?.models;
-    if (!models || models.length === 0) return fallback;
+    if (!models || models.length === 0) {
+      return fallback;
+    }
     const discovered = models.map((m) => ({ value: m.id, label: m.label }));
     return id === 'cursor' ? discovered : [...fallback, ...discovered];
   };
@@ -136,7 +145,9 @@ export function useGuideLaunch(
           provider: 'guide',
           label: 'Guided Review',
           engine: 'cursor',
-          ...(effectiveCursorModel && effectiveCursorModel.toLowerCase() !== 'auto' ? { model: effectiveCursorModel } : {}),
+          ...(effectiveCursorModel && effectiveCursorModel.toLowerCase() !== 'auto'
+            ? { model: effectiveCursorModel }
+            : {}),
         }
       : engine === 'opencode'
         ? {

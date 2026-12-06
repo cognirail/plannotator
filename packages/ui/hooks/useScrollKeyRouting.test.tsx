@@ -14,7 +14,9 @@ const hasDom = typeof document !== 'undefined';
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
-interface ScrollCall { readonly top?: number }
+interface ScrollCall {
+  readonly top?: number;
+}
 
 /** A viewport that reports overflow and records the scrolls asked of it. */
 function makeViewport(): { el: HTMLElement; calls: ScrollCall[] } {
@@ -23,8 +25,12 @@ function makeViewport(): { el: HTMLElement; calls: ScrollCall[] } {
   Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 5000 });
   Object.defineProperty(el, 'clientHeight', { configurable: true, value: 800 });
   const calls: ScrollCall[] = [];
-  el.scrollBy = ((options: ScrollToOptions) => { calls.push({ top: options.top }); }) as HTMLElement['scrollBy'];
-  el.scrollTo = ((options: ScrollToOptions) => { calls.push({ top: options.top }); }) as HTMLElement['scrollTo'];
+  el.scrollBy = ((options: ScrollToOptions) => {
+    calls.push({ top: options.top });
+  }) as HTMLElement['scrollBy'];
+  el.scrollTo = ((options: ScrollToOptions) => {
+    calls.push({ top: options.top });
+  }) as HTMLElement['scrollTo'];
   const paragraph = document.createElement('p');
   paragraph.textContent = 'Document text';
   el.appendChild(paragraph);
@@ -55,9 +61,15 @@ function pointerDown(target: EventTarget): void {
 }
 
 // Plain objects, not `new KeyboardEvent`: this block runs in the non-DOM job too.
-const k = (init: Partial<ScrollKeyInput> & { key: string }) => scrollKeyAction({
-  isComposing: false, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...init,
-});
+const k = (init: Partial<ScrollKeyInput> & { key: string }) =>
+  scrollKeyAction({
+    isComposing: false,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    ...init,
+  });
 
 describe('scrollKeyAction', () => {
   test('maps the plain scroll keys and Shift+Space', () => {
@@ -86,10 +98,14 @@ describe('scrollKeyAction', () => {
 describe('useScrollKeyRouting', () => {
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host = null;
-    if (hasDom) document.body.replaceChildren();
+    if (hasDom) {
+      document.body.replaceChildren();
+    }
   });
 
   test.skipIf(!hasDom)('scrolls the document viewport when nothing owns the key', async () => {
@@ -101,7 +117,7 @@ describe('useScrollKeyRouting', () => {
     key(document.body, { key: 'ArrowDown' });
     key(document.body, { key: ' ', shiftKey: true });
 
-    expect(calls.map(c => Math.sign(c.top ?? 0))).toEqual([1, 1, -1]);
+    expect(calls.map((c) => Math.sign(c.top ?? 0))).toEqual([1, 1, -1]);
     expect(calls[0].top).toBeGreaterThan(calls[1].top ?? 0);
   });
 
@@ -136,51 +152,57 @@ describe('useScrollKeyRouting', () => {
     expect(calls).toEqual([]);
   });
 
-  test.skipIf(!hasDom)('does not scroll the document behind a dialog, menu or listbox', async () => {
-    const { el, calls } = makeViewport();
-    await mount(el);
+  test.skipIf(!hasDom)(
+    'does not scroll the document behind a dialog, menu or listbox',
+    async () => {
+      const { el, calls } = makeViewport();
+      await mount(el);
 
-    for (const role of ['dialog', 'menu', 'listbox']) {
-      const overlay = document.createElement('div');
-      overlay.setAttribute('role', role);
-      document.body.appendChild(overlay);
+      for (const role of ['dialog', 'menu', 'listbox']) {
+        const overlay = document.createElement('div');
+        overlay.setAttribute('role', role);
+        document.body.appendChild(overlay);
+        expect(key(document.body, { key: 'PageDown' }).defaultPrevented).toBe(false);
+        overlay.remove();
+      }
+      const legacyModal = document.createElement('div');
+      legacyModal.className = 'fixed inset-0';
+      document.body.appendChild(legacyModal);
+      key(document.body, { key: ' ' });
+      legacyModal.remove();
+
+      expect(calls).toEqual([]);
+    },
+  );
+
+  test.skipIf(!hasDom)(
+    'leaves the key to the browser once a click gave it a scroll target',
+    async () => {
+      const { el, calls } = makeViewport();
+      await mount(el);
+
+      // A click in the document: the browser now scrolls <main> natively, so
+      // routing too would move it twice.
+      pointerDown(el.querySelector('p')!);
       expect(key(document.body, { key: 'PageDown' }).defaultPrevented).toBe(false);
-      overlay.remove();
-    }
-    const legacyModal = document.createElement('div');
-    legacyModal.className = 'fixed inset-0';
-    document.body.appendChild(legacyModal);
-    key(document.body, { key: ' ' });
-    legacyModal.remove();
+      expect(calls).toEqual([]);
 
-    expect(calls).toEqual([]);
-  });
+      // A click on chrome with nothing scrollable above it (the header).
+      const header = document.createElement('header');
+      document.body.appendChild(header);
+      pointerDown(header);
+      key(document.body, { key: 'PageDown' });
+      expect(calls).toHaveLength(1);
 
-  test.skipIf(!hasDom)('leaves the key to the browser once a click gave it a scroll target', async () => {
-    const { el, calls } = makeViewport();
-    await mount(el);
-
-    // A click in the document: the browser now scrolls <main> natively, so
-    // routing too would move it twice.
-    pointerDown(el.querySelector('p')!);
-    expect(key(document.body, { key: 'PageDown' }).defaultPrevented).toBe(false);
-    expect(calls).toEqual([]);
-
-    // A click on chrome with nothing scrollable above it (the header).
-    const header = document.createElement('header');
-    document.body.appendChild(header);
-    pointerDown(header);
-    key(document.body, { key: 'PageDown' });
-    expect(calls).toHaveLength(1);
-
-    // A click on a node that then goes away (a dismissed first-run dialog).
-    const dialogButton = document.createElement('button');
-    el.appendChild(dialogButton);
-    pointerDown(dialogButton);
-    dialogButton.remove();
-    key(document.body, { key: 'PageDown' });
-    expect(calls).toHaveLength(2);
-  });
+      // A click on a node that then goes away (a dismissed first-run dialog).
+      const dialogButton = document.createElement('button');
+      el.appendChild(dialogButton);
+      pointerDown(dialogButton);
+      dialogButton.remove();
+      key(document.body, { key: 'PageDown' });
+      expect(calls).toHaveLength(2);
+    },
+  );
 
   test.skipIf(!hasDom)('does nothing while disabled', async () => {
     const { el, calls } = makeViewport();

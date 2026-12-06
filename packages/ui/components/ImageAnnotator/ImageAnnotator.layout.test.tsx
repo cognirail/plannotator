@@ -8,7 +8,9 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -23,7 +25,7 @@ describe.if(hasDom)('ImageAnnotator compact toolbar layout', () => {
     await act(async () => {
       root?.render(
         <ImageAnnotator
-          imageSrc="data:image/png;base64,"
+          imageSrc='data:image/png;base64,'
           isOpen
           onAccept={async () => {}}
           onClose={() => {}}
@@ -65,13 +67,28 @@ describe.if(hasDom)('ImageAnnotator compact toolbar layout', () => {
     document.body.append(host);
     root = createRoot(host);
     await act(async () => {
-      root?.render(<ImageAnnotator imageSrc="data:image/png;base64," isOpen onAccept={async () => {}} onClose={() => {}} />);
+      root?.render(
+        <ImageAnnotator
+          imageSrc='data:image/png;base64,'
+          isOpen
+          onAccept={async () => {}}
+          onClose={() => {}}
+        />,
+      );
     });
-    const buttons = [...host.querySelectorAll<HTMLButtonElement>('[data-pn-image-annotator-toolbar] button')];
+    const buttons = [
+      ...host.querySelectorAll<HTMLButtonElement>('[data-pn-image-annotator-toolbar] button'),
+    ];
     expect(buttons.length).toBeGreaterThan(10);
     // Icon and swatch buttons have no words of their own: each needs aria-label.
-    expect(buttons.filter((button) => !button.getAttribute('aria-label')?.trim()).map((button) => button.outerHTML.slice(0, 80))).toEqual([]);
-    const pressed = buttons.filter((button) => button.getAttribute('aria-pressed') === 'true').map((button) => button.getAttribute('aria-label'));
+    expect(
+      buttons
+        .filter((button) => !button.getAttribute('aria-label')?.trim())
+        .map((button) => button.outerHTML.slice(0, 80)),
+    ).toEqual([]);
+    const pressed = buttons
+      .filter((button) => button.getAttribute('aria-pressed') === 'true')
+      .map((button) => button.getAttribute('aria-label'));
     expect(pressed).toEqual(['Pen (1)', 'Colour: Red']);
   });
 });

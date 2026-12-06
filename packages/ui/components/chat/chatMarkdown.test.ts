@@ -13,8 +13,10 @@ describe('where the sanitizer cannot run', () => {
   test.each([
     ['an agent', chatMarkdownHtml],
     ['a person', personMarkdownHtml],
-  ])('%s\'s markup goes out as text, never as HTML', (_who, render) => {
-    const html = render('<img src=x onerror="alert(1)"><script>alert(2)</script>\n[x](javascript:alert(3))');
+  ])("%s's markup goes out as text, never as HTML", (_who, render) => {
+    const html = render(
+      '<img src=x onerror="alert(1)"><script>alert(2)</script>\n[x](javascript:alert(3))',
+    );
     expect(html).not.toContain('<img');
     expect(html).not.toContain('<script');
     expect(html).not.toContain('<a ');
@@ -22,7 +24,7 @@ describe('where the sanitizer cannot run', () => {
   });
 });
 
-describe('a person\'s message', () => {
+describe("a person's message", () => {
   test('HTML they typed stays literal, block and inline alike', () => {
     expect(personMarkdownToHtml('See <b>this</b>')).toContain('&lt;b&gt;this&lt;/b&gt;');
     expect(personMarkdownToHtml('<div onclick="x()">block</div>')).toContain('&lt;div onclick=');

@@ -21,16 +21,20 @@ import type { ViewerHandle } from '../Viewer';
 const hasDom = typeof document !== 'undefined';
 const htmlViewerModule = hasDom ? await import('./HtmlViewer') : null;
 
-const mountedRoots: Array<{ unmount: () => void }> = [];
+const mountedRoots: { unmount: () => void }[] = [];
 const originalWarn = console.warn;
 const originalError = console.error;
 
 afterEach(async () => {
   console.warn = originalWarn;
   console.error = originalError;
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => {
-    for (const root of mountedRoots.splice(0)) root.unmount();
+    for (const root of mountedRoots.splice(0)) {
+      root.unmount();
+    }
   });
   document.body.replaceChildren();
 });
@@ -45,16 +49,20 @@ type MountProps = {
   rawHtml?: string;
 };
 
-const DEFAULT_HTML = "<html><head><title>t</title></head><body><p>Target</p></body></html>";
+const DEFAULT_HTML = '<html><head><title>t</title></head><body><p>Target</p></body></html>';
 
 async function mount(props: MountProps) {
-  if (!htmlViewerModule) throw new Error('DOM test environment is not registered');
+  if (!htmlViewerModule) {
+    throw new Error('DOM test environment is not registered');
+  }
   const HtmlViewer = htmlViewerModule.HtmlViewer;
   // happy-dom parses the srcdoc and, with script file loading disabled,
   // reports the <script src> as a NotSupportedError through console.error.
   // That is the environment, not the viewer (a browser fetches the asset):
   // keep it out of the test output. Restored in afterEach.
-  if (props.bridgeScriptUrl) console.error = () => {};
+  if (props.bridgeScriptUrl) {
+    console.error = () => {};
+  }
   const host = document.createElement('div');
   document.body.appendChild(host);
   const root = createRoot(host);
@@ -70,8 +78,8 @@ async function mount(props: MountProps) {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="pinpoint"
+          mode='selection'
+          inputMethod='pinpoint'
           bridgeScriptUrl={next.bridgeScriptUrl}
           bridgeReadyTimeoutMs={next.bridgeReadyTimeoutMs}
           onBridgeUnavailable={next.onBridgeUnavailable}
@@ -83,14 +91,20 @@ async function mount(props: MountProps) {
   await render(props);
   const rerender = (patch: Partial<MountProps>) => render({ ...props, ...patch });
   const iframe = host.querySelector<HTMLIFrameElement>('iframe');
-  if (!iframe?.contentWindow) throw new Error('HTML iframe missing');
-  const postedToIframe: Array<Record<string, unknown>> = [];
+  if (!iframe?.contentWindow) {
+    throw new Error('HTML iframe missing');
+  }
+  const postedToIframe: Record<string, unknown>[] = [];
   const realPost = iframe.contentWindow.postMessage.bind(iframe.contentWindow);
-  (iframe.contentWindow as unknown as { postMessage: (data: unknown) => void }).postMessage =
-    ((data: unknown, ...rest: unknown[]) => {
-      if (data && typeof data === 'object') postedToIframe.push(data as Record<string, unknown>);
-      return (realPost as (...args: unknown[]) => unknown)(data, ...rest);
-    }) as typeof iframe.contentWindow.postMessage;
+  (iframe.contentWindow as unknown as { postMessage: (data: unknown) => void }).postMessage = ((
+    data: unknown,
+    ...rest: unknown[]
+  ) => {
+    if (data && typeof data === 'object') {
+      postedToIframe.push(data as Record<string, unknown>);
+    }
+    return (realPost as (...args: unknown[]) => unknown)(data, ...rest);
+  }) as typeof iframe.contentWindow.postMessage;
   const postReady = async (data: Record<string, unknown>) => {
     await act(async () => {
       window.dispatchEvent(new MessageEvent('message', { source: iframe.contentWindow, data }));
@@ -112,7 +126,9 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
   test('printing is available only after the current document bridge is ready', async () => {
-    const { handle, postReady, postedToIframe, rerender } = await mount({ bridgeScriptUrl: ASSET_URL });
+    const { handle, postReady, postedToIframe, rerender } = await mount({
+      bridgeScriptUrl: ASSET_URL,
+    });
     expect(handle.current?.print).toBeUndefined();
     await postReady({ type: 'plannotator-bridge-ready', protocolVersion: BRIDGE_PROTOCOL_VERSION });
     expect(typeof handle.current?.print).toBe('function');
@@ -137,7 +153,9 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
     expect(markedSrcdoc).toContain('section ~ section');
     expect(markedSrcdoc).toContain('overflow: visible !important');
 
-    const plain = await mount({ rawHtml: `<!doctype html><html><head><title>FAQ</title></head>${body}` });
+    const plain = await mount({
+      rawHtml: `<!doctype html><html><head><title>FAQ</title></head>${body}`,
+    });
     const plainSrcdoc = plain.iframe.getAttribute('srcdoc') ?? '';
     expect(plainSrcdoc).not.toContain('section ~ section');
     expect(plainSrcdoc).toContain('overflow: visible !important');
@@ -155,7 +173,8 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
   });
 
   // sandboxShim.ts: a page's head script that writes its hash or reads storage must find them safe.
-  const HEAD_SCRIPT_PAGE = '<!doctype html><html><head><script>window.pageHead = 1;</script></head><body><p>Target</p></body></html>';
+  const HEAD_SCRIPT_PAGE =
+    '<!doctype html><html><head><script>window.pageHead = 1;</script></head><body><p>Target</p></body></html>';
 
   test("inline: the sandbox shim runs before the page's own head scripts", async () => {
     const { iframe } = await mount({ rawHtml: HEAD_SCRIPT_PAGE });
@@ -182,10 +201,13 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
       expect(document.baseURI).toBe('http://host.test:4000/workspace/');
       const { iframe } = await mount({
         bridgeScriptUrl: '/assets/bridge-script.deadbeef.js',
-        rawHtml: '<html><head><base href="https://attacker.example/"><title>t</title></head><body><p>x</p></body></html>',
+        rawHtml:
+          '<html><head><base href="https://attacker.example/"><title>t</title></head><body><p>x</p></body></html>',
       });
       const srcdoc = iframe.getAttribute('srcdoc') ?? '';
-      expect(srcdoc).toContain('<script src="http://host.test:4000/assets/bridge-script.deadbeef.js" data-plannotator-link-key="');
+      expect(srcdoc).toContain(
+        '<script src="http://host.test:4000/assets/bridge-script.deadbeef.js" data-plannotator-link-key="',
+      );
       // The page's base tag still precedes the injected tag (end of <head>),
       // which is exactly why the src must already be absolute.
       expect(srcdoc.indexOf('<base href')).toBeLessThan(srcdoc.indexOf('<script src='));
@@ -223,7 +245,12 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
     expect(el?.getAttribute('role')).toBe('alert');
     expect(el?.textContent).toContain(ASSET_URL);
     expect(unavailable).toEqual([
-      { kind: 'version-mismatch', url: ASSET_URL, expectedVersion: BRIDGE_PROTOCOL_VERSION, reportedVersion: undefined },
+      {
+        kind: 'version-mismatch',
+        url: ASSET_URL,
+        expectedVersion: BRIDGE_PROTOCOL_VERSION,
+        reportedVersion: undefined,
+      },
     ]);
     // Not a refusal: the parent still configures the older bridge.
     expect(postedToIframe.some((m) => m.type === 'plannotator-bridge-sync-annotations')).toBe(true);
@@ -238,7 +265,9 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
       onBridgeUnavailable: (info) => unavailable.push(info),
     });
     await postReady({ type: 'plannotator-bridge-ready', protocolVersion: BRIDGE_PROTOCOL_VERSION });
-    await act(async () => { await wait(80); });
+    await act(async () => {
+      await wait(80);
+    });
     expect(warnings).toEqual([]);
     expect(banner()).toBeNull();
     expect(unavailable).toEqual([]);
@@ -252,7 +281,9 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
       onBridgeUnavailable: (info) => unavailable.push(info),
     });
     expect(banner()).toBeNull();
-    await act(async () => { await wait(70); });
+    await act(async () => {
+      await wait(70);
+    });
     const el = banner();
     expect(el?.getAttribute('data-bridge-error')).toBe('timeout');
     expect(el?.textContent).toContain('30 ms');
@@ -272,7 +303,9 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
     });
     await postReady({ type: 'plannotator-bridge-ready', protocolVersion: BRIDGE_PROTOCOL_VERSION });
     await rerender({ bridgeReadyTimeoutMs: 20 });
-    await act(async () => { await wait(80); });
+    await act(async () => {
+      await wait(80);
+    });
     expect(banner()).toBeNull();
     expect(unavailable).toEqual([]);
   });
@@ -287,13 +320,17 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
     await postReady({ type: 'plannotator-bridge-ready' });
     const dismiss = host.querySelector<HTMLButtonElement>('[data-bridge-error-dismiss]');
     expect(dismiss).not.toBeNull();
-    await act(async () => { dismiss!.click(); });
+    await act(async () => {
+      dismiss!.click();
+    });
     expect(banner()).toBeNull();
     // Dismissing hides the strip only: the host was told exactly once.
     expect(unavailable.length).toBe(1);
 
     const timedOut = await mount({ bridgeScriptUrl: ASSET_URL, bridgeReadyTimeoutMs: 20 });
-    await act(async () => { await wait(70); });
+    await act(async () => {
+      await wait(70);
+    });
     expect(timedOut.banner()?.getAttribute('data-bridge-error')).toBe('timeout');
     expect(timedOut.host.querySelector('[data-bridge-error-dismiss]')).toBeNull();
   });
@@ -323,7 +360,9 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
       bridgeReadyTimeoutMs: 20,
       onBridgeUnavailable: (info) => unavailable.push(info),
     });
-    await act(async () => { await wait(70); });
+    await act(async () => {
+      await wait(70);
+    });
     expect(timedOut.banner()).toBeNull();
     expect(unavailable.map((info) => info.kind)).toEqual(['version-mismatch', 'timeout']);
   });
@@ -347,7 +386,9 @@ describe.if(hasDom)('HtmlViewer bridgeScriptUrl', () => {
       bridgeReadyTimeoutMs: 10,
       onBridgeUnavailable: (info) => unavailable.push(info),
     });
-    await act(async () => { await wait(50); });
+    await act(async () => {
+      await wait(50);
+    });
     expect(banner()).toBeNull();
     expect(unavailable).toEqual([]);
 

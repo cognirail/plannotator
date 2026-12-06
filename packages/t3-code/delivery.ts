@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { privateWrite, type T3Credentials } from "./auth";
-import { T3Thread, type T3SentMessage } from "./t3-client";
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { privateWrite, type T3Credentials } from './auth';
+import { T3Thread, type T3SentMessage } from './t3-client';
 
 interface Delivery {
   thread: string;
@@ -19,8 +19,15 @@ export class T3DeliveryRefused extends Error {}
 
 export class T3Delivery {
   readonly directory: string;
-  constructor(readonly thread: T3Thread, readonly credentials: T3Credentials) {
-    this.directory = join(credentials.directory, "deliveries", createHash("sha256").update(thread.id).digest("hex"));
+  constructor(
+    readonly thread: T3Thread,
+    readonly credentials: T3Credentials,
+  ) {
+    this.directory = join(
+      credentials.directory,
+      'deliveries',
+      createHash('sha256').update(thread.id).digest('hex'),
+    );
     mkdirSync(this.directory, { recursive: true, mode: 0o700 });
   }
 
@@ -32,13 +39,28 @@ export class T3Delivery {
    */
   async send(text: string, requestId: string): Promise<T3SentMessage> {
     const epoch = this.credentials.read()?.epoch;
-    if (!epoch) throw new Error("Sign in to T3 before sending.");
+    if (!epoch) {
+      throw new Error('Sign in to T3 before sending.');
+    }
     const path = this.pathOf(requestId);
     const previous = this.recorded(requestId);
-    if (previous && (previous.thread !== this.thread.id || previous.requestId !== requestId || previous.text !== text)) throw new T3DeliveryRefused("A T3 delivery retry changed its scope or content.");
-    if (previous?.receipt) return previous.receipt;
+    if (
+      previous &&
+      (previous.thread !== this.thread.id ||
+        previous.requestId !== requestId ||
+        previous.text !== text)
+    ) {
+      throw new T3DeliveryRefused('A T3 delivery retry changed its scope or content.');
+    }
+    if (previous?.receipt) {
+      return previous.receipt;
+    }
     // A new OAuth grant changes T3's retry namespace. Never replay an uncertain send under it.
-    if (previous && previous.epoch !== epoch && !previous.denied) throw new T3DeliveryRefused("This delivery is uncertain after T3 reauthorization. Check the T3 thread before retrying it.");
+    if (previous && previous.epoch !== epoch && !previous.denied) {
+      throw new T3DeliveryRefused(
+        'This delivery is uncertain after T3 reauthorization. Check the T3 thread before retrying it.',
+      );
+    }
     const delivery: Delivery = { thread: this.thread.id, requestId, text, epoch };
     privateWrite(path, delivery);
     const receipt = await this.thread.send(text, requestId);
@@ -58,16 +80,17 @@ export class T3Delivery {
   /** T3 denied this request for the grant's mode (`capability_denied`, a mode escalation): it took nothing. */
   denied(requestId: string): void {
     const previous = this.recorded(requestId);
-    if (previous && !previous.receipt) privateWrite(this.pathOf(requestId), { ...previous, denied: true });
+    if (previous && !previous.receipt) {
+      privateWrite(this.pathOf(requestId), { ...previous, denied: true });
+    }
   }
 
   private pathOf(requestId: string): string {
-    return join(this.directory, `${createHash("sha256").update(requestId).digest("hex")}.json`);
+    return join(this.directory, `${createHash('sha256').update(requestId).digest('hex')}.json`);
   }
 
   private recorded(requestId: string): Delivery | undefined {
     const path = this.pathOf(requestId);
-    return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) as Delivery : undefined;
+    return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Delivery) : undefined;
   }
-
 }

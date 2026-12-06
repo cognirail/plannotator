@@ -14,16 +14,18 @@
  * the server's own URL, which hosts register and match sessions by, stays
  * bare. The page reads the query once, when its first diff has loaded.
  */
-import { isValidGuideId, SAVED_GUIDE_ID_PREFIX } from "./guide-store";
+import { isValidGuideId, SAVED_GUIDE_ID_PREFIX } from './guide-store';
 
 /** The page's query parameter (read by review-editor's useOpenGuideFromUrl). */
-export const REVIEW_GUIDE_QUERY = "guide";
+export const REVIEW_GUIDE_QUERY = 'guide';
 
 /** A `--guide` id that is not a guide saved for this review: a startup failure, one line. */
 export class ReviewGuideError extends Error {
   constructor(id: string) {
-    super(`No saved guide with id ${id} for this review. --guide takes the id \`plannotator guide import\` printed; run \`plannotator guide list\`.`);
-    this.name = "ReviewGuideError";
+    super(
+      `No saved guide with id ${id} for this review. --guide takes the id \`plannotator guide import\` printed; run \`plannotator guide list\`.`,
+    );
+    this.name = 'ReviewGuideError';
   }
 }
 
@@ -35,12 +37,16 @@ export async function assertReviewGuide(
   id: string,
   locate: (jobId: string) => Promise<unknown | null>,
 ): Promise<void> {
-  if (!isValidGuideId(id) || !(await locate(`${SAVED_GUIDE_ID_PREFIX}${id}`))) throw new ReviewGuideError(id);
+  if (!isValidGuideId(id) || !(await locate(`${SAVED_GUIDE_ID_PREFIX}${id}`))) {
+    throw new ReviewGuideError(id);
+  }
 }
 
 /** The URL the reader opens: `url` with `?guide=<id>` when a guide was asked for, else `url` unchanged. */
 export function reviewReaderUrl(url: string, guide: string | undefined): string {
-  if (!guide) return url;
+  if (!guide) {
+    return url;
+  }
   try {
     const reader = new URL(url);
     reader.searchParams.set(REVIEW_GUIDE_QUERY, guide);
@@ -52,5 +58,5 @@ export function reviewReaderUrl(url: string, guide: string | undefined): string 
 
 /** The command that opens a saved guide's review: the PR's when it was saved for one, else this repository's. */
 export function reviewGuideCommand(id: string, prUrl?: string): string {
-  return `plannotator review --guide ${id}${prUrl ? ` ${prUrl}` : ""}`;
+  return `plannotator review --guide ${id}${prUrl ? ` ${prUrl}` : ''}`;
 }

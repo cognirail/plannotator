@@ -13,7 +13,11 @@ import {
   parseDiagramEngineUrls,
   peekDiagramEngine,
 } from './diagramEngine';
-import { DIAGRAM_ENGINE_HOST_KEY, DIAGRAM_ENGINE_SHARED_MODULES, type DiagramEngineHost } from './diagramEngineContract';
+import {
+  DIAGRAM_ENGINE_HOST_KEY,
+  DIAGRAM_ENGINE_SHARED_MODULES,
+  type DiagramEngineHost,
+} from './diagramEngineContract';
 
 const URLS = {
   engine: '/assets/diagram-engine/engine-aaaa.js',
@@ -35,7 +39,9 @@ describe('parseDiagramEngineUrls', () => {
     expect(parseDiagramEngineUrls('x')).toBeNull();
     expect(parseDiagramEngineUrls({ engine: URLS.engine, mermaid: URLS.mermaid })).toBeNull();
     expect(parseDiagramEngineUrls({ ...URLS, engine: '//evil.example/engine.js' })).toBeNull();
-    expect(parseDiagramEngineUrls({ ...URLS, engine: 'https://evil.example/engine.js' })).toBeNull();
+    expect(
+      parseDiagramEngineUrls({ ...URLS, engine: 'https://evil.example/engine.js' }),
+    ).toBeNull();
     expect(parseDiagramEngineUrls({ ...URLS, mermaid: '/a b.js' })).toBeNull();
     expect(parseDiagramEngineUrls({ ...URLS, graphviz: 7 })).toBeNull();
   });
@@ -47,11 +53,16 @@ describe('loadDiagramEngine', () => {
     let hostAtImport: DiagramEngineHost | undefined;
     const importer = async (url: string) => {
       imported.push(url);
-      hostAtImport = (globalThis as Record<string, unknown>)[DIAGRAM_ENGINE_HOST_KEY] as DiagramEngineHost;
+      hostAtImport = (globalThis as Record<string, unknown>)[
+        DIAGRAM_ENGINE_HOST_KEY
+      ] as DiagramEngineHost;
       return ENGINE;
     };
     expect(peekDiagramEngine(URLS)).toBeNull();
-    const [a, b] = await Promise.all([loadDiagramEngine(URLS, importer), loadDiagramEngine(URLS, importer)]);
+    const [a, b] = await Promise.all([
+      loadDiagramEngine(URLS, importer),
+      loadDiagramEngine(URLS, importer),
+    ]);
     expect(a).toBe(ENGINE as never);
     expect(b).toBe(a);
     expect(await loadDiagramEngine(URLS, importer)).toBe(a);
@@ -60,9 +71,13 @@ describe('loadDiagramEngine', () => {
 
     // The engine gets the page's own instances (one React, one math slot)
     // and the runtimes' URLs, never its own copies.
-    expect(Object.keys(hostAtImport!.modules).sort()).toEqual([...DIAGRAM_ENGINE_SHARED_MODULES].sort());
+    expect(Object.keys(hostAtImport!.modules).sort()).toEqual(
+      [...DIAGRAM_ENGINE_SHARED_MODULES].sort(),
+    );
     expect((hostAtImport!.modules.react as typeof React).useState).toBe(React.useState);
-    expect((hostAtImport!.modules['ui:utils/math'] as typeof MathSlot).getMathRenderer).toBe(MathSlot.getMathRenderer);
+    expect((hostAtImport!.modules['ui:utils/math'] as typeof MathSlot).getMathRenderer).toBe(
+      MathSlot.getMathRenderer,
+    );
     // The engine's first read of each runtime URL is the plain URL.
     expect(hostAtImport!.runtimeUrls.mermaid).toBe(URLS.mermaid);
     expect(hostAtImport!.runtimeUrls.graphviz).toBe(URLS.graphviz);
@@ -88,7 +103,9 @@ describe('loadDiagramEngine', () => {
     const imported: string[] = [];
     const flaky = async (url: string) => {
       imported.push(url);
-      if (imported.length < 3) throw new Error('offline');
+      if (imported.length < 3) {
+        throw new Error('offline');
+      }
       return ENGINE;
     };
     await expect(loadDiagramEngine(URLS, flaky)).rejects.toThrow('offline');
@@ -103,8 +120,12 @@ describe('loadDiagramEngine', () => {
   });
 
   test('an engine that does not match this page is refused', async () => {
-    await expect(loadDiagramEngine(URLS, async () => ({ apiVersion: 2, DiagramFence: () => null }))).rejects.toThrow('does not match');
-    await expect(loadDiagramEngine(URLS, async () => ({ apiVersion: 1 }))).rejects.toThrow('does not match');
+    await expect(
+      loadDiagramEngine(URLS, async () => ({ apiVersion: 2, DiagramFence: () => null })),
+    ).rejects.toThrow('does not match');
+    await expect(loadDiagramEngine(URLS, async () => ({ apiVersion: 1 }))).rejects.toThrow(
+      'does not match',
+    );
     expect(peekDiagramEngine(URLS)).toBeNull();
   });
 

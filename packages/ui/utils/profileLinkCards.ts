@@ -5,7 +5,11 @@
  * Only with data: a name nobody has, a site page, or a host this computer does not read shows nothing and the link
  * stays plain. Registered where the forge cards are (the Inbox, plan review and annotate, code review).
  */
-import { isProfileRef, parseForgeProfileUrl, profileAsForgeRef } from '@plannotator/core/forge-profile-card';
+import {
+  isProfileRef,
+  parseForgeProfileUrl,
+  profileAsForgeRef,
+} from '@plannotator/core/forge-profile-card';
 import { ProfileRefCardView } from '../components/ProfileRefCardView';
 import type { RefCardProvider } from './refCardProviders';
 
@@ -14,7 +18,9 @@ export const profileLinkCardProvider: RefCardProvider = {
     const ref = parseForgeProfileUrl(href);
     return ref ? profileAsForgeRef(ref) : null;
   },
-  owns: (ref) => isProfileRef(ref as { kind: string }) && (ref.platform === 'github' || ref.platform === 'gitlab'),
+  owns: (ref) =>
+    isProfileRef(ref as { kind: string }) &&
+    (ref.platform === 'github' || ref.platform === 'gitlab'),
   View: ProfileRefCardView,
   label: (ref) => `${ref.platform === 'gitlab' ? 'GitLab' : 'GitHub'} profile @${ref.owner}`,
   onlyWithData: true,

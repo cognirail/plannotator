@@ -25,9 +25,18 @@ import {
 const hasDom = typeof document !== 'undefined';
 
 const file = (path: string, status: DiffFile['status'] = 'modified'): DiffFile => ({
-  path, patch: '@@ -1 +1 @@\n-a\n+b\n', additions: 1, deletions: 1, status,
+  path,
+  patch: '@@ -1 +1 @@\n-a\n+b\n',
+  additions: 1,
+  deletions: 1,
+  status,
 });
-const FILES = [file('docs/a.md'), file('docs/b.md'), file('docs/new.md', 'added'), file('src/c.ts')];
+const FILES = [
+  file('docs/a.md'),
+  file('docs/b.md'),
+  file('docs/new.md', 'added'),
+  file('src/c.ts'),
+];
 
 let stored: Map<string, string>;
 let root: Root | null = null;
@@ -36,10 +45,24 @@ let controller: MarkdownPreviewController | undefined;
 
 const lockedNotes: string[] = [];
 
-function Harness({ supported = true, targetPath = 'docs/a.md', enabled = true }: { supported?: boolean; targetPath?: string | null | (() => string | null); enabled?: boolean }) {
+function Harness({
+  supported = true,
+  targetPath = 'docs/a.md',
+  enabled = true,
+}: {
+  supported?: boolean;
+  targetPath?: string | null | (() => string | null);
+  enabled?: boolean;
+}) {
   controller = useMarkdownPreview({ files: FILES, supported });
-  useMarkdownPreviewKeys({ controller, targetPath, files: FILES, enabled, onLocked: (reason) => lockedNotes.push(reason) });
-  return <input data-test-input="" />;
+  useMarkdownPreviewKeys({
+    controller,
+    targetPath,
+    files: FILES,
+    enabled,
+    onLocked: (reason) => lockedNotes.push(reason),
+  });
+  return <input data-test-input='' />;
 }
 
 async function mount(props: React.ComponentProps<typeof Harness> = {}) {
@@ -57,23 +80,32 @@ async function remount(props: React.ComponentProps<typeof Harness> = {}) {
 
 async function press(key: string, init: KeyboardEventInit = {}, target: EventTarget = window) {
   await act(async () => {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    );
   });
 }
 
-const views = () => ['docs/a.md', 'docs/b.md', 'docs/new.md'].map((path) => controller!.viewOf(path));
+const views = () =>
+  ['docs/a.md', 'docs/b.md', 'docs/new.md'].map((path) => controller!.viewOf(path));
 
 beforeEach(() => {
   stored = new Map();
   setStorageBackend({
     getItem: (key) => stored.get(key) ?? null,
-    setItem: (key, value) => { stored.set(key, value); },
-    removeItem: (key) => { stored.delete(key); },
+    setItem: (key, value) => {
+      stored.set(key, value);
+    },
+    removeItem: (key) => {
+      stored.delete(key);
+    },
   });
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
@@ -92,7 +124,11 @@ describe.if(hasDom)('Markdown file views', () => {
     // The added file has no Changes view: it follows as Read (still rendered).
     expect(views()).toEqual(['changes', 'changes', 'read']);
     expect(controller!.viewOf('src/c.ts')).toBe('source');
-    expect([...controller!.previewedPaths].sort()).toEqual(['docs/a.md', 'docs/b.md', 'docs/new.md']);
+    expect([...controller!.previewedPaths].sort()).toEqual([
+      'docs/a.md',
+      'docs/b.md',
+      'docs/new.md',
+    ]);
     expect(stored.get(MARKDOWN_VIEW_COOKIE)).toBe('changes');
 
     // The next review starts there.

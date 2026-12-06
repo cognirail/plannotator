@@ -13,7 +13,9 @@ const batchCommand = process.argv[2];
 const reports = process.env.JUSTIN_LINT_REPORTS;
 const resume = process.env.JUSTIN_LINT_RESUME === '1';
 const jobs = Number(process.env.JUSTIN_LINT_JOBS ?? 4);
-if (!Number.isInteger(jobs) || jobs < 1) throw new Error(`JUSTIN_LINT_JOBS 须为正整数，收到 ${process.env.JUSTIN_LINT_JOBS}`);
+if (!Number.isInteger(jobs) || jobs < 1) {
+  throw new Error(`JUSTIN_LINT_JOBS 须为正整数，收到 ${process.env.JUSTIN_LINT_JOBS}`);
+}
 
 const batches = readFileSync(0, 'utf8').split('\n').filter(Boolean);
 const dirByName = new Map();
@@ -21,13 +23,23 @@ const depsByDir = new Map();
 for (const root of ['packages', 'apps']) {
   for (const entry of readdirSync(root)) {
     const manifest = join(root, entry, 'package.json');
-    if (!existsSync(manifest)) continue;
+    if (!existsSync(manifest)) {
+      continue;
+    }
     const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
     const dir = `${root}/${entry}/`;
     dirByName.set(pkg.name, dir);
-    const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies });
+    const deps = Object.keys({
+      ...pkg.dependencies,
+      ...pkg.devDependencies,
+      ...pkg.peerDependencies,
+    });
     const vendor = join(root, entry, 'vendor.sh');
-    if (existsSync(vendor)) for (const m of readFileSync(vendor, 'utf8').matchAll(/\.\.\/\.\.\/(packages\/[\w-]+)/g)) deps.push(`dir:${m[1]}/`);
+    if (existsSync(vendor)) {
+      for (const m of readFileSync(vendor, 'utf8').matchAll(/\.\.\/\.\.\/(packages\/[\w-]+)/g)) {
+        deps.push(`dir:${m[1]}/`);
+      }
+    }
     depsByDir.set(dir, deps);
   }
 }
@@ -39,22 +51,32 @@ const directDeps = (dir) =>
 const level = new Map();
 const onStack = new Set();
 const visit = (dir) => {
-  if (level.has(dir)) return level.get(dir);
+  if (level.has(dir)) {
+    return level.get(dir);
+  }
   onStack.add(dir);
   let value = 0;
-  for (const dep of directDeps(dir)) if (!onStack.has(dep)) value = Math.max(value, visit(dep) + 1);
+  for (const dep of directDeps(dir)) {
+    if (!onStack.has(dep)) {
+      value = Math.max(value, visit(dep) + 1);
+    }
+  }
   onStack.delete(dir);
   level.set(dir, value);
   return value;
 };
-for (const dir of depsByDir.keys()) visit(dir);
+for (const dir of depsByDir.keys()) {
+  visit(dir);
+}
 
 const batchSet = new Set(batches);
 const workspaceBatches = batches.filter((b) => depsByDir.has(b));
 const depsOf = new Map(
   batches.map((b) => [
     b,
-    depsByDir.has(b) ? directDeps(b).filter((d) => batchSet.has(d) && level.get(d) < level.get(b)) : workspaceBatches,
+    depsByDir.has(b)
+      ? directDeps(b).filter((d) => batchSet.has(d) && level.get(d) < level.get(b))
+      : workspaceBatches,
   ]),
 );
 const rank = (b) => (depsByDir.has(b) ? level.get(b) : Infinity);
@@ -64,11 +86,16 @@ const reportOf = (b) => join(reports, `${b.replaceAll('/', '_')}.json`);
 const mtime = (b) => (existsSync(reportOf(b)) ? statSync(reportOf(b)).mtimeMs : -1);
 const pending = new Set();
 for (const b of ordered) {
-  const fresh = resume && mtime(b) >= 0 && depsOf.get(b).every((d) => !pending.has(d) && mtime(d) <= mtime(b));
-  if (!fresh) pending.add(b);
+  const fresh =
+    resume && mtime(b) >= 0 && depsOf.get(b).every((d) => !pending.has(d) && mtime(d) <= mtime(b));
+  if (!fresh) {
+    pending.add(b);
+  }
 }
 const bigTotal = [...pending].filter((b) => depsByDir.has(b)).length;
-console.log(`${new Date().toTimeString().slice(0, 8)} 待跑 ${pending.size} 批（workspace 包 ${bigTotal} 批），并行 ${jobs}`);
+console.log(
+  `${new Date().toTimeString().slice(0, 8)} 待跑 ${pending.size} 批（workspace 包 ${bigTotal} 批），并行 ${jobs}`,
+);
 
 const running = new Map();
 const done = new Set(batches.filter((b) => !pending.has(b)));
@@ -83,28 +110,45 @@ const runningElsewhere = (b) => {
   }
 };
 const finish = (b, code) => {
-  if (!running.has(b)) return; // error 之后还可能再来 exit
+  if (!running.has(b)) {
+    return;
+  } // error 之后还可能再来 exit
   running.delete(b);
   pending.delete(b);
-  if (code === 0) done.add(b);
-  else failed = true;
-  if (depsByDir.has(b)) console.log(`  workspace 包进度 ${(bigDone += 1)}/${bigTotal}`);
+  if (code === 0) {
+    done.add(b);
+  } else {
+    failed = true;
+  }
+  if (depsByDir.has(b)) {
+    console.log(`  workspace 包进度 ${(bigDone += 1)}/${bigTotal}`);
+  }
   tick();
 };
 function tick() {
   if (failed) {
-    if (running.size === 0) process.exit(1);
+    if (running.size === 0) {
+      process.exit(1);
+    }
     return;
   }
-  if (pending.size === 0 && running.size === 0) process.exit(0);
+  if (pending.size === 0 && running.size === 0) {
+    process.exit(0);
+  }
   for (const b of ordered) {
-    if (running.size >= jobs) break;
-    if (!pending.has(b) || running.has(b) || !depsOf.get(b).every((d) => done.has(d))) continue;
+    if (running.size >= jobs) {
+      break;
+    }
+    if (!pending.has(b) || running.has(b) || !depsOf.get(b).every((d) => done.has(d))) {
+      continue;
+    }
     if (runningElsewhere(b)) {
       console.log(`${new Date().toTimeString().slice(0, 8)} ${b} 已有进程在跑，等它结束`);
       running.set(b, 'adopted');
       const wait = setInterval(() => {
-        if (runningElsewhere(b)) return;
+        if (runningElsewhere(b)) {
+          return;
+        }
         clearInterval(wait);
         finish(b, existsSync(reportOf(b)) ? 0 : 1);
       }, 5000);

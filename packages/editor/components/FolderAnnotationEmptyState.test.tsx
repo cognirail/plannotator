@@ -32,13 +32,12 @@ describe('folder annotation empty state', () => {
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => {
-      root?.render(
-        <FolderAnnotationEmptyState compactTouchLayout onChooseFile={onChooseFile} />,
-      );
+      root?.render(<FolderAnnotationEmptyState compactTouchLayout onChooseFile={onChooseFile} />);
     });
 
-    const choose = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.trim() === 'Choose a file');
+    const choose = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Choose a file',
+    );
     expect(choose?.getAttribute('data-pn-touch-target')).toBe('true');
     await act(async () => choose?.click());
     expect(onChooseFile).toHaveBeenCalledTimes(1);

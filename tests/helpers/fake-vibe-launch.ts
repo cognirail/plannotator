@@ -9,8 +9,8 @@
  *
  * Runs under Bun and node. POSIX only.
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface FakeVibeLaunchState {
   /** `vibe-acp --version`'s line. */
@@ -29,17 +29,17 @@ export interface FakeVibeLaunchState {
 }
 
 export type FakeVibeLaunchCall =
-  | { event: "start"; pid: number; cwd: string; env: Record<string, string> }
-  | { event: "call"; pid: number; method: string; params: Record<string, any> }
-  | { event: "answer"; pid: number; method: string; result: unknown }
-  | { event: "stop"; pid: number; why: string };
+  | { event: 'start'; pid: number; cwd: string; env: Record<string, string> }
+  | { event: 'call'; pid: number; method: string; params: Record<string, any> }
+  | { event: 'answer'; pid: number; method: string; result: unknown }
+  | { event: 'stop'; pid: number; why: string };
 
 export interface FakeVibeLaunch {
   bin: string;
   set(state: FakeVibeLaunchState): void;
   calls(): FakeVibeLaunchCall[];
   rpc(method?: string): { pid: number; method: string; params: Record<string, any> }[];
-  starts(): Extract<FakeVibeLaunchCall, { event: "start" }>[];
+  starts(): Extract<FakeVibeLaunchCall, { event: 'start' }>[];
   /** The text of every prompt the processes took. */
   promptTexts(): string[];
   alive(pid: number): boolean;
@@ -160,34 +160,52 @@ function handle(msg) {
 }
 `;
 
-export function installFakeVibeLaunch(root: string, state: FakeVibeLaunchState = {}): FakeVibeLaunch {
-  const bin = join(root, "bin");
+export function installFakeVibeLaunch(
+  root: string,
+  state: FakeVibeLaunchState = {},
+): FakeVibeLaunch {
+  const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
   // Launch's lookup skips a world-writable folder (packages/shared/cli-lookup.ts), whatever the umask.
   chmodSync(bin, 0o755);
-  const file =(name: string) => join(bin, name);
-  const set = (next: FakeVibeLaunchState) => writeFileSync(file("state.json"), JSON.stringify(next));
+  const file = (name: string) => join(bin, name);
+  const set = (next: FakeVibeLaunchState) =>
+    writeFileSync(file('state.json'), JSON.stringify(next));
   set(state);
-  writeFileSync(file("fake-vibe-launch.cjs"), SCRIPT);
-  writeFileSync(file("vibe-acp"), `#!/bin/sh\nexec "${process.execPath}" "${file("fake-vibe-launch.cjs")}" "$@"\n`);
-  chmodSync(file("vibe-acp"), 0o755);
+  writeFileSync(file('fake-vibe-launch.cjs'), SCRIPT);
+  writeFileSync(
+    file('vibe-acp'),
+    `#!/bin/sh\nexec "${process.execPath}" "${file('fake-vibe-launch.cjs')}" "$@"\n`,
+  );
+  chmodSync(file('vibe-acp'), 0o755);
   const calls = (): FakeVibeLaunchCall[] =>
-    existsSync(file("calls.jsonl"))
-      ? readFileSync(file("calls.jsonl"), "utf8")
-          .split("\n")
+    existsSync(file('calls.jsonl'))
+      ? readFileSync(file('calls.jsonl'), 'utf8')
+          .split('\n')
           // A line is whole only once its newline is written: the last piece is "" or a line still being appended.
           .slice(0, -1)
           .filter(Boolean)
           .map((line) => JSON.parse(line) as FakeVibeLaunchCall)
       : [];
-  const rpc = (method?: string) => calls().flatMap((call) => (call.event === "call" && (!method || call.method === method) ? [{ pid: call.pid, method: call.method, params: call.params }] : []));
+  const rpc = (method?: string) =>
+    calls().flatMap((call) =>
+      call.event === 'call' && (!method || call.method === method)
+        ? [{ pid: call.pid, method: call.method, params: call.params }]
+        : [],
+    );
   return {
     bin,
     set,
     calls,
     rpc,
-    starts: () => calls().filter((call): call is Extract<FakeVibeLaunchCall, { event: "start" }> => call.event === "start"),
-    promptTexts: () => rpc("session/prompt").map((call) => (call.params.prompt ?? []).map((p: { text?: string }) => p.text ?? "").join("")),
+    starts: () =>
+      calls().filter(
+        (call): call is Extract<FakeVibeLaunchCall, { event: 'start' }> => call.event === 'start',
+      ),
+    promptTexts: () =>
+      rpc('session/prompt').map((call) =>
+        (call.params.prompt ?? []).map((p: { text?: string }) => p.text ?? '').join(''),
+      ),
     alive: (pid) => {
       try {
         process.kill(pid, 0);

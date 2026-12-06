@@ -36,7 +36,9 @@ function buildPierreCSS(
     const styles = getComputedStyle(document.documentElement);
     const bg = styles.getPropertyValue('--background').trim();
     const fg = styles.getPropertyValue('--foreground').trim();
-    if (!bg || !fg) return '';
+    if (!bg || !fg) {
+      return '';
+    }
 
     const fontCSS = buildPierreFontCSS(fontFamily, fontSize);
 
@@ -79,7 +81,9 @@ export const DiffHunkPreview: React.FC<DiffHunkPreviewProps> = ({
 
   const shown = !expanded && collapsedHunk ? collapsedHunk : hunk;
   const fileDiff = useMemo(() => {
-    if (!shown) return undefined;
+    if (!shown) {
+      return undefined;
+    }
     try {
       // Robustly handle all three hunk formats a caller might pass:
       //   1. Full git diff: starts with "diff --git" — use as-is
@@ -110,7 +114,12 @@ export const DiffHunkPreview: React.FC<DiffHunkPreviewProps> = ({
       extendThemeSwitch();
       setPierreTheme({
         type: resolvedMode ?? 'dark',
-        css: buildPierreCSS(resolvedMode ?? 'dark', state.fontFamily, state.fontSize, lineBgIntensity),
+        css: buildPierreCSS(
+          resolvedMode ?? 'dark',
+          state.fontFamily,
+          state.fontSize,
+          lineBgIntensity,
+        ),
       });
     });
     return () => cancelAnimationFrame(rafId);
@@ -120,18 +129,13 @@ export const DiffHunkPreview: React.FC<DiffHunkPreviewProps> = ({
 
   if (!fileDiff) {
     return (
-      <div className="px-3 py-2 text-xs text-muted-foreground/30 italic">
-        Diff not available
-      </div>
+      <div className='px-3 py-2 text-xs text-muted-foreground/30 italic'>Diff not available</div>
     );
   }
 
   return (
     <div className={`rounded overflow-hidden border border-border/20 ${className ?? ''}`}>
-      <div
-        className="overflow-hidden"
-        style={expanded ? undefined : { maxHeight }}
-      >
+      <div className='overflow-hidden' style={expanded ? undefined : { maxHeight }}>
         <FileDiff
           fileDiff={fileDiff}
           options={{
@@ -152,9 +156,11 @@ export const DiffHunkPreview: React.FC<DiffHunkPreviewProps> = ({
       </div>
       {!expanded && (
         <button
-          onClick={(e) => { e.stopPropagation(); setExpanded(true); }}
-          className="w-full text-xs text-muted-foreground hover:text-foreground py-1 bg-muted/20 border-t border-border/20 transition-colors"
-        >
+          onClick={(e) => {
+            e.stopPropagation();
+            setExpanded(true);
+          }}
+          className='w-full text-xs text-muted-foreground hover:text-foreground py-1 bg-muted/20 border-t border-border/20 transition-colors'>
           Show full context
         </button>
       )}

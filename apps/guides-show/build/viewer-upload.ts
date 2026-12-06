@@ -32,7 +32,9 @@ export interface UploadStep {
  */
 export function uploadPlan(files: readonly string[], entries: UploadEntries): UploadStep[] {
   for (const entry of [entries.js, entries.css]) {
-    if (!files.includes(entry)) throw new Error(`viewer build is missing its entry file ${entry}`);
+    if (!files.includes(entry)) {
+      throw new Error(`viewer build is missing its entry file ${entry}`);
+    }
   }
   const assets = files.filter((f) => f !== entries.js && f !== entries.css).sort();
   return [
@@ -56,7 +58,10 @@ export interface RetryOptions {
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Runs `fn` until it resolves, retrying after each delay; rethrows the last error. */
-export async function withRetry<T>(fn: (attempt: number) => Promise<T>, opts: RetryOptions = {}): Promise<T> {
+export async function withRetry<T>(
+  fn: (attempt: number) => Promise<T>,
+  opts: RetryOptions = {},
+): Promise<T> {
   const delays = opts.delaysMs ?? RETRY_DELAYS_MS;
   const wait = opts.sleep ?? sleep;
   for (let attempt = 1; ; attempt++) {
@@ -64,7 +69,9 @@ export async function withRetry<T>(fn: (attempt: number) => Promise<T>, opts: Re
       return await fn(attempt);
     } catch (error) {
       const delay = delays[attempt - 1];
-      if (delay === undefined) throw error;
+      if (delay === undefined) {
+        throw error;
+      }
       opts.onRetry?.(attempt, error, delay);
       await wait(delay);
     }
@@ -75,7 +82,9 @@ export async function withRetry<T>(fn: (attempt: number) => Promise<T>, opts: Re
 export const MAX_CONCURRENCY = 4;
 
 export function clampConcurrency(n: number): number {
-  if (!Number.isFinite(n)) return MAX_CONCURRENCY;
+  if (!Number.isFinite(n)) {
+    return MAX_CONCURRENCY;
+  }
   return Math.max(1, Math.min(MAX_CONCURRENCY, Math.floor(n)));
 }
 
@@ -84,7 +93,11 @@ export function clampConcurrency(n: number): number {
  * first failure no new item starts; the ones already running finish, then the
  * first error is thrown.
  */
-export async function runPool<T>(items: readonly T[], concurrency: number, fn: (item: T) => Promise<void>): Promise<void> {
+export async function runPool<T>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T) => Promise<void>,
+): Promise<void> {
   let next = 0;
   let failure: { error: unknown } | null = null;
   const worker = async () => {
@@ -97,8 +110,12 @@ export async function runPool<T>(items: readonly T[], concurrency: number, fn: (
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(clampConcurrency(concurrency), items.length) }, worker));
-  if (failure) throw (failure as { error: unknown }).error;
+  await Promise.all(
+    Array.from({ length: Math.min(clampConcurrency(concurrency), items.length) }, worker),
+  );
+  if (failure) {
+    throw (failure as { error: unknown }).error;
+  }
 }
 
 export interface PublishOptions {
@@ -127,20 +144,28 @@ export async function publishViewer(opts: PublishOptions): Promise<number> {
       await withRetry(() => opts.put(rel), {
         ...opts.retry,
         onRetry: (attempt, error, delay) => {
-          log(`  retrying ${rel} in ${delay / 1000}s (attempt ${attempt} failed: ${firstLine(error)})`);
+          log(
+            `  retrying ${rel} in ${delay / 1000}s (attempt ${attempt} failed: ${firstLine(error)})`,
+          );
           opts.retry?.onRetry?.(attempt, error, delay);
         },
       });
     } catch (error) {
-      throw new Error(`upload failed for ${rel} after ${(opts.retry?.delaysMs ?? RETRY_DELAYS_MS).length + 1} attempts: ${errorText(error)}`);
+      throw new Error(
+        `upload failed for ${rel} after ${(opts.retry?.delaysMs ?? RETRY_DELAYS_MS).length + 1} attempts: ${errorText(error)}`,
+      );
     }
     uploaded++;
-    if (uploaded % 25 === 0) log(`  ${uploaded}/${total}`);
+    if (uploaded % 25 === 0) {
+      log(`  ${uploaded}/${total}`);
+    }
   };
   const assets = opts.steps.filter((s) => s.phase === 'assets').map((s) => s.rel);
   await runPool(assets, opts.concurrency ?? MAX_CONCURRENCY, upload);
   for (const phase of ['entry-css', 'entry-js'] as const) {
-    for (const step of opts.steps.filter((s) => s.phase === phase)) await upload(step.rel);
+    for (const step of opts.steps.filter((s) => s.phase === phase)) {
+      await upload(step.rel);
+    }
   }
   await withRetry(() => opts.putManifest(), opts.retry).catch((error) => {
     throw new Error(`manifest upload failed: ${errorText(error)}`);
@@ -171,12 +196,18 @@ export interface WranglerGetResult {
  * deploy: reading it as missing would skip the add-only guard.
  */
 export function existingFromGet(key: string, r: WranglerGetResult): Uint8Array | null {
-  if (r.timedOut) throw new Error(`reading ${key} timed out`);
+  if (r.timedOut) {
+    throw new Error(`reading ${key} timed out`);
+  }
   if (r.code !== 0) {
-    if (KEY_MISSING.test(`${r.out}\n${r.err}`)) return null;
+    if (KEY_MISSING.test(`${r.out}\n${r.err}`)) {
+      return null;
+    }
     throw new Error(`could not read ${key} (exit ${r.code})\n${(r.err || r.out).trim()}`);
   }
-  if (!r.file) throw new Error(`wrangler exited 0 for ${key} but wrote no file`);
+  if (!r.file) {
+    throw new Error(`wrangler exited 0 for ${key} but wrote no file`);
+  }
   return r.file;
 }
 
@@ -224,7 +255,9 @@ export async function findMissing(opts: VerifyOptions): Promise<string[]> {
     try {
       found = await withRetry(async () => {
         const r = await opts.head(`${base}${rel}`);
-        if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+        if (r.status !== 200) {
+          throw new Error(`HTTP ${r.status}`);
+        }
         return r;
       }, opts.retry);
     } catch (error) {
@@ -233,10 +266,18 @@ export async function findMissing(opts: VerifyOptions): Promise<string[]> {
     }
     let siteSize = found.size;
     if (siteSize !== size && opts.getSize) {
-      try { siteSize = await opts.getSize(`${base}${rel}`); } catch (error) { problems.push(`${rel}: ${firstLine(error)}`); return; }
+      try {
+        siteSize = await opts.getSize(`${base}${rel}`);
+      } catch (error) {
+        problems.push(`${rel}: ${firstLine(error)}`);
+        return;
+      }
     }
-    if (siteSize === null) problems.push(`${rel}: the site gave no size (Content-Length)`);
-    else if (siteSize !== size) problems.push(`${rel}: ${siteSize} bytes on the site, ${size} here`);
+    if (siteSize === null) {
+      problems.push(`${rel}: the site gave no size (Content-Length)`);
+    } else if (siteSize !== size) {
+      problems.push(`${rel}: ${siteSize} bytes on the site, ${size} here`);
+    }
   };
   // `check` never rejects, so the pool visits every file.
   await runPool(opts.files, opts.concurrency ?? MAX_CONCURRENCY, check);
@@ -248,5 +289,10 @@ function errorText(error: unknown): string {
 }
 
 function firstLine(error: unknown): string {
-  return errorText(error).split('\n').find((l) => l.trim())?.trim() ?? 'unknown error';
+  return (
+    errorText(error)
+      .split('\n')
+      .find((l) => l.trim())
+      ?.trim() ?? 'unknown error'
+  );
 }

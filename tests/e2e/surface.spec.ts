@@ -30,7 +30,15 @@
  * PNGs light and dark at 393 by 852 (3x) land in .local/proof/surface/.
  */
 
-import { expect, test, type Browser, type BrowserContext, type Frame, type FrameLocator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Frame,
+  type FrameLocator,
+  type Page,
+} from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -46,7 +54,10 @@ test.use({ browserName: 'webkit', launchOptions: {} });
 const repo = resolve(__dirname, '../..');
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repo, '.local/plannotator'));
 const surfaceFile = join(repo, 'apps/hook/dist/surface.html');
-const proofDir = join(resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')), 'surface');
+const proofDir = join(
+  resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')),
+  'surface',
+);
 
 const PLAN = [
   '# Retry worker for Stripe 409s',
@@ -178,14 +189,20 @@ let world: World;
 // ─── The shell ───
 
 async function send(message: Record<string, unknown>): Promise<void> {
-  await world.page.evaluate((m) => (window as any).plannotatorSurface.receive(m), { v: 1, ...message });
+  await world.page.evaluate((m) => (window as any).plannotatorSurface.receive(m), {
+    v: 1,
+    ...message,
+  });
 }
 
 /** The next main-frame message of `type` after `from` (an index into the shell's inbox). */
 async function next(type: string, from: number, timeout = 15_000): Promise<Record<string, any>> {
   let found: ShellMessage | undefined;
   await expect
-    .poll(() => (found = world.inbox.slice(from).find((m) => m.main && m.message.type === type)), { timeout, message: `a "${type}" message` })
+    .poll(() => (found = world.inbox.slice(from).find((m) => m.main && m.message.type === type)), {
+      timeout,
+      message: `a "${type}" message`,
+    })
     .toBeTruthy();
   return found!.message;
 }
@@ -193,7 +210,16 @@ async function next(type: string, from: number, timeout = 15_000): Promise<Recor
 const mark = () => world.inbox.length;
 
 async function inboxJson(path: string, init?: { method: string; body: unknown }): Promise<any> {
-  const response = await fetch(new URL(path, world.url), init ? { method: init.method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(init.body) } : undefined);
+  const response = await fetch(
+    new URL(path, world.url),
+    init
+      ? {
+          method: init.method,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(init.body),
+        }
+      : undefined,
+  );
   expect(response.ok, `${path}: ${response.status}`).toBe(true);
   return response.json();
 }
@@ -201,7 +227,13 @@ async function inboxJson(path: string, init?: { method: string; body: unknown })
 /** What the shell does to open a file: read its view through the door (here, the window's route) and hand it over. */
 async function openAttachment(attachment: any, focus: string | null = null): Promise<void> {
   const view = await inboxJson(`/api/inbox/attachments/${attachment.id}/view`);
-  const html = view.html === null ? null : String(view.html).replace(/<base href="\/api\/html-assets\/([^"/]+)\//, '<base href="plannotator-asset://inbox/api/html-assets/$1/');
+  const html =
+    view.html === null
+      ? null
+      : String(view.html).replace(
+          /<base href="\/api\/html-assets\/([^"/]+)\//,
+          '<base href="plannotator-asset://inbox/api/html-assets/$1/',
+        );
   const thread = await inboxJson(`/api/inbox/threads/${view.attachment.message_id}/attachments`);
   await send({
     type: 'open_attachment',
@@ -215,8 +247,19 @@ async function openAttachment(attachment: any, focus: string | null = null): Pro
 }
 
 /** The shell's comment sheet: the person's words into the draft, saved through the door, committed back. */
-async function saveDraft(draft: Record<string, unknown>, attachmentId: string, words: string): Promise<any> {
-  const saved = await inboxJson('/api/inbox/annotations', { method: 'POST', body: { attachment_id: attachmentId, version: 'current', annotation: { ...draft, text: words } } });
+async function saveDraft(
+  draft: Record<string, unknown>,
+  attachmentId: string,
+  words: string,
+): Promise<any> {
+  const saved = await inboxJson('/api/inbox/annotations', {
+    method: 'POST',
+    body: {
+      attachment_id: attachmentId,
+      version: 'current',
+      annotation: { ...draft, text: words },
+    },
+  });
   await send({ type: 'commit_annotation', annotation: saved.annotation });
   return saved.annotation;
 }
@@ -257,7 +300,13 @@ async function armed(frame: FrameLocator, count: 0 | 1): Promise<void> {
       fromFrame: (window as any).__seenMessages,
       iframes: document.querySelectorAll('[data-surface-attachment] iframe').length,
     }));
-    throw new Error(`the frame's bridge did not ${count ? 'arm' : 'stand down'}: ${JSON.stringify(state)}; main: ${JSON.stringify(main)}; page errors: ${JSON.stringify(world.errors)}; frames: ${world.page.frames().map((f) => f.url()).join(', ')}`, { cause: error });
+    throw new Error(
+      `the frame's bridge did not ${count ? 'arm' : 'stand down'}: ${JSON.stringify(state)}; main: ${JSON.stringify(main)}; page errors: ${JSON.stringify(world.errors)}; frames: ${world.page
+        .frames()
+        .map((f) => f.url())
+        .join(', ')}`,
+      { cause: error },
+    );
   }
 }
 
@@ -282,7 +331,12 @@ async function selectText(text: string): Promise<void> {
       const rects = [...range.getClientRects()];
       const first = rects[0]!;
       const last = rects[rects.length - 1]!;
-      return { x1: first.left + 1, y1: first.top + first.height / 2, x2: last.right - 1, y2: last.top + last.height / 2 };
+      return {
+        x1: first.left + 1,
+        y1: first.top + first.height / 2,
+        x2: last.right - 1,
+        y2: last.top + last.height / 2,
+      };
     }
     return null;
   }, text);
@@ -298,15 +352,27 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ browser }: { browser: Browser }) => {
   expect(existsSync(binary), `build the binary first: ${binary}`).toBe(true);
-  expect(existsSync(surfaceFile), `build the surface first (build:hook): ${surfaceFile}`).toBe(true);
+  expect(existsSync(surfaceFile), `build the surface first (build:hook): ${surfaceFile}`).toBe(
+    true,
+  );
   rmSync(proofDir, { recursive: true, force: true });
   mkdirSync(proofDir, { recursive: true });
   const root = inboxScratch('plannotator-surface-');
   const dataDir = join(root, 'data');
   const home = join(root, 'home');
   mkdirSync(home);
-  const env = { PATH: process.env.PATH ?? '', HOME: home, PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9', PLANNOTATOR_DATA_DIR: dataDir, PLANNOTATOR_BROWSER: NO_BROWSER };
-  const started = spawnSync(binary, ['inbox', '--background'], { env, encoding: 'utf8', timeout: 60_000 });
+  const env = {
+    PATH: process.env.PATH ?? '',
+    HOME: home,
+    PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
+    PLANNOTATOR_DATA_DIR: dataDir,
+    PLANNOTATOR_BROWSER: NO_BROWSER,
+  };
+  const started = spawnSync(binary, ['inbox', '--background'], {
+    env,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
   expect(started.status, started.stderr).toBe(0);
   const url = started.stdout.trim();
 
@@ -315,15 +381,30 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   const docs = scratchProject(join(root, 'src'), 'docs-site');
   const ledger = scratchProject(join(root, 'src'), 'ledger');
   writeFileSync(join(billing, 'retry-plan.md'), PLAN);
-  writeFileSync(join(checkout, 'ticket-page.html'), TICKET_PAGE.replace('__INBOX_THREADS__', new URL('/api/inbox/threads', url).href));
+  writeFileSync(
+    join(checkout, 'ticket-page.html'),
+    TICKET_PAGE.replace('__INBOX_THREADS__', new URL('/api/inbox/threads', url).href),
+  );
   writeFileSync(join(docs, 'install-flow.mmd'), FLOW);
   const claude = await SimAgent.connect({ binary, env, name: 'Claude Code', host: 'claude-code' });
   const codex = await SimAgent.connect({ binary, env, name: 'Codex', host: 'codex' });
   const opencode = await SimAgent.connect({ binary, env, name: 'OpenCode', host: 'opencode' });
   const pi = await SimAgent.connect({ binary, env, name: 'Pi', host: 'pi' });
-  const plan = await claude.send({ project_path: billing, body: 'The retry plan is attached. Comment on anything that looks wrong.', attachments: ['retry-plan.md'] });
-  const ticket = await codex.send({ project_path: checkout, body: 'The ticket page is ready for a look.', attachments: ['ticket-page.html'] });
-  const flow = await opencode.send({ project_path: docs, body: 'The install flow, as a diagram.', attachments: ['install-flow.mmd'] });
+  const plan = await claude.send({
+    project_path: billing,
+    body: 'The retry plan is attached. Comment on anything that looks wrong.',
+    attachments: ['retry-plan.md'],
+  });
+  const ticket = await codex.send({
+    project_path: checkout,
+    body: 'The ticket page is ready for a look.',
+    attachments: ['ticket-page.html'],
+  });
+  const flow = await opencode.send({
+    project_path: docs,
+    body: 'The install flow, as a diagram.',
+    attachments: ['install-flow.mmd'],
+  });
   const guide = await pi.submitGuide({
     project_path: ledger,
     snapshot: FIXTURE_V1_LOCAL,
@@ -332,12 +413,17 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   });
 
   // An iPhone 15's screen: 393 by 852 points at 3x.
-  const context = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, colorScheme: 'light' });
+  const context = await browser.newContext({
+    viewport: { width: 393, height: 852 },
+    deviceScaleFactor: 3,
+    colorScheme: 'light',
+  });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error' && !/Content Security Policy|Refused to/.test(message.text())) errors.push(message.text());
+    if (message.type() === 'error' && !/Content Security Policy|Refused to/.test(message.text()))
+      errors.push(message.text());
   });
   const inbox: ShellMessage[] = [];
   // The shell's message handler, as WKWebView injects it: in every frame, telling the shell which frame posted.
@@ -349,7 +435,11 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     (window as any).webkit = { messageHandlers: { plannotatorSurface: { postMessage: post } } };
     // For a failure report only: the frame messages each side received.
     const seen: string[] = ((window as any).__seenMessages = []);
-    window.addEventListener('message', (e) => seen.push(String((e.data as { type?: unknown } | null)?.type)), true);
+    window.addEventListener(
+      'message',
+      (e) => seen.push(String((e.data as { type?: unknown } | null)?.type)),
+      true,
+    );
   });
   world = {
     root,
@@ -360,7 +450,11 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     page,
     errors,
     inbox,
-    attachments: { plan: plan.attachments[0], ticket: ticket.attachments[0], flow: flow.attachments[0] },
+    attachments: {
+      plan: plan.attachments[0],
+      ticket: ticket.attachments[0],
+      flow: flow.attachments[0],
+    },
     guide: { thread_id: guide.thread_id, message_id: guide.message_id },
     savedMarkId: '',
   };
@@ -372,11 +466,20 @@ test.afterAll(async () => {
     await Promise.all(world.agents.map((a) => a.close().catch(() => {})));
     await world.context.close();
     if (!existsSync(proofDir)) return;
-    const names = [...new Set(readdirSync(proofDir).filter((f) => f.endsWith('-light.png')).map((f) => f.replace(/-light\.png$/, '')))].sort();
+    const names = [
+      ...new Set(
+        readdirSync(proofDir)
+          .filter((f) => f.endsWith('-light.png'))
+          .map((f) => f.replace(/-light\.png$/, '')),
+      ),
+    ].sort();
     writeFileSync(
       join(proofDir, 'index.html'),
       `<!doctype html><meta charset="utf-8"><title>Plannotator surface: proof</title><style>body{font:14px system-ui;margin:24px;background:#e9eaee}h2{font-size:15px;margin:24px 0 8px}.pair{display:flex;gap:16px}.pair img{width:393px;box-shadow:0 0 0 1px #0002;border-radius:18px}</style><h1>The surface in WebKit: every proved state, light and dark, 393 by 852</h1>${names
-        .map((n) => `<section><h2>${n}</h2><div class="pair"><img src="${n}-light.png" alt="${n} light"><img src="${n}-dark.png" alt="${n} dark"></div></section>`)
+        .map(
+          (n) =>
+            `<section><h2>${n}</h2><div class="pair"><img src="${n}-light.png" alt="${n} light"><img src="${n}-dark.png" alt="${n} dark"></div></section>`,
+        )
         .join('\n')}`,
     );
   } finally {
@@ -394,7 +497,9 @@ test('the surface loads from a file URL and says ready on the bridge', async () 
   await appearance('light');
   // A message in another bridge version is refused, never acted on.
   const before = mark();
-  await world.page.evaluate(() => (window as any).plannotatorSurface.receive({ v: 2, type: 'set_mode', mode: 'interact' }));
+  await world.page.evaluate(() =>
+    (window as any).plannotatorSurface.receive({ v: 2, type: 'set_mode', mode: 'interact' }),
+  );
   expect(await next('error', before)).toMatchObject({ code: 'bridge_version' });
 });
 
@@ -414,7 +519,9 @@ test('markdown: a selection becomes a draft with its quote; saved, it is drawn; 
   const { page } = world;
   const plan = world.attachments.plan;
   await openAttachment(plan);
-  await expect(page.locator('[data-surface-attachment] h1')).toHaveText('Retry worker for Stripe 409s');
+  await expect(page.locator('[data-surface-attachment] h1')).toHaveText(
+    'Retry worker for Stripe 409s',
+  );
   await expect(page.locator('.sf-toolstrip button[aria-pressed]')).toHaveCount(4);
   await shot('01-markdown');
 
@@ -431,7 +538,9 @@ test('markdown: a selection becomes a draft with its quote; saved, it is drawn; 
   from = mark();
   await page.locator('[data-surface-attachment] h2', { hasText: 'Rollout' }).click();
   expect(await next('selection', from)).toMatchObject({ quote: null, draft: null });
-  await expect(page.locator(`[data-surface-attachment] [data-highlight-id="${selection.draft.id}"]`)).toHaveCount(0);
+  await expect(
+    page.locator(`[data-surface-attachment] [data-highlight-id="${selection.draft.id}"]`),
+  ).toHaveCount(0);
   from = mark();
   await selectText(quote);
   const again = await next('selection', from);
@@ -440,8 +549,14 @@ test('markdown: a selection becomes a draft with its quote; saved, it is drawn; 
   // Comment in the edit menu: the shell's sheet writes the words and the door saves them.
   const words = 'Does Stripe say how long a key stays in flight?';
   const saved = await saveDraft(again.draft, plan.id, words);
-  expect(saved).toMatchObject({ attachment_id: plan.id, version: 'current', annotation: { id: again.draft.id, text: words, originalText: quote } });
-  const markEl = page.locator(`[data-surface-attachment] [data-highlight-id="${again.draft.id}"]`).first();
+  expect(saved).toMatchObject({
+    attachment_id: plan.id,
+    version: 'current',
+    annotation: { id: again.draft.id, text: words, originalText: quote },
+  });
+  const markEl = page
+    .locator(`[data-surface-attachment] [data-highlight-id="${again.draft.id}"]`)
+    .first();
   await expect(markEl).toBeVisible();
   await expect(markEl).toHaveClass(/comment/);
   // A tap on the saved mark tells the shell which one (Edit and Remove are its).
@@ -460,18 +575,28 @@ test('markdown: a selection becomes a draft with its quote; saved, it is drawn; 
   expect(draft.target.label).toMatch(/^Stripe answers 409/);
   // The sheet's Cancel: the pending highlight goes, the saved one stays.
   await send({ type: 'remove_annotation', id: draft.draft.id });
-  await expect(page.locator(`[data-surface-attachment] [data-highlight-id="${draft.draft.id}"]`)).toHaveCount(0);
+  await expect(
+    page.locator(`[data-surface-attachment] [data-highlight-id="${draft.draft.id}"]`),
+  ).toHaveCount(0);
   await expect(markEl).toBeVisible();
 
   // A link in the content goes to the shell for the system browser.
   await page.locator('.sf-toolstrip button', { hasText: 'Select' }).click();
   from = mark();
   await page.locator('[data-surface-attachment] a', { hasText: 'the Stripe docs' }).click();
-  expect(await next('link', from)).toMatchObject({ href: 'https://docs.stripe.com/error-low-level#idempotency' });
+  expect(await next('link', from)).toMatchObject({
+    href: 'https://docs.stripe.com/error-low-level#idempotency',
+  });
   expect(page.url()).toContain('surface.html');
   // A scripted click on the same link is not a tap: nothing goes to the shell.
   from = mark();
-  await page.evaluate(() => (document.querySelector('[data-surface-attachment] a[href^="https://docs.stripe.com"]') as HTMLElement).click());
+  await page.evaluate(() =>
+    (
+      document.querySelector(
+        '[data-surface-attachment] a[href^="https://docs.stripe.com"]',
+      ) as HTMLElement
+    ).click(),
+  );
   await page.waitForTimeout(300);
   expect(world.inbox.slice(from).filter((m) => m.main && m.message.type === 'link')).toEqual([]);
   world.savedMarkId = again.draft.id;
@@ -515,7 +640,11 @@ test('HTML: a pin steps to its parent and back to its child, is saved and drawn;
   expect(back.target.selector).toBe(parent.target.selector);
   await shot('04-html-pin');
 
-  const saved = await saveDraft(back.draft, ticket.id, 'Show the booking fee in this price, not at checkout.');
+  const saved = await saveDraft(
+    back.draft,
+    ticket.id,
+    'Show the booking fee in this price, not at checkout.',
+  );
   expect(saved.annotation.htmlAnchor.tagName.toLowerCase()).toBe('button');
   await expect(frame.locator('[data-plannotator-marker]').first()).toBeVisible();
   await shot('05-html-saved');
@@ -552,8 +681,12 @@ test("the agent's HTML frame cannot reach the bridge", async () => {
   expect(fromFrame.length).toBeGreaterThan(0);
   expect(fromFrame.every((m) => !m.main)).toBe(true);
   // ...and nothing it did came out of the main frame: no relay, no forged message, no link.
-  expect(world.inbox.filter((m) => m.main && String(m.message.href ?? '').includes('evil.example'))).toEqual([]);
-  expect(world.inbox.filter((m) => m.main && m.message.type === 'error')).toEqual([expect.objectContaining({ message: expect.objectContaining({ code: 'bridge_version' }) })]);
+  expect(
+    world.inbox.filter((m) => m.main && String(m.message.href ?? '').includes('evil.example')),
+  ).toEqual([]);
+  expect(world.inbox.filter((m) => m.main && m.message.type === 'error')).toEqual([
+    expect.objectContaining({ message: expect.objectContaining({ code: 'bridge_version' }) }),
+  ]);
   expect(htmlFrame().url()).not.toContain('surface.html');
 
   // The viewer's link message forged by the page's script at load: no `link`. The
@@ -566,7 +699,14 @@ test("the agent's HTML frame cannot reach the bridge", async () => {
   await frame.locator('#venue').click();
   await send({ type: 'set_mode', mode: 'annotate' });
   await world.page.waitForTimeout(300);
-  expect(world.inbox.filter((m) => m.main && m.message.type === 'link' && !String(m.message.href).startsWith('https://docs.stripe.com'))).toEqual([]);
+  expect(
+    world.inbox.filter(
+      (m) =>
+        m.main &&
+        m.message.type === 'link' &&
+        !String(m.message.href).startsWith('https://docs.stripe.com'),
+    ),
+  ).toEqual([]);
 });
 
 test('diagram: a tap on a node drafts a comment on it; saved, its badge shows', async () => {
@@ -574,30 +714,56 @@ test('diagram: a tap on a node drafts a comment on it; saved, its badge shows', 
   const flow = world.attachments.flow;
   await openAttachment(flow);
   // Pele draws the fence (`g.pele-node`); Mermaid's `g.node` if it falls back.
-  const node = page.locator('[data-surface-attachment] svg :is(g.node, g.pele-node)', { hasText: 'Pick a host' }).first();
+  const node = page
+    .locator('[data-surface-attachment] svg :is(g.node, g.pele-node)', { hasText: 'Pick a host' })
+    .first();
   await expect(node).toBeVisible({ timeout: 30_000 });
   const from = mark();
   await node.click();
   const draft = await next('draft', from);
   expect(draft.target).toEqual({ kind: 'node', label: 'Pick a host (node E)' });
-  expect(draft.draft).toMatchObject({ type: 'COMMENT', text: '', originalText: 'Pick a host', diagramAnchor: { kind: 'node', id: 'E' } });
+  expect(draft.draft).toMatchObject({
+    type: 'COMMENT',
+    text: '',
+    originalText: 'Pick a host',
+    diagramAnchor: { kind: 'node', id: 'E' },
+  });
   await shot('06-diagram-node');
-  const saved = await saveDraft(draft.draft, flow.id, 'Name the hosts with their marks here, not a bare list.');
+  const saved = await saveDraft(
+    draft.draft,
+    flow.id,
+    'Name the hosts with their marks here, not a bare list.',
+  );
   expect(saved.annotation.diagramAnchor).toMatchObject({ kind: 'node', id: 'E' });
-  await expect(page.locator('[data-surface-attachment] [data-diagram-badge], [data-surface-attachment] [data-diagram-comment-badge]').first()).toBeVisible();
+  await expect(
+    page
+      .locator(
+        '[data-surface-attachment] [data-diagram-badge], [data-surface-attachment] [data-diagram-comment-badge]',
+      )
+      .first(),
+  ).toBeVisible();
   await shot('07-diagram-saved');
 });
 
 test('a guided review: sections, a tick, Continue, one section with Reviewed; the ticks reach the store', async () => {
   const { page } = world;
   const answer = await inboxJson(`/api/inbox/messages/${world.guide.message_id}/guide`);
-  await send({ type: 'open_guide', message_id: world.guide.message_id, guide: answer.guide, snapshot: answer.snapshot, reviewed: null });
+  await send({
+    type: 'open_guide',
+    message_id: world.guide.message_id,
+    guide: answer.guide,
+    snapshot: answer.snapshot,
+    reviewed: null,
+  });
   await expect(page.locator('.sf-gtitle')).toHaveText('Auth token refresh');
   await expect(page.locator('.sf-gsection')).toHaveCount(2);
   await shot('08-guide-sections');
 
   const saveTicks = async (reviewed: boolean[]) =>
-    inboxJson(`/api/inbox/messages/${world.guide.message_id}/guide/reviewed`, { method: 'POST', body: { reviewed } });
+    inboxJson(`/api/inbox/messages/${world.guide.message_id}/guide/reviewed`, {
+      method: 'POST',
+      body: { reviewed },
+    });
 
   // The snapshot came with its first section reviewed: Continue offers the second.
   await expect(page.locator('.sf-gtickbtn').first()).toHaveAttribute('aria-pressed', 'true');
@@ -616,14 +782,23 @@ test('a guided review: sections, a tick, Continue, one section with Reviewed; th
 
   from = mark();
   await page.locator('.sf-gcontinue').click();
-  expect(await next('section', from)).toMatchObject({ message_id: world.guide.message_id, section: 1, sections: 2 });
+  expect(await next('section', from)).toMatchObject({
+    message_id: world.guide.message_id,
+    section: 1,
+    sections: 2,
+  });
   await expect(page.locator('[data-section-page="1"]')).toBeVisible();
-  await expect(page.locator('[data-section-page="1"] .sf-gnavbtn', { hasText: '01' })).toBeVisible();
+  await expect(
+    page.locator('[data-section-page="1"] .sf-gnavbtn', { hasText: '01' }),
+  ).toBeVisible();
   // The diff box fits its diff: no blank band under a short diff at a phone's width.
   await expect(page.locator('[data-section-page="1"] diffs-container').first()).toBeVisible();
   const slack = await page.evaluate(() => {
     const box = document.querySelector('[data-section-page="1"] [data-guide-code-view-mounted]')!;
-    return box.getBoundingClientRect().height - box.querySelector('diffs-container')!.getBoundingClientRect().height;
+    return (
+      box.getBoundingClientRect().height -
+      box.querySelector('diffs-container')!.getBoundingClientRect().height
+    );
   });
   expect(slack).toBeLessThan(60);
   await shot('09-guide-section');
@@ -647,9 +822,13 @@ test("a file opened at one of its marks (the shell's annotations sheet) scrolls 
   // Large text, so the mark starts well below the first screen.
   await appearance('light', 2.5);
   await openAttachment(world.attachments.plan, world.savedMarkId);
-  const markEl = page.locator(`[data-surface-attachment] [data-highlight-id="${world.savedMarkId}"]`).first();
+  const markEl = page
+    .locator(`[data-surface-attachment] [data-highlight-id="${world.savedMarkId}"]`)
+    .first();
   await expect(markEl).toBeVisible();
-  await expect.poll(() => page.evaluate(() => document.querySelector('.sf-docscroll')!.scrollTop)).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector('.sf-docscroll')!.scrollTop))
+    .toBeGreaterThan(0);
   const box = (await markEl.boundingBox())!;
   expect(box.y).toBeGreaterThan(0);
   expect(box.y + box.height).toBeLessThan(852);
@@ -676,7 +855,12 @@ test("Send's feedback keeps a video's comments, by time, with their moments and 
     changed_since_sent: false,
     unavailable: null,
   };
-  const record = (id: string, time: number, text: string, images?: { path: string; name: string }[]) => ({
+  const record = (
+    id: string,
+    time: number,
+    text: string,
+    images?: { path: string; name: string }[],
+  ) => ({
     id,
     project_id: 'prj_x',
     thread_id: 'msg_x',
@@ -684,7 +868,18 @@ test("Send's feedback keeps a video's comments, by time, with their moments and 
     attachment_id: film.id,
     path: film.path,
     version: 'current',
-    annotation: { id, blockId: 'video', startOffset: 0, endOffset: 0, type: 'COMMENT', text, originalText: `${film.name} at x`, createdA: 1, inboxVideo: { time }, ...(images ? { images } : {}) },
+    annotation: {
+      id,
+      blockId: 'video',
+      startOffset: 0,
+      endOffset: 0,
+      type: 'COMMENT',
+      text,
+      originalText: `${film.name} at x`,
+      createdA: 1,
+      inboxVideo: { time },
+      ...(images ? { images } : {}),
+    },
     created_at: film.sent_at,
     updated_at: film.sent_at,
     removed_at: null,
@@ -695,7 +890,12 @@ test("Send's feedback keeps a video's comments, by time, with their moments and 
   await send({
     type: 'export_feedback',
     id: 'fb-video',
-    annotations: [record('ann-b', 247, 'The voice-over says three steps.'), record('ann-a', 102.4, 'Logo is clipped.', [{ path: '/d/inbox/markups/f.jpg', name: 'launch-cut-v3 at 1:42' }])],
+    annotations: [
+      record('ann-b', 247, 'The voice-over says three steps.'),
+      record('ann-a', 102.4, 'Logo is clipped.', [
+        { path: '/d/inbox/markups/f.jpg', name: 'launch-cut-v3 at 1:42' },
+      ]),
+    ],
     attachments: [film],
     texts: [],
     project_root: '/work/launch-site',
@@ -723,18 +923,23 @@ test('theme and text size apply as the shell sends them', async () => {
   // Larger text reflows the same paragraph onto more, taller lines.
   expect(bigger.height).toBeGreaterThan(base.height * 1.5);
   // The toolstrip stays on top of the larger text: each button is what a tap at its centre hits.
-  const covered = await page.evaluate(() =>
-    [...document.querySelectorAll('.sf-toolstrip button')].filter((button) => {
-      const r = button.getBoundingClientRect();
-      return !button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-    }).length,
+  const covered = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('.sf-toolstrip button')].filter((button) => {
+        const r = button.getBoundingClientRect();
+        return !button.contains(
+          document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2),
+        );
+      }).length,
   );
   expect(covered).toBe(0);
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.waitForTimeout(2000);
   await page.screenshot({ path: join(proofDir, '10-text-size-dark.png') });
   await appearance('light', 1.6);
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(background);
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(
+    background,
+  );
   await page.waitForTimeout(2000);
   await page.screenshot({ path: join(proofDir, '10-text-size-light.png') });
   await appearance('light', 1);

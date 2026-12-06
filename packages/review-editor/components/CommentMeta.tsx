@@ -33,18 +33,22 @@ export const CommentMeta: React.FC<CommentMetaProps> = ({
   author,
   createdAt,
 }) => (
-  <div className="review-comment-header">
-    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+  <div className='review-comment-header'>
+    <div className='flex min-w-0 flex-1 items-center gap-1.5'>
       {leading}
       {conventionalLabel && (
         <ConventionalLabelBadge label={conventionalLabel} decorations={decorations} />
       )}
       {reviewProfileLabel ? (
-        <span className="flex-none text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent-text/90 truncate max-w-[45%]" title={reviewProfileLabel}>
+        <span
+          className='flex-none text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent-text/90 truncate max-w-[45%]'
+          title={reviewProfileLabel}>
           {reviewProfileLabel}
         </span>
       ) : source ? (
-        <span className="flex-none text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground/80 truncate max-w-[45%]" title={source}>
+        <span
+          className='flex-none text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground/80 truncate max-w-[45%]'
+          title={source}>
           {source}
         </span>
       ) : null}
@@ -53,15 +57,14 @@ export const CommentMeta: React.FC<CommentMetaProps> = ({
           title={isCurrentUser(author) ? `${author} (me)` : author}
           className={`min-w-0 text-xs truncate ${
             isCurrentUser(author) ? 'text-muted-foreground/50' : 'text-muted-foreground/70'
-          }`}
-        >
+          }`}>
           {author}
           {isCurrentUser(author) && ' (me)'}
         </span>
       )}
     </div>
     {createdAt != null && (
-      <span className="ml-auto flex-none text-xs text-muted-foreground/50">
+      <span className='ml-auto flex-none text-xs text-muted-foreground/50'>
         {formatRelativeTime(createdAt)}
       </span>
     )}

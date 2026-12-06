@@ -19,7 +19,12 @@ import { NO_BROWSER } from '../helpers/no-browser';
 
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? '.local/plannotator');
 
-type Query = { sessionId: string; prompt: string; draftAnnotations?: string; contextUpdate?: string };
+type Query = {
+  sessionId: string;
+  prompt: string;
+  draftAnnotations?: string;
+  contextUpdate?: string;
+};
 
 const SEEN_COOKIES = [
   ['plannotator-plan-look-choice-resolved', 'true'],
@@ -35,16 +40,23 @@ const SEEN_COOKIES = [
 
 function childEnv(root: string, ready: string): NodeJS.ProcessEnv {
   return {
-    PATH: process.env.PATH ?? '', HOME: root,
+    PATH: process.env.PATH ?? '',
+    HOME: root,
     PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
-    PLANNOTATOR_DATA_DIR: join(root, 'data'), PLANNOTATOR_READY_FILE: ready,
-    PLANNOTATOR_BROWSER: NO_BROWSER, NO_BROWSER,
-    PLANNOTATOR_SKIP_BROWSER_OPEN: '1', PLANNOTATOR_REMOTE: '0', PLANNOTATOR_INBOX_CONNECT: '0',
+    PLANNOTATOR_DATA_DIR: join(root, 'data'),
+    PLANNOTATOR_READY_FILE: ready,
+    PLANNOTATOR_BROWSER: NO_BROWSER,
+    NO_BROWSER,
+    PLANNOTATOR_SKIP_BROWSER_OPEN: '1',
+    PLANNOTATOR_REMOTE: '0',
+    PLANNOTATOR_INBOX_CONNECT: '0',
   };
 }
 
 async function readyUrl(ready: string): Promise<string> {
-  await expect.poll(() => existsSync(ready) ? readFileSync(ready, 'utf8') : '', { timeout: 20_000 }).toContain('"url"');
+  await expect
+    .poll(() => (existsSync(ready) ? readFileSync(ready, 'utf8') : ''), { timeout: 20_000 })
+    .toContain('"url"');
   return JSON.parse(readFileSync(ready, 'utf8').trim().split('\n')[0]!).url;
 }
 
@@ -56,7 +68,20 @@ async function fakeAI(page: Page, options: { bridge: boolean; busyFirst: boolean
   await page.route('**/api/ai/**', async (route: Route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/capabilities')) {
-      await route.fulfill({ json: { available: true, defaultProvider: 'test', providers: [{ id: 'test', name: options.bridge ? 'session-bridge' : 'test', capabilities: {}, models: [{ id: 'one', label: 'One' }] }] } });
+      await route.fulfill({
+        json: {
+          available: true,
+          defaultProvider: 'test',
+          providers: [
+            {
+              id: 'test',
+              name: options.bridge ? 'session-bridge' : 'test',
+              capabilities: {},
+              models: [{ id: 'one', label: 'One' }],
+            },
+          ],
+        },
+      });
     } else if (path.endsWith('/session')) {
       sessions += 1;
       sessionBodies.push(route.request().postDataJSON());
@@ -68,8 +93,13 @@ async function fakeAI(page: Page, options: { bridge: boolean; busyFirst: boolean
       const event = busy
         ? { type: 'error', error: 'The session is busy.', code: 'agent_busy' }
         : { type: 'text_delta', delta: text };
-      const tail = busy ? 'data: [DONE]\n\n' : `data: ${JSON.stringify({ type: 'result', result: text })}\n\n`;
-      await route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify(event)}\n\n${tail}` });
+      const tail = busy
+        ? 'data: [DONE]\n\n'
+        : `data: ${JSON.stringify({ type: 'result', result: text })}\n\n`;
+      await route.fulfill({
+        contentType: 'text/event-stream',
+        body: `data: ${JSON.stringify(event)}\n\n${tail}`,
+      });
     } else {
       await route.fulfill({ json: {} });
     }
@@ -92,7 +122,7 @@ async function stop(child: ChildProcess, url: string | undefined, root: string) 
   if (url) await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
   if (child.exitCode === null && child.signalCode === null) {
     // inbox-guard: own child (only the CLI spawned by this test).
-    const exited = new Promise<void>(done => child.once('exit', () => done()));
+    const exited = new Promise<void>((done) => child.once('exit', () => done()));
     child.kill('SIGTERM');
     await exited;
   }
@@ -108,11 +138,17 @@ test('Ask AI keeps the chat across files and names each file by path', async ({ 
   writeFileSync(join(docs, 'alpha.md'), '# Alpha\n\nAlpha content.\n');
   writeFileSync(join(docs, 'beta.md'), '# Beta\n\nBeta content.\n');
   const ready = join(root, 'ready.jsonl');
-  const child = spawn(binary, ['annotate', docs], { cwd: root, stdio: 'ignore', env: childEnv(root, ready) });
+  const child = spawn(binary, ['annotate', docs], {
+    cwd: root,
+    stdio: 'ignore',
+    env: childEnv(root, ready),
+  });
   let url: string | undefined;
   try {
     url = await readyUrl(ready);
-    await page.context().addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url: url! })));
+    await page
+      .context()
+      .addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url: url! })));
     const ai = await fakeAI(page, { bridge: true, busyFirst: true });
     await page.goto(url);
     await page.getByRole('button', { name: 'alpha', exact: true }).click();
@@ -145,7 +181,9 @@ test('Ask AI keeps the chat across files and names each file by path', async ({ 
     const onBeta = ai.queries[2]!;
     expect(onBeta.sessionId).toBe('s-1');
     expect(onBeta.prompt).toMatch(/now looking at \/\S*\/docs\/beta\.md\./);
-    expect(onBeta.prompt).toMatch(/Viewed earlier in this chat, most recent first: \/\S*\/docs\/alpha\.md\./);
+    expect(onBeta.prompt).toMatch(
+      /Viewed earlier in this chat, most recent first: \/\S*\/docs\/alpha\.md\./,
+    );
     // Local files are named, never pasted, and drafts never ride the prompt.
     expect(onBeta.prompt).not.toContain('Beta content');
     expect(onBeta.prompt).not.toContain('Alpha content');
@@ -161,7 +199,9 @@ test('Ask AI keeps the chat across files and names each file by path', async ({ 
   }
 });
 
-test('Ask AI keeps the chat across a plan revision and names the new version file', async ({ page }) => {
+test('Ask AI keeps the chat across a plan revision and names the new version file', async ({
+  page,
+}) => {
   page.setDefaultTimeout(15_000);
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   const root = inboxScratch('plannotator-plan-ai-e2e-');
@@ -180,7 +220,9 @@ test('Ask AI keeps the chat across a plan revision and names the new version fil
   let url: string | undefined;
   try {
     url = await readyUrl(ready);
-    await page.context().addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url: url! })));
+    await page
+      .context()
+      .addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url: url! })));
     const ai = await fakeAI(page, { bridge: false, busyFirst: false });
     await page.goto(url);
     await expect(page.getByRole('article').getByText('First draft sentinel alpha.')).toBeVisible();
@@ -191,7 +233,9 @@ test('Ask AI keeps the chat across a plan revision and names the new version fil
     expect(JSON.stringify(ai.sessionBodies[0])).toContain('First draft sentinel alpha.');
 
     writeFileSync(revision, JSON.stringify({ seq: 1, plan: v2 }));
-    await expect(page.getByRole('article').getByText('Revised sentinel bravo.')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('article').getByText('Revised sentinel bravo.')).toBeVisible({
+      timeout: 20_000,
+    });
     await openChat(page);
     await expect(page.getByText('Question on v1', { exact: true })).toBeVisible();
 

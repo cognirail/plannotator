@@ -43,8 +43,8 @@ describe.if(hasDom)('useModelCatalogs', () => {
     }) as typeof fetch;
 
     root = createRoot(document.createElement('div'));
-    await act(async () => root!.render(<Harness engine="claude" />));
-    await act(async () => root!.render(<Harness engine="cursor" />));
+    await act(async () => root!.render(<Harness engine='claude' />));
+    await act(async () => root!.render(<Harness engine='cursor' />));
     expect(urls).toEqual(['/api/ai/capabilities?activate=claude-agent-sdk']);
   });
 
@@ -59,7 +59,14 @@ describe.if(hasDom)('useModelCatalogs', () => {
     globalThis.fetch = (async () =>
       Response.json({
         available: true,
-        providers: [{ id: 'codex-sdk', models: [{ id: 'gpt-6-sol', label: 'GPT-6-Sol' }], modelsSource: 'discovered', toolVersion: '0.155.1' }],
+        providers: [
+          {
+            id: 'codex-sdk',
+            models: [{ id: 'gpt-6-sol', label: 'GPT-6-Sol' }],
+            modelsSource: 'discovered',
+            toolVersion: '0.155.1',
+          },
+        ],
       })) as unknown as typeof fetch;
 
     root = createRoot(document.createElement('div'));

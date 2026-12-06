@@ -57,7 +57,7 @@ async function fetchSourceDocument(path: string): Promise<SourceDocumentFetchRes
     const res = await fetch(`/api/doc?path=${encodeURIComponent(path)}`);
     if (res.status === 404) return { status: 'missing' };
     if (!res.ok) return { status: 'unavailable' };
-    return { status: 'ok', data: await res.json() as SourceDocumentResponse };
+    return { status: 'ok', data: (await res.json()) as SourceDocumentResponse };
   } catch {
     return { status: 'unavailable' };
   }
@@ -75,7 +75,9 @@ export async function probeSourceSave(path: string): Promise<SourceSaveProbeResu
   return { status: 'unavailable' };
 }
 
-export async function fetchSourceDocumentSnapshot(path: string): Promise<SourceDocumentSnapshotResult> {
+export async function fetchSourceDocumentSnapshot(
+  path: string,
+): Promise<SourceDocumentSnapshotResult> {
   const result = await fetchSourceDocument(path);
   if (result.status !== 'ok') return { status: result.status };
 
@@ -83,7 +85,8 @@ export async function fetchSourceDocumentSnapshot(path: string): Promise<SourceD
   if (sourceSave?.enabled === false && sourceSave.reason === 'missing-file') {
     return { status: 'missing' };
   }
-  if (renderAs === 'html' || typeof markdown !== 'string' || !sourceSave?.enabled) return { status: 'unavailable' };
+  if (renderAs === 'html' || typeof markdown !== 'string' || !sourceSave?.enabled)
+    return { status: 'unavailable' };
   return { status: 'ok', snapshot: { markdown, sourceSave } };
 }
 

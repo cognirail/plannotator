@@ -57,7 +57,9 @@ describe('exported feedback ignores Annotation.mentions', () => {
   test('exportLinkedDocAnnotations is byte-identical with and without the field', () => {
     const entry = (annotations: Annotation[]): Map<string, LinkedDocAnnotationEntry> =>
       new Map([['docs/keys.md', { annotations, globalAttachments: [], blocks }]]);
-    const withField = exportLinkedDocAnnotations(entry([comment('Rotate the key', { mentions: MENTIONS })]));
+    const withField = exportLinkedDocAnnotations(
+      entry([comment('Rotate the key', { mentions: MENTIONS })]),
+    );
     expect(withField).toBe(exportLinkedDocAnnotations(entry([comment('Rotate the key')])));
     expect(withField).not.toContain('user_2');
   });

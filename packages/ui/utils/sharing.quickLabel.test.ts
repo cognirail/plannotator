@@ -5,12 +5,26 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { AnnotationType, type Annotation } from '../types';
-import { compress, decompress, fromShareable, toShareable, type ShareableAnnotation, type SharePayload } from './sharing';
+import {
+  compress,
+  decompress,
+  fromShareable,
+  toShareable,
+  type ShareableAnnotation,
+  type SharePayload,
+} from './sharing';
 
 const LABEL: Annotation = {
-  id: 'l', blockId: 'blk-a', startOffset: 0, endOffset: 5, type: AnnotationType.COMMENT,
-  text: '🔍 Verify this', originalText: 'three retries', createdA: 1,
-  isQuickLabel: true, quickLabelTip: 'Verify by reading the actual code before proceeding.',
+  id: 'l',
+  blockId: 'blk-a',
+  startOffset: 0,
+  endOffset: 5,
+  type: AnnotationType.COMMENT,
+  text: '🔍 Verify this',
+  originalText: 'three retries',
+  createdA: 1,
+  isQuickLabel: true,
+  quickLabelTip: 'Verify by reading the actual code before proceeding.',
 };
 
 describe('sharing quick labels', () => {
@@ -25,7 +39,9 @@ describe('sharing quick labels', () => {
 
   test('a link encoded before the tip slot still decodes to the same label', async () => {
     // The pre-#2626 encoding: the flag is the last slot.
-    const old: ShareableAnnotation[] = [['C', 'three retries', '🔍 Verify this', null, undefined, 1]];
+    const old: ShareableAnnotation[] = [
+      ['C', 'three retries', '🔍 Verify this', null, undefined, 1],
+    ];
     const payload = (await decompress(await compress({ p: '# Plan', a: old }))) as SharePayload;
     const [restored] = fromShareable(payload.a);
     expect(restored!.isQuickLabel).toBe(true);

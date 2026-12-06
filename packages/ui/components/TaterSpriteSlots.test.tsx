@@ -8,14 +8,20 @@ import { afterEach, expect, test } from 'bun:test';
 
 const hasDom = typeof document !== 'undefined';
 const React = (hasDom ? await import('react') : {}) as typeof import('react');
-const { createRoot } = (hasDom ? await import('react-dom/client') : {}) as typeof import('react-dom/client');
-const slots = (hasDom ? await import('./TaterSpriteSlots') : {}) as typeof import('./TaterSpriteSlots');
+const { createRoot } = (
+  hasDom ? await import('react-dom/client') : {}
+) as typeof import('react-dom/client');
+const slots = (
+  hasDom ? await import('./TaterSpriteSlots') : {}
+) as typeof import('./TaterSpriteSlots');
 
 let root: ReturnType<typeof createRoot> | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await React.act(async () => root?.unmount());
+  if (root) {
+    await React.act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -31,13 +37,23 @@ async function draw(node: React.ReactNode) {
 }
 
 test.skipIf(!hasDom)('with no sprites registered the slots draw nothing', async () => {
-  const el = await draw(<><slots.TaterPullupSlot /><slots.TaterSittingSlot /></>);
+  const el = await draw(
+    <>
+      <slots.TaterPullupSlot />
+      <slots.TaterSittingSlot />
+    </>,
+  );
   expect(el.innerHTML).toBe('');
 });
 
 test.skipIf(!hasDom)('the registered sprites draw in their slots', async () => {
   await import('../utils/tater-sprites-eager');
-  const el = await draw(<><slots.TaterPullupSlot /><slots.TaterSittingSlot /></>);
+  const el = await draw(
+    <>
+      <slots.TaterPullupSlot />
+      <slots.TaterSittingSlot />
+    </>,
+  );
   expect(el.innerHTML).toContain('tater-pullup');
   expect(el.innerHTML).toContain('tater-sit');
 });

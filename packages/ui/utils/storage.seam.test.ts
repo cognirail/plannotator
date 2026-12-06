@@ -32,8 +32,12 @@ describe('StorageBackend seam', () => {
     const store = new Map<string, string>([['test-key', 'test-value']]);
     const fake = {
       getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => { store.set(key, value); },
-      removeItem: (key: string) => { store.delete(key); },
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
     };
 
     setStorageBackend(fake);
@@ -43,11 +47,14 @@ describe('StorageBackend seam', () => {
   });
 
   it('routes setItem through the installed fake backend (not document.cookie)', () => {
-    const written: Array<{ key: string; value: string }> = [];
+    const written: { key: string; value: string }[] = [];
     const read = new Map<string, string>();
     const fake = {
       getItem: (key: string) => read.get(key) ?? null,
-      setItem: (key: string, value: string) => { written.push({ key, value }); read.set(key, value); },
+      setItem: (key: string, value: string) => {
+        written.push({ key, value });
+        read.set(key, value);
+      },
       removeItem: () => {},
     };
 
@@ -66,8 +73,13 @@ describe('StorageBackend seam', () => {
     const removed: string[] = [];
     const fake = {
       getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => { store.set(key, value); },
-      removeItem: (key: string) => { removed.push(key); store.delete(key); },
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        removed.push(key);
+        store.delete(key);
+      },
     };
 
     setStorageBackend(fake);

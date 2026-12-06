@@ -6,17 +6,39 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { parseAgentToolSetting, saveAgentToolSetting } from './agentToolSetting';
-import { agentToolAnnouncementEligible, agentToolOfferApplies, type AgentToolAnnouncementGateState } from './agentToolAnnouncement';
+import {
+  agentToolAnnouncementEligible,
+  agentToolOfferApplies,
+  type AgentToolAnnouncementGateState,
+} from './agentToolAnnouncement';
 
 describe('parseAgentToolSetting', () => {
   test('reads the fields a tool host reports', () => {
-    expect(parseAgentToolSetting({ agentToolHost: 'pi', agentToolEnabled: false, agentToolConfigured: false, agentTool: false }))
-      .toEqual({ host: 'pi', enabled: false, configured: false });
-    expect(parseAgentToolSetting({ agentToolHost: 'opencode', agentToolEnabled: true, agentToolConfigured: true, agentToolEnv: true }))
-      .toEqual({ host: 'opencode', enabled: true, configured: true, env: true });
+    expect(
+      parseAgentToolSetting({
+        agentToolHost: 'pi',
+        agentToolEnabled: false,
+        agentToolConfigured: false,
+        agentTool: false,
+      }),
+    ).toEqual({ host: 'pi', enabled: false, configured: false });
+    expect(
+      parseAgentToolSetting({
+        agentToolHost: 'opencode',
+        agentToolEnabled: true,
+        agentToolConfigured: true,
+        agentToolEnv: true,
+      }),
+    ).toEqual({ host: 'opencode', enabled: true, configured: true, env: true });
     // The Pi extension inside Oh My Pi reports its own host (on by default there).
-    expect(parseAgentToolSetting({ agentToolHost: 'oh-my-pi', agentToolEnabled: true, agentToolConfigured: false, agentTool: true }))
-      .toEqual({ host: 'oh-my-pi', enabled: true, configured: false });
+    expect(
+      parseAgentToolSetting({
+        agentToolHost: 'oh-my-pi',
+        agentToolEnabled: true,
+        agentToolConfigured: false,
+        agentTool: true,
+      }),
+    ).toEqual({ host: 'oh-my-pi', enabled: true, configured: false });
   });
 
   test('nothing without a known tool host', () => {
@@ -24,14 +46,16 @@ describe('parseAgentToolSetting', () => {
     expect(parseAgentToolSetting({})).toBeUndefined();
     // A saved value alone (a session whose host has no tool) is not a switch.
     expect(parseAgentToolSetting({ agentTool: true, agentToolConfigured: true })).toBeUndefined();
-    expect(parseAgentToolSetting({ agentToolHost: 'codex', agentToolEnabled: false })).toBeUndefined();
+    expect(
+      parseAgentToolSetting({ agentToolHost: 'codex', agentToolEnabled: false }),
+    ).toBeUndefined();
     expect(parseAgentToolSetting({ agentToolHost: 'pi' })).toBeUndefined();
   });
 });
 
 describe('saveAgentToolSetting', () => {
   test('posts { agentTool } and resolves on ok', async () => {
-    const calls: Array<{ url: string; body: unknown }> = [];
+    const calls: { url: string; body: unknown }[] = [];
     await saveAgentToolSetting(true, (async (url: string, init: RequestInit) => {
       calls.push({ url, body: JSON.parse(String(init.body)) });
       return Response.json({ ok: true });
@@ -41,11 +65,22 @@ describe('saveAgentToolSetting', () => {
 
   test('rejects with the server reason, or a status line, or a network note', async () => {
     const answer = (response: Response) => (async () => response) as unknown as typeof fetch;
-    await expect(saveAgentToolSetting(true, answer(Response.json({ error: 'Could not save the setting to config.json.' }, { status: 500 }))))
-      .rejects.toThrow('config.json');
-    await expect(saveAgentToolSetting(true, answer(new Response('nope', { status: 403 })))).rejects.toThrow('403');
-    await expect(saveAgentToolSetting(true, (async () => { throw new TypeError('fetch failed'); }) as unknown as typeof fetch))
-      .rejects.toThrow('Nothing was changed');
+    await expect(
+      saveAgentToolSetting(
+        true,
+        answer(
+          Response.json({ error: 'Could not save the setting to config.json.' }, { status: 500 }),
+        ),
+      ),
+    ).rejects.toThrow('config.json');
+    await expect(
+      saveAgentToolSetting(true, answer(new Response('nope', { status: 403 }))),
+    ).rejects.toThrow('403');
+    await expect(
+      saveAgentToolSetting(true, (async () => {
+        throw new TypeError('fetch failed');
+      }) as unknown as typeof fetch),
+    ).rejects.toThrow('Nothing was changed');
   });
 });
 
@@ -62,7 +97,12 @@ describe('agent tool offer eligibility', () => {
 
   test('Pi and OpenCode 2 with the tool off and unchosen', () => {
     expect(agentToolAnnouncementEligible(base)).toBe(true);
-    expect(agentToolAnnouncementEligible({ ...base, setting: { host: 'opencode', enabled: false, configured: false } })).toBe(true);
+    expect(
+      agentToolAnnouncementEligible({
+        ...base,
+        setting: { host: 'opencode', enabled: false, configured: false },
+      }),
+    ).toBe(true);
   });
 
   test('not for Claude Code or Oh My Pi, an on, chosen or env-decided value, or no host', () => {

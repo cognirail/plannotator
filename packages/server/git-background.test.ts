@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   mkdirSync,
@@ -8,10 +8,10 @@ import {
   rmSync,
   symlinkSync,
   writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 interface RuntimeFixture {
   name: string;
@@ -28,14 +28,14 @@ interface SshInvocation {
 
 const fixtures: RuntimeFixture[] = [
   {
-    name: "Bun",
-    modulePath: resolve(import.meta.dir, "git.ts"),
-    exportName: "runtime",
+    name: 'Bun',
+    modulePath: resolve(import.meta.dir, 'git.ts'),
+    exportName: 'runtime',
   },
   {
-    name: "Pi",
-    modulePath: resolve(import.meta.dir, "../../apps/pi-extension/server/vcs.ts"),
-    exportName: "reviewRuntime",
+    name: 'Pi',
+    modulePath: resolve(import.meta.dir, '../../apps/pi-extension/server/vcs.ts'),
+    exportName: 'reviewRuntime',
   },
 ];
 
@@ -52,19 +52,19 @@ function shellQuote(value: string): string {
 }
 
 function createSshFixture(): { repo: string; marker: string; command: string } {
-  const root = mkdtempSync(join(tmpdir(), "plannotator-git-background-"));
+  const root = mkdtempSync(join(tmpdir(), 'plannotator-git-background-'));
   tempDirs.push(root);
-  const repo = join(root, "repo");
-  const marker = join(root, "ssh-invocations.jsonl");
-  const fakeSsh = join(root, "fake-ssh.ts");
+  const repo = join(root, 'repo');
+  const marker = join(root, 'ssh-invocations.jsonl');
+  const fakeSsh = join(root, 'fake-ssh.ts');
   mkdirSync(repo);
 
   for (const args of [
-    ["init", "--quiet", repo],
-    ["-C", repo, "remote", "add", "origin", "ssh://example.invalid/repository"],
+    ['init', '--quiet', repo],
+    ['-C', repo, 'remote', 'add', 'origin', 'ssh://example.invalid/repository'],
   ]) {
-    const result = spawnSync("git", args, { encoding: "utf-8" });
-    if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(" ")} failed`);
+    const result = spawnSync('git', args, { encoding: 'utf-8' });
+    if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(' ')} failed`);
   }
 
   writeFileSync(
@@ -95,7 +95,7 @@ if (behavior === "hang" || (behavior === "prompt" && !batchMode)) {
 }
 process.exit(1);
 `,
-    "utf-8",
+    'utf-8',
   );
   chmodSync(fakeSsh, 0o755);
 
@@ -106,19 +106,22 @@ process.exit(1);
   };
 }
 
-describe.skipIf(process.platform === "win32")("review runtime filesystem seam", () => {
+describe.skipIf(process.platform === 'win32')('review runtime filesystem seam', () => {
   for (const fixture of fixtures) {
     test(`${fixture.name} resolves file metadata and symlink payloads`, async () => {
-      const root = mkdtempSync(join(tmpdir(), "plannotator-runtime-file-"));
+      const root = mkdtempSync(join(tmpdir(), 'plannotator-runtime-file-'));
       tempDirs.push(root);
-      const file = join(root, "file.txt");
-      const link = join(root, "file-link");
-      writeFileSync(file, "content\n", "utf-8");
-      symlinkSync("file.txt", link);
+      const file = join(root, 'file.txt');
+      const link = join(root, 'file-link');
+      writeFileSync(file, 'content\n', 'utf-8');
+      symlinkSync('file.txt', link);
 
       const runtimeModule = await import(pathToFileURL(fixture.modulePath).href);
       const runtime = runtimeModule[fixture.exportName] as {
-        getFileInfo(basePath: string, path: string): Promise<{
+        getFileInfo(
+          basePath: string,
+          path: string,
+        ): Promise<{
           path: string;
           size: number;
           isFile: boolean;
@@ -126,12 +129,12 @@ describe.skipIf(process.platform === "win32")("review runtime filesystem seam", 
         } | null>;
         readLink(path: string): Promise<string | null>;
       };
-      const fileInfo = await runtime.getFileInfo(root, "file.txt");
-      const linkInfo = await runtime.getFileInfo(root, "file-link");
+      const fileInfo = await runtime.getFileInfo(root, 'file.txt');
+      const linkInfo = await runtime.getFileInfo(root, 'file-link');
 
       expect(fileInfo).toMatchObject({ path: file, size: 8, isFile: true, isSymbolicLink: false });
       expect(linkInfo).toMatchObject({ path: link, isFile: false, isSymbolicLink: true });
-      await expect(runtime.readLink(link)).resolves.toBe("file.txt");
+      await expect(runtime.readLink(link)).resolves.toBe('file.txt');
     });
   }
 });
@@ -141,19 +144,19 @@ function createHttpCredentialFixture(remoteUrl: string): {
   askpassMarker: string;
   askpass: string;
 } {
-  const root = mkdtempSync(join(tmpdir(), "plannotator-git-credentials-"));
+  const root = mkdtempSync(join(tmpdir(), 'plannotator-git-credentials-'));
   tempDirs.push(root);
-  const repo = join(root, "repo");
-  const askpassMarker = join(root, "askpass-invoked");
-  const askpass = join(root, "fake-askpass.ts");
+  const repo = join(root, 'repo');
+  const askpassMarker = join(root, 'askpass-invoked');
+  const askpass = join(root, 'fake-askpass.ts');
   mkdirSync(repo);
 
   for (const args of [
-    ["init", "--quiet", repo],
-    ["-C", repo, "remote", "add", "origin", remoteUrl],
+    ['init', '--quiet', repo],
+    ['-C', repo, 'remote', 'add', 'origin', remoteUrl],
   ]) {
-    const result = spawnSync("git", args, { encoding: "utf-8" });
-    if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(" ")} failed`);
+    const result = spawnSync('git', args, { encoding: 'utf-8' });
+    if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(' ')} failed`);
   }
 
   writeFileSync(
@@ -165,7 +168,7 @@ if (!marker) throw new Error("ASKPASS_MARKER is required");
 appendFileSync(marker, "invoked\\n");
 await Bun.sleep(30_000);
 `,
-    "utf-8",
+    'utf-8',
   );
   chmodSync(askpass, 0o755);
 
@@ -175,30 +178,32 @@ await Bun.sleep(30_000);
 function parseSshInvocation(line: string): SshInvocation | null {
   const value: unknown = JSON.parse(line);
   if (
-    typeof value !== "object" ||
+    typeof value !== 'object' ||
     value === null ||
-    !("pid" in value) ||
-    typeof value.pid !== "number" ||
-    !("args" in value) ||
+    !('pid' in value) ||
+    typeof value.pid !== 'number' ||
+    !('args' in value) ||
     !Array.isArray(value.args) ||
-    !value.args.every((arg) => typeof arg === "string")
+    !value.args.every((arg) => typeof arg === 'string')
   ) {
     return null;
   }
-  const gitTerminalPrompt = "gitTerminalPrompt" in value && typeof value.gitTerminalPrompt === "string"
-    ? value.gitTerminalPrompt
-    : undefined;
-  const sshAskpassRequire = "sshAskpassRequire" in value && typeof value.sshAskpassRequire === "string"
-    ? value.sshAskpassRequire
-    : undefined;
+  const gitTerminalPrompt =
+    'gitTerminalPrompt' in value && typeof value.gitTerminalPrompt === 'string'
+      ? value.gitTerminalPrompt
+      : undefined;
+  const sshAskpassRequire =
+    'sshAskpassRequire' in value && typeof value.sshAskpassRequire === 'string'
+      ? value.sshAskpassRequire
+      : undefined;
   return { pid: value.pid, args: value.args, gitTerminalPrompt, sshAskpassRequire };
 }
 
 function readInvocations(marker: string): SshInvocation[] {
   try {
-    return readFileSync(marker, "utf-8")
+    return readFileSync(marker, 'utf-8')
       .trim()
-      .split("\n")
+      .split('\n')
       .filter(Boolean)
       .flatMap((line) => {
         const invocation = parseSshInvocation(line);
@@ -212,19 +217,21 @@ function readInvocations(marker: string): SshInvocation[] {
 function terminateTransports(invocations: SshInvocation[]): void {
   for (const invocation of invocations) {
     try {
-      process.kill(invocation.pid, "SIGKILL");
+      process.kill(invocation.pid, 'SIGKILL');
     } catch {
       // The fixed path exits before cleanup reaches it.
     }
   }
 }
 
-describe.skipIf(process.platform === "win32")("background remote discovery", () => {
+describe.skipIf(process.platform === 'win32')('background remote discovery', () => {
   for (const fixture of fixtures) {
     test(`${fixture.name} discovery cannot prompt through a controlling terminal`, () => {
       const { repo, marker, command } = createSshFixture();
       const runtimeUrl = pathToFileURL(fixture.modulePath).href;
-      const reviewCoreUrl = pathToFileURL(resolve(import.meta.dir, "../shared/review-core.ts")).href;
+      const reviewCoreUrl = pathToFileURL(
+        resolve(import.meta.dir, '../shared/review-core.ts'),
+      ).href;
       const source = `
         const runtimeModule = await import(${JSON.stringify(runtimeUrl)});
         const { detectRemoteDefaultInfo } = await import(${JSON.stringify(reviewCoreUrl)});
@@ -235,8 +242,8 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
         if (result !== null) process.exit(2);
       `;
 
-      const result = spawnSync(process.execPath, ["--eval", source], {
-        encoding: "utf-8",
+      const result = spawnSync(process.execPath, ['--eval', source], {
+        encoding: 'utf-8',
         env: {
           ...process.env,
           GIT_SSH_COMMAND: command,
@@ -248,8 +255,10 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
       terminateTransports(invocations);
 
       expect(invocations.length).toBeGreaterThan(0);
-      expect(invocations.every((invocation) => invocation.gitTerminalPrompt === "0")).toBe(true);
-      expect(invocations.every((invocation) => invocation.sshAskpassRequire === "never")).toBe(true);
+      expect(invocations.every((invocation) => invocation.gitTerminalPrompt === '0')).toBe(true);
+      expect(invocations.every((invocation) => invocation.sshAskpassRequire === 'never')).toBe(
+        true,
+      );
       expect(
         invocations.every((invocation) =>
           invocation.args.some((arg) => /^(?:-o)?BatchMode=yes$/i.test(arg)),
@@ -271,12 +280,12 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
       `;
 
       const startedAt = performance.now();
-      const result = spawnSync(process.execPath, ["--eval", source], {
-        encoding: "utf-8",
+      const result = spawnSync(process.execPath, ['--eval', source], {
+        encoding: 'utf-8',
         env: {
           ...process.env,
           GIT_SSH_COMMAND: command,
-          SSH_BEHAVIOR: "hang",
+          SSH_BEHAVIOR: 'hang',
           SSH_MARKER: marker,
         },
         timeout: 2_000,
@@ -324,12 +333,12 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
         process.exit(0);
       `;
 
-      const result = spawnSync(process.execPath, ["--eval", source], {
-        encoding: "utf-8",
+      const result = spawnSync(process.execPath, ['--eval', source], {
+        encoding: 'utf-8',
         env: {
           ...process.env,
           GIT_SSH_COMMAND: command,
-          SSH_BEHAVIOR: "hang",
+          SSH_BEHAVIOR: 'hang',
           SSH_MARKER: marker,
         },
         timeout: 10_000,
@@ -362,14 +371,14 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
         );
       `;
 
-      const result = spawnSync(process.execPath, ["--eval", source], {
-        encoding: "utf-8",
+      const result = spawnSync(process.execPath, ['--eval', source], {
+        encoding: 'utf-8',
         env: {
           ...process.env,
           GIT_SSH_COMMAND: command,
-          GIT_TERMINAL_PROMPT: "inherited",
-          SSH_ASKPASS_REQUIRE: "force",
-          SSH_BEHAVIOR: "record",
+          GIT_TERMINAL_PROMPT: 'inherited',
+          SSH_ASKPASS_REQUIRE: 'force',
+          SSH_BEHAVIOR: 'record',
           SSH_MARKER: marker,
         },
         timeout: 2_000,
@@ -378,8 +387,12 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
       terminateTransports(invocations);
 
       expect(invocations.length).toBeGreaterThan(0);
-      expect(invocations.every((invocation) => invocation.gitTerminalPrompt === "inherited")).toBe(true);
-      expect(invocations.every((invocation) => invocation.sshAskpassRequire === "force")).toBe(true);
+      expect(invocations.every((invocation) => invocation.gitTerminalPrompt === 'inherited')).toBe(
+        true,
+      );
+      expect(invocations.every((invocation) => invocation.sshAskpassRequire === 'force')).toBe(
+        true,
+      );
       expect(
         invocations.every((invocation) =>
           invocation.args.every((arg) => !/^(?:-o)?BatchMode=yes$/i.test(arg)),
@@ -391,12 +404,12 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
 
     test(`${fixture.name} background HTTP(S) auth does not invoke askpass`, async () => {
       const authServer = Bun.serve({
-        hostname: "127.0.0.1",
+        hostname: '127.0.0.1',
         port: 0,
         fetch() {
-          return new Response("Authentication required", {
+          return new Response('Authentication required', {
             status: 401,
-            headers: { "WWW-Authenticate": 'Basic realm="Plannotator test"' },
+            headers: { 'WWW-Authenticate': 'Basic realm="Plannotator test"' },
           });
         },
       });
@@ -413,15 +426,15 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
       `;
 
       try {
-        const proc = Bun.spawn([process.execPath, "--eval", source], {
+        const proc = Bun.spawn([process.execPath, '--eval', source], {
           env: {
             ...process.env,
             ASKPASS_MARKER: askpassMarker,
             GIT_ASKPASS: askpass,
           },
-          stdin: "ignore",
-          stdout: "pipe",
-          stderr: "pipe",
+          stdin: 'ignore',
+          stdout: 'pipe',
+          stderr: 'pipe',
         });
         const [stdout, stderr, exitCode] = await Promise.all([
           new Response(proc.stdout).text(),
@@ -430,7 +443,7 @@ describe.skipIf(process.platform === "win32")("background remote discovery", () 
         ]);
 
         expect({ stdout, stderr, exitCode }).toMatchObject({ exitCode: 0 });
-        expect(() => readFileSync(askpassMarker, "utf-8")).toThrow();
+        expect(() => readFileSync(askpassMarker, 'utf-8')).toThrow();
       } finally {
         authServer.stop(true);
       }

@@ -15,13 +15,16 @@
  * The body is plugin.ts.
  */
 
-import type { DshInboxContext } from "./inbox";
-import type { DshContext } from "./plan-review";
-import { applyPlannotator } from "./plugin";
+import type { DshInboxContext } from './inbox';
+import type { DshContext } from './plan-review';
+import { applyPlannotator } from './plugin';
 
-export const name = "plannotator";
+export const name = 'plannotator';
 
 /** Plan review at once; the Inbox connection once DSH's agents and tools are active (plugin.ts). Never rejects. */
-export function apply(ctx: DshContext & Partial<Pick<DshInboxContext, "inject">>, config?: unknown): Promise<void> {
+export function apply(
+  ctx: DshContext & Partial<Pick<DshInboxContext, 'inject'>>,
+  config?: unknown,
+): Promise<void> {
   return applyPlannotator(ctx, config);
 }

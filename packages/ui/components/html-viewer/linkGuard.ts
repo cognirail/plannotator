@@ -37,13 +37,13 @@
  */
 
 /** The frame's one offer per load: `{ type, key }`, with the port the guard keeps the other end of. */
-export const LINK_OFFER_MESSAGE = "plannotator-bridge-link-offer";
+export const LINK_OFFER_MESSAGE = 'plannotator-bridge-link-offer';
 
 /** What the guard sends on that port for a person's click: `{ type, href }` (the raw href, at most 2048 chars). */
-export const LINK_CLICK_MESSAGE = "plannotator-bridge-link-click";
+export const LINK_CLICK_MESSAGE = 'plannotator-bridge-link-click';
 
 /** The query parameter that carries a served frame's key (removed by the guard). */
-export const LINK_KEY_PARAM = "__pnk";
+export const LINK_KEY_PARAM = '__pnk';
 
 /** A load's key: 32 hex characters. */
 export const LINK_KEY_RE = /^[0-9a-f]{32}$/;
@@ -52,7 +52,7 @@ export const LINK_KEY_RE = /^[0-9a-f]{32}$/;
 export function newLinkKey(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**
@@ -66,19 +66,22 @@ export function withLinkKey(url: string, key: string, base: string): string {
   const rootPath = isRootPath(url);
   let next: URL;
   try {
-    next = new URL(url, rootPath ? "http://root-path.invalid/" : base);
+    next = new URL(url, rootPath ? 'http://root-path.invalid/' : base);
   } catch {
     return url;
   }
-  const kept = next.search.slice(1).split("&").filter((part) => part !== "" && !part.startsWith(`${LINK_KEY_PARAM}=`));
+  const kept = next.search
+    .slice(1)
+    .split('&')
+    .filter((part) => part !== '' && !part.startsWith(`${LINK_KEY_PARAM}=`));
   kept.push(`${LINK_KEY_PARAM}=${key}`);
-  next.search = `?${kept.join("&")}`;
+  next.search = `?${kept.join('&')}`;
   return rootPath ? `${next.pathname}${next.search}${next.hash}` : next.href;
 }
 
 /** A path on the host's own server (`/x`, not `//host/x`). */
 export function isRootPath(url: string): boolean {
-  return url.startsWith("/") && !url.startsWith("//");
+  return url.startsWith('/') && !url.startsWith('//');
 }
 
 /** The guard, as a function expression taking the key of this load. */
@@ -176,6 +179,8 @@ export const LINK_GUARD_FUNCTION = `(function(inlineKey) {
 
 /** The guard's inline `<script>` for one load (inline path: first in the document). */
 export function linkGuardScriptTag(key: string): string {
-  if (!LINK_KEY_RE.test(key)) throw new Error("link guard: the key must be 32 hex characters");
+  if (!LINK_KEY_RE.test(key)) {
+    throw new Error('link guard: the key must be 32 hex characters');
+  }
   return `<script>${LINK_GUARD_FUNCTION}('${key}');</script>`;
 }

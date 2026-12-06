@@ -7,25 +7,31 @@
  * or a host that does NOT opt in (Claude Code today) starts advertising
  * `planRevision` and its tab polls for nothing.
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { startPlannotatorServer } from "./index";
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startPlannotatorServer } from './index';
 
-const MINIMAL_HTML = "<html><body>Plannotator</body></html>";
-const ENV_KEYS = ["PLANNOTATOR_DATA_DIR", "PLANNOTATOR_AI", "PLANNOTATOR_PORT", "PLANNOTATOR_REMOTE", "PLANNOTATOR_FEEDBACK_HISTORY"] as const;
+const MINIMAL_HTML = '<html><body>Plannotator</body></html>';
+const ENV_KEYS = [
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_AI',
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_REMOTE',
+  'PLANNOTATOR_FEEDBACK_HISTORY',
+] as const;
 const saved: Record<string, string | undefined> = {};
 const tempDirs: string[] = [];
 
 beforeEach(() => {
   for (const key of ENV_KEYS) saved[key] = process.env[key];
-  const dir = mkdtempSync(join(tmpdir(), "plannotator-plan-revision-"));
+  const dir = mkdtempSync(join(tmpdir(), 'plannotator-plan-revision-'));
   tempDirs.push(dir);
   process.env.PLANNOTATOR_DATA_DIR = dir;
-  process.env.PLANNOTATOR_AI = "disabled";
-  process.env.PLANNOTATOR_REMOTE = "0";
-  process.env.PLANNOTATOR_FEEDBACK_HISTORY = "0";
+  process.env.PLANNOTATOR_AI = 'disabled';
+  process.env.PLANNOTATOR_REMOTE = '0';
+  process.env.PLANNOTATOR_FEEDBACK_HISTORY = '0';
   delete process.env.PLANNOTATOR_PORT;
 });
 
@@ -45,52 +51,91 @@ function planPair() {
 }
 
 const post = (url: string, body: Record<string, unknown>) =>
-  fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 
-describe("plan server revisions (Bun)", () => {
-  test("without planRevisions the tab is not told to poll", async () => {
+describe('plan server revisions (Bun)', () => {
+  test('without planRevisions the tab is not told to poll', async () => {
     const { v1 } = planPair();
-    const server = await startPlannotatorServer({ plan: v1, htmlContent: MINIMAL_HTML, origin: "claude-code" });
+    const server = await startPlannotatorServer({
+      plan: v1,
+      htmlContent: MINIMAL_HTML,
+      origin: 'claude-code',
+    });
     try {
-      const payload = (await (await fetch(`${server.url}/api/plan`)).json()) as Record<string, unknown>;
-      expect("planRevision" in payload).toBe(false);
+      const payload = (await (await fetch(`${server.url}/api/plan`)).json()) as Record<
+        string,
+        unknown
+      >;
+      expect('planRevision' in payload).toBe(false);
     } finally {
       await server.stop();
     }
   });
 
-  test("a pushed revision is served, and a decision on the older one is refused", async () => {
+  test('a pushed revision is served, and a decision on the older one is refused', async () => {
     const { v1, v2 } = planPair();
-    const server = await startPlannotatorServer({ plan: v1, htmlContent: MINIMAL_HTML, origin: "pi", planRevisions: true });
+    const server = await startPlannotatorServer({
+      plan: v1,
+      htmlContent: MINIMAL_HTML,
+      origin: 'pi',
+      planRevisions: true,
+    });
     try {
       // #1001: the history file holding the plan on screen, so Ask AI names it by path.
       const before = (await (await fetch(`${server.url}/api/plan`)).json()) as Record<string, any>;
       expect(before.planPath.startsWith(process.env.PLANNOTATOR_DATA_DIR!)).toBe(true);
-      expect(readFileSync(before.planPath, "utf8")).toBe(v1);
+      expect(readFileSync(before.planPath, 'utf8')).toBe(v1);
       expect(server.updatePlan(v2)).toEqual({ revision: 1, version: 2, unchanged: false });
       const payload = (await (await fetch(`${server.url}/api/plan`)).json()) as Record<string, any>;
       expect(payload).toMatchObject({ plan: v2, planRevision: 1, previousPlan: v1 });
       expect(payload.planPath).not.toBe(before.planPath);
-      expect(readFileSync(payload.planPath, "utf8")).toBe(v2);
+      expect(readFileSync(payload.planPath, 'utf8')).toBe(v2);
 
-      const stale = await post(`${server.url}/api/approve`, { planRevision: 0, planSave: { enabled: false } });
+      const stale = await post(`${server.url}/api/approve`, {
+        planRevision: 0,
+        planSave: { enabled: false },
+      });
       expect(stale.status).toBe(409);
-      const ok = await post(`${server.url}/api/deny`, { planRevision: 1, feedback: "Split it.", planSave: { enabled: false } });
+      const ok = await post(`${server.url}/api/deny`, {
+        planRevision: 1,
+        feedback: 'Split it.',
+        planSave: { enabled: false },
+      });
       expect(ok.status).toBe(200);
-      expect(await server.waitForDecision()).toMatchObject({ approved: false, feedback: "Split it." });
+      expect(await server.waitForDecision()).toMatchObject({
+        approved: false,
+        feedback: 'Split it.',
+      });
       expect(server.updatePlan(`${v2}\nMore.\n`)).toBeNull();
     } finally {
       await server.stop();
     }
   });
 
-  test("a push that only changes line endings is no revision (#3800)", async () => {
+  test('a push that only changes line endings is no revision (#3800)', async () => {
     const { v1 } = planPair();
-    const server = await startPlannotatorServer({ plan: v1, htmlContent: MINIMAL_HTML, origin: "pi", planRevisions: true });
+    const server = await startPlannotatorServer({
+      plan: v1,
+      htmlContent: MINIMAL_HTML,
+      origin: 'pi',
+      planRevisions: true,
+    });
     try {
-      expect(server.updatePlan(v1.replaceAll("\n", "\r\n"))).toEqual({ revision: 0, version: 1, unchanged: true });
+      expect(server.updatePlan(v1.replaceAll('\n', '\r\n'))).toEqual({
+        revision: 0,
+        version: 1,
+        unchanged: true,
+      });
       const payload = (await (await fetch(`${server.url}/api/plan`)).json()) as Record<string, any>;
-      expect(payload).toMatchObject({ plan: v1, planRevision: 0, versionInfo: { version: 1, totalVersions: 1 } });
+      expect(payload).toMatchObject({
+        plan: v1,
+        planRevision: 0,
+        versionInfo: { version: 1, totalVersions: 1 },
+      });
     } finally {
       await server.stop();
     }
@@ -98,18 +143,24 @@ describe("plan server revisions (Bun)", () => {
 
   test("the plan's own file is advertised as planFilePath only while its text is the plan (#1001)", async () => {
     const { v1, v2 } = planPair();
-    const dir = realpathSync(mkdtempSync(join(tmpdir(), "plannotator-plan-own-file-")));
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'plannotator-plan-own-file-')));
     tempDirs.push(dir);
-    const own = join(dir, "rollout.md");
+    const own = join(dir, 'rollout.md');
     writeFileSync(own, v1);
-    const server = await startPlannotatorServer({ plan: v1, htmlContent: MINIMAL_HTML, origin: "claude-code", planRevisions: true, planFilePath: own });
+    const server = await startPlannotatorServer({
+      plan: v1,
+      htmlContent: MINIMAL_HTML,
+      origin: 'claude-code',
+      planRevisions: true,
+      planFilePath: own,
+    });
     try {
       const first = (await (await fetch(`${server.url}/api/plan`)).json()) as Record<string, any>;
       expect(first.planFilePath).toBe(own);
       // A revision whose text the file does not hold drops it.
       server.updatePlan(v2);
       const stale = (await (await fetch(`${server.url}/api/plan`)).json()) as Record<string, any>;
-      expect("planFilePath" in stale).toBe(false);
+      expect('planFilePath' in stale).toBe(false);
       // The agent rewrote its file with the next revision: advertised again.
       const v3 = `${v2}\n- [ ] Third step.\n`;
       writeFileSync(own, v3);

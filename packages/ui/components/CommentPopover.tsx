@@ -8,9 +8,19 @@ import { useHostCommentDraft } from '../hooks/useHostCommentDraft';
 import { useDraggable } from '../hooks/useDraggable';
 import { SparklesIcon } from './SparklesIcon';
 import { Icon } from './inbox-thread/icons';
-import { commentCardAimX, getCommentCardEnabled, getCommentCardLayout } from '../utils/commentCardPolicy';
+import {
+  commentCardAimX,
+  getCommentCardEnabled,
+  getCommentCardLayout,
+} from '../utils/commentCardPolicy';
 import { hasUnsavedCommentContent } from '../utils/commentContent';
-import { commentBoxDrafts, commentDraftEpoch, mayRestoreCommentDraft, noteCommentDraftSent, onCommentDraftsReset } from '../utils/commentDraftStore';
+import {
+  commentBoxDrafts,
+  commentDraftEpoch,
+  mayRestoreCommentDraft,
+  noteCommentDraftSent,
+  onCommentDraftsReset,
+} from '../utils/commentDraftStore';
 import { isCommentSubmitKey, isImeCompositionKey } from '../utils/commentSubmitKey';
 import { useConfigValue } from '../config/useConfig';
 import { useSkillReferenceAutocomplete } from '../hooks/useSkillReferenceAutocomplete';
@@ -124,7 +134,11 @@ interface CommentPopoverProps {
   askAILabel?: string;
   /** Opt-in: more actions, drawn after the main one in this order (the right end; Tab reaches them last), each taking
    *  whatever is typed (Shape's box: "Show me", "Add to reply"). Absent or empty → nothing drawn. */
-  extraActions?: readonly { label: string; onSelect: (text: string) => void; /** It takes the words for good: the `draftKey` draft is cleared, as a submit clears it. */ spends?: boolean }[];
+  extraActions?: readonly {
+    label: string;
+    onSelect: (text: string) => void;
+    /** It takes the words for good: the `draftKey` draft is cleared, as a submit clears it. */ spends?: boolean;
+  }[];
   /**
    * False: always the popover as before, even where the host turned the comment card on (`configurePlannotatorUI({
    * commentCard })`): a surface with its own footer order (Shape's board: Ask, Change it, Show me). Absent or true:
@@ -204,9 +218,18 @@ const draftStore = commentBoxDrafts;
  * `commentDraftEpoch()` a host read as its save began) does the same for a
  * save the box did not send.
  */
-export function restoreCommentDraft(draftKey: string, text: string, images: ImageAttachment[] = [], openedAt?: number): void {
-  if (!mayRestoreCommentDraft(draftKey, openedAt)) return;
-  if (!draftStore.has(draftKey) && (text.trim() !== '' || images.length > 0)) draftStore.set(draftKey, { text, images });
+export function restoreCommentDraft(
+  draftKey: string,
+  text: string,
+  images: ImageAttachment[] = [],
+  openedAt?: number,
+): void {
+  if (!mayRestoreCommentDraft(draftKey, openedAt)) {
+    return;
+  }
+  if (!draftStore.has(draftKey) && (text.trim() !== '' || images.length > 0)) {
+    draftStore.set(draftKey, { text, images });
+  }
 }
 
 /** Forget every unsent comment's words, the picture-region and diagram drafts, and the draft marks' places. */
@@ -218,9 +241,16 @@ export function hasCommentDraft(draftKey: string): boolean {
 }
 
 /** Mirrors the latest text + images into `draftStore[draftKey]` so they outlive popover unmount. No-op without a key. */
-function useCommentDraftSync(draftKey: string | undefined, text: string, images: ImageAttachment[], openedAt: number) {
+function useCommentDraftSync(
+  draftKey: string | undefined,
+  text: string,
+  images: ImageAttachment[],
+  openedAt: number,
+) {
   useEffect(() => {
-    if (!draftKey) return;
+    if (!draftKey) {
+      return;
+    }
     if (hasUnsavedCommentContent(text, images)) {
       draftStore.set(draftKey, { text, images }, openedAt);
     } else {
@@ -239,9 +269,15 @@ interface CommentPopoverPosition {
 }
 
 /** `bounds` cut to `el`'s box, `inset` in from its edges (the window's bounds when `el` is absent or not laid out). */
-export function boundsWithin(bounds: VisibleViewportBounds, el: HTMLElement | null | undefined, inset = 8): VisibleViewportBounds {
+export function boundsWithin(
+  bounds: VisibleViewportBounds,
+  el: HTMLElement | null | undefined,
+  inset = 8,
+): VisibleViewportBounds {
   const r = el?.getBoundingClientRect();
-  if (!r || r.width <= 0 || r.height <= 0) return bounds;
+  if (!r || r.width <= 0 || r.height <= 0) {
+    return bounds;
+  }
   const top = Math.max(bounds.top, r.top + inset);
   const left = Math.max(bounds.left, r.left + inset);
   const right = Math.max(left, Math.min(bounds.right, r.right - inset));
@@ -252,7 +288,14 @@ export function boundsWithin(bounds: VisibleViewportBounds, el: HTMLElement | nu
 /** A popover with no room by its anchor inside `bounds`: a sheet at their foot, as wide as a popover may be. */
 export function sheetWithin(bounds: VisibleViewportBounds): CommentPopoverPosition {
   const width = Math.min(MAX_POPOVER_WIDTH, bounds.width);
-  return { top: bounds.bottom, left: bounds.left + (bounds.width - width) / 2, flipAbove: true, width, maxHeight: Math.max(0, bounds.height * 0.75), requiresExpanded: false };
+  return {
+    top: bounds.bottom,
+    left: bounds.left + (bounds.width - width) / 2,
+    flipAbove: true,
+    width,
+    maxHeight: Math.max(0, bounds.height * 0.75),
+    requiresExpanded: false,
+  };
 }
 
 export function computeCommentPopoverPosition(
@@ -268,7 +311,9 @@ export function computeCommentPopoverPosition(
     if (sideLeft !== null) {
       const top = Math.max(bounds.top, Math.min(anchorRect.top, bounds.bottom - 280));
       const maxHeight = Math.max(0, bounds.bottom - top);
-      if (maxHeight >= 280) return { top, left: sideLeft, flipAbove: false, width, maxHeight, requiresExpanded: false };
+      if (maxHeight >= 280) {
+        return { top, left: sideLeft, flipAbove: false, width, maxHeight, requiresExpanded: false };
+      }
     }
   }
   const spaceBelow = Math.max(0, bounds.bottom - anchorRect.bottom - GAP);
@@ -276,9 +321,7 @@ export function computeCommentPopoverPosition(
   const flipAbove = spaceBelow < 280 && spaceAbove > spaceBelow;
   const width = Math.min(MAX_POPOVER_WIDTH, bounds.width);
 
-  const top = flipAbove
-    ? anchorRect.top - GAP
-    : anchorRect.bottom + GAP;
+  const top = flipAbove ? anchorRect.top - GAP : anchorRect.bottom + GAP;
 
   let left = anchorRect.left + anchorRect.width / 2 - width / 2;
   left = Math.max(bounds.left, Math.min(left, bounds.right - width));
@@ -296,7 +339,11 @@ export function computeCommentPopoverPosition(
 
 /** Where the comment card goes (`configurePlannotatorUI({ commentCard })`): `docked` at the foot of the pane, or by the
  *  words, under them (`above` false) or over them. */
-export interface CommentCardGeometry { docked: boolean; above: boolean; style: React.CSSProperties }
+export interface CommentCardGeometry {
+  docked: boolean;
+  above: boolean;
+  style: React.CSSProperties;
+}
 
 /** The card's width by the words. */
 export const COMMENT_CARD_WIDTH = 352;
@@ -314,7 +361,9 @@ export function visibleFootOf(el: HTMLElement): number {
   let foot = el.getBoundingClientRect().bottom;
   for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
     const style = getComputedStyle(up);
-    if (style.overflowY === 'visible' && style.overflowX === 'visible') continue;
+    if (style.overflowY === 'visible' && style.overflowX === 'visible') {
+      continue;
+    }
     foot = Math.min(foot, up.getBoundingClientRect().bottom);
   }
   return foot;
@@ -351,36 +400,89 @@ export function computeCommentCardGeometry(
   }
   const dock = (): CommentCardGeometry => {
     if (opts.phone) {
-      return { docked: true, above: false, style: { left: bounds.left + 8, width: bounds.width - 16, bottom: opts.viewportHeight - bounds.bottom + 8, maxHeight: Math.min(bounds.height, Math.max(160, bounds.height * 0.6)) } };
+      return {
+        docked: true,
+        above: false,
+        style: {
+          left: bounds.left + 8,
+          width: bounds.width - 16,
+          bottom: opts.viewportHeight - bounds.bottom + 8,
+          maxHeight: Math.min(bounds.height, Math.max(160, bounds.height * 0.6)),
+        },
+      };
     }
-    const pane = opts.pane ?? { left: bounds.left, right: bounds.right, bottom: bounds.bottom, width: bounds.width };
+    const pane = opts.pane ?? {
+      left: bounds.left,
+      right: bounds.right,
+      bottom: bounds.bottom,
+      width: bounds.width,
+    };
     const width = Math.min(pane.width - 24, opts.expanded ? 760 : 680);
     const bottomEdge = Math.min(pane.bottom, bounds.bottom);
-    return { docked: true, above: false, style: { left: pane.left + (pane.width - width) / 2, width, bottom: opts.viewportHeight - bottomEdge + 12, maxHeight: Math.max(160, bounds.height * (opts.expanded ? 0.7 : 0.5)) } };
+    return {
+      docked: true,
+      above: false,
+      style: {
+        left: pane.left + (pane.width - width) / 2,
+        width,
+        bottom: opts.viewportHeight - bottomEdge + 12,
+        maxHeight: Math.max(160, bounds.height * (opts.expanded ? 0.7 : 0.5)),
+      },
+    };
   };
-  if (!anchor || opts.phone || opts.expanded) return dock();
+  if (!anchor || opts.phone || opts.expanded) {
+    return dock();
+  }
   const width = Math.min(COMMENT_CARD_WIDTH, bounds.width);
   if (opts.placement === 'side' && opts.floor != null) {
     // Above the foot (`keepAbove`), inside the pane. The card's height is its words', so a card that opens
     // upward is held by its bottom edge.
     const foot = Math.min(bounds.bottom, opts.floor - CARD_FLOOR_GAP);
-    if (foot - bounds.top < CARD_NEED) return dock();
+    if (foot - bounds.top < CARD_NEED) {
+      return dock();
+    }
     const minLeft = Math.max(bounds.left, opts.pane ? opts.pane.left + 8 : bounds.left);
     const maxRight = Math.min(bounds.right, opts.pane ? opts.pane.right - 8 : bounds.right);
-    const up = (left: number, bottomEdge: number): CommentCardGeometry => ({ docked: false, above: true, style: { left, width, bottom: opts.viewportHeight - bottomEdge, maxHeight: bottomEdge - bounds.top } });
+    const up = (left: number, bottomEdge: number): CommentCardGeometry => ({
+      docked: false,
+      above: true,
+      style: {
+        left,
+        width,
+        bottom: opts.viewportHeight - bottomEdge,
+        maxHeight: bottomEdge - bounds.top,
+      },
+    });
     const right = anchor.right + GAP * 1.75;
     const left = anchor.left - GAP * 1.75 - width;
     const sideLeft = right + width <= maxRight ? right : left >= minLeft ? left : null;
     if (sideLeft !== null) {
       const top = Math.max(bounds.top, anchor.top);
-      if (foot - top >= CARD_SIDE_ROOM) return { docked: false, above: false, style: { left: sideLeft, width, top, maxHeight: foot - top } };
+      if (foot - top >= CARD_SIDE_ROOM) {
+        return {
+          docked: false,
+          above: false,
+          style: { left: sideLeft, width, top, maxHeight: foot - top },
+        };
+      }
       return up(sideLeft, foot);
     }
-    const middle = Math.max(minLeft, Math.min(anchor.left + anchor.width / 2 - width / 2, maxRight - width));
+    const middle = Math.max(
+      minLeft,
+      Math.min(anchor.left + anchor.width / 2 - width / 2, maxRight - width),
+    );
     const overTop = anchor.top - GAP;
-    if (overTop - bounds.top >= CARD_NEED) return up(middle, overTop);
+    if (overTop - bounds.top >= CARD_NEED) {
+      return up(middle, overTop);
+    }
     const under = anchor.bottom + GAP;
-    if (foot - under >= CARD_NEED) return { docked: false, above: false, style: { left: middle, width, top: under, maxHeight: foot - under } };
+    if (foot - under >= CARD_NEED) {
+      return {
+        docked: false,
+        above: false,
+        style: { left: middle, width, top: under, maxHeight: foot - under },
+      };
+    }
     return up(middle, foot);
   }
   if (opts.placement === 'side') {
@@ -389,22 +491,33 @@ export function computeCommentCardGeometry(
     const sideLeft = right + width <= bounds.right ? right : left >= bounds.left ? left : null;
     const top = Math.max(bounds.top, Math.min(anchor.top, bounds.bottom - 200));
     if (sideLeft !== null && bounds.bottom - top >= CARD_NEED) {
-      return { docked: false, above: false, style: { left: sideLeft, width, top, maxHeight: bounds.bottom - top } };
+      return {
+        docked: false,
+        above: false,
+        style: { left: sideLeft, width, top, maxHeight: bounds.bottom - top },
+      };
     }
   }
   const below = Math.max(0, bounds.bottom - anchor.bottom - GAP);
   const aboveRoom = Math.max(0, anchor.top - bounds.top - GAP);
-  if (below < CARD_NEED && aboveRoom < CARD_NEED) return dock();
+  if (below < CARD_NEED && aboveRoom < CARD_NEED) {
+    return dock();
+  }
   const above = below < CARD_NEED;
   let left = anchor.left + anchor.width / 2 - width / 2;
   // The Comment button sits at the row's right end (8 px in, about 92 px wide): its middle goes under the pointer.
-  if (opts.aimX != null) left = opts.aimX - (width - 8 - 46);
+  if (opts.aimX != null) {
+    left = opts.aimX - (width - 8 - 46);
+  }
   let minLeft = bounds.left;
   let maxRight = bounds.right;
   if (opts.within) {
     const inLeft = Math.max(bounds.left, opts.within.left + COMMENT_CARD_WITHIN_INSET);
     const inRight = Math.min(bounds.right, opts.within.right - COMMENT_CARD_WITHIN_INSET);
-    if (inRight - inLeft >= width) { minLeft = inLeft; maxRight = inRight; }
+    if (inRight - inLeft >= width) {
+      minLeft = inLeft;
+      maxRight = inRight;
+    }
   }
   left = Math.max(minLeft, Math.min(left, maxRight - width));
   return {
@@ -418,20 +531,35 @@ export function computeCommentCardGeometry(
 
 /** The whole selection, not its first piece: a highlight is many marks with one id, and the card clears all of them
  *  (a long selection, one that wraps). A pinned part of an HTML page carries its size on its anchor. */
-function cardAnchorRect(anchorEl: HTMLElement | null | undefined, anchorRect: DOMRect | null | undefined): DOMRect | null {
+function cardAnchorRect(
+  anchorEl: HTMLElement | null | undefined,
+  anchorRect: DOMRect | null | undefined,
+): DOMRect | null {
   const own = anchorEl?.getBoundingClientRect() ?? anchorRect ?? null;
   const pinW = Number(anchorEl?.dataset.pinWidth);
   const pinH = Number(anchorEl?.dataset.pinHeight);
-  if (own && pinW > 0 && pinH > 0) return new DOMRect(own.left - pinW / 2, own.top, pinW, pinH + 20);
+  if (own && pinW > 0 && pinH > 0) {
+    return new DOMRect(own.left - pinW / 2, own.top, pinW, pinH + 20);
+  }
   const id = anchorEl?.getAttribute('data-highlight-id') ?? anchorEl?.getAttribute('data-bind-id');
-  if (!anchorEl || !id || typeof document === 'undefined' || typeof CSS === 'undefined') return own;
+  if (!anchorEl || !id || typeof document === 'undefined' || typeof CSS === 'undefined') {
+    return own;
+  }
   const root = anchorEl.getRootNode() as Document | ShadowRoot;
   const sel = `[data-highlight-id="${CSS.escape(id)}"], [data-bind-id="${CSS.escape(id)}"]`;
-  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  let l = Infinity,
+    t = Infinity,
+    r = -Infinity,
+    b = -Infinity;
   for (const el of root.querySelectorAll(sel)) {
     for (const c of el.getClientRects()) {
-      if (!c.width) continue;
-      l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom);
+      if (!c.width) {
+        continue;
+      }
+      l = Math.min(l, c.left);
+      t = Math.min(t, c.top);
+      r = Math.max(r, c.right);
+      b = Math.max(b, c.bottom);
     }
   }
   return l === Infinity ? own : new DOMRect(l, t, r - l, b - t);
@@ -486,7 +614,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   const CardTools = useContext(CommentCardToolsContext);
   const [toolsBusy, setToolsBusy] = useState(false);
   const [mode, setMode] = useState<'popover' | 'dialog'>(() =>
-    prefersExpandedComposer && !card ? 'dialog' : 'popover'
+    prefersExpandedComposer && !card ? 'dialog' : 'popover',
   );
   // Dialog mode has two very different origins. Either the viewport PREFERS an
   // expanded composer (phones, small windows), or the anchor simply has no room
@@ -499,12 +627,21 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   const [openedAt, setOpenedAt] = useState(commentDraftEpoch);
   const [initialDraft] = useState(() => (draftKey ? draftStore.get(draftKey) : undefined));
   const [text, setText] = useState(initialDraft?.text ?? initialText);
-  const [images, setImages] = useState<ImageAttachment[]>(allowImages ? initialDraft?.images ?? [] : []);
+  const [images, setImages] = useState<ImageAttachment[]>(
+    allowImages ? (initialDraft?.images ?? []) : [],
+  );
   const [picturesPending, setPicturesPending] = useState(false);
-  const hostDraft = useHostCommentDraft(isGlobal ? draftKey : undefined, text, allowImages ? images : [], (draft) => {
-    setText(draft.text);
-    if (allowImages) setImages(draft.images);
-  });
+  const hostDraft = useHostCommentDraft(
+    isGlobal ? draftKey : undefined,
+    text,
+    allowImages ? images : [],
+    (draft) => {
+      setText(draft.text);
+      if (allowImages) {
+        setImages(draft.images);
+      }
+    },
+  );
   const [position, setPosition] = useState<CommentPopoverPosition | null>(null);
   // Direction of an open popover that has scrolled out of view, or null when on-screen.
   const [offscreen, setOffscreen] = useState<'above' | 'below' | null>(null);
@@ -514,18 +651,25 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   const hasUnsavedContentRef = useRef(hasUnsavedContent);
   hasUnsavedContentRef.current = hasUnsavedContent;
   // The card (below) keeps the whole box inside the window; the popover keeps its own rule.
-  const { dragPosition, dragHandleProps, wasDragged, reset: resetDrag } = useDraggable(popoverRef, { keepInside: card });
+  const {
+    dragPosition,
+    dragHandleProps,
+    wasDragged,
+    reset: resetDrag,
+  } = useDraggable(popoverRef, { keepInside: card });
   const openingFocusRef = useRef<HTMLElement | null>(
-    typeof document !== 'undefined'
-      && document.activeElement instanceof HTMLElement
-      && document.activeElement !== document.body
-      && document.activeElement !== document.documentElement
+    typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body &&
+      document.activeElement !== document.documentElement
       ? document.activeElement
-      : anchorEl ?? null,
+      : (anchorEl ?? null),
   );
 
   useEffect(() => {
-    if (prefersExpandedComposer && mode === 'popover' && !card) setMode('dialog');
+    if (prefersExpandedComposer && mode === 'popover' && !card) {
+      setMode('dialog');
+    }
   }, [card, mode, prefersExpandedComposer]);
 
   // The card: opened to full or not, and where it goes (computeCommentCardGeometry). A phone docks it at the foot.
@@ -533,30 +677,52 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   const [cardGeo, setCardGeo] = useState<CommentCardGeometry | null>(null);
   const cardPhone = card && prefersExpandedComposer;
   const cardAim = useRef<number | null | undefined>(undefined);
-  if (cardAim.current === undefined) cardAim.current = card ? commentCardAimX() : null;
+  if (cardAim.current === undefined) {
+    cardAim.current = card ? commentCardAimX() : null;
+  }
   useEffect(() => {
-    if (!card) return;
+    if (!card) {
+      return;
+    }
     const { pane: paneSel, foot: footSel, bounds: boundsSel } = getCommentCardLayout();
     const update = () => {
       const rect = cardAnchorRect(anchorEl, anchorRect);
       // The host's element (a CSS selector) the words are in: up from the anchor, else under the words' start.
       const around = (sel: string): HTMLElement | null => {
         const el = anchorEl?.closest<HTMLElement>(sel) ?? null;
-        if (el || !rect) return el;
-        return (document.elementFromPoint(rect.left + 1, rect.top + 1) as HTMLElement | null)?.closest<HTMLElement>(sel) ?? null;
+        if (el || !rect) {
+          return el;
+        }
+        return (
+          (
+            document.elementFromPoint(rect.left + 1, rect.top + 1) as HTMLElement | null
+          )?.closest<HTMLElement>(sel) ?? null
+        );
       };
       const paneEl = paneSel ? around(paneSel) : null;
       const pane = paneEl?.getBoundingClientRect() ?? null;
       const withinRect = boundsSel ? around(boundsSel)?.getBoundingClientRect() : null;
       const within = withinRect && withinRect.width > 0 ? withinRect : null;
-      const feet = footSel && paneEl
-        ? [...paneEl.querySelectorAll<HTMLElement>(footSel)].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0 && r.width > 0)
-        : [];
+      const feet =
+        footSel && paneEl
+          ? [...paneEl.querySelectorAll<HTMLElement>(footSel)]
+              .map((el) => el.getBoundingClientRect())
+              .filter((r) => r.height > 0 && r.width > 0)
+          : [];
       const footTop = feet.length ? Math.min(...feet.map((r) => r.top)) - 4 : null;
-      setCardGeo(computeCommentCardGeometry(rect, visibleBounds, {
-        phone: cardPhone, expanded: cardExpanded, pane, viewportHeight: layoutViewportHeight(window), footTop, aimX: cardAim.current, placement,
-        floor: keepAbove ? visibleFootOf(keepAbove) : null, within,
-      }));
+      setCardGeo(
+        computeCommentCardGeometry(rect, visibleBounds, {
+          phone: cardPhone,
+          expanded: cardExpanded,
+          pane,
+          viewportHeight: layoutViewportHeight(window),
+          footTop,
+          aimX: cardAim.current,
+          placement,
+          floor: keepAbove ? visibleFootOf(keepAbove) : null,
+          within,
+        }),
+      );
     };
     update();
     window.addEventListener('scroll', update, true);
@@ -569,30 +735,41 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // Docked at the foot: the words the comment is about are scrolled up above the card, never left under it.
   const cardDocked = cardGeo?.docked ?? false;
   useEffect(() => {
-    if (!card || !cardDocked) return;
+    if (!card || !cardDocked) {
+      return;
+    }
     const frame = requestAnimationFrame(() => {
       const box = popoverRef.current?.getBoundingClientRect();
       const rect = cardAnchorRect(anchorEl, anchorRect);
-      if (!box || !rect || rect.bottom <= box.top - 8) return;
+      if (!box || !rect || rect.bottom <= box.top - 8) {
+        return;
+      }
       let scroller: HTMLElement | null = anchorEl ?? null;
       while (scroller) {
         const cs = getComputedStyle(scroller);
-        if (/(auto|scroll)/.test(cs.overflowY) && scroller.scrollHeight > scroller.clientHeight) break;
+        if (/(auto|scroll)/.test(cs.overflowY) && scroller.scrollHeight > scroller.clientHeight) {
+          break;
+        }
         scroller = scroller.parentElement;
       }
       const by = rect.bottom - (box.top - 24);
-      const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-      if (scroller) scroller.scrollBy({ top: by, behavior });
-      else window.scrollBy({ top: by, behavior });
+      const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+        .matches
+        ? 'auto'
+        : 'smooth';
+      if (scroller) {
+        scroller.scrollBy({ top: by, behavior });
+      } else {
+        window.scrollBy({ top: by, behavior });
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [card, cardDocked, cardExpanded, anchorEl, anchorRect]);
 
-
   useEffect(() => {
     const nextDraft = draftKey ? draftStore.get(draftKey) : undefined;
     setText(nextDraft?.text ?? initialText);
-    setImages(allowImages ? nextDraft?.images ?? [] : []);
+    setImages(allowImages ? (nextDraft?.images ?? []) : []);
   }, [draftKey, initialText, allowImages]);
 
   useCommentDraftSync(draftKey, text, allowImages ? images : [], openedAt);
@@ -600,30 +777,48 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // screen, and what is typed next is kept as the new session's.
   const initialTextRef = useRef(initialText);
   initialTextRef.current = initialText;
-  useEffect(() => onCommentDraftsReset(() => {
-    setText(initialTextRef.current);
-    setImages([]);
-    setOpenedAt(commentDraftEpoch());
-  }), []);
+  useEffect(
+    () =>
+      onCommentDraftsReset(() => {
+        setText(initialTextRef.current);
+        setImages([]);
+        setOpenedAt(commentDraftEpoch());
+      }),
+    [],
+  );
 
   useEffect(() => {
     onDraftChange?.(text, allowImages ? images : undefined);
   }, [allowImages, images, onDraftChange, text]);
 
   // Reset drag when anchor changes (new annotation) or mode switches
-  useEffect(() => { resetDrag(); }, [anchorEl, anchorRect, resetDrag]);
-  useEffect(() => { if (mode === 'popover') resetDrag(); }, [mode, resetDrag]);
+  useEffect(() => {
+    resetDrag();
+  }, [anchorEl, anchorRect, resetDrag]);
+  useEffect(() => {
+    if (mode === 'popover') {
+      resetDrag();
+    }
+  }, [mode, resetDrag]);
   // The card opened to full docks at the foot again, wherever it was dragged.
-  useEffect(() => { if (cardExpanded) resetDrag(); }, [cardExpanded, resetDrag]);
+  useEffect(() => {
+    if (cardExpanded) {
+      resetDrag();
+    }
+  }, [cardExpanded, resetDrag]);
 
   // Track anchor position on scroll and observed viewport changes (popover
   // mode only, not after user drag).
   useEffect(() => {
-    if (mode !== 'popover' || wasDragged || card) return;
+    if (mode !== 'popover' || wasDragged || card) {
+      return;
+    }
 
     const update = () => {
       const rect = anchorEl?.getBoundingClientRect() ?? anchorRect;
-      if (!rect) return;
+      if (!rect) {
+        return;
+      }
       const bounds = within ? boundsWithin(visibleBounds, within) : visibleBounds;
       const nextPosition = computeCommentPopoverPosition(rect, bounds, placement);
       if (nextPosition.requiresExpanded && within) {
@@ -649,14 +844,23 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // Re-measures whenever the popover repositions (position updates every scroll
   // step in tracked mode) so the indicator is accurate at rest, plus on resize.
   useEffect(() => {
-    if (mode !== 'popover') { setOffscreen(null); return; }
+    if (mode !== 'popover') {
+      setOffscreen(null);
+      return;
+    }
     const measure = () => {
       const el = popoverRef.current;
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       const rect = el.getBoundingClientRect();
-      if (rect.bottom < visibleBounds.top) setOffscreen('above');
-      else if (rect.top > visibleBounds.bottom) setOffscreen('below');
-      else setOffscreen(null);
+      if (rect.bottom < visibleBounds.top) {
+        setOffscreen('above');
+      } else if (rect.top > visibleBounds.bottom) {
+        setOffscreen('below');
+      } else {
+        setOffscreen(null);
+      }
     };
     measure();
   }, [position, dragPosition, mode, visibleBounds, cardGeo]);
@@ -671,23 +875,34 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // that commit, so an effect keyed on mode alone can run before the textarea
   // exists and never focus it (e.g. in WKWebView hosts like Glimpse).
   const shouldAutoFocus = autoFocus && (!coarsePointer || initialText.length > 0 || isGlobal);
-  const focusOnMountRef = useCallback((el: HTMLTextAreaElement | null) => {
-    textareaRef.current = el;
-    if (!el || !shouldAutoFocus) return;
-    setTimeout(() => {
-      if (!el.isConnected) return;
-      el.focus();
-      el.selectionStart = el.selectionEnd = el.value.length;
-    }, 0);
-  }, [shouldAutoFocus]);
+  const focusOnMountRef = useCallback(
+    (el: HTMLTextAreaElement | null) => {
+      textareaRef.current = el;
+      if (!el || !shouldAutoFocus) {
+        return;
+      }
+      setTimeout(() => {
+        if (!el.isConnected) {
+          return;
+        }
+        el.focus();
+        el.selectionStart = el.selectionEnd = el.value.length;
+      }, 0);
+    },
+    [shouldAutoFocus],
+  );
 
   // A touch-opened composer deliberately does not focus the textarea (and
   // summon the software keyboard), but hardware-keyboard users still need a
   // coherent focus target and Escape dismissal.
   useEffect(() => {
-    if ((mode !== 'dialog' && !card) || shouldAutoFocus || !autoFocus) return;
+    if ((mode !== 'dialog' && !card) || shouldAutoFocus || !autoFocus) {
+      return;
+    }
     const timer = setTimeout(() => {
-      if (!popoverRef.current?.isConnected) return;
+      if (!popoverRef.current?.isConnected) {
+        return;
+      }
       popoverRef.current.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(timer);
@@ -696,7 +911,9 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   const restoreOpeningFocus = useCallback(() => {
     const target = openingFocusRef.current;
     requestAnimationFrame(() => {
-      if (!target?.isConnected) return;
+      if (!target?.isConnected) {
+        return;
+      }
       target.focus({ preventScroll: true });
     });
   }, []);
@@ -711,28 +928,42 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
         }
       }
       onClose();
-      if (focusDisposition === 'restore-opener') restoreOpeningFocus();
+      if (focusDisposition === 'restore-opener') {
+        restoreOpeningFocus();
+      }
     },
     [allowImages, draftKey, images, onClose, openedAt, restoreOpeningFocus, text],
   );
 
   // Click-outside for popover mode
   useEffect(() => {
-    if (mode !== 'popover') return;
+    if (mode !== 'popover') {
+      return;
+    }
     const shiftSelectionActive = Boolean(targetChips?.length);
 
     const handlePointerDown = (e: PointerEvent) => {
       const target = e.target as Node | null;
-      if (!target) return;
-      if (popoverRef.current?.contains(target)) return;
+      if (!target) {
+        return;
+      }
+      if (popoverRef.current?.contains(target)) {
+        return;
+      }
       // Don't close if clicking inside a child portal (AttachmentsButton, ImageAnnotator, etc.)
       const el = target as HTMLElement;
-      if (el.closest?.('[data-popover-layer]')) return;
-      if (hasUnsavedContentRef.current) return;
+      if (el.closest?.('[data-popover-layer]')) {
+        return;
+      }
+      if (hasUnsavedContentRef.current) {
+        return;
+      }
       // A same-document multi-select target receives pointerdown before click.
       // Preserve the existing draft so the following Shift-click can extend
       // it instead of silently replacing it with a new one.
-      if (shiftSelectionActive && e.shiftKey) return;
+      if (shiftSelectionActive && e.shiftKey) {
+        return;
+      }
       handleClose('preserve-pointer-target');
     };
 
@@ -745,7 +976,9 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // Focus only — the caret stays wherever the user left it mid-edit.
   const refocusSeenRef = useRef(refocusToken);
   useEffect(() => {
-    if (refocusToken === undefined || refocusToken === refocusSeenRef.current) return;
+    if (refocusToken === undefined || refocusToken === refocusSeenRef.current) {
+      return;
+    }
     refocusSeenRef.current = refocusToken;
     textareaRef.current?.focus();
   }, [refocusToken]);
@@ -760,18 +993,26 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // plan-review scopes bind no bare printable single key. Any future single-
   // key binding on this surface must be reconciled with this handler.
   useEffect(() => {
-    if (!captureStrayKeys) return;
+    if (!captureStrayKeys) {
+      return;
+    }
     const handler = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (!e.key || e.key.length !== 1) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      if (!e.key || e.key.length !== 1) {
+        return;
+      }
       const target = e.target;
       const strayed =
-        target === null
-        || target === document.body
-        || target === document.documentElement;
-      if (!strayed) return;
+        target === null || target === document.body || target === document.documentElement;
+      if (!strayed) {
+        return;
+      }
       const el = textareaRef.current;
-      if (!el || document.activeElement === el) return;
+      if (!el || document.activeElement === el) {
+        return;
+      }
       e.preventDefault();
       const key = e.key;
       const start = el.selectionStart ?? el.value.length;
@@ -788,11 +1029,13 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
 
   // Composer yield (multi-select): fade near the pointer, click-through over
   // it. Class-driven so prefers-reduced-motion can kill the transition.
-  const yieldClass = yieldState === undefined
-    ? ''
-    : ` pn-composer-yieldable${yieldState === 'over' ? ' pn-composer-yield-over' : yieldState === 'near' ? ' pn-composer-yield-near' : ''}`;
-  const yieldStyleBlock = yieldState === undefined ? null : (
-    <style>{`
+  const yieldClass =
+    yieldState === undefined
+      ? ''
+      : ` pn-composer-yieldable${yieldState === 'over' ? ' pn-composer-yield-over' : yieldState === 'near' ? ' pn-composer-yield-near' : ''}`;
+  const yieldStyleBlock =
+    yieldState === undefined ? null : (
+      <style>{`
       .pn-composer-yieldable { transition: opacity 180ms ease; }
       @media (prefers-reduced-motion: reduce) {
         .pn-composer-yieldable { transition: none; }
@@ -800,46 +1043,49 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
       .pn-composer-yield-near { opacity: 0.4; }
       .pn-composer-yield-over { opacity: 0.05; pointer-events: none; }
     `}</style>
-  );
+    );
 
   // Selected-target chips (multi-select): horizontally scrollable, primary
   // first; each removable while composing.
-  const chipsRow = targetChips && targetChips.length > 0 ? (
-    <div
-      data-target-chips="true"
-      className="flex items-center gap-1.5 px-3 pt-2 overflow-x-auto whitespace-nowrap"
-    >
-      {targetChips.map((chip, i) => (
-        <span
-          key={chip.key}
-          data-target-chip={chip.key}
-          data-target-chip-primary={i === 0 ? 'true' : undefined}
-          onMouseEnter={() => onHoverTargetChip?.(chip.key)}
-          className={`inline-flex items-center gap-1 shrink-0 max-w-[180px] rounded-full border px-2 py-0.5 text-[10px] ${
-            i === 0
-              ? 'border-primary/50 bg-primary/10 text-foreground'
-              : 'border-border bg-muted/50 text-muted-foreground'
-          }`}
-        >
-          <span className="font-semibold text-primary">{chip.label || 'Element'}</span>
-          <span className="truncate">{chip.excerpt}</span>
-          {onRemoveTargetChip && (
-            <button
-              type="button"
-              data-target-chip-remove={chip.key}
-              onClick={() => onRemoveTargetChip(chip.key)}
-              title="Remove this target"
-              className="shrink-0 rounded-full p-0.5 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          )}
-        </span>
-      ))}
-    </div>
-  ) : null;
+  const chipsRow =
+    targetChips && targetChips.length > 0 ? (
+      <div
+        data-target-chips='true'
+        className='flex items-center gap-1.5 px-3 pt-2 overflow-x-auto whitespace-nowrap'>
+        {targetChips.map((chip, i) => (
+          <span
+            key={chip.key}
+            data-target-chip={chip.key}
+            data-target-chip-primary={i === 0 ? 'true' : undefined}
+            onMouseEnter={() => onHoverTargetChip?.(chip.key)}
+            className={`inline-flex items-center gap-1 shrink-0 max-w-[180px] rounded-full border px-2 py-0.5 text-[10px] ${
+              i === 0
+                ? 'border-primary/50 bg-primary/10 text-foreground'
+                : 'border-border bg-muted/50 text-muted-foreground'
+            }`}>
+            <span className='font-semibold text-primary'>{chip.label || 'Element'}</span>
+            <span className='truncate'>{chip.excerpt}</span>
+            {onRemoveTargetChip && (
+              <button
+                type='button'
+                data-target-chip-remove={chip.key}
+                onClick={() => onRemoveTargetChip(chip.key)}
+                title='Remove this target'
+                className='shrink-0 rounded-full p-0.5 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors'>
+                <svg
+                  className='w-2.5 h-2.5'
+                  fill='none'
+                  viewBox='0 0 24 24'
+                  stroke='currentColor'
+                  strokeWidth={2.5}>
+                  <path strokeLinecap='round' strokeLinejoin='round' d='M6 18L18 6M6 6l12 12' />
+                </svg>
+              </button>
+            )}
+          </span>
+        ))}
+      </div>
+    ) : null;
 
   const mentionAc = useMentionAutocomplete({
     text,
@@ -855,9 +1101,7 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   const mentionTokenClassName = mentionSource?.tokenClassName;
   const mentionChips: ComposerMentionChips | null = useMemo(
     () =>
-      mentionSource
-        ? { people: mentionChipPeople, tokenClassName: mentionTokenClassName }
-        : null,
+      mentionSource ? { people: mentionChipPeople, tokenClassName: mentionTokenClassName } : null,
     [mentionSource, mentionChipPeople, mentionTokenClassName],
   );
 
@@ -871,7 +1115,9 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
 
   const handleSubmit = useCallback(() => {
     const canSubmitEmpty = allowEmptySubmit && initialText.trim().length > 0;
-    if (picturesPending || toolsBusy) return;
+    if (picturesPending || toolsBusy) {
+      return;
+    }
     if (hasUnsavedContent || canSubmitEmpty) {
       if (draftKey) {
         draftStore.delete(draftKey);
@@ -880,11 +1126,29 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
       hostDraft.clear();
       const submitImages = allowImages && images.length > 0 ? images : undefined;
       // Without a mentionSource this is the two-argument call it always was.
-      if (mentionSource) onSubmit(text, submitImages, mentionAc.mentionIds);
-      else onSubmit(text, submitImages);
+      if (mentionSource) {
+        onSubmit(text, submitImages, mentionAc.mentionIds);
+      } else {
+        onSubmit(text, submitImages);
+      }
       restoreOpeningFocus();
     }
-  }, [text, images, onSubmit, draftKey, allowImages, allowEmptySubmit, initialText, hasUnsavedContent, restoreOpeningFocus, mentionSource, mentionAc.mentionIds, picturesPending, toolsBusy, hostDraft]);
+  }, [
+    text,
+    images,
+    onSubmit,
+    draftKey,
+    allowImages,
+    allowEmptySubmit,
+    initialText,
+    hasUnsavedContent,
+    restoreOpeningFocus,
+    mentionSource,
+    mentionAc.mentionIds,
+    picturesPending,
+    toolsBusy,
+    hostDraft,
+  ]);
 
   const handleAskAI = useCallback(async () => {
     const question = text.trim();
@@ -894,10 +1158,13 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
     }
     let accepted: boolean | void;
     try {
-      accepted = await onAskAI(question, askAIContext ?? {
-        kind: isGlobal ? 'general' : 'selection',
-        text: contextText,
-      });
+      accepted = await onAskAI(
+        question,
+        askAIContext ?? {
+          kind: isGlobal ? 'general' : 'selection',
+          text: contextText,
+        },
+      );
     } catch (error) {
       console.error('Ask AI action failed:', error);
       textareaRef.current?.focus();
@@ -908,16 +1175,33 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
       return;
     }
     countToolbarAction('ask_ai');
-    if (draftKey) draftStore.delete(draftKey);
+    if (draftKey) {
+      draftStore.delete(draftKey);
+    }
     hostDraft.clear();
     onDraftChange?.('', allowImages ? [] : undefined);
     onClose();
-  }, [allowImages, askAIContext, contextText, draftKey, hostDraft, isGlobal, onAskAI, onClose, onDraftChange, text]);
+  }, [
+    allowImages,
+    askAIContext,
+    contextText,
+    draftKey,
+    hostDraft,
+    isGlobal,
+    onAskAI,
+    onClose,
+    onDraftChange,
+    text,
+  ]);
 
   const handleExtra = useCallback(() => {
-    if (!extraAction) return;
+    if (!extraAction) {
+      return;
+    }
     extraAction.onAction(text.trim());
-    if (draftKey) draftStore.delete(draftKey);
+    if (draftKey) {
+      draftStore.delete(draftKey);
+    }
     hostDraft.clear();
     onDraftChange?.('', allowImages ? [] : undefined);
     onClose();
@@ -927,12 +1211,11 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // and Tab goes the way the eye reads the two: the primary, then this.
   const extraButton = extraAction ? (
     <button
-      type="button"
+      type='button'
       onClick={handleExtra}
-      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md text-primary border border-primary/40 hover:bg-primary/10 transition-colors"
+      className='inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md text-primary border border-primary/40 hover:bg-primary/10 transition-colors'
       style={{ order: -1 }}
-      data-comment-extra-action=""
-    >
+      data-comment-extra-action=''>
       {extraAction.icon}
       {extraAction.label}
     </button>
@@ -971,22 +1254,32 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
       e.stopPropagation();
       return;
     }
-    if (skillAc.onKeyDown(e)) return;
-    if (mentionAc.onKeyDown(e)) return;
+    if (skillAc.onKeyDown(e)) {
+      return;
+    }
+    if (mentionAc.onKeyDown(e)) {
+      return;
+    }
     if (e.key === 'Escape') {
       e.stopPropagation();
       // The card: one layer per Escape. Opened to full goes back small first; then it closes and keeps the words.
       if (card) {
-        if (cardExpanded) setCardExpanded(false);
-        else handleClose();
+        if (cardExpanded) {
+          setCardExpanded(false);
+        } else {
+          handleClose();
+        }
         return;
       }
       if (mode === 'dialog') {
         // Collapsing a forced dialog is geometrically impossible, so Escape
         // closes it (draft-preserving) instead of being swallowed by the
         // re-expand.
-        if (prefersExpandedComposer || forcedDialog) handleClose();
-        else setMode('popover');
+        if (prefersExpandedComposer || forcedDialog) {
+          handleClose();
+        } else {
+          setMode('popover');
+        }
       } else {
         handleClose();
       }
@@ -998,32 +1291,51 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
     }
   };
 
-  const headerLabel = headerText ?? (isGlobal
-    ? globalCommentLabel('label', 'Global Comment')
-    : contextText
-      ? `"${contextText.length > 50 ? contextText.slice(0, 50) + '...' : contextText}"`
-      : 'Comment');
+  const headerLabel =
+    headerText ??
+    (isGlobal
+      ? globalCommentLabel('label', 'Global Comment')
+      : contextText
+        ? `"${contextText.length > 50 ? contextText.slice(0, 50) + '...' : contextText}"`
+        : 'Comment');
 
   // Inline colour: no new utility class reaches the guides.show viewer CSS this file is scanned into.
   const errorRow = errorText ? (
-    <p role="alert" data-comment-popover-error="true" className="px-3 pt-2 text-xs" style={{ color: 'var(--destructive)' }}>
+    <p
+      role='alert'
+      data-comment-popover-error='true'
+      className='px-3 pt-2 text-xs'
+      style={{ color: 'var(--destructive)' }}>
       {errorText}
     </p>
   ) : null;
 
-  const draftConflictRow = hostDraft.conflict !== undefined ? (
-    <p role="status" data-comment-draft-conflict="" className="pn-cbox-conflict px-3 pt-2 text-xs text-muted-foreground">
-      <span>This comment changed in another window.</span>
-      <button type="button" className="font-medium text-foreground underline" onClick={hostDraft.takeTheirs}>Use that one</button>
-      <button type="button" className="font-medium text-foreground underline" onClick={hostDraft.keepMine}>Keep mine</button>
-    </p>
-  ) : null;
+  const draftConflictRow =
+    hostDraft.conflict !== undefined ? (
+      <p
+        role='status'
+        data-comment-draft-conflict=''
+        className='pn-cbox-conflict px-3 pt-2 text-xs text-muted-foreground'>
+        <span>This comment changed in another window.</span>
+        <button
+          type='button'
+          className='font-medium text-foreground underline'
+          onClick={hostDraft.takeTheirs}>
+          Use that one
+        </button>
+        <button
+          type='button'
+          className='font-medium text-foreground underline'
+          onClick={hostDraft.keepMine}>
+          Keep mine
+        </button>
+      </p>
+    ) : null;
 
   const canSubmit =
     !picturesPending &&
     !toolsBusy &&
-    (hasUnsavedContent ||
-    (allowEmptySubmit && initialText.trim().length > 0));
+    (hasUnsavedContent || (allowEmptySubmit && initialText.trim().length > 0));
   const canAskAI = !!onAskAI && !askAIDisabled && text.trim().length > 0;
   const showsSkillMenu = skillAc.menu !== null;
 
@@ -1035,25 +1347,28 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // file is scanned into the pinned guides.show viewer CSS, and every class
   // below already exists there, so the 👍 adds nothing to that bundle.
   const handleQuickLookGood = () => {
-    if (!onQuickLookGood || hasUnsavedContent) return;
-    if (draftKey) draftStore.delete(draftKey);
+    if (!onQuickLookGood || hasUnsavedContent) {
+      return;
+    }
+    if (draftKey) {
+      draftStore.delete(draftKey);
+    }
     onQuickLookGood();
     restoreOpeningFocus();
   };
   const quickLookGoodButton = onQuickLookGood ? (
     <button
-      type="button"
+      type='button'
       onClick={handleQuickLookGood}
       disabled={hasUnsavedContent}
-      aria-label="Looks good"
+      aria-label='Looks good'
       title={hasUnsavedContent ? 'Looks good (clear the comment to use it)' : 'Looks good'}
-      data-quick-look-good="true"
-      data-pn-touch-target="true"
-      data-pn-touch-target-icon="true"
+      data-quick-look-good='true'
+      data-pn-touch-target='true'
+      data-pn-touch-target-icon='true'
       style={hasUnsavedContent ? { filter: 'grayscale(1)' } : undefined}
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-sm leading-none hover:bg-green-500/10 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
-    >
-      <span aria-hidden="true">👍</span>
+      className='inline-flex h-7 w-7 items-center justify-center rounded-md text-sm leading-none hover:bg-green-500/10 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors'>
+      <span aria-hidden='true'>👍</span>
     </button>
   ) : null;
 
@@ -1061,18 +1376,29 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
   // tools at the left, the bin, and a solid "Comment" at the right end (DOM order keeps Comment first for Tab). No
   // header line, no blurred page behind, nothing that fades between colours on hover (comment-card.css).
   if (card) {
-    if (!cardGeo) return null;
+    if (!cardGeo) {
+      return null;
+    }
     const quote = headerText ?? (isGlobal ? null : contextText.replace(/\s+/g, ' ').trim());
-    const on = headerText ?? (quote ? `“${quote.length > 80 ? `${quote.slice(0, 80)}…` : quote}”` : null);
+    const on =
+      headerText ?? (quote ? `“${quote.length > 80 ? `${quote.slice(0, 80)}…` : quote}”` : null);
     // Dragged by its words (not on a phone, not opened to full: those dock at the foot): it stays where it was put,
     // whole inside the window, until other words are picked.
     const cardDraggable = !cardPhone && !cardExpanded;
     const cardDragged = cardDraggable && dragPosition !== null;
-    const cardDragStyle: React.CSSProperties = cardDraggable && dragPosition
-      ? { left: dragPosition.left, top: dragPosition.top, width: cardGeo.style.width, maxHeight: Math.max(CARD_NEED, window.innerHeight - dragPosition.top) }
-      : {};
+    const cardDragStyle: React.CSSProperties =
+      cardDraggable && dragPosition
+        ? {
+            left: dragPosition.left,
+            top: dragPosition.top,
+            width: cardGeo.style.width,
+            maxHeight: Math.max(CARD_NEED, window.innerHeight - dragPosition.top),
+          }
+        : {};
     const discard = () => {
-      if (draftKey) draftStore.delete(draftKey);
+      if (draftKey) {
+        draftStore.delete(draftKey);
+      }
       hostDraft.clear();
       setText('');
       setImages([]);
@@ -1084,50 +1410,62 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
       <>
         {offscreen && !cardGeo.docked && (
           <button
-            type="button"
-            data-popover-layer="true"
-            className="pn-cbox-back"
+            type='button'
+            data-popover-layer='true'
+            className='pn-cbox-back'
             data-at={offscreen}
             onClick={scrollToPopover}
-            title="Scroll back to your open comment"
-          >
+            title='Scroll back to your open comment'>
             <Icon name={offscreen === 'above' ? 'chevU' : 'chevD'} size={14} />
             <span>Open comment</span>
           </button>
         )}
         <div
           ref={popoverRef}
-          data-comment-popover="true"
-          data-comment-card=""
+          data-comment-popover='true'
+          data-comment-card=''
           data-docked={cardGeo.docked ? '' : undefined}
           data-above={cardGeo.above ? '' : undefined}
           data-expanded={cardExpanded ? '' : undefined}
           data-phone={cardPhone ? '' : undefined}
-          role="dialog"
-          aria-label={isGlobal ? globalCommentLabel('label', 'Global comment') : on ? `Comment on ${on}` : 'Comment'}
+          role='dialog'
+          aria-label={
+            isGlobal
+              ? globalCommentLabel('label', 'Global comment')
+              : on
+                ? `Comment on ${on}`
+                : 'Comment'
+          }
           tabIndex={-1}
           className={`pn-cbox${yieldClass}`}
           data-dragged={cardDragged ? '' : undefined}
-          style={{ ...(cardDragged ? cardDragStyle : cardGeo.style), ...(zIndex !== undefined ? { zIndex } : {}), ...(showsSkillMenu ? { overflow: 'visible' } : {}) }}
+          style={{
+            ...(cardDragged ? cardDragStyle : cardGeo.style),
+            ...(zIndex !== undefined ? { zIndex } : {}),
+            ...(showsSkillMenu ? { overflow: 'visible' } : {}),
+          }}
           onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={(e) => {
-            if (e.key !== 'Escape' || e.defaultPrevented || isImeCompositionKey(e)) return;
+            if (e.key !== 'Escape' || e.defaultPrevented || isImeCompositionKey(e)) {
+              return;
+            }
             e.preventDefault();
             e.stopPropagation();
-            if (cardExpanded) setCardExpanded(false);
-            else handleClose();
-          }}
-        >
+            if (cardExpanded) {
+              setCardExpanded(false);
+            } else {
+              handleClose();
+            }
+          }}>
           {yieldStyleBlock}
           <button
-            type="button"
-            className="pn-cbox-close"
+            type='button'
+            className='pn-cbox-close'
             onClick={() => handleClose()}
-            aria-label="Close (your words are kept)"
-            title="Close (your words are kept)"
-            data-comment-card-close=""
-          >
-            <Icon name="chevD" size={16} />
+            aria-label='Close (your words are kept)'
+            title='Close (your words are kept)'
+            data-comment-card-close=''>
+            <Icon name='chevD' size={16} />
           </button>
           {/* The skill list hangs off the card itself, never off the field: the field scrolls, and would clip it. */}
           {skillAc.menu && (
@@ -1143,24 +1481,34 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           {/* The words are the handle the card is dragged by (as the popover's header is). The press keeps the caret
               in the field and starts no selection of the page's text, which would close the card as a draft. */}
           <div
-            className="pn-cbox-quote"
+            className='pn-cbox-quote'
             title={quote ?? undefined}
-            {...(cardDraggable ? { ...dragHandleProps, 'data-comment-card-handle': '', onMouseDown: (e: React.MouseEvent) => e.preventDefault() } : {})}
-          >
-            {isGlobal ? globalCommentLabel('label', 'Global comment') : on ?? 'Comment'}
+            {...(cardDraggable
+              ? {
+                  ...dragHandleProps,
+                  'data-comment-card-handle': '',
+                  onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
+                }
+              : {})}>
+            {isGlobal ? globalCommentLabel('label', 'Global comment') : (on ?? 'Comment')}
           </div>
           {errorRow}
           {before}
           {draftConflictRow}
           {chipsRow}
-          <div className="pn-cbox-field">
+          <div className='pn-cbox-field'>
             <ComposerTokenTextarea
               textareaRef={focusOnMountRef}
               value={text}
-              onChange={(e) => { setText(e.target.value); readComposerCaret(); }}
+              onChange={(e) => {
+                setText(e.target.value);
+                readComposerCaret();
+              }}
               onKeyDown={handleKeyDown}
               onSelectCaret={readComposerCaret}
-              placeholder={isGlobal ? globalCommentLabel('placeholder', 'Add a global comment…') : 'Comment…'}
+              placeholder={
+                isGlobal ? globalCommentLabel('placeholder', 'Add a global comment…') : 'Comment…'
+              }
               sizeClassName={cardExpanded ? 'pn-cbox-ta pn-cbox-ta-full' : 'pn-cbox-ta'}
               skillReferences={skillReferences}
               tokens={skillAc.referenceTokens}
@@ -1171,23 +1519,32 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
             />
             <HumanOnlySkillNotice skills={skillAc.humanOnlyReferences} />
             {mentionSource?.renderNotice?.(mentionChipPeople)}
-            <MentionAutocompleteMenu id={mentionListboxId} menu={mentionAc.menu} onSelect={mentionAc.select} />
+            <MentionAutocompleteMenu
+              id={mentionListboxId}
+              menu={mentionAc.menu}
+              onSelect={mentionAc.select}
+            />
           </div>
           {images.some((image) => image.kind === 'file') && (
-            <ul className="pn-cbox-files" aria-label="Attached files">
-              {images.filter((image) => image.kind === 'file').map((file) => (
-                <li key={file.path} className="pn-cbox-file" title={file.name}>
-                  <Icon name="doc" size={13} />
-                  <span className="pn-cbox-file-name">{file.name}</span>
-                  <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setImages((prev) => prev.filter((i) => i.path !== file.path))}>
-                    <Icon name="x" size={12} />
-                  </button>
-                </li>
-              ))}
+            <ul className='pn-cbox-files' aria-label='Attached files'>
+              {images
+                .filter((image) => image.kind === 'file')
+                .map((file) => (
+                  <li key={file.path} className='pn-cbox-file' title={file.name}>
+                    <Icon name='doc' size={13} />
+                    <span className='pn-cbox-file-name'>{file.name}</span>
+                    <button
+                      type='button'
+                      aria-label={`Remove ${file.name}`}
+                      onClick={() => setImages((prev) => prev.filter((i) => i.path !== file.path))}>
+                      <Icon name='x' size={12} />
+                    </button>
+                  </li>
+                ))}
             </ul>
           )}
           {/* Screen order is Tab order: the tools, the bin, then Comment at the right end. */}
-          <div className="pn-cbox-row">
+          <div className='pn-cbox-row'>
             {quickLookGoodButton}
             {allowImages && (
               <AttachmentsButton
@@ -1195,44 +1552,71 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
                 onAdd={(img) => setImages((prev) => [...prev, img])}
                 onRemove={(path) => setImages((prev) => prev.filter((i) => i.path !== path))}
                 onPendingChange={setPicturesPending}
-                variant="inline"
+                variant='inline'
               />
             )}
-            {CardTools && <CardTools textareaRef={textareaRef} phone={cardPhone} onBusyChange={setToolsBusy} />}
+            {CardTools && (
+              <CardTools textareaRef={textareaRef} phone={cardPhone} onBusyChange={setToolsBusy} />
+            )}
             {onAskAI && (
-              <button type="button" className="pn-cbox-tool pn-cbox-word" onClick={handleAskAI} disabled={!canAskAI} title={canAskAI ? 'Ask AI this question' : 'Type a question to ask AI'}>
-                <SparklesIcon className="w-3.5 h-3.5" />
+              <button
+                type='button'
+                className='pn-cbox-tool pn-cbox-word'
+                onClick={handleAskAI}
+                disabled={!canAskAI}
+                title={canAskAI ? 'Ask AI this question' : 'Type a question to ask AI'}>
+                <SparklesIcon className='w-3.5 h-3.5' />
                 {askAILabel ?? 'Ask AI'}
               </button>
             )}
             {extraActions?.map((action) => (
-              <button key={action.label} type="button" className="pn-cbox-tool pn-cbox-word" onClick={() => runExtraAction(action)}>{action.label}</button>
+              <button
+                key={action.label}
+                type='button'
+                className='pn-cbox-tool pn-cbox-word'
+                onClick={() => runExtraAction(action)}>
+                {action.label}
+              </button>
             ))}
             {extraAction && (
-              <button type="button" className="pn-cbox-tool pn-cbox-word" onClick={handleExtra} data-comment-extra-action="">
+              <button
+                type='button'
+                className='pn-cbox-tool pn-cbox-word'
+                onClick={handleExtra}
+                data-comment-extra-action=''>
                 {extraAction.icon}
                 {extraAction.label}
               </button>
             )}
             {!cardPhone && (
               <button
-                type="button"
-                className="pn-cbox-tool"
+                type='button'
+                className='pn-cbox-tool'
                 onClick={() => setCardExpanded((v) => !v)}
                 aria-label={cardExpanded ? 'Make it small again' : 'Open it to full'}
                 title={cardExpanded ? 'Make it small again' : 'Open it to full'}
-                aria-pressed={cardExpanded}
-              >
+                aria-pressed={cardExpanded}>
                 <Icon name={cardExpanded ? 'collapse' : 'expand'} size={15} />
               </button>
             )}
-            <span className="pn-cbox-mid" />
+            <span className='pn-cbox-mid' />
             {hasUnsavedContent && (
-              <button type="button" className="pn-cbox-tool pn-cbox-bin" onClick={discard} aria-label="Discard this comment" title="Discard this comment" data-comment-card-discard="">
-                <Icon name="trash" size={15} />
+              <button
+                type='button'
+                className='pn-cbox-tool pn-cbox-bin'
+                onClick={discard}
+                aria-label='Discard this comment'
+                title='Discard this comment'
+                data-comment-card-discard=''>
+                <Icon name='trash' size={15} />
               </button>
             )}
-            <button type="button" className="pn-cbox-save" onClick={handleSubmit} disabled={!canSubmit} data-comment-card-submit="">
+            <button
+              type='button'
+              className='pn-cbox-save'
+              onClick={handleSubmit}
+              disabled={!canSubmit}
+              data-comment-card-submit=''>
               {submitLabel ?? 'Comment'}
             </button>
           </div>
@@ -1242,19 +1626,17 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
     );
   }
 
-
   if (mode === 'dialog') {
     return createPortal(
       <div
-        data-comment-popover="true"
-        className="pn-visible-viewport-overlay z-[100] flex items-center justify-center"
-        style={zIndex !== undefined ? { zIndex } : undefined}
-      >
+        data-comment-popover='true'
+        className='pn-visible-viewport-overlay z-[100] flex items-center justify-center'
+        style={zIndex !== undefined ? { zIndex } : undefined}>
         {/* Backdrop */}
         <button
-          type="button"
-          aria-label="Dismiss comment"
-          className="absolute inset-0 bg-background/80 backdrop-blur-sm"
+          type='button'
+          aria-label='Dismiss comment'
+          className='absolute inset-0 bg-background/80 backdrop-blur-sm'
           onClick={() => handleClose()}
         />
 
@@ -1265,8 +1647,8 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
             meaningless there. */}
         <div
           ref={popoverRef}
-          role="dialog"
-          aria-modal="true"
+          role='dialog'
+          aria-modal='true'
           aria-label={isGlobal ? globalCommentLabel('label', 'Global comment') : 'Comment'}
           tabIndex={-1}
           className={`relative w-full max-w-xl max-h-full min-h-0 bg-popover border border-border rounded-xl shadow-2xl flex flex-col ${
@@ -1277,12 +1659,13 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           }}
           onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={(e) => {
-            if (e.key !== 'Escape' || isImeCompositionKey(e)) return;
+            if (e.key !== 'Escape' || isImeCompositionKey(e)) {
+              return;
+            }
             e.preventDefault();
             e.stopPropagation();
             handleClose();
-          }}
-        >
+          }}>
           <style>{`
             @keyframes comment-dialog-in {
               from { opacity: 0; transform: scale(0.95); }
@@ -1291,25 +1674,26 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           `}</style>
 
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
-            <span className="text-xs text-muted-foreground truncate max-w-[400px]">
+          <div className='flex items-center justify-between px-4 py-3 border-b border-border/50'>
+            <span className='text-xs text-muted-foreground truncate max-w-[400px]'>
               {headerLabel}
             </span>
-            <div className="flex items-center gap-1">
+            <div className='flex items-center gap-1'>
               {!prefersExpandedComposer && !forcedDialog && (
                 <button
-                  onClick={() => { setDialogIsForced(false); setMode('popover'); }}
-                  className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                  title="Collapse"
-                >
+                  onClick={() => {
+                    setDialogIsForced(false);
+                    setMode('popover');
+                  }}
+                  className='p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors'
+                  title='Collapse'>
                   <CollapseIcon />
                 </button>
               )}
               <button
                 onClick={() => handleClose()}
-                className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                title="Close"
-              >
+                className='p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors'
+                title='Close'>
                 <CloseIcon />
               </button>
             </div>
@@ -1321,9 +1705,10 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           {chipsRow}
 
           {/* Textarea */}
-          <div className={`relative px-4 py-3 min-h-0 flex-1 ${
-            showsSkillMenu ? 'overflow-visible' : 'overflow-y-auto'
-          }`}>
+          <div
+            className={`relative px-4 py-3 min-h-0 flex-1 ${
+              showsSkillMenu ? 'overflow-visible' : 'overflow-y-auto'
+            }`}>
             {skillAc.menu && (
               <SkillReferenceMenu
                 id={skillListboxId}
@@ -1335,11 +1720,18 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
             <ComposerTokenTextarea
               textareaRef={focusOnMountRef}
               value={text}
-              onChange={(e) => { setText(e.target.value); readComposerCaret(); }}
+              onChange={(e) => {
+                setText(e.target.value);
+                readComposerCaret();
+              }}
               onKeyDown={handleKeyDown}
               onSelectCaret={readComposerCaret}
-              placeholder={isGlobal ? globalCommentLabel('placeholder', 'Add a global comment...') : 'Add a comment...'}
-              sizeClassName="min-h-32 max-h-full"
+              placeholder={
+                isGlobal
+                  ? globalCommentLabel('placeholder', 'Add a global comment...')
+                  : 'Add a comment...'
+              }
+              sizeClassName='min-h-32 max-h-full'
               skillReferences={skillReferences}
               tokens={skillAc.referenceTokens}
               mentionChips={mentionChips}
@@ -1357,13 +1749,12 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           </div>
 
           {/* Footer — DOM order sets tab order (Save first); row-reverse keeps the visual layout unchanged */}
-          <div className="flex flex-row-reverse flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-border/50">
-            <div className="flex flex-row-reverse flex-wrap items-center gap-3">
+          <div className='flex flex-row-reverse flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-border/50'>
+            <div className='flex flex-row-reverse flex-wrap items-center gap-3'>
               <button
                 onClick={handleSubmit}
                 disabled={!canSubmit}
-                className="px-3 py-1.5 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
-              >
+                className='px-3 py-1.5 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity'>
                 {submitLabel ?? (isGlobal ? 'Add' : 'Save')}
               </button>
               {extraButton}
@@ -1372,10 +1763,9 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
                 <button
                   onClick={handleAskAI}
                   disabled={!canAskAI}
-                  className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  title={canAskAI ? 'Ask AI this question' : 'Type a question to ask AI'}
-                >
-                  <SparklesIcon className="w-3 h-3" />
+                  className='inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+                  title={canAskAI ? 'Ask AI this question' : 'Type a question to ask AI'}>
+                  <SparklesIcon className='w-3 h-3' />
                   {askAILabel ?? 'Ask AI'}
                 </button>
               )}
@@ -1384,76 +1774,76 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
                   key={action.label}
                   onClick={() => runExtraAction(action)}
                   style={{ order: -1 - i }}
-                  className="px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted transition-colors"
-                >
+                  className='px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted transition-colors'>
                   {action.label}
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-2">
+            <div className='flex items-center gap-2'>
               {allowImages && (
                 <AttachmentsButton
                   images={images}
                   onAdd={(img) => setImages((prev) => [...prev, img])}
                   onRemove={(path) => setImages((prev) => prev.filter((i) => i.path !== path))}
                   onPendingChange={setPicturesPending}
-                  variant="inline"
+                  variant='inline'
                 />
               )}
             </div>
           </div>
         </div>
       </div>,
-      document.body
+      document.body,
     );
   }
 
   // Popover mode
-  if (!position) return null;
+  if (!position) {
+    return null;
+  }
 
   return createPortal(
     <>
       {offscreen && (
         <button
-          type="button"
-          data-popover-layer="true"
+          type='button'
+          data-popover-layer='true'
           onClick={scrollToPopover}
-          title="Scroll back to your open comment"
-          className={`fixed left-1/2 -translate-x-1/2 z-[101] flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-popover border border-border shadow-lg text-xs text-muted-foreground hover:text-foreground transition-colors ${offscreen === 'above' ? 'top-3' : 'bottom-3'}`}
-        >
+          title='Scroll back to your open comment'
+          className={`fixed left-1/2 -translate-x-1/2 z-[101] flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-popover border border-border shadow-lg text-xs text-muted-foreground hover:text-foreground transition-colors ${offscreen === 'above' ? 'top-3' : 'bottom-3'}`}>
           {offscreen === 'above' ? <ChevronUpIcon /> : <ChevronDownIcon />}
           <span>Open comment</span>
         </button>
       )}
       <div
         ref={popoverRef}
-        data-comment-popover="true"
-      className={`fixed z-[100] bg-popover border border-border rounded-xl shadow-2xl flex flex-col${yieldClass}`}
-      style={dragPosition
-        ? {
-            ...(zIndex !== undefined ? { zIndex } : {}),
-            top: dragPosition.top,
-            left: dragPosition.left,
-            width: position.width,
-            maxHeight: visibleBounds.height,
-            overflowY: showsSkillMenu ? 'visible' : 'auto',
-          }
-        : {
-            ...(zIndex !== undefined ? { zIndex } : {}),
-            top: position.top,
-            left: position.left,
-            width: position.width,
-            maxHeight: position.maxHeight,
-            overflowY: showsSkillMenu ? 'visible' : 'auto',
-            ...(position.flipAbove ? { transform: 'translateY(-100%)' } : {}),
-            animation: position.flipAbove
-              ? 'comment-popover-in-above 0.15s ease-out'
-              : 'comment-popover-in 0.15s ease-out',
-          }
-      }
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      <style>{`
+        data-comment-popover='true'
+        className={`fixed z-[100] bg-popover border border-border rounded-xl shadow-2xl flex flex-col${yieldClass}`}
+        style={
+          dragPosition
+            ? {
+                ...(zIndex !== undefined ? { zIndex } : {}),
+                top: dragPosition.top,
+                left: dragPosition.left,
+                width: position.width,
+                maxHeight: visibleBounds.height,
+                overflowY: showsSkillMenu ? 'visible' : 'auto',
+              }
+            : {
+                ...(zIndex !== undefined ? { zIndex } : {}),
+                top: position.top,
+                left: position.left,
+                width: position.width,
+                maxHeight: position.maxHeight,
+                overflowY: showsSkillMenu ? 'visible' : 'auto',
+                ...(position.flipAbove ? { transform: 'translateY(-100%)' } : {}),
+                animation: position.flipAbove
+                  ? 'comment-popover-in-above 0.15s ease-out'
+                  : 'comment-popover-in 0.15s ease-out',
+              }
+        }
+        onPointerDown={(e) => e.stopPropagation()}>
+        <style>{`
         @keyframes comment-popover-in {
           from { opacity: 0; transform: translateY(-8px); }
           to { opacity: 1; transform: translateY(0); }
@@ -1463,152 +1853,196 @@ export const CommentPopover: React.FC<CommentPopoverProps> = ({
           to { opacity: 1; transform: translateY(-100%); }
         }
       `}</style>
-      {yieldStyleBlock}
+        {yieldStyleBlock}
 
-      {/* Header (draggable) */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border/50" {...dragHandleProps}>
-        <span className="text-xs text-muted-foreground truncate max-w-[260px]">
-          {headerLabel}
-        </span>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => { setDialogIsForced(false); setMode('dialog'); }}
-            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            title="Expand"
-          >
-            <ExpandIcon />
-          </button>
-          <button
-            onClick={() => handleClose()}
-            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            title="Close"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-      </div>
-
-      {errorRow}
-      {before}
-          {draftConflictRow}
-      {chipsRow}
-
-      {/* Textarea */}
-      <div className="relative px-3 py-2">
-        {skillAc.menu && (
-          <SkillReferenceMenu
-            id={skillListboxId}
-            items={skillAc.menu.items}
-            activeIndex={skillAc.menu.activeIndex}
-            onSelect={skillAc.select}
-          />
-        )}
-        <ComposerTokenTextarea
-          textareaRef={focusOnMountRef}
-          value={text}
-          onChange={(e) => { setText(e.target.value); readComposerCaret(); }}
-          onKeyDown={handleKeyDown}
-          onSelectCaret={readComposerCaret}
-          placeholder={isGlobal ? globalCommentLabel('placeholder', 'Add a global comment...') : 'Add a comment...'}
-          sizeClassName="max-h-64 min-h-[4.5rem]"
-          skillReferences={skillReferences}
-          tokens={skillAc.referenceTokens}
-          mentionChips={mentionChips}
-          listboxId={composerListboxId}
-          listboxOpen={composerListboxOpen}
-          activeOptionId={activeComposerOptionId}
-        />
-        <HumanOnlySkillNotice skills={skillAc.humanOnlyReferences} />
-        {mentionSource?.renderNotice?.(mentionChipPeople)}
-        <MentionAutocompleteMenu
-          id={mentionListboxId}
-          menu={mentionAc.menu}
-          onSelect={mentionAc.select}
-        />
-      </div>
-
-      {/* Footer — same DOM-order/row-reverse pattern as the dialog footer above */}
-      <div className="flex flex-row-reverse items-center justify-between px-3 py-2 border-t border-border/50">
-        {/* Wraps only with the opt-in third action, which can take the row past a narrow box. */}
-        <div className={extraAction ? 'flex flex-row-reverse flex-wrap items-center gap-3' : 'flex flex-row-reverse items-center gap-3'}>
-          <button
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-            className="px-3 py-1.5 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
-          >
-            {submitLabel ?? (isGlobal ? 'Add' : 'Save')}
-          </button>
-          {extraButton}
-          {quickLookGoodButton}
-          {onAskAI && (
+        {/* Header (draggable) */}
+        <div
+          className='flex items-center justify-between px-3 py-2 border-b border-border/50'
+          {...dragHandleProps}>
+          <span className='text-xs text-muted-foreground truncate max-w-[260px]'>
+            {headerLabel}
+          </span>
+          <div className='flex items-center gap-1'>
             <button
-              onClick={handleAskAI}
-              disabled={!canAskAI}
-              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              title={canAskAI ? 'Ask AI this question' : 'Type a question to ask AI'}
-            >
-              <SparklesIcon className="w-3 h-3" />
-              {askAILabel ?? 'Ask AI'}
+              onClick={() => {
+                setDialogIsForced(false);
+                setMode('dialog');
+              }}
+              className='p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors'
+              title='Expand'>
+              <ExpandIcon />
             </button>
-          )}
-          {extraActions?.map((action, i) => (
             <button
-              key={action.label}
-              onClick={() => runExtraAction(action)}
-              style={{ order: -1 - i }}
-              className="px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted transition-colors"
-            >
-              {action.label}
+              onClick={() => handleClose()}
+              className='p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors'
+              title='Close'>
+              <CloseIcon />
             </button>
-          ))}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {allowImages && (
-            <AttachmentsButton
-              images={images}
-              onAdd={(img) => setImages((prev) => [...prev, img])}
-              onRemove={(path) => setImages((prev) => prev.filter((i) => i.path !== path))}
-              onPendingChange={setPicturesPending}
-              variant="inline"
+
+        {errorRow}
+        {before}
+        {draftConflictRow}
+        {chipsRow}
+
+        {/* Textarea */}
+        <div className='relative px-3 py-2'>
+          {skillAc.menu && (
+            <SkillReferenceMenu
+              id={skillListboxId}
+              items={skillAc.menu.items}
+              activeIndex={skillAc.menu.activeIndex}
+              onSelect={skillAc.select}
             />
           )}
+          <ComposerTokenTextarea
+            textareaRef={focusOnMountRef}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              readComposerCaret();
+            }}
+            onKeyDown={handleKeyDown}
+            onSelectCaret={readComposerCaret}
+            placeholder={
+              isGlobal
+                ? globalCommentLabel('placeholder', 'Add a global comment...')
+                : 'Add a comment...'
+            }
+            sizeClassName='max-h-64 min-h-[4.5rem]'
+            skillReferences={skillReferences}
+            tokens={skillAc.referenceTokens}
+            mentionChips={mentionChips}
+            listboxId={composerListboxId}
+            listboxOpen={composerListboxOpen}
+            activeOptionId={activeComposerOptionId}
+          />
+          <HumanOnlySkillNotice skills={skillAc.humanOnlyReferences} />
+          {mentionSource?.renderNotice?.(mentionChipPeople)}
+          <MentionAutocompleteMenu
+            id={mentionListboxId}
+            menu={mentionAc.menu}
+            onSelect={mentionAc.select}
+          />
+        </div>
+
+        {/* Footer — same DOM-order/row-reverse pattern as the dialog footer above */}
+        <div className='flex flex-row-reverse items-center justify-between px-3 py-2 border-t border-border/50'>
+          {/* Wraps only with the opt-in third action, which can take the row past a narrow box. */}
+          <div
+            className={
+              extraAction
+                ? 'flex flex-row-reverse flex-wrap items-center gap-3'
+                : 'flex flex-row-reverse items-center gap-3'
+            }>
+            <button
+              onClick={handleSubmit}
+              disabled={!canSubmit}
+              className='px-3 py-1.5 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity'>
+              {submitLabel ?? (isGlobal ? 'Add' : 'Save')}
+            </button>
+            {extraButton}
+            {quickLookGoodButton}
+            {onAskAI && (
+              <button
+                onClick={handleAskAI}
+                disabled={!canAskAI}
+                className='inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
+                title={canAskAI ? 'Ask AI this question' : 'Type a question to ask AI'}>
+                <SparklesIcon className='w-3 h-3' />
+                {askAILabel ?? 'Ask AI'}
+              </button>
+            )}
+            {extraActions?.map((action, i) => (
+              <button
+                key={action.label}
+                onClick={() => runExtraAction(action)}
+                style={{ order: -1 - i }}
+                className='px-2 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-primary hover:bg-muted transition-colors'>
+                {action.label}
+              </button>
+            ))}
+          </div>
+          <div className='flex items-center gap-2'>
+            {allowImages && (
+              <AttachmentsButton
+                images={images}
+                onAdd={(img) => setImages((prev) => [...prev, img])}
+                onRemove={(path) => setImages((prev) => prev.filter((i) => i.path !== path))}
+                onPendingChange={setPicturesPending}
+                variant='inline'
+              />
+            )}
+          </div>
         </div>
       </div>
-      </div>
     </>,
-    document.body
+    document.body,
   );
 };
-
 
 // Icons
 
 const ChevronUpIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M4.5 15.75l7.5-7.5 7.5 7.5' />
   </svg>
 );
 
 const ChevronDownIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5' />
   </svg>
 );
 
 const ExpandIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5'
+    />
   </svg>
 );
 
 const CollapseIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25'
+    />
   </svg>
 );
 
 const CloseIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M6 18L18 6M6 6l12 12' />
   </svg>
 );

@@ -12,10 +12,18 @@ import type { UseCheckboxOverridesReturn } from './useCheckboxOverrides';
 
 const hasDom = typeof document !== 'undefined';
 const React = (hasDom ? await import('react') : {}) as typeof import('react');
-const { createRoot } = (hasDom ? await import('react-dom/client') : {}) as typeof import('react-dom/client');
-const { Viewer } = (hasDom ? await import('@plannotator/ui/components/Viewer') : {}) as typeof import('@plannotator/ui/components/Viewer');
-const { parseMarkdownToBlocks } = (hasDom ? await import('@plannotator/ui/utils/parser') : {}) as typeof import('@plannotator/ui/utils/parser');
-const { useCheckboxOverrides } = (hasDom ? await import('./useCheckboxOverrides') : {}) as typeof import('./useCheckboxOverrides');
+const { createRoot } = (
+  hasDom ? await import('react-dom/client') : {}
+) as typeof import('react-dom/client');
+const { Viewer } = (
+  hasDom ? await import('@plannotator/ui/components/Viewer') : {}
+) as typeof import('@plannotator/ui/components/Viewer');
+const { parseMarkdownToBlocks } = (
+  hasDom ? await import('@plannotator/ui/utils/parser') : {}
+) as typeof import('@plannotator/ui/utils/parser');
+const { useCheckboxOverrides } = (
+  hasDom ? await import('./useCheckboxOverrides') : {}
+) as typeof import('./useCheckboxOverrides');
 
 const PLAN = ['# Release', '', '- [ ] Tag the release', '- [ ] Post the notes'].join('\n');
 const noop = () => {};
@@ -51,7 +59,7 @@ function Plan() {
       onAddAnnotation={noop}
       onSelectAnnotation={noop}
       selectedAnnotationId={null}
-      mode="selection"
+      mode='selection'
       taterMode={false}
       stickyActions={false}
       disableCodePathValidation
@@ -62,23 +70,31 @@ function Plan() {
 }
 
 const checked = (el: HTMLElement, text: string) =>
-  [...el.querySelectorAll('[data-rich-list-checked]')].find((item) => item.textContent?.includes(text))?.getAttribute('data-rich-list-checked');
+  [...el.querySelectorAll('[data-rich-list-checked]')]
+    .find((item) => item.textContent?.includes(text))
+    ?.getAttribute('data-rich-list-checked');
 
-test.skipIf(!hasDom)('a toggle, a second toggle and a restored snapshot each show on the item', async () => {
-  host = document.createElement('div');
-  document.body.appendChild(host);
-  root = createRoot(host);
-  await React.act(async () => root!.render(<Plan />));
-  const box = () => [...host!.querySelectorAll<HTMLElement>('[role="checkbox"]')].find((b) => b.closest('[data-rich-list-checked]')?.textContent?.includes('Tag the release'))!;
+test.skipIf(!hasDom)(
+  'a toggle, a second toggle and a restored snapshot each show on the item',
+  async () => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await React.act(async () => root!.render(<Plan />));
+    const box = () =>
+      [...host!.querySelectorAll<HTMLElement>('[role="checkbox"]')].find((b) =>
+        b.closest('[data-rich-list-checked]')?.textContent?.includes('Tag the release'),
+      )!;
 
-  await React.act(async () => box().click());
-  expect(checked(host, 'Tag the release')).toBe('true');
-  const saved = [...checkbox!.overrides];
+    await React.act(async () => box().click());
+    expect(checked(host, 'Tag the release')).toBe('true');
+    const saved = [...checkbox!.overrides];
 
-  await React.act(async () => box().click());
-  expect(checked(host, 'Tag the release')).toBe('false');
+    await React.act(async () => box().click());
+    expect(checked(host, 'Tag the release')).toBe('false');
 
-  await React.act(async () => checkbox!.restoreOverrides(saved));
-  expect(checked(host, 'Tag the release')).toBe('true');
-  expect(checked(host, 'Post the notes')).toBe('false');
-});
+    await React.act(async () => checkbox!.restoreOverrides(saved));
+    expect(checked(host, 'Tag the release')).toBe('true');
+    expect(checked(host, 'Post the notes')).toBe('false');
+  },
+);

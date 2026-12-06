@@ -25,7 +25,7 @@ const hasDom = typeof document !== 'undefined';
 // Viewer pulls in web-highlighter, whose UMD bundle reads `window` at
 // module-eval time; import lazily (same pattern as Viewer.consumer.test).
 const viewerMod = hasDom ? await import('./Viewer') : null;
-const Viewer = viewerMod?.Viewer as typeof import('./Viewer')['Viewer'];
+const Viewer = viewerMod?.Viewer as (typeof import('./Viewer'))['Viewer'];
 
 const MARKDOWN = [
   '> [!TIP]',
@@ -60,7 +60,7 @@ async function mount(): Promise<React.RefObject<ViewerHandle | null>> {
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
+        mode='comment'
         taterMode={false}
         disableCodePathValidation
       />,
@@ -71,17 +71,23 @@ async function mount(): Promise<React.RefObject<ViewerHandle | null>> {
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 const articleRoot = (): HTMLElement => {
   const article = document.querySelector<HTMLElement>('article[data-print-region="article"]');
-  if (!article) throw new Error('Viewer did not render its annotation container');
+  if (!article) {
+    throw new Error('Viewer did not render its annotation container');
+  }
   return article;
 };
 
@@ -95,7 +101,9 @@ const articleRoot = (): HTMLElement => {
 function preUpgradeDraft(): Annotation {
   const paragraphs = Array.from(articleRoot().getElementsByTagName('p'));
   const index = paragraphs.findIndex((p) => (p.textContent ?? '').includes(QUOTE));
-  if (index === -1) throw new Error('Alert body paragraph did not render');
+  if (index === -1) {
+    throw new Error('Alert body paragraph did not render');
+  }
   const drifted = paragraphs[index + 1];
   const textOffset = (paragraphs[index]!.textContent ?? '').indexOf(QUOTE);
   // The stale index must land on real, longer text, or the restore would fail
@@ -121,20 +129,28 @@ function preUpgradeDraft(): Annotation {
 }
 
 describe('Viewer restore after an element-census change', () => {
-  test.skipIf(!hasDom)('a pre-#1509 draft is rescued by text instead of painting the wrong line', async () => {
-    const ref = await mount();
-    const draft = preUpgradeDraft();
-    await act(async () => { ref.current!.applySharedAnnotations([draft]); });
+  test.skipIf(!hasDom)(
+    'a pre-#1509 draft is rescued by text instead of painting the wrong line',
+    async () => {
+      const ref = await mount();
+      const draft = preUpgradeDraft();
+      await act(async () => {
+        ref.current!.applySharedAnnotations([draft]);
+      });
 
-    const painted = Array.from(
-      document.querySelectorAll<HTMLElement>(`[data-bind-id="${draft.id}"], [data-highlight-id="${draft.id}"]`),
-    );
-    expect(painted.map((el) => el.textContent ?? '').join('')).toBe(QUOTE);
-    // The paragraph the stale index pointed at keeps no highlight at all.
-    const trailing = Array.from(articleRoot().getElementsByTagName('p'))
-      .find((p) => (p.textContent ?? '').includes('BRAVO'));
-    expect(trailing?.querySelector('mark')).toBeNull();
-    // ...and the rescued highlight is inside the alert it was written on.
-    expect(painted[0]?.closest('[data-block-type="alert"]')).not.toBeNull();
-  });
+      const painted = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          `[data-bind-id="${draft.id}"], [data-highlight-id="${draft.id}"]`,
+        ),
+      );
+      expect(painted.map((el) => el.textContent ?? '').join('')).toBe(QUOTE);
+      // The paragraph the stale index pointed at keeps no highlight at all.
+      const trailing = Array.from(articleRoot().getElementsByTagName('p')).find((p) =>
+        (p.textContent ?? '').includes('BRAVO'),
+      );
+      expect(trailing?.querySelector('mark')).toBeNull();
+      // ...and the rescued highlight is inside the alert it was written on.
+      expect(painted[0]?.closest('[data-block-type="alert"]')).not.toBeNull();
+    },
+  );
 });

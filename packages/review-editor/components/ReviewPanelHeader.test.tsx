@@ -52,7 +52,13 @@ function model(overrides: Partial<ReviewPanelHeaderModel> = {}): ReviewPanelHead
     showCommits: true,
     onSelectView: () => {},
     scope: { value: 'changes', onSelect: () => {}, changed: 4, all: 8 },
-    diff: { options: OPTIONS, active: 'since-base', onSelect: () => {}, activeBase: 'main', hasBasePicker: true },
+    diff: {
+      options: OPTIONS,
+      active: 'since-base',
+      onSelect: () => {},
+      activeBase: 'main',
+      hasBasePicker: true,
+    },
     base: {
       availableBranches: { local: ['main', LONG_BASE], remote: [] },
       selectedBase: 'main',
@@ -82,18 +88,25 @@ async function mount(element: React.ReactElement) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   host?.remove();
   host = null;
   root = null;
   // Menus and popovers portal into the body.
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
-const viewTab = (el: HTMLElement, view: string) => el.querySelector<HTMLButtonElement>(`[data-panel-view="${view}"]`)!;
+const viewTab = (el: HTMLElement, view: string) =>
+  el.querySelector<HTMLButtonElement>(`[data-panel-view="${view}"]`)!;
 const sentence = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-panel-sentence]')!;
-const diffTrigger = (el: HTMLElement) => sentence(el).querySelector<HTMLButtonElement>('button[aria-label^="Changes shown"]')!;
-const baseTrigger = (el: HTMLElement) => sentence(el).querySelector<HTMLButtonElement>('button[aria-label^="Review base"]')!;
+const diffTrigger = (el: HTMLElement) =>
+  sentence(el).querySelector<HTMLButtonElement>('button[aria-label^="Changes shown"]')!;
+const baseTrigger = (el: HTMLElement) =>
+  sentence(el).querySelector<HTMLButtonElement>('button[aria-label^="Review base"]')!;
 
 async function press(target: Element, key: string, init: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
@@ -106,12 +119,20 @@ async function press(target: Element, key: string, init: KeyboardEventInit = {})
 describe('the sentence words', () => {
   test('a base diff reads "<noun> <connector>" and leaves the base to its own word', () => {
     expect(diffWords(model())).toEqual({ noun: 'All changes', connector: 'since' });
-    expect(diffWords(model({ diff: { ...model().diff!, active: 'merge-base' } }))).toEqual({ noun: 'Committed changes', connector: 'since' });
+    expect(diffWords(model({ diff: { ...model().diff!, active: 'merge-base' } }))).toEqual({
+      noun: 'Committed changes',
+      connector: 'since',
+    });
   });
 
   test('without a base word the option says everything itself', () => {
-    expect(diffWords(model({ base: undefined }))).toEqual({ noun: 'All changes since main', connector: null });
-    expect(diffWords(model({ base: undefined, diff: { ...model().diff!, active: 'uncommitted' } }))).toEqual({ noun: 'Uncommitted changes', connector: null });
+    expect(diffWords(model({ base: undefined }))).toEqual({
+      noun: 'All changes since main',
+      connector: null,
+    });
+    expect(
+      diffWords(model({ base: undefined, diff: { ...model().diff!, active: 'uncommitted' } })),
+    ).toEqual({ noun: 'Uncommitted changes', connector: null });
   });
 
   test('a long base keeps its start and end; the end grows with the panel', () => {
@@ -152,18 +173,25 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
     }
 
     const el = await mount(<Harness />);
-    await act(async () => el.querySelector<HTMLButtonElement>('button[aria-label="Filter files"]')!.click());
+    await act(async () =>
+      el.querySelector<HTMLButtonElement>('button[aria-label="Filter files"]')!.click(),
+    );
 
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     act(() => {
-      for (const [name, value] of [['include', 'src/**'], ['exclude', '**/*.test.ts']]) {
+      for (const [name, value] of [
+        ['include', 'src/**'],
+        ['exclude', '**/*.test.ts'],
+      ]) {
         const field = el.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
         setValue.call(field, value);
         field.dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
 
-    await act(async () => { await Bun.sleep(120); });
+    await act(async () => {
+      await Bun.sleep(120);
+    });
 
     expect(JSON.parse(el.querySelector('output')!.textContent!)).toEqual({
       include: 'src/**',
@@ -177,7 +205,9 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
     const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     expect(tabs.map((t) => t.textContent)).toEqual(['Tree', 'Commits']);
     expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false']);
-    for (const tab of tabs) expect(tab.getAttribute('aria-controls')).toBe(REVIEW_PANEL_BODY_ID);
+    for (const tab of tabs) {
+      expect(tab.getAttribute('aria-controls')).toBe(REVIEW_PANEL_BODY_ID);
+    }
     // The tab panel names itself by the chosen tab's id.
     expect(tabs[0].id).toBe(reviewPanelBodyProps(model())['aria-labelledby']!);
     expect(sentence(el).textContent).toBe('All changessincemain');
@@ -192,12 +222,9 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
     const buttons = [...el.querySelectorAll<HTMLButtonElement>('button')];
     expect(buttons.length).toBe(5);
     const tabStops = buttons.filter((b) => b.tabIndex === 0);
-    expect(tabStops.map((b) => b.getAttribute('data-panel-view') ?? b.getAttribute('aria-label'))).toEqual([
-      'tree',
-      'Go to File…',
-      'Changes shown: All changes',
-      'Review base: main',
-    ]);
+    expect(
+      tabStops.map((b) => b.getAttribute('data-panel-view') ?? b.getAttribute('aria-label')),
+    ).toEqual(['tree', 'Go to File…', 'Changes shown: All changes', 'Review base: main']);
     for (const button of buttons) {
       expect(button.disabled).toBe(false);
       // The visible ring is the shared focus-visible class.
@@ -235,7 +262,9 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
       viewTab(el, 'commits').click();
       root?.unmount();
       root = createRoot(el);
-      root.render(<ReviewPanelHeader model={model({ view: 'commits', onSelectView })} width={256} />);
+      root.render(
+        <ReviewPanelHeader model={model({ view: 'commits', onSelectView })} width={256} />,
+      );
     });
     expect(onSelectView).toHaveBeenLastCalledWith('commits');
     expectFocusOn(viewTab(el, 'commits'), 'the Commits tab in the new panel');
@@ -245,7 +274,9 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
 
   test('a tab choice the app refused does not pull focus later', async () => {
     // The app keeps the tree (the switch is refused).
-    const el = await mount(<ReviewPanelHeader model={model({ onSelectView: () => {} })} width={256} />);
+    const el = await mount(
+      <ReviewPanelHeader model={model({ onSelectView: () => {} })} width={256} />,
+    );
     await act(async () => viewTab(el, 'commits').click());
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -254,7 +285,9 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
     document.body.appendChild(outside);
     outside.focus();
     // Later the view changes by another route.
-    await act(async () => root?.render(<ReviewPanelHeader model={model({ view: 'commits' })} width={256} />));
+    await act(async () =>
+      root?.render(<ReviewPanelHeader model={model({ view: 'commits' })} width={256} />),
+    );
     expectFocusOn(outside, 'the button outside the panel');
   });
 
@@ -268,7 +301,9 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
 
   test('the diff word opens the diff type menu, and a choice reaches the app', async () => {
     const onSelect = mock((_id: string) => {});
-    const el = await mount(<ReviewPanelHeader model={model({ diff: { ...model().diff!, onSelect } })} width={256} />);
+    const el = await mount(
+      <ReviewPanelHeader model={model({ diff: { ...model().diff!, onSelect } })} width={256} />,
+    );
     await act(async () => diffTrigger(el).click());
     const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
     expect(items.map((item) => item.textContent?.trim())).toEqual([
@@ -282,11 +317,17 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
 
   test('the base word opens the base picker with its search', async () => {
     const onSelectBase = mock((_base: string) => {});
-    const el = await mount(<ReviewPanelHeader model={model({ base: { ...model().base!, onSelectBase } })} width={256} />);
+    const el = await mount(
+      <ReviewPanelHeader model={model({ base: { ...model().base!, onSelectBase } })} width={256} />,
+    );
     await act(async () => baseTrigger(el).click());
-    const search = document.querySelector<HTMLInputElement>('input[placeholder="Search branches…"]');
+    const search = document.querySelector<HTMLInputElement>(
+      'input[placeholder="Search branches…"]',
+    );
     expect(search).not.toBeNull();
-    const option = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) => b.textContent?.includes(LONG_BASE));
+    const option = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) =>
+      b.textContent?.includes(LONG_BASE),
+    );
     expect(option).toBeDefined();
     await act(async () => option!.click());
     expect(onSelectBase).toHaveBeenCalledWith(LONG_BASE);
@@ -298,7 +339,9 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
     const trigger = baseTrigger(el);
     expect(trigger.getAttribute('title')).toBe(`Review base: ${LONG_BASE}`);
     expect(trigger.getAttribute('aria-label')).toBe(`Review base: ${LONG_BASE}`);
-    expect(trigger.querySelector('[data-base-ref]')?.textContent).toBe('feature/very-l…ame-for-a-stack');
+    expect(trigger.querySelector('[data-base-ref]')?.textContent).toBe(
+      'feature/very-l…ame-for-a-stack',
+    );
   });
 
   test('a short base is drawn whole', async () => {
@@ -314,7 +357,12 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
   });
 
   test('Commits: no sentence, Go to File stays', async () => {
-    const el = await mount(<ReviewPanelHeader model={model({ view: 'commits', diff: undefined, base: undefined })} width={256} />);
+    const el = await mount(
+      <ReviewPanelHeader
+        model={model({ view: 'commits', diff: undefined, base: undefined })}
+        width={256}
+      />,
+    );
     expect(el.querySelector('[data-panel-sentence]')).toBeNull();
     expect(el.querySelector('[data-go-to-file-button]')).not.toBeNull();
   });
@@ -339,7 +387,9 @@ describe.skipIf(!hasDom)('ReviewPanelHeader', () => {
 });
 
 describe.skipIf(!hasDom)('ScopeSwitch (Changes | All files)', () => {
-  const readyRepo = (overrides: Partial<Extract<RepoFilesState, { status: 'ready' }>> = {}): Extract<RepoFilesState, { status: 'ready' }> => ({
+  const readyRepo = (
+    overrides: Partial<Extract<RepoFilesState, { status: 'ready' }>> = {},
+  ): Extract<RepoFilesState, { status: 'ready' }> => ({
     status: 'ready',
     revision: { kind: 'worktree', label: 'working tree' },
     total: 8,
@@ -358,28 +408,64 @@ describe.skipIf(!hasDom)('ScopeSwitch (Changes | All files)', () => {
     expect(el.querySelector('[role="group"][aria-label="Files shown in the tree"]')).not.toBeNull();
     expect(el.querySelector('[data-tree-scope="changes"]')?.textContent).toBe('Changes4');
     expect(el.querySelector('[data-tree-scope="all"]')?.textContent).toBe('All files8');
-    expect(el.querySelector('[data-tree-scope="changes"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('[data-tree-scope="changes"]')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
     expect(el.querySelector('[data-tree-scope="all"]')?.getAttribute('aria-pressed')).toBe('false');
     // All files' count is in its name and tooltip, so the row keeps one line.
-    expect(el.querySelector('[data-tree-scope="all"]')?.getAttribute('title')).toContain('(8 files)');
+    expect(el.querySelector('[data-tree-scope="all"]')?.getAttribute('title')).toContain(
+      '(8 files)',
+    );
   });
 
   test('the Changes pill carries the review progress; staged files are named in its title and to assistive tech', async () => {
-    const el = await mount(<ScopeSwitch model={model()} width={256} progress={{ viewed: 1, total: 4, staged: 2, showViewed: true }} />);
+    const el = await mount(
+      <ScopeSwitch
+        model={model()}
+        width={256}
+        progress={{ viewed: 1, total: 4, staged: 2, showViewed: true }}
+      />,
+    );
     const changes = el.querySelector('[data-tree-scope="changes"]')!;
     expect(changes.querySelector('[data-panel-viewed-controls]')?.textContent).toBe('1/4');
     expect(changes.getAttribute('title')).toContain('1 of 4 viewed · 2 staged');
     expect(changes.querySelector('[data-panel-staged-count]')?.textContent).toBe('2 staged');
-    await act(async () => root?.render(<ScopeSwitch model={model()} width={256} progress={{ viewed: 4, total: 4, staged: 0, showViewed: true }} />));
-    expect(el.querySelector('[data-tree-scope="changes"]')?.getAttribute('title')).toContain('All 4 viewed');
+    await act(async () =>
+      root?.render(
+        <ScopeSwitch
+          model={model()}
+          width={256}
+          progress={{ viewed: 4, total: 4, staged: 0, showViewed: true }}
+        />,
+      ),
+    );
+    expect(el.querySelector('[data-tree-scope="changes"]')?.getAttribute('title')).toContain(
+      'All 4 viewed',
+    );
     expect(el.querySelector('[data-panel-staged-count]')).toBeNull();
-    await act(async () => root?.render(<ScopeSwitch model={model()} width={256} progress={{ viewed: 1, total: 4, staged: 0, showViewed: false }} />));
+    await act(async () =>
+      root?.render(
+        <ScopeSwitch
+          model={model()}
+          width={256}
+          progress={{ viewed: 1, total: 4, staged: 0, showViewed: false }}
+        />,
+      ),
+    );
     expect(el.querySelector('[data-tree-scope="changes"]')?.textContent).toBe('Changes4');
   });
 
   test('without a scope, the progress still shows in words', async () => {
-    const el = await mount(<ScopeSwitch model={model({ view: 'commits' })} width={256} progress={{ viewed: 1, total: 4, staged: 2, showViewed: true }} />);
-    expect(el.querySelector('[data-review-progress-caption]')?.textContent).toBe('1 of 4 viewed · 2 staged');
+    const el = await mount(
+      <ScopeSwitch
+        model={model({ view: 'commits' })}
+        width={256}
+        progress={{ viewed: 1, total: 4, staged: 2, showViewed: true }}
+      />,
+    );
+    expect(el.querySelector('[data-review-progress-caption]')?.textContent).toBe(
+      '1 of 4 viewed · 2 staged',
+    );
   });
 
   test('narrow: All files reads "All", and its name stays "All files"', async () => {
@@ -390,7 +476,12 @@ describe.skipIf(!hasDom)('ScopeSwitch (Changes | All files)', () => {
 
   test('a scope reaches the app', async () => {
     const onScope = mock((_scope: string) => {});
-    const el = await mount(<ScopeSwitch model={model({ scope: { value: 'changes', onSelect: onScope, changed: 4, all: 8 } })} width={256} />);
+    const el = await mount(
+      <ScopeSwitch
+        model={model({ scope: { value: 'changes', onSelect: onScope, changed: 4, all: 8 } })}
+        width={256}
+      />,
+    );
     await act(async () => el.querySelector<HTMLButtonElement>('[data-tree-scope="all"]')!.click());
     expect(onScope).toHaveBeenLastCalledWith('all');
   });
@@ -399,7 +490,14 @@ describe.skipIf(!hasDom)('ScopeSwitch (Changes | All files)', () => {
     const onSelectView = mock((_view: string) => {});
     const onScope = mock((_scope: string) => {});
     const el = await mount(
-      <ScopeSwitch model={model({ view: 'tree', onSelectView, scope: { value: 'changes', onSelect: onScope, changed: 4, all: 8 } })} width={256} />,
+      <ScopeSwitch
+        model={model({
+          view: 'tree',
+          onSelectView,
+          scope: { value: 'changes', onSelect: onScope, changed: 4, all: 8 },
+        })}
+        width={256}
+      />,
     );
     await act(async () => el.querySelector<HTMLButtonElement>('[data-tree-scope="all"]')!.click());
     expect(onSelectView).not.toHaveBeenCalled();
@@ -417,12 +515,20 @@ describe.skipIf(!hasDom)('ScopeSwitch (Changes | All files)', () => {
 
   test('a live listing: a dot in the pill, its words in a polite status of their own', async () => {
     const el = await mount(
-      <ScopeSwitch model={model({ scope: { value: 'all', onSelect: () => {}, changed: 4, all: 8 }, repo: readyRepo() })} width={256} />,
+      <ScopeSwitch
+        model={model({
+          scope: { value: 'all', onSelect: () => {}, changed: 4, all: 8 },
+          repo: readyRepo(),
+        })}
+        width={256}
+      />,
     );
     const all = el.querySelector<HTMLButtonElement>('[data-tree-scope="all"]')!;
     // The button is named by its words and count alone; the dot is decoration.
     expect(all.textContent).toBe('All files8');
-    expect(all.querySelector('[data-repo-listing-dot="live"]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(all.querySelector('[data-repo-listing-dot="live"]')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
     const status = el.querySelector('[role="status"][data-repo-listing-status="live"]')!;
     expect(status.getAttribute('aria-live')).toBe('polite');
     expect(status.textContent).toBe('All files is live: 1 added, 1 edited on disk since the diff.');
@@ -433,16 +539,26 @@ describe.skipIf(!hasDom)('ScopeSwitch (Changes | All files)', () => {
   test('a partial listing says so in words on screen', async () => {
     const el = await mount(
       <ScopeSwitch
-        model={model({ scope: { value: 'all', onSelect: () => {}, changed: 4, all: 8 }, repo: readyRepo({ live: false, truncated: true }) })}
+        model={model({
+          scope: { value: 'all', onSelect: () => {}, changed: 4, all: 8 },
+          repo: readyRepo({ live: false, truncated: true }),
+        })}
         width={256}
       />,
     );
-    expect(el.querySelector('[data-repo-listing-status="partial"]')?.textContent).toBe('Part of the repository is listed (the platform stopped early).');
+    expect(el.querySelector('[data-repo-listing-status="partial"]')?.textContent).toBe(
+      'Part of the repository is listed (the platform stopped early).',
+    );
   });
 
   test('the All pill tooltip explains its mark, and says something different for a live and a partial listing', async () => {
     const titleFor = async (repo: ReturnType<typeof readyRepo>) => {
-      const el = await mount(<ScopeSwitch model={model({ scope: { value: 'all', onSelect: () => {}, changed: 4, all: 8 }, repo })} width={256} />);
+      const el = await mount(
+        <ScopeSwitch
+          model={model({ scope: { value: 'all', onSelect: () => {}, changed: 4, all: 8 }, repo })}
+          width={256}
+        />,
+      );
       const title = el.querySelector<HTMLButtonElement>('[data-tree-scope="all"]')!.title;
       await act(async () => root?.unmount());
       host?.remove();
@@ -462,11 +578,27 @@ describe.skipIf(!hasDom)('ScopeSwitch (Changes | All files)', () => {
 
   test('neither label is cut at the default 256 px panel nor at the 160 px minimum: the switch shortens its words instead', async () => {
     const at = async (width: number) => {
-      const el = await mount(<ScopeSwitch model={model()} width={width} progress={{ viewed: 10, total: 27, staged: 0, showViewed: true }} />);
+      const el = await mount(
+        <ScopeSwitch
+          model={model()}
+          width={width}
+          progress={{ viewed: 10, total: 27, staged: 0, showViewed: true }}
+        />,
+      );
       const changes = el.querySelector<HTMLElement>('[data-tree-scope="changes"]')!;
       const all = el.querySelector<HTMLElement>('[data-tree-scope="all"]')!;
-      const shown = (button: HTMLElement) => [...button.querySelectorAll('span')].filter((span) => !span.className.includes('sr-only') && !span.closest('.sr-only')).map((span) => span.textContent).join('|');
-      const result = { changes: shown(changes), all: el.querySelector('[data-tree-scope-label]')!.firstChild!.textContent, cut: !!el.querySelector('[data-tree-scope-switch] .truncate'), shrinks: [changes, all].some((b) => !b.className.includes('flex-shrink-0')), name: all.textContent };
+      const shown = (button: HTMLElement) =>
+        [...button.querySelectorAll('span')]
+          .filter((span) => !span.className.includes('sr-only') && !span.closest('.sr-only'))
+          .map((span) => span.textContent)
+          .join('|');
+      const result = {
+        changes: shown(changes),
+        all: el.querySelector('[data-tree-scope-label]')!.firstChild!.textContent,
+        cut: !!el.querySelector('[data-tree-scope-switch] .truncate'),
+        shrinks: [changes, all].some((b) => !b.className.includes('flex-shrink-0')),
+        name: all.textContent,
+      };
       await act(async () => root!.unmount());
       root = null;
       return result;
@@ -484,4 +616,3 @@ describe.skipIf(!hasDom)('ScopeSwitch (Changes | All files)', () => {
     expect(minimum.cut).toBe(false);
   });
 });
-

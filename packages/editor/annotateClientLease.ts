@@ -52,7 +52,10 @@ export interface AnnotateClientLeaseStream {
 /** The page's lifecycle events (`window`), for the back/forward cache reconnect. */
 export interface AnnotateClientLeasePageEvents {
   addEventListener: (type: 'pageshow', listener: (event: { persisted?: boolean }) => void) => void;
-  removeEventListener: (type: 'pageshow', listener: (event: { persisted?: boolean }) => void) => void;
+  removeEventListener: (
+    type: 'pageshow',
+    listener: (event: { persisted?: boolean }) => void,
+  ) => void;
 }
 
 /**

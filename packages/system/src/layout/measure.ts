@@ -36,9 +36,31 @@ const make = (weight: string, size: number, face: 'sans' | 'mono', italic = fals
 
 /** The fonts the layout measures with, rebuilt for each text setting. */
 export const FONTS = {
-  title: '', q: '', plateName: '', plateRole: '', boxName: '', boxRole: '', mono: '', chipName: '', monoSm: '', rowName: '',
-  rowRole: '', label: '', band: '', bandMeans: '', note: '', calloutTitle: '', calloutText: '', barName: '', port: '', tag: '',
-  monoT: '', step: '', stepSub: '', laneName: '', laneSub: '',
+  title: '',
+  q: '',
+  plateName: '',
+  plateRole: '',
+  boxName: '',
+  boxRole: '',
+  mono: '',
+  chipName: '',
+  monoSm: '',
+  rowName: '',
+  rowRole: '',
+  label: '',
+  band: '',
+  bandMeans: '',
+  note: '',
+  calloutTitle: '',
+  calloutText: '',
+  barName: '',
+  port: '',
+  tag: '',
+  monoT: '',
+  step: '',
+  stepSub: '',
+  laneName: '',
+  laneSub: '',
 };
 
 function build(): void {
@@ -90,11 +112,17 @@ let ctx: Ctx | null | undefined;
 const cache = new Map<string, number>();
 
 function canvas(): Ctx | null {
-  if (ctx !== undefined) return ctx;
+  if (ctx !== undefined) {
+    return ctx;
+  }
   try {
-    const c = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+    const c =
+      typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
     // a canvas that measures nothing (a test DOM without a canvas) counts as none
-    ctx = c && typeof c.measureText === 'function' && c.measureText('MMMM').width > 0 ? (c as Ctx) : null;
+    ctx =
+      c && typeof c.measureText === 'function' && c.measureText('MMMM').width > 0
+        ? (c as Ctx)
+        : null;
   } catch {
     ctx = null;
   }
@@ -112,13 +140,17 @@ function estimate(t: string, font: string): number {
 export function textWidth(t: string, font: string): number {
   const key = font + '\u0000' + t;
   const hit = cache.get(key);
-  if (hit != null) return hit;
+  if (hit != null) {
+    return hit;
+  }
   const c = canvas();
   let v: number;
   if (c) {
     c.font = font;
     v = c.measureText(t).width;
-  } else v = estimate(t, font);
+  } else {
+    v = estimate(t, font);
+  }
   cache.set(key, v);
   return v;
 }
@@ -129,15 +161,20 @@ export function textWidth(t: string, font: string): number {
 const CJK = /[⺀-鿿가-힯豈-﫿＀-￯]/;
 let graphemes: Intl.Segmenter | undefined;
 const splitGraphemes = (w: string): string[] => {
-  if (!graphemes && typeof Intl !== 'undefined' && Intl.Segmenter) graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  if (!graphemes && typeof Intl !== 'undefined' && Intl.Segmenter) {
+    graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  }
   return graphemes ? [...graphemes.segment(w)].map((x) => x.segment) : [...w];
 };
 type Tok = { t: string; sp: boolean };
 function tokens(t: string): Tok[] {
   const out: Tok[] = [];
   for (const w of String(t).split(/\s+/).filter(Boolean)) {
-    if (CJK.test(w)) splitGraphemes(w).forEach((g, i) => out.push({ t: g, sp: i === 0 && out.length > 0 }));
-    else out.push({ t: w, sp: out.length > 0 });
+    if (CJK.test(w)) {
+      splitGraphemes(w).forEach((g, i) => out.push({ t: g, sp: i === 0 && out.length > 0 }));
+    } else {
+      out.push({ t: w, sp: out.length > 0 });
+    }
   }
   return out;
 }
@@ -145,26 +182,33 @@ function tokens(t: string): Tok[] {
 export type Wrapped = { lines: string[]; width: number };
 
 export function wrap(t: string | null | undefined, font: string, maxW: number): Wrapped {
-  if (t == null || t === '') return { lines: [], width: 0 };
+  if (t == null || t === '') {
+    return { lines: [], width: 0 };
+  }
   const lines: string[] = [];
   let cur = '';
   const fits = (s: string) => textWidth(s, font) <= maxW;
   for (const tok of tokens(t)) {
     const next = cur ? cur + (tok.sp ? ' ' : '') + tok.t : tok.t;
-    if (!cur || fits(next)) cur = next;
-    else {
+    if (!cur || fits(next)) {
+      cur = next;
+    } else {
       lines.push(cur);
       cur = tok.t;
     }
     while (!fits(cur) && [...cur].length > 1) {
       const gs = splitGraphemes(cur);
       let k = gs.length - 1;
-      while (k > 1 && !fits(gs.slice(0, k).join(''))) k--;
+      while (k > 1 && !fits(gs.slice(0, k).join(''))) {
+        k--;
+      }
       lines.push(gs.slice(0, k).join(''));
       cur = gs.slice(k).join('');
     }
   }
-  if (cur) lines.push(cur);
+  if (cur) {
+    lines.push(cur);
+  }
   return { lines, width: Math.max(...lines.map((l) => textWidth(l, font))) };
 }
 
@@ -173,24 +217,34 @@ export function wrap(t: string | null | undefined, font: string, maxW: number): 
  * box, or a name longer than maxLines, ends in an ellipsis instead of breaking
  * inside the word. `cut` says whether anything was shortened.
  */
-export function fitName(t: string, font: string, maxW: number, maxLines = 2): { lines: string[]; cut: boolean } {
+export function fitName(
+  t: string,
+  font: string,
+  maxW: number,
+  maxLines = 2,
+): { lines: string[]; cut: boolean } {
   const lines: string[] = [];
   let cur = '';
   for (const tok of tokens(t)) {
     const next = cur ? cur + (tok.sp ? ' ' : '') + tok.t : tok.t;
-    if (!cur || textWidth(next, font) <= maxW) cur = next;
-    else {
+    if (!cur || textWidth(next, font) <= maxW) {
+      cur = next;
+    } else {
       lines.push(cur);
       cur = tok.t;
     }
   }
-  if (cur) lines.push(cur);
+  if (cur) {
+    lines.push(cur);
+  }
   const more = lines.length > maxLines;
   const out = lines.slice(0, maxLines);
   let cut = more;
   const ell = (l: string) => {
     let gs = splitGraphemes(l);
-    while (gs.length > 1 && textWidth(gs.join('').trimEnd() + '…', font) > maxW) gs = gs.slice(0, -1);
+    while (gs.length > 1 && textWidth(gs.join('').trimEnd() + '…', font) > maxW) {
+      gs = gs.slice(0, -1);
+    }
     return gs.join('').trimEnd() + '…';
   };
   for (let i = 0; i < out.length; i++) {
@@ -204,36 +258,51 @@ export function fitName(t: string, font: string, maxW: number, maxLines = 2): { 
 
 /** The widest piece a line can never break below: its longest word. */
 export function longestWord(t: string | null | undefined, font: string): number {
-  if (!t) return 0;
+  if (!t) {
+    return 0;
+  }
   return Math.max(0, ...tokens(t).map((tok) => textWidth(tok.t, font)));
 }
 
 /** Wraps to the narrowest width that still fits in maxLines (balanced labels). */
 export function balance(t: string, font: string, maxW: number, maxLines = 2): Wrapped {
   const one = textWidth(t, font);
-  if (one <= maxW) return { lines: [t], width: one };
+  if (one <= maxW) {
+    return { lines: [t], width: one };
+  }
   let lo = 40;
   let hi = maxW;
   let best = wrap(t, font, maxW);
-  if (best.lines.length > maxLines) return best;
+  if (best.lines.length > maxLines) {
+    return best;
+  }
   while (hi - lo > 4) {
     const mid = (lo + hi) / 2;
     const r = wrap(t, font, mid);
     if (r.lines.length <= best.lines.length) {
       best = r;
       hi = mid;
-    } else lo = mid;
+    } else {
+      lo = mid;
+    }
   }
   return best;
 }
 
 /** Waits for the faces to load, then forgets every width measured with a fallback face. */
 export async function fontsReady(setting: TextSetting = text): Promise<void> {
-  const fonts = typeof document !== 'undefined' ? (document as Document & { fonts?: FontFaceSet }).fonts : undefined;
+  const fonts =
+    typeof document !== 'undefined'
+      ? (document as Document & { fonts?: FontFaceSet }).fonts
+      : undefined;
   if (fonts && typeof fonts.load === 'function') {
     const faces = [
-      `400 13px ${setting.sans}`, `500 13px ${setting.sans}`, `600 13px ${setting.sans}`, `italic 400 13px ${setting.sans}`,
-      `400 13px ${setting.mono}`, `500 13px ${setting.mono}`,
+      `400 13px ${setting.sans}`,
+      `500 13px ${setting.sans}`,
+      `600 13px ${setting.sans}`,
+      `italic 400 13px ${setting.sans}`,
+      `400 13px ${setting.mono}`,
+      `500 13px ${setting.mono}`,
     ];
     try {
       await Promise.all(faces.map((f) => fonts.load(f)));

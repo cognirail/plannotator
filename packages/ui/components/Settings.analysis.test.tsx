@@ -8,11 +8,15 @@ let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 // The Analysis tab's layers now sit on Settings → Reviews.
@@ -23,17 +27,13 @@ describe('Settings Reviews tab: analysis layers', () => {
     root = createRoot(host);
     await act(async () => {
       root!.render(
-        <Settings
-          taterMode={false}
-          onTaterModeChange={() => {}}
-          mode="review"
-          externalOpen
-        />,
+        <Settings taterMode={false} onTaterModeChange={() => {}} mode='review' externalOpen />,
       );
     });
 
-    const analysisTab = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.trim() === 'Reviews');
+    const analysisTab = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Reviews',
+    );
     await act(async () => analysisTab?.click());
 
     const switches = Array.from(document.querySelectorAll('[role="switch"]'));

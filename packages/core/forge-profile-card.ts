@@ -10,28 +10,28 @@
  * lookup (ui `utils/xProfileCards.ts`).
  */
 
-import { classifyForgeHost } from "./forge-refs";
-import { webForgeHost, type ForgeRef, type ForgeRefCardData } from "./forge-ref-card";
+import { classifyForgeHost } from './forge-refs';
+import { webForgeHost, type ForgeRef, type ForgeRefCardData } from './forge-ref-card';
 
 /**
  * A profile link, shaped like a `ForgeRef` so the hover card's controller, client cache and transport carry it
  * unchanged: `owner` is the login (a GitLab group's path), `repo` empty, `number` 0, `kind` "profile".
  */
 export interface ForgeProfileRef {
-  platform: "github" | "gitlab";
+  platform: 'github' | 'gitlab';
   host: string;
   owner: string;
-  repo: "";
+  repo: '';
   number: 0;
-  kind: "profile";
+  kind: 'profile';
 }
 
 /** What a profile card shows. Text fields are untrusted (written by the account's owner). */
 export interface ForgeProfileCardData {
-  platform: "profile";
-  forge: "github" | "gitlab";
+  platform: 'profile';
+  forge: 'github' | 'gitlab';
   /** "user", or "org" (a GitHub organisation, a GitLab group). */
-  kind: "user" | "org";
+  kind: 'user' | 'org';
   login: string;
   /** The display name, or "" when the account has none. */
   name: string;
@@ -59,19 +59,19 @@ export const GITLAB_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}$/;
 /** GitHub's own pages at one path segment: never a profile, so never asked about. */
 const GITHUB_SITE_PAGES = new Set(
   (
-    "about account apps blog codespaces collections contact copilot customer-stories dashboard discussions enterprise " +
-    "enterprises events explore features gist github-copilot home issues join login logout marketplace mobile new " +
-    "nonprofit notifications organizations orgs partners premium-support pricing pulls readme resources search security " +
-    "settings signup site sitemap solutions sponsors stars team topics trending users watching"
-  ).split(" "),
+    'about account apps blog codespaces collections contact copilot customer-stories dashboard discussions enterprise ' +
+    'enterprises events explore features gist github-copilot home issues join login logout marketplace mobile new ' +
+    'nonprofit notifications organizations orgs partners premium-support pricing pulls readme resources search security ' +
+    'settings signup site sitemap solutions sponsors stars team topics trending users watching'
+  ).split(' '),
 );
 
 /** GitLab's own top-level routes (and words it reserves for them). */
 const GITLAB_SITE_PAGES = new Set(
   (
-    "- abuse_reports admin api assets dashboard explore groups help import invites jwt login oauth profile projects " +
-    "public search snippets uploads users v2 sitemap unsubscribes"
-  ).split(" "),
+    '- abuse_reports admin api assets dashboard explore groups help import invites jwt login oauth profile projects ' +
+    'public search snippets uploads users v2 sitemap unsubscribes'
+  ).split(' '),
 );
 
 function url0(href: string): URL | null {
@@ -81,7 +81,7 @@ function url0(href: string): URL | null {
   } catch {
     return null;
   }
-  return url.protocol === "https:" && !url.username && !url.password ? url : null;
+  return url.protocol === 'https:' && !url.username && !url.password ? url : null;
 }
 
 /**
@@ -92,24 +92,42 @@ function url0(href: string): URL | null {
  */
 export function parseForgeProfileUrl(href: string): ForgeProfileRef | null {
   const url = url0(href);
-  if (!url) return null;
+  if (!url) {
+    return null;
+  }
   const name = webForgeHost(url.hostname);
-  if (!name) return null;
-  if (url.port && (name === "github.com" || name === "gitlab.com")) return null;
+  if (!name) {
+    return null;
+  }
+  if (url.port && (name === 'github.com' || name === 'gitlab.com')) {
+    return null;
+  }
   const host = url.port ? `${name}:${url.port}` : name;
   const platform = classifyForgeHost(host);
-  if (platform !== "github" && platform !== "gitlab") return null;
-  const parts = url.pathname.split("/").filter(Boolean);
-  if (parts.length !== 1) return null;
+  if (platform !== 'github' && platform !== 'gitlab') {
+    return null;
+  }
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (parts.length !== 1) {
+    return null;
+  }
   const login = parts[0]!;
-  if (!forgeLoginOk(platform, login)) return null;
-  return { platform, host, owner: login, repo: "", number: 0, kind: "profile" };
+  if (!forgeLoginOk(platform, login)) {
+    return null;
+  }
+  return { platform, host, owner: login, repo: '', number: 0, kind: 'profile' };
 }
 
 /** A name the forge allows for an account (a user, an organisation, a group) and not one of its own pages. */
-export function forgeLoginOk(platform: "github" | "gitlab", name: string): boolean {
-  if (platform === "github") return GITHUB_LOGIN.test(name) && !GITHUB_SITE_PAGES.has(name.toLowerCase());
-  return GITLAB_NAME.test(name) && !/\.$|\.(git|atom)$/i.test(name) && !GITLAB_SITE_PAGES.has(name.toLowerCase());
+export function forgeLoginOk(platform: 'github' | 'gitlab', name: string): boolean {
+  if (platform === 'github') {
+    return GITHUB_LOGIN.test(name) && !GITHUB_SITE_PAGES.has(name.toLowerCase());
+  }
+  return (
+    GITLAB_NAME.test(name) &&
+    !/\.$|\.(git|atom)$/i.test(name) &&
+    !GITLAB_SITE_PAGES.has(name.toLowerCase())
+  );
 }
 
 /** An X handle: 1–15 letters, digits or underscores. */
@@ -121,19 +139,28 @@ export const X_HANDLE = /^[A-Za-z0-9_]{1,15}$/;
  * no lookup").
  */
 export interface XProfileRef {
-  platform: "x";
-  host: "x.com";
+  platform: 'x';
+  host: 'x.com';
   owner: string;
-  repo: "";
+  repo: '';
   number: 0;
-  kind: "profile";
+  kind: 'profile';
 }
 
-const X_HOSTS = new Set(["x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"]);
+const X_HOSTS = new Set([
+  'x.com',
+  'www.x.com',
+  'mobile.x.com',
+  'twitter.com',
+  'www.twitter.com',
+  'mobile.twitter.com',
+]);
 
 /** X's own pages at one path segment: never a profile. */
 const X_SITE_PAGES = new Set(
-  "home explore search i notifications messages settings compose intent hashtag login logout signup tos privacy share jobs about download".split(" "),
+  'home explore search i notifications messages settings compose intent hashtag login logout signup tos privacy share jobs about download'.split(
+    ' ',
+  ),
 );
 
 /**
@@ -143,17 +170,23 @@ const X_SITE_PAGES = new Set(
  */
 export function parseXProfileUrl(href: string): XProfileRef | null {
   const url = url0(href);
-  if (!url || url.port || !X_HOSTS.has(url.hostname.toLowerCase())) return null;
-  const parts = url.pathname.split("/").filter(Boolean);
-  if (parts.length !== 1) return null;
+  if (!url || url.port || !X_HOSTS.has(url.hostname.toLowerCase())) {
+    return null;
+  }
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (parts.length !== 1) {
+    return null;
+  }
   const handle = parts[0]!;
-  if (!X_HANDLE.test(handle) || X_SITE_PAGES.has(handle.toLowerCase())) return null;
-  return { platform: "x", host: "x.com", owner: handle, repo: "", number: 0, kind: "profile" };
+  if (!X_HANDLE.test(handle) || X_SITE_PAGES.has(handle.toLowerCase())) {
+    return null;
+  }
+  return { platform: 'x', host: 'x.com', owner: handle, repo: '', number: 0, kind: 'profile' };
 }
 
 /** What an X profile's card shows: the handle and its page, from the link alone. */
 export interface XProfileCardData {
-  platform: "x";
+  platform: 'x';
   handle: string;
   /** `https://x.com/<handle>`. */
   url: string;
@@ -168,7 +201,7 @@ export function profileAsForgeRef(ref: ForgeProfileRef): ForgeRef {
 
 /** The ref is a forge profile (whatever its static type). */
 export function isProfileRef(ref: { kind: string }): ref is ForgeProfileRef {
-  return ref.kind === "profile";
+  return ref.kind === 'profile';
 }
 
 /** A profile card's data as the card result carries it (the seam's `ForgeRefCardData`). */

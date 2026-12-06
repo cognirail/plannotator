@@ -23,22 +23,52 @@ import {
 import { reviewSettingsShortcutRegistry } from '../review-editor/shortcuts';
 
 function key(init: Partial<KeyboardEvent> & { key: string; code?: string }): KeyboardEvent {
-  return { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, code: '', ...init } as KeyboardEvent;
+  return {
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    altKey: false,
+    code: '',
+    ...init,
+  } as KeyboardEvent;
 }
 
 describe('Ctrl and -', () => {
   it('Ctrl is the Control key only; Mod stays ⌘ or Ctrl', () => {
-    expect(matchesShortcutBinding(key({ key: '-', code: 'Minus', ctrlKey: true }), 'Ctrl+-')).toBe(true);
-    expect(matchesShortcutBinding(key({ key: '-', code: 'Minus', metaKey: true }), 'Ctrl+-')).toBe(false);
+    expect(matchesShortcutBinding(key({ key: '-', code: 'Minus', ctrlKey: true }), 'Ctrl+-')).toBe(
+      true,
+    );
+    expect(matchesShortcutBinding(key({ key: '-', code: 'Minus', metaKey: true }), 'Ctrl+-')).toBe(
+      false,
+    );
     expect(matchesShortcutBinding(key({ key: '-', code: 'Minus' }), 'Ctrl+-')).toBe(false);
-    expect(matchesShortcutBinding(key({ key: 'p', code: 'KeyP', metaKey: true }), 'Mod+P')).toBe(true);
-    expect(matchesShortcutBinding(key({ key: 'p', code: 'KeyP', ctrlKey: true }), 'Mod+P')).toBe(true);
+    expect(matchesShortcutBinding(key({ key: 'p', code: 'KeyP', metaKey: true }), 'Mod+P')).toBe(
+      true,
+    );
+    expect(matchesShortcutBinding(key({ key: 'p', code: 'KeyP', ctrlKey: true }), 'Mod+P')).toBe(
+      true,
+    );
   });
 
   it('- matches by its key code, so Shift (which types _) still reads as it', () => {
-    expect(matchesShortcutBinding(key({ key: '_', code: 'Minus', ctrlKey: true, shiftKey: true }), 'Ctrl+Shift+-')).toBe(true);
-    expect(matchesShortcutBinding(key({ key: '_', code: 'Minus', ctrlKey: true, shiftKey: true }), 'Ctrl+-')).toBe(false);
-    expect(matchesShortcutBinding(key({ key: '-', code: 'Minus', ctrlKey: true, altKey: true }), 'Ctrl+Alt+-')).toBe(true);
+    expect(
+      matchesShortcutBinding(
+        key({ key: '_', code: 'Minus', ctrlKey: true, shiftKey: true }),
+        'Ctrl+Shift+-',
+      ),
+    ).toBe(true);
+    expect(
+      matchesShortcutBinding(
+        key({ key: '_', code: 'Minus', ctrlKey: true, shiftKey: true }),
+        'Ctrl+-',
+      ),
+    ).toBe(false);
+    expect(
+      matchesShortcutBinding(
+        key({ key: '-', code: 'Minus', ctrlKey: true, altKey: true }),
+        'Ctrl+Alt+-',
+      ),
+    ).toBe(true);
   });
 
   it('keycaps', () => {
@@ -53,12 +83,18 @@ describe('per-system bindings', () => {
     expect(resolveShortcutBindings(back, 'mac')).toEqual(['Ctrl+-']);
     expect(resolveShortcutBindings(back, 'windows')).toEqual(['Alt+ArrowLeft']);
     expect(resolveShortcutBindings(back, 'linux')).toEqual(['Ctrl+Alt+-']);
-    expect(resolveShortcutBindings(reviewExplorerShortcuts.shortcuts.goToFile, 'windows')).toEqual(['Mod+P']);
+    expect(resolveShortcutBindings(reviewExplorerShortcuts.shortcuts.goToFile, 'windows')).toEqual([
+      'Mod+P',
+    ]);
   });
 
   it('the docs name each system when the keys differ', () => {
-    expect(formatShortcutDefinitionText(back)).toBe('Ctrl+- (macOS) · Alt+ArrowLeft (Windows) · Ctrl+Alt+- (Linux)');
-    expect(formatShortcutDefinitionText(reviewExplorerShortcuts.shortcuts.goToFile)).toBe('Cmd/Ctrl+P');
+    expect(formatShortcutDefinitionText(back)).toBe(
+      'Ctrl+- (macOS) · Alt+ArrowLeft (Windows) · Ctrl+Alt+- (Linux)',
+    );
+    expect(formatShortcutDefinitionText(reviewExplorerShortcuts.shortcuts.goToFile)).toBe(
+      'Cmd/Ctrl+P',
+    );
   });
 });
 
@@ -68,12 +104,22 @@ describe('the code review registry', () => {
   });
 
   it('no explorer key is a key another code review scope already binds', () => {
-    const explorerIds = new Set(listRegistryShortcuts(reviewSettingsShortcutRegistry)
-      .filter((entry) => entry.scopeId === 'review-explorer')
-      .flatMap((entry) => (['mac', 'windows', 'linux'] as const).flatMap((os) => resolveShortcutBindings(entry, os))));
+    const explorerIds = new Set(
+      listRegistryShortcuts(reviewSettingsShortcutRegistry)
+        .filter((entry) => entry.scopeId === 'review-explorer')
+        .flatMap((entry) =>
+          (['mac', 'windows', 'linux'] as const).flatMap((os) =>
+            resolveShortcutBindings(entry, os),
+          ),
+        ),
+    );
     const others = listRegistryShortcuts(reviewSettingsShortcutRegistry)
       .filter((entry) => entry.scopeId !== 'review-explorer')
-      .flatMap((entry) => (['mac', 'windows', 'linux'] as const).flatMap((os) => resolveShortcutBindings(entry, os)));
-    for (const binding of others) expect(explorerIds.has(binding)).toBe(false);
+      .flatMap((entry) =>
+        (['mac', 'windows', 'linux'] as const).flatMap((os) => resolveShortcutBindings(entry, os)),
+      );
+    for (const binding of others) {
+      expect(explorerIds.has(binding)).toBe(false);
+    }
   });
 });

@@ -122,8 +122,12 @@ export function useSharing(
   const [shortShareUrl, setShortShareUrl] = useState('');
   const [isGeneratingShortUrl, setIsGeneratingShortUrl] = useState(false);
   const [shortUrlError, setShortUrlError] = useState('');
-  const [pendingSharedAnnotations, setPendingSharedAnnotations] = useState<Annotation[] | null>(null);
-  const [sharedGlobalAttachments, setSharedGlobalAttachments] = useState<ImageAttachment[] | null>(null);
+  const [pendingSharedAnnotations, setPendingSharedAnnotations] = useState<Annotation[] | null>(
+    null,
+  );
+  const [sharedGlobalAttachments, setSharedGlobalAttachments] = useState<ImageAttachment[] | null>(
+    null,
+  );
   const [shareLoadError, setShareLoadError] = useState('');
   // Identity token for in-flight share requests: a new token invalidates any
   // response still on the wire. Content inputs only — resolveRawHtmlForShare
@@ -131,16 +135,19 @@ export function useSharing(
   // portable HTML mid-request (App memoizes it on shareHtml), and listing it
   // would make the first short-link generation on an HTML session discard its
   // own result. HTML refreshes invalidate through contentRevision instead.
-  const shareRequestContext = useMemo(() => ({}), [
-    markdown,
-    annotations,
-    globalAttachments,
-    shareBaseUrl,
-    pasteApiUrl,
-    rawHtml,
-    contentRevision,
-    renderAs,
-  ]);
+  const shareRequestContext = useMemo(
+    () => ({}),
+    [
+      markdown,
+      annotations,
+      globalAttachments,
+      shareBaseUrl,
+      pasteApiUrl,
+      rawHtml,
+      contentRevision,
+      renderAs,
+    ],
+  );
   const latestShareRequestContextRef = useRef(shareRequestContext);
   latestShareRequestContextRef.current = shareRequestContext;
   const shortShareUrlLifecycleRef = useRef<ShortShareUrlLifecycle>({ _tag: 'none' });
@@ -178,7 +185,11 @@ export function useSharing(
           ? atob(pastedOrigin.replace(/-/g, '+').replace(/_/g, '/'))
           : undefined;
 
-        const payload = await loadFromPasteId(pasteId, pasteFromFragment ?? pasteApiUrl, encryptionKey);
+        const payload = await loadFromPasteId(
+          pasteId,
+          pasteFromFragment ?? pasteApiUrl,
+          encryptionKey,
+        );
         if (payload) {
           if (payload.h && payload.r === 'html') {
             setRawHtml?.(payload.h);
@@ -197,7 +208,9 @@ export function useSharing(
 
           const parsedGlobalAttachments = parseShareableImages(payload.g) ?? [];
           setGlobalAttachments(parsedGlobalAttachments);
-          setSharedGlobalAttachments(parsedGlobalAttachments.length ? parsedGlobalAttachments : null);
+          setSharedGlobalAttachments(
+            parsedGlobalAttachments.length ? parsedGlobalAttachments : null,
+          );
 
           setPendingSharedAnnotations(restoredAnnotations);
           setIsSharedSession(true);
@@ -258,18 +271,16 @@ export function useSharing(
 
         // Clear the hash from URL to prevent re-loading on refresh
         // but keep the state in memory
-        window.history.replaceState(
-          {},
-          '',
-          window.location.pathname
-        );
+        window.history.replaceState({}, '', window.location.pathname);
 
         return true;
       }
 
       // Hash was present but failed to decompress (likely truncated by browser)
       if (hash) {
-        setShareLoadError('Failed to load shared plan — the URL may have been truncated by your browser.');
+        setShareLoadError(
+          'Failed to load shared plan — the URL may have been truncated by your browser.',
+        );
       }
       return false;
     } catch (e) {
@@ -277,7 +288,16 @@ export function useSharing(
       setShareLoadError('Failed to load shared plan — an unexpected error occurred.');
       return false;
     }
-  }, [setMarkdown, setAnnotations, setGlobalAttachments, onSharedLoad, pasteApiUrl, setRawHtml, setShareHtml, setRenderAs]);
+  }, [
+    setMarkdown,
+    setAnnotations,
+    setGlobalAttachments,
+    onSharedLoad,
+    pasteApiUrl,
+    setRawHtml,
+    setShareHtml,
+    setRenderAs,
+  ]);
 
   // Load from hash on mount
   useEffect(() => {
@@ -287,7 +307,9 @@ export function useSharing(
   // Listen for hash changes (when user pastes a new share URL)
   useEffect(() => {
     const handleHashChange = () => {
-      if (!looksLikeSharePayload(window.location.hash)) return;
+      if (!looksLikeSharePayload(window.location.hash)) {
+        return;
+      }
       loadFromHash();
     };
 
@@ -299,17 +321,36 @@ export function useSharing(
   const refreshShareUrl = useCallback(async () => {
     const requestContext = shareRequestContext;
     try {
-      const url = await generateShareUrl(markdown, annotations, globalAttachments, shareBaseUrl, rawHtml, renderAs);
-      if (latestShareRequestContextRef.current !== requestContext) return;
+      const url = await generateShareUrl(
+        markdown,
+        annotations,
+        globalAttachments,
+        shareBaseUrl,
+        rawHtml,
+        renderAs,
+      );
+      if (latestShareRequestContextRef.current !== requestContext) {
+        return;
+      }
       setShareUrl(url ?? '');
       setShareUrlSize(url ? formatUrlSize(url) : '');
     } catch (e) {
-      if (latestShareRequestContextRef.current !== requestContext) return;
+      if (latestShareRequestContextRef.current !== requestContext) {
+        return;
+      }
       console.error('Failed to generate share URL:', e);
       setShareUrl('');
       setShareUrlSize('');
     }
-  }, [markdown, annotations, globalAttachments, shareBaseUrl, rawHtml, renderAs, shareRequestContext]);
+  }, [
+    markdown,
+    annotations,
+    globalAttachments,
+    shareBaseUrl,
+    rawHtml,
+    renderAs,
+    shareRequestContext,
+  ]);
 
   // Auto-refresh share URL when dependencies change
   useEffect(() => {
@@ -325,7 +366,9 @@ export function useSharing(
   useEffect(() => {
     const lifecycle = shortShareUrlLifecycleRef.current;
     if (lifecycle._tag === 'incoming-hydration') {
-      if (!shortShareUrl) return;
+      if (!shortShareUrl) {
+        return;
+      }
       // Hydration writes fresh annotation and attachment arrays, so this first
       // committed request context represents the loaded snapshot. If those
       // setters ever preserve identity, replace this consume-on-next-effect
@@ -337,16 +380,16 @@ export function useSharing(
       return;
     }
     if (
-      (
-        lifecycle._tag === 'generating'
-        || lifecycle._tag === 'associated'
-        || lifecycle._tag === 'failed'
-      )
-      && lifecycle.requestContext === shareRequestContext
+      (lifecycle._tag === 'generating' ||
+        lifecycle._tag === 'associated' ||
+        lifecycle._tag === 'failed') &&
+      lifecycle.requestContext === shareRequestContext
     ) {
       return;
     }
-    if (lifecycle._tag === 'none' && !shortShareUrl) return;
+    if (lifecycle._tag === 'none' && !shortShareUrl) {
+      return;
+    }
 
     shortShareUrlLifecycleRef.current = { _tag: 'none' };
     setIsGeneratingShortUrl(false);
@@ -361,7 +404,9 @@ export function useSharing(
    * hash-based URL remains usable as a fallback.
    */
   const generateShortUrl = useCallback(async (): Promise<string | null> => {
-    if (!markdown && !rawHtml) return null;
+    if (!markdown && !rawHtml) {
+      return null;
+    }
 
     setIsGeneratingShortUrl(true);
     setShortUrlError('');
@@ -372,9 +417,7 @@ export function useSharing(
     };
 
     try {
-      const htmlForShare = rawHtml
-        ? (await resolveRawHtmlForShare?.()) ?? rawHtml
-        : undefined;
+      const htmlForShare = rawHtml ? ((await resolveRawHtmlForShare?.()) ?? rawHtml) : undefined;
       const result = await createShortShareUrl(
         markdown,
         annotations,
@@ -384,7 +427,9 @@ export function useSharing(
         renderAs,
       );
 
-      if (latestShareRequestContextRef.current !== requestContext) return null;
+      if (latestShareRequestContextRef.current !== requestContext) {
+        return null;
+      }
 
       if (result) {
         shortShareUrlLifecycleRef.current = {
@@ -400,117 +445,171 @@ export function useSharing(
         return null;
       }
     } catch (e) {
-      if (latestShareRequestContextRef.current !== requestContext) return null;
+      if (latestShareRequestContextRef.current !== requestContext) {
+        return null;
+      }
       shortShareUrlLifecycleRef.current = { _tag: 'failed', requestContext };
       setShortShareUrl('');
       setShortUrlError(e instanceof Error ? e.message : 'Failed to generate short URL');
       return null;
     } finally {
-      if (latestShareRequestContextRef.current === requestContext) setIsGeneratingShortUrl(false);
+      if (latestShareRequestContextRef.current === requestContext) {
+        setIsGeneratingShortUrl(false);
+      }
     }
-  }, [markdown, annotations, globalAttachments, shareBaseUrl, pasteApiUrl, rawHtml, resolveRawHtmlForShare, renderAs, shareRequestContext]);
+  }, [
+    markdown,
+    annotations,
+    globalAttachments,
+    shareBaseUrl,
+    pasteApiUrl,
+    rawHtml,
+    resolveRawHtmlForShare,
+    renderAs,
+    shareRequestContext,
+  ]);
 
   // Import annotations from a teammate's share URL (supports both hash-based and short /p/<id> URLs)
-  const importFromShareUrl = useCallback(async (url: string): Promise<ImportResult> => {
-    try {
-      let payload: SharePayload | undefined;
+  const importFromShareUrl = useCallback(
+    async (url: string): Promise<ImportResult> => {
+      try {
+        let payload: SharePayload | undefined;
 
-      // Check for short URL pattern: /p/<id> with optional #key=<key> fragment
-      const shortMatch = url.match(/\/p\/([A-Za-z0-9]{6,16})(?:#(.*))?(?:\?|$)/);
-      if (shortMatch) {
-        const pasteId = shortMatch[1];
-        const fragParams = new URLSearchParams(shortMatch[2] ?? '');
-        // A pasted link can carry the sentence's punctuation (`…#key=abc).`), as on page load.
-        const fragmentValue = (name: string) => {
-          const value = fragParams.get(name);
-          return value === null ? undefined : shareFragmentValue(value);
-        };
-        const encryptionKey = fragmentValue('key');
-        const pastedOrigin = fragmentValue('paste');
-        const pasteFromFragment = pastedOrigin
-          ? atob(pastedOrigin.replace(/-/g, '+').replace(/_/g, '/'))
-          : undefined;
-        const loaded = await loadFromPasteId(pasteId, pasteFromFragment ?? pasteApiUrl, encryptionKey);
-        if (!loaded) {
-          return { success: false, count: 0, planTitle: '', error: 'Failed to load from short URL — paste may have expired' };
-        }
-        payload = loaded;
-      } else {
-        // Fall back to hash-based URL
-        const hashIndex = url.indexOf('#');
-        if (hashIndex === -1) {
-          return { success: false, count: 0, planTitle: '', error: 'Invalid share URL: no hash fragment or short link found' };
-        }
-        const hash = shareFragmentValue(url.slice(hashIndex + 1));
-        if (!hash) {
-          return { success: false, count: 0, planTitle: '', error: 'Invalid share URL: empty hash' };
-        }
-
-        payload = (await decompress(hash)) as SharePayload;
-      }
-
-      // Extract plan title from embedded plan text (or HTML <title>)
-      let planTitle = 'Unknown Plan';
-      if (payload.p) {
-        const titleLine = payload.p.trim().split('\n').find(l => l.startsWith('#'));
-        if (titleLine) planTitle = titleLine.replace(/^#+\s*/, '').trim();
-      } else if (payload.h) {
-        const titleMatch = payload.h.match(/<title[^>]*>([^<]+)<\/title>/i);
-        if (titleMatch) planTitle = titleMatch[1].trim();
-      }
-
-      // Convert to full annotations
-      const importedAnnotations = fromShareable(payload.a, payload.d, payload.s);
-
-      if (importedAnnotations.length === 0) {
-        return { success: true, count: 0, planTitle, error: 'No annotations found in share link' };
-      }
-
-      // Estimate count from current closure (may be slightly stale, but
-      // the actual merge below uses the latest state via functional updater)
-      const estimatedNew = importedAnnotations.filter(imp =>
-        !annotations.some(existing =>
-          existing.originalText === imp.originalText &&
-          existing.type === imp.type &&
-          existing.text === imp.text
-        )
-      );
-
-      if (estimatedNew.length > 0) {
-        // Merge using functional updater to avoid stale closure
-        setAnnotations(prev => {
-          const newAnnotations = importedAnnotations.filter(imp =>
-            !prev.some(existing =>
-              existing.originalText === imp.originalText &&
-              existing.type === imp.type &&
-              existing.text === imp.text
-            )
+        // Check for short URL pattern: /p/<id> with optional #key=<key> fragment
+        const shortMatch = url.match(/\/p\/([A-Za-z0-9]{6,16})(?:#(.*))?(?:\?|$)/);
+        if (shortMatch) {
+          const pasteId = shortMatch[1];
+          const fragParams = new URLSearchParams(shortMatch[2] ?? '');
+          // A pasted link can carry the sentence's punctuation (`…#key=abc).`), as on page load.
+          const fragmentValue = (name: string) => {
+            const value = fragParams.get(name);
+            return value === null ? undefined : shareFragmentValue(value);
+          };
+          const encryptionKey = fragmentValue('key');
+          const pastedOrigin = fragmentValue('paste');
+          const pasteFromFragment = pastedOrigin
+            ? atob(pastedOrigin.replace(/-/g, '+').replace(/_/g, '/'))
+            : undefined;
+          const loaded = await loadFromPasteId(
+            pasteId,
+            pasteFromFragment ?? pasteApiUrl,
+            encryptionKey,
           );
-          if (newAnnotations.length === 0) return prev;
-          const merged = [...prev, ...newAnnotations];
-          // Set ALL annotations as pending so DOM highlights include originals
-          setPendingSharedAnnotations(merged);
-          return merged;
-        });
+          if (!loaded) {
+            return {
+              success: false,
+              count: 0,
+              planTitle: '',
+              error: 'Failed to load from short URL — paste may have expired',
+            };
+          }
+          payload = loaded;
+        } else {
+          // Fall back to hash-based URL
+          const hashIndex = url.indexOf('#');
+          if (hashIndex === -1) {
+            return {
+              success: false,
+              count: 0,
+              planTitle: '',
+              error: 'Invalid share URL: no hash fragment or short link found',
+            };
+          }
+          const hash = shareFragmentValue(url.slice(hashIndex + 1));
+          if (!hash) {
+            return {
+              success: false,
+              count: 0,
+              planTitle: '',
+              error: 'Invalid share URL: empty hash',
+            };
+          }
 
-        // Handle global attachments (deduplicate by path)
-        if (payload.g?.length) {
-          const parsed = parseShareableImages(payload.g) ?? [];
-          setGlobalAttachments(prev => {
-            const existingPaths = new Set(prev.map(g => g.path));
-            const newAttachments = parsed.filter(p => !existingPaths.has(p.path));
-            return newAttachments.length > 0 ? [...prev, ...newAttachments] : prev;
-          });
-          setSharedGlobalAttachments(parsed);
+          payload = (await decompress(hash)) as SharePayload;
         }
-      }
 
-      return { success: true, count: estimatedNew.length, planTitle };
-    } catch (e) {
-      const errorMessage = e instanceof Error ? e.message : 'Failed to decompress share URL';
-      return { success: false, count: 0, planTitle: '', error: errorMessage };
-    }
-  }, [annotations, globalAttachments, setAnnotations, setGlobalAttachments, pasteApiUrl]);
+        // Extract plan title from embedded plan text (or HTML <title>)
+        let planTitle = 'Unknown Plan';
+        if (payload.p) {
+          const titleLine = payload.p
+            .trim()
+            .split('\n')
+            .find((l) => l.startsWith('#'));
+          if (titleLine) {
+            planTitle = titleLine.replace(/^#+\s*/, '').trim();
+          }
+        } else if (payload.h) {
+          const titleMatch = payload.h.match(/<title[^>]*>([^<]+)<\/title>/i);
+          if (titleMatch) {
+            planTitle = titleMatch[1].trim();
+          }
+        }
+
+        // Convert to full annotations
+        const importedAnnotations = fromShareable(payload.a, payload.d, payload.s);
+
+        if (importedAnnotations.length === 0) {
+          return {
+            success: true,
+            count: 0,
+            planTitle,
+            error: 'No annotations found in share link',
+          };
+        }
+
+        // Estimate count from current closure (may be slightly stale, but
+        // the actual merge below uses the latest state via functional updater)
+        const estimatedNew = importedAnnotations.filter(
+          (imp) =>
+            !annotations.some(
+              (existing) =>
+                existing.originalText === imp.originalText &&
+                existing.type === imp.type &&
+                existing.text === imp.text,
+            ),
+        );
+
+        if (estimatedNew.length > 0) {
+          // Merge using functional updater to avoid stale closure
+          setAnnotations((prev) => {
+            const newAnnotations = importedAnnotations.filter(
+              (imp) =>
+                !prev.some(
+                  (existing) =>
+                    existing.originalText === imp.originalText &&
+                    existing.type === imp.type &&
+                    existing.text === imp.text,
+                ),
+            );
+            if (newAnnotations.length === 0) {
+              return prev;
+            }
+            const merged = [...prev, ...newAnnotations];
+            // Set ALL annotations as pending so DOM highlights include originals
+            setPendingSharedAnnotations(merged);
+            return merged;
+          });
+
+          // Handle global attachments (deduplicate by path)
+          if (payload.g?.length) {
+            const parsed = parseShareableImages(payload.g) ?? [];
+            setGlobalAttachments((prev) => {
+              const existingPaths = new Set(prev.map((g) => g.path));
+              const newAttachments = parsed.filter((p) => !existingPaths.has(p.path));
+              return newAttachments.length > 0 ? [...prev, ...newAttachments] : prev;
+            });
+            setSharedGlobalAttachments(parsed);
+          }
+        }
+
+        return { success: true, count: estimatedNew.length, planTitle };
+      } catch (e) {
+        const errorMessage = e instanceof Error ? e.message : 'Failed to decompress share URL';
+        return { success: false, count: 0, planTitle: '', error: errorMessage };
+      }
+    },
+    [annotations, globalAttachments, setAnnotations, setGlobalAttachments, pasteApiUrl],
+  );
 
   return {
     isSharedSession,

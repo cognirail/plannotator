@@ -15,27 +15,65 @@ const PHONE_WIDTH = 356;
 const DESKTOP_WIDTH = 758;
 const STRIP_HEIGHT = 34;
 const phoneStrip: ControlsBand = { left: 16, right: 110, height: 50 };
-const desktopStrip: ControlsBand = { left: DESKTOP_WIDTH - 106, right: DESKTOP_WIDTH - 12, height: 46 };
+const desktopStrip: ControlsBand = {
+  left: DESKTOP_WIDTH - 106,
+  right: DESKTOP_WIDTH - 12,
+  height: 46,
+};
 
 /** The canvas height the page gives each drawing (`inlineHeight`: at most its own size, plus 48, clamped, less the border). */
-const CASES: Array<{ name: string; content: ContentSize; phoneHeight: number; desktopHeight: number }> = [
-  { name: 'the 4-node top-down flowchart', content: { width: 267, height: 328 }, phoneHeight: 374, desktopHeight: 374 },
-  { name: 'a two-node flowchart', content: { width: 210, height: 64 }, phoneHeight: 254, desktopHeight: 254 },
-  { name: 'a wide flowchart', content: { width: 1328, height: 164 }, phoneHeight: 254, desktopHeight: 254 },
-  { name: 'a tall flowchart', content: { width: 100, height: 832 }, phoneHeight: 546.6, desktopHeight: 574 },
-];
+const CASES: { name: string; content: ContentSize; phoneHeight: number; desktopHeight: number }[] =
+  [
+    {
+      name: 'the 4-node top-down flowchart',
+      content: { width: 267, height: 328 },
+      phoneHeight: 374,
+      desktopHeight: 374,
+    },
+    {
+      name: 'a two-node flowchart',
+      content: { width: 210, height: 64 },
+      phoneHeight: 254,
+      desktopHeight: 254,
+    },
+    {
+      name: 'a wide flowchart',
+      content: { width: 1328, height: 164 },
+      phoneHeight: 254,
+      desktopHeight: 254,
+    },
+    {
+      name: 'a tall flowchart',
+      content: { width: 100, height: 832 },
+      phoneHeight: 546.6,
+      desktopHeight: 574,
+    },
+  ];
 
-function intersects(a: { left: number; top: number; right: number; bottom: number }, b: typeof a): boolean {
+function intersects(
+  a: { left: number; top: number; right: number; bottom: number },
+  b: typeof a,
+): boolean {
   return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
 function drawingRect(viewport: { x: number; y: number; scale: number }, content: ContentSize) {
-  return { left: viewport.x, top: viewport.y, right: viewport.x + content.width * viewport.scale, bottom: viewport.y + content.height * viewport.scale };
+  return {
+    left: viewport.x,
+    top: viewport.y,
+    right: viewport.x + content.width * viewport.scale,
+    bottom: viewport.y + content.height * viewport.scale,
+  };
 }
 
 /** The strip's rect in a box `box` px tall. */
 function stripRect(strip: ControlsBand, box: number) {
-  return { left: strip.left, right: strip.right, top: box - strip.height, bottom: box - strip.height + STRIP_HEIGHT };
+  return {
+    left: strip.left,
+    right: strip.right,
+    top: box - strip.height,
+    bottom: box - strip.height + STRIP_HEIGHT,
+  };
 }
 
 function atRest(width: number, height: number, content: ContentSize, strip: ControlsBand) {
@@ -47,7 +85,10 @@ function atRest(width: number, height: number, content: ContentSize, strip: Cont
     drawing: drawingRect(viewport, content),
     strip: stripRect(strip, height + reserve),
     plain: plain.viewport,
-    clearWithoutReserve: !intersects(drawingRect(plain.viewport, content), stripRect(strip, height)),
+    clearWithoutReserve: !intersects(
+      drawingRect(plain.viewport, content),
+      stripRect(strip, height),
+    ),
   };
 }
 
@@ -66,7 +107,9 @@ describe('fitInHost keeps an inline drawing clear of the zoom strip at rest', ()
         expect(r.drawing.bottom).toBeLessThanOrEqual(height + r.reserve);
         expect(r.reserve).toBeLessThanOrEqual(strip.height);
         // A drawing that was already clear keeps its place and its box.
-        if (r.clearWithoutReserve) expect([r.reserve, r.viewport]).toEqual([0, r.plain]);
+        if (r.clearWithoutReserve) {
+          expect([r.reserve, r.viewport]).toEqual([0, r.plain]);
+        }
       }
     });
   }

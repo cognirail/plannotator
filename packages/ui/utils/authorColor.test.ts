@@ -54,8 +54,14 @@ describe('parseAuthorColor', () => {
       expect([faint, css(faint)]).toEqual([faint, null]);
     }
     expect(style('color: #0000')).toBeNull();
-    expect(matchAuthorColor('<span style="color:#0000">hidden</span>')).toMatchObject({ color: null, inner: 'hidden' });
-    expect(matchAuthorColor('<font color="#ffffff00">hidden</font>')).toMatchObject({ color: null, inner: 'hidden' });
+    expect(matchAuthorColor('<span style="color:#0000">hidden</span>')).toMatchObject({
+      color: null,
+      inner: 'hidden',
+    });
+    expect(matchAuthorColor('<font color="#ffffff00">hidden</font>')).toMatchObject({
+      color: null,
+      inner: 'hidden',
+    });
     // Half and above stay as written.
     expect(css('#d008')).toBe('#d008');
     expect(css('rgb(208 0 0 / 50%)')).toBe('rgba(208, 0, 0, 0.5)');
@@ -148,7 +154,10 @@ describe('parseColorStyle', () => {
 
 describe('matchAuthorColor (the inline form)', () => {
   test('span with a style, font with a colour (quoted or bare), any case', () => {
-    expect(matchAuthorColor('<span style="color: #d00000">73.0%</span> rest')).toMatchObject({ inner: '73.0%', length: 41 });
+    expect(matchAuthorColor('<span style="color: #d00000">73.0%</span> rest')).toMatchObject({
+      inner: '73.0%',
+      length: 41,
+    });
     expect(matchAuthorColor("<SPAN STYLE='COLOR:RED'>x</SPAN>")!.color!.css).toBe('red');
     expect(matchAuthorColor('<font color="#d00000">73.0%</font>')!.color!.css).toBe('#d00000');
     expect(matchAuthorColor('<font color=green>ok</font>')!.color!.css).toBe('green');
@@ -160,7 +169,9 @@ describe('matchAuthorColor (the inline form)', () => {
   });
 
   test('the closing tag balances nested runs of the same tag', () => {
-    const run = matchAuthorColor('<span style="color: red">a <span style="color: blue">b</span> c</span> d');
+    const run = matchAuthorColor(
+      '<span style="color: red">a <span style="color: blue">b</span> c</span> d',
+    );
     expect(run!.inner).toBe('a <span style="color: blue">b</span> c');
   });
 
@@ -180,18 +191,30 @@ describe('matchAuthorColor (the inline form)', () => {
 
 describe('stripAuthorColor', () => {
   test('a coloured run reads as its words; every other tag stays as written', () => {
-    expect(stripAuthorColor('| <span style="color: #d00000">73.0%</span> | <font color=green>ok</font> |')).toBe('| 73.0% | ok |');
-    expect(stripAuthorColor('<span style="color: red">a <font color="blue">b</font></span>')).toBe('a b');
+    expect(
+      stripAuthorColor(
+        '| <span style="color: #d00000">73.0%</span> | <font color=green>ok</font> |',
+      ),
+    ).toBe('| 73.0% | ok |');
+    expect(stripAuthorColor('<span style="color: red">a <font color="blue">b</font></span>')).toBe(
+      'a b',
+    );
     expect(stripAuthorColor('<span style="position: fixed">x</span>')).toBe('x');
-    expect(stripAuthorColor('a <b>bold</b> <span>plain</span> `<x>`')).toBe('a <b>bold</b> <span>plain</span> `<x>`');
+    expect(stripAuthorColor('a <b>bold</b> <span>plain</span> `<x>`')).toBe(
+      'a <b>bold</b> <span>plain</span> `<x>`',
+    );
     expect(stripAuthorColor('<span style="color: red">open')).toBe('<span style="color: red">open');
   });
 
   test('a code span is copied as written, tags and all', () => {
-    expect(stripAuthorColor('| `<span style="color: red">x</span>` | <span style="color: red">y</span> |')).toBe(
-      '| `<span style="color: red">x</span>` | y |',
+    expect(
+      stripAuthorColor(
+        '| `<span style="color: red">x</span>` | <span style="color: red">y</span> |',
+      ),
+    ).toBe('| `<span style="color: red">x</span>` | y |');
+    expect(stripAuthorColor('``a ` <font color=red>b</font>`` <font color=red>c</font>')).toBe(
+      '``a ` <font color=red>b</font>`` c',
     );
-    expect(stripAuthorColor('``a ` <font color=red>b</font>`` <font color=red>c</font>')).toBe('``a ` <font color=red>b</font>`` c');
     // A run of backticks no run of the same length closes is plain text.
     expect(stripAuthorColor('` <font color=red>b</font> ``')).toBe('` b ``');
     expect(stripAuthorColor('<span style="color: red">a `<b>` c</span>')).toBe('a `<b>` c');
@@ -211,11 +234,13 @@ describe('a page of hostile tags costs time in proportion to its size', () => {
   };
   // Every `<` is a place InlineMarkdown asks for a run, as it does.
   const matchEvery = (text: string) => () => {
-    for (let at = text.indexOf('<'); at !== -1; at = text.indexOf('<', at + 1)) matchAuthorColor(text.slice(at));
+    for (let at = text.indexOf('<'); at !== -1; at = text.indexOf('<', at + 1)) {
+      matchAuthorColor(text.slice(at));
+    }
   };
   // 8x the input: linear is about 8x the time, quadratic about 64x.
   const ratio = (make: (n: number) => string, work: (text: string) => () => void) =>
-    cost(work(make(16_000))) / Math.max(cost(work(make(2_000))), 0.05);
+    cost(work(make(16_000))) / Math.max(cost(work(make(2000))), 0.05);
 
   test('unclosed runs, for the matcher and for the copy strip', () => {
     const unclosed = (n: number) => '<span style="color:red">x '.repeat(n);
@@ -227,13 +252,16 @@ describe('a page of hostile tags costs time in proportion to its size', () => {
     const nested = (n: number) => '<font color=red>'.repeat(n) + 'x' + '</font>'.repeat(n);
     expect(ratio(nested, matchEvery)).toBeLessThan(24);
     expect(ratio(nested, (text) => () => stripAuthorColor(text))).toBeLessThan(24);
-    const ticks = (n: number) => Array.from({ length: Math.sqrt(n * 4) | 0 }, (_, i) => '`'.repeat(i + 1) + ' <b>').join('');
+    const ticks = (n: number) =>
+      Array.from({ length: Math.sqrt(n * 4) | 0 }, (_, i) => '`'.repeat(i + 1) + ' <b>').join('');
     expect(ratio(ticks, (text) => () => stripAuthorColor(text))).toBeLessThan(24);
   });
 
   test('past the bound the run renders as written', () => {
     expect(matchAuthorColor('<font color=red>'.repeat(17) + 'x' + '</font>'.repeat(17))).toBeNull();
-    expect(matchAuthorColor('<font color=red>'.repeat(16) + 'x' + '</font>'.repeat(16))!.inner).toStartWith('<font');
+    expect(
+      matchAuthorColor('<font color=red>'.repeat(16) + 'x' + '</font>'.repeat(16))!.inner,
+    ).toStartWith('<font');
   });
 });
 

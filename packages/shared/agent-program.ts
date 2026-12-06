@@ -28,9 +28,9 @@
  * the same code.
  */
 
-import { spawn } from "node:child_process";
-import { existsSync, realpathSync, statSync } from "node:fs";
-import { basename, dirname, extname, join } from "node:path";
+import { spawn } from 'node:child_process';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { basename, dirname, extname, join } from 'node:path';
 
 /** What makes a program found under another name the agent's own CLI. */
 export interface ProgramSignature {
@@ -68,24 +68,29 @@ export interface ResolvedProgram {
  * `cursor-agent --version` and `agent --version` print `2026.07.08-0c04a8a`.
  */
 export const CURSOR_CLI_SIGNATURE: ProgramSignature = {
-  realName: "cursor-agent",
+  realName: 'cursor-agent',
   versionLine: /^\d{4}\.\d{1,2}\.\d{1,2}-[0-9a-f]{6,40}$/,
 };
 
-export const VERSION_PROBE_TIMEOUT_MS = 2_000;
+export const VERSION_PROBE_TIMEOUT_MS = 2000;
 const MAX_VERSION_OUTPUT = 64 * 1024;
 const WINDOWS_SCRIPT = /\.(cmd|bat)$/i;
 const cache = new Map<string, Promise<boolean>>();
 
 /** Kill the probe and everything it started. */
 function killTree(pid: number | undefined): void {
-  if (pid === undefined) return;
+  if (pid === undefined) {
+    return;
+  }
   try {
-    if (process.platform === "win32") {
-      spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => {});
+    if (process.platform === 'win32') {
+      spawn('taskkill', ['/pid', String(pid), '/T', '/F'], {
+        stdio: 'ignore',
+        windowsHide: true,
+      }).on('error', () => {});
     } else {
       // The probe leads its own group (detached): signal the group.
-      process.kill(-pid, "SIGKILL");
+      process.kill(-pid, 'SIGKILL');
     }
   } catch {
     // Already gone.
@@ -96,9 +101,12 @@ function killTree(pid: number | undefined): void {
  * The first non-empty line `program --version` prints, or null when it fails,
  * exits non-zero or runs past the limit.
  */
-export function readVersionLine(path: string, timeoutMs = VERSION_PROBE_TIMEOUT_MS): Promise<string | null> {
+export function readVersionLine(
+  path: string,
+  timeoutMs = VERSION_PROBE_TIMEOUT_MS,
+): Promise<string | null> {
   return new Promise((resolve) => {
-    let out = "";
+    let out = '';
     let done = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let child: ReturnType<typeof spawn>;
@@ -106,16 +114,22 @@ export function readVersionLine(path: string, timeoutMs = VERSION_PROBE_TIMEOUT_
     // (taskkill is a process of its own). Elsewhere the group is always
     // signalled, so nothing the probe started is left behind.
     const finish = (line: string | null, stuck = false) => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
-      if (timer) clearTimeout(timer);
-      if (stuck || process.platform !== "win32") killTree(child?.pid);
+      if (timer) {
+        clearTimeout(timer);
+      }
+      if (stuck || process.platform !== 'win32') {
+        killTree(child?.pid);
+      }
       resolve(line);
     };
     try {
-      child = spawn(path, ["--version"], {
-        stdio: ["ignore", "pipe", "ignore"],
-        detached: process.platform !== "win32",
+      child = spawn(path, ['--version'], {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        detached: process.platform !== 'win32',
         windowsHide: true,
       });
     } catch {
@@ -123,29 +137,48 @@ export function readVersionLine(path: string, timeoutMs = VERSION_PROBE_TIMEOUT_
       return;
     }
     timer = setTimeout(() => finish(null, true), timeoutMs);
-    child.on("error", () => finish(null));
-    child.stdout?.setEncoding("utf8");
-    child.stdout?.on("data", (chunk: string) => {
+    child.on('error', () => finish(null));
+    child.stdout?.setEncoding('utf8');
+    child.stdout?.on('data', (chunk: string) => {
       out += chunk;
-      if (out.length > MAX_VERSION_OUTPUT) finish(null, true);
+      if (out.length > MAX_VERSION_OUTPUT) {
+        finish(null, true);
+      }
     });
-    child.on("exit", (code) => {
+    child.on('exit', (code) => {
       // Output may still be in flight; a child left holding stdout must not
       // keep the answer waiting, so the line is read a moment after exit.
-      setTimeout(() => finish(code === 0 ? (out.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? null) : null), 50);
+      setTimeout(
+        () =>
+          finish(
+            code === 0
+              ? (out
+                  .split(/\r?\n/)
+                  .map((l) => l.trim())
+                  .find(Boolean) ?? null)
+              : null,
+          ),
+        50,
+      );
     });
   });
 }
 
 /** The real path is in the installer's layout (no process is started). */
 function inInstallLayout(real: string, realName: string, platform: NodeJS.Platform): boolean {
-  if (platform === "win32") {
+  if (platform === 'win32') {
     const dir = dirname(real);
     return existsSync(join(dir, `${realName}.exe`)) || existsSync(join(dir, `${realName}.cmd`));
   }
-  const parts = real.split("/");
+  const parts = real.split('/');
   const n = parts.length;
-  return n >= 4 && parts[n - 1] === realName && parts[n - 3] === "versions" && parts[n - 4] === realName && !!parts[n - 2];
+  return (
+    n >= 4 &&
+    parts[n - 1] === realName &&
+    parts[n - 3] === 'versions' &&
+    parts[n - 4] === realName &&
+    !!parts[n - 2]
+  );
 }
 
 export const isSameProgram: SameProgramCheck = async (path, signature) => {
@@ -155,19 +188,27 @@ export const isSameProgram: SameProgramCheck = async (path, signature) => {
   } catch {
     // Keep the path as found.
   }
-  if (inInstallLayout(real, signature.realName, process.platform)) return true;
-  if (process.platform === "win32" && WINDOWS_SCRIPT.test(real)) return false;
+  if (inInstallLayout(real, signature.realName, process.platform)) {
+    return true;
+  }
+  if (process.platform === 'win32' && WINDOWS_SCRIPT.test(real)) {
+    return false;
+  }
   let key: string;
   try {
     const st = statSync(real);
-    if (!st.isFile()) return false;
-    key = [real, st.size, st.mtimeMs, signature.versionLine.source].join("\u0000");
+    if (!st.isFile()) {
+      return false;
+    }
+    key = [real, st.size, st.mtimeMs, signature.versionLine.source].join('\u0000');
   } catch {
     return false;
   }
   let answer = cache.get(key);
   if (!answer) {
-    answer = readVersionLine(real).then((line) => line !== null && signature.versionLine.test(line));
+    answer = readVersionLine(real).then(
+      (line) => line !== null && signature.versionLine.test(line),
+    );
     cache.set(key, answer);
   }
   return answer;
@@ -189,11 +230,17 @@ export async function resolveProgram(
   sameProgram: SameProgramCheck = isSameProgram,
 ): Promise<ResolvedProgram | null> {
   const own = which(names.command);
-  if (own) return { name: names.command, path: own };
+  if (own) {
+    return { name: names.command, path: own };
+  }
   for (const name of names.alt ?? []) {
     const path = which(name);
-    if (!path) continue;
-    if (names.signature && !(await sameProgram(path, names.signature))) continue;
+    if (!path) {
+      continue;
+    }
+    if (names.signature && !(await sameProgram(path, names.signature))) {
+      continue;
+    }
     return { name, path };
   }
   return null;

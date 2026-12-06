@@ -21,8 +21,17 @@
  * A send is idempotent by `clientRequestId`, as T3's is: a retry under the
  * same id returns the first receipt and records no second turn.
  */
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
 
 export interface FakeT3 {
   endpoint: URL;
@@ -52,27 +61,35 @@ export interface FakeT3 {
  * parentheses left as `encodeURIComponent` leaves them), a provider-native thread and a subagent's thread (16 hex).
  */
 export const T3_THREAD_ID_FORMS = {
-  app: "6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
-  mcp: "mcp:2b7e9c41-5d3a-4f68-9a0b-1c2d3e4f5a6b",
-  launched: `mcp:launch:${"516a2801f994e37f7b141931e19a9c846af2dbc38866a7a8b1ddc2fd079ce967"}`,
-  forked: "mcp:2b7e9c41-5d3a-4f68-9a0b-1c2d3e4f5a6b:fork",
-  imported: "import:claudeAgent:7c8d9e0f-1a2b-4c3d-9e4f-5a6b7c8d9e0f",
-  created: `thread:mcp:${encodeURIComponent("client:8a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d")}:${encodeURIComponent("日".repeat(256))}:0`,
-  scheduled: "thread:project:9b2e4c1a-0d3f-4e5a-8b6c-7d8e9f0a1b2c:3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
-  delegated: "thread:delegated-task:command%3Amcp%3Aafafed4f-6fe6-436b-a561-273f0b6a0791%3Adelegate-task%3Afix-(part-2)",
-  provider: `thread:provider:claudeAgent:native-thread:${encodeURIComponent(`pending:${"a".repeat(280)}`)}`,
-  subagent: "thread:subagent:9f3c2a7b1e4d6c08",
+  app: '6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f',
+  mcp: 'mcp:2b7e9c41-5d3a-4f68-9a0b-1c2d3e4f5a6b',
+  launched: `mcp:launch:${'516a2801f994e37f7b141931e19a9c846af2dbc38866a7a8b1ddc2fd079ce967'}`,
+  forked: 'mcp:2b7e9c41-5d3a-4f68-9a0b-1c2d3e4f5a6b:fork',
+  imported: 'import:claudeAgent:7c8d9e0f-1a2b-4c3d-9e4f-5a6b7c8d9e0f',
+  created: `thread:mcp:${encodeURIComponent('client:8a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d')}:${encodeURIComponent('日'.repeat(256))}:0`,
+  scheduled:
+    'thread:project:9b2e4c1a-0d3f-4e5a-8b6c-7d8e9f0a1b2c:3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
+  delegated:
+    'thread:delegated-task:command%3Amcp%3Aafafed4f-6fe6-436b-a561-273f0b6a0791%3Adelegate-task%3Afix-(part-2)',
+  provider: `thread:provider:claudeAgent:native-thread:${encodeURIComponent(`pending:${'a'.repeat(280)}`)}`,
+  subagent: 'thread:subagent:9f3c2a7b1e4d6c08',
 } as const;
 
-export type T3RuntimeMode = "approval-required" | "auto-accept-edits" | "auto" | "full-access";
-export type T3Access = "read-only" | T3RuntimeMode;
-const RANK: Record<T3RuntimeMode, number> = { "approval-required": 0, "auto-accept-edits": 1, auto: 2, "full-access": 3 };
+export type T3RuntimeMode = 'approval-required' | 'auto-accept-edits' | 'auto' | 'full-access';
+export type T3Access = 'read-only' | T3RuntimeMode;
+const RANK: Record<T3RuntimeMode, number> = {
+  'approval-required': 0,
+  'auto-accept-edits': 1,
+  auto: 2,
+  'full-access': 3,
+};
 
 /** The OAuth scope T3 grants for an access (T3's `mcpClientScopes`). */
 export function t3ScopeOf(access: T3Access): string {
-  if (access === "read-only") return "orchestration:read";
-  if (access === "full-access") return "orchestration:read orchestration:operate settings:write source-control:write";
-  return "orchestration:read orchestration:operate";
+  if (access === 'read-only') return 'orchestration:read';
+  if (access === 'full-access')
+    return 'orchestration:read orchestration:operate settings:write source-control:write';
+  return 'orchestration:read orchestration:operate';
 }
 
 /**
@@ -129,7 +146,16 @@ export function t3ScopeOf(access: T3Access): string {
  * - "hang": a call never answers, nothing taken; "taken-then-hang": a send is taken, then the call never answers;
  * - "gone": T3 has no such thread.
  */
-export type FakeT3HomeState = "up" | "down" | "starting" | "stale" | "hang" | "taken-then-hang" | "taken-then-fail" | "gone" | "fail";
+export type FakeT3HomeState =
+  | 'up'
+  | 'down'
+  | 'starting'
+  | 'stale'
+  | 'hang'
+  | 'taken-then-hang'
+  | 'taken-then-fail'
+  | 'gone'
+  | 'fail';
 
 export interface FakeT3Home {
   dir: string;
@@ -143,7 +169,17 @@ export interface FakeT3Home {
   /** The environment each call ran with. */
   envs(): Record<string, string>[];
   /** Every thread `thread start` made: its id, the folder it ran in, the base, the title, the provider, model and options asked for, and the message. */
-  starts(): { id: string; cwd: string; project: string; base: string | null; title: string | null; provider: string | null; model: string | null; options: string[]; text: string }[];
+  starts(): {
+    id: string;
+    cwd: string;
+    project: string;
+    base: string | null;
+    title: string | null;
+    provider: string | null;
+    model: string | null;
+    options: string[];
+    text: string;
+  }[];
   setState(state: FakeT3HomeState): void;
   /** The status `thread show` gives every thread's run ("completed" until set; "running" has an active run). */
   setRunStatus(status: string): void;
@@ -152,7 +188,14 @@ export interface FakeT3Home {
   /** Make every later `t3 project add` fail. */
   refuseProjectAdd(): void;
   /** Every `auth session issue`: the session it made and the flags asked for (never the token). */
-  issued(): { sessionId: string; scope: string | null; subject: string | null; ttl: string | null; label: string | null; json: boolean }[];
+  issued(): {
+    sessionId: string;
+    scope: string | null;
+    subject: string | null;
+    ttl: string | null;
+    label: string | null;
+    json: boolean;
+  }[];
   /** Every `auth session revoke`'s session id. */
   revoked(): string[];
   /** Answer every later `auth session issue` as a T3 without it does. */
@@ -166,18 +209,41 @@ export interface FakeT3Home {
 }
 
 /** T3's state database (`userdata/statev2.sqlite`), one provider thread row per Codex thread. Bun only (`bun:sqlite`). */
-function writeStateDb(dir: string, threads: Record<string, string>, schema: "0.1.9" | "unknown" | undefined): void {
-  const { Database } = require("bun:sqlite") as typeof import("bun:sqlite");
-  const db = new Database(join(dir, "userdata", "statev2.sqlite"));
-  if (schema === "unknown") {
-    db.run(`CREATE TABLE orchestration_v2_projection_provider_threads (provider_thread_id TEXT PRIMARY KEY, thread_id TEXT, driver TEXT, native_id TEXT)`);
-    for (const [codexThread, t3Thread] of Object.entries(threads)) db.query(`INSERT INTO orchestration_v2_projection_provider_threads VALUES (?, ?, 'codex', ?)`).run(`provider-thread:${t3Thread}`, t3Thread, codexThread);
+function writeStateDb(
+  dir: string,
+  threads: Record<string, string>,
+  schema: '0.1.9' | 'unknown' | undefined,
+): void {
+  const { Database } = require('bun:sqlite') as typeof import('bun:sqlite');
+  const db = new Database(join(dir, 'userdata', 'statev2.sqlite'));
+  if (schema === 'unknown') {
+    db.run(
+      `CREATE TABLE orchestration_v2_projection_provider_threads (provider_thread_id TEXT PRIMARY KEY, thread_id TEXT, driver TEXT, native_id TEXT)`,
+    );
+    for (const [codexThread, t3Thread] of Object.entries(threads))
+      db.query(
+        `INSERT INTO orchestration_v2_projection_provider_threads VALUES (?, ?, 'codex', ?)`,
+      ).run(`provider-thread:${t3Thread}`, t3Thread, codexThread);
   } else {
-    db.run(`CREATE TABLE orchestration_v2_projection_provider_threads (provider_thread_id TEXT PRIMARY KEY, thread_id TEXT, owner_node_id TEXT, provider TEXT NOT NULL, driver TEXT, provider_instance_id TEXT, provider_session_id TEXT, status TEXT NOT NULL, first_run_ordinal INTEGER, last_run_ordinal INTEGER, updated_at TEXT NOT NULL, payload_json TEXT NOT NULL)`);
+    db.run(
+      `CREATE TABLE orchestration_v2_projection_provider_threads (provider_thread_id TEXT PRIMARY KEY, thread_id TEXT, owner_node_id TEXT, provider TEXT NOT NULL, driver TEXT, provider_instance_id TEXT, provider_session_id TEXT, status TEXT NOT NULL, first_run_ordinal INTEGER, last_run_ordinal INTEGER, updated_at TEXT NOT NULL, payload_json TEXT NOT NULL)`,
+    );
     for (const [codexThread, t3Thread] of Object.entries(threads)) {
       const id = `provider-thread:${t3Thread}`;
-      const payload = { id, driver: "codex", providerInstanceId: "codex", providerSessionId: null, appThreadId: t3Thread, ownerNodeId: null, nativeThreadRef: { driver: "codex", nativeId: codexThread, strength: "strong" }, status: "idle", updatedAt: "2026-11-14T00:00:00.000Z" };
-      db.query(`INSERT INTO orchestration_v2_projection_provider_threads VALUES (?, ?, NULL, 'codex', 'codex', 'codex', NULL, 'idle', 1, 1, ?, ?)`).run(id, t3Thread, payload.updatedAt, JSON.stringify(payload));
+      const payload = {
+        id,
+        driver: 'codex',
+        providerInstanceId: 'codex',
+        providerSessionId: null,
+        appThreadId: t3Thread,
+        ownerNodeId: null,
+        nativeThreadRef: { driver: 'codex', nativeId: codexThread, strength: 'strong' },
+        status: 'idle',
+        updatedAt: '2026-11-14T00:00:00.000Z',
+      };
+      db.query(
+        `INSERT INTO orchestration_v2_projection_provider_threads VALUES (?, ?, NULL, 'codex', 'codex', 'codex', NULL, 'idle', 1, 1, ?, ?)`,
+      ).run(id, t3Thread, payload.updatedAt, JSON.stringify(payload));
     }
   }
   db.close();
@@ -195,7 +261,7 @@ export function makeFakeT3Home(
   threads: Record<string, string>,
   options: {
     t3Threads?: string[];
-    schema?: "0.1.9" | "unknown";
+    schema?: '0.1.9' | 'unknown';
     projects?: string[];
     db?: false;
     /** The threads each project (by folder) already has, newest first (`thread list`). */
@@ -215,30 +281,39 @@ export function makeFakeT3Home(
     checkouts?: Record<string, string>;
   } = {},
 ): FakeT3Home {
-  const dir = join(home, ".t3");
-  mkdirSync(join(dir, "userdata"), { recursive: true });
-  mkdirSync(join(dir, "bin"), { recursive: true });
+  const dir = join(home, '.t3');
+  mkdirSync(join(dir, 'userdata'), { recursive: true });
+  mkdirSync(join(dir, 'bin'), { recursive: true });
   if (options.db !== false) writeStateDb(dir, threads, options.schema);
-  const log = join(dir, "calls.log");
-  const envLog = join(dir, "envs.log");
-  const turnsLog = join(dir, "turns.log");
-  const stateFile = join(dir, "fake-state");
-  const startsLog = join(dir, "starts.log");
-  const runtimeFile = join(dir, "userdata", "server-runtime.json");
-  writeFileSync(log, "");
+  const log = join(dir, 'calls.log');
+  const envLog = join(dir, 'envs.log');
+  const turnsLog = join(dir, 'turns.log');
+  const stateFile = join(dir, 'fake-state');
+  const startsLog = join(dir, 'starts.log');
+  const runtimeFile = join(dir, 'userdata', 'server-runtime.json');
+  writeFileSync(log, '');
   const setState = (state: FakeT3HomeState) => {
     writeFileSync(stateFile, state);
-    if (state === "down") rmSync(runtimeFile, { force: true });
+    if (state === 'down') rmSync(runtimeFile, { force: true });
     else {
-      const startedAt = state === "starting" ? new Date().toISOString() : "2026-11-14T00:00:00.000Z";
+      const startedAt =
+        state === 'starting' ? new Date().toISOString() : '2026-11-14T00:00:00.000Z';
       const port = options.port ?? 9;
-      writeFileSync(runtimeFile, `${JSON.stringify({ version: 1, pid: process.pid, port, origin: options.origin ?? `http://127.0.0.1:${port}`, startedAt, serverVersion: "0.1.9" })}\n`);
+      writeFileSync(
+        runtimeFile,
+        `${JSON.stringify({ version: 1, pid: process.pid, port, origin: options.origin ?? `http://127.0.0.1:${port}`, startedAt, serverVersion: '0.1.9' })}\n`,
+      );
       // The file's own time is a start too: an old one stands for a server up for long.
-      if (state !== "starting") utimesSync(runtimeFile, new Date("2026-11-14T00:00:00.000Z"), new Date("2026-11-14T00:00:00.000Z"));
+      if (state !== 'starting')
+        utimesSync(
+          runtimeFile,
+          new Date('2026-11-14T00:00:00.000Z'),
+          new Date('2026-11-14T00:00:00.000Z'),
+        );
     }
   };
-  setState("up");
-  const script = join(dir, "fake-t3.js");
+  setState('up');
+  const script = join(dir, 'fake-t3.js');
   writeFileSync(
     script,
     `const fs = require("node:fs");
@@ -249,7 +324,7 @@ const state = fs.readFileSync(${JSON.stringify(stateFile)}, "utf8").trim();
 const startsFile = ${JSON.stringify(startsLog)};
 const started = () => fs.existsSync(startsFile) ? fs.readFileSync(startsFile, "utf8").split("\\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
 const known = [...${JSON.stringify([...Object.values(threads), ...(options.t3Threads ?? [])])}, ...started().map((s) => s.id)];
-const addedFile = ${JSON.stringify(join(dir, "projects-added"))};
+const addedFile = ${JSON.stringify(join(dir, 'projects-added'))};
 const projects = [...${JSON.stringify(options.projects ?? [])}, ...(fs.existsSync(addedFile) ? fs.readFileSync(addedFile, "utf8").split("\\n").filter(Boolean) : [])];
 // T3's resolveProject (cli/thread.ts): the deepest project holding the folder; none, the same path in another checkout
 // of its git repository.
@@ -262,14 +337,14 @@ const projectOf = (at) => {
   return linked ? deepest(checkouts[linked] + at.slice(linked.length)) : undefined;
 };
 const turnsFile = ${JSON.stringify(turnsLog)};
-const runFile = ${JSON.stringify(join(dir, "run-status"))};
+const runFile = ${JSON.stringify(join(dir, 'run-status'))};
 const turns = () => fs.existsSync(turnsFile) ? fs.readFileSync(turnsFile, "utf8").split("\\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
 const say = (line, code) => { process.stderr.write(line + "\\n"); process.exit(code); };
 const thread = args.filter((a) => !a.startsWith("--"))[2];
 const flags = (name) => args.flatMap((a, i) => a === name ? [args[i + 1]] : a.startsWith(name + "=") ? [a.slice(name.length + 1)] : []);
 const flag = (name) => flags(name)[0];
 const used = ${JSON.stringify(options.used ?? {})};
-const fallback = ${JSON.stringify(options.defaultModel ?? { provider: "claudeAgent", model: "opus" })};
+const fallback = ${JSON.stringify(options.defaultModel ?? { provider: 'claudeAgent', model: 'opus' })};
 const runsOf = (id) => { const made = started().find((s) => s.id === id); return made ? { providerInstanceId: made.provider ?? fallback.provider, model: made.model ?? fallback.model } : { providerInstanceId: fallback.provider, model: fallback.model }; };
 const take = (text) => fs.appendFileSync(turnsFile, JSON.stringify([thread, text]) + "\\n");
 if (state === "hang") setTimeout(() => {}, 60000);
@@ -279,23 +354,23 @@ else if (state === "fail") say("Something went wrong.", 1);
 else if (args[0] === "auth" && args[1] === "session" && args[2] === "issue") {
   // T3's cli/auth.ts: a bearer session for the subject, printed as pretty JSON (formatIssuedSession). Only the
   // session id and the flags are written down here, never the token.
-  if (fs.existsSync(${JSON.stringify(join(dir, "auth-refused"))})) say("Unknown option --subject.", 1);
+  if (fs.existsSync(${JSON.stringify(join(dir, 'auth-refused'))})) say("Unknown option --subject.", 1);
   const sessionId = "session-" + require("node:crypto").randomUUID();
-  fs.appendFileSync(${JSON.stringify(join(dir, "issued.log"))}, JSON.stringify({ sessionId, scope: flag("--scope") ?? null, subject: flag("--subject") ?? null, ttl: flag("--ttl") ?? null, label: flag("--label") ?? null, json: args.includes("--json") }) + "\\n");
-  process.stdout.write(JSON.stringify({ sessionId, token: ${JSON.stringify(options.authToken ?? "t3-test-access")}, method: "bearer-session-token", scopes: (flag("--scope") ?? "").split(" "), subject: flag("--subject") ?? "cli", client: { label: flag("--label") ?? null }, expiresAt: new Date(Date.now() + 60000).toISOString() }, null, 2) + "\\n");
+  fs.appendFileSync(${JSON.stringify(join(dir, 'issued.log'))}, JSON.stringify({ sessionId, scope: flag("--scope") ?? null, subject: flag("--subject") ?? null, ttl: flag("--ttl") ?? null, label: flag("--label") ?? null, json: args.includes("--json") }) + "\\n");
+  process.stdout.write(JSON.stringify({ sessionId, token: ${JSON.stringify(options.authToken ?? 't3-test-access')}, method: "bearer-session-token", scopes: (flag("--scope") ?? "").split(" "), subject: flag("--subject") ?? "cli", client: { label: flag("--label") ?? null }, expiresAt: new Date(Date.now() + 60000).toISOString() }, null, 2) + "\\n");
 } else if (args[0] === "auth" && args[1] === "session" && args[2] === "revoke") {
-  fs.appendFileSync(${JSON.stringify(join(dir, "revoked.log"))}, args[3] + "\\n");
+  fs.appendFileSync(${JSON.stringify(join(dir, 'revoked.log'))}, args[3] + "\\n");
   process.stdout.write("Revoked session " + args[3] + ".\\n");
 } else if (args[0] === "project" && args[1] === "add") {
   // T3's cli/project.ts: adds the folder as a project, or says it has one there already.
-  if (fs.existsSync(${JSON.stringify(join(dir, "project-add-refused"))})) say("Something went wrong.", 1);
+  if (fs.existsSync(${JSON.stringify(join(dir, 'project-add-refused'))})) say("Something went wrong.", 1);
   const root = fs.realpathSync(args[2]);
   if (projects.includes(root)) say("An active project already exists for '" + root + "'.", 1);
   fs.appendFileSync(addedFile, root + "\\n");
   process.stdout.write("Added project project:" + require("node:path").basename(root) + " (" + require("node:path").basename(root) + ") at " + root + ".\\n");
 } else if (args[0] === "thread" && args[1] === "start") {
   // A T3 whose CLI has no --option: Effect's CLI parser refuses the flag (CliError.UnrecognizedOption).
-  if (fs.existsSync(${JSON.stringify(join(dir, "no-option-flag"))}) && args.some((a) => a === "--option" || a.startsWith("--option="))) say("Unrecognized flag: --option in command t3 thread start", 1);
+  if (fs.existsSync(${JSON.stringify(join(dir, 'no-option-flag'))}) && args.some((a) => a === "--option" || a.startsWith("--option="))) say("Unrecognized flag: --option in command t3 thread start", 1);
   const cwd = fs.realpathSync(process.cwd());
   const project = projectOf(cwd);
   if (args[2] !== "." || !project) say("No T3 Code project matches '" + args[2] + "'. Pass a project id or a path inside a project.", 1);
@@ -318,13 +393,13 @@ else if (args[0] === "auth" && args[1] === "session" && args[2] === "issue") {
   fs.appendFileSync(startsFile, JSON.stringify({ id, cwd, project, base, title: flag("--title") ?? null, provider, model, options, text, createdAt: new Date().toISOString() }) + "\\n");
   fs.appendFileSync(turnsFile, JSON.stringify([id, text]) + "\\n");
   const answer = () => process.stdout.write(JSON.stringify({ threadId: id, projectId: "project:" + require("node:path").basename(project), runId: "run:" + randomUUID() }) + "\\n");
-  const delayFile = ${JSON.stringify(join(dir, "start-delay"))};
+  const delayFile = ${JSON.stringify(join(dir, 'start-delay'))};
   const delay = fs.existsSync(delayFile) ? Number(fs.readFileSync(delayFile, "utf8")) : 0;
   if (state === "taken-then-hang") setTimeout(() => {}, 60000);
   else if (delay > 0) setTimeout(answer, delay);
   else answer();
 } else if (args[0] === "thread" && args[1] === "list") {
-  if (fs.existsSync(${JSON.stringify(join(dir, "list-refused"))})) say("Something went wrong.", 1);
+  if (fs.existsSync(${JSON.stringify(join(dir, 'list-refused'))})) say("Something went wrong.", 1);
   const cwd = fs.realpathSync(process.cwd());
   const project = projectOf(cwd);
   if (!project) say("No T3 Code project matches '.'. Pass a project id or a path inside a project.", 1);
@@ -349,89 +424,203 @@ else if (args[0] === "auth" && args[1] === "session" && args[2] === "issue") {
 } else say("unknown command", 2);
 `,
   );
-  const launcher = join(dir, "bin", "t3");
+  const launcher = join(dir, 'bin', 't3');
   writeFileSync(launcher, `#!/bin/sh\nexec '${process.execPath}' '${script}' "$@"\n`);
   chmodSync(launcher, 0o755);
-  const calls = () => (existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as string[]) : []);
+  const calls = () =>
+    existsSync(log)
+      ? readFileSync(log, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as string[])
+      : [];
   return {
     dir,
     launcher,
     calls,
-    sends: () => calls().filter((args) => args[0] === "thread" && args[1] === "send"),
-    turns: () => (existsSync(turnsLog) ? readFileSync(turnsLog, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as [string, string]) : []),
-    envs: () => (existsSync(envLog) ? readFileSync(envLog, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Record<string, string>) : []),
-    starts: () => (existsSync(startsLog) ? readFileSync(startsLog, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as ReturnType<FakeT3Home["starts"]>[number]) : []),
+    sends: () => calls().filter((args) => args[0] === 'thread' && args[1] === 'send'),
+    turns: () =>
+      existsSync(turnsLog)
+        ? readFileSync(turnsLog, 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as [string, string])
+        : [],
+    envs: () =>
+      existsSync(envLog)
+        ? readFileSync(envLog, 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as Record<string, string>)
+        : [],
+    starts: () =>
+      existsSync(startsLog)
+        ? readFileSync(startsLog, 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as ReturnType<FakeT3Home['starts']>[number])
+        : [],
     setState,
-    setRunStatus: (status: string) => writeFileSync(join(dir, "run-status"), status),
+    setRunStatus: (status: string) => writeFileSync(join(dir, 'run-status'), status),
     /** The folders `t3 project add` added. */
-    added: () => (existsSync(join(dir, "projects-added")) ? readFileSync(join(dir, "projects-added"), "utf8").split("\n").filter(Boolean) : []),
+    added: () =>
+      existsSync(join(dir, 'projects-added'))
+        ? readFileSync(join(dir, 'projects-added'), 'utf8').split('\n').filter(Boolean)
+        : [],
     /** `t3 project add` fails from now on. */
-    refuseProjectAdd: () => writeFileSync(join(dir, "project-add-refused"), "1"),
-    issued: () => (existsSync(join(dir, "issued.log")) ? readFileSync(join(dir, "issued.log"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as ReturnType<FakeT3Home["issued"]>[number]) : []),
-    revoked: () => (existsSync(join(dir, "revoked.log")) ? readFileSync(join(dir, "revoked.log"), "utf8").split("\n").filter(Boolean) : []),
-    refuseAuth: () => writeFileSync(join(dir, "auth-refused"), "1"),
-    withoutOptionFlag: () => writeFileSync(join(dir, "no-option-flag"), "1"),
-    slowStart: (ms: number) => writeFileSync(join(dir, "start-delay"), String(ms)),
-    refuseList: (refused = true) => (refused ? writeFileSync(join(dir, "list-refused"), "1") : renameSync(join(dir, "list-refused"), join(dir, `list-answered-${Date.now()}`))),
+    refuseProjectAdd: () => writeFileSync(join(dir, 'project-add-refused'), '1'),
+    issued: () =>
+      existsSync(join(dir, 'issued.log'))
+        ? readFileSync(join(dir, 'issued.log'), 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as ReturnType<FakeT3Home['issued']>[number])
+        : [],
+    revoked: () =>
+      existsSync(join(dir, 'revoked.log'))
+        ? readFileSync(join(dir, 'revoked.log'), 'utf8').split('\n').filter(Boolean)
+        : [],
+    refuseAuth: () => writeFileSync(join(dir, 'auth-refused'), '1'),
+    withoutOptionFlag: () => writeFileSync(join(dir, 'no-option-flag'), '1'),
+    slowStart: (ms: number) => writeFileSync(join(dir, 'start-delay'), String(ms)),
+    refuseList: (refused = true) =>
+      refused
+        ? writeFileSync(join(dir, 'list-refused'), '1')
+        : renameSync(join(dir, 'list-refused'), join(dir, `list-answered-${Date.now()}`)),
   };
 }
 
-export function startFakeT3(options: { threads: string[]; token?: string; access?: T3Access; modes?: Record<string, T3RuntimeMode>; capabilities?: unknown }): FakeT3 {
-  const turns: FakeT3["turns"] = [];
+export function startFakeT3(options: {
+  threads: string[];
+  token?: string;
+  access?: T3Access;
+  modes?: Record<string, T3RuntimeMode>;
+  capabilities?: unknown;
+}): FakeT3 {
+  const turns: FakeT3['turns'] = [];
   const receipts = new Map<string, Record<string, unknown>>();
-  const state: FakeT3["state"] = { token: options.token ?? "t3-test-access", access: options.access ?? "full-access", modes: options.modes ?? {}, deny: null, readFailure: null, stallMs: 0 };
-  const fake = { turns, sendCalls: 0, capabilityCalls: 0, threads: options.threads, state } as Omit<FakeT3, "endpoint" | "stop">;
-  const text = (value: unknown, isError = false) => ({ content: [{ type: "text", text: JSON.stringify(value) }], ...(isError ? { isError: true } : { structuredContent: value }) });
-  const failure = (code: string, message: string) => text({ _tag: "OrchestratorMcpFailure", code, message }, true);
-  const modeOf = (threadId: string): T3RuntimeMode => state.modes[threadId] ?? "auto";
+  const state: FakeT3['state'] = {
+    token: options.token ?? 't3-test-access',
+    access: options.access ?? 'full-access',
+    modes: options.modes ?? {},
+    deny: null,
+    readFailure: null,
+    stallMs: 0,
+  };
+  const fake = { turns, sendCalls: 0, capabilityCalls: 0, threads: options.threads, state } as Omit<
+    FakeT3,
+    'endpoint' | 'stop'
+  >;
+  const text = (value: unknown, isError = false) => ({
+    content: [{ type: 'text', text: JSON.stringify(value) }],
+    ...(isError ? { isError: true } : { structuredContent: value }),
+  });
+  const failure = (code: string, message: string) =>
+    text({ _tag: 'OrchestratorMcpFailure', code, message }, true);
+  const modeOf = (threadId: string): T3RuntimeMode => state.modes[threadId] ?? 'auto';
   const server = Bun.serve({
-    hostname: "127.0.0.1",
+    hostname: '127.0.0.1',
     port: 0,
     async fetch(request) {
       if (state.stallMs > 0) await Bun.sleep(state.stallMs);
-      if (request.method === "GET") return new Response("Method not allowed", { status: 405 });
-      if (request.method === "DELETE") return new Response(null, { status: 200 });
-      if (request.headers.get("authorization") !== `Bearer ${state.token}`) return new Response("Unauthorized", { status: 401 });
-      const rpc = (await request.json()) as { id?: number; method: string; params?: { name?: string; arguments?: Record<string, unknown> } };
+      if (request.method === 'GET') return new Response('Method not allowed', { status: 405 });
+      if (request.method === 'DELETE') return new Response(null, { status: 200 });
+      if (request.headers.get('authorization') !== `Bearer ${state.token}`)
+        return new Response('Unauthorized', { status: 401 });
+      const rpc = (await request.json()) as {
+        id?: number;
+        method: string;
+        params?: { name?: string; arguments?: Record<string, unknown> };
+      };
       if (rpc.id === undefined) return new Response(null, { status: 202 });
       let result: unknown;
-      if (rpc.method === "initialize") result = { protocolVersion: "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "scripted-t3", version: "test" } };
-      else if (rpc.method === "tools/list") result = { tools: ["t3_thread_read", "t3_thread_send", "orchestrator_capabilities"].map((name) => ({ name, inputSchema: { type: "object" } })) };
-      else if (rpc.params?.name === "orchestrator_capabilities") {
+      if (rpc.method === 'initialize')
+        result = {
+          protocolVersion: '2025-11-25',
+          capabilities: { tools: {} },
+          serverInfo: { name: 'scripted-t3', version: 'test' },
+        };
+      else if (rpc.method === 'tools/list')
+        result = {
+          tools: ['t3_thread_read', 't3_thread_send', 'orchestrator_capabilities'].map((name) => ({
+            name,
+            inputSchema: { type: 'object' },
+          })),
+        };
+      else if (rpc.params?.name === 'orchestrator_capabilities') {
         fake.capabilityCalls++;
-        result = options.capabilities === undefined ? failure("invalid_request", "No tool orchestrator_capabilities.") : text(options.capabilities);
+        result =
+          options.capabilities === undefined
+            ? failure('invalid_request', 'No tool orchestrator_capabilities.')
+            : text(options.capabilities);
       } else {
         const name = rpc.params?.name;
         const args = rpc.params?.arguments ?? {};
         const threadId = String(args.threadId);
-        if (!fake.threads.includes(threadId)) result = failure("thread_not_found", `Thread ${threadId} was not found.`);
-        else if (name === "t3_thread_read" && state.readFailure) result = failure(state.readFailure.code, state.readFailure.message);
-        else if (name === "t3_thread_read") {
+        if (!fake.threads.includes(threadId))
+          result = failure('thread_not_found', `Thread ${threadId} was not found.`);
+        else if (name === 't3_thread_read' && state.readFailure)
+          result = failure(state.readFailure.code, state.readFailure.message);
+        else if (name === 't3_thread_read') {
           result = text({
-            thread: { threadId, projectId: "project", status: "idle", activeRunId: null, latestRunId: null, itemCount: 0, worktreePath: null, archived: false, pendingRequestCount: 0, runtimeMode: modeOf(threadId), interactionMode: "default" },
+            thread: {
+              threadId,
+              projectId: 'project',
+              status: 'idle',
+              activeRunId: null,
+              latestRunId: null,
+              itemCount: 0,
+              worktreePath: null,
+              archived: false,
+              pendingRequestCount: 0,
+              runtimeMode: modeOf(threadId),
+              interactionMode: 'default',
+            },
             recentRuns: [],
             items: [],
             nextPosition: null,
             hasMore: false,
           });
-        } else if (name === "t3_thread_send") {
+        } else if (name === 't3_thread_send') {
           fake.sendCalls++;
           const mode = modeOf(threadId);
           if (state.deny) result = failure(state.deny.code, state.deny.message);
-          else if (state.access === "read-only") result = failure("capability_denied", "This tool changes the environment, and this MCP client was approved for read-only access.");
-          else if (RANK[mode] > RANK[state.access]) result = failure("runtime_mode_escalation_denied", `Child runtime mode ${mode} is broader than parent mode ${state.access}.`);
+          else if (state.access === 'read-only')
+            result = failure(
+              'capability_denied',
+              'This tool changes the environment, and this MCP client was approved for read-only access.',
+            );
+          else if (RANK[mode] > RANK[state.access])
+            result = failure(
+              'runtime_mode_escalation_denied',
+              `Child runtime mode ${mode} is broader than parent mode ${state.access}.`,
+            );
           else {
             const key = `${threadId}:${String(args.clientRequestId)}`;
             if (!receipts.has(key)) {
-              turns.push({ threadId, message: String(args.message), clientRequestId: String(args.clientRequestId), mode: String(args.mode) });
-              receipts.set(key, { threadId, messageId: `message-${turns.length}`, runId: `run-${turns.length}`, status: "queued", delivery: "queued" });
+              turns.push({
+                threadId,
+                message: String(args.message),
+                clientRequestId: String(args.clientRequestId),
+                mode: String(args.mode),
+              });
+              receipts.set(key, {
+                threadId,
+                messageId: `message-${turns.length}`,
+                runId: `run-${turns.length}`,
+                status: 'queued',
+                delivery: 'queued',
+              });
             }
             result = text(receipts.get(key));
           }
-        } else result = failure("invalid_request", `No tool ${name}.`);
+        } else result = failure('invalid_request', `No tool ${name}.`);
       }
-      return Response.json({ jsonrpc: "2.0", id: rpc.id, result });
+      return Response.json({ jsonrpc: '2.0', id: rpc.id, result });
     },
   });
-  return Object.assign(fake, { endpoint: new URL(`http://127.0.0.1:${server.port}/mcp`), stop: () => server.stop(true) }) as FakeT3;
+  return Object.assign(fake, {
+    endpoint: new URL(`http://127.0.0.1:${server.port}/mcp`),
+    stop: () => server.stop(true),
+  }) as FakeT3;
 }

@@ -27,7 +27,9 @@ const REGION = {
 
 describe('parseImageRegion', () => {
   test('keeps a valid region, normalized, without unknown keys', () => {
-    expect(parseImageRegion({ ...REGION, extra: 'x', box: { ...REGION.box, z: 1 } })).toEqual(REGION as never);
+    expect(parseImageRegion({ ...REGION, extra: 'x', box: { ...REGION.box, z: 1 } })).toEqual(
+      REGION as never,
+    );
   });
 
   test('a missing or null sourceLine reads as null', () => {
@@ -67,7 +69,7 @@ describe('parseImageRegion', () => {
 });
 
 describe('what the agent and the cards are told', () => {
-  test('the export lines: the image as written, its line, the box in the image\'s own pixels', () => {
+  test("the export lines: the image as written, its line, the box in the image's own pixels", () => {
     expect(imageRegionLocationLines(parseImageRegion(REGION)!)).toBe(
       'Image: figures/status-colors.png (line 63)\nRegion: x=1820 y=380 w=420 h=160 (of 3664×1453)',
     );

@@ -13,7 +13,10 @@ export interface CallTreeListItem {
   readonly headerAccessory?: React.ReactNode;
 }
 
-type SharedProps = Pick<CallTreeProps, 'onOpen' | 'canOpen' | 'loadNodeSource' | 'onAnnotateTargets'>;
+type SharedProps = Pick<
+  CallTreeProps,
+  'onOpen' | 'canOpen' | 'loadNodeSource' | 'onAnnotateTargets'
+>;
 
 /**
  * One or more Call trees under one search, the Paths view's search: the same
@@ -42,24 +45,39 @@ export function CallTreeList({
   const selectOnOpen = useRef(false);
   const wasOpen = useRef(false);
 
-  const countHandlers = useMemo(() => new Map(trees.map((tree) => [
-    tree.key,
-    (count: number) => setCounts((current) => (current.get(tree.key) === count ? current : new Map(current).set(tree.key, count))),
-  ])), [trees]);
+  const countHandlers = useMemo(
+    () =>
+      new Map(
+        trees.map((tree) => [
+          tree.key,
+          (count: number) =>
+            setCounts((current) =>
+              current.get(tree.key) === count ? current : new Map(current).set(tree.key, count),
+            ),
+        ]),
+      ),
+    [trees],
+  );
 
   const total = trees.reduce((sum, tree) => sum + (counts.get(tree.key) ?? 0), 0);
   const searching = treeQuery.trim().length > 0;
   useEffect(() => {
-    if (total > 0 && currentIndex >= total) setCurrentIndex(total - 1);
+    if (total > 0 && currentIndex >= total) {
+      setCurrentIndex(total - 1);
+    }
   }, [currentIndex, total]);
 
   // Which tree holds the current match, and its index there.
   const active = useMemo(() => {
-    if (!searching || total === 0) return null;
+    if (!searching || total === 0) {
+      return null;
+    }
     let remaining = currentIndex;
     for (const tree of trees) {
       const count = counts.get(tree.key) ?? 0;
-      if (remaining < count) return { key: tree.key, index: remaining };
+      if (remaining < count) {
+        return { key: tree.key, index: remaining };
+      }
       remaining -= count;
     }
     return null;
@@ -69,7 +87,13 @@ export function CallTreeList({
     selectOnOpen.current = true;
     setSearchOpen(true);
   }, []);
-  useCallFlowFindShortcut({ active: findShortcutActive, surface: 'dock', searchOpen, inputRef, openSearch: openFromShortcut });
+  useCallFlowFindShortcut({
+    active: findShortcutActive,
+    surface: 'dock',
+    searchOpen,
+    inputRef,
+    openSearch: openFromShortcut,
+  });
 
   useEffect(() => {
     if (!searchOpen) {
@@ -92,20 +116,26 @@ export function CallTreeList({
     setQuery('');
     setCurrentIndex(0);
   }, []);
-  const move = useCallback((direction: 1 | -1) => {
-    if (total === 0) return;
-    setCurrentIndex((index) => (index + direction + total) % total);
-  }, [total]);
+  const move = useCallback(
+    (direction: 1 | -1) => {
+      if (total === 0) {
+        return;
+      }
+      setCurrentIndex((index) => (index + direction + total) % total);
+    },
+    [total],
+  );
 
   return (
-    <div className="call-flow-call-trees">
-      <div className="call-flow-tree-toolbar">
-        <div className={`call-flow-tree-actions${searchOpen ? ' call-flow-tree-actions-searching' : ''}`}>
+    <div className='call-flow-call-trees'>
+      <div className='call-flow-tree-toolbar'>
+        <div
+          className={`call-flow-tree-actions${searchOpen ? ' call-flow-tree-actions-searching' : ''}`}>
           {searchOpen ? (
             <CallFlowSearchControls
               inputRef={inputRef}
-              label="Search call paths"
-              placeholder="Find calls or files"
+              label='Search call paths'
+              placeholder='Find calls or files'
               query={query}
               currentMatchIndex={currentIndex}
               matchCount={total}
@@ -119,13 +149,12 @@ export function CallTreeList({
           ) : (
             <button
               ref={triggerRef}
-              type="button"
-              className="call-flow-icon-button"
+              type='button'
+              className='call-flow-icon-button'
               onClick={() => setSearchOpen(true)}
-              aria-label="Search call paths"
-              title="Search call paths (Cmd/Ctrl+F)"
-            >
-              <Search aria-hidden="true" size={14} />
+              aria-label='Search call paths'
+              title='Search call paths (Cmd/Ctrl+F)'>
+              <Search aria-hidden='true' size={14} />
             </button>
           )}
         </div>

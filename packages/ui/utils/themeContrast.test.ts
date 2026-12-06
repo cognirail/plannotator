@@ -43,8 +43,17 @@ const PAIRS: readonly (readonly [string, string])[] = [
 function rule(css: string, selector: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (!m[1]!.split(',').map((s) => s.trim()).includes(selector)) continue;
-    for (const d of m[2]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[d[1]!] = d[2]!.trim();
+    if (
+      !m[1]!
+        .split(',')
+        .map((s) => s.trim())
+        .includes(selector)
+    ) {
+      continue;
+    }
+    for (const d of m[2]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+      out[d[1]!] = d[2]!.trim();
+    }
   }
   return out;
 }
@@ -64,18 +73,32 @@ function measure(): Measured[] {
     const dark = rule(css, `.theme-${theme.id}`);
     const modes = { dark, light: { ...dark, ...rule(css, `.theme-${theme.id}.light`) } };
     for (const mode of ['dark', 'light'] as const) {
-      if ((theme.modeSupport === 'dark-only' && mode === 'light') || (theme.modeSupport === 'light-only' && mode === 'dark')) continue;
+      if (
+        (theme.modeSupport === 'dark-only' && mode === 'light') ||
+        (theme.modeSupport === 'light-only' && mode === 'dark')
+      ) {
+        continue;
+      }
       // theme.css's :root default: accent text is the accent unless the theme sets its own.
       const tokens = { '--accent-text': modes[mode]['--accent'], ...modes[mode] };
       const color = (name: string): RgbColor => {
         const c = parseCssColor(tokens[name]);
-        if (!c) throw new Error(`${theme.id} ${mode}: ${name} is missing or unreadable (${tokens[name]})`);
+        if (!c) {
+          throw new Error(
+            `${theme.id} ${mode}: ${name} is missing or unreadable (${tokens[name]})`,
+          );
+        }
         return c;
       };
       const page = color('--background');
       for (const [fg, bg] of PAIRS) {
         const under = compositeOver(color(bg), page);
-        rows.push({ theme: theme.id, mode, pair: `${fg} / ${bg}`, ratio: contrastRatio(compositeOver(color(fg), under), under) });
+        rows.push({
+          theme: theme.id,
+          mode,
+          pair: `${fg} / ${bg}`,
+          ratio: contrastRatio(compositeOver(color(fg), under), under),
+        });
       }
     }
   }
@@ -84,13 +107,16 @@ function measure(): Measured[] {
 
 const allowed = ALLOWED as { theme: string; mode: string; pair: string; ratio: number }[];
 const key = (r: { theme: string; mode: string; pair: string }) => `${r.theme} ${r.mode} ${r.pair}`;
-const lightMuted = (r: { mode: string; pair: string }) => r.mode === 'light' && r.pair === '--muted-foreground / --background';
+const lightMuted = (r: { mode: string; pair: string }) =>
+  r.mode === 'light' && r.pair === '--muted-foreground / --background';
 
 describe('built-in theme text contrast', () => {
   const rows = measure();
 
   test('no theme draws text near-identical to what it sits on', () => {
-    expect(rows.filter((r) => r.ratio < INVISIBLE).map((r) => `${key(r)} ${r.ratio.toFixed(2)}`)).toEqual([]);
+    expect(
+      rows.filter((r) => r.ratio < INVISIBLE).map((r) => `${key(r)} ${r.ratio.toFixed(2)}`),
+    ).toEqual([]);
   });
 
   test('muted text reads at 4.5:1 on the background in every light theme', () => {
@@ -103,8 +129,15 @@ describe('built-in theme text contrast', () => {
     const at = new Map(rows.map((r) => [key(r), r.ratio]));
     const light = rows.filter(lightMuted);
     expect(light.length).toBeGreaterThan(30);
-    const flat = light.filter((m) => at.get(key({ ...m, pair: '--foreground / --background' }))! <= m.ratio);
-    expect(flat.map((m) => `${m.theme}: body ${at.get(key({ ...m, pair: '--foreground / --background' }))!.toFixed(2)}, muted ${m.ratio.toFixed(2)}`)).toEqual([]);
+    const flat = light.filter(
+      (m) => at.get(key({ ...m, pair: '--foreground / --background' }))! <= m.ratio,
+    );
+    expect(
+      flat.map(
+        (m) =>
+          `${m.theme}: body ${at.get(key({ ...m, pair: '--foreground / --background' }))!.toFixed(2)}, muted ${m.ratio.toFixed(2)}`,
+      ),
+    ).toEqual([]);
   });
 
   test('every other solid text pair reads at 4.5:1, or is pinned and has not got worse', () => {
@@ -112,10 +145,15 @@ describe('built-in theme text contrast', () => {
     const fresh: string[] = [];
     const worse: string[] = [];
     for (const r of rows) {
-      if (r.ratio >= FLOOR) continue;
+      if (r.ratio >= FLOOR) {
+        continue;
+      }
       const pin = pinned.get(key(r));
-      if (pin === undefined) fresh.push(`${key(r)} ${r.ratio.toFixed(2)}`);
-      else if (r.ratio < pin - 0.005) worse.push(`${key(r)} ${r.ratio.toFixed(2)} (pinned ${pin})`);
+      if (pin === undefined) {
+        fresh.push(`${key(r)} ${r.ratio.toFixed(2)}`);
+      } else if (r.ratio < pin - 0.005) {
+        worse.push(`${key(r)} ${r.ratio.toFixed(2)} (pinned ${pin})`);
+      }
     }
     expect(fresh).toEqual([]);
     expect(worse).toEqual([]);
@@ -125,10 +163,15 @@ describe('built-in theme text contrast', () => {
     const now = new Map(rows.map((r) => [key(r), r.ratio]));
     for (const a of allowed) {
       expect(lightMuted(a), `${key(a)}: light muted text has no exceptions`).toBe(false);
-      expect(a.ratio, `${key(a)}: near-identical text has no exceptions`).toBeGreaterThanOrEqual(INVISIBLE);
+      expect(a.ratio, `${key(a)}: near-identical text has no exceptions`).toBeGreaterThanOrEqual(
+        INVISIBLE,
+      );
       const ratio = now.get(key(a));
       expect(ratio, `${key(a)} is not a measured pair`).toBeDefined();
-      expect(ratio!, `${key(a)} now reads at ${ratio!.toFixed(2)}: take it off the list`).toBeLessThan(FLOOR);
+      expect(
+        ratio!,
+        `${key(a)} now reads at ${ratio!.toFixed(2)}: take it off the list`,
+      ).toBeLessThan(FLOOR);
       expect(ratio!, `${key(a)} moved: update its pin`).toBeCloseTo(a.ratio, 2);
     }
   });

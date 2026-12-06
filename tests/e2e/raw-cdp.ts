@@ -22,7 +22,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 
-type Message = { id?: number; method?: string; params?: any; result?: any; error?: { message: string }; sessionId?: string };
+type Message = {
+  id?: number;
+  method?: string;
+  params?: any;
+  result?: any;
+  error?: { message: string };
+  sessionId?: string;
+};
 
 export interface RawPage {
   /** A CDP call on the page's session. */
@@ -53,7 +60,9 @@ function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-export async function launchRawChromium(options: { width?: number; height?: number } = {}): Promise<RawPage> {
+export async function launchRawChromium(
+  options: { width?: number; height?: number } = {},
+): Promise<RawPage> {
   const { width = 1440, height = 900 } = options;
   const profile = mkdtempSync(join(tmpdir(), 'plannotator-raw-cdp-'));
   const proc: ChildProcess = spawn(
@@ -96,14 +105,21 @@ export async function launchRawChromium(options: { width?: number; height?: numb
     stderrTail.push(...chunk.split('\n').filter((line) => line.trim()));
     stderrTail.splice(0, Math.max(0, stderrTail.length - STDERR_LINES));
   });
-  const withStderr = (message: string) => (stderrTail.length ? `${message}\nchromium stderr (last ${stderrTail.length} lines):\n${stderrTail.join('\n')}` : message);
+  const withStderr = (message: string) =>
+    stderrTail.length
+      ? `${message}\nchromium stderr (last ${stderrTail.length} lines):\n${stderrTail.join('\n')}`
+      : message;
   let next = 1;
-  const pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; method: string }>();
+  const pending = new Map<
+    number,
+    { resolve: (v: any) => void; reject: (e: Error) => void; method: string }
+  >();
   const listeners = new Set<(m: Message) => void>();
   let exited = false;
   const gone = (why: string) => {
     exited = true;
-    for (const p of pending.values()) p.reject(new Error(withStderr(`chromium ${why} during ${p.method}`)));
+    for (const p of pending.values())
+      p.reject(new Error(withStderr(`chromium ${why} during ${p.method}`)));
     pending.clear();
   };
   proc.on('exit', (code, signal) => gone(`exited (${signal ?? code})`));
@@ -132,25 +148,41 @@ export async function launchRawChromium(options: { width?: number; height?: numb
       } else for (const l of listeners) l(msg);
     }
   });
-  const send = <T = any>(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<T> =>
+  const send = <T = any>(
+    method: string,
+    params: Record<string, unknown> = {},
+    sessionId?: string,
+  ): Promise<T> =>
     new Promise((resolve, reject) => {
       if (exited) return reject(new Error(withStderr(`chromium is gone (${method})`)));
       const id = next++;
       pending.set(id, { resolve, reject, method });
-      toBrowser.write(`${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`);
+      toBrowser.write(
+        `${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`,
+      );
     });
 
   let sessionId: string;
   try {
-    const { targetInfos } = await withTimeout(send<{ targetInfos: { type: string; targetId: string }[] }>('Target.getTargets'), 30_000, 'Target.getTargets');
+    const { targetInfos } = await withTimeout(
+      send<{ targetInfos: { type: string; targetId: string }[] }>('Target.getTargets'),
+      30_000,
+      'Target.getTargets',
+    );
     const target = targetInfos.find((t) => t.type === 'page');
     if (!target) throw new Error('chromium opened no page');
-    ({ sessionId } = await send<{ sessionId: string }>('Target.attachToTarget', { targetId: target.targetId, flatten: true }));
+    ({ sessionId } = await send<{ sessionId: string }>('Target.attachToTarget', {
+      targetId: target.targetId,
+      flatten: true,
+    }));
     for (const [method, params] of [
       ['Page.enable', {}],
       ['Runtime.enable', {}],
       ['Performance.enable', {}],
-      ['Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }],
+      [
+        'Emulation.setDeviceMetricsOverride',
+        { width, height, deviceScaleFactor: 1, mobile: false },
+      ],
       ['Emulation.setFocusEmulationEnabled', { enabled: true }],
     ] as const) {
       await send(method, params, sessionId);
@@ -158,13 +190,23 @@ export async function launchRawChromium(options: { width?: number; height?: numb
   } catch (error) {
     // A launch that fails half way leaves neither the browser nor its profile behind.
     stop();
-    throw new Error(withStderr(`could not start Chromium for raw CDP: ${error instanceof Error ? error.message : String(error)}`));
+    throw new Error(
+      withStderr(
+        `could not start Chromium for raw CDP: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
   }
-  const call = <T = any>(method: string, params: Record<string, unknown> = {}) => send<T>(method, params, sessionId);
+  const call = <T = any>(method: string, params: Record<string, unknown> = {}) =>
+    send<T>(method, params, sessionId);
 
   const evaluate = async <T = any>(expression: string, timeoutMs = 30_000): Promise<T> => {
-    const r = await withTimeout(call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }), timeoutMs, `evaluate ${expression.slice(0, 60)}`);
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    const r = await withTimeout(
+      call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
+      timeoutMs,
+      `evaluate ${expression.slice(0, 60)}`,
+    );
+    if (r.exceptionDetails)
+      throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
     return r.result.value as T;
   };
 
@@ -191,7 +233,8 @@ export async function launchRawChromium(options: { width?: number; height?: numb
       const deadline = Date.now() + timeoutMs;
       while (Date.now() < deadline) {
         // A page that stops answering fails here at the deadline too, not after evaluate's own timeout.
-        if (await evaluate<boolean>(`!!(${expression})`, Math.max(1_000, deadline - Date.now()))) return true;
+        if (await evaluate<boolean>(`!!(${expression})`, Math.max(1_000, deadline - Date.now())))
+          return true;
         await wait(100);
       }
       return false;
@@ -200,21 +243,32 @@ export async function launchRawChromium(options: { width?: number; height?: numb
       // Two passes: the first can leave objects that a finalizer or weak callback frees for the second.
       await withTimeout(call('HeapProfiler.collectGarbage'), 60_000, 'collectGarbage');
       await withTimeout(call('HeapProfiler.collectGarbage'), 60_000, 'collectGarbage');
-      const { metrics } = await call<{ metrics: { name: string; value: number }[] }>('Performance.getMetrics');
+      const { metrics } = await call<{ metrics: { name: string; value: number }[] }>(
+        'Performance.getMetrics',
+      );
       const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
-      return { jsHeapUsed: m.JSHeapUsedSize ?? 0, nodes: m.Nodes ?? 0, listeners: m.JSEventListeners ?? 0 };
+      return {
+        jsHeapUsed: m.JSHeapUsedSize ?? 0,
+        nodes: m.Nodes ?? 0,
+        listeners: m.JSEventListeners ?? 0,
+      };
     },
     async heapSnapshot() {
       const chunks: string[] = [];
       const fn = (m: Message) => {
-        if (m.method === 'HeapProfiler.addHeapSnapshotChunk' && m.sessionId === sessionId) chunks.push(m.params.chunk);
+        if (m.method === 'HeapProfiler.addHeapSnapshotChunk' && m.sessionId === sessionId)
+          chunks.push(m.params.chunk);
       };
       listeners.add(fn);
       try {
         await call('HeapProfiler.enable');
         await withTimeout(call('HeapProfiler.collectGarbage'), 60_000, 'collectGarbage');
         // The chunks all arrive before the command's answer.
-        await withTimeout(call('HeapProfiler.takeHeapSnapshot', { reportProgress: false }), 180_000, 'takeHeapSnapshot');
+        await withTimeout(
+          call('HeapProfiler.takeHeapSnapshot', { reportProgress: false }),
+          180_000,
+          'takeHeapSnapshot',
+        );
       } finally {
         listeners.delete(fn);
       }

@@ -33,9 +33,13 @@ export function hasLineLongerThanPierreCut(text: string): boolean {
   let start = 0;
   while (start < text.length) {
     let end = text.indexOf('\n', start);
-    if (end === -1) end = text.length;
+    if (end === -1) {
+      end = text.length;
+    }
     const length = end > start && text.charCodeAt(end - 1) === 13 ? end - start - 1 : end - start;
-    if (length > PIERRE_CUT_LENGTH) return true;
+    if (length > PIERRE_CUT_LENGTH) {
+      return true;
+    }
     start = end + 1;
   }
   return false;

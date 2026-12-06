@@ -43,22 +43,25 @@ describe('Vim HUD command projection', () => {
     expect([...legendActionIds].sort().join(',')).toBe(
       Object.keys(vimSelectionShortcuts.shortcuts).sort().join(','),
     );
-    expect(groups.find((group) => group.id === 'structure')?.items)
-      .toContainEqual(expect.objectContaining({
+    expect(groups.find((group) => group.id === 'structure')?.items).toContainEqual(
+      expect.objectContaining({
         actionId: 'documentStart',
         key: 'gg',
-      }));
-    expect(groups.find((group) => group.id === 'text')?.items)
-      .toContainEqual(expect.objectContaining({
+      }),
+    );
+    expect(groups.find((group) => group.id === 'text')?.items).toContainEqual(
+      expect.objectContaining({
         actionId: 'moveDown',
         key: 'j',
         description: 'Next line',
-      }));
-    expect(groups.find((group) => group.id === 'annotation')?.items)
-      .toContainEqual(expect.objectContaining({
+      }),
+    );
+    expect(groups.find((group) => group.id === 'annotation')?.items).toContainEqual(
+      expect.objectContaining({
         actionId: 'annotationMenu',
         key: 'space',
-      }));
+      }),
+    );
   });
 
   test('highlights the legend group for the current navigation level', () => {

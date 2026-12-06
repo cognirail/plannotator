@@ -38,33 +38,32 @@ export const SelectionActionsDropdown: React.FC<{
   onSelect: (action: SelectionAction) => void;
   onHover: (index: number) => void;
 }> = ({ actions, activeIndex, onSelect, onHover }) => (
-  <div className="py-1" onMouseDown={(e) => e.stopPropagation()}>
+  <div className='py-1' onMouseDown={(e) => e.stopPropagation()}>
     {actions.map((action, index) => (
       <button
         key={action.id}
-        type="button"
-        role="option"
+        type='button'
+        role='option'
         aria-selected={activeIndex === index}
         data-selection-action={action.id}
         onClick={() => onSelect(action)}
         onMouseEnter={() => onHover(index)}
         className={`group w-full flex items-center gap-2 px-2 py-[5px] text-left transition-colors ${
           activeIndex === index ? 'bg-muted' : 'hover:bg-muted/60 active:bg-muted'
-        }`}
-      >
+        }`}>
         {action.icon ? (
-          <span className="flex-shrink-0 w-4 h-4 flex items-center justify-center text-muted-foreground">
+          <span className='flex-shrink-0 w-4 h-4 flex items-center justify-center text-muted-foreground'>
             {action.icon}
           </span>
         ) : (
-          <span className="w-[3px] self-stretch rounded-full flex-shrink-0 bg-primary/70" />
+          <span className='w-[3px] self-stretch rounded-full flex-shrink-0 bg-primary/70' />
         )}
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] leading-tight text-foreground/85 group-hover:text-foreground truncate">
+        <span className='min-w-0 flex-1'>
+          <span className='block text-[11px] leading-tight text-foreground/85 group-hover:text-foreground truncate'>
             {action.label}
           </span>
           {action.detail && (
-            <span className="block text-[9px] leading-tight text-muted-foreground/70 truncate">
+            <span className='block text-[9px] leading-tight text-muted-foreground/70 truncate'>
               {action.detail}
             </span>
           )}
@@ -80,7 +79,11 @@ export const FloatingSelectionActionsPicker: React.FC<{
   onSelect: (action: SelectionAction) => void;
   onDismiss: () => void;
 }> = ({ anchorEl, actions, onSelect, onDismiss }) => {
-  const [position, setPosition] = useState<{ top: number; left: number; flipAbove: boolean } | null>(null);
+  const [position, setPosition] = useState<{
+    top: number;
+    left: number;
+    flipAbove: boolean;
+  } | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -97,7 +100,9 @@ export const FloatingSelectionActionsPicker: React.FC<{
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
+      if (e.isComposing) {
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         onDismiss();
@@ -106,8 +111,12 @@ export const FloatingSelectionActionsPicker: React.FC<{
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         setActiveIndex((prev) => {
-          if (actions.length === 0) return null;
-          if (prev === null) return e.key === 'ArrowDown' ? 0 : actions.length - 1;
+          if (actions.length === 0) {
+            return null;
+          }
+          if (prev === null) {
+            return e.key === 'ArrowDown' ? 0 : actions.length - 1;
+          }
           return e.key === 'ArrowDown'
             ? (prev + 1) % actions.length
             : (prev - 1 + actions.length) % actions.length;
@@ -116,10 +125,14 @@ export const FloatingSelectionActionsPicker: React.FC<{
       }
       if (e.key === 'Enter') {
         // Nothing preselected: Enter before the first arrow is not aimed here.
-        if (activeIndex === null) return;
+        if (activeIndex === null) {
+          return;
+        }
         e.preventDefault();
         const action = actions[activeIndex];
-        if (action) onSelect(action);
+        if (action) {
+          onSelect(action);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown, true);
@@ -130,7 +143,9 @@ export const FloatingSelectionActionsPicker: React.FC<{
   // that opened the dropdown does not immediately close it.
   useEffect(() => {
     const handlePointerDown = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onDismiss();
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        onDismiss();
+      }
     };
     const timer = setTimeout(() => {
       document.addEventListener('pointerdown', handlePointerDown, true);
@@ -141,25 +156,26 @@ export const FloatingSelectionActionsPicker: React.FC<{
     };
   }, [onDismiss]);
 
-  if (!position) return null;
+  if (!position) {
+    return null;
+  }
 
   return createPortal(
     <div
       ref={ref}
-      role="listbox"
-      aria-label="Actions"
+      role='listbox'
+      aria-label='Actions'
       data-selection-actions-picker
-      data-floating-picker="true"
-      className="fixed z-[100]"
+      data-floating-picker='true'
+      className='fixed z-[100]'
       style={{
         top: position.top,
         left: position.left,
         width: PICKER_WIDTH,
         ...(position.flipAbove ? { transform: 'translateY(-100%)' } : {}),
       }}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      <div className="bg-popover border border-border/60 rounded-lg shadow-xl overflow-hidden">
+      onMouseDown={(e) => e.stopPropagation()}>
+      <div className='bg-popover border border-border/60 rounded-lg shadow-xl overflow-hidden'>
         <SelectionActionsDropdown
           actions={actions}
           activeIndex={activeIndex}

@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext } from 'react';
 
 /**
  * What a host makes of an image a document references (`![shot](img/a.png)`,
@@ -13,7 +13,7 @@ import { createContext, useContext } from "react";
  */
 export type ImageResolution =
   | {
-      kind: "src";
+      kind: 'src';
       src: string;
       /**
        * The picture's own width in pixels, when `src` serves a smaller copy
@@ -23,10 +23,10 @@ export type ImageResolution =
        * while the browser decodes only the copy.
        */
       width?: number;
-      media?: "audio" | "video";
+      media?: 'audio' | 'video';
     }
   | {
-      kind: "unavailable";
+      kind: 'unavailable';
       title: string;
       /**
        * Draw the image's alt text as plain text in its place, or nothing when
@@ -64,7 +64,7 @@ export const ImageRetryContext = createContext<ImageRetry | null>(null);
 
 /** Classes for the inert placeholder an `unavailable` image renders as. */
 export const UNAVAILABLE_IMAGE_CLASS =
-  "inline-flex items-center gap-1 my-1 rounded border border-dashed border-border px-2 py-0.5 text-xs text-muted-foreground";
+  'inline-flex items-center gap-1 my-1 rounded border border-dashed border-border px-2 py-0.5 text-xs text-muted-foreground';
 
 /** Trusted hosts may preserve videos while resolving only image URLs. */
 export const PreserveResolvedVideosContext = createContext(false);

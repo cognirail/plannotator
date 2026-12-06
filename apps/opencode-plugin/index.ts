@@ -15,19 +15,23 @@
  * @packageDocumentation
  */
 
-import { type Plugin, tool } from "@opencode-ai/plugin";
-import { existsSync, readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { inboxConfigWatch, inboxReminderRulesWatch, loadConfig, resolveInboxReminder, resolveInboxReminderText, resolveSharingEnabled } from "@plannotator/shared/config";
-import { readImprovementHook } from "@plannotator/shared/improvement-hooks";
-import { composeImproveContext } from "@plannotator/shared/pfm-reminder";
-import { isAskAiChild } from "@plannotator/shared/child-env";
+import { type Plugin, tool } from '@opencode-ai/plugin';
+import { existsSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  composeSystemPrompt,
-  stripConflictingPlanModeRules,
-} from "./plan-mode";
+  inboxConfigWatch,
+  inboxReminderRulesWatch,
+  loadConfig,
+  resolveInboxReminder,
+  resolveInboxReminderText,
+  resolveSharingEnabled,
+} from '@plannotator/shared/config';
+import { readImprovementHook } from '@plannotator/shared/improvement-hooks';
+import { composeImproveContext } from '@plannotator/shared/pfm-reminder';
+import { isAskAiChild } from '@plannotator/shared/child-env';
+import { composeSystemPrompt, stripConflictingPlanModeRules } from './plan-mode';
 import {
   applyWorkflowConfig,
   isPlanningAgent,
@@ -39,22 +43,32 @@ import {
   shouldRegisterSubmitPlan,
   type RuntimeMode,
   type PlannotatorOpenCodeOptions,
-} from "./workflow";
+} from './workflow';
 import {
   handleCliCommand,
   runCliPlanReview,
   type OpenCodeBridgeContext,
   type OpenCodePlanReviewResult,
-} from "./cli-bridge";
-import { resolveValidatedTargetAgent } from "./agent-switch";
-import { shouldFallbackAfterEmbeddedError } from "./prompt-delivery-error";
-import { executeSubmitPlan } from "./submit-plan-executor";
-import { getPlanningPrompt } from "./planning-prompt";
-import { announceSessionUrl } from "./session-url";
-import { addInboxReminderOpenCode1, findInboxConnection, inboxToolArgs, openCode1AgentHasInbox } from "./inbox";
-import { inboxAgentTool, inboxAgentWords, inboxOffRefuses, INBOX_OFF_TOOL_TEXT } from "@plannotator/shared/inbox/connection";
-import { openCode1ReminderLine, openCodeRootInboxOff } from "./inbox-off";
-import { readInboxStartOff } from "@plannotator/shared/inbox/session-start-off";
+} from './cli-bridge';
+import { resolveValidatedTargetAgent } from './agent-switch';
+import { shouldFallbackAfterEmbeddedError } from './prompt-delivery-error';
+import { executeSubmitPlan } from './submit-plan-executor';
+import { getPlanningPrompt } from './planning-prompt';
+import { announceSessionUrl } from './session-url';
+import {
+  addInboxReminderOpenCode1,
+  findInboxConnection,
+  inboxToolArgs,
+  openCode1AgentHasInbox,
+} from './inbox';
+import {
+  inboxAgentTool,
+  inboxAgentWords,
+  inboxOffRefuses,
+  INBOX_OFF_TOOL_TEXT,
+} from '@plannotator/shared/inbox/connection';
+import { openCode1ReminderLine, openCodeRootInboxOff } from './inbox-off';
+import { readInboxStartOff } from '@plannotator/shared/inbox/session-start-off';
 import {
   appendCommandFeedback,
   CommandMessageAgents,
@@ -64,7 +78,7 @@ import {
   type CommandModelRef,
   type FeedbackTarget,
   type PendingCommandFeedback,
-} from "./command-turn";
+} from './command-turn';
 
 // Lazy-load HTML at first use instead of embedding in the bundle.
 // The two SPA files are ~20 MB combined — inlining them as string literals
@@ -74,10 +88,7 @@ let _reviewHtml: string | null = null;
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
 function resolveBundledHtmlPath(filename: string): string {
-  const candidates = [
-    path.join(moduleDir, filename),
-    path.join(moduleDir, "..", filename),
-  ];
+  const candidates = [path.join(moduleDir, filename), path.join(moduleDir, '..', filename)];
 
   for (const candidate of candidates) {
     if (existsSync(candidate)) {
@@ -89,13 +100,15 @@ function resolveBundledHtmlPath(filename: string): string {
 }
 
 function readBundledHtml(filename: string): string {
-  return readFileSync(resolveBundledHtmlPath(filename), "utf-8");
+  return readFileSync(resolveBundledHtmlPath(filename), 'utf-8');
 }
 
 /** Best-effort warm of the sync cache. Never throws, on any failure. */
 function preloadBundledHtml(filename: string, assign: (html: string) => void): void {
   try {
-    readFile(resolveBundledHtmlPath(filename), "utf-8").then(assign).catch(() => {});
+    readFile(resolveBundledHtmlPath(filename), 'utf-8')
+      .then(assign)
+      .catch(() => {});
   } catch {
     // The asset is not on disk. The lazy getters raise a clear error if and
     // when a code path actually needs it.
@@ -103,12 +116,12 @@ function preloadBundledHtml(filename: string, assign: (html: string) => void): v
 }
 
 function getPlanHtml(): string {
-  if (!_planHtml) _planHtml = readBundledHtml("plannotator.html");
+  if (!_planHtml) _planHtml = readBundledHtml('plannotator.html');
   return _planHtml;
 }
 
 function getReviewHtml(): string {
-  if (!_reviewHtml) _reviewHtml = readBundledHtml("review-editor.html");
+  if (!_reviewHtml) _reviewHtml = readBundledHtml('review-editor.html');
   return _reviewHtml;
 }
 
@@ -116,7 +129,7 @@ function getReviewHtml(): string {
  * undefined when absent (diagram fences then show as code). */
 function getReviewDiagramEngineDir(): string | undefined {
   try {
-    return resolveBundledHtmlPath("diagram-engine");
+    return resolveBundledHtmlPath('diagram-engine');
   } catch {
     return undefined;
   }
@@ -130,7 +143,7 @@ function getLastUserAgentFromMessages(messages: any[] | undefined): string | und
   if (!messages) return undefined;
   for (let i = messages.length - 1; i >= 0; i--) {
     const msg = messages[i];
-    if (msg.info?.role === "user" && typeof msg.info.agent === "string") {
+    if (msg.info?.role === 'user' && typeof msg.info.agent === 'string') {
       return msg.info.agent;
     }
   }
@@ -138,21 +151,23 @@ function getLastUserAgentFromMessages(messages: any[] | undefined): string | und
 }
 
 function getBunRuntime(): { serve?: unknown; sleep?: (ms: number) => Promise<void> } | undefined {
-  return (globalThis as typeof globalThis & {
-    Bun?: { serve?: unknown; sleep?: (ms: number) => Promise<void> };
-  }).Bun;
+  return (
+    globalThis as typeof globalThis & {
+      Bun?: { serve?: unknown; sleep?: (ms: number) => Promise<void> };
+    }
+  ).Bun;
 }
 
 function hasEmbeddedRuntime(): boolean {
-  return typeof getBunRuntime()?.serve === "function";
+  return typeof getBunRuntime()?.serve === 'function';
 }
 
 function shouldUseEmbeddedRuntime(runtime: RuntimeMode): boolean {
-  return runtime !== "cli" && hasEmbeddedRuntime();
+  return runtime !== 'cli' && hasEmbeddedRuntime();
 }
 
 function getEmbeddedRuntimeError(): string {
-  return "runtime \"embedded\" requires a Bun-hosted OpenCode plugin runtime. Use runtime \"auto\" or \"cli\" with this OpenCode host.";
+  return 'runtime "embedded" requires a Bun-hosted OpenCode plugin runtime. Use runtime "auto" or "cli" with this OpenCode host.';
 }
 
 type EmbeddedRuntimeModule = {
@@ -184,12 +199,12 @@ type EmbeddedRuntimeModule = {
 };
 
 async function importEmbeddedRuntime(): Promise<EmbeddedRuntimeModule> {
-  const builtPath = path.join(moduleDir, "embedded.js");
+  const builtPath = path.join(moduleDir, 'embedded.js');
   if (existsSync(builtPath)) {
-    return await import(pathToFileURL(builtPath).href) as EmbeddedRuntimeModule;
+    return (await import(pathToFileURL(builtPath).href)) as EmbeddedRuntimeModule;
   }
-  const sourceSpecifier = "./embedded";
-  return await import(sourceSpecifier) as EmbeddedRuntimeModule;
+  const sourceSpecifier = './embedded';
+  return (await import(sourceSpecifier)) as EmbeddedRuntimeModule;
 }
 
 /** Run one OpenCode plan review in the configured runtime. */
@@ -207,7 +222,7 @@ async function runPlanReview(input: {
   bridge: OpenCodeBridgeContext;
 }): Promise<OpenCodePlanReviewResult> {
   input.abortSignal.throwIfAborted();
-  if (input.runtime === "embedded" && !hasEmbeddedRuntime()) {
+  if (input.runtime === 'embedded' && !hasEmbeddedRuntime()) {
     throw new Error(getEmbeddedRuntimeError());
   }
 
@@ -223,14 +238,14 @@ async function runPlanReview(input: {
         htmlContent: input.htmlContent,
         timeoutSeconds: input.timeoutSeconds,
         abortSignal: input.abortSignal,
-        logReady: (url) => announceSessionUrl(input.client, "plan review", url),
+        logReady: (url) => announceSessionUrl(input.client, 'plan review', url),
       });
     } catch (error) {
       input.abortSignal.throwIfAborted();
-      if (input.runtime === "embedded") throw error;
+      if (input.runtime === 'embedded') throw error;
       try {
         void input.client.app.log({
-          level: "error",
+          level: 'error',
           message: `[Plannotator] Embedded runtime unavailable; falling back to CLI: ${error instanceof Error ? error.message : String(error)}`,
         });
       } catch {}
@@ -260,8 +275,12 @@ const PlannotatorPlugin: Plugin = async (ctx, rawOptions?: PlannotatorOpenCodeOp
   // construction itself, before any code path that needs the HTML. A missing
   // asset must only fail the feature that reads it, which is what the lazy
   // getters already do.
-  preloadBundledHtml("plannotator.html", (html) => { _planHtml = html; });
-  preloadBundledHtml("review-editor.html", (html) => { _reviewHtml = html; });
+  preloadBundledHtml('plannotator.html', (html) => {
+    _planHtml = html;
+  });
+  preloadBundledHtml('review-editor.html', (html) => {
+    _reviewHtml = html;
+  });
 
   let cachedAgents: any[] | null = null;
   // Feedback a slash command put in its own message, waiting for `chat.message`
@@ -291,41 +310,50 @@ const PlannotatorPlugin: Plugin = async (ctx, rawOptions?: PlannotatorOpenCodeOp
       client.session.get({ path: { id: sessionID }, ...query }),
       client.config.providers(query),
     ]);
-    const agentList = agents.status === "fulfilled" && Array.isArray(agents.value?.data) ? agents.value.data : [];
-    const defaultAgent = config.status === "fulfilled" && typeof config.value?.data?.default_agent === "string"
-      ? config.value.data.default_agent
-      : undefined;
+    const agentList =
+      agents.status === 'fulfilled' && Array.isArray(agents.value?.data) ? agents.value.data : [];
+    const defaultAgent =
+      config.status === 'fulfilled' && typeof config.value?.data?.default_agent === 'string'
+        ? config.value.data.default_agent
+        : undefined;
 
     const readModel = (value: any): CommandModelRef | undefined => {
-      const modelID = typeof value?.modelID === "string" ? value.modelID : value?.id;
-      return typeof value?.providerID === "string" && typeof modelID === "string" && value.providerID && modelID
+      const modelID = typeof value?.modelID === 'string' ? value.modelID : value?.id;
+      return typeof value?.providerID === 'string' &&
+        typeof modelID === 'string' &&
+        value.providerID &&
+        modelID
         ? { providerID: value.providerID, modelID }
         : undefined;
     };
     // `currentModel`: the session's stored model, else the last user message's.
-    let sessionModel = session.status === "fulfilled" ? readModel(session.value?.data?.model) : undefined;
+    let sessionModel =
+      session.status === 'fulfilled' ? readModel(session.value?.data?.model) : undefined;
     if (!sessionModel) {
       try {
-        const messages = (await client.session.messages({ path: { id: sessionID }, ...query }))?.data;
+        const messages = (await client.session.messages({ path: { id: sessionID }, ...query }))
+          ?.data;
         for (let i = (messages?.length ?? 0) - 1; i >= 0 && !sessionModel; i--) {
-          if (messages[i]?.info?.role === "user") sessionModel = readModel(messages[i].info.model);
+          if (messages[i]?.info?.role === 'user') sessionModel = readModel(messages[i].info.model);
         }
       } catch {
         // Leave it to the message's own model.
       }
     }
 
-    const providerList = providers.status === "fulfilled" && Array.isArray(providers.value?.data?.providers)
-      ? providers.value.data.providers
-      : undefined;
+    const providerList =
+      providers.status === 'fulfilled' && Array.isArray(providers.value?.data?.providers)
+        ? providers.value.data.providers
+        : undefined;
     // How the old prompt picked its variant changed across 1.x (see
     // `agentVariantRule`), so the version matters. OpenCode 1 plugins get the
     // v1 SDK, whose `global` domain has only `event()`, so the running host's
     // version (`/global/health`) is out of reach; the session's own `version`
     // is used instead. It names the OpenCode that CREATED the session, which
     // differs only for a session resumed under another release.
-    const sessionVersion = session.status === "fulfilled" ? session.value?.data?.version : undefined;
-    const hostVersion = typeof sessionVersion === "string" ? sessionVersion : undefined;
+    const sessionVersion =
+      session.status === 'fulfilled' ? session.value?.data?.version : undefined;
+    const hostVersion = typeof sessionVersion === 'string' ? sessionVersion : undefined;
     return resolveFeedbackTarget({
       namedAgent,
       agents: agentList,
@@ -336,8 +364,11 @@ const PlannotatorPlugin: Plugin = async (ctx, rawOptions?: PlannotatorOpenCodeOp
       // variants. Undefined only when the listing itself failed.
       modelVariants: (model) => {
         if (!providerList) return undefined;
-        const entry = providerList.find((provider: any) => provider?.id === model.providerID)?.models?.[model.modelID];
-        return entry?.variants && typeof entry.variants === "object" ? Object.keys(entry.variants) : [];
+        const entry = providerList.find((provider: any) => provider?.id === model.providerID)
+          ?.models?.[model.modelID];
+        return entry?.variants && typeof entry.variants === 'object'
+          ? Object.keys(entry.variants)
+          : [];
       },
     });
   }
@@ -348,7 +379,7 @@ const PlannotatorPlugin: Plugin = async (ctx, rawOptions?: PlannotatorOpenCodeOp
       // @ts-ignore - share config may exist
       const share = response?.data?.share;
       if (share !== undefined) {
-        return share !== "disabled";
+        return share !== 'disabled';
       }
     } catch {
       // Config read failed, fall through to env var / plannotator config
@@ -394,7 +425,7 @@ const PlannotatorPlugin: Plugin = async (ctx, rawOptions?: PlannotatorOpenCodeOp
     const parsed = Number.parseInt(raw, 10);
     if (!Number.isFinite(parsed) || parsed < 0) {
       console.error(
-        `[Plannotator] Invalid PLANNOTATOR_PLAN_TIMEOUT_SECONDS="${raw}". Using default ${DEFAULT_PLAN_TIMEOUT_SECONDS}s.`
+        `[Plannotator] Invalid PLANNOTATOR_PLAN_TIMEOUT_SECONDS="${raw}". Using default ${DEFAULT_PLAN_TIMEOUT_SECONDS}s.`,
       );
       return DEFAULT_PLAN_TIMEOUT_SECONDS;
     }
@@ -405,7 +436,7 @@ const PlannotatorPlugin: Plugin = async (ctx, rawOptions?: PlannotatorOpenCodeOp
 
   function allowSubagents(): boolean {
     const val = process.env.PLANNOTATOR_ALLOW_SUBAGENTS?.trim();
-    return val === "1" || val === "true";
+    return val === '1' || val === 'true';
   }
 
   const plugin: any = {
@@ -416,21 +447,21 @@ const PlannotatorPlugin: Plugin = async (ctx, rawOptions?: PlannotatorOpenCodeOp
     // Replace OpenCode's "STRICTLY FORBIDDEN" plan mode prompt with a version
     // that allows markdown file writing. OpenCode's original blocks ALL file edits,
     // but we need the agent to write plans, specs, docs, etc.
-    "experimental.chat.messages.transform": async (input, output) => {
+    'experimental.chat.messages.transform': async (input, output) => {
       if (!shouldModifyPrompts(workflowOptions)) return;
 
       const lastUserAgent = getLastUserAgentFromMessages(output.messages);
       if (
-        workflowOptions.workflow === "plan-agent"
-        && !isPlanningAgent(lastUserAgent, workflowOptions)
+        workflowOptions.workflow === 'plan-agent' &&
+        !isPlanningAgent(lastUserAgent, workflowOptions)
       ) {
         return;
       }
 
       for (const message of output.messages) {
-        if (message.info.role !== "user") continue;
+        if (message.info.role !== 'user') continue;
         for (const part of message.parts as any[]) {
-          if (part.type !== "text" || !part.text?.includes("STRICTLY FORBIDDEN")) continue;
+          if (part.type !== 'text' || !part.text?.includes('STRICTLY FORBIDDEN')) continue;
           part.text = `<system-reminder>
 # Plan Mode - System Reminder
 
@@ -456,25 +487,28 @@ tools (except writing markdown files), or otherwise make changes to the system.
 
     // Suppress plan_exit — redirect to submit_plan
     // Override todowrite — defer to submit_plan during planning
-    "tool.definition": async (input, output) => {
+    'tool.definition': async (input, output) => {
       if (!shouldApplyToolDefinitionRewrites(workflowOptions)) return;
 
-      if (input.toolID === "plan_exit") {
+      if (input.toolID === 'plan_exit') {
         output.description =
-          "Do not call this tool. Use submit_plan instead — it opens a visual review UI for plan approval.";
+          'Do not call this tool. Use submit_plan instead — it opens a visual review UI for plan approval.';
       }
-      if (input.toolID === "todowrite") {
+      if (input.toolID === 'todowrite') {
         output.description =
-          "While actively planning with the user, use submit_plan instead. Only use todos once implementation begins or unless the user explicitly asks.";
+          'While actively planning with the user, use submit_plan instead. Only use todos once implementation begins or unless the user explicitly asks.';
       }
     },
 
     // Inject planning instructions into system prompt
-    "experimental.chat.system.transform": async (input, output) => {
+    'experimental.chat.system.transform': async (input, output) => {
       if (!shouldModifyPrompts(workflowOptions)) return;
 
-      const systemText = output.system.join("\n");
-      if (systemText.toLowerCase().includes("title generator") || systemText.toLowerCase().includes("generate a title")) {
+      const systemText = output.system.join('\n');
+      if (
+        systemText.toLowerCase().includes('title generator') ||
+        systemText.toLowerCase().includes('generate a title')
+      ) {
         return;
       }
 
@@ -483,7 +517,7 @@ tools (except writing markdown files), or otherwise make changes to the system.
       try {
         const messagesResponse = await ctx.client.session.messages({
           // @ts-ignore - sessionID exists on input
-          path: { id: input.sessionID }
+          path: { id: input.sessionID },
         });
         const messages = messagesResponse.data;
 
@@ -494,22 +528,21 @@ tools (except writing markdown files), or otherwise make changes to the system.
         // Cache agents list (static per session)
         if (!cachedAgents) {
           const agentsResponse = await ctx.client.app.agents({
-            query: { directory: ctx.directory }
+            query: { directory: ctx.directory },
           });
           cachedAgents = agentsResponse.data ?? [];
         }
         const agent = cachedAgents.find((a: { name: string }) => a.name === lastUserAgent);
 
         // @ts-ignore - Agent has mode field
-        isSubagent = agent?.mode === "subagent";
-
+        isSubagent = agent?.mode === 'subagent';
       } catch {
         return;
       }
 
       if (shouldInjectFullPlanningPrompt(lastUserAgent, workflowOptions)) {
         const stripped = stripConflictingPlanModeRules(output.system);
-        const hook = readImprovementHook("enterplanmode-improve");
+        const hook = readImprovementHook('enterplanmode-improve');
         const pfmEnabled = loadConfig().pfmReminder === true;
         const improveContext = composeImproveContext({
           pfmEnabled,
@@ -547,14 +580,15 @@ Do NOT proceed with implementation until your plan is approved.`;
     // Must mutate in place (length = 0), not reassign (= []). The caller
     // holds a reference to the parts array directly and ignores any new
     // array assigned to output.parts.
-    "command.execute.before": async (input, output) => {
+    'command.execute.before': async (input, output) => {
       const cmd = input.command;
       if (
-        cmd !== "plannotator-last" &&
-        cmd !== "plannotator-annotate" &&
-        cmd !== "plannotator-review" &&
-        cmd !== "plannotator-inbox"
-      ) return;
+        cmd !== 'plannotator-last' &&
+        cmd !== 'plannotator-annotate' &&
+        cmd !== 'plannotator-review' &&
+        cmd !== 'plannotator-inbox'
+      )
+        return;
 
       output.parts.length = 0;
       commandFeedback.delete(input.sessionID);
@@ -571,8 +605,9 @@ Do NOT proceed with implementation until your plan is approved.`;
         const feedback = turn.take();
         if (feedback) {
           appendCommandFeedback(output.parts as unknown[], feedback);
-          const target = await resolveCommandFeedbackTarget(input.sessionID, feedback.agent)
-            .catch(() => undefined);
+          const target = await resolveCommandFeedbackTarget(input.sessionID, feedback.agent).catch(
+            () => undefined,
+          );
           if (target) commandFeedback.set(input.sessionID, { text: feedback.text, target });
         }
       }
@@ -583,19 +618,21 @@ Do NOT proceed with implementation until your plan is approved.`;
     // separate feedback prompt used to have (the review UI's agent switch,
     // the writer of an annotated message #1612, or OpenCode's default agent).
     // One-shot, and only for the message carrying our text.
-    "chat.message": async (input, output) => {
+    'chat.message': async (input, output) => {
       const pending = commandFeedback.get(input.sessionID);
       if (!pending) return;
       commandFeedback.delete(input.sessionID);
       const message = output.message as { id?: unknown; agent?: unknown };
       const builtWith = message.agent;
-      if (retargetCommandMessage({
-        sessionID: input.sessionID,
-        pending,
-        hook: input,
-        message,
-        parts: output.parts,
-      })) {
+      if (
+        retargetCommandMessage({
+          sessionID: input.sessionID,
+          pending,
+          hook: input,
+          message,
+          parts: output.parts,
+        })
+      ) {
         // The next command reads "the user's agent" from this message.
         commandMessageAgents.record(message.id, builtWith, message.agent);
       }
@@ -603,13 +640,19 @@ Do NOT proceed with implementation until your plan is approved.`;
   };
 
   async function runPlannotatorCommand(
-    cmd: "plannotator-last" | "plannotator-annotate" | "plannotator-review" | "plannotator-inbox",
+    cmd: 'plannotator-last' | 'plannotator-annotate' | 'plannotator-review' | 'plannotator-inbox',
     input: { sessionID: string; arguments?: string },
     client: any,
   ): Promise<void> {
     // The Inbox is the CLI's own server: the embedded runtime cannot host it.
-    if (cmd === "plannotator-inbox") {
-      await handleCliCommand({ command: cmd, client, sessionId: input.sessionID, rawArgs: input.arguments ?? "", commandTurn: true });
+    if (cmd === 'plannotator-inbox') {
+      await handleCliCommand({
+        command: cmd,
+        client,
+        sessionId: input.sessionID,
+        rawArgs: input.arguments ?? '',
+        commandTurn: true,
+      });
       return;
     }
     // input.arguments is the raw tail string from OpenCode's command dispatcher —
@@ -632,7 +675,7 @@ Do NOT proceed with implementation until your plan is approved.`;
           directory: ctx.directory,
         };
         const result = await embedded.handleEmbeddedCommand(cmd, event, deps);
-        if (cmd === "plannotator-last" && result.feedback) {
+        if (cmd === 'plannotator-last' && result.feedback) {
           await embedded.deliverEmbeddedAnnotateMessagePrompt({
             client,
             sessionId: input.sessionID,
@@ -648,17 +691,17 @@ Do NOT proceed with implementation until your plan is approved.`;
         }
         try {
           void ctx.client.app.log({
-            level: "error",
+            level: 'error',
             message: `[Plannotator] Embedded runtime unavailable; falling back to CLI: ${error instanceof Error ? error.message : String(error)}`,
           });
         } catch {}
       }
     }
 
-    if (workflowOptions.runtime === "embedded" && !hasEmbeddedRuntime()) {
+    if (workflowOptions.runtime === 'embedded' && !hasEmbeddedRuntime()) {
       try {
         void ctx.client.app.log({
-          level: "error",
+          level: 'error',
           message: `[Plannotator] ${getEmbeddedRuntimeError()}`,
         });
       } catch {}
@@ -669,7 +712,7 @@ Do NOT proceed with implementation until your plan is approved.`;
       command: cmd,
       client,
       sessionId: input.sessionID,
-      rawArgs: input.arguments ?? "",
+      rawArgs: input.arguments ?? '',
       cwd: ctx.directory,
       bridge: await getBridgeContext(),
     });
@@ -679,59 +722,70 @@ Do NOT proceed with implementation until your plan is approved.`;
     plugin.tool = {
       submit_plan: tool({
         description:
-          "Submit a plan for user review via line-range edits. First call: pass a single edit with start=1 and your full plan as content (omit end). Subsequent calls after denial: pass targeted edits using the line numbers from the previous response. The tool manages a backing file; you never touch the file directly.",
+          'Submit a plan for user review via line-range edits. First call: pass a single edit with start=1 and your full plan as content (omit end). Subsequent calls after denial: pass targeted edits using the line numbers from the previous response. The tool manages a backing file; you never touch the file directly.',
         args: {
           edits: tool.schema
             .array(
               tool.schema.object({
-                start: tool.schema.number().describe("1-indexed start line (inclusive)"),
-                end: tool.schema.number().optional().describe("1-indexed end line (inclusive). Omit to replace from start through end of file."),
-                content: tool.schema.string().describe("Replacement content. Empty string deletes the line range."),
+                start: tool.schema.number().describe('1-indexed start line (inclusive)'),
+                end: tool.schema
+                  .number()
+                  .optional()
+                  .describe(
+                    '1-indexed end line (inclusive). Omit to replace from start through end of file.',
+                  ),
+                content: tool.schema
+                  .string()
+                  .describe('Replacement content. Empty string deletes the line range.'),
               }),
             )
-            .describe("Array of line-range edits to apply to the plan."),
+            .describe('Array of line-range edits to apply to the plan.'),
         },
 
         async execute(args, context) {
-          return await executeSubmitPlan({
-            edits: args.edits,
-            invokingAgent: context.agent,
-            sessionId: context.sessionID,
-            abortSignal: context.abort,
-            directory: ctx.directory,
-            workflowOptions,
-          }, {
-            reviewPlan: async ({ planContent }) => await runPlanReview({
-              client: ctx.client,
-              runtime: workflowOptions.runtime,
-              planContent,
-              sharingEnabled: await getSharingEnabled(),
-              shareBaseUrl: getShareBaseUrl(),
-              pasteApiUrl: getPasteApiUrl(),
-              htmlContent: getPlanHtml(),
-              timeoutSeconds: getPlanTimeoutSeconds(),
+          return await executeSubmitPlan(
+            {
+              edits: args.edits,
+              invokingAgent: context.agent,
+              sessionId: context.sessionID,
               abortSignal: context.abort,
-              cwd: ctx.directory,
-              bridge: await getBridgeContext(),
-            }),
-            resolveTargetAgent: async ({ requestedAgent, directory, delivery }) =>
-              await resolveValidatedTargetAgent({
-                client: ctx.client,
-                targetAgent: requestedAgent,
-                directory,
-                delivery,
-              }),
-            sendApprovalHandoff: async ({ sessionId, targetAgent, text }) => {
-              await ctx.client.session.prompt({
-                path: { id: sessionId },
-                body: {
-                  agent: targetAgent,
-                  noReply: true,
-                  parts: [{ type: "text", text }],
-                },
-              });
+              directory: ctx.directory,
+              workflowOptions,
             },
-          });
+            {
+              reviewPlan: async ({ planContent }) =>
+                await runPlanReview({
+                  client: ctx.client,
+                  runtime: workflowOptions.runtime,
+                  planContent,
+                  sharingEnabled: await getSharingEnabled(),
+                  shareBaseUrl: getShareBaseUrl(),
+                  pasteApiUrl: getPasteApiUrl(),
+                  htmlContent: getPlanHtml(),
+                  timeoutSeconds: getPlanTimeoutSeconds(),
+                  abortSignal: context.abort,
+                  cwd: ctx.directory,
+                  bridge: await getBridgeContext(),
+                }),
+              resolveTargetAgent: async ({ requestedAgent, directory, delivery }) =>
+                await resolveValidatedTargetAgent({
+                  client: ctx.client,
+                  targetAgent: requestedAgent,
+                  directory,
+                  delivery,
+                }),
+              sendApprovalHandoff: async ({ sessionId, targetAgent, text }) => {
+                await ctx.client.session.prompt({
+                  path: { id: sessionId },
+                  body: {
+                    agent: targetAgent,
+                    noReply: true,
+                    parts: [{ type: 'text', text }],
+                  },
+                });
+              },
+            },
+          );
         },
       }),
     };
@@ -745,17 +799,32 @@ Do NOT proceed with implementation until your plan is approved.`;
   readInboxStartOff(process.env);
   try {
     const inbox = await findInboxConnection();
-    const spec = inbox ? inboxAgentTool(inbox.tools, { wakes: false, words: inboxAgentWords(loadConfig()) }) : null;
+    const spec = inbox
+      ? inboxAgentTool(inbox.tools, { wakes: false, words: inboxAgentWords(loadConfig()) })
+      : null;
     if (inbox && spec) {
-      const inboxParentOf = async (id: string) => (await (ctx.client as any).session.get({ path: { id }, query: { directory: ctx.directory } }))?.data?.parentID;
+      const inboxParentOf = async (id: string) =>
+        (
+          await (ctx.client as any).session.get({
+            path: { id },
+            query: { directory: ctx.directory },
+          })
+        )?.data?.parentID;
       plugin.tool = {
         ...(plugin.tool ?? {}),
         [spec.name]: tool({
           description: spec.description,
           args: inboxToolArgs(spec.inputSchema, tool.schema),
           async execute(args, context) {
-            if (inboxOffRefuses(args) && (await openCodeRootInboxOff(context.sessionID, inboxParentOf))) throw new Error(INBOX_OFF_TOOL_TEXT);
-            const result = await inbox.callTool(args, { sessionId: context.sessionID, cwd: context.directory });
+            if (
+              inboxOffRefuses(args) &&
+              (await openCodeRootInboxOff(context.sessionID, inboxParentOf))
+            )
+              throw new Error(INBOX_OFF_TOOL_TEXT);
+            const result = await inbox.callTool(args, {
+              sessionId: context.sessionID,
+              cwd: context.directory,
+            });
             if (result.isError) throw new Error(result.text);
             return result.text;
           },
@@ -770,16 +839,17 @@ Do NOT proceed with implementation until your plan is approved.`;
       // A lookup that fails reuses the session's last answer (no answer yet:
       // no line), so the system prompt cannot flip between requests.
       const inboxConfig = loadConfig();
-      if (resolveInboxReminder(inboxConfig, process.env, "opencode")) {
+      if (resolveInboxReminder(inboxConfig, process.env, 'opencode')) {
         // The person's own line (config.json prompts.inbox) or the no-wake default, decided once here.
         // The person's rules ride along unless OpenCode's AGENTS.md already holds them (the Inbox's note):
         // asked on each request, as OpenCode 1 reads that file again for each (a stat; read when it changed),
         // against the rules config.json holds now (a stat too): a save in Settings rewrites the note.
-        const rulesNow = inboxReminderRulesWatch(inboxConfigWatch(inboxConfig), "opencode");
-        const reminderText = () => resolveInboxReminderText(inboxConfig, "opencode", { wakes: false, rules: rulesNow() });
-        const planTransform = plugin["experimental.chat.system.transform"];
+        const rulesNow = inboxReminderRulesWatch(inboxConfigWatch(inboxConfig), 'opencode');
+        const reminderText = () =>
+          resolveInboxReminderText(inboxConfig, 'opencode', { wakes: false, rules: rulesNow() });
+        const planTransform = plugin['experimental.chat.system.transform'];
         const lastAnswer = new Map<string, boolean>();
-        plugin["experimental.chat.system.transform"] = async (input, output) => {
+        plugin['experimental.chat.system.transform'] = async (input, output) => {
           await planTransform?.(input, output);
           if (!input.sessionID) return;
           let hasInbox: boolean;
@@ -789,7 +859,7 @@ Do NOT proceed with implementation until your plan is approved.`;
             let agent: { mode?: unknown; tools?: unknown } | undefined;
             if (name) {
               const agents = await getOpenCodeAgents();
-              if (!agents) throw new Error("agents unavailable");
+              if (!agents) throw new Error('agents unavailable');
               agent = agents.find((candidate: { name?: string }) => candidate.name === name);
             }
             hasInbox = openCode1AgentHasInbox(agent);
@@ -798,13 +868,17 @@ Do NOT proceed with implementation until your plan is approved.`;
           }
           if (lastAnswer.size > 500 && !lastAnswer.has(input.sessionID)) lastAnswer.clear();
           lastAnswer.set(input.sessionID, hasInbox);
-          const line = hasInbox ? await openCode1ReminderLine(input.sessionID, inboxParentOf, reminderText) : null;
+          const line = hasInbox
+            ? await openCode1ReminderLine(input.sessionID, inboxParentOf, reminderText)
+            : null;
           if (line) addInboxReminderOpenCode1(output.system, line);
         };
       }
     }
   } catch (error) {
-    console.error(`[Plannotator] Could not register the plannotator_inbox tool: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(
+      `[Plannotator] Could not register the plannotator_inbox tool: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 
   return plugin;

@@ -8,7 +8,7 @@ const hasDom = typeof document !== 'undefined';
 const viewerModule = hasDom ? await import('./Viewer') : null;
 // SAFETY: The suite is skipped without a DOM; every executed test therefore
 // has the real module loaded before it renders Viewer.
-const Viewer = viewerModule?.Viewer as typeof import('./Viewer')['Viewer'];
+const Viewer = viewerModule?.Viewer as (typeof import('./Viewer'))['Viewer'];
 
 class FakeResizeObserver implements ResizeObserver {
   static readonly instances: FakeResizeObserver[] = [];
@@ -31,18 +31,27 @@ class FakeResizeObserver implements ResizeObserver {
   }
 
   emit(target: Element, width: number): void {
-    if (!this.observed.has(target)) return;
-    this.callback([{
-      target,
-      contentRect: new DOMRectReadOnly(0, 0, width, 0),
-      borderBoxSize: [],
-      contentBoxSize: [],
-      devicePixelContentBoxSize: [],
-    }], this);
+    if (!this.observed.has(target)) {
+      return;
+    }
+    this.callback(
+      [
+        {
+          target,
+          contentRect: new DOMRectReadOnly(0, 0, width, 0),
+          borderBoxSize: [],
+          contentBoxSize: [],
+          devicePixelContentBoxSize: [],
+        },
+      ],
+      this,
+    );
   }
 
   static emitWidth(target: Element, width: number): void {
-    for (const observer of FakeResizeObserver.instances) observer.emit(target, width);
+    for (const observer of FakeResizeObserver.instances) {
+      observer.emit(target, width);
+    }
   }
 }
 
@@ -88,15 +97,18 @@ class FakeIntersectionObserver implements IntersectionObserver {
 
   emit(isIntersecting: boolean): void {
     const rect = new DOMRectReadOnly();
-    this.callback([...this.observed].map((target) => ({
-      target,
-      time: 0,
-      rootBounds: null,
-      boundingClientRect: rect,
-      intersectionRect: isIntersecting ? rect : new DOMRectReadOnly(),
-      isIntersecting,
-      intersectionRatio: isIntersecting ? 1 : 0,
-    })), this);
+    this.callback(
+      [...this.observed].map((target) => ({
+        target,
+        time: 0,
+        rootBounds: null,
+        boundingClientRect: rect,
+        intersectionRect: isIntersecting ? rect : new DOMRectReadOnly(),
+        isIntersecting,
+        intersectionRatio: isIntersecting ? 1 : 0,
+      })),
+      this,
+    );
   }
 }
 
@@ -118,7 +130,7 @@ function ControlledViewer({ sticky = true }: { readonly sticky?: boolean }) {
   return (
     <Viewer
       blocks={blocks}
-      markdown="# Document title"
+      markdown='# Document title'
       annotations={[]}
       onAddAnnotation={() => {}}
       onSelectAnnotation={() => {}}
@@ -148,30 +160,33 @@ async function mount(ui: React.ReactElement): Promise<void> {
 
 async function render(ui: React.ReactElement): Promise<void> {
   await act(async () => {
-    root?.render(
-      <ScrollViewportProvider viewport={viewport}>
-        {ui}
-      </ScrollViewportProvider>,
-    );
+    root?.render(<ScrollViewportProvider viewport={viewport}>{ui}</ScrollViewportProvider>);
   });
 }
 
 function header(): HTMLElement {
   const element = host?.querySelector<HTMLElement>('[data-viewer-document-header]');
-  if (!element) throw new Error('Expected Viewer document header');
+  if (!element) {
+    throw new Error('Expected Viewer document header');
+  }
   return element;
 }
 
 function actions(): HTMLElement {
   const element = header().querySelector<HTMLElement>('[data-sticky-actions]');
-  if (!element) throw new Error('Expected Viewer document actions');
+  if (!element) {
+    throw new Error('Expected Viewer document actions');
+  }
   return element;
 }
 
 function buttonFor(label: string): HTMLButtonElement | null {
-  return Array.from(header().querySelectorAll<HTMLButtonElement>('button')).find((button) =>
-    button.querySelector<HTMLSpanElement>('span:not([aria-hidden])')?.textContent === label,
-  ) ?? null;
+  return (
+    Array.from(header().querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) =>
+        button.querySelector<HTMLSpanElement>('span:not([aria-hidden])')?.textContent === label,
+    ) ?? null
+  );
 }
 
 beforeEach(() => {
@@ -190,11 +205,15 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host = null;
   viewport = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
   window.history.replaceState(null, '', window.location.pathname);
   Object.defineProperty(globalThis, 'ResizeObserver', {
     configurable: true,
@@ -213,12 +232,12 @@ describe.if(hasDom)('Viewer annotationHeader', () => {
     await mount(
       <Viewer
         blocks={blocks}
-        markdown="# Document title"
+        markdown='# Document title'
         annotations={[]}
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
+        mode='selection'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -238,12 +257,12 @@ describe.if(hasDom)('Viewer annotationHeader', () => {
     await mount(
       <Viewer
         blocks={blocks}
-        markdown="# Document title"
+        markdown='# Document title'
         annotations={[]}
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
+        mode='selection'
         taterMode={false}
         stickyActions
         disableCodePathValidation
@@ -254,8 +273,9 @@ describe.if(hasDom)('Viewer annotationHeader', () => {
     const lane = actions?.closest<HTMLElement>('[data-sticky-actions-lane]');
     expect(lane?.classList.contains('sticky')).toBe(true);
     expect(actions?.classList.contains('mt-6')).toBe(true);
-    const stickyFloats = [...(host?.querySelectorAll<HTMLElement>('.sticky') ?? [])]
-      .filter((el) => el.classList.contains('float-right') || el.classList.contains('float-left'));
+    const stickyFloats = [...(host?.querySelectorAll<HTMLElement>('.sticky') ?? [])].filter(
+      (el) => el.classList.contains('float-right') || el.classList.contains('float-left'),
+    );
     expect(stickyFloats).toHaveLength(0);
   });
 
@@ -274,12 +294,18 @@ describe.if(hasDom)('Viewer annotationHeader', () => {
     expect(sharedHeader.textContent).not.toContain('How does this work?');
 
     const pinpoint = buttonFor('Pinpoint');
-    if (!pinpoint) throw new Error('Expected Pinpoint control');
+    if (!pinpoint) {
+      throw new Error('Expected Pinpoint control');
+    }
     await act(async () => pinpoint.click());
     expect(buttonFor('Pinpoint')?.getAttribute('aria-pressed')).toBe('true');
 
-    const globalComment = actions().querySelector<HTMLButtonElement>('button[title="Add global comment"]');
-    if (!globalComment) throw new Error('Expected global comment action');
+    const globalComment = actions().querySelector<HTMLButtonElement>(
+      'button[title="Add global comment"]',
+    );
+    if (!globalComment) {
+      throw new Error('Expected global comment action');
+    }
     await act(async () => globalComment.click());
     expect(document.querySelector('textarea')).not.toBeNull();
   });
@@ -292,11 +318,15 @@ describe.if(hasDom)('Viewer annotationHeader', () => {
       FakeResizeObserver.emitWidth(actions(), 300);
     });
     expect(header().dataset.headerLayout).toBe('wide');
-    expect(buttonFor('Markup')?.querySelector<HTMLElement>('span:not([aria-hidden])')?.style.opacity).toBe('1');
+    expect(
+      buttonFor('Markup')?.querySelector<HTMLElement>('span:not([aria-hidden])')?.style.opacity,
+    ).toBe('1');
 
     await act(async () => FakeResizeObserver.emitWidth(header(), 720));
     expect(header().dataset.headerLayout).toBe('tight');
-    expect(buttonFor('Markup')?.querySelector<HTMLElement>('span:not([aria-hidden])')?.style.opacity).toBe('0');
+    expect(
+      buttonFor('Markup')?.querySelector<HTMLElement>('span:not([aria-hidden])')?.style.opacity,
+    ).toBe('0');
 
     await act(async () => FakeResizeObserver.emitWidth(header(), 560));
     expect(header().dataset.headerLayout).toBe('narrow');
@@ -312,7 +342,9 @@ describe.if(hasDom)('Viewer annotationHeader', () => {
     expect(FakeIntersectionObserver.instances).toHaveLength(1);
 
     const observer = FakeIntersectionObserver.instances[0];
-    if (!observer) throw new Error('Expected sticky intersection observer');
+    if (!observer) {
+      throw new Error('Expected sticky intersection observer');
+    }
     await act(async () => observer.emit(false));
     expect(header().classList.contains('bg-card/95')).toBe(true);
     expect(header().classList.contains('backdrop-blur-sm')).toBe(true);
@@ -339,12 +371,12 @@ describe.if(hasDom)('Viewer annotationHeader', () => {
     await render(
       <Viewer
         blocks={blocks}
-        markdown="# Document title"
+        markdown='# Document title'
         annotations={[]}
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
+        mode='selection'
         taterMode={false}
         stickyActions
         disableCodePathValidation
@@ -360,7 +392,9 @@ describe.if(hasDom)('Viewer annotationHeader', () => {
   test('does not reserve a non-sticky header when navigating to an anchor', async () => {
     await mount(<ControlledViewer sticky={false} />);
     const target = document.getElementById('document-title');
-    if (!target || !viewport) throw new Error('Expected heading and scroll viewport');
+    if (!target || !viewport) {
+      throw new Error('Expected heading and scroll viewport');
+    }
 
     Object.defineProperty(viewport, 'scrollTop', { configurable: true, value: 100 });
     viewport.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);

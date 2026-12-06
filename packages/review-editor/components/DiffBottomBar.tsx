@@ -22,7 +22,9 @@ const SCROLL_SETTLE_MS = 150;
 /** The element that scrolls `el` up and down: itself, or the nearest ancestor that does. */
 function scrollportOf(el: HTMLElement): HTMLElement | null {
   for (let at: HTMLElement | null = el; at; at = at.parentElement) {
-    if (/auto|scroll/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at;
+    if (/auto|scroll/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) {
+      return at;
+    }
   }
   return null;
 }
@@ -36,17 +38,23 @@ export function DiffBottomBar({ root }: { root: HTMLElement | null }) {
   const follow = useRef(() => {
     bars.current.forEach((bar, i) => {
       const code = codes.current[i];
-      if (bar && code && bar.scrollLeft !== code.scrollLeft) bar.scrollLeft = code.scrollLeft;
+      if (bar && code && bar.scrollLeft !== code.scrollLeft) {
+        bar.scrollLeft = code.scrollLeft;
+      }
     });
   }).current;
 
   useEffect(() => {
-    if (!root) return;
+    if (!root) {
+      return;
+    }
     let frame = 0;
     let settle: ReturnType<typeof setTimeout> | undefined;
     let watched: HTMLElement | null = null;
     const queue = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
+      if (!frame) {
+        frame = requestAnimationFrame(measure);
+      }
     };
     const queueWhenSettled = () => {
       clearTimeout(settle);
@@ -54,7 +62,9 @@ export function DiffBottomBar({ root }: { root: HTMLElement | null }) {
     };
     const watch = (scroller: HTMLElement | null) => {
       const target = scroller === document.scrollingElement ? null : scroller;
-      if (target === watched) return;
+      if (target === watched) {
+        return;
+      }
       watched?.removeEventListener('scroll', queueWhenSettled);
       watched = target;
       watched?.addEventListener('scroll', queueWhenSettled, { passive: true });
@@ -64,21 +74,32 @@ export function DiffBottomBar({ root }: { root: HTMLElement | null }) {
       const scroller = scrollportOf(root);
       setPort(scroller);
       watch(scroller);
-      if (!scroller) return;
+      if (!scroller) {
+        return;
+      }
       const bottom = Math.min(scroller.getBoundingClientRect().bottom, window.innerHeight);
       let found: HTMLElement[] = [];
       for (const host of root.querySelectorAll('diffs-container')) {
-        const columns = [...(host.shadowRoot?.querySelectorAll<HTMLElement>('[data-code]') ?? [])].filter((code) => code.scrollWidth > code.clientWidth);
+        const columns = [
+          ...(host.shadowRoot?.querySelectorAll<HTMLElement>('[data-code]') ?? []),
+        ].filter((code) => code.scrollWidth > code.clientWidth);
         const box = columns[0]?.getBoundingClientRect();
         if (box && box.top < bottom - MIN_CODE_IN_VIEW && box.bottom - CODE_END_ROOM > bottom) {
           found = columns;
           break;
         }
       }
-      for (const code of codes.current) if (!found.includes(code)) code.removeEventListener('scroll', follow);
-      for (const code of found) code.addEventListener('scroll', follow, { passive: true });
+      for (const code of codes.current) {
+        if (!found.includes(code)) {
+          code.removeEventListener('scroll', follow);
+        }
+      }
+      for (const code of found) {
+        code.addEventListener('scroll', follow, { passive: true });
+      }
       codes.current = found;
-      const origin = dock.current?.getBoundingClientRect().left ?? scroller.getBoundingClientRect().left;
+      const origin =
+        dock.current?.getBoundingClientRect().left ?? scroller.getBoundingClientRect().left;
       const next = found.map((code) => {
         const box = code.getBoundingClientRect();
         return { left: box.left - origin, width: box.width, scrollWidth: code.scrollWidth };
@@ -88,7 +109,8 @@ export function DiffBottomBar({ root }: { root: HTMLElement | null }) {
     measure();
     window.addEventListener('resize', queue, { passive: true });
     window.addEventListener('scroll', queueWhenSettled, { passive: true });
-    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(queueWhenSettled);
+    const resized =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(queueWhenSettled);
     resized?.observe(root);
     const mounted = new MutationObserver(queueWhenSettled);
     mounted.observe(root, { childList: true, subtree: true });
@@ -100,16 +122,20 @@ export function DiffBottomBar({ root }: { root: HTMLElement | null }) {
       window.removeEventListener('resize', queue);
       resized?.disconnect();
       mounted.disconnect();
-      for (const code of codes.current) code.removeEventListener('scroll', follow);
+      for (const code of codes.current) {
+        code.removeEventListener('scroll', follow);
+      }
       codes.current = [];
     };
   }, [root, follow]);
 
   useLayoutEffect(follow, [lanes, follow]);
 
-  if (!port) return null;
+  if (!port) {
+    return null;
+  }
   return createPortal(
-    <div ref={dock} className="pn-diff-bottom-dock">
+    <div ref={dock} className='pn-diff-bottom-dock'>
       {lanes.map((lane, i) => (
         <div
           key={i}
@@ -118,13 +144,14 @@ export function DiffBottomBar({ root }: { root: HTMLElement | null }) {
           }}
           aria-hidden
           data-diff-bottom-bar
-          className="pn-diff-bottom-bar"
+          className='pn-diff-bottom-bar'
           style={{ left: lane.left, width: lane.width }}
           onScroll={(event) => {
             const code = codes.current[i];
-            if (code && code.scrollLeft !== event.currentTarget.scrollLeft) code.scrollLeft = event.currentTarget.scrollLeft;
-          }}
-        >
+            if (code && code.scrollLeft !== event.currentTarget.scrollLeft) {
+              code.scrollLeft = event.currentTarget.scrollLeft;
+            }
+          }}>
           <div style={{ width: lane.scrollWidth, height: 1 }} />
         </div>
       ))}

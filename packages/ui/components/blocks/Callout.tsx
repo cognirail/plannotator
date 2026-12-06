@@ -37,15 +37,16 @@ export const Callout: React.FC<CalloutProps> = ({
   onNavigateAnchor,
 }) => {
   const kindAttr =
-    blockType === 'alert' ? { 'data-alert-kind': kindAttribute } : { 'data-directive-kind': kindAttribute };
+    blockType === 'alert'
+      ? { 'data-alert-kind': kindAttribute }
+      : { 'data-directive-kind': kindAttribute };
   return (
     <div
       className={`${containerClassName} relative [overflow-wrap:anywhere]`}
       data-block-id={blockId}
       data-block-type={blockType}
       {...kindAttr}
-      {...sourceLineAttrs(sourceBlock)}
-    >
+      {...sourceLineAttrs(sourceBlock)}>
       <div className={`${blockType}-title text-xs font-semibold uppercase tracking-wide mb-1`}>
         {kind}
       </div>

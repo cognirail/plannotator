@@ -4,16 +4,17 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { DiffFile } from '../types';
 
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 const ROW = 30;
 const FILE = 3000;
-let VIEW = 200;
+const VIEW = 200;
 /** Space above the first file (the review's leading content). Most tests
  *  start the first change below the middle of the view; one starts at 0. */
-let LEAD = 200;
+const LEAD = 200;
 
-let scrollTop = 0;
+const scrollTop = 0;
 /** Item ids the stand-in leaves out of its rendered window. */
 let notRendered = new Set<string>();
 let collapsedIds = new Set<string>();
@@ -42,7 +43,11 @@ interface StandInItem {
 mock.module('@pierre/diffs/react', () => ({
   ...realPierreDiffsReact,
   CodeView: React.forwardRef(function StandInCodeView(
-    props: { initialItems?: StandInItem[]; className?: string; containerRef?: React.Ref<HTMLDivElement> },
+    props: {
+      initialItems?: StandInItem[];
+      className?: string;
+      containerRef?: React.Ref<HTMLDivElement>;
+    },
     ref: React.ForwardedRef<unknown>,
   ) {
     const items = props.initialItems ?? [];
@@ -54,27 +59,52 @@ mock.module('@pierre/diffs/react', () => ({
         return item ? { ...item, collapsed: collapsedIds.has(id) } : undefined;
       },
       updateItem: () => true,
-      scrollTo: (target: { type: string; id: string; range?: { start: number; end: number; side: string } }) => {
-        if (target.type === 'item') landings.push(`top:${target.id}`);
-        if (target.type !== 'range' || !target.range) return;
+      scrollTo: (target: {
+        type: string;
+        id: string;
+        range?: { start: number; end: number; side: string };
+      }) => {
+        if (target.type === 'item') {
+          landings.push(`top:${target.id}`);
+        }
+        if (target.type !== 'range' || !target.range) {
+          return;
+        }
         rangeScrolls.push(target.id);
         // As Pierre does, a range it cannot draw (past the end, a deleted file's new side) does not move the view, and
         // drops a scroll asked for just before it.
         const hunks = items.find((candidate) => candidate.id === target.id)?.fileDiff?.hunks ?? [];
         const drawn = (line: number) =>
-          target.range!.side === 'additions' && hunks.some((hunk) => line >= hunk.additionStart && line < hunk.additionStart + hunk.additionCount);
-        landings.push(drawn(target.range.start) && drawn(target.range.end) ? `lines:${target.id}` : 'unmoved');
+          target.range!.side === 'additions' &&
+          hunks.some(
+            (hunk) => line >= hunk.additionStart && line < hunk.additionStart + hunk.additionCount,
+          );
+        landings.push(
+          drawn(target.range.start) && drawn(target.range.end) ? `lines:${target.id}` : 'unmoved',
+        );
       },
       setSelectedLines: () => {},
       getSelectedLines: () => null,
       clearSelectedLines: () => {},
       getInstance: () => ({
         getContainerElement: () => container.current,
-        getRenderedItems: () => items
-          .filter((item) => !notRendered.has(item.id) && wrappers.current.has(item.id))
-          .map((item) => ({ id: item.id, type: 'diff', item, element: wrappers.current.get(item.id)! })),
+        getRenderedItems: () =>
+          items
+            .filter((item) => !notRendered.has(item.id) && wrappers.current.has(item.id))
+            .map((item) => ({
+              id: item.id,
+              type: 'diff',
+              item,
+              element: wrappers.current.get(item.id)!,
+            })),
         getScrollTop: () => scrollTop,
-        getTopForItem: (id: string) => LEAD + Math.max(0, items.findIndex((item) => item.id === id)) * FILE,
+        getTopForItem: (id: string) =>
+          LEAD +
+          Math.max(
+            0,
+            items.findIndex((item) => item.id === id),
+          ) *
+            FILE,
         getScrollHeight: () => LEAD + items.length * FILE,
         getHeight: () => VIEW,
         scrollTo: () => {},
@@ -82,21 +112,28 @@ mock.module('@pierre/diffs/react', () => ({
     }));
     const setContainer = (el: HTMLDivElement | null) => {
       container.current = el;
-      if (typeof props.containerRef === 'function') props.containerRef(el);
-      else if (props.containerRef) (props.containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+      if (typeof props.containerRef === 'function') {
+        props.containerRef(el);
+      } else if (props.containerRef) {
+        (props.containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+      }
     };
     return (
-      <div ref={setContainer} className={props.className} data-standin-view="">
+      <div ref={setContainer} className={props.className} data-standin-view=''>
         {items.map((item, index) => (
           <div
             key={item.id}
             data-file-offset={LEAD + index * FILE}
             ref={(el) => {
-              if (el) wrappers.current.set(item.id, el);
-            }}
-          >
+              if (el) {
+                wrappers.current.set(item.id, el);
+              }
+            }}>
             {item.fileDiff ? (
-              <realPierreDiffsReact.FileDiff fileDiff={item.fileDiff} options={{ diffStyle: 'unified' }} />
+              <realPierreDiffsReact.FileDiff
+                fileDiff={item.fileDiff}
+                options={{ diffStyle: 'unified' }}
+              />
             ) : null}
           </div>
         ))}
@@ -129,13 +166,34 @@ const patch = (path: string, body: string[]) =>
   [`diff --git a/${path} b/${path}`, `--- a/${path}`, `+++ b/${path}`, ...body, ''].join('\n');
 
 const FILES: DiffFile[] = [
-  { path: 'a.ts', patch: patch('a.ts', ['@@ -1,3 +1,3 @@', ' a1', '-a2', '+A2', ' a3']), additions: 1, deletions: 1, status: 'modified' },
-  { path: 'users.ts', patch: patch('users.ts', ['@@ -1,3 +1,3 @@', ' u1', '-u2', '+U2', ' u3']), additions: 1, deletions: 1, status: 'modified' },
+  {
+    path: 'a.ts',
+    patch: patch('a.ts', ['@@ -1,3 +1,3 @@', ' a1', '-a2', '+A2', ' a3']),
+    additions: 1,
+    deletions: 1,
+    status: 'modified',
+  },
+  {
+    path: 'users.ts',
+    patch: patch('users.ts', ['@@ -1,3 +1,3 @@', ' u1', '-u2', '+U2', ' u3']),
+    additions: 1,
+    deletions: 1,
+    status: 'modified',
+  },
 ];
 
 const DELETED: DiffFile = {
   path: 'gone.ts',
-  patch: ['diff --git a/gone.ts b/gone.ts', 'deleted file mode 100644', '--- a/gone.ts', '+++ /dev/null', '@@ -1,2 +0,0 @@', '-g1', '-g2', ''].join('\n'),
+  patch: [
+    'diff --git a/gone.ts b/gone.ts',
+    'deleted file mode 100644',
+    '--- a/gone.ts',
+    '+++ /dev/null',
+    '@@ -1,2 +0,0 @@',
+    '-g1',
+    '-g2',
+    '',
+  ].join('\n'),
   additions: 0,
   deletions: 2,
   status: 'deleted',
@@ -155,7 +213,9 @@ describe.if(hasDom)('a line target from another panel lands in All files', () =>
   });
 
   afterEach(async () => {
-    if (root) await act(async () => root!.unmount());
+    if (root) {
+      await act(async () => root!.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
@@ -172,7 +232,7 @@ describe.if(hasDom)('a line target from another panel lands in All files', () =>
   ) => (
     <AllFilesCodeView
       files={files}
-      diffStyle="unified"
+      diffStyle='unified'
       annotations={[]}
       selectedAnnotationId={null}
       scrollTargetAnnotation={null}
@@ -201,7 +261,11 @@ describe.if(hasDom)('a line target from another panel lands in All files', () =>
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => root!.render(view(FILES, null)));
-    act(() => root!.render(view(FILES, null, { filePath: 'users.ts', token: 1, lines: { start: 2, end: 2 } })));
+    act(() =>
+      root!.render(
+        view(FILES, null, { filePath: 'users.ts', token: 1, lines: { start: 2, end: 2 } }),
+      ),
+    );
     await waitForRangeScroll();
     expect(rangeScrolls).toEqual(['users.ts']);
     expect(landings.at(-1)).toBe('lines:users.ts');
@@ -212,7 +276,11 @@ describe.if(hasDom)('a line target from another panel lands in All files', () =>
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => root!.render(view(FILES, null)));
-    act(() => root!.render(view(FILES, null, { filePath: 'users.ts', token: 1, lines: { start: 90, end: 95 } })));
+    act(() =>
+      root!.render(
+        view(FILES, null, { filePath: 'users.ts', token: 1, lines: { start: 90, end: 95 } }),
+      ),
+    );
     await waitForRangeScroll(() => landings);
     expect(landings.at(-1)).toBe('top:users.ts');
   });
@@ -223,7 +291,11 @@ describe.if(hasDom)('a line target from another panel lands in All files', () =>
     root = createRoot(host);
     const files = [...FILES, DELETED];
     await act(async () => root!.render(view(files, null)));
-    act(() => root!.render(view(files, null, { filePath: 'gone.ts', token: 1, lines: { start: 1, end: 1 } })));
+    act(() =>
+      root!.render(
+        view(files, null, { filePath: 'gone.ts', token: 1, lines: { start: 1, end: 1 } }),
+      ),
+    );
     await waitForRangeScroll(() => landings);
     expect(landings.at(-1)).toBe('top:gone.ts');
   });
@@ -233,7 +305,11 @@ describe.if(hasDom)('a line target from another panel lands in All files', () =>
     document.body.appendChild(host);
     root = createRoot(host);
     await act(async () => root!.render(view(FILES, null)));
-    const target = { path: 'users.ts', range: { start: 2, end: 2, side: 'additions' as const }, token: 1 };
+    const target = {
+      path: 'users.ts',
+      range: { start: 2, end: 2, side: 'additions' as const },
+      token: 1,
+    };
     act(() => root!.render(view(FILES, target)));
     act(() => root!.render(view([...FILES], target)));
     await waitForRangeScroll();

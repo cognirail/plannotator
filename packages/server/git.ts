@@ -5,10 +5,10 @@
  * Used by both Claude Code hook and OpenCode plugin.
  */
 
-import { childEnv } from "@plannotator/shared/child-env";
-import { readFileCapped } from "@plannotator/shared/repo-file";
-import { lstat, open, readlink, realpath } from "node:fs/promises";
-import { resolve as resolvePath } from "node:path";
+import { childEnv } from '@plannotator/shared/child-env';
+import { readFileCapped } from '@plannotator/shared/repo-file';
+import { lstat, open, readlink, realpath } from 'node:fs/promises';
+import { resolve as resolvePath } from 'node:path';
 
 import {
   type DiffOption,
@@ -33,7 +33,7 @@ import {
   runGitDiff as runGitDiffCore,
   runGitDiffWithContext as runGitDiffWithContextCore,
   validateFilePath,
-} from "@plannotator/shared/review-core";
+} from '@plannotator/shared/review-core';
 
 export type {
   DiffOption,
@@ -42,7 +42,7 @@ export type {
   GitContext,
   GitDiffOptions,
   WorktreeInfo,
-} from "@plannotator/shared/review-core";
+} from '@plannotator/shared/review-core';
 
 /**
  * Process-group leaders of git commands started with `interaction: "forbid"`
@@ -62,7 +62,7 @@ let isolatedGitExitHookInstalled = false;
 function reapIsolatedGitGroups(): void {
   for (const pid of isolatedGitGroups) {
     try {
-      process.kill(-pid, "SIGKILL");
+      process.kill(-pid, 'SIGKILL');
     } catch {
       // Already gone, or the group leader exited between the last read and here.
     }
@@ -71,13 +71,15 @@ function reapIsolatedGitGroups(): void {
 }
 
 export function trackIsolatedGitGroup(pid: number): () => void {
-  if (process.platform === "win32") return () => {};
+  if (process.platform === 'win32') {
+    return () => {};
+  }
   if (!isolatedGitExitHookInstalled) {
     isolatedGitExitHookInstalled = true;
     // "exit" only: it runs on every process.exit(), which is where this
     // server's SIGINT/SIGTERM handling already routes, and the callback must
     // be synchronous — process.kill is.
-    process.on("exit", reapIsolatedGitGroups);
+    process.on('exit', reapIsolatedGitGroups);
   }
   isolatedGitGroups.add(pid);
   return () => isolatedGitGroups.delete(pid);
@@ -87,45 +89,46 @@ export function trackIsolatedGitGroup(pid: number): () => void {
  * Stop a git command and, when it runs in its own group (`isolateProcessGroup`), everything it started: ssh,
  * git-remote-https, fetch-pack. A SIGKILL to the group on POSIX, `taskkill /t` on Windows, else the command alone.
  */
-export function killGitTree(proc: { pid: number; kill: (signal?: number | NodeJS.Signals) => void }, isolated: boolean): void {
-  if (isolated && process.platform !== "win32") {
+export function killGitTree(
+  proc: { pid: number; kill: (signal?: number | NodeJS.Signals) => void },
+  isolated: boolean,
+): void {
+  if (isolated && process.platform !== 'win32') {
     try {
-      process.kill(-proc.pid, "SIGKILL");
+      process.kill(-proc.pid, 'SIGKILL');
       return;
     } catch {
       // Fall through when the process exited between the timer and signal.
     }
   }
-  if (isolated && process.platform === "win32") {
-    const killed = Bun.spawnSync(
-      ["taskkill.exe", "/pid", String(proc.pid), "/t", "/f"],
-      { env: childEnv(), stdin: "ignore", stdout: "ignore", stderr: "ignore", windowsHide: true },
-    );
-    if (killed.exitCode === 0) return;
+  if (isolated && process.platform === 'win32') {
+    const killed = Bun.spawnSync(['taskkill.exe', '/pid', String(proc.pid), '/t', '/f'], {
+      env: childEnv(),
+      stdin: 'ignore',
+      stdout: 'ignore',
+      stderr: 'ignore',
+      windowsHide: true,
+    });
+    if (killed.exitCode === 0) {
+      return;
+    }
   }
-  proc.kill("SIGKILL");
+  proc.kill('SIGKILL');
 }
 
-async function runGit(
-  args: string[],
-  options?: GitCommandOptions,
-): Promise<GitCommandResult> {
+async function runGit(args: string[], options?: GitCommandOptions): Promise<GitCommandResult> {
   const command = prepareGitCommand(args, options, childEnv());
-  const proc = Bun.spawn(["git", ...command.args], {
+  const proc = Bun.spawn(['git', ...command.args], {
     cwd: options?.cwd,
     detached: command.isolateProcessGroup,
     env: command.env ?? childEnv(),
-    stdin: options?.stdin === undefined
-      ? "ignore"
-      : new TextEncoder().encode(options.stdin),
-    stdout: "pipe",
-    stderr: "pipe",
+    stdin: options?.stdin === undefined ? 'ignore' : new TextEncoder().encode(options.stdin),
+    stdout: 'pipe',
+    stderr: 'pipe',
     windowsHide: true,
   });
 
-  const untrack = command.isolateProcessGroup
-    ? trackIsolatedGitGroup(proc.pid)
-    : undefined;
+  const untrack = command.isolateProcessGroup ? trackIsolatedGitGroup(proc.pid) : undefined;
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   if (options?.timeoutMs) {
@@ -144,7 +147,9 @@ async function runGit(
     ]);
     return { stdout, stderr, exitCode };
   } finally {
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
     untrack?.();
   }
 }
@@ -165,7 +170,9 @@ export async function readCappedBytes(
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        break;
+      }
       total += value.byteLength;
       if (maxBytes !== undefined && total > maxBytes) {
         truncated = true;
@@ -179,7 +186,9 @@ export async function readCappedBytes(
       kill();
     }
   }
-  if (truncated) return { bytes: new Uint8Array(0), truncated };
+  if (truncated) {
+    return { bytes: new Uint8Array(0), truncated };
+  }
   const bytes = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {
@@ -195,19 +204,21 @@ async function runGitBytes(
   options?: GitCommandOptions,
 ): Promise<GitBytesCommandResult> {
   const command = prepareGitCommand(args, options, childEnv());
-  const proc = Bun.spawn(["git", ...command.args], {
+  const proc = Bun.spawn(['git', ...command.args], {
     cwd: options?.cwd,
     env: command.env ?? childEnv(),
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'pipe',
     windowsHide: true,
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
-  if (options?.timeoutMs) timer = setTimeout(() => proc.kill("SIGKILL"), options.timeoutMs);
+  if (options?.timeoutMs) {
+    timer = setTimeout(() => proc.kill('SIGKILL'), options.timeoutMs);
+  }
   try {
     const [captured, stderr, exitCode] = await Promise.all([
-      readCappedBytes(proc.stdout, () => proc.kill("SIGKILL"), options?.maxOutputBytes),
+      readCappedBytes(proc.stdout, () => proc.kill('SIGKILL'), options?.maxOutputBytes),
       new Response(proc.stderr).text(),
       proc.exited,
     ]);
@@ -215,21 +226,28 @@ async function runGitBytes(
       ? { stdout: captured.bytes, stderr, exitCode, truncated: true }
       : { stdout: captured.bytes, stderr, exitCode };
   } finally {
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
   }
 }
 
 /** Read at most `maxBytes + 1` bytes, so a caller can tell "over the cap". */
-export async function readFileBytesCapped(path: string, maxBytes: number): Promise<Uint8Array | null> {
+export async function readFileBytesCapped(
+  path: string,
+  maxBytes: number,
+): Promise<Uint8Array | null> {
   let handle: Awaited<ReturnType<typeof open>> | undefined;
   try {
-    handle = await open(path, "r");
+    handle = await open(path, 'r');
     const { size } = await handle.stat();
     const buffer = new Uint8Array(Math.min(size, maxBytes) + 1);
     let offset = 0;
     while (offset < buffer.byteLength) {
       const { bytesRead } = await handle.read(buffer, offset, buffer.byteLength - offset, null);
-      if (bytesRead === 0) break;
+      if (bytesRead === 0) {
+        break;
+      }
       offset += bytesRead;
     }
     return buffer.subarray(0, offset);
@@ -268,7 +286,7 @@ export const runtime: ReviewGitRuntime = {
     return read.ok ? read.content : null;
   },
   async getFileInfo(basePath, path) {
-    const fullPath = resolvePath(basePath ?? "", path);
+    const fullPath = resolvePath(basePath ?? '', path);
     try {
       const fileStat = await lstat(fullPath);
       return {
@@ -310,7 +328,7 @@ export function getGitContext(cwd?: string): Promise<GitContext> {
 
 export function runGitDiff(
   diffType: DiffType,
-  defaultBranch: string = "main",
+  defaultBranch: string = 'main',
   cwd?: string,
   options?: GitDiffOptions,
 ): Promise<DiffResult> {
@@ -332,27 +350,14 @@ export function getFileContentsForDiff(
   oldPath?: string,
   cwd?: string,
 ): Promise<{ oldContent: string | null; newContent: string | null }> {
-  return getFileContentsForDiffCore(
-    runtime,
-    diffType,
-    defaultBranch,
-    filePath,
-    oldPath,
-    cwd,
-  );
+  return getFileContentsForDiffCore(runtime, diffType, defaultBranch, filePath, oldPath, cwd);
 }
 
-export function gitAddFile(
-  filePath: string,
-  cwd?: string,
-): Promise<void> {
+export function gitAddFile(filePath: string, cwd?: string): Promise<void> {
   return gitAddFileCore(runtime, filePath, cwd);
 }
 
-export function gitResetFile(
-  filePath: string,
-  cwd?: string,
-): Promise<void> {
+export function gitResetFile(filePath: string, cwd?: string): Promise<void> {
   return gitResetFileCore(runtime, filePath, cwd);
 }
 

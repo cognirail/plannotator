@@ -22,7 +22,9 @@ function tagsIn(html: string): string[] {
 function attrsIn(html: string): string[] {
   const attrs = new Set<string>();
   for (const tag of html.matchAll(/<[a-z][a-z0-9]*\b([^>]*)>/gi)) {
-    for (const attr of tag[1].matchAll(/([a-z-]+)=/gi)) attrs.add(attr[1].toLowerCase());
+    for (const attr of tag[1].matchAll(/([a-z-]+)=/gi)) {
+      attrs.add(attr[1].toLowerCase());
+    }
   }
   return [...attrs];
 }
@@ -40,9 +42,13 @@ describe('Ask AI answers keep their markdown structure', () => {
 
     const tags = tagsIn(html);
     expect(tags).toEqual(expect.arrayContaining(['table', 'thead', 'tbody', 'tr', 'th', 'td']));
-    for (const tag of tags) expect(CHAT_SANITIZE_CONFIG.ALLOWED_TAGS).toContain(tag);
+    for (const tag of tags) {
+      expect(CHAT_SANITIZE_CONFIG.ALLOWED_TAGS).toContain(tag);
+    }
     expect(attrsIn(html)).toContain('align');
-    for (const attr of attrsIn(html)) expect(CHAT_SANITIZE_CONFIG.ALLOWED_ATTR).toContain(attr);
+    for (const attr of attrsIn(html)) {
+      expect(CHAT_SANITIZE_CONFIG.ALLOWED_ATTR).toContain(attr);
+    }
   });
 
   test('allows no script, embed, style or event handler', () => {
@@ -63,7 +69,7 @@ describe('Ask AI answers keep their markdown structure', () => {
 
 describe('renderChatMarkdown never throws', () => {
   test('deeply nested input renders as escaped text with its line breaks', () => {
-    const text = `${'>'.repeat(20000)} deep\nsecond line`;
+    const text = `${'>'.repeat(20_000)} deep\nsecond line`;
     expect(() => chatMarkdownToHtml(text)).toThrow();
     const html = renderToStaticMarkup(renderChatMarkdown(text) as never);
     expect(html).toContain('white-space:pre-wrap');
@@ -73,7 +79,7 @@ describe('renderChatMarkdown never throws', () => {
   });
 
   test('a script in the fallback stays text', () => {
-    const text = `${'>'.repeat(20000)}\n<script>window.x = 1</script>`;
+    const text = `${'>'.repeat(20_000)}\n<script>window.x = 1</script>`;
     const html = renderToStaticMarkup(renderChatMarkdown(text) as never);
     expect(html).not.toContain('<script');
     expect(html).toContain('&lt;script&gt;');

@@ -19,19 +19,19 @@
  * Requires DOM (happy-dom) — runs under DOM_TESTS=1.
  */
 
-import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import React, { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import {
   resetStorageBackend,
   setStorageBackend,
   type StorageBackend,
-} from "@plannotator/ui/utils/storage";
+} from '@plannotator/ui/utils/storage';
 
-const hasDom = typeof document !== "undefined";
+const hasDom = typeof document !== 'undefined';
 
-const appModule = hasDom ? await import("./App") : null;
-const App = appModule?.default as typeof import("./App")["default"];
+const appModule = hasDom ? await import('./App') : null;
+const App = appModule?.default as (typeof import('./App'))['default'];
 
 const originalFetch = globalThis.fetch;
 const originalEventSource = globalThis.EventSource;
@@ -44,11 +44,11 @@ const memoryBackend: StorageBackend = {
 };
 
 function seedAnnouncementsSeen(): void {
-  memory.set("plannotator-look-feel-announcement-seen", "2");
-  memory.set("plannotator-announce-tui-herdr-seen", "1");
-  memory.set("plannotator-announce-inbox-seen", "1");
-  memory.set("plannotator-vim-mode-announcement-seen", "2");
-  memory.set("plannotator-plan-ai-announcement-seen", "1");
+  memory.set('plannotator-look-feel-announcement-seen', '2');
+  memory.set('plannotator-announce-tui-herdr-seen', '1');
+  memory.set('plannotator-announce-inbox-seen', '1');
+  memory.set('plannotator-vim-mode-announcement-seen', '2');
+  memory.set('plannotator-plan-ai-announcement-seen', '1');
 }
 
 class SilentEventSource {
@@ -69,35 +69,41 @@ class SilentEventSource {
   }
   addEventListener(): void {}
   close(): void {}
-  dispatchEvent(): boolean { return true; }
+  dispatchEvent(): boolean {
+    return true;
+  }
   removeEventListener(): void {}
 }
 
 // The issue's fixture: a long bundle file whose every section links out.
-const ROOT = "/tmp/scroll-back-repro";
+const ROOT = '/tmp/scroll-back-repro';
 const ALPHA = `${ROOT}/review-alpha.md`;
 const BETA = `${ROOT}/review-beta.md`;
 const LINKED = `${ROOT}/linked.md`;
 const MODULE = `${ROOT}/module.html`;
-const ALPHA_TEXT = ["# Review document\n\n"]
-  .concat(Array.from({ length: 80 }, (_, i) =>
-    `## Section ${i + 1}\n\n[Open linked Markdown](linked.md) · [Open HTML module](module.html)\n\n${"Plain sample text for a long document. ".repeat(12)}\n\n`,
-  ))
-  .join("");
+const ALPHA_TEXT = ['# Review document\n\n']
+  .concat(
+    Array.from(
+      { length: 80 },
+      (_, i) =>
+        `## Section ${i + 1}\n\n[Open linked Markdown](linked.md) · [Open HTML module](module.html)\n\n${'Plain sample text for a long document. '.repeat(12)}\n\n`,
+    ),
+  )
+  .join('');
 
 const fakeFetch: typeof fetch = async (input, init) => {
   const rawUrl = input instanceof Request ? input.url : String(input);
-  if (rawUrl.startsWith("https://api.github.com/")) return new Response(null, { status: 404 });
-  const url = new URL(rawUrl, "http://localhost");
-  const method = (init?.method ?? "GET").toUpperCase();
-  if (url.pathname === "/api/plan") {
+  if (rawUrl.startsWith('https://api.github.com/')) return new Response(null, { status: 404 });
+  const url = new URL(rawUrl, 'http://localhost');
+  const method = (init?.method ?? 'GET').toUpperCase();
+  if (url.pathname === '/api/plan') {
     return Response.json({
-      plan: "",
-      origin: "claude-code",
-      mode: "annotate-bundle",
+      plan: '',
+      origin: 'claude-code',
+      mode: 'annotate-bundle',
       bundle: [
-        { path: ALPHA, renderAs: "markdown" },
-        { path: BETA, renderAs: "markdown" },
+        { path: ALPHA, renderAs: 'markdown' },
+        { path: BETA, renderAs: 'markdown' },
       ],
       filePath: ROOT,
       projectRoot: ROOT,
@@ -106,25 +112,39 @@ const fakeFetch: typeof fetch = async (input, init) => {
       serverConfig: {},
     });
   }
-  if (url.pathname === "/api/doc") {
-    const path = url.searchParams.get("path") ?? "";
-    if (path.endsWith("linked.md")) {
-      return Response.json({ markdown: "# Linked document\n\nSample text.\n", filepath: LINKED, renderAs: "markdown" });
-    }
-    if (path.endsWith("module.html")) {
+  if (url.pathname === '/api/doc') {
+    const path = url.searchParams.get('path') ?? '';
+    if (path.endsWith('linked.md')) {
       return Response.json({
-        rawHtml: "<!doctype html><html><head><title>Sample module</title></head><body><h1>Sample module</h1></body></html>",
-        filepath: MODULE,
-        renderAs: "html",
+        markdown: '# Linked document\n\nSample text.\n',
+        filepath: LINKED,
+        renderAs: 'markdown',
       });
     }
-    if (path === ALPHA) return Response.json({ markdown: ALPHA_TEXT, filepath: ALPHA, renderAs: "markdown" });
-    if (path === BETA) return Response.json({ markdown: "# Second document\n\nSample text.\n", filepath: BETA, renderAs: "markdown" });
-    return Response.json({ error: "not found" }, { status: 404 });
+    if (path.endsWith('module.html')) {
+      return Response.json({
+        rawHtml:
+          '<!doctype html><html><head><title>Sample module</title></head><body><h1>Sample module</h1></body></html>',
+        filepath: MODULE,
+        renderAs: 'html',
+      });
+    }
+    if (path === ALPHA)
+      return Response.json({ markdown: ALPHA_TEXT, filepath: ALPHA, renderAs: 'markdown' });
+    if (path === BETA)
+      return Response.json({
+        markdown: '# Second document\n\nSample text.\n',
+        filepath: BETA,
+        renderAs: 'markdown',
+      });
+    return Response.json({ error: 'not found' }, { status: 404 });
   }
-  if (url.pathname === "/api/draft/document" && method === "GET") return Response.json({ found: false }, { status: 404 });
-  if (url.pathname === "/api/draft" && method === "GET") return Response.json({ found: false }, { status: 404 });
-  if (url.pathname === "/api/ai/capabilities") return Response.json({ available: false, providers: [] });
+  if (url.pathname === '/api/draft/document' && method === 'GET')
+    return Response.json({ found: false }, { status: 404 });
+  if (url.pathname === '/api/draft' && method === 'GET')
+    return Response.json({ found: false }, { status: 404 });
+  if (url.pathname === '/api/ai/capabilities')
+    return Response.json({ available: false, providers: [] });
   return Response.json({ ok: true });
 };
 
@@ -132,21 +152,34 @@ const fakeFetch: typeof fetch = async (input, init) => {
 
 const BLOCK_HEIGHT = 100;
 const VIEWPORT_HEIGHT = 500;
-const originalRect = hasDom ? HTMLElement.prototype.getBoundingClientRect : (undefined as unknown as () => DOMRect);
+const originalRect = hasDom
+  ? HTMLElement.prototype.getBoundingClientRect
+  : (undefined as unknown as () => DOMRect);
 const scrollTops = new WeakMap<HTMLElement, number>();
 let ownScrollTop: PropertyDescriptor | undefined;
 let clampObserver: MutationObserver | null = null;
 
-const isMain = (el: HTMLElement) => el.tagName === "MAIN";
-const blocksOf = (main: HTMLElement) => Array.from(main.querySelectorAll<HTMLElement>("[data-block-id]"));
-const maxTop = (main: HTMLElement) => Math.max(0, blocksOf(main).length * BLOCK_HEIGHT - VIEWPORT_HEIGHT);
-const rect = (top: number, height: number) => ({
-  top, bottom: top + height, left: 0, right: 800, width: 800, height, x: 0, y: top, toJSON: () => ({}),
-}) as DOMRect;
+const isMain = (el: HTMLElement) => el.tagName === 'MAIN';
+const blocksOf = (main: HTMLElement) =>
+  Array.from(main.querySelectorAll<HTMLElement>('[data-block-id]'));
+const maxTop = (main: HTMLElement) =>
+  Math.max(0, blocksOf(main).length * BLOCK_HEIGHT - VIEWPORT_HEIGHT);
+const rect = (top: number, height: number) =>
+  ({
+    top,
+    bottom: top + height,
+    left: 0,
+    right: 800,
+    width: 800,
+    height,
+    x: 0,
+    y: top,
+    toJSON: () => ({}),
+  }) as DOMRect;
 
 function installGeometry(): void {
-  ownScrollTop = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollTop");
-  Object.defineProperty(HTMLElement.prototype, "scrollTop", {
+  ownScrollTop = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTop');
+  Object.defineProperty(HTMLElement.prototype, 'scrollTop', {
     configurable: true,
     get(this: HTMLElement) {
       if (!isMain(this)) return 0;
@@ -163,13 +196,13 @@ function installGeometry(): void {
   // A browser clamps the offset as soon as the content gets shorter, whether
   // or not anything reads it: do the same on every DOM change.
   clampObserver = new MutationObserver(() => {
-    for (const el of document.querySelectorAll<HTMLElement>("main")) void el.scrollTop;
+    for (const el of document.querySelectorAll<HTMLElement>('main')) void el.scrollTop;
   });
   clampObserver.observe(document.body, { childList: true, subtree: true });
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     if (isMain(this)) return rect(0, VIEWPORT_HEIGHT);
-    const main = this.closest("main");
-    if (main && this.hasAttribute("data-block-id")) {
+    const main = this.closest('main');
+    if (main && this.hasAttribute('data-block-id')) {
       const index = blocksOf(main).indexOf(this);
       return rect(index * BLOCK_HEIGHT - main.scrollTop, BLOCK_HEIGHT);
     }
@@ -181,7 +214,7 @@ function removeGeometry(): void {
   clampObserver?.disconnect();
   clampObserver = null;
   HTMLElement.prototype.getBoundingClientRect = originalRect;
-  if (ownScrollTop) Object.defineProperty(HTMLElement.prototype, "scrollTop", ownScrollTop);
+  if (ownScrollTop) Object.defineProperty(HTMLElement.prototype, 'scrollTop', ownScrollTop);
   else delete (HTMLElement.prototype as { scrollTop?: number }).scrollTop;
 }
 
@@ -204,22 +237,24 @@ async function waitFor(check: () => boolean, label: string): Promise<void> {
   throw new Error(`timed out waiting for ${label}`);
 }
 
-const main = () => document.querySelector<HTMLElement>("main")!;
-const headingText = () => main().querySelector("h1")?.textContent ?? "";
-const showsAlpha = () => (main().textContent ?? "").includes("Section 80");
+const main = () => document.querySelector<HTMLElement>('main')!;
+const headingText = () => main().querySelector('h1')?.textContent ?? '';
+const showsAlpha = () => (main().textContent ?? '').includes('Section 80');
 
 /** The first block whose bottom is below the viewport's top, and its top. */
 function topBlock(): { id: string | null; top: number } {
   for (const el of blocksOf(main())) {
     const r = el.getBoundingClientRect();
-    if (r.bottom > 1) return { id: el.getAttribute("data-block-id"), top: r.top };
+    if (r.bottom > 1) return { id: el.getAttribute('data-block-id'), top: r.top };
   }
   return { id: null, top: 0 };
 }
 
 /** The link of section 40 ("Open linked Markdown" or "Open HTML module"). */
 function section40Link(text: string): HTMLAnchorElement {
-  const links = Array.from(main().querySelectorAll<HTMLAnchorElement>("a")).filter((a) => a.textContent?.trim() === text);
+  const links = Array.from(main().querySelectorAll<HTMLAnchorElement>('a')).filter(
+    (a) => a.textContent?.trim() === text,
+  );
   expect(links.length).toBe(80);
   return links[39]!;
 }
@@ -230,11 +265,13 @@ async function mount(): Promise<void> {
   globalThis.fetch = fakeFetch;
   // SAFETY: the App only uses EventSource's constructor, handlers, and close.
   globalThis.EventSource = SilentEventSource as unknown as typeof EventSource;
-  host = document.createElement("div");
+  host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => { root?.render(<App />); });
-  await waitFor(showsAlpha, "review-alpha.md to open");
+  await act(async () => {
+    root?.render(<App />);
+  });
+  await waitFor(showsAlpha, 'review-alpha.md to open');
 }
 
 beforeEach(() => {
@@ -264,9 +301,9 @@ afterAll(() => {
 async function scrollToMiddle(): Promise<{ id: string | null; top: number }> {
   await act(async () => {
     main().scrollTop = 0;
-    const index = blocksOf(main()).findIndex((el) => el.textContent?.trim() === "Section 40");
+    const index = blocksOf(main()).findIndex((el) => el.textContent?.trim() === 'Section 40');
     main().scrollTop = index * BLOCK_HEIGHT + 50;
-    main().dispatchEvent(new Event("scroll"));
+    main().dispatchEvent(new Event('scroll'));
   });
   await settle(50);
   const at = topBlock();
@@ -275,49 +312,73 @@ async function scrollToMiddle(): Promise<{ id: string | null; top: number }> {
 }
 
 describe.if(hasDom)("annotate bundle Back keeps the reader's place", () => {
-  test("sidebar Back from a linked markdown document returns to the same block", async () => {
+  test('sidebar Back from a linked markdown document returns to the same block', async () => {
     await mount();
     const before = await scrollToMiddle();
 
-    await act(async () => { section40Link("Open linked Markdown").click(); });
-    await waitFor(() => headingText().includes("Linked document"), "the linked document");
+    await act(async () => {
+      section40Link('Open linked Markdown').click();
+    });
+    await waitFor(() => headingText().includes('Linked document'), 'the linked document');
     expect(main().scrollTop).toBe(0); // the short document clamped the offset
 
-    const back = Array.from(document.querySelectorAll<HTMLButtonElement>("button"))
-      .find((b) => /Back to review-alpha\.md/.test(b.textContent ?? ""));
+    const back = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      /Back to review-alpha\.md/.test(b.textContent ?? ''),
+    );
     expect(back).toBeDefined();
-    await act(async () => { back!.click(); });
-    await waitFor(showsAlpha, "review-alpha.md to come back");
+    await act(async () => {
+      back!.click();
+    });
+    await waitFor(showsAlpha, 'review-alpha.md to come back');
     await settle(1_300); // the restore's frames and settle passes
 
     expect(topBlock()).toEqual(before);
   });
 
-  test("header Back from a linked HTML page returns to the same block", async () => {
+  test('header Back from a linked HTML page returns to the same block', async () => {
     await mount();
     const before = await scrollToMiddle();
 
-    await act(async () => { section40Link("Open HTML module").click(); });
-    await waitFor(() => document.querySelector("[data-html-back]") !== null, "the HTML page's Back control");
+    await act(async () => {
+      section40Link('Open HTML module').click();
+    });
+    await waitFor(
+      () => document.querySelector('[data-html-back]') !== null,
+      "the HTML page's Back control",
+    );
     expect(main().scrollTop).toBe(0); // the page has no blocks: the offset is gone
-    const htmlBack = document.querySelector<HTMLButtonElement>("[data-html-back]")!;
-    expect(`${htmlBack.getAttribute("aria-label") ?? ""} ${htmlBack.textContent ?? ""}`).toContain("review-alpha.md");
+    const htmlBack = document.querySelector<HTMLButtonElement>('[data-html-back]')!;
+    expect(`${htmlBack.getAttribute('aria-label') ?? ''} ${htmlBack.textContent ?? ''}`).toContain(
+      'review-alpha.md',
+    );
 
-    await act(async () => { document.querySelector<HTMLButtonElement>("[data-html-back]")!.click(); });
-    await waitFor(showsAlpha, "review-alpha.md to come back");
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-html-back]')!.click();
+    });
+    await waitFor(showsAlpha, 'review-alpha.md to come back');
     await settle(1_300);
 
     expect(topBlock()).toEqual(before);
   });
 
-  test("the switcher still opens a bundle file at its top", async () => {
+  test('the switcher still opens a bundle file at its top', async () => {
     await mount();
     await scrollToMiddle();
-    await act(async () => { document.querySelector<HTMLButtonElement>('[data-bundle-switcher] button[aria-label="Next file"]')!.click(); });
-    await waitFor(() => headingText().includes("Second document"), "review-beta.md");
+    await act(async () => {
+      document
+        .querySelector<HTMLButtonElement>('[data-bundle-switcher] button[aria-label="Next file"]')!
+        .click();
+    });
+    await waitFor(() => headingText().includes('Second document'), 'review-beta.md');
     expect(main().scrollTop).toBe(0);
-    await act(async () => { document.querySelector<HTMLButtonElement>('[data-bundle-switcher] button[aria-label="Previous file"]')!.click(); });
-    await waitFor(showsAlpha, "review-alpha.md again");
+    await act(async () => {
+      document
+        .querySelector<HTMLButtonElement>(
+          '[data-bundle-switcher] button[aria-label="Previous file"]',
+        )!
+        .click();
+    });
+    await waitFor(showsAlpha, 'review-alpha.md again');
     await settle(1_300);
     expect(main().scrollTop).toBe(0);
   });

@@ -22,7 +22,13 @@ let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 const files: DiffFile[] = [
-  { path: 'packages/review-editor/utils/fileKindTree.ts', patch: '', additions: 2, deletions: 0, status: 'modified' },
+  {
+    path: 'packages/review-editor/utils/fileKindTree.ts',
+    patch: '',
+    additions: 2,
+    deletions: 0,
+    status: 'modified',
+  },
 ];
 const ready = (paths: string[]): RepoFilesState => ({
   status: 'ready',
@@ -49,14 +55,26 @@ async function mount(props: Partial<GoToFileProps> = {}) {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root!.render(
-    <GoToFile onOpen={onOpen} onClose={onClose} files={files} repo={ready(paths)} repoSupported recentPaths={[]} snapshotId="snap" {...props} />,
-  ));
+  await act(async () =>
+    root!.render(
+      <GoToFile
+        onOpen={onOpen}
+        onClose={onClose}
+        files={files}
+        repo={ready(paths)}
+        repoSupported
+        recentPaths={[]}
+        snapshotId='snap'
+        {...props}
+      />,
+    ),
+  );
   return { onOpen, onClose };
 }
 
 const input = () => document.querySelector<HTMLInputElement>('[data-go-to-file-input]')!;
-const rowPaths = () => [...document.querySelectorAll('[data-goto-path]')].map((el) => el.getAttribute('data-goto-path'));
+const rowPaths = () =>
+  [...document.querySelectorAll('[data-goto-path]')].map((el) => el.getAttribute('data-goto-path'));
 async function type(value: string) {
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -71,7 +89,9 @@ async function key(name: string, init: KeyboardEventInit = {}) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   host = null;
   root = null;
@@ -85,7 +105,9 @@ describe.skipIf(!hasDom)('GoToFile', () => {
     await type('tree');
     expect(rowPaths()).toContain('packages/ui/utils/diffFileTree.ts');
     expect(rowPaths()).not.toContain('README.md');
-    const changedRow = document.querySelector('[data-goto-path="packages/review-editor/utils/fileKindTree.ts"]')!;
+    const changedRow = document.querySelector(
+      '[data-goto-path="packages/review-editor/utils/fileKindTree.ts"]',
+    )!;
     expect(changedRow.querySelector('[data-goto-status]')?.textContent).toBe('M');
     expect(changedRow.textContent).toContain('+2');
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -96,7 +118,9 @@ describe.skipIf(!hasDom)('GoToFile', () => {
     expect(onOpen).toHaveBeenLastCalledWith(second, { side: false });
     await key('Enter', { altKey: true });
     expect(onOpen).toHaveBeenLastCalledWith(second, { side: true });
-    expect(document.querySelector('[data-go-to-file-scope]')?.textContent).toBe('4 files · changed ones marked');
+    expect(document.querySelector('[data-go-to-file-scope]')?.textContent).toBe(
+      '4 files · changed ones marked',
+    );
   });
 
   test('nothing typed: the files opened last, then the changed files', async () => {
@@ -107,16 +131,28 @@ describe.skipIf(!hasDom)('GoToFile', () => {
   });
 
   test('a lazy listing is searched on the server', async () => {
-    const fetchImpl = mock(async (url: string) => new Response(JSON.stringify({
-      query: 'kind',
-      total: 300000,
-      matches: [{ path: 'src/kind.ts', score: 10, positions: [4, 5, 6, 7] }],
-    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-    const lazy: RepoFilesState = { ...(ready([]) as Extract<RepoFilesState, { status: 'ready' }>), paths: null, total: 300000 };
+    const fetchImpl = mock(
+      async (url: string) =>
+        new Response(
+          JSON.stringify({
+            query: 'kind',
+            total: 300_000,
+            matches: [{ path: 'src/kind.ts', score: 10, positions: [4, 5, 6, 7] }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    );
+    const lazy: RepoFilesState = {
+      ...(ready([]) as Extract<RepoFilesState, { status: 'ready' }>),
+      paths: null,
+      total: 300_000,
+    };
     await mount({ repo: lazy, fetchImpl: fetchImpl as unknown as typeof fetch });
     await type('kind');
     await act(async () => new Promise((resolve) => setTimeout(resolve, 150)));
-    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe('/api/repo-files/search?snapshot=snap&q=kind&limit=50');
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(
+      '/api/repo-files/search?snapshot=snap&q=kind&limit=50',
+    );
     expect(rowPaths()).toEqual(['src/kind.ts']);
   });
 
@@ -127,7 +163,9 @@ describe.skipIf(!hasDom)('GoToFile', () => {
     const { onClose } = await mount({ repoSupported: false, repo: { status: 'idle' } });
     await type('kind');
     expect(rowPaths()).toEqual(['packages/review-editor/utils/fileKindTree.ts']);
-    expect(document.querySelector('[data-go-to-file-scope]')?.textContent).toContain('Changed files only');
+    expect(document.querySelector('[data-go-to-file-scope]')?.textContent).toContain(
+      'Changed files only',
+    );
     await key('Escape');
     expect(onClose).toHaveBeenCalled();
     expectFocusOn(opener, 'the button that opened Go to file');
@@ -135,13 +173,23 @@ describe.skipIf(!hasDom)('GoToFile', () => {
   });
 
   test('a deleted file, gone from the disk listing, still comes first for its own name (csv.ts, not server.ts)', async () => {
-    const deleted: DiffFile = { path: 'src/legacy/csv.ts', patch: '', additions: 0, deletions: 3, status: 'deleted' };
-    const { onOpen } = await mount({ files: [...files, deleted], repo: ready([...paths, 'src/server.ts']) });
+    const deleted: DiffFile = {
+      path: 'src/legacy/csv.ts',
+      patch: '',
+      additions: 0,
+      deletions: 3,
+      status: 'deleted',
+    };
+    const { onOpen } = await mount({
+      files: [...files, deleted],
+      repo: ready([...paths, 'src/server.ts']),
+    });
     await type('csv.ts');
     expect(rowPaths()[0]).toBe('src/legacy/csv.ts');
-    expect(document.querySelector('[data-goto-path="src/legacy/csv.ts"] [data-goto-status]')!.className).toContain('text-destructive');
+    expect(
+      document.querySelector('[data-goto-path="src/legacy/csv.ts"] [data-goto-status]')!.className,
+    ).toContain('text-destructive');
     await key('Enter');
     expect(onOpen).toHaveBeenCalledWith('src/legacy/csv.ts', { side: false });
   });
 });
-

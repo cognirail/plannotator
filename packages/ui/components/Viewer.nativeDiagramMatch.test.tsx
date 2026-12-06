@@ -17,18 +17,46 @@ const nativeProvider = hasDom ? await import('./diagram/NativeDiagramProvider') 
 const marks = hasDom ? await import('./diagram/diagramMarks') : null;
 
 const SOURCE = JSON.stringify({
-  id: 'route', title: 'Service route', columns: [
-    { id: 'client', title: 'Client', sections: [{ id: 'queue', title: 'Queue', content: 'Requests' }] },
+  id: 'route',
+  title: 'Service route',
+  columns: [
+    {
+      id: 'client',
+      title: 'Client',
+      sections: [{ id: 'queue', title: 'Queue', content: 'Requests' }],
+    },
     { id: 'server', title: 'Server' },
   ],
   links: [{ id: 'request', from: 'client', to: 'server', label: 'Request' }],
 });
-const BLOCKS: Block[] = [{ id: 'block-0', type: 'code', language: 'plannotator-diagram', content: SOURCE, order: 0, startLine: 1 }];
+const BLOCKS: Block[] = [
+  {
+    id: 'block-0',
+    type: 'code',
+    language: 'plannotator-diagram',
+    content: SOURCE,
+    order: 0,
+    startLine: 1,
+  },
+];
 
 function comment(id: string): Annotation {
   return {
-    id, blockId: 'block-0', startOffset: 0, endOffset: 0, type: AnnotationType.COMMENT, originalText: 'Client', text: `Note ${id}`, createdA: 1,
-    diagramAnchor: nativeBlock!.nativeReviewAnchor({ kind: 'panel', id: 'client', title: 'Client', x: 0.25, y: 0.75 }),
+    id,
+    blockId: 'block-0',
+    startOffset: 0,
+    endOffset: 0,
+    type: AnnotationType.COMMENT,
+    originalText: 'Client',
+    text: `Note ${id}`,
+    createdA: 1,
+    diagramAnchor: nativeBlock!.nativeReviewAnchor({
+      kind: 'panel',
+      id: 'client',
+      title: 'Client',
+      x: 0.25,
+      y: 0.75,
+    }),
   };
 }
 // 'placed' finds its fence; 'lost' finds none (its fence was deleted), so every report names it.
@@ -39,11 +67,15 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
@@ -62,19 +94,23 @@ describe.if(hasDom)('nativeDiagramMatch written inline', () => {
       return (
         <NativeDiagramProvider>
           <Viewer
-            markdown=""
+            markdown=''
             blocks={BLOCKS}
             annotations={ANNOTATIONS}
             onAddAnnotation={() => {}}
             onSelectAnnotation={() => {}}
             selectedAnnotationId={null}
-            mode="comment"
+            mode='comment'
             taterMode={false}
             disableCodePathValidation
-            nativeDiagramMatch={({ annotation }, fences) => (annotation.id === 'lost' ? undefined : fences[0]?.blockId)}
+            nativeDiagramMatch={({ annotation }, fences) =>
+              annotation.id === 'lost' ? undefined : fences[0]?.blockId
+            }
             onRestoreReport={(report) => {
               report.unanchored.forEach((id) => unanchored.add(id));
-              if (!capped) setReport({ ...report });
+              if (!capped) {
+                setReport({ ...report });
+              }
             }}
           />
         </NativeDiagramProvider>
@@ -86,7 +122,9 @@ describe.if(hasDom)('nativeDiagramMatch written inline', () => {
       root = createRoot(host!);
       root.render(<Host />);
     });
-    for (let i = 0; i < 100 && !marks!.nativeDiagramPinInContainer(host, 'placed'); i++) await wait(10);
+    for (let i = 0; i < 100 && !marks!.nativeDiagramPinInContainer(host, 'placed'); i++) {
+      await wait(10);
+    }
     expect(marks!.nativeDiagramPinInContainer(host, 'placed')).not.toBeNull();
     await wait(300);
     expect([...unanchored]).toEqual(['lost']);

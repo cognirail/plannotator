@@ -17,9 +17,9 @@
  * - Same trust model as ~/.plannotator/config.json
  */
 
-import { join } from "path";
-import { readFileSync, statSync } from "fs";
-import { getPlannotatorDataDir } from "./data-dir";
+import { join } from 'path';
+import { readFileSync, statSync } from 'fs';
+import { getPlannotatorDataDir } from './data-dir';
 
 /**
  * Hooks subdirectory (preferred location).
@@ -28,7 +28,7 @@ import { getPlannotatorDataDir } from "./data-dir";
  * imported, so a module-scope capture would freeze the pre-switch path.
  */
 function hooksBaseDir(): string {
-  return join(getPlannotatorDataDir(), "hooks");
+  return join(getPlannotatorDataDir(), 'hooks');
 }
 
 /** Maximum file size to read (50 KB) */
@@ -40,19 +40,19 @@ const MAX_FILE_SIZE = 50 * 1024;
  * `legacyPath` is relative to the data dir itself (~/.plannotator/).
  */
 const KNOWN_HOOKS = {
-  "enterplanmode-improve": {
-    path: "compound/enterplanmode-improve-hook.txt",
-    legacyPath: "compound/enterplanmode-improve-hook.txt",
+  'enterplanmode-improve': {
+    path: 'compound/enterplanmode-improve-hook.txt',
+    legacyPath: 'compound/enterplanmode-improve-hook.txt',
   },
 } as const;
 
 export type ImprovementHookName = keyof typeof KNOWN_HOOKS;
 
-export function getImprovementHookExpectedPath(
-  hookName: ImprovementHookName,
-): string | null {
+export function getImprovementHookExpectedPath(hookName: ImprovementHookName): string | null {
   const entry = KNOWN_HOOKS[hookName];
-  if (!entry) return null;
+  if (!entry) {
+    return null;
+  }
   return join(hooksBaseDir(), entry.path);
 }
 
@@ -79,10 +79,14 @@ function tryReadHookFile(
 ): ImprovementHookResult | null {
   try {
     const stat = statSync(filePath);
-    if (!stat.isFile() || stat.size === 0 || stat.size > MAX_FILE_SIZE) return null;
+    if (!stat.isFile() || stat.size === 0 || stat.size > MAX_FILE_SIZE) {
+      return null;
+    }
 
-    const content = readFileSync(filePath, "utf-8").trim();
-    if (!content) return null;
+    const content = readFileSync(filePath, 'utf-8').trim();
+    if (!content) {
+      return null;
+    }
 
     return { content, hookName, filePath };
   } catch {
@@ -98,11 +102,11 @@ function tryReadHookFile(
  * 2. If the new path exists but is invalid (empty, oversized, etc.), return null.
  * 3. Only if the new path does not exist, try the legacy path (data dir + legacyPath).
  */
-export function readImprovementHook(
-  hookName: ImprovementHookName,
-): ImprovementHookResult | null {
+export function readImprovementHook(hookName: ImprovementHookName): ImprovementHookResult | null {
   const entry = KNOWN_HOOKS[hookName];
-  if (!entry) return null;
+  if (!entry) {
+    return null;
+  }
 
   const newPath = join(hooksBaseDir(), entry.path);
 

@@ -20,7 +20,10 @@ import { useUndoHistory, type UndoHistoryApi } from '@plannotator/ui/hooks/useUn
 import type { Annotation } from '@plannotator/ui/types';
 import { parseMarkdownToBlocks } from '@plannotator/ui/utils/parser';
 import { collectQuestionAnswers } from '@plannotator/ui/utils/questionAnswers';
-import { applyCollectionMutation, type CollectionMutation } from '@plannotator/ui/utils/undoHistory';
+import {
+  applyCollectionMutation,
+  type CollectionMutation,
+} from '@plannotator/ui/utils/undoHistory';
 import { QUESTION_TYPING_BURST_MS, useQuestionAnswers } from './useQuestionAnswers';
 
 const hasDom = typeof document !== 'undefined';
@@ -52,7 +55,12 @@ function Harness() {
   const undo = useUndoHistory<CollectionMutation<Annotation>>({
     context: 'doc',
     apply: (mutation, direction) => {
-      const next = applyCollectionMutation(annotationsRef.current, mutation, direction, (a) => a.id);
+      const next = applyCollectionMutation(
+        annotationsRef.current,
+        mutation,
+        direction,
+        (a) => a.id,
+      );
       annotationsRef.current = next;
       setAnnotations(next);
     },
@@ -106,14 +114,19 @@ afterEach(async () => {
   clock = 0;
 });
 
-const cards = () => Array.from(host!.querySelectorAll<HTMLFieldSetElement>('fieldset[data-question-key]'));
+const cards = () =>
+  Array.from(host!.querySelectorAll<HTMLFieldSetElement>('fieldset[data-question-key]'));
 const rowText = (card: HTMLElement, label: string) =>
-  Array.from(card.querySelectorAll('label')).find((l) => l.textContent?.includes(label))!.querySelector('span')!;
-const answerAt = (n: number) => latest.find((a) => a.questionAnswer?.key === cards()[n].dataset.questionKey)?.questionAnswer;
+  Array.from(card.querySelectorAll('label'))
+    .find((l) => l.textContent?.includes(label))!
+    .querySelector('span')!;
+const answerAt = (n: number) =>
+  latest.find((a) => a.questionAnswer?.key === cards()[n].dataset.questionKey)?.questionAnswer;
 
 async function type(el: HTMLTextAreaElement | HTMLInputElement, value: string, at: number) {
   clock = at;
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const proto =
+    el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   await act(async () => {
     Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -123,28 +136,52 @@ async function type(el: HTMLTextAreaElement | HTMLInputElement, value: string, a
 async function clickRow(text: HTMLElement, at: number, detail = 1) {
   clock = at;
   await act(async () => {
-    text.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10, pointerType: 'mouse' }));
-    text.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, detail }));
+    text.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        clientX: 10,
+        clientY: 10,
+        pointerType: 'mouse',
+      }),
+    );
+    text.dispatchEvent(
+      new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 10,
+        clientY: 10,
+        detail,
+      }),
+    );
   });
 }
 
-const undo = async () => act(async () => { history!.undo(); });
-const redo = async () => act(async () => { history!.redo(); });
+const undo = async () =>
+  act(async () => {
+    history!.undo();
+  });
+const redo = async () =>
+  act(async () => {
+    history!.redo();
+  });
 
 describe('useQuestionAnswers: undo history', () => {
-  test.skipIf(!hasDom)('a typing burst is one entry: undo clears it, redo brings it back', async () => {
-    await mount();
-    const box = () => cards()[1].querySelector('textarea')!;
-    await type(box(), 'T', 0);
-    await type(box(), 'Tw', 200);
-    await type(box(), 'Two phones', 400);
-    expect(answerAt(1)?.text).toBe('Two phones');
-    await undo();
-    expect(answerAt(1)).toBeUndefined();
-    expect(history!.canUndo).toBe(false);
-    await redo();
-    expect(answerAt(1)?.text).toBe('Two phones');
-  });
+  test.skipIf(!hasDom)(
+    'a typing burst is one entry: undo clears it, redo brings it back',
+    async () => {
+      await mount();
+      const box = () => cards()[1].querySelector('textarea')!;
+      await type(box(), 'T', 0);
+      await type(box(), 'Tw', 200);
+      await type(box(), 'Two phones', 400);
+      expect(answerAt(1)?.text).toBe('Two phones');
+      await undo();
+      expect(answerAt(1)).toBeUndefined();
+      expect(history!.canUndo).toBe(false);
+      await redo();
+      expect(answerAt(1)?.text).toBe('Two phones');
+    },
+  );
 
   test.skipIf(!hasDom)('a pause starts a new entry', async () => {
     await mount();
@@ -157,33 +194,47 @@ describe('useQuestionAnswers: undo history', () => {
     expect(answerAt(1)).toBeUndefined();
   });
 
-  test.skipIf(!hasDom)('each pick is its own entry, even in quick succession; a note after a pick is separate', async () => {
-    await mount();
-    await clickRow(rowText(cards()[0], 'Local only'), 0);
-    await clickRow(rowText(cards()[0], 'Server-side'), 100);
-    await act(async () => {
-      Array.from(cards()[0].querySelectorAll('button')).find((b) => b.textContent === 'Add note')!.click();
-    });
-    await type(cards()[0].querySelector<HTMLTextAreaElement>('textarea[placeholder="Context for the agent…"]')!, 'Per user', 200);
-    expect(answerAt(0)).toMatchObject({ selected: ['Server-side'], note: 'Per user' });
-    await undo();
-    expect(answerAt(0)).toMatchObject({ selected: ['Server-side'] });
-    expect(answerAt(0)?.note).toBeUndefined();
-    await undo();
-    expect(answerAt(0)?.selected).toEqual(['Local only']);
-    await undo();
-    expect(answerAt(0)).toBeUndefined();
-  });
+  test.skipIf(!hasDom)(
+    'each pick is its own entry, even in quick succession; a note after a pick is separate',
+    async () => {
+      await mount();
+      await clickRow(rowText(cards()[0], 'Local only'), 0);
+      await clickRow(rowText(cards()[0], 'Server-side'), 100);
+      await act(async () => {
+        Array.from(cards()[0].querySelectorAll('button'))
+          .find((b) => b.textContent === 'Add note')!
+          .click();
+      });
+      await type(
+        cards()[0].querySelector<HTMLTextAreaElement>(
+          'textarea[placeholder="Context for the agent…"]',
+        )!,
+        'Per user',
+        200,
+      );
+      expect(answerAt(0)).toMatchObject({ selected: ['Server-side'], note: 'Per user' });
+      await undo();
+      expect(answerAt(0)).toMatchObject({ selected: ['Server-side'] });
+      expect(answerAt(0)?.note).toBeUndefined();
+      await undo();
+      expect(answerAt(0)?.selected).toEqual(['Local only']);
+      await undo();
+      expect(answerAt(0)).toBeUndefined();
+    },
+  );
 
-  test.skipIf(!hasDom)('double-clicking a word in an option leaves no pick and no history entry', async () => {
-    await mount();
-    const text = rowText(cards()[0], 'Server-side');
-    await clickRow(text, 0, 1);
-    await clickRow(text, 50, 2);
-    expect(answerAt(0)).toBeUndefined();
-    expect(cards()[0].querySelectorAll('input:checked')).toHaveLength(0);
-    expect(history!.canUndo).toBe(false);
-  });
+  test.skipIf(!hasDom)(
+    'double-clicking a word in an option leaves no pick and no history entry',
+    async () => {
+      await mount();
+      const text = rowText(cards()[0], 'Server-side');
+      await clickRow(text, 0, 1);
+      await clickRow(text, 50, 2);
+      expect(answerAt(0)).toBeUndefined();
+      expect(cards()[0].querySelectorAll('input:checked')).toHaveLength(0);
+      expect(history!.canUndo).toBe(false);
+    },
+  );
 
   test.skipIf(!hasDom)('double-clicking after an earlier answer restores that answer', async () => {
     await mount();

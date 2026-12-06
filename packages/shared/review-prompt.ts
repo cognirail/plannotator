@@ -1,1 +1,1 @@
-export * from "@plannotator/core/review-prompt";
+export * from '@plannotator/core/review-prompt';

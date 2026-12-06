@@ -1,5 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpDown, ArrowUpRight, Minus, MoveRight, PenLine, Pilcrow, Plus, type LucideIcon } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpDown,
+  ArrowUpRight,
+  Minus,
+  MoveRight,
+  PenLine,
+  Pilcrow,
+  Plus,
+  type LucideIcon,
+} from 'lucide-react';
 import type { SelectedLineRange } from '@plannotator/ui/types';
 import type {
   SemanticDiffBinaryChange,
@@ -23,9 +33,19 @@ const CHANGE_ICONS: Record<string, LucideIcon> = {
 };
 
 export function ChangeIcon({ changeType }: { changeType: string }) {
-  const kind = changeType === 'extracted' || changeType === 'inlined' || changeType === 'reordered' ? changeType : getChangeClass(changeType);
+  const kind =
+    changeType === 'extracted' || changeType === 'inlined' || changeType === 'reordered'
+      ? changeType
+      : getChangeClass(changeType);
   const Icon = CHANGE_ICONS[kind] ?? PenLine;
-  return <Icon className={`semantic-diff-symbol semantic-diff-symbol-${getChangeClass(changeType)}`} size={14} strokeWidth={1.75} aria-hidden="true" />;
+  return (
+    <Icon
+      className={`semantic-diff-symbol semantic-diff-symbol-${getChangeClass(changeType)}`}
+      size={14}
+      strokeWidth={1.75}
+      aria-hidden='true'
+    />
+  );
 }
 
 const SHORT_STATUS: Record<string, string> = { 'moved & edited': 'moved, edited' };
@@ -35,14 +55,30 @@ export function statusWord(changeType: string): string {
 }
 
 export function getChangeClass(changeType: string): string {
-  if (changeType.includes('added')) return 'added';
-  if (changeType.includes('deleted')) return 'deleted';
-  if (changeType.includes('renamed')) return 'renamed';
-  if (changeType === 'moved & edited') return 'modified';
-  if (changeType.includes('moved')) return 'moved';
-  if (changeType.includes('reordered')) return 'reordered';
-  if (changeType === 'reformatted') return 'reformatted';
-  if (changeType === 'extracted' || changeType === 'inlined') return 'moved';
+  if (changeType.includes('added')) {
+    return 'added';
+  }
+  if (changeType.includes('deleted')) {
+    return 'deleted';
+  }
+  if (changeType.includes('renamed')) {
+    return 'renamed';
+  }
+  if (changeType === 'moved & edited') {
+    return 'modified';
+  }
+  if (changeType.includes('moved')) {
+    return 'moved';
+  }
+  if (changeType.includes('reordered')) {
+    return 'reordered';
+  }
+  if (changeType === 'reformatted') {
+    return 'reformatted';
+  }
+  if (changeType === 'extracted' || changeType === 'inlined') {
+    return 'moved';
+  }
   return 'modified';
 }
 
@@ -68,7 +104,9 @@ export function lineSelectionForChange(change: SemanticDiffChange): SelectedLine
   const deleted = change.changeType === 'deleted';
   const start = deleted ? change.oldStartLine : change.startLine;
   const end = deleted ? change.oldEndLine : change.endLine;
-  if (!start || start < 1) return null;
+  if (!start || start < 1) {
+    return null;
+  }
 
   return {
     start,
@@ -100,7 +138,9 @@ export function groupSemanticChangesByFile(
   const byPath = new Map<string, SemanticDiffGroup>();
   const getGroup = (filePath: string) => {
     const existing = byPath.get(filePath);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
 
     const next: SemanticDiffGroup = { filePath, changes: [], binaryChanges: [] };
     byPath.set(filePath, next);
@@ -109,7 +149,9 @@ export function groupSemanticChangesByFile(
   };
 
   for (const change of changes) {
-    if (isOrphanChange(change)) continue;
+    if (isOrphanChange(change)) {
+      continue;
+    }
     getGroup(change.filePath).changes.push(change);
   }
   for (const change of binaryChanges) {
@@ -141,11 +183,21 @@ function SemanticDiffChangeRow({
 }) {
   const range = lineSelectionForChange(change);
   const linked = change.origin === 'second-opinion';
-  const band = change.band === 'very-likely' ? 'Very likely' : change.band === 'likely' ? 'Likely' : '';
-  const model = change.model?.split(' ')[0]?.replace(/^jev.*/, 'Jev').replace(/^clef.*/, 'Clef').replace(/^gpt-6-luna.*$/, POWER_UP_PROVIDER_NAMES.openai) ?? 'the model';
-  const sourcePath = change.changeType === 'deleted' ? change.oldFilePath ?? change.filePath : change.filePath;
+  const band =
+    change.band === 'very-likely' ? 'Very likely' : change.band === 'likely' ? 'Likely' : '';
+  const model =
+    change.model
+      ?.split(' ')[0]
+      ?.replace(/^jev.*/, 'Jev')
+      .replace(/^clef.*/, 'Clef')
+      .replace(/^gpt-6-luna.*$/, POWER_UP_PROVIDER_NAMES.openai) ?? 'the model';
+  const sourcePath =
+    change.changeType === 'deleted' ? (change.oldFilePath ?? change.filePath) : change.filePath;
   const sourcePreview = useHoverPreview<ReviewFileSource>(
-    () => (loadSource && range ? loadSource(sourcePath, range.side === 'deletions' ? 'old' : 'new') : Promise.resolve(null)),
+    () =>
+      loadSource && range
+        ? loadSource(sourcePath, range.side === 'deletions' ? 'old' : 'new')
+        : Promise.resolve(null),
     Boolean(loadSource && range),
   );
   // A name cut off by the column is given whole in the row's title, above its place.
@@ -160,9 +212,11 @@ function SemanticDiffChangeRow({
   return (
     <>
       <button
-        type="button"
-        className="semantic-diff-row"
-        ref={(element) => { sourcePreview.anchorRef.current = element; }}
+        type='button'
+        className='semantic-diff-row'
+        ref={(element) => {
+          sourcePreview.anchorRef.current = element;
+        }}
         onMouseEnter={enter}
         onMouseLeave={sourcePreview.onLeave}
         onFocus={enter}
@@ -171,15 +225,20 @@ function SemanticDiffChangeRow({
           sourcePreview.dismiss();
           onOpenChange(change);
         }}
-        title={cut ? `${change.container ? `${change.container}.` : ''}${getDisplayName(change)}\n${place}` : place}
-      >
+        title={
+          cut
+            ? `${change.container ? `${change.container}.` : ''}${getDisplayName(change)}\n${place}`
+            : place
+        }>
         <ChangeIcon changeType={change.changeType} />
-        <span className="semantic-diff-kind">{change.entityType}</span>
-        <span className="semantic-diff-name" ref={nameRef}>
-          {change.container && <span className="semantic-diff-container">{change.container}.</span>}
+        <span className='semantic-diff-kind'>{change.entityType}</span>
+        <span className='semantic-diff-name' ref={nameRef}>
+          {change.container && <span className='semantic-diff-container'>{change.container}.</span>}
           {getDisplayName(change)}
         </span>
-        <span className="semantic-diff-status" data-semantic-origin={linked ? 'second-opinion' : undefined}>
+        <span
+          className='semantic-diff-status'
+          data-semantic-origin={linked ? 'second-opinion' : undefined}>
           {statusWord(change.changeType)}
           {linked && band ? ` · ${band}` : ''}
         </span>
@@ -194,43 +253,53 @@ function SemanticDiffChangeRow({
           lineEnd={range.end > range.start ? range.end : undefined}
           onDismiss={sourcePreview.dismiss}
           {...sourcePreview.previewHandlers}
-          onLineClick={onOpenLine ? (line) => {
-            sourcePreview.dismiss();
-            onOpenLine(sourcePath, line, range.side);
-          } : undefined}
-          actions={onOpenFile || (linked && onReject && change.candidateId) ? (
-            <>
-            {linked && (
-              <span className="text-[10px]" data-power-up-linked="" title={`Linked by ${model}. The engine alone wasn't sure.`}>
-                Linked by {model}{band ? ` · ${band}` : ''}
-              </span>
-            )}
-            {linked && onReject && change.candidateId && (
-              <button
-                type="button"
-                className="text-[10px] px-1.5 py-0.5 rounded hover:bg-muted hover:text-foreground"
-                data-power-up-reject=""
-                onClick={() => {
+          onLineClick={
+            onOpenLine
+              ? (line) => {
                   sourcePreview.dismiss();
-                  onReject(change.candidateId!);
-                }}
-              >
-                Not moved
-              </button>
-            )}
-            {onOpenFile && (<button
-              type="button"
-              className="text-[10px] px-1.5 py-0.5 rounded hover:bg-muted hover:text-foreground"
-              data-snippet-open-file=""
-              onClick={() => {
-                sourcePreview.dismiss();
-                onOpenFile(sourcePath, range.start);
-              }}
-            >
-              Open file
-            </button>)}
-            </>
-          ) : undefined}
+                  onOpenLine(sourcePath, line, range.side);
+                }
+              : undefined
+          }
+          actions={
+            onOpenFile || (linked && onReject && change.candidateId) ? (
+              <>
+                {linked && (
+                  <span
+                    className='text-[10px]'
+                    data-power-up-linked=''
+                    title={`Linked by ${model}. The engine alone wasn't sure.`}>
+                    Linked by {model}
+                    {band ? ` · ${band}` : ''}
+                  </span>
+                )}
+                {linked && onReject && change.candidateId && (
+                  <button
+                    type='button'
+                    className='text-[10px] px-1.5 py-0.5 rounded hover:bg-muted hover:text-foreground'
+                    data-power-up-reject=''
+                    onClick={() => {
+                      sourcePreview.dismiss();
+                      onReject(change.candidateId!);
+                    }}>
+                    Not moved
+                  </button>
+                )}
+                {onOpenFile && (
+                  <button
+                    type='button'
+                    className='text-[10px] px-1.5 py-0.5 rounded hover:bg-muted hover:text-foreground'
+                    data-snippet-open-file=''
+                    onClick={() => {
+                      sourcePreview.dismiss();
+                      onOpenFile(sourcePath, range.start);
+                    }}>
+                    Open file
+                  </button>
+                )}
+              </>
+            ) : undefined
+          }
         />
       )}
     </>
@@ -250,24 +319,37 @@ export function useSemanticRowWindow(total: number): { shown: number; end: React
   const more = shown < total;
   useEffect(() => {
     const element = endRef.current;
-    if (!more || !element) return;
+    if (!more || !element) {
+      return;
+    }
     if (typeof IntersectionObserver === 'undefined') {
       setShown(total);
       return;
     }
     // Observed again after each step, so an end still in view keeps adding rows.
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setShown((count) => count + SEMANTIC_ROW_WINDOW);
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setShown((count) => count + SEMANTIC_ROW_WINDOW);
+      }
     });
     observer.observe(element);
     return () => observer.disconnect();
   }, [more, shown, total]);
   // One pixel tall: some browsers never report a zero-area target as intersecting.
-  return { shown: Math.min(shown, total), end: more ? <div ref={endRef} aria-hidden="true" data-semantic-rows-end="" style={{ height: 1 }} /> : null };
+  return {
+    shown: Math.min(shown, total),
+    end: more ? (
+      <div ref={endRef} aria-hidden='true' data-semantic-rows-end='' style={{ height: 1 }} />
+    ) : null,
+  };
 }
 
 /** The terminal-style entity rows, shared by the semantic panel and the file-header popover. */
-export type SemanticOpenLine = (path: string, line: number, side: 'deletions' | 'additions') => void;
+export type SemanticOpenLine = (
+  path: string,
+  line: number,
+  side: 'deletions' | 'additions',
+) => void;
 export type SemanticOpenFile = (path: string, line: number) => void;
 
 export function SemanticDiffRows({
@@ -300,7 +382,10 @@ export function SemanticDiffRows({
     <>
       {changes.slice(0, limit).map((change, index) => (
         <SemanticDiffChangeRow
-          key={change.entityId ?? `${change.filePath}:${change.entityType}:${change.entityName}:${index}`}
+          key={
+            change.entityId ??
+            `${change.filePath}:${change.entityType}:${change.entityName}:${index}`
+          }
           change={change}
           onOpenChange={onOpenChange}
           loadSource={loadSource}
@@ -313,16 +398,19 @@ export function SemanticDiffRows({
         const status = getBinaryStatus(change);
         return (
           <button
-            type="button"
-            className="semantic-diff-row"
+            type='button'
+            className='semantic-diff-row'
             key={`${change.filePath}:binary:${index}`}
             onClick={() => onOpenBinary(change)}
-            title={change.oldFilePath && change.oldFilePath !== change.filePath ? getBinaryDisplayName(change) : change.filePath}
-          >
+            title={
+              change.oldFilePath && change.oldFilePath !== change.filePath
+                ? getBinaryDisplayName(change)
+                : change.filePath
+            }>
             <ChangeIcon changeType={status} />
-            <span className="semantic-diff-kind">binary</span>
-            <span className="semantic-diff-name">{getBinaryDisplayName(change)}</span>
-            <span className="semantic-diff-status">{status}</span>
+            <span className='semantic-diff-kind'>binary</span>
+            <span className='semantic-diff-name'>{getBinaryDisplayName(change)}</span>
+            <span className='semantic-diff-status'>{status}</span>
           </button>
         );
       })}

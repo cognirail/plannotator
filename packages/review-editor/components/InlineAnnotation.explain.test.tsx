@@ -9,7 +9,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root !== null) await act(async () => root?.unmount());
+  if (root !== null) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -22,7 +24,11 @@ const metadata: DiffAnnotationMetadata = {
   source: 'review-job-1',
 };
 
-async function render(props: { source?: string; sources?: ReadonlySet<string>; onExplain?: (id: string) => void }) {
+async function render(props: {
+  source?: string;
+  sources?: ReadonlySet<string>;
+  onExplain?: (id: string) => void;
+}) {
   host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
@@ -44,13 +50,23 @@ async function render(props: { source?: string; sources?: ReadonlySet<string>; o
 describe('InlineAnnotation Explain', () => {
   test.skipIf(!hasDom)('a finding from a launched review job explains itself by id', async () => {
     const asked: string[] = [];
-    const button = await render({ source: 'review-job-1', sources: new Set(['review-job-1']), onExplain: (id) => asked.push(id) });
+    const button = await render({
+      source: 'review-job-1',
+      sources: new Set(['review-job-1']),
+      onExplain: (id) => asked.push(id),
+    });
     await act(async () => button?.click());
     expect(asked).toEqual(['finding-1']);
   });
 
   test.skipIf(!hasDom)('a comment whose source is not a launched job gets no Explain', async () => {
-    expect(await render({ source: 'agent-spoofed', sources: new Set(['review-job-1']), onExplain: () => {} })).toBeNull();
+    expect(
+      await render({
+        source: 'agent-spoofed',
+        sources: new Set(['review-job-1']),
+        onExplain: () => {},
+      }),
+    ).toBeNull();
   });
 
   test.skipIf(!hasDom)('no Explain when Ask AI is unavailable', async () => {

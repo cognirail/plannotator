@@ -1,4 +1,4 @@
-import type { ImageAttachment } from "../types";
+import type { ImageAttachment } from '../types';
 
 export function hasUnsavedCommentContent(
   text: string,

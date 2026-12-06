@@ -11,7 +11,12 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { AIContext } from '@plannotator/core';
-import { resetAITransport, setAITransport, useAIChat, type AITransport } from '@plannotator/ui/hooks/useAIChat';
+import {
+  resetAITransport,
+  setAITransport,
+  useAIChat,
+  type AITransport,
+} from '@plannotator/ui/hooks/useAIChat';
 import {
   askDocumentParams,
   describeAskDocument,
@@ -24,11 +29,28 @@ const hasDom = typeof document !== 'undefined';
 
 type Chat = ReturnType<typeof useAIChat>;
 
-const CONTEXT: AIContext = { mode: 'annotate', annotate: { content: '# Alpha', filePath: '/w/alpha.md' } };
+const CONTEXT: AIContext = {
+  mode: 'annotate',
+  annotate: { content: '# Alpha', filePath: '/w/alpha.md' },
+};
 
-const ALPHA = describeAskDocument({ kind: 'document', path: '/w/alpha.md', renderAs: 'markdown', content: 'ALPHA BODY' });
-const BETA = describeAskDocument({ kind: 'document', path: '/w/beta.md', renderAs: 'markdown', content: 'BETA BODY' });
-const PAGE = describeAskDocument({ kind: 'document', path: 'https://example.com/p', content: 'PAGE BODY' });
+const ALPHA = describeAskDocument({
+  kind: 'document',
+  path: '/w/alpha.md',
+  renderAs: 'markdown',
+  content: 'ALPHA BODY',
+});
+const BETA = describeAskDocument({
+  kind: 'document',
+  path: '/w/beta.md',
+  renderAs: 'markdown',
+  content: 'BETA BODY',
+});
+const PAGE = describeAskDocument({
+  kind: 'document',
+  path: 'https://example.com/p',
+  content: 'PAGE BODY',
+});
 
 function sse(...messages: unknown[]): Response {
   const body = messages.map((m) => `data: ${JSON.stringify(m)}\n\n`).join('') + 'data: [DONE]\n\n';
@@ -58,7 +80,8 @@ async function setup(busyOn: Set<number> = new Set()) {
     session: async () => Response.json({ sessionId: `s${++sessions}` }),
     query: async (body) => {
       prompts.push((body as { prompt: string }).prompt);
-      if (busyOn.has(prompts.length)) return sse({ type: 'error', code: 'agent_busy', error: 'busy' });
+      if (busyOn.has(prompts.length))
+        return sse({ type: 'error', code: 'agent_busy', error: 'busy' });
       return sse({ type: 'text_delta', delta: 'ok' }, { type: 'result', result: 'ok' });
     },
     abort: async () => {},
@@ -74,8 +97,13 @@ async function setup(busyOn: Set<number> = new Set()) {
   const latchRef: { current: AskDocumentLatch } = { current: EMPTY_ASK_DOCUMENT_LATCH };
   const ask = async (prompt: string, doc: AskDocument, sessionBridge = false) => {
     const chat = chatRef.current!;
-    const params = askDocumentParams(latchRef, doc, { hasSession: !!chat.sessionId, sessionBridge });
-    await act(async () => { await chat.ask({ prompt, ...params }); });
+    const params = askDocumentParams(latchRef, doc, {
+      hasSession: !!chat.sessionId,
+      sessionBridge,
+    });
+    await act(async () => {
+      await chat.ask({ prompt, ...params });
+    });
   };
   return { prompts, chatRef, latchRef, ask, sessions: () => sessions };
 }
@@ -105,7 +133,9 @@ describe.if(hasDom)('side chat document note (#1001)', () => {
     expect(t.prompts[1]).toContain('/w/beta.md');
     expect(t.latchRef.current.current?.key).toBe(ALPHA.key);
     const busyId = t.chatRef.current!.messages[1]!.question.id;
-    await act(async () => { await t.chatRef.current!.retry(busyId, { busyPolicy: 'wait' }); });
+    await act(async () => {
+      await t.chatRef.current!.retry(busyId, { busyPolicy: 'wait' });
+    });
     expect(t.prompts[2]).toBe(t.prompts[1]);
     expect(t.latchRef.current.current?.key).toBe(BETA.key);
     await t.ask('q3', BETA);
@@ -134,7 +164,9 @@ describe.if(hasDom)('side chat document note (#1001)', () => {
     const t = await setup();
     await t.ask('q1', ALPHA);
     await t.ask('q2', BETA);
-    await act(async () => { t.chatRef.current!.newChat(); });
+    await act(async () => {
+      t.chatRef.current!.newChat();
+    });
     await t.ask('q3', BETA);
     expect(t.prompts[2]).toBe('q3');
     expect(t.sessions()).toBe(2);

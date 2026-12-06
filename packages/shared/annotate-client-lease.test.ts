@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from 'bun:test';
 
 import {
   ANNOTATE_CLIENT_LEASE_GRACE_MS,
@@ -7,7 +7,7 @@ import {
   ANNOTATE_CLIENT_LEASE_READY_COMMENT,
   createAnnotateClientLeaseStreamSession,
   createAnnotateClientLeaseTracker,
-} from "./annotate-client-lease";
+} from './annotate-client-lease';
 
 /**
  * Deterministic virtual clock — tests drive expiry by advancing simulated
@@ -41,20 +41,23 @@ function createFakeScheduler() {
   };
 }
 
-describe("annotate client-lease tracker: defaults", () => {
-  test("exposes the documented heartbeat and grace constants", () => {
+describe('annotate client-lease tracker: defaults', () => {
+  test('exposes the documented heartbeat and grace constants', () => {
     expect(ANNOTATE_CLIENT_LEASE_HEARTBEAT_MS).toBe(5_000);
     expect(ANNOTATE_CLIENT_LEASE_GRACE_MS).toBe(30_000);
   });
 });
 
-describe("annotate client-lease tracker: never-connected", () => {
-  test("never expires when no client ever connects", () => {
+describe('annotate client-lease tracker: never-connected', () => {
+  test('never expires when no client ever connects', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     scheduler.advance(ANNOTATE_CLIENT_LEASE_GRACE_MS * 10);
 
@@ -64,13 +67,16 @@ describe("annotate client-lease tracker: never-connected", () => {
   });
 });
 
-describe("annotate client-lease tracker: last disconnect expiry", () => {
-  test("expires exactly at the grace deadline after the only client disconnects", () => {
+describe('annotate client-lease tracker: last disconnect expiry', () => {
+  test('expires exactly at the grace deadline after the only client disconnects', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     const release = tracker.acquire();
     expect(tracker.activeCount()).toBe(1);
@@ -87,12 +93,15 @@ describe("annotate client-lease tracker: last disconnect expiry", () => {
     expect(tracker.isExpired()).toBe(true);
   });
 
-  test("honors a custom graceMs override", () => {
+  test('honors a custom graceMs override', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer, graceMs: 1_000 });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer, graceMs: 1_000 },
+    );
 
     tracker.acquire()();
     scheduler.advance(999);
@@ -102,13 +111,16 @@ describe("annotate client-lease tracker: last disconnect expiry", () => {
   });
 });
 
-describe("annotate client-lease tracker: reconnect cancel", () => {
-  test("a reconnect before the grace deadline cancels the pending expiry", () => {
+describe('annotate client-lease tracker: reconnect cancel', () => {
+  test('a reconnect before the grace deadline cancels the pending expiry', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     tracker.acquire()();
     scheduler.advance(ANNOTATE_CLIENT_LEASE_GRACE_MS / 2);
@@ -130,13 +142,16 @@ describe("annotate client-lease tracker: reconnect cancel", () => {
   });
 });
 
-describe("annotate client-lease tracker: multiple clients", () => {
-  test("only expires once every active client has released", () => {
+describe('annotate client-lease tracker: multiple clients', () => {
+  test('only expires once every active client has released', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     const releaseFirst = tracker.acquire();
     const releaseSecond = tracker.acquire();
@@ -155,12 +170,15 @@ describe("annotate client-lease tracker: multiple clients", () => {
     expect(expireCalls).toBe(1);
   });
 
-  test("release is idempotent — calling it twice does not double-decrement", () => {
+  test('release is idempotent — calling it twice does not double-decrement', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     const releaseFirst = tracker.acquire();
     tracker.acquire();
@@ -175,13 +193,16 @@ describe("annotate client-lease tracker: multiple clients", () => {
   });
 });
 
-describe("annotate client-lease tracker: cancel", () => {
-  test("cancel() permanently stops tracking, even mid-grace", () => {
+describe('annotate client-lease tracker: cancel', () => {
+  test('cancel() permanently stops tracking, even mid-grace', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     tracker.acquire()();
     tracker.cancel();
@@ -196,12 +217,15 @@ describe("annotate client-lease tracker: cancel", () => {
     expect(expireCalls).toBe(0);
   });
 
-  test("activeCount() stays truthful when a client disconnects after cancel()", () => {
+  test('activeCount() stays truthful when a client disconnects after cancel()', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     const release = tracker.acquire();
     expect(tracker.activeCount()).toBe(1);
@@ -214,12 +238,15 @@ describe("annotate client-lease tracker: cancel", () => {
     expect(expireCalls).toBe(0);
   });
 
-  test("cancel() is idempotent and safe before any client ever connects", () => {
+  test('cancel() is idempotent and safe before any client ever connects', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     tracker.cancel();
     tracker.cancel();
@@ -229,13 +256,16 @@ describe("annotate client-lease tracker: cancel", () => {
   });
 });
 
-describe("annotate client-lease tracker: once", () => {
-  test("the expiry callback fires at most once", () => {
+describe('annotate client-lease tracker: once', () => {
+  test('the expiry callback fires at most once', () => {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     tracker.acquire()();
     scheduler.advance(ANNOTATE_CLIENT_LEASE_GRACE_MS);
@@ -248,13 +278,16 @@ describe("annotate client-lease tracker: once", () => {
   });
 });
 
-describe("annotate client-lease stream session", () => {
+describe('annotate client-lease stream session', () => {
   function setup(options: { failReady?: boolean; failHeartbeatAfter?: number } = {}) {
     const scheduler = createFakeScheduler();
     let expireCalls = 0;
-    const tracker = createAnnotateClientLeaseTracker(() => {
-      expireCalls += 1;
-    }, { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer });
+    const tracker = createAnnotateClientLeaseTracker(
+      () => {
+        expireCalls += 1;
+      },
+      { setTimer: scheduler.setTimer, clearTimer: scheduler.clearTimer },
+    );
 
     const written: string[] = [];
     let heartbeats = 0;
@@ -272,12 +305,12 @@ describe("annotate client-lease stream session", () => {
       clearHeartbeat: (handle) => scheduler.clearTimer(handle as number),
       write: (chunk) => {
         if (chunk === ANNOTATE_CLIENT_LEASE_READY_COMMENT && options.failReady) {
-          throw new Error("peer gone");
+          throw new Error('peer gone');
         }
         if (chunk === ANNOTATE_CLIENT_LEASE_HEARTBEAT_COMMENT) {
           heartbeats += 1;
           if (options.failHeartbeatAfter !== undefined && heartbeats > options.failHeartbeatAfter) {
-            throw new Error("peer gone");
+            throw new Error('peer gone');
           }
         }
         written.push(chunk);
@@ -287,7 +320,7 @@ describe("annotate client-lease stream session", () => {
     return { scheduler, tracker, session, written, expireCalls: () => expireCalls };
   }
 
-  test("acquires the slot and writes the ready comment on connect", () => {
+  test('acquires the slot and writes the ready comment on connect', () => {
     const { tracker, written, session } = setup();
 
     expect(written).toEqual([ANNOTATE_CLIENT_LEASE_READY_COMMENT]);
@@ -295,7 +328,7 @@ describe("annotate client-lease stream session", () => {
     expect(session.isClosed()).toBe(false);
   });
 
-  test("heartbeats on the configured interval while connected", () => {
+  test('heartbeats on the configured interval while connected', () => {
     const { scheduler, written, tracker, expireCalls } = setup();
 
     // One advance per interval: the fake scheduler fires only timers that were
@@ -309,7 +342,7 @@ describe("annotate client-lease stream session", () => {
     expect(expireCalls()).toBe(0);
   });
 
-  test("close() releases the slot once and starts the grace period", () => {
+  test('close() releases the slot once and starts the grace period', () => {
     const { scheduler, session, tracker, expireCalls } = setup();
 
     session.close();
@@ -321,7 +354,7 @@ describe("annotate client-lease stream session", () => {
     expect(expireCalls()).toBe(1);
   });
 
-  test("a failed ready write closes the session so the gate stays dismissable", () => {
+  test('a failed ready write closes the session so the gate stays dismissable', () => {
     const { scheduler, session, tracker, expireCalls } = setup({ failReady: true });
 
     expect(session.isClosed()).toBe(true);
@@ -330,7 +363,7 @@ describe("annotate client-lease stream session", () => {
     expect(expireCalls()).toBe(1);
   });
 
-  test("a failed heartbeat write releases the slot instead of holding it forever", () => {
+  test('a failed heartbeat write releases the slot instead of holding it forever', () => {
     const { scheduler, session, tracker, expireCalls } = setup({ failHeartbeatAfter: 1 });
 
     scheduler.advance(ANNOTATE_CLIENT_LEASE_HEARTBEAT_MS);
@@ -344,7 +377,7 @@ describe("annotate client-lease stream session", () => {
     expect(expireCalls()).toBe(1);
   });
 
-  test("closeSessions() ends every live session, so shutdown leaves nothing running", () => {
+  test('closeSessions() ends every live session, so shutdown leaves nothing running', () => {
     const { scheduler, tracker, session, written, expireCalls } = setup();
 
     tracker.cancel();
@@ -359,7 +392,7 @@ describe("annotate client-lease stream session", () => {
     expect(expireCalls()).toBe(0);
   });
 
-  test("close() ends the underlying stream exactly once", () => {
+  test('close() ends the underlying stream exactly once', () => {
     const scheduler = createFakeScheduler();
     const tracker = createAnnotateClientLeaseTracker(() => {}, {
       setTimer: scheduler.setTimer,
@@ -380,7 +413,7 @@ describe("annotate client-lease stream session", () => {
     expect(ended).toBe(1);
   });
 
-  test("no heartbeat is written after close", () => {
+  test('no heartbeat is written after close', () => {
     const { scheduler, session, written } = setup();
 
     session.close();

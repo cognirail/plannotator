@@ -46,7 +46,11 @@ let seq = 0;
   );
   const out = join(work, 'bundle.js');
   // ESM: Pele's and Mermaid's modules read `import.meta`, which a classic script cannot.
-  execFileSync('bun', ['build', entry, '--outfile', out, '--target', 'browser', '--format', 'esm'], { cwd: UI, stdio: 'pipe' });
+  execFileSync(
+    'bun',
+    ['build', entry, '--outfile', out, '--target', 'browser', '--format', 'esm'],
+    { cwd: UI, stdio: 'pipe' },
+  );
   bundle = readFileSync(out, 'utf8');
   katexCss = readFileSync(require.resolve('katex/dist/katex.min.css', { paths: [UI] }), 'utf8');
 });
@@ -59,14 +63,18 @@ async function open(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // Nothing leaves the page: KaTeX's fonts fall back to the system's math font.
-  await page.route('**/*', (route) => (route.request().url().startsWith('data:') ? route.continue() : route.abort()));
+  await page.route('**/*', (route) =>
+    route.request().url().startsWith('data:') ? route.continue() : route.abort(),
+  );
   await page.setContent(`<!DOCTYPE html><html><head><style>${katexCss}</style>
 <style>:root{--font-sans:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;--font-mono:ui-monospace,Menlo,monospace}body{margin:0;padding:16px}</style>
 </head><body><div id="host"></div></body></html>`);
   await page.addScriptTag({ content: bundle, type: 'module' });
-  await page.waitForFunction(() => !!(window as any).__pele, null, { timeout: 30_000 }).catch(() => {
-    throw new Error(`The bundle did not load: ${errors.join(' | ') || 'no error reported'}`);
-  });
+  await page
+    .waitForFunction(() => !!(window as any).__pele, null, { timeout: 30_000 })
+    .catch(() => {
+      throw new Error(`The bundle did not load: ${errors.join(' | ') || 'no error reported'}`);
+    });
 }
 
 async function draw(page: Page, source: string) {
@@ -78,12 +86,22 @@ async function draw(page: Page, source: string) {
 function inspect(page: Page) {
   return page.evaluate(() => {
     const svg = document.querySelector('#host > svg')!;
-    const inside = (a: DOMRect, b: DOMRect, slack: number) => a.left >= b.left - slack && a.right <= b.right + slack && a.top >= b.top - slack && a.bottom <= b.bottom + slack;
+    const inside = (a: DOMRect, b: DOMRect, slack: number) =>
+      a.left >= b.left - slack &&
+      a.right <= b.right + slack &&
+      a.top >= b.top - slack &&
+      a.bottom <= b.bottom + slack;
     const formulas = Array.from(svg.querySelectorAll('foreignObject.pele-math')).map((fo) => {
       const math = fo.querySelector('math');
       const m = math?.getBoundingClientRect();
-      const group = fo.closest('g.pele-node, g.pele-edge-label, g.pele-note, g.pele-cluster, g.pele-task');
-      const shape = group && Array.from(group.querySelectorAll(':scope > rect, :scope > path, :scope > polygon, :scope > circle')).find((s) => s.getBoundingClientRect().width > 0);
+      const group = fo.closest(
+        'g.pele-node, g.pele-edge-label, g.pele-note, g.pele-cluster, g.pele-task',
+      );
+      const shape =
+        group &&
+        Array.from(
+          group.querySelectorAll(':scope > rect, :scope > path, :scope > polygon, :scope > circle'),
+        ).find((s) => s.getBoundingClientRect().width > 0);
       return {
         tex: fo.getAttribute('data-pele-tex'),
         math: (math?.textContent ?? '').replace(/\s+/gu, ''),
@@ -107,7 +125,9 @@ const MATH = [
   'gantt\n  title Plan $$T_0$$\n  dateFormat YYYY-MM-DD\n  Task $$\\frac{1}{2}$$ :a1, 2024-01-01, 3d',
 ];
 
-test('every formula is MathML with its own content, inside its box and its shape, with no placeholder left', async ({ page }) => {
+test('every formula is MathML with its own content, inside its box and its shape, with no placeholder left', async ({
+  page,
+}) => {
   await open(page);
   for (const source of MATH) {
     await draw(page, source);
@@ -130,7 +150,9 @@ test('every formula is MathML with its own content, inside its box and its shape
   expect(first.formulas.find((f) => f.tex === 'x^2 + \\frac{a}{b}')?.math).toBe('x2+ab');
 });
 
-test('colour, underline, strike and code runs are drawn, and no tag shows as text', async ({ page }) => {
+test('colour, underline, strike and code runs are drawn, and no tag shows as text', async ({
+  page,
+}) => {
   await open(page);
   await draw(
     page,
@@ -140,7 +162,14 @@ test('colour, underline, strike and code runs are drawn, and no tag shows as tex
     Object.fromEntries(
       Array.from(document.querySelectorAll('#host tspan'), (t) => {
         const style = getComputedStyle(t);
-        return [t.textContent ?? '', { fill: style.fill, decoration: style.textDecorationLine || style.textDecoration, font: style.fontFamily }];
+        return [
+          t.textContent ?? '',
+          {
+            fill: style.fill,
+            decoration: style.textDecorationLine || style.textDecoration,
+            font: style.fontFamily,
+          },
+        ];
       }),
     ),
   );

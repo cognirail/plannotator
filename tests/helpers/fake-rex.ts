@@ -25,12 +25,13 @@
  * with `block.method` `program_status` as a real server answered it (`{ records: [{ id?, state, kind?, app,
  * effective_app, title?, msg?, updated_at, owner }] }`, the root record with no `id`).
  */
-import { mkdirSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 /** What Rex's app answers an action while its Remote Control setting is off, as a real one answered. */
-export const FAKE_REX_REFUSAL = "Rex.app is not accepting actions. Turn on Remote Control in its Settings under Rex Server.";
+export const FAKE_REX_REFUSAL =
+  'Rex.app is not accepting actions. Turn on Remote Control in its Settings under Rex Server.';
 
 export interface FakeRexWindow {
   window_id: string;
@@ -53,9 +54,9 @@ export interface FakeRexCall {
 export interface FakeRexFarApp {
   /** Its client id's last digits (a full id is made from it). */
   id: string;
-  platform?: "macos" | "ios" | "linux" | "windows";
+  platform?: 'macos' | 'ios' | 'linux' | 'windows';
   /** How it came in: over the tailnet (default), or by ssh (the server sees a local peer on its unix socket). */
-  transport?: "tailscale" | "ssh";
+  transport?: 'tailscale' | 'ssh';
   /** Its Remote Control setting. Default true. */
   remote?: boolean;
   /** The actions it listed (`client.perform` answers `not_supported` for any other). Default: none listed, so it is asked anyway. */
@@ -76,7 +77,7 @@ export interface FakeRexOptions {
   /** The app's Remote Control setting. Default false. */
   remote?: boolean;
   /** How the app is attached: this computer's socket (default), or over the tailnet (another computer's app). */
-  appTransport?: "unix" | "tailscale";
+  appTransport?: 'unix' | 'tailscale';
   /** The app connection's uid (default this process's). */
   appUid?: number;
   /** The app's process id in its connection's `principal` (Rex 0.1 says it); none by default. */
@@ -113,22 +114,30 @@ export interface FakeRex {
   /** A block's program status records, as programs reported them (replaces them all; [] clears). */
   setStatus(block: string, records: Record<string, unknown>[]): void;
   /** Add a session of one window of one block; its ids. */
-  addSession(label: string, windowLabel: string): { session: string; window: string; block: string };
+  addSession(
+    label: string,
+    windowLabel: string,
+  ): { session: string; window: string; block: string };
   /** Connections opened so far, and those still open. */
   connections(): { opened: number; open: number };
   stop(): Promise<void>;
 }
 
-const APP_CLIENT = "client:01a1eb00-0000-7000-8000-00000000a99a";
-const farClient = (id: string) => `client:01a1eb00-0000-7000-8000-${id.padStart(12, "0")}`;
+const APP_CLIENT = 'client:01a1eb00-0000-7000-8000-00000000a99a';
+const farClient = (id: string) => `client:01a1eb00-0000-7000-8000-${id.padStart(12, '0')}`;
 const uuid = () => crypto.randomUUID();
 
 type Socket = Bun.ServerWebSocket<{ attached: Set<string>; all: boolean }>;
 
 export function startFakeRex(options: FakeRexOptions = {}): FakeRex {
-  const dir = options.dir ?? join(mkdtempSync(join(process.platform === "darwin" ? "/tmp" : tmpdir(), "fake-rex-")), "Rex Support");
+  const dir =
+    options.dir ??
+    join(
+      mkdtempSync(join(process.platform === 'darwin' ? '/tmp' : tmpdir(), 'fake-rex-')),
+      'Rex Support',
+    );
   mkdirSync(dir, { recursive: true });
-  const socketPath = join(dir, "server.sock");
+  const socketPath = join(dir, 'server.sock');
   let app = options.app ?? true;
   let farApps = options.apps ?? [];
   let remote = options.remote ?? false;
@@ -137,11 +146,14 @@ export function startFakeRex(options: FakeRexOptions = {}): FakeRex {
   const refusals = new Map<string, { code: string; message: string; status: number }>();
   const answers = new Map<string, Record<string, unknown>>();
   let performAnswer: Record<string, unknown> | null = null;
-  const appTransport = options.appTransport ?? "unix";
+  const appTransport = options.appTransport ?? 'unix';
   const appUid = options.appUid ?? process.getuid?.() ?? 501;
   const older = options.revision === 7;
   /** Rex 0.1: a block's methods and `block.close` only on a connection attached to its session (or to all). */
-  const unattached = (ws: Socket, session: string) => (older || ws.data.all || ws.data.attached.has(session) ? null : fail("conflict", `stream is not attached to session ${session}`, 409));
+  const unattached = (ws: Socket, session: string) =>
+    older || ws.data.all || ws.data.attached.has(session)
+      ? null
+      : fail('conflict', `stream is not attached to session ${session}`, 409);
   let opened = 0;
   let open = 0;
   const sessions: FakeRexSession[] = [];
@@ -149,7 +161,9 @@ export function startFakeRex(options: FakeRexOptions = {}): FakeRex {
   const statuses = new Map<string, Record<string, unknown>[]>();
 
   const sessionOf = (id: unknown) => sessions.find((s) => s.session_id === id);
-  const fail = (code: string, message: string, status: number) => ({ error: { code, message, status } });
+  const fail = (code: string, message: string, status: number) => ({
+    error: { code, message, status },
+  });
 
   /** `target.resolve`, as Rex matches: full id, then label (any case), then nothing (the fake skips position and id suffix). */
   const resolve = (payload: Record<string, unknown>) => {
@@ -157,149 +171,301 @@ export function startFakeRex(options: FakeRexOptions = {}): FakeRex {
     const queries = (payload.queries as string[] | undefined) ?? [];
     const scope = (payload.scope as { session?: string } | undefined)?.session;
     const kind = kinds[0];
-    if (kind === "session" && scope) return fail("bad_request", "a session target takes no scope", 400);
-    if ((kind === "block" || kind === "window") && !scope) return fail("bad_request", "a scope is needed", 400);
-    const inScope = scope ? sessions.filter((s) => s.session_id === scope || s.label.toLowerCase() === scope.toLowerCase()) : sessions;
+    if (kind === 'session' && scope)
+      return fail('bad_request', 'a session target takes no scope', 400);
+    if ((kind === 'block' || kind === 'window') && !scope)
+      return fail('bad_request', 'a scope is needed', 400);
+    const inScope = scope
+      ? sessions.filter(
+          (s) => s.session_id === scope || s.label.toLowerCase() === scope.toLowerCase(),
+        )
+      : sessions;
     const results = queries.map((query) => {
-      if (kind === "session") {
-        const hits = sessions.filter((s) => s.session_id === query || s.label.toLowerCase() === query.toLowerCase());
-        if (hits.length > 1) return { query, status: "ambiguous", candidates: hits.map((s) => ({ kind: "session", session_id: s.session_id, label: s.label })) };
+      if (kind === 'session') {
+        const hits = sessions.filter(
+          (s) => s.session_id === query || s.label.toLowerCase() === query.toLowerCase(),
+        );
+        if (hits.length > 1)
+          return {
+            query,
+            status: 'ambiguous',
+            candidates: hits.map((s) => ({
+              kind: 'session',
+              session_id: s.session_id,
+              label: s.label,
+            })),
+          };
         const s = hits[0];
-        return s ? { query, status: "resolved", target: { kind: "session", session_id: s.session_id, label: s.label } } : { query, status: "not_found" };
+        return s
+          ? {
+              query,
+              status: 'resolved',
+              target: { kind: 'session', session_id: s.session_id, label: s.label },
+            }
+          : { query, status: 'not_found' };
       }
       for (const s of inScope) {
         for (const [i, w] of s.windows.entries()) {
-          if (kind === "window" && (w.window_id === query || w.label.toLowerCase() === query.toLowerCase())) {
-            return { query, status: "resolved", target: { kind: "window", session_id: s.session_id, window_id: w.window_id, label: w.label, ordinal: i + 1 } };
+          if (
+            kind === 'window' &&
+            (w.window_id === query || w.label.toLowerCase() === query.toLowerCase())
+          ) {
+            return {
+              query,
+              status: 'resolved',
+              target: {
+                kind: 'window',
+                session_id: s.session_id,
+                window_id: w.window_id,
+                label: w.label,
+                ordinal: i + 1,
+              },
+            };
           }
-          if (kind === "block" && w.blocks.includes(query)) {
-            return { query, status: "resolved", target: { kind: "block", session_id: s.session_id, window_id: w.window_id, block_id: query, label: "shell", where: `window ${i + 1}` } };
+          if (kind === 'block' && w.blocks.includes(query)) {
+            return {
+              query,
+              status: 'resolved',
+              target: {
+                kind: 'block',
+                session_id: s.session_id,
+                window_id: w.window_id,
+                block_id: query,
+                label: 'shell',
+                where: `window ${i + 1}`,
+              },
+            };
           }
         }
       }
-      return { query, status: "not_found" };
+      return { query, status: 'not_found' };
     });
     return { payload: { results } };
   };
 
-  const answer = (ws: Socket, method: string, payload: Record<string, unknown>): Record<string, unknown> => {
+  const answer = (
+    ws: Socket,
+    method: string,
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> => {
     switch (method) {
-      case "session.list":
-        return { payload: { sessions: sessions.map((s) => ({ session_id: s.session_id, label: s.label })) } };
-      case "target.resolve":
+      case 'session.list':
+        return {
+          payload: {
+            sessions: sessions.map((s) => ({ session_id: s.session_id, label: s.label })),
+          },
+        };
+      case 'target.resolve':
         return resolve(payload);
-      case "client.list":
+      case 'client.list':
         return {
           payload: {
             clients: [
               ...farApps.map((far) => ({
                 client_id: farClient(far.id),
-                info: { kind: "app", platform: far.platform ?? "macos", name: "Rex.app", version: "0.1.0", label: far.label ?? `far-${far.id}` },
+                info: {
+                  kind: 'app',
+                  platform: far.platform ?? 'macos',
+                  name: 'Rex.app',
+                  version: '0.1.0',
+                  label: far.label ?? `far-${far.id}`,
+                },
                 principal:
-                  far.transport === "ssh"
-                    ? { kind: "peer", transport: "unix", display: `uid ${far.uid ?? appUid}`, uid: far.uid ?? appUid, gid: 20, pid: 4000 }
-                    : { kind: "tailscale", transport: "tailscale", display: "someone@example.com", user_id: "u1", login_name: "someone@example.com", node: `far-${far.id}` },
-                connected_at: "2026-11-18T08:00:00Z",
-                connection_state: far.lost ? "lost" : "connected",
+                  far.transport === 'ssh'
+                    ? {
+                        kind: 'peer',
+                        transport: 'unix',
+                        display: `uid ${far.uid ?? appUid}`,
+                        uid: far.uid ?? appUid,
+                        gid: 20,
+                        pid: 4000,
+                      }
+                    : {
+                        kind: 'tailscale',
+                        transport: 'tailscale',
+                        display: 'someone@example.com',
+                        user_id: 'u1',
+                        login_name: 'someone@example.com',
+                        node: `far-${far.id}`,
+                      },
+                connected_at: '2026-11-18T08:00:00Z',
+                connection_state: far.lost ? 'lost' : 'connected',
               })),
               ...(app
-              ? [
-                  {
-                    client_id: APP_CLIENT,
-                    info: { kind: "app", platform: "macos", name: "Rex.app", version: "0.1.0", label: "this-mac" },
-                    principal:
-                      appTransport === "unix"
-                        ? { kind: "peer", transport: "unix", display: `uid ${appUid}`, uid: appUid, gid: 20, ...(options.appPid !== undefined ? { pid: options.appPid } : {}) }
-                        : { kind: "tailscale", transport: "tailscale", display: "someone@example.com", user_id: "u1", node: "other-mac" },
-                    connected_at: "2026-11-17T08:00:00Z",
-                    connection_state: "connected",
-                  },
-                ]
-              : []),
+                ? [
+                    {
+                      client_id: APP_CLIENT,
+                      info: {
+                        kind: 'app',
+                        platform: 'macos',
+                        name: 'Rex.app',
+                        version: '0.1.0',
+                        label: 'this-mac',
+                      },
+                      principal:
+                        appTransport === 'unix'
+                          ? {
+                              kind: 'peer',
+                              transport: 'unix',
+                              display: `uid ${appUid}`,
+                              uid: appUid,
+                              gid: 20,
+                              ...(options.appPid !== undefined ? { pid: options.appPid } : {}),
+                            }
+                          : {
+                              kind: 'tailscale',
+                              transport: 'tailscale',
+                              display: 'someone@example.com',
+                              user_id: 'u1',
+                              node: 'other-mac',
+                            },
+                      connected_at: '2026-11-17T08:00:00Z',
+                      connection_state: 'connected',
+                    },
+                  ]
+                : []),
             ],
           },
         };
-      case "client.perform": {
+      case 'client.perform': {
         const far = farApps.find((one) => farClient(one.id) === payload.client_id && !one.lost);
-        if (!far && (!app || payload.client_id !== APP_CLIENT)) return fail("not_found", "no such client", 404);
-        if (far?.actions && !far.actions.includes(String(payload.action))) return fail("not_supported", `the client does not offer ${String(payload.action)}`, 501);
-        if (far ? far.remote === false : !remote) return fail("refused", FAKE_REX_REFUSAL, 403);
+        if (!far && (!app || payload.client_id !== APP_CLIENT))
+          return fail('not_found', 'no such client', 404);
+        if (far?.actions && !far.actions.includes(String(payload.action)))
+          return fail('not_supported', `the client does not offer ${String(payload.action)}`, 501);
+        if (far ? far.remote === false : !remote) return fail('refused', FAKE_REX_REFUSAL, 403);
         if (performAnswer) return performAnswer;
         const args = (payload.args as Record<string, unknown> | undefined) ?? {};
-        if (payload.action === "session.select" && !sessionOf(args.session_id)) return fail("session_not_found", "no such session", 404);
+        if (payload.action === 'session.select' && !sessionOf(args.session_id))
+          return fail('session_not_found', 'no such session', 404);
         return { payload: { performed_by: payload.client_id } };
       }
-      case "session.attach": {
+      case 'session.attach': {
         const s = sessionOf(payload.session_id);
-        if (!s) return fail("session_not_found", "no such session", 404);
+        if (!s) return fail('session_not_found', 'no such session', 404);
         ws.data.attached.add(s.session_id);
-        return { payload: { client_id: `client:${uuid()}`, view: { revision: 1, session_id: s.session_id, label: s.label, active_window_id: s.windows[0]?.window_id, windows: [] } } };
+        return {
+          payload: {
+            client_id: `client:${uuid()}`,
+            view: {
+              revision: 1,
+              session_id: s.session_id,
+              label: s.label,
+              active_window_id: s.windows[0]?.window_id,
+              windows: [],
+            },
+          },
+        };
       }
-      case "session.attach_all": {
-        if (older) return fail("method_not_found", "unknown method session.attach_all", 404);
-        if (payload.event_scope !== "session" && payload.event_scope !== "all") return fail("bad_request", "event_scope must be session or all", 400);
+      case 'session.attach_all': {
+        if (older) return fail('method_not_found', 'unknown method session.attach_all', 404);
+        if (payload.event_scope !== 'session' && payload.event_scope !== 'all')
+          return fail('bad_request', 'event_scope must be session or all', 400);
         ws.data.all = true;
-        return { payload: { sessions: sessions.map((s) => ({ session_id: s.session_id, label: s.label })) } };
+        return {
+          payload: {
+            sessions: sessions.map((s) => ({ session_id: s.session_id, label: s.label })),
+          },
+        };
       }
-      case "session.create": {
-        const initial = ((payload.initial_windows as Record<string, unknown>[] | undefined) ?? [{}]).map((w) => ({ window_id: `window:${uuid()}`, label: typeof w.window_label === "string" ? w.window_label : "", blocks: [`block:${uuid()}`] }));
-        const s: FakeRexSession = { session_id: `session:${uuid()}`, label: typeof payload.label === "string" ? payload.label : "", windows: initial };
+      case 'session.create': {
+        const initial = (
+          (payload.initial_windows as Record<string, unknown>[] | undefined) ?? [{}]
+        ).map((w) => ({
+          window_id: `window:${uuid()}`,
+          label: typeof w.window_label === 'string' ? w.window_label : '',
+          blocks: [`block:${uuid()}`],
+        }));
+        const s: FakeRexSession = {
+          session_id: `session:${uuid()}`,
+          label: typeof payload.label === 'string' ? payload.label : '',
+          windows: initial,
+        };
         sessions.push(s);
-        return { payload: { session_id: s.session_id, initial_windows: initial.map((w) => ({ window_id: w.window_id, block_ids: w.blocks, revision: 1 })) } };
+        return {
+          payload: {
+            session_id: s.session_id,
+            initial_windows: initial.map((w) => ({
+              window_id: w.window_id,
+              block_ids: w.blocks,
+              revision: 1,
+            })),
+          },
+        };
       }
-      case "session.new_window": {
+      case 'session.new_window': {
         const s = sessionOf(payload.session_id);
-        if (!s) return fail("session_not_found", "no such session", 404);
-        if (!ws.data.attached.has(s.session_id)) return fail("conflict", "attach to the session first", 409);
-        const w = { window_id: `window:${uuid()}`, label: typeof payload.window_label === "string" ? payload.window_label : "", blocks: [`block:${uuid()}`] };
+        if (!s) return fail('session_not_found', 'no such session', 404);
+        if (!ws.data.attached.has(s.session_id))
+          return fail('conflict', 'attach to the session first', 409);
+        const w = {
+          window_id: `window:${uuid()}`,
+          label: typeof payload.window_label === 'string' ? payload.window_label : '',
+          blocks: [`block:${uuid()}`],
+        };
         s.windows.push(w);
-        return { payload: { window_id: w.window_id, block_ids: w.blocks, revision: s.windows.length } };
+        return {
+          payload: { window_id: w.window_id, block_ids: w.blocks, revision: s.windows.length },
+        };
       }
-      case "session.focus_block": {
+      case 'session.focus_block': {
         const s = sessionOf(payload.session_id);
-        if (!s) return fail("session_not_found", "no such session", 404);
-        if (!ws.data.attached.has(s.session_id)) return fail("conflict", "attach to the session first", 409);
-        return s.windows.some((w) => w.blocks.includes(payload.block_id as string)) ? { payload: {} } : fail("not_found", "no such block", 404);
+        if (!s) return fail('session_not_found', 'no such session', 404);
+        if (!ws.data.attached.has(s.session_id))
+          return fail('conflict', 'attach to the session first', 409);
+        return s.windows.some((w) => w.blocks.includes(payload.block_id as string))
+          ? { payload: {} }
+          : fail('not_found', 'no such block', 404);
       }
-      case "block.method": {
+      case 'block.method': {
         const s = sessionOf(payload.session_id);
-        if (!s) return fail("session_not_found", "no such session", 404);
-        if (typeof payload.block_id !== "string") return fail("bad_request", "block_id is required", 400);
+        if (!s) return fail('session_not_found', 'no such session', 404);
+        if (typeof payload.block_id !== 'string')
+          return fail('bad_request', 'block_id is required', 400);
         const notAttached = unattached(ws, s.session_id);
         if (notAttached) return notAttached;
-        if (!s.windows.some((w) => w.blocks.includes(payload.block_id as string))) return fail("not_found", "no such block", 404);
-        if (payload.method !== "program_status") return fail("method_not_found", `no block method ${String(payload.method)}`, 404);
+        if (!s.windows.some((w) => w.blocks.includes(payload.block_id as string)))
+          return fail('not_found', 'no such block', 404);
+        if (payload.method !== 'program_status')
+          return fail('method_not_found', `no block method ${String(payload.method)}`, 404);
         return { payload: { records: statuses.get(payload.block_id) ?? [] } };
       }
-      case "block.close": {
+      case 'block.close': {
         // Closing a pane ends its program; its window goes with its last pane.
         const s = sessionOf(payload.session_id);
-        if (!s) return fail("session_not_found", "no such session", 404);
+        if (!s) return fail('session_not_found', 'no such session', 404);
         const notAttached = unattached(ws, s.session_id);
         if (notAttached) return notAttached;
         const w = s.windows.find((x) => x.blocks.includes(payload.block_id as string));
-        if (!w) return fail("not_found", "no such block", 404);
+        if (!w) return fail('not_found', 'no such block', 404);
         w.blocks = w.blocks.filter((b) => b !== payload.block_id);
         if (w.blocks.length === 0) s.windows.splice(s.windows.indexOf(w), 1);
         return { payload: {} };
       }
-      case "session.destroy": {
+      case 'session.destroy': {
         const at = sessions.findIndex((s) => s.session_id === payload.session_id);
-        if (at < 0) return fail("session_not_found", "no such session", 404);
+        if (at < 0) return fail('session_not_found', 'no such session', 404);
         sessions.splice(at, 1);
         return { payload: {} };
       }
       default:
-        return fail("method_not_found", `unknown method ${method}`, 404);
+        return fail('method_not_found', `unknown method ${method}`, 404);
     }
   };
 
   const server = Bun.serve<{ attached: Set<string>; all: boolean }, never>({
     unix: socketPath,
     fetch(req, srv) {
-      if (new URL(req.url).pathname !== "/api/control") return new Response("not found", { status: 404 });
-      if (srv.upgrade(req, { data: { attached: new Set<string>(), all: false }, headers: { "Sec-WebSocket-Protocol": "rex.control.v1" } })) return undefined;
-      return new Response("upgrade required", { status: 426 });
+      if (new URL(req.url).pathname !== '/api/control')
+        return new Response('not found', { status: 404 });
+      if (
+        srv.upgrade(req, {
+          data: { attached: new Set<string>(), all: false },
+          headers: { 'Sec-WebSocket-Protocol': 'rex.control.v1' },
+        })
+      )
+        return undefined;
+      return new Response('upgrade required', { status: 426 });
     },
     websocket: {
       open() {
@@ -314,22 +480,42 @@ export function startFakeRex(options: FakeRexOptions = {}): FakeRex {
         try {
           message = JSON.parse(String(raw)) as Record<string, unknown>;
         } catch {
-          ws.close(1002, "not JSON");
+          ws.close(1002, 'not JSON');
           return;
         }
-        if (message.type === "hello") {
-          ws.send(JSON.stringify({ type: "welcome", protocol: "rex.control.v1", api_revision: 7, server: { version: "0.0.0-fake" } }));
+        if (message.type === 'hello') {
+          ws.send(
+            JSON.stringify({
+              type: 'welcome',
+              protocol: 'rex.control.v1',
+              api_revision: 7,
+              server: { version: '0.0.0-fake' },
+            }),
+          );
           return;
         }
-        if (message.type !== "request" || typeof message.id !== "string" || typeof message.method !== "string") return;
+        if (
+          message.type !== 'request' ||
+          typeof message.id !== 'string' ||
+          typeof message.method !== 'string'
+        )
+          return;
         const payload = (message.payload as Record<string, unknown> | undefined) ?? {};
         calls.push({ method: message.method, payload });
         const reply = () => {
           try {
             const refusal = refusals.get(message.method as string);
-            const answered = refusal ? { error: refusal } : answer(ws, message.method as string, payload);
+            const answered = refusal
+              ? { error: refusal }
+              : answer(ws, message.method as string, payload);
             const instead = answers.get(message.method as string);
-            ws.send(JSON.stringify({ type: "response", id: message.id, ...(instead && !("error" in answered) ? { payload: instead } : answered) }));
+            ws.send(
+              JSON.stringify({
+                type: 'response',
+                id: message.id,
+                ...(instead && !('error' in answered) ? { payload: instead } : answered),
+              }),
+            );
           } catch {}
         };
         const wait = delays.get(message.method) ?? delay;
@@ -377,11 +563,23 @@ export function startFakeRex(options: FakeRexOptions = {}): FakeRex {
       }
     },
     setStatus(block, records) {
-      statuses.set(block, records.map((r) => ({ effective_app: r.app, updated_at: "2026-11-18T08:00:00Z", owner: { pid: 4242, name: "claude" }, ...r })));
+      statuses.set(
+        block,
+        records.map((r) => ({
+          effective_app: r.app,
+          updated_at: '2026-11-18T08:00:00Z',
+          owner: { pid: 4242, name: 'claude' },
+          ...r,
+        })),
+      );
     },
     addSession(label, windowLabel) {
       const block = `block:${uuid()}`;
-      const s: FakeRexSession = { session_id: `session:${uuid()}`, label, windows: [{ window_id: `window:${uuid()}`, label: windowLabel, blocks: [block] }] };
+      const s: FakeRexSession = {
+        session_id: `session:${uuid()}`,
+        label,
+        windows: [{ window_id: `window:${uuid()}`, label: windowLabel, blocks: [block] }],
+      };
       sessions.push(s);
       return { session: s.session_id, window: s.windows[0]!.window_id, block };
     },

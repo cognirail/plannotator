@@ -22,19 +22,31 @@ const FILES: DiffFileTreeFile[] = [
   { path: 'README.md', status: 'renamed', oldPath: 'README.old', additions: 0, deletions: 0 },
 ];
 // Tree order: src/{components/{deep/Widget, Button}, index.ts}, README.md
-const ORDER = ['src/components/deep/Widget.tsx', 'src/components/Button.tsx', 'src/index.ts', 'README.md'];
+const ORDER = [
+  'src/components/deep/Widget.tsx',
+  'src/components/Button.tsx',
+  'src/index.ts',
+  'README.md',
+];
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
 });
 
-function Harness(props: Partial<DiffFileTreeProps> & { initial?: string | null; onSelectSpy?: (p: string) => void }) {
+function Harness(
+  props: Partial<DiffFileTreeProps> & {
+    initial?: string | null;
+    onSelectSpy?: (p: string) => void;
+  },
+) {
   const [selected, setSelected] = useState<string | null>(props.initial ?? null);
   return (
     <DiffFileTree
@@ -57,10 +69,16 @@ async function mount(element: React.ReactElement): Promise<void> {
 }
 
 const tree = () => document.querySelector<HTMLElement>('[role="tree"]')!;
-const row = (path: string) => document.querySelector<HTMLButtonElement>(`[role="treeitem"][data-path="${path}"]`);
-const selectedPath = () => document.querySelector('[role="treeitem"][aria-selected="true"]')?.getAttribute('data-path') ?? null;
+const row = (path: string) =>
+  document.querySelector<HTMLButtonElement>(`[role="treeitem"][data-path="${path}"]`);
+const selectedPath = () =>
+  document.querySelector('[role="treeitem"][aria-selected="true"]')?.getAttribute('data-path') ??
+  null;
 
-async function key(k: string, target: HTMLElement = (document.activeElement as HTMLElement) ?? tree()): Promise<void> {
+async function key(
+  k: string,
+  target: HTMLElement = (document.activeElement as HTMLElement) ?? tree(),
+): Promise<void> {
   await act(async () => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
   });
@@ -113,7 +131,7 @@ describe.if(hasDom)('DiffFileTree', () => {
   });
 
   test('ArrowLeft/ArrowRight close and open a folder; ArrowLeft from a file focuses its folder', async () => {
-    await mount(<Harness initial="src/components/Button.tsx" />);
+    await mount(<Harness initial='src/components/Button.tsx' />);
     await act(async () => row('src/components/Button.tsx')!.focus());
     await key('ArrowLeft');
     expectFocusOn(row('src/components'));
@@ -127,7 +145,7 @@ describe.if(hasDom)('DiffFileTree', () => {
   });
 
   test('selecting a file inside a collapsed folder opens its folders', async () => {
-    await mount(<Harness defaultExpanded="none" initial={null} />);
+    await mount(<Harness defaultExpanded='none' initial={null} />);
     expect(row('src/components/deep/Widget.tsx')).toBeNull();
     await act(async () => tree().querySelector<HTMLElement>('[tabindex="0"]')!.focus());
     await key('Home');
@@ -149,7 +167,9 @@ describe.if(hasDom)('DiffFileTree', () => {
     await act(async () => setFiles(FILES.map((file) => ({ ...file }))));
     expect(row('src')!.getAttribute('aria-expanded')).toBe('false');
 
-    await act(async () => setFiles([...FILES, { path: 'src/new.ts', status: 'added', additions: 1, deletions: 0 }]));
+    await act(async () =>
+      setFiles([...FILES, { path: 'src/new.ts', status: 'added', additions: 1, deletions: 0 }]),
+    );
     expect(row('src')!.getAttribute('aria-expanded')).toBe('true');
   });
 });

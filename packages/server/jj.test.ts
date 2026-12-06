@@ -1,81 +1,115 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import {
   getJjDiffArgs,
   jjLineBaseRevset,
   runtime as jjRuntime,
   selectDefaultJjCompareTarget,
-} from "./jj";
-import { useScratchJjConfig } from "../../tests/helpers/jj-scratch-config";
+} from './jj';
+import { useScratchJjConfig } from '../../tests/helpers/jj-scratch-config';
 
 const jjConfig = useScratchJjConfig();
 
-describe("jj diff args", () => {
-  test("builds git-format diff args for each jj mode", () => {
-    expect(getJjDiffArgs("jj-current", "trunk()")).toEqual({
-      args: ["diff", "--git", "-r", "@"],
-      label: "Current change",
+describe('jj diff args', () => {
+  test('builds git-format diff args for each jj mode', () => {
+    expect(getJjDiffArgs('jj-current', 'trunk()')).toEqual({
+      args: ['diff', '--git', '-r', '@'],
+      label: 'Current change',
     });
 
-    expect(getJjDiffArgs("jj-last", "trunk()")).toEqual({
-      args: ["diff", "--git", "-r", "@-"],
-      label: "Last change",
+    expect(getJjDiffArgs('jj-last', 'trunk()')).toEqual({
+      args: ['diff', '--git', '-r', '@-'],
+      label: 'Last change',
     });
 
-    expect(getJjDiffArgs("jj-line", "trunk()")).toEqual({
-      args: ["diff", "--git", "--from", "heads(::@ & ::(trunk()))", "--to", "@"],
-      label: "Line of work vs trunk()",
+    expect(getJjDiffArgs('jj-line', 'trunk()')).toEqual({
+      args: ['diff', '--git', '--from', 'heads(::@ & ::(trunk()))', '--to', '@'],
+      label: 'Line of work vs trunk()',
     });
 
-    expect(getJjDiffArgs("jj-all", "trunk()")).toEqual({
-      args: ["diff", "--git", "--from", "root()", "--to", "@"],
-      label: "Every file",
+    expect(getJjDiffArgs('jj-all', 'trunk()')).toEqual({
+      args: ['diff', '--git', '--from', 'root()', '--to', '@'],
+      label: 'Every file',
     });
   });
 
-  test("preserves hide-whitespace in every jj diff mode", () => {
-    expect(getJjDiffArgs("jj-current", "trunk()", { hideWhitespace: true })?.args)
-      .toEqual(["diff", "--git", "-w", "-r", "@"]);
-    expect(getJjDiffArgs("jj-last", "trunk()", { hideWhitespace: true })?.args)
-      .toEqual(["diff", "--git", "-w", "-r", "@-"]);
-    expect(getJjDiffArgs("jj-line", "trunk()", { hideWhitespace: true })?.args)
-      .toEqual(["diff", "--git", "-w", "--from", "heads(::@ & ::(trunk()))", "--to", "@"]);
-    expect(getJjDiffArgs("jj-all", "trunk()", { hideWhitespace: true })?.args)
-      .toEqual(["diff", "--git", "-w", "--from", "root()", "--to", "@"]);
+  test('preserves hide-whitespace in every jj diff mode', () => {
+    expect(getJjDiffArgs('jj-current', 'trunk()', { hideWhitespace: true })?.args).toEqual([
+      'diff',
+      '--git',
+      '-w',
+      '-r',
+      '@',
+    ]);
+    expect(getJjDiffArgs('jj-last', 'trunk()', { hideWhitespace: true })?.args).toEqual([
+      'diff',
+      '--git',
+      '-w',
+      '-r',
+      '@-',
+    ]);
+    expect(getJjDiffArgs('jj-line', 'trunk()', { hideWhitespace: true })?.args).toEqual([
+      'diff',
+      '--git',
+      '-w',
+      '--from',
+      'heads(::@ & ::(trunk()))',
+      '--to',
+      '@',
+    ]);
+    expect(getJjDiffArgs('jj-all', 'trunk()', { hideWhitespace: true })?.args).toEqual([
+      'diff',
+      '--git',
+      '-w',
+      '--from',
+      'root()',
+      '--to',
+      '@',
+    ]);
   });
 });
 
-describe("jj compare targets", () => {
-  test("uses the exact commit ID for the detected line base", async () => {
+describe('jj compare targets', () => {
+  test('uses the exact commit ID for the detected line base', async () => {
     for (const bookmarks of [
       '[{"name":"main"},{"name":"main","remote":"origin"}]',
       '[{"name":"main"}]',
-      "[]",
+      '[]',
       '[{"name":"push-vmopwunwxopv","remote":"origin"}]',
     ]) {
-      await expect(selectDefaultJjCompareTarget({
-        async runJj() {
-          return { stdout: `${bookmarks}\\t0123456789abcdef\\t"Base"\\n`, stderr: "", exitCode: 0 };
-        },
-      })).resolves.toBe("0123456789abcdef");
+      await expect(
+        selectDefaultJjCompareTarget({
+          async runJj() {
+            return {
+              stdout: `${bookmarks}\\t0123456789abcdef\\t"Base"\\n`,
+              stderr: '',
+              exitCode: 0,
+            };
+          },
+        }),
+      ).resolves.toBe('0123456789abcdef');
     }
 
     // An unresolvable base degrades to the previous default instead of aborting
     // review startup, which has no handler for a throw.
-    await expect(selectDefaultJjCompareTarget({
-      async runJj() {
-        return { stdout: "", stderr: "unknown function", exitCode: 1 };
-      },
-    })).resolves.toBe("trunk()");
+    await expect(
+      selectDefaultJjCompareTarget({
+        async runJj() {
+          return { stdout: '', stderr: 'unknown function', exitCode: 1 };
+        },
+      }),
+    ).resolves.toBe('trunk()');
   });
 
-  test("treats bookmarks and revsets correctly in line-of-work revsets", () => {
-    expect(jjLineBaseRevset("main")).toBe('heads(::@ & ::(bookmarks(exact:"main")))');
-    expect(jjLineBaseRevset("main@origin")).toBe('heads(::@ & ::(remote_bookmarks(exact:"main", exact:"origin")))');
-    expect(jjLineBaseRevset("trunk()")).toBe("heads(::@ & ::(trunk()))");
-    expect(jjLineBaseRevset("a".repeat(40))).toBe(`heads(::@ & ::(${"a".repeat(40)}))`);
+  test('treats bookmarks and revsets correctly in line-of-work revsets', () => {
+    expect(jjLineBaseRevset('main')).toBe('heads(::@ & ::(bookmarks(exact:"main")))');
+    expect(jjLineBaseRevset('main@origin')).toBe(
+      'heads(::@ & ::(remote_bookmarks(exact:"main", exact:"origin")))',
+    );
+    expect(jjLineBaseRevset('trunk()')).toBe('heads(::@ & ::(trunk()))');
+    expect(jjLineBaseRevset('a'.repeat(40))).toBe(`heads(::@ & ::(${'a'.repeat(40)}))`);
   });
 });
 
@@ -86,38 +120,43 @@ describe("jj compare targets", () => {
  *
  * Skipped when `jj` is not installed (CI runners do not ship it).
  */
-describe("jj runtime output ceiling", () => {
+describe('jj runtime output ceiling', () => {
   // Bun.spawnSync throws when the executable is missing entirely (ENOENT),
   // which is exactly the case this gate exists for on CI runners without jj.
   const testIfJj = (() => {
     try {
-      return Bun.spawnSync(["jj", "--version"], { stdout: "pipe", stderr: "pipe" }).exitCode === 0;
+      return Bun.spawnSync(['jj', '--version'], { stdout: 'pipe', stderr: 'pipe' }).exitCode === 0;
     } catch {
       return false;
     }
   })()
     ? test
     : test.skip;
-  let workspace = "";
+  let workspace = '';
 
   afterEach(() => {
     if (workspace) rmSync(workspace, { recursive: true, force: true });
-    workspace = "";
+    workspace = '';
   });
 
-  testIfJj("stops reading and flags truncation once maxOutputBytes is passed", async () => {
-    workspace = mkdtempSync(join(tmpdir(), "plannotator-jj-cap-"));
+  testIfJj('stops reading and flags truncation once maxOutputBytes is passed', async () => {
+    workspace = mkdtempSync(join(tmpdir(), 'plannotator-jj-cap-'));
     const jj = (args: string[]) => {
-      const result = Bun.spawnSync(["jj", ...args], { cwd: workspace, env: jjConfig.env(), stdout: "pipe", stderr: "pipe" });
+      const result = Bun.spawnSync(['jj', ...args], {
+        cwd: workspace,
+        env: jjConfig.env(),
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
       if (result.exitCode !== 0) throw new Error(result.stderr.toString());
     };
-    jj(["git", "init", "."]);
-    jj(["config", "set", "--repo", "user.name", "Cap Test"]);
-    jj(["config", "set", "--repo", "user.email", "cap-test@example.invalid"]);
-    writeFileSync(join(workspace, "big.ts"), "export const line = 1;\n".repeat(4000));
-    jj(["commit", "-m", "big"]);
+    jj(['git', 'init', '.']);
+    jj(['config', 'set', '--repo', 'user.name', 'Cap Test']);
+    jj(['config', 'set', '--repo', 'user.email', 'cap-test@example.invalid']);
+    writeFileSync(join(workspace, 'big.ts'), 'export const line = 1;\n'.repeat(4000));
+    jj(['commit', '-m', 'big']);
 
-    const args = ["--ignore-working-copy", "diff", "--git", "--from", "root()", "--to", "@-"];
+    const args = ['--ignore-working-copy', 'diff', '--git', '--from', 'root()', '--to', '@-'];
     const uncapped = await jjRuntime.runJj(args, { cwd: workspace });
     expect(uncapped.truncated).toBeUndefined();
     expect(uncapped.stdout.length).toBeGreaterThan(10_000);

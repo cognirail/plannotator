@@ -72,25 +72,44 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
  * unknown version. `sourceLine` absent reads as null.
  */
 export function parseImageRegion(value: unknown): ImageRegion | null {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
   const v = value as Record<string, unknown>;
-  if (v.v !== 1) return null;
+  if (v.v !== 1) {
+    return null;
+  }
   const src = v.src;
-  if (typeof src !== 'string' || src.trim() === '' || src.length > MAX_IMAGE_REGION_SRC_LENGTH || CONTROL.test(src)) {
+  if (
+    typeof src !== 'string' ||
+    src.trim() === '' ||
+    src.length > MAX_IMAGE_REGION_SRC_LENGTH ||
+    CONTROL.test(src)
+  ) {
     return null;
   }
   let sourceLine: number | null = null;
   if (v.sourceLine !== undefined && v.sourceLine !== null) {
-    if (!isPositiveInt(v.sourceLine, Number.MAX_SAFE_INTEGER)) return null;
+    if (!isPositiveInt(v.sourceLine, Number.MAX_SAFE_INTEGER)) {
+      return null;
+    }
     sourceLine = v.sourceLine;
   }
   const { naturalWidth, naturalHeight } = v;
-  if (!isPositiveInt(naturalWidth) || !isPositiveInt(naturalHeight)) return null;
+  if (!isPositiveInt(naturalWidth) || !isPositiveInt(naturalHeight)) {
+    return null;
+  }
   const box = v.box;
-  if (box === null || typeof box !== 'object' || Array.isArray(box)) return null;
+  if (box === null || typeof box !== 'object' || Array.isArray(box)) {
+    return null;
+  }
   const { x, y, w, h } = box as Record<string, unknown>;
-  if (!isNonNegativeInt(x) || !isNonNegativeInt(y) || !isPositiveInt(w) || !isPositiveInt(h)) return null;
-  if (x + w > naturalWidth || y + h > naturalHeight) return null;
+  if (!isNonNegativeInt(x) || !isNonNegativeInt(y) || !isPositiveInt(w) || !isPositiveInt(h)) {
+    return null;
+  }
+  if (x + w > naturalWidth || y + h > naturalHeight) {
+    return null;
+  }
   return { v: 1, src, sourceLine, box: { x, y, w, h }, naturalWidth, naturalHeight };
 }
 
@@ -99,7 +118,9 @@ export function parseImageRegion(value: unknown): ImageRegion | null {
 export function imageRegionFileName(src: string): string {
   const path = src.split(/[?#]/)[0] ?? src;
   const last = path.split(/[\\/]/).filter(Boolean).pop();
-  if (!last) return src;
+  if (!last) {
+    return src;
+  }
   try {
     return decodeURIComponent(last);
   } catch {

@@ -17,8 +17,12 @@ const inboxAssets = {
   name: 'inbox-assets',
   hooks: {
     'astro:build:done': async ({ dir }) => {
-      if (!INBOX_LAUNCHED) return;
-      await cp(new URL('./inbox-assets/', import.meta.url), new URL('assets/inbox/', dir), { recursive: true });
+      if (!INBOX_LAUNCHED) {
+        return;
+      }
+      await cp(new URL('./inbox-assets/', import.meta.url), new URL('assets/inbox/', dir), {
+        recursive: true,
+      });
     },
   },
 };
@@ -38,8 +42,7 @@ export default defineConfig({
         !page.startsWith('https://plannotator.ai/docs/') &&
         // A help page the installer opens, not one to find in search (noindex).
         page !== 'https://plannotator.ai/plugin-update/' &&
-        (!page.startsWith('https://plannotator.ai/blog/') ||
-          indexableBlogPages.has(page)),
+        (!page.startsWith('https://plannotator.ai/blog/') || indexableBlogPages.has(page)),
     }),
   ],
   markdown: {

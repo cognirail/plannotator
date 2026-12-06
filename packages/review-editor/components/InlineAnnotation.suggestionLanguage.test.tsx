@@ -10,7 +10,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root !== null) await act(async () => root?.unmount());
+  if (root !== null) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -29,7 +31,13 @@ async function suggestionCode(filePath: string): Promise<HTMLElement | null> {
   await act(async () => {
     root = createRoot(host!);
     root.render(
-      <InlineAnnotation metadata={metadata} filePath={filePath} onSelect={() => {}} onEdit={() => {}} onDelete={() => {}} />,
+      <InlineAnnotation
+        metadata={metadata}
+        filePath={filePath}
+        onSelect={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+      />,
     );
   });
   return host.querySelector<HTMLElement>('.suggestion-block-code code');
@@ -43,11 +51,14 @@ describe('a suggestion in the diff', () => {
     ['src/Foo.m', 'objective-c'],
     ['src/App.tsx', 'tsx'],
   ] as const) {
-    test.skipIf(!hasDom)(`in ${filePath} is coloured as ${grammar}, the diff's grammar`, async () => {
-      const code = await suggestionCode(filePath);
-      expect(code?.className).toBe(`language-${grammar}`);
-      expect(getFiletypeFromFileName(filePath)).toBe(grammar);
-    });
+    test.skipIf(!hasDom)(
+      `in ${filePath} is coloured as ${grammar}, the diff's grammar`,
+      async () => {
+        const code = await suggestionCode(filePath);
+        expect(code?.className).toBe(`language-${grammar}`);
+        expect(getFiletypeFromFileName(filePath)).toBe(grammar);
+      },
+    );
   }
 
   test.skipIf(!hasDom)('in a file the diff shows plain stays plain', async () => {

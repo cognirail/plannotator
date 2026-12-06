@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { describeUpdateToast, parseUpdateAdvert, UPDATE_TOAST_INTERVAL_MS, updateToastDue, type UpdateAdvert } from './updateNotice';
+import {
+  describeUpdateToast,
+  parseUpdateAdvert,
+  UPDATE_TOAST_INTERVAL_MS,
+  updateToastDue,
+  type UpdateAdvert,
+} from './updateNotice';
 
 const NOW = 1_800_000_000_000;
 const advert = (over: Partial<UpdateAdvert> = {}): UpdateAdvert => ({
@@ -20,12 +26,22 @@ describe('the toast rhythm: once per version, at most once a day', () => {
     expect(updateToastDue('0.28.12', NOW, null)).toBe(true);
   });
   test('the same version never again', () => {
-    expect(updateToastDue('0.28.12', NOW + 30 * UPDATE_TOAST_INTERVAL_MS, { version: '0.28.12', at: NOW })).toBe(false);
+    expect(
+      updateToastDue('0.28.12', NOW + 30 * UPDATE_TOAST_INTERVAL_MS, {
+        version: '0.28.12',
+        at: NOW,
+      }),
+    ).toBe(false);
   });
   test('a newer version waits out the day since the last toast', () => {
     const HOUR = 60 * 60 * 1000;
     expect(updateToastDue('0.28.13', NOW + 23 * HOUR, { version: '0.28.12', at: NOW })).toBe(false);
-    expect(updateToastDue('0.28.13', NOW + UPDATE_TOAST_INTERVAL_MS - 1, { version: '0.28.12', at: NOW })).toBe(false);
+    expect(
+      updateToastDue('0.28.13', NOW + UPDATE_TOAST_INTERVAL_MS - 1, {
+        version: '0.28.12',
+        at: NOW,
+      }),
+    ).toBe(false);
     expect(updateToastDue('0.28.13', NOW + 24 * HOUR, { version: '0.28.12', at: NOW })).toBe(true);
   });
   test('a clock that moved backwards does not hold it back for good', () => {
@@ -46,7 +62,10 @@ describe('the server advert, validated', () => {
 
 describe('the toast per host', () => {
   test('the binary the script manages: Update runs it', () => {
-    expect(describeUpdateToast(advert())).toMatchObject({ title: 'Plannotator 0.28.12 is available', primary: 'update' });
+    expect(describeUpdateToast(advert())).toMatchObject({
+      title: 'Plannotator 0.28.12 is available',
+      primary: 'update',
+    });
   });
   test('Pi: its own command, never the install script', () => {
     const pi = describeUpdateToast(advert({ action: 'pi', command: 'pi update --extensions' }));

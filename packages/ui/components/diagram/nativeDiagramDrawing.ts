@@ -27,13 +27,25 @@ export function partKey(part: Pick<DiagramPart, 'kind' | 'id'>): string {
 }
 
 export function screenRect(part: DiagramPart, view: Viewport): ScreenRect {
-  return { left: view.x + part.x * view.scale, top: view.y + part.y * view.scale, width: part.w * view.scale, height: part.h * view.scale };
+  return {
+    left: view.x + part.x * view.scale,
+    top: view.y + part.y * view.scale,
+    width: part.w * view.scale,
+    height: part.h * view.scale,
+  };
 }
 
-export function anchorOnPart(part: DiagramPart, client?: { clientX: number; clientY: number }, bounds?: DOMRect): NativeDiagramAnchor {
-  const fraction = (offset: number, length: number) => length > 0 ? Math.max(0, Math.min(1, offset / length)) : 0.5;
+export function anchorOnPart(
+  part: DiagramPart,
+  client?: { clientX: number; clientY: number },
+  bounds?: DOMRect,
+): NativeDiagramAnchor {
+  const fraction = (offset: number, length: number) =>
+    length > 0 ? Math.max(0, Math.min(1, offset / length)) : 0.5;
   return {
-    kind: part.kind, id: part.id, title: part.title,
+    kind: part.kind,
+    id: part.id,
+    title: part.title,
     x: bounds && client ? fraction(client.clientX - bounds.left, bounds.width) : 0.5,
     y: bounds && client ? fraction(client.clientY - bounds.top, bounds.height) : 0.5,
   };
@@ -56,14 +68,18 @@ export function reviewSvg(drawing: NativeDiagramDrawing, imageUrl: string): SVGS
   image.setAttribute('height', String(drawing.height));
   root.appendChild(image);
 
-  const ordered = drawing.parts.map((part, index) => ({ part, index })).sort((a, b) =>
-    LAYERS[a.part.kind] - LAYERS[b.part.kind] || b.part.w * b.part.h - a.part.w * a.part.h);
+  const ordered = drawing.parts
+    .map((part, index) => ({ part, index }))
+    .sort(
+      (a, b) =>
+        LAYERS[a.part.kind] - LAYERS[b.part.kind] || b.part.w * b.part.h - a.part.w * a.part.h,
+    );
   for (const { part, index } of ordered) {
     const group = document.createElementNS(SVG, 'g');
     group.setAttribute('data-native-hit', String(index));
     if (part.kind === 'link' && part.points?.length) {
       const target = document.createElementNS(SVG, 'polyline');
-      target.setAttribute('points', part.points.map(p => p.join(',')).join(' '));
+      target.setAttribute('points', part.points.map((p) => p.join(',')).join(' '));
       target.setAttribute('fill', 'none');
       target.setAttribute('stroke', 'transparent');
       target.setAttribute('stroke-width', '14');
@@ -74,7 +90,13 @@ export function reviewSvg(drawing: NativeDiagramDrawing, imageUrl: string): SVGS
     const box = part.kind === 'link' && part.points?.length ? part.labelBox : part;
     if (box) {
       const target = document.createElementNS(SVG, 'rect');
-      for (const [name, value] of Object.entries({ x: box.x, y: box.y, width: box.w, height: box.h, rx: 4 })) {
+      for (const [name, value] of Object.entries({
+        x: box.x,
+        y: box.y,
+        width: box.w,
+        height: box.h,
+        rx: 4,
+      })) {
         target.setAttribute(name, String(value));
       }
       target.setAttribute('fill', 'transparent');
@@ -87,7 +109,10 @@ export function reviewSvg(drawing: NativeDiagramDrawing, imageUrl: string): SVGS
 
 /** What a note about the part must leave visible: a connection's label (its line is long and thin), else the part. */
 export function partFace(part: DiagramPart, view: Viewport): ScreenRect {
-  return screenRect(part.kind === 'link' && part.labelBox ? { ...part, ...part.labelBox } : part, view);
+  return screenRect(
+    part.kind === 'link' && part.labelBox ? { ...part, ...part.labelBox } : part,
+    view,
+  );
 }
 
 /** A pin is drawn this many pixels wide and tall, centred on its point. */
@@ -106,7 +131,9 @@ export function pinPoint(part: DiagramPart, view: Viewport): { x: number; y: num
     }
     const points = part.points ?? [];
     const middle = points[Math.floor(points.length / 2)];
-    if (middle) return { x: view.x + middle[0] * view.scale, y: view.y + middle[1] * view.scale };
+    if (middle) {
+      return { x: view.x + middle[0] * view.scale, y: view.y + middle[1] * view.scale };
+    }
   }
   // At most 2 px of the pin lie over the part: its rounded corner, where nothing is written.
   const box = screenRect(part, view);
@@ -126,22 +153,43 @@ const PIN_STEP = PIN_SIZE + 2;
 /** Where a part's words can be: a connection's label (none for an unlabelled line), else the part less its rim. */
 function partWords(part: DiagramPart, view: Viewport): ScreenRect | null {
   const face = partFace(part, view);
-  if (part.kind === 'link') return part.labelBox ? face : null;
-  return { left: face.left + PIN_RIM, top: face.top + PIN_RIM, width: face.width - PIN_RIM * 2, height: face.height - PIN_RIM * 2 };
+  if (part.kind === 'link') {
+    return part.labelBox ? face : null;
+  }
+  return {
+    left: face.left + PIN_RIM,
+    top: face.top + PIN_RIM,
+    width: face.width - PIN_RIM * 2,
+    height: face.height - PIN_RIM * 2,
+  };
 }
 
 function pinCovers(x: number, y: number, box: ScreenRect | null): boolean {
-  return !!box && x + PIN_SIZE / 2 > box.left && x - PIN_SIZE / 2 < box.left + box.width &&
-    y + PIN_SIZE / 2 > box.top && y - PIN_SIZE / 2 < box.top + box.height;
+  return (
+    !!box &&
+    x + PIN_SIZE / 2 > box.left &&
+    x - PIN_SIZE / 2 < box.left + box.width &&
+    y + PIN_SIZE / 2 > box.top &&
+    y - PIN_SIZE / 2 < box.top + box.height
+  );
 }
 
 type Point = { x: number; y: number };
 /** One way a part's pins stack: `perLine` pins `step` apart from `origin`, then the next line `wrap` further on. */
-interface PinStack { origin: Point; step: Point; wrap: Point; perLine: number }
+interface PinStack {
+  origin: Point;
+  step: Point;
+  wrap: Point;
+  perLine: number;
+}
 /** Pin `i` of a stack: pin 1 at `origin`, so a new comment adds a pin at the far end and moves none of the others. */
 const stackSpot = (s: PinStack, i: number): Point => {
-  const line = Math.floor(i / s.perLine), k = i % s.perLine;
-  return { x: s.origin.x + k * s.step.x + line * s.wrap.x, y: s.origin.y + k * s.step.y + line * s.wrap.y };
+  const line = Math.floor(i / s.perLine),
+    k = i % s.perLine;
+  return {
+    x: s.origin.x + k * s.step.x + line * s.wrap.x,
+    y: s.origin.y + k * s.step.y + line * s.wrap.y,
+  };
 };
 
 /**
@@ -168,12 +216,23 @@ function pinStacks(part: DiagramPart, view: Viewport): PinStack[] {
   return [
     { origin: corner, step: { x: -PIN_STEP, y: 0 }, wrap: { x: 0, y: -PIN_STEP }, perLine: across },
     { origin: corner, step: { x: 0, y: PIN_STEP }, wrap: { x: PIN_STEP, y: 0 }, perLine: down },
-    { origin: { x: face.left - beside, y: corner.y }, step: { x: 0, y: PIN_STEP }, wrap: { x: -PIN_STEP, y: 0 }, perLine: down },
-    { origin: { x: corner.x, y: face.top + face.height + beside }, step: { x: -PIN_STEP, y: 0 }, wrap: { x: 0, y: PIN_STEP }, perLine: across },
+    {
+      origin: { x: face.left - beside, y: corner.y },
+      step: { x: 0, y: PIN_STEP },
+      wrap: { x: -PIN_STEP, y: 0 },
+      perLine: down,
+    },
+    {
+      origin: { x: corner.x, y: face.top + face.height + beside },
+      step: { x: -PIN_STEP, y: 0 },
+      wrap: { x: 0, y: PIN_STEP },
+      perLine: across,
+    },
   ];
 }
 
-const within = (a: DiagramPart, b: DiagramPart) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+const within = (a: DiagramPart, b: DiagramPart) =>
+  a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 function overlapArea(a: ScreenRect, b: ScreenRect): number {
   const w = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
   const h = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
@@ -183,30 +242,61 @@ function overlapArea(a: ScreenRect, b: ScreenRect): number {
  * A group's title band: from its top down to its highest member, less the rim. Its words are its title; the rest of
  * a group is its members, so only the band counts.
  */
-function groupTitleBand(group: DiagramPart, parts: ReadonlyMap<string, DiagramPart>, view: Viewport): ScreenRect | null {
+function groupTitleBand(
+  group: DiagramPart,
+  parts: ReadonlyMap<string, DiagramPart>,
+  view: Viewport,
+): ScreenRect | null {
   let top = Infinity;
-  for (const p of parts.values()) if (p !== group && p.kind !== 'link' && within(p, group)) top = Math.min(top, p.y);
-  if (!Number.isFinite(top) || top <= group.y) return null;
+  for (const p of parts.values()) {
+    if (p !== group && p.kind !== 'link' && within(p, group)) {
+      top = Math.min(top, p.y);
+    }
+  }
+  if (!Number.isFinite(top) || top <= group.y) {
+    return null;
+  }
   const band = screenRect({ ...group, h: top - group.y }, view);
-  return { left: band.left + PIN_RIM, top: band.top + PIN_RIM, width: band.width - PIN_RIM * 2, height: Math.max(0, band.height - PIN_RIM * 2) };
+  return {
+    left: band.left + PIN_RIM,
+    top: band.top + PIN_RIM,
+    width: band.width - PIN_RIM * 2,
+    height: Math.max(0, band.height - PIN_RIM * 2),
+  };
 }
 
 /**
  * The words of the parts a pin of `part` could be mistaken for: not a part inside it or around it, and of a group
  * only its title band (the band of a group around `part` counts too: a pin there reads as the group's).
  */
-export function othersWords(part: DiagramPart, parts: ReadonlyMap<string, DiagramPart>, view: Viewport): ScreenRect[] {
+export function othersWords(
+  part: DiagramPart,
+  parts: ReadonlyMap<string, DiagramPart>,
+  view: Viewport,
+): ScreenRect[] {
   const out: ScreenRect[] = [];
   for (const other of parts.values()) {
-    if (other === part) continue;
-    if (other.kind === 'group') {
-      const band = groupTitleBand(other, parts, view);
-      if (band) out.push(band);
+    if (other === part) {
       continue;
     }
-    if (other.kind !== 'link' && part.kind !== 'link' && (within(other, part) || within(part, other))) continue;
+    if (other.kind === 'group') {
+      const band = groupTitleBand(other, parts, view);
+      if (band) {
+        out.push(band);
+      }
+      continue;
+    }
+    if (
+      other.kind !== 'link' &&
+      part.kind !== 'link' &&
+      (within(other, part) || within(part, other))
+    ) {
+      continue;
+    }
     const words = partWords(other, view);
-    if (words) out.push(words);
+    if (words) {
+      out.push(words);
+    }
   }
   return out;
 }
@@ -214,8 +304,12 @@ export function othersWords(part: DiagramPart, parts: ReadonlyMap<string, Diagra
 /** How far to move a run of centres from `min` to `max` so that it lies within [lo, hi]; the low end wins if it cannot. */
 function shiftInto(min: number, max: number, lo: number, hi: number): number {
   let shift = 0;
-  if (max > hi) shift = hi - max;
-  if (min + shift < lo) shift = lo - min;
+  if (max > hi) {
+    shift = hi - max;
+  }
+  if (min + shift < lo) {
+    shift = lo - min;
+  }
   return shift;
 }
 
@@ -228,50 +322,99 @@ function shiftInto(min: number, max: number, lo: number, hi: number): number {
  * just far enough to lie inside. So while the drawing pans, a pin moves with its part or stands at the frame's edge,
  * never more than the pan step. The cost: two parts whose stacks the same edge holds can have their pins meet there.
  */
-export function placeCommentPins(comments: readonly NativeDiagramComment[], parts: ReadonlyMap<string, DiagramPart>, view: Viewport, frame?: PinFrame) {
-  type Pin = { comment: NativeDiagramComment; index: number; part: DiagramPart; x: number; y: number };
+export function placeCommentPins(
+  comments: readonly NativeDiagramComment[],
+  parts: ReadonlyMap<string, DiagramPart>,
+  view: Viewport,
+  frame?: PinFrame,
+) {
+  type Pin = {
+    comment: NativeDiagramComment;
+    index: number;
+    part: DiagramPart;
+    x: number;
+    y: number;
+  };
   const placed: Pin[] = [];
   // Where earlier parts' pins stand beside their parts: a stack is chosen against these, so panning cannot change it.
   const natural: Point[] = [];
-  const clear = (s: Point) => natural.every(q => boxApart(s, q));
-  const boxApart = (a: Point, b: Point) => Math.abs(a.x - b.x) >= PIN_SIZE + 1 || Math.abs(a.y - b.y) >= PIN_SIZE + 1;
-  const groups = new Map<string, { part: DiagramPart; members: { comment: NativeDiagramComment; index: number }[] }>();
+  const clear = (s: Point) => natural.every((q) => boxApart(s, q));
+  const boxApart = (a: Point, b: Point) =>
+    Math.abs(a.x - b.x) >= PIN_SIZE + 1 || Math.abs(a.y - b.y) >= PIN_SIZE + 1;
+  const groups = new Map<
+    string,
+    { part: DiagramPart; members: { comment: NativeDiagramComment; index: number }[] }
+  >();
   comments.forEach((comment, index) => {
     const key = partKey(comment.anchor);
     const part = parts.get(key);
-    if (!part) return;
+    if (!part) {
+      return;
+    }
     const group = groups.get(key) ?? { part, members: [] };
     group.members.push({ comment, index });
     groups.set(key, group);
   });
   // Half a pin, and 2 px more so its shadow is not cut at the frame's edge.
   const half = PIN_SIZE / 2 + 2;
-  const numberOf = (m: { comment: NativeDiagramComment; index: number }) => m.comment.number ?? m.index + 1;
+  const numberOf = (m: { comment: NativeDiagramComment; index: number }) =>
+    m.comment.number ?? m.index + 1;
   for (const { part, members } of groups.values()) {
     members.sort((a, b) => numberOf(a) - numberOf(b));
     const face = partFace(part, view);
-    const shows = !!frame && frame.width > 0 && frame.height > 0 && face.left < frame.width && face.left + face.width > 0 &&
-      face.top < frame.height && face.top + face.height > 0;
+    const shows =
+      !!frame &&
+      frame.width > 0 &&
+      frame.height > 0 &&
+      face.left < frame.width &&
+      face.left + face.width > 0 &&
+      face.top < frame.height &&
+      face.top + face.height > 0;
     const words = partWords(part, view);
-    const good = (s: Point, mine: readonly Point[]) => clear(s) && mine.every(o => boxApart(s, o)) && !pinCovers(s.x, s.y, words);
+    const good = (s: Point, mine: readonly Point[]) =>
+      clear(s) && mine.every((o) => boxApart(s, o)) && !pinCovers(s.x, s.y, words);
     // A stack over fewer of the other parts' words goes first, so a pin is not read as a neighbour's.
     const others = othersWords(part, parts, view);
-    const box = (s: Point): ScreenRect => ({ left: s.x - PIN_SIZE / 2, top: s.y - PIN_SIZE / 2, width: PIN_SIZE, height: PIN_SIZE });
-    const covered = (run: Point[]) => Math.round(run.reduce((sum, s) => sum + others.reduce((area, w) => area + overlapArea(box(s), w), 0), 0));
-    const ranked = pinStacks(part, view).map((stack, order) => ({ stack, order, run: members.map((_, i) => stackSpot(stack, i)) }))
-      .map(r => ({ ...r, cost: covered(r.run) })).sort((a, b) => a.cost - b.cost || a.order - b.order);
-    let spots = ranked.find(r => r.run.every((s, i) => good(s, r.run.slice(0, i))))?.run;
+    const box = (s: Point): ScreenRect => ({
+      left: s.x - PIN_SIZE / 2,
+      top: s.y - PIN_SIZE / 2,
+      width: PIN_SIZE,
+      height: PIN_SIZE,
+    });
+    const covered = (run: Point[]) =>
+      Math.round(
+        run.reduce(
+          (sum, s) => sum + others.reduce((area, w) => area + overlapArea(box(s), w), 0),
+          0,
+        ),
+      );
+    const ranked = pinStacks(part, view)
+      .map((stack, order) => ({ stack, order, run: members.map((_, i) => stackSpot(stack, i)) }))
+      .map((r) => ({ ...r, cost: covered(r.run) }))
+      .sort((a, b) => a.cost - b.cost || a.order - b.order);
+    let spots = ranked.find((r) => r.run.every((s, i) => good(s, r.run.slice(0, i))))?.run;
     if (!spots) {
       // A crowded spot: pin by pin, the nearest spot of any stack that is free (or only apart from the others).
       const candidates: Point[] = [];
-      for (let i = 0; i < members.length + 8; i++) for (const r of ranked) candidates.push(stackSpot(r.stack, i));
+      for (let i = 0; i < members.length + 8; i++) {
+        for (const r of ranked) {
+          candidates.push(stackSpot(r.stack, i));
+        }
+      }
       const mine: Point[] = [];
       for (let m = 0; m < members.length; m++) {
-        let spot = candidates.find(s => good(s, mine)) ?? candidates.find(s => clear(s) && mine.every(o => boxApart(s, o)));
+        let spot =
+          candidates.find((s) => good(s, mine)) ??
+          candidates.find((s) => clear(s) && mine.every((o) => boxApart(s, o)));
         // Every spot taken: step along the row until it is free (this always ends).
         for (let k = 1; !spot; k++) {
-          const s = { x: candidates[0].x + Math.ceil(k / 2) * PIN_STEP * (k % 2 ? 1 : -1), y: candidates[0].y };
-          if (clear(s) && mine.every(o => boxApart(s, o))) spot = s;
+          const s = {
+            x: candidates[0].x + Math.ceil(k / 2) * PIN_STEP * (k % 2 ? 1 : -1),
+            y: candidates[0].y,
+          };
+          if (clear(s) && mine.every((o) => boxApart(s, o))) {
+            spot = s;
+          }
         }
         mine.push(spot);
       }
@@ -280,12 +423,17 @@ export function placeCommentPins(comments: readonly NativeDiagramComment[], part
     natural.push(...spots);
     let run = spots;
     if (shows) {
-      const fw = frame!.width, fh = frame!.height;
-      const xs = run.map(s => s.x), ys = run.map(s => s.y);
+      const fw = frame!.width,
+        fh = frame!.height;
+      const xs = run.map((s) => s.x),
+        ys = run.map((s) => s.y);
       const dx = shiftInto(Math.min(...xs), Math.max(...xs), half, fw - half);
       const dy = shiftInto(Math.min(...ys), Math.max(...ys), half, fh - half);
       // The stack slides as one; a stack too big for the frame then has each pin held inside it.
-      run = run.map(s => ({ x: Math.min(Math.max(s.x + dx, half), Math.max(half, fw - half)), y: Math.min(Math.max(s.y + dy, half), Math.max(half, fh - half)) }));
+      run = run.map((s) => ({
+        x: Math.min(Math.max(s.x + dx, half), Math.max(half, fw - half)),
+        y: Math.min(Math.max(s.y + dy, half), Math.max(half, fh - half)),
+      }));
     }
     run.forEach((s, i) => placed.push({ ...members[i], part, ...s }));
   }

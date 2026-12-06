@@ -43,15 +43,26 @@ import { dirname, join, resolve } from 'node:path';
 const EXTENSION = resolve(__dirname, '../../apps/vscode-extension');
 const UI = resolve(__dirname, '../../packages/ui');
 
-export function buildDiagramUiBundle(options: { splitPurify?: boolean; realKatex?: boolean; engine?: 'mermaid' | 'pele-where-safe' | 'pele' } = {}): string {
+export function buildDiagramUiBundle(
+  options: {
+    splitPurify?: boolean;
+    realKatex?: boolean;
+    engine?: 'mermaid' | 'pele-where-safe' | 'pele';
+  } = {},
+): string {
   const work = mkdtempSync(join(tmpdir(), 'pn-diagram-scrub-'));
   try {
     const entry = join(work, 'entry.ts');
     // The ES build of DOMPurify, the file ui's own `import DOMPurify from 'dompurify'` bundles.
-    const purify = join(dirname(createRequire(join(UI, 'package.json')).resolve('dompurify')), 'purify.es.mjs');
+    const purify = join(
+      dirname(createRequire(join(UI, 'package.json')).resolve('dompurify')),
+      'purify.es.mjs',
+    );
     const purifyCopy = join(work, 'purify-copy.mjs');
     if (options.splitPurify) copyFileSync(purify, purifyCopy);
-    writeFileSync(entry, `
+    writeFileSync(
+      entry,
+      `
 import DOMPurify from ${JSON.stringify(purify)};
 import { parseDiagramSvg, renderDiagram, sanitizeDiagramSvg } from ${JSON.stringify(join(UI, 'utils/diagram-render.ts'))};
 import { loadMermaidRuntime } from ${JSON.stringify(join(UI, 'utils/mermaid.ts'))};
@@ -112,10 +123,13 @@ function describe(el: Element): string[] {
     return out;
   },
 };
-`);
+`,
+    );
     const out = join(work, 'bundle.js');
     const build = join(work, 'build.ts');
-    writeFileSync(build, `
+    writeFileSync(
+      build,
+      `
 import { build } from ${JSON.stringify(join(EXTENSION, 'node_modules/esbuild/lib/main.js'))};
 import { configs } from ${JSON.stringify(join(EXTENSION, 'scripts/esbuild.config.ts'))};
 const webview = configs.find((c) => String(c.outdir ?? '').endsWith('dist') && c.format === 'iife');
@@ -127,7 +141,8 @@ const plugins = [...(options.plugins ?? []), ...(split ? [{ name: 'split-purify'
 // realKatex: Mermaid's math labels get the real KaTeX, not the webview's stub.
 const alias = ${JSON.stringify(!!options.realKatex)} ? Object.fromEntries(Object.entries(options.alias ?? {}).filter(([name]) => name !== 'katex')) : options.alias;
 await build({ ...options, alias, plugins, absWorkingDir: ${JSON.stringify(EXTENSION)}, entryPoints: [${JSON.stringify(entry)}], outfile: ${JSON.stringify(out)}, logLevel: 'silent' });
-`);
+`,
+    );
     execFileSync('bun', [build], { cwd: EXTENSION, stdio: 'pipe' });
     return asciiOnly(readFileSync(out, 'utf8'));
   } finally {
@@ -143,13 +158,22 @@ await build({ ...options, alias, plugins, absWorkingDir: ${JSON.stringify(EXTENS
  * character; after a backslash it would not, so that throws instead.
  */
 function asciiOnly(code: string): string {
-  if (/\\[^\x00-\x7f]/.test(code)) throw new Error('the diagram bundle escapes a non-ASCII character; asciiOnly cannot rewrite it safely');
-  return code.replace(/[^\x00-\x7f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  if (/\\[^\x00-\x7f]/.test(code))
+    throw new Error(
+      'the diagram bundle escapes a non-ASCII character; asciiOnly cannot rewrite it safely',
+    );
+  return code.replace(
+    /[^\x00-\x7f]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
 }
 
 /** KaTeX's own stylesheet, as the apps load it (packages/ui/theme.css imports it). Its font URLs resolve to nothing on the test page. */
 export function katexCss(): string {
-  return readFileSync(createRequire(join(UI, 'package.json')).resolve('katex/dist/katex.min.css'), 'utf8');
+  return readFileSync(
+    createRequire(join(UI, 'package.json')).resolve('katex/dist/katex.min.css'),
+    'utf8',
+  );
 }
 
 /** The utilities an app's stylesheet carries (Tailwind's own output for these class names). */
@@ -158,14 +182,20 @@ export const APP_UTILITIES = `.fixed{position:fixed}.absolute{position:absolute}
 /** The Inbox's artifact tile, from its own stylesheet (Artifacts grid and Wall: `ArtifactDiagramFace`). */
 export function artifactTileCss(): string {
   const css = readFileSync(resolve(__dirname, '../../packages/inbox/inbox.css'), 'utf8');
-  const rules = ['.ib-art-prev {', '.ib-art-svg {', '.ib-art-svg > svg {'].map((head) => css.split('\n').find((line) => line.startsWith(head)));
-  if (rules.some((rule) => rule === undefined)) throw new Error('the artifact tile rules moved in inbox.css');
+  const rules = ['.ib-art-prev {', '.ib-art-svg {', '.ib-art-svg > svg {'].map((head) =>
+    css.split('\n').find((line) => line.startsWith(head)),
+  );
+  if (rules.some((rule) => rule === undefined))
+    throw new Error('the artifact tile rules moved in inbox.css');
   return rules.join('\n');
 }
 
 /** Pictures from this host load (a 1x1 png): a label's picture still shows. */
 export const PICTURE_HOST = 'https://img.test';
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 /** Label HTML that would take the tab away, or submit, when clicked. */
 export const NAVIGATING_LABELS = [
@@ -189,7 +219,11 @@ export const NAVIGATING_LABELS = [
  * protocol-relative `//host/…` resolves and is requested as in an app.
  * `css`: more stylesheet text for the page (KaTeX's, `katexCss()`).
  */
-export async function openDiagramPage(page: Page, bundle: string, options: { tile?: boolean; csp?: string; origin?: string; css?: string } = {}) {
+export async function openDiagramPage(
+  page: Page,
+  bundle: string,
+  options: { tile?: boolean; csp?: string; origin?: string; css?: string } = {},
+) {
   const errors: string[] = [];
   const requests: string[] = [];
   const navigations: string[] = [];
@@ -200,8 +234,10 @@ export async function openDiagramPage(page: Page, bundle: string, options: { til
     const url = route.request().url();
     // UTF-8 said out loud: without it the page decodes as windows-1252, and the bundle's raw
     // non-ASCII (Pele's own `[ -‍﻿]` class) turns into a range out of order.
-    if (home && url === home) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
-    if (url.startsWith(`${PICTURE_HOST}/`)) return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
+    if (home && url === home)
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
+    if (url.startsWith(`${PICTURE_HOST}/`))
+      return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
     requests.push(`${route.request().resourceType()} ${url}`);
     return route.abort();
   });
@@ -217,9 +253,13 @@ ${box}
   // `origin`: served from a (route-fulfilled) http origin, so a protocol-relative `//host/…` resolves and loads as it would in an app.
   if (home) await page.goto(home);
   else await page.setContent(html);
-  await page.waitForFunction(() => !!(window as any).__d, null, { timeout: 30_000 }).catch(() => {
-    throw new Error(`The diagram bundle did not load: ${errors.join(' | ') || 'no error reported'}`);
-  });
+  await page
+    .waitForFunction(() => !!(window as any).__d, null, { timeout: 30_000 })
+    .catch(() => {
+      throw new Error(
+        `The diagram bundle did not load: ${errors.join(' | ') || 'no error reported'}`,
+      );
+    });
   page.on('framenavigated', (frame) => {
     if (frame === page.mainFrame()) navigations.push(frame.url());
   });
@@ -230,14 +270,20 @@ ${box}
  * Click the middle of every element drawn in a label, then press Enter in each field. `selector`: what a label is
  * drawn as (Mermaid's HTML labels by default; Pele draws its labels as svg text).
  */
-export async function clickEveryLabelElement(page: Page, selector = '#host foreignObject *'): Promise<number> {
-  const points = await page.evaluate((sel) =>
-    Array.from(document.querySelectorAll(sel))
-      .map((e) => e.getBoundingClientRect())
-      .filter((b) => b.width > 0 && b.height > 0)
-      .map((b) => [b.x + b.width / 2, b.y + b.height / 2] as const),
-  selector);
+export async function clickEveryLabelElement(
+  page: Page,
+  selector = '#host foreignObject *',
+): Promise<number> {
+  const points = await page.evaluate(
+    (sel) =>
+      Array.from(document.querySelectorAll(sel))
+        .map((e) => e.getBoundingClientRect())
+        .filter((b) => b.width > 0 && b.height > 0)
+        .map((b) => [b.x + b.width / 2, b.y + b.height / 2] as const),
+    selector,
+  );
   for (const [x, y] of points) await page.mouse.click(x, y);
-  for (const field of await page.locator('#host input, #host textarea').all()) await field.press('Enter').catch(() => {});
+  for (const field of await page.locator('#host input, #host textarea').all())
+    await field.press('Enter').catch(() => {});
   return points.length;
 }

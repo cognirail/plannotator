@@ -32,7 +32,9 @@ import {
 const hasDom = typeof document !== 'undefined';
 // Opt-in only: a test run never reads the person's data dir by itself. Point
 // PLANNOTATOR_FIDELITY_CORPUS at a folder of plans (a copy of a history/ folder).
-const CORPUS_DIR = process.env.PLANNOTATOR_FIDELITY_CORPUS?.trim() || join(tmpdir(), 'plannotator-fidelity-corpus-unset');
+const CORPUS_DIR =
+  process.env.PLANNOTATOR_FIDELITY_CORPUS?.trim() ||
+  join(tmpdir(), 'plannotator-fidelity-corpus-unset');
 const CORPUS_SAMPLE_SIZE = 150;
 const MAX_FILE_BYTES = 64 * 1024;
 
@@ -116,9 +118,7 @@ async function mountAndRead(markdown: string): Promise<string> {
   const handleRef: { current: AtomicCodeMirrorEditorHandle | null } = { current: null };
   const root = createRoot(host);
   await act(async () => {
-    root.render(
-      <AtomicCodeMirrorEditor markdownSource={markdown} editorHandleRef={handleRef} />,
-    );
+    root.render(<AtomicCodeMirrorEditor markdownSource={markdown} editorHandleRef={handleRef} />);
   });
   const out = handleRef.current?.getMarkdown() ?? '<<no handle>>';
   await act(async () => {
@@ -130,7 +130,9 @@ async function mountAndRead(markdown: string): Promise<string> {
 
 /** Deterministic sample: stable hash over the path, take the N smallest. */
 function sampleCorpus(): string[] {
-  if (!existsSync(CORPUS_DIR)) return [];
+  if (!existsSync(CORPUS_DIR)) {
+    return [];
+  }
   const files: string[] = [];
   const walk = (dir: string) => {
     let entries: string[];
@@ -143,8 +145,11 @@ function sampleCorpus(): string[] {
       const full = join(dir, entry);
       try {
         const st = statSync(full);
-        if (st.isDirectory()) walk(full);
-        else if (entry.endsWith('.md') && st.size > 0 && st.size <= MAX_FILE_BYTES) files.push(full);
+        if (st.isDirectory()) {
+          walk(full);
+        } else if (entry.endsWith('.md') && st.size > 0 && st.size <= MAX_FILE_BYTES) {
+          files.push(full);
+        }
       } catch {
         /* unreadable entry — skip */
       }
@@ -153,10 +158,10 @@ function sampleCorpus(): string[] {
   walk(CORPUS_DIR);
 
   const hash = (s: string): number => {
-    let h = 2166136261;
+    let h = 2_166_136_261;
     for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619);
+      h = Math.imul(h, 16_777_619);
     }
     return h >>> 0;
   };
@@ -194,10 +199,14 @@ describe('markdown edit mode fidelity', () => {
         }
         const out = await mountAndRead(content);
         tested++;
-        if (out !== content) failures.push(file);
+        if (out !== content) {
+          failures.push(file);
+        }
       }
 
-      console.log(`[fidelity] tested=${tested} skippedCrlf=${skippedCrlf} failures=${failures.length}`);
+      console.log(
+        `[fidelity] tested=${tested} skippedCrlf=${skippedCrlf} failures=${failures.length}`,
+      );
       expect(failures).toEqual([]);
     },
     120_000,

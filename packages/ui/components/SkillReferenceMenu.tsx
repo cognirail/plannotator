@@ -75,21 +75,28 @@ export function computeMenuPlacement(
   const boundaryTop = options.boundaryTop ?? 0;
   const cap = Number.isFinite(options.maxListHeight) ? options.maxListHeight! : MAX_LIST_HEIGHT;
   const spaceAbove = anchorRect.top - boundaryTop - MENU_GAP - MENU_VIEWPORT_MARGIN - chromeHeight;
-  const spaceBelow = viewportHeight - anchorRect.bottom - MENU_GAP - MENU_VIEWPORT_MARGIN - chromeHeight;
+  const spaceBelow =
+    viewportHeight - anchorRect.bottom - MENU_GAP - MENU_VIEWPORT_MARGIN - chromeHeight;
   const needed = Math.min(naturalListHeight, cap);
-  const [first, second] = options.prefer === 'below' ? (['below', 'above'] as const) : (['above', 'below'] as const);
+  const [first, second] =
+    options.prefer === 'below' ? (['below', 'above'] as const) : (['above', 'below'] as const);
   const space = (side: MenuPlacement['direction']) => (side === 'above' ? spaceAbove : spaceBelow);
   const direction: MenuPlacement['direction'] =
-    needed <= space(first) ? first
-    : needed <= space(second) ? second
-    : space(first) >= space(second) ? first
-    : second;
+    needed <= space(first)
+      ? first
+      : needed <= space(second)
+        ? second
+        : space(first) >= space(second)
+          ? first
+          : second;
   const available = space(direction);
   return {
     direction,
     // A NaN reading (a host's boundary or cap mid-rotation) keeps the cap: NaN never equals itself, so the
     // equality-guarded setPlacement below would re-render forever (React error 185, the page goes blank).
-    maxListHeight: Number.isFinite(available) ? Math.max(0, Math.min(cap, Math.round(available))) : cap,
+    maxListHeight: Number.isFinite(available)
+      ? Math.max(0, Math.min(cap, Math.round(available)))
+      : cap,
   };
 }
 
@@ -139,7 +146,9 @@ export const SkillReferenceMenu: React.FC<SkillReferenceMenuProps> = ({
     // The menu is a direct child of the composer's `relative` wrapper — the
     // same box the `bottom-full` / `top-full` CSS anchors to.
     const anchor = menuEl?.parentElement;
-    if (!menuEl || !listEl || !anchor) return;
+    if (!menuEl || !listEl || !anchor) {
+      return;
+    }
     const rect = anchor.getBoundingClientRect();
     // Non-list height the menu carries (border). This must stay constant
     // while the pointer moves — hover-dependent chrome is what caused the
@@ -148,15 +157,19 @@ export const SkillReferenceMenu: React.FC<SkillReferenceMenuProps> = ({
     // scrollHeight reports full content height even while clamped.
     const { boundary: readBoundary, prefer: side, maxListHeight: cap } = optionsRef.current;
     const box = readBoundary?.() ?? null;
-    const next = computeMenuPlacement(rect, listEl.scrollHeight, chrome, box ? box.bottom : window.innerHeight, {
-      boundaryTop: box ? box.top : 0,
-      prefer: side,
-      maxListHeight: cap,
-    });
+    const next = computeMenuPlacement(
+      rect,
+      listEl.scrollHeight,
+      chrome,
+      box ? box.bottom : window.innerHeight,
+      {
+        boundaryTop: box ? box.top : 0,
+        prefer: side,
+        maxListHeight: cap,
+      },
+    );
     setPlacement((prev) =>
-      prev.direction === next.direction && prev.maxListHeight === next.maxListHeight
-        ? prev
-        : next,
+      prev.direction === next.direction && prev.maxListHeight === next.maxListHeight ? prev : next,
     );
   }, []);
 
@@ -180,7 +193,9 @@ export const SkillReferenceMenu: React.FC<SkillReferenceMenuProps> = ({
   }, [measure]);
 
   useEffect(() => {
-    if (activeIndex === null) return;
+    if (activeIndex === null) {
+      return;
+    }
     const list = listRef.current;
     // By id, not by position: a group's hairline is a child of the list too.
     const row = list?.querySelector<HTMLElement>(`[id="${id}-option-${activeIndex}"]`);
@@ -191,61 +206,72 @@ export const SkillReferenceMenu: React.FC<SkillReferenceMenuProps> = ({
     <div
       ref={menuRef}
       id={id}
-      role="listbox"
-      data-skill-menu="true"
+      role='listbox'
+      data-skill-menu='true'
       data-skill-menu-placement={placement.direction}
-      data-popover-layer="true"
+      data-popover-layer='true'
       className={`absolute left-0 right-0 z-[110] bg-popover border border-border rounded-xl shadow-2xl overflow-hidden ${
         placement.direction === 'above' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-      }`}
-    >
+      }`}>
       <div
         ref={listRef}
-        data-skill-menu-list="true"
-        className="overflow-y-auto p-1.5 flex flex-col gap-px"
-        style={{ maxHeight: placement.maxListHeight }}
-      >
+        data-skill-menu-list='true'
+        className='overflow-y-auto p-1.5 flex flex-col gap-px'
+        style={{ maxHeight: placement.maxListHeight }}>
         {items.map((item, index) => {
           const hostRow = groupHostRows && item.root === 'plannotator';
           // The one hairline: under the last host-served row, when a row of another kind follows it.
           const next = items[index + 1];
           const dividerAfter = hostRow && next !== undefined && next.root !== 'plannotator';
           return (
-          <React.Fragment key={item.name}>
-          <button
-            type="button"
-            id={`${id}-option-${index}`}
-            role="option"
-            aria-selected={index === activeIndex}
-            tabIndex={-1}
-            data-skill-item={item.name}
-            data-skill-item-active={index === activeIndex ? 'true' : undefined}
-            data-skill-item-host={hostRow ? 'true' : undefined}
-            // Insert on pointerdown so the textarea never loses focus. A
-            // click is explicit selection; hover deliberately does NOT
-            // activate the row (see the component docblock), and its only
-            // styling is the color-only hover:bg — hover must never change
-            // a row's rendered size or the menu's geometry.
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onSelect(index);
-            }}
-            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[13px] leading-snug transition-colors ${
-              index === activeIndex ? 'bg-muted' : 'hover:bg-muted/50'
-            }`}
-          >
-            {rowIcon?.(item) ?? <SkillIcon className={hostRow ? 'text-primary' : undefined} />}
-            {/* data-skill-item-part: a host's styling hook (the Inbox lays a row out in two lines on a phone). */}
-            <span data-skill-item-part="name" className="shrink-0 font-semibold text-foreground">{item.name}</span>
-            <span data-skill-item-part="description" className="min-w-0 flex-1 truncate text-muted-foreground">
-              {item.description ?? ''}
-            </span>
-            <span data-skill-item-part="root" className="shrink-0 pl-3 text-xs text-muted-foreground/80">
-              {ROOT_LABELS[item.root]}
-            </span>
-          </button>
-          {dividerAfter && <div aria-hidden="true" data-skill-menu-divider="true" className="mx-2.5 my-1 h-px shrink-0 bg-border" />}
-          </React.Fragment>
+            <React.Fragment key={item.name}>
+              <button
+                type='button'
+                id={`${id}-option-${index}`}
+                role='option'
+                aria-selected={index === activeIndex}
+                tabIndex={-1}
+                data-skill-item={item.name}
+                data-skill-item-active={index === activeIndex ? 'true' : undefined}
+                data-skill-item-host={hostRow ? 'true' : undefined}
+                // Insert on pointerdown so the textarea never loses focus. A
+                // click is explicit selection; hover deliberately does NOT
+                // activate the row (see the component docblock), and its only
+                // styling is the color-only hover:bg — hover must never change
+                // a row's rendered size or the menu's geometry.
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  onSelect(index);
+                }}
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[13px] leading-snug transition-colors ${
+                  index === activeIndex ? 'bg-muted' : 'hover:bg-muted/50'
+                }`}>
+                {rowIcon?.(item) ?? <SkillIcon className={hostRow ? 'text-primary' : undefined} />}
+                {/* data-skill-item-part: a host's styling hook (the Inbox lays a row out in two lines on a phone). */}
+                <span
+                  data-skill-item-part='name'
+                  className='shrink-0 font-semibold text-foreground'>
+                  {item.name}
+                </span>
+                <span
+                  data-skill-item-part='description'
+                  className='min-w-0 flex-1 truncate text-muted-foreground'>
+                  {item.description ?? ''}
+                </span>
+                <span
+                  data-skill-item-part='root'
+                  className='shrink-0 pl-3 text-xs text-muted-foreground/80'>
+                  {ROOT_LABELS[item.root]}
+                </span>
+              </button>
+              {dividerAfter && (
+                <div
+                  aria-hidden='true'
+                  data-skill-menu-divider='true'
+                  className='mx-2.5 my-1 h-px shrink-0 bg-border'
+                />
+              )}
+            </React.Fragment>
           );
         })}
       </div>
@@ -256,17 +282,16 @@ export const SkillReferenceMenu: React.FC<SkillReferenceMenuProps> = ({
 const SkillIcon: React.FC<{ className?: string }> = ({ className = 'text-muted-foreground' }) => (
   <svg
     className={`w-4 h-4 shrink-0 ${className}`}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
     strokeWidth={1.7}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-    <path d="M3.29 7 12 12l8.71-5" />
-    <path d="M12 22V12" />
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'>
+    <path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z' />
+    <path d='M3.29 7 12 12l8.71-5' />
+    <path d='M12 22V12' />
   </svg>
 );
 
@@ -304,26 +329,31 @@ export function resetSkillInstructionsDestination(): void {
  * toggles), and assistive tech alike. It pairs with the dotted-underline
  * marker the composer overlay paints on human-only tokens.
  */
-export const HumanOnlySkillNotice: React.FC<HumanOnlySkillNoticeProps> = ({ skills, destination }) => {
-  if (skills.length === 0) return null;
+export const HumanOnlySkillNotice: React.FC<HumanOnlySkillNoticeProps> = ({
+  skills,
+  destination,
+}) => {
+  if (skills.length === 0) {
+    return null;
+  }
   destination ??= defaultDestination;
   const names = skills.map((s) => s.name).join(', ');
   return (
-    <details data-skill-human-only-notice="true" className="group mt-1 px-1">
-      <summary className="list-none [&::-webkit-details-marker]:hidden inline-flex cursor-pointer select-none items-center gap-1 rounded text-[10px] text-muted-foreground/80 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+    <details data-skill-human-only-notice='true' className='group mt-1 px-1'>
+      <summary className='list-none [&::-webkit-details-marker]:hidden inline-flex cursor-pointer select-none items-center gap-1 rounded text-[10px] text-muted-foreground/80 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'>
         <DisclosureChevron />
         Includes skill instructions
       </summary>
-      <p className="mt-0.5 pl-3.5 text-[11px] leading-snug text-muted-foreground">
+      <p className='mt-0.5 pl-3.5 text-[11px] leading-snug text-muted-foreground'>
         {skills.length === 1 ? (
           <>
-            <span className="font-mono">{names}</span> cannot be invoked by a model, so
-            its instructions will be included with {destination}.
+            <span className='font-mono'>{names}</span> cannot be invoked by a model, so its
+            instructions will be included with {destination}.
           </>
         ) : (
           <>
-            <span className="font-mono">{names}</span> cannot be invoked by a model, so
-            their instructions will be included with {destination}.
+            <span className='font-mono'>{names}</span> cannot be invoked by a model, so their
+            instructions will be included with {destination}.
           </>
         )}
       </p>
@@ -333,15 +363,14 @@ export const HumanOnlySkillNotice: React.FC<HumanOnlySkillNoticeProps> = ({ skil
 
 const DisclosureChevron: React.FC = () => (
   <svg
-    className="w-2.5 h-2.5 shrink-0 transition-transform group-open:rotate-90"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
+    className='w-2.5 h-2.5 shrink-0 transition-transform group-open:rotate-90'
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
     strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="m9 18 6-6-6-6" />
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'>
+    <path d='m9 18 6-6-6-6' />
   </svg>
 );

@@ -7,15 +7,17 @@
  * URL line the caller already printed.
  */
 
-import { renderUnicodeCompact } from "uqr";
+import { renderUnicodeCompact } from 'uqr';
 
 export function writeUrlQr(url: string): void {
-  if (!process.stderr.isTTY) return;
+  if (!process.stderr.isTTY) {
+    return;
+  }
   try {
     const qr = renderUnicodeCompact(url)
-      .split("\n")
+      .split('\n')
       .map((line) => `  ${line}`)
-      .join("\n");
+      .join('\n');
     process.stderr.write(`${qr}\n\n`);
   } catch {
     // A QR is a convenience; never let it break session ready.

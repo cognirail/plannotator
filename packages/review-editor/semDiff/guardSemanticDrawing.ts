@@ -20,13 +20,20 @@ type CodeViewItems = { idToItem?: unknown };
 const guarded = new WeakSet<object>();
 
 /** Wrap one fork FileDiff's connector measure and draw; a throw goes to `onThrow` instead of up the stack. Once per instance. */
-export function guardSemanticDrawing(instance: unknown, onThrow: (instance: object, error: unknown) => void): void {
-  if (instance == null || typeof instance !== 'object' || guarded.has(instance)) return;
+export function guardSemanticDrawing(
+  instance: unknown,
+  onThrow: (instance: object, error: unknown) => void,
+): void {
+  if (instance == null || typeof instance !== 'object' || guarded.has(instance)) {
+    return;
+  }
   guarded.add(instance);
   const target = instance as ConnectorDrawing;
   for (const key of ['measureSemanticConnectors', 'drawSemanticConnectors'] as const) {
     const original = target[key];
-    if (typeof original !== 'function') continue;
+    if (typeof original !== 'function') {
+      continue;
+    }
     target[key] = function guardedConnectors(this: unknown, ...args: unknown[]) {
       try {
         return original.apply(this, args);
@@ -50,6 +57,10 @@ export function itemInstance(codeView: unknown, itemId: string): unknown {
 
 /** The id the CodeView now holds `instance` under (ids can change after it was guarded). */
 export function itemIdOf(codeView: unknown, instance: object): string | null {
-  for (const [id, item] of items(codeView) ?? []) if (item?.instance === instance && typeof id === 'string') return id;
+  for (const [id, item] of items(codeView) ?? []) {
+    if (item?.instance === instance && typeof id === 'string') {
+      return id;
+    }
+  }
   return null;
 }

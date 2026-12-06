@@ -7,10 +7,7 @@ import type {
   TokenAnnotationMeta,
 } from '@plannotator/ui/types';
 import type { DiffFile } from '../types';
-import type {
-  LineAnnotationComposeRequest,
-  ReviewState,
-} from '../dock/ReviewStateContext';
+import type { LineAnnotationComposeRequest, ReviewState } from '../dock/ReviewStateContext';
 import type { AIChatEntry } from '../hooks/useAIChat';
 import { ToolbarHost, type ToolbarHostHandle } from './ToolbarHost';
 
@@ -50,30 +47,36 @@ export function ExternalLineAnnotationComposer({
     toolbarRef.current?.openLineAnnotation(request.range);
   }, [request.id, request.range]);
 
-  const addAnnotation = useCallback((
-    type: CodeAnnotationType,
-    text?: string,
-    suggestedCode?: string,
-    originalCode?: string,
-    conventionalLabel?: ConventionalLabel,
-    decorations?: ConventionalDecoration[],
-    tokenMeta?: TokenAnnotationMeta,
-  ) => {
-    onAddAnnotationForFile(
-      file.path,
-      type,
-      text,
-      suggestedCode,
-      originalCode,
-      conventionalLabel,
-      decorations,
-      tokenMeta,
-    );
-  }, [file.path, onAddAnnotationForFile]);
+  const addAnnotation = useCallback(
+    (
+      type: CodeAnnotationType,
+      text?: string,
+      suggestedCode?: string,
+      originalCode?: string,
+      conventionalLabel?: ConventionalLabel,
+      decorations?: ConventionalDecoration[],
+      tokenMeta?: TokenAnnotationMeta,
+    ) => {
+      onAddAnnotationForFile(
+        file.path,
+        type,
+        text,
+        suggestedCode,
+        originalCode,
+        conventionalLabel,
+        decorations,
+        tokenMeta,
+      );
+    },
+    [file.path, onAddAnnotationForFile],
+  );
 
-  const askAI = useCallback((question: string) => {
-    onAskAIForFile(file.path, question);
-  }, [file.path, onAskAIForFile]);
+  const askAI = useCallback(
+    (question: string) => {
+      onAskAIForFile(file.path, question);
+    },
+    [file.path, onAskAIForFile],
+  );
 
   return (
     <ToolbarHost

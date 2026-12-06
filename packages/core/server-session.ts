@@ -18,19 +18,21 @@
  * Browser-safe and dependency-free (vendored to Pi).
  */
 
-export const SERVER_SESSION_FIELD = "serverSession";
+export const SERVER_SESSION_FIELD = 'serverSession';
 
-export const SERVER_SESSION_MISMATCH_CODE = "session_mismatch";
+export const SERVER_SESSION_MISMATCH_CODE = 'session_mismatch';
 
 export const SERVER_SESSION_MISMATCH_ERROR =
-  "This review was replaced by a newer Plannotator session on the same address. Reload the page to see what is open now; nothing was submitted.";
+  'This review was replaced by a newer Plannotator session on the same address. Reload the page to see what is open now; nothing was submitted.';
 
 /** A fresh nonce for one server process: 16 random bytes as hex. */
 export function createServerSessionNonce(): string {
   const bytes = new Uint8Array(16);
   globalThis.crypto.getRandomValues(bytes);
-  let out = "";
-  for (const byte of bytes) out += byte.toString(16).padStart(2, "0");
+  let out = '';
+  for (const byte of bytes) {
+    out += byte.toString(16).padStart(2, '0');
+  }
   return out;
 }
 
@@ -39,11 +41,15 @@ export function createServerSessionNonce(): string {
  * Missing (or a non-string value, which no client of ours sends) passes for
  * compatibility; a string that differs is a mismatch.
  */
-export function checkServerSession(body: unknown, expected: string): "ok" | "mismatch" {
-  if (!body || typeof body !== "object") return "ok";
+export function checkServerSession(body: unknown, expected: string): 'ok' | 'mismatch' {
+  if (!body || typeof body !== 'object') {
+    return 'ok';
+  }
   const value = (body as Record<string, unknown>)[SERVER_SESSION_FIELD];
-  if (typeof value !== "string") return "ok";
-  return value === expected ? "ok" : "mismatch";
+  if (typeof value !== 'string') {
+    return 'ok';
+  }
+  return value === expected ? 'ok' : 'mismatch';
 }
 
 /**
@@ -51,12 +57,15 @@ export function checkServerSession(body: unknown, expected: string): "ok" | "mis
  * review, and a refused write (a pick, a Send, a setting) saved nothing.
  */
 export const INBOX_SERVER_SESSION_MISMATCH_ERROR =
-  "This Inbox page is out of date: a newer Plannotator Inbox runs on the same address. Reload the page to see it; nothing was saved.";
+  'This Inbox page is out of date: a newer Plannotator Inbox runs on the same address. Reload the page to see it; nothing was saved.';
 
 /**
  * The JSON body a server answers a mismatch with (status 409). `error`
  * defaults to the review wording; the Inbox passes its own.
  */
-export function serverSessionMismatchBody(error: string = SERVER_SESSION_MISMATCH_ERROR): { error: string; code: string } {
+export function serverSessionMismatchBody(error: string = SERVER_SESSION_MISMATCH_ERROR): {
+  error: string;
+  code: string;
+} {
   return { error, code: SERVER_SESSION_MISMATCH_CODE };
 }

@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { hashUpstream, manifestDifferences, parseManifest, pinnedCommit, readUpstreamMd } from './check-vendored-pierre-layouts';
+import {
+  hashUpstream,
+  manifestDifferences,
+  parseManifest,
+  pinnedCommit,
+  readUpstreamMd,
+} from './check-vendored-pierre-layouts';
 
 describe('vendored @pierre/layouts', () => {
   test('upstream/ is byte for byte the copy UPSTREAM.md records', () => {
@@ -18,11 +24,27 @@ describe('vendored @pierre/layouts', () => {
       { path: 'a.ts', sha256: '3'.repeat(64) },
       { path: 'c.ts', sha256: '4'.repeat(64) },
     ];
-    expect(manifestDifferences(recorded, actual)).toEqual(['changed: a.ts', 'missing: b.ts', 'not in the manifest: c.ts']);
+    expect(manifestDifferences(recorded, actual)).toEqual([
+      'changed: a.ts',
+      'missing: b.ts',
+      'not in the manifest: c.ts',
+    ]);
   });
 
   test('code outside the vendor folder imports the wrapper, never upstream/', () => {
-    const grep = spawnSync('git', ['grep', '-n', '-E', 'vendor-pierre-layouts/upstream', '--', ':!packages/vendor-pierre-layouts', ':!scripts/check-vendored-pierre-layouts*'], { encoding: 'utf8' });
+    const grep = spawnSync(
+      'git',
+      [
+        'grep',
+        '-n',
+        '-E',
+        'vendor-pierre-layouts/upstream',
+        '--',
+        ':!packages/vendor-pierre-layouts',
+        ':!scripts/check-vendored-pierre-layouts*',
+      ],
+      { encoding: 'utf8' },
+    );
     expect(grep.stdout).toBe('');
   });
 });

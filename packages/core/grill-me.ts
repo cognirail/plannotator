@@ -16,7 +16,12 @@
 
 /** The words of a skill name: its last `:` part, camelCase split, lowercased. */
 function grillMeWords(name: string): string[] {
-  const base = name.trim().replace(/^[/$@]+/, '').split(':').pop() ?? '';
+  const base =
+    name
+      .trim()
+      .replace(/^[/$@]+/, '')
+      .split(':')
+      .pop() ?? '';
   return base
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()
@@ -32,12 +37,24 @@ function grillMeWords(name: string): string[] {
  * `grilling`; `/grill-with-docs` runs it too). Never `grilled-cheese`.
  */
 export function isGrillMeSkill(name: unknown): boolean {
-  if (typeof name !== 'string') return false;
+  if (typeof name !== 'string') {
+    return false;
+  }
   const words = grillMeWords(name);
-  if (words.length === 0) return false;
-  if (words.includes('grillme')) return true;
-  for (let i = 0; i + 1 < words.length; i++) if (words[i] === 'grill' && words[i + 1] === 'me') return true;
-  if (words.length === 1 && (words[0] === 'grill' || words[0] === 'grilling')) return true;
+  if (words.length === 0) {
+    return false;
+  }
+  if (words.includes('grillme')) {
+    return true;
+  }
+  for (let i = 0; i + 1 < words.length; i++) {
+    if (words[i] === 'grill' && words[i + 1] === 'me') {
+      return true;
+    }
+  }
+  if (words.length === 1 && (words[0] === 'grill' || words[0] === 'grilling')) {
+    return true;
+  }
   return words[0] === 'grill' && words[1] === 'with';
 }
 

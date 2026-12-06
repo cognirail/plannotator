@@ -27,7 +27,13 @@ afterEach(() => {
 
 type HookResult = ReturnType<NonNullable<typeof hookModule>['useHtmlAnnotation']>;
 
-function Harness({ onResult, onAdd }: { onResult: (r: HookResult, iframe: HTMLIFrameElement) => void; onAdd: (a: Annotation) => void }) {
+function Harness({
+  onResult,
+  onAdd,
+}: {
+  onResult: (r: HookResult, iframe: HTMLIFrameElement) => void;
+  onAdd: (a: Annotation) => void;
+}) {
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
   const result = hookModule!.useHtmlAnnotation({
     iframeRef,
@@ -39,28 +45,40 @@ function Harness({ onResult, onAdd }: { onResult: (r: HookResult, iframe: HTMLIF
     mode: 'comment',
   });
   React.useEffect(() => {
-    if (iframeRef.current) onResult(result, iframeRef.current);
+    if (iframeRef.current) {
+      onResult(result, iframeRef.current);
+    }
   });
-  return <iframe ref={iframeRef} title="t" />;
+  return <iframe ref={iframeRef} title='t' />;
 }
 
-function mount(onAdd: (a: Annotation) => void): Promise<{ result: HookResult; iframe: HTMLIFrameElement }> {
+function mount(
+  onAdd: (a: Annotation) => void,
+): Promise<{ result: HookResult; iframe: HTMLIFrameElement }> {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   return new Promise((resolve) => {
     act(() => {
-      root!.render(<Harness onAdd={onAdd} onResult={(result, iframe) => resolve({ result, iframe })} />);
+      root!.render(
+        <Harness onAdd={onAdd} onResult={(result, iframe) => resolve({ result, iframe })} />,
+      );
     });
   });
 }
 
 function fireSelection(iframe: HTMLIFrameElement, text: string) {
   act(() => {
-    window.dispatchEvent(new MessageEvent('message', {
-      data: { type: 'plannotator-bridge-selection', text, rect: { top: 0, left: 0, width: 10, height: 10 } },
-      source: iframe.contentWindow,
-    }));
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: {
+          type: 'plannotator-bridge-selection',
+          text,
+          rect: { top: 0, left: 0, width: 10, height: 10 },
+        },
+        source: iframe.contentWindow,
+      }),
+    );
   });
 }
 

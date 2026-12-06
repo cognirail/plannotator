@@ -9,7 +9,7 @@ const hasDom = typeof document !== 'undefined';
 const originalFetch = globalThis.fetch;
 let host: HTMLElement | null = null;
 let root: Root | null = null;
-let posts: Array<Record<string, unknown>> = [];
+let posts: Record<string, unknown>[] = [];
 
 const JETBRAINS = [
   ['intellij-idea', 'IntelliJ IDEA', 'jetbrains-ij'],
@@ -36,7 +36,9 @@ async function mount(node: React.ReactElement): Promise<void> {
 
 function primary(): HTMLButtonElement {
   const button = host?.querySelector<HTMLButtonElement>('button[aria-label="Open in WebStorm"]');
-  if (!button) throw new Error('Expected the WebStorm open-in button');
+  if (!button) {
+    throw new Error('Expected the WebStorm open-in button');
+  }
   return button;
 }
 
@@ -64,57 +66,79 @@ describe('OpenInAppButton line', () => {
   });
 
   afterEach(async () => {
-    if (root) await act(async () => root!.unmount());
+    if (root) {
+      await act(async () => root!.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
-    Object.defineProperty(globalThis, 'fetch', { configurable: true, writable: true, value: originalFetch });
+    Object.defineProperty(globalThis, 'fetch', {
+      configurable: true,
+      writable: true,
+      value: originalFetch,
+    });
     resetStorageBackend();
   });
 
-  test.skipIf(!hasDom)('a line function is read at the click and sent with the launch', async () => {
-    let picked: number | undefined = 3;
-    await mount(<OpenInAppButton filePath="/repo/src/a.ts" line={() => picked} />);
-    picked = 57; // the person picked another comment after the render
-    await act(async () => primary().click());
-    expect(posts).toHaveLength(1);
-    expect(posts[0]).toMatchObject({ filePath: '/repo/src/a.ts', appId: 'webstorm', line: 57 });
-  });
+  test.skipIf(!hasDom)(
+    'a line function is read at the click and sent with the launch',
+    async () => {
+      let picked: number | undefined = 3;
+      await mount(<OpenInAppButton filePath='/repo/src/a.ts' line={() => picked} />);
+      picked = 57; // the person picked another comment after the render
+      await act(async () => primary().click());
+      expect(posts).toHaveLength(1);
+      expect(posts[0]).toMatchObject({ filePath: '/repo/src/a.ts', appId: 'webstorm', line: 57 });
+    },
+  );
 
   test.skipIf(!hasDom)('no meaningful line: no line in the body', async () => {
     await mount(
       <div>
-        <OpenInAppButton filePath="/repo/src/a.ts" line={() => undefined} />
-        <OpenInAppButton filePath="/repo/src/b.ts" line={0} />
+        <OpenInAppButton filePath='/repo/src/a.ts' line={() => undefined} />
+        <OpenInAppButton filePath='/repo/src/b.ts' line={0} />
       </div>,
     );
-    const buttons = host!.querySelectorAll<HTMLButtonElement>('button[aria-label="Open in WebStorm"]');
+    const buttons = host!.querySelectorAll<HTMLButtonElement>(
+      'button[aria-label="Open in WebStorm"]',
+    );
     expect(buttons).toHaveLength(2);
     await act(async () => buttons[0]!.click());
     await act(async () => buttons[1]!.click());
     expect(posts.map((body) => body.filePath)).toEqual(['/repo/src/a.ts', '/repo/src/b.ts']);
-    for (const body of posts) expect('line' in body).toBe(false);
+    for (const body of posts) {
+      expect('line' in body).toBe(false);
+    }
   });
 });
 
 describe('JetBrains marks', () => {
   afterEach(async () => {
-    if (root) await act(async () => root!.unmount());
+    if (root) {
+      await act(async () => root!.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
   });
 
-  test.skipIf(!hasDom)('each of the nine IDEs draws its own mark, and none is an image of a logo', async () => {
-    await mount(
-      <div>
-        {JETBRAINS.map(([id, , icon]) => (
-          <span key={id} data-id={id}><AppIcon id={icon} /></span>
-        ))}
-      </div>,
-    );
-    const marks = JETBRAINS.map(([id]) => host!.querySelector(`[data-id="${id}"] svg`)?.getAttribute('data-app-mark'));
-    expect(marks).toEqual(['IJ', 'WS', 'PC', 'GO', 'RD', 'PS', 'RM', 'CL', 'RR']);
-    expect(host!.querySelectorAll('img')).toHaveLength(0);
-  });
+  test.skipIf(!hasDom)(
+    'each of the nine IDEs draws its own mark, and none is an image of a logo',
+    async () => {
+      await mount(
+        <div>
+          {JETBRAINS.map(([id, , icon]) => (
+            <span key={id} data-id={id}>
+              <AppIcon id={icon} />
+            </span>
+          ))}
+        </div>,
+      );
+      const marks = JETBRAINS.map(([id]) =>
+        host!.querySelector(`[data-id="${id}"] svg`)?.getAttribute('data-app-mark'),
+      );
+      expect(marks).toEqual(['IJ', 'WS', 'PC', 'GO', 'RD', 'PS', 'RM', 'CL', 'RR']);
+      expect(host!.querySelectorAll('img')).toHaveLength(0);
+    },
+  );
 });

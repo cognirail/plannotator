@@ -14,7 +14,9 @@ import { HIGHLIGHT_COMPOSER_ATTR, writeHighlightCopy } from './highlightCopy';
 const hasDom = typeof document !== 'undefined';
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   document.body.replaceChildren();
   window.getSelection()?.removeAllRanges();
 });
@@ -23,9 +25,16 @@ afterEach(() => {
 function copyAt(target: EventTarget, prevented = false) {
   const data = new Map<string, string>();
   const event = new Event('copy', { bubbles: true, cancelable: true }) as ClipboardEvent;
-  Object.defineProperty(event, 'clipboardData', { value: { setData: (k: string, v: string) => data.set(k, v), getData: (k: string) => data.get(k) ?? '' } });
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      setData: (k: string, v: string) => data.set(k, v),
+      getData: (k: string) => data.get(k) ?? '',
+    },
+  });
   Object.defineProperty(event, 'target', { value: target });
-  if (prevented) event.preventDefault();
+  if (prevented) {
+    event.preventDefault();
+  }
   return { event, data };
 }
 

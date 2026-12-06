@@ -15,12 +15,12 @@
  * without them that call would have run the real CLI. A test that means to
  * reach one takes its own calls with `takeCalls()`.
  */
-import { afterAll, afterEach } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
-import { agentCliCalls, writeAgentCliStubs } from "../e2e/agent-cli-stubs";
-import { GH_TRIPWIRE_BIN } from "../setup/gh-tripwire";
+import { afterAll, afterEach } from 'bun:test';
+import { mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { agentCliCalls, writeAgentCliStubs } from '../e2e/agent-cli-stubs';
+import { GH_TRIPWIRE_BIN } from '../setup/gh-tripwire';
 
 export interface StubbedAgentClis {
   /** Spread into a child's env in place of `PATH: process.env.PATH`. */
@@ -32,11 +32,12 @@ export interface StubbedAgentClis {
 }
 
 export function stubbedAgentClis(): StubbedAgentClis {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "plannotator-agent-clis-")));
-  const bin = writeAgentCliStubs(join(root, "bin"));
-  symlinkSync(process.execPath, join(bin, "bun"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'plannotator-agent-clis-')));
+  const bin = writeAgentCliStubs(join(root, 'bin'));
+  symlinkSync(process.execPath, join(bin, 'bun'));
   // The stubs are POSIX scripts; a Windows child keeps its PATH and has the sandbox alone.
-  const system = process.platform === "win32" ? (process.env.PATH ?? "") : ["/usr/bin", "/bin"].join(delimiter);
+  const system =
+    process.platform === 'win32' ? (process.env.PATH ?? '') : ['/usr/bin', '/bin'].join(delimiter);
   let seen = 0;
   const takeCalls = () => {
     const calls = agentCliCalls(bin);
@@ -47,7 +48,9 @@ export function stubbedAgentClis(): StubbedAgentClis {
   const failOnCalls = () => {
     const calls = takeCalls();
     if (calls.length > 0) {
-      throw new Error(`A child process ran an agent CLI (a stub answered; without it the real CLI would have run):\n  ${calls.join("\n  ")}`);
+      throw new Error(
+        `A child process ran an agent CLI (a stub answered; without it the real CLI would have run):\n  ${calls.join('\n  ')}`,
+      );
     }
   };
   afterEach(failOnCalls);
@@ -59,7 +62,10 @@ export function stubbedAgentClis(): StubbedAgentClis {
     }
   });
   return {
-    env: { PATH: [bin, GH_TRIPWIRE_BIN, system].join(delimiter), PLANNOTATOR_TEST_SANDBOX: process.env.PLANNOTATOR_TEST_SANDBOX ?? root },
+    env: {
+      PATH: [bin, GH_TRIPWIRE_BIN, system].join(delimiter),
+      PLANNOTATOR_TEST_SANDBOX: process.env.PLANNOTATOR_TEST_SANDBOX ?? root,
+    },
     bin,
     takeCalls,
   };

@@ -113,9 +113,13 @@ function trieToNodes<F extends DiffFileTreeFile>(
   return [...folders, ...fileNodes];
 }
 
-function collapseSingleChild<F extends DiffFileTreeFile>(nodes: DiffFileTreeNode<F>[]): DiffFileTreeNode<F>[] {
-  return nodes.map(node => {
-    if (node.type !== 'folder' || !node.children) return node;
+function collapseSingleChild<F extends DiffFileTreeFile>(
+  nodes: DiffFileTreeNode<F>[],
+): DiffFileTreeNode<F>[] {
+  return nodes.map((node) => {
+    if (node.type !== 'folder' || !node.children) {
+      return node;
+    }
 
     let current = node;
     while (
@@ -133,21 +137,30 @@ function collapseSingleChild<F extends DiffFileTreeFile>(nodes: DiffFileTreeNode
 
     return {
       ...current,
-      children: current.children ? collapseSingleChild(fixDepths(current.children, node.depth + 1)) : undefined,
+      children: current.children
+        ? collapseSingleChild(fixDepths(current.children, node.depth + 1))
+        : undefined,
     };
   });
 }
 
-function fixDepths<F extends DiffFileTreeFile>(nodes: DiffFileTreeNode<F>[], depth: number): DiffFileTreeNode<F>[] {
-  return nodes.map(node => ({
+function fixDepths<F extends DiffFileTreeFile>(
+  nodes: DiffFileTreeNode<F>[],
+  depth: number,
+): DiffFileTreeNode<F>[] {
+  return nodes.map((node) => ({
     ...node,
     depth,
     children: node.children ? fixDepths(node.children, depth + 1) : undefined,
   }));
 }
 
-export function buildDiffFileTree<F extends DiffFileTreeFile>(files: readonly F[]): DiffFileTreeNode<F>[] {
-  if (files.length === 0) return [];
+export function buildDiffFileTree<F extends DiffFileTreeFile>(
+  files: readonly F[],
+): DiffFileTreeNode<F>[] {
+  if (files.length === 0) {
+    return [];
+  }
 
   const trie = buildTrie(files);
   let tree = trieToNodes(trie, '', 0);
@@ -157,7 +170,7 @@ export function buildDiffFileTree<F extends DiffFileTreeFile>(files: readonly F[
   if (
     tree.length === 1 &&
     tree[0].type === 'folder' &&
-    tree[0].children?.every(c => c.type === 'file')
+    tree[0].children?.every((c) => c.type === 'file')
   ) {
     return fixDepths(tree[0].children!, 0);
   }
@@ -177,7 +190,9 @@ export function getAncestorPaths(filePath: string): string[] {
 }
 
 /** File indexes in the order the tree renders them (ignores collapse state). */
-export function getVisualFileOrder<F extends DiffFileTreeFile>(nodes: DiffFileTreeNode<F>[]): number[] {
+export function getVisualFileOrder<F extends DiffFileTreeFile>(
+  nodes: DiffFileTreeNode<F>[],
+): number[] {
   const order: number[] = [];
   for (const node of nodes) {
     if (node.type === 'file' && node.fileIndex != null) {
@@ -189,7 +204,9 @@ export function getVisualFileOrder<F extends DiffFileTreeFile>(nodes: DiffFileTr
   return order;
 }
 
-export function getAllFolderPaths<F extends DiffFileTreeFile>(nodes: DiffFileTreeNode<F>[]): string[] {
+export function getAllFolderPaths<F extends DiffFileTreeFile>(
+  nodes: DiffFileTreeNode<F>[],
+): string[] {
   const paths: string[] = [];
   for (const node of nodes) {
     if (node.type === 'folder') {

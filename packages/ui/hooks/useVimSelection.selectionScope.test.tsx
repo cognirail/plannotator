@@ -21,12 +21,19 @@ interface HarnessProps {
 }
 
 function Harness({ enabled, contentVersion, onArticleAttach }: HarnessProps) {
-  if (!hookModule) throw new Error('DOM test environment is not registered');
+  if (!hookModule) {
+    throw new Error('DOM test environment is not registered');
+  }
   const articleRef = useRef<HTMLElement | null>(null);
-  const attach = useCallback((el: HTMLElement | null) => {
-    articleRef.current = el;
-    if (el) onArticleAttach?.(el);
-  }, [onArticleAttach]);
+  const attach = useCallback(
+    (el: HTMLElement | null) => {
+      articleRef.current = el;
+      if (el) {
+        onArticleAttach?.(el);
+      }
+    },
+    [onArticleAttach],
+  );
   hookModule.useVimSelection({
     containerRef: articleRef,
     enabled,
@@ -40,7 +47,7 @@ function Harness({ enabled, contentVersion, onArticleAttach }: HarnessProps) {
   });
   return (
     <article ref={attach} tabIndex={enabled ? 0 : undefined}>
-      <p data-block-id="intro">Inside the viewer</p>
+      <p data-block-id='intro'>Inside the viewer</p>
     </article>
   );
 }
@@ -108,7 +115,9 @@ describe.if(hasDom)('useVimSelection selection reset scope', () => {
   test('turning vim off clears a selection inside the viewer, not one outside', () => {
     const { root, render } = mount({ enabled: true, contentVersion: 1 });
     const article = document.querySelector('article');
-    if (!article) throw new Error('harness did not render');
+    if (!article) {
+      throw new Error('harness did not render');
+    }
     selectContents(article);
     expect(selectedText()).toBe('Inside the viewer');
 

@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import type { ForgejoPRMetadata, GithubPRMetadata, GitlabMRMetadata, PRContext, PRRuntime } from './pr-types';
+import type {
+  ForgejoPRMetadata,
+  GithubPRMetadata,
+  GitlabMRMetadata,
+  PRContext,
+  PRRuntime,
+} from './pr-types';
 import {
   fetchPRArtifactContent,
   fetchPRArtifactDocument,
@@ -60,62 +66,77 @@ const uploadSecret = '0123456789abcdef0123456789abcdef';
 
 describe('isPRArtifactDocumentUrlAllowed', () => {
   test('allows referenced GitHub uploads and raw files from the active repository', () => {
-    expect(isPRArtifactDocumentUrlAllowed(
-      'https://github.com/user-attachments/files/123/explainer.html',
-      github,
-      context,
-    )).toBe(true);
-    expect(isPRArtifactDocumentUrlAllowed(
-      'https://github.com/acme/widgets/blob/main/docs/review.html',
-      github,
-      context,
-    )).toBe(true);
-    expect(isPRArtifactDocumentUrlAllowed(
-      'https://raw.githubusercontent.com/acme/widgets/main/review.md',
-      github,
-      context,
-    )).toBe(true);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        'https://github.com/user-attachments/files/123/explainer.html',
+        github,
+        context,
+      ),
+    ).toBe(true);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        'https://github.com/acme/widgets/blob/main/docs/review.html',
+        github,
+        context,
+      ),
+    ).toBe(true);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        'https://raw.githubusercontent.com/acme/widgets/main/review.md',
+        github,
+        context,
+      ),
+    ).toBe(true);
   });
 
   test('matches GitHub owner and repository casing without weakening the origin check', () => {
     const mixedCaseUrl = 'https://github.com/ACME/Widgets/blob/main/docs/review.html';
-    expect(isPRArtifactDocumentUrlAllowed(
-      mixedCaseUrl,
-      github,
-      { ...context, body: `[review](${mixedCaseUrl})` },
-    )).toBe(true);
-    expect(isPRArtifactDocumentUrlAllowed(
-      'https://github.com:8443/ACME/Widgets/blob/main/docs/review.html',
-      github,
-      {
+    expect(
+      isPRArtifactDocumentUrlAllowed(mixedCaseUrl, github, {
         ...context,
-        body: '[review](https://github.com:8443/ACME/Widgets/blob/main/docs/review.html)',
-      },
-    )).toBe(false);
+        body: `[review](${mixedCaseUrl})`,
+      }),
+    ).toBe(true);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        'https://github.com:8443/ACME/Widgets/blob/main/docs/review.html',
+        github,
+        {
+          ...context,
+          body: '[review](https://github.com:8443/ACME/Widgets/blob/main/docs/review.html)',
+        },
+      ),
+    ).toBe(false);
   });
 
   test('rejects unreferenced URLs and raw files from a different repository', () => {
-    expect(isPRArtifactDocumentUrlAllowed(
-      'https://github.com/user-attachments/files/999/private.html',
-      github,
-      context,
-    )).toBe(false);
-    expect(isPRArtifactDocumentUrlAllowed(
-      'https://raw.githubusercontent.com/other/widgets/main/review.md',
-      github,
-      {
-        ...context,
-        body: '[source](https://raw.githubusercontent.com/other/widgets/main/review.md)',
-      },
-    )).toBe(false);
-    expect(isPRArtifactDocumentUrlAllowed(
-      'http://github.com/user-attachments/files/123/explainer.html',
-      github,
-      {
-        ...context,
-        body: '[explainer](http://github.com/user-attachments/files/123/explainer.html)',
-      },
-    )).toBe(false);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        'https://github.com/user-attachments/files/999/private.html',
+        github,
+        context,
+      ),
+    ).toBe(false);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        'https://raw.githubusercontent.com/other/widgets/main/review.md',
+        github,
+        {
+          ...context,
+          body: '[source](https://raw.githubusercontent.com/other/widgets/main/review.md)',
+        },
+      ),
+    ).toBe(false);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        'http://github.com/user-attachments/files/123/explainer.html',
+        github,
+        {
+          ...context,
+          body: '[explainer](http://github.com/user-attachments/files/123/explainer.html)',
+        },
+      ),
+    ).toBe(false);
   });
 
   test('allows a relative GitLab upload only when the active MR references it', () => {
@@ -132,11 +153,13 @@ describe('isPRArtifactDocumentUrlAllowed', () => {
       headSha: 'head',
       url: 'https://gitlab.example.com/acme/widgets/-/merge_requests/7',
     };
-    expect(isPRArtifactDocumentUrlAllowed(
-      'https://gitlab.example.com/uploads/hash/explainer.html',
-      gitlab,
-      { ...context, body: '[explainer](/uploads/hash/explainer.html)' },
-    )).toBe(true);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        'https://gitlab.example.com/uploads/hash/explainer.html',
+        gitlab,
+        { ...context, body: '[explainer](/uploads/hash/explainer.html)' },
+      ),
+    ).toBe(true);
   });
 
   // #2328: the browser asks for the attachment by the URL the browser
@@ -149,7 +172,12 @@ describe('isPRArtifactDocumentUrlAllowed', () => {
       'https://Private-User-Images.githubusercontent.com/1/shot.png?jwt=abc',
       'https://private-user-images.githubusercontent.com:443/1/shot.png?jwt=abc',
     ]) {
-      expect(isPRArtifactDocumentUrlAllowed(attachment, github, { ...context, body: `![shot](${written})` })).toBe(true);
+      expect(
+        isPRArtifactDocumentUrlAllowed(attachment, github, {
+          ...context,
+          body: `![shot](${written})`,
+        }),
+      ).toBe(true);
     }
   });
 
@@ -161,7 +189,9 @@ describe('isPRArtifactDocumentUrlAllowed', () => {
       'https://gist.github.com/user-attachments/assets/0f1e2d3c',
       'https://objects.githubusercontent.com/acme/widgets/shot.png',
     ]) {
-      expect(isPRArtifactDocumentUrlAllowed(url, github, { ...context, body: `![shot](${url})` })).toBe(false);
+      expect(
+        isPRArtifactDocumentUrlAllowed(url, github, { ...context, body: `![shot](${url})` }),
+      ).toBe(false);
     }
   });
 
@@ -171,7 +201,11 @@ describe('isPRArtifactDocumentUrlAllowed', () => {
   test('refuses a github.com attachment for a GitLab MR or a GitHub Enterprise PR', () => {
     const attachment = 'https://github.com/user-attachments/assets/0f1e2d3c';
     const body = { ...context, body: `![shot](${attachment})` };
-    const enterprise: GithubPRMetadata = { ...github, host: 'github.example.com', url: 'https://github.example.com/acme/widgets/pull/1' };
+    const enterprise: GithubPRMetadata = {
+      ...github,
+      host: 'github.example.com',
+      url: 'https://github.example.com/acme/widgets/pull/1',
+    };
     expect(isPRArtifactDocumentUrlAllowed(attachment, gitlabMetadata, body)).toBe(false);
     expect(isPRArtifactDocumentUrlAllowed(attachment, enterprise, body)).toBe(false);
   });
@@ -188,7 +222,9 @@ describe('isPRArtifactDocumentUrlAllowed', () => {
       'https://github.com/acme/widgets/blob/main/./secret.txt',
       'https://github.com/acme/widgets/blob/main/docs\\..\\secret.txt',
     ]) {
-      expect(isPRArtifactDocumentUrlAllowed(target, github, { ...context, body: `[x](${written})` })).toBe(false);
+      expect(
+        isPRArtifactDocumentUrlAllowed(target, github, { ...context, body: `[x](${written})` }),
+      ).toBe(false);
     }
   });
 });
@@ -214,7 +250,9 @@ describe('fetchPRArtifactDocument', () => {
         'https://github.com/acme/widgets/blob/main/docs/review.html',
       );
       expect(result.content).toBe('<main>Review</main>');
-      expect(requestedUrl).toBe('https://raw.githubusercontent.com/acme/widgets/main/docs/review.html');
+      expect(requestedUrl).toBe(
+        'https://raw.githubusercontent.com/acme/widgets/main/docs/review.html',
+      );
     } finally {
       globalThis.fetch = originalFetch;
     }
@@ -248,9 +286,7 @@ describe('fetchPRArtifactDocument', () => {
         artifactUrl,
       );
       expect(result.content).toBe('# Review');
-      expect(requestedUrl).toBe(
-        'https://github.example.com:8443/acme/widgets/raw/main/review.md',
-      );
+      expect(requestedUrl).toBe('https://github.example.com:8443/acme/widgets/raw/main/review.md');
       expect(receivedToken).toBe('Bearer enterprise-token');
     } finally {
       globalThis.fetch = originalFetch;
@@ -268,10 +304,15 @@ describe('fetchPRArtifactDocument', () => {
     const requested: string[] = [];
     globalThis.fetch = async (input) => {
       requested.push(String(input));
-      return new Response(null, { status: 302, headers: { location: 'https://github.com:8443/download/explainer.html' } });
+      return new Response(null, {
+        status: 302,
+        headers: { location: 'https://github.com:8443/download/explainer.html' },
+      });
     };
     try {
-      await expect(fetchPRArtifactDocument(runtime, github, context, artifactUrl)).rejects.toMatchObject({ status: 403 });
+      await expect(
+        fetchPRArtifactDocument(runtime, github, context, artifactUrl),
+      ).rejects.toMatchObject({ status: 403 });
       expect(requested).toEqual([artifactUrl]);
     } finally {
       globalThis.fetch = originalFetch;
@@ -403,9 +444,10 @@ describe('fetchPRArtifactDocument', () => {
       },
     };
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response(Uint8Array.from([137, 80, 78, 71]), {
-      headers: { 'content-type': 'application/octet-stream' },
-    });
+    globalThis.fetch = async () =>
+      new Response(Uint8Array.from([137, 80, 78, 71]), {
+        headers: { 'content-type': 'application/octet-stream' },
+      });
     try {
       const result = await fetchPRArtifactContent(
         runtime,
@@ -426,20 +468,23 @@ describe('fetchPRArtifactDocument', () => {
       },
     };
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response('<script>alert(1)</script>', {
-      headers: { 'content-type': 'application/octet-stream' },
-    });
+    globalThis.fetch = async () =>
+      new Response('<script>alert(1)</script>', {
+        headers: { 'content-type': 'application/octet-stream' },
+      });
     try {
       // An HTML artifact is read through the document route, which always serves
       // text/plain, so refining these here would only put an active type on the media
       // route and leave its safety resting on a CSP header.
       for (const filename of ['payload.html', 'payload.js']) {
-        await expect(fetchPRArtifactContent(
-          runtime,
-          gitlabMetadata,
-          { ...context, body: `[x](/uploads/${uploadSecret}/${filename})` },
-          `https://gitlab.example.com/uploads/${uploadSecret}/${filename}`,
-        )).rejects.toMatchObject({ status: 415 });
+        await expect(
+          fetchPRArtifactContent(
+            runtime,
+            gitlabMetadata,
+            { ...context, body: `[x](/uploads/${uploadSecret}/${filename})` },
+            `https://gitlab.example.com/uploads/${uploadSecret}/${filename}`,
+          ),
+        ).rejects.toMatchObject({ status: 415 });
       }
     } finally {
       globalThis.fetch = originalFetch;
@@ -515,10 +560,11 @@ describe('fetchPRArtifactDocument', () => {
     const originalFetch = globalThis.fetch;
     try {
       for (const status of [401, 403]) {
-        globalThis.fetch = async () => new Response('{"message":"401 Unauthorized"}', {
-          status,
-          headers: { 'content-type': 'application/json' },
-        });
+        globalThis.fetch = async () =>
+          new Response('{"message":"401 Unauthorized"}', {
+            status,
+            headers: { 'content-type': 'application/json' },
+          });
         const promise = fetchPRArtifactDocument(
           runtime,
           gitlabMetadata,
@@ -604,12 +650,12 @@ describe('fetchPRArtifactDocument', () => {
     globalThis.fetch = async (input) => {
       return String(input).includes('/api/v4/')
         ? new Response(null, {
-          status: 302,
-          headers: { location: 'https://gitlab.example.com/users/auth/saml' },
-        })
+            status: 302,
+            headers: { location: 'https://gitlab.example.com/users/auth/saml' },
+          })
         : new Response('<form action="/users/auth/saml">', {
-          headers: { 'content-type': 'text/html' },
-        });
+            headers: { 'content-type': 'text/html' },
+          });
     };
     try {
       const promise = fetchPRArtifactDocument(
@@ -655,7 +701,9 @@ describe('fetchPRArtifactContent', () => {
         'https://github.com/acme/widgets/blob/main/assets/demo.png',
         { range: 'bytes=0-3' },
       );
-      expect(requestedUrl).toBe('https://raw.githubusercontent.com/acme/widgets/main/assets/demo.png');
+      expect(requestedUrl).toBe(
+        'https://raw.githubusercontent.com/acme/widgets/main/assets/demo.png',
+      );
       expect(receivedRange).toBe('bytes=0-3');
       expect([...result.content]).toEqual([0, 1, 2, 255]);
       expect(result).toMatchObject({
@@ -676,13 +724,14 @@ describe('fetchPRArtifactContent', () => {
       },
     };
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response(
-      [
-        '.hero { background: url(../images/hero.png); }',
-        '.icon { background: url(https://cdn.example.com/icon.svg); }',
-      ].join('\n'),
-      { headers: { 'content-type': 'text/css' } },
-    );
+    globalThis.fetch = async () =>
+      new Response(
+        [
+          '.hero { background: url(../images/hero.png); }',
+          '.icon { background: url(https://cdn.example.com/icon.svg); }',
+        ].join('\n'),
+        { headers: { 'content-type': 'text/css' } },
+      );
     try {
       const result = await fetchPRArtifactContent(
         runtime,
@@ -714,16 +763,20 @@ describe('fetchPRArtifactContent', () => {
     const bodyStarted = new Promise<void>((resolve) => {
       markBodyStarted = resolve;
     });
-    globalThis.fetch = async () => new Response(new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(Uint8Array.from([1, 2]));
-        finishBody = () => {
-          controller.enqueue(Uint8Array.from([3, 4]));
-          controller.close();
-        };
-        markBodyStarted?.();
-      },
-    }), { headers: { 'content-type': 'video/mp4' } });
+    globalThis.fetch = async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(Uint8Array.from([1, 2]));
+            finishBody = () => {
+              controller.enqueue(Uint8Array.from([3, 4]));
+              controller.close();
+            };
+            markBodyStarted?.();
+          },
+        }),
+        { headers: { 'content-type': 'video/mp4' } },
+      );
     try {
       let settled = false;
       const pending = fetchPRArtifactContent(
@@ -752,12 +805,14 @@ describe('fetchPRArtifactContent', () => {
         return { stdout: '', stderr: '', exitCode: 1 };
       },
     };
-    await expect(fetchPRArtifactContent(
-      runtime,
-      github,
-      context,
-      'https://raw.githubusercontent.com/acme/widgets/main/private/secret.png',
-    )).rejects.toMatchObject({ status: 403 });
+    await expect(
+      fetchPRArtifactContent(
+        runtime,
+        github,
+        context,
+        'https://raw.githubusercontent.com/acme/widgets/main/private/secret.png',
+      ),
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   const tokenRuntime: PRRuntime = {
@@ -770,17 +825,26 @@ describe('fetchPRArtifactContent', () => {
   // then 302 to a signed S3 URL that needs none.
   test('sends the token to github.com only; the S3 upload bucket gets none', async () => {
     const attachment = 'https://github.com/user-attachments/assets/0f1e2d3c';
-    const bucket = 'https://github-production-user-asset-6210df.s3.amazonaws.com/1/shot.png?X-Amz-Signature=x';
+    const bucket =
+      'https://github-production-user-asset-6210df.s3.amazonaws.com/1/shot.png?X-Amz-Signature=x';
     const originalFetch = globalThis.fetch;
     const seen: Array<[string, string]> = [];
     globalThis.fetch = async (input, init) => {
-      seen.push([new URL(String(input)).host, new Headers(init?.headers).get('authorization') ?? '']);
+      seen.push([
+        new URL(String(input)).host,
+        new Headers(init?.headers).get('authorization') ?? '',
+      ]);
       return seen.length === 1
         ? new Response(null, { status: 302, headers: { location: bucket } })
         : new Response(Uint8Array.from([137, 80]), { headers: { 'content-type': 'image/png' } });
     };
     try {
-      const result = await fetchPRArtifactContent(tokenRuntime, github, { ...context, body: `![shot](${attachment})` }, attachment);
+      const result = await fetchPRArtifactContent(
+        tokenRuntime,
+        github,
+        { ...context, body: `![shot](${attachment})` },
+        attachment,
+      );
       expect(result.contentType).toBe('image/png');
       expect(seen).toEqual([
         ['github.com', 'Bearer test-token'],
@@ -803,7 +867,12 @@ describe('fetchPRArtifactContent', () => {
         : new Response(Uint8Array.from([137, 80]), { headers: { 'content-type': 'image/png' } });
     };
     try {
-      await fetchPRArtifactContent(tokenRuntime, github, { ...context, body: `![shot](${attachment})` }, attachment);
+      await fetchPRArtifactContent(
+        tokenRuntime,
+        github,
+        { ...context, body: `![shot](${attachment})` },
+        attachment,
+      );
       expect(tokens).toEqual(['Bearer test-token', '']);
     } finally {
       globalThis.fetch = originalFetch;
@@ -826,7 +895,12 @@ describe('fetchPRArtifactContent', () => {
       };
       try {
         await expect(
-          fetchPRArtifactContent(tokenRuntime, github, { ...context, body: `![shot](${attachment})` }, attachment),
+          fetchPRArtifactContent(
+            tokenRuntime,
+            github,
+            { ...context, body: `![shot](${attachment})` },
+            attachment,
+          ),
         ).rejects.toMatchObject({ status: 403 });
         expect(requested).toEqual([attachment]);
       } finally {
@@ -835,9 +909,10 @@ describe('fetchPRArtifactContent', () => {
     }
   });
 
-  test('Git LFS media only as raw.githubusercontent.com hands off this repository\'s file, without the token', async () => {
+  test("Git LFS media only as raw.githubusercontent.com hands off this repository's file, without the token", async () => {
     const blob = 'https://github.com/acme/widgets/blob/main/assets/demo.png';
-    const lfs = 'https://media.githubusercontent.com/media/acme/widgets/main/assets/demo.png?token=signed';
+    const lfs =
+      'https://media.githubusercontent.com/media/acme/widgets/main/assets/demo.png?token=signed';
     const originalFetch = globalThis.fetch;
     const seen: Array<[string, string]> = [];
     globalThis.fetch = async (input, init) => {
@@ -849,7 +924,10 @@ describe('fetchPRArtifactContent', () => {
     try {
       await fetchPRArtifactContent(tokenRuntime, github, context, blob);
       expect(seen).toEqual([
-        ['https://raw.githubusercontent.com/acme/widgets/main/assets/demo.png', 'Bearer test-token'],
+        [
+          'https://raw.githubusercontent.com/acme/widgets/main/assets/demo.png',
+          'Bearer test-token',
+        ],
         [lfs, ''],
       ]);
     } finally {
@@ -865,7 +943,14 @@ describe('fetchPRArtifactContent', () => {
         return new Response(null, { status: 302, headers: { location } });
       };
       try {
-        await expect(fetchPRArtifactContent(tokenRuntime, github, { ...context, body: `${context.body}\n![x](${from})` }, from)).rejects.toMatchObject({ status: 403 });
+        await expect(
+          fetchPRArtifactContent(
+            tokenRuntime,
+            github,
+            { ...context, body: `${context.body}\n![x](${from})` },
+            from,
+          ),
+        ).rejects.toMatchObject({ status: 403 });
         expect(requested).toHaveLength(1);
       } finally {
         globalThis.fetch = originalFetch;
@@ -877,10 +962,16 @@ describe('fetchPRArtifactContent', () => {
     const attachment = 'https://github.com/user-attachments/assets/0f1e2d3c';
     for (const type of ['text/html', 'image/svg+xml', 'application/javascript']) {
       const originalFetch = globalThis.fetch;
-      globalThis.fetch = async () => new Response('<svg onload=alert(1)>', { headers: { 'content-type': type } });
+      globalThis.fetch = async () =>
+        new Response('<svg onload=alert(1)>', { headers: { 'content-type': type } });
       try {
         await expect(
-          fetchPRArtifactContent(tokenRuntime, github, { ...context, body: `![shot](${attachment})` }, attachment),
+          fetchPRArtifactContent(
+            tokenRuntime,
+            github,
+            { ...context, body: `![shot](${attachment})` },
+            attachment,
+          ),
         ).rejects.toMatchObject({ status: 415 });
       } finally {
         globalThis.fetch = originalFetch;
@@ -897,7 +988,12 @@ describe('fetchPRArtifactContent', () => {
       return new Response(Uint8Array.from([137, 80]), { headers: { 'content-type': 'image/png' } });
     };
     try {
-      await fetchPRArtifactContent(tokenRuntime, github, { ...context, body: `![shot](${image})` }, image);
+      await fetchPRArtifactContent(
+        tokenRuntime,
+        github,
+        { ...context, body: `![shot](${image})` },
+        image,
+      );
       expect(authorization).toBeNull();
     } finally {
       globalThis.fetch = originalFetch;
@@ -927,7 +1023,12 @@ describe('fetchPRArtifactContent', () => {
       };
       try {
         await expect(
-          fetchPRArtifactContent(tokenRuntime, github, { ...context, body: `![shot](${attachment})` }, attachment),
+          fetchPRArtifactContent(
+            tokenRuntime,
+            github,
+            { ...context, body: `![shot](${attachment})` },
+            attachment,
+          ),
         ).rejects.toMatchObject({ status: 403 });
         expect(requested).toEqual([attachment]);
       } finally {
@@ -973,13 +1074,25 @@ describe('Forgejo artifacts: which URLs are provider artifacts', () => {
       '/acme/widgets/src/branch/main/docs/review.md',
     ];
     for (const path of paths) {
-      expect(isPRArtifactDocumentUrlAllowed(`${forgejoOrigin}${path}`, forgejoMetadata, forgejoContext(path))).toBe(true);
+      expect(
+        isPRArtifactDocumentUrlAllowed(
+          `${forgejoOrigin}${path}`,
+          forgejoMetadata,
+          forgejoContext(path),
+        ),
+      ).toBe(true);
     }
   });
 
   test('matches the repository name case-insensitively, as Forgejo does', () => {
     const path = '/ACME/Widgets/raw/branch/main/review.md';
-    expect(isPRArtifactDocumentUrlAllowed(`${forgejoOrigin}${path}`, forgejoMetadata, forgejoContext(path))).toBe(true);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        `${forgejoOrigin}${path}`,
+        forgejoMetadata,
+        forgejoContext(path),
+      ),
+    ).toBe(true);
   });
 
   test('refuses everything else on the instance, even when the PR text links it', () => {
@@ -1019,16 +1132,24 @@ describe('Forgejo artifacts: which URLs are provider artifacts', () => {
       '/acme/widgets/raw/branch/main\\..\\..\\api\\v1\\user',
     ];
     for (const path of refused) {
-      expect(isPRArtifactDocumentUrlAllowed(`${forgejoOrigin}${path}`, forgejoMetadata, forgejoContext(path))).toBe(false);
+      expect(
+        isPRArtifactDocumentUrlAllowed(
+          `${forgejoOrigin}${path}`,
+          forgejoMetadata,
+          forgejoContext(path),
+        ),
+      ).toBe(false);
     }
   });
 
   test('refuses an upload the PR text never names', () => {
-    expect(isPRArtifactDocumentUrlAllowed(
-      `${forgejoOrigin}/attachments/${otherUuid}`,
-      forgejoMetadata,
-      forgejoContext(`/attachments/${forgejoUuid}`),
-    )).toBe(false);
+    expect(
+      isPRArtifactDocumentUrlAllowed(
+        `${forgejoOrigin}/attachments/${otherUuid}`,
+        forgejoMetadata,
+        forgejoContext(`/attachments/${forgejoUuid}`),
+      ),
+    ).toBe(false);
   });
 
   test('refuses another host, the same host over http, and credentials in the URL', () => {
@@ -1039,27 +1160,36 @@ describe('Forgejo artifacts: which URLs are provider artifacts', () => {
       'https://forgejo.example.com:8443',
       'https://user:pass@forgejo.example.com',
     ]) {
-      expect(isPRArtifactDocumentUrlAllowed(`${origin}${path}`, forgejoMetadata, {
-        ...context,
-        body: `![x](${origin}${path})`,
-      })).toBe(false);
+      expect(
+        isPRArtifactDocumentUrlAllowed(`${origin}${path}`, forgejoMetadata, {
+          ...context,
+          body: `![x](${origin}${path})`,
+        }),
+      ).toBe(false);
     }
   });
 
   test('gives a PR no artifacts when its own url names another origin than the one it was opened on', () => {
     const path = `/attachments/${forgejoUuid}`;
-    const spoofed: ForgejoPRMetadata = { ...forgejoMetadata, url: 'https://other-instance.example.com/acme/widgets/pulls/5' };
+    const spoofed: ForgejoPRMetadata = {
+      ...forgejoMetadata,
+      url: 'https://other-instance.example.com/acme/widgets/pulls/5',
+    };
     // Name each URL absolutely, so the PR text refers to it and only the origin check can refuse it.
     for (const origin of [forgejoOrigin, 'https://other-instance.example.com']) {
-      expect(isPRArtifactDocumentUrlAllowed(`${origin}${path}`, spoofed, {
-        ...context,
-        body: `![x](${origin}${path})`,
-      })).toBe(false);
+      expect(
+        isPRArtifactDocumentUrlAllowed(`${origin}${path}`, spoofed, {
+          ...context,
+          body: `![x](${origin}${path})`,
+        }),
+      ).toBe(false);
       // The same URL is accepted when the PR's url and the opened origin agree.
-      expect(isPRArtifactDocumentUrlAllowed(`${forgejoOrigin}${path}`, forgejoMetadata, {
-        ...context,
-        body: `![x](${forgejoOrigin}${path})`,
-      })).toBe(true);
+      expect(
+        isPRArtifactDocumentUrlAllowed(`${forgejoOrigin}${path}`, forgejoMetadata, {
+          ...context,
+          body: `![x](${forgejoOrigin}${path})`,
+        }),
+      ).toBe(true);
     }
   });
 
@@ -1071,8 +1201,12 @@ describe('Forgejo artifacts: which URLs are provider artifacts', () => {
       url: 'http://forgejo.lan:3000/acme/widgets/pulls/5',
     };
     const path = `/attachments/${forgejoUuid}`;
-    expect(isPRArtifactDocumentUrlAllowed(`http://forgejo.lan:3000${path}`, lan, forgejoContext(path))).toBe(true);
-    expect(isPRArtifactDocumentUrlAllowed(`https://forgejo.lan:3000${path}`, lan, forgejoContext(path))).toBe(false);
+    expect(
+      isPRArtifactDocumentUrlAllowed(`http://forgejo.lan:3000${path}`, lan, forgejoContext(path)),
+    ).toBe(true);
+    expect(
+      isPRArtifactDocumentUrlAllowed(`https://forgejo.lan:3000${path}`, lan, forgejoContext(path)),
+    ).toBe(false);
   });
 });
 
@@ -1083,7 +1217,8 @@ describe('Forgejo artifacts: fetching', () => {
     body: () => Promise<T>,
   ): Promise<T> {
     const original = globalThis.fetch;
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => fake(String(input), init)) as typeof fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      fake(String(input), init)) as typeof fetch;
     try {
       return await body();
     } finally {
@@ -1109,15 +1244,19 @@ describe('Forgejo artifacts: fetching', () => {
     const path = `/acme/widgets/raw/branch/main/review.md`;
     const asked: string[] = [];
     let seen: string | null = null;
-    const result = await withFetch((_url, init) => {
-      seen = new Headers(init?.headers).get('authorization');
-      return markdown();
-    }, () => fetchPRArtifactDocument(
-      runtimeWith({ [forgejoOrigin]: 'secret-token' }, asked),
-      forgejoMetadata,
-      forgejoContext(path),
-      `${forgejoOrigin}${path}`,
-    ));
+    const result = await withFetch(
+      (_url, init) => {
+        seen = new Headers(init?.headers).get('authorization');
+        return markdown();
+      },
+      () =>
+        fetchPRArtifactDocument(
+          runtimeWith({ [forgejoOrigin]: 'secret-token' }, asked),
+          forgejoMetadata,
+          forgejoContext(path),
+          `${forgejoOrigin}${path}`,
+        ),
+    );
     expect(result.content).toBe('# Review');
     expect(seen).toBe('token secret-token');
     expect(asked).toEqual([forgejoOrigin]);
@@ -1126,63 +1265,101 @@ describe('Forgejo artifacts: fetching', () => {
   test('without a token configured for the origin the request goes out anonymous', async () => {
     const path = `/acme/widgets/raw/branch/main/review.md`;
     let seen: string | null = 'unset';
-    await withFetch((_url, init) => {
-      seen = new Headers(init?.headers).get('authorization');
-      return markdown();
-    }, () => fetchPRArtifactDocument(
-      runtimeWith({ 'https://another.example.com': 'not-for-this-host' }),
-      forgejoMetadata,
-      forgejoContext(path),
-      `${forgejoOrigin}${path}`,
-    ));
+    await withFetch(
+      (_url, init) => {
+        seen = new Headers(init?.headers).get('authorization');
+        return markdown();
+      },
+      () =>
+        fetchPRArtifactDocument(
+          runtimeWith({ 'https://another.example.com': 'not-for-this-host' }),
+          forgejoMetadata,
+          forgejoContext(path),
+          `${forgejoOrigin}${path}`,
+        ),
+    );
     expect(seen).toBeNull();
   });
 
   test('reads a src page as its raw file', async () => {
     const path = '/acme/widgets/src/branch/main/docs/review.md';
     const requested: string[] = [];
-    await withFetch((url) => {
-      requested.push(url);
-      return markdown();
-    }, () => fetchPRArtifactDocument(runtimeWith({}), forgejoMetadata, forgejoContext(path), `${forgejoOrigin}${path}`));
+    await withFetch(
+      (url) => {
+        requested.push(url);
+        return markdown();
+      },
+      () =>
+        fetchPRArtifactDocument(
+          runtimeWith({}),
+          forgejoMetadata,
+          forgejoContext(path),
+          `${forgejoOrigin}${path}`,
+        ),
+    );
     expect(requested).toEqual([`${forgejoOrigin}/acme/widgets/raw/branch/main/docs/review.md`]);
   });
 
   /** The outcome of one fetch: its status on failure, and every request with the token it carried. */
-  async function redirected(path: string, location: string, metadata: ForgejoPRMetadata = forgejoMetadata) {
+  async function redirected(
+    path: string,
+    location: string,
+    metadata: ForgejoPRMetadata = forgejoMetadata,
+  ) {
     const origin = new URL(metadata.url).origin;
     const seen: Array<{ url: string; authorization: string | null }> = [];
-    const failure = await withFetch((url, init) => {
-      seen.push({ url, authorization: new Headers(init?.headers).get('authorization') });
-      return url === `${origin}${path}`
-        ? new Response(null, { status: 302, headers: { location } })
-        : markdown();
-    }, () => fetchPRArtifactDocument(
-      runtimeWith({ [origin]: 'secret-token' }),
-      metadata,
-      forgejoContext(path),
-      `${origin}${path}`,
-    ).then(() => null, (error: unknown) => error as Error & { status?: number }));
+    const failure = await withFetch(
+      (url, init) => {
+        seen.push({ url, authorization: new Headers(init?.headers).get('authorization') });
+        return url === `${origin}${path}`
+          ? new Response(null, { status: 302, headers: { location } })
+          : markdown();
+      },
+      () =>
+        fetchPRArtifactDocument(
+          runtimeWith({ [origin]: 'secret-token' }),
+          metadata,
+          forgejoContext(path),
+          `${origin}${path}`,
+        ).then(
+          () => null,
+          (error: unknown) => error as Error & { status?: number },
+        ),
+    );
     return { failure, seen };
   }
 
   test('follows no redirect off the instance, so nothing is fetched from the other host', async () => {
     const path = `/attachments/${forgejoUuid}`;
-    for (const location of ['https://storage.example.net/blob/abc', 'http://127.0.0.1:9000/bucket/abc', '//forgejo.example.com.evil.example/x']) {
+    for (const location of [
+      'https://storage.example.net/blob/abc',
+      'http://127.0.0.1:9000/bucket/abc',
+      '//forgejo.example.com.evil.example/x',
+    ]) {
       const { failure, seen } = await redirected(path, location);
       expect(failure?.status).toBe(403);
-      expect(seen).toEqual([{ url: `${forgejoOrigin}${path}`, authorization: 'token secret-token' }]);
+      expect(seen).toEqual([
+        { url: `${forgejoOrigin}${path}`, authorization: 'token secret-token' },
+      ]);
     }
   });
 
   test('follows a redirect to another artifact route on the same instance, a private-network one included', async () => {
-    const lan: ForgejoPRMetadata = { ...forgejoMetadata, host: '192.168.1.20:3000', scheme: 'http', url: 'http://192.168.1.20:3000/acme/widgets/pulls/5' };
+    const lan: ForgejoPRMetadata = {
+      ...forgejoMetadata,
+      host: '192.168.1.20:3000',
+      scheme: 'http',
+      url: 'http://192.168.1.20:3000/acme/widgets/pulls/5',
+    };
     const path = '/acme/widgets/raw/branch/main/old.md';
     const { failure, seen } = await redirected(path, '/acme/widgets/raw/branch/main/new.md', lan);
     expect(failure).toBeNull();
     expect(seen).toEqual([
       { url: `http://192.168.1.20:3000${path}`, authorization: 'token secret-token' },
-      { url: 'http://192.168.1.20:3000/acme/widgets/raw/branch/main/new.md', authorization: 'token secret-token' },
+      {
+        url: 'http://192.168.1.20:3000/acme/widgets/raw/branch/main/new.md',
+        authorization: 'token secret-token',
+      },
     ]);
   });
 
@@ -1216,12 +1393,16 @@ describe('Forgejo artifacts: fetching', () => {
     for (const status of [401, 403]) {
       const failure = await withFetch(
         () => new Response('no', { status }),
-        () => fetchPRArtifactDocument(
-          runtimeWith({ [forgejoOrigin]: 'stale-token' }),
-          forgejoMetadata,
-          forgejoContext(path),
-          `${forgejoOrigin}${path}`,
-        ).then(() => null, (error: unknown) => error as Error & { status?: number }),
+        () =>
+          fetchPRArtifactDocument(
+            runtimeWith({ [forgejoOrigin]: 'stale-token' }),
+            forgejoMetadata,
+            forgejoContext(path),
+            `${forgejoOrigin}${path}`,
+          ).then(
+            () => null,
+            (error: unknown) => error as Error & { status?: number },
+          ),
       );
       expect(failure?.status).toBe(401);
       expect(failure?.message).toContain(`the token for ${forgejoOrigin} was refused`);
@@ -1235,10 +1416,16 @@ describe('Forgejo artifacts: fetching', () => {
     for (const status of [401, 403]) {
       const failure = await withFetch(
         () => new Response('no', { status }),
-        () => fetchPRArtifactDocument(runtimeWith({}), forgejoMetadata, forgejoContext(path), `${forgejoOrigin}${path}`).then(
-          () => null,
-          (error: unknown) => error as Error & { status?: number },
-        ),
+        () =>
+          fetchPRArtifactDocument(
+            runtimeWith({}),
+            forgejoMetadata,
+            forgejoContext(path),
+            `${forgejoOrigin}${path}`,
+          ).then(
+            () => null,
+            (error: unknown) => error as Error & { status?: number },
+          ),
       );
       expect(failure?.status).toBe(401);
       expect(failure?.message).toContain('forgejoTokens');

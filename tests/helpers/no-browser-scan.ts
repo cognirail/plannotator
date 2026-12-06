@@ -16,10 +16,10 @@
  * anything, may carry `no-browser-guard: sentinel under test` in a comment on
  * that line or the line above.
  */
-import { stripComments } from "./real-inbox-scan";
+import { stripComments } from './real-inbox-scan';
 
 /** The marker for a line that deliberately sets a sentinel to test its handling. */
-export const SENTINEL_UNDER_TEST_MARK = "no-browser-guard: sentinel under test";
+export const SENTINEL_UNDER_TEST_MARK = 'no-browser-guard: sentinel under test';
 
 /**
  * The values a binary from before browser-intent read as unset (#756).
@@ -38,19 +38,24 @@ const PATTERNS: RegExp[] = [
   // `process.env.PLANNOTATOR_BROWSER = "none"`, `process.env["PLANNOTATOR_BROWSER"] = 'none'`,
   // `PLANNOTATOR_BROWSER=none cmd`, `export PLANNOTATOR_BROWSER=true`,
   // `$env:PLANNOTATOR_BROWSER = "none"`, YAML `PLANNOTATOR_BROWSER: none`.
-  new RegExp(String.raw`PLANNOTATOR_BROWSER["'\]]*\s*(?:=|:)\s*${VALUE}`, "gim"),
+  new RegExp(String.raw`PLANNOTATOR_BROWSER["'\]]*\s*(?:=|:)\s*${VALUE}`, 'gim'),
   // The CLI flag sets PLANNOTATOR_BROWSER (apps/hook/server/index.ts):
   // `--browser none`, `--browser=none`, `"--browser", "none"`.
-  new RegExp(String.raw`--browser(?:=|\s+)${VALUE}`, "gim"),
-  new RegExp(String.raw`["'\`]--browser["'\`]\s*,\s*${VALUE}`, "gim"),
+  new RegExp(String.raw`--browser(?:=|\s+)${VALUE}`, 'gim'),
+  new RegExp(String.raw`["'\`]--browser["'\`]\s*,\s*${VALUE}`, 'gim'),
 ];
 
 /** `text` with `#` comments blanked (shell, YAML, PowerShell); strings are not tracked. */
 export function stripHashComments(text: string): string {
   return text
-    .split("\n")
-    .map((line) => line.replace(/(^|\s)#.*$/, (match, lead: string) => lead + " ".repeat(match.length - lead.length)))
-    .join("\n");
+    .split('\n')
+    .map((line) =>
+      line.replace(
+        /(^|\s)#.*$/,
+        (match, lead: string) => lead + ' '.repeat(match.length - lead.length),
+      ),
+    )
+    .join('\n');
 }
 
 /** True for a source whose comments are `//` and `/* *\/`; everything else is read as `#`-commented. */
@@ -58,7 +63,7 @@ function isJsLike(file: string): boolean {
   return /\.(?:ts|tsx|mts|js|mjs|cjs)$/.test(file);
 }
 
-const lineOf = (text: string, index: number) => text.slice(0, index).split("\n").length;
+const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length;
 
 /** Each `<line>: <match>` where `source` sets PLANNOTATOR_BROWSER (or `--browser`) to a no-op sentinel. */
 /**
@@ -67,20 +72,24 @@ const lineOf = (text: string, index: number) => text.slice(0, index).split("\n")
  * statement the line belongs to when the formatter wrapped it. A mark on a later statement covers nothing here.
  */
 function markedUnderTest(raw: string[], code: string[], line: number): boolean {
-  const at = (n: number) => raw[n - 1] ?? "";
+  const at = (n: number) => raw[n - 1] ?? '';
   const has = (n: number) => at(n).includes(SENTINEL_UNDER_TEST_MARK);
   if (has(line) || has(line - 1)) return true;
   if (/\{\s*$/.test(at(line)) && /^\s*\/\//.test(at(line + 1)) && has(line + 1)) return true;
   for (let n = line; n <= line + 3; n++) {
-    if ((code[n - 1] ?? "").trimEnd().endsWith(";")) return n !== line && has(n);
+    if ((code[n - 1] ?? '').trimEnd().endsWith(';')) return n !== line && has(n);
   }
   return false;
 }
 
-export function sentinelBrowserFindings(source: string, file = "x.ts"): string[] {
-  const raw = source.split("\n");
-  const text = file.endsWith(".json") ? source : isJsLike(file) ? stripComments(source) : stripHashComments(source);
-  const codeLines = text.split("\n");
+export function sentinelBrowserFindings(source: string, file = 'x.ts'): string[] {
+  const raw = source.split('\n');
+  const text = file.endsWith('.json')
+    ? source
+    : isJsLike(file)
+      ? stripComments(source)
+      : stripHashComments(source);
+  const codeLines = text.split('\n');
   const found = new Map<number, string>();
   for (const pattern of PATTERNS) {
     for (const match of text.matchAll(pattern)) {

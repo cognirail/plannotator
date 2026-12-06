@@ -21,18 +21,29 @@
  *   in a row (from 4 s up to 5 min), the error is logged once per distinct message, and the list says
  *   `import_error` (the window: "Could not read your earlier plans", with Try again: `GET /api/plans?retry=1`).
  */
-import { createPlanStore, type PlanStore } from "@plannotator/shared/plans/store";
-import { importPlanLibraryInSteps, type PlanImportReport } from "@plannotator/shared/plans/import";
-import { handlePlanRoute, PLANS_ROUTE_PREFIX } from "@plannotator/shared/plans/routes";
-import { plansOn, setPlansSwitch, setSpacesView, spacesView } from "@plannotator/shared/plans/switch";
-import { PLAN_IMPORT_SETTLE_MS } from "@plannotator/shared/plans/import";
-import { createSpaceShareJobs, handleSpaceShareRoute, isSpaceSharePath, type SpaceShareJobs, type SpaceShareJobsOptions } from "@plannotator/shared/spaces/share-job";
-import { resolveSpacesUrl, spaceShareOn } from "@plannotator/shared/spaces/url";
-import { existsSync, readdirSync, watch, type FSWatcher } from "node:fs";
-import { join } from "node:path";
-import type { InboxCapability, InboxCore } from "./inbox-capability";
-import { openBrowserDetached } from "./browser";
-import { isRemoteSession } from "./remote";
+import { createPlanStore, type PlanStore } from '@plannotator/shared/plans/store';
+import { importPlanLibraryInSteps, type PlanImportReport } from '@plannotator/shared/plans/import';
+import { handlePlanRoute, PLANS_ROUTE_PREFIX } from '@plannotator/shared/plans/routes';
+import {
+  plansOn,
+  setPlansSwitch,
+  setSpacesView,
+  spacesView,
+} from '@plannotator/shared/plans/switch';
+import { PLAN_IMPORT_SETTLE_MS } from '@plannotator/shared/plans/import';
+import {
+  createSpaceShareJobs,
+  handleSpaceShareRoute,
+  isSpaceSharePath,
+  type SpaceShareJobs,
+  type SpaceShareJobsOptions,
+} from '@plannotator/shared/spaces/share-job';
+import { resolveSpacesUrl, spaceShareOn } from '@plannotator/shared/spaces/url';
+import { existsSync, readdirSync, watch, type FSWatcher } from 'node:fs';
+import { join } from 'node:path';
+import type { InboxCapability, InboxCore } from './inbox-capability';
+import { openBrowserDetached } from './browser';
+import { isRemoteSession } from './remote';
 
 /** On Linux, the most folders (projects and plans) in history/ the Inbox watches; above it, the 30 s pickup alone. */
 export const PLAN_HISTORY_WATCH_FOLDERS = 2000;
@@ -41,17 +52,23 @@ export const PLAN_HISTORY_WATCH_FOLDERS = 2000;
 function historyFolders(dir: string, most: number): number {
   let count = 0;
   for (const project of readdirSync(dir, { withFileTypes: true })) {
-    if (!project.isDirectory()) continue;
+    if (!project.isDirectory()) {
+      continue;
+    }
     count++;
     for (const plan of readdirSync(join(dir, project.name), { withFileTypes: true })) {
-      if (plan.isDirectory()) count++;
-      if (count > most) return count;
+      if (plan.isDirectory()) {
+        count++;
+      }
+      if (count > most) {
+        return count;
+      }
     }
   }
   return count;
 }
 
-const NO_STORE = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } as const;
+const NO_STORE = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } as const;
 
 export interface PlansCapabilityOptions extends InboxCore {
   /** Tests: on or off, over config.json `inboxPlans`. */
@@ -88,7 +105,8 @@ export interface PlansCapability extends InboxCapability {
 
 export function createPlansCapability(options: PlansCapabilityOptions): PlansCapability {
   let store: PlanStore | null = null;
-  const storeOf = () => (store ??= (options.openStore ?? ((dataDir) => createPlanStore({ dataDir })))(options.dataDir));
+  const storeOf = () =>
+    (store ??= (options.openStore ?? ((dataDir) => createPlanStore({ dataDir })))(options.dataDir));
   let running: Promise<PlanImportReport> | null = null;
   let lastPickUp = 0;
   // Plan review's writes into history/, heard as they happen (only while on): when the last was heard, and the last
@@ -108,20 +126,27 @@ export function createPlansCapability(options: PlansCapabilityOptions): PlansCap
     gaveUp = true;
   };
   const watchHistory = () => {
-    if (watcher || gaveUp) return;
-    const dir = join(options.dataDir, "history");
-    if (!existsSync(dir)) return;
+    if (watcher || gaveUp) {
+      return;
+    }
+    const dir = join(options.dataDir, 'history');
+    if (!existsSync(dir)) {
+      return;
+    }
     try {
       // On Linux a recursive watch takes one inotify watch per folder, from a limit the whole machine shares: a large
       // history is left to the 30 s pickup. (macOS and Windows watch a tree as one.)
-      if ((options.platform ?? process.platform) === "linux" && historyFolders(dir, PLAN_HISTORY_WATCH_FOLDERS) > PLAN_HISTORY_WATCH_FOLDERS) {
+      if (
+        (options.platform ?? process.platform) === 'linux' &&
+        historyFolders(dir, PLAN_HISTORY_WATCH_FOLDERS) > PLAN_HISTORY_WATCH_FOLDERS
+      ) {
         gaveUp = true;
         return;
       }
       watcher = watch(dir, { recursive: true, persistent: false }, () => {
         heard = Date.now();
       });
-      watcher.on("error", giveUp);
+      watcher.on('error', giveUp);
     } catch {
       giveUp();
     }
@@ -150,7 +175,9 @@ export function createPlansCapability(options: PlansCapabilityOptions): PlansCap
   const log = options.log ?? ((line: string) => console.error(line));
 
   const sync = (repair = false): Promise<PlanImportReport> => {
-    if (running) return running;
+    if (running) {
+      return running;
+    }
     running = Promise.resolve()
       .then(() => importPlanLibraryInSteps(storeOf(), { dataDir: options.dataDir, repair }))
       .then(
@@ -165,8 +192,17 @@ export function createPlansCapability(options: PlansCapabilityOptions): PlansCap
           caughtUp = true;
           failures++;
           importError = error instanceof Error ? error.message : String(error);
-          notBefore = Date.now() + Math.min((options.retryMs ?? 4000) * 2 ** (failures - 1), options.retryMaxMs ?? 300_000);
-          if (importError !== logged) log(`[plannotator] Plans: the plan library could not be brought up to date (${importError}).`);
+          notBefore =
+            Date.now() +
+            Math.min(
+              (options.retryMs ?? 4000) * 2 ** (failures - 1),
+              options.retryMaxMs ?? 300_000,
+            );
+          if (importError !== logged) {
+            log(
+              `[plannotator] Plans: the plan library could not be brought up to date (${importError}).`,
+            );
+          }
           logged = importError;
           throw error;
         },
@@ -182,67 +218,111 @@ export function createPlansCapability(options: PlansCapabilityOptions): PlansCap
   };
 
   return {
-    key: "plans",
+    key: 'plans',
     prefix: PLANS_ROUTE_PREFIX,
     on,
     save(next) {
       const was = on();
       const saved = setPlansSwitch(next);
-      if (!saved) return false;
+      if (!saved) {
+        return false;
+      }
       if (next && !was) {
         caughtUp = false;
         notBefore = 0;
         gaveUp = false;
         background(true);
       }
-      if (!next) stopWatch();
-      if (was !== on()) options.changed();
+      if (!next) {
+        stopWatch();
+      }
+      if (was !== on()) {
+        options.changed();
+      }
       return true;
     },
     async route(req, url) {
       // The list's Try again: now, whatever the wait, and said `importing` until it ends (the window reads again).
-      if (url.pathname === PLANS_ROUTE_PREFIX && url.searchParams.get("retry") === "1" && importError !== null && !running) {
+      if (
+        url.pathname === PLANS_ROUTE_PREFIX &&
+        url.searchParams.get('retry') === '1' &&
+        importError !== null &&
+        !running
+      ) {
         caughtUp = false;
         notBefore = 0;
         lastPickUp = 0;
       }
       // Share this space, behind its own switch as well; off, the path falls through to the plan routes' 404.
-      const parts = url.pathname.split("/").slice(3).filter(Boolean);
+      const parts = url.pathname.split('/').slice(3).filter(Boolean);
       if (isSpaceSharePath(parts) && shareOn()) {
-        const shared = await handleSpaceShareRoute({ method: req.method, parts, json: () => req.json() }, shares());
-        if (shared) return Response.json(shared.body, { status: shared.status, headers: NO_STORE });
+        const shared = await handleSpaceShareRoute(
+          { method: req.method, parts, json: () => req.json() },
+          shares(),
+        );
+        if (shared) {
+          return Response.json(shared.body, { status: shared.status, headers: NO_STORE });
+        }
       }
       watchHistory();
-      const poll = url.searchParams.get("poll") === "1";
+      const poll = url.searchParams.get('poll') === '1';
       // Plan review wrote since the last pickup, and the write has settled (the import waits for that too): now.
-      const fresh = poll && heard > taken && Date.now() - heard >= (options.settleMs ?? PLAN_IMPORT_SETTLE_MS);
+      const fresh =
+        poll && heard > taken && Date.now() - heard >= (options.settleMs ?? PLAN_IMPORT_SETTLE_MS);
       const wait = fresh ? 0 : poll ? (options.pollPickUpMs ?? 30_000) : (options.pickUpMs ?? 2000);
       if (!running && Date.now() >= notBefore && Date.now() - lastPickUp >= wait) {
         lastPickUp = Date.now();
-        if (fresh) taken = heard;
+        if (fresh) {
+          taken = heard;
+        }
         background(false);
         // The arrival in this answer, not the next poll's.
-        if (fresh && running) await (running as Promise<PlanImportReport>).catch(() => {});
+        if (fresh && running) {
+          await (running as Promise<PlanImportReport>).catch(() => {});
+        }
       }
       const answer = await handlePlanRoute(
-        { method: req.method, pathname: url.pathname, params: url.searchParams, json: () => req.json(), ifNoneMatch: req.headers.get("if-none-match") },
-        { store: storeOf(), importing: () => running !== null && !caughtUp, importError: () => importError, view: { read: spacesView, save: setSpacesView } },
+        {
+          method: req.method,
+          pathname: url.pathname,
+          params: url.searchParams,
+          json: () => req.json(),
+          ifNoneMatch: req.headers.get('if-none-match'),
+        },
+        {
+          store: storeOf(),
+          importing: () => running !== null && !caughtUp,
+          importError: () => importError,
+          view: { read: spacesView, save: setSpacesView },
+        },
       );
-      if (!answer) return null;
-      if ("file" in answer) {
+      if (!answer) {
+        return null;
+      }
+      if ('file' in answer) {
         return new Response(Bun.file(answer.file.path), {
-          headers: { "Content-Type": answer.file.contentType, "Cross-Origin-Resource-Policy": "same-origin", "Content-Security-Policy": "sandbox", ...NO_STORE },
+          headers: {
+            'Content-Type': answer.file.contentType,
+            'Cross-Origin-Resource-Policy': 'same-origin',
+            'Content-Security-Policy': 'sandbox',
+            ...NO_STORE,
+          },
         });
       }
       const headers = answer.etag ? { ...NO_STORE, ETag: answer.etag } : NO_STORE;
-      if (answer.status === 304) return new Response(null, { status: 304, headers });
+      if (answer.status === 304) {
+        return new Response(null, { status: 304, headers });
+      }
       return Response.json(answer.body, { status: answer.status, headers });
     },
     // Present only while on: off, the settings answer is what it was before Plans existed.
     // `share` only while Share this space is on: off, the answer is what it was before it existed.
-    settingsWire: () => (on() ? { plans: shareOn() ? { on: true, share: true } : { on: true } } : {}),
+    settingsWire: () =>
+      on() ? { plans: shareOn() ? { on: true, share: true } : { on: true } } : {},
     started() {
-      if (!on()) return;
+      if (!on()) {
+        return;
+      }
       const timer = setTimeout(() => background(true), 0);
       (timer as { unref?: () => void }).unref?.();
     },

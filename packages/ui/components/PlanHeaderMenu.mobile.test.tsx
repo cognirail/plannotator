@@ -10,7 +10,9 @@ const PlanHeaderMenu = menuModule.PlanHeaderMenu;
 const ThemeProvider = themeModule.ThemeProvider;
 
 afterEach(() => {
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 const baseProps = {
@@ -42,12 +44,16 @@ describe.if(hasDom)('PlanHeaderMenu compact actions', () => {
 
     await act!(async () => {
       root.render(
-        <ThemeProvider defaultTheme="dark">
+        <ThemeProvider defaultTheme='dark'>
           <PlanHeaderMenu
             {...baseProps}
             compactTouchLayout
             compactSessionActions={[
-              { id: 'annotations', label: 'Annotations', onSelect: () => selected.push('annotations') },
+              {
+                id: 'annotations',
+                label: 'Annotations',
+                onSelect: () => selected.push('annotations'),
+              },
               { id: 'ai', label: 'Ask AI', onSelect: () => selected.push('ai') },
               { id: 'review', label: 'Review and finish', onSelect: () => selected.push('review') },
             ]}
@@ -71,8 +77,9 @@ describe.if(hasDom)('PlanHeaderMenu compact actions', () => {
     expect(host.textContent).toContain('Document');
     expect(host.textContent).toContain('Edit document');
 
-    const edit = Array.from(host.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.includes('Edit document'))!;
+    const edit = Array.from(host.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
+      button.textContent?.includes('Edit document'),
+    )!;
     await act!(async () => edit.click());
     expect(selected).toEqual(['edit']);
     expect(host.textContent).not.toContain('Edit document');
@@ -86,17 +93,17 @@ describe.if(hasDom)('PlanHeaderMenu compact actions', () => {
 
     await act!(async () => {
       root.render(
-        <ThemeProvider defaultTheme="dark">
+        <ThemeProvider defaultTheme='dark'>
           <PlanHeaderMenu
             {...baseProps}
-            compactSessionActions={[
-              { id: 'approve', label: 'Approve', onSelect: () => {} },
-            ]}
+            compactSessionActions={[{ id: 'approve', label: 'Approve', onSelect: () => {} }]}
           />
         </ThemeProvider>,
       );
     });
-    await act!(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Options"]')!.click());
+    await act!(async () =>
+      host.querySelector<HTMLButtonElement>('button[aria-label="Options"]')!.click(),
+    );
 
     expect(host.textContent).not.toContain('Approve');
     expect(host.textContent).toContain('Settings');

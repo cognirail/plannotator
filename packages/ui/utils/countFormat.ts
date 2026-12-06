@@ -9,8 +9,10 @@ export function plural(count: number, one: string, many = `${one}s`): string {
 }
 
 export function shortCount(value: number): string {
-  if (value < 10_000) return formatCount(value);
-  const [unit, size] = value < 1_000_000 ? ['k', 1_000] : ['M', 1_000_000];
+  if (value < 10_000) {
+    return formatCount(value);
+  }
+  const [unit, size] = value < 1_000_000 ? ['k', 1000] : ['M', 1_000_000];
   const scaled = value / size;
   return `${scaled < 100 ? scaled.toFixed(1).replace(/\.0$/, '') : Math.round(scaled)}${unit}`;
 }

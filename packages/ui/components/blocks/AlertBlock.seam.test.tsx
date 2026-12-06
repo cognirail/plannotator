@@ -30,8 +30,13 @@ let root: Root | null = null;
 
 afterEach(() => {
   resetAlertIconRenderer();
-  if (root) { act(() => root!.unmount()); root = null; }
-  if (hasDom) document.body.innerHTML = '';
+  if (root) {
+    act(() => root!.unmount());
+    root = null;
+  }
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 async function render(body: string): Promise<HTMLElement> {
@@ -39,7 +44,7 @@ async function render(body: string): Promise<HTMLElement> {
   document.body.appendChild(host);
   await act(async () => {
     root = createRoot(host);
-    root.render(<AlertBlock blockId="b1" kind="tip" body={body} />);
+    root.render(<AlertBlock blockId='b1' kind='tip' body={body} />);
   });
   return host.querySelector<HTMLElement>('.alert-title')!;
 }
@@ -47,21 +52,30 @@ async function render(body: string): Promise<HTMLElement> {
 const TITLED = '**Browser quirks** <!-- icon: compass -->\n\nprose';
 
 describe('AlertIconRenderer seam', () => {
-  test.skipIf(!hasDom)('default: no renderer, the type icon renders and the name is never shown', async () => {
-    const row = await render(TITLED);
-    expect(row.querySelector('svg')).not.toBeNull();
-    expect(row.querySelector('[data-host-icon]')).toBeNull();
-    expect(row.textContent).toBe('Tip: Browser quirks');
-  });
+  test.skipIf(!hasDom)(
+    'default: no renderer, the type icon renders and the name is never shown',
+    async () => {
+      const row = await render(TITLED);
+      expect(row.querySelector('svg')).not.toBeNull();
+      expect(row.querySelector('[data-host-icon]')).toBeNull();
+      expect(row.textContent).toBe('Tip: Browser quirks');
+    },
+  );
 
-  test.skipIf(!hasDom)('a registered renderer receives the name and its node takes the icon slot', async () => {
-    const names: string[] = [];
-    setAlertIconRenderer((name) => { names.push(name); return <i data-host-icon={name} />; });
-    const row = await render(TITLED);
-    expect(names).toEqual(['compass']);
-    expect(row.querySelector('[data-host-icon="compass"]')).not.toBeNull();
-    expect(row.querySelector('svg')).toBeNull();
-  });
+  test.skipIf(!hasDom)(
+    'a registered renderer receives the name and its node takes the icon slot',
+    async () => {
+      const names: string[] = [];
+      setAlertIconRenderer((name) => {
+        names.push(name);
+        return <i data-host-icon={name} />;
+      });
+      const row = await render(TITLED);
+      expect(names).toEqual(['compass']);
+      expect(row.querySelector('[data-host-icon="compass"]')).not.toBeNull();
+      expect(row.querySelector('svg')).toBeNull();
+    },
+  );
 
   test.skipIf(!hasDom)('a renderer returning null falls back to the type icon', async () => {
     setAlertIconRenderer(() => null);
@@ -71,19 +85,28 @@ describe('AlertIconRenderer seam', () => {
 
   test.skipIf(!hasDom)('an emoji on the title line wins over the renderer', async () => {
     let called = false;
-    setAlertIconRenderer(() => { called = true; return <i data-host-icon />; });
+    setAlertIconRenderer(() => {
+      called = true;
+      return <i data-host-icon />;
+    });
     const row = await render('🧭 **Browser quirks** <!-- icon: compass -->\n\nprose');
     expect(called).toBe(false);
     expect(row.querySelector('.alert-emoji')?.textContent).toBe('🧭');
     expect(row.querySelector('[data-host-icon]')).toBeNull();
   });
 
-  test.skipIf(!hasDom)('the renderer is not consulted when the title line carries no icon comment', async () => {
-    let called = false;
-    setAlertIconRenderer(() => { called = true; return <i data-host-icon />; });
-    await render('**Plain title**\n\nprose');
-    expect(called).toBe(false);
-  });
+  test.skipIf(!hasDom)(
+    'the renderer is not consulted when the title line carries no icon comment',
+    async () => {
+      let called = false;
+      setAlertIconRenderer(() => {
+        called = true;
+        return <i data-host-icon />;
+      });
+      await render('**Plain title**\n\nprose');
+      expect(called).toBe(false);
+    },
+  );
 
   test.skipIf(!hasDom)('reset restores the default', async () => {
     setAlertIconRenderer(() => <i data-host-icon />);

@@ -17,7 +17,7 @@ import type { ViewerHandle } from './Viewer';
 
 const hasDom = typeof document !== 'undefined';
 const viewerMod = hasDom ? await import('./Viewer') : null;
-const Viewer = viewerMod?.Viewer as typeof import('./Viewer')['Viewer'];
+const Viewer = viewerMod?.Viewer as (typeof import('./Viewer'))['Viewer'];
 
 const MARKDOWN = [
   'First paragraph alpha ends here.',
@@ -35,13 +35,17 @@ let added: Annotation[] = [];
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
   added = [];
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 function viewer(ref: React.RefObject<ViewerHandle | null>) {
@@ -51,17 +55,21 @@ function viewer(ref: React.RefObject<ViewerHandle | null>) {
       blocks={parseMarkdownToBlocks(MARKDOWN)}
       markdown={MARKDOWN}
       annotations={[]}
-      onAddAnnotation={(annotation) => { added.push(annotation); }}
+      onAddAnnotation={(annotation) => {
+        added.push(annotation);
+      }}
       onSelectAnnotation={() => {}}
       selectedAnnotationId={null}
-      mode="comment"
+      mode='comment'
       taterMode={false}
       disableCodePathValidation
     />
   );
 }
 
-async function mount(node?: (ref: React.RefObject<ViewerHandle | null>) => React.ReactNode): Promise<React.RefObject<ViewerHandle | null>> {
+async function mount(
+  node?: (ref: React.RefObject<ViewerHandle | null>) => React.ReactNode,
+): Promise<React.RefObject<ViewerHandle | null>> {
   host = document.createElement('div');
   document.body.appendChild(host);
   const ref = React.createRef<ViewerHandle>();
@@ -72,15 +80,19 @@ async function mount(node?: (ref: React.RefObject<ViewerHandle | null>) => React
   return ref;
 }
 
-const articleRoot = (): HTMLElement => document.querySelector<HTMLElement>('article[data-print-region="article"]')!;
+const articleRoot = (): HTMLElement =>
+  document.querySelector<HTMLElement>('article[data-print-region="article"]')!;
 const paragraph = (needle: string): HTMLElement =>
-  Array.from(articleRoot().getElementsByTagName('p')).find((el) => (el.textContent ?? '').includes(needle)) as HTMLElement;
+  Array.from(articleRoot().getElementsByTagName('p')).find((el) =>
+    (el.textContent ?? '').includes(needle),
+  ) as HTMLElement;
 const metaFor = (el: HTMLElement, textOffset: number) => ({
   parentTagName: el.tagName,
   parentIndex: Array.from(articleRoot().getElementsByTagName(el.tagName)).indexOf(el),
   textOffset,
 });
-const composer = (): HTMLTextAreaElement | null => document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
+const composer = (): HTMLTextAreaElement | null =>
+  document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
 
 /** The comment a person was writing on the SECOND "beta" (its stored positions name it, not the first). */
 function keptOnSecondBeta(): Annotation {
@@ -103,120 +115,185 @@ function keptOnSecondBeta(): Annotation {
 
 const submit = async (area: HTMLTextAreaElement) => {
   await act(async () => {
-    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+    area.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: 'Enter',
+        metaKey: true,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
 };
 
 describe('Viewer.reopenComment', () => {
-  test.skipIf(!hasDom)('a text selection comes back on its own words, holding the words, and saves as a new comment only when the person saves', async () => {
-    const ref = await mount();
-    const kept = keptOnSecondBeta();
-    let missing = 0;
-    let answer: boolean | undefined;
-    await act(async () => { answer = ref.current!.reopenComment!(kept, () => { missing += 1; }); });
-    expect(answer).toBe(true);
-    expect(missing).toBe(0);
-    expect(composer()?.value).toBe('Not sent yet');
-    // The pending mark is on the second "beta", where the stored positions put it.
-    const marks = Array.from(paragraph('Second').querySelectorAll('mark'));
-    expect(marks.map((m) => m.textContent).join('')).toBe('beta');
-    expect(marks[0]!.nextSibling?.textContent?.startsWith(' again')).toBe(true);
-    expect(added).toEqual([]);
+  test.skipIf(!hasDom)(
+    'a text selection comes back on its own words, holding the words, and saves as a new comment only when the person saves',
+    async () => {
+      const ref = await mount();
+      const kept = keptOnSecondBeta();
+      let missing = 0;
+      let answer: boolean | undefined;
+      await act(async () => {
+        answer = ref.current!.reopenComment!(kept, () => {
+          missing += 1;
+        });
+      });
+      expect(answer).toBe(true);
+      expect(missing).toBe(0);
+      expect(composer()?.value).toBe('Not sent yet');
+      // The pending mark is on the second "beta", where the stored positions put it.
+      const marks = Array.from(paragraph('Second').querySelectorAll('mark'));
+      expect(marks.map((m) => m.textContent).join('')).toBe('beta');
+      expect(marks[0]!.nextSibling?.textContent?.startsWith(' again')).toBe(true);
+      expect(added).toEqual([]);
 
-    await submit(composer()!);
-    expect(added.length).toBe(1);
-    expect(added[0]!.text).toBe('Not sent yet');
-    expect(added[0]!.originalText).toBe('beta');
-    expect(added[0]!.startMeta).toEqual(kept.startMeta);
-    expect(added[0]!.endMeta).toEqual(kept.endMeta);
-    expect(composer()).toBeNull();
-  });
+      await submit(composer()!);
+      expect(added.length).toBe(1);
+      expect(added[0]!.text).toBe('Not sent yet');
+      expect(added[0]!.originalText).toBe('beta');
+      expect(added[0]!.startMeta).toEqual(kept.startMeta);
+      expect(added[0]!.endMeta).toEqual(kept.endMeta);
+      expect(composer()).toBeNull();
+    },
+  );
 
-  test.skipIf(!hasDom)('without stored positions the quote is searched, and the composer still holds the words', async () => {
-    const ref = await mount();
-    const kept: Annotation = { ...keptOnSecondBeta(), originalText: 'alpha ends', startMeta: undefined, endMeta: undefined };
-    await act(async () => { ref.current!.reopenComment!(kept); });
-    expect(composer()?.value).toBe('Not sent yet');
-    expect(Array.from(paragraph('First').querySelectorAll('mark')).map((m) => m.textContent).join('')).toBe('alpha ends');
-    expect(added).toEqual([]);
-  });
+  test.skipIf(!hasDom)(
+    'without stored positions the quote is searched, and the composer still holds the words',
+    async () => {
+      const ref = await mount();
+      const kept: Annotation = {
+        ...keptOnSecondBeta(),
+        originalText: 'alpha ends',
+        startMeta: undefined,
+        endMeta: undefined,
+      };
+      await act(async () => {
+        ref.current!.reopenComment!(kept);
+      });
+      expect(composer()?.value).toBe('Not sent yet');
+      expect(
+        Array.from(paragraph('First').querySelectorAll('mark'))
+          .map((m) => m.textContent)
+          .join(''),
+      ).toBe('alpha ends');
+      expect(added).toEqual([]);
+    },
+  );
 
-  test.skipIf(!hasDom)('a quote no longer in the document: onMissing once, nothing opens', async () => {
-    const ref = await mount();
-    const kept: Annotation = { ...keptOnSecondBeta(), originalText: 'zulu was removed', startMeta: undefined, endMeta: undefined };
-    let missing = 0;
-    await act(async () => { ref.current!.reopenComment!(kept, () => { missing += 1; }); });
-    expect(missing).toBe(1);
-    expect(composer()).toBeNull();
-    expect(articleRoot().querySelector('mark')).toBeNull();
-  });
+  test.skipIf(!hasDom)(
+    'a quote no longer in the document: onMissing once, nothing opens',
+    async () => {
+      const ref = await mount();
+      const kept: Annotation = {
+        ...keptOnSecondBeta(),
+        originalText: 'zulu was removed',
+        startMeta: undefined,
+        endMeta: undefined,
+      };
+      let missing = 0;
+      await act(async () => {
+        ref.current!.reopenComment!(kept, () => {
+          missing += 1;
+        });
+      });
+      expect(missing).toBe(1);
+      expect(composer()).toBeNull();
+      expect(articleRoot().querySelector('mark')).toBeNull();
+    },
+  );
 
-  test.skipIf(!hasDom)('asked during the first commit (before the highlighter exists), it opens once the document is ready', async () => {
-    const kept = { current: null as Annotation | null };
-    function Host({ viewerRef }: { viewerRef: React.RefObject<ViewerHandle | null> }) {
-      useLayoutEffect(() => {
-        // The Viewer's layout phase is done (the handle is set), its effects are not.
-        const p = Array.from(document.querySelectorAll('article p')).find((el) => (el.textContent ?? '').includes('Second')) as HTMLElement;
-        const text = p.textContent ?? '';
-        const at = text.lastIndexOf('beta');
-        const tagIndex = Array.from(document.querySelector('article')!.getElementsByTagName('P')).indexOf(p);
-        kept.current = {
-          id: 'early',
-          blockId: '',
-          startOffset: 0,
-          endOffset: 4,
-          type: AnnotationType.COMMENT,
-          text: 'Typed before the close',
-          originalText: 'beta',
-          createdA: 1,
-          startMeta: { parentTagName: 'P', parentIndex: tagIndex, textOffset: at },
-          endMeta: { parentTagName: 'P', parentIndex: tagIndex, textOffset: at + 4 },
-        };
-        viewerRef.current?.reopenComment?.(kept.current);
-      }, [viewerRef]);
-      return null;
-    }
-    await mount((ref) => (
-      <>
-        {viewer(ref)}
-        <Host viewerRef={ref} />
-      </>
-    ));
-    expect(kept.current).not.toBeNull();
-    expect(composer()?.value).toBe('Typed before the close');
-  });
+  test.skipIf(!hasDom)(
+    'asked during the first commit (before the highlighter exists), it opens once the document is ready',
+    async () => {
+      const kept = { current: null as Annotation | null };
+      function Host({ viewerRef }: { viewerRef: React.RefObject<ViewerHandle | null> }) {
+        useLayoutEffect(() => {
+          // The Viewer's layout phase is done (the handle is set), its effects are not.
+          const p = Array.from(document.querySelectorAll('article p')).find((el) =>
+            (el.textContent ?? '').includes('Second'),
+          ) as HTMLElement;
+          const text = p.textContent ?? '';
+          const at = text.lastIndexOf('beta');
+          const tagIndex = Array.from(
+            document.querySelector('article')!.getElementsByTagName('P'),
+          ).indexOf(p);
+          kept.current = {
+            id: 'early',
+            blockId: '',
+            startOffset: 0,
+            endOffset: 4,
+            type: AnnotationType.COMMENT,
+            text: 'Typed before the close',
+            originalText: 'beta',
+            createdA: 1,
+            startMeta: { parentTagName: 'P', parentIndex: tagIndex, textOffset: at },
+            endMeta: { parentTagName: 'P', parentIndex: tagIndex, textOffset: at + 4 },
+          };
+          viewerRef.current?.reopenComment?.(kept.current);
+        }, [viewerRef]);
+        return null;
+      }
+      await mount((ref) => (
+        <>
+          {viewer(ref)}
+          <Host viewerRef={ref} />
+        </>
+      ));
+      expect(kept.current).not.toBeNull();
+      expect(composer()?.value).toBe('Typed before the close');
+    },
+  );
 
-  test.skipIf(!hasDom)('a fenced code block comment opens on its block with the words', async () => {
-    const ref = await mount();
-    const block = parseMarkdownToBlocks(MARKDOWN).find((b) => b.type === 'code')!;
-    const kept: Annotation = {
-      id: 'codeblock-1',
-      blockId: block.id,
-      startOffset: 0,
-      endOffset: 0,
-      type: AnnotationType.COMMENT,
-      text: 'Rename hotel',
-      originalText: articleRoot().querySelector(`[data-block-id="${block.id}"] code`)?.textContent ?? '',
-      createdA: 1,
-    };
-    let answer: boolean | undefined;
-    await act(async () => { answer = ref.current!.reopenComment!(kept); });
-    expect(answer).toBe(true);
-    expect(composer()?.value).toBe('Rename hotel');
-    await submit(composer()!);
-    expect(added.length).toBe(1);
-    expect(added[0]!.blockId).toBe(block.id);
-    expect(added[0]!.text).toBe('Rename hotel');
-  });
+  test.skipIf(!hasDom)(
+    'a fenced code block comment opens on its block with the words',
+    async () => {
+      const ref = await mount();
+      const block = parseMarkdownToBlocks(MARKDOWN).find((b) => b.type === 'code')!;
+      const kept: Annotation = {
+        id: 'codeblock-1',
+        blockId: block.id,
+        startOffset: 0,
+        endOffset: 0,
+        type: AnnotationType.COMMENT,
+        text: 'Rename hotel',
+        originalText:
+          articleRoot().querySelector(`[data-block-id="${block.id}"] code`)?.textContent ?? '',
+        createdA: 1,
+      };
+      let answer: boolean | undefined;
+      await act(async () => {
+        answer = ref.current!.reopenComment!(kept);
+      });
+      expect(answer).toBe(true);
+      expect(composer()?.value).toBe('Rename hotel');
+      await submit(composer()!);
+      expect(added.length).toBe(1);
+      expect(added[0]!.blockId).toBe(block.id);
+      expect(added[0]!.text).toBe('Rename hotel');
+    },
+  );
 
-  test.skipIf(!hasDom)('kinds with no composer here refuse, so the host keeps the words', async () => {
-    const ref = await mount();
-    const base = keptOnSecondBeta();
-    expect(ref.current!.reopenComment!({ ...base, imageRegion: { src: 'a.png', line: 1, x: 0, y: 0, w: 1, h: 1 } as never })).toBe(false);
-    expect(ref.current!.reopenComment!({ ...base, questionAnswer: { key: 'q' } as never })).toBe(false);
-    expect(ref.current!.reopenComment!({ ...base, type: AnnotationType.DELETION })).toBe(false);
-    expect(composer()).toBeNull();
-  });
+  test.skipIf(!hasDom)(
+    'kinds with no composer here refuse, so the host keeps the words',
+    async () => {
+      const ref = await mount();
+      const base = keptOnSecondBeta();
+      expect(
+        ref.current!.reopenComment!({
+          ...base,
+          imageRegion: { src: 'a.png', line: 1, x: 0, y: 0, w: 1, h: 1 } as never,
+        }),
+      ).toBe(false);
+      expect(ref.current!.reopenComment!({ ...base, questionAnswer: { key: 'q' } as never })).toBe(
+        false,
+      );
+      expect(ref.current!.reopenComment!({ ...base, type: AnnotationType.DELETION })).toBe(false);
+      expect(composer()).toBeNull();
+    },
+  );
 
   test.skipIf(!hasDom)('a global comment opens the global composer with its words', async () => {
     const ref = await mount();
@@ -231,7 +308,9 @@ describe('Viewer.reopenComment', () => {
       createdA: 1,
     };
     let answer: boolean | undefined;
-    await act(async () => { answer = ref.current!.reopenComment!(kept); });
+    await act(async () => {
+      answer = ref.current!.reopenComment!(kept);
+    });
     expect(document.querySelector('[title="Add global comment"]')).not.toBeNull();
     expect(answer).toBe(true);
     expect(composer()?.value).toBe('Overall fine');

@@ -33,7 +33,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -43,7 +45,10 @@ afterEach(async () => {
   }
 });
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
 interface Mounted {
   container: HTMLElement;
@@ -72,12 +77,12 @@ async function mountViewer(blocks: Block[], markdown: string): Promise<Mounted> 
         onAddAnnotation={(ann) => added.push(ann)}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
-        inputMethod="drag"
+        mode='comment'
+        inputMethod='drag'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
-        sourceInfo="/infra/flags.yaml"
+        sourceInfo='/infra/flags.yaml'
         onRestoreReport={(report) => reports.push(report)}
         onAskAI={(_question, context) => {
           asked.push(context);
@@ -97,12 +102,16 @@ async function mountViewer(blocks: Block[], markdown: string): Promise<Mounted> 
 async function selectAt(scope: Element, offset: number, length: number): Promise<void> {
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    nodes.push(n as Text);
+  }
   const locate = (target: number, end: boolean): [Text, number] => {
     let seen = 0;
     for (const node of nodes) {
       const len = node.length;
-      if (end ? target <= seen + len : target < seen + len) return [node, target - seen];
+      if (end ? target <= seen + len : target < seen + len) {
+        return [node, target - seen];
+      }
       seen += len;
     }
     throw new Error(`offset ${target} is past the text`);
@@ -124,7 +133,9 @@ async function selectAt(scope: Element, offset: number, length: number): Promise
 
 function composer(): HTMLTextAreaElement {
   const textarea = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!textarea) throw new Error('composer did not open');
+  if (!textarea) {
+    throw new Error('composer did not open');
+  }
   return textarea;
 }
 
@@ -140,69 +151,86 @@ async function type(text: string): Promise<HTMLTextAreaElement> {
 
 async function askAI(question: string): Promise<void> {
   await type(question);
-  const button = [...document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button')]
-    .find((b) => b.textContent?.trim() === 'Ask AI');
-  if (!button) throw new Error('Ask AI button missing');
-  await act(async () => { button.click(); });
+  const button = [
+    ...document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button'),
+  ].find((b) => b.textContent?.trim() === 'Ask AI');
+  if (!button) {
+    throw new Error('Ask AI button missing');
+  }
+  await act(async () => {
+    button.click();
+  });
   await settle();
 }
 
 async function comment(text: string): Promise<void> {
   await type(text);
-  const button = [...document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button')]
-    .find((b) => b.textContent?.trim() === 'Save');
-  if (!button) throw new Error('Save button missing');
-  await act(async () => { button.click(); });
+  const button = [
+    ...document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button'),
+  ].find((b) => b.textContent?.trim() === 'Save');
+  if (!button) {
+    throw new Error('Save button missing');
+  }
+  await act(async () => {
+    button.click();
+  });
   await settle();
 }
 
 const codeOf = (container: HTMLElement): Element => {
   const code = container.querySelector('[data-block-id="block-0"] code');
-  if (!code) throw new Error('code document did not render');
+  if (!code) {
+    throw new Error('code document did not render');
+  }
   return code;
 };
 
-describe.if(hasDom)('Viewer: a whole-file code document names the commented copy of a repeated line', () => {
-  const codeBlocks = () => parserModule!.codeDocumentBlocks(YAML, 'yaml');
+describe.if(hasDom)(
+  'Viewer: a whole-file code document names the commented copy of a repeated line',
+  () => {
+    const codeBlocks = () => parserModule!.codeDocumentBlocks(YAML, 'yaml');
 
-  test('a comment on the second `enabled: true` exports line 4, not line 2', async () => {
-    const blocks = codeBlocks();
-    const { container, added } = await mountViewer(blocks, YAML);
-    await selectAt(codeOf(container), YAML.lastIndexOf(QUOTE), QUOTE.length);
-    await comment('Turn this one off.');
+    test('a comment on the second `enabled: true` exports line 4, not line 2', async () => {
+      const blocks = codeBlocks();
+      const { container, added } = await mountViewer(blocks, YAML);
+      await selectAt(codeOf(container), YAML.lastIndexOf(QUOTE), QUOTE.length);
+      await comment('Turn this one off.');
 
-    expect(added).toHaveLength(1);
-    expect(added[0]!.originalText).toBe(QUOTE);
-    expect(added[0]!.startOffset).toBe(YAML.lastIndexOf(QUOTE));
-    const exported = parserModule!.exportAnnotations(blocks, added);
-    expect(exported).toContain(`(line 4) Feedback on: "${QUOTE}"`);
-    expect(exported).not.toContain('(line 2)');
-  });
+      expect(added).toHaveLength(1);
+      expect(added[0]!.originalText).toBe(QUOTE);
+      expect(added[0]!.startOffset).toBe(YAML.lastIndexOf(QUOTE));
+      const exported = parserModule!.exportAnnotations(blocks, added);
+      expect(exported).toContain(`(line 4) Feedback on: "${QUOTE}"`);
+      expect(exported).not.toContain('(line 2)');
+    });
 
-  test('Ask AI on the second copy names line 4', async () => {
-    const { container, asked } = await mountViewer(codeBlocks(), YAML);
-    await selectAt(codeOf(container), YAML.lastIndexOf(QUOTE), QUOTE.length);
-    await askAI('Why on?');
+    test('Ask AI on the second copy names line 4', async () => {
+      const { container, asked } = await mountViewer(codeBlocks(), YAML);
+      await selectAt(codeOf(container), YAML.lastIndexOf(QUOTE), QUOTE.length);
+      await askAI('Why on?');
 
-    expect(asked).toHaveLength(1);
-    expect(asked[0]!.text).toBe(QUOTE);
-    expect(asked[0]!.lineStart).toBe(4);
-    expect(asked[0]!.lineEnd).toBe(4);
-  });
+      expect(asked).toHaveLength(1);
+      expect(asked[0]!.text).toBe(QUOTE);
+      expect(asked[0]!.lineStart).toBe(4);
+      expect(asked[0]!.lineEnd).toBe(4);
+    });
 
-  test('the first copy still names line 2', async () => {
-    const blocks = codeBlocks();
-    const { container, added, asked } = await mountViewer(blocks, YAML);
-    await selectAt(codeOf(container), YAML.indexOf(QUOTE), QUOTE.length);
-    await askAI('And this one?');
-    expect(asked[0]!.lineStart).toBe(2);
-    expect(asked[0]!.lineEnd).toBe(2);
-    await selectAt(codeOf(container), YAML.indexOf(QUOTE), QUOTE.length);
-    await comment('Keep this one.');
-    expect(added).toHaveLength(1);
-    expect(parserModule!.exportAnnotations(blocks, added)).toContain(`(line 2) Feedback on: "${QUOTE}"`);
-  });
-});
+    test('the first copy still names line 2', async () => {
+      const blocks = codeBlocks();
+      const { container, added, asked } = await mountViewer(blocks, YAML);
+      await selectAt(codeOf(container), YAML.indexOf(QUOTE), QUOTE.length);
+      await askAI('And this one?');
+      expect(asked[0]!.lineStart).toBe(2);
+      expect(asked[0]!.lineEnd).toBe(2);
+      await selectAt(codeOf(container), YAML.indexOf(QUOTE), QUOTE.length);
+      await comment('Keep this one.');
+      expect(added).toHaveLength(1);
+      expect(parserModule!.exportAnnotations(blocks, added)).toContain(
+        `(line 2) Feedback on: "${QUOTE}"`,
+      );
+    });
+  },
+);
 
 // A draft saved while config files still rendered as markdown points at a
 // markdown block (`block-N`) with positions in that markdown DOM. Opened as a
@@ -210,35 +238,49 @@ describe.if(hasDom)('Viewer: a whole-file code document names the commented copy
 // moved into the file's one block at the quote's real place.
 const TOML = '# Service config\n[server]\nport = 8080\n';
 
-describe.if(hasDom)('Viewer: a markdown-era draft of a config file re-attaches in the code document', () => {
-  test('the comment is painted and moved to block-0 at its own line', async () => {
-    const parser = parserModule!;
-    const legacyBlocks = parser.parseMarkdownToBlocks(TOML, { frontmatter: false });
-    const legacy = await mountViewer(legacyBlocks, TOML);
-    const holder = [...legacy.container.querySelectorAll('[data-block-id]')]
-      .find((el) => el.textContent?.includes('port = 8080'));
-    if (!holder) throw new Error('the markdown render lost the TOML line');
-    await selectAt(holder, holder.textContent!.indexOf('port = 8080'), 'port = 8080'.length);
-    await comment('Use 8443.');
-    expect(legacy.added).toHaveLength(1);
-    const draft = legacy.added[0]!;
-    expect(draft.blockId).not.toBe('block-0');
-    await act(async () => root?.unmount());
-    root = null;
-    host?.remove();
-    host = null;
+describe.if(hasDom)(
+  'Viewer: a markdown-era draft of a config file re-attaches in the code document',
+  () => {
+    test('the comment is painted and moved to block-0 at its own line', async () => {
+      const parser = parserModule!;
+      const legacyBlocks = parser.parseMarkdownToBlocks(TOML, { frontmatter: false });
+      const legacy = await mountViewer(legacyBlocks, TOML);
+      const holder = [...legacy.container.querySelectorAll('[data-block-id]')].find((el) =>
+        el.textContent?.includes('port = 8080'),
+      );
+      if (!holder) {
+        throw new Error('the markdown render lost the TOML line');
+      }
+      await selectAt(holder, holder.textContent!.indexOf('port = 8080'), 'port = 8080'.length);
+      await comment('Use 8443.');
+      expect(legacy.added).toHaveLength(1);
+      const draft = legacy.added[0]!;
+      expect(draft.blockId).not.toBe('block-0');
+      await act(async () => root?.unmount());
+      root = null;
+      host?.remove();
+      host = null;
 
-    const codeBlocks = parser.codeDocumentBlocks(TOML, 'toml');
-    const opened = await mountViewer(codeBlocks, TOML);
-    await act(async () => { opened.handle.current!.applySharedAnnotations([draft]); });
+      const codeBlocks = parser.codeDocumentBlocks(TOML, 'toml');
+      const opened = await mountViewer(codeBlocks, TOML);
+      await act(async () => {
+        opened.handle.current!.applySharedAnnotations([draft]);
+      });
 
-    const report = opened.reports.at(-1)!;
-    expect(report.unanchored ?? []).toEqual([]);
-    const moved = report.moved?.find((m) => m.id === draft.id);
-    expect(moved).toMatchObject({ blockId: 'block-0', startOffset: TOML.indexOf('port = 8080') });
-    expect(opened.container.querySelector(`[data-block-id="block-0"] [data-bind-id="${draft.id}"], [data-block-id="block-0"] .highlight-mengshou-wrap`)).not.toBeNull();
+      const report = opened.reports.at(-1)!;
+      expect(report.unanchored ?? []).toEqual([]);
+      const moved = report.moved?.find((m) => m.id === draft.id);
+      expect(moved).toMatchObject({ blockId: 'block-0', startOffset: TOML.indexOf('port = 8080') });
+      expect(
+        opened.container.querySelector(
+          `[data-block-id="block-0"] [data-bind-id="${draft.id}"], [data-block-id="block-0"] .highlight-mengshou-wrap`,
+        ),
+      ).not.toBeNull();
 
-    const exported = parser.exportAnnotations(codeBlocks, [{ ...draft, blockId: moved!.blockId, startOffset: moved!.startOffset! }]);
-    expect(exported).toContain('(line 3) Feedback on: "port = 8080"');
-  });
-});
+      const exported = parser.exportAnnotations(codeBlocks, [
+        { ...draft, blockId: moved!.blockId, startOffset: moved!.startOffset! },
+      ]);
+      expect(exported).toContain('(line 3) Feedback on: "port = 8080"');
+    });
+  },
+);

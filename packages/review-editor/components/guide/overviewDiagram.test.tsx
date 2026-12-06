@@ -11,20 +11,28 @@
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { FIXTURE_V1_LOCAL, FIXTURE_V2_HTML, FIXTURE_V2_OVERVIEW } from '@plannotator/core/guide-format-fixtures';
+import {
+  FIXTURE_V1_LOCAL,
+  FIXTURE_V2_HTML,
+  FIXTURE_V2_OVERVIEW,
+} from '@plannotator/core/guide-format-fixtures';
 import type { GuideSnapshot } from '@plannotator/core/guide-format';
 import { GuideViewer } from '@plannotator/guide-viewer/GuideViewer';
 import { loadDiagramEngine, __resetDiagramEngineForTests } from '../../utils/diagramEngine';
 import type { DiagramEngineUrls } from '../../utils/diagramEngineContract';
 
 const hasDom = typeof document !== 'undefined';
-const { overviewDiagramRenderer } = hasDom ? await import('./overviewDiagram') : ({} as typeof import('./overviewDiagram'));
+const { overviewDiagramRenderer } = hasDom
+  ? await import('./overviewDiagram')
+  : ({} as typeof import('./overviewDiagram'));
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 beforeAll(() => {
-  if (!hasDom || typeof globalThis.IntersectionObserver !== 'undefined') return;
+  if (!hasDom || typeof globalThis.IntersectionObserver !== 'undefined') {
+    return;
+  }
   (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = class {
     observe() {}
     unobserve() {}
@@ -33,12 +41,16 @@ beforeAll(() => {
 });
 
 afterEach(async () => {
-  if (root !== null) await act(async () => root?.unmount());
+  if (root !== null) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   __resetDiagramEngineForTests();
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 const FakeDiff = () => null;
@@ -61,7 +73,8 @@ async function mountGuide(snapshot: GuideSnapshot, urls: DiagramEngineUrls | nul
   return host.querySelector('[data-guide-overview-diagram]');
 }
 
-const source = (FIXTURE_V2_OVERVIEW as { guide: { overview: { diagram: { source: string } } } }).guide.overview.diagram.source;
+const source = (FIXTURE_V2_OVERVIEW as { guide: { overview: { diagram: { source: string } } } })
+  .guide.overview.diagram.source;
 
 describe.if(hasDom)('the guide overview diagram in code review', () => {
   test('without an engine advert, the chain shows the Mermaid source', async () => {
@@ -72,10 +85,16 @@ describe.if(hasDom)('the guide overview diagram in code review', () => {
   });
 
   test('with the engine, the diagram is drawn by it', async () => {
-    const urls = { engine: '/assets/diagram-engine/engine-guide-ok.js', mermaid: '/m.js', graphviz: '/g.js' };
+    const urls = {
+      engine: '/assets/diagram-engine/engine-guide-ok.js',
+      mermaid: '/m.js',
+      graphviz: '/g.js',
+    };
     await loadDiagramEngine(urls, async () => ({
       apiVersion: 1,
-      DiagramFence: ({ kind, block }: { kind: string; block: { content: string } }) => <div data-stub-diagram={kind}>{block.content}</div>,
+      DiagramFence: ({ kind, block }: { kind: string; block: { content: string } }) => (
+        <div data-stub-diagram={kind}>{block.content}</div>
+      ),
     }));
     const box = await mountGuide(FIXTURE_V2_OVERVIEW, urls);
     const drawn = box?.querySelector('[data-stub-diagram="mermaid"]');
@@ -84,17 +103,27 @@ describe.if(hasDom)('the guide overview diagram in code review', () => {
   });
 
   test('when the engine does not load, the source stays with a note', async () => {
-    const box = await mountGuide(FIXTURE_V2_OVERVIEW, { engine: '/assets/diagram-engine/engine-guide-missing.js', mermaid: '/m.js', graphviz: '/g.js' });
+    const box = await mountGuide(FIXTURE_V2_OVERVIEW, {
+      engine: '/assets/diagram-engine/engine-guide-missing.js',
+      mermaid: '/m.js',
+      graphviz: '/g.js',
+    });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 120));
     });
     expect(box?.querySelector('pre')?.textContent).toBe(source);
-    expect(box?.querySelector('[data-review-diagram="failed"] [data-review-diagram-note]')).not.toBeNull();
+    expect(
+      box?.querySelector('[data-review-diagram="failed"] [data-review-diagram-note]'),
+    ).not.toBeNull();
   });
 
   test('an HTML picture and a guide without an overview never load the engine', async () => {
     let imports = 0;
-    const urls = { engine: '/assets/diagram-engine/engine-guide-html.js', mermaid: '/m.js', graphviz: '/g.js' };
+    const urls = {
+      engine: '/assets/diagram-engine/engine-guide-html.js',
+      mermaid: '/m.js',
+      graphviz: '/g.js',
+    };
     const render = overviewDiagramRenderer(urls)!;
     expect(render({ kind: 'html', source: '<svg/>' })).toBeNull();
     const box = await mountGuide(FIXTURE_V2_HTML, urls);

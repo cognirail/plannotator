@@ -15,7 +15,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { CodeAnnotation, ImageAttachment } from '@plannotator/ui/types';
 import { restoreCommentDraft } from '@plannotator/ui/components/CommentPopover';
 
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 mock.module('../workerPool', () => ({
   useIsWorkerPoolReadyOrDisabled: () => true,
@@ -51,16 +52,29 @@ const PATCH = [
   '',
 ].join('\n');
 
-const picture: ImageAttachment = { path: '/tmp/plannotator/upload-1/shed-roof.png', name: 'shed-roof' };
-const logFile: ImageAttachment = { path: '/tmp/plannotator/upload-2/harvest.log', name: 'harvest.log', kind: 'file' };
+const picture: ImageAttachment = {
+  path: '/tmp/plannotator/upload-1/shed-roof.png',
+  name: 'shed-roof',
+};
+const logFile: ImageAttachment = {
+  path: '/tmp/plannotator/upload-2/harvest.log',
+  name: 'harvest.log',
+  kind: 'file',
+};
 
 async function waitFor<T>(read: () => T | null | undefined, timeoutMs = 3000): Promise<T> {
   const start = Date.now();
   for (;;) {
     const value = read();
-    if (value) return value;
-    if (Date.now() - start > timeoutMs) throw new Error('waitFor timed out');
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    if (value) {
+      return value;
+    }
+    if (Date.now() - start > timeoutMs) {
+      throw new Error('waitFor timed out');
+    }
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
   }
 }
 
@@ -81,8 +95,8 @@ describe.if(hasDom)("the single-file diff's file comment box keeps its attachmen
       root!.render(
         <DiffViewer
           patch={PATCH}
-          filePath="src/harvest.ts"
-          diffStyle="unified"
+          filePath='src/harvest.ts'
+          diffStyle='unified'
           annotations={[]}
           selectedAnnotationId={null}
           scrollTargetAnnotation={null}
@@ -112,32 +126,58 @@ describe.if(hasDom)("the single-file diff's file comment box keeps its attachmen
   });
 
   test('Save hands the review the words and both attachments', async () => {
-    restoreCommentDraft('file:::src/harvest.ts', 'Charlie Dunn: the roof in this shot leaks.', [picture, logFile]);
+    restoreCommentDraft('file:::src/harvest.ts', 'Charlie Dunn: the roof in this shot leaks.', [
+      picture,
+      logFile,
+    ]);
     const added: { text: string; images?: ImageAttachment[] }[] = [];
-    const el = await render({ onAddFileComment: (text, images) => { added.push({ text, images }); } });
+    const el = await render({
+      onAddFileComment: (text, images) => {
+        added.push({ text, images });
+      },
+    });
 
-    const commentButton = el.querySelector<HTMLButtonElement>('button[aria-label="Comment on this file"]');
+    const commentButton = el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Comment on this file"]',
+    );
     expect(commentButton).not.toBeNull();
     await act(async () => commentButton!.click());
     const save = await waitFor(() =>
-      Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === 'Save' && !b.disabled),
+      Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find(
+        (b) => b.textContent?.trim() === 'Save' && !b.disabled,
+      ),
     );
     await act(async () => save.click());
 
-    expect(added).toEqual([{ text: 'Charlie Dunn: the roof in this shot leaks.', images: [picture, logFile] }]);
+    expect(added).toEqual([
+      { text: 'Charlie Dunn: the roof in this shot leaks.', images: [picture, logFile] },
+    ]);
   });
 
   test('a saved file comment shows its picture and its file (as after a reload)', async () => {
     const saved: CodeAnnotation = {
-      id: 'c1', type: 'comment', scope: 'file', filePath: 'src/harvest.ts', lineStart: 1, lineEnd: 1, side: 'new',
-      text: 'Ada Novak: see the shot.', images: [picture, logFile], createdAt: 1,
+      id: 'c1',
+      type: 'comment',
+      scope: 'file',
+      filePath: 'src/harvest.ts',
+      lineStart: 1,
+      lineEnd: 1,
+      side: 'new',
+      text: 'Ada Novak: see the shot.',
+      images: [picture, logFile],
+      createdAt: 1,
     };
     const el = await render({ annotations: [saved] });
     const card = await waitFor(() => el.querySelector('[data-annotation-id="c1"]'));
-    const names = Array.from(card.querySelectorAll('[data-file-comment-attachments] [title]')).map((n) => n.getAttribute('title'));
+    const names = Array.from(card.querySelectorAll('[data-file-comment-attachments] [title]')).map(
+      (n) => n.getAttribute('title'),
+    );
     expect(names).toEqual(['shed-roof', 'harvest.log']);
     // The picture draws as a picture, the file as a file tile.
     const tiles = Array.from(card.querySelectorAll('[data-file-comment-attachments] > div'));
-    expect(tiles.map((tile) => tile.querySelector('[data-attachment-file]') !== null)).toEqual([false, true]);
+    expect(tiles.map((tile) => tile.querySelector('[data-attachment-file]') !== null)).toEqual([
+      false,
+      true,
+    ]);
   });
 });

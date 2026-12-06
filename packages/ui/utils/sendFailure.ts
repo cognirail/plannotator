@@ -72,13 +72,18 @@ export const DECISION_SEND_TIMEOUT_MS = 30_000;
 
 /** The `signal` for a decision fetch: aborts it after `ms` (see `DECISION_SEND_TIMEOUT_MS`). */
 export function decisionSendSignal(ms: number = DECISION_SEND_TIMEOUT_MS): AbortSignal | undefined {
-  return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined;
+  return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(ms)
+    : undefined;
 }
 
 /** `.catch()` for a decision fetch: a rejected fetch means the server is unreachable. */
 export function throwUnreachable(cause: unknown): never {
   const timedOut = (cause as { name?: unknown } | null)?.name === 'TimeoutError';
-  throw new DecisionSendError(timedOut ? { kind: 'unreachable', timedOut: true } : { kind: 'unreachable' }, { cause });
+  throw new DecisionSendError(
+    timedOut ? { kind: 'unreachable', timedOut: true } : { kind: 'unreachable' },
+    { cause },
+  );
 }
 
 /** The `code` of a refusal body, when it has one. Never consumes `res`. */
@@ -94,12 +99,22 @@ export async function refusalCode(res: Response): Promise<string | undefined> {
 /** Throws the failure for a response that is not ok: `decided` for the
  *  servers' already-decided refusal, `rejected` with the status otherwise. */
 export async function assertSendOk(res: Response): Promise<void> {
-  if (res.ok) return;
+  if (res.ok) {
+    return;
+  }
   const code = res.status === 409 || res.status === 410 ? await refusalCode(res) : undefined;
-  if (res.status === 409 && code === ALREADY_DECIDED_CODE) throw new DecisionSendError({ kind: 'decided' });
-  if (res.status === 409 && code === AGENT_AWAY_CODE) throw new DecisionSendError({ kind: 'agent-away' });
-  if (res.status === 410 && code === AGENT_GONE_CODE) throw new DecisionSendError({ kind: 'agent-gone' });
-  if (res.status === 410 && code === NO_SESSION_CODE) throw new DecisionSendError({ kind: 'no-session' });
+  if (res.status === 409 && code === ALREADY_DECIDED_CODE) {
+    throw new DecisionSendError({ kind: 'decided' });
+  }
+  if (res.status === 409 && code === AGENT_AWAY_CODE) {
+    throw new DecisionSendError({ kind: 'agent-away' });
+  }
+  if (res.status === 410 && code === AGENT_GONE_CODE) {
+    throw new DecisionSendError({ kind: 'agent-gone' });
+  }
+  if (res.status === 410 && code === NO_SESSION_CODE) {
+    throw new DecisionSendError({ kind: 'no-session' });
+  }
   throw new DecisionSendError({ kind: 'rejected', status: res.status });
 }
 
@@ -110,7 +125,9 @@ export async function assertSendOk(res: Response): Promise<void> {
  * what it says.
  */
 export function sendErrorAfterAgentGone(error: unknown, agentGone: boolean): unknown {
-  if (!agentGone || sendFailureOf(error).kind !== 'unreachable') return error;
+  if (!agentGone || sendFailureOf(error).kind !== 'unreachable') {
+    return error;
+  }
   return new DecisionSendError({ kind: 'agent-gone' }, { cause: error });
 }
 
@@ -120,7 +137,9 @@ export function sendFailureOf(error: unknown): SendFailure {
 
 /** Whether sending the same decision again could work. */
 export function canRetrySend(failure: SendFailure): boolean {
-  return failure.kind !== 'decided' && failure.kind !== 'agent-gone' && failure.kind !== 'no-session';
+  return (
+    failure.kind !== 'decided' && failure.kind !== 'agent-gone' && failure.kind !== 'no-session'
+  );
 }
 
 /** The one sentence under the toast's title: why nothing reached the agent. */

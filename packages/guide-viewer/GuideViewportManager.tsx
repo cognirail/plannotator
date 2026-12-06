@@ -17,8 +17,8 @@ const INITIAL_MOUNTED_CODE_VIEWS = 2;
  * leaves while scrolling) costs more than the handful of CodeViews it saves.
  */
 export const GUIDE_EAGER_MOUNT_MAX_FILES = 15;
-const OUTER_OVERSCAN_PX = 1_200;
-const FORCE_MOUNT_MS = 1_500;
+const OUTER_OVERSCAN_PX = 1200;
+const FORCE_MOUNT_MS = 1500;
 /**
  * Scrolling faster than this (px per ms, 750 px a frame) passes files instead of showing them: End, Home, a long
  * scrollbar throw. Nothing mounts until it slows. A hard trackpad flick peaks near 600 px a frame and stays under it.
@@ -34,7 +34,7 @@ const SMOOTH_JUMP_VIEWS = 2;
 const SMOOTH_DONE_FRAMES = 3;
 /** The target held still this many frames, with nothing left to mount, ends a jump. */
 const LANDED_FRAMES = 8;
-const LANDING_MAX_MS = 4_000;
+const LANDING_MAX_MS = 4000;
 
 interface RegisteredShell {
   element: HTMLElement;
@@ -79,9 +79,13 @@ const TAKE_OVER_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as co
 function findScrollRoot(host: HTMLElement): HTMLElement | null {
   let current = host.parentElement;
   while (current) {
-    if (current === document.body || current === document.documentElement) return null;
+    if (current === document.body || current === document.documentElement) {
+      return null;
+    }
     const overflowY = getComputedStyle(current).overflowY;
-    if (overflowY === 'auto' || overflowY === 'scroll') return current;
+    if (overflowY === 'auto' || overflowY === 'scroll') {
+      return current;
+    }
     current = current.parentElement;
   }
   return null;
@@ -92,9 +96,13 @@ function isOnScreen(rect: DOMRectReadOnly, view: DOMRectReadOnly): boolean {
 }
 
 function setEquals(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
-  if (left.size !== right.size) return false;
+  if (left.size !== right.size) {
+    return false;
+  }
   for (const value of left) {
-    if (!right.has(value)) return false;
+    if (!right.has(value)) {
+      return false;
+    }
   }
   return true;
 }
@@ -149,7 +157,9 @@ class GuideViewportManager {
    * window machinery against the current host.
    */
   setEager = (eager: boolean): void => {
-    if (eager === this.eager) return;
+    if (eager === this.eager) {
+      return;
+    }
     this.eager = eager;
     if (eager) {
       this.cleanObservers();
@@ -162,10 +172,14 @@ class GuideViewportManager {
   };
 
   attachHost = (host: HTMLElement | null): void => {
-    if (host === this.host) return;
+    if (host === this.host) {
+      return;
+    }
     this.cleanObservers();
     this.host = host;
-    if (!host) return;
+    if (!host) {
+      return;
+    }
     if (this.eager) {
       this.setMounted(new Set(this.entries.keys()));
       return;
@@ -188,12 +202,16 @@ class GuideViewportManager {
       rootMargin: `${OUTER_OVERSCAN_PX}px 0px`,
       threshold: 0,
     });
-    for (const entry of this.entries.values()) this.observer.observe(entry.element);
+    for (const entry of this.entries.values()) {
+      this.observer.observe(entry.element);
+    }
   };
 
   register = (id: string, element: HTMLElement | null): void => {
     const previous = this.entries.get(id);
-    if (previous?.element === element) return;
+    if (previous?.element === element) {
+      return;
+    }
     if (previous) {
       this.observer?.unobserve(previous.element);
       this.elementIds.delete(previous.element);
@@ -224,7 +242,9 @@ class GuideViewportManager {
     if (this.mounted.size < INITIAL_MOUNTED_CODE_VIEWS) {
       this.setMounted(new Set([...this.mounted, id]));
     }
-    if (typeof IntersectionObserver === 'undefined' || this.forcedId === id) this.scheduleReconcile();
+    if (typeof IntersectionObserver === 'undefined' || this.forcedId === id) {
+      this.scheduleReconcile();
+    }
   };
 
   subscribe = (id: string, subscriber: Subscriber): (() => void) => {
@@ -236,19 +256,26 @@ class GuideViewportManager {
     listeners.add(subscriber);
     return () => {
       listeners?.delete(subscriber);
-      if (listeners?.size === 0) this.subscribers.delete(id);
+      if (listeners?.size === 0) {
+        this.subscribers.delete(id);
+      }
     };
   };
 
   isMounted = (id: string): boolean => this.mounted.has(id);
 
   setPinned = (id: string, pinned: boolean): void => {
-    if (pinned === this.pinned.has(id)) return;
+    if (pinned === this.pinned.has(id)) {
+      return;
+    }
     if (this.eager) {
       // Everything registered is already mounted; only track the pin so a later
       // switch back to the window keeps the focused file alive.
-      if (pinned) this.pinned.add(id);
-      else this.pinned.delete(id);
+      if (pinned) {
+        this.pinned.add(id);
+      } else {
+        this.pinned.delete(id);
+      }
       return;
     }
     if (!pinned) {
@@ -263,15 +290,21 @@ class GuideViewportManager {
 
   requestMount = (id: string): void => {
     if (this.eager) {
-      if (this.entries.has(id) && !this.mounted.has(id)) this.setMounted(new Set([...this.mounted, id]));
+      if (this.entries.has(id) && !this.mounted.has(id)) {
+        this.setMounted(new Set([...this.mounted, id]));
+      }
       return;
     }
     this.forcedId = id;
     this.mountOrWait(id);
 
-    if (this.forceTimer) clearTimeout(this.forceTimer);
+    if (this.forceTimer) {
+      clearTimeout(this.forceTimer);
+    }
     this.forceTimer = setTimeout(() => {
-      if (this.forcedId === id) this.forcedId = null;
+      if (this.forcedId === id) {
+        this.forcedId = null;
+      }
       this.forceTimer = null;
       this.reconcile();
     }, FORCE_MOUNT_MS);
@@ -279,8 +312,11 @@ class GuideViewportManager {
 
   /** At once, unless a fast scroll is carrying files under the pointer: each would mount for the one frame it is there. */
   private mountOrWait(id: string): void {
-    if (this.passedLastFrame) this.scheduleReconcile();
-    else this.setMounted(new Set([...this.mounted, id]));
+    if (this.passedLastFrame) {
+      this.scheduleReconcile();
+    } else {
+      this.setMounted(new Set([...this.mounted, id]));
+    }
   }
 
   /**
@@ -291,16 +327,24 @@ class GuideViewportManager {
    */
   jumpTo = (id: string, options: { instant?: boolean } = {}): void => {
     const element = this.entries.get(id)?.element;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     this.endLanding();
     this.endArriving = false;
     const root = this.scrollRoot ?? (this.host ? findScrollRoot(this.host) : null);
-    const view = root?.getBoundingClientRect() ?? new DOMRectReadOnly(0, 0, window.innerWidth, window.innerHeight);
-    const smooth = !options.instant && Math.abs(element.getBoundingClientRect().top - view.top) <= SMOOTH_JUMP_VIEWS * view.height;
+    const view =
+      root?.getBoundingClientRect() ??
+      new DOMRectReadOnly(0, 0, window.innerWidth, window.innerHeight);
+    const smooth =
+      !options.instant &&
+      Math.abs(element.getBoundingClientRect().top - view.top) <= SMOOTH_JUMP_VIEWS * view.height;
     element.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
     // Arrived in this frame: what is on screen there draws in it too, not when the observer next reports.
     if (!smooth) {
-      const onScreen = [...this.entries].filter(([, entry]) => isOnScreen(entry.element.getBoundingClientRect(), view));
+      const onScreen = [...this.entries].filter(([, entry]) =>
+        isOnScreen(entry.element.getBoundingClientRect(), view),
+      );
       this.setMounted(new Set([...this.mounted, ...onScreen.map(([entryId]) => entryId)]));
     }
     this.startLanding({ element, root, heldTop: null, smooth, end: false });
@@ -308,7 +352,9 @@ class GuideViewportManager {
 
   /** A fast scroll just stopped: the file at the top of the view stays put while the files above it draw and measure. */
   private holdInPlace(): void {
-    if (this.landing) return;
+    if (this.landing) {
+      return;
+    }
     const view = this.getRootRect();
     let top = Infinity;
     let element: HTMLElement | null = null;
@@ -319,7 +365,15 @@ class GuideViewportManager {
         element = entry.element;
       }
     }
-    if (element) this.startLanding({ element, root: this.scrollRoot, heldTop: top, smooth: false, end: false });
+    if (element) {
+      this.startLanding({
+        element,
+        root: this.scrollRoot,
+        heldTop: top,
+        smooth: false,
+        end: false,
+      });
+    }
   }
 
   /**
@@ -329,9 +383,16 @@ class GuideViewportManager {
    */
   private holdEnd(): boolean {
     const host = this.host;
-    if (!host) return false;
+    if (!host) {
+      return false;
+    }
     const root = this.scrollRoot;
-    if (this.readScrollEnd(root) - this.readScrollTop() >= (root ? root.clientHeight : window.innerHeight)) return false;
+    if (
+      this.readScrollEnd(root) - this.readScrollTop() >=
+      (root ? root.clientHeight : window.innerHeight)
+    ) {
+      return false;
+    }
     this.endLanding();
     this.startLanding({ element: host, root, heldTop: null, smooth: false, end: true });
     return true;
@@ -339,18 +400,34 @@ class GuideViewportManager {
 
   /** The furthest the view scrolls. */
   private readScrollEnd(root: HTMLElement | null): number {
-    return root ? root.scrollHeight - root.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
+    return root
+      ? root.scrollHeight - root.clientHeight
+      : document.documentElement.scrollHeight - window.innerHeight;
   }
 
-  private startLanding(start: Pick<Landing, 'element' | 'root' | 'heldTop' | 'smooth' | 'end'>): void {
-    this.landing = { ...start, lastTop: Number.NaN, lastScrollTop: start.root ? start.root.scrollTop : window.scrollY, lastEnd: Number.NaN, stillFrames: 0, startedAt: performance.now(), raf: 0 };
-    for (const type of TAKE_OVER_EVENTS) window.addEventListener(type, this.endLanding, { capture: true, passive: true });
+  private startLanding(
+    start: Pick<Landing, 'element' | 'root' | 'heldTop' | 'smooth' | 'end'>,
+  ): void {
+    this.landing = {
+      ...start,
+      lastTop: Number.NaN,
+      lastScrollTop: start.root ? start.root.scrollTop : window.scrollY,
+      lastEnd: Number.NaN,
+      stillFrames: 0,
+      startedAt: performance.now(),
+      raf: 0,
+    };
+    for (const type of TAKE_OVER_EVENTS) {
+      window.addEventListener(type, this.endLanding, { capture: true, passive: true });
+    }
     this.landing.raf = requestAnimationFrame(this.holdLanding);
   }
 
   private holdLanding = (): void => {
     const landing = this.landing;
-    if (!landing) return;
+    if (!landing) {
+      return;
+    }
     if (!landing.element.isConnected || performance.now() - landing.startedAt > LANDING_MAX_MS) {
       this.endLanding();
       return;
@@ -365,8 +442,11 @@ class GuideViewportManager {
       }
       const short = end - scrollTop >= 1;
       if (short) {
-        if (landing.root) landing.root.scrollTop = end;
-        else window.scrollTo({ top: end, behavior: 'instant' });
+        if (landing.root) {
+          landing.root.scrollTop = end;
+        } else {
+          window.scrollTo({ top: end, behavior: 'instant' });
+        }
       }
       landing.stillFrames = short || end !== landing.lastEnd ? 0 : landing.stillFrames + 1;
       landing.lastEnd = end;
@@ -388,15 +468,23 @@ class GuideViewportManager {
     }
     landing.stillFrames = moved ? 0 : landing.stillFrames + 1;
     landing.lastTop = top;
-    if (landing.stillFrames >= SMOOTH_DONE_FRAMES) landing.smooth = false;
+    if (landing.stillFrames >= SMOOTH_DONE_FRAMES) {
+      landing.smooth = false;
+    }
     if (!landing.smooth) {
       const viewTop = landing.root?.getBoundingClientRect().top ?? 0;
-      const wanted = landing.heldTop ?? viewTop + (parseFloat(getComputedStyle(landing.element).scrollMarginTop) || 0);
+      const wanted =
+        landing.heldTop ??
+        viewTop + (parseFloat(getComputedStyle(landing.element).scrollMarginTop) || 0);
       if (Math.abs(top - wanted) >= 1) {
         // At the very end of the scroll this does nothing, and the file holds still where it is.
-        if (landing.heldTop === null) landing.element.scrollIntoView({ behavior: 'instant', block: 'start' });
-        else if (landing.root) landing.root.scrollTop += top - wanted;
-        else window.scrollBy({ top: top - wanted, behavior: 'instant' });
+        if (landing.heldTop === null) {
+          landing.element.scrollIntoView({ behavior: 'instant', block: 'start' });
+        } else if (landing.root) {
+          landing.root.scrollTop += top - wanted;
+        } else {
+          window.scrollBy({ top: top - wanted, behavior: 'instant' });
+        }
       }
     }
     landing.lastScrollTop = landing.root ? landing.root.scrollTop : window.scrollY;
@@ -408,18 +496,26 @@ class GuideViewportManager {
   };
 
   private endLanding = (): void => {
-    if (!this.landing) return;
+    if (!this.landing) {
+      return;
+    }
     cancelAnimationFrame(this.landing.raf);
     this.landing = null;
-    for (const type of TAKE_OVER_EVENTS) window.removeEventListener(type, this.endLanding, { capture: true });
+    for (const type of TAKE_OVER_EVENTS) {
+      window.removeEventListener(type, this.endLanding, { capture: true });
+    }
   };
 
   private handleIntersections = (changes: IntersectionObserverEntry[]): void => {
     for (const change of changes) {
-      if (!(change.target instanceof HTMLElement)) continue;
+      if (!(change.target instanceof HTMLElement)) {
+        continue;
+      }
       const id = this.elementIds.get(change.target);
       const entry = id ? this.entries.get(id) : undefined;
-      if (entry) entry.near = change.isIntersecting;
+      if (entry) {
+        entry.near = change.isIntersecting;
+      }
     }
     this.scheduleReconcile();
   };
@@ -430,13 +526,17 @@ class GuideViewportManager {
 
   private handleKey = (event: KeyboardEvent): void => {
     this.endArriving = false;
-    if (event.key !== 'End' && event.key !== 'Home') return;
+    if (event.key !== 'End' && event.key !== 'Home') {
+      return;
+    }
     this.keyScroll = { moved: false, frames: 0, still: 0, end: event.key === 'End' };
     this.scheduleReconcile();
   };
 
   private scheduleReconcile(): void {
-    if (this.reconcileRaf != null) return;
+    if (this.reconcileRaf != null) {
+      return;
+    }
     this.reconcileRaf = requestAnimationFrame(() => {
       this.reconcileRaf = null;
       this.reconcile();
@@ -457,20 +557,30 @@ class GuideViewportManager {
     }
     if (motion === 'rest' && this.endArriving) {
       this.endArriving = false;
-      if (!this.holdEnd() && arrived) this.holdInPlace();
-    } else if (arrived) this.holdInPlace();
+      if (!this.holdEnd() && arrived) {
+        this.holdInPlace();
+      }
+    } else if (arrived) {
+      this.holdInPlace();
+    }
 
     // With no IntersectionObserver (older embedded browsers) this reads the window itself on each scroll.
     const measuredRoot = typeof IntersectionObserver === 'undefined' ? this.getRootRect() : null;
     const next = new Set<string>();
     for (const [id, entry] of this.entries) {
-      const near = measuredRoot ? this.isWithinOverscan(entry.element.getBoundingClientRect(), measuredRoot) : entry.near;
-      if (near || id === this.forcedId || this.pinned.has(id)) next.add(id);
+      const near = measuredRoot
+        ? this.isWithinOverscan(entry.element.getBoundingClientRect(), measuredRoot)
+        : entry.near;
+      if (near || id === this.forcedId || this.pinned.has(id)) {
+        next.add(id);
+      }
     }
 
     // Before the first observer delivery, retain the tiny eager seed rather
     // than flashing every CodeView off and back on.
-    if (next.size === 0 && this.mounted.size > 0) return;
+    if (next.size === 0 && this.mounted.size > 0) {
+      return;
+    }
 
     if (motion === 'moving' && !this.fallingBehind) {
       this.setMounted(next);
@@ -480,7 +590,9 @@ class GuideViewportManager {
     }
     const step = this.settleStep(next);
     this.setMounted(step);
-    if (motion === 'moving' || !setEquals(step, next)) this.scheduleReconcile();
+    if (motion === 'moving' || !setEquals(step, next)) {
+      this.scheduleReconcile();
+    }
   }
 
   /** How the view moved since the last look. A smooth jump's scroll counts as moving; a landing's small re-aims do not. */
@@ -490,7 +602,8 @@ class GuideViewportManager {
     const moved = Math.abs(top - this.lastScrollTop);
     // Capped: the first scroll after a pause is measured against a frame or two, not the whole pause.
     const elapsed = Math.max(1, Math.min(now - this.lastScrollAt, 50));
-    this.fallingBehind = this.lastMotion === 'moving' && now - this.lastScrollAt > FALLING_BEHIND_MS;
+    this.fallingBehind =
+      this.lastMotion === 'moving' && now - this.lastScrollAt > FALLING_BEHIND_MS;
     this.lastScrollTop = top;
     this.lastScrollAt = now;
     if (this.landing && !this.landing.smooth) {
@@ -501,7 +614,11 @@ class GuideViewportManager {
       if (moved >= 1) {
         this.keyScroll.moved = true;
         this.keyScroll.still = 0;
-      } else if (this.keyScroll.moved ? this.keyScrollDone(top) : ++this.keyScroll.frames > KEY_SCROLL_START_FRAMES) {
+      } else if (
+        this.keyScroll.moved
+          ? this.keyScrollDone(top)
+          : ++this.keyScroll.frames > KEY_SCROLL_START_FRAMES
+      ) {
         this.endArriving = this.keyScroll.moved && this.keyScroll.end;
         this.keyScroll = null;
       }
@@ -563,32 +680,49 @@ class GuideViewportManager {
     }
     let drops = Math.max(1, added);
     for (const id of this.mounted) {
-      if (next.has(id)) continue;
-      if (drops > 0) drops -= 1;
-      else step.add(id);
+      if (next.has(id)) {
+        continue;
+      }
+      if (drops > 0) {
+        drops -= 1;
+      } else {
+        step.add(id);
+      }
     }
     return step;
   }
 
   private setMounted(next: Set<string>): void {
-    if (setEquals(this.mounted, next)) return;
+    if (setEquals(this.mounted, next)) {
+      return;
+    }
     const changed = new Set<string>();
     for (const id of this.mounted) {
-      if (!next.has(id)) changed.add(id);
+      if (!next.has(id)) {
+        changed.add(id);
+      }
     }
     for (const id of next) {
-      if (!this.mounted.has(id)) changed.add(id);
+      if (!this.mounted.has(id)) {
+        changed.add(id);
+      }
     }
     this.mounted = next;
-    for (const id of changed) this.notify(id);
+    for (const id of changed) {
+      this.notify(id);
+    }
   }
 
   private notify(id: string): void {
-    for (const subscriber of this.subscribers.get(id) ?? []) subscriber();
+    for (const subscriber of this.subscribers.get(id) ?? []) {
+      subscriber();
+    }
   }
 
   private getRootRect(): DOMRectReadOnly {
-    if (this.scrollRoot) return this.scrollRoot.getBoundingClientRect();
+    if (this.scrollRoot) {
+      return this.scrollRoot.getBoundingClientRect();
+    }
     return new DOMRectReadOnly(0, 0, window.innerWidth, window.innerHeight);
   }
 
@@ -605,9 +739,13 @@ class GuideViewportManager {
     this.keyScroll = null;
     this.endArriving = false;
     this.scrollRoot = null;
-    if (this.reconcileRaf != null) cancelAnimationFrame(this.reconcileRaf);
+    if (this.reconcileRaf != null) {
+      cancelAnimationFrame(this.reconcileRaf);
+    }
     this.reconcileRaf = null;
-    if (this.forceTimer) clearTimeout(this.forceTimer);
+    if (this.forceTimer) {
+      clearTimeout(this.forceTimer);
+    }
     this.forceTimer = null;
     this.forcedId = null;
     this.passedLastFrame = false;
@@ -637,7 +775,9 @@ export function GuideViewportProvider({
   const attach = useCallback(
     (host: HTMLDivElement | null) => {
       manager.attachHost(host);
-      if (rootRef) rootRef.current = host;
+      if (rootRef) {
+        rootRef.current = host;
+      }
     },
     [manager, rootRef],
   );
@@ -650,21 +790,35 @@ export function GuideViewportProvider({
   );
 }
 
-export function useGuideFileWindow(id: string, pinned = false): {
+export function useGuideFileWindow(
+  id: string,
+  pinned = false,
+): {
   mounted: boolean;
   register: (element: HTMLElement | null) => void;
   requestMount: () => void;
   jumpTo: (options?: { instant?: boolean }) => void;
 } {
   const manager = useContext(GuideViewportContext);
-  if (!manager) throw new Error('useGuideFileWindow must be used within GuideViewportProvider');
+  if (!manager) {
+    throw new Error('useGuideFileWindow must be used within GuideViewportProvider');
+  }
 
-  const subscribe = useCallback((callback: Subscriber) => manager.subscribe(id, callback), [manager, id]);
+  const subscribe = useCallback(
+    (callback: Subscriber) => manager.subscribe(id, callback),
+    [manager, id],
+  );
   const getSnapshot = useCallback(() => manager.isMounted(id), [manager, id]);
   const mounted = useSyncExternalStore(subscribe, getSnapshot, () => false);
-  const register = useCallback((element: HTMLElement | null) => manager.register(id, element), [manager, id]);
+  const register = useCallback(
+    (element: HTMLElement | null) => manager.register(id, element),
+    [manager, id],
+  );
   const requestMount = useCallback(() => manager.requestMount(id), [manager, id]);
-  const jumpTo = useCallback((options?: { instant?: boolean }) => manager.jumpTo(id, options), [manager, id]);
+  const jumpTo = useCallback(
+    (options?: { instant?: boolean }) => manager.jumpTo(id, options),
+    [manager, id],
+  );
 
   // The guide has one focus arbiter. The focused file is pinned: it stays mounted
   // (with any open annotation composer) while it scrolls out of the window. Focus

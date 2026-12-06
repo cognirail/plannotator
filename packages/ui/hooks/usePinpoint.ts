@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { InputMethod } from '../types';
 import {
   buildSemanticTargetGraph,
@@ -66,7 +60,9 @@ export function usePinpoint({
   // Mousemove / touchstart — resolve target and update hover state
   useEffect(() => {
     const container = containerRef.current;
-    if (!isActive || !container) return;
+    if (!isActive || !container) {
+      return;
+    }
 
     let graph = buildSemanticTargetGraph(container);
     let graphIsDirty = false;
@@ -83,11 +79,7 @@ export function usePinpoint({
     observer.observe(container, { childList: true, subtree: true });
 
     const updateHover = (clientX: number, clientY: number, target: HTMLElement) => {
-      const resolved = resolveSemanticTargetAtPoint(
-        liveGraph(),
-        target,
-        { clientX, clientY },
-      );
+      const resolved = resolveSemanticTargetAtPoint(liveGraph(), target, { clientX, clientY });
 
       if (resolved) {
         if (resolved.element !== hoverElementRef.current) {
@@ -106,10 +98,14 @@ export function usePinpoint({
     };
 
     const handleTouchStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
+      if (e.touches.length !== 1) {
+        return;
+      }
       const touch = e.touches[0];
       const target = document.elementFromPoint(touch.clientX, touch.clientY) as HTMLElement;
-      if (target) updateHover(touch.clientX, touch.clientY, target);
+      if (target) {
+        updateHover(touch.clientX, touch.clientY, target);
+      }
     };
 
     const handleMouseLeave = () => {
@@ -133,20 +129,25 @@ export function usePinpoint({
   // Click — create Range and trigger web-highlighter
   useEffect(() => {
     const container = containerRef.current;
-    if (!isActive || !container) return;
+    if (!isActive || !container) {
+      return;
+    }
 
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       // A `:::question` card's form controls are the answer UI, never a pin
       // target: a click on a radio, a checkbox or a text box answers.
       const inQuestion = !!target.closest?.('fieldset.question-block');
-      if (inQuestion && target.closest('input, textarea, select')) return;
-      const resolved = resolveSemanticTargetAtPoint(
-        buildSemanticTargetGraph(container),
-        target,
-        { clientX: e.clientX, clientY: e.clientY },
-      );
-      if (!resolved) return;
+      if (inQuestion && target.closest('input, textarea, select')) {
+        return;
+      }
+      const resolved = resolveSemanticTargetAtPoint(buildSemanticTargetGraph(container), target, {
+        clientX: e.clientX,
+        clientY: e.clientY,
+      });
+      if (!resolved) {
+        return;
+      }
 
       // Pinning a choice's text must not also pick the choice: the row is a
       // <label>, which would forward this click to its radio or checkbox.
@@ -155,7 +156,7 @@ export function usePinpoint({
       }
 
       // Prevent link navigation in pinpoint mode
-      const link = (target.closest('a') as HTMLAnchorElement | null);
+      const link = target.closest('a') as HTMLAnchorElement | null;
       if (link && container.contains(link)) {
         e.preventDefault();
       }
@@ -166,7 +167,9 @@ export function usePinpoint({
 
       if (resolved.kind === 'code') {
         // Route to existing code block annotation path
-        const codeBlockContainer = container.querySelector(`[data-block-id="${resolved.blockId}"]`) as HTMLElement;
+        const codeBlockContainer = container.querySelector(
+          `[data-block-id="${resolved.blockId}"]`,
+        ) as HTMLElement;
         if (codeBlockContainer) {
           onCodeBlockClick(resolved.blockId, codeBlockContainer);
         }
@@ -176,7 +179,9 @@ export function usePinpoint({
       // Create a text-level Range spanning the target element's content.
       // web-highlighter needs ranges anchored to text nodes, not elements.
       const range = createSemanticTargetRange(resolved);
-      if (!range) return;
+      if (!range) {
+        return;
+      }
 
       onSelectRange(range);
     };

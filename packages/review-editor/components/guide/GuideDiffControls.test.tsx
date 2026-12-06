@@ -27,13 +27,17 @@ let originalDiffStyle: 'split' | 'unified' | null = null;
 const originalFetch = globalThis.fetch;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   bar?.remove();
   host = null;
   bar = null;
-  if (originalDiffStyle) configStore.set('diffStyle', originalDiffStyle);
+  if (originalDiffStyle) {
+    configStore.set('diffStyle', originalDiffStyle);
+  }
   originalDiffStyle = null;
   globalThis.fetch = originalFetch;
 });
@@ -83,28 +87,37 @@ async function renderGuide(compact = false) {
 }
 
 describe('GuideScreen top-bar diff controls', () => {
-  test.skipIf(!hasDom)('an open guide draws Split/Unified, Collapse all and the gear in the bar, and the toggle writes diffStyle', async () => {
-    await renderGuide();
+  test.skipIf(!hasDom)(
+    'an open guide draws Split/Unified, Collapse all and the gear in the bar, and the toggle writes diffStyle',
+    async () => {
+      await renderGuide();
 
-    const group = bar!.querySelector('[data-guide-diff-controls]')!;
-    expect(group).not.toBeNull();
-    // The Inbox's order: Split/Unified, Collapse all, gear.
-    const buttons = Array.from(group.querySelectorAll('button'));
-    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Switch to Split view', 'Collapse all files', 'Diff display options']);
-    // The owner's order: Close · Approve | these | Annotations · Ask AI · Review Agents | ☰. The divider after them
-    // separates them from the tool icons that follow in the bar.
-    expect(group.nextElementSibling?.hasAttribute('data-guide-diff-controls-divider')).toBe(true);
+      const group = bar!.querySelector('[data-guide-diff-controls]')!;
+      expect(group).not.toBeNull();
+      // The Inbox's order: Split/Unified, Collapse all, gear.
+      const buttons = Array.from(group.querySelectorAll('button'));
+      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Switch to Split view',
+        'Collapse all files',
+        'Diff display options',
+      ]);
+      // The owner's order: Close · Approve | these | Annotations · Ask AI · Review Agents | ☰. The divider after them
+      // separates them from the tool icons that follow in the bar.
+      expect(group.nextElementSibling?.hasAttribute('data-guide-diff-controls-divider')).toBe(true);
 
-    const toggle = bar!.querySelector<HTMLButtonElement>('[data-diff-layout-toggle]')!;
-    expect(toggle.getAttribute('data-diff-layout-toggle')).toBe('unified');
-    await act(async () => toggle.click());
-    expect(configStore.get('diffStyle')).toBe('split');
-    expect(bar!.querySelector('[data-diff-layout-toggle]')!.getAttribute('data-diff-layout-toggle')).toBe('split');
+      const toggle = bar!.querySelector<HTMLButtonElement>('[data-diff-layout-toggle]')!;
+      expect(toggle.getAttribute('data-diff-layout-toggle')).toBe('unified');
+      await act(async () => toggle.click());
+      expect(configStore.get('diffStyle')).toBe('split');
+      expect(
+        bar!.querySelector('[data-diff-layout-toggle]')!.getAttribute('data-diff-layout-toggle'),
+      ).toBe('split');
 
-    const collapse = bar!.querySelector<HTMLButtonElement>('[data-guide-collapse-all]')!;
-    await act(async () => collapse.click());
-    expect(collapse.getAttribute('aria-label')).toBe('Expand all files');
-  });
+      const collapse = bar!.querySelector<HTMLButtonElement>('[data-guide-collapse-all]')!;
+      await act(async () => collapse.click());
+      expect(collapse.getAttribute('aria-label')).toBe('Expand all files');
+    },
+  );
 
   test.skipIf(!hasDom)('a compact touch layout draws none of them', async () => {
     await renderGuide(true);

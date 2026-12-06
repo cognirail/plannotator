@@ -4,12 +4,12 @@
  * PLANNOTATOR_UPDATE_ENTRY, InstallerLaunch.prepare) at `bun <this file>`,
  * since the compiled binary is not built in the test job.
  */
-import { runUpdateHost, UPDATE_HOST_COMMAND } from "./auto-update";
-import { runUpdatePrepareCommand } from "./update-prepare";
+import { runUpdateHost, UPDATE_HOST_COMMAND } from './auto-update';
+import { runUpdatePrepareCommand } from './update-prepare';
 
 const argv = process.argv.slice(2);
 process.exit(
-  argv[0] === "update-prepare"
+  argv[0] === 'update-prepare'
     ? await runUpdatePrepareCommand(argv.slice(1), { platform: process.platform })
     : argv[0] === UPDATE_HOST_COMMAND
       ? await runUpdateHost()

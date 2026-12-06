@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { copyTextToClipboard } from '../utils/clipboard';
-import { canRetrySend, describeSendFailure, sendFailureOf, type SendFailure } from '../utils/sendFailure';
+import {
+  canRetrySend,
+  describeSendFailure,
+  sendFailureOf,
+  type SendFailure,
+} from '../utils/sendFailure';
 
 /**
  * The one message a review page shows when a decision did not reach the
@@ -47,7 +52,9 @@ export function sendSettled(): void {
  * is back, so an agent-gone failure no longer says what Send would do).
  */
 export function dismissSendFailureToast(kind?: SendFailure['kind']): void {
-  if (currentId === null || (kind !== undefined && currentKind !== kind)) return;
+  if (currentId === null || (kind !== undefined && currentKind !== kind)) {
+    return;
+  }
   toast.dismiss(currentId);
   currentId = null;
   currentKind = null;
@@ -64,11 +71,11 @@ export function CopyFeedbackButton({ getText }: { getText: () => string | undefi
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   return (
     <button
-      type="button"
-      data-button=""
-      data-cancel=""
-      data-send-failure-copy=""
-      className="!bg-foreground/10 !text-foreground"
+      type='button'
+      data-button=''
+      data-cancel=''
+      data-send-failure-copy=''
+      className='!bg-foreground/10 !text-foreground'
       onClick={() => {
         const text = getText();
         if (!text) {
@@ -76,8 +83,7 @@ export function CopyFeedbackButton({ getText }: { getText: () => string | undefi
           return;
         }
         void copyTextToClipboard(text).then((copied) => setState(copied ? 'copied' : 'failed'));
-      }}
-    >
+      }}>
       {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : 'Copy feedback'}
     </button>
   );
@@ -104,7 +110,9 @@ export function showSendFailureToast(options: {
   currentId = id;
   currentKind = failure.kind;
   const forget = () => {
-    if (currentId !== id) return;
+    if (currentId !== id) {
+      return;
+    }
     currentId = null;
     currentKind = null;
   };
@@ -123,7 +131,9 @@ export function showSendFailureToast(options: {
       ? {
           label: 'Retry',
           onClick: () => {
-            if (inFlight > 0) return;
+            if (inFlight > 0) {
+              return;
+            }
             onRetry();
           },
         }

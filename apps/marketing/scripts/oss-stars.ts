@@ -30,7 +30,9 @@ const headers: Record<string, string> = {
   'X-GitHub-Api-Version': '2022-11-28',
   'User-Agent': 'plannotator-site-stars',
 };
-if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+if (process.env.GITHUB_TOKEN) {
+  headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+}
 
 interface Repo {
   full_name: string;
@@ -41,7 +43,9 @@ interface Repo {
 
 async function get<T>(url: string): Promise<{ body: T; next: string | null }> {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
-  if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${url.replace(API, '')}`);
+  if (!res.ok) {
+    throw new Error(`GitHub answered ${res.status} for ${url.replace(API, '')}`);
+  }
   const next = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get('link') ?? '')?.[1] ?? null;
   return { body: (await res.json()) as T, next };
 }
@@ -61,7 +65,9 @@ for (const org of ORGS) {
   while (url) {
     const page: { body: Repo[]; next: string | null } = await get<Repo[]>(url);
     for (const repo of page.body) {
-      if (repo.fork || repo.private) continue;
+      if (repo.fork || repo.private) {
+        continue;
+      }
       stars.set(repo.full_name.toLowerCase(), repo.stargazers_count);
       orgRepos[org] += 1;
     }
@@ -74,12 +80,20 @@ const snapshot = {
   total: ranked.reduce((sum, [, n]) => sum + n, 0),
   repoCount: ranked.length,
   fetchedAt: new Date().toISOString().slice(0, 10),
-  set: { repos: REPOS, orgs: ORGS, rule: 'listed repos plus every public non-fork repo of each org' },
+  set: {
+    repos: REPOS,
+    orgs: ORGS,
+    rule: 'listed repos plus every public non-fork repo of each org',
+  },
   repos: ranked.map(([repo, n]) => ({ repo, stars: n })),
 };
 
 const previous = existsSync(file) ? readOssStars(readFileSync(file, 'utf8')) : null;
-const refusal = snapshotRefusal({ total: snapshot.total, orgRepos }, previous, process.argv.includes('--force'));
+const refusal = snapshotRefusal(
+  { total: snapshot.total, orgRepos },
+  previous,
+  process.argv.includes('--force'),
+);
 if (refusal) {
   console.error(refusal);
   process.exit(1);
@@ -90,4 +104,6 @@ if (!readOssStars(text)) {
   process.exit(1);
 }
 writeFileSync(file, text);
-console.log(`${snapshot.total} stars across ${snapshot.repoCount} repositories (${snapshot.fetchedAt}).`);
+console.log(
+  `${snapshot.total} stars across ${snapshot.repoCount} repositories (${snapshot.fetchedAt}).`,
+);

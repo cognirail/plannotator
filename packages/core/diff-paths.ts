@@ -5,8 +5,15 @@ export interface DiffPathPair {
 
 /** Single-char C escapes git emits (see git's quote.c) mapped to their byte. */
 const C_ESCAPES: Record<string, number> = {
-  '"': 0x22, "\\": 0x5c, a: 0x07, b: 0x08, f: 0x0c,
-  n: 0x0a, r: 0x0d, t: 0x09, v: 0x0b,
+  '"': 0x22,
+  '\\': 0x5c,
+  a: 0x07,
+  b: 0x08,
+  f: 0x0c,
+  n: 0x0a,
+  r: 0x0d,
+  t: 0x09,
+  v: 0x0b,
 };
 
 /**
@@ -24,11 +31,13 @@ const C_ESCAPES: Record<string, number> = {
  * untouched.
  */
 export function unquoteGitPath(value: string): string {
-  if (!value.startsWith('"') || !value.endsWith('"')) return value;
+  if (!value.startsWith('"') || !value.endsWith('"')) {
+    return value;
+  }
   const inner = value.slice(1, -1);
   // The bytes are part of a filename, so a leading U+FEFF is literal text.
-  const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
-  let out = "";
+  const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+  let out = '';
   let pendingBytes: number[] = [];
   const flush = (): void => {
     if (pendingBytes.length > 0) {
@@ -37,7 +46,7 @@ export function unquoteGitPath(value: string): string {
     }
   };
   for (let i = 0; i < inner.length; i++) {
-    if (inner[i] !== "\\") {
+    if (inner[i] !== '\\') {
       // Appending code units in order preserves any literal unicode,
       // including surrogate pairs.
       flush();
@@ -45,11 +54,11 @@ export function unquoteGitPath(value: string): string {
       continue;
     }
     const next = inner[i + 1];
-    if (next >= "0" && next <= "7") {
+    if (next >= '0' && next <= '7') {
       // Octal escape: up to 3 digits, one raw byte of the UTF-8 path.
-      let oct = "";
+      let oct = '';
       let j = i + 1;
-      while (j < inner.length && oct.length < 3 && inner[j] >= "0" && inner[j] <= "7") {
+      while (j < inner.length && oct.length < 3 && inner[j] >= '0' && inner[j] <= '7') {
         oct += inner[j];
         j++;
       }
@@ -59,7 +68,7 @@ export function unquoteGitPath(value: string): string {
       flush();
       out += String.fromCharCode(C_ESCAPES[next]);
       i++;
-    } else if (next === "u" && /^[0-9a-fA-F]{4}$/.test(inner.slice(i + 2, i + 6))) {
+    } else if (next === 'u' && /^[0-9a-fA-F]{4}$/.test(inner.slice(i + 2, i + 6))) {
       // \uXXXX: never emitted by git, but our own quoteGitPath is
       // JSON.stringify, which uses it for control chars lacking a short
       // JSON escape (e.g. a vertical tab, \u000b) — synthesized workspace headers round-trip
@@ -71,7 +80,7 @@ export function unquoteGitPath(value: string): string {
     } else {
       // Unknown escape — keep the backslash literally.
       flush();
-      out += "\\";
+      out += '\\';
     }
   }
   flush();
@@ -79,19 +88,25 @@ export function unquoteGitPath(value: string): string {
 }
 
 export function quoteGitPath(value: string): string {
-  if (!/[\s"\\]/.test(value)) return value;
+  if (!/[\s"\\]/.test(value)) {
+    return value;
+  }
   return JSON.stringify(value);
 }
 
 function stripUnquotedPathMetadata(token: string): string {
-  if (token.startsWith('"')) return token;
-  const tabIndex = token.indexOf("\t");
+  if (token.startsWith('"')) {
+    return token;
+  }
+  const tabIndex = token.indexOf('\t');
   return tabIndex === -1 ? token : token.slice(0, tabIndex);
 }
 
-export function parsePatchPathToken(token: string, side: "a" | "b"): string | null {
+export function parsePatchPathToken(token: string, side: 'a' | 'b'): string | null {
   const pathToken = stripUnquotedPathMetadata(token);
-  if (pathToken === "/dev/null") return "/dev/null";
+  if (pathToken === '/dev/null') {
+    return '/dev/null';
+  }
   const unquoted = unquoteGitPath(pathToken);
   const prefix = `${side}/`;
   return unquoted.startsWith(prefix) ? unquoted.slice(prefix.length) : null;
@@ -99,7 +114,9 @@ export function parsePatchPathToken(token: string, side: "a" | "b"): string | nu
 
 function scanHeaderToken(input: string): { token: string; rest: string } | null {
   const trimmed = input.trimStart();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
 
   if (trimmed.startsWith('"')) {
     let escaped = false;
@@ -109,7 +126,7 @@ function scanHeaderToken(input: string): { token: string; rest: string } | null 
         escaped = false;
         continue;
       }
-      if (char === "\\") {
+      if (char === '\\') {
         escaped = true;
         continue;
       }
@@ -120,25 +137,29 @@ function scanHeaderToken(input: string): { token: string; rest: string } | null 
     return null;
   }
 
-  const space = trimmed.indexOf(" ");
-  if (space === -1) return { token: trimmed, rest: "" };
+  const space = trimmed.indexOf(' ');
+  if (space === -1) {
+    return { token: trimmed, rest: '' };
+  }
   return { token: trimmed.slice(0, space), rest: trimmed.slice(space + 1) };
 }
 
 export function parseDiffGitHeader(header: string): DiffPathPair {
-  const prefix = "diff --git ";
-  if (!header.startsWith(prefix)) return {};
+  const prefix = 'diff --git ';
+  if (!header.startsWith(prefix)) {
+    return {};
+  }
 
   const rest = header.slice(prefix.length);
   if (rest.trimStart().startsWith('"')) {
     const first = scanHeaderToken(rest);
     const second = first ? scanHeaderToken(first.rest) : null;
     if (first && second) {
-      const oldPath = parsePatchPathToken(first.token, "a");
-      const newPath = parsePatchPathToken(second.token, "b");
+      const oldPath = parsePatchPathToken(first.token, 'a');
+      const newPath = parsePatchPathToken(second.token, 'b');
       return {
-        oldPath: oldPath && oldPath !== "/dev/null" ? oldPath : undefined,
-        newPath: newPath && newPath !== "/dev/null" ? newPath : undefined,
+        oldPath: oldPath && oldPath !== '/dev/null' ? oldPath : undefined,
+        newPath: newPath && newPath !== '/dev/null' ? newPath : undefined,
       };
     }
   }
@@ -146,27 +167,40 @@ export function parseDiffGitHeader(header: string): DiffPathPair {
   // Like git apply: when both sides name the same path, split the header at its
   // middle, so a path containing " b/" is not cut at that inner " b/".
   const half = (rest.length - 1) / 2;
-  if (Number.isInteger(half) && rest.startsWith("a/") && rest.slice(half, half + 3) === " b/" && rest.slice(2, half) === rest.slice(half + 3)) {
+  if (
+    Number.isInteger(half) &&
+    rest.startsWith('a/') &&
+    rest.slice(half, half + 3) === ' b/' &&
+    rest.slice(2, half) === rest.slice(half + 3)
+  ) {
     return { oldPath: rest.slice(2, half), newPath: rest.slice(2, half) };
   }
 
   const match = header.match(/^diff --git a\/(.+) b\/(.+)$/);
-  if (!match) return {};
+  if (!match) {
+    return {};
+  }
   return { oldPath: match[1], newPath: match[2] };
 }
 
-export function formatPatchPathToken(side: "a" | "b", filePath: string): string {
-  if (filePath === "/dev/null") return filePath;
+export function formatPatchPathToken(side: 'a' | 'b', filePath: string): string {
+  if (filePath === '/dev/null') {
+    return filePath;
+  }
   return quoteGitPath(`${side}/${filePath}`);
 }
 
 export function parseDiffMetadataPathToken(token: string): string {
-  if (token === "/dev/null") return token;
+  if (token === '/dev/null') {
+    return token;
+  }
   return unquoteGitPath(token);
 }
 
 export function formatDiffMetadataPathToken(filePath: string): string {
-  if (filePath === "/dev/null") return filePath;
+  if (filePath === '/dev/null') {
+    return filePath;
+  }
   return quoteGitPath(filePath);
 }
 
@@ -175,13 +209,19 @@ export function parseDiffFilePathLines(lines: string[]): DiffPathPair {
   let newPath: string | undefined;
 
   for (const line of lines) {
-    if (line.startsWith("@@ ") || line === "GIT binary patch") break;
-    if (line.startsWith("--- ")) {
-      const parsed = parsePatchPathToken(line.slice(4), "a");
-      if (parsed && parsed !== "/dev/null") oldPath = parsed;
-    } else if (line.startsWith("+++ ")) {
-      const parsed = parsePatchPathToken(line.slice(4), "b");
-      if (parsed && parsed !== "/dev/null") newPath = parsed;
+    if (line.startsWith('@@ ') || line === 'GIT binary patch') {
+      break;
+    }
+    if (line.startsWith('--- ')) {
+      const parsed = parsePatchPathToken(line.slice(4), 'a');
+      if (parsed && parsed !== '/dev/null') {
+        oldPath = parsed;
+      }
+    } else if (line.startsWith('+++ ')) {
+      const parsed = parsePatchPathToken(line.slice(4), 'b');
+      if (parsed && parsed !== '/dev/null') {
+        newPath = parsed;
+      }
     }
   }
 
@@ -204,33 +244,44 @@ export function parseDiffFilePathLines(lines: string[]): DiffPathPair {
  * extended-header lines, and @pierre/diffs parses the stub identically with or
  * without it.
  */
-export const OVERSIZED_REVIEW_STUB_MARKER = "#plannotator-oversized-file";
+export const OVERSIZED_REVIEW_STUB_MARKER = '#plannotator-oversized-file';
 
 /**
  * Human-readable form of the cap for UI copy. The authoritative byte value is
  * `MAX_REVIEW_FILE_CONTENT_BYTES` in review-core, which is node-facing; a
  * review-core test asserts the two never drift.
  */
-export const OVERSIZED_REVIEW_STUB_LIMIT_LABEL = "5 MB";
+export const OVERSIZED_REVIEW_STUB_LIMIT_LABEL = '5 MB';
 
-export const OVERSIZED_REVIEW_STUB_BYTES_PREFIX = "#plannotator-file-bytes";
+export const OVERSIZED_REVIEW_STUB_BYTES_PREFIX = '#plannotator-file-bytes';
 
 export function oversizedReviewStubBytes(patch: string): { old?: number; new?: number } | null {
-  const line = patch.split("\n").find((row) => row.startsWith(`${OVERSIZED_REVIEW_STUB_BYTES_PREFIX} `));
-  if (!line) return null;
+  const line = patch
+    .split('\n')
+    .find((row) => row.startsWith(`${OVERSIZED_REVIEW_STUB_BYTES_PREFIX} `));
+  if (!line) {
+    return null;
+  }
   const sizes: { old?: number; new?: number } = {};
-  for (const match of line.matchAll(/\b(old|new)=(\d+)\b/g)) sizes[match[1] as "old" | "new"] = Number(match[2]);
+  for (const match of line.matchAll(/\b(old|new)=(\d+)\b/g)) {
+    sizes[match[1] as 'old' | 'new'] = Number(match[2]);
+  }
   return sizes;
 }
 
-export function oversizedReviewStubBytesLine(sizes: { old?: number | null; new?: number | null }): string | null {
-  const parts = (["old", "new"] as const).flatMap((side) => (typeof sizes[side] === "number" ? [`${side}=${sizes[side]}`] : []));
-  return parts.length > 0 ? `${OVERSIZED_REVIEW_STUB_BYTES_PREFIX} ${parts.join(" ")}` : null;
+export function oversizedReviewStubBytesLine(sizes: {
+  old?: number | null;
+  new?: number | null;
+}): string | null {
+  const parts = (['old', 'new'] as const).flatMap((side) =>
+    typeof sizes[side] === 'number' ? [`${side}=${sizes[side]}`] : [],
+  );
+  return parts.length > 0 ? `${OVERSIZED_REVIEW_STUB_BYTES_PREFIX} ${parts.join(' ')}` : null;
 }
 
 /** True when `patch` is one of our oversized-file stubs (see the marker above). */
 export function isOversizedReviewStubPatch(patch: string): boolean {
-  return patch.split("\n").some((line) => line === OVERSIZED_REVIEW_STUB_MARKER);
+  return patch.split('\n').some((line) => line === OVERSIZED_REVIEW_STUB_MARKER);
 }
 
 /**
@@ -253,9 +304,11 @@ export function isOversizedReviewStubPatch(patch: string): boolean {
  */
 export function isContentlessBinaryPatch(patch: string): boolean {
   let hasBinaryMarker = false;
-  for (const line of patch.split("\n")) {
-    if (line.startsWith("@@ ")) return false;
-    if (line.startsWith("Binary files ") || line === "GIT binary patch") {
+  for (const line of patch.split('\n')) {
+    if (line.startsWith('@@ ')) {
+      return false;
+    }
+    if (line.startsWith('Binary files ') || line === 'GIT binary patch') {
       hasBinaryMarker = true;
     }
   }
@@ -268,22 +321,35 @@ export function isContentlessBinaryPatch(patch: string): boolean {
  * Safari-only, so they keep the plain binary notice.
  */
 export const REVIEW_IMAGE_PREVIEW_EXTENSIONS: readonly string[] = [
-  "png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp", "ico", "apng",
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'svg',
+  'avif',
+  'bmp',
+  'ico',
+  'apng',
 ];
 
 /** Per-side byte cap for an image preview. Separate from the 5 MB text cap. */
 export const MAX_REVIEW_IMAGE_PREVIEW_BYTES = 10 * 1024 * 1024;
 /** Human-readable form of the byte cap for UI copy. */
-export const MAX_REVIEW_IMAGE_PREVIEW_LABEL = "10 MB";
+export const MAX_REVIEW_IMAGE_PREVIEW_LABEL = '10 MB';
 /** Per-side decoded-size cap (width × height), so a small file cannot bomb the decoder. */
 export const MAX_REVIEW_IMAGE_PREVIEW_PIXELS = 50_000_000;
 
 /** Whether a path names a previewable image by its extension (case-insensitive). */
 export function isReviewImagePath(path: string | undefined | null): boolean {
-  if (!path) return false;
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  const dot = name.lastIndexOf(".");
-  if (dot < 0) return false;
+  if (!path) {
+    return false;
+  }
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  const dot = name.lastIndexOf('.');
+  if (dot < 0) {
+    return false;
+  }
   return REVIEW_IMAGE_PREVIEW_EXTENSIONS.includes(name.slice(dot + 1).toLowerCase());
 }
 
@@ -293,13 +359,11 @@ export function isReviewImagePath(path: string | undefined | null): boolean {
  * the GitHub files-API and GitLab JSON fallbacks emit header-only chunks for
  * binaries with no marker at all, and those deserve a preview too.
  */
-export function isImagePreviewCandidate(
-  patch: string,
-  path: string,
-  oldPath?: string,
-): boolean {
-  if (!isReviewImagePath(path) && !isReviewImagePath(oldPath)) return false;
-  return !patch.split("\n").some((line) => line.startsWith("@@ "));
+export function isImagePreviewCandidate(patch: string, path: string, oldPath?: string): boolean {
+  if (!isReviewImagePath(path) && !isReviewImagePath(oldPath)) {
+    return false;
+  }
+  return !patch.split('\n').some((line) => line.startsWith('@@ '));
 }
 
 export function parseDiffMetadataPathLines(lines: string[]): DiffPathPair {
@@ -307,12 +371,18 @@ export function parseDiffMetadataPathLines(lines: string[]): DiffPathPair {
   let newPath: string | undefined;
 
   for (const line of lines) {
-    if (line.startsWith("rename from ") || line.startsWith("copy from ")) {
-      const parsed = parseDiffMetadataPathToken(line.slice(line.indexOf(" from ") + " from ".length));
-      if (parsed !== "/dev/null") oldPath = parsed;
-    } else if (line.startsWith("rename to ") || line.startsWith("copy to ")) {
-      const parsed = parseDiffMetadataPathToken(line.slice(line.indexOf(" to ") + " to ".length));
-      if (parsed !== "/dev/null") newPath = parsed;
+    if (line.startsWith('rename from ') || line.startsWith('copy from ')) {
+      const parsed = parseDiffMetadataPathToken(
+        line.slice(line.indexOf(' from ') + ' from '.length),
+      );
+      if (parsed !== '/dev/null') {
+        oldPath = parsed;
+      }
+    } else if (line.startsWith('rename to ') || line.startsWith('copy to ')) {
+      const parsed = parseDiffMetadataPathToken(line.slice(line.indexOf(' to ') + ' to '.length));
+      if (parsed !== '/dev/null') {
+        newPath = parsed;
+      }
     }
   }
 

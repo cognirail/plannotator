@@ -15,9 +15,9 @@ import {
   parseJjCommitDiffType,
   parseWorktreeDiffType,
   type DiffType,
-} from "./diff-type";
+} from './diff-type';
 
-export type WorkspaceChildVcsType = "git" | "gitbutler" | "jj";
+export type WorkspaceChildVcsType = 'git' | 'gitbutler' | 'jj';
 
 export interface WorkspacePromptRepoContext {
   label: string;
@@ -42,39 +42,35 @@ export function buildWorkspacePromptContextLines(
   workspace: WorkspaceReviewPromptContext,
   options: { includeReportingInstruction?: boolean } = {},
 ): string[] {
-  const repoList = workspace.repos.length > 0
-    ? workspace.repos
-      .map((repo) => {
-        const status = repo.changed ? "changed" : "failed";
-        const details = [repo.vcsType, status].filter(Boolean).join(", ");
-        return `- ${repo.label}/${details ? ` [${details}]` : ""} -> ${repo.cwd}${repo.gitRef ? ` (${repo.gitRef})` : ""}${repo.error ? ` - ${repo.changed ? "warning" : "error"}: ${repo.error}` : ""}`;
-      })
-      .join("\n")
-    : "- No changed child repositories were detected.";
+  const repoList =
+    workspace.repos.length > 0
+      ? workspace.repos
+          .map((repo) => {
+            const status = repo.changed ? 'changed' : 'failed';
+            const details = [repo.vcsType, status].filter(Boolean).join(', ');
+            return `- ${repo.label}/${details ? ` [${details}]` : ''} -> ${repo.cwd}${repo.gitRef ? ` (${repo.gitRef})` : ''}${repo.error ? ` - ${repo.changed ? 'warning' : 'error'}: ${repo.error}` : ''}`;
+          })
+          .join('\n')
+      : '- No changed child repositories were detected.';
 
   const lines = [
     `You are starting in the workspace root: ${workspace.root}`,
-    "The workspace root is not itself the VCS repository for these changes.",
-    "Each changed path in the diff is prefixed with the child repository folder, such as `api/src/file.ts`.",
-    "If any repository is marked failed, treat this as a partial workspace review and say so.",
-    "The inline diff below is the complete combined changeset for every child repository (Git, JJ, or GitButler); treat it as authoritative and do not re-derive it with VCS commands.",
-    "For surrounding context, read and search files by their folder-prefixed paths (such as `api/src/file.ts`) from the workspace root.",
+    'The workspace root is not itself the VCS repository for these changes.',
+    'Each changed path in the diff is prefixed with the child repository folder, such as `api/src/file.ts`.',
+    'If any repository is marked failed, treat this as a partial workspace review and say so.',
+    'The inline diff below is the complete combined changeset for every child repository (Git, JJ, or GitButler); treat it as authoritative and do not re-derive it with VCS commands.',
+    'For surrounding context, read and search files by their folder-prefixed paths (such as `api/src/file.ts`) from the workspace root.',
   ];
 
   if (options.includeReportingInstruction) {
     lines.push(
-      "When reporting findings, the file path must exactly match the path shown in the diff.",
-      "Use the child repo prefix, such as `api/src/file.ts` or `web/src/file.ts`.",
-      "Do not use bare repo-relative paths like `src/file.ts`, and do not use absolute filesystem paths.",
+      'When reporting findings, the file path must exactly match the path shown in the diff.',
+      'Use the child repo prefix, such as `api/src/file.ts` or `web/src/file.ts`.',
+      'Do not use bare repo-relative paths like `src/file.ts`, and do not use absolute filesystem paths.',
     );
   }
 
-  return [
-    ...lines,
-    "",
-    "Repositories:",
-    repoList,
-  ];
+  return [...lines, '', 'Repositories:', repoList];
 }
 
 export function getLocalDiffInstruction(
@@ -108,68 +104,70 @@ export function getLocalDiffInstruction(
   }
 
   switch (effectiveDiffType) {
-    case "local-vs-remote":
+    case 'local-vs-remote':
       return {
-        target: "the local branch and working tree compared with its configured remote-tracking branch, including committed, uncommitted, and untracked differences",
-        inspect: "Resolve the current upstream with `git rev-parse --abbrev-ref --symbolic-full-name @{upstream}`, then run `git diff <upstream>` (no right-hand ref) and inspect untracked files from `git status --porcelain` separately.",
+        target:
+          'the local branch and working tree compared with its configured remote-tracking branch, including committed, uncommitted, and untracked differences',
+        inspect:
+          'Resolve the current upstream with `git rev-parse --abbrev-ref --symbolic-full-name @{upstream}`, then run `git diff <upstream>` (no right-hand ref) and inspect untracked files from `git status --porcelain` separately.',
       };
-    case "since-base": {
-      const base = defaultBranch || "main";
+    case 'since-base': {
+      const base = defaultBranch || 'main';
       return {
         target: `all changes since the merge-base with '${base}' — committed, uncommitted, and untracked; the full set a PR would show once it is all committed and pushed`,
         inspect: `First find the common ancestor with \`git merge-base ${base} HEAD\`, then run \`git diff <merge-base>\` (no right-hand ref — it compares against the working tree) to inspect committed + uncommitted changes. That diff does NOT include untracked files, so also list them with \`git status --porcelain\` (or \`git ls-files --others --exclude-standard\`) and read each new file directly — they are part of this review.`,
       };
     }
-    case "uncommitted":
+    case 'uncommitted':
       return {
-        target: "the current code changes (staged, unstaged, and untracked files)",
-        inspect: "Inspect the working tree changes locally.",
+        target: 'the current code changes (staged, unstaged, and untracked files)',
+        inspect: 'Inspect the working tree changes locally.',
       };
-    case "staged":
+    case 'staged':
       return {
-        target: "the currently staged code changes",
-        inspect: "Run `git diff --staged` to inspect the changes.",
+        target: 'the currently staged code changes',
+        inspect: 'Run `git diff --staged` to inspect the changes.',
       };
-    case "unstaged":
+    case 'unstaged':
       return {
-        target: "the unstaged code changes (tracked modifications and untracked files)",
-        inspect: "Inspect the unstaged working tree changes locally.",
+        target: 'the unstaged code changes (tracked modifications and untracked files)',
+        inspect: 'Inspect the unstaged working tree changes locally.',
       };
-    case "last-commit":
+    case 'last-commit':
       return {
-        target: "the code changes introduced in the last commit",
-        inspect: "Run `git diff HEAD~1..HEAD` to inspect the changes.",
+        target: 'the code changes introduced in the last commit',
+        inspect: 'Run `git diff HEAD~1..HEAD` to inspect the changes.',
       };
-    case "branch": {
-      const base = defaultBranch || "main";
+    case 'branch': {
+      const base = defaultBranch || 'main';
       return {
         target: `the code changes against the base branch '${base}'`,
         inspect: `Run \`git diff ${base}..HEAD\` to inspect the changes.`,
       };
     }
-    case "merge-base": {
-      const base = defaultBranch || "main";
+    case 'merge-base': {
+      const base = defaultBranch || 'main';
       return {
         target: `the PR-style diff against base '${base}'`,
         inspect: `First find the common ancestor with \`git merge-base ${base} HEAD\`, then run \`git diff <merge-base>..HEAD\` using that commit to inspect only the changes introduced on this branch (matches GitHub's PR view).`,
       };
     }
-    case "all":
+    case 'all':
       return {
-        target: "every file in the repository",
-        inspect: "All files are shown as additions, diffed against an empty tree.",
+        target: 'every file in the repository',
+        inspect: 'All files are shown as additions, diffed against an empty tree.',
       };
-    case "jj-current":
+    case 'jj-current':
       return {
-        target: "the current JJ change",
-        inspect: "Run `jj diff --git -r @` to inspect the changes.",
+        target: 'the current JJ change',
+        inspect: 'Run `jj diff --git -r @` to inspect the changes.',
       };
-    case "jj-last":
+    case 'jj-last':
       return {
-        target: "the previous JJ change",
-        inspect: "Run `jj diff --git -r @-` to inspect the changes.",
+        target: 'the previous JJ change',
+        inspect: 'Run `jj diff --git -r @-` to inspect the changes.',
       };
-    case "jj-line": {
+    case 'jj-line': {
       const base = defaultBranch || JJ_TRUNK_REVSET;
       const baseRevset = jjLineBaseRevset(base);
       return {
@@ -177,16 +175,16 @@ export function getLocalDiffInstruction(
         inspect: `Run \`jj diff --git --from ${shellQuote(baseRevset)} --to @\` to inspect the changes.`,
       };
     }
-    case "jj-evolog": {
-      const fromRev = defaultBranch || "<previous-evolog-commit>";
+    case 'jj-evolog': {
+      const fromRev = defaultBranch || '<previous-evolog-commit>';
       return {
-        target: "what changed between two evolutions of the current JJ change",
+        target: 'what changed between two evolutions of the current JJ change',
         inspect: `Run \`jj diff --git --from ${shellQuote(fromRev)} --to @\` to inspect the changes (shows what was amended since the selected prior evolution).`,
       };
     }
-    case "jj-all":
+    case 'jj-all':
       return {
-        target: "all files in the JJ workspace",
+        target: 'all files in the JJ workspace',
         inspect: "Run `jj diff --git --from 'root()' --to @` to inspect the changes.",
       };
     default:

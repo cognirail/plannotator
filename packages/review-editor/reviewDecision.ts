@@ -1,5 +1,9 @@
 import { generateId } from '@plannotator/ui/utils/generateId';
-import type { DecisionActionId, DecisionMenuItem, DecisionPrimary } from '@plannotator/ui/utils/decisionSpec';
+import type {
+  DecisionActionId,
+  DecisionMenuItem,
+  DecisionPrimary,
+} from '@plannotator/ui/utils/decisionSpec';
 import type { CodeAnnotation } from '@plannotator/ui/types';
 import type { PRReviewAction } from '@plannotator/shared/pr-types';
 import type { CompactReviewAction } from './components/ReviewHeaderMenu';
@@ -189,7 +193,10 @@ export function compactRowIdForReviewDecisionItem(
  */
 export function compactRowIdForPlatformDecisionItem(
   id: DecisionMenuItem['id'],
-): Extract<CompactReviewAction['id'], 'note' | 'comment' | 'feedback' | 'approve' | 'discard-finish'> {
+): Extract<
+  CompactReviewAction['id'],
+  'note' | 'comment' | 'feedback' | 'approve' | 'discard-finish'
+> {
   return id === 'note-with-feedback' ? 'comment' : compactRowIdForReviewDecisionItem(id);
 }
 
@@ -221,7 +228,9 @@ export function compactPrimaryIdForReviewDecision(
  */
 export function createGeneralReviewComment(text: string, author?: string): CodeAnnotation | null {
   const trimmed = text.trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
   return {
     id: generateId('review-note'),
     type: 'comment',

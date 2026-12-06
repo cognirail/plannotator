@@ -46,7 +46,11 @@ const bridgeOnly: AIProviderOption[] = [
     id: 'session-bridge',
     name: 'session-bridge',
     models: [],
-    sessionBridge: { host: 'claude-code', status: 'ready', modes: { turn: true, transient: false } },
+    sessionBridge: {
+      host: 'claude-code',
+      status: 'ready',
+      modes: { turn: true, transient: false },
+    },
   },
 ];
 

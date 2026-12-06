@@ -31,7 +31,10 @@ export function bridgeSanitizerDom(): () => void {
   }
 
   Object.defineProperty(Node.prototype, 'nodeName', { configurable: true, get: nameLikeABrowser });
-  Object.defineProperty(document, 'createNodeIterator', { configurable: true, value: walkFromAList });
+  Object.defineProperty(document, 'createNodeIterator', {
+    configurable: true,
+    value: walkFromAList,
+  });
   return () => {
     delete (document as { createNodeIterator?: unknown }).createNodeIterator;
     Object.defineProperty(Node.prototype, 'nodeName', realNodeName!);

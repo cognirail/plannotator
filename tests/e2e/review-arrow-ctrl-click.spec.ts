@@ -7,7 +7,11 @@
 import { chromium, expect, test, type Browser, type Page } from '@playwright/test';
 import { openReview, reviewOf } from './review-scratch-session';
 
-const totals = (changed: boolean) => Array.from({ length: 40 }, (_, i) => `export const total${i + 1} = ${changed && i === 25 ? 260 : i + 1};`).join('\n') + '\n';
+const totals = (changed: boolean) =>
+  Array.from(
+    { length: 40 },
+    (_, i) => `export const total${i + 1} = ${changed && i === 25 ? 260 : i + 1};`,
+  ).join('\n') + '\n';
 const OPENED_ROW = 'export const total5 = 5;';
 
 let browser: Browser;
@@ -20,17 +24,31 @@ test.afterAll(async () => {
 
 const arrow = (page: Page) =>
   page.evaluate(() => {
-    const found = document.querySelector('diffs-container')?.shadowRoot?.querySelector('[data-expand-button]');
+    const found = document
+      .querySelector('diffs-container')
+      ?.shadowRoot?.querySelector('[data-expand-button]');
     if (!found) return null;
     const box = found.getBoundingClientRect();
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   });
 
 const opened = (page: Page) =>
-  page.evaluate((row) => [...(document.querySelector('diffs-container')?.shadowRoot?.querySelectorAll('[data-line]') ?? [])].some((line) => line.textContent?.includes(row)), OPENED_ROW);
+  page.evaluate(
+    (row) =>
+      [
+        ...(document
+          .querySelector('diffs-container')
+          ?.shadowRoot?.querySelectorAll('[data-line]') ?? []),
+      ].some((line) => line.textContent?.includes(row)),
+    OPENED_ROW,
+  );
 
 test('a Ctrl+click on an arrow opens no lines', async () => {
-  const session = await reviewOf('review-arrow-ctrl-click', { 'src/totals.ts': totals(false) }, { 'src/totals.ts': totals(true) });
+  const session = await reviewOf(
+    'review-arrow-ctrl-click',
+    { 'src/totals.ts': totals(false) },
+    { 'src/totals.ts': totals(true) },
+  );
   try {
     const { context, page } = await openReview(browser, session.url);
     await expect.poll(() => arrow(page), { timeout: 30_000 }).not.toBeNull();
@@ -38,9 +56,22 @@ test('a Ctrl+click on an arrow opens no lines', async () => {
     await page.mouse.move(at.x, at.y);
     await page.waitForTimeout(500);
     await page.evaluate(({ x, y }) => {
-      const target = document.querySelector('diffs-container')?.shadowRoot?.querySelector('[data-expand-button]');
+      const target = document
+        .querySelector('diffs-container')
+        ?.shadowRoot?.querySelector('[data-expand-button]');
       if (!target) throw new Error('no arrow');
-      const init = { bubbles: true, composed: true, cancelable: true, clientX: x, clientY: y, button: 0, ctrlKey: true, pointerType: 'mouse', pointerId: 1, isPrimary: true };
+      const init = {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientX: x,
+        clientY: y,
+        button: 0,
+        ctrlKey: true,
+        pointerType: 'mouse',
+        pointerId: 1,
+        isPrimary: true,
+      };
       target.dispatchEvent(new PointerEvent('pointerdown', init));
       target.dispatchEvent(new MouseEvent('contextmenu', init));
       target.dispatchEvent(new PointerEvent('pointerup', init));

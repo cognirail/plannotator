@@ -6,15 +6,31 @@
  * or a host that passes nothing seeing the card move at all.
  */
 import { describe, expect, test } from 'bun:test';
-import { COMMENT_CARD_WIDTH, COMMENT_CARD_WITHIN_INSET, computeCommentCardGeometry } from './CommentPopover';
+import {
+  COMMENT_CARD_WIDTH,
+  COMMENT_CARD_WITHIN_INSET,
+  computeCommentCardGeometry,
+} from './CommentPopover';
 
 const VIEW = 900;
 /** The window less 16 px (`useVisibleViewportBounds(16)`) for a 1440 x 900 window. */
 const bounds = { top: 16, left: 16, right: 1424, bottom: 884, width: 1408, height: 868 };
-const words = (left: number, right: number, top: number, bottom: number) => ({ left, right, top, bottom, width: right - left });
+const words = (left: number, right: number, top: number, bottom: number) => ({
+  left,
+  right,
+  top,
+  bottom,
+  width: right - left,
+});
 type Opts = Parameters<typeof computeCommentCardGeometry>[2];
 const place = (anchor: ReturnType<typeof words>, over: Partial<Opts> = {}) =>
-  computeCommentCardGeometry(anchor, bounds, { phone: false, expanded: false, pane: null, viewportHeight: VIEW, ...over });
+  computeCommentCardGeometry(anchor, bounds, {
+    phone: false,
+    expanded: false,
+    pane: null,
+    viewportHeight: VIEW,
+    ...over,
+  });
 const leftOf = (geo: ReturnType<typeof place>) => (geo.style as { left: number }).left;
 
 /** The column of the host's capture: the words start at its left edge. */
@@ -27,7 +43,9 @@ describe('comment card with a column to stay inside', () => {
       const geo = place(anchor, { aimX, within: column });
       expect(geo.docked).toBe(false);
       expect(leftOf(geo)).toBe(155 + COMMENT_CARD_WITHIN_INSET);
-      expect(leftOf(geo) + COMMENT_CARD_WIDTH).toBeLessThanOrEqual(column.right - COMMENT_CARD_WITHIN_INSET);
+      expect(leftOf(geo) + COMMENT_CARD_WIDTH).toBeLessThanOrEqual(
+        column.right - COMMENT_CARD_WITHIN_INSET,
+      );
     }
   });
 
@@ -71,14 +89,54 @@ describe('comment card with a column to stay inside', () => {
 describe('comment card without a column: exactly as before', () => {
   // Outputs taken from origin/main before `within` existed (same inputs, same numbers).
   const cases: [string, ReturnType<typeof words>, Partial<Opts>, ReturnType<typeof place>][] = [
-    ['the capture’s words', words(155, 440, 300, 320), {}, { docked: false, above: false, style: { left: 121.5, width: 352, top: 328, maxHeight: 556 } }],
-    ['the capture’s words, pointer at 180', words(155, 440, 300, 320), { aimX: 180 }, { docked: false, above: false, style: { left: 16, width: 352, top: 328, maxHeight: 556 } }],
-    ['the middle', words(600, 800, 300, 320), {}, { docked: false, above: false, style: { left: 524, width: 352, top: 328, maxHeight: 556 } }],
-    ['the right edge', words(1300, 1420, 300, 320), {}, { docked: false, above: false, style: { left: 1072, width: 352, top: 328, maxHeight: 556 } }],
-    ['near the foot, over the words', words(400, 500, 800, 820), {}, { docked: false, above: true, style: { left: 274, width: 352, bottom: 108, maxHeight: 776 } }],
-    ['beside the words', words(400, 500, 300, 320), { placement: 'side' }, { docked: false, above: false, style: { left: 514, width: 352, top: 300, maxHeight: 584 } }],
-    ['no room: docked', words(400, 500, 20, 870), {}, { docked: true, above: false, style: { left: 380, width: 680, bottom: 28, maxHeight: 434 } }],
-    ['with a pane', words(155, 440, 300, 320), { pane: { left: 100, right: 700, bottom: 884, width: 600 } }, { docked: false, above: false, style: { left: 121.5, width: 352, top: 328, maxHeight: 556 } }],
+    [
+      'the capture’s words',
+      words(155, 440, 300, 320),
+      {},
+      { docked: false, above: false, style: { left: 121.5, width: 352, top: 328, maxHeight: 556 } },
+    ],
+    [
+      'the capture’s words, pointer at 180',
+      words(155, 440, 300, 320),
+      { aimX: 180 },
+      { docked: false, above: false, style: { left: 16, width: 352, top: 328, maxHeight: 556 } },
+    ],
+    [
+      'the middle',
+      words(600, 800, 300, 320),
+      {},
+      { docked: false, above: false, style: { left: 524, width: 352, top: 328, maxHeight: 556 } },
+    ],
+    [
+      'the right edge',
+      words(1300, 1420, 300, 320),
+      {},
+      { docked: false, above: false, style: { left: 1072, width: 352, top: 328, maxHeight: 556 } },
+    ],
+    [
+      'near the foot, over the words',
+      words(400, 500, 800, 820),
+      {},
+      { docked: false, above: true, style: { left: 274, width: 352, bottom: 108, maxHeight: 776 } },
+    ],
+    [
+      'beside the words',
+      words(400, 500, 300, 320),
+      { placement: 'side' },
+      { docked: false, above: false, style: { left: 514, width: 352, top: 300, maxHeight: 584 } },
+    ],
+    [
+      'no room: docked',
+      words(400, 500, 20, 870),
+      {},
+      { docked: true, above: false, style: { left: 380, width: 680, bottom: 28, maxHeight: 434 } },
+    ],
+    [
+      'with a pane',
+      words(155, 440, 300, 320),
+      { pane: { left: 100, right: 700, bottom: 884, width: 600 } },
+      { docked: false, above: false, style: { left: 121.5, width: 352, top: 328, maxHeight: 556 } },
+    ],
   ];
   for (const [name, anchor, over, expected] of cases) {
     test(name, () => {

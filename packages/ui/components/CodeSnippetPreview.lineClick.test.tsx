@@ -17,11 +17,15 @@ async function mount(element: React.ReactElement) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 describe('CodeSnippetPreview line clicks', () => {
@@ -29,7 +33,17 @@ describe('CodeSnippetPreview line clicks', () => {
     const anchor = document.createElement('button');
     document.body.appendChild(anchor);
     const clicked: number[] = [];
-    await mount(<CodeSnippetPreview anchorEl={anchor} contents={contents} filepath="src/a.txt" line={4} lineEnd={6} contextLines={2} onLineClick={(line) => clicked.push(line)} />);
+    await mount(
+      <CodeSnippetPreview
+        anchorEl={anchor}
+        contents={contents}
+        filepath='src/a.txt'
+        line={4}
+        lineEnd={6}
+        contextLines={2}
+        onLineClick={(line) => clicked.push(line)}
+      />,
+    );
     const row = document.querySelector<HTMLTableRowElement>('[data-snippet-line="5"]')!;
     expect(row.className).toContain('cursor-pointer');
     await act(async () => row.click());
@@ -41,7 +55,9 @@ describe('CodeSnippetPreview line clicks', () => {
   test.skipIf(!hasDom)('without onLineClick rows stay read-only', async () => {
     const anchor = document.createElement('button');
     document.body.appendChild(anchor);
-    await mount(<CodeSnippetPreview anchorEl={anchor} contents={contents} filepath="src/a.txt" line={4} />);
+    await mount(
+      <CodeSnippetPreview anchorEl={anchor} contents={contents} filepath='src/a.txt' line={4} />,
+    );
     const row = document.querySelector<HTMLTableRowElement>('[data-snippet-line="4"]')!;
     expect(row.className).not.toContain('cursor-pointer');
     expect(row.onclick).toBeNull();

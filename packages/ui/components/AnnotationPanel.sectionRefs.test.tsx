@@ -15,8 +15,9 @@ import { AnnotationType, type Annotation, type Block } from '../types';
 const hasDom = typeof document !== 'undefined';
 const viewerModule = hasDom ? await import('./Viewer') : null;
 const panelModule = hasDom ? await import('./AnnotationPanel') : null;
-const Viewer = viewerModule?.Viewer as typeof import('./Viewer')['Viewer'];
-const AnnotationPanel = panelModule?.AnnotationPanel as typeof import('./AnnotationPanel')['AnnotationPanel'];
+const Viewer = viewerModule?.Viewer as (typeof import('./Viewer'))['Viewer'];
+const AnnotationPanel =
+  panelModule?.AnnotationPanel as (typeof import('./AnnotationPanel'))['AnnotationPanel'];
 type ViewerHandle = import('./Viewer').ViewerHandle;
 
 const blocks: Block[] = [
@@ -48,10 +49,14 @@ async function mount(ui: React.ReactElement): Promise<HTMLElement> {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe.if(hasDom)('AnnotationPanel #Heading links', () => {
@@ -71,8 +76,8 @@ describe.if(hasDom)('AnnotationPanel #Heading links', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="drag"
+          mode='selection'
+          inputMethod='drag'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -90,7 +95,9 @@ describe.if(hasDom)('AnnotationPanel #Heading links', () => {
     );
 
     const target = document.getElementById('rollout-steps');
-    if (!target) throw new Error('Expected the Viewer to render the heading anchor');
+    if (!target) {
+      throw new Error('Expected the Viewer to render the heading anchor');
+    }
     viewport.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
     target.getBoundingClientRect = () => new DOMRect(0, 450, 400, 30);
     let requestedTop: number | undefined;
@@ -99,7 +106,9 @@ describe.if(hasDom)('AnnotationPanel #Heading links', () => {
     };
 
     const link = el.querySelector<HTMLAnchorElement>('a[href="#rollout-steps"]');
-    if (!link) throw new Error('Expected a link for #Rollout steps');
+    if (!link) {
+      throw new Error('Expected a link for #Rollout steps');
+    }
     expect(link.textContent).toBe('Rollout steps');
     expect(link.closest('p')?.textContent).toBe('This conflicts with Rollout steps below.');
     const hashBefore = window.location.hash;
@@ -138,7 +147,7 @@ describe.if(hasDom)('AnnotationPanel #Heading links', () => {
         onSelect={() => {}}
         onDelete={() => {}}
         onNavigateAnchor={() => {}}
-        annotationScope="all"
+        annotationScope='all'
         onAnnotationScopeChange={() => {}}
         documentGroups={[
           { path: 'open.md', label: 'open.md', annotations: [comment], isCurrent: true },

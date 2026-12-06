@@ -13,8 +13,12 @@ if (process.env.DOM_TESTS === '1' && typeof document === 'undefined') {
   Object.defineProperty(Node.prototype, Bun.inspect.custom, {
     configurable: true,
     value(this: Node) {
-      if (this.nodeType === Node.ELEMENT_NODE) return focusName(this as Element);
-      if (this.nodeType === Node.TEXT_NODE) return `#text ${JSON.stringify((this.textContent ?? '').slice(0, 40))}`;
+      if (this.nodeType === Node.ELEMENT_NODE) {
+        return focusName(this as Element);
+      }
+      if (this.nodeType === Node.TEXT_NODE) {
+        return `#text ${JSON.stringify((this.textContent ?? '').slice(0, 40))}`;
+      }
       return this.nodeName;
     },
   });

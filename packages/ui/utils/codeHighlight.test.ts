@@ -33,13 +33,19 @@ describe('codeBlockKeepsLayout', () => {
   test('keeps diagrams and column-aligned fences unwrapped', () => {
     expect(codeBlockKeepsLayout('┌────┐\n│ UI │\n└────┘')).toBe(true);
     expect(codeBlockKeepsLayout('+------+        +------+\n| hook | -----> | srv  |')).toBe(true);
-    expect(codeBlockKeepsLayout('Name      Type     Default\nport      number   random')).toBe(true);
+    expect(codeBlockKeepsLayout('Name      Type     Default\nport      number   random')).toBe(
+      true,
+    );
     expect(codeBlockKeepsLayout('key\tvalue')).toBe(true);
   });
 
   test('lets ordinary code, commands, URLs and prose wrap', () => {
     expect(codeBlockKeepsLayout('function f() {\n    return someCall(a, b, c);\n}')).toBe(false);
-    expect(codeBlockKeepsLayout('bun build apps/hook/server/index.ts --compile --outfile ~/.local/bin/plannotator')).toBe(false);
+    expect(
+      codeBlockKeepsLayout(
+        'bun build apps/hook/server/index.ts --compile --outfile ~/.local/bin/plannotator',
+      ),
+    ).toBe(false);
     expect(codeBlockKeepsLayout('https://example.com/a/very/long/path?x=1&y=2')).toBe(false);
     expect(codeBlockKeepsLayout('First sentence.  Second sentence!  Third?  Done.')).toBe(false);
     expect(codeBlockKeepsLayout('trailing hard break  \nnext line')).toBe(false);
@@ -91,7 +97,7 @@ describe('highlightToHtml', () => {
 
 // Fence labels people write that Shiki has no grammar for under that name.
 describe('fence labels Shiki does not know by that name', () => {
-  const FENCES: Array<[label: string, grammar: string, code: string]> = [
+  const FENCES: [label: string, grammar: string, code: string][] = [
     ['patch', 'diff', '--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+new'],
     ['env', 'dotenv', '# local\nAPI_URL=https://example.test\nDEBUG=true'],
     ['postgresql', 'sql', 'SELECT id FROM users WHERE id = 1;'],
@@ -108,12 +114,26 @@ describe('fence labels Shiki does not know by that name', () => {
       const runs = highlightToRuns(code, label, 'pierre-dark');
       expect(runs).not.toBeNull();
       expect(new Set(runs!.map((run) => run.style)).size).toBeGreaterThan(1);
-      expect(highlightToHtml(code, label, 'pierre-dark')).toBe(highlightToHtml(code, grammar, 'pierre-dark'));
+      expect(highlightToHtml(code, label, 'pierre-dark')).toBe(
+        highlightToHtml(code, grammar, 'pierre-dark'),
+      );
     });
   }
 
   test('labels that already name a grammar keep it', () => {
-    for (const label of ['ts', 'typescript', 'diff', 'sql', 'cpp', 'c++', 'dotenv', 'groovy', 'bash', 'objc', 'perl']) {
+    for (const label of [
+      'ts',
+      'typescript',
+      'diff',
+      'sql',
+      'cpp',
+      'c++',
+      'dotenv',
+      'groovy',
+      'bash',
+      'objc',
+      'perl',
+    ]) {
       expect(fenceGrammar(label)).toBe(label);
     }
   });
@@ -127,7 +147,7 @@ describe('fence labels Shiki does not know by that name', () => {
 // Shiki gives each line 500 ms and leaves the rest of a line that runs over it plain. A grammar compiles its
 // regexes while its first fence is tokenized, and in JavaScriptCore (Safari, and Bun here) that took TypeScript's
 // first line past the budget: the page's first TypeScript fence coloured unlike every later one.
-describe('a pass that runs out of Shiki\'s time budget', () => {
+describe("a pass that runs out of Shiki's time budget", () => {
   const CODE = 'export function add(a: number, b: number): number {\n  return a + b;\n}\n';
 
   test('a fence whose pass was cut short is tokenized again, so it gets every colour', async () => {

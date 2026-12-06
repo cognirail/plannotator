@@ -1,8 +1,17 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { useVisibleViewportBounds, hasPrimaryCoarsePointer } from '@plannotator/ui/hooks/useViewportEnvironment';
+import {
+  useVisibleViewportBounds,
+  hasPrimaryCoarsePointer,
+} from '@plannotator/ui/hooks/useViewportEnvironment';
 import { getPageMarks, holdPageMark } from '@plannotator/ui/utils/pageMarks';
-import { linesOffScreen, placeChooser, readSelectedLines, type ReadLines, type SelectionRange } from './selectionChooserPlace';
+import {
+  linesOffScreen,
+  placeChooser,
+  readSelectedLines,
+  type ReadLines,
+  type SelectionRange,
+} from './selectionChooserPlace';
 
 /** Selected lines, as a host's selection action receives them. */
 export interface DiffSelection {
@@ -23,7 +32,12 @@ export interface DiffSelectionActions {
 }
 
 const sameLines = (a: ReadLines, b: ReadLines) =>
-  a.top === b.top && a.bottom === b.bottom && a.left === b.left && a.shownTop === b.shownTop && a.shownBottom === b.shownBottom && a.roof === b.roof;
+  a.top === b.top &&
+  a.bottom === b.bottom &&
+  a.left === b.left &&
+  a.shownTop === b.shownTop &&
+  a.shownBottom === b.shownBottom &&
+  a.roof === b.roof;
 
 /** How long a new selection gets to be painted before the bar makes do with what it can read. */
 const LOOK_FRAMES = 6;
@@ -68,13 +82,27 @@ export function SelectionChooser({
     const look = () => {
       const waiting = frames < LOOK_FRAMES;
       const found = readSelectedLines(now, position, waiting, diff);
-      if (found?.own) diff = found.host;
-      if (found) seen = true;
+      if (found?.own) {
+        diff = found.host;
+      }
+      if (found) {
+        seen = true;
+      }
       setDropped(seen && !found);
       const el = toolbarRef.current;
-      if (el) setBar((was) => (was.width === el.offsetWidth && was.height === el.offsetHeight ? was : { width: el.offsetWidth, height: el.offsetHeight }));
-      if (found) setLines((was) => (was && sameLines(was, found) ? was : found));
-      if (found || !waiting) setLooked(true);
+      if (el) {
+        setBar((was) =>
+          was.width === el.offsetWidth && was.height === el.offsetHeight
+            ? was
+            : { width: el.offsetWidth, height: el.offsetHeight },
+        );
+      }
+      if (found) {
+        setLines((was) => (was && sameLines(was, found) ? was : found));
+      }
+      if (found || !waiting) {
+        setLooked(true);
+      }
       frames += 1;
       id = requestAnimationFrame(look);
     };
@@ -84,7 +112,13 @@ export function SelectionChooser({
   const gone = dropped || (!!lines && linesOffScreen(lines, bounds));
   // With `pageMarks` on (ui utils/pageMarks): `<html data-pn-selection-chooser>` while the bar carries
   // `[data-selection-chooser]`, what comments.css's `html:has([data-selection-chooser])` matches.
-  React.useLayoutEffect(() => (gone || !getPageMarks() ? undefined : holdPageMark(document.documentElement, 'data-pn-selection-chooser')), [gone]);
+  React.useLayoutEffect(
+    () =>
+      gone || !getPageMarks()
+        ? undefined
+        : holdPageMark(document.documentElement, 'data-pn-selection-chooser'),
+    [gone],
+  );
   // No lines to read: above the pointer where they were picked, never off the screen.
   const placed: React.CSSProperties = lines
     ? placeChooser(lines, bar, { ...bounds, top: Math.max(bounds.top, lines.roof) })
@@ -96,17 +130,29 @@ export function SelectionChooser({
   const content = (
     <div
       ref={toolbarRef}
-      className="review-selpop"
-      role="toolbar"
-      aria-label="Selected lines"
+      className='review-selpop'
+      role='toolbar'
+      aria-label='Selected lines'
       {...(gone ? {} : { 'data-selection-chooser': '' })}
-      style={{ position: 'fixed', ...placed, zIndex: 1000, ...(looked && !gone ? {} : { visibility: 'hidden' as const }) }}
-    >
-      <button type="button" className="review-selpop-btn" onClick={onComment} data-selection-action="comment">
+      style={{
+        position: 'fixed',
+        ...placed,
+        zIndex: 1000,
+        ...(looked && !gone ? {} : { visibility: 'hidden' as const }),
+      }}>
+      <button
+        type='button'
+        className='review-selpop-btn'
+        onClick={onComment}
+        data-selection-action='comment'>
         Comment
       </button>
       {actions.onAsk && (
-        <button type="button" className="review-selpop-btn" onClick={onAsk} data-selection-action="ask">
+        <button
+          type='button'
+          className='review-selpop-btn'
+          onClick={onAsk}
+          data-selection-action='ask'>
           Ask
         </button>
       )}

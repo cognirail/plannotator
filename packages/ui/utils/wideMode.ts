@@ -43,7 +43,9 @@ export function resolveFocusShortcutAction(state: {
   canUseWideMode: boolean;
   wideModeType: WideModeType | null;
 }): FocusShortcutAction {
-  if (state.wideModeType !== null) return 'exit';
+  if (state.wideModeType !== null) {
+    return 'exit';
+  }
   return state.canUseWideMode ? 'enter-focus' : 'none';
 }
 
@@ -91,7 +93,11 @@ export function resolveAnnotateOpenView(
   configured: AnnotateOpenView | null | undefined,
   state: { toolbarShown: boolean; canUseWideMode: boolean; canEditMarkdown: boolean },
 ): AnnotateOpenView | null {
-  if (!configured || !state.toolbarShown) return null;
-  if (configured === 'edit') return state.canEditMarkdown ? 'edit' : null;
+  if (!configured || !state.toolbarShown) {
+    return null;
+  }
+  if (configured === 'edit') {
+    return state.canEditMarkdown ? 'edit' : null;
+  }
   return state.canUseWideMode ? configured : null;
 }

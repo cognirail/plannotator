@@ -24,11 +24,11 @@ async function mount(hideRow = false): Promise<void> {
   await act(async () => {
     root?.render(
       <>
-        <DocBadges layout="header" repoInfo={repoInfo} />
+        <DocBadges layout='header' repoInfo={repoInfo} />
         <Settings
           taterMode={false}
           onTaterModeChange={() => {}}
-          mode="annotate"
+          mode='annotate'
           externalOpen
           hideRepoOwnerSetting={hideRow}
         />
@@ -39,18 +39,24 @@ async function mount(hideRow = false): Promise<void> {
 
 function repoChip(): HTMLElement {
   const chip = host?.querySelector<HTMLElement>(`span[title="${repoInfo.display}"]`);
-  if (!chip) throw new Error('repository chip did not render');
+  if (!chip) {
+    throw new Error('repository chip did not render');
+  }
   return chip;
 }
 
 function ownerSwitch(): HTMLButtonElement | null {
-  return document.querySelector<HTMLButtonElement>('[data-repo-owner-setting] button[role="switch"]');
+  return document.querySelector<HTMLButtonElement>(
+    '[data-repo-owner-setting] button[role="switch"]',
+  );
 }
 
 describe.if(hasDom)('Settings → General → Hide the repository owner', () => {
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host?.remove();
     host = null;

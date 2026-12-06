@@ -16,19 +16,31 @@
  * `calls.log` with its argv and whether its token was right, never the token.
  * The real agy and App are never run.
  */
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  existsSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-export type FakeAgyProduct = "cli" | "app" | "ide";
-const DIRS: Record<FakeAgyProduct, string> = { cli: "antigravity-cli", app: "antigravity", ide: "antigravity-ide" };
+export type FakeAgyProduct = 'cli' | 'app' | 'ide';
+const DIRS: Record<FakeAgyProduct, string> = {
+  cli: 'antigravity-cli',
+  app: 'antigravity',
+  ide: 'antigravity-ide',
+};
 
 export interface FakeAgyServer {
   up: boolean;
   token: string;
   product: FakeAgyProduct;
   conversations: string[];
-  hang?: "before" | "after";
+  hang?: 'before' | 'after';
 }
 
 export interface FakeAgy {
@@ -37,7 +49,7 @@ export interface FakeAgy {
   /** Add or change a server (its hub file, for the App or the IDE, is written with `hub`). */
   server(address: string, server: FakeAgyServer): void;
   /** Write the App's or the IDE's hub file for a server (`pid`: a dead pid leaves a stale file). */
-  hub(product: "app" | "ide", port: number, token: string, pid?: number): void;
+  hub(product: 'app' | 'ide', port: number, token: string, pid?: number): void;
   calls(): { args: string[]; address: string | null; tokenOk: boolean }[];
   sends(): { args: string[]; address: string | null; tokenOk: boolean }[];
   transcript(product: FakeAgyProduct, conversation: string): string;
@@ -105,25 +117,42 @@ export function createFakeAgyConversationServer(token: string): FakeAgyConversat
   const answers = new Map<string, FakeAgyConversation>();
   const seen: { path: string; tokenOk: boolean; conversation: unknown }[] = [];
   const server = Bun.serve({
-    hostname: "127.0.0.1",
+    hostname: '127.0.0.1',
     port: 0,
     fetch: async (req) => {
       const path = new URL(req.url).pathname;
-      const tokenOk = req.headers.get("x-antigravity-csrf-token") === token;
+      const tokenOk = req.headers.get('x-antigravity-csrf-token') === token;
       let conversation: unknown = null;
       try {
         conversation = ((await req.json()) as { conversationId?: unknown }).conversationId;
       } catch {}
       seen.push({ path, tokenOk, conversation });
-      if (path !== "/product.v1.ConversationService/GetConversation" || req.method !== "POST") return Response.json({ code: "unimplemented" }, { status: 404 });
-      if (!tokenOk) return Response.json({ code: "unauthenticated", message: "invalid CSRF token" }, { status: 401 });
-      const answer = typeof conversation === "string" ? answers.get(conversation) : undefined;
-      if (!answer) return Response.json({ code: "not_found", message: "trajectory not found" }, { status: 404 });
+      if (path !== '/product.v1.ConversationService/GetConversation' || req.method !== 'POST')
+        return Response.json({ code: 'unimplemented' }, { status: 404 });
+      if (!tokenOk)
+        return Response.json(
+          { code: 'unauthenticated', message: 'invalid CSRF token' },
+          { status: 401 },
+        );
+      const answer = typeof conversation === 'string' ? answers.get(conversation) : undefined;
+      if (!answer)
+        return Response.json(
+          { code: 'not_found', message: 'trajectory not found' },
+          { status: 404 },
+        );
       return Response.json({
         id: conversation,
-        metadata: { createTime: "2026-01-15T10:00:00.000000Z", projectId: "example-project-id", rootConversationId: conversation },
+        metadata: {
+          createTime: '2026-01-15T10:00:00.000000Z',
+          projectId: 'example-project-id',
+          rootConversationId: conversation,
+        },
         ...(answer.title !== undefined ? { annotations: { title: answer.title } } : {}),
-        state: { ...(answer.summary !== undefined ? { summary: answer.summary } : {}), runState: "RUN_STATE_IDLE", updateTime: "2026-01-15T10:05:00.000000Z" },
+        state: {
+          ...(answer.summary !== undefined ? { summary: answer.summary } : {}),
+          runState: 'RUN_STATE_IDLE',
+          updateTime: '2026-01-15T10:05:00.000000Z',
+        },
       });
     },
   });
@@ -139,31 +168,47 @@ export function createFakeAgyConversationServer(token: string): FakeAgyConversat
   };
 }
 
-export function createFakeAgy(prefix = "plannotator-fake-agy-"): FakeAgy {
+export function createFakeAgy(prefix = 'plannotator-fake-agy-'): FakeAgy {
   const root = mkdtempSync(join(tmpdir(), prefix));
-  const home = join(root, "home");
+  const home = join(root, 'home');
   const state = { home, dirs: DIRS, servers: {} as Record<string, FakeAgyServer> };
-  const save = () => writeFileSync(join(root, "state.json"), JSON.stringify(state));
+  const save = () => writeFileSync(join(root, 'state.json'), JSON.stringify(state));
   save();
-  writeFileSync(join(root, "fake-agentapi.js"), FAKE);
+  writeFileSync(join(root, 'fake-agentapi.js'), FAKE);
   for (const product of Object.keys(DIRS) as FakeAgyProduct[]) {
-    const bin = join(home, ".gemini", DIRS[product], "bin");
+    const bin = join(home, '.gemini', DIRS[product], 'bin');
     mkdirSync(bin, { recursive: true });
-    const shim = join(bin, "agentapi");
-    writeFileSync(shim, `#!/bin/sh\nFAKE_AGY_ROOT=${JSON.stringify(root)} exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(root, "fake-agentapi.js"))} "$@"\n`);
+    const shim = join(bin, 'agentapi');
+    writeFileSync(
+      shim,
+      `#!/bin/sh\nFAKE_AGY_ROOT=${JSON.stringify(root)} exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(root, 'fake-agentapi.js'))} "$@"\n`,
+    );
     chmodSync(shim, 0o755);
   }
   const readCalls = () =>
-    existsSync(join(root, "calls.log"))
-      ? readFileSync(join(root, "calls.log"), "utf8")
-          .split("\n")
+    existsSync(join(root, 'calls.log'))
+      ? readFileSync(join(root, 'calls.log'), 'utf8')
+          .split('\n')
           .filter(Boolean)
-          .map((line) => JSON.parse(line) as { args: string[]; address: string | null; tokenOk: boolean })
+          .map(
+            (line) =>
+              JSON.parse(line) as { args: string[]; address: string | null; tokenOk: boolean },
+          )
       : [];
-  const hub = (product: "app" | "ide", port: number, token: string, pid = process.pid) => {
-    const dir = join(home, ".gemini", DIRS[product], "daemon");
+  const hub = (product: 'app' | 'ide', port: number, token: string, pid = process.pid) => {
+    const dir = join(home, '.gemini', DIRS[product], 'daemon');
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    writeFileSync(join(dir, `hub_${port}.json`), JSON.stringify({ pid, httpsPort: port - 1, httpPort: port, lsVersion: "2.32.1", csrfToken: token }), { mode: 0o600 });
+    writeFileSync(
+      join(dir, `hub_${port}.json`),
+      JSON.stringify({
+        pid,
+        httpsPort: port - 1,
+        httpPort: port,
+        lsVersion: '2.32.1',
+        csrfToken: token,
+      }),
+      { mode: 0o600 },
+    );
   };
   return {
     root,
@@ -174,10 +219,19 @@ export function createFakeAgy(prefix = "plannotator-fake-agy-"): FakeAgy {
     },
     hub,
     calls: readCalls,
-    sends: () => readCalls().filter((call) => call.args[0] === "send-message"),
+    sends: () => readCalls().filter((call) => call.args[0] === 'send-message'),
     transcript: (product, conversation) => {
-      const path = join(home, ".gemini", DIRS[product], "brain", conversation, ".system_generated", "logs", "transcript_full.jsonl");
-      return existsSync(path) ? readFileSync(path, "utf8") : "";
+      const path = join(
+        home,
+        '.gemini',
+        DIRS[product],
+        'brain',
+        conversation,
+        '.system_generated',
+        'logs',
+        'transcript_full.jsonl',
+      );
+      return existsSync(path) ? readFileSync(path, 'utf8') : '';
     },
     remove: () => rmSync(root, { recursive: true, force: true }),
   };

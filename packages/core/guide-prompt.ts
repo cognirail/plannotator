@@ -9,13 +9,13 @@
  * sessions) stays there.
  */
 
-import type { CodeGuideOutput, GuideDiffRef, GuideSection } from "./guide";
-import type { DiffType } from "./diff-type";
+import type { CodeGuideOutput, GuideDiffRef, GuideSection } from './guide';
+import type { DiffType } from './diff-type';
 import {
   buildWorkspacePromptContextLines,
   getLocalDiffInstruction,
   type WorkspaceReviewPromptContext,
-} from "./review-prompt";
+} from './review-prompt';
 
 /** The PR fields buildGuideUserMessage reads. Structural, so the server's
  *  full `PRMetadata` (GitHub or GitLab) is accepted as-is. */
@@ -32,43 +32,43 @@ export interface GuidePromptPRMetadata {
  *  onJobComplete deliberately does NOT surface this string on the job card —
  *  the caller substitutes GUIDE_EMPTY_OUTPUT_ERROR — whereas the informative
  *  outside-changeset validation error passes through verbatim. */
-export const GUIDE_NO_SECTIONS_ERROR = "No sections survived validation";
+export const GUIDE_NO_SECTIONS_ERROR = 'No sections survived validation';
 
 export const GUIDE_SCHEMA_JSON = JSON.stringify({
-  type: "object",
+  type: 'object',
   properties: {
-    title: { type: "string" },
-    intent: { type: "string" },
+    title: { type: 'string' },
+    intent: { type: 'string' },
     sections: {
-      type: "array",
+      type: 'array',
       items: {
-        type: "object",
+        type: 'object',
         properties: {
-          title: { type: "string" },
-          overview: { type: "string" },
+          title: { type: 'string' },
+          overview: { type: 'string' },
           diffs: {
-            type: "array",
+            type: 'array',
             items: {
-              type: "object",
+              type: 'object',
               properties: {
-                file: { type: "string" },
-                summary: { type: "string" },
+                file: { type: 'string' },
+                summary: { type: 'string' },
               },
-              required: ["file", "summary"],
+              required: ['file', 'summary'],
               additionalProperties: false,
             },
           },
         },
-        required: ["title", "overview", "diffs"],
+        required: ['title', 'overview', 'diffs'],
         additionalProperties: false,
       },
     },
     unplacedFiles: {
-      type: "array",
-      items: { type: "string" },
+      type: 'array',
+      items: { type: 'string' },
     },
   },
-  required: ["title", "intent", "sections", "unplacedFiles"],
+  required: ['title', 'intent', 'sections', 'unplacedFiles'],
   additionalProperties: false,
 });
 
@@ -294,10 +294,12 @@ export interface GuideChangedFile {
 }
 
 function buildChangedFilesBlock(changedFiles?: GuideChangedFile[]): string[] {
-  if (!changedFiles || changedFiles.length === 0) return [];
+  if (!changedFiles || changedFiles.length === 0) {
+    return [];
+  }
   return [
-    "",
-    "Changed files (plan section placement against this exact file set; diffs[].file must match one of these paths verbatim):",
+    '',
+    'Changed files (plan section placement against this exact file set; diffs[].file must match one of these paths verbatim):',
     ...changedFiles.map((f) => `${f.path} (+${f.additions}/-${f.deletions})`),
   ];
 }
@@ -305,7 +307,12 @@ function buildChangedFilesBlock(changedFiles?: GuideChangedFile[]): string[] {
 export function buildGuideUserMessage(
   patch: string,
   diffType: DiffType,
-  options?: { defaultBranch?: string; hasLocalAccess?: boolean; prDiffScope?: string; workspace?: WorkspaceReviewPromptContext },
+  options?: {
+    defaultBranch?: string;
+    hasLocalAccess?: boolean;
+    prDiffScope?: string;
+    workspace?: WorkspaceReviewPromptContext;
+  },
   prMetadata?: GuidePromptPRMetadata,
   changedFiles?: GuideChangedFile[],
 ): string {
@@ -316,49 +323,49 @@ export function buildGuideUserMessage(
   }
 
   if (prMetadata) {
-    if (options?.prDiffScope === "full-stack") {
+    if (options?.prDiffScope === 'full-stack') {
       return [
         `Full-stack guided review of ${prMetadata.url}`,
-        "",
+        '',
         "This is a stacked PR. The diff below shows ALL accumulated changes from the repository default branch through this PR's head (not just this PR's own layer).",
-        "Organize the complete changeset into a guided review.",
+        'Organize the complete changeset into a guided review.',
         ...changedFilesBlock,
-        "",
-        "```diff",
+        '',
+        '```diff',
         patch,
-        "```",
-      ].join("\n");
+        '```',
+      ].join('\n');
     }
     if (options?.hasLocalAccess) {
       return [
         prMetadata.url,
-        "",
-        "You are in a local worktree checked out at the PR head. The code is available locally.",
+        '',
+        'You are in a local worktree checked out at the PR head. The code is available locally.',
         `To see the PR changes, diff against the remote base branch: git diff origin/${prMetadata.baseBranch}...HEAD`,
-        "Do NOT diff against the local `main` branch; it may be stale. Always use origin/.",
-        "",
+        'Do NOT diff against the local `main` branch; it may be stale. Always use origin/.',
+        '',
         "Organize this PR's changeset into a guided review.",
         ...changedFilesBlock,
-      ].join("\n");
+      ].join('\n');
     }
     if (prMetadata.inlineDiff) {
       return [
         prMetadata.url,
-        "",
+        '',
         "Organize this PR's changeset into a guided review. The PR diff is below.",
         ...changedFilesBlock,
-        "",
-        "```diff",
+        '',
+        '```diff',
         patch,
-        "```",
-      ].join("\n");
+        '```',
+      ].join('\n');
     }
     return [
       prMetadata.url,
-      "",
+      '',
       "Organize this PR's changeset into a guided review.",
       ...changedFilesBlock,
-    ].join("\n");
+    ].join('\n');
   }
 
   const instruction = getLocalDiffInstruction(diffType, options?.defaultBranch);
@@ -366,17 +373,17 @@ export function buildGuideUserMessage(
     return [
       `Organize ${instruction.target} into a guided review. ${instruction.inspect}`,
       ...changedFilesBlock,
-    ].join("\n");
+    ].join('\n');
   }
 
   return [
-    "Organize the following code changes into a guided review.",
+    'Organize the following code changes into a guided review.',
     ...changedFilesBlock,
-    "",
-    "```diff",
+    '',
+    '```diff',
     patch,
-    "```",
-  ].join("\n");
+    '```',
+  ].join('\n');
 }
 
 function buildWorkspaceGuideUserMessage(
@@ -385,15 +392,15 @@ function buildWorkspaceGuideUserMessage(
   changedFilesBlock: string[],
 ): string {
   return [
-    "Organize the local workspace changes across multiple nested VCS repositories into a guided review.",
-    "",
+    'Organize the local workspace changes across multiple nested VCS repositories into a guided review.',
+    '',
     ...buildWorkspacePromptContextLines(workspace),
     ...changedFilesBlock,
-    "",
-    "```diff",
+    '',
+    '```diff',
     patch,
-    "```",
-  ].join("\n");
+    '```',
+  ].join('\n');
 }
 
 /**
@@ -406,29 +413,37 @@ function buildWorkspaceGuideUserMessage(
  * section with nothing of value (no title, no overview, no diffs).
  */
 export function sanitizeGuideSection(raw: unknown): GuideSection | null {
-  if (!raw || typeof raw !== "object") return null;
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
   const s = raw as Record<string, unknown>;
-  const title = typeof s.title === "string" ? s.title : "";
-  const overview = typeof s.overview === "string" ? s.overview : "";
+  const title = typeof s.title === 'string' ? s.title : '';
+  const overview = typeof s.overview === 'string' ? s.overview : '';
   // Map to `{ file, summary? }` only — stray model-emitted fields never reach
   // the client. A missing/non-string/blank summary is simply omitted (the UI
   // renders nothing for it), never a reason to drop the ref or fail the guide.
   const diffs: GuideDiffRef[] = Array.isArray(s.diffs)
     ? s.diffs
-        .filter((d): d is Record<string, unknown> & { file: string } => !!d && typeof d === "object" && typeof (d as Record<string, unknown>).file === "string")
+        .filter(
+          (d): d is Record<string, unknown> & { file: string } =>
+            !!d && typeof d === 'object' && typeof (d as Record<string, unknown>).file === 'string',
+        )
         .map((d) => {
-          const summary = typeof d.summary === "string" && d.summary.trim().length > 0 ? d.summary : undefined;
+          const summary =
+            typeof d.summary === 'string' && d.summary.trim().length > 0 ? d.summary : undefined;
           return summary ? { file: d.file, summary } : { file: d.file };
         })
     : [];
-  if (title.trim().length === 0 && overview.trim().length === 0 && diffs.length === 0) return null;
+  if (title.trim().length === 0 && overview.trim().length === 0 && diffs.length === 0) {
+    return null;
+  }
   // Every surviving section gets a non-empty title: a diffs-only section
   // (blank title AND overview) used to render as a blank chapter with a
   // "Guide Generated" job around it — no parse failure, so no recovery flow.
   // Keeping the section (titled) beats dropping it: its files were PLACED by
   // the model, so they're not in unplacedFiles and dropping would silently
   // orphan them from the guide's coverage story.
-  return { title: title.trim() ? title : "Untitled section", overview, diffs };
+  return { title: title.trim() ? title : 'Untitled section', overview, diffs };
 }
 
 /** Sanitizes a raw sections array (see `sanitizeGuideSection`). Shared by the
@@ -436,18 +451,22 @@ export function sanitizeGuideSection(raw: unknown): GuideSection | null {
  *  validation, so a malformed section from either engine never reaches an
  *  unchecked `.length` / `.trim()` call. */
 export function sanitizeGuideSections(raw: unknown): GuideSection[] {
-  if (!Array.isArray(raw)) return [];
+  if (!Array.isArray(raw)) {
+    return [];
+  }
   const out: GuideSection[] = [];
   for (const item of raw) {
     const sanitized = sanitizeGuideSection(item);
-    if (sanitized) out.push(sanitized);
+    if (sanitized) {
+      out.push(sanitized);
+    }
   }
   return out;
 }
 
 /** Sanitizes the model-provided `unplacedFiles` array to a plain string[]. */
 export function sanitizeUnplacedFiles(raw: unknown): string[] {
-  return Array.isArray(raw) ? raw.filter((f): f is string => typeof f === "string") : [];
+  return Array.isArray(raw) ? raw.filter((f): f is string => typeof f === 'string') : [];
 }
 
 /**
@@ -460,9 +479,12 @@ export function sanitizeUnplacedFiles(raw: unknown): string[] {
  * repair paste), so a malformed model or human-pasted payload is held to
  * exactly the same bar either way.
  */
-export function validateGuideOutput(raw: unknown, changedFiles: string[]): { guide: CodeGuideOutput } | { error: string } {
-  if (!raw || typeof raw !== "object") {
-    return { error: "Malformed guide output (not an object)" };
+export function validateGuideOutput(
+  raw: unknown,
+  changedFiles: string[],
+): { guide: CodeGuideOutput } | { error: string } {
+  if (!raw || typeof raw !== 'object') {
+    return { error: 'Malformed guide output (not an object)' };
   }
   const output = raw as Record<string, unknown>;
 
@@ -484,7 +506,9 @@ export function validateGuideOutput(raw: unknown, changedFiles: string[]): { gui
         outsideChangeset.add(ref.file);
         continue;
       }
-      if (placed.has(ref.file)) continue; // duplicate — first placement wins
+      if (placed.has(ref.file)) {
+        continue;
+      } // duplicate — first placement wins
       placed.add(ref.file);
       diffs.push(ref);
     }
@@ -512,7 +536,7 @@ export function validateGuideOutput(raw: unknown, changedFiles: string[]): { gui
     // genuinely structural emptiness (no sections / blank overviews), which
     // keeps the generic message.
     if (outsideChangeset.size > 0) {
-      const examples = [...outsideChangeset].slice(0, 3).join(", ");
+      const examples = [...outsideChangeset].slice(0, 3).join(', ');
       return {
         error:
           `Guide referenced ${outsideChangeset.size} file(s) outside the changeset under review ` +
@@ -526,10 +550,14 @@ export function validateGuideOutput(raw: unknown, changedFiles: string[]): { gui
   // merged with any model-provided unplacedFiles that are real changed files
   // AND not already placed (a file the model lists in both a section and
   // unplacedFiles must not render twice).
-  const modelUnplaced = sanitizeUnplacedFiles(output.unplacedFiles).filter((f) => changedSet.has(f) && !placed.has(f));
+  const modelUnplaced = sanitizeUnplacedFiles(output.unplacedFiles).filter(
+    (f) => changedSet.has(f) && !placed.has(f),
+  );
   const unplacedSet = new Set<string>(modelUnplaced);
   for (const file of changedFiles) {
-    if (!placed.has(file)) unplacedSet.add(file);
+    if (!placed.has(file)) {
+      unplacedSet.add(file);
+    }
   }
   const unplacedFiles = [...unplacedSet];
 
@@ -538,8 +566,11 @@ export function validateGuideOutput(raw: unknown, changedFiles: string[]): { gui
     // title/intent would otherwise reach the client verbatim and crash
     // GuideView (React child error, or renderInlineMarkdown's .split on a
     // non-string).
-    title: typeof output.title === "string" && output.title.trim().length > 0 ? output.title : "Guided review",
-    intent: typeof output.intent === "string" ? output.intent : "",
+    title:
+      typeof output.title === 'string' && output.title.trim().length > 0
+        ? output.title
+        : 'Guided review',
+    intent: typeof output.intent === 'string' ? output.intent : '',
     sections: validatedSections,
     ...(unplacedFiles.length > 0 && { unplacedFiles }),
   };

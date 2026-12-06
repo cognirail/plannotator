@@ -8,7 +8,7 @@
  * PR local checkout, agent sandboxes, parallel sessions — all compose from these.
  */
 
-import type { ReviewGitRuntime } from "./review-core";
+import type { ReviewGitRuntime } from './review-core';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,10 +46,12 @@ export async function fetchRef(
   ref: string,
   options?: { cwd?: string; remote?: string },
 ): Promise<void> {
-  const remote = options?.remote ?? "origin";
-  const result = await runtime.runGit(["fetch", remote, "--", ref], { cwd: options?.cwd });
+  const remote = options?.remote ?? 'origin';
+  const result = await runtime.runGit(['fetch', remote, '--', ref], { cwd: options?.cwd });
   if (result.exitCode !== 0) {
-    throw new Error(`git fetch ${remote} ${ref} failed: ${result.stderr.trim() || `exit code ${result.exitCode}`}`);
+    throw new Error(
+      `git fetch ${remote} ${ref} failed: ${result.stderr.trim() || `exit code ${result.exitCode}`}`,
+    );
   }
 }
 
@@ -63,15 +65,19 @@ export async function ensureObjectAvailable(
   sha: string,
   options?: { cwd?: string },
 ): Promise<boolean> {
-  const check = await runtime.runGit(["cat-file", "-t", sha], { cwd: options?.cwd });
-  if (check.exitCode === 0) return true;
+  const check = await runtime.runGit(['cat-file', '-t', sha], { cwd: options?.cwd });
+  if (check.exitCode === 0) {
+    return true;
+  }
 
   // Object missing locally — try fetching it
-  const fetch = await runtime.runGit(["fetch", "origin", "--", sha], { cwd: options?.cwd });
-  if (fetch.exitCode !== 0) return false;
+  const fetch = await runtime.runGit(['fetch', 'origin', '--', sha], { cwd: options?.cwd });
+  if (fetch.exitCode !== 0) {
+    return false;
+  }
 
   // Verify it's now available
-  const recheck = await runtime.runGit(["cat-file", "-t", sha], { cwd: options?.cwd });
+  const recheck = await runtime.runGit(['cat-file', '-t', sha], { cwd: options?.cwd });
   return recheck.exitCode === 0;
 }
 
@@ -84,13 +90,17 @@ export async function createWorktree(
   runtime: ReviewGitRuntime,
   options: CreateWorktreeOptions,
 ): Promise<{ worktreePath: string }> {
-  const args = ["worktree", "add"];
-  if (options.detach) args.push("--detach");
+  const args = ['worktree', 'add'];
+  if (options.detach) {
+    args.push('--detach');
+  }
   args.push(options.path, options.ref);
 
   const result = await runtime.runGit(args, { cwd: options.cwd });
   if (result.exitCode !== 0) {
-    throw new Error(`git worktree add failed: ${result.stderr.trim() || `exit code ${result.exitCode}`}`);
+    throw new Error(
+      `git worktree add failed: ${result.stderr.trim() || `exit code ${result.exitCode}`}`,
+    );
   }
 
   return { worktreePath: options.path };
@@ -105,16 +115,22 @@ export async function removeWorktree(
   worktreePath: string,
   options?: RemoveWorktreeOptions,
 ): Promise<void> {
-  const args = ["worktree", "remove"];
-  if (options?.force) args.push("--force");
+  const args = ['worktree', 'remove'];
+  if (options?.force) {
+    args.push('--force');
+  }
   args.push(worktreePath);
 
   try {
     const result = await runtime.runGit(args, { cwd: options?.cwd });
     if (result.exitCode !== 0) {
-      console.error(`Warning: git worktree remove failed for ${worktreePath}: ${result.stderr.trim()}`);
+      console.error(
+        `Warning: git worktree remove failed for ${worktreePath}: ${result.stderr.trim()}`,
+      );
     }
   } catch (err) {
-    console.error(`Warning: worktree cleanup error: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(
+      `Warning: worktree cleanup error: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
 }

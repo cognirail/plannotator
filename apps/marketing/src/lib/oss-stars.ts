@@ -24,39 +24,55 @@ function isCount(value: unknown): value is number {
 }
 
 function isDay(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
+  if (typeof value !== 'string') {
+    return false;
+  }
   const m = DAY.exec(value);
-  if (!m) return false;
+  if (!m) {
+    return false;
+  }
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 }
 
 /** The snapshot file's text, or undefined when there is none. Null when it cannot be used. */
 export function readOssStars(raw: string | undefined): OssStars | null {
-  if (typeof raw !== 'string') return null;
+  if (typeof raw !== 'string') {
+    return null;
+  }
   let data: unknown;
   try {
     data = JSON.parse(raw);
   } catch {
     return null;
   }
-  if (!data || typeof data !== 'object') return null;
+  if (!data || typeof data !== 'object') {
+    return null;
+  }
   const { total, repoCount, fetchedAt, repos: list } = data as Record<string, unknown>;
-  if (!isCount(total) || !isCount(repoCount) || repoCount < 1 || !isDay(fetchedAt)) return null;
+  if (!isCount(total) || !isCount(repoCount) || repoCount < 1 || !isDay(fetchedAt)) {
+    return null;
+  }
   // A repository entry that cannot be read is left out: its row shows no count.
   const repos: Record<string, number> = {};
   for (const entry of Array.isArray(list) ? list : []) {
     const { repo, stars } = (entry ?? {}) as Record<string, unknown>;
-    if (typeof repo === 'string' && isCount(stars)) repos[repo.toLowerCase()] = stars;
+    if (typeof repo === 'string' && isCount(stars)) {
+      repos[repo.toLowerCase()] = stars;
+    }
   }
   return { total, repoCount, fetchedAt, repos };
 }
 
 /** 950 → "950", 20436 → "20.4k", 128449 → "128.4k", 1234567 → "1.2M". Rounded, one decimal. */
 export function formatStars(n: number): string {
-  if (n < 1000) return String(n);
+  if (n < 1000) {
+    return String(n);
+  }
   const k = Math.round(n / 100) / 10;
-  if (k < 1000) return `${k.toFixed(1)}k`;
+  if (k < 1000) {
+    return `${k.toFixed(1)}k`;
+  }
   return `${(Math.round(n / 100_000) / 10).toFixed(1)}M`;
 }
 
@@ -75,12 +91,18 @@ export const OSS_ORG_URL = 'https://github.com/plannotator';
 
 /** The drop-down's repositories, in order, with the line each one shows. The first is the lead card. */
 export const OSS_MENU_REPOS = [
-  { repo: 'backnotprop/plannotator', line: 'The workspace to stay in the loop and on top of agents' },
+  {
+    repo: 'backnotprop/plannotator',
+    line: 'The workspace to stay in the loop and on top of agents',
+  },
   {
     repo: 'plannotator/effective-html',
     line: 'Agent skills for useful HTML artifacts, wireframes, interactive prototypes, plans, and diagrams.',
   },
-  { repo: 'plannotator/herdr-annotate', line: 'Annotate terminal text, review documents and agent replies in Herdr' },
+  {
+    repo: 'plannotator/herdr-annotate',
+    line: 'Annotate terminal text, review documents and agent replies in Herdr',
+  },
   { repo: 'plannotator/artifact-server', line: 'Open source alternative to Claude artifacts.' },
   { repo: 'plannotator/plannotator-tui', line: 'Annotate Markdown in the terminal' },
   { repo: 'plannotator/talkto', line: 'Message boards for AI agents' },
@@ -116,7 +138,14 @@ export function ossMenu(stars: OssStars | null) {
   };
   const [lead, ...rows] = OSS_MENU_REPOS.map(entry);
   if (!stars) {
-    return { count: null, label: 'Open source', summary: null, lead, rows, all: 'All repositories on GitHub' };
+    return {
+      count: null,
+      label: 'Open source',
+      summary: null,
+      lead,
+      rows,
+      all: 'All repositories on GitHub',
+    };
   }
   const across = `${exactStars(stars.total)} stars across ${stars.repoCount} repositories`;
   return {
@@ -143,8 +172,12 @@ export function snapshotRefusal(
   previous: OssStars | null,
   force = false,
 ): string | null {
-  const empty = Object.entries(next.orgRepos).filter(([, n]) => n === 0).map(([org]) => org);
-  if (empty.length) return `GitHub listed no public repositories for ${empty.join(', ')}; nothing written.`;
+  const empty = Object.entries(next.orgRepos)
+    .filter(([, n]) => n === 0)
+    .map(([org]) => org);
+  if (empty.length) {
+    return `GitHub listed no public repositories for ${empty.join(', ')}; nothing written.`;
+  }
   if (!force && previous && next.total < previous.total * (1 - MAX_DROP)) {
     return `The new total ${exactStars(next.total)} is more than ${MAX_DROP * 100}% below the committed ${exactStars(previous.total)}; nothing written. Run again with --force if it is right.`;
   }

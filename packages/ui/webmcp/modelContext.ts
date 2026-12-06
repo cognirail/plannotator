@@ -73,9 +73,16 @@ export interface ModelContextRegisteredTool {
 
 /** The nine lines of the API the engine actually uses. */
 export interface ModelContextLike {
-  registerTool(tool: ModelContextToolDescriptor, options?: ModelContextRegisterOptions): Promise<unknown>;
+  registerTool(
+    tool: ModelContextToolDescriptor,
+    options?: ModelContextRegisterOptions,
+  ): Promise<unknown>;
   getTools?(options?: Record<string, unknown>): Promise<ModelContextRegisteredTool[]>;
-  executeTool?(tool: ModelContextRegisteredTool, input?: object, options?: Record<string, unknown>): Promise<string>;
+  executeTool?(
+    tool: ModelContextRegisteredTool,
+    input?: object,
+    options?: Record<string, unknown>,
+  ): Promise<string>;
   addEventListener?(type: string, listener: (event: Event) => void): void;
   removeEventListener?(type: string, listener: (event: Event) => void): void;
 }
@@ -92,10 +99,16 @@ export interface ModelContextLike {
 export function resolveModelContext(doc?: Document | null): ModelContextLike | null {
   try {
     const target = doc ?? (typeof document === 'undefined' ? null : document);
-    if (!target) return null;
+    if (!target) {
+      return null;
+    }
     const ctx = (target as unknown as Record<string, unknown>)[MODEL_CONTEXT_PROPERTY];
-    if (!ctx || typeof ctx !== 'object') return null;
-    if (typeof (ctx as ModelContextLike).registerTool !== 'function') return null;
+    if (!ctx || typeof ctx !== 'object') {
+      return null;
+    }
+    if (typeof (ctx as ModelContextLike).registerTool !== 'function') {
+      return null;
+    }
     return ctx as ModelContextLike;
   } catch {
     return null;

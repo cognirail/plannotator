@@ -4,14 +4,14 @@
  * (packages/server/annotate-tab-closed.scenarios.ts), so the mirror cannot
  * drift.
  */
-import { defineAnnotateTabClosedScenarios } from "../../../packages/server/annotate-tab-closed.scenarios.ts";
-import { startAnnotateServer } from "./serverAnnotate.ts";
+import { defineAnnotateTabClosedScenarios } from '../../../packages/server/annotate-tab-closed.scenarios.ts';
+import { startAnnotateServer } from './serverAnnotate.ts';
 
-defineAnnotateTabClosedScenarios("pi", async (options) => {
-	const server = await startAnnotateServer({
-		...options,
-		origin: "pi",
-		htmlContent: "<html><body>Plannotator</body></html>",
-	});
-	return { url: server.url, stop: server.stop, waitForDecision: server.waitForDecision };
+defineAnnotateTabClosedScenarios('pi', async (options) => {
+  const server = await startAnnotateServer({
+    ...options,
+    origin: 'pi',
+    htmlContent: '<html><body>Plannotator</body></html>',
+  });
+  return { url: server.url, stop: server.stop, waitForDecision: server.waitForDecision };
 });

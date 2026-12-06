@@ -25,7 +25,14 @@
  * $PLANNOTATOR_E2E_PROOF_DIR/toolstrip-stacking).
  */
 
-import { devices, expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
+import {
+  devices,
+  expect,
+  test,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+} from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -35,10 +42,16 @@ import { NO_BROWSER } from '../helpers/no-browser';
 
 const repo = resolve(__dirname, '../..');
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repo, '.local/plannotator'));
-const proofDir = join(resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')), 'toolstrip-stacking');
+const proofDir = join(
+  resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')),
+  'toolstrip-stacking',
+);
 
 const rows = (n: number) =>
-  Array.from({ length: n }, (_, i) => `| ${i + 1} | Notifications ${i + 1} | Switch, browser permission, blocked note |`).join('\n');
+  Array.from(
+    { length: n },
+    (_, i) => `| ${i + 1} | Notifications ${i + 1} | Switch, browser permission, blocked note |`,
+  ).join('\n');
 
 /** A long design document with every block kind that has its own chrome or layer. */
 const DOC = [
@@ -55,7 +68,10 @@ const DOC = [
   'Between the blocks. '.repeat(20),
   '',
   '```ts',
-  ...Array.from({ length: 16 }, (_, i) => `const line${i} = "a code line that is long enough to reach across the strip ${i}";`),
+  ...Array.from(
+    { length: 16 },
+    (_, i) => `const line${i} = "a code line that is long enough to reach across the strip ${i}";`,
+  ),
   '```',
   '',
   '> [!WARNING]',
@@ -87,7 +103,10 @@ const DOC = [
   '',
   'Closing words. '.repeat(40),
   '',
-  ...Array.from({ length: 30 }, (_, i) => `Trailing paragraph ${i} so every block above can scroll to the top.`).flatMap((p) => [p, '']),
+  ...Array.from(
+    { length: 30 },
+    (_, i) => `Trailing paragraph ${i} so every block above can scroll to the top.`,
+  ).flatMap((p) => [p, '']),
 ].join('\n');
 
 /** Each block kind, by a selector inside the scrolling document. */
@@ -111,13 +130,23 @@ interface Probe {
  * Scroll `scroller` so the first `blockSelector` sits under `stripSelector`,
  * then ask the browser what is on top at points across the strip.
  */
-async function probe(page: Page, scrollerSelector: string, stripSelector: string, blockSelector: string): Promise<Probe> {
+async function probe(
+  page: Page,
+  scrollerSelector: string,
+  stripSelector: string,
+  blockSelector: string,
+): Promise<Probe> {
   const placed = await page.evaluate(
     ({ scrollerSelector, stripSelector, blockSelector }) => {
-      const scroller = scrollerSelector === 'window' ? document.scrollingElement! : document.querySelector(scrollerSelector);
+      const scroller =
+        scrollerSelector === 'window'
+          ? document.scrollingElement!
+          : document.querySelector(scrollerSelector);
       const strip = document.querySelector(stripSelector);
       if (!scroller || !strip) return { found: false };
-      const block = [...scroller.querySelectorAll(blockSelector)].find((el) => el.getBoundingClientRect().height > 30);
+      const block = [...scroller.querySelectorAll(blockSelector)].find(
+        (el) => el.getBoundingClientRect().height > 30,
+      );
       if (!block) return { found: false };
       // Twice: a sticky strip moves on the first scroll.
       for (let i = 0; i < 2; i++) {
@@ -134,12 +163,18 @@ async function probe(page: Page, scrollerSelector: string, stripSelector: string
   await page.waitForTimeout(150);
   return page.evaluate(
     ({ scrollerSelector, stripSelector, blockSelector }) => {
-      const scroller = scrollerSelector === 'window' ? document.scrollingElement! : document.querySelector(scrollerSelector)!;
+      const scroller =
+        scrollerSelector === 'window'
+          ? document.scrollingElement!
+          : document.querySelector(scrollerSelector)!;
       const strip = document.querySelector(stripSelector)!;
-      const block = [...scroller.querySelectorAll(blockSelector)].find((el) => el.getBoundingClientRect().height > 30)!;
+      const block = [...scroller.querySelectorAll(blockSelector)].find(
+        (el) => el.getBoundingClientRect().height > 30,
+      )!;
       const s = strip.getBoundingClientRect();
       const b = block.getBoundingClientRect();
-      const overlapped = b.left < s.right && b.right > s.left && b.top < s.bottom && b.bottom > s.top;
+      const overlapped =
+        b.left < s.right && b.right > s.left && b.top < s.bottom && b.bottom > s.top;
       const covered: string[] = [];
       for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9]) {
         for (const fy of [0.3, 0.7]) {
@@ -147,7 +182,9 @@ async function probe(page: Page, scrollerSelector: string, stripSelector: string
           const y = s.top + s.height * fy;
           const top = document.elementFromPoint(x, y);
           if (!top || !strip.contains(top)) {
-            covered.push(`(${Math.round(x)},${Math.round(y)}) ${top ? `${top.tagName.toLowerCase()}.${String(top.className).slice(0, 60)}` : 'nothing'}`);
+            covered.push(
+              `(${Math.round(x)},${Math.round(y)}) ${top ? `${top.tagName.toLowerCase()}.${String(top.className).slice(0, 60)}` : 'nothing'}`,
+            );
           }
         }
       }
@@ -158,26 +195,40 @@ async function probe(page: Page, scrollerSelector: string, stripSelector: string
 }
 
 /** Every block kind under the strip, one screenshot each; the table and the card must have crossed it. */
-async function checkSurface(page: Page, label: string, scroller: string, strip: string): Promise<void> {
+async function checkSurface(
+  page: Page,
+  label: string,
+  scroller: string,
+  strip: string,
+): Promise<void> {
   await expect(page.locator(strip)).toBeVisible();
   for (const block of BLOCKS) {
     const result = await probe(page, scroller, strip, block.selector);
     expect(result.found, `${label}: a ${block.name} is in the document`).toBe(true);
     await page.screenshot({ path: join(proofDir, `${label}-${block.name}.png`) });
-    if (block.name === 'table') expect(result.overlapped, `${label}: the table crossed the strip`).toBe(true);
+    if (block.name === 'table')
+      expect(result.overlapped, `${label}: the table crossed the strip`).toBe(true);
     expect.soft(result.covered, `${label}: the ${block.name} painted over the strip`).toEqual([]);
   }
 }
 
 /** A dialog still covers the strip: the table popout, which the Viewer portals into its own article. */
-async function checkTablePopoutCovers(page: Page, label: string, scroller: string, strip: string): Promise<void> {
+async function checkTablePopoutCovers(
+  page: Page,
+  label: string,
+  scroller: string,
+  strip: string,
+): Promise<void> {
   await probe(page, scroller, strip, 'table');
   // The table's own toolbar floats above it: in full screen (no header) the probe leaves the table at the window's
   // top edge, so give the toolbar room inside the window, and hover its first row (hovering a table taller than the
   // window would scroll it back to the top).
-  await page.locator(scroller).first().evaluate((el) => {
-    el.scrollTop -= 80;
-  });
+  await page
+    .locator(scroller)
+    .first()
+    .evaluate((el) => {
+      el.scrollTop -= 80;
+    });
   const table = page.locator(`${scroller} table`).first();
   await table.locator('tr').first().hover();
   await page.getByTitle('Expand table').first().click();
@@ -186,10 +237,15 @@ async function checkTablePopoutCovers(page: Page, label: string, scroller: strin
   const onTop = await page.evaluate((stripSelector) => {
     const s = document.querySelector(stripSelector)!.getBoundingClientRect();
     const top = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2);
-    return { inStrip: !!top && document.querySelector(stripSelector)!.contains(top), tag: top ? `${top.tagName.toLowerCase()}.${String(top.className).slice(0, 60)}` : 'nothing' };
+    return {
+      inStrip: !!top && document.querySelector(stripSelector)!.contains(top),
+      tag: top ? `${top.tagName.toLowerCase()}.${String(top.className).slice(0, 60)}` : 'nothing',
+    };
   }, strip);
   await page.screenshot({ path: join(proofDir, `${label}-table-popout.png`) });
-  expect.soft(onTop.inStrip, `${label}: the table popout covers the strip (top: ${onTop.tag})`).toBe(false);
+  expect
+    .soft(onTop.inStrip, `${label}: the table popout covers the strip (top: ${onTop.tag})`)
+    .toBe(false);
   await page.keyboard.press('Escape');
   await expect(popout).toHaveCount(0);
 }
@@ -197,7 +253,10 @@ async function checkTablePopoutCovers(page: Page, label: string, scroller: strin
 /** The stepping bar's list of files opens up over the document and stays above it. */
 async function checkStepListAbove(page: Page, label: string): Promise<void> {
   // Beside the thread the stepper's label opens it; in full screen, the toolbar's N/M.
-  await page.locator('[data-attachment-stepper] [aria-haspopup="grid"], [data-full-view-position]').first().click();
+  await page
+    .locator('[data-attachment-stepper] [aria-haspopup="grid"], [data-full-view-position]')
+    .first()
+    .click();
   const list = page.locator('[data-step-list]');
   await expect(list).toBeVisible();
   const covered = await page.evaluate(() => {
@@ -206,7 +265,10 @@ async function checkStepListAbove(page: Page, label: string): Promise<void> {
     const misses: string[] = [];
     for (const fy of [0.15, 0.5, 0.85]) {
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * fy);
-      if (!top || !el.contains(top)) misses.push(top ? `${top.tagName.toLowerCase()}.${String(top.className).slice(0, 60)}` : 'nothing');
+      if (!top || !el.contains(top))
+        misses.push(
+          top ? `${top.tagName.toLowerCase()}.${String(top.className).slice(0, 60)}` : 'nothing',
+        );
     }
     return misses;
   });
@@ -245,19 +307,41 @@ test.beforeAll(() => {
   mkdirSync(proofDir, { recursive: true });
 });
 
-test('Inbox: the attached document never paints over the toolstrip, beside the thread, full screen, narrow and on a phone', async ({ browser }: { browser: Browser }) => {
+test('Inbox: the attached document never paints over the toolstrip, beside the thread, full screen, narrow and on a phone', async ({
+  browser,
+}: {
+  browser: Browser;
+}) => {
   const root = inboxScratch('plannotator-toolstrip-inbox-');
   const dataDir = join(root, 'data');
-  const env = { PATH: process.env.PATH ?? '', HOME: root, PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9', PLANNOTATOR_DATA_DIR: dataDir, PLANNOTATOR_BROWSER: NO_BROWSER };
-  const started = spawnSync(binary, ['inbox', '--background'], { env, encoding: 'utf8', timeout: 60_000 });
+  const env = {
+    PATH: process.env.PATH ?? '',
+    HOME: root,
+    PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
+    PLANNOTATOR_DATA_DIR: dataDir,
+    PLANNOTATOR_BROWSER: NO_BROWSER,
+  };
+  const started = spawnSync(binary, ['inbox', '--background'], {
+    env,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
   expect(started.status, started.stderr).toBe(0);
   const url = started.stdout.trim();
   const project = scratchProject(join(root, 'src'), 'inbox-design');
   writeFileSync(join(project, 'DESIGN.md'), DOC);
   const agent = await SimAgent.connect({ binary, env, name: 'Claude', host: 'claude-code' });
   try {
-    writeFileSync(join(project, 'NOTES.md'), '# Notes\n\nA second file, so the stepping bar and its list show.\n');
-    const sent = await agent.send({ project_path: project, subject: 'The design', body: 'The design doc, attached.', attachments: ['DESIGN.md', 'NOTES.md'] });
+    writeFileSync(
+      join(project, 'NOTES.md'),
+      '# Notes\n\nA second file, so the stepping bar and its list show.\n',
+    );
+    const sent = await agent.send({
+      project_path: project,
+      subject: 'The design',
+      body: 'The design doc, attached.',
+      attachments: ['DESIGN.md', 'NOTES.md'],
+    });
     const fileUrl = `${url}#thread=${sent.thread_id}&file=${sent.attachments[0].id as string}`;
     const layouts: Array<{ label: string; options: BrowserContextOptions; full?: boolean }> = [
       { label: 'inbox-beside-1440', options: { viewport: { width: 1440, height: 900 } } },
@@ -286,8 +370,18 @@ test('Inbox: the attached document never paints over the toolstrip, beside the t
           await expect(page.locator('.ib-view.ib-drawer')).toBeVisible();
         }
         await closeSidebarPeek(page);
-        await checkSurface(page, layout.label, '[data-attachment-pane] .ib-docscroll', '[data-attachment-pane] .ib-toolstrip');
-        await checkTablePopoutCovers(page, layout.label, '[data-attachment-pane] .ib-docscroll', '[data-attachment-pane] .ib-toolstrip');
+        await checkSurface(
+          page,
+          layout.label,
+          '[data-attachment-pane] .ib-docscroll',
+          '[data-attachment-pane] .ib-toolstrip',
+        );
+        await checkTablePopoutCovers(
+          page,
+          layout.label,
+          '[data-attachment-pane] .ib-docscroll',
+          '[data-attachment-pane] .ib-toolstrip',
+        );
         if (!layout.options.isMobile) await checkStepListAbove(page, layout.label);
       } finally {
         await context.close();
@@ -300,7 +394,11 @@ test('Inbox: the attached document never paints over the toolstrip, beside the t
   }
 });
 
-test('Annotate (the editor plan review shares): the document never paints over the sticky toolstrip at any width', async ({ browser }: { browser: Browser }) => {
+test('Annotate (the editor plan review shares): the document never paints over the sticky toolstrip at any width', async ({
+  browser,
+}: {
+  browser: Browser;
+}) => {
   const root = inboxScratch('plannotator-toolstrip-annotate-');
   const dataDir = join(root, 'data');
   mkdirSync(dataDir, { recursive: true });
@@ -320,8 +418,13 @@ test('Annotate (the editor plan review shares): the document never paints over t
   let url = '';
   try {
     child = spawn(binary, ['annotate', doc], { env, cwd: root, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string })
+      .url;
     const layouts: Array<{ label: string; options: BrowserContextOptions }> = [
       { label: 'annotate-1440', options: { viewport: { width: 1440, height: 900 } } },
       { label: 'annotate-1024', options: { viewport: { width: 1024, height: 800 } } },
@@ -347,13 +450,25 @@ test('Annotate (the editor plan review shares): the document never paints over t
         // The document scrolls inside the app's scroll viewport, the ancestor of the article that scrolls.
         const scroller = await page.evaluate(() => {
           let el = document.querySelector('article')?.parentElement ?? null;
-          while (el && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+          while (
+            el &&
+            !(
+              el.scrollHeight > el.clientHeight &&
+              /auto|scroll/.test(getComputedStyle(el).overflowY)
+            )
+          )
+            el = el.parentElement;
           if (!el) return 'window';
           el.setAttribute('data-test-doc-scroller', '');
           return '[data-test-doc-scroller]';
         });
         await checkSurface(page, layout.label, scroller, '[data-sticky-header-lane] > div');
-        await checkTablePopoutCovers(page, layout.label, scroller, '[data-sticky-header-lane] > div');
+        await checkTablePopoutCovers(
+          page,
+          layout.label,
+          scroller,
+          '[data-sticky-header-lane] > div',
+        );
       } finally {
         await context.close();
       }

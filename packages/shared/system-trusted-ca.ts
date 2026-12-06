@@ -18,29 +18,36 @@
  * (childTrustingThisComputer). Node-only (node:tls, node:fs, node:crypto), vendored to Pi.
  */
 
-import { X509Certificate } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import tls from "node:tls";
+import { X509Certificate } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import tls from 'node:tls';
 
 /** emSign ECC Root CA - G3 (SHA-256). Bun 1.4.4 dropped it; the certificate retry never takes it back from this computer's store. */
-export const EMSIGN_ECC_G3_SHA256 = "86:A1:EC:BA:08:9C:4A:8D:3B:BE:27:34:C6:12:BA:34:1D:81:3E:04:3C:F9:E8:A8:62:CD:5C:57:A3:6B:BE:6B";
+export const EMSIGN_ECC_G3_SHA256 =
+  '86:A1:EC:BA:08:9C:4A:8D:3B:BE:27:34:C6:12:BA:34:1D:81:3E:04:3C:F9:E8:A8:62:CD:5C:57:A3:6B:BE:6B';
 
 /** An error's string `code` (ENOSPC, SELF_SIGNED_CERT_IN_CHAIN, …), if it has one. */
 export function errorCode(err: unknown): string | undefined {
-  const code = typeof err === "object" && err !== null ? (err as { code?: unknown }).code : undefined;
-  return typeof code === "string" ? code : undefined;
+  const code =
+    typeof err === 'object' && err !== null ? (err as { code?: unknown }).code : undefined;
+  return typeof code === 'string' ? code : undefined;
 }
 
 /** The server's certificate was refused (verify codes: no trusted issuer, self-signed, revoked, expired, wrong host). */
 export function isCertificateError(err: unknown): boolean {
-  if (/CERT|SELF_SIGNED|ISSUER|LEAF_SIGNATURE/.test(errorCode(err) ?? "")) return true;
+  if (/CERT|SELF_SIGNED|ISSUER|LEAF_SIGNATURE/.test(errorCode(err) ?? '')) {
+    return true;
+  }
   return err instanceof Error && /certificate/i.test(err.message);
 }
 
 export function isRevokedError(err: unknown): boolean {
-  return errorCode(err) === "CERT_REVOKED" || (err instanceof Error && /certificate revoked/i.test(err.message));
+  return (
+    errorCode(err) === 'CERT_REVOKED' ||
+    (err instanceof Error && /certificate revoked/i.test(err.message))
+  );
 }
 
 /** A CA file read for the retry is at most this big (a full system bundle is about 220 KB). */
@@ -54,8 +61,10 @@ const PEM_CERT_RE = /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE----
 export function readPemFile(path: string, cap: number = MAX_CA_FILE_BYTES): string[] {
   try {
     const st = statSync(path);
-    if (!st.isFile() || st.size > cap) return [];
-    return readFileSync(path, "utf-8").match(PEM_CERT_RE) ?? [];
+    if (!st.isFile() || st.size > cap) {
+      return [];
+    }
+    return readFileSync(path, 'utf-8').match(PEM_CERT_RE) ?? [];
   } catch {
     return [];
   }
@@ -78,7 +87,9 @@ function readPemDir(path: string): string[] {
     } catch {
       continue;
     }
-    if (size > budget) break;
+    if (size > budget) {
+      break;
+    }
     budget -= size;
     out.push(...readPemFile(file));
   }
@@ -92,24 +103,36 @@ function readPemDir(path: string): string[] {
  */
 function curlrcCaPaths(env: NodeJS.ProcessEnv): { cacert?: string; capath?: string } {
   for (const dir of [env.CURL_HOME, env.XDG_CONFIG_HOME, env.HOME]) {
-    if (!dir) continue;
-    const rc = join(dir, ".curlrc");
+    if (!dir) {
+      continue;
+    }
+    const rc = join(dir, '.curlrc');
     let text: string;
     try {
       const st = statSync(rc);
-      if (!st.isFile() || st.size > MAX_CURLRC_BYTES) return {};
-      text = readFileSync(rc, "utf-8");
+      if (!st.isFile() || st.size > MAX_CURLRC_BYTES) {
+        return {};
+      }
+      text = readFileSync(rc, 'utf-8');
     } catch {
       continue;
     }
     const found: { cacert?: string; capath?: string } = {};
     for (const line of text.split(/\r?\n/)) {
       const m = /^\s*(?:--)?(cacert|capath)(?:\s*[=:]\s*|\s+)(.+?)\s*$/.exec(line);
-      if (!m) continue;
+      if (!m) {
+        continue;
+      }
       let value = m[2]!;
-      if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1).replace(/\\(.)/g, "$1");
-      if (value.startsWith("~/") && env.HOME) value = join(env.HOME, value.slice(2));
-      if (value.startsWith("/")) found[m[1] as "cacert" | "capath"] = value;
+      if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+        value = value.slice(1, -1).replace(/\\(.)/g, '$1');
+      }
+      if (value.startsWith('~/') && env.HOME) {
+        value = join(env.HOME, value.slice(2));
+      }
+      if (value.startsWith('/')) {
+        found[m[1] as 'cacert' | 'capath'] = value;
+      }
     }
     return found;
   }
@@ -150,15 +173,17 @@ export function notG3(pem: string): boolean {
  * nothing is added. Read only on that retry, never on the normal path.
  */
 export function systemTrustedCa(
-  get: ((kind: string) => string[]) | undefined = (tls as { getCACertificates?: (kind: string) => string[] }).getCACertificates,
+  get: ((kind: string) => string[]) | undefined = (
+    tls as { getCACertificates?: (kind: string) => string[] }
+  ).getCACertificates,
   env: NodeJS.ProcessEnv = process.env,
 ): string[] | null {
   let base: string[] = [...tls.rootCertificates];
   let system: string[] = [];
-  if (typeof get === "function") {
+  if (typeof get === 'function') {
     try {
-      system = get("system");
-      base = get("default");
+      system = get('system');
+      base = get('default');
     } catch {}
   }
   const added = [...system, ...curlCaCertificates(env)].filter(notG3);
@@ -181,9 +206,13 @@ export function fetchTrustingThisComputer(
     try {
       return await f(input, init);
     } catch (err) {
-      if (!isCertificateError(err) || isRevokedError(err)) throw err;
+      if (!isCertificateError(err) || isRevokedError(err)) {
+        throw err;
+      }
       const added = ca();
-      if (!added) throw err;
+      if (!added) {
+        throw err;
+      }
       return f(input, { ...init, tls: { ca: added } } as RequestInit);
     }
   }) as typeof fetch;
@@ -191,8 +220,12 @@ export function fetchTrustingThisComputer(
 
 /** npm's words for a refused certificate (its error code, or Node's message); never a revoked one. */
 export function isChildCertificateFailure(output: string): boolean {
-  if (/CERT_REVOKED|certificate revoked/i.test(output)) return false;
-  return /SELF_SIGNED|UNABLE_TO_GET_ISSUER|UNABLE_TO_VERIFY_LEAF|\bCERT_[A-Z_]+|certificate/i.test(output);
+  if (/CERT_REVOKED|certificate revoked/i.test(output)) {
+    return false;
+  }
+  return /SELF_SIGNED|UNABLE_TO_GET_ISSUER|UNABLE_TO_VERIFY_LEAF|\bCERT_[A-Z_]+|certificate/i.test(
+    output,
+  );
 }
 
 interface ChildResult {
@@ -210,23 +243,39 @@ interface ChildResult {
  * NODE_EXTRA_CA_CERTS). Node adds those to its roots; verification stays on.
  * Later runs through the same object keep the file; `dispose` removes it.
  */
-export function childTrustingThisComputer(systemCa: () => string[] | null = () => systemTrustedCa()) {
+export function childTrustingThisComputer(
+  systemCa: () => string[] | null = () => systemTrustedCa(),
+) {
   let caDir: string | null = null;
   let caFile: string | null = null;
-  const withRoots = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => (caFile ? { ...env, NODE_EXTRA_CA_CERTS: caFile } : env);
+  const withRoots = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
+    caFile ? { ...env, NODE_EXTRA_CA_CERTS: caFile } : env;
   return {
-    async run<R extends ChildResult>(attempt: (env: NodeJS.ProcessEnv) => Promise<R>, env: NodeJS.ProcessEnv = process.env): Promise<R> {
+    async run<R extends ChildResult>(
+      attempt: (env: NodeJS.ProcessEnv) => Promise<R>,
+      env: NodeJS.ProcessEnv = process.env,
+    ): Promise<R> {
       const first = await attempt(withRoots(env));
-      if (first.exitCode === 0 || caFile || !isChildCertificateFailure(`${first.stderr}\n${first.stdout}`)) return first;
+      if (
+        first.exitCode === 0 ||
+        caFile ||
+        !isChildCertificateFailure(`${first.stderr}\n${first.stdout}`)
+      ) {
+        return first;
+      }
       const roots = systemCa();
-      if (!roots) return first;
-      caDir = mkdtempSync(join(tmpdir(), "plannotator-roots-"));
-      caFile = join(caDir, "roots.pem");
-      writeFileSync(caFile, `${roots.join("\n")}\n`, { mode: 0o600 });
+      if (!roots) {
+        return first;
+      }
+      caDir = mkdtempSync(join(tmpdir(), 'plannotator-roots-'));
+      caFile = join(caDir, 'roots.pem');
+      writeFileSync(caFile, `${roots.join('\n')}\n`, { mode: 0o600 });
       return await attempt(withRoots(env));
     },
     dispose(): void {
-      if (!caDir) return;
+      if (!caDir) {
+        return;
+      }
       try {
         rmSync(caDir, { recursive: true, force: true });
       } catch {}

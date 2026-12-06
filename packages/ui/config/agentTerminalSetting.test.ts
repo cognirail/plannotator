@@ -10,8 +10,12 @@ function installBackend() {
   const values = new Map<string, string>();
   setStorageBackend({
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
   });
   return values;
 }
@@ -53,7 +57,9 @@ describe('agentTerminalSide setting', () => {
     expect(SETTINGS.agentTerminalSide.serverKey).toBe('agentTerminalSide');
     expect(SETTINGS.agentTerminalSide.toServer('hidden')).toEqual({ agentTerminalSide: 'hidden' });
     expect(SETTINGS.agentTerminalSide.fromServer({ agentTerminalSide: 'right' })).toBe('right');
-    expect(SETTINGS.agentTerminalSide.fromServer({ agentTerminalSide: 'sideways' })).toBeUndefined();
+    expect(
+      SETTINGS.agentTerminalSide.fromServer({ agentTerminalSide: 'sideways' }),
+    ).toBeUndefined();
     expect(SETTINGS.agentTerminalSide.fromServer({})).toBeUndefined();
   });
 });
@@ -84,8 +90,14 @@ describe('agentTerminalDefaultAgent setting', () => {
     expect(SETTINGS.agentTerminalDefaultAgent.toServer('codex')).toEqual({
       agentTerminalDefaultAgent: 'codex',
     });
-    expect(SETTINGS.agentTerminalDefaultAgent.fromServer({ agentTerminalDefaultAgent: 'codex' })).toBe('codex');
-    expect(SETTINGS.agentTerminalDefaultAgent.fromServer({ agentTerminalDefaultAgent: '' })).toBeUndefined();
-    expect(SETTINGS.agentTerminalDefaultAgent.fromServer({ agentTerminalDefaultAgent: 7 })).toBeUndefined();
+    expect(
+      SETTINGS.agentTerminalDefaultAgent.fromServer({ agentTerminalDefaultAgent: 'codex' }),
+    ).toBe('codex');
+    expect(
+      SETTINGS.agentTerminalDefaultAgent.fromServer({ agentTerminalDefaultAgent: '' }),
+    ).toBeUndefined();
+    expect(
+      SETTINGS.agentTerminalDefaultAgent.fromServer({ agentTerminalDefaultAgent: 7 }),
+    ).toBeUndefined();
   });
 });

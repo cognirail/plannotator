@@ -30,7 +30,7 @@ const hasDom = typeof document !== 'undefined';
 // Viewer pulls in web-highlighter, whose UMD bundle reads `window` at
 // module-eval time; import lazily (same pattern as Viewer.consumer.test).
 const viewerMod = hasDom ? await import('./Viewer') : null;
-const Viewer = viewerMod?.Viewer as typeof import('./Viewer')['Viewer'];
+const Viewer = viewerMod?.Viewer as (typeof import('./Viewer'))['Viewer'];
 
 interface ViewerHandle {
   applySharedAnnotations: (annotations: Annotation[]) => void;
@@ -39,7 +39,10 @@ interface ViewerHandle {
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
-async function restore(markdown: string, annotations: Annotation[]): Promise<AnnotationRestoreReport[]> {
+async function restore(
+  markdown: string,
+  annotations: Annotation[],
+): Promise<AnnotationRestoreReport[]> {
   const reports: AnnotationRestoreReport[] = [];
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -55,32 +58,40 @@ async function restore(markdown: string, annotations: Annotation[]): Promise<Ann
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
+        mode='comment'
         taterMode={false}
         disableCodePathValidation
         onRestoreReport={(report) => reports.push(report)}
       />,
     );
   });
-  await act(async () => { ref.current!.applySharedAnnotations(annotations); });
+  await act(async () => {
+    ref.current!.applySharedAnnotations(annotations);
+  });
   return reports;
 }
 
 afterEach(async () => {
   if (root) {
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 const ORIGINAL = ['# Notes', '', 'The retry loop is slow.', '', 'Cache keys collide.'].join('\n');
 
 const blockIdOf = (markdown: string, needle: string): string => {
   const block = parseMarkdownToBlocks(markdown).find((b) => b.content.includes(needle));
-  if (!block) throw new Error(`no block holds "${needle}"`);
+  if (!block) {
+    throw new Error(`no block holds "${needle}"`);
+  }
   return block.id;
 };
 
@@ -110,19 +121,43 @@ describe.skipIf(!hasDom)('restore report: moved anchors', () => {
   test('a heading inserted above shifts the block id; the verified positions are kept', async () => {
     // The `<p>` census is unchanged, so the stored positions still paint the
     // right text, but the stored id now names the inserted heading.
-    const edited = ['# Notes', '', '## Inserted', '', 'The retry loop is slow.', '', 'Cache keys collide.'].join('\n');
+    const edited = [
+      '# Notes',
+      '',
+      '## Inserted',
+      '',
+      'The retry loop is slow.',
+      '',
+      'Cache keys collide.',
+    ].join('\n');
     const reports = await restore(edited, [retry()]);
     expect(reports[0]!.moved).toEqual([
-      { id: 'annRetry', blockId: blockIdOf(edited, 'The retry loop'), startOffset: 0, positionsStale: false },
+      {
+        id: 'annRetry',
+        blockId: blockIdOf(edited, 'The retry loop'),
+        startOffset: 0,
+        positionsStale: false,
+      },
     ]);
   });
 
   test('positions that missed are reported stale, with the block the text was found in', async () => {
-    const edited = ['# Notes', '', 'A new first paragraph.', '', 'Now: The retry loop is slow.'].join('\n');
+    const edited = [
+      '# Notes',
+      '',
+      'A new first paragraph.',
+      '',
+      'Now: The retry loop is slow.',
+    ].join('\n');
     const reports = await restore(edited, [retry()]);
     expect(reports[0]!.unanchored).toEqual([]);
     expect(reports[0]!.moved).toEqual([
-      { id: 'annRetry', blockId: blockIdOf(edited, 'The retry loop'), startOffset: 5, positionsStale: true },
+      {
+        id: 'annRetry',
+        blockId: blockIdOf(edited, 'The retry loop'),
+        startOffset: 5,
+        positionsStale: true,
+      },
     ]);
   });
 

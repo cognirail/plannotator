@@ -30,7 +30,11 @@ class At implements DocumentPositioned {
   }
 }
 
-const annotation = (id: string, type = AnnotationType.COMMENT, extra: Partial<Annotation> = {}): Annotation => ({
+const annotation = (
+  id: string,
+  type = AnnotationType.COMMENT,
+  extra: Partial<Annotation> = {},
+): Annotation => ({
   id,
   blockId: '',
   startOffset: 0,
@@ -155,7 +159,12 @@ describe('contents rail marks: rows', () => {
     expect(ids(rows[1]!)).toEqual(['late']);
 
     // Closed, a third global fills the first row past three: two globals and a "more".
-    const closed = lay(each(2), [...notes, annotation('g3', AnnotationType.GLOBAL_COMMENT)], places, false);
+    const closed = lay(
+      each(2),
+      [...notes, annotation('g3', AnnotationType.GLOBAL_COMMENT)],
+      places,
+      false,
+    );
     expect(ids(closed[0]!)).toEqual(['g1', 'g2']);
     expect(closed[0]!.more).toBe(2);
   });
@@ -164,7 +173,9 @@ describe('contents rail marks: rows', () => {
     const notes = [
       annotation('root'),
       ...Array.from({ length: 6 }, (_, index) =>
-        annotation(`r${index}`, AnnotationType.COMMENT, { inReplyTo: index === 0 ? 'root' : `r${index - 1}` }),
+        annotation(`r${index}`, AnnotationType.COMMENT, {
+          inReplyTo: index === 0 ? 'root' : `r${index - 1}`,
+        }),
       ),
       annotation('g', AnnotationType.GLOBAL_COMMENT),
       annotation('g-reply', AnnotationType.COMMENT, { inReplyTo: 'g' }),
@@ -199,13 +210,18 @@ describe('contents rail marks: rows', () => {
       const places = new Map(notes.map((note, order) => [note.id, { itemIndex: 0, order }]));
       const row = lay(each(1), notes, places, true)[0]!;
       expect(row.shown.length + row.more).toBe(total);
-      expect(row.shown.length * CONTENTS_RAIL_OPEN_MARK_WIDTH + contentsRailMoreWidth(row.more)).toBeLessThanOrEqual(
-        CONTENTS_RAIL_OPEN_MARKS_SPAN,
-      );
+      expect(
+        row.shown.length * CONTENTS_RAIL_OPEN_MARK_WIDTH + contentsRailMoreWidth(row.more),
+      ).toBeLessThanOrEqual(CONTENTS_RAIL_OPEN_MARKS_SPAN);
     }
     const at = (total: number) => {
       const notes = Array.from({ length: total }, (_, index) => annotation(`n${index}`));
-      return lay(each(1), notes, new Map(notes.map((note, order) => [note.id, { itemIndex: 0, order }])), true)[0]!;
+      return lay(
+        each(1),
+        notes,
+        new Map(notes.map((note, order) => [note.id, { itemIndex: 0, order }])),
+        true,
+      )[0]!;
     };
     expect([at(8).shown.length, at(8).more]).toEqual([7, 1]);
     expect([at(106).shown.length, at(106).more]).toEqual([7, 99]);
@@ -223,13 +239,19 @@ describe('contents rail marks: rows', () => {
         }),
       ),
     ).toBe('Comment, "Four workers to start": Four is a guess…');
-    expect(contentsRailMarkName(annotation('d', AnnotationType.DELETION, { originalText: 'the old queue', text: '' }))).toBe(
-      'Deletion, "the old queue"',
+    expect(
+      contentsRailMarkName(
+        annotation('d', AnnotationType.DELETION, { originalText: 'the old queue', text: '' }),
+      ),
+    ).toBe('Deletion, "the old queue"');
+    expect(
+      contentsRailMarkName(
+        annotation('g', AnnotationType.GLOBAL_COMMENT, { originalText: '', text: 'Looks right.' }),
+      ),
+    ).toBe('Global: Looks right.');
+    const long = contentsRailMarkName(
+      annotation('l', AnnotationType.COMMENT, { originalText: 'x', text: 'word '.repeat(40) }),
     );
-    expect(contentsRailMarkName(annotation('g', AnnotationType.GLOBAL_COMMENT, { originalText: '', text: 'Looks right.' }))).toBe(
-      'Global: Looks right.',
-    );
-    const long = contentsRailMarkName(annotation('l', AnnotationType.COMMENT, { originalText: 'x', text: 'word '.repeat(40) }));
     expect(long.length).toBeLessThan(80);
     expect(long.endsWith('…')).toBe(true);
   });

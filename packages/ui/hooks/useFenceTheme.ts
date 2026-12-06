@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { useHasThemeProvider, useTheme } from '../components/ThemeProvider';
-import { getPageColorMode, subscribePageColorMode, type PageColorMode } from '../utils/pageColorMode';
+import {
+  getPageColorMode,
+  subscribePageColorMode,
+  type PageColorMode,
+} from '../utils/pageColorMode';
 import { resolveFenceTheme } from '../utils/syntaxTheme';
 
 const noSubscribe = () => () => {};

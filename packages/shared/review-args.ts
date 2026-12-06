@@ -1,8 +1,8 @@
-import type { VcsSelection } from "./vcs-core";
-import type { DiffType } from "./review-core";
-import { readdirSync, statSync, type Dirent } from "node:fs";
-import { join } from "node:path";
-import { isAbsoluteUserPath, resolveUserPath, stripWrappingQuotes } from "./resolve-file";
+import type { VcsSelection } from './vcs-core';
+import type { DiffType } from './review-core';
+import { readdirSync, statSync, type Dirent } from 'node:fs';
+import { join } from 'node:path';
+import { isAbsoluteUserPath, resolveUserPath, stripWrappingQuotes } from './resolve-file';
 
 /**
  * The flat git diff ids `review --diff-type` accepts — exactly GIT_DIFF_TYPES
@@ -13,15 +13,15 @@ import { isAbsoluteUserPath, resolveUserPath, stripWrappingQuotes } from "./reso
  * `gitbutler:*`, jj/p4 modes) are deliberately not open states.
  */
 export const REVIEW_OPEN_DIFF_TYPES = [
-  "since-base",
-  "local-vs-remote",
-  "uncommitted",
-  "staged",
-  "unstaged",
-  "last-commit",
-  "branch",
-  "merge-base",
-  "all",
+  'since-base',
+  'local-vs-remote',
+  'uncommitted',
+  'staged',
+  'unstaged',
+  'last-commit',
+  'branch',
+  'merge-base',
+  'all',
 ] as const;
 
 export type ReviewOpenDiffType = (typeof REVIEW_OPEN_DIFF_TYPES)[number];
@@ -72,7 +72,7 @@ export interface ParsedReviewArgs {
 export function parseReviewArgs(input: string | string[]): ParsedReviewArgs {
   const tokens = Array.isArray(input)
     ? input.map((token) => stripWrappingQuotes(token.trim())).filter(Boolean)
-    : tokenizeReviewArgs(input ?? "");
+    : tokenizeReviewArgs(input ?? '');
 
   let vcsType: VcsSelection | undefined;
   let useLocal = true;
@@ -96,100 +96,100 @@ export function parseReviewArgs(input: string | string[]): ParsedReviewArgs {
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]!;
     switch (token) {
-      case "--git":
-        vcsType = "git";
+      case '--git':
+        vcsType = 'git';
         break;
-      case "--gitbutler":
-        vcsType = "gitbutler";
+      case '--gitbutler':
+        vcsType = 'gitbutler';
         break;
-      case "--patch-file": {
+      case '--patch-file': {
         const value = tokens[i + 1];
-        if (value === undefined || value.startsWith("--")) {
-          errors.push("--patch-file requires a path or -");
+        if (value === undefined || value.startsWith('--')) {
+          errors.push('--patch-file requires a path or -');
           break;
         }
         i++;
         if (patchFile !== undefined) {
-          errors.push("--patch-file may only be specified once");
+          errors.push('--patch-file may only be specified once');
           break;
         }
         patchFile = value;
         break;
       }
-      case "--no-git-remote-check":
+      case '--no-git-remote-check':
         gitRemoteCheck = false;
         break;
-      case "--gate":
+      case '--gate':
         gate = true;
         break;
-      case "--local":
+      case '--local':
         useLocal = true;
         localFlagSeen = true;
         break;
-      case "--no-local":
+      case '--no-local':
         useLocal = false;
         localFlagSeen = true;
         break;
-      case "--base": {
+      case '--base': {
         const value = tokens[i + 1];
-        if (value === undefined || value.startsWith("-")) {
-          errors.push("Missing value for --base");
+        if (value === undefined || value.startsWith('-')) {
+          errors.push('Missing value for --base');
           break;
         }
         i++;
         if (base !== undefined) {
-          errors.push("--base may only be specified once");
+          errors.push('--base may only be specified once');
           break;
         }
         // Belt-and-braces before the ref ever reaches git (`--end-of-options`
         // on the rev-parse probe is the primary guard): no whitespace, no
         // range syntax.
-        if (/\s/.test(value) || value.includes("..")) {
+        if (/\s/.test(value) || value.includes('..')) {
           errors.push(`Invalid base ref: ${value}`);
           break;
         }
         base = value;
         break;
       }
-      case "--diff-type": {
+      case '--diff-type': {
         const value = tokens[i + 1];
-        if (value === undefined || value.startsWith("-")) {
-          errors.push("Missing value for --diff-type");
+        if (value === undefined || value.startsWith('-')) {
+          errors.push('Missing value for --diff-type');
           break;
         }
         i++;
         if (diffType !== undefined) {
-          errors.push("--diff-type may only be specified once");
+          errors.push('--diff-type may only be specified once');
           break;
         }
         if (!(REVIEW_OPEN_DIFF_TYPES as readonly string[]).includes(value)) {
           errors.push(
-            `Unknown diff type: ${value}. Expected one of: ${REVIEW_OPEN_DIFF_TYPES.join(", ")}`,
+            `Unknown diff type: ${value}. Expected one of: ${REVIEW_OPEN_DIFF_TYPES.join(', ')}`,
           );
           break;
         }
         diffType = value as DiffType;
         break;
       }
-      case "--guide": {
+      case '--guide': {
         // Any word: whether it names a guide saved for this review is the
         // review server's check at start (review-guide-open.ts), one message
         // for a typo, a file name and another repository's guide alike.
         const value = tokens[i + 1];
-        if (value === undefined || value.startsWith("-")) {
-          errors.push("Missing value for --guide");
+        if (value === undefined || value.startsWith('-')) {
+          errors.push('Missing value for --guide');
           break;
         }
         i++;
         if (guide !== undefined) {
-          errors.push("--guide may only be specified once");
+          errors.push('--guide may only be specified once');
           break;
         }
         guide = value;
         break;
       }
       default:
-        if (token.startsWith("-")) {
+        if (token.startsWith('-')) {
           // Unknown dash-prefixed tokens error loudly, matching the annotate
           // contract ("a typo'd flag errors the way it always did"). Silently
           // dropping them meant a mistyped flag vanished on every host — and a
@@ -205,7 +205,7 @@ export function parseReviewArgs(input: string | string[]): ParsedReviewArgs {
   const urls = positional.filter(isReviewUrl);
   const words = positional.filter((token) => !isReviewUrl(token));
   if (urls.length > 1) {
-    errors.push("Review accepts only one PR/MR URL");
+    errors.push('Review accepts only one PR/MR URL');
   }
   const prUrl = urls[0];
   // Static patch mode wins over VCS detection entirely, so every VCS/PR
@@ -214,12 +214,20 @@ export function parseReviewArgs(input: string | string[]): ParsedReviewArgs {
   // target is refused by resolveReviewTarget, which knows what the words name.)
   if (patchFile !== undefined) {
     if (prUrl) {
-      errors.push("--patch-file cannot be combined with a PR/MR URL");
+      errors.push('--patch-file cannot be combined with a PR/MR URL');
     }
-    if (base) errors.push("--patch-file cannot be combined with --base");
-    if (diffType) errors.push("--patch-file cannot be combined with --diff-type");
-    if (vcsType) errors.push("--patch-file cannot be combined with --git/--gitbutler");
-    if (localFlagSeen) errors.push("--patch-file cannot be combined with --local/--no-local");
+    if (base) {
+      errors.push('--patch-file cannot be combined with --base');
+    }
+    if (diffType) {
+      errors.push('--patch-file cannot be combined with --diff-type');
+    }
+    if (vcsType) {
+      errors.push('--patch-file cannot be combined with --git/--gitbutler');
+    }
+    if (localFlagSeen) {
+      errors.push('--patch-file cannot be combined with --local/--no-local');
+    }
   }
   return {
     prUrl,
@@ -245,7 +253,7 @@ export interface ReviewTarget {
 
 /** Path-shaped words are directory candidates even inside prose. */
 function looksLikePath(word: string): boolean {
-  return /[\\/]/.test(word) || word.startsWith(".") || word.startsWith("~");
+  return /[\\/]/.test(word) || word.startsWith('.') || word.startsWith('~');
 }
 
 /**
@@ -267,7 +275,7 @@ function looksLikePath(word: string): boolean {
  * - Two targets (two directories, or a directory and a PR/MR URL) throw.
  */
 export function resolveReviewTarget(
-  parsed: Pick<ParsedReviewArgs, "prUrl" | "words" | "patchFile">,
+  parsed: Pick<ParsedReviewArgs, 'prUrl' | 'words' | 'patchFile'>,
   cwd: string,
 ): ReviewTarget {
   const words = parsed.words ?? [];
@@ -298,19 +306,24 @@ export function resolveReviewTarget(
       ignored.push(word);
       continue;
     }
-    if (!isDirectory) throw new Error(reviewFileTargetMessage(word, resolved));
+    if (!isDirectory) {
+      throw new Error(reviewFileTargetMessage(word, resolved));
+    }
     directories.push(resolved);
   }
   if (directories.length + (parsed.prUrl ? 1 : 0) > 1) {
-    throw new Error("Review accepts only one directory or PR/MR URL. Quote paths containing spaces.");
+    throw new Error(
+      'Review accepts only one directory or PR/MR URL. Quote paths containing spaces.',
+    );
   }
   if (directories.length > 0 && parsed.patchFile !== undefined) {
-    throw new Error("--patch-file cannot be combined with a review directory");
+    throw new Error('--patch-file cannot be combined with a review directory');
   }
   return { ...(directories[0] === undefined ? {} : { directory: directories[0] }), ignored };
 }
 
-const REVIEW_CURRENT_PROJECT_LINE = "To review the current project instead, run: plannotator review";
+const REVIEW_CURRENT_PROJECT_LINE =
+  'To review the current project instead, run: plannotator review';
 
 /**
  * The refusal for a target that names nothing. People and agents both read
@@ -325,19 +338,25 @@ function missingReviewFolderMessage(word: string, resolved: string, cwd: string)
   ];
   const suggestions = suggestReviewFolders(word, cwd);
   if ((REVIEW_OPEN_DIFF_TYPES as readonly string[]).includes(word)) {
-    lines.push(`To open the current project's ${word} diff, run: plannotator review --diff-type ${word}`);
+    lines.push(
+      `To open the current project's ${word} diff, run: plannotator review --diff-type ${word}`,
+    );
   } else if (/^#?\d+$/.test(word)) {
-    const number = word.replace("#", "");
-    lines.push(`To review pull request ${number}, pass its URL: plannotator review https://github.com/<owner>/<repo>/pull/${number}`);
+    const number = word.replace('#', '');
+    lines.push(
+      `To review pull request ${number}, pass its URL: plannotator review https://github.com/<owner>/<repo>/pull/${number}`,
+    );
   } else if (suggestions.length === 1) {
-    lines.push(`Did you mean ${suggestions[0]}? Run: plannotator review ${shellWord(suggestions[0]!)}`);
+    lines.push(
+      `Did you mean ${suggestions[0]}? Run: plannotator review ${shellWord(suggestions[0]!)}`,
+    );
   } else if (suggestions.length > 1) {
-    lines.push(`Did you mean one of these folders? ${suggestions.join(", ")}`);
+    lines.push(`Did you mean one of these folders? ${suggestions.join(', ')}`);
   } else {
-    lines.push("To review another folder, run: plannotator review <path to an existing folder>");
+    lines.push('To review another folder, run: plannotator review <path to an existing folder>');
   }
   lines.push(REVIEW_CURRENT_PROJECT_LINE);
-  return lines.join("\n");
+  return lines.join('\n');
 }
 
 function reviewFileTargetMessage(word: string, resolved: string): string {
@@ -345,7 +364,7 @@ function reviewFileTargetMessage(word: string, resolved: string): string {
     `${resolved} is a file, not a folder; nothing was opened.`,
     `To comment on the file, run: plannotator annotate ${shellWord(word)}`,
     REVIEW_CURRENT_PROJECT_LINE,
-  ].join("\n");
+  ].join('\n');
 }
 
 /**
@@ -354,22 +373,28 @@ function reviewFileTargetMessage(word: string, resolved: string): string {
  * folders; a missing segment before the last must have exactly one match.
  */
 function suggestReviewFolders(word: string, cwd: string): string[] {
-  const sep = /[\\/]/.exec(word)?.[0] ?? "/";
+  const sep = /[\\/]/.exec(word)?.[0] ?? '/';
   const parts = word.split(/[\\/]+/);
-  while (parts.length > 1 && parts[parts.length - 1] === "") parts.pop();
+  while (parts.length > 1 && parts[parts.length - 1] === '') {
+    parts.pop();
+  }
   // An empty first part is the root of an absolute path.
-  const typed = (segments: string[]) => (segments.length === 0 ? "." : segments.join(sep) || sep);
+  const typed = (segments: string[]) => (segments.length === 0 ? '.' : segments.join(sep) || sep);
   const fixed: string[] = [];
   let corrected = false;
   for (let i = 0; i < parts.length; i++) {
     const segment = parts[i]!;
-    if (segment === "" || isDirectoryPath(resolveUserPath(typed([...fixed, segment]), cwd))) {
+    if (segment === '' || isDirectoryPath(resolveUserPath(typed([...fixed, segment]), cwd))) {
       fixed.push(segment);
       continue;
     }
     const names = closeFolderNames(segment, resolveUserPath(typed(fixed), cwd));
-    if (i === parts.length - 1) return names.map((name) => typed([...fixed, name]));
-    if (names.length !== 1) return [];
+    if (i === parts.length - 1) {
+      return names.map((name) => typed([...fixed, name]));
+    }
+    if (names.length !== 1) {
+      return [];
+    }
     fixed.push(names[0]!);
     corrected = true;
   }
@@ -399,29 +424,51 @@ function closeFolderNames(name: string, parent: string): string[] {
   const limit = typed.length <= 2 ? 0 : typed.length <= 4 ? 1 : 2;
   const scored: { name: string; distance: number }[] = [];
   for (const entry of entries.slice(0, 5000)) {
-    if (entry.name.startsWith(".") && !name.startsWith(".")) continue;
+    if (entry.name.startsWith('.') && !name.startsWith('.')) {
+      continue;
+    }
     const candidate = entry.name.toLowerCase();
-    const distance = typed.length >= 3 && candidate.startsWith(typed) ? 0 : editDistance(typed, candidate, limit);
-    if (distance > limit) continue;
-    if (entry.isDirectory() || (entry.isSymbolicLink() && isDirectoryPath(join(parent, entry.name)))) {
+    const distance =
+      typed.length >= 3 && candidate.startsWith(typed) ? 0 : editDistance(typed, candidate, limit);
+    if (distance > limit) {
+      continue;
+    }
+    if (
+      entry.isDirectory() ||
+      (entry.isSymbolicLink() && isDirectoryPath(join(parent, entry.name)))
+    ) {
       scored.push({ name: entry.name, distance });
     }
   }
-  scored.sort((a, b) => a.distance - b.distance || a.name.length - b.name.length || a.name.localeCompare(b.name));
+  scored.sort(
+    (a, b) =>
+      a.distance - b.distance || a.name.length - b.name.length || a.name.localeCompare(b.name),
+  );
   const best = scored[0]?.distance;
-  return scored.filter((entry) => entry.distance === best).slice(0, 3).map((entry) => entry.name);
+  return scored
+    .filter((entry) => entry.distance === best)
+    .slice(0, 3)
+    .map((entry) => entry.name);
 }
 
 /** Optimal string alignment distance (swapping two neighbours costs 1), capped at `limit + 1`. */
 function editDistance(a: string, b: string, limit: number): number {
-  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  if (Math.abs(a.length - b.length) > limit) {
+    return limit + 1;
+  }
   let previous: number[] = [];
   let row = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
     for (let j = 1; j <= b.length; j++) {
-      let value = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) value = Math.min(value, previous[j - 2]! + 1);
+      let value = Math.min(
+        row[j]! + 1,
+        next[j - 1]! + 1,
+        row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        value = Math.min(value, previous[j - 2]! + 1);
+      }
       next.push(value);
     }
     previous = row;
@@ -438,19 +485,17 @@ function shellWord(word: string): string {
 /** One-line notice for words `resolveReviewTarget` ignored, or undefined. */
 export function formatIgnoredReviewWords(target: ReviewTarget): string | undefined {
   return target.ignored.length > 0
-    ? `Ignoring words that name no directory or PR/MR URL: ${target.ignored.join(" ")}`
+    ? `Ignoring words that name no directory or PR/MR URL: ${target.ignored.join(' ')}`
     : undefined;
 }
 
 /** Feedback returns to the invoking agent, whose cwd may be a different repo. */
 export function withReviewDirectory(feedback: string, directory?: string): string {
-  return directory && feedback.trim()
-    ? `Review directory: ${directory}\n\n${feedback}`
-    : feedback;
+  return directory && feedback.trim() ? `Review directory: ${directory}\n\n${feedback}` : feedback;
 }
 
 function isReviewUrl(value: string): boolean {
-  return value.startsWith("http://") || value.startsWith("https://");
+  return value.startsWith('http://') || value.startsWith('https://');
 }
 
 /**
@@ -461,11 +506,13 @@ function isReviewUrl(value: string): boolean {
  */
 export function tokenizeReviewArgs(input: string): string[] {
   const raw = input.trim();
-  if (!raw) return [];
+  if (!raw) {
+    return [];
+  }
 
   const tokens: string[] = [];
-  let current = "";
-  let quote: "'" | "\"" | undefined;
+  let current = '';
+  let quote: "'" | '"' | undefined;
 
   for (let i = 0; i < raw.length; i++) {
     const char = raw[i];
@@ -478,7 +525,7 @@ export function tokenizeReviewArgs(input: string): string[] {
       continue;
     }
 
-    if (char === "'" || char === "\"") {
+    if (char === "'" || char === '"') {
       quote = char;
       continue;
     }
@@ -486,7 +533,7 @@ export function tokenizeReviewArgs(input: string): string[] {
     if (/\s/.test(char)) {
       if (current) {
         tokens.push(current);
-        current = "";
+        current = '';
       }
       continue;
     }
@@ -494,6 +541,8 @@ export function tokenizeReviewArgs(input: string): string[] {
     current += char;
   }
 
-  if (current) tokens.push(current);
+  if (current) {
+    tokens.push(current);
+  }
   return tokens.map((token) => stripWrappingQuotes(token.trim())).filter(Boolean);
 }

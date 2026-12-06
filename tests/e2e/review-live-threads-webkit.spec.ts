@@ -18,7 +18,9 @@ const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repoRoot, '.lo
 const OWNER = 'cc-live-owner-1';
 const SECOND = 'pi-live-second-2';
 
-test('on an iPhone-sized screen: the comment reaches its agent, the answer lands on the lines, a tag wakes another, resolve folds it', async ({ browser }) => {
+test('on an iPhone-sized screen: the comment reaches its agent, the answer lands on the lines, a tag wakes another, resolve folds it', async ({
+  browser,
+}) => {
   test.skip(!existsSync(binary), `build the binary first: ${binary}`);
   const root = inboxScratch('plannotator-review-live-webkit-');
   const dataDir = join(root, 'data');
@@ -26,11 +28,17 @@ test('on an iPhone-sized screen: the comment reaches its agent, the answer lands
   const connections: TagConnection[] = [];
   let review: ChildProcess | undefined;
   try {
-    const started = spawnSync(binary, ['inbox', '--background'], { env, encoding: 'utf8', timeout: 60_000 });
+    const started = spawnSync(binary, ['inbox', '--background'], {
+      env,
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
     expect(started.status, started.stderr).toBe(0);
     rememberInboxOf(dataDir);
     const inboxUrl = started.stdout.trim().replace(/\/$/, '');
-    const { token } = JSON.parse(readFileSync(join(dataDir, 'inbox', 'inbox.json'), 'utf8')) as { token: string };
+    const { token } = JSON.parse(readFileSync(join(dataDir, 'inbox', 'inbox.json'), 'utf8')) as {
+      token: string;
+    };
     const repo = buildRepo(root);
     const state = { busy: false, tags: true, sendNow: true, startedAt: Date.now() - 600_000 };
     const owner = new TagConnection(inboxUrl, token, OWNER, 'claude-code', repo, state);
@@ -38,12 +46,33 @@ test('on an iPhone-sized screen: the comment reaches its agent, the answer lands
     connections.push(owner, second);
 
     const readyFile = join(root, 'ready.jsonl');
-    review = spawn(binary, ['review'], { env: { ...env, PLANNOTATOR_READY_FILE: readyFile, PLANNOTATOR_SESSION_TAG: `claude-code:${OWNER}` }, cwd: repo, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    review = spawn(binary, ['review'], {
+      env: {
+        ...env,
+        PLANNOTATOR_READY_FILE: readyFile,
+        PLANNOTATOR_SESSION_TAG: `claude-code:${OWNER}`,
+      },
+      cwd: repo,
+      stdio: 'ignore',
+    });
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
 
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-    await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })));
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      deviceScaleFactor: 2,
+    });
+    await context.addCookies(
+      Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })),
+    );
     const page = await context.newPage();
     await page.goto(url);
     await expect(page.locator('[data-line-type]').first()).toBeVisible({ timeout: 30_000 });
@@ -57,13 +86,31 @@ test('on an iPhone-sized screen: the comment reaches its agent, the answer lands
       const res = await fetch('/api/live/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ comments: [{ anchor: { file: 'src/billing.ts', side: 'new', line_start: 2, line_end: 2, code: ['  if (amount < 0) throw new Error("bad");'] }, words: 'Can this say why?' }], idempotency_key: 'e2e-1' }),
+        body: JSON.stringify({
+          comments: [
+            {
+              anchor: {
+                file: 'src/billing.ts',
+                side: 'new',
+                line_start: 2,
+                line_end: 2,
+                code: ['  if (amount < 0) throw new Error("bad");'],
+              },
+              words: 'Can this say why?',
+            },
+          ],
+          idempotency_key: 'e2e-1',
+        }),
       });
       return (await res.json()) as { sent: string[] };
     });
     const commentId = sent.sent[0]!;
-    await expect.poll(() => owner.commands.find((c) => c.id === commentId)?.body ?? '').toContain('Answer it with reply_to');
-    expect(owner.commands.find((c) => c.id === commentId)!.body).toContain('if (amount < 0) throw new Error("bad");');
+    await expect
+      .poll(() => owner.commands.find((c) => c.id === commentId)?.body ?? '')
+      .toContain('Answer it with reply_to');
+    expect(owner.commands.find((c) => c.id === commentId)!.body).toContain(
+      'if (amount < 0) throw new Error("bad");',
+    );
     await owner.deliver(commentId);
 
     const card = page.locator(`[data-live-thread="${commentId}"]`);
@@ -72,11 +119,30 @@ test('on an iPhone-sized screen: the comment reaches its agent, the answer lands
 
     const mcp = await fetch(`${inboxUrl}/mcp`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'send_message', arguments: { project_path: repo, reply_to: commentId, body: 'It throws RangeError("amount must be positive") now.', agent_session: OWNER, agent_host: 'claude-code' } } }),
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'send_message',
+          arguments: {
+            project_path: repo,
+            reply_to: commentId,
+            body: 'It throws RangeError("amount must be positive") now.',
+            agent_session: OWNER,
+            agent_host: 'claude-code',
+          },
+        },
+      }),
     });
     expect(mcp.status).toBe(200);
-    await expect(card.locator('[data-live-message][data-author="agent"]')).toContainText('RangeError');
+    await expect(card.locator('[data-live-message][data-author="agent"]')).toContainText(
+      'RangeError',
+    );
     await expect(card.locator('[data-live-delivery]')).toHaveText('· Read');
 
     await card.locator('[data-live-reply]').click();
@@ -99,4 +165,3 @@ test('on an iPhone-sized screen: the comment reaches its agent, the answer lands
     await removeInboxScratch(root);
   }
 });
-

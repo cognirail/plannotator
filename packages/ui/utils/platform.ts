@@ -46,13 +46,25 @@ export type RootPlatform = 'apple' | 'windows' | 'android' | 'chromeos' | 'linux
  * "Linux" too); iPadOS in desktop mode says "Macintosh" and counts as apple.
  */
 export function rootPlatform(nav: RootPlatformNavigator | undefined | null): RootPlatform {
-  if (!nav) return 'other';
+  if (!nav) {
+    return 'other';
+  }
   const s = `${nav.userAgentData?.platform ?? ''} ${nav.platform ?? ''} ${nav.userAgent ?? ''}`;
-  if (/Android/i.test(s)) return 'android';
-  if (/CrOS|Chrome OS/i.test(s)) return 'chromeos';
-  if (/Mac|iPhone|iPad|iPod/i.test(s)) return 'apple';
-  if (/Win/i.test(s)) return 'windows';
-  if (/Linux|X11|BSD/i.test(s)) return 'linux';
+  if (/Android/i.test(s)) {
+    return 'android';
+  }
+  if (/CrOS|Chrome OS/i.test(s)) {
+    return 'chromeos';
+  }
+  if (/Mac|iPhone|iPad|iPod/i.test(s)) {
+    return 'apple';
+  }
+  if (/Win/i.test(s)) {
+    return 'windows';
+  }
+  if (/Linux|X11|BSD/i.test(s)) {
+    return 'linux';
+  }
   return 'other';
 }
 
@@ -65,9 +77,17 @@ export function rootPlatform(nav: RootPlatformNavigator | undefined | null): Roo
  * The marketing site and the guides.show landing page set the same class
  * from an inline script (keep their patterns in step with this one).
  */
-export function markRootPlatform(doc: Document | undefined = typeof document !== 'undefined' ? document : undefined): void {
-  if (!doc) return;
+export function markRootPlatform(
+  doc: Document | undefined = typeof document !== 'undefined' ? document : undefined,
+): void {
+  if (!doc) {
+    return;
+  }
   const root = doc.documentElement;
-  for (const cls of Array.from(root.classList)) if (cls.startsWith('pn-os-')) return;
+  for (const cls of Array.from(root.classList)) {
+    if (cls.startsWith('pn-os-')) {
+      return;
+    }
+  }
   root.classList.add(`pn-os-${rootPlatform(typeof navigator !== 'undefined' ? navigator : null)}`);
 }

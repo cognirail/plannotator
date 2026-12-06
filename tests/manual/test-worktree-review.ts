@@ -40,33 +40,30 @@
  *   15. Split and unified views both show expansion separators.
  */
 
-import { $ } from "bun";
-import { tmpdir } from "os";
-import path from "path";
-import {
-  startReviewServer,
-  handleReviewServerReady,
-} from "@plannotator/server/review";
-import { getGitContext, runGitDiff } from "@plannotator/server/git";
+import { $ } from 'bun';
+import { tmpdir } from 'os';
+import path from 'path';
+import { startReviewServer, handleReviewServerReady } from '@plannotator/server/review';
+import { getGitContext, runGitDiff } from '@plannotator/server/git';
 
 // @ts-ignore - Bun import attribute for text
-import html from "../../apps/review/dist/index.html" with { type: "text" };
+import html from '../../apps/review/dist/index.html' with { type: 'text' };
 
-const KEEP = process.argv.includes("--keep");
+const KEEP = process.argv.includes('--keep');
 
 // --- Load fixtures ---
-const FIXTURES_DIR = path.join(import.meta.dir, "fixtures");
+const FIXTURES_DIR = path.join(import.meta.dir, 'fixtures');
 const fixture = (name: string) => Bun.file(path.join(FIXTURES_DIR, name)).text();
 
 // --- Setup temp repo with worktrees ---
 
 const sandbox = path.join(tmpdir(), `plannotator-wt-test-${Date.now()}`);
-const mainRepo = path.join(sandbox, "main-repo");
+const mainRepo = path.join(sandbox, 'main-repo');
 
-console.error("=== Worktree Review Test ===");
-console.error("");
+console.error('=== Worktree Review Test ===');
+console.error('');
 console.error(`Sandbox: ${sandbox}`);
-console.error("");
+console.error('');
 
 // Create main repo with initial content
 await $`mkdir -p ${mainRepo}`.quiet();
@@ -76,7 +73,7 @@ await $`git checkout -b main`.quiet().cwd(mainRepo);
 // Initial commit — a realistic small TypeScript project
 // Large files loaded from fixtures, small ones inlined
 const files: Record<string, string> = {
-  "src/index.ts": [
+  'src/index.ts': [
     `import { App } from './app';`,
     `import { loadConfig } from './config';`,
     ``,
@@ -84,8 +81,8 @@ const files: Record<string, string> = {
     `const app = new App(config);`,
     `app.start();`,
     ``,
-  ].join("\n"),
-  "src/app.ts": [
+  ].join('\n'),
+  'src/app.ts': [
     `import type { Config } from './config';`,
     `import { Router } from './router';`,
     `import { Logger } from './utils/logger';`,
@@ -107,8 +104,8 @@ const files: Record<string, string> = {
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
-  "src/config.ts": [
+  ].join('\n'),
+  'src/config.ts': [
     `export interface Config {`,
     `  port: number;`,
     `  logLevel: 'debug' | 'info' | 'warn' | 'error';`,
@@ -125,8 +122,8 @@ const files: Record<string, string> = {
     `  };`,
     `}`,
     ``,
-  ].join("\n"),
-  "src/router.ts": [
+  ].join('\n'),
+  'src/router.ts': [
     `export interface Route {`,
     `  method: string;`,
     `  path: string;`,
@@ -149,8 +146,8 @@ const files: Record<string, string> = {
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
-  "src/utils/parser.ts": [
+  ].join('\n'),
+  'src/utils/parser.ts': [
     `export interface ParseResult {`,
     `  lines: string[];`,
     `  lineCount: number;`,
@@ -174,8 +171,8 @@ const files: Record<string, string> = {
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
-  "src/utils/format.ts": [
+  ].join('\n'),
+  'src/utils/format.ts': [
     `export function formatDate(date: Date): string {`,
     `  return date.toISOString().split('T')[0];`,
     `}`,
@@ -191,8 +188,8 @@ const files: Record<string, string> = {
     `  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');`,
     `}`,
     ``,
-  ].join("\n"),
-  "src/utils/logger.ts": [
+  ].join('\n'),
+  'src/utils/logger.ts': [
     `const LEVELS = { debug: 0, info: 1, warn: 2, error: 3 } as const;`,
     `type LogLevel = keyof typeof LEVELS;`,
     ``,
@@ -212,8 +209,8 @@ const files: Record<string, string> = {
     `  error(msg: string, data?: unknown) { this.log('error', msg, data); }`,
     `}`,
     ``,
-  ].join("\n"),
-  "src/db/connection.ts": [
+  ].join('\n'),
+  'src/db/connection.ts': [
     `import type { Config } from '../config';`,
     ``,
     `export interface DBConnection {`,
@@ -238,8 +235,8 @@ const files: Record<string, string> = {
     `  };`,
     `}`,
     ``,
-  ].join("\n"),
-  "src/db/migrations.ts": [
+  ].join('\n'),
+  'src/db/migrations.ts': [
     `import type { DBConnection } from './connection';`,
     ``,
     `interface Migration {`,
@@ -271,8 +268,8 @@ const files: Record<string, string> = {
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
-  "package.json": [
+  ].join('\n'),
+  'package.json': [
     `{`,
     `  "name": "acme-api",`,
     `  "version": "1.0.0",`,
@@ -293,8 +290,8 @@ const files: Record<string, string> = {
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
-  "tsconfig.json": [
+  ].join('\n'),
+  'tsconfig.json': [
     `{`,
     `  "compilerOptions": {`,
     `    "target": "ES2022",`,
@@ -308,8 +305,8 @@ const files: Record<string, string> = {
     `  "include": ["src/**/*.ts"]`,
     `}`,
     ``,
-  ].join("\n"),
-  "README.md": [
+  ].join('\n'),
+  'README.md': [
     `# Acme API`,
     ``,
     `A REST API for the Acme platform.`,
@@ -328,11 +325,11 @@ const files: Record<string, string> = {
     `- \`src/db/\` — Database layer (connection, migrations)`,
     `- \`src/utils/\` — Shared utilities (logging, parsing, formatting)`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
   // Large files from fixtures — test expandable diff context
-  "src/services/registry.ts": await fixture("service-registry.ts"),
-  "src/utils/deprecated-helper.ts": await fixture("deprecated-helper.ts"),
-  "src/utils/string-utils.ts": await fixture("string-utils.ts"),
+  'src/services/registry.ts': await fixture('service-registry.ts'),
+  'src/utils/deprecated-helper.ts': await fixture('deprecated-helper.ts'),
+  'src/utils/string-utils.ts': await fixture('string-utils.ts'),
 };
 
 for (const [filePath, content] of Object.entries(files)) {
@@ -346,7 +343,7 @@ await $`git commit -m "initial commit"`.quiet().cwd(mainRepo);
 
 // Make uncommitted changes in main repo — a few small edits across files
 await Bun.write(
-  path.join(mainRepo, "src/index.ts"),
+  path.join(mainRepo, 'src/index.ts'),
   [
     `import { App } from './app';`,
     `import { loadConfig } from './config';`,
@@ -360,10 +357,10 @@ await Bun.write(
     `app.start();`,
     `logger.info('Application started successfully');`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 await Bun.write(
-  path.join(mainRepo, "src/utils/format.ts"),
+  path.join(mainRepo, 'src/utils/format.ts'),
   [
     `export function formatDate(date: Date): string {`,
     `  return date.toISOString().split('T')[0];`,
@@ -389,13 +386,13 @@ await Bun.write(
     `  return text.slice(0, maxLength - 3) + '...';`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Disjoint hunks: service-registry.ts with 4 scattered edits (from fixture)
 await Bun.write(
-  path.join(mainRepo, "src/services/registry.ts"),
-  await fixture("service-registry-modified.ts"),
+  path.join(mainRepo, 'src/services/registry.ts'),
+  await fixture('service-registry-modified.ts'),
 );
 
 // Deleted file: deprecated-helper.ts removed entirely
@@ -403,46 +400,40 @@ await $`git rm src/utils/deprecated-helper.ts`.quiet().cwd(mainRepo);
 
 // Renamed file: string-utils.ts → text-utils.ts with additions
 await $`git mv src/utils/string-utils.ts src/utils/text-utils.ts`.quiet().cwd(mainRepo);
-await Bun.write(
-  path.join(mainRepo, "src/utils/text-utils.ts"),
-  await fixture("text-utils.ts"),
-);
+await Bun.write(path.join(mainRepo, 'src/utils/text-utils.ts'), await fixture('text-utils.ts'));
 
 // New file (only additions): event-emitter.ts — brand new with no old version
-await $`mkdir -p ${path.join(mainRepo, "src/events")}`.quiet();
-await Bun.write(
-  path.join(mainRepo, "src/events/emitter.ts"),
-  await fixture("event-emitter.ts"),
-);
+await $`mkdir -p ${path.join(mainRepo, 'src/events')}`.quiet();
+await Bun.write(path.join(mainRepo, 'src/events/emitter.ts'), await fixture('event-emitter.ts'));
 
-console.error("Created main repo with uncommitted changes:")
-console.error("  - src/index.ts — small edits (2 hunks)")
-console.error("  - src/utils/format.ts — modified + new function")
-console.error("  - src/services/registry.ts — 4 disjoint hunks (expansion test)")
-console.error("  - src/utils/deprecated-helper.ts — deleted file")
-console.error("  - src/utils/string-utils.ts → text-utils.ts — renamed + additions")
-console.error("  - src/events/emitter.ts — brand new file");
+console.error('Created main repo with uncommitted changes:');
+console.error('  - src/index.ts — small edits (2 hunks)');
+console.error('  - src/utils/format.ts — modified + new function');
+console.error('  - src/services/registry.ts — 4 disjoint hunks (expansion test)');
+console.error('  - src/utils/deprecated-helper.ts — deleted file');
+console.error('  - src/utils/string-utils.ts → text-utils.ts — renamed + additions');
+console.error('  - src/events/emitter.ts — brand new file');
 
 // --- Worktree 1: feature-auth ---
 // Tests the basic case: a new untracked file (auth.ts) and a modified tracked
 // file (app.ts). Both should appear in the diff when this worktree is selected,
 // exercising both `git diff HEAD` and `getUntrackedFileDiffs()` with cwd.
-const wt1 = path.join(sandbox, "wt-feature-auth");
+const wt1 = path.join(sandbox, 'wt-feature-auth');
 await $`git worktree add ${wt1} -b feature-auth`.quiet().cwd(mainRepo);
 
 // New file: full auth module with JWT + password hashing
 await Bun.write(
-  path.join(wt1, "src/auth/index.ts"),
+  path.join(wt1, 'src/auth/index.ts'),
   [
     `export { authenticate, type AuthResult } from './middleware';`,
     `export { hashPassword, verifyPassword } from './passwords';`,
     `export { generateToken, verifyToken, type TokenPayload } from './tokens';`,
     `export { createUser, findUserByEmail, type User } from './users';`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 await Bun.write(
-  path.join(wt1, "src/auth/passwords.ts"),
+  path.join(wt1, 'src/auth/passwords.ts'),
   [
     `const SALT_ROUNDS = 12;`,
     ``,
@@ -461,10 +452,10 @@ await Bun.write(
     `  return computed === hash;`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 await Bun.write(
-  path.join(wt1, "src/auth/tokens.ts"),
+  path.join(wt1, 'src/auth/tokens.ts'),
   [
     `export interface TokenPayload {`,
     `  userId: number;`,
@@ -499,10 +490,10 @@ await Bun.write(
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 await Bun.write(
-  path.join(wt1, "src/auth/middleware.ts"),
+  path.join(wt1, 'src/auth/middleware.ts'),
   [
     `import { verifyToken, type TokenPayload } from './tokens';`,
     ``,
@@ -531,10 +522,10 @@ await Bun.write(
     `  return { authenticated: true, user: payload };`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 await Bun.write(
-  path.join(wt1, "src/auth/users.ts"),
+  path.join(wt1, 'src/auth/users.ts'),
   [
     `import type { DBConnection } from '../db/connection';`,
     `import { hashPassword } from './passwords';`,
@@ -563,12 +554,12 @@ await Bun.write(
     `  return result[0] ?? null;`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Modified: app.ts — wire up auth routes
 await Bun.write(
-  path.join(wt1, "src/app.ts"),
+  path.join(wt1, 'src/app.ts'),
   [
     `import type { Config } from './config';`,
     `import { Router } from './router';`,
@@ -628,12 +619,12 @@ await Bun.write(
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Modified: add password_hash column to users migration
 await Bun.write(
-  path.join(wt1, "src/db/migrations.ts"),
+  path.join(wt1, 'src/db/migrations.ts'),
   [
     `import type { DBConnection } from './connection';`,
     ``,
@@ -679,7 +670,7 @@ await Bun.write(
     `  console.log(\`Rolled back migration \${version}: \${migration.name}\`);`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Commit some changes so "Last commit" has content in this worktree
@@ -688,7 +679,7 @@ await $`git commit -m "feat: add authentication module"`.quiet().cwd(wt1);
 
 // Add one more uncommitted change on top so both "Uncommitted" and "Last commit" have content
 await Bun.write(
-  path.join(wt1, "src/auth/rate-limit.ts"),
+  path.join(wt1, 'src/auth/rate-limit.ts'),
   [
     `const WINDOW_MS = 60 * 1000;`,
     `const MAX_ATTEMPTS = 5;`,
@@ -706,21 +697,21 @@ await Bun.write(
     `  return entry.count <= MAX_ATTEMPTS;`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
-console.error("Created worktree: feature-auth (committed + 1 uncommitted file)");
+console.error('Created worktree: feature-auth (committed + 1 uncommitted file)');
 
 // --- Worktree 2: fix-parser ---
 // Tests that untracked files (validator.ts) show up alongside tracked changes
 // (parser.ts). The untracked file is never `git add`-ed, so it exercises the
 // `git ls-files --others` → `git diff --no-index` path in getUntrackedFileDiffs.
-const wt2 = path.join(sandbox, "wt-fix-parser");
+const wt2 = path.join(sandbox, 'wt-fix-parser');
 await $`git worktree add ${wt2} -b fix-parser`.quiet().cwd(mainRepo);
 
 // Modified: parser.ts — fix empty input bug, add CSV/URL parsing
 await Bun.write(
-  path.join(wt2, "src/utils/parser.ts"),
+  path.join(wt2, 'src/utils/parser.ts'),
   [
     `export interface ParseResult {`,
     `  lines: string[];`,
@@ -780,12 +771,12 @@ await Bun.write(
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Modified: logger.ts — add structured logging and log levels
 await Bun.write(
-  path.join(wt2, "src/utils/logger.ts"),
+  path.join(wt2, 'src/utils/logger.ts'),
   [
     `const LEVELS = { debug: 0, info: 1, warn: 2, error: 3 } as const;`,
     `type LogLevel = keyof typeof LEVELS;`,
@@ -833,12 +824,12 @@ await Bun.write(
     `  error(msg: string, data?: unknown) { this.log('error', msg, data); }`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Untracked new file (never git-added) — exercises getUntrackedFileDiffs
 await Bun.write(
-  path.join(wt2, "src/utils/validator.ts"),
+  path.join(wt2, 'src/utils/validator.ts'),
   [
     `export interface ValidationResult {`,
     `  valid: boolean;`,
@@ -868,12 +859,12 @@ await Bun.write(
     `  return { valid: errors.length === 0, errors };`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Another untracked new file
 await Bun.write(
-  path.join(wt2, "src/utils/retry.ts"),
+  path.join(wt2, 'src/utils/retry.ts'),
   [
     `interface RetryOptions {`,
     `  maxAttempts: number;`,
@@ -911,7 +902,7 @@ await Bun.write(
     `  throw lastError;`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Commit tracked changes so "Last commit" and "vs main" have content.
@@ -919,27 +910,27 @@ await Bun.write(
 await $`git add src/utils/parser.ts src/utils/logger.ts`.quiet().cwd(wt2);
 await $`git commit -m "fix: handle empty input and add CSV/URL parsing"`.quiet().cwd(wt2);
 
-console.error("Created worktree: fix-parser (2 committed + 2 untracked files)");
+console.error('Created worktree: fix-parser (2 committed + 2 untracked files)');
 
 // --- Worktree 3: empty worktree ---
 // Tests the empty state. No files are modified, so selecting this worktree
 // should show "No uncommitted changes in this worktree." in the UI.
-const wt3 = path.join(sandbox, "wt-empty");
+const wt3 = path.join(sandbox, 'wt-empty');
 await $`git worktree add ${wt3} -b empty-branch`.quiet().cwd(mainRepo);
 
-console.error("Created worktree: empty-branch (no changes — tests empty state)");
+console.error('Created worktree: empty-branch (no changes — tests empty state)');
 
 // --- Worktree 4: detached HEAD ---
 // Tests the label fallback. When a worktree has no branch (detached HEAD),
 // getWorktrees() returns branch=null and the dropdown label should use
 // the directory basename ("wt-detached") instead of a branch name.
-const wt4 = path.join(sandbox, "wt-detached");
+const wt4 = path.join(sandbox, 'wt-detached');
 const headSha = (await $`git rev-parse HEAD`.quiet().cwd(mainRepo)).text().trim();
 await $`git worktree add --detach ${wt4} ${headSha}`.quiet().cwd(mainRepo);
 
 // Hotfix: patch the router to handle 404s and add request logging
 await Bun.write(
-  path.join(wt4, "src/router.ts"),
+  path.join(wt4, 'src/router.ts'),
   [
     `export interface Route {`,
     `  method: string;`,
@@ -993,12 +984,12 @@ await Bun.write(
     `  }`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Hotfix: connection pool with retry logic
 await Bun.write(
-  path.join(wt4, "src/db/connection.ts"),
+  path.join(wt4, 'src/db/connection.ts'),
   [
     `import type { Config } from '../config';`,
     ``,
@@ -1051,15 +1042,15 @@ await Bun.write(
     `  };`,
     `}`,
     ``,
-  ].join("\n"),
+  ].join('\n'),
 );
 
 // Commit the hotfix so "Last commit" and "vs main" have content
 await $`git add -A`.quiet().cwd(wt4);
 await $`git commit -m "hotfix: add 404 handling and connection retry logic"`.quiet().cwd(wt4);
 
-console.error("Created worktree: detached HEAD (2 committed files — hotfix)");
-console.error("");
+console.error('Created worktree: detached HEAD (2 committed files — hotfix)');
+console.error('');
 
 // --- Run the review server from the main repo directory ---
 
@@ -1067,56 +1058,59 @@ console.error("");
 process.chdir(mainRepo);
 
 const gitContext = await getGitContext();
-const { patch: rawPatch, label: gitRef, error: diffError } = await runGitDiff(
-  "uncommitted",
-  gitContext.defaultBranch
-);
+const {
+  patch: rawPatch,
+  label: gitRef,
+  error: diffError,
+} = await runGitDiff('uncommitted', gitContext.defaultBranch);
 
-console.error("Git context discovered:");
+console.error('Git context discovered:');
 console.error(`  Current branch: ${gitContext.currentBranch}`);
 console.error(`  Default branch: ${gitContext.defaultBranch}`);
-console.error(`  Diff options: ${gitContext.diffOptions.map(o => o.label).join(', ')}`);
+console.error(`  Diff options: ${gitContext.diffOptions.map((o) => o.label).join(', ')}`);
 if (gitContext.worktrees.length > 0) {
   console.error(`  Worktrees:`);
   for (const wt of gitContext.worktrees) {
     console.error(`    ${wt.branch || wt.path.split('/').pop()} (${wt.path})`);
   }
 }
-console.error("");
+console.error('');
 
-console.error("Starting review server...");
-console.error("Browser should open automatically.");
-console.error("");
-console.error("=== WORKTREE TESTS ===");
+console.error('Starting review server...');
+console.error('Browser should open automatically.');
+console.error('');
+console.error('=== WORKTREE TESTS ===');
 console.error("  1. 'Context' dropdown appears above 'View' dropdown listing worktrees");
 console.error("  2. Select 'feature-auth' in Context → highlighted pill, files update");
 console.error("  3. 'Uncommitted' in View shows rate-limit.ts");
 console.error("  4. 'Last commit' in View shows committed auth module (5 files)");
-console.error("  5. Switch Context back to main branch → restores main repo files");
-console.error("  6. Switch directly between worktrees without returning to main");
+console.error('  5. Switch Context back to main branch → restores main repo files');
+console.error('  6. Switch directly between worktrees without returning to main');
 console.error("  7. 'empty-branch' context → all View options show empty state");
-console.error("  8. Detached HEAD worktree uses directory name as label");
-console.error("");
-console.error("=== EXPANDABLE DIFF CONTEXT TESTS ===");
-console.error("  8.  registry.ts — 4 disjoint hunks. Between each pair, you should see");
+console.error('  8. Detached HEAD worktree uses directory name as label');
+console.error('');
+console.error('=== EXPANDABLE DIFF CONTEXT TESTS ===');
+console.error('  8.  registry.ts — 4 disjoint hunks. Between each pair, you should see');
 console.error("      'N unmodified lines' separators with expand up/down/both buttons.");
-console.error("  9.  Click expand up/down — reveals lines incrementally.");
+console.error('  9.  Click expand up/down — reveals lines incrementally.');
 console.error("      Small gaps show a single 'expand all' button instead.");
-console.error("  10. Top-of-file (above first hunk) and bottom-of-file (below last hunk)");
-console.error("      should also be expandable.");
-console.error("  11. deprecated-helper.ts — DELETED file. Only old content for expansion.");
-console.error("  12. string-utils.ts → text-utils.ts — RENAMED. Old path used for old side.");
-console.error("  13. events/emitter.ts — NEW file. Only new content, expansion above hunk.");
-console.error("  14. Switch diff types (uncommitted → last-commit → vs main) — expansion works in all.");
-console.error("  15. Toggle split/unified — expansion separators appear in both views.");
-console.error("");
+console.error('  10. Top-of-file (above first hunk) and bottom-of-file (below last hunk)');
+console.error('      should also be expandable.');
+console.error('  11. deprecated-helper.ts — DELETED file. Only old content for expansion.');
+console.error('  12. string-utils.ts → text-utils.ts — RENAMED. Old path used for old side.');
+console.error('  13. events/emitter.ts — NEW file. Only new content, expansion above hunk.');
+console.error(
+  '  14. Switch diff types (uncommitted → last-commit → vs main) — expansion works in all.',
+);
+console.error('  15. Toggle split/unified — expansion separators appear in both views.');
+console.error('');
 
 const server = await startReviewServer({
   rawPatch,
   gitRef,
   error: diffError,
-  origin: "claude-code",
-  diffType: "uncommitted",
+  origin: 'claude-code',
+  diffType: 'uncommitted',
   gitContext,
   sharingEnabled: false,
   htmlContent: html as unknown as string,
@@ -1127,26 +1121,26 @@ const result = await server.waitForDecision();
 await Bun.sleep(1500);
 server.stop();
 
-console.error("");
-console.error("Feedback received:");
+console.error('');
+console.error('Feedback received:');
 console.log(JSON.stringify(result, null, 2));
 
 // --- Cleanup ---
 
 if (!KEEP) {
-  console.error("");
-  console.error("Cleaning up sandbox...");
+  console.error('');
+  console.error('Cleaning up sandbox...');
   // Remove worktrees before deleting the directory
   await $`git worktree remove ${wt1} --force`.quiet().cwd(mainRepo).nothrow();
   await $`git worktree remove ${wt2} --force`.quiet().cwd(mainRepo).nothrow();
   await $`git worktree remove ${wt3} --force`.quiet().cwd(mainRepo).nothrow();
   await $`git worktree remove ${wt4} --force`.quiet().cwd(mainRepo).nothrow();
   await $`rm -rf ${sandbox}`.quiet();
-  console.error("Done.");
+  console.error('Done.');
 } else {
-  console.error("");
+  console.error('');
   console.error(`Sandbox kept at: ${sandbox}`);
-  console.error("To clean up manually:");
+  console.error('To clean up manually:');
   console.error(`  rm -rf ${sandbox}`);
 }
 

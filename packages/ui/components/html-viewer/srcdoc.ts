@@ -16,49 +16,49 @@
  *
  * Pure string logic (no DOM) so the rendering-neutrality contract is unit-testable.
  */
-import { ANNOTATION_HIGHLIGHT_CSS, BRIDGE_SCRIPT } from "./bridge-script";
-import { SANDBOX_SHIM_SCRIPT } from "./sandboxShim";
-import { LINK_KEY_RE, linkGuardScriptTag } from "./linkGuard";
+import { ANNOTATION_HIGHLIGHT_CSS, BRIDGE_SCRIPT } from './bridge-script';
+import { SANDBOX_SHIM_SCRIPT } from './sandboxShim';
+import { LINK_KEY_RE, linkGuardScriptTag } from './linkGuard';
 
 export const THEME_TOKENS = [
-  "--background",
-  "--foreground",
-  "--card",
-  "--card-foreground",
-  "--primary",
-  "--primary-foreground",
-  "--secondary",
-  "--secondary-foreground",
-  "--muted",
-  "--muted-foreground",
-  "--accent",
-  "--accent-foreground",
-  "--destructive",
-  "--destructive-foreground",
-  "--success",
-  "--success-foreground",
-  "--warning",
-  "--warning-foreground",
-  "--border",
-  "--input",
-  "--ring",
-  "--code-bg",
-  "--focus-highlight",
-  "--font-sans",
-  "--font-mono",
-  "--radius",
+  '--background',
+  '--foreground',
+  '--card',
+  '--card-foreground',
+  '--primary',
+  '--primary-foreground',
+  '--secondary',
+  '--secondary-foreground',
+  '--muted',
+  '--muted-foreground',
+  '--accent',
+  '--accent-foreground',
+  '--destructive',
+  '--destructive-foreground',
+  '--success',
+  '--success-foreground',
+  '--warning',
+  '--warning-foreground',
+  '--border',
+  '--input',
+  '--ring',
+  '--code-bg',
+  '--focus-highlight',
+  '--font-sans',
+  '--font-mono',
+  '--radius',
 ] as const;
 
 /** Viewer-owned namespace for properties injected into the document. */
-export const PN_TOKEN_PREFIX = "--pn-";
+export const PN_TOKEN_PREFIX = '--pn-';
 
 /**
  * Version-diff highlights. htmlDiff tags the <ins>/<del> it generates with
  * this class so author-written <ins>/<del> markup is never restyled.
  */
 export const DIFF_HIGHLIGHT_CSS =
-  "ins.plannotator-diff{background:#e6ffec;color:#0a7d33;text-decoration:none;border-radius:2px;box-shadow:0 0 0 1px #abf2bc inset}" +
-  "del.plannotator-diff{background:#ffebe9;color:#b31d28;text-decoration:line-through;border-radius:2px;box-shadow:0 0 0 1px #ffc1bc inset}";
+  'ins.plannotator-diff{background:#e6ffec;color:#0a7d33;text-decoration:none;border-radius:2px;box-shadow:0 0 0 1px #abf2bc inset}' +
+  'del.plannotator-diff{background:#ffebe9;color:#b31d28;text-decoration:line-through;border-radius:2px;box-shadow:0 0 0 1px #ffc1bc inset}';
 
 /**
  * True when the document opts in to following the host theme via
@@ -66,7 +66,9 @@ export const DIFF_HIGHLIGHT_CSS =
  */
 export function hasHostThemeOptIn(rawHtml: string): boolean {
   const metas = rawHtml.match(/<meta\b[^>]*>/gi);
-  if (!metas) return false;
+  if (!metas) {
+    return false;
+  }
   return metas.some(
     (tag) =>
       /\bname\s*=\s*["']?plannotator-theme["']?/i.test(tag) &&
@@ -86,7 +88,9 @@ export function buildThemeTokenPayload(
   const payload: Record<string, string> = {};
   for (const [key, val] of Object.entries(tokens)) {
     payload[PN_TOKEN_PREFIX + key.slice(2)] = val;
-    if (hostTheme) payload[key] = val;
+    if (hostTheme) {
+      payload[key] = val;
+    }
   }
   return payload;
 }
@@ -150,10 +154,10 @@ export function resolveBridgeScriptUrl(bridgeScriptUrl: string, parentBaseUrl: s
 /** Escape a string for a double-quoted HTML attribute value. */
 function escapeAttribute(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 /**
@@ -161,10 +165,15 @@ function escapeAttribute(value: string): string {
  * paths. Inline is the default and Plannotator's only path; the URL form is
  * the opt-in for hosts that serve the generated `bridge-script.asset.js`.
  */
-export function buildBridgeScriptTag(bridgeScriptUrl?: string, linkKey?: string, startInteract?: boolean): string {
-  const start = startInteract ? ` data-plannotator-start="interact"` : "";
+export function buildBridgeScriptTag(
+  bridgeScriptUrl?: string,
+  linkKey?: string,
+  startInteract?: boolean,
+): string {
+  const start = startInteract ? ` data-plannotator-start="interact"` : '';
   if (bridgeScriptUrl) {
-    const key = linkKey && LINK_KEY_RE.test(linkKey) ? ` data-plannotator-link-key="${linkKey}"` : "";
+    const key =
+      linkKey && LINK_KEY_RE.test(linkKey) ? ` data-plannotator-link-key="${linkKey}"` : '';
     return `<script src="${escapeAttribute(bridgeScriptUrl)}"${key}${start}></script>`;
   }
   if (!BRIDGE_SCRIPT) {
@@ -173,8 +182,8 @@ export function buildBridgeScriptTag(bridgeScriptUrl?: string, linkKey?: string,
     // rendered an HtmlViewer without `bridgeScriptUrl`: an empty inline
     // script would be a silently dead surface, so fail loudly instead.
     throw new Error(
-      "@plannotator/ui HtmlViewer: the inline bridge script is stubbed out "
-        + "(bridge-script.lite alias) but no bridgeScriptUrl was passed.",
+      '@plannotator/ui HtmlViewer: the inline bridge script is stubbed out ' +
+        '(bridge-script.lite alias) but no bridgeScriptUrl was passed.',
     );
   }
   return `<script${start}>${BRIDGE_SCRIPT}</script>`;
@@ -218,10 +227,10 @@ const SECTION_BREAK_PRINT_CSS = `
  * the first `-->` or `--!>`. The body can never contain an end, so the match
  * is the browser's and no backtracking can stretch it over a later one.
  */
-const HTML_COMMENT = "<!--(?:>|->|(?!-?>)(?:(?!--!?>)[\\s\\S])*--!?>)";
+const HTML_COMMENT = '<!--(?:>|->|(?!-?>)(?:(?!--!?>)[\\s\\S])*--!?>)';
 
 /** The rest of an end tag after its name: `>`, or whitespace or `/` and anything up to `>` (`</title x>`). */
-const END_TAG_REST = "(?:[\\t\\n\\f\\r /][^>]*)?>";
+const END_TAG_REST = '(?:[\\t\\n\\f\\r /][^>]*)?>';
 
 /**
  * Where an injection goes so it comes before everything the author wrote in
@@ -234,30 +243,38 @@ const END_TAG_REST = "(?:[\\t\\n\\f\\r /][^>]*)?>";
 function headStart(rawHtml: string): { position: number; firstScript: number | null } {
   // Built from strings: Semgrep's TypeScript parser cannot read this pattern
   // as a regex literal, and a file it cannot parse fails the security scan.
-  const attributes = "(?:\"[^\"]*\"|'[^']*'|[^>\"'])*";
+  const attributes = '(?:"[^"]*"|\'[^\']*\'|[^>"\'])*';
   const tokens = new RegExp(
     [
       `${HTML_COMMENT}|<!--[\\s\\S]*$`,
       `<script\\b[\\s\\S]*?(?:</script${END_TAG_REST}|$)`,
       `<(style|title|textarea)\\b[\\s\\S]*?(?:</\\1${END_TAG_REST}|$)`,
-      "<!doctype\\b[^>]*>",
+      '<!doctype\\b[^>]*>',
       `<head\\b${attributes}>`,
-      "<body\\b",
+      '<body\\b',
       `<[a-z][^\\s/>]*${attributes}>`,
-    ].join("|"),
-    "gi",
+    ].join('|'),
+    'gi',
   );
   let afterDoctype = 0;
   let firstScript: number | null = null;
   for (let match = tokens.exec(rawHtml); match; match = tokens.exec(rawHtml)) {
     const token = match[0].toLowerCase();
     const end = match.index + match[0].length;
-    if (token.startsWith("<script")) firstScript ??= match.index;
-    else if (token.startsWith("<!doctype")) afterDoctype = end;
-    else if (/^<head[\s>]/.test(token)) return { position: end, firstScript };
-    else if (token === "<body") break;
+    if (token.startsWith('<script')) {
+      firstScript ??= match.index;
+    } else if (token.startsWith('<!doctype')) {
+      afterDoctype = end;
+    } else if (/^<head[\s>]/.test(token)) {
+      return { position: end, firstScript };
+    } else if (token === '<body') {
+      break;
+    }
   }
-  return { position: afterDoctype, firstScript: firstScript !== null && firstScript < afterDoctype ? firstScript : null };
+  return {
+    position: afterDoctype,
+    firstScript: firstScript !== null && firstScript < afterDoctype ? firstScript : null,
+  };
 }
 
 function printDefaultsPosition(rawHtml: string): number {
@@ -271,8 +288,11 @@ function printDefaultsPosition(rawHtml: string): number {
  * wrapped code lines; `sectionBreaks` adds the pagination (a new sheet per
  * section and the keep-together hints).
  */
-export function injectPrintDefaults(rawHtml: string, { sectionBreaks = false }: { sectionBreaks?: boolean } = {}): string {
-  const style = `<style>${DOCUMENT_PRINT_CSS}${sectionBreaks ? SECTION_BREAK_PRINT_CSS : ""}</style>`;
+export function injectPrintDefaults(
+  rawHtml: string,
+  { sectionBreaks = false }: { sectionBreaks?: boolean } = {},
+): string {
+  const style = `<style>${DOCUMENT_PRINT_CSS}${sectionBreaks ? SECTION_BREAK_PRINT_CSS : ''}</style>`;
   const position = printDefaultsPosition(rawHtml);
   return rawHtml.slice(0, position) + style + rawHtml.slice(position);
 }
@@ -288,17 +308,17 @@ export function buildSrcdocInjection({
   startInteract,
 }: SrcdocInjectionOptions): string {
   const payload = buildThemeTokenPayload(tokens, hostTheme);
-  let themeCSS = ":root {\n";
+  let themeCSS = ':root {\n';
   for (const [key, val] of Object.entries(payload)) {
     themeCSS += `  ${key}: ${val};\n`;
   }
-  themeCSS += "}\n";
+  themeCSS += '}\n';
   // Host-theme documents mirror the host's light/dark; arbitrary documents keep
   // their own color-scheme resolution (document + OS), like a standalone tab.
   if (hostTheme) {
-    themeCSS += `:root { color-scheme: ${isLight ? "light" : "dark"}; }\n`;
+    themeCSS += `:root { color-scheme: ${isLight ? 'light' : 'dark'}; }\n`;
   }
-  const diffCSS = diffActive ? DIFF_HIGHLIGHT_CSS : "";
+  const diffCSS = diffActive ? DIFF_HIGHLIGHT_CSS : '';
   return `<style>${themeCSS}${ANNOTATION_HIGHLIGHT_CSS}${diffCSS}</style>${buildBridgeScriptTag(bridgeScriptUrl, linkKey, startInteract)}`;
 }
 
@@ -320,7 +340,7 @@ const META_CSP_RE =
   /<meta\s[^>]*http-equiv\s*=\s*["']?\s*content-security-policy\s*["']?[^>]*\/?>/gi;
 
 export function neutralizeMetaCsp(rawHtml: string): string {
-  return rawHtml.replace(META_CSP_RE, "<!-- plannotator: meta CSP removed for annotation -->");
+  return rawHtml.replace(META_CSP_RE, '<!-- plannotator: meta CSP removed for annotation -->');
 }
 
 /**
@@ -334,7 +354,9 @@ export function neutralizeMetaCsp(rawHtml: string): string {
  */
 export function hasNoNetworkMarker(rawHtml: string): boolean {
   const metas = rawHtml.match(/<meta\b[^>]*>/gi);
-  if (!metas) return false;
+  if (!metas) {
+    return false;
+  }
   return metas.some(
     (tag) =>
       /\bname\s*=\s*["']?plannotator-network["']?/i.test(tag) &&
@@ -343,8 +365,7 @@ export function hasNoNetworkMarker(rawHtml: string): boolean {
 }
 
 /** The policy a marked document gets: no fetch, XHR, WebSocket, EventSource or beacon. */
-export const NO_NETWORK_CSP_META =
-  `<meta http-equiv="Content-Security-Policy" content="connect-src 'none'">`;
+export const NO_NETWORK_CSP_META = `<meta http-equiv="Content-Security-Policy" content="connect-src 'none'">`;
 
 /**
  * A doctype the document starts with: after only a BOM, ASCII whitespace,
@@ -353,7 +374,10 @@ export const NO_NETWORK_CSP_META =
  * reads those bytes; anything else before the doctype (a script, text, an
  * unclosed comment) is no match.
  */
-const LEADING_DOCTYPE_RE = new RegExp(`^\uFEFF?(?:[\\t\\n\\f\\r ]|${HTML_COMMENT}|<\\?[^>]*>)*<!doctype[^>]*>`, "i");
+const LEADING_DOCTYPE_RE = new RegExp(
+  `^\uFEFF?(?:[\\t\\n\\f\\r ]|${HTML_COMMENT}|<\\?[^>]*>)*<!doctype[^>]*>`,
+  'i',
+);
 
 /**
  * The first position a browser runs before anything the page wrote: right
@@ -412,7 +436,7 @@ export function injectLinkGuard(html: string, key: string): string {
 /** Splice the injection just before `</head>`, or prepend when there is none. */
 export function injectIntoHead(rawHtml: string, injection: string): string {
   const html = neutralizeMetaCsp(rawHtml);
-  const headClose = html.indexOf("</head>");
+  const headClose = html.indexOf('</head>');
   if (headClose !== -1) {
     return html.slice(0, headClose) + injection + html.slice(headClose);
   }

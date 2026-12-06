@@ -24,11 +24,14 @@ export interface MessageWindow {
   readonly origin?: string;
 }
 
-export function fromWebviewHost(event: { source: unknown; origin: string }, self: MessageWindow = window as unknown as MessageWindow): boolean {
+export function fromWebviewHost(
+  event: { source: unknown; origin: string },
+  self: MessageWindow = window as unknown as MessageWindow,
+): boolean {
   const source = event.source as MessageWindow | null;
   if (source && source !== self && isInside(source, self)) return false;
-  const own = self.origin ?? "null";
-  if (own === "null") return event.origin === "null" && (source === self || source === self.parent);
+  const own = self.origin ?? 'null';
+  if (own === 'null') return event.origin === 'null' && (source === self || source === self.parent);
   return event.origin === own;
 }
 

@@ -15,4 +15,6 @@ export const reviewMarkdownPreviewShortcuts = defineShortcutScope({
   },
 });
 
-export const useReviewMarkdownPreviewShortcuts = createShortcutScopeHook(reviewMarkdownPreviewShortcuts);
+export const useReviewMarkdownPreviewShortcuts = createShortcutScopeHook(
+  reviewMarkdownPreviewShortcuts,
+);

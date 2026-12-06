@@ -24,9 +24,12 @@ const overviewModule = hasDom ? await import('../dock/panels/ReviewPROverviewPan
 const summaryModule = hasDom ? await import('./PRSummaryTab') : null;
 const stackModule = hasDom ? await import('./StackedPRLabel') : null;
 // SAFETY: DOM-gated tests never render these when the dynamic imports are absent.
-const ReviewPROverviewPanel = overviewModule?.ReviewPROverviewPanel as typeof import('../dock/panels/ReviewPROverviewPanel')['ReviewPROverviewPanel'];
-const PRSummaryTab = summaryModule?.PRSummaryTab as typeof import('./PRSummaryTab')['PRSummaryTab'];
-const StackedPRLabel = stackModule?.StackedPRLabel as typeof import('./StackedPRLabel')['StackedPRLabel'];
+const ReviewPROverviewPanel =
+  overviewModule?.ReviewPROverviewPanel as (typeof import('../dock/panels/ReviewPROverviewPanel'))['ReviewPROverviewPanel'];
+const PRSummaryTab =
+  summaryModule?.PRSummaryTab as (typeof import('./PRSummaryTab'))['PRSummaryTab'];
+const StackedPRLabel =
+  stackModule?.StackedPRLabel as (typeof import('./StackedPRLabel'))['StackedPRLabel'];
 
 const PR = 'https://github.com/acme/widgets/pull/12';
 const OTHER = 'https://github.com/acme/widgets/pull/14';
@@ -112,12 +115,18 @@ function answer(number: number): ForgeRefCardResult {
 }
 
 /** The hooked region, as code review's app root: cards only with data. `root` overrides where it listens. */
-function Region({ children, root }: { children: React.ReactNode; root?: React.RefObject<HTMLElement | null> }) {
+function Region({
+  children,
+  root,
+}: {
+  children: React.ReactNode;
+  root?: React.RefObject<HTMLElement | null>;
+}) {
   const own = useRef<HTMLDivElement | null>(null);
   const card = useRefHoverCards(root ?? own, { delayMs: 20, onlyWithData: true });
   return (
     <div>
-      <div ref={own} data-region="">
+      <div ref={own} data-region=''>
         {children}
       </div>
       {card}
@@ -131,7 +140,9 @@ let container: HTMLDivElement | null = null;
 let followed: string[];
 const onWindowClick = (e: Event) => {
   const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-  if (a && !e.defaultPrevented) followed.push(a.href);
+  if (a && !e.defaultPrevented) {
+    followed.push(a.href);
+  }
   e.preventDefault();
 };
 
@@ -151,7 +162,9 @@ async function click(el: Element): Promise<{ followed: boolean }> {
   const before = followed.length;
   let now = false;
   await act(async () => {
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+    el.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1 }),
+    );
     now = followed.length > before;
   });
   return { followed: now };
@@ -159,7 +172,9 @@ async function click(el: Element): Promise<{ followed: boolean }> {
 
 const pinned = () => document.querySelector('[data-ref-card-pinned]');
 const linkByText = (scope: ParentNode, text: string) =>
-  [...scope.querySelectorAll<HTMLAnchorElement>('a[href]')].find((a) => a.textContent?.includes(text)) ?? null;
+  [...scope.querySelectorAll<HTMLAnchorElement>('a[href]')].find((a) =>
+    a.textContent?.includes(text),
+  ) ?? null;
 
 /** A plain click on `a` follows its link and pins no card. */
 async function expectFollows(a: HTMLAnchorElement | null) {
@@ -172,7 +187,9 @@ async function expectFollows(a: HTMLAnchorElement | null) {
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   followed = [];
   setRefCardTransport(async (href) => answer(Number(href.split('/').pop())));
   setRefCardClick(true);
@@ -180,9 +197,13 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   window.removeEventListener('click', onWindowClick);
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   container?.remove();
   container = null;
@@ -191,73 +212,101 @@ afterEach(async () => {
   setRefCardClick(false);
 });
 
-describe.if(hasDom)("code review's explicit forge links follow on a plain click, with click to pin on", () => {
-  test('"Open PR ↗" in the PR overview', async () => {
-    await mount(
-      <Region>
-        <ReviewStateProvider value={state(context())}>
-          <ReviewPROverviewPanel {...({} as IDockviewPanelProps)} />
-        </ReviewStateProvider>
-      </Region>,
-    );
-    await expectFollows(linkByText(container!.querySelector('[data-region]')!, 'Open PR'));
-  });
+describe.if(hasDom)(
+  "code review's explicit forge links follow on a plain click, with click to pin on",
+  () => {
+    test('"Open PR ↗" in the PR overview', async () => {
+      await mount(
+        <Region>
+          <ReviewStateProvider value={state(context())}>
+            <ReviewPROverviewPanel {...({} as IDockviewPanelProps)} />
+          </ReviewStateProvider>
+        </Region>,
+      );
+      await expectFollows(linkByText(container!.querySelector('[data-region]')!, 'Open PR'));
+    });
 
-  test('"View #12 on GitHub" in the stack dropdown', async () => {
-    const stackInfo: PRStackInfo = { isStacked: true, baseBranch: 'ada/base', defaultBranch: 'main', label: 'Stacked', source: 'github-native' };
-    const stackTree: PRStackTree = {
-      nodes: [
-        { branch: 'main', isCurrent: false, isDefaultBranch: true },
-        { branch: 'ada/base', number: 11, title: 'The base', url: 'https://github.com/acme/widgets/pull/11', isCurrent: false, isDefaultBranch: false, state: 'open' },
-        { branch: 'charlie/picker', number: 12, title: metadata.title, url: PR, isCurrent: true, isDefaultBranch: false, state: 'open' },
-      ],
-    };
-    // The dropdown is portalled to the body, outside the app root code review hooks: the region here is the whole
-    // body, so the link is guarded even if the dropdown one day draws inside the hooked root.
-    const body = { current: document.body };
-    await mount(
-      <Region root={body}>
-        <StackedPRLabel
-          metadata={metadata}
-          mrNumberLabel="#12"
-          stackInfo={stackInfo}
-          stackTree={stackTree}
-          scope="layer"
-          scopeOptions={[]}
-          isSwitchingScope={false}
-          onSelectScope={() => {}}
-          onNavigatePR={() => {}}
-        />
-      </Region>,
-    );
-    const trigger = container!.querySelector<HTMLButtonElement>('button[title^="Stack:"]')!;
-    await act(async () => trigger.click());
-    await settle(10);
-    const view = linkByText(document.body, 'View #12 on GitHub');
-    expect(view).not.toBeNull();
-    await expectFollows(view);
-  });
+    test('"View #12 on GitHub" in the stack dropdown', async () => {
+      const stackInfo: PRStackInfo = {
+        isStacked: true,
+        baseBranch: 'ada/base',
+        defaultBranch: 'main',
+        label: 'Stacked',
+        source: 'github-native',
+      };
+      const stackTree: PRStackTree = {
+        nodes: [
+          { branch: 'main', isCurrent: false, isDefaultBranch: true },
+          {
+            branch: 'ada/base',
+            number: 11,
+            title: 'The base',
+            url: 'https://github.com/acme/widgets/pull/11',
+            isCurrent: false,
+            isDefaultBranch: false,
+            state: 'open',
+          },
+          {
+            branch: 'charlie/picker',
+            number: 12,
+            title: metadata.title,
+            url: PR,
+            isCurrent: true,
+            isDefaultBranch: false,
+            state: 'open',
+          },
+        ],
+      };
+      // The dropdown is portalled to the body, outside the app root code review hooks: the region here is the whole
+      // body, so the link is guarded even if the dropdown one day draws inside the hooked root.
+      const body = { current: document.body };
+      await mount(
+        <Region root={body}>
+          <StackedPRLabel
+            metadata={metadata}
+            mrNumberLabel='#12'
+            stackInfo={stackInfo}
+            stackTree={stackTree}
+            scope='layer'
+            scopeOptions={[]}
+            isSwitchingScope={false}
+            onSelectScope={() => {}}
+            onNavigatePR={() => {}}
+          />
+        </Region>,
+      );
+      const trigger = container!.querySelector<HTMLButtonElement>('button[title^="Stack:"]')!;
+      await act(async () => trigger.click());
+      await settle(10);
+      const view = linkByText(document.body, 'View #12 on GitHub');
+      expect(view).not.toBeNull();
+      await expectFollows(view);
+    });
 
-  test('the PR title in the summary; a PR URL pasted in its description opens its card pinned', async () => {
-    await mount(
-      <Region>
-        <ReviewStateProvider value={state(context({ body: `Stacked on ${OTHER} and #14.` }))}>
-          <PRSummaryTab context={context({ body: `Stacked on ${OTHER} and #14.` })} metadata={metadata} />
-        </ReviewStateProvider>
-      </Region>,
-    );
-    const region = container!.querySelector('[data-region]')!;
-    const title = linkByText(region, metadata.title);
-    expect(title?.hasAttribute(REF_CARD_PROSE_ATTR)).toBe(false);
-    await expectFollows(title);
+    test('the PR title in the summary; a PR URL pasted in its description opens its card pinned', async () => {
+      await mount(
+        <Region>
+          <ReviewStateProvider value={state(context({ body: `Stacked on ${OTHER} and #14.` }))}>
+            <PRSummaryTab
+              context={context({ body: `Stacked on ${OTHER} and #14.` })}
+              metadata={metadata}
+            />
+          </ReviewStateProvider>
+        </Region>,
+      );
+      const region = container!.querySelector('[data-region]')!;
+      const title = linkByText(region, metadata.title);
+      expect(title?.hasAttribute(REF_CARD_PROSE_ATTR)).toBe(false);
+      await expectFollows(title);
 
-    // The region is live: the ref written in the description is marked, and a plain click on it pins its card.
-    const pasted = region.querySelector<HTMLAnchorElement>(`a[href="${OTHER}"]`);
-    expect(pasted?.hasAttribute(REF_CARD_PROSE_ATTR)).toBe(true);
-    expect((await click(pasted!)).followed).toBe(false);
-    await settle(10);
-    expect(pinned()?.hasAttribute('data-ref-card')).toBe(true);
-    expect(pinned()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 14');
-    expect(followed).toEqual([PR]);
-  });
-});
+      // The region is live: the ref written in the description is marked, and a plain click on it pins its card.
+      const pasted = region.querySelector<HTMLAnchorElement>(`a[href="${OTHER}"]`);
+      expect(pasted?.hasAttribute(REF_CARD_PROSE_ATTR)).toBe(true);
+      expect((await click(pasted!)).followed).toBe(false);
+      await settle(10);
+      expect(pinned()?.hasAttribute('data-ref-card')).toBe(true);
+      expect(pinned()?.querySelector('[data-ref-card-title]')?.textContent).toContain('Pull 14');
+      expect(followed).toEqual([PR]);
+    });
+  },
+);

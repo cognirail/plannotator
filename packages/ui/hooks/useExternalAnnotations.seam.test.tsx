@@ -24,14 +24,17 @@ import type { ExternalAnnotationTransport } from './useExternalAnnotations';
 
 // Capture real function references at import time.
 const setExternalAnnotationTransport = useExternalAnnotationsModule.setExternalAnnotationTransport;
-const resetExternalAnnotationTransport = useExternalAnnotationsModule.resetExternalAnnotationTransport;
+const resetExternalAnnotationTransport =
+  useExternalAnnotationsModule.resetExternalAnnotationTransport;
 const useExternalAnnotations = useExternalAnnotationsModule.useExternalAnnotations;
 
 const hasDom = typeof document !== 'undefined';
 
 afterEach(() => {
   resetExternalAnnotationTransport();
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 type TestAnnotation = { id: string; source?: string };
@@ -64,7 +67,9 @@ async function mountHook(enabled = true): Promise<{
   return {
     result: resultRef,
     unmount: async () => {
-      await act(async () => { root.unmount(); });
+      await act(async () => {
+        root.unmount();
+      });
       host.remove();
     },
   };
@@ -95,64 +100,75 @@ describe('ExternalAnnotationTransport seam', () => {
     await session.unmount();
   });
 
-  test.skipIf(!hasDom)('fake.remove() is called on the SAME transport instance (split-transport fix)', async () => {
-    const removeIds: string[] = [];
+  test.skipIf(!hasDom)(
+    'fake.remove() is called on the SAME transport instance (split-transport fix)',
+    async () => {
+      const removeIds: string[] = [];
 
-    const fakeTransport: ExternalAnnotationTransport<TestAnnotation> = {
-      subscribe: (_onEvent, _onError) => () => {},
-      getSnapshot: async () => null,
-      add: async () => {},
-      remove: async (id) => { removeIds.push(id); },
-      update: async () => {},
-      clear: async () => {},
-    };
+      const fakeTransport: ExternalAnnotationTransport<TestAnnotation> = {
+        subscribe: (_onEvent, _onError) => () => {},
+        getSnapshot: async () => null,
+        add: async () => {},
+        remove: async (id) => {
+          removeIds.push(id);
+        },
+        update: async () => {},
+        clear: async () => {},
+      };
 
-    setExternalAnnotationTransport(fakeTransport);
+      setExternalAnnotationTransport(fakeTransport);
 
-    const session = await mountHook();
+      const session = await mountHook();
 
-    await act(async () => {
-      session.result.current!.deleteExternalAnnotation('annotation-id-1');
-    });
+      await act(async () => {
+        session.result.current!.deleteExternalAnnotation('annotation-id-1');
+      });
 
-    expect(removeIds).toContain('annotation-id-1');
+      expect(removeIds).toContain('annotation-id-1');
 
-    await session.unmount();
-  });
+      await session.unmount();
+    },
+  );
 
-  test.skipIf(!hasDom)('resetExternalAnnotationTransport restores the default (does not call the fake)', async () => {
-    const subscribeCalls: number[] = [];
-    const fake: ExternalAnnotationTransport<TestAnnotation> = {
-      subscribe: () => { subscribeCalls.push(1); return () => {}; },
-      getSnapshot: async () => null,
-      add: async () => {},
-      remove: async () => {},
-      update: async () => {},
-      clear: async () => {},
-    };
+  test.skipIf(!hasDom)(
+    'resetExternalAnnotationTransport restores the default (does not call the fake)',
+    async () => {
+      const subscribeCalls: number[] = [];
+      const fake: ExternalAnnotationTransport<TestAnnotation> = {
+        subscribe: () => {
+          subscribeCalls.push(1);
+          return () => {};
+        },
+        getSnapshot: async () => null,
+        add: async () => {},
+        remove: async () => {},
+        update: async () => {},
+        clear: async () => {},
+      };
 
-    setExternalAnnotationTransport(fake);
-    resetExternalAnnotationTransport();
+      setExternalAnnotationTransport(fake);
+      resetExternalAnnotationTransport();
 
-    // Replace EventSource so the default SSE transport does not error.
-    class FakeEventSource {
-      onmessage: ((e: MessageEvent) => void) | null = null;
-      onerror: (() => void) | null = null;
-      constructor(public url: string) {}
-      close() {}
-    }
-    const prevES = (globalThis as Record<string, unknown>).EventSource;
-    (globalThis as Record<string, unknown>).EventSource = FakeEventSource;
+      // Replace EventSource so the default SSE transport does not error.
+      class FakeEventSource {
+        onmessage: ((e: MessageEvent) => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(public url: string) {}
+        close() {}
+      }
+      const prevES = (globalThis as Record<string, unknown>).EventSource;
+      (globalThis as Record<string, unknown>).EventSource = FakeEventSource;
 
-    const session = await mountHook();
+      const session = await mountHook();
 
-    (globalThis as Record<string, unknown>).EventSource = prevES;
+      (globalThis as Record<string, unknown>).EventSource = prevES;
 
-    // The fake must NOT have been subscribed; the reset reinstalled the default.
-    expect(subscribeCalls).toHaveLength(0);
+      // The fake must NOT have been subscribed; the reset reinstalled the default.
+      expect(subscribeCalls).toHaveLength(0);
 
-    await session.unmount();
-  });
+      await session.unmount();
+    },
+  );
 });
 
 // The failure: the agent closes the review and the tab never shows it, or the
@@ -171,7 +187,7 @@ describe('session-closed event', () => {
       update: async () => {},
       clear: async () => {},
     });
-    const closed: Array<{ unsent: number; by: string | undefined }> = [];
+    const closed: { unsent: number; by: string | undefined }[] = [];
     const agentGone: boolean[] = [];
     const resultRef: { current: HookResult | null } = { current: null };
     function ClosingHarness() {
@@ -207,6 +223,8 @@ describe('session-closed event', () => {
       { unsent: 0, by: 'agent' },
     ]);
     expect(resultRef.current?.externalAnnotations.map((a) => a.id)).toEqual(['x']);
-    await act(async () => { root.unmount(); });
+    await act(async () => {
+      root.unmount();
+    });
   });
 });

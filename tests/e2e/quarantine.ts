@@ -51,15 +51,24 @@ export function testPattern(spec: string, title: string, describe?: string): Reg
 }
 
 /** Every test the quarantine leaves out in CI: each entry and its dependents. */
-export function quarantinedTests(entries = quarantineEntries()): { spec: string; title: string; describe?: string }[] {
+export function quarantinedTests(
+  entries = quarantineEntries(),
+): { spec: string; title: string; describe?: string }[] {
   return entries.flatMap((entry) => [
     { spec: entry.spec, title: entry.title, describe: entry.describe },
-    ...(entry.dependents ?? []).map((d) => ({ spec: entry.spec, title: d.title, describe: entry.describe })),
+    ...(entry.dependents ?? []).map((d) => ({
+      spec: entry.spec,
+      title: d.title,
+      describe: entry.describe,
+    })),
   ]);
 }
 
 /** The config's filter: in CI, every test but the quarantined ones; elsewhere, every test. */
-export function quarantineFilter(env: Record<string, string | undefined>, entries = quarantineEntries()): { grepInvert?: RegExp[] } {
+export function quarantineFilter(
+  env: Record<string, string | undefined>,
+  entries = quarantineEntries(),
+): { grepInvert?: RegExp[] } {
   if (!env.CI || env.CI === 'false' || env.CI === '0') return {};
   const patterns = quarantinedTests(entries).map((t) => testPattern(t.spec, t.title, t.describe));
   return patterns.length ? { grepInvert: patterns } : {};

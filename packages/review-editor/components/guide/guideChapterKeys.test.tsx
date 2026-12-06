@@ -42,19 +42,27 @@ let container: HTMLElement | null = null;
 let revealed: string[] = [];
 
 afterEach(async () => {
-  if (root !== null) await act(async () => root?.unmount());
+  if (root !== null) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   container?.remove();
   container = null;
   revealed = [];
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
-async function render(options: { guide?: CodeGuideData; drawGuide?: boolean; files?: DiffFile[] } = {}) {
+async function render(
+  options: { guide?: CodeGuideData; drawGuide?: boolean; files?: DiffFile[] } = {},
+) {
   const shown = options.guide ?? guide;
   const host: GuideHostValue<Record<string, unknown>> = {
     files: options.files ?? [makeFile('a.ts'), makeFile('b.ts'), makeFile('c.ts')],
-    DiffRenderer: FakeDiffRenderer as unknown as GuideHostValue<Record<string, unknown>>['DiffRenderer'],
+    DiffRenderer: FakeDiffRenderer as unknown as GuideHostValue<
+      Record<string, unknown>
+    >['DiffRenderer'],
     getDiffRendererProps: () => ({}),
     revealFile: null,
     onRevealFile: (path) => revealed.push(path),
@@ -104,46 +112,57 @@ describe('guided review J / K', () => {
     expect(revealed).toEqual(['b.ts', 'c.ts', 'b.ts']);
   });
 
-  test.skipIf(!hasDom)('the first and last chapters are the ends: K on the first and J on the last stay there', async () => {
-    await render();
-    await press('k');
-    expect(revealed).toEqual(['a.ts']);
-    await press('j');
-    await press('j');
-    await press('j');
-    expect(revealed).toEqual(['a.ts', 'b.ts', 'c.ts', 'c.ts']);
-    await press('k');
-    await press('k');
-    await press('k');
-    expect(revealed).toEqual(['a.ts', 'b.ts', 'c.ts', 'c.ts', 'b.ts', 'a.ts', 'a.ts']);
-  });
+  test.skipIf(!hasDom)(
+    'the first and last chapters are the ends: K on the first and J on the last stay there',
+    async () => {
+      await render();
+      await press('k');
+      expect(revealed).toEqual(['a.ts']);
+      await press('j');
+      await press('j');
+      await press('j');
+      expect(revealed).toEqual(['a.ts', 'b.ts', 'c.ts', 'c.ts']);
+      await press('k');
+      await press('k');
+      await press('k');
+      expect(revealed).toEqual(['a.ts', 'b.ts', 'c.ts', 'c.ts', 'b.ts', 'a.ts', 'a.ts']);
+    },
+  );
 
-  test.skipIf(!hasDom)('"Everything else" is the last stop after the numbered chapters', async () => {
-    await render({
-      guide: { ...guide, unplacedFiles: ['z.ts'] },
-      files: [makeFile('a.ts'), makeFile('b.ts'), makeFile('c.ts'), makeFile('z.ts')],
-    });
-    for (let i = 0; i < 4; i += 1) await press('j');
-    expect(revealed).toEqual(['b.ts', 'c.ts', 'z.ts', 'z.ts']);
-  });
+  test.skipIf(!hasDom)(
+    '"Everything else" is the last stop after the numbered chapters',
+    async () => {
+      await render({
+        guide: { ...guide, unplacedFiles: ['z.ts'] },
+        files: [makeFile('a.ts'), makeFile('b.ts'), makeFile('c.ts'), makeFile('z.ts')],
+      });
+      for (let i = 0; i < 4; i += 1) {
+        await press('j');
+      }
+      expect(revealed).toEqual(['b.ts', 'c.ts', 'z.ts', 'z.ts']);
+    },
+  );
 
-  test.skipIf(!hasDom)('ignored while typing in an input, a textarea or a contenteditable', async () => {
-    await render();
-    const input = document.createElement('input');
-    const textarea = document.createElement('textarea');
-    const editable = document.createElement('div');
-    editable.contentEditable = 'true';
-    document.body.append(input, textarea, editable);
-    for (const field of [input, textarea, editable]) {
-      const event = await press('j', field);
-      expect(event.defaultPrevented).toBe(false);
-      await press('k', field);
-    }
-    expect(revealed).toEqual([]);
-    // Outside the fields the keys work again.
-    await press('j');
-    expect(revealed).toEqual(['b.ts']);
-  });
+  test.skipIf(!hasDom)(
+    'ignored while typing in an input, a textarea or a contenteditable',
+    async () => {
+      await render();
+      const input = document.createElement('input');
+      const textarea = document.createElement('textarea');
+      const editable = document.createElement('div');
+      editable.contentEditable = 'true';
+      document.body.append(input, textarea, editable);
+      for (const field of [input, textarea, editable]) {
+        const event = await press('j', field);
+        expect(event.defaultPrevented).toBe(false);
+        await press('k', field);
+      }
+      expect(revealed).toEqual([]);
+      // Outside the fields the keys work again.
+      await press('j');
+      expect(revealed).toEqual(['b.ts']);
+    },
+  );
 
   test.skipIf(!hasDom)('ignored with no guide open', async () => {
     await render({ drawGuide: false });

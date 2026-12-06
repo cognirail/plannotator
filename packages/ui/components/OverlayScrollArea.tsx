@@ -36,8 +36,10 @@ export interface ScrollMemory {
   key: string;
 }
 
-export interface OverlayScrollAreaProps
-  extends Omit<React.HTMLAttributes<HTMLElement>, 'children'> {
+export interface OverlayScrollAreaProps extends Omit<
+  React.HTMLAttributes<HTMLElement>,
+  'children'
+> {
   /** Root element tag (default 'div'). Use 'main' for the primary plan viewport. */
   element?: ElementType;
   children?: ReactNode;
@@ -50,61 +52,66 @@ export interface OverlayScrollAreaProps
   scrollMemory?: ScrollMemory;
 }
 
-export const OverlayScrollArea = forwardRef<
-  OverlayScrollAreaHandle,
-  OverlayScrollAreaProps
->(function OverlayScrollArea(
-  {
-    element = 'div',
-    children,
-    onViewportReady,
-    overflowX = 'hidden',
-    overflowY = 'auto',
-    scrollMemory,
-    style,
-    ...rest
+export const OverlayScrollArea = forwardRef<OverlayScrollAreaHandle, OverlayScrollAreaProps>(
+  function OverlayScrollArea(
+    {
+      element = 'div',
+      children,
+      onViewportReady,
+      overflowX = 'hidden',
+      overflowY = 'auto',
+      scrollMemory,
+      style,
+      ...rest
+    },
+    ref,
+  ) {
+    const elRef = useRef<HTMLElement | null>(null);
+    const activeMemoryRef = useRef<ScrollMemory | undefined>(undefined);
+    // Hold the latest callback without changing the ref-callback identity, so the
+    // element isn't detached/reattached on every parent render.
+    const onReadyRef = useRef(onViewportReady);
+    onReadyRef.current = onViewportReady;
+
+    const getViewport = useCallback((): HTMLElement | null => elRef.current, []);
+    useImperativeHandle(ref, () => ({ getViewport }), [getViewport]);
+
+    const setEl = useCallback((node: HTMLElement | null) => {
+      const previous = elRef.current;
+      const memory = activeMemoryRef.current;
+      if (previous && previous !== node && memory) {
+        memory.positions.set(memory.key, previous.scrollTop);
+      }
+      elRef.current = node;
+      if (node && memory) {
+        node.scrollTop = memory.positions.get(memory.key) ?? 0;
+      }
+      onReadyRef.current?.(node);
+    }, []);
+
+    useLayoutEffect(() => {
+      const node = elRef.current;
+      activeMemoryRef.current = scrollMemory;
+      if (!node || !scrollMemory) {
+        return;
+      }
+      const { positions, key } = scrollMemory;
+      // Before paint: no flash of the list's first rows when a panel reopens.
+      node.scrollTop = positions.get(key) ?? 0;
+      const save = () => {
+        positions.set(key, node.scrollTop);
+      };
+      node.addEventListener('scroll', save, { passive: true });
+      return () => node.removeEventListener('scroll', save);
+    }, [element, scrollMemory?.positions, scrollMemory?.key]);
+
+    const Comp = element as ElementType;
+    const mergedStyle: CSSProperties = { overflowX, overflowY, ...style };
+
+    return (
+      <Comp ref={setEl as React.Ref<HTMLElement>} style={mergedStyle} {...rest}>
+        {children}
+      </Comp>
+    );
   },
-  ref,
-) {
-  const elRef = useRef<HTMLElement | null>(null);
-  const activeMemoryRef = useRef<ScrollMemory | undefined>(undefined);
-  // Hold the latest callback without changing the ref-callback identity, so the
-  // element isn't detached/reattached on every parent render.
-  const onReadyRef = useRef(onViewportReady);
-  onReadyRef.current = onViewportReady;
-
-  const getViewport = useCallback((): HTMLElement | null => elRef.current, []);
-  useImperativeHandle(ref, () => ({ getViewport }), [getViewport]);
-
-  const setEl = useCallback((node: HTMLElement | null) => {
-    const previous = elRef.current;
-    const memory = activeMemoryRef.current;
-    if (previous && previous !== node && memory) {
-      memory.positions.set(memory.key, previous.scrollTop);
-    }
-    elRef.current = node;
-    if (node && memory) node.scrollTop = memory.positions.get(memory.key) ?? 0;
-    onReadyRef.current?.(node);
-  }, []);
-
-  useLayoutEffect(() => {
-    const node = elRef.current;
-    activeMemoryRef.current = scrollMemory;
-    if (!node || !scrollMemory) return;
-    const { positions, key } = scrollMemory;
-    // Before paint: no flash of the list's first rows when a panel reopens.
-    node.scrollTop = positions.get(key) ?? 0;
-    const save = () => { positions.set(key, node.scrollTop); };
-    node.addEventListener('scroll', save, { passive: true });
-    return () => node.removeEventListener('scroll', save);
-  }, [element, scrollMemory?.positions, scrollMemory?.key]);
-
-  const Comp = element as ElementType;
-  const mergedStyle: CSSProperties = { overflowX, overflowY, ...style };
-
-  return (
-    <Comp ref={setEl as React.Ref<HTMLElement>} style={mergedStyle} {...rest}>
-      {children}
-    </Comp>
-  );
-});
+);

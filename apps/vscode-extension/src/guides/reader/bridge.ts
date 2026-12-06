@@ -5,12 +5,19 @@
  * request/answer pairing for hovers and references.
  */
 
-import type { DiffPosition, FromReader, HoverAnswer, ToReader } from "../reader-protocol";
-import { fromWebviewHost } from "../webview/host-messages";
+import type { DiffPosition, FromReader, HoverAnswer, ToReader } from '../reader-protocol';
+import { fromWebviewHost } from '../webview/host-messages';
 
-declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState(): unknown; setState(state: unknown): void };
+declare function acquireVsCodeApi(): {
+  postMessage(message: unknown): void;
+  getState(): unknown;
+  setState(state: unknown): void;
+};
 
-const api = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : { postMessage: () => {}, getState: () => null, setState: () => {} };
+const api =
+  typeof acquireVsCodeApi === 'function'
+    ? acquireVsCodeApi()
+    : { postMessage: () => {}, getState: () => null, setState: () => {} };
 
 export function post(message: FromReader): void {
   api.postMessage(message);
@@ -34,20 +41,30 @@ const hoverWaiters = new Map<number, (a: HoverAnswer | null) => void>();
 const refWaiters = new Map<number, (n: number | null) => void>();
 
 /** Hover round trips, for the latency check (drive script reads `window.__pnHoverTimings`). */
-export const hoverTimings: Array<{ ms: number; serverMs: number | null; at: DiffPosition; ok: boolean; t: number; signature: string | null; doc: boolean; def: string | null }> = [];
+export const hoverTimings: Array<{
+  ms: number;
+  serverMs: number | null;
+  at: DiffPosition;
+  ok: boolean;
+  t: number;
+  signature: string | null;
+  doc: boolean;
+  def: string | null;
+}> = [];
 (window as unknown as { __pnHoverTimings: typeof hoverTimings }).__pnHoverTimings = hoverTimings;
 
-window.addEventListener("message", (event: MessageEvent<ToReader>) => {
+window.addEventListener('message', (event: MessageEvent<ToReader>) => {
   if (!fromWebviewHost(event)) return;
   const msg = event.data;
-  if (!msg || typeof msg !== "object" || typeof (msg as { type?: unknown }).type !== "string") return;
-  if (msg.type === "hover") {
+  if (!msg || typeof msg !== 'object' || typeof (msg as { type?: unknown }).type !== 'string')
+    return;
+  if (msg.type === 'hover') {
     const done = hoverWaiters.get(msg.reqId);
     hoverWaiters.delete(msg.reqId);
     done?.(msg.answer);
     return;
   }
-  if (msg.type === "references") {
+  if (msg.type === 'references') {
     const done = refWaiters.get(msg.reqId);
     refWaiters.delete(msg.reqId);
     done?.(msg.count);
@@ -66,7 +83,7 @@ export function requestHover(at: DiffPosition, signal?: AbortSignal): Promise<Ho
     const finish = (a: HoverAnswer | null) => {
       clearTimeout(timer);
       hoverWaiters.delete(reqId);
-      const code = a?.blocks.find((b) => b.kind === "code");
+      const code = a?.blocks.find((b) => b.kind === 'code');
       hoverTimings.push({
         ms: performance.now() - t0,
         serverMs: a?.elapsedMs ?? null,
@@ -74,19 +91,19 @@ export function requestHover(at: DiffPosition, signal?: AbortSignal): Promise<Ho
         ok: !!a,
         t: Date.now(),
         signature: code ? code.text.slice(0, 120) : null,
-        doc: !!a?.blocks.some((b) => b.kind === "markdown"),
+        doc: !!a?.blocks.some((b) => b.kind === 'markdown'),
         def: a?.definition ? `${a.definition.path}:${a.definition.line}` : null,
       });
       resolve(a);
     };
     const timer = setTimeout(() => finish(null), HOVER_TIMEOUT_MS);
     hoverWaiters.set(reqId, finish);
-    signal?.addEventListener("abort", () => {
+    signal?.addEventListener('abort', () => {
       clearTimeout(timer);
       hoverWaiters.delete(reqId);
       resolve(null);
     });
-    post({ type: "hover", reqId, at });
+    post({ type: 'hover', reqId, at });
   });
 }
 
@@ -101,12 +118,14 @@ export function requestReferences(at: DiffPosition): Promise<number | null> {
       clearTimeout(timer);
       resolve(n);
     });
-    post({ type: "references", reqId, at });
+    post({ type: 'references', reqId, at });
   });
 }
 
 /** For the latency check: hover each position directly (no dwell, no cache). */
-(window as unknown as { __pnMeasureHover: (list: DiffPosition[]) => Promise<number[]> }).__pnMeasureHover = async (list) => {
+(
+  window as unknown as { __pnMeasureHover: (list: DiffPosition[]) => Promise<number[]> }
+).__pnMeasureHover = async (list) => {
   const out: number[] = [];
   for (const at of list) {
     const t0 = performance.now();

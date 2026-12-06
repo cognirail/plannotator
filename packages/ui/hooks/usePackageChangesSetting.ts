@@ -27,7 +27,9 @@ const listeners = new Set<() => void>();
 
 function publish(next: PackageChangesSettingState | undefined): void {
   state = next;
-  for (const l of listeners) l();
+  for (const l of listeners) {
+    l();
+  }
 }
 
 /** Adopt serverConfig.packageChanges (called where the app reads /api/diff). */
@@ -37,7 +39,11 @@ export function adoptPackageChangesConfig(serverConfig: Record<string, unknown> 
     publish(undefined);
     return;
   }
-  publish({ card: raw.card, lookup: raw.lookup, ...(raw.lookupEnv === false && { lookupEnv: false as const }) });
+  publish({
+    card: raw.card,
+    lookup: raw.lookup,
+    ...(raw.lookupEnv === false && { lookupEnv: false as const }),
+  });
 }
 
 /** Test hook. */
@@ -45,7 +51,9 @@ export function resetPackageChangesSetting(): void {
   publish(undefined);
 }
 
-async function save(patch: Partial<Pick<PackageChangesSettingState, 'card' | 'lookup'>>): Promise<boolean> {
+async function save(
+  patch: Partial<Pick<PackageChangesSettingState, 'card' | 'lookup'>>,
+): Promise<boolean> {
   try {
     const res = await fetch('/api/config', {
       method: 'POST',
@@ -62,19 +70,29 @@ const setCard = (next: boolean): void => {
   const before = state ?? DEFAULT_STATE;
   publish({ ...before, card: next });
   void save({ card: next }).then((ok) => {
-    if (!ok) publish({ ...(state ?? DEFAULT_STATE), card: before.card });
+    if (!ok) {
+      publish({ ...(state ?? DEFAULT_STATE), card: before.card });
+    }
   });
 };
 
 const setLookup = async (next: boolean): Promise<boolean> => {
   const before = state ?? DEFAULT_STATE;
-  if (next && before.lookupEnv === false) return false;
+  if (next && before.lookupEnv === false) {
+    return false;
+  }
   // Off applies at once; on only once saved, because the server refuses a
   // lookup until config.json says yes.
-  if (!next) publish({ ...before, lookup: false });
+  if (!next) {
+    publish({ ...before, lookup: false });
+  }
   const ok = await save({ lookup: next });
-  if (ok && next) publish({ ...(state ?? DEFAULT_STATE), lookup: true });
-  if (!ok && !next) publish({ ...(state ?? DEFAULT_STATE), lookup: before.lookup });
+  if (ok && next) {
+    publish({ ...(state ?? DEFAULT_STATE), lookup: true });
+  }
+  if (!ok && !next) {
+    publish({ ...(state ?? DEFAULT_STATE), lookup: before.lookup });
+  }
   return ok;
 };
 
@@ -85,6 +103,10 @@ const subscribe = (l: () => void) => {
 
 /** The setting, or undefined until the server advertised it (an older server never does). */
 export function usePackageChangesSetting(): PackageChangesSetting | undefined {
-  const current = useSyncExternalStore(subscribe, () => state, () => undefined);
+  const current = useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => undefined,
+  );
   return current ? { ...current, setCard, setLookup } : undefined;
 }

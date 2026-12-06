@@ -1,15 +1,15 @@
-import { recoverNativeFetchConstructors } from "./fetch-shim";
+import { recoverNativeFetchConstructors } from './fetch-shim';
 import {
   waitForPlanReviewCloseDelay,
   waitForPlanReviewDecision,
-} from "@plannotator/shared/plan-review-lifecycle";
+} from '@plannotator/shared/plan-review-lifecycle';
 import {
   getAnnotateApprovedWithNotesPrompt,
   getAnnotateMessageFeedbackPrompt,
-} from "@plannotator/shared/prompts";
-import { deliverOpenCodePrompt } from "./prompt-delivery-error";
-import { scheduleOpenCodeDailyPing } from "./daily-ping";
-import type { SessionBridge } from "@plannotator/ai/session-bridge";
+} from '@plannotator/shared/prompts';
+import { deliverOpenCodePrompt } from './prompt-delivery-error';
+import { scheduleOpenCodeDailyPing } from './daily-ping';
+import type { SessionBridge } from '@plannotator/ai/session-bridge';
 
 export interface EmbeddedPlanReviewInput {
   client: any;
@@ -37,12 +37,12 @@ export interface EmbeddedPlanReviewResult {
 
 async function loadPlanServer() {
   recoverNativeFetchConstructors();
-  return await import("@plannotator/server");
+  return await import('@plannotator/server');
 }
 
 async function loadCommandHandlers() {
   recoverNativeFetchConstructors();
-  return await import("./commands");
+  return await import('./commands');
 }
 
 export async function deliverEmbeddedAnnotateMessagePrompt(input: {
@@ -54,10 +54,10 @@ export async function deliverEmbeddedAnnotateMessagePrompt(input: {
   agent?: string;
 }): Promise<void> {
   const text = input.approved
-    ? getAnnotateApprovedWithNotesPrompt("opencode", undefined, {
+    ? getAnnotateApprovedWithNotesPrompt('opencode', undefined, {
         feedback: input.feedback,
       })
-    : getAnnotateMessageFeedbackPrompt("opencode", undefined, {
+    : getAnnotateMessageFeedbackPrompt('opencode', undefined, {
         feedback: input.feedback,
       });
 
@@ -67,12 +67,12 @@ export async function deliverEmbeddedAnnotateMessagePrompt(input: {
       path: { id: input.sessionId },
       body: {
         ...(input.agent && { agent: input.agent }),
-        parts: [{ type: "text", text }],
+        parts: [{ type: 'text', text }],
       },
     },
     failureMessage: input.approved
-      ? "Could not deliver approved annotation notes to the OpenCode session."
-      : "Could not deliver annotation feedback to the OpenCode session.",
+      ? 'Could not deliver approved annotation notes to the OpenCode session.'
+      : 'Could not deliver annotation feedback to the OpenCode session.',
   });
 }
 
@@ -82,12 +82,12 @@ export async function runEmbeddedPlanReview(
   input.abortSignal?.throwIfAborted();
   const { startPlannotatorServer, handleServerReady } = await loadPlanServer();
   // The daily ping (daily-ping.ts): in the background, never awaited.
-  scheduleOpenCodeDailyPing("plan");
-  const { listOpenCodeSession } = await import("./session-registry");
-  const { detectProjectName } = await import("@plannotator/server/project");
+  scheduleOpenCodeDailyPing('plan');
+  const { listOpenCodeSession } = await import('./session-registry');
+  const { detectProjectName } = await import('@plannotator/server/project');
   const server = await startPlannotatorServer({
     plan: input.planContent,
-    origin: "opencode",
+    origin: 'opencode',
     sharingEnabled: input.sharingEnabled,
     shareBaseUrl: input.shareBaseUrl,
     pasteApiUrl: input.pasteApiUrl,
@@ -110,7 +110,7 @@ export async function runEmbeddedPlanReview(
   const timeoutMs = input.timeoutSeconds === null ? null : input.timeoutSeconds * 1000;
   let unlist = () => {};
   try {
-    unlist = listOpenCodeSession(server, "plan", await detectProjectName().catch(() => null));
+    unlist = listOpenCodeSession(server, 'plan', await detectProjectName().catch(() => null));
     const result = await waitForPlanReviewDecision({
       waitForDecision: server.waitForDecision,
       timeoutMs,
@@ -143,22 +143,19 @@ export async function handleEmbeddedCommand(
     directory?: string;
   },
 ): Promise<{ approved?: boolean; feedback?: string | null; agent?: string }> {
-  const {
-    handleReviewCommand,
-    handleAnnotateCommand,
-    handleAnnotateLastCommand,
-  } = await loadCommandHandlers();
+  const { handleReviewCommand, handleAnnotateCommand, handleAnnotateLastCommand } =
+    await loadCommandHandlers();
 
-  if (command === "plannotator-last") {
-    return await handleAnnotateLastCommand(event, deps) ?? {};
+  if (command === 'plannotator-last') {
+    return (await handleAnnotateLastCommand(event, deps)) ?? {};
   }
 
-  if (command === "plannotator-annotate") {
+  if (command === 'plannotator-annotate') {
     await handleAnnotateCommand(event, deps);
     return {};
   }
 
-  if (command === "plannotator-review") {
+  if (command === 'plannotator-review') {
     await handleReviewCommand(event, deps);
     return {};
   }

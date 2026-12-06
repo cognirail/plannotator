@@ -50,7 +50,9 @@ async function addSuggestionOnLine(page: Page, side: 'old' | 'new') {
 
   const colBox = await page.evaluate((attr) => {
     const host = document.querySelector('diffs-container');
-    const col = host?.shadowRoot?.querySelector(`code[${attr}] [data-column-number="2"]`) as HTMLElement | null;
+    const col = host?.shadowRoot?.querySelector(
+      `code[${attr}] [data-column-number="2"]`,
+    ) as HTMLElement | null;
     if (!col) return null;
     const r = col.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -63,7 +65,9 @@ async function addSuggestionOnLine(page: Page, side: 'old' | 'new') {
     await selPop.click();
   }
 
-  const addSuggested = page.locator('[data-highlight-composer] button:has-text("Add suggested code")');
+  const addSuggested = page.locator(
+    '[data-highlight-composer] button:has-text("Add suggested code")',
+  );
   await expect(addSuggested).toBeVisible();
   await addSuggested.click();
 
@@ -78,8 +82,12 @@ async function measureSplitPanes(page: Page) {
     const host = document.querySelector('diffs-container') as HTMLElement | null;
     const sr = host?.shadowRoot;
     const pre = sr?.querySelector('pre[data-diff]') as HTMLElement | null;
-    const delContent = sr?.querySelector('code[data-deletions] [data-content]') as HTMLElement | null;
-    const addContent = sr?.querySelector('code[data-additions] [data-content]') as HTMLElement | null;
+    const delContent = sr?.querySelector(
+      'code[data-deletions] [data-content]',
+    ) as HTMLElement | null;
+    const addContent = sr?.querySelector(
+      'code[data-additions] [data-content]',
+    ) as HTMLElement | null;
     const suggestionDiff = host?.querySelector('.suggestion-diff') as HTMLElement | null;
     const reviewComment = host?.querySelector('.review-comment') as HTMLElement | null;
     return {
@@ -97,7 +105,11 @@ async function measureSplitPanes(page: Page) {
 for (const overflow of ['wrap', 'scroll'] as const) {
   for (const side of ['new', 'old'] as const) {
     test(`split view with overflow=${overflow} keeps both panes balanced when a long suggestion is added on ${side} side`, async () => {
-      const session = await reviewOf(`review-split-suggestion-${overflow}-${side}`, { 'src/example.ts': BEFORE }, { 'src/example.ts': AFTER });
+      const session = await reviewOf(
+        `review-split-suggestion-${overflow}-${side}`,
+        { 'src/example.ts': BEFORE },
+        { 'src/example.ts': AFTER },
+      );
       try {
         const { context, page } = await openReview(browser, session.url, async (p) => {
           await p.context().addCookies([
@@ -107,14 +119,18 @@ for (const overflow of ['wrap', 'scroll'] as const) {
         });
 
         await addSuggestionOnLine(page, side);
-        await expect.poll(async () => (await measureSplitPanes(page)).suggestionClientW, { timeout: 10_000 }).toBeGreaterThan(0);
+        await expect
+          .poll(async () => (await measureSplitPanes(page)).suggestionClientW, { timeout: 10_000 })
+          .toBeGreaterThan(0);
 
         const m = await measureSplitPanes(page);
         expect(m.delContentW).toBeGreaterThan(300);
         expect(m.addContentW).toBeGreaterThan(300);
         expect(Math.abs(m.delContentW - m.addContentW)).toBeLessThan(20);
         expect(m.preScrollW).toBeLessThanOrEqual(m.preClientW + 1);
-        expect(m.reviewCommentW).toBeLessThanOrEqual((side === 'new' ? m.addContentW : m.delContentW) + 1);
+        expect(m.reviewCommentW).toBeLessThanOrEqual(
+          (side === 'new' ? m.addContentW : m.delContentW) + 1,
+        );
         expect(m.suggestionScrollW).toBeGreaterThan(m.suggestionClientW);
 
         await context.close();

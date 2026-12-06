@@ -6,7 +6,10 @@ import {
   type DiffFileTreeStatus,
 } from '../utils/diffFileTree';
 import { fileStatusLetter } from '../utils/fileStatusLetter';
-import { useDiffFileTreeExpansion, type DiffFileTreeDefaultExpanded } from '../hooks/useDiffFileTreeExpansion';
+import {
+  useDiffFileTreeExpansion,
+  type DiffFileTreeDefaultExpanded,
+} from '../hooks/useDiffFileTreeExpansion';
 
 export type { DiffFileTreeFile, DiffFileTreeNode, DiffFileTreeStatus } from '../utils/diffFileTree';
 export type { DiffFileTreeDefaultExpanded } from '../hooks/useDiffFileTreeExpansion';
@@ -35,8 +38,12 @@ export const ChangeTypeLetter: React.FC<{
 }> = ({ status, oldPath, untracked }) => {
   const meta = fileStatusLetter(status, { oldPath, untracked });
   return (
-    <span className="w-3.5 text-center text-[12px] leading-none flex-shrink-0" data-change-letter="">
-      <span className={meta.className} title={meta.title}>{meta.letter}</span>
+    <span
+      className='w-3.5 text-center text-[12px] leading-none flex-shrink-0'
+      data-change-letter=''>
+      <span className={meta.className} title={meta.title}>
+        {meta.letter}
+      </span>
     </span>
   );
 };
@@ -44,15 +51,21 @@ export const ChangeTypeLetter: React.FC<{
 /** Right-anchored +/- pair — one fixed-width block so the numbers always end
  * flush at the row edge, stay tight together, and add-only rows leave no
  * phantom gap. */
-export const DiffCounts: React.FC<{ additions: number; deletions: number }> = ({ additions, deletions }) => (
-  <span className="min-w-[7ch] text-right whitespace-nowrap flex-shrink-0 text-[10px] tabular-nums">
-    {additions > 0 && <span className="additions">+{additions}</span>}
+export const DiffCounts: React.FC<{ additions: number; deletions: number }> = ({
+  additions,
+  deletions,
+}) => (
+  <span className='min-w-[7ch] text-right whitespace-nowrap flex-shrink-0 text-[10px] tabular-nums'>
+    {additions > 0 && <span className='additions'>+{additions}</span>}
     {additions > 0 && deletions > 0 && <span> </span>}
-    {deletions > 0 && <span className="deletions">-{deletions}</span>}
+    {deletions > 0 && <span className='deletions'>-{deletions}</span>}
   </span>
 );
 
-type FolderRowProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'className' | 'style' | 'children'> & {
+type FolderRowProps = Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  'onClick' | 'className' | 'style' | 'children'
+> & {
   node: Pick<DiffFileTreeNode, 'name' | 'depth' | 'additions' | 'deletions'>;
   isExpanded: boolean;
   onToggle: () => void;
@@ -60,31 +73,30 @@ type FolderRowProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onCli
 };
 
 /** A folder row: chevron, (possibly merged) folder name, summed +/- counts. */
-export const DiffFileTreeFolderRow: React.FC<FolderRowProps> = ({ node, isExpanded, onToggle, ...buttonProps }) => (
+export const DiffFileTreeFolderRow: React.FC<FolderRowProps> = ({
+  node,
+  isExpanded,
+  onToggle,
+  ...buttonProps
+}) => (
   <button
     {...buttonProps}
     onClick={onToggle}
-    className="w-full flex items-center gap-1.5 py-1 px-2 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors rounded-sm"
-    style={{ paddingLeft: diffFileTreeIndent(node.depth) }}
-  >
+    className='w-full flex items-center gap-1.5 py-1 px-2 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors rounded-sm'
+    style={{ paddingLeft: diffFileTreeIndent(node.depth) }}>
     <svg
       className={`w-3 h-3 flex-shrink-0 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={2}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+      fill='none'
+      viewBox='0 0 24 24'
+      stroke='currentColor'
+      strokeWidth={2}>
+      <path strokeLinecap='round' strokeLinejoin='round' d='M9 5l7 7-7 7' />
     </svg>
-    <span className="truncate">{node.name}</span>
+    <span className='truncate'>{node.name}</span>
     {(node.additions > 0 || node.deletions > 0) && (
-      <div className="flex items-center gap-1.5 ml-auto flex-shrink-0 text-[10px]">
-        {node.additions > 0 && (
-          <span className="additions">+{node.additions}</span>
-        )}
-        {node.deletions > 0 && (
-          <span className="deletions">-{node.deletions}</span>
-        )}
+      <div className='flex items-center gap-1.5 ml-auto flex-shrink-0 text-[10px]'>
+        {node.additions > 0 && <span className='additions'>+{node.additions}</span>}
+        {node.deletions > 0 && <span className='deletions'>-{node.deletions}</span>}
       </div>
     )}
   </button>
@@ -104,10 +116,10 @@ export const DiffFileTreeFileRowContent: React.FC<{
   afterName?: React.ReactNode;
 }> = ({ file, name, untracked, leading, afterName }) => (
   <>
-    <div className="flex items-center gap-1.5 flex-1 min-w-0">
+    <div className='flex items-center gap-1.5 flex-1 min-w-0'>
       {leading}
       <ChangeTypeLetter status={file.status} oldPath={file.oldPath} untracked={untracked} />
-      <span className="truncate">{name}</span>
+      <span className='truncate'>{name}</span>
       {afterName}
     </div>
     <DiffCounts additions={file.additions} deletions={file.deletions} />
@@ -159,8 +171,11 @@ function collectVisibleRows(
 /** File paths in the order the tree renders them (collapse state ignored). */
 function visualFilePaths(nodes: DiffFileTreeNode[], out: string[] = []): string[] {
   for (const node of nodes) {
-    if (node.type === 'file') out.push(node.path);
-    else if (node.children) visualFilePaths(node.children, out);
+    if (node.type === 'file') {
+      out.push(node.path);
+    } else if (node.children) {
+      visualFilePaths(node.children, out);
+    }
   }
   return out;
 }
@@ -168,7 +183,12 @@ function visualFilePaths(nodes: DiffFileTreeNode[], out: string[] = []): string[
 /** Content signature, so a host that rebuilds an equal `files` array each
  * render does not reset the folders it opened or closed. */
 function filesSignature(files: readonly DiffFileTreeFile[]): string {
-  return files.map((f) => `${f.path}\u0000${f.oldPath ?? ''}\u0000${f.status}\u0000${f.additions}\u0000${f.deletions}`).join('\u0001');
+  return files
+    .map(
+      (f) =>
+        `${f.path}\u0000${f.oldPath ?? ''}\u0000${f.status}\u0000${f.additions}\u0000${f.deletions}`,
+    )
+    .join('\u0001');
 }
 
 /**
@@ -193,8 +213,15 @@ export const DiffFileTree: React.FC<DiffFileTreeProps> = ({
   const tree = useMemo(() => buildDiffFileTree(files), [signature]);
   const filesInOrder = useMemo(() => visualFilePaths(tree), [tree]);
 
-  const { expandedFolders, setFolderExpanded, toggleFolder } = useDiffFileTreeExpansion(tree, selectedPath, defaultExpanded);
-  const rows = useMemo(() => collectVisibleRows(tree, expandedFolders, null, []), [tree, expandedFolders]);
+  const { expandedFolders, setFolderExpanded, toggleFolder } = useDiffFileTreeExpansion(
+    tree,
+    selectedPath,
+    defaultExpanded,
+  );
+  const rows = useMemo(
+    () => collectVisibleRows(tree, expandedFolders, null, []),
+    [tree, expandedFolders],
+  );
 
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const pendingFocus = useRef<string | null>(null);
@@ -207,13 +234,15 @@ export const DiffFileTree: React.FC<DiffFileTreeProps> = ({
       ? focusedKey
       : selectedKey && rowKeys.has(selectedKey)
         ? selectedKey
-        : rows[0]?.key ?? null;
+        : (rows[0]?.key ?? null);
 
   // Move DOM focus once the target row exists (selecting a file inside a
   // collapsed folder opens the folder first, one render later).
   useEffect(() => {
     const key = pendingFocus.current;
-    if (!key) return;
+    if (!key) {
+      return;
+    }
     const el = rowRefs.current.get(key);
     if (el) {
       pendingFocus.current = null;
@@ -241,18 +270,26 @@ export const DiffFileTree: React.FC<DiffFileTreeProps> = ({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (filesInOrder.length === 0) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      if (filesInOrder.length === 0) {
+        return;
+      }
       const pos = selectedPath ? filesInOrder.indexOf(selectedPath) : -1;
 
       if (e.key === 'j' || e.key === 'ArrowDown') {
         e.preventDefault();
-        if (pos < filesInOrder.length - 1) selectFile(filesInOrder[pos + 1]);
+        if (pos < filesInOrder.length - 1) {
+          selectFile(filesInOrder[pos + 1]);
+        }
         return;
       }
       if (e.key === 'k' || e.key === 'ArrowUp') {
         e.preventDefault();
-        if (pos > 0) selectFile(filesInOrder[pos - 1]);
+        if (pos > 0) {
+          selectFile(filesInOrder[pos - 1]);
+        }
         return;
       }
       if (e.key === 'Home') {
@@ -265,20 +302,28 @@ export const DiffFileTree: React.FC<DiffFileTreeProps> = ({
         selectFile(filesInOrder[filesInOrder.length - 1]);
         return;
       }
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') {
+        return;
+      }
 
       const current = rows.find((r) => r.key === tabStopKey);
-      if (!current) return;
+      if (!current) {
+        return;
+      }
       e.preventDefault();
       const { node } = current;
       if (e.key === 'ArrowRight') {
-        if (node.type !== 'folder') return;
+        if (node.type !== 'folder') {
+          return;
+        }
         if (!expandedFolders.has(node.path)) {
           setFolderExpanded(node.path, true);
         } else {
           const index = rows.indexOf(current);
           const child = rows[index + 1];
-          if (child && child.parentKey === current.key) focusRow(child.key);
+          if (child && child.parentKey === current.key) {
+            focusRow(child.key);
+          }
         }
         return;
       }
@@ -288,22 +333,33 @@ export const DiffFileTree: React.FC<DiffFileTreeProps> = ({
         focusRow(current.parentKey);
       }
     },
-    [filesInOrder, selectedPath, selectFile, rows, tabStopKey, expandedFolders, setFolderExpanded, focusRow],
+    [
+      filesInOrder,
+      selectedPath,
+      selectFile,
+      rows,
+      tabStopKey,
+      expandedFolders,
+      setFolderExpanded,
+      focusRow,
+    ],
   );
 
   const setRef = (key: string) => (el: HTMLButtonElement | null) => {
-    if (el) rowRefs.current.set(key, el);
-    else rowRefs.current.delete(key);
+    if (el) {
+      rowRefs.current.set(key, el);
+    } else {
+      rowRefs.current.delete(key);
+    }
   };
 
   return (
     <div
-      role="tree"
+      role='tree'
       aria-label={label}
       className={className ? `px-1 py-1 ${className}` : 'px-1 py-1'}
       onKeyDown={handleKeyDown}
-      data-diff-file-tree=""
-    >
+      data-diff-file-tree=''>
       {rows.map(({ key, node }) => {
         const level = node.depth + 1;
         const tabIndex = key === tabStopKey ? 0 : -1;
@@ -313,8 +369,8 @@ export const DiffFileTree: React.FC<DiffFileTreeProps> = ({
             <DiffFileTreeFolderRow
               key={key}
               ref={setRef(key)}
-              type="button"
-              role="treeitem"
+              type='button'
+              role='treeitem'
               aria-level={level}
               aria-expanded={isExpanded}
               tabIndex={tabIndex}
@@ -335,8 +391,8 @@ export const DiffFileTree: React.FC<DiffFileTreeProps> = ({
           <button
             key={key}
             ref={setRef(key)}
-            type="button"
-            role="treeitem"
+            type='button'
+            role='treeitem'
             aria-level={level}
             aria-selected={isActive}
             tabIndex={tabIndex}
@@ -345,8 +401,7 @@ export const DiffFileTree: React.FC<DiffFileTreeProps> = ({
             onFocus={() => setFocusedKey(key)}
             onClick={() => selectFile(node.path)}
             className={`file-tree-item w-full text-left group${isActive ? ' active' : ''}`}
-            style={{ paddingLeft: diffFileTreeIndent(node.depth) }}
-          >
+            style={{ paddingLeft: diffFileTreeIndent(node.depth) }}>
             <DiffFileTreeFileRowContent file={file} name={node.name} />
           </button>
         );

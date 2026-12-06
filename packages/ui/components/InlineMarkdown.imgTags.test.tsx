@@ -37,7 +37,9 @@ describe.if(hasDom)('<img> tags in text with InlineImageTagsContext (DOM)', () =
   let root: Root | null = null;
   let host: HTMLElement | null = null;
   afterEach(async () => {
-    if (root) await act(async () => root!.unmount());
+    if (root) {
+      await act(async () => root!.unmount());
+    }
     host?.remove();
     root = null;
   });
@@ -62,13 +64,18 @@ describe.if(hasDom)('<img> tags in text with InlineImageTagsContext (DOM)', () =
     const inRow = [...row.querySelectorAll('img')];
     expect(inRow.map((img) => img.getAttribute('data-image-src'))).toEqual([A, B]);
     expect(inRow.map((img) => img.getAttribute('src'))).toEqual([served(A), served(B)]);
-    expect(inRow.map((img) => [img.getAttribute('width'), img.getAttribute('height')])).toEqual([['560', null], ['560', '280']]);
+    expect(inRow.map((img) => [img.getAttribute('width'), img.getAttribute('height')])).toEqual([
+      ['560', null],
+      ['560', '280'],
+    ]);
     expect(row.textContent).not.toContain('src=');
 
     expect(page.querySelector('img[alt="Dark shot"]')?.getAttribute('src')).toBe(served(A));
 
     expect(page.querySelector(`img[src="${ELSEWHERE}"]`)).toBeNull();
-    expect([...page.querySelectorAll('[data-image-unavailable]')].map((chip) => chip.textContent)).toContain('Other host');
+    expect(
+      [...page.querySelectorAll('[data-image-unavailable]')].map((chip) => chip.textContent),
+    ).toContain('Other host');
     // The resolver has no say: as written, as `![badge](…)` would load.
     expect(page.querySelector('img[alt="badge"]')?.getAttribute('src')).toBe(BADGE);
   });

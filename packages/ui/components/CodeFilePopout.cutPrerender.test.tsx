@@ -27,11 +27,15 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(() => {
-  if (root) act(() => root?.unmount());
+  if (root) {
+    act(() => root?.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 afterAll(async () => {
@@ -39,8 +43,14 @@ afterAll(async () => {
 });
 
 const LONG_LINE = `export const rows = [${Array.from({ length: 300 }, (_, i) => `'row${i}'`).join(', ')}];`;
-const LONG_FILE = { name: 'rows.ts', contents: `export const header = 'rows';\n${LONG_LINE}\nexport const count = 1;\n` };
-const SHORT_FILE = { name: 'short.ts', contents: `export const header = 'rows';\nexport const count = 1;\n` };
+const LONG_FILE = {
+  name: 'rows.ts',
+  contents: `export const header = 'rows';\n${LONG_LINE}\nexport const count = 1;\n`,
+};
+const SHORT_FILE = {
+  name: 'short.ts',
+  contents: `export const header = 'rows';\nexport const count = 1;\n`,
+};
 
 /** Marks the prerender's `<pre>` so the test can tell it from one the page draws. */
 const marked = (html: string) => html.replace('<pre', '<pre data-test-prerender');
@@ -48,20 +58,33 @@ const marked = (html: string) => html.replace('<pre', '<pre data-test-prerender'
 async function waitFor(check: () => boolean, what: string) {
   const start = Date.now();
   while (!check()) {
-    if (Date.now() - start > 4_000) throw new Error(`timed out waiting for ${what}`);
+    if (Date.now() - start > 4000) {
+      throw new Error(`timed out waiting for ${what}`);
+    }
     await new Promise((done) => setTimeout(done, 10));
   }
 }
 
 const shadow = () => host?.querySelector('diffs-container')?.shadowRoot ?? null;
-const drawnLines = () => Array.from(shadow()?.querySelectorAll('[data-content] > [data-line]') ?? []).map((line) => line.textContent ?? '');
+const drawnLines = () =>
+  Array.from(shadow()?.querySelectorAll('[data-content] > [data-line]') ?? []).map(
+    (line) => line.textContent ?? '',
+  );
 
 async function renderView(file: { name: string; contents: string }, prerenderedHTML: string) {
   const { CodeFileView } = await import('./CodeFilePopout');
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root!.render(<CodeFileView filepath={`/repo/src/${file.name}`} contents={file.contents} prerenderedHTML={prerenderedHTML} />));
+  await act(async () =>
+    root!.render(
+      <CodeFileView
+        filepath={`/repo/src/${file.name}`}
+        contents={file.contents}
+        prerenderedHTML={prerenderedHTML}
+      />,
+    ),
+  );
 }
 
 describe.if(hasDom)("a code file's prerender with a cut line", () => {
@@ -73,27 +96,45 @@ describe.if(hasDom)("a code file's prerender with a cut line", () => {
       [at(PIERRE_CUT_LENGTH + 1), true],
       [`short\n${at(PIERRE_CUT_LENGTH + 1, '')}`, true],
     ] as const) {
-      const { prerenderedHTML } = await preloadFile({ file: { name: 'a.txt', contents }, options: { disableFileHeader: true } });
-      expect(prerenderHasCutLine(prerenderedHTML), `Pierre cuts ${JSON.stringify(contents.slice(-8))}`).toBe(cut);
+      const { prerenderedHTML } = await preloadFile({
+        file: { name: 'a.txt', contents },
+        options: { disableFileHeader: true },
+      });
+      expect(
+        prerenderHasCutLine(prerenderedHTML),
+        `Pierre cuts ${JSON.stringify(contents.slice(-8))}`,
+      ).toBe(cut);
       expect(hasLineLongerThanPierreCut(contents)).toBe(cut);
     }
   });
 
   test('is dropped: the page draws the file itself, the long line whole', async () => {
-    const { prerenderedHTML } = await preloadFile({ file: LONG_FILE, options: { disableFileHeader: true } });
+    const { prerenderedHTML } = await preloadFile({
+      file: LONG_FILE,
+      options: { disableFileHeader: true },
+    });
     expect(prerenderHasCutLine(prerenderedHTML), 'the stand-in prerender is cut').toBe(true);
     await renderView(LONG_FILE, marked(prerenderedHTML));
     await waitFor(() => drawnLines().length > 0, 'the drawn rows');
-    expect(shadow()!.querySelector('pre[data-test-prerender]'), 'the prerender is not used').toBeNull();
+    expect(
+      shadow()!.querySelector('pre[data-test-prerender]'),
+      'the prerender is not used',
+    ).toBeNull();
     expect(shadow()!.querySelector('[data-expand-line]'), 'no "Show full line" button').toBeNull();
     expect(drawnLines()).toContain(LONG_LINE);
   });
 
   test('one with no cut is kept', async () => {
-    const { prerenderedHTML } = await preloadFile({ file: SHORT_FILE, options: { disableFileHeader: true, ...PIERRE_LONG_LINE_OPTIONS } });
+    const { prerenderedHTML } = await preloadFile({
+      file: SHORT_FILE,
+      options: { disableFileHeader: true, ...PIERRE_LONG_LINE_OPTIONS },
+    });
     expect(prerenderHasCutLine(prerenderedHTML)).toBe(false);
     await renderView(SHORT_FILE, marked(prerenderedHTML));
     await waitFor(() => drawnLines().length > 0, 'the drawn rows');
-    expect(shadow()!.querySelector('pre[data-test-prerender]'), 'the prerender is used').not.toBeNull();
+    expect(
+      shadow()!.querySelector('pre[data-test-prerender]'),
+      'the prerender is used',
+    ).not.toBeNull();
   });
 });

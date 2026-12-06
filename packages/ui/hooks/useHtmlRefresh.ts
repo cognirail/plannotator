@@ -5,13 +5,14 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
  * alongside the bytes (Plannotator: the root document's version diff) through
  * to `onSnapshot`; the hook never reads anything but `rawHtml`.
  */
-export type HtmlRefreshOkSnapshot<Extra extends object = object> = { status: 'ok'; rawHtml: string } & Extra;
+export type HtmlRefreshOkSnapshot<Extra extends object = object> = {
+  status: 'ok';
+  rawHtml: string;
+} & Extra;
 
 /** What a host's `fetchSnapshot` resolves to. */
 export type HtmlRefreshSnapshot<Extra extends object = object> =
-  | HtmlRefreshOkSnapshot<Extra>
-  | { status: 'missing' }
-  | { status: 'unavailable' };
+  HtmlRefreshOkSnapshot<Extra> | { status: 'missing' } | { status: 'unavailable' };
 
 /** The outcome of one `refresh()` call, for host notifications (toasts). */
 export type HtmlRefreshResult = 'refreshed' | 'missing' | 'unavailable';
@@ -98,7 +99,9 @@ export function useHtmlRefresh<Extra extends object = object>({
   }, [activeKey]);
 
   const refresh = useCallback(async () => {
-    if (!canRefresh) return;
+    if (!canRefresh) {
+      return;
+    }
 
     const requestKey = activeKey;
     const requestId = ++requestRef.current;
@@ -113,7 +116,9 @@ export function useHtmlRefresh<Extra extends object = object>({
       } catch {
         result = { status: 'unavailable' };
       }
-      if (requestId !== requestRef.current || activeKeyRef.current !== requestKey) return;
+      if (requestId !== requestRef.current || activeKeyRef.current !== requestKey) {
+        return;
+      }
 
       if (result.status === 'missing' || result.status === 'unavailable') {
         onResultRef.current?.(result.status);
@@ -132,7 +137,9 @@ export function useHtmlRefresh<Extra extends object = object>({
       setReloadGeneration(nextGeneration);
       onResultRef.current?.('refreshed');
     } finally {
-      if (requestId === requestRef.current) setIsRefreshing(false);
+      if (requestId === requestRef.current) {
+        setIsRefreshing(false);
+      }
     }
   }, [activeKey, canRefresh, fetchSnapshot, onSnapshot]);
 
@@ -142,7 +149,9 @@ export function useHtmlRefresh<Extra extends object = object>({
       !pending ||
       pending.key !== activeKeyRef.current ||
       pending.generation !== reloadGenerationRef.current
-    ) return;
+    ) {
+      return;
+    }
 
     restorePendingRef.current = null;
     onUnanchoredRef.current?.(missingIds);

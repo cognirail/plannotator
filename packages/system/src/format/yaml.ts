@@ -7,8 +7,11 @@ import type { LoadIssue } from './types.ts';
 const depthOf = (t: string) => {
   let d = 0;
   for (const c of t) {
-    if ('([{'.includes(c)) d++;
-    else if (')]}'.includes(c)) d--;
+    if ('([{'.includes(c)) {
+      d++;
+    } else if (')]}'.includes(c)) {
+      d--;
+    }
   }
   return d;
 };
@@ -16,9 +19,14 @@ const depthOf = (t: string) => {
 const unbalanced = (t: string) => {
   let d = 0;
   for (const c of t) {
-    if ('([{'.includes(c)) d++;
-    else if (')]}'.includes(c)) d--;
-    if (d < 0) return true;
+    if ('([{'.includes(c)) {
+      d++;
+    } else if (')]}'.includes(c)) {
+      d--;
+    }
+    if (d < 0) {
+      return true;
+    }
   }
   return d !== 0;
 };
@@ -59,16 +67,26 @@ function rejoin(node: unknown, path = ''): void {
     }
     node.forEach((v, i) => rejoin(v, `${path}[${i}]`));
   } else if (node && typeof node === 'object') {
-    for (const [k, v] of Object.entries(node)) rejoin(v, join(path, k));
+    for (const [k, v] of Object.entries(node)) {
+      rejoin(v, join(path, k));
+    }
   }
 }
 
-function lint(file: string, node: unknown, path: string, errors: LoadIssue[], warnings: LoadIssue[], named = 0): void {
+function lint(
+  file: string,
+  node: unknown,
+  path: string,
+  errors: LoadIssue[],
+  warnings: LoadIssue[],
+  named = 0,
+): void {
   if (Array.isArray(node)) {
     node.forEach((v, i) => {
       if (typeof v === 'string' && !isCodeLines(path) && unbalanced(v)) {
         warnings.push({
-          file, field: `${path}[${i}]`,
+          file,
+          field: `${path}[${i}]`,
           message: `"${v}" has an unbalanced bracket; a comma inside [ ] split it. Write this list as a block list (one "- item" per line).`,
         });
       }
@@ -76,14 +94,32 @@ function lint(file: string, node: unknown, path: string, errors: LoadIssue[], wa
     });
   } else if (node && typeof node === 'object') {
     for (const [k, v] of Object.entries(node)) {
-      if (!named && COORDS.has(k)) errors.push({ file, field: join(path, k), message: 'coordinates are not allowed; place parts by band, order and span' });
-      lint(file, v, join(path, k), errors, warnings, named ? named - 1 : Object.hasOwn(NAMED, k) ? NAMED[k]! : 0);
+      if (!named && COORDS.has(k)) {
+        errors.push({
+          file,
+          field: join(path, k),
+          message: 'coordinates are not allowed; place parts by band, order and span',
+        });
+      }
+      lint(
+        file,
+        v,
+        join(path, k),
+        errors,
+        warnings,
+        named ? named - 1 : Object.hasOwn(NAMED, k) ? NAMED[k]! : 0,
+      );
     }
   }
 }
 
 /** Parse one file. Returns the document (a map), or null after pushing an error. */
-export function readYaml(file: string, text: string, errors: LoadIssue[], warnings: LoadIssue[]): Record<string, unknown> | null {
+export function readYaml(
+  file: string,
+  text: string,
+  errors: LoadIssue[],
+  warnings: LoadIssue[],
+): Record<string, unknown> | null {
   let doc: unknown;
   try {
     doc = parse(text);

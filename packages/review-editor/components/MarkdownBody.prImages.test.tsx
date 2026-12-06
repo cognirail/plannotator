@@ -30,10 +30,14 @@ const COMMENT = [
 ].join(' ');
 
 /** The proxy URL, compared absolute (the page may build it relative or absolute). */
-const BASE = "http://review.test";
+const BASE = 'http://review.test';
 const absolute = (value: string | null | undefined) =>
-  new URL(value ?? "", typeof location !== "undefined" && location.origin !== "null" ? location.origin : BASE).href;
-const proxied = (url: string) => absolute(`/api/pr-artifact-content?${new URLSearchParams({ url })}`);
+  new URL(
+    value ?? '',
+    typeof location !== 'undefined' && location.origin !== 'null' ? location.origin : BASE,
+  ).href;
+const proxied = (url: string) =>
+  absolute(`/api/pr-artifact-content?${new URLSearchParams({ url })}`);
 
 describe.if(hasDom)('MarkdownBody PR images (DOM)', () => {
   let roots: Root[] = [];
@@ -52,8 +56,12 @@ describe.if(hasDom)('MarkdownBody PR images (DOM)', () => {
   }
 
   afterEach(async () => {
-    for (const root of roots) await act(async () => root.unmount());
-    for (const host of hosts) host.remove();
+    for (const root of roots) {
+      await act(async () => root.unmount());
+    }
+    for (const host of hosts) {
+      host.remove();
+    }
     roots = [];
     hosts = [];
   });
@@ -70,6 +78,9 @@ describe.if(hasDom)('MarkdownBody PR images (DOM)', () => {
   test('without authenticatedImages every image is left as written', async () => {
     const el = await render(<MarkdownBody markdown={COMMENT} />);
     expect(el.querySelector('source[media]')?.getAttribute('srcset')).toBe(DARK);
-    expect(Array.from(el.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toEqual([LIGHT, BADGE]);
+    expect(Array.from(el.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toEqual([
+      LIGHT,
+      BADGE,
+    ]);
   });
 });

@@ -7,11 +7,11 @@
  * plain-http address anywhere else is never used. The default is a placeholder that resolves nowhere (`.invalid` is
  * reserved for that): until a real address is set, nothing can leave this computer.
  */
-import { loadConfig, resolveSharingEnabled, type PlannotatorConfig } from "../config";
+import { loadConfig, resolveSharingEnabled, type PlannotatorConfig } from '../config';
 
-export const DEFAULT_SPACES_URL = "https://spaces.invalid";
+export const DEFAULT_SPACES_URL = 'https://spaces.invalid';
 
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 /** True for an address on this computer. */
 export function isLoopbackSpacesUrl(url: string): boolean {
@@ -30,16 +30,28 @@ export function normalizeSpacesUrl(input: string): string | null {
   } catch {
     return null;
   }
-  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && LOOPBACK_HOSTS.has(parsed.hostname))) return null;
+  if (
+    parsed.protocol !== 'https:' &&
+    !(parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname))
+  ) {
+    return null;
+  }
   return `${parsed.protocol}//${parsed.host}`;
 }
 
 /** The Spaces origin. An empty or unusable value falls back to the next one, never breaking a launch. */
-export function resolveSpacesUrl(config: PlannotatorConfig = loadConfig({ quiet: true }), env: NodeJS.ProcessEnv = process.env): string {
+export function resolveSpacesUrl(
+  config: PlannotatorConfig = loadConfig({ quiet: true }),
+  env: NodeJS.ProcessEnv = process.env,
+): string {
   for (const raw of [env.PLANNOTATOR_SPACES_URL, config.spacesUrl]) {
-    if (typeof raw !== "string" || raw.trim() === "") continue;
+    if (typeof raw !== 'string' || raw.trim() === '') {
+      continue;
+    }
     const normalized = normalizeSpacesUrl(raw);
-    if (normalized) return normalized;
+    if (normalized) {
+      return normalized;
+    }
   }
   return DEFAULT_SPACES_URL;
 }
@@ -48,6 +60,9 @@ export function resolveSpacesUrl(config: PlannotatorConfig = loadConfig({ quiet:
  * Share this space is on: config.json `inboxSpaceShare` is `true` and sharing is not turned off
  * (`PLANNOTATOR_SHARE=disabled`). Read on every request, quietly.
  */
-export function spaceShareOn(config: PlannotatorConfig = loadConfig({ quiet: true }), env: NodeJS.ProcessEnv = process.env): boolean {
+export function spaceShareOn(
+  config: PlannotatorConfig = loadConfig({ quiet: true }),
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
   return config.inboxSpaceShare === true && resolveSharingEnabled(config, env);
 }

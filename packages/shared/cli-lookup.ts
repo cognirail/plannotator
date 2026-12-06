@@ -18,9 +18,9 @@
  * Bun-free and Node-safe: vendored into the Pi extension (apps/pi-extension/vendor.sh).
  */
 
-import { statSync } from "node:fs";
-import { homedir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { isAbsolute, join, resolve } from 'node:path';
 
 /** Where to look. Every field is optional; a missing one takes this process's own value. */
 export interface CliLookup {
@@ -48,16 +48,28 @@ export interface FoundCli {
  * Folders a program is often installed in that a short PATH misses: Homebrew, MacPorts, Linuxbrew, snap, the
  * person's own `~/.local/bin` and `~/bin`, and the shim folders of mise, asdf and nix. None on Windows.
  */
-export function wellKnownCliFolders(home: string, platform: NodeJS.Platform = process.platform): string[] {
-  if (platform === "win32") return [];
+export function wellKnownCliFolders(
+  home: string,
+  platform: NodeJS.Platform = process.platform,
+): string[] {
+  if (platform === 'win32') {
+    return [];
+  }
   const system =
-    platform === "darwin"
-      ? ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"]
-      : ["/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin", "/snap/bin"];
-  const own = home && isAbsolute(home)
-    ? [join(home, ".local", "bin"), join(home, "bin"), join(home, ".local", "share", "mise", "shims"), join(home, ".asdf", "shims"), join(home, ".nix-profile", "bin")]
-    : [];
-  return [...system, ...own, "/run/current-system/sw/bin"];
+    platform === 'darwin'
+      ? ['/opt/homebrew/bin', '/usr/local/bin', '/opt/local/bin']
+      : ['/usr/local/bin', '/home/linuxbrew/.linuxbrew/bin', '/snap/bin'];
+  const own =
+    home && isAbsolute(home)
+      ? [
+          join(home, '.local', 'bin'),
+          join(home, 'bin'),
+          join(home, '.local', 'share', 'mise', 'shims'),
+          join(home, '.asdf', 'shims'),
+          join(home, '.nix-profile', 'bin'),
+        ]
+      : [];
+  return [...system, ...own, '/run/current-system/sw/bin'];
 }
 
 let loginFoldersSource: () => readonly string[] = () => [];
@@ -76,19 +88,26 @@ export function setLoginPathFolders(source: () => readonly string[]): void {
  * never reach a real program in a well-known folder.
  */
 let testFolders: { folders: readonly string[]; loginFolders: readonly string[] } | null = null;
-export function setCliLookupFoldersForTests(folders: { folders: readonly string[]; loginFolders?: readonly string[] } | null): void {
-  testFolders = folders ? { folders: folders.folders, loginFolders: folders.loginFolders ?? [] } : null;
+export function setCliLookupFoldersForTests(
+  folders: { folders: readonly string[]; loginFolders?: readonly string[] } | null,
+): void {
+  testFolders = folders
+    ? { folders: folders.folders, loginFolders: folders.loginFolders ?? [] }
+    : null;
   found.clear();
 }
 
 /** This process's own lookup: its PATH (or `pathValue`), its login folders, the well-known folders. */
-export function defaultCliLookup(pathValue: string | undefined = process.env.PATH): Required<CliLookup> {
+export function defaultCliLookup(
+  pathValue: string | undefined = process.env.PATH,
+): Required<CliLookup> {
   const sandbox = !!process.env.PLANNOTATOR_TEST_SANDBOX;
   return {
     platform: process.platform,
-    pathValue: pathValue ?? "",
+    pathValue: pathValue ?? '',
     loginFolders: testFolders?.loginFolders ?? (sandbox ? [] : safeCall(loginFoldersSource)),
-    folders: testFolders?.folders ?? (sandbox ? [] : wellKnownCliFolders(homedir(), process.platform)),
+    folders:
+      testFolders?.folders ?? (sandbox ? [] : wellKnownCliFolders(homedir(), process.platform)),
     cwd: process.cwd(),
   };
 }
@@ -105,7 +124,9 @@ const WORLD_WRITABLE = 0o002;
 
 /** An absolute folder that is a real directory, not world-writable, and not the current working folder. */
 function usableFolder(folder: string, cwd: string): boolean {
-  if (!folder || !isAbsolute(folder) || resolve(folder) === resolve(cwd)) return false;
+  if (!folder || !isAbsolute(folder) || resolve(folder) === resolve(cwd)) {
+    return false;
+  }
   try {
     const stat = statSync(folder);
     return stat.isDirectory() && (stat.mode & WORLD_WRITABLE) === 0;
@@ -128,18 +149,29 @@ function usableProgram(file: string): boolean {
 export function findCli(name: string, lookup: CliLookup = {}): FoundCli | null {
   const own = defaultCliLookup(lookup.pathValue);
   const platform = lookup.platform ?? own.platform;
-  if (platform === "win32" || !name || name.includes("/") || name.includes("\\")) return null;
+  if (platform === 'win32' || !name || name.includes('/') || name.includes('\\')) {
+    return null;
+  }
   const cwd = lookup.cwd ?? own.cwd;
-  const onPath = (lookup.pathValue ?? own.pathValue).split(":");
+  const onPath = (lookup.pathValue ?? own.pathValue).split(':');
   const later = [...(lookup.loginFolders ?? own.loginFolders), ...(lookup.folders ?? own.folders)];
   const tried = new Set<string>();
-  for (const [folders, fromPath] of [[onPath, true], [later, false]] as const) {
+  for (const [folders, fromPath] of [
+    [onPath, true],
+    [later, false],
+  ] as const) {
     for (const folder of folders) {
-      if (tried.has(folder)) continue;
+      if (tried.has(folder)) {
+        continue;
+      }
       tried.add(folder);
-      if (!usableFolder(folder, cwd)) continue;
+      if (!usableFolder(folder, cwd)) {
+        continue;
+      }
       const file = join(folder, name);
-      if (usableProgram(file)) return { file, folder, onPath: fromPath };
+      if (usableProgram(file)) {
+        return { file, folder, onPath: fromPath };
+      }
     }
   }
   return null;
@@ -154,20 +186,34 @@ const found = new Map<string, { at: number; hit: FoundCli }>();
  * `findCli` for this process, a found program kept `CLI_LOOKUP_KEEP_MS` (while it is still there). A program not
  * found is looked up again on the next call, so one installed while this process runs is seen at once.
  */
-export function findCliCached(name: string, pathValue: string | undefined = process.env.PATH, now: number = Date.now()): FoundCli | null {
+export function findCliCached(
+  name: string,
+  pathValue: string | undefined = process.env.PATH,
+  now: number = Date.now(),
+): FoundCli | null {
   const lookup = defaultCliLookup(pathValue);
-  const key = [name, lookup.pathValue, lookup.loginFolders.join(":"), lookup.folders.join(":")].join("\0");
+  const key = [
+    name,
+    lookup.pathValue,
+    lookup.loginFolders.join(':'),
+    lookup.folders.join(':'),
+  ].join('\0');
   const kept = found.get(key);
-  if (kept && now - kept.at < CLI_LOOKUP_KEEP_MS && usableProgram(kept.hit.file)) return kept.hit;
+  if (kept && now - kept.at < CLI_LOOKUP_KEEP_MS && usableProgram(kept.hit.file)) {
+    return kept.hit;
+  }
   const hit = findCli(name, lookup);
-  if (hit) found.set(key, { at: now, hit });
-  else found.delete(key);
+  if (hit) {
+    found.set(key, { at: now, hit });
+  } else {
+    found.delete(key);
+  }
   return hit;
 }
 
 /** The forge CLIs whose spawns go through `forgeCliSpawn`. */
-export function isForgeCli(command: string): command is "gh" | "glab" {
-  return command === "gh" || command === "glab";
+export function isForgeCli(command: string): command is 'gh' | 'glab' {
+  return command === 'gh' || command === 'glab';
 }
 
 /**
@@ -177,10 +223,22 @@ export function isForgeCli(command: string): command is "gh" | "glab" {
  * `env` as they were, so the bare name is started as before: the runtime's own PATH search applies (the lookup's
  * skips do not), and a missing CLI fails exactly as before (exit 127, "not found").
  */
-export function forgeCliSpawn<E extends Record<string, string | undefined>>(command: string, env: E): { command: string; env: E } {
-  if (!isForgeCli(command) || process.platform === "win32") return { command, env };
-  const hit = findCliCached(command, env.PATH ?? "");
-  if (!hit) return { command, env };
-  if (hit.onPath) return { command: hit.file, env };
-  return { command: hit.file, env: { ...env, PATH: [hit.folder, ...(env.PATH ?? "").split(":").filter(Boolean)].join(":") } };
+export function forgeCliSpawn<E extends Record<string, string | undefined>>(
+  command: string,
+  env: E,
+): { command: string; env: E } {
+  if (!isForgeCli(command) || process.platform === 'win32') {
+    return { command, env };
+  }
+  const hit = findCliCached(command, env.PATH ?? '');
+  if (!hit) {
+    return { command, env };
+  }
+  if (hit.onPath) {
+    return { command: hit.file, env };
+  }
+  return {
+    command: hit.file,
+    env: { ...env, PATH: [hit.folder, ...(env.PATH ?? '').split(':').filter(Boolean)].join(':') },
+  };
 }

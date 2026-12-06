@@ -1,7 +1,8 @@
 // Canonical authoring instructions for Inbox and installed agents. Regenerate SKILL.md with bun run gen:diagram-skill.
 export const DIAGRAM_SKILL = {
-  name: "diagram",
-  description: "Design, create, or revise structured diagrams (.diagram.json) rendered to SVG with @plannotator/diagrams—choosing layouts, visual hierarchy, embedded media, clickable parts, source references, and pinned-feedback revisions.",
+  name: 'diagram',
+  description:
+    'Design, create, or revise structured diagrams (.diagram.json) rendered to SVG with @plannotator/diagrams—choosing layouts, visual hierarchy, embedded media, clickable parts, source references, and pinned-feedback revisions.',
   body: `# Diagram
 
 Design and author a structured diagram as a \`.diagram.json\` specification and render it to SVG with \`@plannotator/diagrams\`. The renderer measures typography, sizes panels, routes connectors, and checks geometry—reporting overlaps, crossings, ports facing away, and label collisions so you can refine the drawing until it renders cleanly.

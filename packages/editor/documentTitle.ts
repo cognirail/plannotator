@@ -56,12 +56,16 @@ const HEADING_MAX = 80;
 
 /** HTML elements a heading may carry inline. Only these are stripped, so
  *  `Result<T>` or `Vec<String>` keep their angle brackets. */
-const HTML_TAG = /<\/?(?:a|abbr|b|bdi|bdo|br|cite|code|del|dfn|em|i|img|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr)(?:\s[^<>]*)?\/?>|<!--[\s\S]*?-->/gi;
+const HTML_TAG =
+  /<\/?(?:a|abbr|b|bdi|bdo|br|cite|code|del|dfn|em|i|img|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr)(?:\s[^<>]*)?\/?>|<!--[\s\S]*?-->/gi;
 
 /** The text's user-perceived characters (grapheme clusters where the engine knows them). */
 function graphemes(text: string): string[] {
   if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
-    return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text), (part) => part.segment);
+    return Array.from(
+      new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
+      (part) => part.segment,
+    );
   }
   return Array.from(text);
 }
@@ -77,7 +81,11 @@ export function urlDisplayName(url: string): string {
     const path = parsed.pathname.replace(/\/+$/, '');
     return `${parsed.host}${path}`;
   } catch {
-    return url.replace(URL_PATTERN, '').replace(/^[^/?#]*@/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+    return url
+      .replace(URL_PATTERN, '')
+      .replace(/^[^/?#]*@/, '')
+      .replace(/[?#].*$/, '')
+      .replace(/\/+$/, '');
   }
 }
 
@@ -132,7 +140,12 @@ export function planHeadingText(heading: string): string {
   const withoutPrefix = text.replace(/^(implementation\s+)?plan\s*:\s*/i, '');
   if (withoutPrefix) text = withoutPrefix;
   const chars = graphemes(text);
-  return chars.length > HEADING_MAX ? `${chars.slice(0, HEADING_MAX - 1).join('').trimEnd()}…` : text;
+  return chars.length > HEADING_MAX
+    ? `${chars
+        .slice(0, HEADING_MAX - 1)
+        .join('')
+        .trimEnd()}…`
+    : text;
 }
 
 /** What the name sits beside in the tab: the repository, or "Plannotator" outside one. */
@@ -148,7 +161,9 @@ function defaultTabTitle(repo: DocumentTitleRepo | null | undefined): string {
 }
 
 /** The name the document is known by, with the place it came from. */
-function documentName(input: DocumentTitleInput): { name: string; title?: string; web: boolean } | null {
+function documentName(
+  input: DocumentTitleInput,
+): { name: string; title?: string; web: boolean } | null {
   if (input.liveAppUrl) {
     return { name: urlHost(input.liveAppUrl), title: scrubbedUrl(input.liveAppUrl), web: true };
   }
@@ -162,7 +177,11 @@ function documentName(input: DocumentTitleInput): { name: string; title?: string
   }
   if (input.annotateSource === 'message') return { name: 'Last message', web: false };
   if (input.annotateSource === 'folder' && input.folderPath) {
-    return { name: `${annotateBundleBaseName(input.folderPath)}/`, title: input.folderPath, web: false };
+    return {
+      name: `${annotateBundleBaseName(input.folderPath)}/`,
+      title: input.folderPath,
+      web: false,
+    };
   }
   return null;
 }
@@ -175,7 +194,8 @@ function documentName(input: DocumentTitleInput): { name: string; title?: string
  * is open (#2289).
  */
 export function documentTabTitle(input: DocumentTitleInput): string {
-  if (!input.apiMode || input.archiveMode || input.goalSetupMode) return defaultTabTitle(input.repo);
+  if (!input.apiMode || input.archiveMode || input.goalSetupMode)
+    return defaultTabTitle(input.repo);
   if (input.sessionTitle) return input.sessionTitle;
   const named = documentName(input);
   if (named) return `${named.name} · ${named.web ? 'Plannotator' : repoSuffix(input.repo)}`;
@@ -201,10 +221,14 @@ export function documentTabTitle(input: DocumentTitleInput): string {
  * its tab agree (#2289); the tooltip still names the folder or the open file.
  */
 export function documentHeaderName(input: DocumentTitleInput): DocumentHeaderName | null {
-  if (!input.apiMode || !input.annotateMode || input.archiveMode || input.goalSetupMode) return null;
+  if (!input.apiMode || !input.annotateMode || input.archiveMode || input.goalSetupMode)
+    return null;
   if (input.bundle) return null;
   if (input.sessionTitle) {
-    const tooltip = input.annotateSource === 'folder' && input.folderPath ? input.folderPath : documentName(input)?.title;
+    const tooltip =
+      input.annotateSource === 'folder' && input.folderPath
+        ? input.folderPath
+        : documentName(input)?.title;
     return tooltip ? { name: input.sessionTitle, title: tooltip } : { name: input.sessionTitle };
   }
   if (input.annotateSource === 'folder' && input.folderPath) {

@@ -19,7 +19,7 @@ async function listFiles(directory: string, relative = ''): Promise<string[]> {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const entryRelative = join(relative, entry.name);
     if (entry.isDirectory()) {
-      files.push(...await listFiles(join(directory, entry.name), entryRelative));
+      files.push(...(await listFiles(join(directory, entry.name), entryRelative)));
     } else {
       files.push(entryRelative);
     }
@@ -169,7 +169,9 @@ describe('the Spaces header on the built pages', () => {
     expect(trigger, `${page}: Open source button`).not.toBeNull();
     const panel = /<div class="lk-p"([^>]*)>([\s\S]*?)<\/div>/.exec(markup);
     expect(panel, `${page}: Open source panel`).not.toBeNull();
-    const rows = [...panel![2].matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, inner]) => ({ attrs, inner }));
+    const rows = [...panel![2].matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(
+      ([, attrs, inner]) => ({ attrs, inner }),
+    );
     return { trigger: trigger![1], triggerText: trigger![2], panel: panel![1], rows };
   }
 
@@ -178,7 +180,8 @@ describe('the Spaces header on the built pages', () => {
   // and Book a call. No Pricing: the pricing page is gone.
   test('workspaces/index.html: home, Open source and Book a call, at their addresses, and no Pricing', async () => {
     const { links } = await header('workspaces/index.html');
-    const to = (text: string) => links.filter((link) => link.text === text).map((link) => link.href);
+    const to = (text: string) =>
+      links.filter((link) => link.text === text).map((link) => link.href);
     expect(links.find((link) => link.attrs.includes('class="home"'))?.href).toBe('/workspaces/');
     expect(to('Pricing')).toEqual([]);
     expect(links.some((link) => link.href.includes('pricing'))).toBe(false);
@@ -191,7 +194,12 @@ describe('the Spaces header on the built pages', () => {
       expect(link.attrs).toContain('rel="noreferrer"');
     }
     // Every other link in the header stays on this site or goes to the booking page.
-    for (const link of links) expect([BOOK_CALL, ...REPOS].includes(link.href) || link.href.startsWith('/'), link.href).toBe(true);
+    for (const link of links) {
+      expect(
+        [BOOK_CALL, ...REPOS].includes(link.href) || link.href.startsWith('/'),
+        link.href,
+      ).toBe(true);
+    }
   });
 
   // The owner noticed the redesign had lost the drop-down: "Open source" is again a button that
@@ -206,14 +214,18 @@ describe('the Spaces header on the built pages', () => {
     expect(front.panel).toContain('id="spaces-oss"');
     expect(front.panel).toContain('data-state="closed"');
     expect(front.rows.length).toBe(REPOS.length);
-    for (const row of front.rows) expect(row.attrs).toContain('data-menu-item');
+    for (const row of front.rows) {
+      expect(row.attrs).toContain('data-menu-item');
+    }
   });
 
   // The owner saw the button say 22.2k (typed into front.html) while the drop-down said 20,436.
   test("workspaces/index.html: the button's star count and label are the committed snapshot's", async () => {
     const { html } = await header('workspaces/index.html');
     const front = await ossDropDown('workspaces/index.html');
-    const menu = ossMenu(readOssStars(await readFile(join(marketingRoot, 'src/data/oss-stars.json'), 'utf8')));
+    const menu = ossMenu(
+      readOssStars(await readFile(join(marketingRoot, 'src/data/oss-stars.json'), 'utf8')),
+    );
     expect(menu.count).not.toBeNull();
     expect(front.triggerText).toContain(`<b>${menu.count}</b>`);
     expect(front.trigger).toContain(`aria-label="${menu.label}"`);
@@ -225,17 +237,27 @@ describe('the Spaces header on the built pages', () => {
   test('workspaces/index.html: the script that opens the Open source drop-down is on the page', async () => {
     const { html } = await header('workspaces/index.html');
     // The page's scripts and the chunks they import (Vite moves code both pages share into one).
-    const pending = [...html.matchAll(/<script\b[^>]*\bsrc="(\/_astro\/[^"]+)"/g)].map(([, src]) => src);
+    const pending = [...html.matchAll(/<script\b[^>]*\bsrc="(\/_astro\/[^"]+)"/g)].map(
+      ([, src]) => src,
+    );
     const code = [html];
-    for (const seen = new Set<string>(); pending.length; ) {
+    for (const seen = new Set<string>(); pending.length;) {
       const src = pending.pop()!;
-      if (seen.has(src)) continue;
+      if (seen.has(src)) {
+        continue;
+      }
       seen.add(src);
       const text = await readFile(join(outputRoot, src), 'utf8');
       code.push(text);
-      for (const [, chunk] of text.matchAll(/\bimport\s*(?:[^"'`]*from\s*)?["'`]\.\/([^"'`]+)["'`]/g)) pending.push(`/_astro/${chunk}`);
+      for (const [, chunk] of text.matchAll(
+        /\bimport\s*(?:[^"'`]*from\s*)?["'`]\.\/([^"'`]+)["'`]/g,
+      )) {
+        pending.push(`/_astro/${chunk}`);
+      }
     }
-    expect(code.some((text) => text.includes('[data-menu-item]') && text.includes('.lk-dd'))).toBe(true);
+    expect(code.some((text) => text.includes('[data-menu-item]') && text.includes('.lk-dd'))).toBe(
+      true,
+    );
   });
 
   test('workspaces/index.html: no Sign in anywhere on the page', async () => {
@@ -249,15 +271,24 @@ describe('the Spaces header on the built pages', () => {
   test('workspaces/index.html: on phones the header hides its links', async () => {
     const { html } = await header('workspaces/index.html');
     // r8-front.css is inlined while it is small and linked from /_astro/ once it is not.
-    const sheets = [...html.matchAll(/<link rel="stylesheet" href="(\/_astro\/[^"]+\.css)"/g)].map(([, href]) => href);
-    const css = [html, ...(await Promise.all(sheets.map((href) => readFile(join(outputRoot, href), 'utf8'))))].join('\n');
-    expect(css).toContain('@media (width<=899px){div.sfd-r8 .nav .links,div.sfd-r8 .nav .acts{display:none}}');
+    const sheets = [...html.matchAll(/<link rel="stylesheet" href="(\/_astro\/[^"]+\.css)"/g)].map(
+      ([, href]) => href,
+    );
+    const css = [
+      html,
+      ...(await Promise.all(sheets.map((href) => readFile(join(outputRoot, href), 'utf8')))),
+    ].join('\n');
+    expect(css).toContain(
+      '@media (width<=899px){div.sfd-r8 .nav .links,div.sfd-r8 .nav .acts{display:none}}',
+    );
   });
 
   test('workspaces/index.html: both Join the waitlist controls are buttons that open the waitlist dialog', async () => {
     const { html } = await header('workspaces/index.html');
     expect(html).toContain('<dialog class="sg" id="signup-dialog"');
-    const joins = [...html.matchAll(/<([a-z]+)\b([^>]*\sdata-signup(?=[\s>])[^>]*)>([\s\S]*?)<\/\1>/g)];
+    const joins = [
+      ...html.matchAll(/<([a-z]+)\b([^>]*\sdata-signup(?=[\s>])[^>]*)>([\s\S]*?)<\/\1>/g),
+    ];
     expect(joins.length).toBe(2);
     for (const [, tag, attrs, inner] of joins) {
       expect(tag).toBe('button');
@@ -266,7 +297,6 @@ describe('the Spaces header on the built pages', () => {
       expect(inner.replace(/<[^>]+>/g, '').trim()).toBe('Join the waitlist');
     }
   });
-
 });
 
 // The owner took pricing off the Workspaces pages: no pricing page, no link to one, no price words.
@@ -279,7 +309,9 @@ describe('no pricing on the Workspaces pages as built', () => {
   });
 
   test('no built Workspaces page links to pricing or talks about price', async () => {
-    const pages = (await listFiles(outputRoot)).filter((file) => file.startsWith('workspaces/') && file.endsWith('.html'));
+    const pages = (await listFiles(outputRoot)).filter(
+      (file) => file.startsWith('workspaces/') && file.endsWith('.html'),
+    );
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) {
       const html = await readFile(join(outputRoot, page), 'utf8');
@@ -291,7 +323,10 @@ describe('no pricing on the Workspaces pages as built', () => {
 describe('the Decide together row as built', () => {
   async function decideFigure() {
     const html = await readFile(join(outputRoot, 'workspaces/index.html'), 'utf8');
-    const section = /<section class="sec blk dev row" data-job="decide"[^>]*>([\s\S]*?)<\/section>/.exec(html)?.[1] ?? '';
+    const section =
+      /<section class="sec blk dev row" data-job="decide"[^>]*>([\s\S]*?)<\/section>/.exec(
+        html,
+      )?.[1] ?? '';
     const figure = /<figure\b([^>]*)>([\s\S]*?)<\/figure>/.exec(section);
     expect(figure, 'the decide row has a figure').not.toBeNull();
     return { attrs: figure![1], inner: figure![2] };
@@ -303,14 +338,27 @@ describe('the Decide together row as built', () => {
     expect(/aria-label="([^"]+)"/.exec(attrs)?.[1]).toContain('Keep both');
     const scenes = [...inner.matchAll(/<div class="dsn( dsn-phone)?"([^>]*)>/g)];
     expect(scenes).toHaveLength(2);
-    for (const [, , sceneAttrs] of scenes) expect(sceneAttrs).toContain('aria-hidden="true"');
-    expect(inner).not.toMatch(/<(?:a|button|input|select|textarea)\b|\btabindex=|\bcontenteditable\b/);
+    for (const [, , sceneAttrs] of scenes) {
+      expect(sceneAttrs).toContain('aria-hidden="true"');
+    }
+    expect(inner).not.toMatch(
+      /<(?:a|button|input|select|textarea)\b|\btabindex=|\bcontenteditable\b/,
+    );
   });
 
   function decisions(markup: string) {
-    return [...markup.matchAll(
-      /<div class="dsn-dec">(?:<div class="dsn-(?:skip|join|day)"[^>]*>[^<]*<\/div>)*<div class="dsn-row"( data-end="")?><span class="dsn-face" style="--tone:\s*([^;]+);[^"]*">[^<]*<\/span><span class="dsn-ask-q">([^<]*)<\/span><span class="dsn-ans">([^<]*)<\/span><span class="dsn-by-who">([^<]*)<time>([^<]*)<\/time>/g,
-    )].map(([, end, tone, question, answer, who, time]) => ({ end: Boolean(end), tone, question, answer, who, time }));
+    return [
+      ...markup.matchAll(
+        /<div class="dsn-dec">(?:<div class="dsn-(?:skip|join|day)"[^>]*>[^<]*<\/div>)*<div class="dsn-row"( data-end="")?><span class="dsn-face" style="--tone:\s*([^;]+);[^"]*">[^<]*<\/span><span class="dsn-ask-q">([^<]*)<\/span><span class="dsn-ans">([^<]*)<\/span><span class="dsn-by-who">([^<]*)<time>([^<]*)<\/time>/g,
+      ),
+    ].map(([, end, tone, question, answer, who, time]) => ({
+      end: Boolean(end),
+      tone,
+      question,
+      answer,
+      who,
+      time,
+    }));
   }
 
   test('the newest decision is the question just answered, and the rail ends on the oldest row', async () => {
@@ -321,7 +369,8 @@ describe('the Decide together row as built', () => {
     // Every row of the rail is read, so a changed row shape cannot hide rows from this test.
     expect(rows.length).toBe(wide.split('<div class="dsn-dec">').length - 1);
     const question = /<div class="dsn-q">([^<]*)<\/div>/.exec(wide);
-    const picked = /<div class="dsn-opt dsn-pick"><span class="dsn-radio"><\/span>([^<]*)<\/div>/.exec(wide);
+    const picked =
+      /<div class="dsn-opt dsn-pick"><span class="dsn-radio"><\/span>([^<]*)<\/div>/.exec(wide);
     expect(question).not.toBeNull();
     expect(picked).not.toBeNull();
     // The scene picks the card's marked option, so the top row must be that question with that answer.
@@ -334,7 +383,9 @@ describe('the Decide together row as built', () => {
     const pile = /<span class="dsn-pile">([\s\S]*?)<\/span><\/span>/.exec(inner)?.[1] ?? '';
     const faces = new Set([...pile.matchAll(/--tone:\s*([^;]+);/g)].map(([, tone]) => tone));
     expect(faces.size).toBeGreaterThan(0);
-    for (const row of decisions(inner)) expect(faces, row.question).toContain(row.tone);
+    for (const row of decisions(inner)) {
+      expect(faces, row.question).toContain(row.tone);
+    }
   });
 
   test('the phone shows the first rows of the same list, in the same order', async () => {
@@ -349,7 +400,10 @@ describe('the Decide together row as built', () => {
 
   test('the pencil note under the frame is decoration, hidden from a screen reader', async () => {
     const html = await readFile(join(outputRoot, 'workspaces/index.html'), 'utf8');
-    const section = /<section class="sec blk dev row" data-job="decide"[^>]*>([\s\S]*?)<\/section>/.exec(html)?.[1] ?? '';
+    const section =
+      /<section class="sec blk dev row" data-job="decide"[^>]*>([\s\S]*?)<\/section>/.exec(
+        html,
+      )?.[1] ?? '';
     const note = /<div class="dsn-note"([^>]*)>/.exec(section);
     expect(note).not.toBeNull();
     expect(note![1]).toContain('aria-hidden="true"');
@@ -361,7 +415,11 @@ describe("the plan's cycling name as built", () => {
   // A visit without scripts or motion shows the first name, which is also what a screen reader reads.
   test('every slot starts on its first name, the one its label reads', async () => {
     const html = await readFile(join(outputRoot, 'workspaces/index.html'), 'utf8');
-    const slots = [...html.matchAll(/<span class="pw(?: fit)?" aria-label="([^"]+)">((?:<span\b[^>]*>[^<]*<\/span>)+)<\/span>/g)];
+    const slots = [
+      ...html.matchAll(
+        /<span class="pw(?: fit)?" aria-label="([^"]+)">((?:<span\b[^>]*>[^<]*<\/span>)+)<\/span>/g,
+      ),
+    ];
     expect(slots.length).toBeGreaterThan(0);
     for (const [, label, inner] of slots) {
       const names = [...inner.matchAll(/<span( class="on")? aria-hidden="true">([^<]*)<\/span>/g)];

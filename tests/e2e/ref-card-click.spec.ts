@@ -29,11 +29,21 @@ import { inboxScratch, rememberInboxOf, removeInboxScratch } from './inbox-scrat
 
 const repo = resolve(__dirname, '../..');
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repo, '.local/plannotator'));
-const proofDir = join(resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')), 'ref-card-click');
+const proofDir = join(
+  resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')),
+  'ref-card-click',
+);
 
 /** The real person's Inbox port: a spec's Inbox never takes it. */
 const OWNER_INBOX_PORT = '59812';
-const GIT_ENV = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
+const GIT_ENV = {
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1',
+  GIT_AUTHOR_NAME: 't',
+  GIT_AUTHOR_EMAIL: 't@example.com',
+  GIT_COMMITTER_NAME: 't',
+  GIT_COMMITTER_EMAIL: 't@example.com',
+};
 const REPO = 'acme/widgets';
 const TITLE = 'Ship the widget picker';
 /** A link to a comment on #12: it goes to that comment, never to #12's card. */
@@ -44,7 +54,11 @@ const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOSt
 function project(parent: string, name: string, origin: string): string {
   const dir = scratchProject(parent, name);
   const git = (...args: string[]) => {
-    const run = spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: { ...process.env, ...GIT_ENV } });
+    const run = spawnSync('git', args, {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, ...GIT_ENV },
+    });
     if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`);
   };
   git('checkout', '-q', '-b', 'main');
@@ -77,8 +91,16 @@ function writeForge(dir: string) {
     'exit 1',
     '',
   ].join('\n');
-  const glab = ['#!/bin/sh', 'if [ "$1" = auth ] && [ "$2" = status ]; then echo "not logged in" >&2; exit 1; fi', 'exit 1', ''].join('\n');
-  for (const [file, body] of [['gh', gh], ['glab', glab]] as const) {
+  const glab = [
+    '#!/bin/sh',
+    'if [ "$1" = auth ] && [ "$2" = status ]; then echo "not logged in" >&2; exit 1; fi',
+    'exit 1',
+    '',
+  ].join('\n');
+  for (const [file, body] of [
+    ['gh', gh],
+    ['glab', glab],
+  ] as const) {
     writeFileSync(join(dir, file), body);
     chmodSync(join(dir, file), 0o755);
   }
@@ -117,7 +139,13 @@ const GH_PULLS = {
     merged: { nodes: [] },
   },
 };
-const GH_OTHERS = { data: { viewer: { login: 'ada-novak' }, rateLimit: { cost: 3, remaining: 4977, resetAt: ago(-40) }, others0: { issueCount: 1, nodes: [LISTED] } } };
+const GH_OTHERS = {
+  data: {
+    viewer: { login: 'ada-novak' },
+    rateLimit: { cost: 3, remaining: 4977, resetAt: ago(-40) },
+    others0: { issueCount: 1, nodes: [LISTED] },
+  },
+};
 
 const person = (login: string) => ({ login, avatarUrl: null });
 const CARD_12 = {
@@ -139,15 +167,50 @@ const CARD_12 = {
         author: person('ada-novak'),
         labels: { nodes: [{ name: 'feature', color: 'a2eeef' }] },
         assignees: { nodes: [] },
-        comments: { totalCount: 2, nodes: [{ author: person('charlie-dunn'), createdAt: ago(45), body: 'Looks right; one question on the keyboard order.' }] },
+        comments: {
+          totalCount: 2,
+          nodes: [
+            {
+              author: person('charlie-dunn'),
+              createdAt: ago(45),
+              body: 'Looks right; one question on the keyboard order.',
+            },
+          ],
+        },
         baseRefName: 'main',
         headRefName: 'feat/widget-picker',
         additions: 120,
         deletions: 14,
         changedFiles: 6,
         reviewDecision: 'REVIEW_REQUIRED',
-        closingIssuesReferences: { nodes: [{ number: 11, title: 'No way to pick a widget', url: `https://github.com/${REPO}/issues/11`, state: 'OPEN' }] },
-        commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS', contexts: { totalCount: 2, nodes: [{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' }, { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' }] } } } }] },
+        closingIssuesReferences: {
+          nodes: [
+            {
+              number: 11,
+              title: 'No way to pick a widget',
+              url: `https://github.com/${REPO}/issues/11`,
+              state: 'OPEN',
+            },
+          ],
+        },
+        commits: {
+          nodes: [
+            {
+              commit: {
+                statusCheckRollup: {
+                  state: 'SUCCESS',
+                  contexts: {
+                    totalCount: 2,
+                    nodes: [
+                      { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' },
+                      { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' },
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+        },
       },
     },
   },
@@ -170,7 +233,12 @@ const CARD_11 = {
         author: person('bob-tully'),
         labels: { nodes: [{ name: 'enhancement', color: 'a2eeef' }] },
         assignees: { nodes: [person('ada-novak')] },
-        comments: { totalCount: 1, nodes: [{ author: person('ada-novak'), createdAt: ago(3 * 60), body: "I'll take it, PR soon." }] },
+        comments: {
+          totalCount: 1,
+          nodes: [
+            { author: person('ada-novak'), createdAt: ago(3 * 60), body: "I'll take it, PR soon." },
+          ],
+        },
         closedByPullRequestsReferences: { nodes: [] },
       },
     },
@@ -193,7 +261,10 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   const dataDir = join(root, 'data');
   markTourDecided(dataDir);
   const configFile = join(dataDir, 'config.json');
-  writeFileSync(configFile, JSON.stringify({ ...JSON.parse(readFileSync(configFile, 'utf8')), inboxBoard: false }));
+  writeFileSync(
+    configFile,
+    JSON.stringify({ ...JSON.parse(readFileSync(configFile, 'utf8')), inboxBoard: false }),
+  );
   for (const dir of ['claude', 'codex', 'xdg']) mkdirSync(join(root, dir), { recursive: true });
   const forge = join(root, 'forge');
   writeForge(forge);
@@ -217,7 +288,11 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     CODEX_HOME: join(root, 'codex'),
     XDG_CONFIG_HOME: join(root, 'xdg'),
   };
-  const started = spawnSync(binary, ['inbox', '--background'], { env, encoding: 'utf8', timeout: 60_000 });
+  const started = spawnSync(binary, ['inbox', '--background'], {
+    env,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
   expect(started.status, started.stderr).toBe(0);
   rememberInboxOf(dataDir);
   const url = started.stdout.trim();
@@ -225,17 +300,31 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   const agent = await SimAgent.connect({ binary, env, name: 'Claude Code', host: 'claude-code' });
   let threadId = '';
   try {
-    const sent = await agent.send({ project_path: widgets, subject: 'The widget picker', body: `The widget picker is up for review as #12 (it closes #11; #13 is gone). Charlie asked about the keyboard order: ${PERMALINK}` });
+    const sent = await agent.send({
+      project_path: widgets,
+      subject: 'The widget picker',
+      body: `The widget picker is up for review as #12 (it closes #11; #13 is gone). Charlie asked about the keyboard order: ${PERMALINK}`,
+    });
     threadId = sent.thread_id as string;
   } finally {
     await agent.close().catch(() => {});
   }
   // `#12` links once the project's origin is read (in the background, inbox-repos.ts).
   await expect
-    .poll(async () => ((await (await fetch(`${url}api/inbox/threads/${threadId}`)).json()) as { thread: { project: { repo: unknown } } }).thread.project.repo, { timeout: 20_000 })
+    .poll(
+      async () =>
+        (
+          (await (await fetch(`${url}api/inbox/threads/${threadId}`)).json()) as {
+            thread: { project: { repo: unknown } };
+          }
+        ).thread.project.repo,
+      { timeout: 20_000 },
+    )
     .toBeTruthy();
   const context = await browser.newContext();
-  const on = await context.request.post(`${url}api/inbox/settings`, { data: { code_review: { on: true } } });
+  const on = await context.request.post(`${url}api/inbox/settings`, {
+    data: { code_review: { on: true } },
+  });
   expect(on.status()).toBe(200);
   await context.close();
   world = { url, threadId };
@@ -246,7 +335,8 @@ test.afterAll(async () => {
 });
 
 const card = (page: Page) => page.locator('[data-ref-card]');
-const ref = (page: Page, n: number) => page.locator(`[data-message-id] a[href="https://github.com/${REPO}/issues/${n}"]`).first();
+const ref = (page: Page, n: number) =>
+  page.locator(`[data-message-id] a[href="https://github.com/${REPO}/issues/${n}"]`).first();
 
 async function proof(page: Page, name: string) {
   await page.waitForTimeout(250);
@@ -255,7 +345,13 @@ async function proof(page: Page, name: string) {
 
 /** The thread, once the Reviews list (the read Code review keeps for its count) has landed in the window. */
 async function openThread(page: Page, listed = true): Promise<void> {
-  const rows = listed ? page.waitForResponse((r) => /\/api\/inbox\/reviews$/.test(new URL(r.url()).pathname) && !new URL(r.url()).search.includes('cached')) : null;
+  const rows = listed
+    ? page.waitForResponse(
+        (r) =>
+          /\/api\/inbox\/reviews$/.test(new URL(r.url()).pathname) &&
+          !new URL(r.url()).search.includes('cached'),
+      )
+    : null;
   // A fresh load (a hash change alone would read nothing).
   await page.goto('about:blank');
   await page.goto(`${world.url}#thread=${world.threadId}`);
@@ -265,9 +361,14 @@ async function openThread(page: Page, listed = true): Promise<void> {
 }
 
 /** A context whose pages never reach GitHub (a tab a click opens gets a stub), with every page it opens noted. */
-async function newContext(browser: Browser, options: Parameters<Browser['newContext']>[0]): Promise<{ context: BrowserContext; page: Page; popups: string[] }> {
+async function newContext(
+  browser: Browser,
+  options: Parameters<Browser['newContext']>[0],
+): Promise<{ context: BrowserContext; page: Page; popups: string[] }> {
   const context = await browser.newContext(options);
-  await context.route('https://github.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
+  await context.route('https://github.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }),
+  );
   const page = await context.newPage();
   const popups: string[] = [];
   context.on('page', (p) => {
@@ -299,15 +400,25 @@ async function footFits(page: Page, at: string): Promise<string | null> {
         overflow: el.scrollWidth - el.clientWidth,
         buttonsWhole: controls.every((b) => b.scrollWidth <= b.clientWidth),
         countWhole: !count || count.scrollWidth <= count.clientWidth,
-      // The sheet: the count's line above the buttons (none of them beside it); elsewhere beside them.
-      countAbove: !count || !el.closest('[data-ref-card-sheet]') || buttons.every((b) => count.getBoundingClientRect().bottom <= b.top + 0.5),
+        // The sheet: the count's line above the buttons (none of them beside it); elsewhere beside them.
+        countAbove:
+          !count ||
+          !el.closest('[data-ref-card-sheet]') ||
+          buttons.every((b) => count.getBoundingClientRect().bottom <= b.top + 0.5),
         form: count?.getAttribute('data-ref-card-count-form') ?? null,
         // Named in a failure: the room and what took it.
         sizes: `${el.querySelector('[data-ref-card-close-icon]') ? 'Close as ×; ' : ''}foot ${Math.round(el.clientWidth)}; count ${count ? `${count.clientWidth}/${count.scrollWidth}` : 'none'}; ${controls.map((b) => `${b.textContent?.trim()} ${b.clientWidth}/${b.scrollWidth}`).join('; ')}`,
       };
     });
     const { form: shown, sizes, ...rest } = fit;
-    expect(rest, `${at}: ${sizes}`).toEqual({ inside: true, oneRow: true, overflow: 0, buttonsWhole: true, countWhole: true, countAbove: true });
+    expect(rest, `${at}: ${sizes}`).toEqual({
+      inside: true,
+      oneRow: true,
+      overflow: 0,
+      buttonsWhole: true,
+      countWhole: true,
+      countAbove: true,
+    });
     form = shown;
     seen = sizes;
   }).toPass({ timeout: 3_000 });
@@ -315,8 +426,14 @@ async function footFits(page: Page, at: string): Promise<string | null> {
   return form;
 }
 
-test('a click pins the card with Open in Reviews beside Open on GitHub; Escape, a second click, Cmd/Ctrl-click; Open in Reviews opens the PR in Reviews', async ({ browser }) => {
-  const { context, page, popups } = await newContext(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: 'light' });
+test('a click pins the card with Open in Reviews beside Open on GitHub; Escape, a second click, Cmd/Ctrl-click; Open in Reviews opens the PR in Reviews', async ({
+  browser,
+}) => {
+  const { context, page, popups } = await newContext(browser, {
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+    colorScheme: 'light',
+  });
   try {
     await openThread(page);
     const pr = ref(page, 12);
@@ -364,17 +481,22 @@ test('a click pins the card with Open in Reviews beside Open on GitHub; Escape, 
       w.__refClicks = [];
       // The window's last listener, bubbling: what every handler in the page left of the click.
       window.addEventListener('click', (e) => {
-        if (e.target instanceof Node && el.contains(e.target)) w.__refClicks.push({ modified: e.ctrlKey || e.metaKey, prevented: e.defaultPrevented });
+        if (e.target instanceof Node && el.contains(e.target))
+          w.__refClicks.push({ modified: e.ctrlKey || e.metaKey, prevented: e.defaultPrevented });
       });
     });
-    const clicks = () => page.evaluate(() => (window as unknown as { __refClicks: unknown[] }).__refClicks);
+    const clicks = () =>
+      page.evaluate(() => (window as unknown as { __refClicks: unknown[] }).__refClicks);
     await pr.click({ modifiers: ['ControlOrMeta'] });
     expect(await clicks()).toEqual([{ modified: true, prevented: false }]);
     // The pointer resting on the link may bring its hover card; the click pinned none.
     await expect(page.locator('[data-ref-card-pinned]')).toHaveCount(0);
     await page.waitForTimeout(1_000);
     for (const p of context.pages()) if (p !== page) await p.close();
-    const [tab] = await Promise.all([context.waitForEvent('page'), pr.click({ modifiers: ['ControlOrMeta'] })]);
+    const [tab] = await Promise.all([
+      context.waitForEvent('page'),
+      pr.click({ modifiers: ['ControlOrMeta'] }),
+    ]);
     await tab.waitForLoadState();
     expect(tab.url()).toBe(`https://github.com/${REPO}/issues/12`);
     expect(await clicks()).toEqual([
@@ -409,8 +531,14 @@ test('a click pins the card with Open in Reviews beside Open on GitHub; Escape, 
   }
 });
 
-test('pinned: a hover on another ref opens nothing, a click there moves the pin; a comment link and a ref with no card follow the link', async ({ browser }) => {
-  const { context, page, popups } = await newContext(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: 'light' });
+test('pinned: a hover on another ref opens nothing, a click there moves the pin; a comment link and a ref with no card follow the link', async ({
+  browser,
+}) => {
+  const { context, page, popups } = await newContext(browser, {
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+    colorScheme: 'light',
+  });
   try {
     await openThread(page);
     await ref(page, 12).click();
@@ -456,7 +584,11 @@ test('pinned: a hover on another ref opens nothing, a click there moves the pin;
 });
 
 test('dark', async ({ browser }) => {
-  const { context, page } = await newContext(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+  const { context, page } = await newContext(browser, {
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+    colorScheme: 'dark',
+  });
   try {
     await openThread(page);
     await ref(page, 12).click();
@@ -468,7 +600,9 @@ test('dark', async ({ browser }) => {
   }
 });
 
-test('a phone: a tap shows the sheet with both links in one row, which fits with a long forge name and at 320 px', async ({ browser }) => {
+test('a phone: a tap shows the sheet with both links in one row, which fits with a long forge name and at 320 px', async ({
+  browser,
+}) => {
   const { defaultBrowserType: _ignored, ...iphone } = devices['iPhone 15'];
   const { context, page, popups } = await newContext(browser, { ...iphone, colorScheme: 'light' });
   try {
@@ -480,7 +614,9 @@ test('a phone: a tap shows the sheet with both links in one row, which fits with
     await expect(sheet.locator('[data-ref-card-action]')).toHaveText('Open in Reviews');
     expect(page.url()).toBe(before);
     expect(popups).toEqual([]);
-    expect((await sheet.locator('[data-ref-card-action]').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(
+      (await sheet.locator('[data-ref-card-action]').boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(44);
     // On its own line the count has the sheet's width: its words in full.
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await footFits(page, '390 px')).toBe('full');
@@ -516,9 +652,15 @@ test('a phone: a tap shows the sheet with both links in one row, which fits with
 });
 
 test('Code review off: the card has GitHub’s link alone', async ({ browser }) => {
-  const { context, page } = await newContext(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: 'light' });
+  const { context, page } = await newContext(browser, {
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+    colorScheme: 'light',
+  });
   try {
-    const off = await page.request.post(`${world.url}api/inbox/settings`, { data: { code_review: { on: false } } });
+    const off = await page.request.post(`${world.url}api/inbox/settings`, {
+      data: { code_review: { on: false } },
+    });
     expect(off.status()).toBe(200);
     await openThread(page, false);
     await ref(page, 12).click();

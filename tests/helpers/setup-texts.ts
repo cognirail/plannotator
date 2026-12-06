@@ -17,7 +17,11 @@
  *   step comes before any restart, new session, connection or "you should see" that needs the Inbox.
  */
 import { LISTED_AGENTS, TURN_ON, type Agent } from '../../apps/marketing/src/lib/inbox-agents';
-import { buildInboxPrompt, buildLlmsAgent, buildLlmsInbox } from '../../apps/marketing/src/lib/llms';
+import {
+  buildInboxPrompt,
+  buildLlmsAgent,
+  buildLlmsInbox,
+} from '../../apps/marketing/src/lib/llms';
 
 export { TURN_ON };
 
@@ -54,22 +58,43 @@ export function promptSetup(promptSource: string): SetupText {
 
 /** The setup script's step 1b: what each host does around step 2. */
 export function promptAgentSteps(promptSource: string): SetupText {
-  return { name: 'prompt-agents', by: 'agent', text: between(buildInboxPrompt(promptSource), '## 1b.', ['## 2.']) };
+  return {
+    name: 'prompt-agents',
+    by: 'agent',
+    text: between(buildInboxPrompt(promptSource), '## 1b.', ['## 2.']),
+  };
 }
 
 /** The llms Inbox page's "Set up the Inbox for your person". */
 export function llmsInboxSetup(): SetupText {
-  return { name: 'llms-inbox', by: 'agent', text: between(buildLlmsInbox(), '## Set up the Inbox for your person', ['## Agents']) };
+  return {
+    name: 'llms-inbox',
+    by: 'agent',
+    text: between(buildLlmsInbox(), '## Set up the Inbox for your person', ['## Agents']),
+  };
 }
 
 /** An agent page's Setup, Other ways and Check that it works. */
 export function agentSetup(agent: Agent): SetupText {
-  return { name: agent.slug, by: 'person', text: between(buildLlmsAgent(agent), '## Setup', ['## Troubleshooting', '## Limits', 'The full guide for people:']) };
+  return {
+    name: agent.slug,
+    by: 'person',
+    text: between(buildLlmsAgent(agent), '## Setup', [
+      '## Troubleshooting',
+      '## Limits',
+      'The full guide for people:',
+    ]),
+  };
 }
 
 /** Every setup text the site serves. */
 export function setupTexts(promptSource: string): SetupText[] {
-  return [promptSetup(promptSource), promptAgentSteps(promptSource), llmsInboxSetup(), ...LISTED_AGENTS.map(agentSetup)];
+  return [
+    promptSetup(promptSource),
+    promptAgentSteps(promptSource),
+    llmsInboxSetup(),
+    ...LISTED_AGENTS.map(agentSetup),
+  ];
 }
 
 /**
@@ -84,16 +109,21 @@ export function setupCommands(text: string): string[] {
     let at = match.index ?? 0;
     for (const line of match[1]!.split('\n')) {
       at += line.length + 1;
-      if (/^\s*(?:[A-Z_]+=\S+\s+)*plannotator(?:\s|$)/.test(line)) found.push({ at, command: line.trim() });
+      if (/^\s*(?:[A-Z_]+=\S+\s+)*plannotator(?:\s|$)/.test(line))
+        found.push({ at, command: line.trim() });
     }
   }
-  const fences = [...text.matchAll(/```[^\n]*\n[\s\S]*?```/g)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  const fences = [...text.matchAll(/```[^\n]*\n[\s\S]*?```/g)].map((m) => [
+    m.index ?? 0,
+    (m.index ?? 0) + m[0].length,
+  ]);
   for (const match of text.matchAll(/`([^`\n]+)`/g)) {
     const at = match.index ?? 0;
     if (fences.some(([a, b]) => at >= a! && at < b!)) continue;
     const sentenceStart = Math.max(text.lastIndexOf('. ', at), text.lastIndexOf('\n', at));
     if (/\bnever run\b|\bthe person's\b/i.test(text.slice(sentenceStart + 1, at))) continue;
-    if (/^(?:[A-Z_]+=\S+\s+)*plannotator(?:\s|$)/.test(match[1]!)) found.push({ at, command: match[1]!.trim() });
+    if (/^(?:[A-Z_]+=\S+\s+)*plannotator(?:\s|$)/.test(match[1]!))
+      found.push({ at, command: match[1]!.trim() });
   }
   return found.sort((a, b) => a.at - b.at).map((f) => f.command);
 }
@@ -102,15 +132,20 @@ export function setupCommands(text: string): string[] {
 export const bareCommand = (command: string) => command.replace(/^(?:[A-Z_]+=\S+\s+)*/, '');
 
 /** An Inbox command that reads only: it needs the Inbox neither on nor off. */
-export const readsOnly = (command: string) => /^plannotator inbox (?:call )?--help$/.test(bareCommand(command)) || /^plannotator (?:--version|--help)$/.test(bareCommand(command));
+export const readsOnly = (command: string) =>
+  /^plannotator inbox (?:call )?--help$/.test(bareCommand(command)) ||
+  /^plannotator (?:--version|--help)$/.test(bareCommand(command));
 
 /** An Inbox command (anything under `plannotator inbox`) that is not read-only. */
-export const inboxCommand = (command: string) => /^plannotator inbox(?:\s|$)/.test(bareCommand(command)) && !readsOnly(command);
+export const inboxCommand = (command: string) =>
+  /^plannotator inbox(?:\s|$)/.test(bareCommand(command)) && !readsOnly(command);
 
 /** What a setup text must never give: `--background` to anyone, and bare `plannotator inbox` to an agent. */
 export function forbiddenCommand(command: string, by: SetupText['by'] = 'agent'): string | null {
   const bare = bareCommand(command);
-  if (bare === OPEN_INBOX && by === 'agent') return 'bare `plannotator inbox` serves in the foreground when no Inbox runs: it never returns in an agent\'s shell';
-  if (/^plannotator inbox\b.*\s--background(?:\s|$)/.test(bare)) return '`--background` is refused while the Inbox is off';
+  if (bare === OPEN_INBOX && by === 'agent')
+    return "bare `plannotator inbox` serves in the foreground when no Inbox runs: it never returns in an agent's shell";
+  if (/^plannotator inbox\b.*\s--background(?:\s|$)/.test(bare))
+    return '`--background` is refused while the Inbox is off';
   return null;
 }

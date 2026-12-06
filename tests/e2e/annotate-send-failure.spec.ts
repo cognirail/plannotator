@@ -21,7 +21,10 @@ import { NO_BROWSER } from '../helpers/no-browser';
 const repo = resolve(__dirname, '../..');
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repo, '.local/plannotator'));
 // Its own folder: inbox.spec.ts clears the proof root's pictures and lists them in its contact sheet, on another worker at the same time.
-const proofDir = join(resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')), 'annotate-send-failure');
+const proofDir = join(
+  resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')),
+  'annotate-send-failure',
+);
 
 const SEEN_COOKIES = [
   ['plannotator-plan-look-choice-resolved', 'true'],
@@ -39,35 +42,64 @@ const COMMENT = 'Keep the second example, it is the clearest one';
 
 function childEnv(root: string, ready: string): NodeJS.ProcessEnv {
   return {
-    PATH: process.env.PATH ?? '', HOME: root,
+    PATH: process.env.PATH ?? '',
+    HOME: root,
     PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
-    PLANNOTATOR_DATA_DIR: join(root, 'data'), PLANNOTATOR_READY_FILE: ready,
-    PLANNOTATOR_BROWSER: NO_BROWSER, NO_BROWSER,
-    PLANNOTATOR_SKIP_BROWSER_OPEN: '1', PLANNOTATOR_REMOTE: '0', PLANNOTATOR_INBOX_CONNECT: '0',
+    PLANNOTATOR_DATA_DIR: join(root, 'data'),
+    PLANNOTATOR_READY_FILE: ready,
+    PLANNOTATOR_BROWSER: NO_BROWSER,
+    NO_BROWSER,
+    PLANNOTATOR_SKIP_BROWSER_OPEN: '1',
+    PLANNOTATOR_REMOTE: '0',
+    PLANNOTATOR_INBOX_CONNECT: '0',
   };
 }
 
 /** Starts `plannotator annotate sample.md` and answers its URL. */
-async function startAnnotate(root: string, run: number): Promise<{ child: ChildProcess; url: string }> {
+async function startAnnotate(
+  root: string,
+  run: number,
+): Promise<{ child: ChildProcess; url: string }> {
   const ready = join(root, `ready-${run}.jsonl`);
-  const child = spawn(binary, ['annotate', 'sample.md'], { cwd: root, stdio: 'ignore', env: childEnv(root, ready) });
-  await expect.poll(() => existsSync(ready) ? readFileSync(ready, 'utf8') : '', { timeout: 20_000 }).toContain('"url"');
+  const child = spawn(binary, ['annotate', 'sample.md'], {
+    cwd: root,
+    stdio: 'ignore',
+    env: childEnv(root, ready),
+  });
+  await expect
+    .poll(() => (existsSync(ready) ? readFileSync(ready, 'utf8') : ''), { timeout: 20_000 })
+    .toContain('"url"');
   return { child, url: JSON.parse(readFileSync(ready, 'utf8').trim().split('\n')[0]!).url };
 }
 
 /** Kills the annotate server outright, the way the report ends it. */
 async function killServer(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) return;
-  const exited = new Promise<void>(done => child.once('exit', () => done()));
+  const exited = new Promise<void>((done) => child.once('exit', () => done()));
   // inbox-guard: own child (only the annotate CLI this test spawned).
   child.kill('SIGKILL');
   await exited;
 }
 
-async function open(browser: Browser, url: string, scheme: 'light' | 'dark'): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme });
-  await context.addCookies([['plannotator-theme', scheme], ...SEEN_COOKIES].map(([name, value]) => ({ name: name!, value: value!, url })));
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
+async function open(
+  browser: Browser,
+  url: string,
+  scheme: 'light' | 'dark',
+): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: scheme,
+  });
+  await context.addCookies(
+    [['plannotator-theme', scheme], ...SEEN_COOKIES].map(([name, value]) => ({
+      name: name!,
+      value: value!,
+      url,
+    })),
+  );
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin: new URL(url).origin,
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   await page.goto(url);
@@ -76,7 +108,10 @@ async function open(browser: Browser, url: string, scheme: 'light' | 'dark'): Pr
 
 // A Retry dismisses the old toast as it shows the new one; sonner keeps the
 // old one in the DOM (data-removed="true") through its exit animation.
-const failureToast = (page: Page) => page.locator('[data-sonner-toast]:not([data-removed="true"])').filter({ hasText: 'Feedback not sent' });
+const failureToast = (page: Page) =>
+  page
+    .locator('[data-sonner-toast]:not([data-removed="true"])')
+    .filter({ hasText: 'Feedback not sent' });
 
 /** Send Feedback against the dead server: the message, and nothing else changes. */
 async function sendAndExpectFailure(page: Page): Promise<void> {
@@ -94,7 +129,9 @@ async function sendAndExpectFailure(page: Page): Promise<void> {
   await expect(page.getByText(COMMENT).first()).toBeVisible();
 }
 
-test('annotate: the server killed under an open page, Send Feedback says it was not sent', async ({ browser }) => {
+test('annotate: the server killed under an open page, Send Feedback says it was not sent', async ({
+  browser,
+}) => {
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   mkdirSync(proofDir, { recursive: true });
   const root = inboxScratch('plannotator-annotate-send-failure-e2e-');
@@ -108,7 +145,9 @@ test('annotate: the server killed under an open page, Send Feedback says it was 
     await light.page.getByRole('button', { name: 'Global comment', exact: true }).click();
     const composer = light.page.locator('[data-comment-popover]');
     await composer.getByPlaceholder('Add a global comment...').fill(COMMENT);
-    const draftSaved = light.page.waitForResponse((r) => new URL(r.url()).pathname === '/api/draft' && r.request().method() === 'POST');
+    const draftSaved = light.page.waitForResponse(
+      (r) => new URL(r.url()).pathname === '/api/draft' && r.request().method() === 'POST',
+    );
     await composer.getByRole('button', { name: 'Add', exact: true }).click();
     expect((await draftSaved).ok()).toBe(true);
 
@@ -150,7 +189,9 @@ test('annotate: the server killed under an open page, Send Feedback says it was 
   }
 });
 
-test('annotate: a second window sending after the first one did says it was already decided, with no Retry', async ({ browser }) => {
+test('annotate: a second window sending after the first one did says it was already decided, with no Retry', async ({
+  browser,
+}) => {
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   mkdirSync(proofDir, { recursive: true });
   const root = inboxScratch('plannotator-annotate-send-decided-e2e-');
@@ -164,7 +205,10 @@ test('annotate: a second window sending after the first one did says it was alre
     second.setDefaultTimeout(15_000);
     await second.goto(started.url);
 
-    for (const [page, text] of [[first.page, 'From the first window'], [second, COMMENT]] as const) {
+    for (const [page, text] of [
+      [first.page, 'From the first window'],
+      [second, COMMENT],
+    ] as const) {
       await page.getByRole('button', { name: 'Global comment', exact: true }).click();
       const composer = page.locator('[data-comment-popover]');
       await composer.getByPlaceholder('Add a global comment...').fill(text);

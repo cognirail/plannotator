@@ -24,15 +24,21 @@ export function useHeadingScrollSpy(
   const bindingsRef = useRef<readonly HeadingBinding[]>([]);
 
   const refresh = useCallback(() => {
-    if (scrollViewport === null) return;
+    if (scrollViewport === null) {
+      return;
+    }
     const binding = activeHeadingBinding(bindingsRef.current, scrollViewport);
-    if (binding !== null) setActiveIndex(binding.itemIndex);
+    if (binding !== null) {
+      setActiveIndex(binding.itemIndex);
+    }
   }, [scrollViewport]);
 
   useLayoutEffect(() => {
     setActiveIndex(null);
     bindingsRef.current = [];
-    if (scrollViewport === null || ids.length === 0) return;
+    if (scrollViewport === null || ids.length === 0) {
+      return;
+    }
     const rebind = () => {
       bindingsRef.current = bindHeadings(scrollViewport, ids);
       refresh();
@@ -41,7 +47,9 @@ export function useHeadingScrollSpy(
 
     let scrollFrame: number | null = null;
     const onScroll = () => {
-      if (scrollFrame !== null) return;
+      if (scrollFrame !== null) {
+        return;
+      }
       scrollFrame = requestAnimationFrame(() => {
         scrollFrame = null;
         refresh();
@@ -49,7 +57,9 @@ export function useHeadingScrollSpy(
     };
     let bindFrame: number | null = null;
     const scheduleRebind = () => {
-      if (bindFrame !== null) cancelAnimationFrame(bindFrame);
+      if (bindFrame !== null) {
+        cancelAnimationFrame(bindFrame);
+      }
       bindFrame = requestAnimationFrame(() => {
         bindFrame = null;
         rebind();
@@ -64,8 +74,12 @@ export function useHeadingScrollSpy(
       typeof MutationObserver === 'undefined' ? null : new MutationObserver(scheduleRebind);
     mutationObserver?.observe(scrollViewport, { childList: true, subtree: true });
     return () => {
-      if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
-      if (bindFrame !== null) cancelAnimationFrame(bindFrame);
+      if (scrollFrame !== null) {
+        cancelAnimationFrame(scrollFrame);
+      }
+      if (bindFrame !== null) {
+        cancelAnimationFrame(bindFrame);
+      }
       scrollViewport.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', scheduleRebind);
       resizeObserver?.disconnect();

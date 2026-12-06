@@ -9,7 +9,13 @@
  * No `vscode` here.
  */
 
-import { deleteAnswer, deleteGuideAnswers, listAnswers, saveAnswer, type AnswerRecord } from "./answers";
+import {
+  deleteAnswer,
+  deleteGuideAnswers,
+  listAnswers,
+  saveAnswer,
+  type AnswerRecord,
+} from './answers';
 
 export class AnswerShelf {
   private readonly memory = new Map<string, Map<string, AnswerRecord>>();
@@ -21,7 +27,9 @@ export class AnswerShelf {
 
   /** Write an answer; false (and nothing written) when it or its guide was deleted. */
   save(record: AnswerRecord, persists: boolean): boolean {
-    if (this.isDeleted(record)) return false;
+    if (this.isDeleted(record)) {
+      return false;
+    }
     if (!persists) {
       const m = this.memory.get(record.guideId) ?? new Map<string, AnswerRecord>();
       m.set(record.id, record);
@@ -32,23 +40,32 @@ export class AnswerShelf {
       saveAnswer(record);
       return true;
     } catch (err) {
-      this.log(`[guides] could not save the answer: ${err instanceof Error ? err.message : String(err)}`);
+      this.log(
+        `[guides] could not save the answer: ${err instanceof Error ? err.message : String(err)}`,
+      );
       return false;
     }
   }
 
   /** A guide's answers, newest first. */
   list(repoKey: string, guideId: string, persists: boolean): AnswerRecord[] {
-    if (this.deletedGuides.has(guideId)) return [];
-    const all = persists ? listAnswers(repoKey, guideId) : [...(this.memory.get(guideId)?.values() ?? [])].sort((a, b) => b.askedAt - a.askedAt);
+    if (this.deletedGuides.has(guideId)) {
+      return [];
+    }
+    const all = persists
+      ? listAnswers(repoKey, guideId)
+      : [...(this.memory.get(guideId)?.values() ?? [])].sort((a, b) => b.askedAt - a.askedAt);
     return all.filter((r) => !this.deletedAnswers.has(r.id));
   }
 
   /** Delete one answer (and never write it again). */
   remove(record: AnswerRecord, persists: boolean): void {
     this.deletedAnswers.add(record.id);
-    if (persists) deleteAnswer(record.repoKey, record.guideId, record.id);
-    else this.memory.get(record.guideId)?.delete(record.id);
+    if (persists) {
+      deleteAnswer(record.repoKey, record.guideId, record.id);
+    } else {
+      this.memory.get(record.guideId)?.delete(record.id);
+    }
   }
 
   /** The guide was deleted: its answers go, and none is written again. */
@@ -58,7 +75,7 @@ export class AnswerShelf {
     deleteGuideAnswers(repoKey, guideId);
   }
 
-  isDeleted(record: Pick<AnswerRecord, "id" | "guideId">): boolean {
+  isDeleted(record: Pick<AnswerRecord, 'id' | 'guideId'>): boolean {
     return this.deletedGuides.has(record.guideId) || this.deletedAnswers.has(record.id);
   }
 
@@ -68,7 +85,9 @@ export class AnswerShelf {
 
   /** Take the guide's question slot; false when a question is already starting or being answered. */
   reserve(guideId: string): boolean {
-    if (this.reserved.has(guideId)) return false;
+    if (this.reserved.has(guideId)) {
+      return false;
+    }
     this.reserved.add(guideId);
     return true;
   }

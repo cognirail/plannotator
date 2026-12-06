@@ -10,7 +10,12 @@
  * dependency-free: imported by the AI providers and by the UI.
  */
 
-import { catalogFromRows, CLAUDE_FALLBACK_ROWS, CODEX_FALLBACK_ROWS, MODEL_FALLBACKS_CHECKED } from "./model-fallbacks";
+import {
+  catalogFromRows,
+  CLAUDE_FALLBACK_ROWS,
+  CODEX_FALLBACK_ROWS,
+  MODEL_FALLBACKS_CHECKED,
+} from './model-fallbacks';
 
 export interface CatalogModel {
   id: string;
@@ -20,7 +25,7 @@ export interface CatalogModel {
   /** Canonical model this id resolves to (Claude aliases, e.g. sonnet → claude-sonnet-5). */
   resolvedId?: string;
   /** Effort levels the model accepts; absent = the model takes no effort setting. */
-  reasoningEfforts?: ReadonlyArray<{ id: string; label: string }>;
+  reasoningEfforts?: readonly { id: string; label: string }[];
   defaultReasoningEffort?: string;
   /** Whether the model offers a fast service tier. */
   fastMode?: boolean;
@@ -37,7 +42,7 @@ export const EFFORT_LABELS: Record<string, string> = {
   ultra: 'Ultra',
 };
 
-export function effortList(ids: readonly string[]): Array<{ id: string; label: string }> {
+export function effortList(ids: readonly string[]): { id: string; label: string }[] {
   return ids.map((id) => ({ id, label: EFFORT_LABELS[id] ?? id }));
 }
 
@@ -56,7 +61,15 @@ export type ModelsSource = 'fallback' | 'discovered';
  * accepts comes from that model's `get_available_models` row
  * (`piSupportedThinkingLevels`).
  */
-export const PI_THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+export const PI_THINKING_LEVELS = [
+  'off',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+] as const;
 
 /**
  * The first pi whose RPC `set_thinking_level` (and `set_model`) change only
@@ -80,9 +93,13 @@ function parseVersionTriple(version: string): [number, number, number] | undefin
 export function piThinkingLevelsSupported(version: string | undefined): boolean {
   const actual = version ? parseVersionTriple(version) : undefined;
   const minimum = parseVersionTriple(PI_SESSION_SCOPED_THINKING_VERSION)!;
-  if (!actual) return false;
+  if (!actual) {
+    return false;
+  }
   for (let i = 0; i < 3; i++) {
-    if (actual[i] !== minimum[i]) return actual[i] > minimum[i];
+    if (actual[i] !== minimum[i]) {
+      return actual[i] > minimum[i];
+    }
   }
   return true;
 }
@@ -99,11 +116,17 @@ export function piSupportedThinkingLevels(
   reasoning: boolean | undefined,
   thinkingLevelMap?: Readonly<Record<string, string | null | undefined>> | null,
 ): string[] {
-  if (!reasoning) return [];
+  if (!reasoning) {
+    return [];
+  }
   return PI_THINKING_LEVELS.filter((level) => {
     const mapped = thinkingLevelMap?.[level];
-    if (mapped === null) return false;
-    if (level === 'xhigh' || level === 'max') return mapped !== undefined;
+    if (mapped === null) {
+      return false;
+    }
+    if (level === 'xhigh' || level === 'max') {
+      return mapped !== undefined;
+    }
     return true;
   });
 }
@@ -127,12 +150,20 @@ export interface PiRpcModel {
  * which the RPC does not report, so an unpicked level reads "Auto" and nothing
  * is sent.
  */
-export function piCatalogFromRpc(rows: readonly PiRpcModel[], toolVersion: string | undefined): CatalogModel[] {
-  const valid = rows.filter((m) => m && typeof m.provider === 'string' && m.provider && typeof m.id === 'string' && m.id);
+export function piCatalogFromRpc(
+  rows: readonly PiRpcModel[],
+  toolVersion: string | undefined,
+): CatalogModel[] {
+  const valid = rows.filter(
+    (m) => m && typeof m.provider === 'string' && m.provider && typeof m.id === 'string' && m.id,
+  );
   const withLevels = piThinkingLevelsSupported(toolVersion);
-  const labelOf = (m: PiRpcModel) => `${(typeof m.name === 'string' && m.name.trim()) || m.id} (${m.provider})`;
+  const labelOf = (m: PiRpcModel) =>
+    `${(typeof m.name === 'string' && m.name.trim()) || m.id} (${m.provider})`;
   const counts = new Map<string, number>();
-  for (const m of valid) counts.set(labelOf(m), (counts.get(labelOf(m)) ?? 0) + 1);
+  for (const m of valid) {
+    counts.set(labelOf(m), (counts.get(labelOf(m)) ?? 0) + 1);
+  }
   return valid.map((m, i) => {
     const label = labelOf(m);
     const levels = withLevels ? piSupportedThinkingLevels(m.reasoning, m.thinkingLevelMap) : [];
@@ -162,7 +193,9 @@ export interface QwenSettingsModel {
  * per-run effort flag.
  */
 export function qwenCatalogFromSettings(settings: unknown): CatalogModel[] {
-  if (!settings || typeof settings !== 'object') return [];
+  if (!settings || typeof settings !== 'object') {
+    return [];
+  }
   const root = settings as {
     model?: { name?: unknown };
     modelProviders?: Record<string, unknown>;
@@ -170,16 +203,25 @@ export function qwenCatalogFromSettings(settings: unknown): CatalogModel[] {
   };
   const selected = root.security?.auth?.selectedType;
   const authType = typeof selected === 'string' && selected.trim() ? selected.trim() : 'openai';
-  const entries = root.modelProviders && typeof root.modelProviders === 'object' ? root.modelProviders[authType] : undefined;
+  const entries =
+    root.modelProviders && typeof root.modelProviders === 'object'
+      ? root.modelProviders[authType]
+      : undefined;
   const rows: CatalogModel[] = [];
   for (const entry of Array.isArray(entries) ? entries : []) {
-    if (!entry || typeof entry !== 'object') continue;
+    if (!entry || typeof entry !== 'object') {
+      continue;
+    }
     const { id, name } = entry as QwenSettingsModel;
-    if (typeof id !== 'string' || !id.trim() || rows.some((r) => r.id === id.trim())) continue;
+    if (typeof id !== 'string' || !id.trim() || rows.some((r) => r.id === id.trim())) {
+      continue;
+    }
     rows.push({ id: id.trim(), label: (typeof name === 'string' && name.trim()) || id.trim() });
   }
   const active = typeof root.model?.name === 'string' ? root.model.name.trim() : '';
-  if (active && !rows.some((r) => r.id === active)) rows.unshift({ id: active, label: active });
+  if (active && !rows.some((r) => r.id === active)) {
+    rows.unshift({ id: active, label: active });
+  }
   const defaultId = active || rows[0]?.id;
   return rows.map((r) => (r.id === defaultId ? { ...r, default: true } : r));
 }
@@ -191,7 +233,10 @@ export function qwenCatalogFromSettings(settings: unknown): CatalogModel[] {
  * line `toolLine` matches when one does (so a stray `node 18.2.0` line cannot
  * win), else the first non-empty line; the prerelease suffix is capped.
  */
-export function cliVersionFrom(text: string | null | undefined, toolLine?: RegExp): string | undefined {
+export function cliVersionFrom(
+  text: string | null | undefined,
+  toolLine?: RegExp,
+): string | undefined {
   const lines = (text ?? '').split(/\r?\n/).filter((l) => l.trim());
   const line = (toolLine && lines.find((l) => toolLine.test(l))) ?? lines[0] ?? '';
   return /\b(\d{1,6}\.\d{1,6}\.\d{1,6}(?:-[0-9A-Za-z.]{1,24})?)(?![0-9A-Za-z.-])/.exec(line)?.[1];
@@ -216,7 +261,9 @@ const isOneM = (id: string) => id.endsWith(ONE_M);
 /** The Claude family an id names (`opus`, `opus[1m]`, `claude-opus-5-5` → `opus`). */
 function claudeFamily(id: string): string | undefined {
   const bare = id.startsWith('claude-') ? id.slice('claude-'.length) : id;
-  return CLAUDE_FAMILIES.find((family) => bare === family || bare.startsWith(`${family}-`) || bare === `${family}${ONE_M}`);
+  return CLAUDE_FAMILIES.find(
+    (family) => bare === family || bare.startsWith(`${family}-`) || bare === `${family}${ONE_M}`,
+  );
 }
 
 /**
@@ -225,8 +272,13 @@ function claudeFamily(id: string): string | undefined {
  * suffix and any `[1m]` are ignored). Undefined when the id doesn't parse.
  */
 export function claudeModelVersion(resolvedId: string | undefined): string | undefined {
-  const match = /^claude-(?:opus|sonnet|fable|haiku)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?(?:\[1m\])?$/.exec(resolvedId ?? '');
-  if (!match) return undefined;
+  const match =
+    /^claude-(?:opus|sonnet|fable|haiku)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?(?:\[1m\])?$/.exec(
+      resolvedId ?? '',
+    );
+  if (!match) {
+    return undefined;
+  }
   return match[2] ? `${match[1]}.${match[2]}` : match[1];
 }
 
@@ -239,7 +291,9 @@ export function claudeModelVersion(resolvedId: string | undefined): string | und
  */
 function aliasLabel(id: string, resolvedId?: string, fallbackVersion?: string): string | undefined {
   const family = CLAUDE_FAMILIES.find((f) => id === f || id === `${f}${ONE_M}`);
-  if (!family) return undefined;
+  if (!family) {
+    return undefined;
+  }
   const version = claudeModelVersion(resolvedId) ?? fallbackVersion;
   return `${titleCase(family)}${version ? ` ${version}` : ''}${isOneM(id) ? ' 1M' : ''} (latest)`;
 }
@@ -248,12 +302,18 @@ function aliasLabel(id: string, resolvedId?: string, fallbackVersion?: string): 
 const CORE_CLAUDE_ALIASES = ['opus', 'sonnet', 'haiku'];
 
 /** The family and version the SDK's `default` row points at: its resolvedModel, else its description. */
-function defaultRowTarget(info: ClaudeSdkModelInfo): { family: string; version?: string } | undefined {
+function defaultRowTarget(
+  info: ClaudeSdkModelInfo,
+): { family: string; version?: string } | undefined {
   const family = info.resolvedModel ? claudeFamily(info.resolvedModel) : undefined;
-  if (family) return { family, version: claudeModelVersion(info.resolvedModel) };
+  if (family) {
+    return { family, version: claudeModelVersion(info.resolvedModel) };
+  }
   // Older CLIs: "Use the default model (currently Opus 4.7 (1M context))", no resolvedModel.
   // A number followed by `M` or more digits is a context size ("Opus 1M context"), not a version.
-  const match = /\b(opus|sonnet|fable|haiku)\b(?:\s+(\d+(?:\.\d+)?)(?![\d.]|\s*M\b))?/i.exec(info.description ?? '');
+  const match = /\b(opus|sonnet|fable|haiku)\b(?:\s+(\d+(?:\.\d+)?)(?![\d.]|\s*M\b))?/i.exec(
+    info.description ?? '',
+  );
   return match ? { family: match[1].toLowerCase(), version: match[2] } : undefined;
 }
 
@@ -275,7 +335,9 @@ export function claudeCatalogFromSdk(infos: readonly ClaudeSdkModelInfo[]): Cata
   const rows: CatalogModel[] = [];
   let pointer: ClaudeSdkModelInfo | undefined;
   for (const info of infos) {
-    if (!info || typeof info.value !== 'string' || !info.value) continue;
+    if (!info || typeof info.value !== 'string' || !info.value) {
+      continue;
+    }
     if (info.value === 'default') {
       pointer ??= info;
       continue;
@@ -285,23 +347,33 @@ export function claudeCatalogFromSdk(infos: readonly ClaudeSdkModelInfo[]): Cata
     // leaves `description` as a tagline only, so a description with no ' · '
     // must never become the label.
     const desc = info.description ?? '';
-    const lead = (desc.includes(' · ') ? desc.split(' · ')[0].trim() : '') || info.displayName || info.value;
+    const lead =
+      (desc.includes(' · ') ? desc.split(' · ')[0].trim() : '') || info.displayName || info.value;
     const efforts = info.supportsEffort !== false ? (info.supportedEffortLevels ?? []) : [];
     rows.push({
       id: info.value,
-      label: aliasLabel(info.value, info.resolvedModel) ?? (isOneM(info.value) && !/1M/i.test(lead) ? `${lead} (1M)` : lead),
+      label:
+        aliasLabel(info.value, info.resolvedModel) ??
+        (isOneM(info.value) && !/1M/i.test(lead) ? `${lead} (1M)` : lead),
       ...(info.resolvedModel ? { resolvedId: info.resolvedModel } : {}),
       ...(efforts.length
-        ? { reasoningEfforts: effortList(efforts), ...(efforts.includes('high') ? { defaultReasoningEffort: 'high' } : {}) }
+        ? {
+            reasoningEfforts: effortList(efforts),
+            ...(efforts.includes('high') ? { defaultReasoningEffort: 'high' } : {}),
+          }
         : {}),
       ...(info.supportsFastMode ? { fastMode: true } : {}),
     });
   }
-  if (rows.length === 0) return [];
+  if (rows.length === 0) {
+    return [];
+  }
   const target = pointer ? defaultRowTarget(pointer) : undefined;
   const aliases: CatalogModel[] = [];
   for (const family of CLAUDE_FAMILIES) {
-    if (rows.some((r) => r.id === family)) continue;
+    if (rows.some((r) => r.id === family)) {
+      continue;
+    }
     const source = rows.find((r) => claudeFamily(r.id) === family);
     if (source) {
       const { resolvedId: _, ...support } = source;
@@ -328,19 +400,33 @@ export function claudeCatalogFromSdk(infos: readonly ClaudeSdkModelInfo[]): Cata
  * Steps 2–3 never move a pick onto a 1M-context id unless the pick itself was
  * one — the context window (and its billing) is the user's choice.
  */
-export function resolveModelChoice(saved: string, models: readonly CatalogModel[], preferred = ''): string {
+export function resolveModelChoice(
+  saved: string,
+  models: readonly CatalogModel[],
+  preferred = '',
+): string {
   const offers = (id: string) => models.some((m) => m.id === id);
   if (saved) {
-    if (offers(saved)) return saved;
+    if (offers(saved)) {
+      return saved;
+    }
     const covering = models.find((m) => m.resolvedId === saved && isOneM(m.id) === isOneM(saved));
-    if (covering) return covering.id;
+    if (covering) {
+      return covering.id;
+    }
     const family = claudeFamily(saved);
     if (family) {
-      if (isOneM(saved) && offers(`${family}${ONE_M}`)) return `${family}${ONE_M}`;
-      if (offers(family)) return family;
+      if (isOneM(saved) && offers(`${family}${ONE_M}`)) {
+        return `${family}${ONE_M}`;
+      }
+      if (offers(family)) {
+        return family;
+      }
     }
   }
-  if (preferred && offers(preferred)) return preferred;
+  if (preferred && offers(preferred)) {
+    return preferred;
+  }
   return (models.find((m) => m.default) ?? models[0])?.id ?? saved;
 }
 
@@ -349,24 +435,42 @@ export function resolveModelChoice(saved: string, models: readonly CatalogModel[
  * the model's default effort, a model without efforts yields ''. Unknown
  * models pass the effort through (their supported set is not known).
  */
-export function resolveEffortChoice(effort: string, models: readonly CatalogModel[], modelId: string): string {
+export function resolveEffortChoice(
+  effort: string,
+  models: readonly CatalogModel[],
+  modelId: string,
+): string {
   const model = models.find((m) => m.id === modelId);
-  if (!model) return effort;
+  if (!model) {
+    return effort;
+  }
   const efforts = model.reasoningEfforts ?? [];
-  if (efforts.length === 0) return '';
-  if (efforts.some((e) => e.id === effort)) return effort;
+  if (efforts.length === 0) {
+    return '';
+  }
+  if (efforts.some((e) => e.id === effort)) {
+    return effort;
+  }
   return model.defaultReasoningEffort ?? efforts[0].id;
 }
 
 /** Picker options for a catalog; a current value the catalog lacks stays visible. */
-export function modelSelectOptions(models: readonly CatalogModel[], current?: string): Array<{ value: string; label: string }> {
+export function modelSelectOptions(
+  models: readonly CatalogModel[],
+  current?: string,
+): { value: string; label: string }[] {
   const options = models.map((m) => ({ value: m.id, label: m.label }));
-  if (current && !options.some((o) => o.value === current)) options.push({ value: current, label: current });
+  if (current && !options.some((o) => o.value === current)) {
+    options.push({ value: current, label: current });
+  }
   return options;
 }
 
 /** Effort picker options for one model — empty when it takes no effort setting. */
-export function effortSelectOptions(models: readonly CatalogModel[], modelId: string): Array<{ value: string; label: string }> {
+export function effortSelectOptions(
+  models: readonly CatalogModel[],
+  modelId: string,
+): { value: string; label: string }[] {
   const model = models.find((m) => m.id === modelId);
   return (model?.reasoningEfforts ?? []).map((e) => ({ value: e.id, label: e.label }));
 }
@@ -378,13 +482,17 @@ export function modelLabel(models: readonly CatalogModel[], id: string): string 
 
 export function modelFallbackNotice(
   saved: string,
-  offered: ReadonlyArray<{ id: string; label: string; resolvedId?: string }>,
+  offered: readonly { id: string; label: string; resolvedId?: string }[],
   used: string,
   engineName: string,
 ): string | null {
-  if (!saved || offered.length === 0 || offered.some((m) => m.id === saved) || saved === used) return null;
+  if (!saved || offered.length === 0 || offered.some((m) => m.id === saved) || saved === used) {
+    return null;
+  }
   const usedRow = offered.find((m) => m.id === used);
-  if (usedRow?.resolvedId === saved) return null;
-  const label = usedRow?.label ?? (used || "its default");
+  if (usedRow?.resolvedId === saved) {
+    return null;
+  }
+  const label = usedRow?.label ?? (used || 'its default');
   return `${saved} isn't offered by ${engineName} any more. Using ${label}.`;
 }

@@ -22,7 +22,18 @@
 
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { NO_BROWSER } from '../helpers/no-browser';
@@ -103,7 +114,8 @@ function buildRepo(root: string): string {
   git(repo, ['add', '-A']);
   git(repo, ['commit', '-q', '-m', 'initial']);
   git(repo, ['checkout', '-q', '-b', 'feature/sidebar']);
-  for (let i = 0; i < 14; i++) write(repo, `src/billing/part${i}.ts`, `export const part${i} = ${i};\n`.repeat(i + 1));
+  for (let i = 0; i < 14; i++)
+    write(repo, `src/billing/part${i}.ts`, `export const part${i} = ${i};\n`.repeat(i + 1));
   write(repo, 'src/api/routes.ts', 'export const routes = {};\n');
   write(repo, 'tests/billing.test.ts', 'test("billing", () => {});\n');
   write(repo, 'bun.lock', '{}\n');
@@ -115,7 +127,9 @@ function buildRepo(root: string): string {
 
 async function openReview(browser: Browser, url: string, height = 900): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1440, height } });
-  await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })));
+  await context.addCookies(
+    Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })),
+  );
   const page = await context.newPage();
   await page.goto(url);
   await expect(page.locator('[data-review-sticky-tools]')).toBeVisible();
@@ -138,9 +152,19 @@ async function withReview(browser: Browser, height: number, run: (page: Page) =>
   const readyFile = join(root, 'ready.jsonl');
   let child: ChildProcess | undefined;
   try {
-    child = spawn(binary, ['review'], { env: reviewEnv(root, readyFile), cwd: repo, stdio: 'ignore' });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+    child = spawn(binary, ['review'], {
+      env: reviewEnv(root, readyFile),
+      cwd: repo,
+      stdio: 'ignore',
+    });
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
     const page = await openReview(browser, url, height);
     await run(page);
     await page.context().close();
@@ -150,9 +174,12 @@ async function withReview(browser: Browser, height: number, run: (page: Page) =>
 }
 
 const tab = (page: Page, view: string) => page.locator(`[role="tab"][data-panel-view="${view}"]`);
-const focusedView = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute('data-panel-view') ?? null);
+const focusedView = (page: Page) =>
+  page.evaluate(() => document.activeElement?.getAttribute('data-panel-view') ?? null);
 
-test('the view tabs: arrows move focus, Enter and Space switch, focus stays on the chosen tab', async ({ browser }) => {
+test('the view tabs: arrows move focus, Enter and Space switch, focus stays on the chosen tab', async ({
+  browser,
+}) => {
   await withReview(browser, 900, async (page) => {
     await expect(tab(page, 'tree')).toHaveAttribute('aria-selected', 'true');
     await tab(page, 'tree').focus();
@@ -162,7 +189,10 @@ test('the view tabs: arrows move focus, Enter and Space switch, focus stays on t
     await expect(tab(page, 'tree')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Enter');
     await expect(tab(page, 'commits')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('[role="tabpanel"]')).toHaveAttribute('aria-labelledby', 'review-panel-tab-commits');
+    await expect(page.locator('[role="tabpanel"]')).toHaveAttribute(
+      'aria-labelledby',
+      'review-panel-tab-commits',
+    );
     expect(await focusedView(page)).toBe('commits');
     await page.keyboard.press('ArrowLeft');
     expect(await focusedView(page)).toBe('tree');
@@ -174,8 +204,12 @@ test('the view tabs: arrows move focus, Enter and Space switch, focus stays on t
 
 test('a group heading folds and opens from the keyboard', async ({ browser }) => {
   await withReview(browser, 900, async (page) => {
-    const heading = page.locator('[data-review-sidebar] [data-type="item"][data-item-path="Tests/"]');
-    const testRows = page.locator('[data-review-sidebar] [data-item-type="file"][data-item-path^="Tests/"]');
+    const heading = page.locator(
+      '[data-review-sidebar] [data-type="item"][data-item-path="Tests/"]',
+    );
+    const testRows = page.locator(
+      '[data-review-sidebar] [data-item-type="file"][data-item-path^="Tests/"]',
+    );
     await expect(heading).toHaveAttribute('aria-expanded', 'true');
     await heading.click();
     await expect(heading).toHaveAttribute('aria-expanded', 'false');
@@ -189,15 +223,20 @@ test('a group heading folds and opens from the keyboard', async ({ browser }) =>
   });
 });
 
-test('at the default 256 px the scope and the tools share one line in both scopes, and switching never moves the list', async ({ browser }) => {
+test('at the default 256 px the scope and the tools share one line in both scopes, and switching never moves the list', async ({
+  browser,
+}) => {
   await withReview(browser, 900, async (page) => {
     const geometry = () =>
       page.evaluate(() => {
-        const top = (selector: string) => Math.round(document.querySelector(selector)!.getBoundingClientRect().top);
+        const top = (selector: string) =>
+          Math.round(document.querySelector(selector)!.getBoundingClientRect().top);
         return {
           pills: top('[data-tree-scope="changes"]'),
           tools: top('[aria-label="List options"]'),
-          block: Math.round(document.querySelector('[data-review-sticky-tools]')!.getBoundingClientRect().height),
+          block: Math.round(
+            document.querySelector('[data-review-sticky-tools]')!.getBoundingClientRect().height,
+          ),
         };
       });
     const changes = await geometry();
@@ -208,11 +247,17 @@ test('at the default 256 px the scope and the tools share one line in both scope
     const all = await geometry();
     expect(all).toEqual(changes);
     // The label is whole, not cut to fit.
-    expect(await page.locator('[data-tree-scope="all"] [data-tree-scope-label]').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(
+      await page
+        .locator('[data-tree-scope="all"] [data-tree-scope-label]')
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
   });
 });
 
-test('the tools stay put while the files scroll; the numbers end on one edge', async ({ browser }) => {
+test('the tools stay put while the files scroll; the numbers end on one edge', async ({
+  browser,
+}) => {
   await withReview(browser, 520, async (page) => {
     const tools = page.getByRole('button', { name: 'List options' });
     const before = await tools.boundingBox();
@@ -220,15 +265,21 @@ test('the tools stay put while the files scroll; the numbers end on one edge', a
     const firstPath = await first.getAttribute('data-item-path');
     await first.hover();
     await page.mouse.wheel(0, 400);
-    await expect(page.locator(`[data-review-sidebar] [data-type="item"][data-item-path="${firstPath}"]`)).not.toBeInViewport();
+    await expect(
+      page.locator(`[data-review-sidebar] [data-type="item"][data-item-path="${firstPath}"]`),
+    ).not.toBeInViewport();
     expect((await tools.boundingBox())!.y).toBe(before!.y);
     await expect(page.locator('[data-tree-scope="all"]')).toBeInViewport();
 
-    const edges = await page.locator('[data-changes-tree]').evaluate((tree) =>
-      [...new Set([...tree.shadowRoot!.querySelectorAll('[data-item-section="trail"] > :last-child')]
-        .filter((el) => el.textContent)
-        .map((el) => Math.round(el.getBoundingClientRect().right)))],
-    );
+    const edges = await page
+      .locator('[data-changes-tree]')
+      .evaluate((tree) => [
+        ...new Set(
+          [...tree.shadowRoot!.querySelectorAll('[data-item-section="trail"] > :last-child')]
+            .filter((el) => el.textContent)
+            .map((el) => Math.round(el.getBoundingClientRect().right)),
+        ),
+      ]);
     expect(edges.length).toBe(1);
   });
 });

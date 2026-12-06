@@ -17,7 +17,9 @@ describe('direct edit feedback helpers', () => {
     expect(normalizeEditedMarkdown(base, base)).toBeNull();
     expect(normalizeEditedMarkdown(base, null)).toBeNull();
     expect(normalizeEditedMarkdown(base, undefined)).toBeNull();
-    expect(normalizeEditedMarkdown(base, '# Plan\n\nChange this.\n')).toBe('# Plan\n\nChange this.\n');
+    expect(normalizeEditedMarkdown(base, '# Plan\n\nChange this.\n')).toBe(
+      '# Plan\n\nChange this.\n',
+    );
   });
 
   test('builds the patch from edited markdown, not unrelated shared document state', () => {
@@ -36,8 +38,12 @@ describe('direct edit feedback helpers', () => {
   test('replaces empty feedback with direct edits instead of appending the sentinel', () => {
     const edits = buildDirectEditsSection('before\n', 'after\n', false);
 
-    expect(composeFeedbackWithDirectEdits('User reviewed the document and has no feedback.', edits)).toBe(edits);
-    expect(composeFeedbackWithDirectEdits('A real annotation.', edits)).toBe(`${edits}\n\n---\n\nA real annotation.`);
+    expect(
+      composeFeedbackWithDirectEdits('User reviewed the document and has no feedback.', edits),
+    ).toBe(edits);
+    expect(composeFeedbackWithDirectEdits('A real annotation.', edits)).toBe(
+      `${edits}\n\n---\n\nA real annotation.`,
+    );
   });
 
   test('includes saved file changes even when they are the only feedback', () => {
@@ -51,10 +57,12 @@ describe('direct edit feedback helpers', () => {
     ]);
 
     expect(saved).toContain('already applied');
-    expect(composeFeedbackWithEditSections('User reviewed the document and has no feedback.', '', saved))
-      .toBe(saved);
-    expect(composeFeedbackWithEditSections('Please adjust the intro.', '', saved))
-      .toBe(`${saved}\n\n---\n\nPlease adjust the intro.`);
+    expect(
+      composeFeedbackWithEditSections('User reviewed the document and has no feedback.', '', saved),
+    ).toBe(saved);
+    expect(composeFeedbackWithEditSections('Please adjust the intro.', '', saved)).toBe(
+      `${saved}\n\n---\n\nPlease adjust the intro.`,
+    );
   });
 
   test('computes line counts for edit badges', () => {

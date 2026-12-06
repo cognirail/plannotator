@@ -36,7 +36,9 @@ export const FOOTNOTE_INDENTED_RE = /^(?: {4}|\t)/;
 export function footnoteBody(content: string): string {
   const lines = content.split('\n');
   lines[0] = lines[0].replace(FOOTNOTE_DEF_RE, '').replace(/^[ \t]+/, '');
-  for (let i = 1; i < lines.length; i++) lines[i] = lines[i].replace(/^(?: {1,4}|\t)/, '');
+  for (let i = 1; i < lines.length; i++) {
+    lines[i] = lines[i].replace(/^(?: {1,4}|\t)/, '');
+  }
   return lines.join('\n').trimEnd();
 }
 
@@ -75,15 +77,28 @@ const CITED_REF = /(?<!\\)\[\^([^\]\s]{1,64})\]/g;
  * escaped `\[^1]` and a definition's own marker are not citations.
  */
 function referencedKeys(text: string, out: string[]): void {
-  if (!text.includes('[^')) return;
+  if (!text.includes('[^')) {
+    return;
+  }
   let prose = text.includes('`') ? text.replace(CODE_SPAN, '') : text;
-  if (prose.includes('](')) prose = prose.replace(LINK_SPAN, ' ');
+  if (prose.includes('](')) {
+    prose = prose.replace(LINK_SPAN, ' ');
+  }
   for (const line of prose.split('\n')) {
-    for (const m of line.replace(FOOTNOTE_DEF_RE, '').matchAll(CITED_REF)) out.push(footnoteKey(m[1]));
+    for (const m of line.replace(FOOTNOTE_DEF_RE, '').matchAll(CITED_REF)) {
+      out.push(footnoteKey(m[1]));
+    }
   }
 }
 
-const SCANNED_TYPES: ReadonlySet<Block['type']> = new Set(['paragraph', 'heading', 'blockquote', 'list-item', 'table', 'directive']);
+const SCANNED_TYPES: ReadonlySet<Block['type']> = new Set([
+  'paragraph',
+  'heading',
+  'blockquote',
+  'list-item',
+  'table',
+  'directive',
+]);
 
 /**
  * The labels (`footnoteKey`) of the `[^label]:` lines in a parse WITHOUT
@@ -94,15 +109,25 @@ const SCANNED_TYPES: ReadonlySet<Block['type']> = new Set(['paragraph', 'heading
 export function referencedDefinitionLabels(blocks: readonly Block[]): Set<string> | null {
   let defined: Set<string> | null = null;
   for (const block of blocks) {
-    if (block.type !== 'paragraph' || !block.content.includes(']:')) continue;
+    if (block.type !== 'paragraph' || !block.content.includes(']:')) {
+      continue;
+    }
     for (const line of block.content.split('\n')) {
       const m = FOOTNOTE_DEF_RE.exec(line);
-      if (m) (defined ??= new Set()).add(footnoteKey(m[1]));
+      if (m) {
+        (defined ??= new Set()).add(footnoteKey(m[1]));
+      }
     }
   }
-  if (!defined) return null;
+  if (!defined) {
+    return null;
+  }
   const cited: string[] = [];
-  for (const block of blocks) if (SCANNED_TYPES.has(block.type)) referencedKeys(block.content, cited);
+  for (const block of blocks) {
+    if (SCANNED_TYPES.has(block.type)) {
+      referencedKeys(block.content, cited);
+    }
+  }
   const notes = new Set(cited.filter((key) => defined!.has(key)));
   return notes.size > 0 ? notes : null;
 }
@@ -117,14 +142,20 @@ export function referencedDefinitionLabels(blocks: readonly Block[]): Set<string
 export function indexFootnotes(blocks: readonly Block[]): FootnoteIndex | null {
   let defs: Block[] | null = null;
   for (const block of blocks) {
-    if (block.footnoteLabel !== undefined) (defs ??= []).push(block);
+    if (block.footnoteLabel !== undefined) {
+      (defs ??= []).push(block);
+    }
   }
-  if (!defs) return null;
+  if (!defs) {
+    return null;
+  }
 
   const firstDef = new Map<string, Block>();
   for (const def of defs) {
     const key = footnoteKey(def.footnoteLabel!);
-    if (!firstDef.has(key)) firstDef.set(key, def);
+    if (!firstDef.has(key)) {
+      firstDef.set(key, def);
+    }
   }
 
   const numbers = new Map<string, number>();
@@ -132,7 +163,9 @@ export function indexFootnotes(blocks: readonly Block[]): FootnoteIndex | null {
   const take = (keys: string[]) => {
     for (const key of keys) {
       const def = firstDef.get(key);
-      if (!def || numbers.has(key)) continue;
+      if (!def || numbers.has(key)) {
+        continue;
+      }
       numbers.set(key, notes.length + 1);
       notes.push({ key, number: notes.length + 1, block: def, referenced: true });
     }
@@ -141,9 +174,13 @@ export function indexFootnotes(blocks: readonly Block[]): FootnoteIndex | null {
   const bodyBlocks: Block[] = [];
   const keys: string[] = [];
   for (const block of blocks) {
-    if (block.footnoteLabel !== undefined) continue;
+    if (block.footnoteLabel !== undefined) {
+      continue;
+    }
     bodyBlocks.push(block);
-    if (SCANNED_TYPES.has(block.type)) referencedKeys(block.content, keys);
+    if (SCANNED_TYPES.has(block.type)) {
+      referencedKeys(block.content, keys);
+    }
   }
   take(keys);
   // A note may cite another note: those come next, in the order cited.
@@ -154,7 +191,9 @@ export function indexFootnotes(blocks: readonly Block[]): FootnoteIndex | null {
   }
   const listed = new Set(notes.map((note) => note.block));
   for (const def of defs) {
-    if (listed.has(def)) continue;
+    if (listed.has(def)) {
+      continue;
+    }
     const key = footnoteKey(def.footnoteLabel!);
     notes.push({ key, number: notes.length + 1, block: def, referenced: false });
   }
@@ -179,28 +218,49 @@ export function indexFootnotes(blocks: readonly Block[]): FootnoteIndex | null {
 export function quoteVariantsAsRendered(quote: string, root: ParentNode): string[] {
   const drawn = new Set<string>();
   if (quote.includes('[^')) {
-    for (const a of root.querySelectorAll('a[data-footnote-ref]')) drawn.add(footnoteKey(a.getAttribute('data-footnote-ref') ?? ''));
+    for (const a of root.querySelectorAll('a[data-footnote-ref]')) {
+      drawn.add(footnoteKey(a.getAttribute('data-footnote-ref') ?? ''));
+    }
   }
   const render = (text: string): string => {
     let out = decodeHtmlEntities(text);
-    if (drawn.size > 0) out = out.replace(REF_SCAN, (whole, label: string) => (drawn.has(footnoteKey(label)) ? '' : whole));
+    if (drawn.size > 0) {
+      out = out.replace(REF_SCAN, (whole, label: string) =>
+        drawn.has(footnoteKey(label)) ? '' : whole,
+      );
+    }
     return out;
   };
   const variants: string[] = [];
   const add = (text: string) => {
-    if (text && text !== quote && !variants.includes(text)) variants.push(text);
+    if (text && text !== quote && !variants.includes(text)) {
+      variants.push(text);
+    }
   };
   add(render(quote));
   if (FOOTNOTE_DEF_RE.test(quote) || /\n {0,3}\[\^[^\]\s]{1,64}\]:/.test(quote)) {
-    add(render(quote.split('\n').map((line) => line.replace(FOOTNOTE_DEF_RE, '').replace(/^[ \t]+/, '')).join('\n')).trim());
+    add(
+      render(
+        quote
+          .split('\n')
+          .map((line) => line.replace(FOOTNOTE_DEF_RE, '').replace(/^[ \t]+/, ''))
+          .join('\n'),
+      ).trim(),
+    );
   }
   return variants;
 }
 
 /** The labels (`footnoteKey`) of a document's notes, or null when it has none. */
-export function footnoteKeysOf(blocks: readonly { footnoteLabel?: string }[]): ReadonlySet<string> | null {
+export function footnoteKeysOf(
+  blocks: readonly { footnoteLabel?: string }[],
+): ReadonlySet<string> | null {
   let keys: Set<string> | null = null;
-  for (const block of blocks) if (block.footnoteLabel !== undefined) (keys ??= new Set()).add(footnoteKey(block.footnoteLabel));
+  for (const block of blocks) {
+    if (block.footnoteLabel !== undefined) {
+      (keys ??= new Set()).add(footnoteKey(block.footnoteLabel));
+    }
+  }
   return keys;
 }
 
@@ -210,6 +270,10 @@ export function footnoteKeysOf(blocks: readonly { footnoteLabel?: string }[]): R
  * `Title[^1]`. A `[^x]` naming no note is text and stays.
  */
 export function withoutFootnoteRefs(text: string, keys: ReadonlySet<string> | null): string {
-  if (!keys || !text.includes('[^')) return text;
-  return text.replace(REF_SCAN, (whole, label: string) => (keys.has(footnoteKey(label)) ? '' : whole));
+  if (!keys || !text.includes('[^')) {
+    return text;
+  }
+  return text.replace(REF_SCAN, (whole, label: string) =>
+    keys.has(footnoteKey(label)) ? '' : whole,
+  );
 }

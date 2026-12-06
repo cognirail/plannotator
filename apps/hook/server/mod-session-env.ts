@@ -8,7 +8,7 @@
  * child it spawns, including Claude agent jobs (`claude -p`), whose own
  * compaction would then print a reminder naming a tool they do not have.
  */
-export const MOD_SESSION_ONLY_ENV = ["PLANNOTATOR_INBOX_REMINDER"] as const;
+export const MOD_SESSION_ONLY_ENV = ['PLANNOTATOR_INBOX_REMINDER'] as const;
 
 /**
  * Set by the mod beside the `PLANNOTATOR_PLAN_REVIEW=0` it puts in a session
@@ -16,7 +16,7 @@ export const MOD_SESSION_ONLY_ENV = ["PLANNOTATOR_INBOX_REMINDER"] as const;
  * (`claude-code:<session id>`). `HOST_PLAN_CARD_MARKER` in
  * apps/hook/hooks/mod/enabled.ts (mod-session-env.test.ts keeps them equal).
  */
-export const MOD_PLAN_REVIEW_MARKER = "PLANNOTATOR_PLAN_REVIEW_SET_BY";
+export const MOD_PLAN_REVIEW_MARKER = 'PLANNOTATOR_PLAN_REVIEW_SET_BY';
 
 /** The mod's own plan review switch this process inherited: the session that set it. */
 export type ModPlanReviewSwitch = { setBy: string } | null;
@@ -29,11 +29,17 @@ export type ModPlanReviewSwitch = { setBy: string } | null;
  * the plan hook of the session that set it (`planReviewEnvFor`).
  */
 export function scrubModSessionEnv(env: NodeJS.ProcessEnv = process.env): ModPlanReviewSwitch {
-  for (const name of MOD_SESSION_ONLY_ENV) delete env[name];
+  for (const name of MOD_SESSION_ONLY_ENV) {
+    delete env[name];
+  }
   const setBy = env[MOD_PLAN_REVIEW_MARKER];
-  if (setBy === undefined) return null;
+  if (setBy === undefined) {
+    return null;
+  }
   delete env[MOD_PLAN_REVIEW_MARKER];
-  if (!setBy || env.PLANNOTATOR_PLAN_REVIEW?.trim() !== "0") return null;
+  if (!setBy || env.PLANNOTATOR_PLAN_REVIEW?.trim() !== '0') {
+    return null;
+  }
   delete env.PLANNOTATOR_PLAN_REVIEW;
   return { setBy };
 }
@@ -43,7 +49,17 @@ export function scrubModSessionEnv(env: NodeJS.ProcessEnv = process.env): ModPla
  * only in the hook of the session that set it (its id in the hook event), so
  * one inherited from another session never turns plan review off here.
  */
-export function planReviewEnvFor(modSwitch: ModPlanReviewSwitch, sessionId: unknown, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  if (!modSwitch || typeof sessionId !== "string" || modSwitch.setBy !== `claude-code:${sessionId}`) return env;
-  return { ...env, PLANNOTATOR_PLAN_REVIEW: "0" };
+export function planReviewEnvFor(
+  modSwitch: ModPlanReviewSwitch,
+  sessionId: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  if (
+    !modSwitch ||
+    typeof sessionId !== 'string' ||
+    modSwitch.setBy !== `claude-code:${sessionId}`
+  ) {
+    return env;
+  }
+  return { ...env, PLANNOTATOR_PLAN_REVIEW: '0' };
 }

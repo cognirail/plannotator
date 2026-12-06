@@ -39,11 +39,15 @@ const baseProps: React.ComponentProps<typeof SidebarContainer> = {
 };
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe('SidebarContainer compact presentation', () => {
@@ -60,11 +64,11 @@ describe('SidebarContainer compact presentation', () => {
     const html = renderToStaticMarkup(
       <SidebarContainer
         {...baseProps}
-        presentation="overlay"
+        presentation='overlay'
         showContentsTab={false}
-        activeTab="archive"
+        activeTab='archive'
         showArchiveTab
-        pendingFileLabel="alpha.md"
+        pendingFileLabel='alpha.md'
       />,
     );
 
@@ -92,7 +96,7 @@ describe('SidebarContainer compact presentation', () => {
     const html = renderToStaticMarkup(
       <SidebarContainer
         {...baseProps}
-        presentation="overlay"
+        presentation='overlay'
         showVersionsTab
         showMessagesTab
         messages={[]}
@@ -118,7 +122,7 @@ describe('SidebarContainer compact presentation', () => {
       root?.render(
         <SidebarContainer
           {...baseProps}
-          presentation="overlay"
+          presentation='overlay'
           showFilesTab
           onClose={onClose}
           onTabChange={onTabChange}
@@ -127,8 +131,9 @@ describe('SidebarContainer compact presentation', () => {
     });
 
     const close = document.querySelector<HTMLButtonElement>('[aria-label="Close navigator"]');
-    const files = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.trim() === 'Files');
+    const files = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Files',
+    );
 
     expectFocusOn(close, 'Close navigator');
     await act(async () => files?.click());

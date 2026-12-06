@@ -8,26 +8,21 @@ import {
   createVcsApi,
   resolveAvailableDiffType,
   resolveInitialDiffType,
-} from "@plannotator/shared/vcs-core";
-import {
-  detectP4Workspace,
-  getP4Context,
-  getP4FileContentsForDiff,
-  runP4Diff,
-} from "./p4";
-import { runtime as gitRuntime } from "./git";
-import { runtime as gitButlerRuntime } from "./gitbutler";
-import { runtime as jjRuntime } from "./jj";
+} from '@plannotator/shared/vcs-core';
+import { detectP4Workspace, getP4Context, getP4FileContentsForDiff, runP4Diff } from './p4';
+import { runtime as gitRuntime } from './git';
+import { runtime as gitButlerRuntime } from './gitbutler';
+import { runtime as jjRuntime } from './jj';
 
 const p4Provider: VcsProvider = {
-  id: "p4",
+  id: 'p4',
 
   async detect(cwd?: string): Promise<boolean> {
     return (await detectP4Workspace(cwd)) !== null;
   },
 
   ownsDiffType(diffType: string): boolean {
-    return diffType === "p4-default" || diffType.startsWith("p4-changelist:");
+    return diffType === 'p4-default' || diffType.startsWith('p4-changelist:');
   },
 
   getContext: getP4Context,
@@ -78,7 +73,7 @@ export type {
   VcsProvider,
   VcsSelection,
   WorktreeInfo,
-} from "@plannotator/shared/vcs-core";
+} from '@plannotator/shared/vcs-core';
 
 export {
   JJ_TRUNK_REVSET,
@@ -90,4 +85,4 @@ export {
   parseRemoteBookmark,
   parseWorktreeDiffType,
   validateFilePath,
-} from "@plannotator/shared/vcs-core";
+} from '@plannotator/shared/vcs-core';

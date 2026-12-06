@@ -148,7 +148,10 @@ describe('openAnnotateClientLeaseStream', () => {
       event.persisted = persisted;
       page.dispatchEvent(event);
     };
-    const stream = openAnnotateClientLeaseStream(FakeEventSource as unknown as typeof EventSource, page as never);
+    const stream = openAnnotateClientLeaseStream(
+      FakeEventSource as unknown as typeof EventSource,
+      page as never,
+    );
 
     pageshow(false);
     expect(FakeEventSource.instances).toHaveLength(1);

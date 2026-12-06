@@ -23,7 +23,9 @@ export const LABEL_PREFIX = 'ai.plannotator.system.';
 export const scheduleLabel = (key: string) => `${LABEL_PREFIX}${checkKey(key)}`;
 
 /** Runs one command; the default runs it for real. */
-export type CommandRunner = (argv: string[]) => Promise<{ code: number; stdout: string; stderr: string }>;
+export type CommandRunner = (
+  argv: string[],
+) => Promise<{ code: number; stdout: string; stderr: string }>;
 
 export type ScheduleOptions = {
   /** The Inbox's project key. */
@@ -41,7 +43,12 @@ export type ScheduleOptions = {
 };
 
 const xml = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 
 /** Characters a plist (XML 1.0) cannot carry at all. */
 const NOT_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/;
@@ -49,14 +56,24 @@ const NOT_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/;
 /** The plist text of a project's job. Pure: nothing is written. */
 export function plist(o: ScheduleOptions): string {
   const label = scheduleLabel(o.key);
-  for (const [name, path] of [['root', o.root], ['program', o.program], ['dataDir', o.dataDir]] as const) {
-    if (!isAbsolute(path)) throw new Error(`${name} must be an absolute path: ${path}`);
+  for (const [name, path] of [
+    ['root', o.root],
+    ['program', o.program],
+    ['dataDir', o.dataDir],
+  ] as const) {
+    if (!isAbsolute(path)) {
+      throw new Error(`${name} must be an absolute path: ${path}`);
+    }
   }
   const interval = o.interval ?? SYSTEM_TICK_INTERVAL_SECONDS;
-  if (!Number.isInteger(interval) || interval < 1) throw new Error(`interval must be a whole number of seconds: ${interval}`);
+  if (!Number.isInteger(interval) || interval < 1) {
+    throw new Error(`interval must be a whole number of seconds: ${interval}`);
+  }
   const env: Record<string, string> = { ...o.env, PLANNOTATOR_DATA_DIR: o.dataDir };
   const texts = [o.root, o.program, ...Object.keys(env), ...Object.values(env)];
-  if (texts.some((t) => NOT_XML.test(t))) throw new Error('a path or variable holds a control character a plist cannot carry');
+  if (texts.some((t) => NOT_XML.test(t))) {
+    throw new Error('a path or variable holds a control character a plist cannot carry');
+  }
   const string = (s: string) => `<string>${xml(s)}</string>`;
   const args = [o.program, 'system', 'tick', '--project', o.root, '--key', o.key];
   const log = join(systemPaths(o.dataDir, o.key).dir, 'tick.err.log');
@@ -72,7 +89,9 @@ export function plist(o: ScheduleOptions): string {
     '  </array>',
     '  <key>EnvironmentVariables</key>',
     '  <dict>',
-    ...Object.keys(env).sort().map((k) => `    <key>${xml(k)}</key>${string(env[k]!)}`),
+    ...Object.keys(env)
+      .sort()
+      .map((k) => `    <key>${xml(k)}</key>${string(env[k]!)}`),
     '  </dict>',
     `  <key>WorkingDirectory</key>${string(o.root)}`,
     `  <key>StartInterval</key><integer>${interval}</integer>`,
@@ -90,15 +109,23 @@ export function plist(o: ScheduleOptions): string {
 const realRunner: CommandRunner = (argv) =>
   new Promise((done) => {
     execFile(argv[0]!, argv.slice(1), { encoding: 'utf8' }, (err, stdout, stderr) => {
-      const code = err ? (typeof (err as { code?: unknown }).code === 'number' ? ((err as { code: number }).code) : 1) : 0;
+      const code = err
+        ? typeof (err as { code?: unknown }).code === 'number'
+          ? (err as { code: number }).code
+          : 1
+        : 0;
       done({ code, stdout: String(stdout), stderr: String(stderr) });
     });
   });
 
 function launchd(o: { run?: CommandRunner; uid?: number }): { run: CommandRunner; domain: string } {
-  if (!o.run && process.platform !== 'darwin') throw new Error('the scheduled check runs on macOS only (launchd)');
+  if (!o.run && process.platform !== 'darwin') {
+    throw new Error('the scheduled check runs on macOS only (launchd)');
+  }
   const uid = o.uid ?? process.getuid?.();
-  if (uid == null) throw new Error('no user id for the launchd domain');
+  if (uid == null) {
+    throw new Error('no user id for the launchd domain');
+  }
   return { run: o.run ?? realRunner, domain: `gui/${uid}` };
 }
 
@@ -112,7 +139,9 @@ const plistPath = (dir: string, key: string) => join(dir, `${scheduleLabel(key)}
  * already loaded under the label is booted out first, so installing again
  * picks up a new root, program or environment.
  */
-export async function install(o: ScheduleOptions & { agentsDir?: string; run?: CommandRunner; uid?: number }): Promise<void> {
+export async function install(
+  o: ScheduleOptions & { agentsDir?: string; run?: CommandRunner; uid?: number },
+): Promise<void> {
   const text = plist(o);
   const { run, domain } = launchd(o);
   const dir = agentsDirOf(o);
@@ -124,15 +153,24 @@ export async function install(o: ScheduleOptions & { agentsDir?: string; run?: C
   await rename(tmp, path);
   await run(['launchctl', 'bootout', `${domain}/${scheduleLabel(o.key)}`]);
   const loaded = await run(['launchctl', 'bootstrap', domain, path]);
-  if (loaded.code !== 0) throw new Error(`launchctl bootstrap: ${(loaded.stderr || loaded.stdout).trim() || `exit ${loaded.code}`}`);
+  if (loaded.code !== 0) {
+    throw new Error(
+      `launchctl bootstrap: ${(loaded.stderr || loaded.stdout).trim() || `exit ${loaded.code}`}`,
+    );
+  }
 }
 
 /** Unload a project's job (`launchctl bootout`) and delete its plist. A job that is not there is not an error. */
-export async function remove(key: string, o: { agentsDir?: string; run?: CommandRunner; uid?: number } = {}): Promise<void> {
+export async function remove(
+  key: string,
+  o: { agentsDir?: string; run?: CommandRunner; uid?: number } = {},
+): Promise<void> {
   const { run, domain } = launchd(o);
   await run(['launchctl', 'bootout', `${domain}/${scheduleLabel(key)}`]);
   await unlink(plistPath(agentsDirOf(o), key)).catch((e: NodeJS.ErrnoException) => {
-    if (e.code !== 'ENOENT') throw e;
+    if (e.code !== 'ENOENT') {
+      throw e;
+    }
   });
 }
 
@@ -146,4 +184,11 @@ export async function list(o: { agentsDir?: string } = {}): Promise<string[]> {
     .sort();
 }
 
-export const schedule = { plist, install, remove, list, label: scheduleLabel, interval: SYSTEM_TICK_INTERVAL_SECONDS };
+export const schedule = {
+  plist,
+  install,
+  remove,
+  list,
+  label: scheduleLabel,
+  interval: SYSTEM_TICK_INTERVAL_SECONDS,
+};

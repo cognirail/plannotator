@@ -104,7 +104,7 @@ describe('Call flow endpoint capability guards', () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ callFlow: false }),
         });
-        const settings = await response.json() as {
+        const settings = (await response.json()) as {
           callFlow?: {
             enabled: boolean;
             state: string;
@@ -123,10 +123,16 @@ describe('Call flow endpoint capability guards', () => {
         });
 
         // The panel shows this line; it names where the switch is now, the same in both runtimes.
-        const { snapshotId } = await fetch(`${server.url}/api/diff`).then((r) => r.json()) as { snapshotId: string };
-        const direct = await fetch(`${server.url}/api/call-flow?snapshot=${encodeURIComponent(snapshotId)}`)
-          .then((r) => r.json()) as { status: string; message?: string };
-        expect(direct).toMatchObject({ status: 'disabled', message: 'Call flow is disabled in Settings → Reviews.' });
+        const { snapshotId } = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as {
+          snapshotId: string;
+        };
+        const direct = (await fetch(
+          `${server.url}/api/call-flow?snapshot=${encodeURIComponent(snapshotId)}`,
+        ).then((r) => r.json())) as { status: string; message?: string };
+        expect(direct).toMatchObject({
+          status: 'disabled',
+          message: 'Call flow is disabled in Settings → Reviews.',
+        });
       } finally {
         server.stop();
       }
@@ -144,188 +150,229 @@ describe('Call flow endpoint capability guards', () => {
       });
 
       try {
-        const initial = await fetch(`${server.url}/api/diff`).then((response) => response.json()) as {
+        const initial = (await fetch(`${server.url}/api/diff`).then((response) =>
+          response.json(),
+        )) as {
           snapshotId: string;
         };
-        const disabled = await fetch(`${server.url}/api/review-analysis`, {
+        const disabled = (await fetch(`${server.url}/api/review-analysis`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ callFlow: false }),
-        }).then((response) => response.json()) as {
+        }).then((response) => response.json())) as {
           callFlow?: { state: string; reason?: string; consentPlan?: unknown };
         };
         expect(disabled.callFlow).toMatchObject({ state: 'disabled', reason: 'view-unsupported' });
         expect(disabled.callFlow?.consentPlan).toBeUndefined();
 
-        const settings = await fetch(`${server.url}/api/review-analysis`, {
+        const settings = (await fetch(`${server.url}/api/review-analysis`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ callFlow: true }),
-        }).then((response) => response.json()) as { callFlow?: { state: string } };
+        }).then((response) => response.json())) as { callFlow?: { state: string } };
         expect(settings.callFlow?.state).toBe('unsupported');
 
-        const direct = await fetch(
+        const direct = (await fetch(
           `${server.url}/api/call-flow?snapshot=${encodeURIComponent(initial.snapshotId)}`,
-        ).then((response) => response.json()) as { status: string; reason: string };
+        ).then((response) => response.json())) as { status: string; reason: string };
         expect(direct).toMatchObject({ status: 'unsupported', reason: 'view-unsupported' });
       } finally {
         server.stop();
       }
     });
 
-    test.skipIf(process.platform === 'win32')(`${runtime} supersedes an older overlapping settings response`, async () => {
-      const dataDir = makeDataDir();
-      const binDir = mkdtempSync(join(tmpdir(), 'plannotator-call-flow-node-'));
-      tempDirs.push(binDir);
-      const startedPath = join(binDir, 'started');
-      const releasePath = join(binDir, 'release');
-      const nodePath = join(binDir, 'node');
-      writeFileSync(nodePath, [
-        '#!/usr/bin/env bash',
-        'set -euo pipefail',
-        `: > ${JSON.stringify(startedPath)}`,
-        `while [ ! -f ${JSON.stringify(releasePath)} ]; do sleep 0.02; done`,
-        'echo v24.0.0',
-        '',
-      ].join('\n'), 'utf8');
-      chmodSync(nodePath, 0o755);
-      process.env.PLANNOTATOR_DATA_DIR = dataDir;
-      process.env.PATH = `${binDir}:${originalPath ?? ''}`;
-      if (runtime === 'Pi') process.env.PLANNOTATOR_PORT = String(await reservePort());
-      const server = await startServer({
-        rawPatch: '',
-        gitRef: 'Working tree',
-        diffType: 'uncommitted',
-        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
-        htmlContent: '<!doctype html><html><body>review</body></html>',
-      });
-
-      try {
-        const older = fetch(`${server.url}/api/review-analysis`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ callFlow: true }),
+    test.skipIf(process.platform === 'win32')(
+      `${runtime} supersedes an older overlapping settings response`,
+      async () => {
+        const dataDir = makeDataDir();
+        const binDir = mkdtempSync(join(tmpdir(), 'plannotator-call-flow-node-'));
+        tempDirs.push(binDir);
+        const startedPath = join(binDir, 'started');
+        const releasePath = join(binDir, 'release');
+        const nodePath = join(binDir, 'node');
+        writeFileSync(
+          nodePath,
+          [
+            '#!/usr/bin/env bash',
+            'set -euo pipefail',
+            `: > ${JSON.stringify(startedPath)}`,
+            `while [ ! -f ${JSON.stringify(releasePath)} ]; do sleep 0.02; done`,
+            'echo v24.0.0',
+            '',
+          ].join('\n'),
+          'utf8',
+        );
+        chmodSync(nodePath, 0o755);
+        process.env.PLANNOTATOR_DATA_DIR = dataDir;
+        process.env.PATH = `${binDir}:${originalPath ?? ''}`;
+        if (runtime === 'Pi') process.env.PLANNOTATOR_PORT = String(await reservePort());
+        const server = await startServer({
+          rawPatch: '',
+          gitRef: 'Working tree',
+          diffType: 'uncommitted',
+          origin: runtime === 'Pi' ? 'pi' : 'claude-code',
+          htmlContent: '<!doctype html><html><body>review</body></html>',
         });
-        await waitForFile(startedPath);
-        const current = await fetch(`${server.url}/api/review-analysis`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ callFlow: false }),
-        }).then((response) => response.json()) as { callFlow?: { state: string } };
-        expect(current.callFlow?.state).toBe('disabled');
 
-        writeFileSync(releasePath, 'release\n', 'utf8');
-        await expect(older.then((response) => response.json())).resolves.toEqual({ superseded: true });
-      } finally {
-        if (!existsSync(releasePath)) writeFileSync(releasePath, 'release\n', 'utf8');
-        server.stop();
-      }
-    }, 10_000);
+        try {
+          const older = fetch(`${server.url}/api/review-analysis`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ callFlow: true }),
+          });
+          await waitForFile(startedPath);
+          const current = (await fetch(`${server.url}/api/review-analysis`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ callFlow: false }),
+          }).then((response) => response.json())) as { callFlow?: { state: string } };
+          expect(current.callFlow?.state).toBe('disabled');
 
-    test.skipIf(process.platform === 'win32')(`${runtime} read-only advert refresh begun during a settings mutation yields`, async () => {
-      const dataDir = makeDataDir();
-      const binDir = mkdtempSync(join(tmpdir(), 'plannotator-call-flow-read-node-'));
-      tempDirs.push(binDir);
-      const startedPath = join(binDir, 'started');
-      const releasePath = join(binDir, 'release');
-      const nodePath = join(binDir, 'node');
-      writeFileSync(nodePath, [
-        '#!/usr/bin/env bash',
-        'set -euo pipefail',
-        `: > ${JSON.stringify(startedPath)}`,
-        `while [ ! -f ${JSON.stringify(releasePath)} ]; do sleep 0.02; done`,
-        'echo v24.0.0',
-        '',
-      ].join('\n'), 'utf8');
-      chmodSync(nodePath, 0o755);
-      process.env.PLANNOTATOR_DATA_DIR = dataDir;
-      process.env.PATH = `${binDir}:${originalPath ?? ''}`;
-      if (runtime === 'Pi') process.env.PLANNOTATOR_PORT = String(await reservePort());
-      const server = await startServer({
-        rawPatch: '',
-        gitRef: 'Working tree',
-        diffType: 'uncommitted',
-        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
-        htmlContent: '<!doctype html><html><body>review</body></html>',
-      });
+          writeFileSync(releasePath, 'release\n', 'utf8');
+          await expect(older.then((response) => response.json())).resolves.toEqual({
+            superseded: true,
+          });
+        } finally {
+          if (!existsSync(releasePath)) writeFileSync(releasePath, 'release\n', 'utf8');
+          server.stop();
+        }
+      },
+      10_000,
+    );
 
-      try {
-        const mutation = fetch(`${server.url}/api/review-analysis`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ callFlow: true }),
+    test.skipIf(process.platform === 'win32')(
+      `${runtime} read-only advert refresh begun during a settings mutation yields`,
+      async () => {
+        const dataDir = makeDataDir();
+        const binDir = mkdtempSync(join(tmpdir(), 'plannotator-call-flow-read-node-'));
+        tempDirs.push(binDir);
+        const startedPath = join(binDir, 'started');
+        const releasePath = join(binDir, 'release');
+        const nodePath = join(binDir, 'node');
+        writeFileSync(
+          nodePath,
+          [
+            '#!/usr/bin/env bash',
+            'set -euo pipefail',
+            `: > ${JSON.stringify(startedPath)}`,
+            `while [ ! -f ${JSON.stringify(releasePath)} ]; do sleep 0.02; done`,
+            'echo v24.0.0',
+            '',
+          ].join('\n'),
+          'utf8',
+        );
+        chmodSync(nodePath, 0o755);
+        process.env.PLANNOTATOR_DATA_DIR = dataDir;
+        process.env.PATH = `${binDir}:${originalPath ?? ''}`;
+        if (runtime === 'Pi') process.env.PLANNOTATOR_PORT = String(await reservePort());
+        const server = await startServer({
+          rawPatch: '',
+          gitRef: 'Working tree',
+          diffType: 'uncommitted',
+          origin: runtime === 'Pi' ? 'pi' : 'claude-code',
+          htmlContent: '<!doctype html><html><body>review</body></html>',
         });
-        await waitForFile(startedPath);
-        const refresh = fetch(`${server.url}/api/review-analysis`);
-        writeFileSync(releasePath, 'release\n', 'utf8');
-        const [mutationBody, refreshBody] = await Promise.all([
-          mutation.then((response) => response.json()) as Promise<{ superseded?: boolean; callFlow?: { enabled: boolean } }>,
-          refresh.then((response) => response.json()) as Promise<{ superseded?: boolean; callFlow?: { enabled: boolean } }>,
-        ]);
-        expect(mutationBody.superseded).toBeUndefined();
-        expect(mutationBody.callFlow?.enabled).toBe(true);
-        expect(refreshBody).toEqual({ superseded: true });
-      } finally {
-        if (!existsSync(releasePath)) writeFileSync(releasePath, 'release\n', 'utf8');
-        server.stop();
-      }
-    }, 10_000);
 
-    test.skipIf(process.platform === 'win32')(`${runtime} stale read-only advert refresh yields to a newer settings mutation`, async () => {
-      const dataDir = makeDataDir();
-      // The read-only GET only probes the node runtime while Call flow is
-      // enabled, so enable it in this test's own sandbox. (Before config
-      // reads became lazy this worked by accident: earlier tests' settings
-      // POSTs leaked callFlow=true through the process-frozen config path.)
-      writeFileSync(join(dataDir, 'config.json'), JSON.stringify({ reviewAnalysis: { callFlow: true } }), 'utf8');
-      const binDir = mkdtempSync(join(tmpdir(), 'plannotator-call-flow-stale-read-node-'));
-      tempDirs.push(binDir);
-      const startedPath = join(binDir, 'started');
-      const releasePath = join(binDir, 'release');
-      const nodePath = join(binDir, 'node');
-      writeFileSync(nodePath, [
-        '#!/usr/bin/env bash',
-        'set -euo pipefail',
-        `: > ${JSON.stringify(startedPath)}`,
-        `while [ ! -f ${JSON.stringify(releasePath)} ]; do sleep 0.02; done`,
-        'echo v24.0.0',
-        '',
-      ].join('\n'), 'utf8');
-      chmodSync(nodePath, 0o755);
-      process.env.PLANNOTATOR_DATA_DIR = dataDir;
-      process.env.PATH = `${binDir}:${originalPath ?? ''}`;
-      if (runtime === 'Pi') process.env.PLANNOTATOR_PORT = String(await reservePort());
-      const server = await startServer({
-        rawPatch: '',
-        gitRef: 'Working tree',
-        diffType: 'uncommitted',
-        origin: runtime === 'Pi' ? 'pi' : 'claude-code',
-        htmlContent: '<!doctype html><html><body>review</body></html>',
-      });
+        try {
+          const mutation = fetch(`${server.url}/api/review-analysis`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ callFlow: true }),
+          });
+          await waitForFile(startedPath);
+          const refresh = fetch(`${server.url}/api/review-analysis`);
+          writeFileSync(releasePath, 'release\n', 'utf8');
+          const [mutationBody, refreshBody] = await Promise.all([
+            mutation.then((response) => response.json()) as Promise<{
+              superseded?: boolean;
+              callFlow?: { enabled: boolean };
+            }>,
+            refresh.then((response) => response.json()) as Promise<{
+              superseded?: boolean;
+              callFlow?: { enabled: boolean };
+            }>,
+          ]);
+          expect(mutationBody.superseded).toBeUndefined();
+          expect(mutationBody.callFlow?.enabled).toBe(true);
+          expect(refreshBody).toEqual({ superseded: true });
+        } finally {
+          if (!existsSync(releasePath)) writeFileSync(releasePath, 'release\n', 'utf8');
+          server.stop();
+        }
+      },
+      10_000,
+    );
 
-      try {
-        const refresh = fetch(`${server.url}/api/review-analysis`);
-        await waitForFile(startedPath);
-        const mutation = fetch(`${server.url}/api/review-analysis`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ callFlow: true }),
+    test.skipIf(process.platform === 'win32')(
+      `${runtime} stale read-only advert refresh yields to a newer settings mutation`,
+      async () => {
+        const dataDir = makeDataDir();
+        // The read-only GET only probes the node runtime while Call flow is
+        // enabled, so enable it in this test's own sandbox. (Before config
+        // reads became lazy this worked by accident: earlier tests' settings
+        // POSTs leaked callFlow=true through the process-frozen config path.)
+        writeFileSync(
+          join(dataDir, 'config.json'),
+          JSON.stringify({ reviewAnalysis: { callFlow: true } }),
+          'utf8',
+        );
+        const binDir = mkdtempSync(join(tmpdir(), 'plannotator-call-flow-stale-read-node-'));
+        tempDirs.push(binDir);
+        const startedPath = join(binDir, 'started');
+        const releasePath = join(binDir, 'release');
+        const nodePath = join(binDir, 'node');
+        writeFileSync(
+          nodePath,
+          [
+            '#!/usr/bin/env bash',
+            'set -euo pipefail',
+            `: > ${JSON.stringify(startedPath)}`,
+            `while [ ! -f ${JSON.stringify(releasePath)} ]; do sleep 0.02; done`,
+            'echo v24.0.0',
+            '',
+          ].join('\n'),
+          'utf8',
+        );
+        chmodSync(nodePath, 0o755);
+        process.env.PLANNOTATOR_DATA_DIR = dataDir;
+        process.env.PATH = `${binDir}:${originalPath ?? ''}`;
+        if (runtime === 'Pi') process.env.PLANNOTATOR_PORT = String(await reservePort());
+        const server = await startServer({
+          rawPatch: '',
+          gitRef: 'Working tree',
+          diffType: 'uncommitted',
+          origin: runtime === 'Pi' ? 'pi' : 'claude-code',
+          htmlContent: '<!doctype html><html><body>review</body></html>',
         });
-        // Let the server accept the mutation and advance its epoch while the
-        // older GET remains blocked in the shared runtime probe.
-        await Bun.sleep(50);
-        writeFileSync(releasePath, 'release\n', 'utf8');
-        const [refreshBody, mutationBody] = await Promise.all([
-          refresh.then((response) => response.json()) as Promise<{ superseded?: boolean }>,
-          mutation.then((response) => response.json()) as Promise<{ superseded?: boolean; callFlow?: { enabled: boolean } }>,
-        ]);
-        expect(refreshBody).toEqual({ superseded: true });
-        expect(mutationBody.superseded).toBeUndefined();
-        expect(mutationBody.callFlow?.enabled).toBe(true);
-      } finally {
-        if (!existsSync(releasePath)) writeFileSync(releasePath, 'release\n', 'utf8');
-        server.stop();
-      }
-    }, 10_000);
+
+        try {
+          const refresh = fetch(`${server.url}/api/review-analysis`);
+          await waitForFile(startedPath);
+          const mutation = fetch(`${server.url}/api/review-analysis`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ callFlow: true }),
+          });
+          // Let the server accept the mutation and advance its epoch while the
+          // older GET remains blocked in the shared runtime probe.
+          await Bun.sleep(50);
+          writeFileSync(releasePath, 'release\n', 'utf8');
+          const [refreshBody, mutationBody] = await Promise.all([
+            refresh.then((response) => response.json()) as Promise<{ superseded?: boolean }>,
+            mutation.then((response) => response.json()) as Promise<{
+              superseded?: boolean;
+              callFlow?: { enabled: boolean };
+            }>,
+          ]);
+          expect(refreshBody).toEqual({ superseded: true });
+          expect(mutationBody.superseded).toBeUndefined();
+          expect(mutationBody.callFlow?.enabled).toBe(true);
+        } finally {
+          if (!existsSync(releasePath)) writeFileSync(releasePath, 'release\n', 'utf8');
+          server.stop();
+        }
+      },
+      10_000,
+    );
   }
 });

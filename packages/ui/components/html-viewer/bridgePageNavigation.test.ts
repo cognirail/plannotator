@@ -25,13 +25,18 @@ const hasDom = typeof document !== 'undefined';
 
 function extractFunction(name: string): string {
   const start = BRIDGE_SCRIPT.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error(`bridge no longer defines ${name}`);
+  if (start < 0) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   let depth = 0;
   for (let i = BRIDGE_SCRIPT.indexOf('{', start); i < BRIDGE_SCRIPT.length; i += 1) {
-    if (BRIDGE_SCRIPT[i] === '{') depth += 1;
-    else if (BRIDGE_SCRIPT[i] === '}') {
+    if (BRIDGE_SCRIPT[i] === '{') {
+      depth += 1;
+    } else if (BRIDGE_SCRIPT[i] === '}') {
       depth -= 1;
-      if (depth === 0) return BRIDGE_SCRIPT.slice(start, i + 1);
+      if (depth === 0) {
+        return BRIDGE_SCRIPT.slice(start, i + 1);
+      }
     }
   }
   throw new Error(`unbalanced braces around ${name}`);
@@ -40,7 +45,7 @@ function extractFunction(name: string): string {
 interface Bridge {
   submit: (e: FakeClick) => void;
   fragment: (hash: string) => void;
-  posted: Array<Record<string, unknown>>;
+  posted: Record<string, unknown>[];
 }
 
 interface FakeClick {
@@ -52,7 +57,7 @@ interface FakeClick {
 }
 
 function bridge(options: { optedIn?: boolean; armed?: boolean } = {}): Bridge {
-  const posted: Array<Record<string, unknown>> = [];
+  const posted: Record<string, unknown>[] = [];
   const api = new Function(
     'PREFIX',
     // The host's private port (bridge-script.ts, "Private link channel"): where a form's address goes.
@@ -63,7 +68,12 @@ function bridge(options: { optedIn?: boolean; armed?: boolean } = {}): Bridge {
      ${extractFunction('submitPageForm')}
      ${extractFunction('setOwnFragment')}
      return { submit: submitPageForm, fragment: setOwnFragment };`,
-  )('plannotator-bridge-', (m: Record<string, unknown>) => posted.push(m), options.optedIn ?? true, options.armed ?? false);
+  )(
+    'plannotator-bridge-',
+    (m: Record<string, unknown>) => posted.push(m),
+    options.optedIn ?? true,
+    options.armed ?? false,
+  );
   return { ...api, posted };
 }
 
@@ -89,15 +99,20 @@ function page(html: string): HTMLElement {
   return host;
 }
 
-const links = (b: Bridge) => b.posted.map((m) => (m.type === 'plannotator-bridge-link-click' ? m.href : m));
+const links = (b: Bridge) =>
+  b.posted.map((m) => (m.type === 'plannotator-bridge-link-click' ? m.href : m));
 
 afterEach(() => {
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe.if(hasDom)('a form submit, with the host opted in', () => {
   test('a GET form with no action: its fields become a query for the page itself; the press stops the browser', () => {
-    const p = page('<form><input name="who" value="ada"><input name="n" value="3"><button id="go">Go</button></form>');
+    const p = page(
+      '<form><input name="who" value="ada"><input name="n" value="3"><button id="go">Go</button></form>',
+    );
     const b = bridge();
     const click = press(p.querySelector('#go')!);
     b.submit(click);
@@ -106,7 +121,9 @@ describe.if(hasDom)('a form submit, with the host opted in', () => {
   });
 
   test("the page's own submit handler runs, and one that cancels wins", () => {
-    const p = page('<form id="f"><input name="q" value="shoes"><button id="go" type="submit">Search</button></form>');
+    const p = page(
+      '<form id="f"><input name="q" value="shoes"><button id="go" type="submit">Search</button></form>',
+    );
     const seen: string[] = [];
     p.querySelector('#f')!.addEventListener('submit', (e) => {
       seen.push('submit');
@@ -137,7 +154,9 @@ describe.if(hasDom)('a form submit, with the host opted in', () => {
         '<form><button id="off" disabled>Off</button></form>',
     );
     const b = bridge();
-    for (const id of ['post', 'plain', 'invalid', 'off']) b.submit(press(p.querySelector(`#${id}`)!));
+    for (const id of ['post', 'plain', 'invalid', 'off']) {
+      b.submit(press(p.querySelector(`#${id}`)!));
+    }
     expect(b.posted).toEqual([]);
   });
 
@@ -164,8 +183,9 @@ describe.if(hasDom)('an in-page link sets the hash', () => {
     const b = bridge();
     const start = location.href.split('#')[0];
     history.replaceState(null, '', start);
-    const fired: Array<{ oldURL: string; newURL: string }> = [];
-    const onChange = (e: Event) => fired.push({ oldURL: (e as HashChangeEvent).oldURL, newURL: (e as HashChangeEvent).newURL });
+    const fired: { oldURL: string; newURL: string }[] = [];
+    const onChange = (e: Event) =>
+      fired.push({ oldURL: (e as HashChangeEvent).oldURL, newURL: (e as HashChangeEvent).newURL });
     window.addEventListener('hashchange', onChange);
     try {
       b.fragment('#step-2');

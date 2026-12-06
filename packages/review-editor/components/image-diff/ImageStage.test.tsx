@@ -20,7 +20,15 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
     Object.defineProperty(window, 'devicePixelRatio', { value: originalDpr, configurable: true });
   });
 
-  function render(mode: 'swipe' | 'onion', old: Size, next: Size, width: number, zoom: 'fit' | 'actual', dpr: number, position = 0.5) {
+  function render(
+    mode: 'swipe' | 'onion',
+    old: Size,
+    next: Size,
+    width: number,
+    zoom: 'fit' | 'actual',
+    dpr: number,
+    position = 0.5,
+  ) {
     Object.defineProperty(window, 'devicePixelRatio', { value: dpr, configurable: true });
     const layout = stageLayout({ old, new: next, available: { width, height: 480 }, zoom, dpr });
     host = document.createElement('div');
@@ -37,7 +45,7 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
           position={position}
           onPosition={() => {}}
           opacity={0.5}
-          maskColor="blue"
+          maskColor='blue'
         />,
       ),
     );
@@ -60,7 +68,9 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
             expect(layer.style.objectFit).toBe('');
           }
           expect(stage.style.width).toBe(`${layout.stage.width}px`);
-          const clip = Number(/inset\(0(?:px)? 0(?:px)? 0(?:px)? ([\d.]+)px\)/.exec(layers[1].style.clipPath)?.[1]);
+          const clip = Number(
+            /inset\(0(?:px)? 0(?:px)? 0(?:px)? ([\d.]+)px\)/.exec(layers[1].style.clipPath)?.[1],
+          );
           const divider = host!.querySelector<HTMLElement>('[data-swipe-divider]')!;
           expect(Number.parseFloat(divider.style.left)).toBe(clip);
           expect(Math.abs(clip * dpr - Math.round(clip * dpr))).toBeLessThan(1e-9);
@@ -70,7 +80,14 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
   }
 
   test('different sizes: both at the top left corner, each at its own scaled size, the stage the union', () => {
-    const { layout, layers, stage } = render('onion', { width: 800, height: 600 }, { width: 640, height: 700 }, 1280, 'actual', 1);
+    const { layout, layers, stage } = render(
+      'onion',
+      { width: 800, height: 600 },
+      { width: 640, height: 700 },
+      1280,
+      'actual',
+      1,
+    );
     expect(layers[0].style.width).toBe('800px');
     expect(layers[0].style.height).toBe('600px');
     expect(layers[1].style.width).toBe('640px');
@@ -82,7 +99,13 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
 
   test('the keyboard moves the divider: arrows by 1%, Shift by 10%, Home and End to the ends; labels name each side', () => {
     const size = { width: 400, height: 200 };
-    const layout = stageLayout({ old: size, new: size, available: { width: 800, height: 480 }, zoom: 'fit', dpr: 1 });
+    const layout = stageLayout({
+      old: size,
+      new: size,
+      available: { width: 800, height: 480 },
+      zoom: 'fit',
+      dpr: 1,
+    });
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -90,7 +113,7 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
       const [position, setPosition] = React.useState(0.5);
       return (
         <StackedStage
-          mode="swipe"
+          mode='swipe'
           before={{ url: 'blob:old', alt: 'Before', size: layout.old! }}
           after={{ url: 'blob:new', alt: 'After', size: layout.new! }}
           layout={layout}
@@ -98,7 +121,7 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
           position={position}
           onPosition={setPosition}
           opacity={0.5}
-          maskColor="blue"
+          maskColor='blue'
         />
       );
     }
@@ -118,7 +141,12 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
     expect(stage.getAttribute('aria-valuenow')).toBe('100');
     press('Home');
     expect(stage.getAttribute('aria-valuenow')).toBe('0');
-    expect([...host.querySelectorAll('[data-stage-label]')].map((el) => [el.getAttribute('data-stage-label'), el.textContent])).toEqual([
+    expect(
+      [...host.querySelectorAll('[data-stage-label]')].map((el) => [
+        el.getAttribute('data-stage-label'),
+        el.textContent,
+      ]),
+    ).toEqual([
       ['left', 'Before'],
       ['right', 'After'],
     ]);
@@ -128,7 +156,9 @@ describe.if(hasDom)('the swipe and onion stages stack both images in one box (DO
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
-    act(() => root!.render(<ImageViewMenu filePath="a/shot.png" comparable differencesAvailable />));
+    act(() =>
+      root!.render(<ImageViewMenu filePath='a/shot.png' comparable differencesAvailable />),
+    );
     const trigger = host.querySelector<HTMLButtonElement>('[data-image-view-menu]')!;
     expect(trigger.tagName).toBe('BUTTON');
     expect(trigger.tabIndex).toBe(0);

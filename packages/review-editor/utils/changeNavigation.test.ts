@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { getSingularPatch } from '@pierre/diffs';
-import { changeJumpDirection, listDiffChanges, readingLineFor, resolveChangeJump } from './changeNavigation';
+import {
+  changeJumpDirection,
+  listDiffChanges,
+  readingLineFor,
+  resolveChangeJump,
+} from './changeNavigation';
 
 // One hunk holding two runs of changed lines, then a pure deletion.
 const PATCH = [
@@ -81,17 +86,18 @@ describe('resolveChangeJump', () => {
 });
 
 describe('changeJumpDirection', () => {
-  const key = (init: Partial<KeyboardEvent> & { key: string }): KeyboardEvent => ({
-    defaultPrevented: false,
-    isComposing: false,
-    metaKey: false,
-    ctrlKey: false,
-    altKey: false,
-    shiftKey: false,
-    target: null,
-    composedPath: () => [],
-    ...init,
-  }) as unknown as KeyboardEvent;
+  const key = (init: Partial<KeyboardEvent> & { key: string }): KeyboardEvent =>
+    ({
+      defaultPrevented: false,
+      isComposing: false,
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      shiftKey: false,
+      target: null,
+      composedPath: () => [],
+      ...init,
+    }) as unknown as KeyboardEvent;
 
   test('N is next, Shift+N previous (the bindings in shortcuts.ts)', () => {
     expect(changeJumpDirection(key({ key: 'n' }))).toBe('next');
@@ -111,7 +117,8 @@ describe('changeJumpDirection', () => {
   });
 
   test('not from a field the person types in, shadow DOM included', () => {
-    const typing = (origin: object) => key({ key: 'n', composedPath: () => [origin as EventTarget] });
+    const typing = (origin: object) =>
+      key({ key: 'n', composedPath: () => [origin as EventTarget] });
     expect(changeJumpDirection(typing({ tagName: 'TEXTAREA' }))).toBeNull();
     expect(changeJumpDirection(typing({ tagName: 'INPUT' }))).toBeNull();
     expect(changeJumpDirection(typing({ tagName: 'SELECT' }))).toBeNull();
@@ -131,7 +138,9 @@ describe('readingLineFor', () => {
 
   test('N at the top and Shift+N at the bottom take changes already on screen', () => {
     expect(readingLineFor(view, 'next', { atTop: true, atBottom: false })).toBeLessThan(view.top);
-    expect(readingLineFor(view, 'prev', { atTop: false, atBottom: true })).toBeGreaterThan(view.bottom);
+    expect(readingLineFor(view, 'prev', { atTop: false, atBottom: true })).toBeGreaterThan(
+      view.bottom,
+    );
     // The other direction keeps the middle.
     expect(readingLineFor(view, 'prev', { atTop: true, atBottom: false })).toBe(400);
     expect(readingLineFor(view, 'next', { atTop: false, atBottom: true })).toBe(400);

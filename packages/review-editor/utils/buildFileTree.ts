@@ -16,19 +16,30 @@ export {
 export type FileTreeNode = DiffFileTreeNode<DiffFile>;
 
 /** Keep node indexes in the original diff so selection and progress keep working. */
-export function buildFileTree(files: readonly DiffFile[], visible?: ReadonlySet<string>): FileTreeNode[] {
-  if (!visible) return buildDiffFileTree(files);
+export function buildFileTree(
+  files: readonly DiffFile[],
+  visible?: ReadonlySet<string>,
+): FileTreeNode[] {
+  if (!visible) {
+    return buildDiffFileTree(files);
+  }
   const indexes: number[] = [];
   const filtered = files.filter((file, index) => {
-    if (!visible.has(file.path)) return false;
+    if (!visible.has(file.path)) {
+      return false;
+    }
     indexes.push(index);
     return true;
   });
   const tree = buildDiffFileTree(filtered);
   const restoreIndexes = (nodes: FileTreeNode[]) => {
     for (const node of nodes) {
-      if (node.fileIndex !== undefined) node.fileIndex = indexes[node.fileIndex];
-      if (node.children) restoreIndexes(node.children);
+      if (node.fileIndex !== undefined) {
+        node.fileIndex = indexes[node.fileIndex];
+      }
+      if (node.children) {
+        restoreIndexes(node.children);
+      }
     }
   };
   restoreIndexes(tree);

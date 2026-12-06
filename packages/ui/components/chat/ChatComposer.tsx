@@ -98,9 +98,9 @@ export function ChatComposer({
   onKeyDown,
 }: ChatComposerProps) {
   return (
-    <div className="flex max-h-[60%] shrink-0 flex-col gap-2 border-t border-border px-3 pb-2 pt-2.5">
-      <div className="flex min-h-0 flex-col gap-2 overflow-y-auto empty:hidden">{notices}</div>
-      <div className="relative shrink-0">
+    <div className='flex max-h-[60%] shrink-0 flex-col gap-2 border-t border-border px-3 pb-2 pt-2.5'>
+      <div className='flex min-h-0 flex-col gap-2 overflow-y-auto empty:hidden'>{notices}</div>
+      <div className='relative shrink-0'>
         {assist}
         <Textarea
           ref={composerRef}
@@ -138,7 +138,9 @@ export function ChatComposer({
               return;
             }
             const text = event.clipboardData?.getData('text/plain') ?? '';
-            if (text !== '' && onPasteText?.(text) === true) event.preventDefault();
+            if (text !== '' && onPasteText?.(text) === true) {
+              event.preventDefault();
+            }
           }}
           onKeyDown={(event) => {
             // Enter, in any chord, does not bubble past the React root, so a
@@ -146,43 +148,51 @@ export function ChatComposer({
             // page) does not hear it. Capture listeners and native listeners on
             // the box's ancestors still do, and keyup is not stopped.
             const enter = event.key === 'Enter';
-            if (enter) event.stopPropagation();
+            if (enter) {
+              event.stopPropagation();
+            }
             // Safari's Enter that commits a composition has isComposing false
             // and keyCode 229; this checks both.
-            if (isImeCompositionKey(event)) return;
+            if (isImeCompositionKey(event)) {
+              return;
+            }
             onKeyDown?.(event);
-            if (!enter || event.defaultPrevented) return;
+            if (!enter || event.defaultPrevented) {
+              return;
+            }
             const mod = event.metaKey || event.ctrlKey;
-            if (!mod && (event.shiftKey || !sendOnEnter)) return; // a new line
+            if (!mod && (event.shiftKey || !sendOnEnter)) {
+              return;
+            } // a new line
             event.preventDefault();
-            if (!event.shiftKey) onSend();
+            if (!event.shiftKey) {
+              onSend();
+            }
           }}
         />
         {overlay}
       </div>
       {below}
-      <div className="flex min-w-0 shrink-0 items-center gap-1" data-chat-composer-toolbar>
+      <div className='flex min-w-0 shrink-0 items-center gap-1' data-chat-composer-toolbar>
         {toolbar}
-        <div className="ml-auto shrink-0">
+        <div className='ml-auto shrink-0'>
           {busy ? (
             <Button
-              variant="ghost"
-              size="icon"
+              variant='ghost'
+              size='icon'
               aria-label={stopLabel}
               className={CHAT_STOP_BUTTON}
-              onClick={onStop}
-            >
-              <Square aria-hidden="true" className="size-3" />
+              onClick={onStop}>
+              <Square aria-hidden='true' className='size-3' />
             </Button>
           ) : (
             <Button
-              size="icon"
+              size='icon'
               aria-label={sendLabel}
               className={CHAT_SEND_BUTTON}
               disabled={disabled}
-              onClick={onSend}
-            >
-              <Send aria-hidden="true" className="size-3.5" />
+              onClick={onSend}>
+              <Send aria-hidden='true' className='size-3.5' />
             </Button>
           )}
         </div>

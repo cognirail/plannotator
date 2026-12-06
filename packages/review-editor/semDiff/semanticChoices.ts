@@ -25,9 +25,13 @@ export function createSemanticChoices(): SemanticChoices {
   return {
     get: (key) => choices.get(key),
     set(key, on) {
-      if (choices.get(key) === on) return;
+      if (choices.get(key) === on) {
+        return;
+      }
       choices.set(key, on);
-      for (const listener of [...listeners]) listener(key, on);
+      for (const listener of [...listeners]) {
+        listener(key, on);
+      }
     },
     subscribe(listener) {
       listeners.add(listener);

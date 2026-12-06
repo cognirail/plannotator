@@ -9,11 +9,15 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) window.getSelection()?.removeAllRanges();
+  if (hasDom) {
+    window.getSelection()?.removeAllRanges();
+  }
 });
 
 function touch(target: Element, type: string, x: number, y = 100, fingers = 1, time = 0) {
@@ -21,7 +25,9 @@ function touch(target: Element, type: string, x: number, y = 100, fingers = 1, t
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperties(event, {
     timeStamp: { value: time },
-    touches: { value: type === 'touchend' || type === 'touchcancel' ? [] : Array(fingers).fill(point) },
+    touches: {
+      value: type === 'touchend' || type === 'touchcancel' ? [] : Array(fingers).fill(point),
+    },
     changedTouches: { value: [point] },
   });
   target.dispatchEvent(event);
@@ -33,11 +39,22 @@ async function mount() {
   function Harness({ enabled = true, side }: { enabled?: boolean; side?: 'left' | 'right' }) {
     useEdgeSwipe({
       enabled,
-      panel: side ? { side, selector: '#test-panel', onClose: () => opened.push('closed') } : undefined,
+      panel: side
+        ? { side, selector: '#test-panel', onClose: () => opened.push('closed') }
+        : undefined,
     });
-    return <main data-pn-swipe-surface="true"><p>Review text</p><textarea />
-      {side && <section id="test-panel" role="dialog" aria-modal="true"><p>Panel text</p><textarea /></section>}
-    </main>;
+    return (
+      <main data-pn-swipe-surface='true'>
+        <p>Review text</p>
+        <textarea />
+        {side && (
+          <section id='test-panel' role='dialog' aria-modal='true'>
+            <p>Panel text</p>
+            <textarea />
+          </section>
+        )}
+      </main>
+    );
   }
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -77,8 +94,12 @@ describe.skipIf(!hasDom)('compact panel edge swipes', () => {
         const y = reason === 'vertical' ? 250 : 100;
         touch(panel, 'touchstart', 200);
         touch(panel, 'touchmove', x, y);
-        if (reason === 'cancel') touch(panel, 'touchcancel', x, y);
-        if (reason === 'multitouch') touch(panel, 'touchmove', x, y, 2);
+        if (reason === 'cancel') {
+          touch(panel, 'touchcancel', x, y);
+        }
+        if (reason === 'multitouch') {
+          touch(panel, 'touchmove', x, y, 2);
+        }
         touch(panel, 'touchend', x, y);
       }
       expect(opened).toEqual([]);
@@ -123,14 +144,17 @@ describe.skipIf(!hasDom)('compact panel edge swipes', () => {
     const { opened, target, Harness } = await mount();
     touch(target, 'touchstart', 8);
     touch(target, 'touchmove', 90);
-    await act(async () => root?.render(<Harness side="right" />));
+    await act(async () => root?.render(<Harness side='right' />));
     touch(target, 'touchend', 90);
     expect(opened).toEqual([]);
   });
 
   test('both viewport edges remain browser-owned', async () => {
     const { opened, target } = await mount();
-    for (const [x, end] of [[8, 90], [window.innerWidth - 8, window.innerWidth - 90]]) {
+    for (const [x, end] of [
+      [8, 90],
+      [window.innerWidth - 8, window.innerWidth - 90],
+    ]) {
       touch(target, 'touchstart', x);
       expect(touch(target, 'touchmove', end).defaultPrevented).toBe(false);
       touch(target, 'touchend', end);
@@ -142,15 +166,35 @@ describe.skipIf(!hasDom)('compact panel edge swipes', () => {
     test(`short flick closes (tracked=${tracked}), slow drag and paused flick do not`, async () => {
       const closed: boolean[] = [];
       function FlickPanel() {
-        const drag = usePanelDrag({ selector: '#flick', onClose: () => closed.push(true), fallbackWidth: () => 300 });
-        useEdgeSwipe({ enabled: true, drag: { left: tracked ? drag.gesture : undefined },
-          panel: { side: 'left', selector: '#flick', trackDrag: tracked, onClose: () => closed.push(true) } });
-        return <section id="flick" data-pn-swipe-surface="true"><p>Panel</p></section>;
+        const drag = usePanelDrag({
+          selector: '#flick',
+          onClose: () => closed.push(true),
+          fallbackWidth: () => 300,
+        });
+        useEdgeSwipe({
+          enabled: true,
+          drag: { left: tracked ? drag.gesture : undefined },
+          panel: {
+            side: 'left',
+            selector: '#flick',
+            trackDrag: tracked,
+            onClose: () => closed.push(true),
+          },
+        });
+        return (
+          <section id='flick' data-pn-swipe-surface='true'>
+            <p>Panel</p>
+          </section>
+        );
       }
       await mount();
       await act(async () => root?.render(<FlickPanel />));
       const panel = host!.querySelector('p')!;
-      for (const [duration, release] of [[200, 200], [50, 300], [50, 60]]) {
+      for (const [duration, release] of [
+        [200, 200],
+        [50, 300],
+        [50, 60],
+      ]) {
         await act(async () => {
           touch(panel, 'touchstart', 200, 100, 1, 0);
           touch(panel, 'touchmove', 160, 100, 1, duration);
@@ -177,12 +221,21 @@ describe.skipIf(!hasDom)('compact panel edge swipes', () => {
 
   test('leaves center swipes, vertical scrolling, outward and short drags alone', async () => {
     const { opened, target } = await mount();
-    for (const [x, mx, my] of [[100, 180, 100], [8, 10, 150], [8, -50, 100], [8, 35, 100]]) {
+    for (const [x, mx, my] of [
+      [100, 180, 100],
+      [8, 10, 150],
+      [8, -50, 100],
+      [8, 35, 100],
+    ]) {
       touch(target, 'touchstart', x);
       const move = touch(target, 'touchmove', mx, my);
-      if (mx !== 35) expect(move.defaultPrevented).toBe(false);
+      if (mx !== 35) {
+        expect(move.defaultPrevented).toBe(false);
+      }
       // A vertical gesture cannot turn into a panel swipe later.
-      if (my === 150) touch(target, 'touchmove', 120, 155);
+      if (my === 150) {
+        touch(target, 'touchmove', 120, 155);
+      }
       touch(target, 'touchend', mx, my);
     }
     expect(opened).toEqual([]);
@@ -193,11 +246,17 @@ describe.skipIf(!hasDom)('compact panel edge swipes', () => {
     for (const reason of ['multitouch', 'cancel', 'reverse', 'browser']) {
       touch(target, 'touchstart', 8);
       touch(target, 'touchmove', 90);
-      if (reason === 'multitouch') touch(target, 'touchmove', 95, 100, 2);
-      if (reason === 'cancel') touch(target, 'touchcancel', 90);
+      if (reason === 'multitouch') {
+        touch(target, 'touchmove', 95, 100, 2);
+      }
+      if (reason === 'cancel') {
+        touch(target, 'touchcancel', 90);
+      }
       if (reason === 'browser') {
         const event = new Event('touchmove', { bubbles: true, cancelable: false });
-        Object.defineProperty(event, 'touches', { value: [{ identifier: 7, clientX: 95, clientY: 100 }] });
+        Object.defineProperty(event, 'touches', {
+          value: [{ identifier: 7, clientX: 95, clientY: 100 }],
+        });
         target.dispatchEvent(event);
       }
       touch(target, 'touchend', reason === 'reverse' ? 10 : 95);

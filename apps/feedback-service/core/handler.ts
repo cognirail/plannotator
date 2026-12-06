@@ -1,17 +1,17 @@
-import { corsHeaders, isAllowedOrigin } from "./cors";
-import { limitKey } from "./ip";
-import type { FeedbackStore } from "./storage";
-import type { Throttle } from "./throttle";
-import { normalizeFeedback, ValidationError } from "./validation";
+import { corsHeaders, isAllowedOrigin } from './cors';
+import { limitKey } from './ip';
+import type { FeedbackStore } from './storage';
+import type { Throttle } from './throttle';
+import { normalizeFeedback, ValidationError } from './validation';
 
 /**
  * The Worker's one route. Everything else is 404 (another path) or 405
  * (another method on this one). It writes; it never answers with data.
  */
-export const FEEDBACK_PATH = "/feedback";
+export const FEEDBACK_PATH = '/feedback';
 
 /** The global ceiling's one key: every caller shares it. */
-export const GLOBAL_LIMIT_KEY = "all";
+export const GLOBAL_LIMIT_KEY = 'all';
 
 /** The legitimate body is under 5 KB (a 4,000-character message and short labels). */
 export const MAX_BODY_BYTES = 16 * 1024;
@@ -37,8 +37,8 @@ export interface HandlerDeps {
 }
 
 const BASE_HEADERS = {
-  "Cache-Control": "no-store",
-  "X-Content-Type-Options": "nosniff",
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
 };
 
 function reply(status: number, body: unknown, extra: Record<string, string> = {}): Response {
@@ -46,7 +46,7 @@ function reply(status: number, body: unknown, extra: Record<string, string> = {}
     status,
     headers: {
       ...BASE_HEADERS,
-      ...(body === null ? {} : { "Content-Type": "application/json; charset=utf-8" }),
+      ...(body === null ? {} : { 'Content-Type': 'application/json; charset=utf-8' }),
       ...extra,
     },
   });
@@ -54,13 +54,17 @@ function reply(status: number, body: unknown, extra: Record<string, string> = {}
 
 /** Reads at most `max` bytes of the body; null once it is longer. */
 async function readBounded(request: Request, max: number): Promise<string | null> {
-  if (!request.body) return "";
+  if (!request.body) {
+    return '';
+  }
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     size += value.byteLength;
     if (size > max) {
       await reader.cancel().catch(() => {});
@@ -74,31 +78,35 @@ async function readBounded(request: Request, max: number): Promise<string | null
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
 }
 
 export async function handleRequest(request: Request, deps: HandlerDeps): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname !== FEEDBACK_PATH) return reply(404, { error: "Not found" });
+  if (url.pathname !== FEEDBACK_PATH) {
+    return reply(404, { error: 'Not found' });
+  }
 
-  const origin = request.headers.get("Origin");
+  const origin = request.headers.get('Origin');
   if (origin !== null && !isAllowedOrigin(origin, deps.extraOrigins)) {
-    return reply(403, { error: "Origin not allowed" });
+    return reply(403, { error: 'Origin not allowed' });
   }
   const cors = corsHeaders(origin);
 
-  if (request.method === "OPTIONS") return reply(204, null, cors);
-  if (request.method !== "POST") {
-    return reply(405, { error: "Use POST" }, { ...cors, Allow: "POST, OPTIONS" });
+  if (request.method === 'OPTIONS') {
+    return reply(204, null, cors);
+  }
+  if (request.method !== 'POST') {
+    return reply(405, { error: 'Use POST' }, { ...cors, Allow: 'POST, OPTIONS' });
   }
 
-  const type = (request.headers.get("Content-Type") ?? "").split(";")[0]!.trim().toLowerCase();
-  if (type !== "application/json") {
-    return reply(415, { error: "Send a JSON body (Content-Type: application/json)" }, cors);
+  const type = (request.headers.get('Content-Type') ?? '').split(';')[0]!.trim().toLowerCase();
+  if (type !== 'application/json') {
+    return reply(415, { error: 'Send a JSON body (Content-Type: application/json)' }, cors);
   }
-  const declared = Number.parseInt(request.headers.get("Content-Length") ?? "", 10);
+  const declared = Number.parseInt(request.headers.get('Content-Length') ?? '', 10);
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-    return reply(413, { error: "Request body too large" }, cors);
+    return reply(413, { error: 'Request body too large' }, cors);
   }
 
   // Limits before the body is read: a flood costs no parsing and no write.
@@ -108,19 +116,23 @@ export async function handleRequest(request: Request, deps: HandlerDeps): Promis
     if (deps.rateLimiter) {
       try {
         const { success } = await deps.rateLimiter.limit({ key });
-        if (!success) return reply(429, { error: "Too many requests. Try again in a minute." }, cors);
+        if (!success) {
+          return reply(429, { error: 'Too many requests. Try again in a minute.' }, cors);
+        }
       } catch {
         // The binding failing open keeps feedback flowing; the throttle below still applies.
       }
     }
     if (!deps.throttle.allow(key)) {
-      return reply(429, { error: "Too many requests. Try again later." }, cors);
+      return reply(429, { error: 'Too many requests. Try again later.' }, cors);
     }
   }
   if (deps.globalRateLimiter) {
     try {
       const { success } = await deps.globalRateLimiter.limit({ key: GLOBAL_LIMIT_KEY });
-      if (!success) return reply(429, { error: "Too many requests. Try again in a minute." }, cors);
+      if (!success) {
+        return reply(429, { error: 'Too many requests. Try again in a minute.' }, cors);
+      }
     } catch {
       // Fails open, like the per-caller binding.
     }
@@ -130,30 +142,40 @@ export async function handleRequest(request: Request, deps: HandlerDeps): Promis
   try {
     raw = await readBounded(request, MAX_BODY_BYTES);
   } catch {
-    return reply(400, { error: "Could not read the body" }, cors);
+    return reply(400, { error: 'Could not read the body' }, cors);
   }
-  if (raw === null) return reply(413, { error: "Request body too large" }, cors);
+  if (raw === null) {
+    return reply(413, { error: 'Request body too large' }, cors);
+  }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return reply(400, { error: "Invalid JSON body" }, cors);
+    return reply(400, { error: 'Invalid JSON body' }, cors);
   }
 
   let feedback;
   try {
     feedback = normalizeFeedback(parsed);
   } catch (error) {
-    if (error instanceof ValidationError) return reply(error.status, { error: error.message }, cors);
+    if (error instanceof ValidationError) {
+      return reply(error.status, { error: error.message }, cors);
+    }
     throw error;
   }
 
   try {
-    await deps.store.insert({ ...feedback, created_at: (deps.now?.() ?? new Date()).toISOString() });
+    await deps.store.insert({
+      ...feedback,
+      created_at: (deps.now?.() ?? new Date()).toISOString(),
+    });
   } catch (error) {
-    console.error("feedback insert failed:", error instanceof Error ? error.message : String(error));
-    return reply(500, { error: "Could not save the feedback" }, cors);
+    console.error(
+      'feedback insert failed:',
+      error instanceof Error ? error.message : String(error),
+    );
+    return reply(500, { error: 'Could not save the feedback' }, cors);
   }
   // Nothing echoed back: the caller learns only that it was saved.
   return reply(201, { ok: true }, cors);

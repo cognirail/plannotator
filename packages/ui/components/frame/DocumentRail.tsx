@@ -1,6 +1,6 @@
-import { useState, type DragEventHandler, type ReactNode } from "react";
+import { useState, type DragEventHandler, type ReactNode } from 'react';
 
-import { motion, type MotionValue } from "motion/react";
+import { motion, type MotionValue } from 'motion/react';
 
 import {
   DEFAULT_RAIL_STORAGE,
@@ -8,7 +8,7 @@ import {
   readStoredRailOpen,
   writeStoredRailOpen,
   type RailStorage,
-} from "./railGeometry";
+} from './railGeometry';
 
 export interface DocumentRailDefaults {
   open: boolean;
@@ -28,7 +28,9 @@ export function useDocumentRailState(
   setRailOpen: (open: boolean) => void;
   openFiles: () => void;
 } {
-  const [storedOpen, setStoredOpen] = useState<boolean | null>(() => readStoredRailOpen(storage, openKey));
+  const [storedOpen, setStoredOpen] = useState<boolean | null>(() =>
+    readStoredRailOpen(storage, openKey),
+  );
   const controlled = control.open !== undefined;
   const railOpen = controlled ? control.open! : (storedOpen ?? defaults.open);
   const setRailOpen = (next: boolean) => {
@@ -66,15 +68,14 @@ export function DocumentRail({
 }) {
   return (
     <motion.aside
-      aria-label="Page rail"
-      data-document-rail=""
-      className="hidden h-full shrink-0 flex-col overflow-hidden border-r border-frame-divider bg-card md:flex"
-      style={{ width: outerWidth }}
-    >
-      <motion.div className="flex min-h-0 flex-1 flex-col" style={{ width, opacity }}>
-        <div className="shrink-0">{head}</div>
-        <div className="min-h-0 flex-1 overflow-y-auto" onDragOver={onDragOver} onDrop={onDrop}>
-          <div className="flex min-h-full flex-col py-1">{children}</div>
+      aria-label='Page rail'
+      data-document-rail=''
+      className='hidden h-full shrink-0 flex-col overflow-hidden border-r border-frame-divider bg-card md:flex'
+      style={{ width: outerWidth }}>
+      <motion.div className='flex min-h-0 flex-1 flex-col' style={{ width, opacity }}>
+        <div className='shrink-0'>{head}</div>
+        <div className='min-h-0 flex-1 overflow-y-auto' onDragOver={onDragOver} onDrop={onDrop}>
+          <div className='flex min-h-full flex-col py-1'>{children}</div>
         </div>
       </motion.div>
     </motion.aside>

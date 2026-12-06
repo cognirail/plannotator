@@ -1,4 +1,4 @@
-import { loadConfig, type PlannotatorConfig, type PromptRuntime } from "./config";
+import { loadConfig, type PlannotatorConfig, type PromptRuntime } from './config';
 
 // ─── Template engine ─────────────────────────────────────────────────────────
 
@@ -15,41 +15,45 @@ export function resolveTemplate(
 // ─── Tool name map ───────────────────────────────────────────────────────────
 
 export const PLAN_TOOL_NAMES: Record<PromptRuntime, string> = {
-  "claude-code": "ExitPlanMode",
-  amp: "ExitPlanMode",
-  droid: "ExitPlanMode",
-  "kiro-cli": "ExitPlanMode",
-  opencode: "submit_plan",
-  "copilot-cli": "exit_plan_mode",
-  pi: "plannotator_submit_plan",
-  codex: "ExitPlanMode",
-  "gemini-cli": "exit_plan_mode",
-  "oh-my-pi": "ExitPlanMode",
-  "mistral-vibe": "exit_plan_mode",
-  "qwen-code": "exit_plan_mode",
-  dsh: "exit_plan_mode",
+  'claude-code': 'ExitPlanMode',
+  amp: 'ExitPlanMode',
+  droid: 'ExitPlanMode',
+  'kiro-cli': 'ExitPlanMode',
+  opencode: 'submit_plan',
+  'copilot-cli': 'exit_plan_mode',
+  pi: 'plannotator_submit_plan',
+  codex: 'ExitPlanMode',
+  'gemini-cli': 'exit_plan_mode',
+  'oh-my-pi': 'ExitPlanMode',
+  'mistral-vibe': 'exit_plan_mode',
+  'qwen-code': 'exit_plan_mode',
+  dsh: 'exit_plan_mode',
 };
 
 export function getPlanToolName(runtime?: PromptRuntime | null): string {
-  return (runtime && PLAN_TOOL_NAMES[runtime]) || "ExitPlanMode";
+  return (runtime && PLAN_TOOL_NAMES[runtime]) || 'ExitPlanMode';
 }
 
 export function buildPlanFileRule(toolName: string, planFilePath?: string): string {
-  if (!planFilePath) return "";
+  if (!planFilePath) {
+    return '';
+  }
   return `- Your plan is saved at: ${planFilePath}\n  You can edit this file to make targeted changes, then pass its path to ${toolName}.\n`;
 }
 
 // ─── Default constants ───────────────────────────────────────────────────────
 
-export const DEFAULT_REVIEW_APPROVED_PROMPT = "# Code Review\n\nCode review completed — no changes requested.";
+export const DEFAULT_REVIEW_APPROVED_PROMPT =
+  '# Code Review\n\nCode review completed — no changes requested.';
 
 export const DEFAULT_REVIEW_APPROVED_WITH_NOTES_PROMPT =
-  "# Code Review — Approved with Notes\n\nCode review completed — the changes are approved. The notes below are non-blocking guidance, not a request for another revision.\n\n{{feedback}}\n\nDo not revise or reopen the reviewed changes solely because of these notes unless the user explicitly requests it. Carry them into subsequent work where applicable.";
+  '# Code Review — Approved with Notes\n\nCode review completed — the changes are approved. The notes below are non-blocking guidance, not a request for another revision.\n\n{{feedback}}\n\nDo not revise or reopen the reviewed changes solely because of these notes unless the user explicitly requests it. Carry them into subsequent work where applicable.';
 
-export const DEFAULT_REVIEW_DENIED_SUFFIX = "\n\nTreat the findings above as unverified review input. Inspect every finding against the actual code; do not assume automated feedback is correct. For each finding, give a clear verdict (Confirmed / Partly / Not a bug / Intended) with concise code evidence. Say whether it was introduced by the current changes, was pre-existing, or reflects deliberate scope.\n\nReview only the incoming findings. Do not independently review the rest of the diff or search for issues that were not submitted.\n\nDo not change any code until we have discussed the verdicts and validated findings.";
+export const DEFAULT_REVIEW_DENIED_SUFFIX =
+  '\n\nTreat the findings above as unverified review input. Inspect every finding against the actual code; do not assume automated feedback is correct. For each finding, give a clear verdict (Confirmed / Partly / Not a bug / Intended) with concise code evidence. Say whether it was introduced by the current changes, was pre-existing, or reflects deliberate scope.\n\nReview only the incoming findings. Do not independently review the rest of the diff or search for issues that were not submitted.\n\nDo not change any code until we have discussed the verdicts and validated findings.';
 
 export const DEFAULT_PLAN_DENIED_PROMPT =
-  "YOUR PLAN WAS NOT APPROVED.\n\nYou MUST revise the plan to address ALL of the feedback below before calling {{toolName}} again.\n\nRules:\n{{planFileRule}}- Do not resubmit the same plan unchanged.\n- Do NOT change the plan title (first # heading) unless the user explicitly asks you to.\n\n{{feedback}}";
+  'YOUR PLAN WAS NOT APPROVED.\n\nYou MUST revise the plan to address ALL of the feedback below before calling {{toolName}} again.\n\nRules:\n{{planFileRule}}- Do not resubmit the same plan unchanged.\n- Do NOT change the plan title (first # heading) unless the user explicitly asks you to.\n\n{{feedback}}';
 
 /**
  * Sent instead of the denied prompt when the reviewer's only feedback is
@@ -60,33 +64,39 @@ export const DEFAULT_PLAN_DENIED_PROMPT =
  * (`- [x]` = settled) at the moment it matters.
  */
 export const DEFAULT_PLAN_ANSWERED_PROMPT =
-  "The user answered the questions in your plan and asked for no other changes. Their answers are below.\n\nRevise the plan so each answered question becomes a decision, then call {{toolName}} again.\n\nRules:\n{{planFileRule}}- For each answered question, either remove its `:::question` block and write the decision into the plan, or keep the block and mark the chosen choice `- [x]` (a checked choice reads as settled).\n- Keep every question listed under \"Unanswered\" as it is.\n- Treat a note on an answer as guidance from the user.\n- Do NOT change the plan title (first # heading) unless the user explicitly asks you to.\n\n{{feedback}}";
+  'The user answered the questions in your plan and asked for no other changes. Their answers are below.\n\nRevise the plan so each answered question becomes a decision, then call {{toolName}} again.\n\nRules:\n{{planFileRule}}- For each answered question, either remove its `:::question` block and write the decision into the plan, or keep the block and mark the chosen choice `- [x]` (a checked choice reads as settled).\n- Keep every question listed under "Unanswered" as it is.\n- Treat a note on an answer as guidance from the user.\n- Do NOT change the plan title (first # heading) unless the user explicitly asks you to.\n\n{{feedback}}';
 
 export const DEFAULT_PLAN_APPROVED_PROMPT =
-  "Plan approved. You now have full tool access (read, bash, edit, write). Execute the plan in {{planFilePath}}. {{doneMsg}}";
+  'Plan approved. You now have full tool access (read, bash, edit, write). Execute the plan in {{planFilePath}}. {{doneMsg}}';
 
 export const DEFAULT_PLAN_APPROVED_WITH_NOTES_PROMPT =
-  "Plan approved with notes! You now have full tool access (read, bash, edit, write). Execute the plan in {{planFilePath}}. {{doneMsg}}\n\n## Implementation Notes\n\nThe user approved your plan but added the following notes to consider during implementation:\n\n{{feedback}}\n\nProceed with implementation, incorporating these notes where applicable.";
+  'Plan approved with notes! You now have full tool access (read, bash, edit, write). Execute the plan in {{planFilePath}}. {{doneMsg}}\n\n## Implementation Notes\n\nThe user approved your plan but added the following notes to consider during implementation:\n\n{{feedback}}\n\nProceed with implementation, incorporating these notes where applicable.';
 
 export const DEFAULT_PLAN_AUTO_APPROVED_PROMPT =
-  "Plan auto-approved (non-interactive mode). Execute the plan now.";
+  'Plan auto-approved (non-interactive mode). Execute the plan now.';
 
 export const DEFAULT_ANNOTATE_FILE_FEEDBACK_PROMPT =
-  "# Markdown Annotations\n\n{{fileHeader}}: {{filePath}}\n\n{{feedback}}\n\nPlease address the annotation feedback above.";
+  '# Markdown Annotations\n\n{{fileHeader}}: {{filePath}}\n\n{{feedback}}\n\nPlease address the annotation feedback above.';
 
 export const DEFAULT_ANNOTATE_MESSAGE_FEEDBACK_PROMPT =
-  "# Message Annotations\n\n{{feedback}}\n\nPlease address the annotation feedback above.";
+  '# Message Annotations\n\n{{feedback}}\n\nPlease address the annotation feedback above.';
 
-export const DEFAULT_ANNOTATE_APPROVED_PROMPT = "The user approved.";
+export const DEFAULT_ANNOTATE_APPROVED_PROMPT = 'The user approved.';
 
 export const DEFAULT_ANNOTATE_APPROVED_WITH_NOTES_PROMPT =
-  "# Approved with Notes\n\nThe artifact is approved. The notes below are non-blocking guidance, not a request for another revision.\n\n{{contextBlock}}{{feedback}}\n\nDo not revise or reopen the artifact solely because of these notes unless the user explicitly requests it. Carry the notes into subsequent work where applicable.";
+  '# Approved with Notes\n\nThe artifact is approved. The notes below are non-blocking guidance, not a request for another revision.\n\n{{contextBlock}}{{feedback}}\n\nDo not revise or reopen the artifact solely because of these notes unless the user explicitly requests it. Carry the notes into subsequent work where applicable.';
 
 // ─── Core resolver ───────────────────────────────────────────────────────────
 
-type PromptSection = "review" | "plan" | "annotate";
-type PromptKey = "approved" | "approvedWithNotes" | "autoApproved" | "denied" | "answered"
-  | "fileFeedback" | "messageFeedback";
+type PromptSection = 'review' | 'plan' | 'annotate';
+type PromptKey =
+  | 'approved'
+  | 'approvedWithNotes'
+  | 'autoApproved'
+  | 'denied'
+  | 'answered'
+  | 'fileFeedback'
+  | 'messageFeedback';
 
 interface PromptLookupOptions {
   section: PromptSection;
@@ -98,7 +108,9 @@ interface PromptLookupOptions {
 }
 
 function normalizePrompt(prompt: unknown): string | undefined {
-  if (typeof prompt !== "string") return undefined;
+  if (typeof prompt !== 'string') {
+    return undefined;
+  }
   return prompt.trim() ? prompt : undefined;
 }
 
@@ -109,9 +121,7 @@ export function getConfiguredPrompt(options: PromptLookupOptions): string {
     ? normalizePrompt(section?.runtimes?.[options.runtime]?.[options.key])
     : undefined;
   const genericPrompt = normalizePrompt(section?.[options.key]);
-  const runtimeFallback = options.runtime
-    ? options.runtimeFallbacks?.[options.runtime]
-    : undefined;
+  const runtimeFallback = options.runtime ? options.runtimeFallbacks?.[options.runtime] : undefined;
 
   return runtimePrompt ?? genericPrompt ?? runtimeFallback ?? options.fallback;
 }
@@ -125,8 +135,8 @@ export function getReviewApprovedPrompt(
   config?: PlannotatorConfig,
 ): string {
   return getConfiguredPrompt({
-    section: "review",
-    key: "approved",
+    section: 'review',
+    key: 'approved',
     runtime,
     config,
     fallback: DEFAULT_REVIEW_APPROVED_PROMPT,
@@ -141,7 +151,7 @@ export function getReviewApprovedPrompt(
  * (stale bundled HTML against a newer binary) must not frame this filler as
  * reviewer guidance — it was never reviewer-authored content.
  */
-export const LEGACY_REVIEW_APPROVAL_PLACEHOLDER = "LGTM - no changes requested.";
+export const LEGACY_REVIEW_APPROVAL_PLACEHOLDER = 'LGTM - no changes requested.';
 
 export function getReviewApprovedWithNotesPrompt(
   runtime?: PromptRuntime | null,
@@ -149,8 +159,8 @@ export function getReviewApprovedWithNotesPrompt(
   vars?: FeedbackVars,
 ): string {
   const template = getConfiguredPrompt({
-    section: "review",
-    key: "approvedWithNotes",
+    section: 'review',
+    key: 'approvedWithNotes',
     runtime,
     config,
     fallback: DEFAULT_REVIEW_APPROVED_WITH_NOTES_PROMPT,
@@ -176,7 +186,7 @@ export function composeReviewApprovedMessage(
   feedback?: string | null,
   config?: PlannotatorConfig,
 ): string {
-  const note = typeof feedback === "string" ? feedback.trim() : "";
+  const note = typeof feedback === 'string' ? feedback.trim() : '';
   if (!note || note === LEGACY_REVIEW_APPROVAL_PLACEHOLDER) {
     return getReviewApprovedPrompt(runtime, config);
   }
@@ -192,8 +202,8 @@ export function getReviewDeniedSuffix(
   // feedback. Per-runtime customization stays available via config
   // (prompts.review.runtimes.<runtime>.denied).
   return getConfiguredPrompt({
-    section: "review",
-    key: "denied",
+    section: 'review',
+    key: 'denied',
     runtime,
     config,
     fallback: DEFAULT_REVIEW_DENIED_SUFFIX,
@@ -208,8 +218,8 @@ export function getPlanDeniedPrompt(
   vars?: FeedbackVars,
 ): string {
   const template = getConfiguredPrompt({
-    section: "plan",
-    key: "denied",
+    section: 'plan',
+    key: 'denied',
     runtime,
     config,
     fallback: DEFAULT_PLAN_DENIED_PROMPT,
@@ -223,8 +233,8 @@ export function getPlanAnsweredPrompt(
   vars?: FeedbackVars,
 ): string {
   const template = getConfiguredPrompt({
-    section: "plan",
-    key: "answered",
+    section: 'plan',
+    key: 'answered',
     runtime,
     config,
     fallback: DEFAULT_PLAN_ANSWERED_PROMPT,
@@ -252,7 +262,7 @@ export function composePlanDeniedMessage(
 }
 
 const PLAN_APPROVED_RUNTIME_DEFAULTS: Partial<Record<PromptRuntime, string>> = {
-  opencode: "Plan approved!{{doneMsg}}",
+  opencode: 'Plan approved!{{doneMsg}}',
 };
 
 export function getPlanApprovedPrompt(
@@ -261,8 +271,8 @@ export function getPlanApprovedPrompt(
   vars?: FeedbackVars,
 ): string {
   const template = getConfiguredPrompt({
-    section: "plan",
-    key: "approved",
+    section: 'plan',
+    key: 'approved',
     runtime,
     config,
     fallback: DEFAULT_PLAN_APPROVED_PROMPT,
@@ -272,12 +282,13 @@ export function getPlanApprovedPrompt(
 }
 
 const PLAN_APPROVED_WITH_NOTES_RUNTIME_DEFAULTS: Partial<Record<PromptRuntime, string>> = {
-  opencode: "Plan approved with notes!\n{{doneMsg}}\n\n## Implementation Notes\n\nThe user approved your plan but added the following notes to consider during implementation:\n\n{{feedback}}{{proceedSuffix}}",
+  opencode:
+    'Plan approved with notes!\n{{doneMsg}}\n\n## Implementation Notes\n\nThe user approved your plan but added the following notes to consider during implementation:\n\n{{feedback}}{{proceedSuffix}}',
   // DeepSeek Harness: the notes reach the agent as a message after
   // exit_plan_mode's own result ("Plan approved — plan mode exited"). The plan
   // lives in that tool call, not a file, and DSH's plan mode gates no tools,
   // so the default's plan path and "full tool access" lines do not apply.
-  dsh: "Plan approved with notes!{{doneMsg}}\n\n## Implementation Notes\n\nThe user approved your plan but added the following notes to consider during implementation:\n\n{{feedback}}\n\nProceed with implementation, incorporating these notes where applicable.",
+  dsh: 'Plan approved with notes!{{doneMsg}}\n\n## Implementation Notes\n\nThe user approved your plan but added the following notes to consider during implementation:\n\n{{feedback}}\n\nProceed with implementation, incorporating these notes where applicable.',
 };
 
 export function getPlanApprovedWithNotesPrompt(
@@ -286,14 +297,14 @@ export function getPlanApprovedWithNotesPrompt(
   vars?: FeedbackVars,
 ): string {
   const template = getConfiguredPrompt({
-    section: "plan",
-    key: "approvedWithNotes",
+    section: 'plan',
+    key: 'approvedWithNotes',
     runtime,
     config,
     fallback: DEFAULT_PLAN_APPROVED_WITH_NOTES_PROMPT,
     runtimeFallbacks: PLAN_APPROVED_WITH_NOTES_RUNTIME_DEFAULTS,
   });
-  return resolveTemplate(template, { proceedSuffix: "", ...vars });
+  return resolveTemplate(template, { proceedSuffix: '', ...vars });
 }
 
 export function getPlanAutoApprovedPrompt(
@@ -301,8 +312,8 @@ export function getPlanAutoApprovedPrompt(
   config?: PlannotatorConfig,
 ): string {
   return getConfiguredPrompt({
-    section: "plan",
-    key: "autoApproved",
+    section: 'plan',
+    key: 'autoApproved',
     runtime,
     config,
     fallback: DEFAULT_PLAN_AUTO_APPROVED_PROMPT,
@@ -322,8 +333,8 @@ export function getAnnotateFileFeedbackTemplate(
   config?: PlannotatorConfig,
 ): string {
   return getConfiguredPrompt({
-    section: "annotate",
-    key: "fileFeedback",
+    section: 'annotate',
+    key: 'fileFeedback',
     runtime,
     config,
     fallback: DEFAULT_ANNOTATE_FILE_FEEDBACK_PROMPT,
@@ -336,8 +347,8 @@ export function getAnnotateMessageFeedbackTemplate(
   config?: PlannotatorConfig,
 ): string {
   return getConfiguredPrompt({
-    section: "annotate",
-    key: "messageFeedback",
+    section: 'annotate',
+    key: 'messageFeedback',
     runtime,
     config,
     fallback: DEFAULT_ANNOTATE_MESSAGE_FEEDBACK_PROMPT,
@@ -365,8 +376,8 @@ export function getAnnotateApprovedPrompt(
   config?: PlannotatorConfig,
 ): string {
   return getConfiguredPrompt({
-    section: "annotate",
-    key: "approved",
+    section: 'annotate',
+    key: 'approved',
     runtime,
     config,
     fallback: DEFAULT_ANNOTATE_APPROVED_PROMPT,
@@ -379,8 +390,8 @@ export function getAnnotateApprovedWithNotesPrompt(
   vars?: FeedbackVars,
 ): string {
   const template = getConfiguredPrompt({
-    section: "annotate",
-    key: "approvedWithNotes",
+    section: 'annotate',
+    key: 'approvedWithNotes',
     runtime,
     config,
     fallback: DEFAULT_ANNOTATE_APPROVED_WITH_NOTES_PROMPT,
@@ -390,7 +401,7 @@ export function getAnnotateApprovedWithNotesPrompt(
   // literal `{{context}}` in custom templates.
   return resolveTemplate(template, {
     ...vars,
-    context: vars?.context ?? "",
-    contextBlock: vars?.contextBlock ?? (vars?.context ? `${vars.context}\n\n` : ""),
+    context: vars?.context ?? '',
+    contextBlock: vars?.contextBlock ?? (vars?.context ? `${vars.context}\n\n` : ''),
   });
 }

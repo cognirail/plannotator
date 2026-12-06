@@ -31,8 +31,12 @@ try {
   const formatter = await eslint.loadFormatter('json');
   await writeFile(report, await formatter.format(results));
   // 解析失败的文件（如不在任何 tsconfig 里）没做自动修复，只交给 Prettier；列出来，不当成运行错误。
-  const fatal = results.filter((result) => result.fatalErrorCount > 0).map((result) => result.filePath);
-  if (fatal.length > 0) console.log(`  ${fatal.length} 个文件解析失败，未自动修复：${fatal.join(' ')}`);
+  const fatal = results
+    .filter((result) => result.fatalErrorCount > 0)
+    .map((result) => result.filePath);
+  if (fatal.length > 0) {
+    console.log(`  ${fatal.length} 个文件解析失败，未自动修复：${fatal.join(' ')}`);
+  }
   process.exitCode = results.some((result) => result.errorCount > 0) ? 1 : 0;
 } catch (error) {
   // 退出码 1 只留给「有 finding」；运行异常用 2，format.sh 据此中止。

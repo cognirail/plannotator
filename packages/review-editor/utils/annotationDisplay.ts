@@ -1,4 +1,8 @@
-import type { CodeAnnotation, CodeAnnotationScope, DiffAnnotationMetadata } from '@plannotator/ui/types';
+import type {
+  CodeAnnotation,
+  CodeAnnotationScope,
+  DiffAnnotationMetadata,
+} from '@plannotator/ui/types';
 
 /** A code annotation's scope, defaulting to 'line' for older/external data. */
 export function annotationScope(a: CodeAnnotation): CodeAnnotationScope {
@@ -15,8 +19,12 @@ export function copyLocationPrefix(
   a: CodeAnnotation,
   scope: CodeAnnotationScope = annotationScope(a),
 ): string {
-  if (scope === 'general') return '';
-  if (scope === 'file') return `${a.filePath}\n`;
+  if (scope === 'general') {
+    return '';
+  }
+  if (scope === 'file') {
+    return `${a.filePath}\n`;
+  }
   return `${a.filePath}:${a.lineStart}${a.lineEnd !== a.lineStart ? `-${a.lineEnd}` : ''}\n`;
 }
 

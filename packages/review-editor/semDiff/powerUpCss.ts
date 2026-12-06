@@ -44,6 +44,9 @@ const STREAM = `
 }
 `;
 
-export function powerUpCss(motion: 'stream' | 'still', indicators: 'bars' | 'classic' | 'none'): string {
+export function powerUpCss(
+  motion: 'stream' | 'still',
+  indicators: 'bars' | 'classic' | 'none',
+): string {
   return motion === 'stream' && indicators !== 'classic' ? STILL + STREAM : STILL;
 }

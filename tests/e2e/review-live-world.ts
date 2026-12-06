@@ -48,14 +48,19 @@ export function buildRepo(root: string): string {
   git(repo, 'checkout', '-qb', 'main');
   git(repo, 'config', 'user.email', 'dev@example.com');
   git(repo, 'config', 'user.name', 'Dev');
-  writeFileSync(join(repo, 'src/billing.ts'), 'export function charge(amount: number) {\n  return stripe.charges.create({ amount });\n}\n');
+  writeFileSync(
+    join(repo, 'src/billing.ts'),
+    'export function charge(amount: number) {\n  return stripe.charges.create({ amount });\n}\n',
+  );
   git(repo, 'add', '.');
   git(repo, 'commit', '-qm', 'billing');
   git(repo, 'checkout', '-qb', 'fix/charge');
-  writeFileSync(join(repo, 'src/billing.ts'), 'export function charge(amount: number) {\n  if (amount < 0) throw new Error("bad");\n  return stripe.charges.create({ amount });\n}\n');
+  writeFileSync(
+    join(repo, 'src/billing.ts'),
+    'export function charge(amount: number) {\n  if (amount < 0) throw new Error("bad");\n  return stripe.charges.create({ amount });\n}\n',
+  );
   return repo;
 }
-
 
 export function liveEnv(root: string, dataDir: string): Record<string, string> {
   return {

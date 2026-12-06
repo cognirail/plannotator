@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { dropEmptyNodes, trimWhitespaceOnlyBoundaryNodes, type SelectedNodeLike } from './selectionBoundary';
+import {
+  dropEmptyNodes,
+  trimWhitespaceOnlyBoundaryNodes,
+  type SelectedNodeLike,
+} from './selectionBoundary';
 
 // Failure this guards: a triple-click leaves the selection's end boundary on the
 // NEXT block's text node at offset 0, so web-highlighter's splitText(0) hands the
@@ -38,9 +42,10 @@ describe('trimWhitespaceOnlyBoundaryNodes', () => {
   });
 
   test('trims both ends at once', () => {
-    expect(
-      texts(trimWhitespaceOnlyBoundaryNodes(nodes('  ', 'first', 'second', '\n\t'))),
-    ).toEqual(['first', 'second']);
+    expect(texts(trimWhitespaceOnlyBoundaryNodes(nodes('  ', 'first', 'second', '\n\t')))).toEqual([
+      'first',
+      'second',
+    ]);
   });
 
   test('keeps whitespace-only nodes between content nodes', () => {
@@ -75,11 +80,8 @@ describe('trimWhitespaceOnlyBoundaryNodes', () => {
 // drives the library itself).
 describe('dropEmptyNodes', () => {
   test('drops empty nodes between real ones, and keeps a space', () => {
-    expect(texts(dropEmptyNodes(nodes('Stripe answers ', '', 'idempotency key', '', ' ', 'in flight')))).toEqual([
-      'Stripe answers ',
-      'idempotency key',
-      ' ',
-      'in flight',
-    ]);
+    expect(
+      texts(dropEmptyNodes(nodes('Stripe answers ', '', 'idempotency key', '', ' ', 'in flight'))),
+    ).toEqual(['Stripe answers ', 'idempotency key', ' ', 'in flight']);
   });
 });

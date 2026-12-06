@@ -41,15 +41,21 @@ export function customSyntaxThemeName(id: string, half: ThemeFileHalf): string {
 
 /** The half a palette draws in a mode: its own half, or a one-half theme's only half. */
 function drawnHalf(theme: ThemeInfo, mode: ThemeFileHalf): ThemeFileHalf {
-  if (theme.modeSupport === 'dark-only') return 'dark';
-  if (theme.modeSupport === 'light-only') return 'light';
+  if (theme.modeSupport === 'dark-only') {
+    return 'dark';
+  }
+  if (theme.modeSupport === 'light-only') {
+    return 'light';
+  }
   return mode;
 }
 
 /** The code colour theme a custom palette draws in a mode, or null (not custom, or no code colours in that half). */
 export function customSyntaxThemeFor(colorTheme: string, mode: ThemeFileHalf): string | null {
   const theme = getCustomThemes().find(({ id }) => id === colorTheme);
-  if (!theme?.syntax) return null;
+  if (!theme?.syntax) {
+    return null;
+  }
   const half = drawnHalf(theme, mode);
   return theme.syntax.includes(half) ? customSyntaxThemeName(theme.id, half) : null;
 }
@@ -57,31 +63,47 @@ export function customSyntaxThemeFor(colorTheme: string, mode: ThemeFileHalf): s
 /** The server's answer per theme id, fetched once a page. */
 const fetched = new Map<string, Promise<unknown>>();
 let fetchSyntax = (id: string): Promise<unknown> =>
-  fetch(`/plannotator-themes.js?syntax=${encodeURIComponent(id)}`).then((res) => (res.ok ? res.json() : null));
+  fetch(`/plannotator-themes.js?syntax=${encodeURIComponent(id)}`).then((res) =>
+    res.ok ? res.json() : null,
+  );
 
 const registered = new Set<string>();
 
 /** Register every custom half with code colours with Pierre (once per name; call again after setCustomThemes). */
 export function connectCustomSyntaxThemes(pierre: CustomSyntaxPierre): void {
-  if (typeof pierre?.registerCustomTheme !== 'function') return;
+  if (typeof pierre?.registerCustomTheme !== 'function') {
+    return;
+  }
   // The fences' default code colours (fenceSyntaxThemes.ts) resolve by name the same way.
   connectFenceSyntaxThemes(pierre);
   for (const theme of getCustomThemes()) {
     for (const half of theme.syntax ?? []) {
       const name = customSyntaxThemeName(theme.id, half);
-      if (registered.has(name)) continue;
+      if (registered.has(name)) {
+        continue;
+      }
       registered.add(name);
       const id = theme.id;
       pierre.registerCustomTheme(name, (async () => {
         let answer: unknown = null;
         try {
-          if (!fetched.has(id)) fetched.set(id, fetchSyntax(id).catch(() => null));
+          if (!fetched.has(id)) {
+            fetched.set(
+              id,
+              fetchSyntax(id).catch(() => null),
+            );
+          }
           answer = await fetched.get(id);
         } catch {
           answer = null;
         }
-        const own = answer && typeof answer === 'object' ? syntaxTextMateTheme(name, half, (answer as Record<string, unknown>)[half]) : null;
-        if (own) return own;
+        const own =
+          answer && typeof answer === 'object'
+            ? syntaxTextMateTheme(name, half, (answer as Record<string, unknown>)[half])
+            : null;
+        if (own) {
+          return own;
+        }
         // Not there, or not valid: Pierre's default for the half, under this name.
         const fallback = await pierre.resolveTheme(DEFAULT_THEME[half] as never);
         return { ...(fallback.textmate as object), name };
@@ -91,7 +113,11 @@ export function connectCustomSyntaxThemes(pierre: CustomSyntaxPierre): void {
 }
 
 /** Tests: replace the fetch, and forget what was fetched. */
-export function __setCustomSyntaxFetchForTests(fn: ((id: string) => Promise<unknown>) | null): void {
+export function __setCustomSyntaxFetchForTests(
+  fn: ((id: string) => Promise<unknown>) | null,
+): void {
   fetched.clear();
-  if (fn) fetchSyntax = fn;
+  if (fn) {
+    fetchSyntax = fn;
+  }
 }

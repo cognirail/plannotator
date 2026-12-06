@@ -53,9 +53,15 @@ const local = (() => {
   }
 })();
 setStorageBackend({
-  getItem: (key) => (local ? local.getItem(PREFIX + key) : memory.get(key) ?? null),
-  setItem: (key, value) => { if (local) local.setItem(PREFIX + key, value); else memory.set(key, value); },
-  removeItem: (key) => { if (local) local.removeItem(PREFIX + key); else memory.delete(key); },
+  getItem: (key) => (local ? local.getItem(PREFIX + key) : (memory.get(key) ?? null)),
+  setItem: (key, value) => {
+    if (local) local.setItem(PREFIX + key, value);
+    else memory.set(key, value);
+  },
+  removeItem: (key) => {
+    if (local) local.removeItem(PREFIX + key);
+    else memory.delete(key);
+  },
 });
 
 // The overview diagram's engine loads only for a guide that has one (its own
@@ -65,16 +71,29 @@ const OverviewDiagram = lazy(() => import('./OverviewDiagram'));
 function renderOverviewDiagram(diagram: GuideOverviewDiagram): React.ReactNode | null {
   if (diagram.kind !== 'mermaid') return null;
   return (
-    <Suspense fallback={<pre className="overflow-x-auto whitespace-pre rounded-md bg-muted/50 p-3 font-mono text-[11px] text-muted-foreground"><code>{diagram.source}</code></pre>}>
+    <Suspense
+      fallback={
+        <pre className='overflow-x-auto whitespace-pre rounded-md bg-muted/50 p-3 font-mono text-[11px] text-muted-foreground'>
+          <code>{diagram.source}</code>
+        </pre>
+      }>
       <OverviewDiagram source={diagram.source} />
     </Suspense>
   );
 }
 /** A chapter's diagram (format version 5): Mermaid, one drawing id per chapter; an HTML picture is not drawn (nothing shows). */
-function renderChapterDiagram(diagram: GuideOverviewDiagram, index: number): React.ReactNode | null {
+function renderChapterDiagram(
+  diagram: GuideOverviewDiagram,
+  index: number,
+): React.ReactNode | null {
   if (diagram.kind !== 'mermaid') return null;
   return (
-    <Suspense fallback={<pre className="overflow-x-auto whitespace-pre rounded-md bg-muted/50 p-3 font-mono text-[11px] text-muted-foreground"><code>{diagram.source}</code></pre>}>
+    <Suspense
+      fallback={
+        <pre className='overflow-x-auto whitespace-pre rounded-md bg-muted/50 p-3 font-mono text-[11px] text-muted-foreground'>
+          <code>{diagram.source}</code>
+        </pre>
+      }>
       <OverviewDiagram source={diagram.source} id={`guide-chapter-${index + 1}-diagram`} />
     </Suspense>
   );
@@ -85,29 +104,34 @@ function SourceLine({ snapshot }: { snapshot: GuideSnapshot }) {
   const parts: React.ReactNode[] = [];
   if (s.kind === 'pr' && s.pr) {
     parts.push(
-      <a key="pr" href={s.pr.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-foreground hover:underline">
+      <a
+        key='pr'
+        href={s.pr.url}
+        target='_blank'
+        rel='noopener noreferrer'
+        className='underline-offset-2 hover:text-foreground hover:underline'>
         {s.pr.number !== undefined ? `PR #${s.pr.number}` : 'Pull request'}
         {s.pr.title ? ` — ${s.pr.title}` : ''}
       </a>,
     );
   } else if (s.kind === 'commit') {
-    parts.push(<span key="c">commit {s.commitSha ? s.commitSha.slice(0, 12) : ''}</span>);
+    parts.push(<span key='c'>commit {s.commitSha ? s.commitSha.slice(0, 12) : ''}</span>);
   } else if (s.kind === 'workspace') {
-    parts.push(<span key="w">multi-repository workspace</span>);
+    parts.push(<span key='w'>multi-repository workspace</span>);
   } else {
-    parts.push(<span key="l">local changes</span>);
+    parts.push(<span key='l'>local changes</span>);
   }
-  if (s.repo) parts.push(<span key="repo"> · {s.repo}</span>);
-  if (s.branch) parts.push(<span key="branch"> · {s.branch}</span>);
-  parts.push(<span key="ref"> · {snapshot.review.gitRef}</span>);
+  if (s.repo) parts.push(<span key='repo'> · {s.repo}</span>);
+  if (s.branch) parts.push(<span key='branch'> · {s.branch}</span>);
+  parts.push(<span key='ref'> · {snapshot.review.gitRef}</span>);
   return <>{parts}</>;
 }
 
 function ErrorCard({ title, detail }: { title: string; detail: string }) {
   return (
-    <div className="mx-auto mt-16 max-w-[60ch] rounded-lg border border-border bg-card px-6 py-5">
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">{detail}</p>
+    <div className='mx-auto mt-16 max-w-[60ch] rounded-lg border border-border bg-card px-6 py-5'>
+      <p className='text-sm font-medium text-foreground'>{title}</p>
+      <p className='mt-1.5 font-mono text-[11px] text-muted-foreground'>{detail}</p>
     </div>
   );
 }
@@ -121,19 +145,26 @@ function ErrorCard({ title, detail }: { title: string; detail: string }) {
 function BrandLink() {
   return (
     <a
-      href="https://plannotator.ai/?ref=guide"
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center rounded-md px-1.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:px-2.5 pointer-coarse:py-2.5"
-      title="Guided Reviews are made with Plannotator"
-      data-testid="guide-brand-link"
-    >
+      href='https://plannotator.ai/?ref=guide'
+      target='_blank'
+      rel='noopener noreferrer'
+      className='inline-flex items-center rounded-md px-1.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:text-foreground pointer-coarse:px-2.5 pointer-coarse:py-2.5'
+      title='Guided Reviews are made with Plannotator'
+      data-testid='guide-brand-link'>
       Made with Plannotator
     </a>
   );
 }
 
-function App({ snapshot, workerFactory, hosted }: { snapshot: GuideSnapshot; workerFactory: (() => Worker) | null; hosted: boolean }) {
+function App({
+  snapshot,
+  workerFactory,
+  hosted,
+}: {
+  snapshot: GuideSnapshot;
+  workerFactory: (() => Worker) | null;
+  hosted: boolean;
+}) {
   // Only a hosted page offers the download: a downloaded file IS the export.
   // The attribution link is on every guides.show-rendered page (portable and
   // hosted); the in-app review UI composes its own header and never sees this.
@@ -153,10 +184,14 @@ function App({ snapshot, workerFactory, hosted }: { snapshot: GuideSnapshot; wor
       headerActions={headerActions}
       renderOverviewDiagram={renderOverviewDiagram}
       renderChapterDiagram={renderChapterDiagram}
-      className="min-h-screen bg-background text-foreground"
+      className='min-h-screen bg-background text-foreground'
     />
   );
-  return workerFactory ? <PortableWorkerPool workerFactory={workerFactory}>{view}</PortableWorkerPool> : view;
+  return workerFactory ? (
+    <PortableWorkerPool workerFactory={workerFactory}>{view}</PortableWorkerPool>
+  ) : (
+    view
+  );
 }
 
 async function boot() {
@@ -188,13 +223,23 @@ async function boot() {
           via the storage backend above). Keyed on the palette: the encrypted path
           learns the guide's palette only after the fetch, and the provider reads
           its default once. */}
-      <ThemeProvider key={palette ?? ''} defaultTheme="system" defaultColorTheme={palette ?? 'plannotator'}>
+      <ThemeProvider
+        key={palette ?? ''}
+        defaultTheme='system'
+        defaultColorTheme={palette ?? 'plannotator'}>
         <TooltipProvider>{children}</TooltipProvider>
       </ThemeProvider>
     </React.StrictMode>
   );
   const skeleton = (palette: string | undefined) =>
-    root.render(shell(<div className="min-h-screen bg-background text-foreground"><GuideSectionSkeleton /></div>, palette));
+    root.render(
+      shell(
+        <div className='min-h-screen bg-background text-foreground'>
+          <GuideSectionSkeleton />
+        </div>,
+        palette,
+      ),
+    );
 
   if (encrypted && page.payloadUrl) {
     // Hosted encrypted page: the host stamped WHERE the ciphertext is; the key
@@ -203,16 +248,48 @@ async function boot() {
     const loaded = await loadHostedEncryptedSnapshot(page.payloadUrl, location.hash);
     switch (loaded.kind) {
       case 'missing-key':
-        root.render(shell(<ErrorCard title="This link is missing its key" detail="The key is the part of the link after #. Ask for the full link, including the fragment." />, undefined));
+        root.render(
+          shell(
+            <ErrorCard
+              title='This link is missing its key'
+              detail='The key is the part of the link after #. Ask for the full link, including the fragment.'
+            />,
+            undefined,
+          ),
+        );
         return;
       case 'unavailable':
-        root.render(shell(<ErrorCard title="This guide is no longer available" detail={`It may have been removed or expired. (${loaded.detail})`} />, undefined));
+        root.render(
+          shell(
+            <ErrorCard
+              title='This guide is no longer available'
+              detail={`It may have been removed or expired. (${loaded.detail})`}
+            />,
+            undefined,
+          ),
+        );
         return;
       case 'wrong-key':
-        root.render(shell(<ErrorCard title="The key in this link does not open this guide" detail="The part after # is wrong or incomplete. Ask for the link again." />, undefined));
+        root.render(
+          shell(
+            <ErrorCard
+              title='The key in this link does not open this guide'
+              detail='The part after # is wrong or incomplete. Ask for the link again.'
+            />,
+            undefined,
+          ),
+        );
         return;
       case 'invalid':
-        root.render(shell(<ErrorCard title="This guide could not be opened" detail={`${loaded.path}: ${loaded.message}`} />, undefined));
+        root.render(
+          shell(
+            <ErrorCard
+              title='This guide could not be opened'
+              detail={`${loaded.path}: ${loaded.message}`}
+            />,
+            undefined,
+          ),
+        );
         return;
       case 'ok':
         parsed = { ok: true, value: loaded.snapshot };
@@ -221,11 +298,27 @@ async function boot() {
   }
 
   if (!parsed) {
-    root.render(shell(<ErrorCard title="No guide found in this document" detail={`Expected a <script id="plannotator-guided-review" type="application/json"> element.`} />, undefined));
+    root.render(
+      shell(
+        <ErrorCard
+          title='No guide found in this document'
+          detail={`Expected a <script id="plannotator-guided-review" type="application/json"> element.`}
+        />,
+        undefined,
+      ),
+    );
     return;
   }
   if (parsed.ok === false) {
-    root.render(shell(<ErrorCard title="This guide could not be opened" detail={`${parsed.error.path}: ${parsed.error.message}`} />, undefined));
+    root.render(
+      shell(
+        <ErrorCard
+          title='This guide could not be opened'
+          detail={`${parsed.error.path}: ${parsed.error.message}`}
+        />,
+        undefined,
+      ),
+    );
     return;
   }
   const palette = parsed.value.theme?.palette;
@@ -239,7 +332,9 @@ async function boot() {
   //    this page took, and whether it is a hosted page.
   document.documentElement.dataset.pgrHighlighter = workerFactory ? 'worker' : 'main-thread';
   if (hosted) document.documentElement.dataset.pgrHosted = encrypted ? 'encrypted' : 'plain';
-  root.render(shell(<App snapshot={parsed.value} workerFactory={workerFactory} hosted={hosted} />, palette));
+  root.render(
+    shell(<App snapshot={parsed.value} workerFactory={workerFactory} hosted={hosted} />, palette),
+  );
 }
 
 void boot();

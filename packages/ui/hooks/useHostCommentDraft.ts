@@ -34,7 +34,9 @@ export function useHostCommentDraft(
   applyRef.current = apply;
 
   useEffect(() => {
-    if (!on) return;
+    if (!on) {
+      return;
+    }
     let live = true;
     const opened = serial(current.current.text, current.current.images);
     setLoaded(false);
@@ -42,19 +44,26 @@ export function useHostCommentDraft(
     cleared.current = false;
     host.read(key).then(
       (draft) => {
-        if (!live) return;
+        if (!live) {
+          return;
+        }
         const mine = current.current;
         const theirs = draft ?? { text: '', images: [] };
         const same = serial(theirs.text, theirs.images) === serial(mine.text, mine.images);
         if (!same && !blank(theirs)) {
-          if (blank(mine) && serial(mine.text, mine.images) === opened) applyRef.current(theirs);
-          else setConflict(theirs);
+          if (blank(mine) && serial(mine.text, mine.images) === opened) {
+            applyRef.current(theirs);
+          } else {
+            setConflict(theirs);
+          }
         }
         saved.current = serial(theirs.text, theirs.images);
         setLoaded(true);
       },
       () => {
-        if (live) setLoaded(true);
+        if (live) {
+          setLoaded(true);
+        }
       },
     );
     return () => {
@@ -64,7 +73,9 @@ export function useHostCommentDraft(
 
   const write = useCallback(
     (force = false) => {
-      if (!on || cleared.current) return;
+      if (!on || cleared.current) {
+        return;
+      }
       const { text: words, images: files } = current.current;
       const next = serial(words, files);
       const draft = blank({ text: words, images: files }) ? null : { text: words, images: files };
@@ -73,7 +84,9 @@ export function useHostCommentDraft(
           if (result === 'saved') {
             saved.current = next;
             setConflict(undefined);
-          } else setConflict(result.conflict);
+          } else {
+            setConflict(result.conflict);
+          }
         },
         () => {},
       );
@@ -82,9 +95,15 @@ export function useHostCommentDraft(
   );
 
   useEffect(() => {
-    if (!on || !loaded || conflict !== undefined || cleared.current) return;
-    if (serial(text, images) === saved.current) return;
-    if (timer.current) clearTimeout(timer.current);
+    if (!on || !loaded || conflict !== undefined || cleared.current) {
+      return;
+    }
+    if (serial(text, images) === saved.current) {
+      return;
+    }
+    if (timer.current) {
+      clearTimeout(timer.current);
+    }
     timer.current = setTimeout(() => {
       timer.current = null;
       write();
@@ -93,7 +112,9 @@ export function useHostCommentDraft(
 
   useEffect(
     () => () => {
-      if (!timer.current) return;
+      if (!timer.current) {
+        return;
+      }
       clearTimeout(timer.current);
       timer.current = null;
       write();
@@ -103,12 +124,18 @@ export function useHostCommentDraft(
 
   // `resetCommentDrafts()` (a host's change of person): the last person's words, about to be written, never are; the
   // box empties, and what is typed next is written as before.
-  useEffect(() => onCommentDraftsReset(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    saved.current = serial('', []);
-    setConflict(undefined);
-  }), []);
+  useEffect(
+    () =>
+      onCommentDraftsReset(() => {
+        if (timer.current) {
+          clearTimeout(timer.current);
+        }
+        timer.current = null;
+        saved.current = serial('', []);
+        setConflict(undefined);
+      }),
+    [],
+  );
 
   const keepMine = useCallback(() => write(true), [write]);
   const takeTheirs = useCallback(() => {
@@ -118,8 +145,12 @@ export function useHostCommentDraft(
     setConflict(undefined);
   }, [conflict]);
   const clear = useCallback(() => {
-    if (!on) return;
-    if (timer.current) clearTimeout(timer.current);
+    if (!on) {
+      return;
+    }
+    if (timer.current) {
+      clearTimeout(timer.current);
+    }
     timer.current = null;
     cleared.current = true;
     void host.write(key, null, { force: true }).catch(() => {});

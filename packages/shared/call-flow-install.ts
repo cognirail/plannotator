@@ -9,35 +9,45 @@
  * download. The data-dir lease in call-flow-install-lock.ts separately
  * serializes verified publication across server processes.
  */
-import { isSameOriginOrNoOrigin } from "./request-origin";
-import { installCallFlowLanguagePack, installCallFlowRuntime, preflightCallFlowNode } from "./call-flow";
-import type { CallFlowNodePreflight, CallFlowRuntimeInstallResult } from "./call-flow";
-import type { CallFlowLanguageId } from "./call-flow-languages";
-import type { CallFlowInstallStage, CallFlowInstallStatus } from "./call-flow-types";
+import { isSameOriginOrNoOrigin } from './request-origin';
+import {
+  installCallFlowLanguagePack,
+  installCallFlowRuntime,
+  preflightCallFlowNode,
+} from './call-flow';
+import type { CallFlowNodePreflight, CallFlowRuntimeInstallResult } from './call-flow';
+import type { CallFlowLanguageId } from './call-flow-languages';
+import type { CallFlowInstallStage, CallFlowInstallStatus } from './call-flow-types';
 
 export type { CallFlowInstallStatus };
 
 /** Injectable boundaries used by tests; production callers omit them. */
 export interface CallFlowInstallCoordinatorOptions {
-  readonly install?: (id: CallFlowLanguageId, onStage: (stage: CallFlowInstallStage) => void) => Promise<CallFlowRuntimeInstallResult>;
+  readonly install?: (
+    id: CallFlowLanguageId,
+    onStage: (stage: CallFlowInstallStage) => void,
+  ) => Promise<CallFlowRuntimeInstallResult>;
   readonly preflight?: () => Promise<CallFlowNodePreflight>;
   /** Fires once per settled install attempt; ok is true only on success. */
   readonly onSettled?: (ok: boolean) => void;
 }
 
 export class CallFlowInstallCoordinator {
-  private status: CallFlowInstallStatus = { state: "idle" };
+  private status: CallFlowInstallStatus = { state: 'idle' };
   private startGate: Promise<CallFlowInstallStatus> | null = null;
   private readonly pending = new Set<CallFlowLanguageId>();
   private readonly requested = new Set<CallFlowLanguageId>();
-  private readonly install: NonNullable<CallFlowInstallCoordinatorOptions["install"]>;
-  private readonly preflight: NonNullable<CallFlowInstallCoordinatorOptions["preflight"]>;
-  private readonly onSettled: CallFlowInstallCoordinatorOptions["onSettled"];
+  private readonly install: NonNullable<CallFlowInstallCoordinatorOptions['install']>;
+  private readonly preflight: NonNullable<CallFlowInstallCoordinatorOptions['preflight']>;
+  private readonly onSettled: CallFlowInstallCoordinatorOptions['onSettled'];
 
   constructor(options: CallFlowInstallCoordinatorOptions = {}) {
-    this.install = options.install ?? ((id, onStage) => id === "javascript-typescript"
-      ? installCallFlowRuntime(onStage)
-      : installCallFlowLanguagePack(id, onStage));
+    this.install =
+      options.install ??
+      ((id, onStage) =>
+        id === 'javascript-typescript'
+          ? installCallFlowRuntime(onStage)
+          : installCallFlowLanguagePack(id, onStage));
     this.preflight = options.preflight ?? preflightCallFlowNode;
     this.onSettled = options.onSettled;
   }
@@ -60,19 +70,30 @@ export class CallFlowInstallCoordinator {
       // requested spans the whole active flight, including the target now
       // installing and targets already completed. Repeated POSTs must not
       // requeue either one after runInstall has removed it from pending.
-      if (!this.requested.has(id)) this.pending.add(id);
+      if (!this.requested.has(id)) {
+        this.pending.add(id);
+      }
       this.requested.add(id);
     }
-    if (languageIds.length === 0) return Promise.resolve(this.status);
-    if (this.status.state === "running") {
+    if (languageIds.length === 0) {
+      return Promise.resolve(this.status);
+    }
+    if (this.status.state === 'running') {
       this.status = { ...this.status, languageIds: [...this.requested] };
       return Promise.resolve(this.status);
     }
-    if (this.startGate) return this.startGate;
+    if (this.startGate) {
+      return this.startGate;
+    }
     const gate = (async (): Promise<CallFlowInstallStatus> => {
       const node = await this.preflight();
       if (!node.ok) {
-        this.status = { state: "error", error: node.message, reason: node.reason, languageIds: [...this.requested] };
+        this.status = {
+          state: 'error',
+          error: node.message,
+          reason: node.reason,
+          languageIds: [...this.requested],
+        };
         this.startGate = null;
         // The failed attempt belongs to the review that requested it. A later
         // retry may come from a different view with a different language set.
@@ -81,7 +102,7 @@ export class CallFlowInstallCoordinator {
         this.onSettled?.(false);
         return this.status;
       }
-      this.status = { state: "running", stage: "downloading", languageIds: [...this.requested] };
+      this.status = { state: 'running', stage: 'downloading', languageIds: [...this.requested] };
       void this.runInstall();
       return this.status;
     })();
@@ -95,24 +116,36 @@ export class CallFlowInstallCoordinator {
     try {
       while (this.pending.size > 0) {
         const id = this.pending.values().next().value;
-        if (!id) break;
+        if (!id) {
+          break;
+        }
         currentLanguageId = id;
         this.pending.delete(id);
         const result = await this.install(id, (stage) => {
-          if (this.status.state === "running") {
-            this.status = { state: "running", stage, languageIds: [...this.requested], currentLanguageId: id };
+          if (this.status.state === 'running') {
+            this.status = {
+              state: 'running',
+              stage,
+              languageIds: [...this.requested],
+              currentLanguageId: id,
+            };
           }
         });
         if (!result.ok) {
-          this.status = { state: "error", error: result.message, languageIds: [...this.requested], currentLanguageId: id };
+          this.status = {
+            state: 'error',
+            error: result.message,
+            languageIds: [...this.requested],
+            currentLanguageId: id,
+          };
           return;
         }
       }
       ok = true;
-      this.status = { state: "done", languageIds: [...this.requested] };
+      this.status = { state: 'done', languageIds: [...this.requested] };
     } catch (error) {
       this.status = {
-        state: "error",
+        state: 'error',
         error: error instanceof Error ? error.message : String(error),
         languageIds: [...this.requested],
         ...(currentLanguageId && { currentLanguageId }),

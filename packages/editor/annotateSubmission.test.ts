@@ -1,19 +1,24 @@
-import { describe, expect, test } from "bun:test";
-import { AnnotationType, type Annotation, type CodeAnnotation, type EditorAnnotation } from "@plannotator/ui/types";
-import { parseMarkdownToBlocks, type LinkedDocAnnotationEntry } from "@plannotator/ui/utils/parser";
+import { describe, expect, test } from 'bun:test';
+import {
+  AnnotationType,
+  type Annotation,
+  type CodeAnnotation,
+  type EditorAnnotation,
+} from '@plannotator/ui/types';
+import { parseMarkdownToBlocks, type LinkedDocAnnotationEntry } from '@plannotator/ui/utils/parser';
 import {
   ANNOTATE_NO_FEEDBACK_SENTENCE,
   buildAnnotateApprovalBody,
   buildCompleteAnnotateFeedback,
-} from "./annotateSubmission";
+} from './annotateSubmission';
 
-describe("annotate approval submission", () => {
-  test("includes notes only when the transport supports approval notes", () => {
+describe('annotate approval submission', () => {
+  test('includes notes only when the transport supports approval notes', () => {
     const input = {
       draftGeneration: 4,
-      feedback: "Keep the retry bounded.",
-      annotations: [{ id: "a1" }],
-      codeAnnotations: [{ id: "c1" }],
+      feedback: 'Keep the retry bounded.',
+      annotations: [{ id: 'a1' }],
+      codeAnnotations: [{ id: 'c1' }],
     };
 
     expect(buildAnnotateApprovalBody({ supported: true, ...input })).toEqual(input);
@@ -23,117 +28,126 @@ describe("annotate approval submission", () => {
   });
 
   // The notes have to anchor to the same message Send Feedback would target.
-  test("carries the message scope so approval notes anchor like feedback", () => {
+  test('carries the message scope so approval notes anchor like feedback', () => {
     const input = {
       draftGeneration: 4,
-      feedback: "Scope this to the picked message.",
+      feedback: 'Scope this to the picked message.',
       annotations: [],
       codeAnnotations: [],
     };
 
-    expect(buildAnnotateApprovalBody({
-      supported: true,
+    expect(
+      buildAnnotateApprovalBody({
+        supported: true,
+        ...input,
+        selectedMessageId: 'message-2',
+        feedbackScope: 'messages' as const,
+      }),
+    ).toEqual({
       ...input,
-      selectedMessageId: "message-2",
-      feedbackScope: "messages" as const,
-    })).toEqual({
-      ...input,
-      selectedMessageId: "message-2",
-      feedbackScope: "messages",
+      selectedMessageId: 'message-2',
+      feedbackScope: 'messages',
     });
 
     // Omitted entirely when there is no message scope (ordinary file annotate).
     expect(buildAnnotateApprovalBody({ supported: true, ...input })).toEqual(input);
 
     // Incapable transports still send nothing but the draft generation.
-    expect(buildAnnotateApprovalBody({
-      supported: false,
-      ...input,
-      selectedMessageId: "message-2",
-    })).toEqual({ draftGeneration: 4 });
+    expect(
+      buildAnnotateApprovalBody({
+        supported: false,
+        ...input,
+        selectedMessageId: 'message-2',
+      }),
+    ).toEqual({ draftGeneration: 4 });
   });
 
-  test("composes every annotate feedback source into approval notes", () => {
-    const markdown = "# Retry\n\nRetry forever.";
+  test('composes every annotate feedback source into approval notes', () => {
+    const markdown = '# Retry\n\nRetry forever.';
     const blocks = parseMarkdownToBlocks(markdown);
-    const paragraph = blocks.find((block) => block.type === "paragraph");
-    if (!paragraph) throw new Error("expected paragraph block");
+    const paragraph = blocks.find((block) => block.type === 'paragraph');
+    if (!paragraph) throw new Error('expected paragraph block');
 
     const annotation: Annotation = {
-      id: "a1",
+      id: 'a1',
       blockId: paragraph.id,
       startOffset: 0,
       endOffset: 5,
       type: AnnotationType.COMMENT,
-      text: "Keep the retry bounded.",
-      originalText: "Retry",
+      text: 'Keep the retry bounded.',
+      originalText: 'Retry',
       createdA: 1,
-      images: [{ path: "/tmp/retry.png", name: "retry-diagram" }],
+      images: [{ path: '/tmp/retry.png', name: 'retry-diagram' }],
     };
     const linkedAnnotation: Annotation = {
       ...annotation,
-      id: "linked-1",
-      text: "Update the linked runbook.",
-      originalText: "Runbook",
+      id: 'linked-1',
+      text: 'Update the linked runbook.',
+      originalText: 'Runbook',
       images: undefined,
     };
     const linkedDocuments = new Map<string, LinkedDocAnnotationEntry>([
-      ["/docs/runbook.md", {
-        annotations: [linkedAnnotation],
-        globalAttachments: [],
-        markdown: "# Runbook\n\nRunbook",
-      }],
+      [
+        '/docs/runbook.md',
+        {
+          annotations: [linkedAnnotation],
+          globalAttachments: [],
+          markdown: '# Runbook\n\nRunbook',
+        },
+      ],
     ]);
     const codeAnnotation: CodeAnnotation = {
-      id: "c1",
-      type: "comment",
-      filePath: "src/retry.ts",
+      id: 'c1',
+      type: 'comment',
+      filePath: 'src/retry.ts',
       lineStart: 8,
       lineEnd: 8,
-      side: "new",
-      text: "Cap this loop.",
-      originalCode: "while (true)",
+      side: 'new',
+      text: 'Cap this loop.',
+      originalCode: 'while (true)',
       createdAt: 1,
     };
     const editorAnnotation: EditorAnnotation = {
-      id: "e1",
-      filePath: "src/config.ts",
-      selectedText: "MAX_RETRIES",
+      id: 'e1',
+      filePath: 'src/config.ts',
+      selectedText: 'MAX_RETRIES',
       lineStart: 3,
       lineEnd: 3,
-      comment: "Make the limit configurable.",
+      comment: 'Make the limit configurable.',
       createdAt: 1,
     };
 
     const feedback = buildCompleteAnnotateFeedback({
       blocks,
       annotations: [annotation],
-      globalAttachments: [{ path: "/tmp/global.png", name: "global-reference" }],
+      globalAttachments: [{ path: '/tmp/global.png', name: 'global-reference' }],
       linkedDocuments,
       editorAnnotations: [editorAnnotation],
       codeAnnotations: [codeAnnotation],
-      title: "File Feedback",
-      subject: "file",
+      title: 'File Feedback',
+      subject: 'file',
       sourceConverted: false,
-      directEditsSection: "# Direct Edits\n\nBound the retry loop.",
-      savedFileChangesSection: "# Saved File Changes\n\n## /docs/retry.md",
+      directEditsSection: '# Direct Edits\n\nBound the retry loop.',
+      savedFileChangesSection: '# Saved File Changes\n\n## /docs/retry.md',
     });
 
-    expect(feedback).toContain("retry-diagram");
-    expect(feedback).toContain("global-reference");
-    expect(feedback).toContain("# Code File Feedback");
-    expect(feedback).toContain("# Direct Edits");
-    expect(feedback).toContain("# Linked Document Feedback");
-    expect(feedback).toContain("# Editor File Annotations");
-    expect(feedback).toContain("# Saved File Changes");
+    expect(feedback).toContain('retry-diagram');
+    expect(feedback).toContain('global-reference');
+    expect(feedback).toContain('# Code File Feedback');
+    expect(feedback).toContain('# Direct Edits');
+    expect(feedback).toContain('# Linked Document Feedback');
+    expect(feedback).toContain('# Editor File Annotations');
+    expect(feedback).toContain('# Saved File Changes');
 
-    expect(buildAnnotateApprovalBody({
-      supported: true,
-      draftGeneration: 4,
-      feedback,
-      annotations: [annotation],
-      codeAnnotations: [codeAnnotation],
-    })).toMatchObject({
+    expect(
+      buildAnnotateApprovalBody({
+        supported: true,
+        draftGeneration: 4,
+        feedback,
+        annotations: [annotation],
+        codeAnnotations: [codeAnnotation],
+      }),
+    ).toMatchObject({
       draftGeneration: 4,
       feedback,
       annotations: [annotation],
@@ -146,11 +160,11 @@ describe("annotate approval submission", () => {
   // the raw file, and a first-line `---` is real content (a multi-document
   // YAML), not frontmatter. Each comment must name the lines it sits on: a
   // block-span label reads `(lines 1–6)` for every comment in the file.
-  test("keeps linked-doc line labels correct for config sources that open with ---", () => {
-    const yaml = "---\napiVersion: v1\nkind: Service\n---\napiVersion: v1\nkind: ConfigMap\n";
+  test('keeps linked-doc line labels correct for config sources that open with ---', () => {
+    const yaml = '---\napiVersion: v1\nkind: Service\n---\napiVersion: v1\nkind: ConfigMap\n';
     const comment = (id: string, quote: string, startOffset: number): Annotation => ({
       id,
-      blockId: "block-0",
+      blockId: 'block-0',
       startOffset,
       endOffset: startOffset + quote.length,
       type: AnnotationType.COMMENT,
@@ -163,9 +177,9 @@ describe("annotate approval submission", () => {
     // this measured offset for a code document (Viewer.codeDocumentRepeatedLine
     // drives a real selection to it).
     const linkedAnnotations = [
-      comment("yaml-1", "kind: ConfigMap", yaml.indexOf("kind: ConfigMap")),
-      comment("yaml-2", "apiVersion: v1", yaml.lastIndexOf("apiVersion: v1")),
-      comment("yaml-3", "kind: Service\n---", yaml.indexOf("kind: Service")),
+      comment('yaml-1', 'kind: ConfigMap', yaml.indexOf('kind: ConfigMap')),
+      comment('yaml-2', 'apiVersion: v1', yaml.lastIndexOf('apiVersion: v1')),
+      comment('yaml-3', 'kind: Service\n---', yaml.indexOf('kind: Service')),
     ];
 
     const feedback = buildCompleteAnnotateFeedback({
@@ -173,32 +187,35 @@ describe("annotate approval submission", () => {
       annotations: [],
       globalAttachments: [],
       linkedDocuments: new Map<string, LinkedDocAnnotationEntry>([
-        ["/infra/deploy.yaml", {
-          annotations: linkedAnnotations,
-          globalAttachments: [],
-          markdown: yaml,
-        }],
+        [
+          '/infra/deploy.yaml',
+          {
+            annotations: linkedAnnotations,
+            globalAttachments: [],
+            markdown: yaml,
+          },
+        ],
       ]),
       editorAnnotations: [],
       codeAnnotations: [],
-      title: "File Feedback",
-      subject: "file",
+      title: 'File Feedback',
+      subject: 'file',
       sourceConverted: false,
-      directEditsSection: "",
-      savedFileChangesSection: "",
+      directEditsSection: '',
+      savedFileChangesSection: '',
     });
 
     expect(feedback).toContain('(line 6) Feedback on: "kind: ConfigMap"');
     expect(feedback).toContain('(line 5) Feedback on: "apiVersion: v1"');
-    expect(feedback).toContain("(lines 3–4) ");
-    expect(feedback).not.toContain("lines 1–6");
+    expect(feedback).toContain('(lines 3–4) ');
+    expect(feedback).not.toContain('lines 1–6');
   });
 
-  test("still strips frontmatter for markdown linked docs", () => {
-    const markdown = "---\ntitle: Runbook\n---\n\nRestart the worker.\n";
+  test('still strips frontmatter for markdown linked docs', () => {
+    const markdown = '---\ntitle: Runbook\n---\n\nRestart the worker.\n';
     const markdownBlocks = parseMarkdownToBlocks(markdown);
-    const body = markdownBlocks.find((block) => block.type === "paragraph");
-    if (!body) throw new Error("expected a body block");
+    const body = markdownBlocks.find((block) => block.type === 'paragraph');
+    if (!body) throw new Error('expected a body block');
     expect(body.startLine).toBe(5);
 
     const feedback = buildCompleteAnnotateFeedback({
@@ -206,46 +223,51 @@ describe("annotate approval submission", () => {
       annotations: [],
       globalAttachments: [],
       linkedDocuments: new Map<string, LinkedDocAnnotationEntry>([
-        ["/docs/runbook.md", {
-          annotations: [{
-            id: "md-1",
-            blockId: body.id,
-            startOffset: 0,
-            endOffset: 7,
-            type: AnnotationType.COMMENT,
-            text: "Say which worker.",
-            originalText: "Restart",
-            createdA: 1,
-          }],
-          globalAttachments: [],
-          markdown,
-        }],
+        [
+          '/docs/runbook.md',
+          {
+            annotations: [
+              {
+                id: 'md-1',
+                blockId: body.id,
+                startOffset: 0,
+                endOffset: 7,
+                type: AnnotationType.COMMENT,
+                text: 'Say which worker.',
+                originalText: 'Restart',
+                createdA: 1,
+              },
+            ],
+            globalAttachments: [],
+            markdown,
+          },
+        ],
       ]),
       editorAnnotations: [],
       codeAnnotations: [],
-      title: "File Feedback",
-      subject: "file",
+      title: 'File Feedback',
+      subject: 'file',
       sourceConverted: false,
-      directEditsSection: "",
-      savedFileChangesSection: "",
+      directEditsSection: '',
+      savedFileChangesSection: '',
     });
 
-    expect(feedback).toContain("(line 5) ");
+    expect(feedback).toContain('(line 5) ');
   });
 
   // Guards the framing machinery the discard path still rides: a framed
   // payload prefixes the zero-state sentence, an unframed one never does, and
   // at zero content the frame is idempotent (the discard body stays
   // byte-identical to the legacy zero payload).
-  test("approval framing prefixes the zero-state sentence before the note", () => {
+  test('approval framing prefixes the zero-state sentence before the note', () => {
     const note: Annotation = {
-      id: "global-note-1",
-      blockId: "",
+      id: 'global-note-1',
+      blockId: '',
       startOffset: 0,
       endOffset: 0,
       type: AnnotationType.GLOBAL_COMMENT,
-      text: "watch the migration",
-      originalText: "",
+      text: 'watch the migration',
+      originalText: '',
       createdA: 1,
     };
     const base = {
@@ -255,20 +277,20 @@ describe("annotate approval submission", () => {
       linkedDocuments: new Map<string, LinkedDocAnnotationEntry>(),
       editorAnnotations: [] as EditorAnnotation[],
       codeAnnotations: [] as CodeAnnotation[],
-      title: "File Feedback",
-      subject: "file",
+      title: 'File Feedback',
+      subject: 'file',
       sourceConverted: false,
-      directEditsSection: "",
-      savedFileChangesSection: "",
+      directEditsSection: '',
+      savedFileChangesSection: '',
     };
 
     const changeRequest = buildCompleteAnnotateFeedback(base);
     const approval = buildCompleteAnnotateFeedback({ ...base, approvalFraming: true });
 
-    expect(changeRequest).toContain("watch the migration");
+    expect(changeRequest).toContain('watch the migration');
     expect(changeRequest.startsWith(ANNOTATE_NO_FEEDBACK_SENTENCE)).toBe(false);
     expect(approval.startsWith(ANNOTATE_NO_FEEDBACK_SENTENCE)).toBe(true);
-    expect(approval).toContain("watch the migration");
+    expect(approval).toContain('watch the migration');
 
     // Idempotent at zero: the discard path (no annotations + framing) emits
     // the sentence exactly once — byte-identical to the legacy zero payload.

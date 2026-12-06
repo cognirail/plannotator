@@ -53,7 +53,10 @@ async function startPlanReview(): Promise<Session> {
   const dataDir = join(root, 'data');
   mkdirSync(join(root, 'docs'), { recursive: true });
   mkdirSync(dataDir, { recursive: true });
-  writeFileSync(join(root, 'docs', 'design.md'), '# Design\n\nThe cache lives in process memory today.\n');
+  writeFileSync(
+    join(root, 'docs', 'design.md'),
+    '# Design\n\nThe cache lives in process memory today.\n',
+  );
   writeFileSync(join(root, 'docs', 'empty.md'), '# Empty page\n\nNothing to review here.\n');
   const readyFile = join(root, 'ready.jsonl');
   const env = {
@@ -70,7 +73,11 @@ async function startPlanReview(): Promise<Session> {
     PLANNOTATOR_UPDATE_CHECK: '0',
   };
   let out = '';
-  const child: ChildProcess = spawn(binary, [], { env, cwd: root, stdio: ['pipe', 'pipe', 'ignore'] });
+  const child: ChildProcess = spawn(binary, [], {
+    env,
+    cwd: root,
+    stdio: ['pipe', 'pipe', 'ignore'],
+  });
   child.stdin!.end(
     JSON.stringify({
       session_id: 'e2e',
@@ -85,8 +92,12 @@ async function startPlanReview(): Promise<Session> {
   child.stdout!.on('data', (chunk) => {
     out += String(chunk);
   });
-  await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-  const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
+  await expect
+    .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 })
+    .toContain('"url"');
+  const url = (
+    JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+  ).url;
   const close = async () => {
     if (child.exitCode === null) {
       // A plan review ends with a decision; deny what is left so the CLI exits.
@@ -142,15 +153,24 @@ const openLinked = async (page: Page, name: string, heading: string) => {
 };
 
 const backToPlan = async (page: Page) => {
-  await page.getByRole('button', { name: /Back to plan/ }).first().click();
-  await expect(page.locator('article').getByRole('heading', { name: 'Move the cache to Redis' })).toBeVisible();
+  await page
+    .getByRole('button', { name: /Back to plan/ })
+    .first()
+    .click();
+  await expect(
+    page.locator('article').getByRole('heading', { name: 'Move the cache to Redis' }),
+  ).toBeVisible();
 };
 
-test('plan review: comments on the plan and a linked document survive opening an empty document and a reload', async ({ browser }) => {
+test('plan review: comments on the plan and a linked document survive opening an empty document and a reload', async ({
+  browser,
+}) => {
   const session = await startPlanReview();
   try {
     const page = await openReview(browser, session.url);
-    await expect(page.locator('article').getByRole('heading', { name: 'Move the cache to Redis' })).toBeVisible();
+    await expect(
+      page.locator('article').getByRole('heading', { name: 'Move the cache to Redis' }),
+    ).toBeVisible();
 
     await addGlobalComment(page, PLAN_NOTE);
     await openLinked(page, 'the design', 'Design');
@@ -162,7 +182,9 @@ test('plan review: comments on the plan and a linked document survive opening an
 
     await page.reload();
     await expect(page.getByText('Draft Recovered')).toBeVisible();
-    await expect(page.getByText('Found 2 annotations (including comments on 1 linked document)')).toBeVisible();
+    await expect(
+      page.getByText('Found 2 annotations (including comments on 1 linked document)'),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Restore' }).click();
 
     // The plan's comment is back on the plan.

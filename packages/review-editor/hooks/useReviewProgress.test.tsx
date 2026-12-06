@@ -10,14 +10,20 @@ let originalFetch: typeof fetch;
 let api: ReturnType<typeof useReviewProgress>;
 let viewed: Set<string>;
 let suppressed: Set<string>;
-const restoreMocks: Array<() => void> = [];
+const restoreMocks: (() => void)[] = [];
 
 function Harness({ id }: { id: string }) {
   const [files, setViewedFiles] = useState(new Set<string>());
   const [suppressedFiles, setSuppressedFiles] = useState(new Set<string>());
   viewed = files;
   suppressed = suppressedFiles;
-  api = useReviewProgress({ snapshotId: id, contextKey: 'review', enabled: true, setViewedFiles, setSuppressedFiles });
+  api = useReviewProgress({
+    snapshotId: id,
+    contextKey: 'review',
+    enabled: true,
+    setViewedFiles,
+    setSuppressedFiles,
+  });
   return null;
 }
 
@@ -27,20 +33,32 @@ async function render(id: string) {
     document.body.appendChild(host);
     root = createRoot(host);
   }
-  await act(async () => { root!.render(<Harness id={id} />); });
+  await act(async () => {
+    root!.render(<Harness id={id} />);
+  });
 }
 
 const payload = (viewedFiles: string[] = []) => ({
-  available: true, key: 'scope', fingerprints: { 'a.ts': 'a', 'b.ts': 'b' }, viewedFiles, suppressedFiles: [],
+  available: true,
+  key: 'scope',
+  fingerprints: { 'a.ts': 'a', 'b.ts': 'b' },
+  viewedFiles,
+  suppressedFiles: [],
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (originalFetch) globalThis.fetch = originalFetch;
-  for (const restore of restoreMocks.splice(0)) restore();
+  if (originalFetch) {
+    globalThis.fetch = originalFetch;
+  }
+  for (const restore of restoreMocks.splice(0)) {
+    restore();
+  }
 });
 
 describe.if(hasDom)('durable review progress binding', () => {
@@ -53,7 +71,9 @@ describe.if(hasDom)('durable review progress binding', () => {
         requests.push(JSON.parse(String(options.body)));
         return Response.json({ ok: true });
       }
-      return new Promise<Response>(resolve => { resolveLoad = resolve; });
+      return new Promise<Response>((resolve) => {
+        resolveLoad = resolve;
+      });
     }) as typeof fetch;
     await render('one');
     act(() => api.persistViewed(['a.ts'], false));
@@ -62,17 +82,24 @@ describe.if(hasDom)('durable review progress binding', () => {
       await api.flush();
     });
     expect([...viewed]).toEqual(['b.ts']);
-    expect(requests).toEqual([{ key: 'scope', changes: [{ path: 'a.ts', fingerprint: 'a', viewed: false }] }]);
+    expect(requests).toEqual([
+      { key: 'scope', changes: [{ path: 'a.ts', fingerprint: 'a', viewed: false }] },
+    ]);
   });
 
   test('old-snapshot loads cannot restore marks into the new review', async () => {
     originalFetch = globalThis.fetch;
     const loads = new Map<string, (response: Response) => void>();
-    globalThis.fetch = (async (url: string) => new Promise<Response>(resolve => loads.set(url, resolve))) as typeof fetch;
+    globalThis.fetch = (async (url: string) =>
+      new Promise<Response>((resolve) => loads.set(url, resolve))) as typeof fetch;
     await render('one');
     await render('two');
-    await act(async () => { loads.get('/api/review-progress?snapshot=two')!(Response.json(payload(['b.ts']))); });
-    await act(async () => { loads.get('/api/review-progress?snapshot=one')!(Response.json(payload(['a.ts']))); });
+    await act(async () => {
+      loads.get('/api/review-progress?snapshot=two')!(Response.json(payload(['b.ts'])));
+    });
+    await act(async () => {
+      loads.get('/api/review-progress?snapshot=one')!(Response.json(payload(['a.ts'])));
+    });
     expect([...viewed]).toEqual(['b.ts']);
   });
 
@@ -81,15 +108,27 @@ describe.if(hasDom)('durable review progress binding', () => {
     let finishFirst!: (response: Response) => void;
     const written: boolean[] = [];
     globalThis.fetch = (async (_url: unknown, options?: RequestInit) => {
-      if (options?.method !== 'POST') return Response.json(payload());
+      if (options?.method !== 'POST') {
+        return Response.json(payload());
+      }
       written.push(JSON.parse(String(options.body)).changes[0].viewed);
-      if (written.length === 1) return new Promise<Response>(resolve => { finishFirst = resolve; });
+      if (written.length === 1) {
+        return new Promise<Response>((resolve) => {
+          finishFirst = resolve;
+        });
+      }
       return Response.json({ ok: true });
     }) as typeof fetch;
     await render('one');
-    await act(async () => { api.persistViewed(['a.ts'], true); api.persistViewed(['a.ts'], false); });
+    await act(async () => {
+      api.persistViewed(['a.ts'], true);
+      api.persistViewed(['a.ts'], false);
+    });
     expect(written).toEqual([true]);
-    await act(async () => { finishFirst(Response.json({ ok: true })); await api.flush(); });
+    await act(async () => {
+      finishFirst(Response.json({ ok: true }));
+      await api.flush();
+    });
     expect(written).toEqual([true, false]);
   });
 
@@ -102,8 +141,12 @@ describe.if(hasDom)('durable review progress binding', () => {
         writes.push(JSON.parse(String(options.body)).changes[0].viewed);
         return Response.json({ ok: true });
       }
-      if (outcome === 'error') return new Response('', { status: 500 });
-      if (outcome === 'unsupported') return Response.json({ available: false });
+      if (outcome === 'error') {
+        return new Response('', { status: 500 });
+      }
+      if (outcome === 'unsupported') {
+        return Response.json({ available: false });
+      }
       return Response.json(payload(['a.ts']));
     }) as typeof fetch;
     await render('one');
@@ -115,10 +158,14 @@ describe.if(hasDom)('durable review progress binding', () => {
     await render('three');
     expect(api.status).toBe('error');
     expect([...viewed]).toEqual(['a.ts']);
-    await act(async () => { api.persistViewed(['a.ts'], false); });
+    await act(async () => {
+      api.persistViewed(['a.ts'], false);
+    });
     expect(api.status).toBe('error');
     outcome = 'ready';
-    await act(async () => { await api.flush(); });
+    await act(async () => {
+      await api.flush();
+    });
     expect(api.status).toBe('ready');
     expect([...viewed]).toEqual([]);
     expect(writes).toEqual([false]);
@@ -128,13 +175,19 @@ describe.if(hasDom)('durable review progress binding', () => {
     originalFetch = globalThis.fetch;
     const writes: boolean[] = [];
     globalThis.fetch = (async (_url: unknown, options?: RequestInit) => {
-      if (options?.method !== 'POST') return Response.json(payload());
+      if (options?.method !== 'POST') {
+        return Response.json(payload());
+      }
       writes.push(JSON.parse(String(options.body)).changes[0].viewed);
       return new Response('', { status: writes.length === 1 ? 500 : 200 });
     }) as typeof fetch;
     await render('one');
-    await act(async () => { api.persistViewed(['a.ts'], false); });
-    await act(async () => { await api.flush(); });
+    await act(async () => {
+      api.persistViewed(['a.ts'], false);
+    });
+    await act(async () => {
+      await api.flush();
+    });
     expect(writes).toEqual([false, false]);
   });
 
@@ -164,11 +217,17 @@ describe.if(hasDom)('durable review progress binding', () => {
       restoreMocks.push(() => timeout.mockRestore());
       let stalled = false;
       globalThis.fetch = (async (_url: unknown, options?: RequestInit) => {
-        if (!stalled) return Response.json(payload(['a.ts']));
+        if (!stalled) {
+          return Response.json(payload(['a.ts']));
+        }
         const pending = new Promise<Response>((_resolve, reject) => {
-          options!.signal!.addEventListener('abort', () => reject(options!.signal!.reason), { once: true });
+          options!.signal!.addEventListener('abort', () => reject(options!.signal!.reason), {
+            once: true,
+          });
         });
-        if (stalledAt === 'headers') return pending;
+        if (stalledAt === 'headers') {
+          return pending;
+        }
         return { ok: true, status: 200, json: () => pending } as unknown as Response;
       }) as typeof fetch;
       await render('one');
@@ -182,7 +241,9 @@ describe.if(hasDom)('durable review progress binding', () => {
       expect(api.status).toBe('error');
       expect([...viewed]).toEqual(['a.ts']);
       stalled = false;
-      await act(async () => { await api.flush(); });
+      await act(async () => {
+        await api.flush();
+      });
       expect(api.status).toBe('ready');
     });
   }
@@ -192,7 +253,11 @@ describe.if(hasDom)('durable review progress binding', () => {
     const realSetTimeout = globalThis.setTimeout;
     let expireFlush: (() => void) | undefined;
     // Fire only the flush budget manually; React keeps its normal timers.
-    const timer = spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void, delay?: number, ...args: unknown[]) => {
+    const timer = spyOn(globalThis, 'setTimeout').mockImplementation(((
+      callback: () => void,
+      delay?: number,
+      ...args: unknown[]
+    ) => {
       if (delay === 5000) {
         expireFlush = callback;
         return realSetTimeout(() => {}, 60_000);
@@ -210,15 +275,24 @@ describe.if(hasDom)('durable review progress binding', () => {
     let stalled = true;
     const writes: boolean[] = [];
     globalThis.fetch = (async (_url: unknown, options?: RequestInit) => {
-      if (options?.method !== 'POST') return Response.json(payload());
+      if (options?.method !== 'POST') {
+        return Response.json(payload());
+      }
       writes.push(JSON.parse(String(options.body)).changes[0].viewed);
-      if (!stalled) return Response.json({ ok: true });
+      if (!stalled) {
+        return Response.json({ ok: true });
+      }
       return new Promise<Response>((_resolve, reject) => {
-        options.signal!.addEventListener('abort', () => reject(options.signal!.reason), { once: true });
+        options.signal!.addEventListener('abort', () => reject(options.signal!.reason), {
+          once: true,
+        });
       });
     }) as typeof fetch;
     await render('one');
-    await act(async () => { api.persistViewed(['a.ts'], true); api.persistViewed(['a.ts'], false); });
+    await act(async () => {
+      api.persistViewed(['a.ts'], true);
+      api.persistViewed(['a.ts'], false);
+    });
     await act(async () => {
       const flushed = api.flush();
       expireFlush!();
@@ -227,7 +301,10 @@ describe.if(hasDom)('durable review progress binding', () => {
     // The review action has been released even though the first POST is pending.
     expect(writes).toEqual([true]);
     stalled = false;
-    await act(async () => { abortRequest!(); await api.flush(); });
+    await act(async () => {
+      abortRequest!();
+      await api.flush();
+    });
     expect(writes).toEqual([true, false]);
   });
 
@@ -240,12 +317,18 @@ describe.if(hasDom)('durable review progress binding', () => {
         sizes.push(JSON.parse(String(options.body)).changes.length);
         return Response.json({ ok: true });
       }
-      return Response.json({ ...payload(), fingerprints: Object.fromEntries(paths.map(p => [p, p])) });
+      return Response.json({
+        ...payload(),
+        fingerprints: Object.fromEntries(paths.map((p) => [p, p])),
+      });
     }) as typeof fetch;
     await render('one');
-    await act(async () => { api.persistViewed(paths, true); await api.flush(); });
+    await act(async () => {
+      api.persistViewed(paths, true);
+      await api.flush();
+    });
     // The server refuses more than 5000 changes in one POST.
-    expect(sizes.every(size => size <= 5000)).toBe(true);
+    expect(sizes.every((size) => size <= 5000)).toBe(true);
     expect(sizes.reduce((a, b) => a + b, 0)).toBe(6000);
   });
 
@@ -253,14 +336,22 @@ describe.if(hasDom)('durable review progress binding', () => {
     originalFetch = globalThis.fetch;
     let posts = 0;
     globalThis.fetch = (async (_url: unknown, options?: RequestInit) => {
-      if (options?.method !== 'POST') return Response.json(payload());
+      if (options?.method !== 'POST') {
+        return Response.json(payload());
+      }
       posts++;
       return Response.json({ error: 'Invalid viewed-file update' }, { status: 400 });
     }) as typeof fetch;
     await render('one');
-    await act(async () => { api.persistViewed(['a.ts'], true); });
-    await act(async () => { await api.flush(); });
-    await act(async () => { await api.flush(); });
+    await act(async () => {
+      api.persistViewed(['a.ts'], true);
+    });
+    await act(async () => {
+      await api.flush();
+    });
+    await act(async () => {
+      await api.flush();
+    });
     expect(posts).toBe(1);
   });
 
@@ -271,13 +362,20 @@ describe.if(hasDom)('durable review progress binding', () => {
     restoreMocks.push(() => errors.mockRestore());
     const outcomes = [500, 200, 500];
     globalThis.fetch = (async (_url: unknown, options?: RequestInit) => {
-      if (options?.method !== 'POST') return Response.json(payload());
+      if (options?.method !== 'POST') {
+        return Response.json(payload());
+      }
       return new Response('{}', { status: outcomes.shift() ?? 200 });
     }) as typeof fetch;
     await render('one');
     for (const viewed of [true, false, true]) {
-      await act(async () => { api.persistViewed(['b.ts'], viewed); await Promise.resolve(); });
-      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+      await act(async () => {
+        api.persistViewed(['b.ts'], viewed);
+        await Promise.resolve();
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
     }
     expect(errors).toHaveBeenCalledTimes(2);
   });

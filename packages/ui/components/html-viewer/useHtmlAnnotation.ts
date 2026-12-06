@@ -1,28 +1,37 @@
-import { useState, useEffect, useLayoutEffect, useCallback, useRef, type RefObject } from "react";
-import { AnnotationType, type Annotation, type EditorMode, type HostDraft, type HtmlAnnotationTarget, type HtmlElementAnchor, type HtmlElementContext, type ImageAttachment } from "../../types";
-import { THUMBS_UP_LABEL, type QuickLabel } from "../../utils/quickLabels";
-import { getIdentity } from "../../utils/identity";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, type RefObject } from 'react';
+import {
+  AnnotationType,
+  type Annotation,
+  type EditorMode,
+  type HostDraft,
+  type HtmlAnnotationTarget,
+  type HtmlElementAnchor,
+  type HtmlElementContext,
+  type ImageAttachment,
+} from '../../types';
+import { THUMBS_UP_LABEL, type QuickLabel } from '../../utils/quickLabels';
+import { getIdentity } from '../../utils/identity';
 import type {
   ToolbarState,
   CommentPopoverState,
   QuickLabelPickerState,
   UseAnnotationHighlighterReturn,
-} from "../../hooks/useAnnotationHighlighter";
-import { BRIDGE_PROTOCOL_VERSION } from "./bridge-script";
+} from '../../hooks/useAnnotationHighlighter';
+import { BRIDGE_PROTOCOL_VERSION } from './bridge-script';
 import {
   MAX_RICH_CLIPBOARD_HTML_LENGTH,
   MAX_RICH_CLIPBOARD_OUTPUT_LENGTH,
   sanitizeRichHtml,
   type RichCopySource,
-} from "../../utils/richClipboard";
+} from '../../utils/richClipboard';
 import {
   parseHtmlElementContext,
   parseHtmlAnchorStructure,
   MAX_ELEMENT_CONTEXT_BYTES,
   MAX_PAGE_URL_LENGTH,
-} from "@plannotator/core/html-anchor";
+} from '@plannotator/core/html-anchor';
 
-const PREFIX = "plannotator-bridge-";
+const PREFIX = 'plannotator-bridge-';
 
 /** Outcome of comparing a bridge `ready` message's stamp with this parent. */
 export interface BridgeProtocolVerdict {
@@ -42,7 +51,7 @@ export interface BridgeProtocolVerdict {
  */
 export function checkBridgeProtocolVersion(data: unknown): BridgeProtocolVerdict {
   const raw = isRecord(data) ? data.protocolVersion : undefined;
-  const reported = typeof raw === "number" && Number.isFinite(raw) ? raw : undefined;
+  const reported = typeof raw === 'number' && Number.isFinite(raw) ? raw : undefined;
   return {
     ok: reported === BRIDGE_PROTOCOL_VERSION,
     expected: BRIDGE_PROTOCOL_VERSION,
@@ -55,8 +64,8 @@ export function formatBridgeProtocolWarning(
   verdict: BridgeProtocolVerdict,
   bridgeScriptUrl?: string,
 ): string {
-  const reported = verdict.reported === undefined ? "none" : String(verdict.reported);
-  const source = bridgeScriptUrl ? `the bridge script at ${bridgeScriptUrl}` : "the bridge script";
+  const reported = verdict.reported === undefined ? 'none' : String(verdict.reported);
+  const source = bridgeScriptUrl ? `the bridge script at ${bridgeScriptUrl}` : 'the bridge script';
   return `[plannotator] HTML bridge protocol version mismatch: this viewer expects ${verdict.expected}, ${source} reported ${reported}. Serve the bridge-script asset from the same @plannotator/ui version as the viewer.`;
 }
 
@@ -190,9 +199,14 @@ export interface HtmlLiveSession {
 }
 
 /** The bridge's window behind `iframe`: the frame's own, or a nested live session's wrapper's only frame. */
-export function bridgeWindowOf(iframe: HTMLIFrameElement | null | undefined, live?: HtmlLiveSession | null): Window | null {
+export function bridgeWindowOf(
+  iframe: HTMLIFrameElement | null | undefined,
+  live?: HtmlLiveSession | null,
+): Window | null {
   const win = iframe?.contentWindow ?? null;
-  if (!win || !live?.nested) return win;
+  if (!win || !live?.nested) {
+    return win;
+  }
   return win.frames[0] ?? null;
 }
 
@@ -203,13 +217,13 @@ const LINK_CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 
 /** True when a live-session message event fails the origin or token check.
  * Exported for protocol tests. */
-export function rejectsLiveMessage(
-  live: HtmlLiveSession,
-  origin: string,
-  data: unknown,
-): boolean {
-  if (origin !== live.origin) return true;
-  if (!isRecord(data) || data.token !== live.token) return true;
+export function rejectsLiveMessage(live: HtmlLiveSession, origin: string, data: unknown): boolean {
+  if (origin !== live.origin) {
+    return true;
+  }
+  if (!isRecord(data) || data.token !== live.token) {
+    return true;
+  }
   return false;
 }
 
@@ -310,12 +324,14 @@ export interface HtmlContentWidth {
 
 /** A host's frame scale as a usable factor: anything not a positive finite number is 1. */
 export function resolveFrameScale(value: number | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 1;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 1;
 }
 
 /** Clamp a host cap into the package's bound; anything unusable is the default. */
 export function resolveMaxAdditionalTargets(value: number | undefined): number {
-  if (value === undefined || !Number.isFinite(value)) return MAX_ADDITIONAL_TARGETS;
+  if (value === undefined || !Number.isFinite(value)) {
+    return MAX_ADDITIONAL_TARGETS;
+  }
   return Math.max(0, Math.min(MAX_ADDITIONAL_TARGETS, Math.floor(value)));
 }
 
@@ -336,20 +352,20 @@ function postToIframe(
     }
     return;
   }
-  iframe?.contentWindow?.postMessage(msg, "*");
+  iframe?.contentWindow?.postMessage(msg, '*');
 }
 
 function parseEditorMode(value: unknown): EditorMode | undefined {
-  return value === "selection"
-    || value === "comment"
-    || value === "redline"
-    || value === "quickLabel"
+  return value === 'selection' ||
+    value === 'comment' ||
+    value === 'redline' ||
+    value === 'quickLabel'
     ? value
     : undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === 'object' && value !== null;
 }
 
 // Size caps for the anchor DTO — the bridge script runs inside a sandboxed
@@ -369,15 +385,19 @@ const MAX_TARGET_LABEL_LENGTH = 64;
 // rejected, a legitimate huge selection still annotates — before it can reach
 // React state, drafts, exported feedback, or a share URL. Mirrors
 // MAX_SELECTION_TEXT in bridge-script.ts; this side is the authoritative one.
-export const MAX_SELECTION_TEXT_LENGTH = 10000;
+export const MAX_SELECTION_TEXT_LENGTH = 10_000;
 
 /** Truncate to the cap without ever splitting a UTF-16 surrogate pair (a
  * lone high surrogate becomes U+FFFD once UTF-8-encoded downstream). */
 export function capSelectionText(text: string): string {
-  if (text.length <= MAX_SELECTION_TEXT_LENGTH) return text;
+  if (text.length <= MAX_SELECTION_TEXT_LENGTH) {
+    return text;
+  }
   let cut = MAX_SELECTION_TEXT_LENGTH;
   const last = text.charCodeAt(cut - 1);
-  if (last >= 0xd800 && last <= 0xdbff) cut -= 1;
+  if (last >= 0xd8_00 && last <= 0xdb_ff) {
+    cut -= 1;
+  }
   return text.slice(0, cut);
 }
 
@@ -388,11 +408,15 @@ export function capSelectionText(text: string): string {
  * clamped into the normalized 0..1 range.
  */
 function parseAnchorPoint(value: unknown): { x: number; y: number } | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isRecord(value)) {
+    return undefined;
+  }
   const { x, y } = value;
   if (
-    typeof x !== "number" || !Number.isFinite(x)
-    || typeof y !== "number" || !Number.isFinite(y)
+    typeof x !== 'number' ||
+    !Number.isFinite(x) ||
+    typeof y !== 'number' ||
+    !Number.isFinite(y)
   ) {
     return undefined;
   }
@@ -404,15 +428,17 @@ function parseAnchorPoint(value: unknown): { x: number; y: number } | undefined 
 
 /** Validate a bridge-posted element anchor. Exported for protocol tests. */
 export function parseHtmlElementAnchor(value: unknown): HtmlElementAnchor | null {
-  if (!isRecord(value)) return null;
+  if (!isRecord(value)) {
+    return null;
+  }
   const { selector, tagName, text } = value;
   if (
-    typeof selector !== "string"
-    || selector.length === 0
-    || selector.length > MAX_ANCHOR_SELECTOR_LENGTH
-    || typeof tagName !== "string"
-    || tagName.length === 0
-    || tagName.length > MAX_ANCHOR_TAG_LENGTH
+    typeof selector !== 'string' ||
+    selector.length === 0 ||
+    selector.length > MAX_ANCHOR_SELECTOR_LENGTH ||
+    typeof tagName !== 'string' ||
+    tagName.length === 0 ||
+    tagName.length > MAX_ANCHOR_TAG_LENGTH
   ) {
     return null;
   }
@@ -421,36 +447,46 @@ export function parseHtmlElementAnchor(value: unknown): HtmlElementAnchor | null
   // One that is not valid rejects the whole anchor: it has nothing else to be
   // found by. Whether this viewer takes structural anchors at all is decided
   // where the message is handled (`structuralAnchors`).
-  let structure: HtmlElementAnchor["structure"];
+  let structure: HtmlElementAnchor['structure'];
   if (value.structure !== undefined) {
     const parsed = parseHtmlAnchorStructure(value.structure);
-    if (!parsed) return null;
+    if (!parsed) {
+      return null;
+    }
     structure = parsed;
   }
   const more = { ...(point ? { point } : {}), ...(structure ? { structure } : {}) };
-  if (text === undefined) return { selector, tagName, ...more };
-  if (typeof text !== "string" || text.length > MAX_ANCHOR_TEXT_LENGTH) return null;
+  if (text === undefined) {
+    return { selector, tagName, ...more };
+  }
+  if (typeof text !== 'string' || text.length > MAX_ANCHOR_TEXT_LENGTH) {
+    return null;
+  }
   return { selector, tagName, text, ...more };
 }
 
 /** A `restore-draft` id (the host mints it): short, or none. */
 function parseRestoreId(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 && value.length <= 64 ? value : null;
+  return typeof value === 'string' && value.length > 0 && value.length <= 64 ? value : null;
 }
 
 function parseTargetKey(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 && value.length <= MAX_TARGET_KEY_LENGTH
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_TARGET_KEY_LENGTH
     ? value
     : null;
 }
 
 function parseTargetLabel(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
+  if (typeof value !== 'string') {
+    return undefined;
+  }
   // Labels derive from page-controlled attributes (aria-label etc.), so a
   // hostile page can embed newlines that would become real markdown structure
   // in the exported feedback — collapse ALL whitespace at the trust boundary.
-  const collapsed = value.replace(/\s+/g, " ").trim();
-  if (!collapsed) return undefined;
+  const collapsed = value.replace(/\s+/g, ' ').trim();
+  if (!collapsed) {
+    return undefined;
+  }
   return collapsed.length > MAX_TARGET_LABEL_LENGTH
     ? collapsed.slice(0, MAX_TARGET_LABEL_LENGTH)
     : collapsed;
@@ -459,31 +495,37 @@ function parseTargetLabel(value: unknown): string | undefined {
 // Re-exported so `components/html-viewer` stays the one import site a host
 // needs for the parent trust boundary; the definitions live in
 // `@plannotator/core/html-anchor`, never mirrored here.
-export {
-  parseHtmlElementContext,
-  MAX_ELEMENT_CONTEXT_BYTES,
-  MAX_PAGE_URL_LENGTH,
-};
+export { parseHtmlElementContext, MAX_ELEMENT_CONTEXT_BYTES, MAX_PAGE_URL_LENGTH };
 
 function parseBridgeRect(value: unknown): BridgeRect | null {
-  if (!isRecord(value)) return null;
+  if (!isRecord(value)) {
+    return null;
+  }
   const { top, left, width, height } = value;
-  return typeof top === "number" && Number.isFinite(top)
-    && typeof left === "number" && Number.isFinite(left)
-    && typeof width === "number" && Number.isFinite(width)
-    && typeof height === "number" && Number.isFinite(height)
+  return typeof top === 'number' &&
+    Number.isFinite(top) &&
+    typeof left === 'number' &&
+    Number.isFinite(left) &&
+    typeof width === 'number' &&
+    Number.isFinite(width) &&
+    typeof height === 'number' &&
+    Number.isFinite(height)
     ? { top, left, width, height }
     : null;
 }
 
 /** Validate any bridge message. Exported for protocol tests. */
 export function parseBridgeMessage(value: unknown): BridgeMessage | null {
-  if (!isRecord(value) || typeof value.type !== "string") return null;
+  if (!isRecord(value) || typeof value.type !== 'string') {
+    return null;
+  }
 
   switch (value.type) {
     case `${PREFIX}selection`: {
       const rect = parseBridgeRect(value.rect);
-      if (typeof value.text !== "string" || !rect) return null;
+      if (typeof value.text !== 'string' || !rect) {
+        return null;
+      }
       return {
         type: value.type,
         text: capSelectionText(value.text),
@@ -505,7 +547,9 @@ export function parseBridgeMessage(value: unknown): BridgeMessage | null {
     }
     case `${PREFIX}multi-target-added`: {
       const key = parseTargetKey(value.key);
-      if (!key || typeof value.text !== "string") return null;
+      if (!key || typeof value.text !== 'string') {
+        return null;
+      }
       return {
         type: value.type,
         key,
@@ -520,19 +564,27 @@ export function parseBridgeMessage(value: unknown): BridgeMessage | null {
       return key ? { type: value.type, key } : null;
     }
     case `${PREFIX}pointer`:
-      return typeof value.x === "number" && Number.isFinite(value.x)
-        && typeof value.y === "number" && Number.isFinite(value.y)
+      return typeof value.x === 'number' &&
+        Number.isFinite(value.x) &&
+        typeof value.y === 'number' &&
+        Number.isFinite(value.y)
         ? { type: value.type, x: value.x, y: value.y, shift: value.shift === true }
         : null;
     case `${PREFIX}selection-clear`:
       return { type: value.type };
     case `${PREFIX}rich-copy`: {
       // Oversized or malformed markup reads as none (plain text is copied).
-      if (typeof value.id !== "string" || value.id.length === 0 || value.id.length > 64) return null;
-      const text = typeof value.text === "string" && value.text.length <= MAX_RICH_CLIPBOARD_HTML_LENGTH
-        ? value.text : "";
-      const html = typeof value.html === "string" && value.html.length <= MAX_RICH_CLIPBOARD_HTML_LENGTH
-        ? value.html : "";
+      if (typeof value.id !== 'string' || value.id.length === 0 || value.id.length > 64) {
+        return null;
+      }
+      const text =
+        typeof value.text === 'string' && value.text.length <= MAX_RICH_CLIPBOARD_HTML_LENGTH
+          ? value.text
+          : '';
+      const html =
+        typeof value.html === 'string' && value.html.length <= MAX_RICH_CLIPBOARD_HTML_LENGTH
+          ? value.html
+          : '';
       return {
         type: value.type,
         id: value.id,
@@ -543,64 +595,77 @@ export function parseBridgeMessage(value: unknown): BridgeMessage | null {
       };
     }
     case `${PREFIX}pin-visibility`:
-      return typeof value.visible === 'boolean' ? { type: value.type, visible: value.visible } : null;
+      return typeof value.visible === 'boolean'
+        ? { type: value.type, visible: value.visible }
+        : null;
     case `${PREFIX}selection-rect`: {
       const rect = parseBridgeRect(value.rect);
       return rect ? { type: value.type, rect } : null;
     }
     case `${PREFIX}keytype`:
-      return typeof value.key === "string"
-        ? { type: value.type, key: value.key }
-        : null;
+      return typeof value.key === 'string' ? { type: value.type, key: value.key } : null;
     case `${PREFIX}mark-click`:
       // The id is page-controlled like every other bridge string: cap it like
       // the bridge's own sync validation does (256) so a hostile page cannot
       // ship an unbounded string into parent state via a forged mark-click.
-      return typeof value.id === "string" && value.id.length <= 256
+      return typeof value.id === 'string' && value.id.length <= 256
         ? { type: value.type, id: value.id }
         : null;
     case `${PREFIX}unanchored`: {
       // Bounded like the bridge's own emission (512 ids, 256 chars each); any
       // out-of-contract entry rejects the whole report — the real bridge
       // never sends one, so a violation means a forged message.
-      if (!Array.isArray(value.ids) || value.ids.length > 512) return null;
+      if (!Array.isArray(value.ids) || value.ids.length > 512) {
+        return null;
+      }
       const unanchoredIds: string[] = [];
       for (const entry of value.ids) {
-        if (typeof entry !== "string" || entry.length > 256) return null;
+        if (typeof entry !== 'string' || entry.length > 256) {
+          return null;
+        }
         unanchoredIds.push(entry);
       }
       return { type: value.type, ids: unanchoredIds };
     }
     case `${PREFIX}resize`:
-      return typeof value.height === "number" && Number.isFinite(value.height)
+      return typeof value.height === 'number' && Number.isFinite(value.height)
         ? { type: value.type, height: value.height }
         : null;
     case `${PREFIX}content-width`: {
       const { width, viewport } = value;
-      const fits = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1_000_000;
+      const fits = (n: unknown): n is number =>
+        typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1_000_000;
       return fits(width) && fits(viewport) ? { type: value.type, width, viewport } : null;
     }
     case `${PREFIX}page-scroll-up`:
       return { type: value.type };
     case `${PREFIX}page-tap`:
-      return typeof value.y === "number" && Number.isFinite(value.y) && Math.abs(value.y) <= 1_000_000
+      return typeof value.y === 'number' &&
+        Number.isFinite(value.y) &&
+        Math.abs(value.y) <= 1_000_000
         ? { type: value.type, y: value.y }
         : null;
     case `${PREFIX}link-click`: {
       // The raw href of a link the framed document just swallowed. It is
       // page-controlled text, so it is bounded and screened here — the trust
       // boundary — before the host resolves it into a path or a URL.
-      if (typeof value.href !== "string") return null;
+      if (typeof value.href !== 'string') {
+        return null;
+      }
       const href = value.href.trim();
-      if (!href || href.length > MAX_LINK_HREF_LENGTH) return null;
-      if (LINK_CONTROL_CHARS.test(href)) return null;
+      if (!href || href.length > MAX_LINK_HREF_LENGTH) {
+        return null;
+      }
+      if (LINK_CONTROL_CHARS.test(href)) {
+        return null;
+      }
       return { type: value.type, href };
     }
     case `${PREFIX}page-change`:
       // Live-mode SPA navigation report. Bounded like every bridge string.
-      return typeof value.pageUrl === "string"
-        && value.pageUrl.length > 0
-        && value.pageUrl.length <= MAX_PAGE_URL_LENGTH
+      return typeof value.pageUrl === 'string' &&
+        value.pageUrl.length > 0 &&
+        value.pageUrl.length <= MAX_PAGE_URL_LENGTH
         ? { type: value.type, pageUrl: value.pageUrl }
         : null;
     default:
@@ -639,7 +704,12 @@ export function useHtmlAnnotation({
   anchorSize = false,
 }: UseHtmlAnnotationOptions): Omit<
   UseAnnotationHighlighterReturn,
-  "highlighterRef" | "highlightRange" | "highlightMathElement" | "commentDrafts" | "reopenCommentDraft" | "reopenComment"
+  | 'highlighterRef'
+  | 'highlightRange'
+  | 'highlightMathElement'
+  | 'commentDrafts'
+  | 'reopenCommentDraft'
+  | 'reopenComment'
 > & {
   /** Whether any pinned draft target is still displayed by the page. Always
    *  true while no composer is open. */
@@ -686,12 +756,14 @@ export function useHtmlAnnotation({
   // Visibility belongs to one draft: whatever closes the composer (save, 👍,
   // close, Escape, a cancelled multi-select, disabling) resets it.
   useEffect(() => {
-    if (commentPopover) return;
+    if (commentPopover) {
+      return;
+    }
     setPinVisible(true);
     setComposerWasHidden(false);
   }, [commentPopover]);
 
-  const pendingTextRef = useRef<string>("");
+  const pendingTextRef = useRef<string>('');
   // Element anchor for the pending pinpoint selection — committed onto the
   // annotation so restoration can resolve the exact element again.
   const pendingAnchorRef = useRef<HtmlElementAnchor | null>(null);
@@ -740,11 +812,14 @@ export function useHtmlAnnotation({
   // last, and the key that load's one offer must carry.
   const linkPortRef = useRef<MessagePort | null>(null);
   const linkOfferRef = useRef<{ key: string | null; taken: boolean }>({ key: null, taken: true });
-  useEffect(() => () => {
-    linkPortRef.current?.close();
-    linkPortRef.current = null;
-    linkOfferRef.current = { key: null, taken: true };
-  }, []);
+  useEffect(
+    () => () => {
+      linkPortRef.current?.close();
+      linkPortRef.current = null;
+      linkOfferRef.current = { key: null, taken: true };
+    },
+    [],
+  );
   /**
    * The host is loading a new document into the frame (a srcdoc, an address,
    * a reload) whose link guard carries `key`: the port of the document before
@@ -781,7 +856,12 @@ export function useHtmlAnnotation({
   const anchorRef = useRef<HTMLDivElement | null>(null);
   // The bridge's whole selection rect (frame coordinates), for the touch
   // toolbar, which goes below it; the anchor div marks only its top.
-  const selectionRectRef = useRef<{ top: number; left: number; width: number; height: number } | null>(null);
+  const selectionRectRef = useRef<{
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  } | null>(null);
   /** Rich-text Copy requests waiting for the bridge's markup, by id. An
    *  answer with an id not in here (unsolicited, or after its timeout) is ignored. */
   const richCopyRequestsRef = useRef(new Map<string, (answer: BridgeRichCopyMessage) => void>());
@@ -808,7 +888,9 @@ export function useHtmlAnnotation({
     (key: string) => {
       const targets = draftTargetsRef.current;
       const index = targets.findIndex((t) => t.key === key);
-      if (index < 0) return;
+      if (index < 0) {
+        return;
+      }
       post({ type: `${PREFIX}remove-target`, key });
       const remaining = targets.filter((t) => t.key !== key);
       if (remaining.length === 0) {
@@ -816,7 +898,7 @@ export function useHtmlAnnotation({
         // tore down its pinned state via toggle-off or the remove-target post).
         setDraftTargets([]);
         setCommentPopover(null);
-        pendingTextRef.current = "";
+        pendingTextRef.current = '';
         pendingAnchorRef.current = null;
         pendingContextRef.current = null;
         return;
@@ -840,11 +922,11 @@ export function useHtmlAnnotation({
 
   const getOrCreateAnchor = useCallback(() => {
     if (!anchorRef.current) {
-      const div = document.createElement("div");
-      div.style.position = "fixed";
-      div.style.pointerEvents = "none";
-      div.style.width = "1px";
-      div.style.height = "1px";
+      const div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.pointerEvents = 'none';
+      div.style.width = '1px';
+      div.style.height = '1px';
       document.body.appendChild(div);
       anchorRef.current = div;
     }
@@ -853,7 +935,9 @@ export function useHtmlAnnotation({
 
   // `anchorSize`: the anchor says how large its element is on screen, for a comment box that goes beside it.
   const sizeAnchor = useCallback((anchor: HTMLElement, rect: { width: number; height: number }) => {
-    if (!anchorSizeRef.current) return;
+    if (!anchorSizeRef.current) {
+      return;
+    }
     const s = frameScaleRef.current;
     anchor.dataset.pinWidth = String(Math.max(0, rect.width * s));
     anchor.dataset.pinHeight = String(Math.max(0, rect.height * s));
@@ -862,12 +946,16 @@ export function useHtmlAnnotation({
   const positionAnchor = useCallback(
     (bridgeRect: { top: number; left: number; width: number; height: number }) => {
       const iframe = iframeRef.current;
-      if (!iframe) return null;
+      if (!iframe) {
+        return null;
+      }
       const iframeRect = iframe.getBoundingClientRect();
       // Fresh anchor per selection. The toolbar/popover recompute position only
       // when their `element` node identity changes, so reusing one anchor div
       // leaves them pinned to the previous selection. Drop the old one first.
-      if (anchorRef.current) anchorRef.current.remove();
+      if (anchorRef.current) {
+        anchorRef.current.remove();
+      }
       anchorRef.current = null;
       const anchor = getOrCreateAnchor();
       selectionRectRef.current = bridgeRect;
@@ -896,7 +984,9 @@ export function useHtmlAnnotation({
       const offer = linkOfferRef.current;
       const port = e.ports?.[0];
       const key = isRecord(e.data) ? e.data.key : undefined;
-      if (!port) return;
+      if (!port) {
+        return;
+      }
       if (offer.taken || offer.key === null || key !== offer.key) {
         port.close();
         return;
@@ -904,51 +994,68 @@ export function useHtmlAnnotation({
       offer.taken = true;
       port.onmessage = (event: MessageEvent<unknown>) => {
         const message = parseBridgeMessage(event.data);
-        if (message?.type === `${PREFIX}link-click`) onLinkClickRef.current?.(message.href);
+        if (message?.type === `${PREFIX}link-click`) {
+          onLinkClickRef.current?.(message.href);
+        }
       };
       linkPortRef.current = port;
     }
 
     function handler(e: MessageEvent<unknown>) {
-      if (!e.source || e.source !== bridgeWindowOf(iframeRef.current, liveRef.current)) return;
+      if (!e.source || e.source !== bridgeWindowOf(iframeRef.current, liveRef.current)) {
+        return;
+      }
       // Live sessions verify origin + session token BEFORE parsing. The
       // existing caps stay exactly as they are: live content is friendlier
       // but the trust boundary does not relax.
       const liveSession = liveRef.current;
-      if (liveSession && rejectsLiveMessage(liveSession, e.origin, e.data)) return;
+      if (liveSession && rejectsLiveMessage(liveSession, e.origin, e.data)) {
+        return;
+      }
       if (isRecord(e.data) && e.data.type === `${PREFIX}link-offer`) {
-        if (liveSession) e.ports?.[0]?.close();
-        else takeLinkOffer(e);
+        if (liveSession) {
+          e.ports?.[0]?.close();
+        } else {
+          takeLinkOffer(e);
+        }
         return;
       }
       const message = parseBridgeMessage(e.data);
-      if (!message) return;
+      if (!message) {
+        return;
+      }
       // A structural anchor is taken only by a viewer that asked for them: from any other page it is forged,
       // and the element gets no anchor, as before.
-      if (!structuralAnchorsRef.current && "anchor" in message && message.anchor?.structure) message.anchor = undefined;
+      if (!structuralAnchorsRef.current && 'anchor' in message && message.anchor?.structure) {
+        message.anchor = undefined;
+      }
 
       const type = message.type;
       // Taken from the link guard's port only (above): on the window it is forgeable.
-      if (type === `${PREFIX}link-click`) return;
+      if (type === `${PREFIX}link-click`) {
+        return;
+      }
 
       if (
-        !enabledRef.current
-        && type !== `${PREFIX}mark-click`
-        && type !== `${PREFIX}unanchored`
-        && type !== `${PREFIX}resize`
-        && type !== `${PREFIX}content-width`
+        !enabledRef.current &&
+        type !== `${PREFIX}mark-click` &&
+        type !== `${PREFIX}unanchored` &&
+        type !== `${PREFIX}resize` &&
+        type !== `${PREFIX}content-width` &&
         // Scrolling and tapping are reading, reported for a host's own controls.
-        && type !== `${PREFIX}page-scroll-up`
-        && type !== `${PREFIX}page-tap`
+        type !== `${PREFIX}page-scroll-up` &&
+        type !== `${PREFIX}page-tap` &&
         // Page identity is navigation state, not an annotation mutation.
-        && type !== `${PREFIX}page-change`
+        type !== `${PREFIX}page-change`
       ) {
         return;
       }
 
       if (type === `${PREFIX}rich-copy`) {
         const answer = richCopyRequestsRef.current.get(message.id);
-        if (!answer) return;
+        if (!answer) {
+          return;
+        }
         richCopyRequestsRef.current.delete(message.id);
         answer(message);
         return;
@@ -956,7 +1063,9 @@ export function useHtmlAnnotation({
 
       if (type === `${PREFIX}pin-visibility`) {
         setPinVisible(message.visible);
-        if (!message.visible && commentPopoverRef.current) setComposerWasHidden(true);
+        if (!message.visible && commentPopoverRef.current) {
+          setComposerWasHidden(true);
+        }
       }
 
       if (type === `${PREFIX}selection`) {
@@ -971,8 +1080,13 @@ export function useHtmlAnnotation({
         pendingAnchorRef.current = message.anchor ?? null;
         pendingContextRef.current = message.context ?? null;
         setDraftTargets([]); // a new selection always starts a fresh draft
-        const reopen = message.restoreId && reopenRef.current?.id === message.restoreId ? reopenRef.current : null;
-        if (reopen) reopenRef.current = null;
+        const reopen =
+          message.restoreId && reopenRef.current?.id === message.restoreId
+            ? reopenRef.current
+            : null;
+        if (reopen) {
+          reopenRef.current = null;
+        }
         const reportDraft = onHostDraftRef.current;
         if (reportDraft) {
           // The host composes: HTML is comment-only, so every selection or
@@ -982,24 +1096,26 @@ export function useHtmlAnnotation({
           reportDraft({
             annotation: {
               id,
-              blockId: "",
+              blockId: '',
               startOffset: 0,
               endOffset: 0,
               type: AnnotationType.COMMENT,
-              text: "",
+              text: '',
               originalText: message.text,
               author: getIdentity(),
               createdA: Date.now(),
               htmlAnchor: message.anchor,
               elementContext: message.context,
             },
-            intent: message.pinpoint || reopen ? "compose" : "selection",
+            intent: message.pinpoint || reopen ? 'compose' : 'selection',
             label: message.targetLabel,
             cancel: () => {
-              if (hostDraftIdRef.current !== id) return;
+              if (hostDraftIdRef.current !== id) {
+                return;
+              }
               hostDraftIdRef.current = null;
               post({ type: `${PREFIX}cancel-selection` });
-              pendingTextRef.current = "";
+              pendingTextRef.current = '';
               pendingAnchorRef.current = null;
               pendingContextRef.current = null;
             },
@@ -1007,7 +1123,9 @@ export function useHtmlAnnotation({
           return;
         }
         const anchor = positionAnchor(message.rect);
-        if (!anchor) return;
+        if (!anchor) {
+          return;
+        }
 
         // HTML and live-app surfaces are COMMENT-ONLY: redline (auto-DELETION)
         // and quickLabel are markdown-surface features, so both the host's
@@ -1018,17 +1136,17 @@ export function useHtmlAnnotation({
         // is comment-only.
         const requestedMode = message.modeOverride ?? modeRef.current;
         const currentMode =
-          requestedMode === "redline" || requestedMode === "quickLabel"
-            ? "selection"
+          requestedMode === 'redline' || requestedMode === 'quickLabel'
+            ? 'selection'
             : requestedMode;
 
         if (
-          currentMode === "comment"
+          currentMode === 'comment' ||
           // Pinpoint click-to-pin: the click already chose the target, so skip
           // the intermediate toolbar and go straight to the comment composer.
-          || (message.pinpoint && currentMode === "selection")
+          (message.pinpoint && currentMode === 'selection') ||
           // A host's reopenComment: the comment was being written, so it opens again.
-          || reopen
+          reopen
         ) {
           // Release iframe focus so the popover's textarea autofocus lands in the
           // parent (otherwise the iframe keeps focus and swallows further keys).
@@ -1040,7 +1158,9 @@ export function useHtmlAnnotation({
             // A reopened comment holds the host's words, under its own key so
             // no older draft of the same pin and quote takes their place.
             ...(reopen ? { initialText: reopen.text } : {}),
-            draftKey: htmlCommentDraftKey(message.text, message.anchor, message.targetKey) + (reopen ? `:reopen:${reopen.id}` : ""),
+            draftKey:
+              htmlCommentDraftKey(message.text, message.anchor, message.targetKey) +
+              (reopen ? `:reopen:${reopen.id}` : ''),
           });
           // Pinpoint drafts arm shift-click multi-select: the clicked element
           // becomes the primary target of the (single) draft comment. The
@@ -1071,41 +1191,57 @@ export function useHtmlAnnotation({
             getAnchorRect: () => {
               const iframe = iframeRef.current;
               const r = selectionRectRef.current;
-              if (!iframe || !r) return null;
+              if (!iframe || !r) {
+                return null;
+              }
               const f = iframe.getBoundingClientRect();
               // The bridge measures in the page's pixels; a scaled frame shows them smaller.
               const s = frameScaleRef.current;
-              return { top: f.top + r.top * s, bottom: f.top + (r.top + r.height) * s, left: f.left + r.left * s, right: f.left + (r.left + r.width) * s };
+              return {
+                top: f.top + r.top * s,
+                bottom: f.top + (r.top + r.height) * s,
+                left: f.left + r.left * s,
+                right: f.left + (r.left + r.width) * s,
+              };
             },
             // The markup is built only when Copy is pressed: ask
             // the bridge for the pending range's HTML and wait a moment.
-            ...(message.richCopy ? {
-              getRichCopy: () => new Promise<RichCopySource>((resolve) => {
-                const id = `rc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-                const requests = richCopyRequestsRef.current;
-                // Without an answer only the quote is here: plain text, marked
-                // as cut when the bridge cut it.
-                const quote = { html: "", text: message.text, truncated: message.textCut === true };
-                requests.set(id, (answer) => {
-                  const text = answer.text || quote.text;
-                  const truncated = answer.text ? answer.truncated : quote.truncated;
-                  if (answer.tooLarge) {
-                    resolve({ tooLarge: true, text, truncated });
-                    return;
-                  }
-                  const html = answer.html ? sanitizeRichHtml(answer.html) : null;
-                  if (html && html.length > MAX_RICH_CLIPBOARD_OUTPUT_LENGTH) {
-                    resolve({ tooLarge: true, text, truncated });
-                    return;
-                  }
-                  resolve({ html: html ?? "", text, truncated });
-                });
-                window.setTimeout(() => {
-                  if (requests.delete(id)) resolve(quote);
-                }, RICH_COPY_TIMEOUT_MS);
-                post({ type: `${PREFIX}rich-copy-request`, id });
-              }),
-            } : {}),
+            ...(message.richCopy
+              ? {
+                  getRichCopy: () =>
+                    new Promise<RichCopySource>((resolve) => {
+                      const id = `rc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+                      const requests = richCopyRequestsRef.current;
+                      // Without an answer only the quote is here: plain text, marked
+                      // as cut when the bridge cut it.
+                      const quote = {
+                        html: '',
+                        text: message.text,
+                        truncated: message.textCut === true,
+                      };
+                      requests.set(id, (answer) => {
+                        const text = answer.text || quote.text;
+                        const truncated = answer.text ? answer.truncated : quote.truncated;
+                        if (answer.tooLarge) {
+                          resolve({ tooLarge: true, text, truncated });
+                          return;
+                        }
+                        const html = answer.html ? sanitizeRichHtml(answer.html) : null;
+                        if (html && html.length > MAX_RICH_CLIPBOARD_OUTPUT_LENGTH) {
+                          resolve({ tooLarge: true, text, truncated });
+                          return;
+                        }
+                        resolve({ html: html ?? '', text, truncated });
+                      });
+                      window.setTimeout(() => {
+                        if (requests.delete(id)) {
+                          resolve(quote);
+                        }
+                      }, RICH_COPY_TIMEOUT_MS);
+                      post({ type: `${PREFIX}rich-copy-request`, id });
+                    }),
+                }
+              : {}),
           });
         }
       }
@@ -1125,10 +1261,10 @@ export function useHtmlAnnotation({
         // grow the draft past MAX_ADDITIONAL_TARGETS extra targets.
         const targets = draftTargetsRef.current;
         if (
-          commentPopoverRef.current
-          && targets.length > 0
-          && targets.length < 1 + maxTargetsRef.current
-          && !targets.some((t) => t.key === message.key)
+          commentPopoverRef.current &&
+          targets.length > 0 &&
+          targets.length < 1 + maxTargetsRef.current &&
+          !targets.some((t) => t.key === message.key)
         ) {
           setDraftTargets([
             ...targets,
@@ -1165,7 +1301,7 @@ export function useHtmlAnnotation({
           post({ type: `${PREFIX}cancel-selection` });
           setCommentPopover(null);
           setDraftTargets([]);
-          pendingTextRef.current = "";
+          pendingTextRef.current = '';
           pendingAnchorRef.current = null;
           pendingContextRef.current = null;
           return;
@@ -1174,7 +1310,7 @@ export function useHtmlAnnotation({
         // is composing, and the selection collapsing or scrolling out of view must
         // not drop the annotation on submit. It's overwritten on the next selection.
         if (!commentPopoverRef.current && !quickLabelPickerRef.current) {
-          pendingTextRef.current = "";
+          pendingTextRef.current = '';
           pendingAnchorRef.current = null;
           pendingContextRef.current = null;
         }
@@ -1186,7 +1322,9 @@ export function useHtmlAnnotation({
         // recompute, so they stay attached to the selection.
         const iframe = iframeRef.current;
         const anchor = anchorRef.current;
-        if (!iframe || !anchor) return;
+        if (!iframe || !anchor) {
+          return;
+        }
         const r = message.rect;
         selectionRectRef.current = r;
         const iframeRect = iframe.getBoundingClientRect();
@@ -1194,17 +1332,21 @@ export function useHtmlAnnotation({
         anchor.style.top = `${iframeRect.top + r.top * s}px`;
         anchor.style.left = `${iframeRect.left + (r.left + r.width / 2) * s}px`;
         sizeAnchor(anchor, r);
-        window.dispatchEvent(new Event("scroll"));
+        window.dispatchEvent(new Event('scroll'));
       }
 
       if (type === `${PREFIX}keytype`) {
         // Type-to-comment: only when the markup toolbar is showing (matches the
         // markdown path, where AnnotationToolbar owns this keydown). Open a comment
         // pre-filled with the typed char.
-        if (!toolbarStateRef.current) return;
+        if (!toolbarStateRef.current) {
+          return;
+        }
         const key = message.key;
         const text = pendingTextRef.current;
-        if (!key || !text) return;
+        if (!key || !text) {
+          return;
+        }
         const anchor = anchorRef.current ?? getOrCreateAnchor();
         // Release iframe focus so the popover textarea can take it (and the rest of
         // the typing) — otherwise the iframe keeps focus and the bridge eats keys.
@@ -1249,9 +1391,9 @@ export function useHtmlAnnotation({
       }
     }
 
-    window.addEventListener("message", handler);
+    window.addEventListener('message', handler);
     return () => {
-      window.removeEventListener("message", handler);
+      window.removeEventListener('message', handler);
       if (anchorRef.current) {
         anchorRef.current.remove();
         anchorRef.current = null;
@@ -1260,12 +1402,14 @@ export function useHtmlAnnotation({
   }, [post, iframeRef, positionAnchor, onResize, getOrCreateAnchor, applyTargetRemoval]);
 
   useEffect(() => {
-    if (enabled) return;
+    if (enabled) {
+      return;
+    }
     setToolbarState(null);
     setCommentPopover(null);
     setQuickLabelPicker(null);
     setDraftTargets([]);
-    pendingTextRef.current = "";
+    pendingTextRef.current = '';
     pendingAnchorRef.current = null;
     anchorRef.current?.remove();
     anchorRef.current = null;
@@ -1279,7 +1423,10 @@ export function useHtmlAnnotation({
       const measured = scrollClearRef.current?.() ?? null;
       // Measured in the parent: a scaled frame's page pixels are larger.
       const s = frameScaleRef.current;
-      const clear = measured && s !== 1 ? { left: measured.left / s, top: measured.top / s, bottom: measured.bottom / s } : measured;
+      const clear =
+        measured && s !== 1
+          ? { left: measured.left / s, top: measured.top / s, bottom: measured.bottom / s }
+          : measured;
       post({
         type: `${PREFIX}scroll-to`,
         id: selectedAnnotationId,
@@ -1298,16 +1445,20 @@ export function useHtmlAnnotation({
 
   const handleAnnotate = useCallback(
     (type: AnnotationType) => {
-      if (!enabledRef.current) return;
+      if (!enabledRef.current) {
+        return;
+      }
       const text = pendingTextRef.current;
-      if (!text || type !== AnnotationType.DELETION) return;
+      if (!text || type !== AnnotationType.DELETION) {
+        return;
+      }
 
       const id = nextHtmlAnnId();
       mintedIdsRef.current.add(id);
-      post({ type: `${PREFIX}create-mark`, id, annotationType: "deletion" });
+      post({ type: `${PREFIX}create-mark`, id, annotationType: 'deletion' });
       onAddRef.current?.({
         id,
-        blockId: "",
+        blockId: '',
         startOffset: 0,
         endOffset: 0,
         type: AnnotationType.DELETION,
@@ -1319,7 +1470,7 @@ export function useHtmlAnnotation({
       });
 
       setToolbarState(null);
-      pendingTextRef.current = "";
+      pendingTextRef.current = '';
       pendingAnchorRef.current = null;
       pendingContextRef.current = null;
     },
@@ -1328,9 +1479,13 @@ export function useHtmlAnnotation({
 
   const handleRequestComment = useCallback(
     (initialChar?: string) => {
-      if (!enabledRef.current) return;
+      if (!enabledRef.current) {
+        return;
+      }
       const text = pendingTextRef.current;
-      if (!text) return;
+      if (!text) {
+        return;
+      }
       const anchor = anchorRef.current ?? getOrCreateAnchor();
       setToolbarState(null);
       setCommentPopover({
@@ -1349,14 +1504,18 @@ export function useHtmlAnnotation({
   // context and multi-select targets.
   const commitComposerDraft = useCallback(
     (
-      body: Pick<Annotation, "text"> &
-        Partial<Pick<Annotation, "images" | "mentions" | "isQuickLabel" | "quickLabelTip">>,
+      body: Pick<Annotation, 'text'> &
+        Partial<Pick<Annotation, 'images' | 'mentions' | 'isQuickLabel' | 'quickLabelTip'>>,
     ) => {
-      if (!enabledRef.current) return;
+      if (!enabledRef.current) {
+        return;
+      }
       // Prefer the text captured when the popover opened — it can't be clobbered by
       // a later selection change or clear while the user is composing the comment.
       const text = commentPopoverRef.current?.selectedText || pendingTextRef.current;
-      if (!text) return;
+      if (!text) {
+        return;
+      }
 
       // Multi-select: everything past the primary rides on the SAME comment.
       const targets = draftTargetsRef.current;
@@ -1372,10 +1531,10 @@ export function useHtmlAnnotation({
 
       const id = nextHtmlAnnId();
       mintedIdsRef.current.add(id);
-      post({ type: `${PREFIX}create-mark`, id, annotationType: "comment" });
+      post({ type: `${PREFIX}create-mark`, id, annotationType: 'comment' });
       onAddRef.current?.({
         id,
-        blockId: "",
+        blockId: '',
         startOffset: 0,
         endOffset: 0,
         type: AnnotationType.COMMENT,
@@ -1390,7 +1549,7 @@ export function useHtmlAnnotation({
 
       setCommentPopover(null);
       setDraftTargets([]);
-      pendingTextRef.current = "";
+      pendingTextRef.current = '';
       pendingAnchorRef.current = null;
       pendingContextRef.current = null;
     },
@@ -1428,14 +1587,16 @@ export function useHtmlAnnotation({
     post({ type: `${PREFIX}cancel-selection` });
     setCommentPopover(null);
     setDraftTargets([]);
-    pendingTextRef.current = "";
+    pendingTextRef.current = '';
     pendingAnchorRef.current = null;
     pendingContextRef.current = null;
   }, [post]);
 
   const removeDraftTarget = useCallback(
     (key: string) => {
-      if (!enabledRef.current) return;
+      if (!enabledRef.current) {
+        return;
+      }
       applyTargetRemoval(key);
     },
     [applyTargetRemoval],
@@ -1451,22 +1612,26 @@ export function useHtmlAnnotation({
   const handleToolbarClose = useCallback(() => {
     post({ type: `${PREFIX}cancel-selection` });
     setToolbarState(null);
-    pendingTextRef.current = "";
+    pendingTextRef.current = '';
     pendingAnchorRef.current = null;
     pendingContextRef.current = null;
   }, [post]);
 
   const applyQuickLabel = useCallback(
     (label: QuickLabel, clearState: () => void) => {
-      if (!enabledRef.current) return;
+      if (!enabledRef.current) {
+        return;
+      }
       const text = pendingTextRef.current;
-      if (!text) return;
+      if (!text) {
+        return;
+      }
       const id = nextHtmlAnnId();
       mintedIdsRef.current.add(id);
-      post({ type: `${PREFIX}create-mark`, id, annotationType: "comment" });
+      post({ type: `${PREFIX}create-mark`, id, annotationType: 'comment' });
       onAddRef.current?.({
         id,
-        blockId: "",
+        blockId: '',
         startOffset: 0,
         endOffset: 0,
         type: AnnotationType.COMMENT,
@@ -1480,7 +1645,7 @@ export function useHtmlAnnotation({
         elementContext: pendingContextRef.current ?? undefined,
       });
       clearState();
-      pendingTextRef.current = "";
+      pendingTextRef.current = '';
       pendingAnchorRef.current = null;
       pendingContextRef.current = null;
     },
@@ -1500,7 +1665,7 @@ export function useHtmlAnnotation({
   const handleQuickLabelPickerDismiss = useCallback(() => {
     post({ type: `${PREFIX}cancel-selection` });
     setQuickLabelPicker(null);
-    pendingTextRef.current = "";
+    pendingTextRef.current = '';
     pendingAnchorRef.current = null;
   }, [post]);
 
@@ -1510,28 +1675,39 @@ export function useHtmlAnnotation({
    * words for the composer it opens. Null when there is nothing to reopen it
    * on. A request still waiting is replaced, and told it found nothing.
    */
-  const prepareReopen = useCallback((annotation: Annotation, onMissing?: () => void): Record<string, unknown> | null => {
-    if (!enabledRef.current || annotation.type !== AnnotationType.COMMENT) return null;
-    const quote = annotation.originalText || "";
-    if (!annotation.htmlAnchor && !quote) return null;
-    const previous = reopenRef.current;
-    const id = `reopen-${Date.now().toString(36)}-${(htmlReopenSeq++).toString(36)}`;
-    reopenRef.current = { id, text: annotation.text ?? "", onMissing };
-    previous?.onMissing?.();
-    return {
-      type: `${PREFIX}restore-draft`,
-      id,
-      text: quote,
-      ...(annotation.htmlAnchor ? { anchor: annotation.htmlAnchor } : {}),
-    };
-  }, []);
+  const prepareReopen = useCallback(
+    (annotation: Annotation, onMissing?: () => void): Record<string, unknown> | null => {
+      if (!enabledRef.current || annotation.type !== AnnotationType.COMMENT) {
+        return null;
+      }
+      const quote = annotation.originalText || '';
+      if (!annotation.htmlAnchor && !quote) {
+        return null;
+      }
+      const previous = reopenRef.current;
+      const id = `reopen-${Date.now().toString(36)}-${(htmlReopenSeq++).toString(36)}`;
+      reopenRef.current = { id, text: annotation.text ?? '', onMissing };
+      previous?.onMissing?.();
+      return {
+        type: `${PREFIX}restore-draft`,
+        id,
+        text: quote,
+        ...(annotation.htmlAnchor ? { anchor: annotation.htmlAnchor } : {}),
+      };
+    },
+    [],
+  );
 
   /** The comment being written, as `commitComposerDraft` would add it (its words empty), touching nothing. */
   const peekComment = useCallback((): Annotation | null => {
     const open = commentPopoverRef.current;
-    if (!enabledRef.current || !open) return null;
+    if (!enabledRef.current || !open) {
+      return null;
+    }
     const text = open.selectedText || pendingTextRef.current;
-    if (!text) return null;
+    if (!text) {
+      return null;
+    }
     const targets = draftTargetsRef.current;
     const additionalTargets: HtmlAnnotationTarget[] | undefined =
       targets.length > 1
@@ -1543,12 +1719,12 @@ export function useHtmlAnnotation({
           }))
         : undefined;
     return {
-      id: "peek",
-      blockId: "",
+      id: 'peek',
+      blockId: '',
       startOffset: 0,
       endOffset: 0,
       type: AnnotationType.COMMENT,
-      text: "",
+      text: '',
       originalText: text,
       author: getIdentity(),
       createdA: Date.now(),
@@ -1565,7 +1741,9 @@ export function useHtmlAnnotation({
    */
   const expireReopen = useCallback((id: string) => {
     const pending = reopenRef.current;
-    if (pending?.id !== id) return;
+    if (pending?.id !== id) {
+      return;
+    }
     reopenRef.current = null;
     pending.onMissing?.();
   }, []);
@@ -1584,8 +1762,10 @@ export function useHtmlAnnotation({
   const applyAnnotations = useCallback(
     (anns: Annotation[]) => {
       for (const ann of anns) {
-        if (ann.type === AnnotationType.GLOBAL_COMMENT) continue;
-        const annType = ann.type === AnnotationType.DELETION ? "deletion" : "comment";
+        if (ann.type === AnnotationType.GLOBAL_COMMENT) {
+          continue;
+        }
+        const annType = ann.type === AnnotationType.DELETION ? 'deletion' : 'comment';
         // Multi-target annotations restore every additional target as a pin
         // under the same id (same badge number). Anchor-only and capped.
         const additionalAnchors = (ann.htmlAdditionalTargets ?? [])

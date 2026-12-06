@@ -42,7 +42,15 @@
  */
 import { appendFileSync, existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
-import { HEAVY_LANES, DOM_SHARDS, UNIT_SHARDS, bunfigIgnorePatterns, domList, heavyFiles, laneNames } from './ci-test-lane';
+import {
+  HEAVY_LANES,
+  DOM_SHARDS,
+  UNIT_SHARDS,
+  bunfigIgnorePatterns,
+  domList,
+  heavyFiles,
+  laneNames,
+} from './ci-test-lane';
 
 export const repoRoot = resolve(import.meta.dir, '..');
 
@@ -94,20 +102,95 @@ export const SITE_GUARDS = [
 
 /** Top-level entries the picker knows. A change under any other one runs everything. */
 export const KNOWN_TOP = [
-  'apps', 'packages', 'scripts', 'tests', 'build', 'docs', 'adr', 'spec', 'bin', 'patches', 'vendor', '.github', '.agents',
-  '.claude-plugin', '.factory-plugin', '.product', '.adr-dir', '.gitignore', '.gitattributes', '.gitleaks.toml', '.semgrep.yml', '.semgrepignore',
-  'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'README.md', 'SECURITY.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'bun.lock', 'bunfig.toml',
-  'openpackage.yml', 'mise.toml', 'tools', 'package.json',
+  'apps',
+  'packages',
+  'scripts',
+  'tests',
+  'build',
+  'docs',
+  'adr',
+  'spec',
+  'bin',
+  'patches',
+  'vendor',
+  '.github',
+  '.agents',
+  '.claude-plugin',
+  '.factory-plugin',
+  '.product',
+  '.adr-dir',
+  '.gitignore',
+  '.gitattributes',
+  '.gitleaks.toml',
+  '.semgrep.yml',
+  '.semgrepignore',
+  'AGENTS.md',
+  'CLAUDE.md',
+  'CONTRIBUTING.md',
+  'README.md',
+  'SECURITY.md',
+  'LICENSE-MIT',
+  'LICENSE-APACHE',
+  'bun.lock',
+  'bunfig.toml',
+  'openpackage.yml',
+  'mise.toml',
+  'tools',
+  'package.json',
 ];
 
 /** File kinds the graph handles: code, or data a test reaches by an import, a path string or its name. Any other kind runs everything. */
 const KNOWN_EXT = new Set([
-  'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'mts', 'cts', 'md', 'mdx', 'json', 'jsonc', 'jsonl', 'ndjson', 'yaml', 'yml', 'toml', 'txt',
-  'css', 'html', 'astro', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'icns', 'woff', 'woff2', 'mp4', 'webm',
-  'sh', 'ps1', 'cmd', 'py', 'sql', 'qnt', 'patch', 'xml', 'lock', 'bin', 'tgz', 'mmd',
+  'ts',
+  'tsx',
+  'js',
+  'jsx',
+  'mjs',
+  'cjs',
+  'mts',
+  'cts',
+  'md',
+  'mdx',
+  'json',
+  'jsonc',
+  'jsonl',
+  'ndjson',
+  'yaml',
+  'yml',
+  'toml',
+  'txt',
+  'css',
+  'html',
+  'astro',
+  'svg',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'avif',
+  'ico',
+  'icns',
+  'woff',
+  'woff2',
+  'mp4',
+  'webm',
+  'sh',
+  'ps1',
+  'cmd',
+  'py',
+  'sql',
+  'qnt',
+  'patch',
+  'xml',
+  'lock',
+  'bin',
+  'tgz',
+  'mmd',
 ]);
 // Package.resolved: a Swift lockfile (the native app's), data no Bun test reads; it plans like any data file.
-const KNOWN_BARE = /^(LICENSE[-\w]*|NOTICE|README|Dockerfile|_headers|xdg-open|open-in-vscode|Package\.resolved|\.gitignore|\.gitattributes|\.vscodeignore|\.semgrepignore|\.npmignore|\.adr-dir|\.plannotator-installed)$/;
+const KNOWN_BARE =
+  /^(LICENSE[-\w]*|NOTICE|README|Dockerfile|_headers|xdg-open|open-in-vscode|Package\.resolved|\.gitignore|\.gitattributes|\.vscodeignore|\.semgrepignore|\.npmignore|\.adr-dir|\.plannotator-installed)$/;
 // .plannotator-installed: the empty marker of a skill the installers own (apps/skills/core/diagram); it reaches the
 // code that names it (the installers, uninstall.ts, inbox-skills.ts) like any data file.
 
@@ -122,8 +205,10 @@ const KNOWN_BARE = /^(LICENSE[-\w]*|NOTICE|README|Dockerfile|_headers|xdg-open|o
  * package.json) keeps the ordinary rules. A `.gitignore` there is one of the
  * kinds: it names Swift's and Xcode's own build output and no test reads it.
  */
-const NATIVE_IOS = /^apps\/mobile\/ios\/(([^/]+\/)*[^/]+\.(swift|pbxproj|plist|xcconfig|entitlements|xcstrings|strings|storyboard|xib|xcscheme|xcworkspacedata|xcsettings|xctestplan|md|png|jpe?g|pdf|svg)|([^/]+\/)*[^/]+\.xcassets\/([^/]+\/)*Contents\.json|([^/]+\/)*\.gitignore)$/;
-const NATIVE_ANDROID = /^apps\/mobile\/android\/(([^/]+\/)*[^/]+\.(kt|kts|java|gradle|pro|md|png|webp|jpe?g|svg)|([^/]+\/)*res\/([^/]+\/)*[^/]+\.xml|([^/]+\/)*AndroidManifest\.xml|gradle\.properties|gradle\/wrapper\/gradle-wrapper\.(jar|properties))$/;
+const NATIVE_IOS =
+  /^apps\/mobile\/ios\/(([^/]+\/)*[^/]+\.(swift|pbxproj|plist|xcconfig|entitlements|xcstrings|strings|storyboard|xib|xcscheme|xcworkspacedata|xcsettings|xctestplan|md|png|jpe?g|pdf|svg)|([^/]+\/)*[^/]+\.xcassets\/([^/]+\/)*Contents\.json|([^/]+\/)*\.gitignore)$/;
+const NATIVE_ANDROID =
+  /^apps\/mobile\/android\/(([^/]+\/)*[^/]+\.(kt|kts|java|gradle|pro|md|png|webp|jpe?g|svg)|([^/]+\/)*res\/([^/]+\/)*[^/]+\.xml|([^/]+\/)*AndroidManifest\.xml|gradle\.properties|gradle\/wrapper\/gradle-wrapper\.(jar|properties))$/;
 
 export function nativeAppFile(path: string): boolean {
   return NATIVE_IOS.test(path) || NATIVE_ANDROID.test(path);
@@ -135,7 +220,8 @@ export function nativeAppFile(path: string): boolean {
  * by name and check for staleness, so a change reaches those tests like any
  * data file.
  */
-const CONTRACT_GENERATED = /^apps\/mobile\/contract\/(VERSION|generated\/([^/]+\/)*[^/]+\.(swift|kt|xcstrings|strings))$/;
+const CONTRACT_GENERATED =
+  /^apps\/mobile\/contract\/(VERSION|generated\/([^/]+\/)*[^/]+\.(swift|kt|xcstrings|strings))$/;
 
 export function knownKind(path: string): boolean {
   const base = path.split('/').pop()!;
@@ -153,7 +239,9 @@ export const runAllReason = (path: string) => RUN_ALL.find((r) => match(r.glob, 
 
 /** The full browser suite's path list (inbox-e2e.yml): what the compiled binary and the app pages are built from. */
 export function e2ePaths(): string[] {
-  const wf = Bun.YAML.parse(readFileSync(join(repoRoot, '.github/workflows/inbox-e2e.yml'), 'utf8')) as { on: { pull_request: { paths: string[] } } };
+  const wf = Bun.YAML.parse(
+    readFileSync(join(repoRoot, '.github/workflows/inbox-e2e.yml'), 'utf8'),
+  ) as { on: { pull_request: { paths: string[] } } };
   return wf.on.pull_request.paths;
 }
 
@@ -194,10 +282,15 @@ const oneOf = (files: string[]) => (t: string) => files.includes(t);
  */
 export const SMOKE_ROOTS = [
   'apps/hook/server/index.ts',
-  'apps/hook/index.tsx', 'apps/hook/vite.config.ts',
-  'apps/review/index.tsx', 'apps/review/vite.config.ts', 'apps/review/diagram-engine/build.ts',
-  'apps/inbox/index.tsx', 'apps/inbox/surface.tsx',
-  'apps/inbox/vite.config.ts', 'apps/inbox/vite.surface.config.ts',
+  'apps/hook/index.tsx',
+  'apps/hook/vite.config.ts',
+  'apps/review/index.tsx',
+  'apps/review/vite.config.ts',
+  'apps/review/diagram-engine/build.ts',
+  'apps/inbox/index.tsx',
+  'apps/inbox/surface.tsx',
+  'apps/inbox/vite.config.ts',
+  'apps/inbox/vite.surface.config.ts',
 ];
 
 const closures = new WeakMap<Graph, Map<string, Set<string>>>();
@@ -214,7 +307,11 @@ export function closureOf(g: Graph, roots: string[]): Set<string> {
   while (stack.length) {
     const n = g.graph[stack.pop()!];
     if (!n) continue;
-    for (const d of [...n.imports, ...n.refs]) if (!seen.has(d)) { seen.add(d); stack.push(d); }
+    for (const d of [...n.imports, ...n.refs])
+      if (!seen.has(d)) {
+        seen.add(d);
+        stack.push(d);
+      }
   }
   return seen;
 }
@@ -222,58 +319,145 @@ export function closureOf(g: Graph, roots: string[]): Set<string> {
 export const GATES: Record<string, Gate[]> = {
   'test.yml': [
     {
-      key: 'ui_smoke', title: 'Smoke-test published UI package (Checks)',
+      key: 'ui_smoke',
+      title: 'Smoke-test published UI package (Checks)',
       paths: ['packages/ui/**', 'packages/core/**'],
       tests: oneOf(['packages/ui/components/html-viewer/bridgeAsset.test.ts']),
     },
-    { key: 'file_browser', title: 'file-browser DOM test (Checks)', paths: [], tests: oneOf(['packages/ui/hooks/useFileBrowser.test.tsx']) },
-    { key: 'diff_renderer', title: 'diff-renderer DOM tests (Checks)', paths: ['packages/review-editor/**'], tests: oneOf(DIFF_RENDERER_FILES) },
     {
-      key: 'opencode', title: 'OpenCode 2 installed package',
-      paths: ['apps/opencode-plugin/**', 'packages/t3-code/**', 'E2E'],
-      tests: (t) => t.startsWith('packages/t3-code/') || ['tests/entry-assets.test.ts', 'apps/opencode-plugin/inbox-v2.test.ts', 'apps/opencode-plugin/inbox.test.ts'].includes(t),
+      key: 'file_browser',
+      title: 'file-browser DOM test (Checks)',
+      paths: [],
+      tests: oneOf(['packages/ui/hooks/useFileBrowser.test.tsx']),
     },
     {
-      key: 'claude_code_mod', title: 'Claude Code mod (engine harness)',
-      paths: ['apps/hook/hooks/**', 'apps/hook/tests/**', 'apps/hook-run/**', '.claude-plugin/marketplace.json', 'scripts/test-claude-code-mod.sh'],
+      key: 'diff_renderer',
+      title: 'diff-renderer DOM tests (Checks)',
+      paths: ['packages/review-editor/**'],
+      tests: oneOf(DIFF_RENDERER_FILES),
+    },
+    {
+      key: 'opencode',
+      title: 'OpenCode 2 installed package',
+      paths: ['apps/opencode-plugin/**', 'packages/t3-code/**', 'E2E'],
+      tests: (t) =>
+        t.startsWith('packages/t3-code/') ||
+        [
+          'tests/entry-assets.test.ts',
+          'apps/opencode-plugin/inbox-v2.test.ts',
+          'apps/opencode-plugin/inbox.test.ts',
+        ].includes(t),
+    },
+    {
+      key: 'claude_code_mod',
+      title: 'Claude Code mod (engine harness)',
+      paths: [
+        'apps/hook/hooks/**',
+        'apps/hook/tests/**',
+        'apps/hook-run/**',
+        '.claude-plugin/marketplace.json',
+        'scripts/test-claude-code-mod.sh',
+      ],
     },
   ],
   'browser-smoke.yml': [
-    { key: 'smoke', title: 'Browser smoke', paths: ['E2E', 'scripts/ci-e2e-in-image.sh'], reaches: SMOKE_ROOTS },
+    {
+      key: 'smoke',
+      title: 'Browser smoke',
+      paths: ['E2E', 'scripts/ci-e2e-in-image.sh'],
+      reaches: SMOKE_ROOTS,
+    },
   ],
   'security.yml': [
     {
-      key: 'trivy', title: 'Trivy',
-      paths: ['bun.lock', '**/package.json', '**/package-lock.json', '**/Dockerfile*', '.github/**'],
+      key: 'trivy',
+      title: 'Trivy',
+      paths: [
+        'bun.lock',
+        '**/package.json',
+        '**/package-lock.json',
+        '**/Dockerfile*',
+        '.github/**',
+      ],
     },
     { key: 'zizmor', title: 'zizmor', paths: ['.github/**'] },
   ],
   'windows.yml': [
     {
-      key: 'uninstall', title: 'Uninstall lifecycle (Windows)',
-      paths: ['packages/server/uninstall*', 'packages/server/auto-update*', 'apps/hook/server/cli*', 'scripts/install*'],
+      key: 'uninstall',
+      title: 'Uninstall lifecycle (Windows)',
+      paths: [
+        'packages/server/uninstall*',
+        'packages/server/auto-update*',
+        'apps/hook/server/cli*',
+        'scripts/install*',
+      ],
     },
     {
-      key: 'qwen', title: 'Qwen Code installer steps (Windows)',
-      paths: ['scripts/install.ps1', 'scripts/install.cmd', 'scripts/install.test.ts', 'apps/qwen-code/**', 'packages/shared/plannotator-tool.ts', 'packages/shared/t3-hook-command.ts'],
+      key: 'qwen',
+      title: 'Qwen Code installer steps (Windows)',
+      paths: [
+        'scripts/install.ps1',
+        'scripts/install.cmd',
+        'scripts/install.test.ts',
+        'apps/qwen-code/**',
+        'packages/shared/plannotator-tool.ts',
+        'packages/shared/t3-hook-command.ts',
+      ],
     },
     {
-      key: 'diagram_engine', title: 'Diagram engine build (Windows)',
-      paths: ['apps/review/diagram-engine/**', 'packages/core/**', 'packages/ui/**', 'packages/review-editor/utils/diagramEngineContract.ts', 'apps/review/package.json'],
+      key: 'diagram_engine',
+      title: 'Diagram engine build (Windows)',
+      paths: [
+        'apps/review/diagram-engine/**',
+        'packages/core/**',
+        'packages/ui/**',
+        'packages/review-editor/utils/diagramEngineContract.ts',
+        'apps/review/package.json',
+      ],
     },
-    { key: 'claude_code_mod', title: 'Claude Code mod (Windows)', paths: ['apps/hook/hooks/mod/**'] },
     {
-      key: 'pi_runtime', title: 'Pi extension AI runtime (Windows)',
-      paths: ['apps/pi-extension/server/**', 'apps/pi-extension/vendor.sh', 'packages/ai/**', 'packages/server/agent-jobs*', 'packages/server/review-workspace*', 'packages/server/inbox-launch*', 'scripts/smoke-pi-extension-ai-runtime.ts',
-        'packages/server/browser*', 'packages/server/windows-system-programs*', 'tests/helpers/windows-browser-stub.ts', 'tests/helpers/windows-console-probe.ts'],
+      key: 'claude_code_mod',
+      title: 'Claude Code mod (Windows)',
+      paths: ['apps/hook/hooks/mod/**'],
     },
-    { key: 'install_cmd', title: 'install.cmd (Windows integration)', paths: ['scripts/install.cmd'] },
-    { key: 'install_ps1', title: 'install.ps1 (Windows integration)', paths: ['scripts/install.ps1', 'scripts/check-data-dir-windows.ps1'] },
+    {
+      key: 'pi_runtime',
+      title: 'Pi extension AI runtime (Windows)',
+      paths: [
+        'apps/pi-extension/server/**',
+        'apps/pi-extension/vendor.sh',
+        'packages/ai/**',
+        'packages/server/agent-jobs*',
+        'packages/server/review-workspace*',
+        'packages/server/inbox-launch*',
+        'scripts/smoke-pi-extension-ai-runtime.ts',
+        'packages/server/browser*',
+        'packages/server/windows-system-programs*',
+        'tests/helpers/windows-browser-stub.ts',
+        'tests/helpers/windows-console-probe.ts',
+      ],
+    },
+    {
+      key: 'install_cmd',
+      title: 'install.cmd (Windows integration)',
+      paths: ['scripts/install.cmd'],
+    },
+    {
+      key: 'install_ps1',
+      title: 'install.ps1 (Windows integration)',
+      paths: ['scripts/install.ps1', 'scripts/check-data-dir-windows.ps1'],
+    },
   ],
 };
 
 /** The job of each gated workflow that runs the picker. */
-export const GATE_JOB: Record<string, string> = { 'test.yml': 'plan', 'browser-smoke.yml': 'gate', 'security.yml': 'changes', 'windows.yml': 'gate' };
+export const GATE_JOB: Record<string, string> = {
+  'test.yml': 'plan',
+  'browser-smoke.yml': 'gate',
+  'security.yml': 'changes',
+  'windows.yml': 'gate',
+};
 
 /**
  * How every job of every workflow is decided on a PR. scripts/ci-affected-map.test.ts
@@ -293,20 +477,46 @@ export const GATE_JOB: Record<string, string> = { 'test.yml': 'plan', 'browser-s
  */
 export const JOB_MAP: Record<string, Record<string, string>> = {
   'test.yml': {
-    plan: 'always', checks: 'code', unit: 'lanes', dom: 'lanes', site: 'site',
-    'opencode-v2': 'gate:opencode', 'claude-code-mod': 'gate:claude_code_mod', 'guides-show': 'own-gate',
+    plan: 'always',
+    checks: 'code',
+    unit: 'lanes',
+    dom: 'lanes',
+    site: 'site',
+    'opencode-v2': 'gate:opencode',
+    'claude-code-mod': 'gate:claude_code_mod',
+    'guides-show': 'own-gate',
   },
   'browser-smoke.yml': { gate: 'always', smoke: 'gate:smoke' },
-  'security.yml': { changes: 'always', gitleaks: 'always', semgrep: 'gate:semgrep', trivy: 'gate:trivy', zizmor: 'gate:zizmor' },
+  'security.yml': {
+    changes: 'always',
+    gitleaks: 'always',
+    semgrep: 'gate:semgrep',
+    trivy: 'gate:trivy',
+    zizmor: 'gate:zizmor',
+  },
   'windows.yml': {
-    gate: 'always', 'uninstall-windows': 'gate:uninstall', 'qwen-installers-windows': 'gate:qwen', 'diagram-engine-windows': 'gate:diagram_engine',
-    'claude-code-mod-windows': 'gate:claude_code_mod', 'pi-extension-ai-runtime-windows': 'gate:pi_runtime',
-    'install-cmd-windows': 'gate:install_cmd', 'install-ps1-windows': 'gate:install_ps1',
+    gate: 'always',
+    'uninstall-windows': 'gate:uninstall',
+    'qwen-installers-windows': 'gate:qwen',
+    'diagram-engine-windows': 'gate:diagram_engine',
+    'claude-code-mod-windows': 'gate:claude_code_mod',
+    'pi-extension-ai-runtime-windows': 'gate:pi_runtime',
+    'install-cmd-windows': 'gate:install_cmd',
+    'install-ps1-windows': 'gate:install_ps1',
   },
   'release.yml': {
-    'release-eligibility': 'tag', test: 'paths', build: 'paths', 'smoke-binaries': 'paths', 'pi-extension-ai-runtime-windows': 'paths',
-    'install-script-smoke': 'paths', attest: 'tag', 'viewer-pin-live': 'tag', release: 'tag', 'npm-package': 'paths',
-    'release-security': 'paths', 'npm-publish': 'tag',
+    'release-eligibility': 'tag',
+    test: 'paths',
+    build: 'paths',
+    'smoke-binaries': 'paths',
+    'pi-extension-ai-runtime-windows': 'paths',
+    'install-script-smoke': 'paths',
+    attest: 'tag',
+    'viewer-pin-live': 'tag',
+    release: 'tag',
+    'npm-package': 'paths',
+    'release-security': 'paths',
+    'npm-publish': 'tag',
   },
   'inbox-pi.yml': { 'inbox-pi': 'paths' },
   'inbox-claude-code.yml': { 'inbox-claude-code': 'paths' },
@@ -315,15 +525,36 @@ export const JOB_MAP: Record<string, Record<string, string>> = {
   'mobile-ios.yml': { ios: 'paths', 'ios-nightly': 'no-pr' },
   'mobile-contract.yml': { contract: 'paths' },
   'e2e-slice.yml': { plan: 'slice', slice: 'slice' },
-  'inbox-e2e.yml': { head: 'label', build: 'label', plan: 'label', 'inbox-window-e2e': 'label', blame: 'label', 'full-ci': 'label' },
+  'inbox-e2e.yml': {
+    head: 'label',
+    build: 'label',
+    plan: 'label',
+    'inbox-window-e2e': 'label',
+    blame: 'label',
+    'full-ci': 'label',
+  },
   'dast.yml': { 'passive-baseline': 'no-pr' },
-  'deploy.yml': { 'detect-changes': 'no-pr', 'site-lane': 'no-pr', 'deploy-marketing': 'no-pr', 'deploy-portal': 'no-pr', 'deploy-paste': 'no-pr', 'deploy-waitlist': 'no-pr' },
+  'deploy.yml': {
+    'detect-changes': 'no-pr',
+    'site-lane': 'no-pr',
+    'deploy-marketing': 'no-pr',
+    'deploy-portal': 'no-pr',
+    'deploy-paste': 'no-pr',
+    'deploy-waitlist': 'no-pr',
+  },
   'guides-show-deploy.yml': { publish: 'no-pr' },
   'snapshots-sign-check.yml': { 'sign-and-notarize': 'no-pr' },
 };
 
 /** Heavy suites (windows.yml) run every job on these, besides their own paths. */
-export const HEAVY_FAIL_SAFE = ['bun.lock', 'package.json', '**/bunfig.toml', 'tests/setup/**', 'scripts/ci-affected.ts', '.github/workflows/windows.yml'];
+export const HEAVY_FAIL_SAFE = [
+  'bun.lock',
+  'package.json',
+  '**/bunfig.toml',
+  'tests/setup/**',
+  'scripts/ci-affected.ts',
+  '.github/workflows/windows.yml',
+];
 
 /** Fast-tier workflows: a RUN_ALL change runs every gated job. */
 const FAST_WORKFLOWS = new Set(['test.yml', 'browser-smoke.yml', 'security.yml']);
@@ -345,8 +576,13 @@ export function semgrepPlan(mode: Mode, changes: Change[]): Semgrep {
   if (mode === 'docs') return { mode: 'skip', files: [], why: 'docs only' };
   const full = changes.find((c) => SEMGREP_FULL.includes(c.path));
   if (full) return { mode: 'full', files: [], why: `${full.path} changed` };
-  const files = [...new Set(changes.filter((c) => c.status[0] !== 'D' && SEMGREP_TARGET.test(c.path)).map((c) => c.path))].sort();
-  if (files.some((f) => !SAFE_PATH.test(f))) return { mode: 'full', files: [], why: 'a changed path has unusual characters' };
+  const files = [
+    ...new Set(
+      changes.filter((c) => c.status[0] !== 'D' && SEMGREP_TARGET.test(c.path)).map((c) => c.path),
+    ),
+  ].sort();
+  if (files.some((f) => !SAFE_PATH.test(f)))
+    return { mode: 'full', files: [], why: 'a changed path has unusual characters' };
   if (!files.length) return { mode: 'skip', files: [], why: 'no changed file Semgrep scans' };
   return { mode: 'files', files, why: `${files.length} changed file(s)` };
 }
@@ -354,12 +590,27 @@ export function semgrepPlan(mode: Mode, changes: Change[]): Semgrep {
 export type Decision = { key: string; title: string; run: boolean; why: string };
 
 /** Which gated jobs of a workflow run. `affected`: the tests the change changes or reaches (test.yml only). */
-export function decideGates(workflow: string, mode: Mode, reasons: string[], changes: Change[], affected?: Set<string>, graph?: Graph): Decision[] {
+export function decideGates(
+  workflow: string,
+  mode: Mode,
+  reasons: string[],
+  changes: Change[],
+  affected?: Set<string>,
+  graph?: Graph,
+): Decision[] {
   const heavy = !FAST_WORKFLOWS.has(workflow);
-  const failSafe = heavy ? changes.find((c) => HEAVY_FAIL_SAFE.some((g) => match(g, c.path))) : undefined;
+  const failSafe = heavy
+    ? changes.find((c) => HEAVY_FAIL_SAFE.some((g) => match(g, c.path)))
+    : undefined;
   return (GATES[workflow] ?? []).map((gate) => {
-    const d = (run: boolean, why: string): Decision => ({ key: gate.key, title: gate.title, run, why });
-    if (reasons.length && (!heavy || mode === 'all' && !changes.length)) return d(true, `everything runs: ${reasons[0]}`);
+    const d = (run: boolean, why: string): Decision => ({
+      key: gate.key,
+      title: gate.title,
+      run,
+      why,
+    });
+    if (reasons.length && (!heavy || (mode === 'all' && !changes.length)))
+      return d(true, `everything runs: ${reasons[0]}`);
     if (mode === 'docs') return d(false, 'docs-only change');
     if (mode === 'site') return d(false, 'a website-only change');
     if (heavy && failSafe) return d(true, `${failSafe.path} changed`);
@@ -383,7 +634,16 @@ export function decideGates(workflow: string, mode: Mode, reasons: string[], cha
 
 /** listsRepo: lists the checkout, or reads it by a path the graph cannot tell (then opaqueRead too). */
 /** unresolvedAt: where each import it cannot resolve would land (a repo path without extension, or a package folder). */
-export type Node = { imports: string[]; refs: string[]; vendored?: string; lits: string[]; unresolved: string[]; unresolvedAt?: string[]; listsRepo: boolean; opaqueRead?: boolean };
+export type Node = {
+  imports: string[];
+  refs: string[];
+  vendored?: string;
+  lits: string[];
+  unresolved: string[];
+  unresolvedAt?: string[];
+  listsRepo: boolean;
+  opaqueRead?: boolean;
+};
 export type Graph = { files: string[]; graph: Record<string, Node> };
 
 /** Source with comments blanked out (strings and template literals kept). */
@@ -394,11 +654,23 @@ export function stripComments(src: string): string {
     const c = src[i];
     if (q) {
       out += c;
-      if (c === '\\') { out += src[i + 1] ?? ''; i++; } else if (c === q || (c === '\n' && q !== '`')) q = null;
+      if (c === '\\') {
+        out += src[i + 1] ?? '';
+        i++;
+      } else if (c === q || (c === '\n' && q !== '`')) q = null;
       continue;
     }
-    if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; out += '\n'; continue; }
-    if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 1; out += ' '; continue; }
+    if (c === '/' && src[i + 1] === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+      out += '\n';
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      const e = src.indexOf('*/', i + 2);
+      i = e < 0 ? src.length : e + 1;
+      out += ' ';
+      continue;
+    }
     if (c === '"' || c === "'" || c === '`') q = c;
     out += c;
   }
@@ -407,9 +679,11 @@ export function stripComments(src: string): string {
 
 const STR = /(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
 /** Names the checkout: the repo, the script's folder or the working directory. */
-const NAMES_CHECKOUT = /import\.meta\.(dir|url|dirname)|__dirname|process\.cwd\(\)|\brepoRoot\b|\bREPO_ROOT\b|\bROOT\b|\brootDir\b/;
+const NAMES_CHECKOUT =
+  /import\.meta\.(dir|url|dirname)|__dirname|process\.cwd\(\)|\brepoRoot\b|\bREPO_ROOT\b|\bROOT\b|\brootDir\b/;
 /** Names a scratch folder: a temp dir, a test's data dir or world. */
-const NAMES_SCRATCH = /mkdtemp|tmpdir\(\)|\btmp|\btemp|scratch|sandbox|dataDir|world|\bw\.|\bhome\b/i;
+const NAMES_SCRATCH =
+  /mkdtemp|tmpdir\(\)|\btmp|\btemp|scratch|sandbox|dataDir|world|\bw\.|\bhome\b/i;
 
 /**
  * Whether code lists a folder of the checkout at runtime. A `git ls-files`, a
@@ -419,13 +693,18 @@ const NAMES_SCRATCH = /mkdtemp|tmpdir\(\)|\btmp|\btemp|scratch|sandbox|dataDir|w
  */
 export function listsCheckout(code: string): boolean {
   if (/ls-files/.test(code)) return true;
-  if (/new (Bun\.)?Glob\(|globSync\(/.test(code)) return NAMES_CHECKOUT.test(code) || !NAMES_SCRATCH.test(code);
+  if (/new (Bun\.)?Glob\(|globSync\(/.test(code))
+    return NAMES_CHECKOUT.test(code) || !NAMES_SCRATCH.test(code);
   /** Every value assigned to `id` (its declaration and later assignments), `null`/`undefined` left out; undefined when none. */
   const assigned = (id: string) => {
     const values = [
-      ...code.matchAll(new RegExp(`\\b(?:const|let|var)\\s+${id}\\s*(?::[^=;\\n]+)?=\\s*([^;\\n]*)`, 'g')),
+      ...code.matchAll(
+        new RegExp(`\\b(?:const|let|var)\\s+${id}\\s*(?::[^=;\\n]+)?=\\s*([^;\\n]*)`, 'g'),
+      ),
       ...code.matchAll(new RegExp(`(?<![.\\w$])${id}\\s*=(?![=>])\\s*([^;\\n]*)`, 'g')),
-    ].map((m) => m[1]!.trim()).filter((v) => v && !/^(null|undefined)$/.test(v));
+    ]
+      .map((m) => m[1]!.trim())
+      .filter((v) => v && !/^(null|undefined)$/.test(v));
     return values.length ? values.join(' ; ') : undefined;
   };
   const seen = new Set<string>();
@@ -433,10 +712,20 @@ export function listsCheckout(code: string): boolean {
     if (NAMES_CHECKOUT.test(expr)) return true;
     if (NAMES_SCRATCH.test(expr)) return false;
     if (depth === 0) return true;
-    const ids = [...expr.replace(STR, '""').matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)].map((m) => m[0])
-      .filter((id) => !/^(join|resolve|dirname|realpathSync|path|await|new|String|withFileTypes|recursive|true|false|null|undefined|as|string)$/.test(id) && !seen.has(id));
+    const ids = [...expr.replace(STR, '""').matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)]
+      .map((m) => m[0])
+      .filter(
+        (id) =>
+          !/^(join|resolve|dirname|realpathSync|path|await|new|String|withFileTypes|recursive|true|false|null|undefined|as|string)$/.test(
+            id,
+          ) && !seen.has(id),
+      );
     if (!ids.length) return true;
-    return ids.some((id) => { seen.add(id); const e = assigned(id); return e === undefined ? true : checkout(e, depth - 1); });
+    return ids.some((id) => {
+      seen.add(id);
+      const e = assigned(id);
+      return e === undefined ? true : checkout(e, depth - 1);
+    });
   };
   /** The call's first argument: up to the comma or close paren at its own depth. */
   const firstArg = (rest: string) => {
@@ -444,12 +733,17 @@ export function listsCheckout(code: string): boolean {
     for (let i = 0; i < rest.length; i++) {
       const c = rest[i];
       if (c === '(' || c === '[' || c === '{') depth++;
-      else if (c === ')' || c === ']' || c === '}') { if (depth === 0) return rest.slice(0, i); depth--; }
-      else if (c === ',' && depth === 0) return rest.slice(0, i);
+      else if (c === ')' || c === ']' || c === '}') {
+        if (depth === 0) return rest.slice(0, i);
+        depth--;
+      } else if (c === ',' && depth === 0) return rest.slice(0, i);
     }
     return rest;
   };
-  for (const m of code.matchAll(/(?:readdirSync|readdir|opendirSync)\(([^\n]*)/g)) { seen.clear(); if (checkout(firstArg(m[1]!), 3)) return true; }
+  for (const m of code.matchAll(/(?:readdirSync|readdir|opendirSync)\(([^\n]*)/g)) {
+    seen.clear();
+    if (checkout(firstArg(m[1]!), 3)) return true;
+  }
   return false;
 }
 
@@ -466,9 +760,16 @@ function callArgs(s: string, open: number): { args: string[]; end: number } | nu
     }
     if (c === '(' || c === '[' || c === '{') depth++;
     else if (c === ')' || c === ']' || c === '}') {
-      if (depth === 0) { const last = s.slice(start, i).trim(); if (last || args.length) args.push(last); return { args, end: i }; }
+      if (depth === 0) {
+        const last = s.slice(start, i).trim();
+        if (last || args.length) args.push(last);
+        return { args, end: i };
+      }
       depth--;
-    } else if (c === ',' && depth === 0) { args.push(s.slice(start, i).trim()); start = i + 1; }
+    } else if (c === ',' && depth === 0) {
+      args.push(s.slice(start, i).trim());
+      start = i + 1;
+    }
   }
   return null;
 }
@@ -478,7 +779,8 @@ function callArgs(s: string, open: number): { args: string[]; end: number } | nu
  * cannot tell, or a known folder joined with a name it cannot tell (`under`,
  * with the literal segments after that name).
  */
-type PathValue = { abs: string } | { rel: string } | { tail: string } | { under: string; after: string[] } | null;
+type PathValue =
+  { abs: string } | { rel: string } | { tail: string } | { under: string; after: string[] } | null;
 
 /** What a variable is set to: the expression after `const|let|var name =`, up to a top-level `;` or line end. */
 export function bindings(code: string): Map<string, string> {
@@ -490,10 +792,15 @@ export function bindings(code: string): Map<string, string> {
     let i = from;
     for (; i < code.length; i++) {
       const c = code[i]!;
-      if (c === '"' || c === "'" || c === '`') { for (i++; i < code.length && code[i] !== c; i++) if (code[i] === '\\') i++; continue; }
+      if (c === '"' || c === "'" || c === '`') {
+        for (i++; i < code.length && code[i] !== c; i++) if (code[i] === '\\') i++;
+        continue;
+      }
       if (c === '(' || c === '[' || c === '{') depth++;
-      else if (c === ')' || c === ']' || c === '}') { if (depth === 0) break; depth--; }
-      else if (depth === 0 && (c === ';' || c === '\n' || c === ',')) break;
+      else if (c === ')' || c === ']' || c === '}') {
+        if (depth === 0) break;
+        depth--;
+      } else if (depth === 0 && (c === ';' || c === '\n' || c === ',')) break;
     }
     out.set(m[1]!, code.slice(from, i).trim());
   }
@@ -502,7 +809,8 @@ export function bindings(code: string): Map<string, string> {
 
 /** Calls that read a file's content or its presence. */
 const OPAQUE_READ = /^(readFileSync|readFile|file|existsSync|statSync)$/;
-const PATH_CALL = /(?<![\w$.])(?:path\.|posix\.|nodePath\.|Bun\.)?(join|resolve|dirname|fileURLToPath|realpathSync|readFileSync|readFile|existsSync|statSync|file)\s*\(|\bnew URL\s*\(/g;
+const PATH_CALL =
+  /(?<![\w$.])(?:path\.|posix\.|nodePath\.|Bun\.)?(join|resolve|dirname|fileURLToPath|realpathSync|readFileSync|readFile|existsSync|statSync|file)\s*\(|\bnew URL\s*\(/g;
 
 /**
  * The repo files a source file names by a path it builds: `join(import.meta.dir,
@@ -511,12 +819,28 @@ const PATH_CALL = /(?<![\w$.])(?:path\.|posix\.|nodePath\.|Bun\.)?(join|resolve|
  * `${ROOT}/x.ts`. Literal segments after a base it cannot tell are tried from
  * the file's folder and from the repo root.
  */
-export type PathRead = { fn: string; arg: string; value: PathValue; named: boolean; checkout: boolean };
-export function builtPathRefs(code: string, abs: string, repo: string, fileSet: Set<string>, trace?: PathRead[]): string[] {
+export type PathRead = {
+  fn: string;
+  arg: string;
+  value: PathValue;
+  named: boolean;
+  checkout: boolean;
+};
+export function builtPathRefs(
+  code: string,
+  abs: string,
+  repo: string,
+  fileSet: Set<string>,
+  trace?: PathRead[],
+): string[] {
   const dir = dirname(abs);
   const binds = bindings(code);
   const evalExpr = (raw: string, depth: number): PathValue => {
-    let e = raw.trim().replace(/\s+as\s+[\w.<>[\]| ]+$/, '').replace(/!$/, '').trim();
+    let e = raw
+      .trim()
+      .replace(/\s+as\s+[\w.<>[\]| ]+$/, '')
+      .replace(/!$/, '')
+      .trim();
     while (e.startsWith('(') && callArgs(e, 0)?.end === e.length - 1) e = e.slice(1, -1).trim();
     if (depth > 6 || !e) return null;
     const lit = /^(['"])([^'"\\]*)\1$/.exec(e);
@@ -544,17 +868,24 @@ export function builtPathRefs(code: string, abs: string, repo: string, fileSet: 
     if (call && callArgs(e, call[0].length - 1)?.end === e.length - 1) {
       const fn = call[1]!.replace(/^(path|posix|nodePath|Bun)\./, '');
       const args = callArgs(e, call[0].length - 1)!.args.map((a) => evalExpr(a, depth + 1));
-      if (fn === 'fileURLToPath' || fn === 'realpathSync' || fn === 'normalize') return args[0] ?? null;
-      if (fn === 'dirname') { const a = args[0]; return a && 'abs' in a ? { abs: dirname(a.abs) } : null; }
+      if (fn === 'fileURLToPath' || fn === 'realpathSync' || fn === 'normalize')
+        return args[0] ?? null;
+      if (fn === 'dirname') {
+        const a = args[0];
+        return a && 'abs' in a ? { abs: dirname(a.abs) } : null;
+      }
       if (fn === 'URL') {
         const [p, base] = args;
-        if (p && 'rel' in p && base && 'abs' in base) return { abs: resolve(base.abs.endsWith('/') ? base.abs : dirname(base.abs), p.rel) };
+        if (p && 'rel' in p && base && 'abs' in base)
+          return { abs: resolve(base.abs.endsWith('/') ? base.abs : dirname(base.abs), p.rel) };
         return null;
       }
       if (fn === 'join' || fn === 'resolve') {
         if (!args.length) return null;
         let anchor = -1;
-        args.forEach((a, i) => { if (a && 'abs' in a && (fn === 'resolve' || i === 0)) anchor = i; });
+        args.forEach((a, i) => {
+          if (a && 'abs' in a && (fn === 'resolve' || i === 0)) anchor = i;
+        });
         if (anchor >= 0) {
           const rest = args.slice(anchor + 1);
           const base = (args[anchor] as { abs: string }).abs;
@@ -562,23 +893,33 @@ export function builtPathRefs(code: string, abs: string, repo: string, fileSet: 
           const rels = (xs: PathValue[]) => xs.map((a) => (a as { rel: string }).rel);
           if (known < 0) return { abs: resolve(base, ...rels(rest)) };
           const after = rest.slice(known + 1);
-          return { under: resolve(base, ...rels(rest.slice(0, known))), after: after.every((a) => a && 'rel' in a) ? rels(after) : [] };
+          return {
+            under: resolve(base, ...rels(rest.slice(0, known))),
+            after: after.every((a) => a && 'rel' in a) ? rels(after) : [],
+          };
         }
-        if (args.every((a) => a && 'rel' in a)) return { rel: join(...args.map((a) => (a as { rel: string }).rel)) };
+        if (args.every((a) => a && 'rel' in a))
+          return { rel: join(...args.map((a) => (a as { rel: string }).rel)) };
         const rest = args.slice(1);
-        if (rest.length && rest.every((a) => a && 'rel' in a)) return { tail: join(...rest.map((a) => (a as { rel: string }).rel)) };
+        if (rest.length && rest.every((a) => a && 'rel' in a))
+          return { tail: join(...rest.map((a) => (a as { rel: string }).rel)) };
         return null;
       }
       return null;
     }
-    if (/^[A-Za-z_$][\w$]*$/.test(e)) { const b = binds.get(e); return b === undefined ? null : evalExpr(b, depth + 1); }
+    if (/^[A-Za-z_$][\w$]*$/.test(e)) {
+      const b = binds.get(e);
+      return b === undefined ? null : evalExpr(b, depth + 1);
+    }
     return null;
   };
   const out = new Set<string>();
   const add = (candidate: string): boolean => {
     const rel = relative(repo, candidate);
     if (rel.startsWith('..')) return false;
-    const hit = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((x) => rel + x).find((c) => fileSet.has(c));
+    const hit = ['', '.ts', '.tsx', '/index.ts', '/index.tsx']
+      .map((x) => rel + x)
+      .find((c) => fileSet.has(c));
     if (hit) out.add(hit);
     return !!hit;
   };
@@ -588,13 +929,27 @@ export function builtPathRefs(code: string, abs: string, repo: string, fileSet: 
     if (!v) return false;
     if ('abs' in v) return add(v.abs);
     if ('under' in v) {
-      literals ??= [...new Set([...code.matchAll(STR)].map((m) => m[2]!).filter((x) => x.length > 1 && x.length < 200 && !/\s|\$\{/.test(x)))];
+      literals ??= [
+        ...new Set(
+          [...code.matchAll(STR)]
+            .map((m) => m[2]!)
+            .filter((x) => x.length > 1 && x.length < 200 && !/\s|\$\{/.test(x)),
+        ),
+      ];
       let hit = false;
       for (const l of literals) if (add(resolve(v.under, l, ...v.after))) hit = true;
       if (v.after.length) {
         const prefix = relative(repo, v.under);
         const tail = join(...v.after);
-        for (const f of fileSet) if (f.startsWith(prefix + '/') && f.endsWith('/' + tail) && f.slice(prefix.length + 1, -tail.length - 1).split('/').length === 1) { out.add(f); hit = true; }
+        for (const f of fileSet)
+          if (
+            f.startsWith(prefix + '/') &&
+            f.endsWith('/' + tail) &&
+            f.slice(prefix.length + 1, -tail.length - 1).split('/').length === 1
+          ) {
+            out.add(f);
+            hit = true;
+          }
       }
       return hit;
     }
@@ -609,16 +964,26 @@ export function builtPathRefs(code: string, abs: string, repo: string, fileSet: 
     const c = callArgs(code, open);
     if (!c) continue;
     const fn = m[1];
-    const expr = fn === 'join' || fn === 'resolve' || fn === 'dirname' || !fn ? code.slice(m.index!, c.end + 1) : c.args[0];
+    const expr =
+      fn === 'join' || fn === 'resolve' || fn === 'dirname' || !fn
+        ? code.slice(m.index!, c.end + 1)
+        : c.args[0];
     if (!expr) continue;
     const value = evalExpr(expr, 0);
     const named = consider(value);
-    trace?.push({ fn: fn ?? 'URL', arg: expr, value, named, checkout: !named && namesCheckout(expr) });
+    trace?.push({
+      fn: fn ?? 'URL',
+      arg: expr,
+      value,
+      named,
+      checkout: !named && namesCheckout(expr),
+    });
   }
   for (const m of code.matchAll(/`[^`]*\$\{[^`]*`/g)) consider(evalExpr(m[0], 0));
   /** Whether an expression, through the file's own bindings, starts from the checkout. */
   function namesCheckout(e: string, d = 4, seen = new Set<string>()): boolean {
-    if (NAMES_CHECKOUT.test(e) || /import\.meta\.path|__filename|\bREPO\b|\bREPO_DIR\b/.test(e)) return true;
+    if (NAMES_CHECKOUT.test(e) || /import\.meta\.path|__filename|\bREPO\b|\bREPO_DIR\b/.test(e))
+      return true;
     if (d === 0) return false;
     for (const id of e.replace(STR, '""').match(/(?<![.\w$])[A-Za-z_$][\w$]*/g) ?? []) {
       if (seen.has(id)) continue;
@@ -634,20 +999,36 @@ export function builtPathRefs(code: string, abs: string, repo: string, fileSet: 
 /** The graph of every tracked code file (plus apps/pi-extension/generated, and `extra` files such as untracked ones). */
 export function buildGraph(repo = repoRoot, extra: string[] = []): Graph {
   repo = realpathSync(repo);
-  const ls = (...args: string[]) => Bun.spawnSync(['git', 'ls-files', ...args], { cwd: repo }).stdout.toString().split('\n').filter(Boolean);
-  const files = [...new Set([...ls(), ...ls('--others', '--ignored', '--exclude-standard', 'apps/pi-extension/generated'), ...extra])]
-    .filter((f) => existsSync(join(repo, f)));
+  const ls = (...args: string[]) =>
+    Bun.spawnSync(['git', 'ls-files', ...args], { cwd: repo })
+      .stdout.toString()
+      .split('\n')
+      .filter(Boolean);
+  const files = [
+    ...new Set([
+      ...ls(),
+      ...ls('--others', '--ignored', '--exclude-standard', 'apps/pi-extension/generated'),
+      ...extra,
+    ]),
+  ].filter((f) => existsSync(join(repo, f)));
   const fileSet = new Set(files);
   const transpilers = new Map<string, Bun.Transpiler>();
   const transpiler = (f: string) => {
-    const loader = ({ '.tsx': 'tsx', '.jsx': 'jsx', '.ts': 'ts', '.mts': 'ts', '.cts': 'ts' } as const)[extname(f) as '.ts'] ?? 'js';
+    const loader =
+      ({ '.tsx': 'tsx', '.jsx': 'jsx', '.ts': 'ts', '.mts': 'ts', '.cts': 'ts' } as const)[
+        extname(f) as '.ts'
+      ] ?? 'js';
     if (!transpilers.has(loader)) transpilers.set(loader, new Bun.Transpiler({ loader }));
     return transpilers.get(loader)!;
   };
   const inRepo = (abs: string): string | null => {
     if (!abs.startsWith('/')) return null; // a builtin: Bun resolves 'fs' to 'node:fs'
     let real = abs;
-    try { real = realpathSync(abs); } catch { /* resolved, not on disk */ }
+    try {
+      real = realpathSync(abs);
+    } catch {
+      /* resolved, not on disk */
+    }
     const rel = relative(repo, real);
     return rel.startsWith('..') || rel.includes('node_modules/') ? null : rel;
   };
@@ -656,13 +1037,22 @@ export function buildGraph(repo = repoRoot, extra: string[] = []): Graph {
   const packages = new Map<string, string>();
   for (const f of files) {
     if (!/(^|\/)package\.json$/.test(f) || f.includes('node_modules/')) continue;
-    try { const name = JSON.parse(readFileSync(join(repo, f), 'utf8')).name; if (typeof name === 'string') packages.set(name, dirname(f)); } catch { /* not JSON */ }
+    try {
+      const name = JSON.parse(readFileSync(join(repo, f), 'utf8')).name;
+      if (typeof name === 'string') packages.set(name, dirname(f));
+    } catch {
+      /* not JSON */
+    }
   }
   for (const f of files) {
     if (!CODE_RE.test(f)) continue;
     const abs = join(repo, f);
     let src: string;
-    try { src = readFileSync(abs, 'utf8'); } catch { continue; }
+    try {
+      src = readFileSync(abs, 'utf8');
+    } catch {
+      continue;
+    }
     const node: Node = { imports: [], refs: [], lits: [], unresolved: [], listsRepo: false };
     graph[f] = node;
     let imports: { path: string }[];
@@ -672,7 +1062,9 @@ export function buildGraph(repo = repoRoot, extra: string[] = []): Graph {
     } catch {
       // Bun's scanner also throws on a JSX warning (a key after a spread). The
       // regex reads every static form: from '...', import '...', import('...'), require('...').
-      imports = [...src.matchAll(/(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)(['"])([^'"]+)\1/g)].map((m) => ({ path: m[2] }));
+      imports = [
+        ...src.matchAll(/(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)(['"])([^'"]+)\1/g),
+      ].map((m) => ({ path: m[2] }));
     }
     for (const { path: spec } of imports) {
       if (spec.startsWith('bun:') || spec.startsWith('node:')) continue;
@@ -683,11 +1075,17 @@ export function buildGraph(repo = repoRoot, extra: string[] = []): Graph {
         const guess = spec.startsWith('.') ? relative(repo, resolve(dirname(abs), spec)) : null;
         if (guess && fileSet.has(guess)) node.imports.push(guess);
         // Build output (dist/) is absent on an unbuilt checkout; tests stub it.
-        else if ((spec.startsWith('.') || spec.startsWith('@plannotator/')) && !spec.includes('/dist/')) node.unresolved.push(spec);
+        else if (
+          (spec.startsWith('.') || spec.startsWith('@plannotator/')) &&
+          !spec.includes('/dist/')
+        )
+          node.unresolved.push(spec);
         if (spec.includes('/dist/')) continue;
         if (spec.startsWith('.')) at(guess!.replace(/\.[cm]?[jt]sx?$/, ''));
         else {
-          const name = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]!;
+          const name = spec.startsWith('@')
+            ? spec.split('/').slice(0, 2).join('/')
+            : spec.split('/')[0]!;
           const dir = packages.get(name);
           if (dir !== undefined) at(join(dir, spec.slice(name.length)).replace(/\/$/, '') || '.');
         }
@@ -700,12 +1098,24 @@ export function buildGraph(repo = repoRoot, extra: string[] = []): Graph {
     for (const m of code.matchAll(STR)) {
       const s = m[2];
       if (s.length < 3 || s.length > 200 || /\s/.test(s)) continue;
-      const seg = s.split('/').pop()!.replace(/\$\{[^}]*\}/g, '');
+      const seg = s
+        .split('/')
+        .pop()!
+        .replace(/\$\{[^}]*\}/g, '');
       if (seg.length > 3 && /^[\w.-]*\.[A-Za-z]{1,5}$/.test(seg)) lits.add(seg);
       if (s.includes('${') || (!s.includes('/') && !s.includes('.'))) continue;
-      for (const base of [relative(repo, resolve(dirname(abs), s)), s.replace(/^\.\//, ''), relative(repo, resolve(repo, s))]) {
-        const hit = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((ext) => base + ext).find((c) => c !== f && fileSet.has(c));
-        if (hit) { refs.add(hit); break; }
+      for (const base of [
+        relative(repo, resolve(dirname(abs), s)),
+        s.replace(/^\.\//, ''),
+        relative(repo, resolve(repo, s)),
+      ]) {
+        const hit = ['', '.ts', '.tsx', '/index.ts', '/index.tsx']
+          .map((ext) => base + ext)
+          .find((c) => c !== f && fileSet.has(c));
+        if (hit) {
+          refs.add(hit);
+          break;
+        }
       }
     }
     const reads: PathRead[] = [];
@@ -713,17 +1123,28 @@ export function buildGraph(repo = repoRoot, extra: string[] = []): Graph {
     // A test-side read of the checkout by a path the graph cannot tell (a
     // parameter, a name from elsewhere) could be any file: run it like a
     // tree-scanning test, on every PR.
-    if (testSide(f) && reads.some((r) => OPAQUE_READ.test(r.fn) && r.checkout)) { node.listsRepo = true; node.opaqueRead = true; }
+    if (testSide(f) && reads.some((r) => OPAQUE_READ.test(r.fn) && r.checkout)) {
+      node.listsRepo = true;
+      node.opaqueRead = true;
+    }
     node.refs = [...refs].filter((r) => r !== f && !node.imports.includes(r));
     node.lits = [...lits];
-    if (f.startsWith('apps/pi-extension/generated/')) node.vendored = /^\/\/ @generated[^\n]*Source: (\S+)/.exec(src)?.[1];
+    if (f.startsWith('apps/pi-extension/generated/'))
+      node.vendored = /^\/\/ @generated[^\n]*Source: (\S+)/.exec(src)?.[1];
   }
   return { files, graph };
 }
 
 /** Test files the plain `bun test` sweep runs (bunfig's ignore patterns left out). */
 export function testFiles(g: Graph, ignore = bunfigIgnorePatterns()): string[] {
-  return g.files.filter((f) => TEST_RE.test(f) && !ignore.some((p) => match(p, f)) && !f.startsWith('apps/pi-extension/generated/')).sort();
+  return g.files
+    .filter(
+      (f) =>
+        TEST_RE.test(f) &&
+        !ignore.some((p) => match(p, f)) &&
+        !f.startsWith('apps/pi-extension/generated/'),
+    )
+    .sort();
 }
 
 const testSide = (f: string) => /^(tests|scripts)\//.test(f) || /\.test\.|test-|\/test\//.test(f);
@@ -737,8 +1158,15 @@ export function scannerTests(g: Graph, tests: string[]): Set<string> {
     while (stack.length) {
       const n = g.graph[stack.pop()!];
       if (!n) continue;
-      if (n.listsRepo) { out.add(t); break; }
-      for (const d of n.imports) if (!seen.has(d) && testSide(d)) { seen.add(d); stack.push(d); }
+      if (n.listsRepo) {
+        out.add(t);
+        break;
+      }
+      for (const d of n.imports)
+        if (!seen.has(d) && testSide(d)) {
+          seen.add(d);
+          stack.push(d);
+        }
     }
   }
   return out;
@@ -749,7 +1177,11 @@ export function scannerTests(g: Graph, tests: string[]): Set<string> {
 
 export type Change = { status: string; path: string; added: string[]; removed: string[] };
 export type Mode = 'all' | 'subset' | 'docs' | 'site';
-export type Picked = { path: string; why: 'changed' | 'reached' | 'scanner' | 'site' | 'all'; via?: string };
+export type Picked = {
+  path: string;
+  why: 'changed' | 'reached' | 'scanner' | 'site' | 'all';
+  via?: string;
+};
 export type Plan = {
   mode: Mode;
   reasons: string[];
@@ -775,7 +1207,9 @@ export const SITE_DIR = 'apps/marketing/';
  * plans as app code. plan() still applies every safety valve first.
  */
 export const websiteOnly = (changes: Change[]) =>
-  changes.length > 0 && changes.every((c) => pushLight(c.path)) && changes.some((c) => c.path.startsWith(SITE_DIR));
+  changes.length > 0 &&
+  changes.every((c) => pushLight(c.path)) &&
+  changes.some((c) => c.path.startsWith(SITE_DIR));
 
 /** A workspace package.json change that only adds subpath exports or `files` entries. */
 export function addsExportsOnly(c: Change): boolean {
@@ -783,8 +1217,11 @@ export function addsExportsOnly(c: Change): boolean {
   const added = c.added.map(strip);
   const removed = c.removed.map(strip);
   const fresh = added.filter((l) => !removed.includes(l));
-  return fresh.length > 0 && removed.every((l) => added.includes(l))
-    && fresh.every((l) => /^"\.\/[^"]+": "\.\/[^"]+"$/.test(l) || /^"[^":]+\.[a-z]+"$/.test(l));
+  return (
+    fresh.length > 0 &&
+    removed.every((l) => added.includes(l)) &&
+    fresh.every((l) => /^"\.\/[^"]+": "\.\/[^"]+"$/.test(l) || /^"[^":]+\.[a-z]+"$/.test(l))
+  );
 }
 
 /**
@@ -811,10 +1248,13 @@ export function pathReasons(changes: Change[]): string[] {
     const top = c.path.split('/')[0]!;
     const all = runAllReason(c.path);
     if (all) reasons.push(`${c.path}: ${all.why}`);
-    else if (/^(apps|packages)\/[^/]+\/package\.json$/.test(c.path)) { if (!addsExportsOnly(c)) reasons.push(`${c.path}: a package manifest`); }
-    else if (!KNOWN_TOP.includes(top)) reasons.push(`${c.path}: a top-level entry the picker does not know`);
+    else if (/^(apps|packages)\/[^/]+\/package\.json$/.test(c.path)) {
+      if (!addsExportsOnly(c)) reasons.push(`${c.path}: a package manifest`);
+    } else if (!KNOWN_TOP.includes(top))
+      reasons.push(`${c.path}: a top-level entry the picker does not know`);
     else if (!knownKind(c.path)) reasons.push(`${c.path}: a file kind the picker does not know`);
-    else if (/^[DR]/.test(c.status) && CODE_RE.test(c.path)) reasons.push(`${c.path}: deleted or renamed code`);
+    else if (/^[DR]/.test(c.status) && CODE_RE.test(c.path))
+      reasons.push(`${c.path}: deleted or renamed code`);
   }
   return reasons;
 }
@@ -825,8 +1265,13 @@ export function preloadClosure(g: Graph, repo = repoRoot): Set<string> {
   for (const f of g.files) {
     if (!/(^|\/)bunfig\.toml$/.test(f)) continue;
     let config: { preload?: unknown; test?: { preload?: unknown } };
-    try { config = Bun.TOML.parse(readFileSync(join(repo, f), 'utf8')) as typeof config; } catch { continue; }
-    for (const p of [config.preload, config.test?.preload].flat()) if (typeof p === 'string') roots.push(relative(repo, resolve(repo, dirname(f), p)));
+    try {
+      config = Bun.TOML.parse(readFileSync(join(repo, f), 'utf8')) as typeof config;
+    } catch {
+      continue;
+    }
+    for (const p of [config.preload, config.test?.preload].flat())
+      if (typeof p === 'string') roots.push(relative(repo, resolve(repo, dirname(f), p)));
   }
   return closureOf(g, roots);
 }
@@ -855,19 +1300,32 @@ export function plan(g: Graph, input: PlanInput): Plan {
     }
     // What a bunfig preloads runs before every test file under it: a change there runs everything.
     const preloaded = preloadClosure(g);
-    for (const c of changes) if (preloaded.has(c.path)) reasons.push(`${c.path}: a test preload loads it (bunfig.toml)`);
+    for (const c of changes)
+      if (preloaded.has(c.path)) reasons.push(`${c.path}: a test preload loads it (bunfig.toml)`);
     // The other side: a file whose import of the changed path did not resolve has no edge to it.
     // Only importers a test runs count (a stale manual script does not).
     const run = new Set(all);
     const stack = [...all];
-    while (stack.length) for (const d of g.graph[stack.pop()!]?.imports ?? []) if (!run.has(d)) { run.add(d); stack.push(d); }
+    while (stack.length)
+      for (const d of g.graph[stack.pop()!]?.imports ?? [])
+        if (!run.has(d)) {
+          run.add(d);
+          stack.push(d);
+        }
     const lost: [string, string][] = [];
-    for (const [f, n] of Object.entries(g.graph)) if (run.has(f)) for (const a of n.unresolvedAt ?? []) lost.push([f, a]);
+    for (const [f, n] of Object.entries(g.graph))
+      if (run.has(f)) for (const a of n.unresolvedAt ?? []) lost.push([f, a]);
     for (const c of changes) {
       if (!CODE_RE.test(c.path) && !/\.(json|css)$/.test(c.path)) continue;
       const bare = c.path.replace(/\.[cm]?[jt]sx?$/, '');
-      const hit = lost.find(([, a]) => a === bare || a === c.path || bare === `${a}/index` || c.path.startsWith(`${a}/`));
-      if (hit) reasons.push(`${c.path}: ${hit[0]} has an import the graph cannot resolve that may be this file`);
+      const hit = lost.find(
+        ([, a]) =>
+          a === bare || a === c.path || bare === `${a}/index` || c.path.startsWith(`${a}/`),
+      );
+      if (hit)
+        reasons.push(
+          `${c.path}: ${hit[0]} has an import the graph cannot resolve that may be this file`,
+        );
     }
   }
 
@@ -879,40 +1337,67 @@ export function plan(g: Graph, input: PlanInput): Plan {
       // its name still finds the tests that read it (the lookup by file name below).
       seeds.set(c.path, c.path);
       // The DOM lanes run exactly the list: a file added to it is a file to run.
-      if (c.path === 'tests/dom-test-list.txt') for (const l of c.added) if (l.trim() && !l.trim().startsWith('#')) seeds.set(l.trim(), c.path);
-      if (c.path === 'apps/pi-extension/vendor.sh') for (const f of g.files) if (f.startsWith('apps/pi-extension/generated/')) seeds.set(f, c.path);
+      if (c.path === 'tests/dom-test-list.txt')
+        for (const l of c.added)
+          if (l.trim() && !l.trim().startsWith('#')) seeds.set(l.trim(), c.path);
+      if (c.path === 'apps/pi-extension/vendor.sh')
+        for (const f of g.files)
+          if (f.startsWith('apps/pi-extension/generated/')) seeds.set(f, c.path);
     }
     const rev = new Map<string, string[]>();
     const byLit = new Map<string, string[]>();
-    const push = (m: Map<string, string[]>, k: string, v: string) => { const a = m.get(k); if (a) a.push(v); else m.set(k, [v]); };
+    const push = (m: Map<string, string[]>, k: string, v: string) => {
+      const a = m.get(k);
+      if (a) a.push(v);
+      else m.set(k, [v]);
+    };
     for (const [f, n] of Object.entries(g.graph)) {
       for (const d of [...n.imports, ...n.refs]) push(rev, d, f);
       if (n.vendored) push(rev, n.vendored, f);
       for (const l of n.lits) push(byLit, l, f);
     }
-    for (const [s, from] of [...seeds]) if (!CODE_RE.test(s)) for (const f of byLit.get(s.split('/').pop()!) ?? []) if (!seeds.has(f)) seeds.set(f, from);
+    for (const [s, from] of [...seeds])
+      if (!CODE_RE.test(s))
+        for (const f of byLit.get(s.split('/').pop()!) ?? []) if (!seeds.has(f)) seeds.set(f, from);
     const via = new Map(seeds);
     const stack = [...seeds.keys()];
     while (stack.length) {
       const cur = stack.pop()!;
-      for (const d of rev.get(cur) ?? []) if (!via.has(d)) { via.set(d, via.get(cur)!); stack.push(d); }
+      for (const d of rev.get(cur) ?? [])
+        if (!via.has(d)) {
+          via.set(d, via.get(cur)!);
+          stack.push(d);
+        }
     }
     const changedSet = new Set(changes.map((c) => c.path));
     for (const t of all) {
       if (changedSet.has(t)) picked.set(t, { path: t, why: 'changed' });
       else if (via.has(t)) picked.set(t, { path: t, why: 'reached', via: via.get(t) });
     }
-    for (const t of scannerTests(g, all)) if (!picked.has(t)) picked.set(t, { path: t, why: 'scanner' });
-    if (!g.files.some((f) => f.startsWith('apps/pi-extension/generated/')) && changes.some((c) => /^(packages|apps\/pi-extension)\//.test(c.path))) {
-      for (const t of all) if (t.startsWith('apps/pi-extension/') && !picked.has(t)) picked.set(t, { path: t, why: 'reached', via: 'apps/pi-extension/generated is missing' });
-      notes.push('apps/pi-extension/generated is missing (run apps/pi-extension/vendor.sh): every Pi test was added');
+    for (const t of scannerTests(g, all))
+      if (!picked.has(t)) picked.set(t, { path: t, why: 'scanner' });
+    if (
+      !g.files.some((f) => f.startsWith('apps/pi-extension/generated/')) &&
+      changes.some((c) => /^(packages|apps\/pi-extension)\//.test(c.path))
+    ) {
+      for (const t of all)
+        if (t.startsWith('apps/pi-extension/') && !picked.has(t))
+          picked.set(t, { path: t, why: 'reached', via: 'apps/pi-extension/generated is missing' });
+      notes.push(
+        'apps/pi-extension/generated is missing (run apps/pi-extension/vendor.sh): every Pi test was added',
+      );
     }
-    if (picked.size > all.length * MOST) reasons.push(`${picked.size} of ${all.length} test files are affected: the full lanes run`);
+    if (picked.size > all.length * MOST)
+      reasons.push(`${picked.size} of ${all.length} test files are affected: the full lanes run`);
   }
 
   let mode: Mode = reasons.length ? 'all' : docs ? 'docs' : 'subset';
-  let tests: Picked[] = mode === 'all' ? all.map((t) => ({ path: t, why: 'all' as const }))
-    : mode === 'docs' ? [] : [...picked.values()].sort((a, b) => a.path.localeCompare(b.path));
+  let tests: Picked[] =
+    mode === 'all'
+      ? all.map((t) => ({ path: t, why: 'all' as const }))
+      : mode === 'docs'
+        ? []
+        : [...picked.values()].sort((a, b) => a.path.localeCompare(b.path));
   // A tree-scanning test alone does not start a job: only the tests the change itself reaches do.
   const affected = new Set(tests.filter((t) => t.why !== 'scanner').map((t) => t.path));
   let gates = decideGates('test.yml', mode, reasons, changes, affected, g);
@@ -925,13 +1410,27 @@ export function plan(g: Graph, input: PlanInput): Plan {
   if (mode === 'subset' && websiteOnly(changes)) {
     const heavyHit = [...affected].find((t) => heavyFiles().includes(t));
     const gateHit = gates.find((d) => d.run);
-    if (heavyHit || gateHit) notes.push(`a website-only change, but it reaches ${heavyHit ?? gateHit!.title}: the ordinary plan runs`);
+    if (heavyHit || gateHit)
+      notes.push(
+        `a website-only change, but it reaches ${heavyHit ?? gateHit!.title}: the ordinary plan runs`,
+      );
     else {
       mode = 'site';
       const list = new Set(domList());
-      const files = [...new Set([...affected, ...all.filter((t) => t.startsWith(SITE_DIR))])].sort();
-      tests = files.map((t) => (affected.has(t) ? picked.get(t)! : { path: t, why: 'site' as const }));
-      site = { unit: [...files.filter((t) => !CORE_GUARDS.includes(t) && !SITE_GUARDS.includes(t)), ...SITE_GUARDS, ...CORE_GUARDS], dom: files.filter((t) => list.has(t)) };
+      const files = [
+        ...new Set([...affected, ...all.filter((t) => t.startsWith(SITE_DIR))]),
+      ].sort();
+      tests = files.map((t) =>
+        affected.has(t) ? picked.get(t)! : { path: t, why: 'site' as const },
+      );
+      site = {
+        unit: [
+          ...files.filter((t) => !CORE_GUARDS.includes(t) && !SITE_GUARDS.includes(t)),
+          ...SITE_GUARDS,
+          ...CORE_GUARDS,
+        ],
+        dom: files.filter((t) => list.has(t)),
+      };
       gates = decideGates('test.yml', mode, reasons, changes, affected, g);
     }
   }
@@ -952,18 +1451,31 @@ export function plan(g: Graph, input: PlanInput): Plan {
     const ds = Math.min(DOM_SHARDS, Math.ceil(domFiles.length / DOM_FILES_PER_LANE));
     unit = {
       lanes: [
-        ...Object.entries(HEAVY_LANES).filter(([, fs]) => fs.some((f) => files.includes(f))).map(([lane]) => lane),
+        ...Object.entries(HEAVY_LANES)
+          .filter(([, fs]) => fs.some((f) => files.includes(f)))
+          .map(([lane]) => lane),
         ...Array.from({ length: us }, (_, i) => `unit-${i + 1}`),
       ],
       files: files.filter((t) => heavy.includes(t) || unitFiles.includes(t)),
       shards: us,
     };
-    dom = { lanes: Array.from({ length: ds }, (_, i) => `dom-${i + 1}`), files: domFiles, shards: ds };
+    dom = {
+      lanes: Array.from({ length: ds }, (_, i) => `dom-${i + 1}`),
+      files: domFiles,
+      shards: ds,
+    };
   }
   return {
-    mode, reasons, notes, tests, total: all.length,
+    mode,
+    reasons,
+    notes,
+    tests,
+    total: all.length,
     changed: input.changes.map((c) => `${c.status}\t${c.path}`),
-    unit, dom, site, gates,
+    unit,
+    dom,
+    site,
+    gates,
     semgrep: semgrepPlan(mode, changes),
   };
 }
@@ -980,18 +1492,26 @@ const git = (args: string[], repo = repoRoot) => {
 /** Untracked files that are part of a local change. Private scratch folders are left out. */
 const SCRATCH = /^(\.ops|\.product|\.local)\//;
 export const untrackedFiles = (repo = repoRoot) =>
-  git(['ls-files', '--others', '--exclude-standard'], repo).split('\n').filter((f) => f && !SCRATCH.test(f));
+  git(['ls-files', '--others', '--exclude-standard'], repo)
+    .split('\n')
+    .filter((f) => f && !SCRATCH.test(f));
 
 /** base..head, or base..working tree (untracked files included) when head is absent. */
 export function changesBetween(base: string, head?: string, repo = repoRoot): Change[] {
   const range = head ? [base, head] : [base];
   const out: Change[] = [];
-  for (const line of git(['diff', '--name-status', '-M', ...range], repo).split('\n').filter(Boolean)) {
+  for (const line of git(['diff', '--name-status', '-M', ...range], repo)
+    .split('\n')
+    .filter(Boolean)) {
     const [status, ...paths] = line.split('\t');
     for (const p of paths) {
-      const d = /package\.json$|^tests\/dom-test-list\.txt$/.test(p) && status![0] !== 'D' ? git(['diff', '-U0', ...range, '--', p], repo).split('\n') : [];
+      const d =
+        /package\.json$|^tests\/dom-test-list\.txt$/.test(p) && status![0] !== 'D'
+          ? git(['diff', '-U0', ...range, '--', p], repo).split('\n')
+          : [];
       out.push({
-        status: paths.length > 1 && p === paths[0] ? 'D' : status!, path: p,
+        status: paths.length > 1 && p === paths[0] ? 'D' : status!,
+        path: p,
         added: d.filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1)),
         removed: d.filter((l) => l.startsWith('-') && !l.startsWith('---')).map((l) => l.slice(1)),
       });
@@ -999,7 +1519,9 @@ export function changesBetween(base: string, head?: string, repo = repoRoot): Ch
   }
   if (!head) {
     for (const p of untrackedFiles(repo)) {
-      const lines = /package\.json$|^tests\/dom-test-list\.txt$/.test(p) ? readFileSync(join(repo, p), 'utf8').split('\n') : [];
+      const lines = /package\.json$|^tests\/dom-test-list\.txt$/.test(p)
+        ? readFileSync(join(repo, p), 'utf8').split('\n')
+        : [];
       out.push({ status: 'A', path: p, added: lines, removed: [] });
     }
   }
@@ -1008,9 +1530,16 @@ export function changesBetween(base: string, head?: string, repo = repoRoot): Ch
 
 /** scripts/ci-docs-only.sh's verdict on the same change (modes included): true only for `docs`. */
 export function docsOnly(base: string, head?: string, repo = repoRoot): boolean {
-  let raw = git(['diff', '--no-renames', '--no-ext-diff', '--raw', base, ...(head ? [head] : [])], repo);
-  if (!head) for (const p of untrackedFiles(repo)) raw += `:000000 100644 0000000 0000000 A\t${p}\n`;
-  const r = Bun.spawnSync(['bash', join(repoRoot, 'scripts/ci-docs-only.sh'), 'classify'], { cwd: repo, stdin: new TextEncoder().encode(raw) });
+  let raw = git(
+    ['diff', '--no-renames', '--no-ext-diff', '--raw', base, ...(head ? [head] : [])],
+    repo,
+  );
+  if (!head)
+    for (const p of untrackedFiles(repo)) raw += `:000000 100644 0000000 0000000 A\t${p}\n`;
+  const r = Bun.spawnSync(['bash', join(repoRoot, 'scripts/ci-docs-only.sh'), 'classify'], {
+    cwd: repo,
+    stdin: new TextEncoder().encode(raw),
+  });
   return r.exitCode === 0 && r.stdout.toString().trim() === 'docs';
 }
 
@@ -1021,7 +1550,12 @@ export const RUN_ALL_LABEL = 'ci:full';
 export function prLabels(env = process.env): string[] {
   if (env.GITHUB_EVENT_NAME !== 'pull_request' || !env.GITHUB_EVENT_PATH) return [];
   try {
-    const labels = (JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')) as { pull_request?: { labels?: { name?: unknown }[] } }).pull_request?.labels ?? [];
+    const labels =
+      (
+        JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')) as {
+          pull_request?: { labels?: { name?: unknown }[] };
+        }
+      ).pull_request?.labels ?? [];
     return labels.map((l) => l.name).filter((n): n is string => typeof n === 'string');
   } catch {
     return [];
@@ -1029,9 +1563,14 @@ export function prLabels(env = process.env): string[] {
 }
 
 /** In a pull_request job: the PR's base tip and its merge commit, or why there is none. */
-export function prRange(env = process.env, repo = repoRoot): { base: string; head: string } | { why: string } {
-  if ((env.CI_AFFECTED ?? '').trim().toLowerCase() === 'off') return { why: 'the repo variable CI_AFFECTED is off' };
-  if (env.GITHUB_EVENT_NAME !== 'pull_request') return { why: `not a pull_request run (${env.GITHUB_EVENT_NAME || 'no event'})` };
+export function prRange(
+  env = process.env,
+  repo = repoRoot,
+): { base: string; head: string } | { why: string } {
+  if ((env.CI_AFFECTED ?? '').trim().toLowerCase() === 'off')
+    return { why: 'the repo variable CI_AFFECTED is off' };
+  if (env.GITHUB_EVENT_NAME !== 'pull_request')
+    return { why: `not a pull_request run (${env.GITHUB_EVENT_NAME || 'no event'})` };
   try {
     const base = git(['rev-parse', '--verify', '--quiet', 'HEAD^1'], repo).trim();
     git(['rev-parse', '--verify', '--quiet', 'HEAD^2'], repo);
@@ -1043,8 +1582,15 @@ export function prRange(env = process.env, repo = repoRoot): { base: string; hea
 
 /** Classify a list of paths with scripts/ci-docs-only.sh as plain files (a preview has no modes). */
 function docsOnlyPaths(changes: Change[]): boolean {
-  const raw = changes.map((c) => `:${c.status === 'A' ? '000000' : '100644'} ${c.status === 'D' ? '000000' : '100644'} 0000000 0000000 ${c.status}\t${c.path}`).join('\n');
-  const r = Bun.spawnSync(['bash', join(repoRoot, 'scripts/ci-docs-only.sh'), 'classify'], { stdin: new TextEncoder().encode(raw) });
+  const raw = changes
+    .map(
+      (c) =>
+        `:${c.status === 'A' ? '000000' : '100644'} ${c.status === 'D' ? '000000' : '100644'} 0000000 0000000 ${c.status}\t${c.path}`,
+    )
+    .join('\n');
+  const r = Bun.spawnSync(['bash', join(repoRoot, 'scripts/ci-docs-only.sh'), 'classify'], {
+    stdin: new TextEncoder().encode(raw),
+  });
   return r.exitCode === 0 && r.stdout.toString().trim() === 'docs';
 }
 
@@ -1054,19 +1600,33 @@ function docsOnlyPaths(changes: Change[]): boolean {
  * spaces), those paths as if a PR changed them, to preview a PR's run on the
  * real runners. Anything else: why everything runs.
  */
-export function ciChanges(env = process.env, repo = repoRoot): { changes: Change[]; docsOnly: boolean; preview?: true } | { why: string } {
+export function ciChanges(
+  env = process.env,
+  repo = repoRoot,
+): { changes: Change[]; docsOnly: boolean; preview?: true } | { why: string } {
   const asIf = (env.CI_AFFECTED_AS_IF ?? '').trim();
-  if ((env.CI_AFFECTED ?? '').trim().toLowerCase() === 'off') return { why: 'the repo variable CI_AFFECTED is off' };
+  if ((env.CI_AFFECTED ?? '').trim().toLowerCase() === 'off')
+    return { why: 'the repo variable CI_AFFECTED is off' };
   if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && asIf) {
     const paths = asIf.split(/\s+/);
-    if (paths.some((p) => !SAFE_PATH.test(p) || p.startsWith('/') || p.split('/').includes('..'))) return { why: 'the as-if path list has unusual characters' };
-    const changes = paths.map((path) => ({ status: existsSync(join(repo, path)) ? 'M' : 'D', path, added: [], removed: [] }));
+    if (paths.some((p) => !SAFE_PATH.test(p) || p.startsWith('/') || p.split('/').includes('..')))
+      return { why: 'the as-if path list has unusual characters' };
+    const changes = paths.map((path) => ({
+      status: existsSync(join(repo, path)) ? 'M' : 'D',
+      path,
+      added: [],
+      removed: [],
+    }));
     return { changes, docsOnly: docsOnlyPaths(changes), preview: true };
   }
-  if (prLabels(env).includes(RUN_ALL_LABEL)) return { why: `the PR has the ${RUN_ALL_LABEL} label` };
+  if (prLabels(env).includes(RUN_ALL_LABEL))
+    return { why: `the PR has the ${RUN_ALL_LABEL} label` };
   const range = prRange(env, repo);
   if ('why' in range) return range;
-  return { changes: changesBetween(range.base, range.head, repo), docsOnly: docsOnly(range.base, range.head, repo) };
+  return {
+    changes: changesBetween(range.base, range.head, repo),
+    docsOnly: docsOnly(range.base, range.head, repo),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1077,7 +1637,8 @@ export function ciChanges(env = process.env, repo = repoRoot): { changes: Change
  * same list for its BEFORE_SHA (scripts/ci-affected-map.test.ts holds the two
  * to it), so the plan's base is the commit the last deploy came from.
  */
-export const PASSED_MAIN_RUNS = 'actions/workflows/test.yml/runs?branch=main&event=push&status=success&per_page=50';
+export const PASSED_MAIN_RUNS =
+  'actions/workflows/test.yml/runs?branch=main&event=push&status=success&per_page=50';
 
 /**
  * The paths a push to main may change and still plan like a PR: the marketing
@@ -1087,7 +1648,14 @@ export const PASSED_MAIN_RUNS = 'actions/workflows/test.yml/runs?branch=main&eve
  * backstop for what a PR's plan leaves out. A path here still gets every
  * safety valve of the plan (a manifest, a tsconfig, deleted code...).
  */
-export const PUSH_LIGHT = ['apps/marketing/**', 'docs/**', 'adr/**', '.github/assets/**', '*.md', 'LICENSE-*'];
+export const PUSH_LIGHT = [
+  'apps/marketing/**',
+  'docs/**',
+  'adr/**',
+  '.github/assets/**',
+  '*.md',
+  'LICENSE-*',
+];
 
 /**
  * Site files the product reads from plannotator.ai at runtime, so a change
@@ -1108,7 +1676,8 @@ export const PUSH_RUNTIME_SITE: RegExp[] = [
 ];
 
 export const pushLight = (path: string) =>
-  nativeAppFile(path) || (PUSH_LIGHT.some((g) => match(g, path)) && !PUSH_RUNTIME_SITE.some((r) => r.test(path)));
+  nativeAppFile(path) ||
+  (PUSH_LIGHT.some((g) => match(g, path)) && !PUSH_RUNTIME_SITE.some((r) => r.test(path)));
 
 const SHA = /^[0-9a-f]{40}$/;
 
@@ -1132,10 +1701,17 @@ function githubApi(env = process.env): RepoApi {
   return async (path) => {
     const token = env.GH_TOKEN;
     if (!token) throw new Error('no GH_TOKEN');
-    const res = await fetch(`${env.GITHUB_API_URL || 'https://api.github.com'}/repos/${env.GITHUB_REPOSITORY}/${path}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      signal: AbortSignal.timeout(30_000),
-    });
+    const res = await fetch(
+      `${env.GITHUB_API_URL || 'https://api.github.com'}/repos/${env.GITHUB_REPOSITORY}/${path}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
     if (!res.ok) throw new Error(`GitHub API ${res.status} on ${path.split('?')[0]}`);
     return res.json();
   };
@@ -1149,9 +1725,17 @@ function githubApi(env = process.env): RepoApi {
  * run, an API error, a base that the pushed commit does not contain) is why
  * everything runs.
  */
-export async function pushRange(env = process.env, api: RepoApi = githubApi(env), repo = repoRoot): Promise<{ base: string; head: string } | { why: string }> {
-  if ((env.CI_AFFECTED ?? '').trim().toLowerCase() === 'off') return { why: 'the repo variable CI_AFFECTED is off' };
-  if (env.GITHUB_EVENT_NAME !== 'push' || env.GITHUB_REF !== 'refs/heads/main') return { why: `not a pull_request run or a push to main (${env.GITHUB_EVENT_NAME || 'no event'})` };
+export async function pushRange(
+  env = process.env,
+  api: RepoApi = githubApi(env),
+  repo = repoRoot,
+): Promise<{ base: string; head: string } | { why: string }> {
+  if ((env.CI_AFFECTED ?? '').trim().toLowerCase() === 'off')
+    return { why: 'the repo variable CI_AFFECTED is off' };
+  if (env.GITHUB_EVENT_NAME !== 'push' || env.GITHUB_REF !== 'refs/heads/main')
+    return {
+      why: `not a pull_request run or a push to main (${env.GITHUB_EVENT_NAME || 'no event'})`,
+    };
   const runId = Number(env.GITHUB_RUN_ID);
   if (!Number.isSafeInteger(runId) || runId <= 0) return { why: 'a push to main without a run id' };
   try {
@@ -1160,11 +1744,20 @@ export async function pushRange(env = process.env, api: RepoApi = githubApi(env)
     if (!base) return { why: 'a push to main with no earlier passed Test run to plan from' };
     // "ahead": the pushed commit contains the base (history was not rewritten).
     const order = ((await api(`compare/${base}...${head}`)) as { status?: unknown } | null)?.status;
-    if (order !== 'ahead') return { why: `a push to main that is ${String(order)} of the last passed commit ${base.slice(0, 9)}, not ahead` };
-    try { git(['cat-file', '-e', `${base}^{commit}`], repo); } catch { git(['fetch', '--no-tags', '--depth=1', 'origin', base], repo); }
+    if (order !== 'ahead')
+      return {
+        why: `a push to main that is ${String(order)} of the last passed commit ${base.slice(0, 9)}, not ahead`,
+      };
+    try {
+      git(['cat-file', '-e', `${base}^{commit}`], repo);
+    } catch {
+      git(['fetch', '--no-tags', '--depth=1', 'origin', base], repo);
+    }
     return { base, head };
   } catch (e) {
-    return { why: `a push to main whose last passed commit could not be read: ${(e as Error).message.split('\n')[0]}` };
+    return {
+      why: `a push to main whose last passed commit could not be read: ${(e as Error).message.split('\n')[0]}`,
+    };
   }
 }
 
@@ -1173,12 +1766,19 @@ export async function pushRange(env = process.env, api: RepoApi = githubApi(env)
  * commit, when every path in it is a light one (PUSH_LIGHT); otherwise why
  * everything runs.
  */
-export async function pushChanges(env = process.env, api?: RepoApi, repo = repoRoot): Promise<{ changes: Change[]; docsOnly: boolean; base: string } | { why: string }> {
+export async function pushChanges(
+  env = process.env,
+  api?: RepoApi,
+  repo = repoRoot,
+): Promise<{ changes: Change[]; docsOnly: boolean; base: string } | { why: string }> {
   const range = await pushRange(env, api, repo);
   if ('why' in range) return range;
   const changes = changesBetween(range.base, range.head, repo);
   const heavy = changes.find((c) => !pushLight(c.path));
-  if (heavy) return { why: `a push to main whose commits since ${range.base.slice(0, 9)} change more than the site and docs (${heavy.path})` };
+  if (heavy)
+    return {
+      why: `a push to main whose commits since ${range.base.slice(0, 9)} change more than the site and docs (${heavy.path})`,
+    };
   return { changes, docsOnly: docsOnly(range.base, range.head, repo), base: range.base };
 }
 
@@ -1193,29 +1793,47 @@ export function report(p: Plan, extra: Decision[] = []): string {
   const reached = by('reached');
   const scanners = by('scanner');
   const lines: string[] = [];
-  lines.push(`Mode: ${p.mode}${p.mode === 'all' ? ` (every job and every test, as on main): ${p.reasons.slice(0, 5).join('; ')}${p.reasons.length > 5 ? `; and ${p.reasons.length - 5} more` : ''}` : p.mode === 'docs' ? ' (docs only: no tests run)' : p.mode === 'site' ? ' (website only: the site\'s build and its own checks, no app test suite)' : ''}`);
+  lines.push(
+    `Mode: ${p.mode}${p.mode === 'all' ? ` (every job and every test, as on main): ${p.reasons.slice(0, 5).join('; ')}${p.reasons.length > 5 ? `; and ${p.reasons.length - 5} more` : ''}` : p.mode === 'docs' ? ' (docs only: no tests run)' : p.mode === 'site' ? " (website only: the site's build and its own checks, no app test suite)" : ''}`,
+  );
   lines.push(`Changed files: ${p.changed.length}`);
   if (p.mode === 'subset') {
-    lines.push(`Test files: ${p.tests.length} of ${p.total} (${changedTests.length} changed by the PR, ${reached.length} reached by the change, ${scanners.length} tree-scanning), plus ${CORE_GUARDS.length} guards in Checks`);
+    lines.push(
+      `Test files: ${p.tests.length} of ${p.total} (${changedTests.length} changed by the PR, ${reached.length} reached by the change, ${scanners.length} tree-scanning), plus ${CORE_GUARDS.length} guards in Checks`,
+    );
   } else if (p.mode === 'all') {
     lines.push(`Test files: all ${p.total}`);
   } else if (p.mode === 'site') {
-    lines.push(`Test files: ${p.tests.length} of ${p.total} (every site test, and ${changedTests.length + reached.length} changed by the PR or reached by the change), plus ${SITE_GUARDS.length + CORE_GUARDS.length} guards`);
+    lines.push(
+      `Test files: ${p.tests.length} of ${p.total} (every site test, and ${changedTests.length + reached.length} changed by the PR or reached by the change), plus ${SITE_GUARDS.length + CORE_GUARDS.length} guards`,
+    );
   }
   lines.push('');
   lines.push('Jobs:');
-  const lane = (name: string, lanes: string[], files: number) => `  ${lanes.length ? 'run    ' : 'skipped'} ${name}: ${lanes.length ? `${lanes.join(', ')}${p.mode === 'all' ? '' : ` (${files} files)`}` : 'no affected test file'}`;
-  lines.push(`  ${p.mode === 'docs' || p.mode === 'site' ? 'skipped' : 'run    '} Checks (types, release version, guards)`);
-  lines.push(`  ${p.mode === 'site' ? 'run    ' : 'skipped'} Website (the site's build, ${p.site.unit.length} test files${p.site.dom.length ? `, ${p.site.dom.length} of them DOM` : ''})${p.mode === 'site' ? '' : ': not a website-only change'}`);
+  const lane = (name: string, lanes: string[], files: number) =>
+    `  ${lanes.length ? 'run    ' : 'skipped'} ${name}: ${lanes.length ? `${lanes.join(', ')}${p.mode === 'all' ? '' : ` (${files} files)`}` : 'no affected test file'}`;
+  lines.push(
+    `  ${p.mode === 'docs' || p.mode === 'site' ? 'skipped' : 'run    '} Checks (types, release version, guards)`,
+  );
+  lines.push(
+    `  ${p.mode === 'site' ? 'run    ' : 'skipped'} Website (the site's build, ${p.site.unit.length} test files${p.site.dom.length ? `, ${p.site.dom.length} of them DOM` : ''})${p.mode === 'site' ? '' : ': not a website-only change'}`,
+  );
   lines.push(lane('Unit tests', p.unit.lanes, p.unit.files.length));
   lines.push(lane('DOM tests', p.dom.lanes, p.dom.files.length));
-  for (const d of [...p.gates, ...extra]) lines.push(`  ${d.run ? 'run    ' : 'skipped'} ${d.title}: ${d.why}`);
-  lines.push(`  ${p.semgrep.mode === 'skip' ? 'skipped' : 'run    '} Semgrep CE (${p.semgrep.mode}): ${p.semgrep.why}`);
+  for (const d of [...p.gates, ...extra])
+    lines.push(`  ${d.run ? 'run    ' : 'skipped'} ${d.title}: ${d.why}`);
+  lines.push(
+    `  ${p.semgrep.mode === 'skip' ? 'skipped' : 'run    '} Semgrep CE (${p.semgrep.mode}): ${p.semgrep.why}`,
+  );
   if (p.mode === 'subset' || p.mode === 'site') {
     lines.push('');
-    lines.push(`Tests the PR changed or the change reaches (${changedTests.length + reached.length}):`);
-    for (const t of [...changedTests, ...reached].slice(0, MAX_LIST)) lines.push(`  ${t.path}${t.via ? `  (via ${t.via})` : '  (changed)'}`);
-    if (changedTests.length + reached.length > MAX_LIST) lines.push(`  ... and ${changedTests.length + reached.length - MAX_LIST} more`);
+    lines.push(
+      `Tests the PR changed or the change reaches (${changedTests.length + reached.length}):`,
+    );
+    for (const t of [...changedTests, ...reached].slice(0, MAX_LIST))
+      lines.push(`  ${t.path}${t.via ? `  (via ${t.via})` : '  (changed)'}`);
+    if (changedTests.length + reached.length > MAX_LIST)
+      lines.push(`  ... and ${changedTests.length + reached.length - MAX_LIST} more`);
   }
   for (const n of p.notes) lines.push(`Note: ${n}`);
   return lines.join('\n');
@@ -1230,7 +1848,16 @@ function summaryMarkdown(p: Plan): string {
     '```text',
     text,
     '```',
-    ...(scanners.length ? ['', `<details><summary>Tree-scanning tests, run on every change (${scanners.length})</summary>`, '', ...scanners.map((s) => `- ${s}`), '', '</details>'] : []),
+    ...(scanners.length
+      ? [
+          '',
+          `<details><summary>Tree-scanning tests, run on every change (${scanners.length})</summary>`,
+          '',
+          ...scanners.map((s) => `- ${s}`),
+          '',
+          '</details>',
+        ]
+      : []),
     '',
     'Print the same for a branch locally: `bun run ci:affected --print`.',
     '',
@@ -1239,15 +1866,22 @@ function summaryMarkdown(p: Plan): string {
 
 /** One-line notice for `gh run view`: the tests the change reaches and the jobs it skips. */
 function notice(p: Plan): string {
-  const direct = p.tests.filter((t) => t.why === 'changed' || t.why === 'reached').map((t) => t.path);
+  const direct = p.tests
+    .filter((t) => t.why === 'changed' || t.why === 'reached')
+    .map((t) => t.path);
   const skipped = [
-    ...(p.unit.lanes.length ? [] : ['Unit tests']), ...(p.dom.lanes.length ? [] : ['DOM tests']),
+    ...(p.unit.lanes.length ? [] : ['Unit tests']),
+    ...(p.dom.lanes.length ? [] : ['DOM tests']),
     ...p.gates.filter((d) => !d.run).map((d) => d.title),
   ];
-  const head = p.mode === 'all' ? `Every test runs (${p.reasons[0]}).`
-    : p.mode === 'docs' ? 'Docs only: no tests run.'
-    : p.mode === 'site' ? `Website only: the Website job builds the site and runs ${p.site.unit.length} test files (the site's own, ${direct.length} changed or reached, the live-endpoint and core guards); no app test suite.`
-    : `${direct.length} test files changed or reached by the change: ${direct.slice(0, 40).join(', ')}${direct.length > 40 ? `, and ${direct.length - 40} more (job log)` : ''}. Plus ${p.tests.length - direct.length} tree-scanning tests.`;
+  const head =
+    p.mode === 'all'
+      ? `Every test runs (${p.reasons[0]}).`
+      : p.mode === 'docs'
+        ? 'Docs only: no tests run.'
+        : p.mode === 'site'
+          ? `Website only: the Website job builds the site and runs ${p.site.unit.length} test files (the site's own, ${direct.length} changed or reached, the live-endpoint and core guards); no app test suite.`
+          : `${direct.length} test files changed or reached by the change: ${direct.slice(0, 40).join(', ')}${direct.length > 40 ? `, and ${direct.length - 40} more (job log)` : ''}. Plus ${p.tests.length - direct.length} tree-scanning tests.`;
   return `${head} Skipped: ${skipped.length ? skipped.join(', ') : 'nothing'}.`;
 }
 
@@ -1255,7 +1889,10 @@ const esc = (s: string) => s.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(
 
 function setOutputs(values: Record<string, string>) {
   const out = process.env.GITHUB_OUTPUT;
-  const text = Object.entries(values).map(([k, v]) => `${k}=${v}`).join('\n') + '\n';
+  const text =
+    Object.entries(values)
+      .map(([k, v]) => `${k}=${v}`)
+      .join('\n') + '\n';
   if (out) appendFileSync(out, text);
   else process.stdout.write(text);
 }
@@ -1282,11 +1919,21 @@ function planOutputs(p: Plan): Record<string, string> {
 
 function allPlan(why: string): Plan {
   return {
-    mode: 'all', reasons: [why], changed: [], tests: [], total: 0, notes: [],
+    mode: 'all',
+    reasons: [why],
+    changed: [],
+    tests: [],
+    total: 0,
+    notes: [],
     unit: { lanes: allLanes().unit, files: [], shards: UNIT_SHARDS },
     dom: { lanes: allLanes().dom, files: [], shards: DOM_SHARDS },
     site: { unit: [], dom: [] },
-    gates: GATES['test.yml']!.map((g) => ({ key: g.key, title: g.title, run: true, why: `everything runs: ${why}` })),
+    gates: GATES['test.yml']!.map((g) => ({
+      key: g.key,
+      title: g.title,
+      run: true,
+      why: `everything runs: ${why}`,
+    })),
     semgrep: { mode: 'full', files: [], why: 'everything runs' },
   };
 }
@@ -1301,11 +1948,16 @@ async function ciPlan() {
   const push = process.env.GITHUB_EVENT_NAME === 'push';
   try {
     const got = push ? await pushChanges() : ciChanges();
-    if ('why' in got) p = plan({ files: [], graph: {} }, { changes: [], docsOnly: false, forceAll: got.why });
+    if ('why' in got)
+      p = plan({ files: [], graph: {} }, { changes: [], docsOnly: false, forceAll: got.why });
     else {
       p = plan(buildGraph(), { changes: got.changes, docsOnly: got.docsOnly });
-      if ('preview' in got && got.preview) p.notes.push('a manual preview: planned as if a PR changed only the as_if_changed paths');
-      if ('base' in got) p.notes.push(`a push to main: planned for every commit since ${got.base.slice(0, 9)}, the last one whose Test run passed (only the site and docs changed)`);
+      if ('preview' in got && got.preview)
+        p.notes.push('a manual preview: planned as if a PR changed only the as_if_changed paths');
+      if ('base' in got)
+        p.notes.push(
+          `a push to main: planned for every commit since ${got.base.slice(0, 9)}, the last one whose Test run passed (only the site and docs changed)`,
+        );
     }
   } catch (e) {
     p = allPlan(`the picker failed: ${(e as Error).message.split('\n')[0]}`);
@@ -1319,8 +1971,11 @@ async function ciPlan() {
     for (const t of scanners) console.log(`  ${t.path}`);
   }
   console.log('==== end ====');
-  console.log(`::notice title=Tests this ${push ? 'push' : 'PR'} runs (${p.mode})::${esc(notice(p))}`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryMarkdown(p));
+  console.log(
+    `::notice title=Tests this ${push ? 'push' : 'PR'} runs (${p.mode})::${esc(notice(p))}`,
+  );
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryMarkdown(p));
   setOutputs(planOutputs(p));
 }
 
@@ -1340,9 +1995,13 @@ function ciGate(workflow: string) {
       changes = got.changes;
       if (!changes.length) reasons = ['the diff is empty'];
       else if (got.docsOnly) mode = 'docs';
-      else { reasons = pathReasons(changes); mode = reasons.length ? 'all' : 'subset'; }
+      else {
+        reasons = pathReasons(changes);
+        mode = reasons.length ? 'all' : 'subset';
+      }
     }
-    const graph = mode === 'subset' && GATES[file]!.some((g) => g.reaches) ? buildGraph() : undefined;
+    const graph =
+      mode === 'subset' && GATES[file]!.some((g) => g.reaches) ? buildGraph() : undefined;
     decisions = decideGates(file, mode, reasons, changes, undefined, graph);
     if (file === 'security.yml') semgrep = semgrepPlan(mode, changes);
   } catch (e) {
@@ -1351,9 +2010,16 @@ function ciGate(workflow: string) {
     if (file === 'security.yml') semgrep = { mode: 'full', files: [], why };
   }
   const lines = decisions.map((d) => `${d.run ? 'run    ' : 'skipped'} ${d.title}: ${d.why}`);
-  if (semgrep) lines.push(`${semgrep.mode === 'skip' ? 'skipped' : 'run    '} Semgrep CE (${semgrep.mode}): ${semgrep.why}${semgrep.files.length ? `\n  ${semgrep.files.join('\n  ')}` : ''}`);
+  if (semgrep)
+    lines.push(
+      `${semgrep.mode === 'skip' ? 'skipped' : 'run    '} Semgrep CE (${semgrep.mode}): ${semgrep.why}${semgrep.files.length ? `\n  ${semgrep.files.join('\n  ')}` : ''}`,
+    );
   console.log(lines.join('\n'));
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### What this PR runs in ${file}\n\n\`\`\`text\n${lines.join('\n')}\n\`\`\`\n`);
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      `### What this PR runs in ${file}\n\n\`\`\`text\n${lines.join('\n')}\n\`\`\`\n`,
+    );
   setOutputs({
     ...Object.fromEntries(decisions.map((d) => [d.key, String(d.run)])),
     ...(semgrep ? { semgrep: semgrep.mode, semgrep_files: JSON.stringify(semgrep.files) } : {}),
@@ -1361,36 +2027,61 @@ function ciGate(workflow: string) {
 }
 
 function localPrint(args: string[]) {
-  const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+  const opt = (name: string) => {
+    const i = args.indexOf(name);
+    return i >= 0 ? args[i + 1] : undefined;
+  };
   const head = opt('--head');
   let base = opt('--base');
-  base = base ? git(['rev-parse', '--verify', `${base}^{commit}`]).trim() : git(['merge-base', 'HEAD', 'origin/main']).trim();
+  base = base
+    ? git(['rev-parse', '--verify', `${base}^{commit}`]).trim()
+    : git(['merge-base', 'HEAD', 'origin/main']).trim();
   if (!existsSync(join(repoRoot, 'node_modules'))) {
     console.error('ci-affected: run `bun install` first (imports resolve through node_modules)');
     process.exit(2);
   }
   const changes = changesBetween(base, head);
   const extra = head ? [] : untrackedFiles();
-  const p = plan(buildGraph(repoRoot, extra), { changes, docsOnly: changes.length > 0 && docsOnly(base, head) });
-  const other = [...decideGates('browser-smoke.yml', p.mode, p.reasons, changes), ...decideGates('security.yml', p.mode, p.reasons, changes), ...decideGates('windows.yml', p.mode, p.reasons, changes)];
-  if (args.includes('--json')) { console.log(JSON.stringify({ base, head: head ?? 'working tree', ...p, other }, null, 1)); return; }
+  const p = plan(buildGraph(repoRoot, extra), {
+    changes,
+    docsOnly: changes.length > 0 && docsOnly(base, head),
+  });
+  const other = [
+    ...decideGates('browser-smoke.yml', p.mode, p.reasons, changes),
+    ...decideGates('security.yml', p.mode, p.reasons, changes),
+    ...decideGates('windows.yml', p.mode, p.reasons, changes),
+  ];
+  if (args.includes('--json')) {
+    console.log(JSON.stringify({ base, head: head ?? 'working tree', ...p, other }, null, 1));
+    return;
+  }
   console.log(`Against ${base.slice(0, 9)} (${head ? head : 'the working tree'}):`);
   console.log(report(p, other));
   const scanners = p.tests.filter((t) => t.why === 'scanner');
   if (scanners.length) {
-    if (args.includes('--scanners')) { console.log(`\nTree-scanning tests (${scanners.length}):`); for (const t of scanners) console.log(`  ${t.path}`); }
-    else console.log(`\nPlus ${scanners.length} tree-scanning tests CI runs on every change (--scanners lists them).`);
+    if (args.includes('--scanners')) {
+      console.log(`\nTree-scanning tests (${scanners.length}):`);
+      for (const t of scanners) console.log(`  ${t.path}`);
+    } else
+      console.log(
+        `\nPlus ${scanners.length} tree-scanning tests CI runs on every change (--scanners lists them).`,
+      );
   }
-  console.log('\nRun the ones you can locally with `bun run test:sandbox <file...>`. Release dry run, Inbox Pi, Claude Code and relay follow the path lists in their workflows.');
+  console.log(
+    '\nRun the ones you can locally with `bun run test:sandbox <file...>`. Release dry run, Inbox Pi, Claude Code and relay follow the path lists in their workflows.',
+  );
 }
 
 if (import.meta.main) {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === 'plan') await ciPlan();
   else if (cmd === 'gate' && rest[0]) ciGate(rest[0]);
-  else if (cmd === '--print' || cmd === 'print' || process.argv.includes('--print')) localPrint(process.argv.slice(2));
+  else if (cmd === '--print' || cmd === 'print' || process.argv.includes('--print'))
+    localPrint(process.argv.slice(2));
   else {
-    console.error('usage: bun run ci:affected --print [--base <ref>] [--head <ref>] [--scanners] [--json]\n       bun run scripts/ci-affected.ts plan | gate <workflow>');
+    console.error(
+      'usage: bun run ci:affected --print [--base <ref>] [--head <ref>] [--scanners] [--json]\n       bun run scripts/ci-affected.ts plan | gate <workflow>',
+    );
     process.exit(2);
   }
 }

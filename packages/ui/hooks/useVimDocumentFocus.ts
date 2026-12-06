@@ -71,22 +71,23 @@ export function useVimDocumentFocus({
       autoFocusAttemptedRef.current = false;
       return;
     }
-    if (autoFocusAttemptedRef.current) return;
+    if (autoFocusAttemptedRef.current) {
+      return;
+    }
     autoFocusAttemptedRef.current = true;
-    if (blocked || !pageFocusIsNeutral() || hasBlockingOverlay()) return;
+    if (blocked || !pageFocusIsNeutral() || hasBlockingOverlay()) {
+      return;
+    }
     focusDocument();
   }, [blocked, enabled, focusDocument]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
 
     const handleFocusRequest = (event: Event) => {
-      if (
-        !event.defaultPrevented
-        && !blocked
-        && !hasBlockingOverlay()
-        && focusDocument()
-      ) {
+      if (!event.defaultPrevented && !blocked && !hasBlockingOverlay() && focusDocument()) {
         // One visible document owns each request when a host renders multiple
         // Viewer instances.
         event.preventDefault();
@@ -94,16 +95,16 @@ export function useVimDocumentFocus({
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (
-        event.key !== 'Escape'
-        || event.defaultPrevented
-        || event.isComposing
-        || event.ctrlKey
-        || event.metaKey
-        || event.altKey
-        || event.shiftKey
-        || blocked
-        || targetOwnsTextInput(event.target)
-        || hasBlockingOverlay()
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        blocked ||
+        targetOwnsTextInput(event.target) ||
+        hasBlockingOverlay()
       ) {
         return;
       }

@@ -26,7 +26,7 @@ function Harness(props: Partial<MarkdownViewMenuProps>) {
   const [view, setView] = useState<MarkdownFileView>(props.view ?? 'source');
   return (
     <MarkdownViewMenu
-      filePath="docs/getting-started.md"
+      filePath='docs/getting-started.md'
       views={MARKDOWN_FILE_VIEWS}
       {...props}
       view={view}
@@ -45,7 +45,10 @@ async function mount(props: Partial<MarkdownViewMenuProps> = {}) {
   await act(async () => root!.render(<Harness {...props} />));
 }
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
 const trigger = () => document.querySelector<HTMLButtonElement>('[data-markdown-view-menu]')!;
 const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
 const items = () => Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'));
@@ -58,13 +61,17 @@ async function open() {
 
 async function key(target: Element, keyName: string) {
   await act(async () => {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true }));
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true }),
+    );
   });
   await settle();
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
@@ -83,7 +90,11 @@ describe.if(hasDom)('MarkdownViewMenu', () => {
     expect(menu()).not.toBeNull();
     expect(trigger().getAttribute('aria-expanded')).toBe('true');
     expect(names()).toEqual(['source', 'changes', 'read']);
-    expect(items().map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
+    expect(items().map((item) => item.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ]);
   });
 
   test('picking a view reports it, closes the menu and relabels the button', async () => {
@@ -136,7 +147,7 @@ describe.if(hasDom)('MarkdownViewMenu', () => {
     expect(chosen).toEqual([]);
   });
 
-  test("a host where selecting does not comment and P is not bound: the menu promises neither; without the prop it still does", async () => {
+  test('a host where selecting does not comment and P is not bound: the menu promises neither; without the prop it still does', async () => {
     const promises = () => {
       const popup = document.querySelector('[data-markdown-view-popup]')!;
       return {
@@ -171,7 +182,11 @@ describe.if(hasDom)('MarkdownViewMenu', () => {
     const sheet = document.querySelector('[data-markdown-view-popup]');
     expect(sheet?.getAttribute('data-markdown-view-popup')).toBe('sheet');
     expect(sheet?.textContent).toContain('Show getting-started.md as');
-    expect(items().map((item) => item.querySelector('span > span')?.textContent)).toEqual(['Source', 'Changes', 'Read']);
+    expect(items().map((item) => item.querySelector('span > span')?.textContent)).toEqual([
+      'Source',
+      'Changes',
+      'Read',
+    ]);
     await act(async () => items()[0].click());
     await settle();
     expect(chosen).toEqual(['source']);

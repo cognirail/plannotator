@@ -25,8 +25,11 @@ function groupByFile(locations: CodeNavLocation[]): FileGroup[] {
   const map = new Map<string, CodeNavLocation[]>();
   for (const loc of locations) {
     const existing = map.get(loc.filePath);
-    if (existing) existing.push(loc);
-    else map.set(loc.filePath, [loc]);
+    if (existing) {
+      existing.push(loc);
+    } else {
+      map.set(loc.filePath, [loc]);
+    }
   }
   return Array.from(map.entries()).map(([filePath, locations]) => ({
     filePath,
@@ -48,15 +51,15 @@ const CodePreview: React.FC<{
   }, [preview?.targetLine, preview?.filePath]);
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-full text-muted-foreground text-xs">
-        <div className="w-4 h-4 border-2 border-muted-foreground/30 border-t-muted-foreground rounded-full animate-spin" />
+      <div className='flex items-center justify-center h-full text-muted-foreground text-xs'>
+        <div className='w-4 h-4 border-2 border-muted-foreground/30 border-t-muted-foreground rounded-full animate-spin' />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-full px-4 text-center text-muted-foreground text-xs">
+      <div className='flex items-center justify-center h-full px-4 text-center text-muted-foreground text-xs'>
         {error}
       </div>
     );
@@ -64,7 +67,7 @@ const CodePreview: React.FC<{
 
   if (!preview) {
     return (
-      <div className="flex items-center justify-center h-full text-muted-foreground text-xs">
+      <div className='flex items-center justify-center h-full text-muted-foreground text-xs'>
         Select a reference to preview
       </div>
     );
@@ -73,8 +76,8 @@ const CodePreview: React.FC<{
   const language = detectLanguage(preview.filePath);
 
   return (
-    <div className="code-nav-peek font-mono text-[12px] leading-[20px]">
-      <table className="w-full border-collapse">
+    <div className='code-nav-peek font-mono text-[12px] leading-[20px]'>
+      <table className='w-full border-collapse'>
         <tbody>
           {preview.lines.map((line, i) => {
             const lineNum = preview.startLine + i;
@@ -83,15 +86,11 @@ const CodePreview: React.FC<{
             return (
               <tr key={lineNum} ref={isTarget ? targetRef : undefined}>
                 <td
-                  className="text-right pr-3 pl-2 select-none text-muted-foreground/50 w-[1%] whitespace-nowrap align-top"
-                  style={targetStyle}
-                >
+                  className='text-right pr-3 pl-2 select-none text-muted-foreground/50 w-[1%] whitespace-nowrap align-top'
+                  style={targetStyle}>
                   {lineNum}
                 </td>
-                <td
-                  className="pr-4 whitespace-pre"
-                  style={targetStyle}
-                >
+                <td className='pr-4 whitespace-pre' style={targetStyle}>
                   <HighlightedCode code={line || ' '} language={language} />
                 </td>
               </tr>
@@ -113,36 +112,40 @@ const ReferenceList: React.FC<{
   const toggleCollapse = (filePath: string) => {
     setCollapsed((prev) => {
       const next = new Set(prev);
-      if (next.has(filePath)) next.delete(filePath);
-      else next.add(filePath);
+      if (next.has(filePath)) {
+        next.delete(filePath);
+      } else {
+        next.add(filePath);
+      }
       return next;
     });
   };
 
   return (
-    <div className="text-xs">
+    <div className='text-xs'>
       {groups.map((group) => {
         const isCollapsed = collapsed.has(group.filePath);
         return (
           <div key={group.filePath}>
             <button
-              className="w-full text-left px-2 py-1 flex items-center gap-1.5 hover:bg-muted/50 transition-colors sticky top-0 bg-card/95 backdrop-blur-sm z-10"
+              className='w-full text-left px-2 py-1 flex items-center gap-1.5 hover:bg-muted/50 transition-colors sticky top-0 bg-card/95 backdrop-blur-sm z-10'
               onClick={() => toggleCollapse(group.filePath)}
-              title={group.filePath}
-            >
+              title={group.filePath}>
               <svg
                 className={`w-3 h-3 text-muted-foreground flex-shrink-0 transition-transform ${isCollapsed ? '' : 'rotate-90'}`}
-                fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={2}>
+                <path strokeLinecap='round' strokeLinejoin='round' d='M9 5l7 7-7 7' />
               </svg>
-              <span className="font-medium truncate text-foreground">
+              <span className='font-medium truncate text-foreground'>
                 {basename(group.filePath)}
               </span>
-              <span className="text-muted-foreground/60 truncate text-xs">
+              <span className='text-muted-foreground/60 truncate text-xs'>
                 {dirname(group.filePath)}
               </span>
-              <span className="ml-auto text-xs font-mono text-muted-foreground/50 flex-shrink-0">
+              <span className='ml-auto text-xs font-mono text-muted-foreground/50 flex-shrink-0'>
                 ({group.locations.length})
               </span>
             </button>
@@ -161,14 +164,11 @@ const ReferenceList: React.FC<{
                           : 'hover:bg-muted/40 text-muted-foreground'
                       }`}
                       onClick={() => onSelect(loc)}
-                      data-code-nav-location={`${loc.filePath}:${loc.line}`}
-                    >
-                      <span className="font-mono text-xs flex-shrink-0 w-8 text-right">
+                      data-code-nav-location={`${loc.filePath}:${loc.line}`}>
+                      <span className='font-mono text-xs flex-shrink-0 w-8 text-right'>
                         :{loc.line}
                       </span>
-                      <span className="truncate font-mono text-xs">
-                        {loc.snippet.trim()}
-                      </span>
+                      <span className='truncate font-mono text-xs'>{loc.snippet.trim()}</span>
                     </button>
                   );
                 })}
@@ -188,7 +188,9 @@ export const ReviewCodeNavPanel: React.FC<IDockviewPanelProps> = (props) => {
   const { codeNavResult, codeNavIsLoading, codeNavActiveSymbol } = state;
 
   const allLocations = useMemo(() => {
-    if (!codeNavResult) return [];
+    if (!codeNavResult) {
+      return [];
+    }
     return [...codeNavResult.definitions, ...codeNavResult.references];
   }, [codeNavResult]);
 
@@ -220,7 +222,9 @@ export const ReviewCodeNavPanel: React.FC<IDockviewPanelProps> = (props) => {
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -233,25 +237,34 @@ export const ReviewCodeNavPanel: React.FC<IDockviewPanelProps> = (props) => {
 
   if (codeNavIsLoading) {
     return (
-      <div className="h-full flex items-center justify-center text-muted-foreground text-xs gap-2">
-        <div className="w-4 h-4 border-2 border-muted-foreground/30 border-t-muted-foreground rounded-full animate-spin" />
-        Searching for <code className="bg-muted px-1 py-0.5 rounded">{codeNavActiveSymbol}</code>
+      <div className='h-full flex items-center justify-center text-muted-foreground text-xs gap-2'>
+        <div className='w-4 h-4 border-2 border-muted-foreground/30 border-t-muted-foreground rounded-full animate-spin' />
+        Searching for <code className='bg-muted px-1 py-0.5 rounded'>{codeNavActiveSymbol}</code>
       </div>
     );
   }
 
   if (codeNavResult?.backend === 'unavailable') {
     return (
-      <div className="h-full flex items-center justify-center text-muted-foreground text-xs">
-        Install <a href="https://github.com/BurntSushi/ripgrep" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline mx-1">ripgrep</a> for code navigation
+      <div className='h-full flex items-center justify-center text-muted-foreground text-xs'>
+        Install{' '}
+        <a
+          href='https://github.com/BurntSushi/ripgrep'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='text-primary hover:underline mx-1'>
+          ripgrep
+        </a>{' '}
+        for code navigation
       </div>
     );
   }
 
   if (!codeNavResult || allLocations.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center text-muted-foreground text-xs">
-        No results for <code className="bg-muted px-1 py-0.5 rounded ml-1">{codeNavActiveSymbol}</code>
+      <div className='h-full flex items-center justify-center text-muted-foreground text-xs'>
+        No results for{' '}
+        <code className='bg-muted px-1 py-0.5 rounded ml-1'>{codeNavActiveSymbol}</code>
       </div>
     );
   }
@@ -260,13 +273,16 @@ export const ReviewCodeNavPanel: React.FC<IDockviewPanelProps> = (props) => {
     <div
       ref={containerRef}
       tabIndex={-1}
-      className="h-full flex flex-col border-t border-border/50"
-    >
-      <div className="flex-1 min-h-0 flex">
-        <div className="flex-1 min-w-0 overflow-auto border-r border-border/30">
-          <CodePreview preview={preview.previewData} error={preview.error} isLoading={preview.isLoading} />
+      className='h-full flex flex-col border-t border-border/50'>
+      <div className='flex-1 min-h-0 flex'>
+        <div className='flex-1 min-w-0 overflow-auto border-r border-border/30'>
+          <CodePreview
+            preview={preview.previewData}
+            error={preview.error}
+            isLoading={preview.isLoading}
+          />
         </div>
-        <div className="w-[260px] flex-shrink-0 overflow-auto">
+        <div className='w-[260px] flex-shrink-0 overflow-auto'>
           <ReferenceList
             groups={groups}
             selectedLocation={selectedLocation}

@@ -8,7 +8,8 @@ export function webTreeSitterServedWasm(): Plugin {
     enforce: 'pre',
     transform(code, id) {
       if (!/[\\/]web-tree-sitter[\\/]web-tree-sitter\.js$/.test(id.split('?')[0]!)) return null;
-      if (!code.includes(WASM_URL)) this.error('web-tree-sitter changed: its own wasm URL was not found');
+      if (!code.includes(WASM_URL))
+        this.error('web-tree-sitter changed: its own wasm URL was not found');
       return { code: code.replace(WASM_URL, '"web-tree-sitter.wasm"'), map: null };
     },
   };

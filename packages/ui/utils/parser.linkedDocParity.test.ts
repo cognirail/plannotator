@@ -19,10 +19,17 @@ import { AnnotationType, type Annotation } from '../types';
 import { exportAnnotations, exportLinkedDocAnnotations, parseMarkdownToBlocks } from './parser';
 
 const DOC = '/repo/docs/long.md';
-const MARKDOWN = Array.from({ length: 12 }, (_, i) => `Paragraph number ${i + 1} text.`).join('\n\n');
+const MARKDOWN = Array.from({ length: 12 }, (_, i) => `Paragraph number ${i + 1} text.`).join(
+  '\n\n',
+);
 const BLOCKS = parseMarkdownToBlocks(MARKDOWN);
 
-function comment(id: string, blockId: string, text: string, extra: Partial<Annotation> = {}): Annotation {
+function comment(
+  id: string,
+  blockId: string,
+  text: string,
+  extra: Partial<Annotation> = {},
+): Annotation {
   return {
     id,
     blockId,
@@ -41,16 +48,26 @@ const ANNOTATIONS: Annotation[] = [
   comment('c2', 'block-2', 'ON-BLOCK-TWO'),
   comment('r1', 'block-2', 'A-REPLY', { inReplyTo: 'c2', author: 'agent', createdA: 50 }),
   comment('d1', 'block-5', 'IN-THE-DIFF', { diffContext: 'added' }),
-  comment('q1', 'block-7', 'Needs tests', { isQuickLabel: true, quickLabelTip: 'Add a test for this.' } as Partial<Annotation>),
+  comment('q1', 'block-7', 'Needs tests', {
+    isQuickLabel: true,
+    quickLabelTip: 'Add a test for this.',
+  } as Partial<Annotation>),
 ];
 
 function linked(annotations: Annotation[], withBlocks = true): string {
-  return exportLinkedDocAnnotations(new Map([[DOC, {
-    annotations,
-    globalAttachments: [],
-    markdown: MARKDOWN,
-    ...(withBlocks ? { blocks: BLOCKS } : {}),
-  }]]));
+  return exportLinkedDocAnnotations(
+    new Map([
+      [
+        DOC,
+        {
+          annotations,
+          globalAttachments: [],
+          markdown: MARKDOWN,
+          ...(withBlocks ? { blocks: BLOCKS } : {}),
+        },
+      ],
+    ]),
+  );
 }
 
 describe('linked-document export fidelity', () => {
@@ -93,32 +110,50 @@ describe('linked-document export fidelity', () => {
   });
 
   test('plain comments, deletions and globals keep the format main shipped', () => {
-    const out = exportLinkedDocAnnotations(new Map([[DOC, {
-      annotations: [
-        { ...comment('c1', 'block-0', 'Rename this'), createdA: 1 },
-        {
-          id: 'x1', blockId: 'block-1', startOffset: 0, endOffset: 9,
-          type: AnnotationType.DELETION, originalText: 'Paragraph', createdA: 2,
-        },
-        {
-          id: 'g1', blockId: '', startOffset: 0, endOffset: 0,
-          type: AnnotationType.GLOBAL_COMMENT, text: 'Overall fine', originalText: '', createdA: 3,
-        },
-      ],
-      globalAttachments: [],
-      markdown: MARKDOWN,
-      blocks: BLOCKS,
-    }]]));
+    const out = exportLinkedDocAnnotations(
+      new Map([
+        [
+          DOC,
+          {
+            annotations: [
+              { ...comment('c1', 'block-0', 'Rename this'), createdA: 1 },
+              {
+                id: 'x1',
+                blockId: 'block-1',
+                startOffset: 0,
+                endOffset: 9,
+                type: AnnotationType.DELETION,
+                originalText: 'Paragraph',
+                createdA: 2,
+              },
+              {
+                id: 'g1',
+                blockId: '',
+                startOffset: 0,
+                endOffset: 0,
+                type: AnnotationType.GLOBAL_COMMENT,
+                text: 'Overall fine',
+                originalText: '',
+                createdA: 3,
+              },
+            ],
+            globalAttachments: [],
+            markdown: MARKDOWN,
+            blocks: BLOCKS,
+          },
+        ],
+      ]),
+    );
     // Pinned on purpose: this is the agent-facing export format, unchanged for
     // these annotation kinds by the shared renderer.
     expect(out).toBe(
       '\n# Linked Document Feedback\n\nThe following feedback is on documents referenced in the plan.\n\n' +
-      `## ${DOC}\n\n` +
-      "I've reviewed this document and have 3 pieces of feedback:\n\n" +
-      '### 1. General feedback about the document\n> Overall fine\n\n' +
-      '### 2. (line 1) Feedback on: "Paragraph"\n> Rename this\n\n' +
-      '### 3. (line 3) Remove this\n```\nParagraph\n```\n> I don\'t want this in the document.\n\n' +
-      '---\n',
+        `## ${DOC}\n\n` +
+        "I've reviewed this document and have 3 pieces of feedback:\n\n" +
+        '### 1. General feedback about the document\n> Overall fine\n\n' +
+        '### 2. (line 1) Feedback on: "Paragraph"\n> Rename this\n\n' +
+        "### 3. (line 3) Remove this\n```\nParagraph\n```\n> I don't want this in the document.\n\n" +
+        '---\n',
     );
   });
 });

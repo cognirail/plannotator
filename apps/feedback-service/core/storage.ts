@@ -1,4 +1,4 @@
-import type { NormalizedFeedback } from "./validation";
+import type { NormalizedFeedback } from './validation';
 
 /** One row as it is written: the validated fields and the time it arrived. Nothing else. */
 export interface FeedbackEntry extends NormalizedFeedback {

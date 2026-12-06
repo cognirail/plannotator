@@ -11,11 +11,13 @@
 
 /** Origins from `ALLOWED_ORIGINS` (comma separated, exact matches; `*` is ignored). Empty: no browser origin at all. */
 export function parseExtraOrigins(envValue?: string): string[] {
-  if (!envValue) return [];
+  if (!envValue) {
+    return [];
+  }
   return envValue
-    .split(",")
+    .split(',')
     .map((origin) => origin.trim())
-    .filter((origin) => origin && origin !== "*");
+    .filter((origin) => origin && origin !== '*');
 }
 
 export function isAllowedOrigin(origin: string, allowed: readonly string[] = []): boolean {
@@ -24,12 +26,14 @@ export function isAllowedOrigin(origin: string, allowed: readonly string[] = [])
 
 /** The CORS headers for an allowed Origin; none without one. Never credentials. */
 export function corsHeaders(origin: string | null): Record<string, string> {
-  if (!origin) return {};
+  if (!origin) {
+    return {};
+  }
   return {
-    "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Max-Age": "86400",
-    Vary: "Origin",
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
   };
 }

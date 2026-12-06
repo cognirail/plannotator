@@ -18,7 +18,10 @@ export interface RefCardActionLink {
 }
 
 /** The host's link for a ref (`result`: the card's answer, undefined while it loads), or null for none. */
-export type RefCardAction = (ref: ForgeRef, result: ForgeRefCardResult | null | undefined) => RefCardActionLink | null;
+export type RefCardAction = (
+  ref: ForgeRef,
+  result: ForgeRefCardResult | null | undefined,
+) => RefCardActionLink | null;
 
 let action: RefCardAction | null = null;
 let version = 0;
@@ -32,7 +35,9 @@ export function setRefCardAction(next: RefCardAction | null): void {
 /** What the host answers changed (its list was read again): an open card asks again, so its link comes or goes. */
 export function refreshRefCardAction(): void {
   version++;
-  for (const l of listeners) l();
+  for (const l of listeners) {
+    l();
+  }
 }
 
 /** Re-renders the caller when the host's answer may have changed (`refreshRefCardAction`). */
@@ -48,8 +53,13 @@ export function useRefCardActionVersion(): number {
 }
 
 /** The host's link for this card, or null. A host that throws gives none. */
-export function refCardActionFor(ref: ForgeRef, result: ForgeRefCardResult | null | undefined): RefCardActionLink | null {
-  if (!action) return null;
+export function refCardActionFor(
+  ref: ForgeRef,
+  result: ForgeRefCardResult | null | undefined,
+): RefCardActionLink | null {
+  if (!action) {
+    return null;
+  }
   try {
     return action(ref, result);
   } catch {

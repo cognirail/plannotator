@@ -22,13 +22,18 @@ import type { ViewerHandle } from '../Viewer';
 
 function extractFunction(name: string): string {
   const start = BRIDGE_SCRIPT.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error(`bridge no longer defines ${name}`);
+  if (start < 0) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   let depth = 0;
   for (let i = BRIDGE_SCRIPT.indexOf('{', start); i < BRIDGE_SCRIPT.length; i += 1) {
-    if (BRIDGE_SCRIPT[i] === '{') depth += 1;
-    else if (BRIDGE_SCRIPT[i] === '}') {
+    if (BRIDGE_SCRIPT[i] === '{') {
+      depth += 1;
+    } else if (BRIDGE_SCRIPT[i] === '}') {
       depth -= 1;
-      if (depth === 0) return BRIDGE_SCRIPT.slice(start, i + 1);
+      if (depth === 0) {
+        return BRIDGE_SCRIPT.slice(start, i + 1);
+      }
     }
   }
   throw new Error(`unbalanced braces around ${name}`);
@@ -49,7 +54,7 @@ class FakeRange {
 
 function bridge(options: { coarse: boolean }) {
   const calls: string[] = [];
-  const listeners: Array<() => void> = [];
+  const listeners: (() => void)[] = [];
   const timers = new Map<number, { run: () => void; wait: number }>();
   let timerId = 0;
   const queries: string[] = [];
@@ -71,10 +76,14 @@ function bridge(options: { coarse: boolean }) {
   };
   const fakeDocument = {
     addEventListener: (type: string, fn: () => void) => {
-      if (type === 'selectionchange') listeners.push(fn);
+      if (type === 'selectionchange') {
+        listeners.push(fn);
+      }
     },
     removeEventListener: (type: string, fn: () => void) => {
-      if (type === 'selectionchange') listeners.splice(listeners.indexOf(fn), 1);
+      if (type === 'selectionchange') {
+        listeners.splice(listeners.indexOf(fn), 1);
+      }
     },
   };
   const api = new Function(
@@ -124,8 +133,12 @@ function bridge(options: { coarse: boolean }) {
     },
     /** A selectionchange, and the wait running out. */
     settle() {
-      for (const fn of [...listeners]) fn();
-      for (const timer of [...timers.values()]) timer.run();
+      for (const fn of [...listeners]) {
+        fn();
+      }
+      for (const timer of [...timers.values()]) {
+        timer.run();
+      }
       timers.clear();
     },
   };
@@ -187,7 +200,11 @@ describe('touch selection in the bridge', () => {
 });
 
 describe('a pin revealed above a card', () => {
-  function reveal(box: { top: number; bottom: number }, covered: number, scrollers: Array<{ scrollTop: number; max: number; overflowY?: string }>) {
+  function reveal(
+    box: { top: number; bottom: number },
+    covered: number,
+    scrollers: { scrollTop: number; max: number; overflowY?: string }[],
+  ) {
     const nodes = scrollers.map((s) => {
       let top = s.scrollTop;
       return {
@@ -215,7 +232,13 @@ describe('a pin revealed above a card', () => {
       'el',
       'covered',
       `${extractFunction('revealAbove')}; revealAbove(el, covered);`,
-    )({ innerHeight: 600 }, { scrollingElement: null }, (node: { s: { overflowY?: string } }) => ({ overflowY: node.s.overflowY ?? 'auto' }), el, covered);
+    )(
+      { innerHeight: 600 },
+      { scrollingElement: null },
+      (node: { s: { overflowY?: string } }) => ({ overflowY: node.s.overflowY ?? 'auto' }),
+      el,
+      covered,
+    );
     return nodes.map((n) => n.scrollTop);
   }
 
@@ -232,18 +255,28 @@ describe('a pin revealed above a card', () => {
 
   // Failure to catch: an inner scroller at its end swallowing the move, when the page around it could still scroll.
   test('what one scroller cannot take goes to the next, past ones that do not scroll', () => {
-    expect(reveal({ top: 500, bottom: 600 }, 250, [{ scrollTop: 0, max: 100 }, { scrollTop: 0, max: 0, overflowY: 'visible' }, { scrollTop: 0, max: 1000 }])).toEqual([100, 0, 275]);
+    expect(
+      reveal({ top: 500, bottom: 600 }, 250, [
+        { scrollTop: 0, max: 100 },
+        { scrollTop: 0, max: 0, overflowY: 'visible' },
+        { scrollTop: 0, max: 1000 },
+      ]),
+    ).toEqual([100, 0, 275]);
   });
 });
 
 const hasDom = typeof document !== 'undefined';
 const htmlViewerModule = hasDom ? await import('./HtmlViewer') : null;
-const mountedRoots: Array<{ unmount: () => void }> = [];
+const mountedRoots: { unmount: () => void }[] = [];
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => {
-    for (const root of mountedRoots.splice(0)) root.unmount();
+    for (const root of mountedRoots.splice(0)) {
+      root.unmount();
+    }
   });
   document.body.replaceChildren();
 });
@@ -257,19 +290,40 @@ describe.if(hasDom)('HtmlViewer touchSelection', () => {
     mountedRoots.push(root);
     const handle = React.createRef<ViewerHandle>();
     const element = (value?: boolean) => (
-      <HtmlViewer ref={handle} rawHtml="<html><body><p>Target</p></body></html>" annotations={[]} onAddAnnotation={() => {}} onSelectAnnotation={() => {}} selectedAnnotationId={null} mode="selection" inputMethod="pinpoint" {...(value === undefined ? {} : { touchSelection: value })} />
+      <HtmlViewer
+        ref={handle}
+        rawHtml='<html><body><p>Target</p></body></html>'
+        annotations={[]}
+        onAddAnnotation={() => {}}
+        onSelectAnnotation={() => {}}
+        selectedAnnotationId={null}
+        mode='selection'
+        inputMethod='pinpoint'
+        {...(value === undefined ? {} : { touchSelection: value })}
+      />
     );
     await act(async () => {
       root.render(element(touchSelection));
     });
     const iframe = host.querySelector<HTMLIFrameElement>('iframe');
-    if (!iframe?.contentWindow) throw new Error('HTML iframe missing');
-    const posted: Array<Record<string, unknown>> = [];
-    (iframe.contentWindow as unknown as { postMessage: (data: unknown) => void }).postMessage = (data: unknown) => {
-      if (data && typeof data === 'object') posted.push(data as Record<string, unknown>);
+    if (!iframe?.contentWindow) {
+      throw new Error('HTML iframe missing');
+    }
+    const posted: Record<string, unknown>[] = [];
+    (iframe.contentWindow as unknown as { postMessage: (data: unknown) => void }).postMessage = (
+      data: unknown,
+    ) => {
+      if (data && typeof data === 'object') {
+        posted.push(data as Record<string, unknown>);
+      }
     };
     await act(async () => {
-      window.dispatchEvent(new MessageEvent('message', { source: iframe.contentWindow, data: { type: 'plannotator-bridge-ready', protocolVersion: BRIDGE_PROTOCOL_VERSION } }));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: iframe.contentWindow,
+          data: { type: 'plannotator-bridge-ready', protocolVersion: BRIDGE_PROTOCOL_VERSION },
+        }),
+      );
     });
     return {
       posted,
@@ -280,7 +334,8 @@ describe.if(hasDom)('HtmlViewer touchSelection', () => {
         }),
     };
   }
-  const asked = (posted: Array<Record<string, unknown>>) => posted.filter((m) => m.type === 'plannotator-bridge-set-touch-selection');
+  const asked = (posted: Record<string, unknown>[]) =>
+    posted.filter((m) => m.type === 'plannotator-bridge-set-touch-selection');
 
   // Failure to catch: the plan, review and annotate surfaces gaining a message they never had.
   test('a viewer that does not ask posts nothing', async () => {

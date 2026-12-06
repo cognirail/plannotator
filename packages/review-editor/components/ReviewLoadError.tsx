@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { withServerSession } from '@plannotator/ui/utils/serverSession';
-import { assertSendOk, describeSendFailure, sendFailureOf, throwUnreachable } from '@plannotator/ui/utils/sendFailure';
+import {
+  assertSendOk,
+  describeSendFailure,
+  sendFailureOf,
+  throwUnreachable,
+} from '@plannotator/ui/utils/sendFailure';
 import type { DiffLoadFailureInfo } from '../utils/diffLoadFailure';
 
 /**
@@ -30,7 +35,14 @@ export interface ReviewLoadErrorProps {
 
 type Outcome = 'feedback' | 'exited';
 
-export const ReviewLoadError: React.FC<ReviewLoadErrorProps> = ({ failure, retrying, onRetry, feedbackUrl, exitUrl, getAgentSwitch }) => {
+export const ReviewLoadError: React.FC<ReviewLoadErrorProps> = ({
+  failure,
+  retrying,
+  onRetry,
+  feedbackUrl,
+  exitUrl,
+  getAgentSwitch,
+}) => {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -42,8 +54,11 @@ export const ReviewLoadError: React.FC<ReviewLoadErrorProps> = ({ failure, retry
   // alert), and the heading once it turns into the outcome, so keyboard and
   // screen reader users are never left on <body>.
   useEffect(() => {
-    if (outcome) headingRef.current?.focus();
-    else retryRef.current?.focus();
+    if (outcome) {
+      headingRef.current?.focus();
+    } else {
+      retryRef.current?.focus();
+    }
   }, [outcome]);
 
   const run = async (kind: Outcome) => {
@@ -58,16 +73,20 @@ export const ReviewLoadError: React.FC<ReviewLoadErrorProps> = ({ failure, retry
           headers: { 'Content-Type': 'application/json' },
           // draftGeneration 0, like Close: a server draft saved by an earlier
           // load (generation 1 and up) is kept, never deleted unseen.
-          body: JSON.stringify(withServerSession({
-            draftGeneration: 0,
-            approved: false,
-            feedback: note.trim(),
-            annotations: [],
-            ...(agentSwitch && { agentSwitch }),
-          })),
+          body: JSON.stringify(
+            withServerSession({
+              draftGeneration: 0,
+              approved: false,
+              feedback: note.trim(),
+              annotations: [],
+              ...(agentSwitch && { agentSwitch }),
+            }),
+          ),
         }).catch(throwUnreachable);
       } else {
-        res = await fetch(`${exitUrl}draftGeneration=0`, { method: 'POST' }).catch(throwUnreachable);
+        res = await fetch(`${exitUrl}draftGeneration=0`, { method: 'POST' }).catch(
+          throwUnreachable,
+        );
       }
       await assertSendOk(res);
       setOutcome(kind);
@@ -80,31 +99,40 @@ export const ReviewLoadError: React.FC<ReviewLoadErrorProps> = ({ failure, retry
 
   if (outcome) {
     return (
-      <div className="pn-app-viewport flex items-center justify-center bg-background" data-review-load-error="done">
+      <div
+        className='pn-app-viewport flex items-center justify-center bg-background'
+        data-review-load-error='done'>
         {/* The side margin sits inside: .pn-app-viewport's own padding is the safe area's, so a px-* on it is lost. */}
-        <div role="status" className="max-w-md px-6 text-center space-y-2">
-          <h1 ref={headingRef} tabIndex={-1} className="text-sm font-medium text-foreground outline-none">
+        <div role='status' className='max-w-md px-6 text-center space-y-2'>
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className='text-sm font-medium text-foreground outline-none'>
             {outcome === 'feedback' ? 'Feedback sent' : 'Review closed'}
           </h1>
-          <p className="text-xs text-muted-foreground">You can close this tab.</p>
+          <p className='text-xs text-muted-foreground'>You can close this tab.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="pn-app-viewport flex items-center justify-center bg-background" data-review-load-error="">
+    <div
+      className='pn-app-viewport flex items-center justify-center bg-background'
+      data-review-load-error=''>
       {/* The side margin sits inside: .pn-app-viewport's own padding is the safe area's, so a px-* on it is lost. */}
-      <div className="flex w-full justify-center px-6" data-review-load-error-page="">
-        <div className="w-full max-w-md space-y-4">
-          <div className="space-y-1.5">
-            <h1 className="text-sm font-medium text-foreground">
-              This review could not load
-            </h1>
-            <div role="alert" className="space-y-1">
-              <p className="text-sm text-muted-foreground" data-review-load-error-message="">{failure.summary}</p>
+      <div className='flex w-full justify-center px-6' data-review-load-error-page=''>
+        <div className='w-full max-w-md space-y-4'>
+          <div className='space-y-1.5'>
+            <h1 className='text-sm font-medium text-foreground'>This review could not load</h1>
+            <div role='alert' className='space-y-1'>
+              <p className='text-sm text-muted-foreground' data-review-load-error-message=''>
+                {failure.summary}
+              </p>
               {failure.detail && (
-                <p className="text-xs text-muted-foreground/80 font-mono break-words" data-review-load-error-detail="">
+                <p
+                  className='text-xs text-muted-foreground/80 font-mono break-words'
+                  data-review-load-error-detail=''>
                   {failure.detail}
                 </p>
               )}
@@ -112,48 +140,51 @@ export const ReviewLoadError: React.FC<ReviewLoadErrorProps> = ({ failure, retry
           </div>
           <button
             ref={retryRef}
-            type="button"
+            type='button'
             data-pn-touch-target
             onClick={onRetry}
             disabled={retrying || busy}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:px-4"
-          >
+            className='rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:px-4'>
             {retrying ? 'Retrying…' : 'Retry'}
           </button>
           {failure.canDecide && (
-            <div className="space-y-2 border-t border-border pt-4">
-              <label htmlFor="review-load-error-note" className="block text-xs text-muted-foreground">
+            <div className='space-y-2 border-t border-border pt-4'>
+              <label
+                htmlFor='review-load-error-note'
+                className='block text-xs text-muted-foreground'>
                 Or answer the agent without the diff:
               </label>
               <textarea
-                id="review-load-error-note"
+                id='review-load-error-note'
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 rows={3}
-                className="w-full resize-y rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground"
-                placeholder="Feedback for the agent"
+                className='w-full resize-y rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground'
+                placeholder='Feedback for the agent'
               />
-              <div className="flex flex-wrap items-center gap-2">
+              <div className='flex flex-wrap items-center gap-2'>
                 <button
-                  type="button"
+                  type='button'
                   data-pn-touch-target
                   onClick={() => void run('feedback')}
                   disabled={busy || !note.trim()}
-                  className="rounded-md bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 disabled:opacity-60 pointer-coarse:min-h-11"
-                >
+                  className='rounded-md bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 disabled:opacity-60 pointer-coarse:min-h-11'>
                   Send Feedback
                 </button>
                 <button
-                  type="button"
+                  type='button'
                   data-pn-touch-target
                   onClick={() => void run('exited')}
                   disabled={busy}
-                  className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60 pointer-coarse:min-h-11"
-                >
+                  className='rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60 pointer-coarse:min-h-11'>
                   Close review
                 </button>
               </div>
-              {actionError && <p role="alert" className="text-xs text-destructive">{actionError}</p>}
+              {actionError && (
+                <p role='alert' className='text-xs text-destructive'>
+                  {actionError}
+                </p>
+              )}
             </div>
           )}
         </div>

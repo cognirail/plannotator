@@ -47,15 +47,25 @@ const WHEEL_DEAD_PX = 0.1;
  * (Shift turns a mouse wheel sideways). Inline in a page, a mostly vertical wheel is the page's scroll, and a mostly
  * horizontal swipe pans the drawing.
  */
-export function wheelIntent(event: WheelLike, mode: CameraWheelMode, pageHeight: number): WheelIntent {
+export function wheelIntent(
+  event: WheelLike,
+  mode: CameraWheelMode,
+  pageHeight: number,
+): WheelIntent {
   const { dx, dy } = wheelTravel(event, pageHeight);
   if (event.ctrlKey || event.metaKey) {
-    return Math.abs(dy) < WHEEL_DEAD_PX ? { kind: 'page' } : { kind: 'zoom', factor: wheelZoomFactor(dy) };
+    return Math.abs(dy) < WHEEL_DEAD_PX
+      ? { kind: 'page' }
+      : { kind: 'zoom', factor: wheelZoomFactor(dy) };
   }
   if (mode === 'modifier') {
-    return Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= WHEEL_DEAD_PX ? { kind: 'pan', dx: -dx, dy: 0 } : { kind: 'page' };
+    return Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= WHEEL_DEAD_PX
+      ? { kind: 'pan', dx: -dx, dy: 0 }
+      : { kind: 'page' };
   }
-  if (Math.abs(dx) < WHEEL_DEAD_PX && Math.abs(dy) < WHEEL_DEAD_PX) return { kind: 'page' };
+  if (Math.abs(dx) < WHEEL_DEAD_PX && Math.abs(dy) < WHEEL_DEAD_PX) {
+    return { kind: 'page' };
+  }
   return { kind: 'pan', dx: -dx, dy: -dy };
 }
 
@@ -96,23 +106,47 @@ export function latchedWheelIntent(
   latch: WheelLatch | null,
   now: number,
 ): { readonly intent: WheelIntent; readonly latch: WheelLatch | null } {
-  if (mode !== 'modifier') return { intent: wheelIntent(event, mode, pageHeight), latch: null };
+  if (mode !== 'modifier') {
+    return { intent: wheelIntent(event, mode, pageHeight), latch: null };
+  }
   const live = latch !== null && now < latch.until ? latch : null;
-  if (!event.cancelable) return { intent: { kind: 'page' }, latch: { ...(live ?? { kind: 'page', until: now + WHEEL_LATCH_MS }), passive: true } };
+  if (!event.cancelable) {
+    return {
+      intent: { kind: 'page' },
+      latch: { ...(live ?? { kind: 'page', until: now + WHEEL_LATCH_MS }), passive: true },
+    };
+  }
   const held = live?.passive ? null : live;
   const intent = wheelIntent(event, mode, pageHeight);
-  if (event.ctrlKey || event.metaKey) return { intent, latch: held };
+  if (event.ctrlKey || event.metaKey) {
+    return { intent, latch: held };
+  }
   const { dx, dy } = wheelTravel(event, pageHeight);
   const ax = Math.abs(dx);
   const ay = Math.abs(dy);
   const still = ax < WHEEL_DEAD_PX && ay < WHEEL_DEAD_PX;
-  if (!held) return { intent, latch: still ? null : { kind: intent.kind === 'pan' ? 'pan' : 'page', until: now + WHEEL_LATCH_MS } };
-  const as = (kind: WheelLatch['kind']): WheelIntent => (kind === 'page' ? { kind: 'page' } : { kind: 'pan', dx: -dx, dy: 0 });
-  if (still) return { intent: as(held.kind), latch: held };
+  if (!held) {
+    return {
+      intent,
+      latch: still
+        ? null
+        : { kind: intent.kind === 'pan' ? 'pan' : 'page', until: now + WHEEL_LATCH_MS },
+    };
+  }
+  const as = (kind: WheelLatch['kind']): WheelIntent =>
+    kind === 'page' ? { kind: 'page' } : { kind: 'pan', dx: -dx, dy: 0 };
+  if (still) {
+    return { intent: as(held.kind), latch: held };
+  }
   const agrees = held.kind === 'pan' ? ax > ay : ay >= ax;
-  if (agrees) return { intent: as(held.kind), latch: { kind: held.kind, until: now + WHEEL_LATCH_MS } };
-  const clearlyAgainst = held.kind === 'pan' ? ay >= ax * WHEEL_CLEAR_RATIO : ax >= ay * WHEEL_CLEAR_RATIO;
-  if (!clearlyAgainst) return { intent: as(held.kind), latch: held };
+  if (agrees) {
+    return { intent: as(held.kind), latch: { kind: held.kind, until: now + WHEEL_LATCH_MS } };
+  }
+  const clearlyAgainst =
+    held.kind === 'pan' ? ay >= ax * WHEEL_CLEAR_RATIO : ax >= ay * WHEEL_CLEAR_RATIO;
+  if (!clearlyAgainst) {
+    return { intent: as(held.kind), latch: held };
+  }
   const run = { count: (held.against?.count ?? 0) + 1, since: held.against?.since ?? now };
   if (run.count >= WHEEL_SWITCH_EVENTS || now - run.since >= WHEEL_SWITCH_MS) {
     const kind = held.kind === 'pan' ? 'page' : 'pan';
@@ -139,7 +173,9 @@ export const EDGE_STRETCH_PX = 120;
  * drawing outgrows the frame (so the rule does not jump as a zoom crosses the frame's size).
  */
 export function axisRange(drawn: number, frame: number): readonly [number, number] {
-  if (drawn <= frame) return [0, frame - drawn];
+  if (drawn <= frame) {
+    return [0, frame - drawn];
+  }
   const gap = Math.min(frame * EDGE_GAP_SHARE, Math.max(drawn - frame, EDGE_AIR_PX));
   return [frame - gap - drawn, gap];
 }
@@ -150,19 +186,29 @@ function stretch(over: number): number {
 
 function unstretch(shown: number): number {
   // Shown at (or past) the asymptote only through rounding: treat it as far past.
-  return shown >= EDGE_STRETCH_PX - 1e-6 ? 1e6 : (EDGE_STRETCH_PX * shown) / (EDGE_STRETCH_PX - shown);
+  return shown >= EDGE_STRETCH_PX - 1e-6
+    ? 1e6
+    : (EDGE_STRETCH_PX * shown) / (EDGE_STRETCH_PX - shown);
 }
 
 /** A raw position (where the hand would put it) to the shown one: inside the range as is, past it stretched. */
 export function softAxis(raw: number, [min, max]: readonly [number, number]): number {
-  if (raw < min) return min - stretch(min - raw);
-  if (raw > max) return max + stretch(raw - max);
+  if (raw < min) {
+    return min - stretch(min - raw);
+  }
+  if (raw > max) {
+    return max + stretch(raw - max);
+  }
   return raw;
 }
 
 function rawAxis(shown: number, [min, max]: readonly [number, number]): number {
-  if (shown < min) return min - unstretch(min - shown);
-  if (shown > max) return max + unstretch(shown - max);
+  if (shown < min) {
+    return min - unstretch(min - shown);
+  }
+  if (shown > max) {
+    return max + unstretch(shown - max);
+  }
   return shown;
 }
 
@@ -188,7 +234,12 @@ function widen([min, max]: readonly [number, number], slack: number): readonly [
   return slack > 0 ? [min, max + slack] : slack < 0 ? [min + slack, max] : [min, max];
 }
 
-function ranges(view: CameraView, content: CameraSize, frame: CameraSize, slack: CameraSlack = NO_SLACK) {
+function ranges(
+  view: CameraView,
+  content: CameraSize,
+  frame: CameraSize,
+  slack: CameraSlack = NO_SLACK,
+) {
   return {
     x: widen(axisRange(content.width * view.scale, frame.width), slack.x),
     y: widen(axisRange(content.height * view.scale, frame.height), slack.y),
@@ -198,7 +249,8 @@ function ranges(view: CameraView, content: CameraSize, frame: CameraSize, slack:
 /** How far past its bounds the view stands, per axis (signed as `CameraSlack`): what a program-made move leaves as slack. */
 export function overshoot(view: CameraView, content: CameraSize, frame: CameraSize): CameraSlack {
   const r = ranges(view, content, frame);
-  const past = (v: number, [min, max]: readonly [number, number]) => (v > max ? v - max : v < min ? v - min : 0);
+  const past = (v: number, [min, max]: readonly [number, number]) =>
+    v > max ? v - max : v < min ? v - min : 0;
   return { x: past(view.x, r.x), y: past(view.y, r.y) };
 }
 
@@ -221,16 +273,27 @@ export function inSight(view: CameraView, content: CameraSize, frame: CameraSize
 }
 
 /** `slack` once the hand has the view at `view`: it only shrinks, to what is left of it toward the bounds, never grows. */
-export function keepSlack(slack: CameraSlack, view: CameraView, content: CameraSize, frame: CameraSize): CameraSlack {
+export function keepSlack(
+  slack: CameraSlack,
+  view: CameraView,
+  content: CameraSize,
+  frame: CameraSize,
+): CameraSlack {
   const o = overshoot(view, content, frame);
-  const keep = (s: number, past: number) => (s > 0 && past > 0 ? Math.min(s, past) : s < 0 && past < 0 ? Math.max(s, past) : 0);
+  const keep = (s: number, past: number) =>
+    s > 0 && past > 0 ? Math.min(s, past) : s < 0 && past < 0 ? Math.max(s, past) : 0;
   const x = keep(slack.x, o.x);
   const y = keep(slack.y, o.y);
   return x === 0 && y === 0 ? NO_SLACK : { x, y };
 }
 
 /** The view moved into bounds (a zoom, a program-made move, the end of a stretch), widened by `slack`. */
-export function clampView(view: CameraView, content: CameraSize, frame: CameraSize, slack: CameraSlack = NO_SLACK): CameraView {
+export function clampView(
+  view: CameraView,
+  content: CameraSize,
+  frame: CameraSize,
+  slack: CameraSlack = NO_SLACK,
+): CameraView {
   const r = ranges(view, content, frame, slack);
   const x = hardAxis(view.x, r.x);
   const y = hardAxis(view.y, r.y);
@@ -238,7 +301,12 @@ export function clampView(view: CameraView, content: CameraSize, frame: CameraSi
 }
 
 /** Whether the view stands past a bound (stretched), so it springs back when the hand lets go. */
-export function outOfBounds(view: CameraView, content: CameraSize, frame: CameraSize, slack: CameraSlack = NO_SLACK): boolean {
+export function outOfBounds(
+  view: CameraView,
+  content: CameraSize,
+  frame: CameraSize,
+  slack: CameraSlack = NO_SLACK,
+): boolean {
   return clampView(view, content, frame, slack) !== view;
 }
 
@@ -247,8 +315,12 @@ function panAxis(shown: number, d: number, range: readonly [number, number]): nu
   // Further out than a stretch can reach, with no slack for it (a pinch zoomed it out there): it does not jump to the
   // stretch's edge: it follows the hand 1:1 back toward the bounds, and does not go further out.
   const far = EDGE_STRETCH_PX * 0.95;
-  if (shown > max + far) return d < 0 ? shown + d : shown;
-  if (shown < min - far) return d > 0 ? shown + d : shown;
+  if (shown > max + far) {
+    return d < 0 ? shown + d : shown;
+  }
+  if (shown < min - far) {
+    return d > 0 ? shown + d : shown;
+  }
   return softAxis(rawAxis(shown, range) + d, range);
 }
 
@@ -256,7 +328,14 @@ function panAxis(shown: number, d: number, range: readonly [number, number]): nu
  * A hand-made pan by `dx`, `dy`: 1:1 inside the bounds, with resistance past them. Inside a program-made `slack` it is
  * 1:1 too, so a view a reveal left past a bound follows the hand back however far out it was.
  */
-export function panWithin(view: CameraView, dx: number, dy: number, content: CameraSize, frame: CameraSize, slack: CameraSlack = NO_SLACK): CameraView {
+export function panWithin(
+  view: CameraView,
+  dx: number,
+  dy: number,
+  content: CameraSize,
+  frame: CameraSize,
+  slack: CameraSlack = NO_SLACK,
+): CameraView {
   const r = ranges(view, content, frame, slack);
   return { ...view, x: panAxis(view.x, dx, r.x), y: panAxis(view.y, dy, r.y) };
 }
@@ -280,10 +359,20 @@ export function easeOutCubic(t: number): number {
  * pointer or the centre it was made about, and Fit glides rather than swinging out and back.
  */
 export function interpolateView(a: CameraView, b: CameraView, t: number): CameraView {
-  if (t <= 0) return a;
-  if (t >= 1) return b;
+  if (t <= 0) {
+    return a;
+  }
+  if (t >= 1) {
+    return b;
+  }
   const ratio = b.scale / a.scale;
-  if (Math.abs(ratio - 1) < 1e-4) return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, scale: a.scale + (b.scale - a.scale) * t };
+  if (Math.abs(ratio - 1) < 1e-4) {
+    return {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      scale: a.scale + (b.scale - a.scale) * t,
+    };
+  }
   const px = (b.x - a.x * ratio) / (1 - ratio);
   const py = (b.y - a.y * ratio) / (1 - ratio);
   const r = ratio ** t;
@@ -319,16 +408,24 @@ export interface PanSample {
  * The hand's velocity at release, px/ms, from its recent samples; zero when it was not moving at the end. With
  * `frameWidth`, capped so the coast travels at most `MOMENTUM_MAX_TRAVEL_PX` and at most that width.
  */
-export function releaseVelocity(samples: readonly PanSample[], now: number, frameWidth = Infinity): { readonly vx: number; readonly vy: number } {
+export function releaseVelocity(
+  samples: readonly PanSample[],
+  now: number,
+  frameWidth = Infinity,
+): { readonly vx: number; readonly vy: number } {
   const recent = samples.filter((s) => now - s.t <= MOMENTUM_WINDOW_MS);
   const first = recent[0];
   const last = recent[recent.length - 1];
-  if (first === undefined || last === undefined || last.t - first.t < 8) return { vx: 0, vy: 0 };
+  if (first === undefined || last === undefined || last.t - first.t < 8) {
+    return { vx: 0, vy: 0 };
+  }
   const dt = last.t - first.t;
   let vx = (last.x - first.x) / dt;
   let vy = (last.y - first.y) / dt;
   const speed = Math.hypot(vx, vy);
-  if (speed < MOMENTUM_MIN_SPEED) return { vx: 0, vy: 0 };
+  if (speed < MOMENTUM_MIN_SPEED) {
+    return { vx: 0, vy: 0 };
+  }
   // The coast's whole travel is its starting speed × the decay time.
   const top = Math.min(MOMENTUM_MAX_TRAVEL_PX, frameWidth) / MOMENTUM_DECAY_MS;
   if (speed > top) {
@@ -339,7 +436,11 @@ export function releaseVelocity(samples: readonly PanSample[], now: number, fram
 }
 
 /** One step of the coast over `dt` ms: how far it moves, and its velocity after (friction, integrated exactly). */
-export function momentumStep(vx: number, vy: number, dt: number): { dx: number; dy: number; vx: number; vy: number } {
+export function momentumStep(
+  vx: number,
+  vy: number,
+  dt: number,
+): { dx: number; dy: number; vx: number; vy: number } {
   const keep = Math.exp(-dt / MOMENTUM_DECAY_MS);
   const travel = MOMENTUM_DECAY_MS * (1 - keep);
   return { dx: vx * travel, dy: vy * travel, vx: vx * keep, vy: vy * keep };
@@ -391,7 +492,10 @@ export interface CameraBox {
  */
 export function viewForBox(box: CameraBox, frame: CameraSize, zoomMax: number): CameraView {
   const pad = PART_ZOOM_PAD_PX;
-  const fits = Math.min((frame.width - pad * 2) / Math.max(1, box.w), (frame.height - pad * 2) / Math.max(1, box.h));
+  const fits = Math.min(
+    (frame.width - pad * 2) / Math.max(1, box.w),
+    (frame.height - pad * 2) / Math.max(1, box.h),
+  );
   const scale = Math.min(zoomMax, Math.max(PART_ZOOM_MIN, Math.min(PART_ZOOM_MAX, fits)));
   const along = (start: number, size: number, room: number) => {
     const drawn = size * scale;
@@ -401,6 +505,11 @@ export function viewForBox(box: CameraBox, frame: CameraSize, zoomMax: number): 
 }
 
 /** Whether the user asked the system for less motion: then every program-made move is instant and nothing coasts. */
-export function prefersReducedMotion(view: { matchMedia?: (query: string) => MediaQueryList } | null | undefined): boolean {
-  return typeof view?.matchMedia === 'function' && view.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function prefersReducedMotion(
+  view: { matchMedia?: (query: string) => MediaQueryList } | null | undefined,
+): boolean {
+  return (
+    typeof view?.matchMedia === 'function' &&
+    view.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }

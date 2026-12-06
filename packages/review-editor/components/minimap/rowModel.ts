@@ -49,8 +49,12 @@ class RowBuilder {
       }
       return;
     }
-    for (const no of dels) this.push(ROW_DEL, no, 0);
-    for (const no of adds) this.push(ROW_ADD, 0, no);
+    for (const no of dels) {
+      this.push(ROW_DEL, no, 0);
+    }
+    for (const no of adds) {
+      this.push(ROW_ADD, 0, no);
+    }
   }
 
   build(): FileRowModel {
@@ -67,7 +71,10 @@ class RowBuilder {
   }
 }
 
-export function buildFileRowModel(patch: string, options: { split: boolean; expandUnchanged: boolean }): FileRowModel {
+export function buildFileRowModel(
+  patch: string,
+  options: { split: boolean; expandUnchanged: boolean },
+): FileRowModel {
   const out = new RowBuilder();
   const lines = patch.split('\n');
   let i = 0;
@@ -76,7 +83,9 @@ export function buildFileRowModel(patch: string, options: { split: boolean; expa
   while (i < lines.length) {
     const header = HUNK.exec(lines[i]);
     i++;
-    if (!header) continue;
+    if (!header) {
+      continue;
+    }
     const oldStart = Number(header[1]);
     let oldLeft = header[2] === undefined ? 1 : Number(header[2]);
     const newStart = Number(header[3]);
@@ -84,7 +93,9 @@ export function buildFileRowModel(patch: string, options: { split: boolean; expa
     const hidden = Math.max(0, (oldLeft === 0 ? oldStart + 1 : oldStart) - nextOld);
     if (hidden > 0) {
       if (options.expandUnchanged) {
-        for (let k = 0; k < hidden; k++) out.push(0, nextOld + k, nextNew + k);
+        for (let k = 0; k < hidden; k++) {
+          out.push(0, nextOld + k, nextNew + k);
+        }
       } else {
         out.separators++;
       }
@@ -94,7 +105,9 @@ export function buildFileRowModel(patch: string, options: { split: boolean; expa
     let dels: number[] = [];
     let adds: number[] = [];
     const flush = () => {
-      if (dels.length || adds.length) out.block(dels, adds, options.split);
+      if (dels.length || adds.length) {
+        out.block(dels, adds, options.split);
+      }
       dels = [];
       adds = [];
     };
@@ -106,7 +119,9 @@ export function buildFileRowModel(patch: string, options: { split: boolean; expa
         continue;
       }
       if (mark === '-' && oldLeft > 0) {
-        if (adds.length) flush();
+        if (adds.length) {
+          flush();
+        }
         dels.push(oldNo++);
         oldLeft--;
       } else if (mark === '+' && newLeft > 0) {
@@ -140,7 +155,9 @@ export function bodyHeight(model: FileRowModel, m: RowMetrics): number {
 }
 
 export function modelItemHeight(model: FileRowModel, m: RowMetrics, collapsed: boolean): number {
-  if (collapsed) return m.headerHeight;
+  if (collapsed) {
+    return m.headerHeight;
+  }
   return m.headerHeight + bodyHeight(model, m) + (model.rows > 0 ? m.paddingBottom : 0);
 }
 
@@ -165,8 +182,12 @@ export function rowForLine(model: FileRowModel, line: number, side: 'old' | 'new
   let best = -1;
   for (let r = 0; r < model.rows; r++) {
     const no = lines[r];
-    if (no === line) return r;
-    if (no > 0 && no < line) best = r;
+    if (no === line) {
+      return r;
+    }
+    if (no > 0 && no < line) {
+      best = r;
+    }
   }
   return best;
 }

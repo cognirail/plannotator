@@ -8,10 +8,21 @@
  * per-path set keeps independent watermarks and activity times.
  */
 import { describe, expect, test } from 'bun:test';
-import { AnnotationChangeTracker, BROWSER_AGENT_SOURCE, ChangeTrackerSet, MAX_TOMBSTONES, type TrackedAnnotation } from './changes';
+import {
+  AnnotationChangeTracker,
+  BROWSER_AGENT_SOURCE,
+  ChangeTrackerSet,
+  MAX_TOMBSTONES,
+  type TrackedAnnotation,
+} from './changes';
 
 const human = (id: string, text: string): TrackedAnnotation => ({ id, text, originalText: 'q' });
-const agent = (id: string, text: string): TrackedAnnotation => ({ id, text, originalText: 'q', source: BROWSER_AGENT_SOURCE });
+const agent = (id: string, text: string): TrackedAnnotation => ({
+  id,
+  text,
+  originalText: 'q',
+  source: BROWSER_AGENT_SOURCE,
+});
 
 describe('AnnotationChangeTracker', () => {
   test('a new id gets the next seq and is new until the watermark advances', () => {
@@ -41,8 +52,16 @@ describe('AnnotationChangeTracker', () => {
     tracker.observe([human('h', 'x'), agent('g', 'y')]);
     tracker.advance();
     const delta = tracker.observe([]);
-    expect(delta.removed.map((t) => [t.id, t.agent])).toEqual([['h', false], ['g', true]]);
-    expect(tracker.removedSince().map((t) => t.id).sort()).toEqual(['g', 'h']);
+    expect(delta.removed.map((t) => [t.id, t.agent])).toEqual([
+      ['h', false],
+      ['g', true],
+    ]);
+    expect(
+      tracker
+        .removedSince()
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(['g', 'h']);
     expect(tracker.knows('g')).toBe(true);
     expect(tracker.seqOf('g')).toBeUndefined();
   });

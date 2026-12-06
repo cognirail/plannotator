@@ -25,7 +25,9 @@ export function frameLinkKey(frame: HTMLIFrameElement): string | null {
       }
       const keys = address.searchParams.getAll('__pnk');
       const fromUrl = keys[keys.length - 1];
-      if (fromUrl) return fromUrl;
+      if (fromUrl) {
+        return fromUrl;
+      }
     } catch {
       // Not an address: fall through to the document's own key.
     }
@@ -34,12 +36,23 @@ export function frameLinkKey(frame: HTMLIFrameElement): string | null {
 }
 
 /** Offer a port as the frame's guard would, with `key`; returns the end the guard keeps. */
-export async function offerLinkPort(frame: HTMLIFrameElement, key: string | null): Promise<MessagePort> {
+export async function offerLinkPort(
+  frame: HTMLIFrameElement,
+  key: string | null,
+): Promise<MessagePort> {
   const win = frame.contentWindow;
-  if (!win) throw new Error('the frame has no window');
+  if (!win) {
+    throw new Error('the frame has no window');
+  }
   const channel = new MessageChannel();
   await act(async () => {
-    window.dispatchEvent(new MessageEvent('message', { source: win, data: { type: LINK_OFFER, key }, ports: [channel.port2] }));
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        source: win,
+        data: { type: LINK_OFFER, key },
+        ports: [channel.port2],
+      }),
+    );
   });
   return channel.port1;
 }
@@ -56,10 +69,14 @@ export async function bridgeLinkPort(frame: HTMLIFrameElement): Promise<MessageP
   }
   if (!key) {
     const srcdoc = frame.getAttribute('srcdoc');
-    throw new Error(`the frame carries no link key (src: ${JSON.stringify(frame.getAttribute('src'))}, srcdoc: ${srcdoc === null ? 'none' : `${srcdoc.length} chars`}, at ${window.location.href})`);
+    throw new Error(
+      `the frame carries no link key (src: ${JSON.stringify(frame.getAttribute('src'))}, srcdoc: ${srcdoc === null ? 'none' : `${srcdoc.length} chars`}, at ${window.location.href})`,
+    );
   }
   const had = offered.get(frame);
-  if (had && had.key === key) return had.port;
+  if (had && had.key === key) {
+    return had.port;
+  }
   const port = await offerLinkPort(frame, key);
   offered.set(frame, { key, port });
   return port;

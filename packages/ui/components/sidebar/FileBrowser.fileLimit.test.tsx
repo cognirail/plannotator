@@ -8,23 +8,30 @@
  * that is not truncated (or a host backend that never sends the field) shows
  * nothing.
  */
-import { afterEach, describe, expect, test } from "bun:test";
-import React, { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, test } from 'bun:test';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 
-import { FileBrowser } from "./FileBrowser";
-import { resetFileTreeBackend, setFileTreeBackend, useFileBrowser } from "../../hooks/useFileBrowser";
+import { FileBrowser } from './FileBrowser';
+import {
+  resetFileTreeBackend,
+  setFileTreeBackend,
+  useFileBrowser,
+} from '../../hooks/useFileBrowser';
 
-const hasDom = typeof document !== "undefined";
-const DIR = "/work/folder";
-const NOTE = "[data-file-limit-note]";
+const hasDom = typeof document !== 'undefined';
+const DIR = '/work/folder';
+const NOTE = '[data-file-limit-note]';
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 function useBackend(body: Record<string, unknown>): void {
   setFileTreeBackend({
     loadTree: async () =>
-      new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }),
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
     loadVaultTree: async () => new Response(JSON.stringify({ tree: [] })),
     watchTrees: () => undefined,
   });
@@ -52,7 +59,7 @@ const Harness: React.FC = () => {
 };
 
 async function mount(): Promise<void> {
-  host = document.createElement("div");
+  host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
@@ -64,11 +71,16 @@ async function mount(): Promise<void> {
 }
 
 const TREE = [
-  { name: "README.md", path: "README.md", type: "file" },
-  { name: "docs", path: "docs", type: "folder", children: [{ name: "plan.md", path: "docs/plan.md", type: "file" }] },
+  { name: 'README.md', path: 'README.md', type: 'file' },
+  {
+    name: 'docs',
+    path: 'docs',
+    type: 'folder',
+    children: [{ name: 'plan.md', path: 'docs/plan.md', type: 'file' }],
+  },
 ];
 
-describe.skipIf(!hasDom)("FileBrowser: files past the cap", () => {
+describe.skipIf(!hasDom)('FileBrowser: files past the cap', () => {
   afterEach(() => {
     act(() => root?.unmount());
     root = null;
@@ -77,20 +89,20 @@ describe.skipIf(!hasDom)("FileBrowser: files past the cap", () => {
     resetFileTreeBackend();
   });
 
-  test("a truncated answer ends the tree with one line naming the cap and the knob", async () => {
+  test('a truncated answer ends the tree with one line naming the cap and the knob', async () => {
     useBackend({ tree: TREE, truncated: true, fileLimit: 5000 });
     await mount();
-    expect(host?.textContent).toContain("README");
+    expect(host?.textContent).toContain('README');
     const notes = host?.querySelectorAll(NOTE) ?? [];
     expect(notes).toHaveLength(1);
-    expect(notes[0].textContent).toContain("5,000");
-    expect(notes[0].textContent).toContain("PLANNOTATOR_FILE_BROWSER_MAX_FILES");
+    expect(notes[0].textContent).toContain('5,000');
+    expect(notes[0].textContent).toContain('PLANNOTATOR_FILE_BROWSER_MAX_FILES');
   });
 
-  test("no line when the answer is complete, or carries no truncated field", async () => {
+  test('no line when the answer is complete, or carries no truncated field', async () => {
     useBackend({ tree: TREE, truncated: false, fileLimit: 5000 });
     await mount();
-    expect(host?.textContent).toContain("README");
+    expect(host?.textContent).toContain('README');
     expect(host?.querySelector(NOTE)).toBeNull();
     act(() => root?.unmount());
     host?.remove();

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from 'react';
 
 const ROW_WIDTH_REST_MS = 150;
 
@@ -16,14 +16,18 @@ export function useRowWidthAtRest(): {
       clearTimeout(restTimerRef.current);
       restTimerRef.current = null;
     }
-    if (element === null || typeof ResizeObserver === "undefined") {
+    if (element === null || typeof ResizeObserver === 'undefined') {
       setRowWidth(null);
       return;
     }
     const observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width;
-      if (width === undefined || width <= 0) return;
-      if (restTimerRef.current !== null) clearTimeout(restTimerRef.current);
+      if (width === undefined || width <= 0) {
+        return;
+      }
+      if (restTimerRef.current !== null) {
+        clearTimeout(restTimerRef.current);
+      }
       restTimerRef.current = setTimeout(() => {
         restTimerRef.current = null;
         setRowWidth((previous) => {

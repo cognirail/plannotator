@@ -11,23 +11,35 @@ let fontsHooked = false;
 let observer: ResizeObserver | null = null;
 const observed = new Map<Element, (width: number) => void>();
 
-const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl
-  ? new (Intl as unknown as { Segmenter: new (locale?: string, options?: { granularity: 'grapheme' }) => { segment(input: string): Iterable<{ segment: string }> } }).Segmenter(undefined, { granularity: 'grapheme' })
-  : null;
+const segmenter =
+  typeof Intl !== 'undefined' && 'Segmenter' in Intl
+    ? new (
+        Intl as unknown as {
+          Segmenter: new (
+            locale?: string,
+            options?: { granularity: 'grapheme' },
+          ) => { segment(input: string): Iterable<{ segment: string }> };
+        }
+      ).Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
 
 export function graphemes(text: string): string[] {
   return segmenter ? Array.from(segmenter.segment(text), (part) => part.segment) : Array.from(text);
 }
 
 function canvas(): CanvasRenderingContext2D | null {
-  if (context || typeof document === 'undefined') return context;
+  if (context || typeof document === 'undefined') {
+    return context;
+  }
   context = document.createElement('canvas').getContext?.('2d') ?? null;
   return context;
 }
 
 export function textWidth(font: string): Width | null {
   const ctx = canvas();
-  if (!ctx || !font) return null;
+  if (!ctx || !font) {
+    return null;
+  }
   let widths = widthCache.get(font);
   if (!widths) {
     widths = new Map();
@@ -37,7 +49,9 @@ export function textWidth(font: string): Width | null {
   return (text) => {
     let width = cache.get(text);
     if (width === undefined) {
-      if (ctx.font !== font) ctx.font = font;
+      if (ctx.font !== font) {
+        ctx.font = font;
+      }
       width = ctx.measureText(text).width;
       cache.set(text, width);
     }
@@ -49,7 +63,9 @@ let elementFonts = new WeakMap<Element, string>();
 
 function readFont(element: Element): string {
   const style = getComputedStyle(element);
-  return style.font || `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return (
+    style.font || `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  );
 }
 
 export function fontOf(element: Element, key?: string): string {
@@ -70,14 +86,18 @@ export function fontOf(element: Element, key?: string): string {
 }
 
 function hookFonts() {
-  if (fontsHooked || typeof document === 'undefined' || !document.fonts) return;
+  if (fontsHooked || typeof document === 'undefined' || !document.fonts) {
+    return;
+  }
   fontsHooked = true;
   const changed = () => {
     widthCache.clear();
     fitCache.clear();
     fontCache.clear();
     elementFonts = new WeakMap();
-    for (const listener of fontListeners) listener();
+    for (const listener of fontListeners) {
+      listener();
+    }
   };
   document.fonts.addEventListener?.('loadingdone', changed);
   document.fonts.ready?.then(changed);
@@ -90,9 +110,13 @@ export function onFontsChanged(listener: () => void): () => void {
 }
 
 export function observeWidth(element: Element, onWidth: (width: number) => void): () => void {
-  if (typeof ResizeObserver === 'undefined') return () => {};
+  if (typeof ResizeObserver === 'undefined') {
+    return () => {};
+  }
   observer ??= new ResizeObserver((entries) => {
-    for (const entry of entries) observed.get(entry.target)?.(entry.contentRect.width);
+    for (const entry of entries) {
+      observed.get(entry.target)?.(entry.contentRect.width);
+    }
   });
   observed.set(element, onWidth);
   observer.observe(element);
@@ -102,7 +126,13 @@ export function observeWidth(element: Element, onWidth: (width: number) => void)
   };
 }
 
-function cached(kind: string, font: string, text: string, available: number, fit: () => string): string {
+function cached(
+  kind: string,
+  font: string,
+  text: string,
+  available: number,
+  fit: () => string,
+): string {
   const key = `${kind}\u0000${font}\u0000${Math.floor(available)}\u0000${text}`;
   let value = fitCache.get(key);
   if (value === undefined) {
@@ -113,30 +143,41 @@ function cached(kind: string, font: string, text: string, available: number, fit
 }
 
 export function fitStart(text: string, available: number, width: Width): string {
-  if (width(text) <= available) return text;
+  if (width(text) <= available) {
+    return text;
+  }
   const parts = graphemes(text);
   let low = 1;
   let high = parts.length - 1;
   while (low < high) {
     const mid = (low + high + 1) >> 1;
-    if (width(`${ELLIPSIS}${parts.slice(parts.length - mid).join('')}`) <= available) low = mid;
-    else high = mid - 1;
+    if (width(`${ELLIPSIS}${parts.slice(parts.length - mid).join('')}`) <= available) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
   }
   return `${ELLIPSIS}${parts.slice(parts.length - Math.max(1, low)).join('')}`;
 }
 
 export function fitDirectory(directory: string, available: number, width: Width): string {
-  if (width(directory) <= available) return directory;
+  if (width(directory) <= available) {
+    return directory;
+  }
   const parts = directory.split('/').filter(Boolean);
   for (let drop = 1; drop < parts.length; drop++) {
     const candidate = `${ELLIPSIS}/${parts.slice(drop).join('/')}/`;
-    if (width(candidate) <= available) return candidate;
+    if (width(candidate) <= available) {
+      return candidate;
+    }
   }
   return '';
 }
 
 export function fitHeadTail(text: string, keep: number, available: number, width: Width): string {
-  if (width(text) <= available) return text;
+  if (width(text) <= available) {
+    return text;
+  }
   const parts = graphemes(text);
   const tailCount = Math.min(keep, Math.max(0, parts.length - 1));
   const tail = parts.slice(parts.length - tailCount).join('');
@@ -145,15 +186,22 @@ export function fitHeadTail(text: string, keep: number, available: number, width
   let high = head.length - 1;
   while (low < high) {
     const mid = (low + high + 1) >> 1;
-    if (width(`${head.slice(0, mid).join('')}${ELLIPSIS}${tail}`) <= available) low = mid;
-    else high = mid - 1;
+    if (width(`${head.slice(0, mid).join('')}${ELLIPSIS}${tail}`) <= available) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
   }
-  if (low > 0 || width(`${ELLIPSIS}${tail}`) <= available) return `${head.slice(0, low).join('')}${ELLIPSIS}${tail}`;
+  if (low > 0 || width(`${ELLIPSIS}${tail}`) <= available) {
+    return `${head.slice(0, low).join('')}${ELLIPSIS}${tail}`;
+  }
   return fitStart(tail, available, width);
 }
 
 export function fitKeepTail(name: string, available: number, width: Width): string {
-  if (width(name) <= available) return name;
+  if (width(name) <= available) {
+    return name;
+  }
   const dot = name.lastIndexOf('.');
   const extension = dot > 0 ? name.slice(dot) : '';
   const base = graphemes(extension ? name.slice(0, dot) : name);
@@ -164,13 +212,23 @@ export function fitKeepTail(name: string, available: number, width: Width): stri
   let high = stem.length - 1;
   while (low < high) {
     const mid = (low + high + 1) >> 1;
-    if (width(stem.slice(0, mid).join('') + ELLIPSIS + tail) <= available) low = mid;
-    else high = mid - 1;
+    if (width(stem.slice(0, mid).join('') + ELLIPSIS + tail) <= available) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
   }
-  if (low >= 0) return stem.slice(0, low).join('') + ELLIPSIS + tail;
+  if (low >= 0) {
+    return stem.slice(0, low).join('') + ELLIPSIS + tail;
+  }
   const tailParts = graphemes(tail);
   let size = tailParts.length - 1;
-  while (size > 0 && width(ELLIPSIS + tailParts.slice(tailParts.length - size).join('')) > available) size--;
+  while (
+    size > 0 &&
+    width(ELLIPSIS + tailParts.slice(tailParts.length - size).join('')) > available
+  ) {
+    size--;
+  }
   return ELLIPSIS + tailParts.slice(tailParts.length - size).join('');
 }
 
@@ -178,13 +236,23 @@ export type FitKind = 'start' | 'directory' | 'keep-tail' | 'branch';
 
 export function fitText(kind: FitKind, text: string, available: number, font: string): string {
   const width = textWidth(font);
-  if (!width || available <= 0) return text;
+  if (!width || available <= 0) {
+    return text;
+  }
   const room = Math.floor(available) - 0.5;
-  if (width(text) <= room) return text;
+  if (width(text) <= room) {
+    return text;
+  }
   return cached(kind, font, text, available, () => {
-    if (kind === 'directory') return fitDirectory(text, room, width);
-    if (kind === 'keep-tail') return fitKeepTail(text, room, width);
-    if (kind === 'branch') return fitHeadTail(text, 8, room, width);
+    if (kind === 'directory') {
+      return fitDirectory(text, room, width);
+    }
+    if (kind === 'keep-tail') {
+      return fitKeepTail(text, room, width);
+    }
+    if (kind === 'branch') {
+      return fitHeadTail(text, 8, room, width);
+    }
     return fitStart(text, room, width);
   });
 }

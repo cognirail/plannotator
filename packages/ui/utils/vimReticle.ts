@@ -2,9 +2,7 @@ import type { SemanticTarget } from './blockTargeting';
 import type { VimRestorableState } from './vimNavigation';
 import type { VimHudCommand } from './vimHud';
 
-const CURSOR_DESCRIPTORS: Partial<
-  Record<VimHudCommand['actionId'], string>
-> = {
+const CURSOR_DESCRIPTORS: Partial<Record<VimHudCommand['actionId'], string>> = {
   moveDown: 'NEXT LINE',
   moveUp: 'PREVIOUS LINE',
   lineStart: 'LINE START',
@@ -18,9 +16,7 @@ const CURSOR_DESCRIPTORS: Partial<
   documentEnd: 'DOCUMENT END',
 };
 
-const VISUAL_DESCRIPTORS: Partial<
-  Record<VimHudCommand['actionId'], string>
-> = {
+const VISUAL_DESCRIPTORS: Partial<Record<VimHudCommand['actionId'], string>> = {
   visual: 'RANGE START',
   visualBlock: 'BLOCK RANGE',
   wordForward: 'NEXT WORD',
@@ -58,7 +54,9 @@ function semanticDescriptor(target: VimReticleSemanticTarget): string {
 }
 
 function cursorDescriptor(command: VimHudCommand | null): string {
-  if (!command) return 'TEXT';
+  if (!command) {
+    return 'TEXT';
+  }
   if (command.actionId === 'moveOut' || command.actionId === 'refine') {
     const characterMotion = command.context === 'text' || command.context === 'visual';
     if (command.actionId === 'moveOut') {
@@ -75,13 +73,15 @@ export function getVimReticleLabel(
   target: VimReticleSemanticTarget | null,
   command: VimHudCommand | null,
 ): string {
-  if (state.phase === 'text') return `CURSOR · ${cursorDescriptor(command)}`;
-  if (state.phase === 'visual') {
-    return `VISUAL · ${
-      command ? VISUAL_DESCRIPTORS[command.actionId] ?? 'RANGE' : 'RANGE'
-    }`;
+  if (state.phase === 'text') {
+    return `CURSOR · ${cursorDescriptor(command)}`;
   }
-  if (state.phase === 'visual-block') return 'VISUAL · BLOCK RANGE';
+  if (state.phase === 'visual') {
+    return `VISUAL · ${command ? (VISUAL_DESCRIPTORS[command.actionId] ?? 'RANGE') : 'RANGE'}`;
+  }
+  if (state.phase === 'visual-block') {
+    return 'VISUAL · BLOCK RANGE';
+  }
   return `${state.phase === 'inline' ? 'INLINE' : 'BLOCK'} · ${
     target ? semanticDescriptor(target) : 'TARGET'
   }`;

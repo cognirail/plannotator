@@ -1,5 +1,5 @@
-import { AGENT_CONFIG, type Origin } from "@plannotator/shared/agents";
-import { inboxHostSessionFromEnv } from "./inbox-mcp-shim";
+import { AGENT_CONFIG, type Origin } from '@plannotator/shared/agents';
+import { inboxHostSessionFromEnv } from './inbox-mcp-shim';
 
 /**
  * Detect the calling agent from environment variables set by agent runtimes.
@@ -45,15 +45,23 @@ import { inboxHostSessionFromEnv } from "./inbox-mcp-shim";
  */
 export function detectOrigin(env: Record<string, string | undefined>): Origin {
   const originOverride = env.PLANNOTATOR_ORIGIN as Origin | undefined;
-  return (originOverride && originOverride in AGENT_CONFIG) ? originOverride :
-    env.CODEX_THREAD_ID ? "codex" :
-    env.COPILOT_CLI ? "copilot-cli" :
-    env.OPENCODE ? "opencode" :
-    env.GEMINI_CLI ? "gemini-cli" :
-    (env.QWEN_CODE_SESSION_ID || env.QWEN_CODE === "1") ? "qwen-code" :
-    env.OMPCODE ? "oh-my-pi" :
-    env.DSH_SHELL && !hasNonDshAgentMarker(env) ? "dsh" :
-    "claude-code";
+  return originOverride && originOverride in AGENT_CONFIG
+    ? originOverride
+    : env.CODEX_THREAD_ID
+      ? 'codex'
+      : env.COPILOT_CLI
+        ? 'copilot-cli'
+        : env.OPENCODE
+          ? 'opencode'
+          : env.GEMINI_CLI
+            ? 'gemini-cli'
+            : env.QWEN_CODE_SESSION_ID || env.QWEN_CODE === '1'
+              ? 'qwen-code'
+              : env.OMPCODE
+                ? 'oh-my-pi'
+                : env.DSH_SHELL && !hasNonDshAgentMarker(env)
+                  ? 'dsh'
+                  : 'claude-code';
 }
 
 /**
@@ -65,12 +73,19 @@ export function detectOrigin(env: Record<string, string | undefined>): Origin {
  *   CURSOR_AGENT: Cursor's agent CLI, in the shells it runs commands in
  *     (undocumented; confirmed by Cursor staff on forum.cursor.com, t/132427).
  */
-const NON_DSH_AGENT_MARKERS = ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "PI_SESSION_ID", "CURSOR_AGENT"] as const;
+const NON_DSH_AGENT_MARKERS = [
+  'CLAUDECODE',
+  'CLAUDE_CODE_ENTRYPOINT',
+  'PI_SESSION_ID',
+  'CURSOR_AGENT',
+] as const;
 
 function hasNonDshAgentMarker(env: Record<string, string | undefined>): boolean {
   // PLANNOTATOR_SESSION_TAG: the Claude Code mod tags every process of its
   // session (`claude-code:<id>`), its detached CLI included. Counted only when
   // it is a well-formed tag, by the rule the Inbox shim uses.
-  if (inboxHostSessionFromEnv({ PLANNOTATOR_SESSION_TAG: env.PLANNOTATOR_SESSION_TAG })) return true;
+  if (inboxHostSessionFromEnv({ PLANNOTATOR_SESSION_TAG: env.PLANNOTATOR_SESSION_TAG })) {
+    return true;
+  }
   return NON_DSH_AGENT_MARKERS.some((key) => !!env[key]);
 }

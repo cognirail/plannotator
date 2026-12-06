@@ -28,28 +28,33 @@ export function usePRStack(callbacksRef: RefObject<PRStackCallbacks | null>) {
   const [isSwitchingPRScope, setIsSwitchingPRScope] = useState(false);
   const [isLoadingFullDiff, setIsLoadingFullDiff] = useState(false);
 
-  const handleScopeSelect = useCallback(async (scope: PRDiffScope) => {
-    const cb = callbacksRef.current;
-    if (!cb) return;
-    setIsSwitchingPRScope(true);
-    try {
-      await cb.beforeSwitch?.();
-      const res = await fetch('/api/pr-diff-scope', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error ?? 'Failed to switch PR diff scope');
+  const handleScopeSelect = useCallback(
+    async (scope: PRDiffScope) => {
+      const cb = callbacksRef.current;
+      if (!cb) {
+        return;
       }
-      cb.applyPRResponse(data);
-    } catch (err) {
-      cb.onError(err instanceof Error ? err.message : 'Failed to switch PR diff scope');
-    } finally {
-      setIsSwitchingPRScope(false);
-    }
-  }, [callbacksRef]);
+      setIsSwitchingPRScope(true);
+      try {
+        await cb.beforeSwitch?.();
+        const res = await fetch('/api/pr-diff-scope', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error ?? 'Failed to switch PR diff scope');
+        }
+        cb.applyPRResponse(data);
+      } catch (err) {
+        cb.onError(err instanceof Error ? err.message : 'Failed to switch PR diff scope');
+      } finally {
+        setIsSwitchingPRScope(false);
+      }
+    },
+    [callbacksRef],
+  );
 
   // Partial-diff upgrade: same layer re-POST as handleScopeSelect, but with
   // its own loading flag so the full-screen PRSwitchOverlay does NOT render.
@@ -57,7 +62,9 @@ export function usePRStack(callbacksRef: RefObject<PRStackCallbacks | null>) {
   // keeps reviewing the partial diff while the notice shows progress.
   const handleLoadFullDiff = useCallback(async () => {
     const cb = callbacksRef.current;
-    if (!cb) return;
+    if (!cb) {
+      return;
+    }
     setIsLoadingFullDiff(true);
     try {
       await cb.beforeSwitch?.();
@@ -78,28 +85,33 @@ export function usePRStack(callbacksRef: RefObject<PRStackCallbacks | null>) {
     }
   }, [callbacksRef]);
 
-  const handlePRSwitch = useCallback(async (prUrl: string) => {
-    const cb = callbacksRef.current;
-    if (!cb) return;
-    setIsSwitchingPRScope(true);
-    try {
-      await cb.beforeSwitch?.();
-      const res = await fetch('/api/pr-switch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: prUrl }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error ?? 'Failed to switch PR');
+  const handlePRSwitch = useCallback(
+    async (prUrl: string) => {
+      const cb = callbacksRef.current;
+      if (!cb) {
+        return;
       }
-      cb.applyPRResponse(data);
-    } catch (err) {
-      cb.onError(err instanceof Error ? err.message : 'Failed to switch PR');
-    } finally {
-      setIsSwitchingPRScope(false);
-    }
-  }, [callbacksRef]);
+      setIsSwitchingPRScope(true);
+      try {
+        await cb.beforeSwitch?.();
+        const res = await fetch('/api/pr-switch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: prUrl }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error ?? 'Failed to switch PR');
+        }
+        cb.applyPRResponse(data);
+      } catch (err) {
+        cb.onError(err instanceof Error ? err.message : 'Failed to switch PR');
+      } finally {
+        setIsSwitchingPRScope(false);
+      }
+    },
+    [callbacksRef],
+  );
 
   return {
     isSwitchingPRScope,

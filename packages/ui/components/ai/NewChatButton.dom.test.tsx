@@ -33,7 +33,14 @@ function entry(text: string, isStreaming = false): AIChatEntry {
 function busyAnswer(text: string): AIChatEntry {
   return {
     question: { id: `q-${text}`, prompt: text, createdAt: 1 },
-    response: { questionId: `q-${text}`, text: '', isStreaming: false, createdAt: 1, error: 'The session is busy.', errorCode: 'agent_busy' },
+    response: {
+      questionId: `q-${text}`,
+      text: '',
+      isStreaming: false,
+      createdAt: 1,
+      error: 'The session is busy.',
+      errorCode: 'agent_busy',
+    },
   };
 }
 
@@ -46,9 +53,16 @@ function expectBlocked(button: HTMLButtonElement, reason: RegExp) {
 }
 
 const SDK: AIProviderOption = { id: 'claude-agent-sdk', name: 'claude-agent-sdk', models: [] };
-const BRIDGE: AIProviderOption = { id: 'session-bridge', name: 'session-bridge', label: 'Ask this session · Pi', models: [] };
+const BRIDGE: AIProviderOption = {
+  id: 'session-bridge',
+  name: 'session-bridge',
+  label: 'Ask this session · Pi',
+  models: [],
+};
 
-function render(props: Partial<React.ComponentProps<NonNullable<typeof panelModule>['DocumentAIChatPanel']>>) {
+function render(
+  props: Partial<React.ComponentProps<NonNullable<typeof panelModule>['DocumentAIChatPanel']>>,
+) {
   const { DocumentAIChatPanel } = panelModule!;
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -77,14 +91,25 @@ describe.if(hasDom)('Ask AI "New chat"', () => {
 
   test('clears the chat when idle and is disabled while an answer is in flight', () => {
     let calls = 0;
-    const idle = render({ messages: [entry('a')], onNewChat: () => { calls += 1; } });
+    const idle = render({
+      messages: [entry('a')],
+      onNewChat: () => {
+        calls += 1;
+      },
+    });
     expect(idle).not.toBeNull();
     expect(idle!.getAttribute('aria-disabled')).toBeNull();
     act(() => idle!.click());
     expect(calls).toBe(1);
     act(() => root?.unmount());
 
-    const busy = render({ messages: [entry('a', true)], isStreaming: true, onNewChat: () => { calls += 1; } });
+    const busy = render({
+      messages: [entry('a', true)],
+      isStreaming: true,
+      onNewChat: () => {
+        calls += 1;
+      },
+    });
     expectBlocked(busy!, /stop it/);
     act(() => busy!.click());
     expect(calls).toBe(1);
@@ -96,7 +121,9 @@ describe.if(hasDom)('Ask AI "New chat"', () => {
       messages: [entry('a'), busyAnswer('b')],
       aiProviders: [BRIDGE],
       onSessionAskAction: () => {},
-      onNewChat: () => { calls += 1; },
+      onNewChat: () => {
+        calls += 1;
+      },
     });
     expect(document.querySelector('[data-session-ask-actions="busy"]')).not.toBeNull();
     expectBlocked(button!, /Ask when it finishes/);

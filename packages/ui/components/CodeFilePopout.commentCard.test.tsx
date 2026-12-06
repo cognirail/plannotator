@@ -20,14 +20,23 @@ const hasDom = typeof document !== 'undefined';
 
 interface StubFileProps {
   lineAnnotations?: { lineNumber: number; metadata?: CodeAnnotation }[];
-  renderAnnotation?: (annotation: { lineNumber: number; metadata?: CodeAnnotation }) => React.ReactNode;
+  renderAnnotation?: (annotation: {
+    lineNumber: number;
+    metadata?: CodeAnnotation;
+  }) => React.ReactNode;
 }
 
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
 mock.module('@pierre/diffs/react', () => ({
   ...realPierreDiffsReact,
   File: function StubFile({ lineAnnotations = [], renderAnnotation }: StubFileProps) {
-    return <div>{lineAnnotations.map((a, i) => <div key={i}>{renderAnnotation?.(a)}</div>)}</div>;
+    return (
+      <div>
+        {lineAnnotations.map((a, i) => (
+          <div key={i}>{renderAnnotation?.(a)}</div>
+        ))}
+      </div>
+    );
   },
 }));
 
@@ -37,7 +46,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -64,10 +75,19 @@ async function card(commentCard?: 'plain'): Promise<HTMLElement> {
   document.body.appendChild(host);
   await act(async () => {
     root = createRoot(host!);
-    root.render(<CodeFileView filepath="src/retry/worker.ts" contents={'const a = 1;\n'.repeat(50)} annotations={[COMMENT]} commentCard={commentCard} />);
+    root.render(
+      <CodeFileView
+        filepath='src/retry/worker.ts'
+        contents={'const a = 1;\n'.repeat(50)}
+        annotations={[COMMENT]}
+        commentCard={commentCard}
+      />,
+    );
   });
   const el = host.querySelector<HTMLElement>('[data-code-annotation-id="c1"]');
-  if (!el) throw new Error('comment card missing');
+  if (!el) {
+    throw new Error('comment card missing');
+  }
   return el;
 }
 

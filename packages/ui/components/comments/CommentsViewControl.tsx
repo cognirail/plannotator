@@ -75,19 +75,18 @@ export function CommentsViewControl({
     const open = view === 'list';
     return (
       <Button
-        variant="ghost"
-        size="xs"
+        variant='ghost'
+        size='xs'
         disabled={pending}
         data-comments-view={open ? 'list' : 'closed'}
         aria-pressed={open}
         onClick={onToggleList}
         className={cn('shrink-0', open && PRESSED)}
         aria-label={pending ? words.pending : `${words.comments}${counted}`}
-        title={words.comments}
-      >
-        <MessageSquare className="size-3.5" aria-hidden="true" />
-        <span className="sr-only">{words.comments}</span>
-        {count !== undefined && count > 0 && <span className="text-xs tabular-nums">{count}</span>}
+        title={words.comments}>
+        <MessageSquare className='size-3.5' aria-hidden='true' />
+        <span className='sr-only'>{words.comments}</span>
+        {count !== undefined && count > 0 && <span className='text-xs tabular-nums'>{count}</span>}
       </Button>
     );
   }
@@ -98,36 +97,38 @@ export function CommentsViewControl({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="ghost"
-            size="xs"
+            variant='ghost'
+            size='xs'
             disabled={pending}
             data-comments-view={view}
             className={cn('shrink-0', view === 'list' && PRESSED)}
             aria-label={pending ? words.pending : `${words.comments}${counted}, ${words[view]}`}
-            title={words.comments}
-          >
-            <Icon className="size-3.5" aria-hidden="true" />
-            <span className="sr-only">{words.comments}</span>
-            {shownCount && <span className="text-xs tabular-nums">{count}</span>}
+            title={words.comments}>
+            <Icon className='size-3.5' aria-hidden='true' />
+            <span className='sr-only'>{words.comments}</span>
+            {shownCount && <span className='text-xs tabular-nums'>{count}</span>}
           </Button>
         }
       />
-      <DropdownMenuContent align="end" alignOffset={menuAlignOffset} className="min-w-44" data-comments-view-menu="">
+      <DropdownMenuContent
+        align='end'
+        alignOffset={menuAlignOffset}
+        className='min-w-44'
+        data-comments-view-menu=''>
         <DropdownMenuRadioGroup
           aria-label={words.comments}
           value={view}
-          onValueChange={(next) => onChoose(next as CommentsView)}
-        >
-          <DropdownMenuRadioItem value="beside" closeOnClick data-comments-view-option="beside">
-            <PanelRight aria-hidden="true" />
+          onValueChange={(next) => onChoose(next as CommentsView)}>
+          <DropdownMenuRadioItem value='beside' closeOnClick data-comments-view-option='beside'>
+            <PanelRight aria-hidden='true' />
             {words.beside}
           </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="list" closeOnClick data-comments-view-option="list">
-            <List aria-hidden="true" />
+          <DropdownMenuRadioItem value='list' closeOnClick data-comments-view-option='list'>
+            <List aria-hidden='true' />
             {words.list}
           </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="hidden" closeOnClick data-comments-view-option="hidden">
-            <EyeOff aria-hidden="true" />
+          <DropdownMenuRadioItem value='hidden' closeOnClick data-comments-view-option='hidden'>
+            <EyeOff aria-hidden='true' />
             {words.hidden}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>

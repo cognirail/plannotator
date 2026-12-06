@@ -39,9 +39,12 @@ async function mount(mode: 'plan' | 'annotate', show = true) {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => root?.render(<AppHarness mode={mode} show={show} />));
-  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button'))
-    .find((b) => b.textContent?.trim() === 'Display');
-  if (!tab) throw new Error('Display tab did not render');
+  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).find(
+    (b) => b.textContent?.trim() === 'Display',
+  );
+  if (!tab) {
+    throw new Error('Display tab did not render');
+  }
   await act(async () => tab.click());
 }
 
@@ -50,16 +53,21 @@ function row(): HTMLElement | null {
 }
 
 function step(size: number): HTMLButtonElement {
-  const button = Array.from(row()?.querySelectorAll<HTMLButtonElement>('button') ?? [])
-    .find((b) => b.textContent?.trim() === String(size));
-  if (!button) throw new Error(`step ${size} not found`);
+  const button = Array.from(row()?.querySelectorAll<HTMLButtonElement>('button') ?? []).find(
+    (b) => b.textContent?.trim() === String(size),
+  );
+  if (!button) {
+    throw new Error(`step ${size} not found`);
+  }
   return button;
 }
 
 describe.if(hasDom)('Settings → Display → Text size', () => {
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host?.remove();
     host = null;

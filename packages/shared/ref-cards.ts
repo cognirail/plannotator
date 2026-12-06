@@ -59,23 +59,39 @@ import {
   type ForgeRefChecks,
   type ForgeRefLinked,
   type ForgeRefPerson,
-} from "@plannotator/core/forge-ref-card";
-import { isProfileRef, parseForgeProfileUrl, profileAsCardData, profileAsForgeRef, type ForgeProfileRef } from "@plannotator/core/forge-profile-card";
-import type { ProblemDiag } from "@plannotator/core/problem";
-import { cardErrorOfToolState, toolProblem, type ToolState } from "@plannotator/core/problem-words";
-import { ghTokenEnvVar, parseGhAuthStatusJson, parseGhAuthStatusText } from "./pr-github-account";
-import { parseGithubProfileAnswer, parseGitlabProfileAnswer, profileQueryArgs } from "./profile-cards";
-import { isSameOriginOrNoOrigin } from "./request-origin";
-import { createToolStatus, tokenEnvFor, toolDiagOf, toolStateOfRun, type ToolStatus } from "./tool-state";
+} from '@plannotator/core/forge-ref-card';
+import {
+  isProfileRef,
+  parseForgeProfileUrl,
+  profileAsCardData,
+  profileAsForgeRef,
+  type ForgeProfileRef,
+} from '@plannotator/core/forge-profile-card';
+import type { ProblemDiag } from '@plannotator/core/problem';
+import { cardErrorOfToolState, toolProblem, type ToolState } from '@plannotator/core/problem-words';
+import { ghTokenEnvVar, parseGhAuthStatusJson, parseGhAuthStatusText } from './pr-github-account';
+import {
+  parseGithubProfileAnswer,
+  parseGitlabProfileAnswer,
+  profileQueryArgs,
+} from './profile-cards';
+import { isSameOriginOrNoOrigin } from './request-origin';
+import {
+  createToolStatus,
+  tokenEnvFor,
+  toolDiagOf,
+  toolStateOfRun,
+  type ToolStatus,
+} from './tool-state';
 
 export const REF_FRESH_MS = 60_000;
 export const REF_FAILURE_MS = 30_000;
 export const REF_STALE_MAX_MS = 15 * 60_000;
 export const REF_RATE_LIMIT_MS = 60_000;
 /** A CLI's hard deadline: then it and everything it started are ended, and the runner answers at once. */
-export const REF_TIMEOUT_MS = 8_000;
+export const REF_TIMEOUT_MS = 8000;
 /** After TERM at the deadline, KILL to whatever is still there (a CLI that catches TERM, as glab does). */
-export const REF_KILL_GRACE_MS = 1_000;
+export const REF_KILL_GRACE_MS = 1000;
 /** A CLI that exited while something it started still holds its output: how long that leftover may hold it. */
 export const REF_DRAIN_MS = 500;
 export const REF_MAX_CONCURRENT = 2;
@@ -102,15 +118,25 @@ export const AVATAR_CACHE_MAX = 500;
 export const AVATAR_CACHE_MAX_BYTES = 8 * 1024 * 1024;
 
 /** Set `key` as the newest entry, then drop the oldest until `max` remain (`onDrop` for each). */
-function remember<K, V>(map: Map<K, V>, key: K, value: V, max: number, onDrop?: (key: K, value: V) => void): void {
+function remember<K, V>(
+  map: Map<K, V>,
+  key: K,
+  value: V,
+  max: number,
+  onDrop?: (key: K, value: V) => void,
+): void {
   map.delete(key);
   map.set(key, value);
-  while (map.size > max) dropOldest(map, onDrop);
+  while (map.size > max) {
+    dropOldest(map, onDrop);
+  }
 }
 
 function dropOldest<K, V>(map: Map<K, V>, onDrop?: (key: K, value: V) => void): void {
   const oldest = map.entries().next();
-  if (oldest.done) return;
+  if (oldest.done) {
+    return;
+  }
   map.delete(oldest.value[0]);
   onDrop?.(oldest.value[0], oldest.value[1]);
 }
@@ -121,7 +147,7 @@ function touch<K, V>(map: Map<K, V>, key: K, value: V): void {
   map.set(key, value);
 }
 
-export type RefCli = "gh" | "glab";
+export type RefCli = 'gh' | 'glab';
 export interface RefCommandResult {
   stdout: string;
   stderr: string;
@@ -133,22 +159,29 @@ export interface RefCommandResult {
  * Run `cli args…` (env added to the live env). Exit 127 when the CLI is not installed. Always settles by
  * REF_TIMEOUT_MS (exit 1, stderr `<cli>: timed out`), whatever the CLI and its children do.
  */
-export type RefRunner = (cli: RefCli, args: string[], env?: Record<string, string>) => Promise<RefCommandResult>;
+export type RefRunner = (
+  cli: RefCli,
+  args: string[],
+  env?: Record<string, string>,
+) => Promise<RefCommandResult>;
 
 /**
  * End a CLI at its deadline, both runtimes: TERM, then KILL after REF_KILL_GRACE_MS to what is left. `signal` sends
  * one signal (to the CLI's process group on POSIX); a first TERM that finds nothing (ESRCH) sends nothing more, so a
  * reused pid is never signalled.
  */
-export function refRunnerKill(signal: (signal: "SIGTERM" | "SIGKILL") => void, graceMs: number = REF_KILL_GRACE_MS): void {
+export function refRunnerKill(
+  signal: (signal: 'SIGTERM' | 'SIGKILL') => void,
+  graceMs: number = REF_KILL_GRACE_MS,
+): void {
   try {
-    signal("SIGTERM");
+    signal('SIGTERM');
   } catch {
     return;
   }
   const timer = setTimeout(() => {
     try {
-      signal("SIGKILL");
+      signal('SIGKILL');
     } catch {
       // Already gone.
     }
@@ -157,7 +190,7 @@ export function refRunnerKill(signal: (signal: "SIGTERM" | "SIGKILL") => void, g
 }
 
 /** Thrown by a slot that cannot be had: too many waiting, or the queue stalled. Callers answer `unavailable`. */
-export const REF_SLOT_BUSY: unique symbol = Symbol("ref slot busy");
+export const REF_SLOT_BUSY: unique symbol = Symbol('ref slot busy');
 
 /**
  * At most `max` jobs at once, the others waiting in turn. Never stuck: a job's slot is given back after `holdMs`
@@ -175,34 +208,51 @@ export function createRefSlots(
   const waiting: { go: () => void; refuse: () => void }[] = [];
   let watchdog: ReturnType<typeof setTimeout> | null = null;
   const watch = () => {
-    if (watchdog) clearTimeout(watchdog);
+    if (watchdog) {
+      clearTimeout(watchdog);
+    }
     watchdog = null;
-    if (waiting.length === 0) return;
+    if (waiting.length === 0) {
+      return;
+    }
     watchdog = setTimeout(() => {
       watchdog = null;
-      for (const entry of waiting.splice(0)) entry.refuse();
+      for (const entry of waiting.splice(0)) {
+        entry.refuse();
+      }
     }, stallMs);
     (watchdog as { unref?: () => void }).unref?.();
   };
   const release = () => {
     const next = waiting.shift();
-    if (next) next.go();
-    else running--;
+    if (next) {
+      next.go();
+    } else {
+      running--;
+    }
     // A slot was given back: the queue moves, so the stall clock starts again.
     watch();
   };
   return {
     async run(job) {
       if (running >= max) {
-        if (waiting.length >= maxWaiting) throw REF_SLOT_BUSY;
+        if (waiting.length >= maxWaiting) {
+          throw REF_SLOT_BUSY;
+        }
         await new Promise<void>((resolve, reject) => {
           waiting.push({ go: resolve, refuse: () => reject(REF_SLOT_BUSY) });
-          if (!watchdog) watch();
+          if (!watchdog) {
+            watch();
+          }
         });
-      } else running++;
+      } else {
+        running++;
+      }
       let held = true;
       const giveBack = () => {
-        if (!held) return;
+        if (!held) {
+          return;
+        }
         held = false;
         clearTimeout(hold);
         release();
@@ -222,7 +272,7 @@ export function createRefSlots(
 
 // --- the queries ---
 
-const GH_PERSON = "login avatarUrl(size: 48)";
+const GH_PERSON = 'login avatarUrl(size: 48)';
 const GH_COMMON = `number title url createdAt updatedAt closedAt body
   author { ${GH_PERSON} } labels(first: 8) { nodes { name color } } assignees(first: 4) { nodes { ${GH_PERSON} } }
   comments(last: 1) { totalCount nodes { author { ${GH_PERSON} } createdAt body } }`;
@@ -242,7 +292,7 @@ export const GITHUB_REF_QUERY = `query($owner: String!, $repo: String!, $number:
   }
 }`;
 
-const GL_PERSON = "username avatarUrl";
+const GL_PERSON = 'username avatarUrl';
 const GL_COMMON = `iid title webUrl state createdAt updatedAt closedAt description
   author { ${GL_PERSON} } labels(first: 8) { nodes { title color } } assignees(first: 4) { nodes { ${GL_PERSON} } }
   userNotesCount notes(last: 20) { nodes { system body createdAt author { ${GL_PERSON} } } }`;
@@ -258,48 +308,86 @@ export const GITLAB_MR_QUERY = `query($path: ID!, $iid: String!) {
 }`;
 
 for (const q of [GITHUB_REF_QUERY, GITLAB_ISSUE_QUERY, GITLAB_MR_QUERY]) {
-  if (!/^query\b/.test(q)) throw new Error("ref-cards: every ref query must be a query");
+  if (!/^query\b/.test(q)) {
+    throw new Error('ref-cards: every ref query must be a query');
+  }
 }
 
 function queryArgs(ref: ForgeRef): { cli: RefCli; args: string[] } {
   // Always named, github.com and gitlab.com too: otherwise GH_HOST, GITLAB_HOST or the working
   // folder's git remote would pick the host the query (and the token) goes to.
-  const hostArgs = ["--hostname", ref.host];
-  if (ref.platform === "github") {
+  const hostArgs = ['--hostname', ref.host];
+  if (ref.platform === 'github') {
     return {
-      cli: "gh",
+      cli: 'gh',
       // -f for strings: -F would turn a repo named `2048`, `true` or `null` into a number, boolean or null.
-      args: ["api", "graphql", ...hostArgs, "-f", `query=${GITHUB_REF_QUERY}`, "-f", `owner=${ref.owner}`, "-f", `repo=${ref.repo}`, "-F", `number=${ref.number}`],
+      args: [
+        'api',
+        'graphql',
+        ...hostArgs,
+        '-f',
+        `query=${GITHUB_REF_QUERY}`,
+        '-f',
+        `owner=${ref.owner}`,
+        '-f',
+        `repo=${ref.repo}`,
+        '-F',
+        `number=${ref.number}`,
+      ],
     };
   }
-  const query = ref.kind === "pull" ? GITLAB_MR_QUERY : GITLAB_ISSUE_QUERY;
+  const query = ref.kind === 'pull' ? GITLAB_MR_QUERY : GITLAB_ISSUE_QUERY;
   return {
-    cli: "glab",
-    args: ["api", ...hostArgs, "graphql", "-f", `query=${query}`, "-f", `path=${ref.owner}/${ref.repo}`, "-f", `iid=${ref.number}`],
+    cli: 'glab',
+    args: [
+      'api',
+      ...hostArgs,
+      'graphql',
+      '-f',
+      `query=${query}`,
+      '-f',
+      `path=${ref.owner}/${ref.repo}`,
+      '-f',
+      `iid=${ref.number}`,
+    ],
   };
 }
 
 // --- reading the answers ---
 
 type Json = Record<string, unknown>;
-const obj = (v: unknown): Json => (v && typeof v === "object" ? (v as Json) : {});
-const str = (v: unknown): string => (typeof v === "string" ? v : "");
-const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : 0);
-const nodes = (v: unknown): Json[] => (Array.isArray(obj(v).nodes) ? (obj(v).nodes as unknown[]).map(obj) : []);
+const obj = (v: unknown): Json => (v && typeof v === 'object' ? (v as Json) : {});
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const num = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && /^\d+$/.test(v)
+      ? Number(v)
+      : 0;
+const nodes = (v: unknown): Json[] =>
+  Array.isArray(obj(v).nodes) ? (obj(v).nodes as unknown[]).map(obj) : [];
 const hex = (v: unknown) => {
-  const s = str(v).replace(/^#/, "");
-  return /^[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : "888888";
+  const s = str(v).replace(/^#/, '');
+  return /^[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : '888888';
 };
 
 function cut(text: string, max: number): { text: string; cut: boolean } {
-  return text.length > max ? { text: `${text.slice(0, max).replace(/\s+\S*$/, "")}…`, cut: true } : { text, cut: false };
+  return text.length > max
+    ? { text: `${text.slice(0, max).replace(/\s+\S*$/, '')}…`, cut: true }
+    : { text, cut: false };
 }
 
 /** A person, with the avatar URL to inline later (only from the forge's own avatar hosts). */
-function personOf(v: unknown, login: "login" | "username", avatarOk: (url: string) => string | null): ForgeRefPerson | null {
+function personOf(
+  v: unknown,
+  login: 'login' | 'username',
+  avatarOk: (url: string) => string | null,
+): ForgeRefPerson | null {
   const p = obj(v);
   const name = str(p[login]);
-  if (!name) return null;
+  if (!name) {
+    return null;
+  }
   return { login: name, avatarUrl: avatarOk(str(p.avatarUrl)) };
 }
 
@@ -309,42 +397,62 @@ function personOf(v: unknown, login: "login" | "username", avatarOk: (url: strin
  * Gravatar: fetching it when a person rests on a link would tell it whose card was read. Any other URL is no avatar,
  * and the card draws the person's initial.
  */
-const githubAvatar = (url: string) => (/^https:\/\/avatars\.githubusercontent\.com\//.test(url) ? url : null);
+const githubAvatar = (url: string) =>
+  /^https:\/\/avatars\.githubusercontent\.com\//.test(url) ? url : null;
 const gitlabAvatar = (host: string) => (url: string) => {
-  if (url.startsWith("/") && !url.startsWith("//")) return `https://${host}${url}`;
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    return `https://${host}${url}`;
+  }
   return url.startsWith(`https://${host}/`) ? url : null;
 };
 const bitbucketAvatar = (url: string) =>
-  /^https:\/\/(bitbucket\.org|avatar-management--avatars\.[a-z0-9-]+\.prod\.public\.atl-paas\.net)\//.test(url) ? url : null;
+  /^https:\/\/(bitbucket\.org|avatar-management--avatars\.[a-z0-9-]+\.prod\.public\.atl-paas\.net)\//.test(
+    url,
+  )
+    ? url
+    : null;
 
 function linkedOf(list: unknown): ForgeRefLinked[] {
   return nodes(list).map((n) => ({
     number: num(n.number),
     title: str(n.title),
     url: str(n.url),
-    state: n.state === "MERGED" ? "merged" : n.state === "OPEN" ? "open" : "closed",
+    state: n.state === 'MERGED' ? 'merged' : n.state === 'OPEN' ? 'open' : 'closed',
   }));
 }
 
 function tally(verdicts: string[], overall: string | null): ForgeRefChecks | null {
-  if (!overall && verdicts.length === 0) return null;
+  if (!overall && verdicts.length === 0) {
+    return null;
+  }
   let passed = 0;
   let failed = 0;
   let pending = 0;
   for (const v of verdicts) {
-    if (v === "success") passed++;
-    else if (v === "failure") failed++;
-    else pending++;
+    if (v === 'success') {
+      passed++;
+    } else if (v === 'failure') {
+      failed++;
+    } else {
+      pending++;
+    }
   }
-  const state = overall === "success" || overall === "failure" || overall === "pending" ? overall : failed ? "failure" : pending ? "pending" : "success";
+  const state =
+    overall === 'success' || overall === 'failure' || overall === 'pending'
+      ? overall
+      : failed
+        ? 'failure'
+        : pending
+          ? 'pending'
+          : 'success';
   return { state, passed, failed, pending, total: verdicts.length };
 }
 
-const GH_PASS = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
-const GH_WAIT = new Set(["PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS", "WAITING", "REQUESTED"]);
+const GH_PASS = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
+const GH_WAIT = new Set(['PENDING', 'EXPECTED', 'QUEUED', 'IN_PROGRESS', 'WAITING', 'REQUESTED']);
 
 /** A GitHub answer as card data; `not_found` when the number names nothing; null when the answer is not one. */
-export function parseGithubRefAnswer(stdout: string): ForgeRefCardData | "not_found" | null {
+export function parseGithubRefAnswer(stdout: string): ForgeRefCardData | 'not_found' | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(stdout);
@@ -352,18 +460,24 @@ export function parseGithubRefAnswer(stdout: string): ForgeRefCardData | "not_fo
     return null;
   }
   const data = obj(obj(parsed).data);
-  if (data.repository === null) return "not_found";
+  if (data.repository === null) {
+    return 'not_found';
+  }
   const repository = obj(data.repository);
-  if (repository.issueOrPullRequest === null) return "not_found";
+  if (repository.issueOrPullRequest === null) {
+    return 'not_found';
+  }
   const item = obj(repository.issueOrPullRequest);
   const type = item.__typename;
-  if (type !== "Issue" && type !== "PullRequest") return null;
+  if (type !== 'Issue' && type !== 'PullRequest') {
+    return null;
+  }
   const body = cut(str(item.body), FORGE_REF_BODY_MAX);
   const comments = obj(item.comments);
   const last = nodes(comments)[0];
-  const person = (v: unknown) => personOf(v, "login", githubAvatar);
+  const person = (v: unknown) => personOf(v, 'login', githubAvatar);
   const base = {
-    platform: "github" as const,
+    platform: 'github' as const,
     repo: str(repository.nameWithOwner),
     number: num(item.number),
     url: str(item.url),
@@ -372,26 +486,66 @@ export function parseGithubRefAnswer(stdout: string): ForgeRefCardData | "not_fo
     createdAt: str(item.createdAt),
     updatedAt: str(item.updatedAt),
     labels: nodes(item.labels).map((l) => ({ name: str(l.name), color: hex(l.color) })),
-    assignees: nodes(item.assignees).map(person).filter((p): p is ForgeRefPerson => p !== null),
+    assignees: nodes(item.assignees)
+      .map(person)
+      .filter((p): p is ForgeRefPerson => p !== null),
     comments: num(comments.totalCount),
     body: body.text,
     bodyCut: body.cut,
-    lastComment: last ? { author: person(last.author), at: str(last.createdAt), body: cut(str(last.body), FORGE_REF_COMMENT_MAX).text } : null,
+    lastComment: last
+      ? {
+          author: person(last.author),
+          at: str(last.createdAt),
+          body: cut(str(last.body), FORGE_REF_COMMENT_MAX).text,
+        }
+      : null,
   };
-  if (type === "Issue") {
-    const state = item.state === "OPEN" ? "open" : item.stateReason === "NOT_PLANNED" ? "not_planned" : item.stateReason === "COMPLETED" ? "completed" : "closed";
-    return { ...base, kind: "issue", state, closedAt: str(item.closedAt) || null, linked: linkedOf(item.closedByPullRequestsReferences) };
+  if (type === 'Issue') {
+    const state =
+      item.state === 'OPEN'
+        ? 'open'
+        : item.stateReason === 'NOT_PLANNED'
+          ? 'not_planned'
+          : item.stateReason === 'COMPLETED'
+            ? 'completed'
+            : 'closed';
+    return {
+      ...base,
+      kind: 'issue',
+      state,
+      closedAt: str(item.closedAt) || null,
+      linked: linkedOf(item.closedByPullRequestsReferences),
+    };
   }
   const rollup = obj(obj(obj(nodes(item.commits)[0]).commit).statusCheckRollup);
   const verdicts = nodes(rollup.contexts).map((c) => {
-    const v = c.__typename === "StatusContext" ? str(c.state) : c.status === "COMPLETED" ? str(c.conclusion) : "PENDING";
-    return GH_PASS.has(v) ? "success" : GH_WAIT.has(v) ? "pending" : "failure";
+    const v =
+      c.__typename === 'StatusContext'
+        ? str(c.state)
+        : c.status === 'COMPLETED'
+          ? str(c.conclusion)
+          : 'PENDING';
+    return GH_PASS.has(v) ? 'success' : GH_WAIT.has(v) ? 'pending' : 'failure';
   });
-  const overall = rollup.state === "SUCCESS" ? "success" : rollup.state === "PENDING" || rollup.state === "EXPECTED" ? "pending" : rollup.state ? "failure" : null;
+  const overall =
+    rollup.state === 'SUCCESS'
+      ? 'success'
+      : rollup.state === 'PENDING' || rollup.state === 'EXPECTED'
+        ? 'pending'
+        : rollup.state
+          ? 'failure'
+          : null;
   return {
     ...base,
-    kind: "pull",
-    state: item.state === "MERGED" ? "merged" : item.state === "CLOSED" ? "closed" : item.isDraft === true ? "draft" : "open",
+    kind: 'pull',
+    state:
+      item.state === 'MERGED'
+        ? 'merged'
+        : item.state === 'CLOSED'
+          ? 'closed'
+          : item.isDraft === true
+            ? 'draft'
+            : 'open',
     closedAt: str(item.mergedAt) || str(item.closedAt) || null,
     linked: linkedOf(item.closingIssuesReferences),
     pull: {
@@ -400,17 +554,28 @@ export function parseGithubRefAnswer(stdout: string): ForgeRefCardData | "not_fo
       additions: num(item.additions),
       deletions: num(item.deletions),
       files: num(item.changedFiles),
-      review: item.reviewDecision === "APPROVED" ? "approved" : item.reviewDecision === "CHANGES_REQUESTED" ? "changes_requested" : item.reviewDecision === "REVIEW_REQUIRED" ? "review_required" : null,
+      review:
+        item.reviewDecision === 'APPROVED'
+          ? 'approved'
+          : item.reviewDecision === 'CHANGES_REQUESTED'
+            ? 'changes_requested'
+            : item.reviewDecision === 'REVIEW_REQUIRED'
+              ? 'review_required'
+              : null,
       checks: rollup.state ? tally(verdicts, overall) : null,
     },
   };
 }
 
-const GL_PASS = new Set(["SUCCESS", "SKIPPED", "MANUAL"]);
-const GL_FAIL = new Set(["FAILED", "CANCELED"]);
+const GL_PASS = new Set(['SUCCESS', 'SKIPPED', 'MANUAL']);
+const GL_FAIL = new Set(['FAILED', 'CANCELED']);
 
 /** A GitLab answer as card data (`kind` is the link's, since GitLab numbers issues and MRs apart). */
-export function parseGitlabRefAnswer(stdout: string, host: string, kind: ForgeRef["kind"]): ForgeRefCardData | "not_found" | null {
+export function parseGitlabRefAnswer(
+  stdout: string,
+  host: string,
+  kind: ForgeRef['kind'],
+): ForgeRefCardData | 'not_found' | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(stdout);
@@ -418,17 +583,25 @@ export function parseGitlabRefAnswer(stdout: string, host: string, kind: ForgeRe
     return null;
   }
   const data = obj(obj(parsed).data);
-  if (data.project === null) return "not_found";
+  if (data.project === null) {
+    return 'not_found';
+  }
   const project = obj(data.project);
-  const raw = kind === "pull" ? project.mergeRequest : project.issue;
-  if (raw === null) return "not_found";
+  const raw = kind === 'pull' ? project.mergeRequest : project.issue;
+  if (raw === null) {
+    return 'not_found';
+  }
   const item = obj(raw);
-  if (!item.iid) return null;
-  const person = (v: unknown) => personOf(v, "username", gitlabAvatar(host));
+  if (!item.iid) {
+    return null;
+  }
+  const person = (v: unknown) => personOf(v, 'username', gitlabAvatar(host));
   const body = cut(str(item.description), FORGE_REF_BODY_MAX);
-  const last = nodes(item.notes).filter((n) => n.system !== true && str(n.body).trim()).at(-1);
+  const last = nodes(item.notes)
+    .filter((n) => n.system !== true && str(n.body).trim())
+    .at(-1);
   const base = {
-    platform: "gitlab" as const,
+    platform: 'gitlab' as const,
     repo: str(project.fullPath),
     number: num(item.iid),
     url: str(item.webUrl),
@@ -437,25 +610,49 @@ export function parseGitlabRefAnswer(stdout: string, host: string, kind: ForgeRe
     createdAt: str(item.createdAt),
     updatedAt: str(item.updatedAt),
     labels: nodes(item.labels).map((l) => ({ name: str(l.title), color: hex(l.color) })),
-    assignees: nodes(item.assignees).map(person).filter((p): p is ForgeRefPerson => p !== null),
+    assignees: nodes(item.assignees)
+      .map(person)
+      .filter((p): p is ForgeRefPerson => p !== null),
     comments: num(item.userNotesCount),
     body: body.text,
     bodyCut: body.cut,
-    lastComment: last ? { author: person(last.author), at: str(last.createdAt), body: cut(str(last.body), FORGE_REF_COMMENT_MAX).text } : null,
+    lastComment: last
+      ? {
+          author: person(last.author),
+          at: str(last.createdAt),
+          body: cut(str(last.body), FORGE_REF_COMMENT_MAX).text,
+        }
+      : null,
     linked: [],
   };
-  if (kind === "issue") {
-    return { ...base, kind: "issue", state: item.state === "opened" ? "open" : "completed", closedAt: str(item.closedAt) || null };
+  if (kind === 'issue') {
+    return {
+      ...base,
+      kind: 'issue',
+      state: item.state === 'opened' ? 'open' : 'completed',
+      closedAt: str(item.closedAt) || null,
+    };
   }
   const pipeline = item.headPipeline ? obj(item.headPipeline) : null;
-  const status = pipeline ? str(pipeline.status) : "";
-  const verdicts = pipeline ? nodes(pipeline.jobs).map((j) => (GL_PASS.has(str(j.status)) ? "success" : GL_FAIL.has(str(j.status)) ? "failure" : "pending")) : [];
+  const status = pipeline ? str(pipeline.status) : '';
+  const verdicts = pipeline
+    ? nodes(pipeline.jobs).map((j) =>
+        GL_PASS.has(str(j.status)) ? 'success' : GL_FAIL.has(str(j.status)) ? 'failure' : 'pending',
+      )
+    : [];
   const stats = obj(item.diffStatsSummary);
   const merge = str(item.detailedMergeStatus);
-  const state = item.state === "merged" ? "merged" : item.state === "opened" ? (item.draft === true ? "draft" : "open") : "closed";
+  const state =
+    item.state === 'merged'
+      ? 'merged'
+      : item.state === 'opened'
+        ? item.draft === true
+          ? 'draft'
+          : 'open'
+        : 'closed';
   return {
     ...base,
-    kind: "pull",
+    kind: 'pull',
     state,
     closedAt: str(item.mergedAt) || str(item.closedAt) || null,
     pull: {
@@ -466,11 +663,28 @@ export function parseGitlabRefAnswer(stdout: string, host: string, kind: ForgeRe
       files: num(stats.fileCount),
       // Approvals are quiet once the MR is done: GitLab keeps answering NOT_OPEN there.
       review:
-        state === "merged" || state === "closed"
-          ? item.approved === true ? "approved" : null
-          : merge === "REQUESTED_CHANGES" ? "changes_requested" : item.approved === true ? "approved" : merge === "NOT_APPROVED" ? "review_required" : null,
+        state === 'merged' || state === 'closed'
+          ? item.approved === true
+            ? 'approved'
+            : null
+          : merge === 'REQUESTED_CHANGES'
+            ? 'changes_requested'
+            : item.approved === true
+              ? 'approved'
+              : merge === 'NOT_APPROVED'
+                ? 'review_required'
+                : null,
       checks: pipeline
-        ? tally(verdicts, status === "SUCCESS" ? "success" : GL_FAIL.has(status) ? "failure" : status === "SKIPPED" || status === "MANUAL" ? null : "pending")
+        ? tally(
+            verdicts,
+            status === 'SUCCESS'
+              ? 'success'
+              : GL_FAIL.has(status)
+                ? 'failure'
+                : status === 'SKIPPED' || status === 'MANUAL'
+                  ? null
+                  : 'pending',
+          )
         : null,
     },
   };
@@ -478,21 +692,46 @@ export function parseGitlabRefAnswer(stdout: string, host: string, kind: ForgeRe
 
 /** The page of an issue, pull or merge request (or a profile: profile-cards.ts) on its forge. */
 function refPageUrl(ref: ForgeRef): string {
-  if (isProfileRef(ref as { kind: string })) return `https://${ref.host}/${ref.owner}`;
-  if (ref.kind === "pull") return forgePullUrl(ref);
-  return `https://${ref.host}/${ref.owner}/${ref.repo}/${ref.platform === "gitlab" ? "-/" : ""}issues/${ref.number}`;
+  if (isProfileRef(ref as { kind: string })) {
+    return `https://${ref.host}/${ref.owner}`;
+  }
+  if (ref.kind === 'pull') {
+    return forgePullUrl(ref);
+  }
+  return `https://${ref.host}/${ref.owner}/${ref.repo}/${ref.platform === 'gitlab' ? '-/' : ''}issues/${ref.number}`;
 }
 
 /** What a failed CLI answer means; `refused` is GitHub saying no (another account may see it). */
-export function refErrorOf(cli: RefCli, result: RefCommandResult): ForgeRefCardError | "refused" {
+export function refErrorOf(cli: RefCli, result: RefCommandResult): ForgeRefCardError | 'refused' {
   const err = `${result.stderr}\n${result.stdout}`;
-  if (result.exitCode === 127 || /executable file not found|command not found|^(gh|glab): not found$/im.test(err)) return "cli_missing";
+  if (
+    result.exitCode === 127 ||
+    /executable file not found|command not found|^(gh|glab): not found$/im.test(err)
+  ) {
+    return 'cli_missing';
+  }
   // A status in the tool's own shape, never a bare number (a PR numbered 429, a project called svc-401).
-  if (/rate limit|\bHTTP 429\b|\b429 Too Many|\(429\)|RATE_LIMITED|Too Many Requests/i.test(err)) return "rate_limited";
-  if (/not logged in|auth login|authentication required|not authenticated|has not been authenticated/i.test(err)) return "signed_out";
-  if (cli === "glab" && /\bHTTP 401\b|\b401 Unauthorized\b|\(401\)|\bUnauthorized\b/i.test(err)) return "signed_out";
-  if (/Could not resolve to|NOT_FOUND|\bHTTP (404|401|403)\b|\b404\b|Not Found|Bad credentials|SAML|\b403\b|Forbidden/i.test(err)) return "refused";
-  return "unavailable";
+  if (/rate limit|\bHTTP 429\b|\b429 Too Many|\(429\)|RATE_LIMITED|Too Many Requests/i.test(err)) {
+    return 'rate_limited';
+  }
+  if (
+    /not logged in|auth login|authentication required|not authenticated|has not been authenticated/i.test(
+      err,
+    )
+  ) {
+    return 'signed_out';
+  }
+  if (cli === 'glab' && /\bHTTP 401\b|\b401 Unauthorized\b|\(401\)|\bUnauthorized\b/i.test(err)) {
+    return 'signed_out';
+  }
+  if (
+    /Could not resolve to|NOT_FOUND|\bHTTP (404|401|403)\b|\b404\b|Not Found|Bad credentials|SAML|\b403\b|Forbidden/i.test(
+      err,
+    )
+  ) {
+    return 'refused';
+  }
+  return 'unavailable';
 }
 
 /**
@@ -517,65 +756,91 @@ export interface CliHosts {
   missing: boolean;
 }
 
-const HOST = "[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(?::\\d+)?";
+const HOST = '[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(?::\\d+)?';
 
 export async function readCliHosts(run: RefRunner, cli: RefCli): Promise<CliHosts> {
   const out: CliHosts = { signedIn: new Set(), configured: new Set(), missing: false };
   const fromText = (raw: string) => {
-    const text = raw.replace(/\u001b\[[0-9;]*m/g, "");
+    const text = raw.replace(/\u001b\[[0-9;]*m/g, '');
     for (const m of text.matchAll(/Logged in to ([A-Za-z0-9.-]+(?::\d+)?)/g)) {
       out.signedIn.add(m[1]!.toLowerCase());
       out.configured.add(m[1]!.toLowerCase());
     }
     // Every host the CLI lists (a heading line of its own, or "log in to <host>" in a failed account's line).
-    for (const m of text.matchAll(new RegExp(`^(${HOST})\\s*$`, "gm"))) out.configured.add(m[1]!.toLowerCase());
-    for (const m of text.matchAll(new RegExp(`log(?:ged)? in(?:to)? to (${HOST})`, "gi"))) out.configured.add(m[1]!.toLowerCase());
+    for (const m of text.matchAll(new RegExp(`^(${HOST})\\s*$`, 'gm'))) {
+      out.configured.add(m[1]!.toLowerCase());
+    }
+    for (const m of text.matchAll(new RegExp(`log(?:ged)? in(?:to)? to (${HOST})`, 'gi'))) {
+      out.configured.add(m[1]!.toLowerCase());
+    }
   };
-  const notFound = (r: RefCommandResult) => r.exitCode === 127 || /executable file not found|command not found/i.test(r.stderr);
-  if (cli === "gh") {
-    const json = await run("gh", ["auth", "status", "--json", "hosts"]);
-    if (notFound(json)) return { ...out, missing: true };
-    if (json.exitCode === 0 || json.stdout.trim().startsWith("{")) {
+  const notFound = (r: RefCommandResult) =>
+    r.exitCode === 127 || /executable file not found|command not found/i.test(r.stderr);
+  if (cli === 'gh') {
+    const json = await run('gh', ['auth', 'status', '--json', 'hosts']);
+    if (notFound(json)) {
+      return { ...out, missing: true };
+    }
+    if (json.exitCode === 0 || json.stdout.trim().startsWith('{')) {
       try {
         const parsed = JSON.parse(json.stdout) as { hosts?: Record<string, { state?: string }[]> };
         for (const [host, accounts] of Object.entries(parsed.hosts ?? {})) {
           out.configured.add(host.toLowerCase());
           // Only an account gh says is signed in: every gh with `--json hosts` writes `state`, so one without it is not trusted.
-          if (Array.isArray(accounts) && accounts.some((a) => a?.state === "success")) out.signedIn.add(host.toLowerCase());
+          if (Array.isArray(accounts) && accounts.some((a) => a?.state === 'success')) {
+            out.signedIn.add(host.toLowerCase());
+          }
         }
         return out;
       } catch {
         // Not that JSON: read the text form below.
       }
     }
-    const text = await run("gh", ["auth", "status"], { NO_COLOR: "1" });
+    const text = await run('gh', ['auth', 'status'], { NO_COLOR: '1' });
     fromText(`${text.stdout}\n${text.stderr}`);
     return out;
   }
   // `--all`: a newer glab checks only the current context's host without it (the git remote, GITLAB_HOST or its
   // default). A glab older than the flag refuses it, and checks every host by default: asked again without it, as
   // is any `--all` that failed naming no host.
-  const all = await run("glab", ["auth", "status", "--all"], { NO_COLOR: "1" });
-  if (notFound(all)) return { ...out, missing: true };
+  const all = await run('glab', ['auth', 'status', '--all'], { NO_COLOR: '1' });
+  if (notFound(all)) {
+    return { ...out, missing: true };
+  }
   const refused = /unknown (?:shorthand )?flag/i.test(`${all.stdout}\n${all.stderr}`);
-  if (!refused) fromText(`${all.stdout}\n${all.stderr}`);
-  if (!refused && (all.exitCode === 0 || out.configured.size > 0)) return out;
-  const status = await run("glab", ["auth", "status"], { NO_COLOR: "1" });
-  if (notFound(status)) return { ...out, missing: true };
+  if (!refused) {
+    fromText(`${all.stdout}\n${all.stderr}`);
+  }
+  if (!refused && (all.exitCode === 0 || out.configured.size > 0)) {
+    return out;
+  }
+  const status = await run('glab', ['auth', 'status'], { NO_COLOR: '1' });
+  if (notFound(status)) {
+    return { ...out, missing: true };
+  }
   fromText(`${status.stdout}\n${status.stderr}`);
   return out;
 }
 
 /** Fetch a small avatar and inline it. Null on any failure: the card draws the initial. */
-export async function fetchAvatarDataUri(url: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+export async function fetchAvatarDataUri(
+  url: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string | null> {
   try {
-    const res = await fetchImpl(url, { signal: AbortSignal.timeout(3_000), redirect: "error" });
-    if (!res.ok) return null;
-    const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-    if (!/^image\/(png|jpeg|gif|webp)$/.test(type)) return null;
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(3000), redirect: 'error' });
+    if (!res.ok) {
+      return null;
+    }
+    const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(type)) {
+      return null;
+    }
     const bytes = new Uint8Array(await res.arrayBuffer());
-    if (bytes.length > AVATAR_MAX_BYTES) return null;
-    return `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+    if (bytes.length > AVATAR_MAX_BYTES) {
+      return null;
+    }
+    return `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
   } catch {
     return null;
   }
@@ -606,20 +871,31 @@ export interface RefCardsSizes {
   waiting: number;
 }
 
-
 /**
  * Reads one Bitbucket Cloud pull request's card; a thrown error's numeric `status` is the HTTP status. `signal` aborts
  * when the read is given up on (`bitbucketTimeoutMs`): its requests stop with it.
  */
-export type BitbucketRefReader = (ref: { workspace: string; repo: string; number: number }, signal?: AbortSignal) => Promise<ForgeRefCardData>;
+export type BitbucketRefReader = (
+  ref: { workspace: string; repo: string; number: number },
+  signal?: AbortSignal,
+) => Promise<ForgeRefCardData>;
 
 /** A Bitbucket reader's failure as a card error. */
 export function bitbucketRefErrorOf(error: unknown): ForgeRefCardError {
-  const status = typeof (error as { status?: unknown } | null)?.status === "number" ? (error as { status: number }).status : 0;
-  if (status === 401) return "signed_out";
-  if (status === 403 || status === 404) return "not_found";
-  if (status === 429) return "rate_limited";
-  return "unavailable";
+  const status =
+    typeof (error as { status?: unknown } | null)?.status === 'number'
+      ? (error as { status: number }).status
+      : 0;
+  if (status === 401) {
+    return 'signed_out';
+  }
+  if (status === 403 || status === 404) {
+    return 'not_found';
+  }
+  if (status === 429) {
+    return 'rate_limited';
+  }
+  return 'unavailable';
 }
 
 export function createRefCards(options: {
@@ -666,16 +942,22 @@ export function createRefCards(options: {
     remember(avatars, url, entry, AVATAR_CACHE_MAX, dropAvatar);
     void entry.uri.then((uri) => {
       // Counted once it arrived, and only while it is still kept.
-      if (!uri || avatars.get(url) !== entry) return;
+      if (!uri || avatars.get(url) !== entry) {
+        return;
+      }
       entry.bytes = uri.length;
       avatarBytes += entry.bytes;
-      while (avatarBytes > AVATAR_CACHE_MAX_BYTES && avatars.size > 0) dropOldest(avatars, dropAvatar);
+      while (avatarBytes > AVATAR_CACHE_MAX_BYTES && avatars.size > 0) {
+        dropOldest(avatars, dropAvatar);
+      }
     });
     return entry.uri;
   };
 
   const inlineAvatars = async (data: ForgeRefCardData) => {
-    const people = [data.author, data.lastComment?.author, ...data.assignees].filter((p): p is ForgeRefPerson => !!p?.avatarUrl);
+    const people = [data.author, data.lastComment?.author, ...data.assignees].filter(
+      (p): p is ForgeRefPerson => !!p?.avatarUrl,
+    );
     await Promise.all(
       people.map(async (p) => {
         p.avatarUrl = await avatarUri(p.avatarUrl!);
@@ -685,18 +967,22 @@ export function createRefCards(options: {
 
   /** Tokens of the other GitHub accounts signed in on a host, in gh's order (never logged). */
   const otherGithubAccounts = async (host: string): Promise<Record<string, string>[]> => {
-    const status = await run("gh", ["auth", "status", "--hostname", host, "--json", "hosts"]);
+    const status = await run('gh', ['auth', 'status', '--hostname', host, '--json', 'hosts']);
     let accounts = status.exitCode === 0 ? parseGhAuthStatusJson(status.stdout, host) : null;
     if (!accounts) {
-      const text = await run("gh", ["auth", "status", "--hostname", host], { NO_COLOR: "1" });
+      const text = await run('gh', ['auth', 'status', '--hostname', host], { NO_COLOR: '1' });
       accounts = parseGhAuthStatusText(`${text.stdout}\n${text.stderr}`, host);
     }
     const envs: Record<string, string>[] = [];
     for (const account of accounts) {
-      if (account.active || account.state !== "success") continue;
-      const token = await run("gh", ["auth", "token", "--hostname", host, "--user", account.login]);
-      const value = token.exitCode === 0 ? token.stdout.trim() : "";
-      if (value && !/\s/.test(value)) envs.push({ [ghTokenEnvVar(host)]: value });
+      if (account.active || account.state !== 'success') {
+        continue;
+      }
+      const token = await run('gh', ['auth', 'token', '--hostname', host, '--user', account.login]);
+      const value = token.exitCode === 0 ? token.stdout.trim() : '';
+      if (value && !/\s/.test(value)) {
+        envs.push({ [ghTokenEnvVar(host)]: value });
+      }
     }
     return envs;
   };
@@ -709,12 +995,20 @@ export function createRefCards(options: {
   const authHosts = new Map<RefCli, { at: number; ttl: number; hosts: Promise<CliHosts> }>();
   const cliHosts = (cli: RefCli): Promise<CliHosts> => {
     const hit = authHosts.get(cli);
-    if (hit && now() - hit.at < hit.ttl) return hit.hosts;
-    const hosts = readCliHosts(run, cli).catch((): CliHosts => ({ signedIn: new Set(), configured: new Set(), missing: false }));
+    if (hit && now() - hit.at < hit.ttl) {
+      return hit.hosts;
+    }
+    const hosts = readCliHosts(run, cli).catch((): CliHosts => ({
+      signedIn: new Set(),
+      configured: new Set(),
+      missing: false,
+    }));
     const entry = { at: now(), ttl: REF_AUTH_HOSTS_MS, hosts };
     authHosts.set(cli, entry);
     void hosts.then((found) => {
-      if (found.signedIn.size === 0) entry.ttl = REF_FAILURE_MS;
+      if (found.signedIn.size === 0) {
+        entry.ttl = REF_FAILURE_MS;
+      }
     });
     return hosts;
   };
@@ -724,12 +1018,20 @@ export function createRefCards(options: {
    * Bitbucket Cloud pull requests when the host passed a reader.
    */
   const fetchesFrom = async (ref: ForgeRef): Promise<boolean> => {
-    if (ref.platform === "bitbucket") return !!options.bitbucket && ref.host === "bitbucket.org" && ref.kind === "pull";
-    if (forgeHostTrusted(ref, new Set())) return true;
-    return forgeHostTrusted(ref, await signedInHosts(ref.platform === "github" ? "gh" : "glab"));
+    if (ref.platform === 'bitbucket') {
+      return !!options.bitbucket && ref.host === 'bitbucket.org' && ref.kind === 'pull';
+    }
+    if (forgeHostTrusted(ref, new Set())) {
+      return true;
+    }
+    return forgeHostTrusted(ref, await signedInHosts(ref.platform === 'github' ? 'gh' : 'glab'));
   };
 
-  const fail = (error: ForgeRefCardError): ForgeRefCardResult => ({ ok: false, error, fetchedAt: now() });
+  const fail = (error: ForgeRefCardError): ForgeRefCardResult => ({
+    ok: false,
+    error,
+    fetchedAt: now(),
+  });
   const tools = createToolStatus({ run, now });
   const diags = new WeakMap<ForgeRefCardResult, ProblemDiag>();
   /**
@@ -737,41 +1039,79 @@ export function createRefCards(options: {
    * The status check's cached answer refines it (no login for that host, not installed) without waiting; a check not
    * cached yet starts behind, for the next read.
    */
-  const failRun = (error: ForgeRefCardError, ref: ForgeRef, result: RefCommandResult, startedAt: number, forced?: ToolState): ForgeRefCardResult => {
-    const cli = ref.platform === "github" ? "gh" : "glab";
+  const failRun = (
+    error: ForgeRefCardError,
+    ref: ForgeRef,
+    result: RefCommandResult,
+    startedAt: number,
+    forced?: ToolState,
+  ): ForgeRefCardResult => {
+    const cli = ref.platform === 'github' ? 'gh' : 'glab';
     let state = forced ?? toolStateOfRun(cli, result);
-    if (state === "refused" || state === "timed_out" || state === "failed") {
+    if (state === 'refused' || state === 'timed_out' || state === 'failed') {
       const auth = tools.peek(cli, ref.host);
-      if (auth === undefined) void tools.check(cli, ref.host);
-      else if (auth === "missing" || auth === "signed_out") state = auth;
+      if (auth === undefined) {
+        void tools.check(cli, ref.host);
+      } else if (auth === 'missing' || auth === 'signed_out') {
+        state = auth;
+      }
     }
-    const problem = toolProblem(state, { cli, host: ref.host, kind: isProfileRef(ref) ? undefined : ref.kind, url: refPageUrl(ref), trusted: true, envToken: state === "signed_out" ? tokenEnvFor(cli, ref.host) : null, seconds: Math.round(REF_TIMEOUT_MS / 1000) }, new Date(now()));
+    const problem = toolProblem(
+      state,
+      {
+        cli,
+        host: ref.host,
+        kind: isProfileRef(ref) ? undefined : ref.kind,
+        url: refPageUrl(ref),
+        trusted: true,
+        envToken: state === 'signed_out' ? tokenEnvFor(cli, ref.host) : null,
+        seconds: Math.round(REF_TIMEOUT_MS / 1000),
+      },
+      new Date(now()),
+    );
     // Older windows read `error` only: a sign-in found later (a refused token) says so there too.
-    const card: ForgeRefCardResult = { ok: false, error: state === "signed_out" || state === "missing" ? cardErrorOfToolState(state) : error, problem, fetchedAt: now() };
+    const card: ForgeRefCardResult = {
+      ok: false,
+      error: state === 'signed_out' || state === 'missing' ? cardErrorOfToolState(state) : error,
+      problem,
+      fetchedAt: now(),
+    };
     diags.set(card, toolDiagOf(result, now() - startedAt));
     return card;
   };
 
   const bitbucketTimeoutMs = options.bitbucketTimeoutMs ?? REF_TIMEOUT_MS;
-  const fetchBitbucket = async (ref: ForgeRef, read: BitbucketRefReader): Promise<ForgeRefCardResult> => {
+  const fetchBitbucket = async (
+    ref: ForgeRef,
+    read: BitbucketRefReader,
+  ): Promise<ForgeRefCardResult> => {
     // The same limit as a CLI's: past it the requests are aborted and the slot is free again. The race also covers a
     // wait the signal cannot stop (a token command still running answers its later reads from its own cache).
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        reject(new Error("Bitbucket did not answer in time"));
+        reject(new Error('Bitbucket did not answer in time'));
         controller.abort();
       }, bitbucketTimeoutMs);
     });
     try {
-      const data = await Promise.race([read({ workspace: ref.owner, repo: ref.repo, number: ref.number }, controller.signal), late]).finally(() => clearTimeout(timer));
-      for (const p of [data.author, data.lastComment?.author, ...data.assignees]) if (p?.avatarUrl) p.avatarUrl = bitbucketAvatar(p.avatarUrl);
+      const data = await Promise.race([
+        read({ workspace: ref.owner, repo: ref.repo, number: ref.number }, controller.signal),
+        late,
+      ]).finally(() => clearTimeout(timer));
+      for (const p of [data.author, data.lastComment?.author, ...data.assignees]) {
+        if (p?.avatarUrl) {
+          p.avatarUrl = bitbucketAvatar(p.avatarUrl);
+        }
+      }
       await inlineAvatars(data);
       return { ok: true, data, fetchedAt: now() };
     } catch (error) {
       const code = bitbucketRefErrorOf(error);
-      if (code === "rate_limited") rateLimitedUntil.set(ref.host, now() + REF_RATE_LIMIT_MS);
+      if (code === 'rate_limited') {
+        rateLimitedUntil.set(ref.host, now() + REF_RATE_LIMIT_MS);
+      }
       return fail(code);
     }
   };
@@ -784,60 +1124,105 @@ export function createRefCards(options: {
     const result = await run(cli, args);
     const failed = { ...result, exitCode: result.exitCode || 1 };
     if (result.exitCode === 0) {
-      const data = profile.platform === "github" ? parseGithubProfileAnswer(result.stdout, ref.host) : parseGitlabProfileAnswer(result.stdout, ref.host);
-      if (data === "not_found") return failRun("not_found", ref, result, startedAt, "refused");
+      const data =
+        profile.platform === 'github'
+          ? parseGithubProfileAnswer(result.stdout, ref.host)
+          : parseGitlabProfileAnswer(result.stdout, ref.host);
+      if (data === 'not_found') {
+        return failRun('not_found', ref, result, startedAt, 'refused');
+      }
       if (data) {
-        if (data.avatarUrl) data.avatarUrl = await avatarUri(data.avatarUrl);
+        if (data.avatarUrl) {
+          data.avatarUrl = await avatarUri(data.avatarUrl);
+        }
         return { ok: true, data: profileAsCardData(data), fetchedAt: now() };
       }
     }
     // GraphQL errors come back with exit 0 from some CLIs: read them like stderr.
     const error = refErrorOf(cli, failed);
-    if (error === "rate_limited") rateLimitedUntil.set(ref.host, now() + REF_RATE_LIMIT_MS);
-    return failRun(error === "refused" ? "not_found" : error, ref, failed, startedAt);
+    if (error === 'rate_limited') {
+      rateLimitedUntil.set(ref.host, now() + REF_RATE_LIMIT_MS);
+    }
+    return failRun(error === 'refused' ? 'not_found' : error, ref, failed, startedAt);
   };
 
   const fetchOnce = async (ref: ForgeRef): Promise<ForgeRefCardResult> => {
     if (now() < (rateLimitedUntil.get(ref.host) ?? 0)) {
-      return ref.platform === "bitbucket" ? fail("rate_limited") : failRun("rate_limited", ref, { stdout: "", stderr: "", exitCode: 1 }, now(), "rate_limited");
+      return ref.platform === 'bitbucket'
+        ? fail('rate_limited')
+        : failRun(
+            'rate_limited',
+            ref,
+            { stdout: '', stderr: '', exitCode: 1 },
+            now(),
+            'rate_limited',
+          );
     }
-    if (ref.platform === "bitbucket") return options.bitbucket ? fetchBitbucket(ref, options.bitbucket) : fail("unsupported");
-    if (isProfileRef(ref)) return fetchProfile(ref as unknown as ForgeProfileRef);
+    if (ref.platform === 'bitbucket') {
+      return options.bitbucket ? fetchBitbucket(ref, options.bitbucket) : fail('unsupported');
+    }
+    if (isProfileRef(ref)) {
+      return fetchProfile(ref as unknown as ForgeProfileRef);
+    }
     const { cli, args } = queryArgs(ref);
     const startedAt = now();
     const repoKey = `${ref.host}/${ref.owner}/${ref.repo}`.toLowerCase();
     const known = accountFor.get(repoKey);
-    if (known) touch(accountFor, repoKey, known);
+    if (known) {
+      touch(accountFor, repoKey, known);
+    }
     const tries: (Record<string, string> | undefined)[] = [known];
-    let last: RefCommandResult = { stdout: "", stderr: "", exitCode: 1 };
+    let last: RefCommandResult = { stdout: '', stderr: '', exitCode: 1 };
     for (let i = 0; i < tries.length; i++) {
       const result = await run(cli, args, tries[i]);
       if (result.exitCode === 0) {
-        const data = ref.platform === "github" ? parseGithubRefAnswer(result.stdout) : parseGitlabRefAnswer(result.stdout, ref.host, ref.kind);
-        if (data === "not_found") return failRun("not_found", ref, result, startedAt, "refused");
+        const data =
+          ref.platform === 'github'
+            ? parseGithubRefAnswer(result.stdout)
+            : parseGitlabRefAnswer(result.stdout, ref.host, ref.kind);
+        if (data === 'not_found') {
+          return failRun('not_found', ref, result, startedAt, 'refused');
+        }
         if (!data) {
           // GraphQL errors come back with exit 0 from some CLIs: read them like stderr.
           const error = refErrorOf(cli, { ...result, exitCode: 1 });
-          if (error === "rate_limited") rateLimitedUntil.set(ref.host, now() + REF_RATE_LIMIT_MS);
-          return failRun(error === "refused" ? "not_found" : error, ref, { ...result, exitCode: 1 }, startedAt);
+          if (error === 'rate_limited') {
+            rateLimitedUntil.set(ref.host, now() + REF_RATE_LIMIT_MS);
+          }
+          return failRun(
+            error === 'refused' ? 'not_found' : error,
+            ref,
+            { ...result, exitCode: 1 },
+            startedAt,
+          );
         }
-        if (tries[i]) remember(accountFor, repoKey, tries[i]!, REF_REPO_ACCOUNTS_MAX);
+        if (tries[i]) {
+          remember(accountFor, repoKey, tries[i]!, REF_REPO_ACCOUNTS_MAX);
+        }
         await inlineAvatars(data);
         return { ok: true, data, fetchedAt: now() };
       }
       const error = refErrorOf(cli, result);
-      if (error === "rate_limited") rateLimitedUntil.set(ref.host, now() + REF_RATE_LIMIT_MS);
+      if (error === 'rate_limited') {
+        rateLimitedUntil.set(ref.host, now() + REF_RATE_LIMIT_MS);
+      }
       last = result;
-      if (error !== "refused") return failRun(error, ref, result, startedAt);
-      if (ref.platform !== "github") return failRun("not_found", ref, result, startedAt);
+      if (error !== 'refused') {
+        return failRun(error, ref, result, startedAt);
+      }
+      if (ref.platform !== 'github') {
+        return failRun('not_found', ref, result, startedAt);
+      }
       // The first refusal: try each other signed-in account once.
       if (i === 0) {
         accountFor.delete(repoKey);
-        if (tries[0]) tries.push(undefined);
+        if (tries[0]) {
+          tries.push(undefined);
+        }
         tries.push(...(await otherGithubAccounts(ref.host)));
       }
     }
-    return failRun("not_found", ref, last, startedAt);
+    return failRun('not_found', ref, last, startedAt);
   };
 
   /**
@@ -848,10 +1233,20 @@ export function createRefCards(options: {
   const prune = () => {
     const t = now();
     for (const [key, result] of cache) {
-      if (t - result.fetchedAt >= (result.ok ? REF_STALE_MAX_MS : REF_FAILURE_MS)) cache.delete(key);
+      if (t - result.fetchedAt >= (result.ok ? REF_STALE_MAX_MS : REF_FAILURE_MS)) {
+        cache.delete(key);
+      }
     }
-    for (const [key, at] of retryAt) if (t >= at || !cache.has(key)) retryAt.delete(key);
-    for (const [host, until] of rateLimitedUntil) if (t >= until) rateLimitedUntil.delete(host);
+    for (const [key, at] of retryAt) {
+      if (t >= at || !cache.has(key)) {
+        retryAt.delete(key);
+      }
+    }
+    for (const [host, until] of rateLimitedUntil) {
+      if (t >= until) {
+        rateLimitedUntil.delete(host);
+      }
+    }
   };
   const dropRetry = (key: string) => {
     retryAt.delete(key);
@@ -859,14 +1254,20 @@ export function createRefCards(options: {
 
   const refresh = (key: string, ref: ForgeRef): Promise<ForgeRefCardResult> => {
     const inFlight = pending.get(key);
-    if (inFlight) return inFlight;
+    if (inFlight) {
+      return inFlight;
+    }
     const job = slot(() => fetchOnce(ref))
-      .catch((error): ForgeRefCardResult | typeof REF_SLOT_BUSY => (error === REF_SLOT_BUSY ? REF_SLOT_BUSY : fail("unavailable")))
+      .catch((error): ForgeRefCardResult | typeof REF_SLOT_BUSY =>
+        error === REF_SLOT_BUSY ? REF_SLOT_BUSY : fail('unavailable'),
+      )
       .then((result) => {
         const prev = cache.get(key);
         const prevShowable = prev?.ok === true && now() - prev.fetchedAt < REF_STALE_MAX_MS;
         // Too many lookups waiting: answer at once and keep nothing, so the next hover asks again.
-        if (result === REF_SLOT_BUSY) return prevShowable ? prev! : fail("unavailable");
+        if (result === REF_SLOT_BUSY) {
+          return prevShowable ? prev! : fail('unavailable');
+        }
         prune();
         // A failure never replaces an answer still worth showing; it only holds off the next refresh.
         if (!result.ok && prevShowable) {
@@ -889,21 +1290,34 @@ export function createRefCards(options: {
       // An issue, pull or merge request link, else a person's or an organisation's (profile-cards.ts).
       const profile = parseForgeRefUrl(href) ? null : parseForgeProfileUrl(href);
       const ref = profile ? profileAsForgeRef(profile) : parseForgeRefUrl(href);
-      if (!ref) return null;
+      if (!ref) {
+        return null;
+      }
       // Try again after signing in or installing: what the CLI said about its hosts, and its status check for this
       // host, are read again now, not after their cache period.
-      if (retry && ref.platform !== "bitbucket") {
-        const cli = ref.platform === "github" ? "gh" : "glab";
+      if (retry && ref.platform !== 'bitbucket') {
+        const cli = ref.platform === 'github' ? 'gh' : 'glab';
         authHosts.delete(cli);
         tools.forget(cli, ref.host);
       }
       if (!(await fetchesFrom(ref))) {
         // Not installed says so on any host (its words name no host); otherwise nothing runs for a host the CLI does not read.
-        if (ref.platform !== "bitbucket" && (await cliHosts(ref.platform === "github" ? "gh" : "glab")).missing) {
-          const problem = toolProblem("missing", { cli: ref.platform === "github" ? "gh" : "glab", host: ref.host, kind: profile ? undefined : ref.kind }, new Date(now()));
-          return { ok: false, error: "cli_missing", problem, fetchedAt: now() };
+        if (
+          ref.platform !== 'bitbucket' &&
+          (await cliHosts(ref.platform === 'github' ? 'gh' : 'glab')).missing
+        ) {
+          const problem = toolProblem(
+            'missing',
+            {
+              cli: ref.platform === 'github' ? 'gh' : 'glab',
+              host: ref.host,
+              kind: profile ? undefined : ref.kind,
+            },
+            new Date(now()),
+          );
+          return { ok: false, error: 'cli_missing', problem, fetchedAt: now() };
         }
-        return fail("unsupported");
+        return fail('unsupported');
       }
       const key = forgeRefKey(ref);
       const hit = cache.get(key);
@@ -915,9 +1329,13 @@ export function createRefCards(options: {
       if (hit) {
         touch(cache, key, hit);
         const age = now() - hit.fetchedAt;
-        if (age < (hit.ok ? REF_FRESH_MS : REF_FAILURE_MS)) return hit;
+        if (age < (hit.ok ? REF_FRESH_MS : REF_FAILURE_MS)) {
+          return hit;
+        }
         if (hit.ok && age < REF_STALE_MAX_MS) {
-          if (now() >= (retryAt.get(key) ?? 0)) void refresh(key, ref);
+          if (now() >= (retryAt.get(key) ?? 0)) {
+            void refresh(key, ref);
+          }
           return hit;
         }
       }
@@ -945,7 +1363,7 @@ export function createRefCards(options: {
 // --- the route the plan, annotate and review servers serve ---
 
 /** The route the plan, annotate and review servers answer (both runtimes). The Inbox has its own `/api/inbox/ref`. */
-export const REF_CARD_ROUTE = "/api/ref";
+export const REF_CARD_ROUTE = '/api/ref';
 export const REF_CARD_URL_MAX = 2048;
 
 export interface RefCardRouteRequest {
@@ -977,18 +1395,43 @@ export interface RefCardRouteAnswer {
  * site's page, `422 validation_error` for a url that is not such a link (or
  * over 2048 characters). Nothing runs for a refusal.
  */
-export async function handleRefCardRoute(req: RefCardRouteRequest, cards: RefCards): Promise<RefCardRouteAnswer> {
+export async function handleRefCardRoute(
+  req: RefCardRouteRequest,
+  cards: RefCards,
+): Promise<RefCardRouteAnswer> {
   if (!req.enabled) {
-    return { status: 404, body: { error: "Hover cards are off for this session or device.", code: "ref_cards_disabled" } };
+    return {
+      status: 404,
+      body: {
+        error: 'Hover cards are off for this session or device.',
+        code: 'ref_cards_disabled',
+      },
+    };
   }
-  if (req.method !== "GET") return { status: 405, body: { error: "Use GET." } };
+  if (req.method !== 'GET') {
+    return { status: 405, body: { error: 'Use GET.' } };
+  }
   if (!isSameOriginOrNoOrigin(req.origin, req.host, req.secFetchSite)) {
-    return { status: 403, body: { error: "Cross-origin requests are not accepted.", code: "cross_origin" } };
+    return {
+      status: 403,
+      body: { error: 'Cross-origin requests are not accepted.', code: 'cross_origin' },
+    };
   }
-  const href = req.href ?? "";
-  const invalid = { status: 422, body: { error: "url: an https link to an issue, pull request or merge request.", code: "validation_error", field: "url" } };
-  if (href.length > REF_CARD_URL_MAX) return invalid;
+  const href = req.href ?? '';
+  const invalid = {
+    status: 422,
+    body: {
+      error: 'url: an https link to an issue, pull request or merge request.',
+      code: 'validation_error',
+      field: 'url',
+    },
+  };
+  if (href.length > REF_CARD_URL_MAX) {
+    return invalid;
+  }
   const result = await cards.get(href);
-  if (!result) return invalid;
+  if (!result) {
+    return invalid;
+  }
   return { status: 200, body: { ...result } };
 }

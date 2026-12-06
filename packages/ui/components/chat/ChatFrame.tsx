@@ -114,7 +114,9 @@ export function followPointer(
 ): void {
   element.setPointerCapture(pointerId);
   const move = (event: PointerEvent): void => {
-    if (event.pointerId === pointerId) onMove(event);
+    if (event.pointerId === pointerId) {
+      onMove(event);
+    }
   };
   const stop = (): void => {
     element.removeEventListener('pointermove', move);
@@ -122,10 +124,14 @@ export function followPointer(
     element.removeEventListener('pointercancel', cancel);
   };
   const up = (event: PointerEvent): void => {
-    if (event.pointerId === pointerId) stop();
+    if (event.pointerId === pointerId) {
+      stop();
+    }
   };
   const cancel = (event: PointerEvent): void => {
-    if (event.pointerId !== pointerId) return;
+    if (event.pointerId !== pointerId) {
+      return;
+    }
     stop();
     onCancel();
   };
@@ -140,7 +146,9 @@ export function followPointer(
  * swallow its click. Buttons and links in the row keep their own presses. */
 export function isOnTitleRow(event: React.SyntheticEvent<HTMLElement>): boolean {
   const target = event.target as HTMLElement | null;
-  if (target === null || !event.currentTarget.contains(target)) return false;
+  if (target === null || !event.currentTarget.contains(target)) {
+    return false;
+  }
   return target.closest('button, a') === null;
 }
 
@@ -184,19 +192,25 @@ export function ChatFrame({
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
   useLayoutEffect(() => {
     const frame = rootRef.current?.parentElement;
-    if (frame == null) return;
+    if (frame == null) {
+      return;
+    }
     const measure = (): void => {
       const { clientWidth: width } = frame;
       // A display: none frame measures 0: unknown, not a reason to force fullscreen.
       // A height of 0 alone is a parent with no size of its own: the width still counts.
       const height = frame.clientHeight > 0 ? frame.clientHeight : Number.POSITIVE_INFINITY;
       setFrameSize((last) => {
-        if (width <= 0) return null;
+        if (width <= 0) {
+          return null;
+        }
         return last?.width === width && last.height === height ? last : { width, height };
       });
     };
     measure();
-    if (typeof ResizeObserver !== 'function') return;
+    if (typeof ResizeObserver !== 'function') {
+      return;
+    }
     const observer = new ResizeObserver(measure);
     observer.observe(frame);
     return () => observer.disconnect();
@@ -244,7 +258,9 @@ export function ChatFrame({
   // Drag-resize from the top-left grip: the window stays anchored by its
   // bottom-right offsets, so growing pulls the free corner.
   const onResizePointerDown = (event: React.PointerEvent<HTMLButtonElement>): void => {
-    if (fullscreen || !startsGesture(event)) return;
+    if (fullscreen || !startsGesture(event)) {
+      return;
+    }
     event.preventDefault();
     const startX = event.clientX;
     const startY = event.clientY;
@@ -270,7 +286,9 @@ export function ChatFrame({
   // Home restores the default size. The grip sits top-left, so Left and Up
   // grow the window and Right and Down shrink it.
   const onResizeKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
-    if (fullscreen) return;
+    if (fullscreen) {
+      return;
+    }
     if (event.key === 'Home') {
       event.preventDefault();
       store.setWindowSize(CHAT_WINDOW_DEFAULT.width, CHAT_WINDOW_DEFAULT.height);
@@ -279,11 +297,17 @@ export function ChatFrame({
     const step = event.shiftKey ? 64 : 16;
     let deltaW = 0;
     let deltaH = 0;
-    if (event.key === 'ArrowLeft') deltaW = step;
-    else if (event.key === 'ArrowRight') deltaW = -step;
-    else if (event.key === 'ArrowUp') deltaH = step;
-    else if (event.key === 'ArrowDown') deltaH = -step;
-    else return;
+    if (event.key === 'ArrowLeft') {
+      deltaW = step;
+    } else if (event.key === 'ArrowRight') {
+      deltaW = -step;
+    } else if (event.key === 'ArrowUp') {
+      deltaH = step;
+    } else if (event.key === 'ArrowDown') {
+      deltaH = -step;
+    } else {
+      return;
+    }
     event.preventDefault();
     const max = maxSize();
     resizeFrom(
@@ -297,7 +321,9 @@ export function ChatFrame({
   // Drag-move by the header, anywhere in the title row that is not a control.
   const dragEnabled = allowDrag && !fullscreen;
   const onHeaderPointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
-    if (!dragEnabled || !startsGesture(event) || !isOnTitleRow(event)) return;
+    if (!dragEnabled || !startsGesture(event) || !isOnTitleRow(event)) {
+      return;
+    }
     event.preventDefault();
     const startX = event.clientX;
     const startY = event.clientY;
@@ -319,7 +345,9 @@ export function ChatFrame({
     );
   };
 
-  if (!shown) return null;
+  if (!shown) {
+    return null;
+  }
   const frame: ChatFrameState = { fullscreen, width: drawn.w };
 
   return (
@@ -344,83 +372,78 @@ export function ChatFrame({
               right: drawn.right,
               bottom: drawn.bottom,
             }
-      }
-    >
+      }>
       {/* The resize grip sits top-left, the window's one free corner. */}
       {!fullscreen && (
         <button
-          type="button"
+          type='button'
           aria-label={words.resize}
           data-chat-resize-grip
           onPointerDown={onResizePointerDown}
           onKeyDown={onResizeKeyDown}
-          className="absolute left-0 top-0 z-10 flex size-5 cursor-nwse-resize touch-none items-center justify-center rounded-sm text-tertiary hover:bg-surface-hover hover:text-muted-foreground"
-        >
+          className='absolute left-0 top-0 z-10 flex size-5 cursor-nwse-resize touch-none items-center justify-center rounded-sm text-tertiary hover:bg-surface-hover hover:text-muted-foreground'>
           <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M13 3 3 13" />
-            <path d="M8 3 3 8" />
+            width='12'
+            height='12'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            aria-hidden='true'>
+            <path d='M13 3 3 13' />
+            <path d='M8 3 3 8' />
           </svg>
         </button>
       )}
-      <header className="flex shrink-0 flex-col gap-2 border-b border-border px-3 pb-2 pt-2.5">
+      <header className='flex shrink-0 flex-col gap-2 border-b border-border px-3 pb-2 pt-2.5'>
         <div
           className={cn('flex items-center gap-1.5 pl-4', dragEnabled && 'cursor-grab touch-none')}
           data-chat-drag-handle={dragEnabled ? '' : undefined}
           onPointerDown={onHeaderPointerDown}
           onDoubleClick={(event) => {
-            if (dragEnabled && isOnTitleRow(event)) store.resetWindowDock();
+            if (dragEnabled && isOnTitleRow(event)) {
+              store.resetWindowDock();
+            }
           }}
-          title={dragEnabled ? words.dragHint : undefined}
-        >
+          title={dragEnabled ? words.dragHint : undefined}>
           {header?.(frame)}
-          <span className="ml-auto flex items-center gap-0.5">
+          <span className='ml-auto flex items-center gap-0.5'>
             {/* Forced fullscreen hides the toggle: exiting could not work there. */}
             {allowFullscreen && !forcedFullscreen && (
               <Button
-                variant="ghost"
-                size="icon"
+                variant='ghost'
+                size='icon'
                 className={CHAT_ICON_BUTTON}
                 aria-label={store.fullscreen ? words.exitFullscreen : words.fullscreen}
                 aria-pressed={store.fullscreen}
-                onClick={() => store.toggleFullscreen()}
-              >
+                onClick={() => store.toggleFullscreen()}>
                 {store.fullscreen ? (
-                  <Minimize2 aria-hidden="true" className="size-3.5" />
+                  <Minimize2 aria-hidden='true' className='size-3.5' />
                 ) : (
-                  <Maximize2 aria-hidden="true" className="size-3.5" />
+                  <Maximize2 aria-hidden='true' className='size-3.5' />
                 )}
               </Button>
             )}
             <Button
-              variant="ghost"
-              size="icon"
+              variant='ghost'
+              size='icon'
               className={CHAT_ICON_BUTTON}
               aria-label={words.minimize}
               onClick={() => {
                 store.setMinimized(true);
                 onMinimize?.();
-              }}
-            >
-              <ChevronDown aria-hidden="true" className="size-3.5" />
+              }}>
+              <ChevronDown aria-hidden='true' className='size-3.5' />
             </Button>
             {onClose !== undefined && (
               <Button
-                variant="ghost"
-                size="icon"
+                variant='ghost'
+                size='icon'
                 className={CHAT_ICON_BUTTON}
                 aria-label={words.close}
-                onClick={onClose}
-              >
-                <X aria-hidden="true" className="size-3.5" />
+                onClick={onClose}>
+                <X aria-hidden='true' className='size-3.5' />
               </Button>
             )}
           </span>
@@ -444,7 +467,9 @@ export function ChatFrameLauncher({
 }) {
   'use no memo'; // reads mutable store state; compiler memoization would go stale
   useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
-  if (!store.minimized) return null;
+  if (!store.minimized) {
+    return null;
+  }
   return children;
 }
 
@@ -474,10 +499,14 @@ export function useChatFrameKeys(
     const onKeyDown = (event: KeyboardEvent): void => {
       // A key inside an IME composition is the input method's: Escape there
       // cancels the composition, not the window.
-      if (event.defaultPrevented || isImeCompositionKey(event)) return;
+      if (event.defaultPrevented || isImeCompositionKey(event)) {
+        return;
+      }
       const mod = isMac ? event.metaKey : event.ctrlKey;
       if (mod && event.key.toLowerCase() === 'j') {
-        if (!summon) return;
+        if (!summon) {
+          return;
+        }
         event.preventDefault();
         if (event.shiftKey) {
           store.toggleFullscreen();
@@ -485,10 +514,14 @@ export function useChatFrameKeys(
         }
         const minimize = !store.minimized;
         store.setMinimized(minimize);
-        if (minimize) onMinimize?.();
+        if (minimize) {
+          onMinimize?.();
+        }
         return;
       }
-      if (onKey?.(event, isMac) === true) return;
+      if (onKey?.(event, isMac) === true) {
+        return;
+      }
       if (event.key === 'Escape' && !store.minimized) {
         store.setMinimized(true);
         onMinimize?.();
@@ -514,12 +547,16 @@ export function useChatFrameFocusReturn(store: ChatWindowStore): void {
   useEffect(() => {
     const wasMinimized = prevMinimizedRef.current;
     prevMinimizedRef.current = minimized;
-    if (!minimized || wasMinimized) return;
+    if (!minimized || wasMinimized) {
+      return;
+    }
     // Next frame: the launcher renders in the window's place first. Canceled on
     // unmount, so an orphaned callback never focuses into a dead tree.
     const frame = requestAnimationFrame(() => {
       const focused = document.activeElement;
-      if (focused !== null && focused !== document.body) return;
+      if (focused !== null && focused !== document.body) {
+        return;
+      }
       document.querySelector<HTMLElement>(CHAT_LAUNCHER_SELECTOR)?.focus();
     });
     return () => cancelAnimationFrame(frame);

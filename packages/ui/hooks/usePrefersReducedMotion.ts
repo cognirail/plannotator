@@ -12,7 +12,9 @@ export function usePrefersReducedMotion(): boolean {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
+    if (typeof window.matchMedia !== 'function') {
+      return;
+    }
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = () => setReduced(query.matches);
     // Older WebKit shims lack addEventListener on MediaQueryList.

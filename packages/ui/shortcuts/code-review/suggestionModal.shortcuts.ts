@@ -22,4 +22,6 @@ export const reviewSuggestionModalShortcuts = defineShortcutScope({
   },
 });
 
-export const useReviewSuggestionModalShortcuts = createShortcutScopeHook(reviewSuggestionModalShortcuts);
+export const useReviewSuggestionModalShortcuts = createShortcutScopeHook(
+  reviewSuggestionModalShortcuts,
+);

@@ -4,7 +4,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { useLinkedDoc, type UseLinkedDocReturn } from './useLinkedDoc';
 import type { ViewerHandle } from '../components/Viewer';
-import { AnnotationType, type Annotation, type DocumentRenderAs, type ImageAttachment } from '../types';
+import {
+  AnnotationType,
+  type Annotation,
+  type DocumentRenderAs,
+  type ImageAttachment,
+} from '../types';
 
 // Going back to the root document (or re-opening a cached one) re-applies its
 // stored annotations through the Viewer's restore. Only text highlights may go
@@ -61,7 +66,9 @@ const applied: string[][] = [];
 const recordingViewer: ViewerHandle = {
   removeHighlight: () => {},
   clearAllHighlights: () => {},
-  applySharedAnnotations: (annotations) => { applied.push(annotations.map((a) => a.id)); },
+  applySharedAnnotations: (annotations) => {
+    applied.push(annotations.map((a) => a.id));
+  },
 };
 
 function Harness(props: { onLatest: (v: UseLinkedDocReturn) => void }) {
@@ -74,9 +81,20 @@ function Harness(props: { onLatest: (v: UseLinkedDocReturn) => void }) {
   const [shareHtml, setShareHtml] = useState('');
   const viewerRef = useRef<ViewerHandle | null>(recordingViewer);
   const hook = useLinkedDoc({
-    markdown, annotations, selectedAnnotationId, globalAttachments,
-    setMarkdown, setAnnotations, setSelectedAnnotationId, setGlobalAttachments,
-    renderAs, rawHtml, shareHtml, setRenderAs, setRawHtml, setShareHtml,
+    markdown,
+    annotations,
+    selectedAnnotationId,
+    globalAttachments,
+    setMarkdown,
+    setAnnotations,
+    setSelectedAnnotationId,
+    setGlobalAttachments,
+    renderAs,
+    rawHtml,
+    shareHtml,
+    setRenderAs,
+    setRawHtml,
+    setShareHtml,
     viewerRef,
     sidebar: { open: () => {} },
   });
@@ -88,37 +106,57 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => { root!.unmount(); });
+  if (root) {
+    await act(async () => {
+      root!.unmount();
+    });
+  }
   root = null;
   host?.remove();
   host = null;
   applied.length = 0;
 });
 
-const waitForReapply = () => act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+const waitForReapply = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 150));
+  });
 
 describe('useLinkedDoc re-applies only text highlights', () => {
-  test.skipIf(!hasDom)('Back to the root skips diff-view comments and checkbox toggles', async () => {
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    let latest: UseLinkedDocReturn | null = null;
-    await act(async () => { root!.render(<Harness onLatest={(v) => { latest = v; }} />); });
-    const current = () => latest!;
+  test.skipIf(!hasDom)(
+    'Back to the root skips diff-view comments and checkbox toggles',
+    async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      root = createRoot(host);
+      let latest: UseLinkedDocReturn | null = null;
+      await act(async () => {
+        root!.render(
+          <Harness
+            onLatest={(v) => {
+              latest = v;
+            }}
+          />,
+        );
+      });
+      const current = () => latest!;
 
-    await act(async () => {
-      current().openLoaded(
-        { filepath: '/root/docs/linked.md', markdown: 'Linked', renderAs: 'markdown' },
-        undefined,
-        { notifyDocumentLoaded: false },
-      );
-    });
-    await waitForReapply();
-    applied.length = 0;
+      await act(async () => {
+        current().openLoaded(
+          { filepath: '/root/docs/linked.md', markdown: 'Linked', renderAs: 'markdown' },
+          undefined,
+          { notifyDocumentLoaded: false },
+        );
+      });
+      await waitForReapply();
+      applied.length = 0;
 
-    await act(async () => { current().back(); });
-    await waitForReapply();
+      await act(async () => {
+        current().back();
+      });
+      await waitForReapply();
 
-    expect(applied).toEqual([['textComment']]);
-  });
+      expect(applied).toEqual([['textComment']]);
+    },
+  );
 });

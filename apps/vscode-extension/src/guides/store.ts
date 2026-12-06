@@ -8,10 +8,18 @@
  * store never reads.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
-import { loadConfig, resolveGuideHistory } from "@plannotator/shared/config";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
+import { loadConfig, resolveGuideHistory } from '@plannotator/shared/config';
 import {
   deleteGuide,
   isValidGuideId,
@@ -23,14 +31,23 @@ import {
   saveGuidePatch,
   updateGuideReviewed,
   type SavedGuideEnvelope,
-} from "@plannotator/shared/guide-store";
-import { buildGuideSnapshot, type GuideSnapshot, type GuideSnapshotSource } from "@plannotator/core/guide-format";
-import { guideDraftProgress, parseGuideDraft, type GuideDraft, type GuideFocusRange } from "./core/adapter";
-import { deleteGuideAnswers } from "./ask/answers";
+} from '@plannotator/shared/guide-store';
+import {
+  buildGuideSnapshot,
+  type GuideSnapshot,
+  type GuideSnapshotSource,
+} from '@plannotator/core/guide-format';
+import {
+  guideDraftProgress,
+  parseGuideDraft,
+  type GuideDraft,
+  type GuideFocusRange,
+} from './core/adapter';
+import { deleteGuideAnswers } from './ask/answers';
 
 /** What a guide is of, recorded with drafts and guides so a run can resume and a reader can find its files. */
 export interface ReviewSourceRecord {
-  kind: "local" | "pr";
+  kind: 'local' | 'pr';
   /** Repository root (the user's checkout). */
   repoRoot: string;
   /** Where the agent ran and where head files are: the repo root, or the PR worktree. */
@@ -64,7 +81,7 @@ export interface DraftRecord {
   repoKey: string;
   createdAt: number;
   updatedAt: number;
-  status: "running" | "stopped" | "failed" | "finished";
+  status: 'running' | 'stopped' | 'failed' | 'finished';
   statusMessage?: string;
   source: ReviewSourceRecord;
   agent: AgentChoiceRecord;
@@ -93,7 +110,7 @@ export interface GuideSidecar {
   askSession?: { id: string; agent: string };
   cost?: { amount: number; currency: string };
   /** The overview diagram's render check when the guide was saved: "unchecked" until the reader checks it. */
-  diagramCheck?: "ok" | "unchecked" | "failed";
+  diagramCheck?: 'ok' | 'unchecked' | 'failed';
 }
 
 /**
@@ -106,26 +123,26 @@ export function guideHistoryEnabled(): boolean {
 }
 
 function guidesDir(repoKey: string): string {
-  return join(getPlannotatorDataDir(), "guides", repoKey);
+  return join(getPlannotatorDataDir(), 'guides', repoKey);
 }
 
 function vscodeDir(repoKey: string): string {
-  return join(guidesDir(repoKey), "vscode");
+  return join(guidesDir(repoKey), 'vscode');
 }
 
 function draftsDir(repoKey: string): string {
-  return join(vscodeDir(repoKey), "drafts");
+  return join(vscodeDir(repoKey), 'drafts');
 }
 
 function writeAtomic(path: string, text: string): void {
   const tmp = `${path}.tmp`;
-  writeFileSync(tmp, text, "utf8");
+  writeFileSync(tmp, text, 'utf8');
   renameSync(tmp, path);
 }
 
 function readJson(path: string): unknown {
   try {
-    return JSON.parse(readFileSync(path, "utf8"));
+    return JSON.parse(readFileSync(path, 'utf8'));
   } catch {
     return null;
   }
@@ -140,22 +157,41 @@ export function newDraftId(now = Date.now()): string {
 }
 
 export function saveDraftRecord(record: DraftRecord): void {
-  if (!isValidGuideId(record.id)) throw new Error(`Bad draft id ${record.id}`);
+  if (!isValidGuideId(record.id)) {
+    throw new Error(`Bad draft id ${record.id}`);
+  }
   mkdirSync(draftsDir(record.repoKey), { recursive: true });
-  writeAtomic(join(draftsDir(record.repoKey), `${record.id}.json`), JSON.stringify(record, null, 2));
+  writeAtomic(
+    join(draftsDir(record.repoKey), `${record.id}.json`),
+    JSON.stringify(record, null, 2),
+  );
 }
 
 export function loadDraftRecord(repoKey: string, id: string): DraftRecord | null {
-  if (!isValidGuideId(id)) return null;
+  if (!isValidGuideId(id)) {
+    return null;
+  }
   return parseDraftRecord(readJson(join(draftsDir(repoKey), `${id}.json`)));
 }
 
 function parseDraftRecord(value: unknown): DraftRecord | null {
-  if (!value || typeof value !== "object") return null;
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
   const r = value as DraftRecord;
-  if (r.v !== 1 || typeof r.id !== "string" || typeof r.repoKey !== "string" || !r.source || !r.agent) return null;
+  if (
+    r.v !== 1 ||
+    typeof r.id !== 'string' ||
+    typeof r.repoKey !== 'string' ||
+    !r.source ||
+    !r.agent
+  ) {
+    return null;
+  }
   const parsed = parseGuideDraft(r.draft);
-  if (!parsed.ok) return null;
+  if (!parsed.ok) {
+    return null;
+  }
   return { ...r, draft: parsed.draft };
 }
 
@@ -169,15 +205,21 @@ export function listDraftRecords(repoKey: string): DraftRecord[] {
   }
   const out: DraftRecord[] = [];
   for (const name of names) {
-    if (!name.endsWith(".json")) continue;
+    if (!name.endsWith('.json')) {
+      continue;
+    }
     const r = loadDraftRecord(repoKey, name.slice(0, -5));
-    if (r && r.status !== "finished") out.push(r);
+    if (r && r.status !== 'finished') {
+      out.push(r);
+    }
   }
   return out.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export function deleteDraftRecord(repoKey: string, id: string): void {
-  if (!isValidGuideId(id)) return;
+  if (!isValidGuideId(id)) {
+    return;
+  }
   rmSync(join(draftsDir(repoKey), `${id}.json`), { force: true });
 }
 
@@ -194,7 +236,7 @@ export interface SaveFinishedInput {
   focus: Record<string, readonly GuideFocusRange[]>;
   acpSessionId?: string;
   cost?: { amount: number; currency: string };
-  diagramCheck?: GuideSidecar["diagramCheck"];
+  diagramCheck?: GuideSidecar['diagramCheck'];
   now?: number;
 }
 
@@ -202,21 +244,34 @@ export function snapshotSource(source: ReviewSourceRecord): GuideSnapshotSource 
   return {
     kind: source.kind,
     repo: source.repoName,
-    ...(source.branch && source.kind === "local" && { branch: source.branch }),
+    ...(source.branch && source.kind === 'local' && { branch: source.branch }),
     headSha: source.headSha,
-    ...(source.pr && { pr: { url: source.pr.url, number: source.pr.number, title: source.pr.title, platform: "github" as const } }),
+    ...(source.pr && {
+      pr: {
+        url: source.pr.url,
+        number: source.pr.number,
+        title: source.pr.title,
+        platform: 'github' as const,
+      },
+    }),
   };
 }
 
 export function sourceGitRef(source: ReviewSourceRecord): string {
-  return source.kind === "pr" && source.pr ? `PR #${source.pr.number}` : `${source.baseLabel}..working tree`;
+  return source.kind === 'pr' && source.pr
+    ? `PR #${source.pr.number}`
+    : `${source.baseLabel}..working tree`;
 }
 
 /** Save a finished guide where the web app finds it. Returns the guide id. */
 export function saveFinishedGuide(input: SaveFinishedInput): string {
   const built = buildFinishedGuide(input);
-  if (!saveGuidePatch(input.repoKey, built.id, built.rawPatch ?? "")) throw new Error("Could not write the guide's patch.");
-  if (!saveGuide(input.repoKey, built.id, built.envelope)) throw new Error("Could not write the guide.");
+  if (!saveGuidePatch(input.repoKey, built.id, built.rawPatch ?? '')) {
+    throw new Error("Could not write the guide's patch.");
+  }
+  if (!saveGuide(input.repoKey, built.id, built.envelope)) {
+    throw new Error('Could not write the guide.');
+  }
   writeSidecar(input.repoKey, built.id, built.sidecar);
   return built.id;
 }
@@ -231,9 +286,12 @@ export function buildFinishedGuide(input: SaveFinishedInput): LoadedGuide {
   const envelope: SavedGuideEnvelope = {
     version: 1,
     savedAt: now,
-    label: input.source.kind === "pr" && input.source.pr ? `PR #${input.source.pr.number}` : input.source.branch || "local",
+    label:
+      input.source.kind === 'pr' && input.source.pr
+        ? `PR #${input.source.pr.number}`
+        : input.source.branch || 'local',
     title: guide.title,
-    engine: generator?.engine ?? "claude",
+    engine: generator?.engine ?? 'claude',
     ...(generator?.model && { model: generator.model }),
     headSha: input.source.headSha,
     ...(input.source.pr && { prUrl: input.source.pr.url }),
@@ -247,7 +305,7 @@ export function buildFinishedGuide(input: SaveFinishedInput): LoadedGuide {
       patchFile: `${id}.patch`,
     },
     // The v2 overview rides inside `guide`; the shared store passes it through.
-    guide: guide as SavedGuideEnvelope["guide"],
+    guide: guide as SavedGuideEnvelope['guide'],
     reviewed: guide.sections.map(() => false),
   };
   const sidecar: GuideSidecar = {
@@ -273,28 +331,46 @@ export interface LoadedGuide {
 
 export function loadSavedGuide(repoKey: string, id: string): LoadedGuide | null {
   const envelope = loadGuide(repoKey, id);
-  if (!envelope) return null;
-  return { repoKey, id, envelope, rawPatch: loadGuidePatch(repoKey, envelope), sidecar: readSidecar(repoKey, id) };
+  if (!envelope) {
+    return null;
+  }
+  return {
+    repoKey,
+    id,
+    envelope,
+    rawPatch: loadGuidePatch(repoKey, envelope),
+    sidecar: readSidecar(repoKey, id),
+  };
 }
 
 export function readSidecar(repoKey: string, id: string): GuideSidecar {
   const raw = isValidGuideId(id) ? readJson(join(vscodeDir(repoKey), `${id}.json`)) : null;
-  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<GuideSidecar>;
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<GuideSidecar>;
   return {
     v: 1,
-    fileTicks: Array.isArray(r.fileTicks) ? r.fileTicks.filter((f): f is string => typeof f === "string") : [],
-    focus: r.focus && typeof r.focus === "object" ? r.focus : {},
+    fileTicks: Array.isArray(r.fileTicks)
+      ? r.fileTicks.filter((f): f is string => typeof f === 'string')
+      : [],
+    focus: r.focus && typeof r.focus === 'object' ? r.focus : {},
     ...(r.source && { source: r.source }),
     ...(r.agent && { agent: r.agent }),
-    ...(typeof r.acpSessionId === "string" && { acpSessionId: r.acpSessionId }),
-    ...(r.askSession && typeof r.askSession.id === "string" && typeof r.askSession.agent === "string" && { askSession: { id: r.askSession.id, agent: r.askSession.agent } }),
+    ...(typeof r.acpSessionId === 'string' && { acpSessionId: r.acpSessionId }),
+    ...(r.askSession &&
+      typeof r.askSession.id === 'string' &&
+      typeof r.askSession.agent === 'string' && {
+        askSession: { id: r.askSession.id, agent: r.askSession.agent },
+      }),
     ...(r.cost && { cost: r.cost }),
-    ...((r.diagramCheck === "ok" || r.diagramCheck === "unchecked" || r.diagramCheck === "failed") && { diagramCheck: r.diagramCheck }),
+    ...((r.diagramCheck === 'ok' ||
+      r.diagramCheck === 'unchecked' ||
+      r.diagramCheck === 'failed') && { diagramCheck: r.diagramCheck }),
   };
 }
 
 export function writeSidecar(repoKey: string, id: string, sidecar: GuideSidecar): void {
-  if (!isValidGuideId(id)) return;
+  if (!isValidGuideId(id)) {
+    return;
+  }
   mkdirSync(vscodeDir(repoKey), { recursive: true });
   writeAtomic(join(vscodeDir(repoKey), `${id}.json`), JSON.stringify(sidecar, null, 2));
 }
@@ -302,11 +378,19 @@ export function writeSidecar(repoKey: string, id: string, sidecar: GuideSidecar)
 /** A guide as the portable snapshot exports are built from (null when its diff was not kept). */
 export function snapshotOfGuide(loaded: LoadedGuide): GuideSnapshot | null {
   const env = loaded.envelope;
-  if (loaded.rawPatch === null || !env.review) return null;
+  if (loaded.rawPatch === null || !env.review) {
+    return null;
+  }
   return buildGuideSnapshot({
     guide: env.guide,
     reviewed: env.reviewed,
-    review: { rawPatch: loaded.rawPatch, gitRef: env.review.gitRef, diffType: env.review.diffType, base: env.review.base, source: env.review.source },
+    review: {
+      rawPatch: loaded.rawPatch,
+      gitRef: env.review.gitRef,
+      diffType: env.review.diffType,
+      base: env.review.base,
+      source: env.review.source,
+    },
     generator: {
       engine: env.engine,
       model: env.model,
@@ -322,14 +406,16 @@ export function setChapterReviewed(repoKey: string, id: string, reviewed: boolea
 
 export function deleteSavedGuide(repoKey: string, id: string): boolean {
   const removed = deleteGuide(repoKey, id);
-  if (isValidGuideId(id)) rmSync(join(vscodeDir(repoKey), `${id}.json`), { force: true });
+  if (isValidGuideId(id)) {
+    rmSync(join(vscodeDir(repoKey), `${id}.json`), { force: true });
+  }
   // Its answers go with it (they are kept only for this guide).
   deleteGuideAnswers(repoKey, id);
   return removed;
 }
 
 export interface RecentEntry {
-  kind: "guide" | "draft";
+  kind: 'guide' | 'draft';
   id: string;
   title: string;
   label: string;
@@ -340,7 +426,7 @@ export interface RecentEntry {
   /** The PR's head changed since the guide was made. */
   moved?: boolean;
   /** Drafts: chapters so far and files left. */
-  draftInfo?: { chapters: number; filesLeft: number; status: DraftRecord["status"] };
+  draftInfo?: { chapters: number; filesLeft: number; status: DraftRecord['status'] };
   prNumber?: number;
   /** Kept in memory only (guide history is off). */
   sessionOnly?: boolean;
@@ -351,14 +437,16 @@ export interface RecentEntry {
 
 /** `github.com__owner__repo` → `owner/repo` (other keys as they are). */
 export function repoNameOfKey(repoKey: string): string {
-  const parts = repoKey.split("__");
-  return parts.length >= 3 ? parts.slice(1).join("/") : repoKey;
+  const parts = repoKey.split('__');
+  return parts.length >= 3 ? parts.slice(1).join('/') : repoKey;
 }
 
 /** Every shelf (`host__owner__repo`) that holds saved guides or drafts on this machine. */
 export function allRepoKeys(): string[] {
   try {
-    return readdirSync(join(getPlannotatorDataDir(), "guides"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+    return readdirSync(join(getPlannotatorDataDir(), 'guides'), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name);
   } catch {
     return [];
   }
@@ -366,7 +454,9 @@ export function allRepoKeys(): string[] {
 
 /** Saved guides and drafts of every repository on this machine, newest first (the dashboard with no folder open). */
 export function listRecentEverywhere(options: { limit?: number } = {}): RecentEntry[] {
-  const all = allRepoKeys().flatMap((repoKey) => listRecent(repoKey).map((e) => ({ ...e, repoKey, repoName: repoNameOfKey(repoKey) })));
+  const all = allRepoKeys().flatMap((repoKey) =>
+    listRecent(repoKey).map((e) => ({ ...e, repoKey, repoName: repoNameOfKey(repoKey) })),
+  );
   all.sort((a, b) => b.at - a.at);
   return all.slice(0, options.limit ?? 12);
 }
@@ -376,33 +466,54 @@ export function listRecentEverywhere(options: { limit?: number } = {}): RecentEn
  * made at `head` (any head when the head is not known). Null when there is
  * none, so the caller starts a new guide.
  */
-export function guideForPullRequest(repoKey: string, number: number, head?: string | null): string | null {
+export function guideForPullRequest(
+  repoKey: string,
+  number: number,
+  head?: string | null,
+): string | null {
   let best: { id: string; at: number } | null = null;
   for (const { id, envelope } of listGuides(repoKey)) {
-    const prNumber = envelope.review?.source.pr?.number ?? (envelope.prUrl ? Number(/\/pull\/(\d+)/.exec(envelope.prUrl)?.[1]) || undefined : undefined);
-    if (prNumber !== number) continue;
+    const prNumber =
+      envelope.review?.source.pr?.number ??
+      (envelope.prUrl ? Number(/\/pull\/(\d+)/.exec(envelope.prUrl)?.[1]) || undefined : undefined);
+    if (prNumber !== number) {
+      continue;
+    }
     const guideHead = envelope.headSha ?? envelope.review?.source.headSha;
-    if (head && guideHead && guideHead !== head) continue;
-    if (!best || envelope.savedAt > best.at) best = { id, at: envelope.savedAt };
+    if (head && guideHead && guideHead !== head) {
+      continue;
+    }
+    if (!best || envelope.savedAt > best.at) {
+      best = { id, at: envelope.savedAt };
+    }
   }
   return best?.id ?? null;
 }
 
 export function listRecent(
   repoKey: string,
-  options: { headForPR?: (n: number) => string | undefined; localHead?: string; limit?: number } = {},
+  options: {
+    headForPR?: (n: number) => string | undefined;
+    localHead?: string;
+    limit?: number;
+  } = {},
 ): RecentEntry[] {
   const out: RecentEntry[] = [];
   for (const { id, envelope } of listGuides(repoKey)) {
-    const prNumber = envelope.review?.source.pr?.number ?? (envelope.prUrl ? Number(/\/pull\/(\d+)/.exec(envelope.prUrl)?.[1]) || undefined : undefined);
+    const prNumber =
+      envelope.review?.source.pr?.number ??
+      (envelope.prUrl ? Number(/\/pull\/(\d+)/.exec(envelope.prUrl)?.[1]) || undefined : undefined);
     const current = prNumber !== undefined ? options.headForPR?.(prNumber) : undefined;
     out.push({
-      kind: "guide",
+      kind: 'guide',
       id,
       title: envelope.title,
       label: envelope.label,
       at: envelope.savedAt,
-      progress: { reviewed: envelope.reviewed.filter(Boolean).length, total: envelope.guide.sections.length },
+      progress: {
+        reviewed: envelope.reviewed.filter(Boolean).length,
+        total: envelope.guide.sections.length,
+      },
       moved: !!(envelope.headSha && current && envelope.headSha !== current),
       ...(prNumber !== undefined && { prNumber }),
     });
@@ -410,12 +521,16 @@ export function listRecent(
   for (const d of listDraftRecords(repoKey)) {
     const progress = guideDraftProgress(d.draft);
     out.push({
-      kind: "draft",
+      kind: 'draft',
       id: d.id,
       title: d.draft.title || `Draft · ${d.source.label}`,
       label: d.source.label,
       at: d.updatedAt,
-      draftInfo: { chapters: progress.chapters, filesLeft: progress.remaining.length, status: d.status },
+      draftInfo: {
+        chapters: progress.chapters,
+        filesLeft: progress.remaining.length,
+        status: d.status,
+      },
       ...(d.source.pr && { prNumber: d.source.pr.number }),
     });
   }
@@ -425,5 +540,10 @@ export function listRecent(
 
 /** For tests and diagnostics. */
 export function guideStorePaths(repoKey: string) {
-  return { guides: guidesDir(repoKey), vscode: vscodeDir(repoKey), drafts: draftsDir(repoKey), exists: existsSync(guidesDir(repoKey)) };
+  return {
+    guides: guidesDir(repoKey),
+    vscode: vscodeDir(repoKey),
+    drafts: draftsDir(repoKey),
+    exists: existsSync(guidesDir(repoKey)),
+  };
 }

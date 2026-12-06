@@ -53,12 +53,14 @@ const BUILTIN_ATTRIBUTES: Record<string, string> = {
 
 /** Substitute `{name}` references. Unknown names stay literal. */
 const substituteAttributes = (text: string, attrs: Map<string, string>): string =>
-  text.replace(/\{([a-zA-Z0-9_][a-zA-Z0-9_-]*)\}/g, (whole, name: string) =>
-    attrs.get(name) ?? BUILTIN_ATTRIBUTES[name] ?? whole,
+  text.replace(
+    /\{([a-zA-Z0-9_][a-zA-Z0-9_-]*)\}/g,
+    (whole, name: string) => attrs.get(name) ?? BUILTIN_ATTRIBUTES[name] ?? whole,
   );
 
 // A local .adoc path; Antora resource ids (`module:page.adoc`, `example$x.adoc`) don't resolve here.
-const isAsciidocDocTarget = (target: string): boolean => /^[^:$]+\.(?:adoc|asciidoc)(?:#.*)?$/i.test(target);
+const isAsciidocDocTarget = (target: string): boolean =>
+  /^[^:$]+\.(?:adoc|asciidoc)(?:#.*)?$/i.test(target);
 
 /** A cross reference: a link when it names another .adoc file (opens in the
  *  linked-doc overlay), else its text (in-page ids don't resolve here). */
@@ -81,20 +83,30 @@ const transpileSegment = (text: string, attrs: Map<string, string>): string => {
   out = out.replace(/\+\+\+(.*?)\+\+\+/g, '$1');
   out = out.replace(/pass:[a-z,]*\[([^\]]*)\]/g, '$1');
 
-  out = out.replace(/image:([^:\s[][^[\s]*)\[([^\]]*)\]/g, (_, path: string, attrList: string) =>
-    `![${attrList.split(',')[0].trim()}](${path})`,
+  out = out.replace(
+    /image:([^:\s[][^[\s]*)\[([^\]]*)\]/g,
+    (_, path: string, attrList: string) => `![${attrList.split(',')[0].trim()}](${path})`,
   );
   // Link text drops its `^` (open in a new window) marker.
   const linkText = (label: string): string => label.split(',')[0].trim().replace(/\^$/, '');
-  out = out.replace(/link:([^\s[]+)\[([^\]]*)\]/g, (_, url: string, label: string) => `[${linkText(label) || url}](${url})`);
+  out = out.replace(
+    /link:([^\s[]+)\[([^\]]*)\]/g,
+    (_, url: string, label: string) => `[${linkText(label) || url}](${url})`,
+  );
   // URL followed by [text]. Bare URLs already autolink in InlineMarkdown.
   out = out.replace(/(https?:\/\/[^\s[\]]+)\[([^\]]*)\]/g, (_, url: string, label: string) => {
     const text = linkText(label);
     return text ? `[${text}](${url})` : url;
   });
-  out = out.replace(/xref:([^\s[]+)\[([^\]]*)\]/g, (_, target: string, label: string) => crossReference(target, label));
-  out = out.replace(/<<([^,<>\n]+)(?:,\s*([^<>\n]+))?>>/g, (_, target: string, label?: string) => crossReference(target.trim(), label ?? ''));
-  out = out.replace(/footnote:[\w-]*\[([^\]]*)\]/g, (_, note: string) => (note ? ` (${note})` : ''));
+  out = out.replace(/xref:([^\s[]+)\[([^\]]*)\]/g, (_, target: string, label: string) =>
+    crossReference(target, label),
+  );
+  out = out.replace(/<<([^,<>\n]+)(?:,\s*([^<>\n]+))?>>/g, (_, target: string, label?: string) =>
+    crossReference(target.trim(), label ?? ''),
+  );
+  out = out.replace(/footnote:[\w-]*\[([^\]]*)\]/g, (_, note: string) =>
+    note ? ` (${note})` : '',
+  );
   // A trailing ` +` is a hard line break; the line break itself is kept.
   out = out.replace(/ \+$/gm, '');
 
@@ -106,10 +118,14 @@ const transpileSegment = (text: string, attrs: Map<string, string>): string => {
 /** Rewrite inline AsciiDoc to markdown, leaving backtick code spans alone
  *  (odd split segments) except for the `+literal+` markers inside them. */
 export const transpileInline = (text: string, attrs: Map<string, string> = new Map()): string => {
-  if (!text) return text;
+  if (!text) {
+    return text;
+  }
   return text
     .split('`')
-    .map((segment, idx) => (idx % 2 === 0 ? transpileSegment(segment, attrs) : segment.replace(/^\+(.+)\+$/, '$1')))
+    .map((segment, idx) =>
+      idx % 2 === 0 ? transpileSegment(segment, attrs) : segment.replace(/^\+(.+)\+$/, '$1'),
+    )
     .join('`');
 };
 
@@ -120,21 +136,33 @@ const parseAttributeList = (body: string): { positional: string[]; named: Map<st
   const named = new Map<string, string>();
   const parts: string[] = body.match(/(?:[^,"']|"[^"]*"|'[^']*')+/g) ?? [];
   // `[,ruby]` keeps its empty first position (the style).
-  if (body.trimStart().startsWith(',')) parts.unshift('');
+  if (body.trimStart().startsWith(',')) {
+    parts.unshift('');
+  }
   for (const raw of parts) {
     const part = raw.trim();
     const eq = part.match(/^([\w-]+)\s*=\s*(.*)$/);
-    if (eq) named.set(eq[1].toLowerCase(), eq[2].replace(/^(["'])(.*)\1$/, '$2'));
-    else positional.push(part.replace(/^(["'])(.*)\1$/, '$2'));
+    if (eq) {
+      named.set(eq[1].toLowerCase(), eq[2].replace(/^(["'])(.*)\1$/, '$2'));
+    } else {
+      positional.push(part.replace(/^(["'])(.*)\1$/, '$2'));
+    }
   }
   return { positional, named };
 };
 
 /** Column count from a `cols` value: `1,2,3` → 3, `3*` → 3, `2*,1` → 3, `3` → 3. */
 const columnCountFromSpec = (cols: string): number | null => {
-  if (/^\d+$/.test(cols.trim())) return Number(cols.trim()) || null;
-  const items = cols.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
-  if (items.length === 0) return null;
+  if (/^\d+$/.test(cols.trim())) {
+    return Number(cols.trim()) || null;
+  }
+  const items = cols
+    .split(/[,;]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (items.length === 0) {
+    return null;
+  }
   return items.reduce((sum, item) => sum + Number(item.match(/^(\d+)\*/)?.[1] ?? 1), 0);
 };
 
@@ -165,14 +193,23 @@ const tableLineCells = (line: string): { leading: string; cells: TableCell[] } =
       pendingSpec = { dup: 1, colspan: 1 };
       return segment;
     }
-    pendingSpec = { dup: Math.min(Number(spec[2] ?? 1), MAX_CELL_REPEAT), colspan: Math.min(Number(spec[3] ?? 1), MAX_CELL_REPEAT) };
+    pendingSpec = {
+      dup: Math.min(Number(spec[2] ?? 1), MAX_CELL_REPEAT),
+      colspan: Math.min(Number(spec[3] ?? 1), MAX_CELL_REPEAT),
+    };
     return segment.slice(0, segment.length - spec[0].length + spec[1].length);
   };
-  if (parts.length > 1) leading = takeSpec(parts[0], LEADING_SPEC_RE);
+  if (parts.length > 1) {
+    leading = takeSpec(parts[0], LEADING_SPEC_RE);
+  }
   for (let i = 1; i < parts.length; i++) {
     const { dup, colspan } = pendingSpec;
-    const text = (i < parts.length - 1 ? takeSpec(parts[i], CELL_END_SPEC_RE) : parts[i]).trim().replace(/\\\|/g, '|');
-    for (let d = 0; d < dup; d++) cells.push({ text, colspan });
+    const text = (i < parts.length - 1 ? takeSpec(parts[i], CELL_END_SPEC_RE) : parts[i])
+      .trim()
+      .replace(/\\\|/g, '|');
+    for (let d = 0; d < dup; d++) {
+      cells.push({ text, colspan });
+    }
   }
   return { leading: leading.trim(), cells };
 };
@@ -182,43 +219,68 @@ const tableLineCells = (line: string): { leading: string; cells: TableCell[] } =
  *  first row is the header when `%header`/`options=header` says so, or when
  *  the first line is followed by a blank line (AsciiDoc's implicit header);
  *  otherwise the markdown header row is left empty. */
-const asciidocTableToPipeMarkdown = (bodyLines: string[], meta: PendingMeta | null, attrs: Map<string, string>): string => {
+const asciidocTableToPipeMarkdown = (
+  bodyLines: string[],
+  meta: PendingMeta | null,
+  attrs: Map<string, string>,
+): string => {
   const cells: TableCell[] = [];
   let firstLineCells = 0;
   let firstLineIndex = -1;
   bodyLines.forEach((line, index) => {
-    if (line.trim() === '') return;
+    if (line.trim() === '') {
+      return;
+    }
     const { leading, cells: lineCells } = tableLineCells(line);
-    if (leading && cells.length > 0) cells[cells.length - 1].text += ` ${leading}`;
-    else if (leading) cells.push({ text: leading, colspan: 1 });
+    if (leading && cells.length > 0) {
+      cells[cells.length - 1].text += ` ${leading}`;
+    } else if (leading) {
+      cells.push({ text: leading, colspan: 1 });
+    }
     if (firstLineIndex === -1 && lineCells.length > 0) {
       firstLineIndex = index;
       firstLineCells = lineCells.reduce((n, c) => n + c.colspan, 0);
     }
-    for (const cell of lineCells) cells.push(cell);
+    for (const cell of lineCells) {
+      cells.push(cell);
+    }
   });
-  if (cells.length === 0) return '';
+  if (cells.length === 0) {
+    return '';
+  }
 
-  const columnCount = Math.max(1, (meta?.cols ? columnCountFromSpec(meta.cols) : null) ?? firstLineCells);
+  const columnCount = Math.max(
+    1,
+    (meta?.cols ? columnCountFromSpec(meta.cols) : null) ?? firstLineCells,
+  );
   const rows: string[][] = [];
   let row: string[] = [];
   for (const cell of cells) {
     row.push(cell.text);
-    for (let s = 1; s < cell.colspan; s++) row.push('');
+    for (let s = 1; s < cell.colspan; s++) {
+      row.push('');
+    }
     if (row.length >= columnCount) {
       rows.push(row);
       row = [];
     }
   }
-  if (row.length > 0) rows.push(row);
+  if (row.length > 0) {
+    rows.push(row);
+  }
 
   const options = meta?.options ?? new Set<string>();
-  const implicitHeader = firstLineIndex !== -1 && bodyLines[firstLineIndex + 1]?.trim() === '' && firstLineCells === columnCount;
+  const implicitHeader =
+    firstLineIndex !== -1 &&
+    bodyLines[firstLineIndex + 1]?.trim() === '' &&
+    firstLineCells === columnCount;
   const hasHeader = !options.has('noheader') && (options.has('header') || implicitHeader);
 
   const format = (cellsInRow: string[]): string => {
     const padded = [...cellsInRow];
-    while (padded.length < columnCount) padded.push('');
+    while (padded.length < columnCount) {
+      padded.push('');
+    }
     return `| ${padded.map((c) => transpileInline(c, attrs).replace(/\|/g, '\\|')).join(' | ')} |`;
   };
   const header = hasHeader ? rows.shift()! : [];
@@ -245,7 +307,8 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
   // attached with `+`. Reset by any block that is not attached to the list.
   let orderedCount: number[] = [];
 
-  const meta = (line: number): PendingMeta => (pendingMeta ??= { startLine: line, options: new Set() });
+  const meta = (line: number): PendingMeta =>
+    (pendingMeta ??= { startLine: line, options: new Set() });
   const takeMeta = (): PendingMeta | null => {
     const m = pendingMeta;
     pendingMeta = null;
@@ -253,18 +316,25 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
   };
 
   const push = (block: Omit<Block, 'id' | 'order'>) => {
-    if (block.type !== 'list-item' && !listContinuation) orderedCount = [];
+    if (block.type !== 'list-item' && !listContinuation) {
+      orderedCount = [];
+    }
     listContinuation = false;
     listItemOpen = false;
     blocks.push({ ...block, id: `block-${currentId++}`, order: currentId });
   };
 
   /** Push a block that spans `startLine..endLine` (1-based, inclusive). */
-  const pushSpan = (block: Omit<Block, 'id' | 'order' | 'startLine' | 'sourceLineCount'>, startLine: number, endLine: number) =>
-    push({ ...block, startLine, sourceLineCount: endLine - startLine + 1 });
+  const pushSpan = (
+    block: Omit<Block, 'id' | 'order' | 'startLine' | 'sourceLineCount'>,
+    startLine: number,
+    endLine: number,
+  ) => push({ ...block, startLine, sourceLineCount: endLine - startLine + 1 });
 
   const flush = () => {
-    if (buffer.length === 0) return;
+    if (buffer.length === 0) {
+      return;
+    }
     const m = takeMeta();
     const startLine = m?.startLine ?? bufferStartLine;
     const endLine = bufferEndLine;
@@ -273,8 +343,16 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
     buffer = [];
 
     if (m?.style === 'source' || m?.style === 'listing' || m?.style === 'literal' || literal) {
-      const indent = Math.min(...raw.split('\n').filter((l) => l.trim()).map((l) => l.match(/^\s*/)![0].length));
-      const content = raw.split('\n').map((l) => l.slice(indent)).join('\n');
+      const indent = Math.min(
+        ...raw
+          .split('\n')
+          .filter((l) => l.trim())
+          .map((l) => l.match(/^\s*/)![0].length),
+      );
+      const content = raw
+        .split('\n')
+        .map((l) => l.slice(indent))
+        .join('\n');
       pushSpan({ type: 'code', content, language: m?.language }, startLine, endLine);
       return;
     }
@@ -292,7 +370,11 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       return;
     }
     if (m?.style === 'quote' || m?.style === 'verse') {
-      pushSpan({ type: 'blockquote', content: m.attribution ? `${content}\n— ${m.attribution}` : content }, startLine, endLine);
+      pushSpan(
+        { type: 'blockquote', content: m.attribution ? `${content}\n— ${m.attribution}` : content },
+        startLine,
+        endLine,
+      );
       return;
     }
     pushSpan({ type: 'paragraph', content }, startLine, endLine);
@@ -303,7 +385,9 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
   const collectDelimited = (startIdx: number, delimiter: string): [string[], number] => {
     const body: string[] = [];
     for (let j = startIdx + 1; j < lines.length; j++) {
-      if (lines[j].trim() === delimiter) return [body, j];
+      if (lines[j].trim() === delimiter) {
+        return [body, j];
+      }
       body.push(lines[j]);
     }
     return [body, lines.length - 1];
@@ -331,14 +415,19 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       continue;
     }
     // Only a `//` at column 0 is a comment; indented, it is literal text.
-    if (line.startsWith('//')) continue;
+    if (line.startsWith('//')) {
+      continue;
+    }
 
     // Attribute entry `:name: value` / `:!name:` — recorded, not rendered.
     const attrEntry = trimmed.match(/^:(!?)([a-zA-Z0-9_][a-zA-Z0-9_-]*)(!?):(?:\s+(.*))?$/);
     if (attrEntry && buffer.length === 0) {
       const [, unsetBefore, name, unsetAfter, value] = attrEntry;
-      if (unsetBefore || unsetAfter) attrs.delete(name);
-      else attrs.set(name, substituteAttributes((value ?? '').trim(), attrs));
+      if (unsetBefore || unsetAfter) {
+        attrs.delete(name);
+      } else {
+        attrs.set(name, substituteAttributes((value ?? '').trim(), attrs));
+      }
       continue;
     }
 
@@ -348,8 +437,14 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       flush();
       const m = takeMeta();
       const level = heading[1].length;
-      pushSpan({ type: 'heading', content: transpileInline(heading[2].trim(), attrs), level }, m?.startLine ?? lineNum, lineNum);
-      if (level === 1 && blocks.length === 1) headerLinesLeft = 2;
+      pushSpan(
+        { type: 'heading', content: transpileInline(heading[2].trim(), attrs), level },
+        m?.startLine ?? lineNum,
+        lineNum,
+      );
+      if (level === 1 && blocks.length === 1) {
+        headerLinesLeft = 2;
+      }
       continue;
     }
 
@@ -366,8 +461,15 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       flush();
       const m = takeMeta();
       const [body, closeIdx] = collectDelimited(i, fence ? '```' : trimmed);
-      const language = (fence?.[1] || undefined) ?? m?.language ?? (m?.style === 'source' ? attrs.get('source-language') : undefined);
-      pushSpan({ type: 'code', content: body.join('\n'), language }, m?.startLine ?? lineNum, closeIdx + 1);
+      const language =
+        (fence?.[1] || undefined) ??
+        m?.language ??
+        (m?.style === 'source' ? attrs.get('source-language') : undefined);
+      pushSpan(
+        { type: 'code', content: body.join('\n'), language },
+        m?.startLine ?? lineNum,
+        closeIdx + 1,
+      );
       i = closeIdx;
       continue;
     }
@@ -379,7 +481,15 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       if (pendingMeta?.admonition) {
         const m = takeMeta()!;
         const [body, closeIdx] = collectDelimited(i, trimmed);
-        pushSpan({ type: 'blockquote', content: transpileInline(body.join('\n').trim(), attrs), alertKind: m.admonition }, m.startLine, closeIdx + 1);
+        pushSpan(
+          {
+            type: 'blockquote',
+            content: transpileInline(body.join('\n').trim(), attrs),
+            alertKind: m.admonition,
+          },
+          m.startLine,
+          closeIdx + 1,
+        );
         i = closeIdx;
       }
       continue;
@@ -396,7 +506,9 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       const m = takeMeta();
       const [body, closeIdx] = collectDelimited(i, trimmed);
       let content = transpileInline(body.join('\n').trim(), attrs);
-      if (m?.attribution) content += `\n— ${m.attribution}`;
+      if (m?.attribution) {
+        content += `\n— ${m.attribution}`;
+      }
       pushSpan({ type: 'blockquote', content }, m?.startLine ?? lineNum, closeIdx + 1);
       i = closeIdx;
       continue;
@@ -407,7 +519,9 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       const m = takeMeta();
       const [body, closeIdx] = collectDelimited(i, trimmed);
       const content = asciidocTableToPipeMarkdown(body, m, attrs);
-      if (content) pushSpan({ type: 'table', content }, m?.startLine ?? lineNum, closeIdx + 1);
+      if (content) {
+        pushSpan({ type: 'table', content }, m?.startLine ?? lineNum, closeIdx + 1);
+      }
       i = closeIdx;
       continue;
     }
@@ -423,18 +537,28 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       const m = meta(lineNum);
       const [first = '', ...rest] = positional;
       const style = first.split(/[#.%]/)[0];
-      for (const option of first.match(/%[\w-]+/g) ?? []) m.options.add(option.slice(1).toLowerCase());
-      for (const option of (named.get('options') ?? named.get('opts') ?? '').split(',')) {
-        if (option.trim()) m.options.add(option.trim().toLowerCase());
+      for (const option of first.match(/%[\w-]+/g) ?? []) {
+        m.options.add(option.slice(1).toLowerCase());
       }
-      if (named.has('cols')) m.cols = named.get('cols');
+      for (const option of (named.get('options') ?? named.get('opts') ?? '').split(',')) {
+        if (option.trim()) {
+          m.options.add(option.trim().toLowerCase());
+        }
+      }
+      if (named.has('cols')) {
+        m.cols = named.get('cols');
+      }
       if (ADMONITION_KINDS.has(style.toLowerCase()) && style === style.toUpperCase()) {
         m.admonition = style.toLowerCase() as AlertKind;
       } else if (style || (first === '' && rest.length > 0)) {
         // `[,ruby]` is the shorthand for `[source,ruby]`.
         m.style = style ? style.toLowerCase() : 'source';
-        if (m.style === 'source') m.language = rest[0] || named.get('language') || undefined;
-        if (m.style === 'quote' || m.style === 'verse') m.attribution = rest.filter(Boolean).join(', ') || undefined;
+        if (m.style === 'source') {
+          m.language = rest[0] || named.get('language') || undefined;
+        }
+        if (m.style === 'quote' || m.style === 'verse') {
+          m.attribution = rest.filter(Boolean).join(', ') || undefined;
+        }
       }
       continue;
     }
@@ -445,8 +569,18 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       const m = takeMeta();
       const startLine = m?.startLine ?? lineNum;
       const body = [admonition[2]];
-      while (i + 1 < lines.length && lines[i + 1].trim() !== '') body.push(lines[++i].trim());
-      pushSpan({ type: 'blockquote', content: transpileInline(body.join('\n'), attrs), alertKind: admonition[1].toLowerCase() as AlertKind }, startLine, i + 1);
+      while (i + 1 < lines.length && lines[i + 1].trim() !== '') {
+        body.push(lines[++i].trim());
+      }
+      pushSpan(
+        {
+          type: 'blockquote',
+          content: transpileInline(body.join('\n'), attrs),
+          alertKind: admonition[1].toLowerCase() as AlertKind,
+        },
+        startLine,
+        i + 1,
+      );
       continue;
     }
 
@@ -454,7 +588,14 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
     if (blockImage) {
       flush();
       const m = takeMeta();
-      pushSpan({ type: 'paragraph', content: `![${blockImage[2].split(',')[0].trim()}](${blockImage[1]})` }, m?.startLine ?? lineNum, lineNum);
+      pushSpan(
+        {
+          type: 'paragraph',
+          content: `![${blockImage[2].split(',')[0].trim()}](${blockImage[1]})`,
+        },
+        m?.startLine ?? lineNum,
+        lineNum,
+      );
       continue;
     }
 
@@ -463,7 +604,11 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
     if (/^[a-z][\w-]*::\S*\[.*\]$/.test(trimmed)) {
       flush();
       const m = takeMeta();
-      pushSpan({ type: 'paragraph', content: trimmed.includes('`') ? trimmed : `\`${trimmed}\`` }, m?.startLine ?? lineNum, lineNum);
+      pushSpan(
+        { type: 'paragraph', content: trimmed.includes('`') ? trimmed : `\`${trimmed}\`` },
+        m?.startLine ?? lineNum,
+        lineNum,
+      );
       continue;
     }
 
@@ -487,9 +632,16 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       orderedCount.length = level + 1;
       let orderedStart: number | undefined;
       if (ordered) {
-        orderedCount[level] = numbered ? Number.parseInt(marker, 10) : (orderedCount[level] ?? 0) + 1;
+        orderedCount[level] = numbered
+          ? Number.parseInt(marker, 10)
+          : (orderedCount[level] ?? 0) + 1;
         // A new list group (after an attached block) carries on the count.
-        if (numbered || (blocks[blocks.length - 1]?.type !== 'list-item' && orderedCount[level] > 1)) orderedStart = orderedCount[level];
+        if (
+          numbered ||
+          (blocks[blocks.length - 1]?.type !== 'list-item' && orderedCount[level] > 1)
+        ) {
+          orderedStart = orderedCount[level];
+        }
       } else {
         orderedCount[level] = 0;
       }
@@ -530,7 +682,15 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
         definition.push(lines[++i].trim());
       }
       const text = transpileInline(definition.join('\n'), attrs);
-      pushSpan({ type: 'list-item', content: `**${transpileInline(term[1], attrs)}**${text ? ` — ${text}` : ''}`, level: 0 }, startLine, i + 1);
+      pushSpan(
+        {
+          type: 'list-item',
+          content: `**${transpileInline(term[1], attrs)}**${text ? ` — ${text}` : ''}`,
+          level: 0,
+        },
+        startLine,
+        i + 1,
+      );
       continue;
     }
 
@@ -539,9 +699,15 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
     if (title && buffer.length === 0) {
       // Attributes above the title still belong to the block below it, and a
       // `+` above it still attaches that block to the list.
-      if (pendingMeta) pendingMeta.startLine = lineNum + 1;
+      if (pendingMeta) {
+        pendingMeta.startLine = lineNum + 1;
+      }
       const attached = listContinuation;
-      push({ type: 'paragraph', content: `**${transpileInline(title[1].trim(), attrs)}**`, startLine: lineNum });
+      push({
+        type: 'paragraph',
+        content: `**${transpileInline(title[1].trim(), attrs)}**`,
+        startLine: lineNum,
+      });
       listContinuation = attached;
       continue;
     }
@@ -560,7 +726,9 @@ export const parseAsciidocToBlocks = (source: string): Block[] => {
       continue;
     }
 
-    if (buffer.length === 0) bufferStartLine = lineNum;
+    if (buffer.length === 0) {
+      bufferStartLine = lineNum;
+    }
     bufferEndLine = lineNum;
     buffer.push(line);
   }

@@ -1,4 +1,4 @@
-import { dirname } from "path";
+import { dirname } from 'path';
 
 export function applyAnnotateDocSessionParams(
   requestUrl: string,
@@ -8,13 +8,13 @@ export function applyAnnotateDocSessionParams(
   const docUrl = new URL(requestUrl);
   let changed = false;
 
-  if (!docUrl.searchParams.has("base") && !/^https?:\/\//i.test(sourceFilePath)) {
-    docUrl.searchParams.set("base", dirname(sourceFilePath));
+  if (!docUrl.searchParams.has('base') && !/^https?:\/\//i.test(sourceFilePath)) {
+    docUrl.searchParams.set('base', dirname(sourceFilePath));
     changed = true;
   }
 
-  if (convertHtml && !docUrl.searchParams.has("convert")) {
-    docUrl.searchParams.set("convert", "1");
+  if (convertHtml && !docUrl.searchParams.has('convert')) {
+    docUrl.searchParams.set('convert', '1');
     changed = true;
   }
 

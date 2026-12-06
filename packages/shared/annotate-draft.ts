@@ -47,9 +47,17 @@
  * Runtime-agnostic: node:fs via draft.ts only. Vendored to Pi.
  */
 
-import { readdirSync, realpathSync, statSync } from "fs";
-import { isAbsolute, resolve as resolvePath } from "path";
-import { contentHash, deleteDraft, getDraftDir, getDraftGeneration, getDraftTombstoneGeneration, loadDraft, saveDraft } from "./draft";
+import { readdirSync, realpathSync, statSync } from 'fs';
+import { isAbsolute, resolve as resolvePath } from 'path';
+import {
+  contentHash,
+  deleteDraft,
+  getDraftDir,
+  getDraftGeneration,
+  getDraftTombstoneGeneration,
+  loadDraft,
+  saveDraft,
+} from './draft';
 import {
   deleteReviewDraft,
   loadReviewDraft,
@@ -58,7 +66,7 @@ import {
   type ReviewDraftKeys,
   type ReviewDraftLoadResult,
   type ReviewDraftState,
-} from "./review-draft";
+} from './review-draft';
 
 /** Stable draft key for a local file, by absolute path. */
 export function annotateFileDraftKey(absolutePath: string): string {
@@ -81,14 +89,29 @@ function unclaimedContentKey(contentKey: string, targetKey: string): string | un
   // Runs while the session is built: a drafts folder that cannot be read or
   // made means "no old copy to offer", never a failed start.
   try {
-    if (loadDraft(targetKey) || getDraftTombstoneGeneration(targetKey) !== null) return undefined;
-    if (!loadDraft(contentKey)) return undefined;
+    if (loadDraft(targetKey) || getDraftTombstoneGeneration(targetKey) !== null) {
+      return undefined;
+    }
+    if (!loadDraft(contentKey)) {
+      return undefined;
+    }
     for (const name of readdirSync(getDraftDir())) {
-      if (!PATH_COPY_FILE_RE.test(name)) continue;
-      const stored = loadDraft(name.slice(0, -".json".length)) as { patchKey?: unknown; patchKeys?: unknown } | null;
-      if (!stored) continue;
-      if (stored.patchKey === contentKey) return undefined;
-      if (Array.isArray(stored.patchKeys) && stored.patchKeys.includes(contentKey)) return undefined;
+      if (!PATH_COPY_FILE_RE.test(name)) {
+        continue;
+      }
+      const stored = loadDraft(name.slice(0, -'.json'.length)) as {
+        patchKey?: unknown;
+        patchKeys?: unknown;
+      } | null;
+      if (!stored) {
+        continue;
+      }
+      if (stored.patchKey === contentKey) {
+        return undefined;
+      }
+      if (Array.isArray(stored.patchKeys) && stored.patchKeys.includes(contentKey)) {
+        return undefined;
+      }
     }
     return contentKey;
   } catch {
@@ -110,7 +133,7 @@ export function documentDraftIndexKey(sessionKey: string): string {
  * restored, so a decision clears only those (see `settle`).
  */
 export function readDraftClientId(raw: unknown): string | null {
-  return typeof raw === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(raw) ? raw : null;
+  return typeof raw === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(raw) ? raw : null;
 }
 
 /** Most documents one write may carry. */
@@ -156,28 +179,48 @@ interface DocumentWrite {
 }
 
 /** Fields a document write owns; everything else on a stored copy is kept. */
-const DOCUMENT_OWNED_FIELDS = new Set(["annotations", "globalAttachments", "draftGeneration", "ts", "patchKey"]);
+const DOCUMENT_OWNED_FIELDS = new Set([
+  'annotations',
+  'globalAttachments',
+  'draftGeneration',
+  'ts',
+  'patchKey',
+]);
 /** Fields that are bookkeeping, not reviewer content. */
-const BOOKKEEPING_FIELDS = new Set(["patchKeys"]);
+const BOOKKEEPING_FIELDS = new Set(['patchKeys']);
 
 function hasOtherContent(stored: Record<string, unknown>): boolean {
-  return Object.keys(stored).some((k) => !DOCUMENT_OWNED_FIELDS.has(k) && !BOOKKEEPING_FIELDS.has(k));
+  return Object.keys(stored).some(
+    (k) => !DOCUMENT_OWNED_FIELDS.has(k) && !BOOKKEEPING_FIELDS.has(k),
+  );
 }
 
 function parseDocumentWrites(body: unknown): DocumentWrite[] | string {
   const list = (body as { documents?: unknown } | null)?.documents;
-  if (!Array.isArray(list)) return "documents must be an array";
-  if (list.length > MAX_DRAFT_DOCUMENTS_PER_WRITE) return `at most ${MAX_DRAFT_DOCUMENTS_PER_WRITE} documents per write`;
+  if (!Array.isArray(list)) {
+    return 'documents must be an array';
+  }
+  if (list.length > MAX_DRAFT_DOCUMENTS_PER_WRITE) {
+    return `at most ${MAX_DRAFT_DOCUMENTS_PER_WRITE} documents per write`;
+  }
   const writes: DocumentWrite[] = [];
   for (const entry of list) {
-    const e = entry as { path?: unknown; annotations?: unknown; globalAttachments?: unknown } | null;
-    if (!e || typeof e.path !== "string" || !Array.isArray(e.annotations)) {
-      return "each document needs a string path and an annotations array";
+    const e = entry as {
+      path?: unknown;
+      annotations?: unknown;
+      globalAttachments?: unknown;
+    } | null;
+    if (!e || typeof e.path !== 'string' || !Array.isArray(e.annotations)) {
+      return 'each document needs a string path and an annotations array';
     }
     if (e.globalAttachments !== undefined && !Array.isArray(e.globalAttachments)) {
-      return "globalAttachments must be an array";
+      return 'globalAttachments must be an array';
     }
-    writes.push({ path: e.path, annotations: e.annotations, globalAttachments: (e.globalAttachments as unknown[] | undefined) ?? [] });
+    writes.push({
+      path: e.path,
+      annotations: e.annotations,
+      globalAttachments: (e.globalAttachments as unknown[] | undefined) ?? [],
+    });
   }
   return writes;
 }
@@ -218,7 +261,7 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
    */
   const coveredByPage = new Map<string, Set<string>>();
   const cover = (path: string, clientId: string | null | undefined) => {
-    const page = readDraftClientId(clientId) ?? "";
+    const page = readDraftClientId(clientId) ?? '';
     let paths = coveredByPage.get(page);
     if (!paths) {
       paths = new Set();
@@ -229,19 +272,34 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
   /** Every path any page covered. */
   const allCovered = (): Set<string> => {
     const paths = new Set<string>();
-    for (const page of coveredByPage.values()) for (const path of page) paths.add(path);
+    for (const page of coveredByPage.values()) {
+      for (const path of page) {
+        paths.add(path);
+      }
+    }
     return paths;
   };
   /** The reviewer decided: document writes are refused. */
   let settled = false;
 
-  const resolveDocumentPath = (raw: unknown, anyPath: boolean): { path: string } | { status: 400 | 403; error: string } => {
-    if (typeof raw !== "string" || raw.length === 0) return { status: 400, error: "Missing path" };
+  const resolveDocumentPath = (
+    raw: unknown,
+    anyPath: boolean,
+  ): { path: string } | { status: 400 | 403; error: string } => {
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return { status: 400, error: 'Missing path' };
+    }
     const path = canonicalDocumentPath(raw);
-    if (!path) return { status: 400, error: "Not an existing file" };
+    if (!path) {
+      return { status: 400, error: 'Not an existing file' };
+    }
     // The root file's own path key is the session draft itself (one writer).
-    if (rootPath && path === rootPath) return { status: 403, error: "The session's own file is saved with the session draft" };
-    if (!options.isAllowed(path, anyPath)) return { status: 403, error: "Path not allowed" };
+    if (rootPath && path === rootPath) {
+      return { status: 403, error: "The session's own file is saved with the session draft" };
+    }
+    if (!options.isAllowed(path, anyPath)) {
+      return { status: 403, error: 'Path not allowed' };
+    }
     return { path };
   };
 
@@ -265,23 +323,31 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
   /** The index: canonical path -> the client's spelling of it, oldest first. */
   const readIndex = (): Map<string, string> => {
     const index = new Map<string, string>();
-    if (!indexKey) return index;
+    if (!indexKey) {
+      return index;
+    }
     const stored = loadDraft(indexKey) as { documents?: unknown } | null;
     const list = Array.isArray(stored?.documents) ? stored.documents : [];
     for (const entry of list) {
       const e = entry as { path?: unknown; canonical?: unknown } | null;
-      if (e && typeof e.path === "string" && typeof e.canonical === "string") index.set(e.canonical, e.path);
+      if (e && typeof e.path === 'string' && typeof e.canonical === 'string') {
+        index.set(e.canonical, e.path);
+      }
     }
     return index;
   };
 
   const writeIndex = (index: Map<string, string>) => {
-    if (!indexKey) return;
+    if (!indexKey) {
+      return;
+    }
     if (index.size === 0) {
       deleteDraft(indexKey);
       return;
     }
-    const documents = [...index].slice(-MAX_INDEXED_DOCUMENTS).map(([canonical, path]) => ({ canonical, path }));
+    const documents = [...index]
+      .slice(-MAX_INDEXED_DOCUMENTS)
+      .map(([canonical, path]) => ({ canonical, path }));
     saveDraft(indexKey, { documents, ts: Date.now() });
   };
 
@@ -290,12 +356,18 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
     index.set(canonical, clientPath);
   };
 
-  const storedContent = (path: string): { annotations: unknown[]; globalAttachments: unknown[]; ts: number } | null => {
+  const storedContent = (
+    path: string,
+  ): { annotations: unknown[]; globalAttachments: unknown[]; ts: number } | null => {
     const stored = loadDraft(annotateFileDraftKey(path)) as Record<string, unknown> | null;
     const annotations = Array.isArray(stored?.annotations) ? stored.annotations : [];
-    const globalAttachments = Array.isArray(stored?.globalAttachments) ? stored.globalAttachments : [];
-    if (annotations.length === 0 && globalAttachments.length === 0) return null;
-    return { annotations, globalAttachments, ts: typeof stored?.ts === "number" ? stored.ts : 0 };
+    const globalAttachments = Array.isArray(stored?.globalAttachments)
+      ? stored.globalAttachments
+      : [];
+    if (annotations.length === 0 && globalAttachments.length === 0) {
+      return null;
+    }
+    return { annotations, globalAttachments, ts: typeof stored?.ts === 'number' ? stored.ts : 0 };
   };
 
   return {
@@ -309,7 +381,9 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
      * path the session may no longer serve, is not offered.
      */
     offered(): { documents: OfferedDocumentDraft[]; ts: number } {
-      if (!indexKey) return { documents: [], ts: 0 };
+      if (!indexKey) {
+        return { documents: [], ts: 0 };
+      }
       const index = readIndex();
       const documents: OfferedDocumentDraft[] = [];
       let ts = 0;
@@ -321,23 +395,37 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
           pruned = true;
           continue;
         }
-        if (!servable(canonical)) continue;
+        if (!servable(canonical)) {
+          continue;
+        }
         // The session draft's load names no page: a page that restores a
         // copy reads it again under its own id (useDocumentDrafts).
-        if (!settled) cover(canonical, null);
-        documents.push({ path: clientPath, annotations: content.annotations, globalAttachments: content.globalAttachments });
+        if (!settled) {
+          cover(canonical, null);
+        }
+        documents.push({
+          path: clientPath,
+          annotations: content.annotations,
+          globalAttachments: content.globalAttachments,
+        });
         ts = Math.max(ts, content.ts);
       }
-      if (pruned && !settled) writeIndex(index);
+      if (pruned && !settled) {
+        writeIndex(index);
+      }
       return { documents, ts };
     },
 
     /** GET one document's copy (`?path=`). `anyPath`: the reader's /api/doc access. */
     loadDocument(rawPath: unknown, clientId?: string | null, anyPath = false): DocumentDraftResult {
       const resolved = resolveDocumentPath(rawPath, anyPath);
-      if ("error" in resolved) return { status: resolved.status, body: { error: resolved.error } };
+      if ('error' in resolved) {
+        return { status: resolved.status, body: { error: resolved.error } };
+      }
       const content = storedContent(resolved.path);
-      if (!content) return { status: 404, body: { found: false, error: "No draft" } };
+      if (!content) {
+        return { status: 404, body: { found: false, error: 'No draft' } };
+      }
       if (!settled) {
         cover(resolved.path, clientId);
         if (indexKey) {
@@ -348,26 +436,40 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
           }
         }
       }
-      return { status: 200, body: { found: true, annotations: content.annotations, globalAttachments: content.globalAttachments } };
+      return {
+        status: 200,
+        body: {
+          found: true,
+          annotations: content.annotations,
+          globalAttachments: content.globalAttachments,
+        },
+      };
     },
 
     /** POST `{ documents: [{ path, annotations, globalAttachments? }] }`. */
     saveDocuments(body: unknown, clientId?: string | null, anyPath = false): DocumentDraftResult {
-      if (settled) return { status: 409, body: { ok: false, error: "The review is already decided" } };
+      if (settled) {
+        return { status: 409, body: { ok: false, error: 'The review is already decided' } };
+      }
       const writes = parseDocumentWrites(body);
-      if (typeof writes === "string") return { status: 400, body: { ok: false, error: writes } };
+      if (typeof writes === 'string') {
+        return { status: 400, body: { ok: false, error: writes } };
+      }
       // A path this session may not write is skipped and reported; the
       // others are still written, so one odd document never costs the rest.
       const resolvedWrites: (DocumentWrite & { clientPath: string })[] = [];
       const rejected: string[] = [];
       for (const write of writes) {
         const resolved = resolveDocumentPath(write.path, anyPath);
-        if ("error" in resolved) rejected.push(write.path);
-        else resolvedWrites.push({ ...write, path: resolved.path, clientPath: write.path });
+        if ('error' in resolved) {
+          rejected.push(write.path);
+        } else {
+          resolvedWrites.push({ ...write, path: resolved.path, clientPath: write.path });
+        }
       }
 
       const index = indexKey ? readIndex() : null;
-      const indexBefore = index ? JSON.stringify([...index]) : "";
+      const indexBefore = index ? JSON.stringify([...index]) : '';
       let written = 0;
       for (const write of resolvedWrites) {
         cover(write.path, clientId);
@@ -375,8 +477,11 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
         const stored = loadDraft(key) as Record<string, unknown> | null;
         const empty = write.annotations.length === 0 && write.globalAttachments.length === 0;
         if (index) {
-          if (empty) index.delete(write.path);
-          else listed(index, write.path, write.clientPath);
+          if (empty) {
+            index.delete(write.path);
+          } else {
+            listed(index, write.path, write.clientPath);
+          }
         }
         if (
           stored &&
@@ -385,7 +490,9 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
         ) {
           continue;
         }
-        if (!stored && empty) continue;
+        if (!stored && empty) {
+          continue;
+        }
         // One above everything the key has seen (copy or tombstone), so the
         // write lands, and a single-file session that later loads this copy
         // resumes its own counter above it.
@@ -401,21 +508,30 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
         const kept: Record<string, unknown> = {};
         if (stored) {
           for (const [field, value] of Object.entries(stored)) {
-            if (!DOCUMENT_OWNED_FIELDS.has(field)) kept[field] = value;
+            if (!DOCUMENT_OWNED_FIELDS.has(field)) {
+              kept[field] = value;
+            }
           }
         }
-        if (saveDraft(key, {
-          ...kept,
-          annotations: write.annotations,
-          globalAttachments: write.globalAttachments,
-          draftGeneration,
-          ts: Date.now(),
-        })) {
+        if (
+          saveDraft(key, {
+            ...kept,
+            annotations: write.annotations,
+            globalAttachments: write.globalAttachments,
+            draftGeneration,
+            ts: Date.now(),
+          })
+        ) {
           written++;
         }
       }
-      if (index && JSON.stringify([...index]) !== indexBefore) writeIndex(index);
-      return { status: 200, body: { ok: true, written, ...(rejected.length > 0 ? { rejected } : {}) } };
+      if (index && JSON.stringify([...index]) !== indexBefore) {
+        writeIndex(index);
+      }
+      return {
+        status: 200,
+        body: { ok: true, written, ...(rejected.length > 0 ? { rejected } : {}) },
+      };
     },
 
     /**
@@ -444,9 +560,15 @@ export function createDocumentDraftStore(options: DocumentDraftStoreOptions) {
     /** Unsent comments in every copy this session covered or lists (and may serve). */
     countUnsent(count: (draft: unknown) => number): number {
       const paths = allCovered();
-      for (const canonical of readIndex().keys()) if (servable(canonical)) paths.add(canonical);
+      for (const canonical of readIndex().keys()) {
+        if (servable(canonical)) {
+          paths.add(canonical);
+        }
+      }
       let total = 0;
-      for (const path of paths) total += count(loadDraft(annotateFileDraftKey(path)));
+      for (const path of paths) {
+        total += count(loadDraft(annotateFileDraftKey(path)));
+      }
       return total;
     },
   };
@@ -466,10 +588,14 @@ export function loadSessionDraftWithDocuments(
   store: DocumentDraftStore | null,
 ): ReviewDraftLoadResult {
   const result = loadReviewDraft(keys);
-  if (!store?.indexed) return result;
+  if (!store?.indexed) {
+    return result;
+  }
   const { documents, ts } = store.offered();
   if (!result.found) {
-    if (documents.length === 0) return result;
+    if (documents.length === 0) {
+      return result;
+    }
     return {
       found: true,
       draft: {
@@ -493,7 +619,7 @@ export function loadSessionDraftWithDocuments(
 export function createAnnotateDraftSession(options: AnnotateDraftSessionOptions) {
   const contentKey = contentHash(options.draftSource);
   const targetKey = options.filePath ? annotateFileDraftKey(options.filePath) : null;
-  const patchKeyPrefix = targetKey ? `${targetKey}-content-` : "";
+  const patchKeyPrefix = targetKey ? `${targetKey}-content-` : '';
   // A single file reads the old text-only copy only when no file claims it
   // and it has no copy of its own; the next save moves it under this file's
   // keys (review-draft.ts `legacyPatchKey`).
@@ -523,7 +649,9 @@ export function createAnnotateDraftSession(options: AnnotateDraftSessionOptions)
 
     load(): ReviewDraftLoadResult {
       const result = loadSessionDraftWithDocuments(keys, store);
-      if (!result.found) return result;
+      if (!result.found) {
+        return result;
+      }
       // `patchChanged` is review vocabulary; an annotate client re-anchors
       // every comment by text on restore whatever the flag says.
       const { patchChanged: _changed, ...draft } = result.draft;
@@ -532,7 +660,9 @@ export function createAnnotateDraftSession(options: AnnotateDraftSessionOptions)
 
     /** Returns false when the save was rejected (decided, stale generation, tombstone). */
     save(body: object): boolean {
-      if (settled) return false;
+      if (settled) {
+        return false;
+      }
       return saveReviewDraft(keys, body);
     },
 
@@ -548,11 +678,22 @@ export function createAnnotateDraftSession(options: AnnotateDraftSessionOptions)
      */
     saveRequest(body: object): { status: 200 | 409; body: Record<string, unknown> } {
       if (settled) {
-        return { status: 409, body: { ok: false, decided: true, error: "The review is already decided", ...reviewDraftState(keys) } };
+        return {
+          status: 409,
+          body: {
+            ok: false,
+            decided: true,
+            error: 'The review is already decided',
+            ...reviewDraftState(keys),
+          },
+        };
       }
       const saved = saveReviewDraft(keys, body);
       if (!saved && keys.targetKey !== null) {
-        return { status: 409, body: { ok: false, error: "stale draft generation", ...reviewDraftState(keys) } };
+        return {
+          status: 409,
+          body: { ok: false, error: 'stale draft generation', ...reviewDraftState(keys) },
+        };
       }
       return { status: 200, body: { ok: true } };
     },
@@ -569,7 +710,9 @@ export function createAnnotateDraftSession(options: AnnotateDraftSessionOptions)
      * document holds some must not lose them (#1545).
      */
     remove(draftGeneration?: number): void {
-      if (settled || agentClosed) return;
+      if (settled || agentClosed) {
+        return;
+      }
       deleteReviewDraft(keys, draftGeneration);
     },
 
@@ -612,13 +755,17 @@ export function createAnnotateDraftSession(options: AnnotateDraftSessionOptions)
 
     /** GET one document's copy (`?path=`), for the page `clientId`. `anyPath`: the reader's `/api/doc` access. */
     loadDocument(rawPath: unknown, clientId?: string | null, anyPath = false): DocumentDraftResult {
-      if (!store) return { status: 404, body: { error: "Not available" } };
+      if (!store) {
+        return { status: 404, body: { error: 'Not available' } };
+      }
       return store.loadDocument(rawPath, clientId, anyPath);
     },
 
     /** POST `{ documents: [{ path, annotations, globalAttachments? }] }`, for the page `clientId`. `anyPath` as above. */
     saveDocuments(body: unknown, clientId?: string | null, anyPath = false): DocumentDraftResult {
-      if (!store) return { status: 404, body: { error: "Not available" } };
+      if (!store) {
+        return { status: 404, body: { error: 'Not available' } };
+      }
       return store.saveDocuments(body, clientId, anyPath);
     },
   };
@@ -633,7 +780,9 @@ export type AnnotateDraftSession = ReturnType<typeof createAnnotateDraftSession>
  * directory).
  */
 export function canonicalDocumentPath(path: string): string | null {
-  if (!path || !isAbsolute(path)) return null;
+  if (!path || !isAbsolute(path)) {
+    return null;
+  }
   try {
     const real = realpathSync(resolvePath(path));
     return statSync(real).isFile() ? real : null;
@@ -651,8 +800,12 @@ export function canonicalDocumentPath(path: string): string | null {
  * CLI read it).
  */
 export function annotateDraftFilePath(input: { mode: string; filePath: string }): string | null {
-  if (input.mode !== "annotate") return null;
-  if (!input.filePath || /^https?:\/\//i.test(input.filePath)) return null;
+  if (input.mode !== 'annotate') {
+    return null;
+  }
+  if (!input.filePath || /^https?:\/\//i.test(input.filePath)) {
+    return null;
+  }
   const resolved = resolvePath(input.filePath);
   return canonicalDocumentPath(resolved) ?? resolved;
 }
@@ -663,7 +816,12 @@ export function annotateDraftFilePath(input: { mode: string; filePath: string })
  * per-document copies too, like plan review (#1545). Live-app sessions have
  * no linked markdown documents and are left out.
  */
-export function annotateSessionHasRootlessDocuments(input: { mode: string; filePath: string }): boolean {
-  if (input.mode === "annotate-last") return true;
-  return input.mode === "annotate" && /^https?:\/\//i.test(input.filePath ?? "");
+export function annotateSessionHasRootlessDocuments(input: {
+  mode: string;
+  filePath: string;
+}): boolean {
+  if (input.mode === 'annotate-last') {
+    return true;
+  }
+  return input.mode === 'annotate' && /^https?:\/\//i.test(input.filePath ?? '');
 }

@@ -1,6 +1,6 @@
-import { storage as packageStorage } from "../../utils/storage";
+import { storage as packageStorage } from '../../utils/storage';
 
-export const DOCKED_RAIL_MEDIA_QUERY = "(min-width: 768px)";
+export const DOCKED_RAIL_MEDIA_QUERY = '(min-width: 768px)';
 
 /**
  * Where the rail keeps its open flag. Defaults to the package's storage
@@ -19,8 +19,8 @@ export interface RailStorageKeys {
 }
 
 export const RAIL_STORAGE_KEYS: RailStorageKeys = {
-  open: "plannotator-frame-rail-open",
-  width: "plannotator-frame-rail-width",
+  open: 'plannotator-frame-rail-open',
+  width: 'plannotator-frame-rail-width',
 };
 
 export const DEFAULT_RAIL_STORAGE: RailStorage = packageStorage;
@@ -41,7 +41,7 @@ export function readStoredRailOpen(
 ): boolean | null {
   try {
     const stored = storage.getItem(key);
-    return stored === null ? null : stored === "1";
+    return stored === null ? null : stored === '1';
   } catch {
     return null;
   }
@@ -53,14 +53,16 @@ export function writeStoredRailOpen(
   key: string = RAIL_STORAGE_KEYS.open,
 ): void {
   try {
-    storage.setItem(key, open ? "1" : "0");
+    storage.setItem(key, open ? '1' : '0');
   } catch {}
 }
 
 export function savedRailWidth(key: string = RAIL_STORAGE_KEYS.width): number {
   try {
     const saved = Number(packageStorage.getItem(key));
-    if (saved >= RAIL_WIDTH.minWidth && saved <= RAIL_WIDTH.maxWidth) return saved;
+    if (saved >= RAIL_WIDTH.minWidth && saved <= RAIL_WIDTH.maxWidth) {
+      return saved;
+    }
   } catch {}
   return RAIL_WIDTH.defaultWidth;
 }

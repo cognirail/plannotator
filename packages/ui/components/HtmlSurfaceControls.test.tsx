@@ -24,7 +24,9 @@ let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   act(() => root?.unmount());
   root = null;
   container?.remove();
@@ -96,7 +98,11 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
     expect(refresh(full)).not.toBeNull();
     // Order: eye group (refresh, eye) then the pen.
     const buttons = Array.from(full.querySelectorAll('button')).map((b) => b.dataset);
-    expect(buttons.map((d) => Object.keys(d)[0])).toEqual(['htmlRefresh', 'htmlToolsToggle', 'htmlAnnotateToggle']);
+    expect(buttons.map((d) => Object.keys(d)[0])).toEqual([
+      'htmlRefresh',
+      'htmlToolsToggle',
+      'htmlAnnotateToggle',
+    ]);
 
     act(() => root?.unmount());
     const readOnly = render({ onToggleArmed: undefined, canRefresh: false });
@@ -118,13 +124,22 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
     expect(refresh(refreshOnly)).not.toBeNull();
 
     act(() => root?.unmount());
-    const nothing = render({ onToggleTools: undefined, onToggleArmed: undefined, canRefresh: false });
+    const nothing = render({
+      onToggleTools: undefined,
+      onToggleArmed: undefined,
+      canRefresh: false,
+    });
     expect(nothing.childElementCount).toBe(0);
   });
 
   test('the refresh fires its handler without the eye present', () => {
     let refreshes = 0;
-    const el = render({ onToggleTools: undefined, onRefresh: () => { refreshes += 1; } });
+    const el = render({
+      onToggleTools: undefined,
+      onRefresh: () => {
+        refreshes += 1;
+      },
+    });
     act(() => refresh(el)!.click());
     expect(refreshes).toBe(1);
   });
@@ -136,7 +151,12 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
 
   test('the pen reports aria-pressed and keeps a border of the same width in both states', () => {
     let toggles = 0;
-    const armed = render({ armed: true, onToggleArmed: () => { toggles += 1; } });
+    const armed = render({
+      armed: true,
+      onToggleArmed: () => {
+        toggles += 1;
+      },
+    });
     const armedPen = pen(armed)!;
     expect(armedPen.getAttribute('aria-pressed')).toBe('true');
     expect(armedPen.className).toContain('border-primary/60');
@@ -155,7 +175,13 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
 
   test('an in-flight refresh ignores clicks without dropping focus; the eye reports pressed when hidden', () => {
     let refreshes = 0;
-    const el = render({ isRefreshing: true, toolsHidden: true, onRefresh: () => { refreshes += 1; } });
+    const el = render({
+      isRefreshing: true,
+      toolsHidden: true,
+      onRefresh: () => {
+        refreshes += 1;
+      },
+    });
     const button = refresh(el)!;
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(button.disabled).toBe(false);
@@ -166,7 +192,7 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
     expect(eye(el)!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  test('default strings are Plannotator\'s (deliberate pin) and every control keeps an accessible name without `title`', () => {
+  test("default strings are Plannotator's (deliberate pin) and every control keeps an accessible name without `title`", () => {
     // DELIBERATE PIN: these strings are the package defaults every host
     // inherits, and Plannotator's own header renders them verbatim. A drift
     // here changes shipped UI in two products; change it on purpose, with
@@ -177,14 +203,18 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
     expect(pen(armed)!.title).toBe('');
     expect(eye(armed)!.title).toBe('');
     expect(refresh(armed)!.title).toBe('');
-    expect(pen(armed)!.getAttribute('aria-label')).toBe(DEFAULT_HTML_SURFACE_CONTROL_LABELS.annotateTitle);
+    expect(pen(armed)!.getAttribute('aria-label')).toBe(
+      DEFAULT_HTML_SURFACE_CONTROL_LABELS.annotateTitle,
+    );
     expect(eye(armed)!.querySelector('.sr-only')!.textContent).toBe('Hide tools');
     expect(refresh(armed)!.getAttribute('aria-label')).toBe('Refresh document');
     expect(refresh(armed)!.textContent).toContain('Refresh');
 
     act(() => root?.unmount());
     const interact = render({ armed: false, toolsHidden: true, isRefreshing: true });
-    expect(pen(interact)!.getAttribute('aria-label')).toBe('Interact mode: clicks reach the page (text selection still comments). Click to annotate');
+    expect(pen(interact)!.getAttribute('aria-label')).toBe(
+      'Interact mode: clicks reach the page (text selection still comments). Click to annotate',
+    );
     expect(eye(interact)!.querySelector('.sr-only')!.textContent).toBe('Show tools');
     expect(refresh(interact)!.getAttribute('aria-label')).toBe('Refreshing document');
     expect(refresh(interact)!.textContent).toContain('Refreshing');
@@ -201,7 +231,9 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
     // An explicit aria-label still wins over the description default.
     expect(pen(el)!.getAttribute('aria-label')).toBe('Annotate mode');
     // Keys not overridden keep the defaults.
-    expect(refresh(el)!.getAttribute('aria-label')).toBe(DEFAULT_HTML_SURFACE_CONTROL_LABELS.refreshingTitle);
+    expect(refresh(el)!.getAttribute('aria-label')).toBe(
+      DEFAULT_HTML_SURFACE_CONTROL_LABELS.refreshingTitle,
+    );
     expect(refresh(el)!.textContent).toContain(DEFAULT_HTML_SURFACE_CONTROL_LABELS.refreshing);
   });
 
@@ -216,7 +248,9 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
     await hover(eye(el)!);
     const hovered = openTooltipText();
     expect(hovered).toContain('Show tools');
-    for (const cap of caps) expect(hovered!).toContain(cap);
+    for (const cap of caps) {
+      expect(hovered!).toContain(cap);
+    }
 
     // Keyboard reaches it too (the whole point of not using `title` alone).
     act(() => root?.unmount());
@@ -224,7 +258,9 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
     await focusTrigger(eye(focusEl)!);
     const focused = openTooltipText();
     expect(focused).toContain('Hide tools');
-    for (const cap of caps) expect(focused!).toContain(cap);
+    for (const cap of caps) {
+      expect(focused!).toContain(cap);
+    }
   });
 
   test('the pen tooltip names the annotate chord; the refresh has no shortcut row', async () => {
@@ -235,12 +271,15 @@ describe.if(hasDom)('HtmlSurfaceControls', () => {
     await hover(pen(el)!);
     const penTip = openTooltipText();
     expect(penTip).toContain('Click to annotate');
-    for (const cap of annotateCaps) expect(penTip!).toContain(cap);
+    for (const cap of annotateCaps) {
+      expect(penTip!).toContain(cap);
+    }
     // The shortcut is announced, not only drawn.
     const describedBy = pen(el)!.getAttribute('aria-describedby');
     expect(describedBy).toBeTruthy();
-    expect(document.getElementById(describedBy!)?.textContent)
-      .toContain(formatShortcutBindingText(annotateBinding));
+    expect(document.getElementById(describedBy!)?.textContent).toContain(
+      formatShortcutBindingText(annotateBinding),
+    );
 
     // Refresh has no chord: no keycaps, and nothing to describe.
     expect(refresh(el)!.hasAttribute('aria-describedby')).toBe(false);
@@ -265,8 +304,14 @@ describe.if(hasDom)('HtmlSurfaceControls back', () => {
 
   test('clicking it calls the handler', () => {
     let backs = 0;
-    const el = render({ onBack: () => { backs += 1; } });
-    act(() => { back(el)!.click(); });
+    const el = render({
+      onBack: () => {
+        backs += 1;
+      },
+    });
+    act(() => {
+      back(el)!.click();
+    });
     expect(backs).toBe(1);
   });
 

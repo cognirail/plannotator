@@ -23,7 +23,9 @@ export function inlineFitMaxScale(svg: SVGSVGElement): number {
 
 /** A numeric svg length: `206`, `206pt`, `206px`. */
 function svgLength(value: string | null): number {
-  if (value === null) return Number.NaN;
+  if (value === null) {
+    return Number.NaN;
+  }
   return Number.parseFloat(value);
 }
 
@@ -53,5 +55,7 @@ export function svgContentSize(svg: SVGSVGElement): ContentSize | null {
   }
   const width = svgLength(svg.getAttribute('width'));
   const height = svgLength(svg.getAttribute('height'));
-  return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 ? { width, height } : null;
+  return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
+    ? { width, height }
+    : null;
 }

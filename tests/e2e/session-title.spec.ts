@@ -39,7 +39,9 @@ const COOKIES: [string, string][] = [
   ['plannotator-token-hover-announcement-seen', '1'],
 ];
 
-test('annotate a folder with --title: the tab and the header show the title, whichever file is open', async ({ browser }) => {
+test('annotate a folder with --title: the tab and the header show the title, whichever file is open', async ({
+  browser,
+}) => {
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   const root = inboxScratch('plannotator-session-title-e2e-');
   mkdirSync(join(root, 'data'), { recursive: true });
@@ -54,18 +56,28 @@ test('annotate a folder with --title: the tab and the header show the title, whi
     cwd: root,
     stdio: 'ignore',
     env: {
-      PATH: process.env.PATH ?? '', HOME: root,
+      PATH: process.env.PATH ?? '',
+      HOME: root,
       PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
-      PLANNOTATOR_DATA_DIR: join(root, 'data'), PLANNOTATOR_READY_FILE: ready,
-      PLANNOTATOR_BROWSER: NO_BROWSER, NO_BROWSER,
-      PLANNOTATOR_SKIP_BROWSER_OPEN: '1', PLANNOTATOR_REMOTE: '0', PLANNOTATOR_INBOX_CONNECT: '0',
+      PLANNOTATOR_DATA_DIR: join(root, 'data'),
+      PLANNOTATOR_READY_FILE: ready,
+      PLANNOTATOR_BROWSER: NO_BROWSER,
+      NO_BROWSER,
+      PLANNOTATOR_SKIP_BROWSER_OPEN: '1',
+      PLANNOTATOR_REMOTE: '0',
+      PLANNOTATOR_INBOX_CONNECT: '0',
     },
   });
   let url: string | null = null;
   try {
-    await expect.poll(() => existsSync(ready) ? readFileSync(ready, 'utf8') : '', { timeout: 30_000 }).toContain('"url"');
+    await expect
+      .poll(() => (existsSync(ready) ? readFileSync(ready, 'utf8') : ''), { timeout: 30_000 })
+      .toContain('"url"');
     url = JSON.parse(readFileSync(ready, 'utf8').trim().split('\n')[0]!).url as string;
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      colorScheme: 'light',
+    });
     await context.addCookies(COOKIES.map(([name, value]) => ({ name, value, url })));
     const page = await context.newPage();
     await page.goto(url);
@@ -77,11 +89,15 @@ test('annotate a folder with --title: the tab and the header show the title, whi
 
     // A file open, then another: still the title.
     await page.getByText('proposal', { exact: true }).first().click();
-    await expect(page.locator('article[data-print-region="article"]:visible h1')).toHaveText(/^Proposal/);
+    await expect(page.locator('article[data-print-region="article"]:visible h1')).toHaveText(
+      /^Proposal/,
+    );
     await expect(page).toHaveTitle(TITLE);
     await expect(header).toHaveText(TITLE);
     await page.getByText('design', { exact: true }).first().click();
-    await expect(page.locator('article[data-print-region="article"]:visible h1')).toHaveText(/^Design/);
+    await expect(page.locator('article[data-print-region="article"]:visible h1')).toHaveText(
+      /^Design/,
+    );
     await expect(page).toHaveTitle(TITLE);
     await expect(header).toHaveText(TITLE);
 
@@ -93,7 +109,13 @@ test('annotate a folder with --title: the tab and the header show the title, whi
   } finally {
     if (url) await fetch(new URL('/api/exit', url), { method: 'POST' }).catch(() => {});
     if (child.exitCode === null) {
-      await new Promise((done) => { const timer = setTimeout(done, 5_000); child.once('exit', () => { clearTimeout(timer); done(undefined); }); });
+      await new Promise((done) => {
+        const timer = setTimeout(done, 5_000);
+        child.once('exit', () => {
+          clearTimeout(timer);
+          done(undefined);
+        });
+      });
       // inbox-guard: own child (the annotate CLI this test spawned, never an Inbox).
       if (child.exitCode === null) child.kill('SIGKILL');
     }

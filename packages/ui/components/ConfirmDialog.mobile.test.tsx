@@ -26,12 +26,12 @@ function Harness({ onClose, onConfirm, showCancel = false }: HarnessProps) {
         setIsOpen(false);
       }}
       onConfirm={onConfirm}
-      title="Discard changes?"
-      message="This action cannot be undone."
-      confirmText="Discard"
-      cancelText="Keep editing"
+      title='Discard changes?'
+      message='This action cannot be undone.'
+      confirmText='Discard'
+      cancelText='Keep editing'
       showCancel={showCancel}
-      variant="warning"
+      variant='warning'
     />
   );
 }
@@ -41,15 +41,19 @@ async function mount(ui: React.ReactElement): Promise<void> {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => root?.render(ui));
-  await act(async () => new Promise(resolve => setTimeout(resolve, 0)));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe('ConfirmDialog mobile foundation', () => {
@@ -64,7 +68,7 @@ describe('ConfirmDialog mobile foundation', () => {
 
     expect(popup?.getAttribute('role')).toBe('dialog');
     expect(overlay).not.toBeNull();
-    expect(actions.map(button => button.textContent)).toEqual(['Keep editing', 'Discard']);
+    expect(actions.map((button) => button.textContent)).toEqual(['Keep editing', 'Discard']);
   });
 
   test.skipIf(!hasDom)('contains Escape and restores focus to the prior control', async () => {
@@ -78,11 +82,13 @@ describe('ConfirmDialog mobile foundation', () => {
     expect(document.activeElement?.textContent).toBe('Keep editing');
 
     await act(async () => {
-      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', {
-        key: 'Escape',
-        bubbles: true,
-        cancelable: true,
-      }));
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
 
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -110,12 +116,14 @@ describe('ConfirmDialog mobile foundation', () => {
     await mount(<Harness onConfirm={onConfirm} />);
 
     await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', {
-        key: 'Enter',
-        metaKey: true,
-        bubbles: true,
-        cancelable: true,
-      }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
 
     expect(onConfirm).toHaveBeenCalledTimes(1);

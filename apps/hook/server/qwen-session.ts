@@ -23,28 +23,29 @@
  * main conversation.
  */
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import type { RenderedMessage } from "./session-log";
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import type { RenderedMessage } from './session-log';
 
 /**
  * Qwen's project folder name for a cwd: lowercased on Windows, every
  * character outside [a-zA-Z0-9] replaced with `-` (Qwen's sanitizeCwd).
  */
-export function sanitizeQwenCwd(
-  cwd: string,
-  platform: NodeJS.Platform = process.platform,
-): string {
-  const normalized = platform === "win32" ? cwd.toLowerCase() : cwd;
-  return normalized.replace(/[^a-zA-Z0-9]/g, "-");
+export function sanitizeQwenCwd(cwd: string, platform: NodeJS.Platform = process.platform): string {
+  const normalized = platform === 'win32' ? cwd.toLowerCase() : cwd;
+  return normalized.replace(/[^a-zA-Z0-9]/g, '-');
 }
 
 function expandHome(p: string | undefined, home: string): string | undefined {
   const trimmed = p?.trim();
-  if (!trimmed) return undefined;
-  if (trimmed === "~") return home;
-  if (trimmed.startsWith("~/") || trimmed.startsWith("~\\")) {
+  if (!trimmed) {
+    return undefined;
+  }
+  if (trimmed === '~') {
+    return home;
+  }
+  if (trimmed.startsWith('~/') || trimmed.startsWith('~\\')) {
     return join(home, trimmed.slice(2));
   }
   return trimmed;
@@ -55,17 +56,17 @@ export function getQwenProjectsDir(opts: { env?: NodeJS.ProcessEnv; home?: strin
   const env = opts.env ?? process.env;
   const home = opts.home ?? homedir();
   const base = expandHome(env.QWEN_RUNTIME_DIR, home) ?? expandHome(env.QWEN_HOME, home);
-  return join(base ?? join(home, ".qwen"), "projects");
+  return join(base ?? join(home, '.qwen'), 'projects');
 }
 
 function isSafePathSegment(value: string): boolean {
   return (
     value.length > 0 &&
-    !value.includes("/") &&
-    !value.includes("\\") &&
-    !value.includes("\0") &&
-    value !== "." &&
-    value !== ".."
+    !value.includes('/') &&
+    !value.includes('\\') &&
+    !value.includes('\0') &&
+    value !== '.' &&
+    value !== '..'
   );
 }
 
@@ -83,12 +84,14 @@ function isReadableFile(path: string): boolean {
  * equal). Those chats are Plannotator's own questions, never the session the
  * person means by "last".
  */
-export const QWEN_ASK_AI_CHAT_PREFIX = "a5ca1000";
+export const QWEN_ASK_AI_CHAT_PREFIX = 'a5ca1000';
 
 function newestChatLog(chatsDir: string): string | null {
   let files: string[];
   try {
-    files = readdirSync(chatsDir).filter((f) => f.endsWith(".jsonl") && !f.startsWith(QWEN_ASK_AI_CHAT_PREFIX));
+    files = readdirSync(chatsDir).filter(
+      (f) => f.endsWith('.jsonl') && !f.startsWith(QWEN_ASK_AI_CHAT_PREFIX),
+    );
   } catch {
     return null;
   }
@@ -131,12 +134,18 @@ export function findQwenSessionLog(opts: QwenSessionLogOptions = {}): string | n
   const projectDir = env.QWEN_CODE_PROJECT_DIR?.trim();
   const sessionId = env.QWEN_CODE_SESSION_ID?.trim();
   if (projectDir && sessionId && isSafePathSegment(sessionId)) {
-    const candidate = join(projectDir, "chats", `${sessionId}.jsonl`);
-    if (isReadableFile(candidate)) return candidate;
+    const candidate = join(projectDir, 'chats', `${sessionId}.jsonl`);
+    if (isReadableFile(candidate)) {
+      return candidate;
+    }
   }
 
   const cwd = opts.cwd ?? process.cwd();
-  const chatsDir = join(opts.projectsDir ?? getQwenProjectsDir({ env }), sanitizeQwenCwd(cwd), "chats");
+  const chatsDir = join(
+    opts.projectsDir ?? getQwenProjectsDir({ env }),
+    sanitizeQwenCwd(cwd),
+    'chats',
+  );
   return newestChatLog(chatsDir);
 }
 
@@ -155,17 +164,27 @@ interface ParsedRecord {
 
 /** The rendered text of an assistant record: its non-thought text parts, or "" when it has none. */
 function assistantText(record: QwenLogRecord): string {
-  if (record.type !== "assistant") return "";
+  if (record.type !== 'assistant') {
+    return '';
+  }
   const parts = record.message?.parts;
-  if (!Array.isArray(parts)) return "";
+  if (!Array.isArray(parts)) {
+    return '';
+  }
   const texts: string[] = [];
   for (const p of parts) {
-    if (!p || typeof p !== "object") continue;
+    if (!p || typeof p !== 'object') {
+      continue;
+    }
     const part = p as { text?: unknown; thought?: unknown };
-    if (part.thought) continue;
-    if (typeof part.text === "string" && part.text.trim()) texts.push(part.text.trim());
+    if (part.thought) {
+      continue;
+    }
+    if (typeof part.text === 'string' && part.text.trim()) {
+      texts.push(part.text.trim());
+    }
   }
-  return texts.join("\n");
+  return texts.join('\n');
 }
 
 /**
@@ -179,23 +198,27 @@ function activeBranch(records: ParsedRecord[]): ParsedRecord[] {
   let tail: ParsedRecord | undefined;
   for (const entry of records) {
     const uuid = entry.record.uuid;
-    if (typeof uuid === "string" && uuid) {
+    if (typeof uuid === 'string' && uuid) {
       byUuid.set(uuid, entry);
       tail = entry;
     }
   }
-  if (!tail) return [...records].reverse();
+  if (!tail) {
+    return [...records].reverse();
+  }
 
   const chain: ParsedRecord[] = [];
   const seen = new Set<string>();
   let current: ParsedRecord | undefined = tail;
   while (current) {
     const uuid = current.record.uuid as string;
-    if (seen.has(uuid)) break;
+    if (seen.has(uuid)) {
+      break;
+    }
     seen.add(uuid);
     chain.push(current);
     const parent: unknown = current.record.parentUuid;
-    current = typeof parent === "string" && parent ? byUuid.get(parent) : undefined;
+    current = typeof parent === 'string' && parent ? byUuid.get(parent) : undefined;
   }
   return chain;
 }
@@ -210,10 +233,12 @@ function activeBranch(records: ParsedRecord[]): ParsedRecord[] {
  * response, so no chunks need joining.
  */
 export function getRecentQwenMessages(logPath: string, limit: number): RenderedMessage[] {
-  if (limit <= 0) return [];
+  if (limit <= 0) {
+    return [];
+  }
   let lines: string[];
   try {
-    lines = readFileSync(logPath, "utf-8").split("\n");
+    lines = readFileSync(logPath, 'utf-8').split('\n');
   } catch {
     return [];
   }
@@ -221,10 +246,14 @@ export function getRecentQwenMessages(logPath: string, limit: number): RenderedM
   const records: ParsedRecord[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     try {
       const record = JSON.parse(line) as unknown;
-      if (record && typeof record === "object") records.push({ record: record as QwenLogRecord, lineNumber: i + 1 });
+      if (record && typeof record === 'object') {
+        records.push({ record: record as QwenLogRecord, lineNumber: i + 1 });
+      }
     } catch {
       // Malformed line (a write cut short): skip it.
     }
@@ -232,14 +261,19 @@ export function getRecentQwenMessages(logPath: string, limit: number): RenderedM
 
   const out: RenderedMessage[] = [];
   for (const { record, lineNumber } of activeBranch(records)) {
-    if (out.length >= limit) break;
+    if (out.length >= limit) {
+      break;
+    }
     const text = assistantText(record);
-    if (!text) continue;
+    if (!text) {
+      continue;
+    }
     out.push({
-      messageId: typeof record.uuid === "string" && record.uuid ? record.uuid : `qwen-line-${lineNumber}`,
+      messageId:
+        typeof record.uuid === 'string' && record.uuid ? record.uuid : `qwen-line-${lineNumber}`,
       text,
       lineNumbers: [lineNumber],
-      timestamp: typeof record.timestamp === "string" ? record.timestamp : undefined,
+      timestamp: typeof record.timestamp === 'string' ? record.timestamp : undefined,
     });
   }
   return out;

@@ -10,14 +10,36 @@
  * once the inside has ink.
  */
 import { expect, test } from 'bun:test';
-import { camAt, CAM_MS, diveInk, diveReading, turnLeg, DIVE_MS, doorOf, doorT, fitRect, LAND, PAD, springStep, STEP_MS, toSheet, wOf, zoomAbout, type Cam } from '../src/view/camera.ts';
+import {
+  camAt,
+  CAM_MS,
+  diveInk,
+  diveReading,
+  turnLeg,
+  DIVE_MS,
+  doorOf,
+  doorT,
+  fitRect,
+  LAND,
+  PAD,
+  springStep,
+  STEP_MS,
+  toSheet,
+  wOf,
+  zoomAbout,
+  type Cam,
+} from '../src/view/camera.ts';
 
 /** A move as the view launches it: from rest at 0 toward 1, kicked by the input (half the rate), stepped at 60 Hz. */
 function run(ms90: number, frames: number, kick = true) {
   const w = wOf(ms90);
-  let x = 0, v = kick ? w / 2 : 0;
+  let x = 0,
+    v = kick ? w / 2 : 0;
   const xs = [0];
-  for (let i = 0; i < frames; i++) { [x, v] = springStep(x, v, 1, w, 1 / 60); xs.push(x); }
+  for (let i = 0; i < frames; i++) {
+    [x, v] = springStep(x, v, 1, w, 1 / 60);
+    xs.push(x);
+  }
   return xs;
 }
 
@@ -26,7 +48,9 @@ test('a launched move takes its largest step first, then only slows, never overs
     const xs = run(ms, 120);
     const steps = xs.slice(1).map((x, i) => x - xs[i]!);
     expect(steps[0]).toBe(Math.max(...steps));
-    for (let i = 1; i < steps.length; i++) expect(steps[i]!).toBeLessThanOrEqual(steps[i - 1]! + 1e-12);
+    for (let i = 1; i < steps.length; i++) {
+      expect(steps[i]!).toBeLessThanOrEqual(steps[i - 1]! + 1e-12);
+    }
     expect(Math.max(...xs)).toBeLessThanOrEqual(1);
   }
 });
@@ -42,12 +66,17 @@ test('a move is about 90% of the way at its named time', () => {
 
 test('a second input retargets from where the spring is, with the speed it has (no jump)', () => {
   const w = wOf(DIVE_MS);
-  let x = 0, v = w / 2;
-  for (let i = 0; i < 15; i++) [x, v] = springStep(x, v, 1, w, 1 / 60);
+  let x = 0,
+    v = w / 2;
+  for (let i = 0; i < 15; i++) {
+    [x, v] = springStep(x, v, 1, w, 1 / 60);
+  }
   let [y, u] = springStep(x, v, 0, w, 1 / 60);
   // the first frame toward the new target moves less than a frame of the old speed: the spring turns, it does not jump
   expect(Math.abs(y - x)).toBeLessThan(Math.abs(v) / 60 + 1e-9);
-  for (let i = 0; i < 200; i++) [y, u] = springStep(y, u, 0, w, 1 / 60);
+  for (let i = 0; i < 200; i++) {
+    [y, u] = springStep(y, u, 0, w, 1 / 60);
+  }
   expect(Math.abs(y)).toBeLessThan(1e-3);
 });
 
@@ -55,7 +84,8 @@ test('between two cameras the fixed point holds still and the scale moves evenly
   const A: Cam = { cx: 500, cy: 300, k: 0.8, sx: 800, sy: 450 };
   const B: Cam = { cx: 900, cy: 520, k: 3.2, sx: 800, sy: 450 };
   // the sheet point that sits at the same stage point under A and B
-  const Fx = (A.cx * A.k - B.cx * B.k + B.sx - A.sx) / (A.k - B.k), Fy = (A.cy * A.k - B.cy * B.k + B.sy - A.sy) / (A.k - B.k);
+  const Fx = (A.cx * A.k - B.cx * B.k + B.sx - A.sx) / (A.k - B.k),
+    Fy = (A.cy * A.k - B.cy * B.k + B.sy - A.sy) / (A.k - B.k);
   const at = (c: Cam): [number, number] => [(Fx - c.cx) * c.k + c.sx, (Fy - c.cy) * c.k + c.sy];
   const s0 = at(A);
   for (const e of [0, 0.25, 0.5, 0.75, 1]) {
@@ -127,15 +157,20 @@ test('the zoom readout of a dive or a climb never jumps: it reads the sheet arou
       expect(at(1)).toBeCloseTo(B.k * s, 9);
       expect(at(LAND)).toBeCloseTo(camAt(A, B, LAND).k, 9);
     }
-    let prev = at(from === 0 ? 0 : 1), dir = 0;
+    let prev = at(from === 0 ? 0 : 1),
+      dir = 0;
     for (let i = 1; i <= 100; i++) {
       const x = from === 0 ? (i / 100) * (1 - LAND) : 1 - (i / 100) * (1 - LAND);
       const v = at(x);
       // no step bigger than a frame's worth (a jump by s would be a factor of about 7)
       expect(Math.abs(Math.log(v / prev))).toBeLessThan(0.05);
       const d = Math.sign(v - prev);
-      if (d && dir) expect(d).toBe(dir);
-      if (d) dir = d;
+      if (d && dir) {
+        expect(d).toBe(dir);
+      }
+      if (d) {
+        dir = d;
+      }
       prev = v;
     }
   }
@@ -146,11 +181,13 @@ test('the zoom readout of a dive or a climb never jumps: it reads the sheet arou
   const dive = { x0: 0, w0: 0, to: 1 as const };
   for (const xt of [0.2, 0.5, 0.9]) {
     const back = turnLeg(dive, xt, 0);
-    const read = (x: number, leg: typeof dive | typeof back) => diveReading(camAt(A, B, x).k, s, x, leg);
+    const read = (x: number, leg: typeof dive | typeof back) =>
+      diveReading(camAt(A, B, x).k, s, x, leg);
     expect(read(xt, back)).toBeCloseTo(read(xt, dive), 9);
     expect(read(LAND, back)).toBeCloseTo(camAt(A, B, LAND).k, 9);
     // and turned round again on the way out, it lands in on the inside's own scale
-    const xt2 = (xt + LAND) / 2, again = turnLeg(back, xt2, 1);
+    const xt2 = (xt + LAND) / 2,
+      again = turnLeg(back, xt2, 1);
     expect(read(xt2, again)).toBeCloseTo(read(xt2, back), 9);
     expect(read(1 - LAND, again)).toBeCloseTo(camAt(A, B, 1 - LAND).k * s, 9);
   }

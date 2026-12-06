@@ -29,9 +29,13 @@ export function stillWanted(model: SystemModel): SystemModel['wanted'] {
 }
 
 export function drawingStatus(result: LoadResult | null): DrawingStatus {
-  if (!result || (!result.model && !result.errors.length)) return { state: 'none', sheets: 0, wanted: 0, drawnAt: null };
+  if (!result || (!result.model && !result.errors.length)) {
+    return { state: 'none', sheets: 0, wanted: 0, drawnAt: null };
+  }
   const model = result.model;
-  if (!model) return { state: 'broken', sheets: 0, wanted: 0, drawnAt: null };
+  if (!model) {
+    return { state: 'broken', sheets: 0, wanted: 0, drawnAt: null };
+  }
   const wanted = stillWanted(model).length;
   return {
     state: wanted ? 'drawing' : result.errors.length ? 'broken' : 'drawn',
@@ -42,11 +46,22 @@ export function drawingStatus(result: LoadResult | null): DrawingStatus {
 }
 
 /** One tile per sheet: the drawn ones in pivot order, then the wanted ones in the order system.yaml lists them. */
-export function drawingProgress(model: SystemModel): { sheets: { code: string; title: string; kind: string; drawn: boolean }[] } {
+export function drawingProgress(model: SystemModel): {
+  sheets: { code: string; title: string; kind: string; drawn: boolean }[];
+} {
   const drawn = Object.keys(model.sheets)
     .sort(bySheetOrder(model.sheets))
-    .map((code) => ({ code, title: model.sheets[code]!.title, kind: model.sheets[code]!.kind, drawn: true }));
-  const wanted = stillWanted(model)
-    .map((w) => ({ code: w.code, title: w.question, kind: w.kind, drawn: false }));
+    .map((code) => ({
+      code,
+      title: model.sheets[code]!.title,
+      kind: model.sheets[code]!.kind,
+      drawn: true,
+    }));
+  const wanted = stillWanted(model).map((w) => ({
+    code: w.code,
+    title: w.question,
+    kind: w.kind,
+    drawn: false,
+  }));
   return { sheets: [...drawn, ...wanted] };
 }

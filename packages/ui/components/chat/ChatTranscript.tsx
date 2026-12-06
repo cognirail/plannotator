@@ -54,8 +54,12 @@ export function clipAtSentenceBoundary(text: string): string {
  */
 export function chatTurnHasOutput(message: ChatMessage, reducedMotion = false): boolean {
   return message.parts.some((part) => {
-    if (part.type === 'step-start') return false;
-    if (!isTextPart(part)) return true;
+    if (part.type === 'step-start') {
+      return false;
+    }
+    if (!isTextPart(part)) {
+      return true;
+    }
     const clipped = reducedMotion && part.state === 'streaming';
     return (clipped ? clipAtSentenceBoundary(part.text) : part.text).length > 0;
   });
@@ -132,7 +136,10 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   const rich = richMarkdown ?? transcriptRich;
   const transcriptKeep = useContext(KeepUserBlankLinesContext);
   const keep = literalHtml && (keepBlankLines ?? transcriptKeep);
-  const render = useMemo(() => chatTextRenderer(literalHtml, rich, keep), [literalHtml, rich, keep]);
+  const render = useMemo(
+    () => chatTextRenderer(literalHtml, rich, keep),
+    [literalHtml, rich, keep],
+  );
   const html = useMemo(() => render(shown, live), [render, shown, live]);
   // One `{__html}` object per html string: React re-sets innerHTML whenever
   // that prop's identity changes, which would collapse a live selection.
@@ -164,15 +171,19 @@ export function ChatPendingTurn({
   indentContent?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1.5" data-message-role="assistant" data-chat-pending>
-      <div className="flex items-center gap-2 text-xs">
+    <div className='flex flex-col gap-1.5' data-message-role='assistant' data-chat-pending>
+      <div className='flex items-center gap-2 text-xs'>
         {agentMark}
-        <span className="font-semibold text-foreground">{agentName}</span>
+        <span className='font-semibold text-foreground'>{agentName}</span>
       </div>
-      <div className={cn('flex min-w-0 items-center gap-2 text-xs text-tertiary', indentContent && 'pl-7')}>
+      <div
+        className={cn(
+          'flex min-w-0 items-center gap-2 text-xs text-tertiary',
+          indentContent && 'pl-7',
+        )}>
         <span
-          aria-hidden="true"
-          className="size-3 shrink-0 animate-spin rounded-full border border-border border-t-primary motion-reduce:animate-pulse"
+          aria-hidden='true'
+          className='size-3 shrink-0 animate-spin rounded-full border border-border border-t-primary motion-reduce:animate-pulse'
         />
         <span>{label}</span>
       </div>
@@ -227,13 +238,13 @@ export function ChatMessageView<Part extends ChatMessagePart = ChatMessagePart>(
 }) {
   const isUser = message.role === 'user';
   return (
-    <div className="flex flex-col gap-1.5" data-message-role={message.role}>
-      <div className="flex items-center gap-2 text-xs">
+    <div className='flex flex-col gap-1.5' data-message-role={message.role}>
+      <div className='flex items-center gap-2 text-xs'>
         {isUser ? userMark : agentMark}
-        <span className="font-semibold text-foreground">{isUser ? userName : agentName}</span>
+        <span className='font-semibold text-foreground'>{isUser ? userName : agentName}</span>
         {!isUser && agentBadge}
         {stopped && (
-          <span className="inline-flex h-5 items-center rounded-sm border border-border bg-muted px-1.5 text-2xs font-medium text-muted-foreground">
+          <span className='inline-flex h-5 items-center rounded-sm border border-border bg-muted px-1.5 text-2xs font-medium text-muted-foreground'>
             {stoppedLabel}
           </span>
         )}
@@ -241,9 +252,15 @@ export function ChatMessageView<Part extends ChatMessagePart = ChatMessagePart>(
       <div className={cn('flex min-w-0 flex-col gap-2', indentContent && 'pl-7')}>
         {message.parts.map((part, index) => {
           const custom = renderPart?.(part, { message, index });
-          if (custom === null) return null;
-          if (custom !== undefined) return <div key={index}>{custom}</div>;
-          if (!isTextPart(part)) return null;
+          if (custom === null) {
+            return null;
+          }
+          if (custom !== undefined) {
+            return <div key={index}>{custom}</div>;
+          }
+          if (!isTextPart(part)) {
+            return null;
+          }
           return (
             <ChatMarkdown
               key={index}
@@ -298,7 +315,10 @@ export interface ChatTranscriptProps<Part extends ChatMessagePart = ChatMessageP
    * your own, with the same props the transcript gives its own. */
   readonly renderPart?: (part: Part, context: ChatPartContext<Part>) => React.ReactNode | undefined;
   /** Draw a whole row. `undefined` falls through; `null` draws nothing. */
-  readonly renderMessage?: (message: ChatMessage<Part>, index: number) => React.ReactNode | undefined;
+  readonly renderMessage?: (
+    message: ChatMessage<Part>,
+    index: number,
+  ) => React.ReactNode | undefined;
   /** Under a message's parts. */
   readonly messageFooter?: (message: ChatMessage<Part>) => React.ReactNode;
   /** The host's handle on the scroll pane, for its own selection work. */
@@ -330,11 +350,17 @@ function arrivingIndex<Part extends ChatMessagePart>(
   status: ChatStatus,
   stopped: ReadonlySet<string> | undefined,
 ): number {
-  if (status !== 'submitted' && status !== 'streaming') return -1;
+  if (status !== 'submitted' && status !== 'streaming') {
+    return -1;
+  }
   const last = messages.length - 1;
-  if (status === 'submitted') return last;
+  if (status === 'submitted') {
+    return last;
+  }
   let answerAt = last;
-  while (answerAt >= 0 && messages[answerAt].role === 'user') answerAt -= 1;
+  while (answerAt >= 0 && messages[answerAt].role === 'user') {
+    answerAt -= 1;
+  }
   const answer = messages[answerAt];
   const unfinished =
     answer !== undefined &&
@@ -389,14 +415,20 @@ export function ChatTranscript<Part extends ChatMessagePart = ChatMessagePart>({
   const atBottomRef = useRef(true);
   useEffect(() => {
     const node = paneRef.current;
-    if (node !== null && atBottomRef.current) node.scrollTop = node.scrollHeight;
+    if (node !== null && atBottomRef.current) {
+      node.scrollTop = node.scrollHeight;
+    }
   }, [messages, statusLine, pending, paneRef]);
   // The pane also follows when its own box shrinks (a growing composer).
   useEffect(() => {
     const node = paneRef.current;
-    if (node === null || typeof ResizeObserver !== 'function') return;
+    if (node === null || typeof ResizeObserver !== 'function') {
+      return;
+    }
     const observer = new ResizeObserver(() => {
-      if (atBottomRef.current) node.scrollTop = node.scrollHeight;
+      if (atBottomRef.current) {
+        node.scrollTop = node.scrollHeight;
+      }
     });
     observer.observe(node);
     return () => observer.disconnect();
@@ -408,7 +440,9 @@ export function ChatTranscript<Part extends ChatMessagePart = ChatMessagePart>({
   // can load, and a host's own image must not move the pane.
   const followImage = () => {
     const node = paneRef.current;
-    if (node !== null && atBottomRef.current) node.scrollTop = node.scrollHeight;
+    if (node !== null && atBottomRef.current) {
+      node.scrollTop = node.scrollHeight;
+    }
   };
 
   // An assistant turn that has painted nothing yet would be a bare name row,
@@ -435,8 +469,7 @@ export function ChatTranscript<Part extends ChatMessagePart = ChatMessagePart>({
       className={cn(
         'relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3.5',
         FOCUS_RING,
-      )}
-    >
+      )}>
       {overlay}
       {messages.length === 0
         ? empty
@@ -474,7 +507,7 @@ export function ChatTranscript<Part extends ChatMessagePart = ChatMessagePart>({
         />
       )}
       {statusLine && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role='status' className='text-xs text-muted-foreground'>
           {statusLine}
         </p>
       )}
@@ -482,7 +515,9 @@ export function ChatTranscript<Part extends ChatMessagePart = ChatMessagePart>({
   );
   return (
     <RichMarkdownContext.Provider value={richMarkdown}>
-      <KeepUserBlankLinesContext.Provider value={keepUserBlankLines}>{pane}</KeepUserBlankLinesContext.Provider>
+      <KeepUserBlankLinesContext.Provider value={keepUserBlankLines}>
+        {pane}
+      </KeepUserBlankLinesContext.Provider>
     </RichMarkdownContext.Provider>
   );
 }

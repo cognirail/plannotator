@@ -45,7 +45,9 @@ afterEach(async () => {
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 describe('PRArtifactGallery', () => {
@@ -64,8 +66,12 @@ describe('PRArtifactGallery', () => {
       );
     });
 
-    const imageButton = document.querySelector<HTMLButtonElement>('[aria-label="Open Rendered diff"]');
-    const videoButton = document.querySelector<HTMLButtonElement>('[aria-label="Open Interaction recording"]');
+    const imageButton = document.querySelector<HTMLButtonElement>(
+      '[aria-label="Open Rendered diff"]',
+    );
+    const videoButton = document.querySelector<HTMLButtonElement>(
+      '[aria-label="Open Interaction recording"]',
+    );
     expect(imageButton).not.toBeNull();
     expect(videoButton).not.toBeNull();
     expect(document.querySelectorAll('button')).toHaveLength(2);

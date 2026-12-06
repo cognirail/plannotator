@@ -1,7 +1,4 @@
-import {
-  dirnameBrowserPath,
-  normalizeBrowserPath,
-} from '@plannotator/shared/browser-paths';
+import { dirnameBrowserPath, normalizeBrowserPath } from '@plannotator/shared/browser-paths';
 
 export {
   dirnameBrowserPath,

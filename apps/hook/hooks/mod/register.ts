@@ -93,8 +93,8 @@
  * logic lives behind `Host` in controller.ts.
  */
 
-import { AUTO_RELOAD_ARGS, AUTO_RELOAD_COMMAND, hidesReloadOutput } from './auto-reload'
-import { PlannotatorMod } from './controller'
+import { AUTO_RELOAD_ARGS, AUTO_RELOAD_COMMAND, hidesReloadOutput } from './auto-reload';
+import { PlannotatorMod } from './controller';
 import {
   isPanelSession,
   promptOriginKind,
@@ -121,9 +121,9 @@ import {
   planSwitchAction,
   HOST_PLAN_CARD_ENV,
   HOST_PLAN_CARD_MARKER,
-} from './enabled'
-import { claudeSessionNoteFile, currentRules, reminderRulesWithNote } from './inbox-note-rules'
-import { submitOrThrow, type Host, type LoadedPluginInfo } from './host'
+} from './enabled';
+import { claudeSessionNoteFile, currentRules, reminderRulesWithNote } from './inbox-note-rules';
+import { submitOrThrow, type Host, type LoadedPluginInfo } from './host';
 import {
   claudeTranscriptPaths,
   conversationResumed,
@@ -157,120 +157,172 @@ import {
   withReminderSession,
   withSessionStart,
   withSessionTitles,
-} from './inbox'
-import { inboxAgentTool, inboxOrcaChatFromEnv, inboxOrcaDoorbellContext, inboxPlaceFromEnv, inboxReminderFor, isInboxOrcaDoorbell, type InboxAgentWords, type InboxPlace, type InboxToolInfo } from './inbox-contract'
-import { INBOX_OFF_AGENT_TEXT, INBOX_OFF_NOTICE, INBOX_ON_AGENT_TEXT, INBOX_ON_NOTICE, inboxOffArgument, inboxOffCarriesAcrossClear } from './inbox-contract'
-import { inboxOffState } from './inbox-off-state'
-import { endInboxSilence, inboxSilent, readInboxStartOff } from './inbox-start-off'
-import { inboxTurnedOnHere } from './inbox-turned-on'
-import { INBOX_DEFAULT_TOOLS } from './inbox-default-tools'
-import { COMMANDS, debugAppendArgv, hostPidArgv, INBOX_COMMAND, isModCommand, privateDirArgv, resolveDataDir, waitArgv } from './launch'
-import { isAbsolutePath } from './paths'
-import { PLAN_TOOL } from './plan'
-import { pickShell, useShell, type ModShell } from './shell'
-import { disposesOnSessionEnd, healAction, MOD_HEAL_EVERY_MS } from './self-heal'
-import { answerAtRun, isEarlyRunRefusal, isServedAtRun, RUN_EVENT, RUN_MATCHER } from './early-run'
-import { ASK_QUESTION_TOOL } from './terminal-prompts'
-import { answerRemovalPrompt, isEnvOn, removalAskKey, RemovalAsks } from './skip-rm-prompts'
-import { answerShellCall, SHELL_TOOL, shellTakeOver } from './take-over'
-import { markRunLive, newModuleLoadToken, noteTaken, replacedInThisProcess, takenElsewhere, type RunLiveMark, type RunLiveStore } from './run-live'
-import { PLANNOTATOR_TOOL_NAME, PLANNOTATOR_TOOL_TAILSCALE_DESCRIPTION, PLANNOTATOR_TOOL_TAILSCALE_INPUT_SCHEMA } from './tool'
+} from './inbox';
+import {
+  inboxAgentTool,
+  inboxOrcaChatFromEnv,
+  inboxOrcaDoorbellContext,
+  inboxPlaceFromEnv,
+  inboxReminderFor,
+  isInboxOrcaDoorbell,
+  type InboxAgentWords,
+  type InboxPlace,
+  type InboxToolInfo,
+} from './inbox-contract';
+import {
+  INBOX_OFF_AGENT_TEXT,
+  INBOX_OFF_NOTICE,
+  INBOX_ON_AGENT_TEXT,
+  INBOX_ON_NOTICE,
+  inboxOffArgument,
+  inboxOffCarriesAcrossClear,
+} from './inbox-contract';
+import { inboxOffState } from './inbox-off-state';
+import { endInboxSilence, inboxSilent, readInboxStartOff } from './inbox-start-off';
+import { inboxTurnedOnHere } from './inbox-turned-on';
+import { INBOX_DEFAULT_TOOLS } from './inbox-default-tools';
+import {
+  COMMANDS,
+  debugAppendArgv,
+  hostPidArgv,
+  INBOX_COMMAND,
+  isModCommand,
+  privateDirArgv,
+  resolveDataDir,
+  waitArgv,
+} from './launch';
+import { isAbsolutePath } from './paths';
+import { PLAN_TOOL } from './plan';
+import { pickShell, useShell, type ModShell } from './shell';
+import { disposesOnSessionEnd, healAction, MOD_HEAL_EVERY_MS } from './self-heal';
+import { answerAtRun, isEarlyRunRefusal, isServedAtRun, RUN_EVENT, RUN_MATCHER } from './early-run';
+import { ASK_QUESTION_TOOL } from './terminal-prompts';
+import { answerRemovalPrompt, isEnvOn, removalAskKey, RemovalAsks } from './skip-rm-prompts';
+import { answerShellCall, SHELL_TOOL, shellTakeOver } from './take-over';
+import {
+  markRunLive,
+  newModuleLoadToken,
+  noteTaken,
+  replacedInThisProcess,
+  takenElsewhere,
+  type RunLiveMark,
+  type RunLiveStore,
+} from './run-live';
+import {
+  PLANNOTATOR_TOOL_NAME,
+  PLANNOTATOR_TOOL_TAILSCALE_DESCRIPTION,
+  PLANNOTATOR_TOOL_TAILSCALE_INPUT_SCHEMA,
+} from './tool';
 
 // Minimal local types: the engine's declarations are written by `/plugin-types`
 // and not vendored here.
-type Engine = any
-type Next = any
-type On = (event: string, ...args: unknown[]) => void
+type Engine = any;
+type Next = any;
+type On = (event: string, ...args: unknown[]) => void;
 
 function hexOf(bytes: Uint8Array): string {
-  let out = ''
-  for (const byte of bytes) out += byte.toString(16).padStart(2, '0')
-  return out
+  let out = '';
+  for (const byte of bytes) {
+    out += byte.toString(16).padStart(2, '0');
+  }
+  return out;
 }
 
 /** Debug lines waiting to be appended; at most this many are kept while an append runs. */
-const DEBUG_PENDING_MAX = 500
-let debugPending: { at: string; text: string }[] = []
-let debugAppending = false
+const DEBUG_PENDING_MAX = 500;
+let debugPending: { at: string; text: string }[] = [];
+let debugAppending = false;
 /** Tells this module load's lines apart from another's in the shared log (a reload makes a new one). */
-let debugTag: string | null = null
+let debugTag: string | null = null;
 /**
  * The pid of the Claude Code process this module runs in, beside the tag (#4208): the same pid under two tags is a
  * reloaded module, two pids are two processes. Asked of the shell twice, as `knowHostPid` (controller.ts) does: `?`
  * when the answers differ or there is none (Git Bash).
  */
-let debugPid: Promise<string> | null = null
+let debugPid: Promise<string> | null = null;
 function debugPidOf($: Engine): Promise<string> {
   debugPid ??= (async () => {
     const ask = async () => {
-      const result = await $.process.run(hostPidArgv(), { timeoutMs: 5_000 }).catch(() => null)
-      const text = result && result.exitCode === 0 ? String(result.stdout).trim() : ''
-      return /^\d+$/.test(text) && text !== '1' ? text : null
-    }
-    const first = await ask()
-    return first !== null && first === (await ask()) ? first : '?'
-  })()
-  return debugPid
+      const result = await $.process.run(hostPidArgv(), { timeoutMs: 5000 }).catch(() => null);
+      const text = result && result.exitCode === 0 ? String(result.stdout).trim() : '';
+      return /^\d+$/.test(text) && text !== '1' ? text : null;
+    };
+    const first = await ask();
+    return first !== null && first === (await ask()) ? first : '?';
+  })();
+  return debugPid;
 }
 
 /** This plugin's name: what `$.prompt.submit` stamps as the origin of our prompts. */
-const PLUGIN_NAME = 'plannotator'
+const PLUGIN_NAME = 'plannotator';
 
 /**
  * When this module loaded: the plugin a restart would replace was loaded then.
  * The Inbox compares it with the plugin registry's `lastUpdated`, which is the
  * only sign of an update that kept the version and the folder.
  */
-const MODULE_LOADED_AT = Date.now()
+const MODULE_LOADED_AT = Date.now();
 
 /** The plugin this process loaded (plugin.json's version, its folder, the load time), read once. */
-let loadedPlugin: Promise<LoadedPluginInfo> | null = null
+let loadedPlugin: Promise<LoadedPluginInfo> | null = null;
 // Never null: a mod of this release always reports `plugin`, with `root` or `version` null when it could not
 // read them, so a poll without the field only ever means an older mod (the Inbox flags that as outdated).
 function readLoadedPlugin($: Engine): Promise<LoadedPluginInfo> {
   loadedPlugin ??= (async () => {
-    let root: string | null = null
+    let root: string | null = null;
     try {
-      const raw: unknown = $.plugin.root
-      root = typeof raw === 'string' && raw ? raw.replace(/\/+$/, '') || null : null
+      const raw: unknown = $.plugin.root;
+      root = typeof raw === 'string' && raw ? raw.replace(/\/+$/, '') || null : null;
     } catch {
-      root = null
+      root = null;
     }
-    if (!root) return { version: null, root: null, loaded_at: MODULE_LOADED_AT }
+    if (!root) {
+      return { version: null, root: null, loaded_at: MODULE_LOADED_AT };
+    }
     // `$.plugin.root` is the folder holding `.claude-plugin/plugin.json`.
-    const text = (await $.fs.read(`${root}/.claude-plugin/plugin.json`).catch(() => null)) ?? (await $.fs.read(`${root}/plugin.json`).catch(() => null))
-    return { version: pluginVersionOf(typeof text === 'string' ? text : null), root, loaded_at: MODULE_LOADED_AT }
-  })()
-  return loadedPlugin
+    const text =
+      (await $.fs.read(`${root}/.claude-plugin/plugin.json`).catch(() => null)) ??
+      (await $.fs.read(`${root}/plugin.json`).catch(() => null));
+    return {
+      version: pluginVersionOf(typeof text === 'string' ? text : null),
+      root,
+      loaded_at: MODULE_LOADED_AT,
+    };
+  })();
+  return loadedPlugin;
 }
 
 /** Claude Code's own version, read once (`$.session.version()`'s `base`). */
-let engineVersion: Promise<string | null> | null = null
+let engineVersion: Promise<string | null> | null = null;
 function readEngineVersion($: Engine): Promise<string | null> {
   engineVersion ??= (async () => {
     try {
-      const version = await $.session.version()
-      const base = version?.base ?? version?.version
-      return typeof base === 'string' && base ? base : null
+      const version = await $.session.version();
+      const base = version?.base ?? version?.version;
+      return typeof base === 'string' && base ? base : null;
     } catch {
-      return null
+      return null;
     }
-  })()
-  return engineVersion
+  })();
+  return engineVersion;
 }
 
 async function readModel($: Engine): Promise<string | null> {
-  const model = await $.session.model()
-  return typeof model === 'string' && model ? model : null
+  const model = await $.session.model();
+  return typeof model === 'string' && model ? model : null;
 }
 
-let mainEffort: string | null = null
+let mainEffort: string | null = null;
 
 async function readContextPercent($: Engine): Promise<number | null> {
-  if (!engineAtLeast(await readEngineVersion($), SESSION_USAGE_MIN_ENGINE)) return null
-  const usage = await $.session.usage()
-  const percent = usage?.context?.percent
-  return typeof percent === 'number' && Number.isFinite(percent) ? Math.min(100, Math.max(0, Math.round(percent))) : null
+  if (!engineAtLeast(await readEngineVersion($), SESSION_USAGE_MIN_ENGINE)) {
+    return null;
+  }
+  const usage = await $.session.usage();
+  const percent = usage?.context?.percent;
+  return typeof percent === 'number' && Number.isFinite(percent)
+    ? Math.min(100, Math.max(0, Math.round(percent)))
+    : null;
 }
 
 /** Every closure over `$` the logic uses. `debugPath` set: lines go to that file. */
@@ -279,7 +331,9 @@ function hostOf($: Engine, debugPath: string | null): Host {
     now: () => $.clock.now(),
     sleep: (ms, signal) => $.clock.sleep(ms, signal ? { signal } : undefined),
     waitForAny: async (paths, timeoutMs) => {
-      await $.process.run(waitArgv(paths, timeoutMs), { timeoutMs: timeoutMs + 5_000 }).catch(() => undefined)
+      await $.process
+        .run(waitArgv(paths, timeoutMs), { timeoutMs: timeoutMs + 5000 })
+        .catch(() => undefined);
     },
     every: (ms, fn) => $.clock.every(ms, fn),
     run: (argv, init) => $.process.run(argv, init),
@@ -287,8 +341,8 @@ function hostOf($: Engine, debugPath: string | null): Host {
     writeFile: (path, text) => $.fs.write(path, text),
     exists: (path) => $.fs.exists(path),
     fileSize: async (path) => {
-      const stat = await $.fs.stat(path)
-      return stat && stat.kind === 'file' ? Number(stat.size) : null
+      const stat = await $.fs.stat(path);
+      return stat && stat.kind === 'file' ? Number(stat.size) : null;
     },
     storeGet: (key) => $.store.get(key),
     storeSet: (key, value) => $.store.set(key, value),
@@ -296,154 +350,173 @@ function hostOf($: Engine, debugPath: string | null): Host {
     submit: (text) => submitOrThrow(() => $.prompt.submit({ text })),
     // Called only where `sessionAppendAvailable` said the engine has it; a refusal stops Send now here (inbox.ts).
     appendUserRow: async (text) => {
-      const stored = await $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } })
-      if (stored && typeof stored.deny === 'string') throw new Error(stored.deny)
+      const stored = await $.session.append({
+        message: { type: 'user', content: [{ type: 'text', text }] },
+      });
+      if (stored && typeof stored.deny === 'string') {
+        throw new Error(stored.deny);
+      }
     },
     appendNotice: async (text) => {
-      const stored = await $.session.append({ message: { type: 'system', content: [{ type: 'text', text }] } })
-      if (stored && typeof stored.deny === 'string') throw new Error(stored.deny)
+      const stored = await $.session.append({
+        message: { type: 'system', content: [{ type: 'text', text }] },
+      });
+      if (stored && typeof stored.deny === 'string') {
+        throw new Error(stored.deny);
+      }
     },
     // Decided from the engine's version (validate refuses `typeof $.session.append`): an older engine never offers Send now.
     sessionAppendAvailable: async () => {
       try {
-        const version = await $.session.version()
-        return engineHasSessionAppend(version?.base ?? version?.version)
+        const version = await $.session.version();
+        return engineHasSessionAppend(version?.base ?? version?.version);
       } catch {
-        return false
+        return false;
       }
     },
     // Beside PLANNOTATOR_SESSION_TAG: the session's Inbox project folder (INBOX_SESSION_PROJECT_ENV in inbox.ts).
     setSessionProject: async (value) => {
-      await $.env.set('PLANNOTATOR_SESSION_PROJECT', value)
+      await $.env.set('PLANNOTATOR_SESSION_PROJECT', value);
     },
     loadedPlugin: () => readLoadedPlugin($),
     engineVersion: () => readEngineVersion($),
     readPrompt: async () => {
-      const box = await $.prompt.read()
-      return box && typeof box.text === 'string' ? box.text : ''
+      const box = await $.prompt.read();
+      return box && typeof box.text === 'string' ? box.text : '';
     },
     // From the Inbox tick's timer only (auto-reload.ts): never from a hook a turn waits on, never --force.
     runReload: () => $.command.run({ command: AUTO_RELOAD_COMMAND, args: AUTO_RELOAD_ARGS }),
     suggest: async (text) => {
-      await $.prompt.suggest({ text })
+      await $.prompt.suggest({ text });
     },
     status: (text) => $.ui.status(text),
     log: (text) => $.ui.log(text),
     toast: (text) => $.ui.toast(text),
     messages: async () => {
-      const messages = await $.session.messages()
-      return (Array.isArray(messages) ? messages : []).map((message: { role: 'user' | 'assistant'; text: string }) => ({
-        role: message.role,
-        text: typeof message.text === 'string' ? message.text : '',
-      }))
+      const messages = await $.session.messages();
+      return (Array.isArray(messages) ? messages : []).map(
+        (message: { role: 'user' | 'assistant'; text: string }) => ({
+          role: message.role,
+          text: typeof message.text === 'string' ? message.text : '',
+        }),
+      );
     },
     fetch: (url, init) => $.http.fetch(url, init),
     abortTurn: (turnId) => $.turn.abort({ turnId }),
     randomHex: (bytes) => hexOf(crypto.getRandomValues(new Uint8Array(bytes))),
     debug: (text) => {
-      if (!debugPath) return
-      debugTag ??= hexOf(crypto.getRandomValues(new Uint8Array(3)))
-      debugPending.push({ at: new Date().toISOString(), text })
-      if (debugPending.length > DEBUG_PENDING_MAX) debugPending.splice(0, debugPending.length - DEBUG_PENDING_MAX)
-      if (debugAppending) return
+      if (!debugPath) {
+        return;
+      }
+      debugTag ??= hexOf(crypto.getRandomValues(new Uint8Array(3)));
+      debugPending.push({ at: new Date().toISOString(), text });
+      if (debugPending.length > DEBUG_PENDING_MAX) {
+        debugPending.splice(0, debugPending.length - DEBUG_PENDING_MAX);
+      }
+      if (debugAppending) {
+        return;
+      }
       // Appended (O_APPEND, launch.ts DEBUG_APPEND_SCRIPT), one batch at a
       // time: several Claude Code processes share this log, and rewriting the
       // whole file from each one's buffer clobbered the other's lines.
-      debugAppending = true
+      debugAppending = true;
       void (async () => {
         try {
-          const tag = `[${debugTag} pid ${await debugPidOf($).catch(() => '?')}]`
+          const tag = `[${debugTag} pid ${await debugPidOf($).catch(() => '?')}]`;
           while (debugPending.length > 0) {
-            const batch = debugPending.map(({ at, text }) => `${at} ${tag} ${text}`)
-            debugPending = []
-            await $.process.run(debugAppendArgv(debugPath), { stdin: `${batch.join('\n')}\n`, timeoutMs: 5_000 }).catch(() => undefined)
+            const batch = debugPending.map(({ at, text }) => `${at} ${tag} ${text}`);
+            debugPending = [];
+            await $.process
+              .run(debugAppendArgv(debugPath), { stdin: `${batch.join('\n')}\n`, timeoutMs: 5000 })
+              .catch(() => undefined);
           }
         } finally {
-          debugAppending = false
+          debugAppending = false;
         }
-      })()
+      })();
     },
-    sha256: async (text) => hexOf(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))),
-  }
+    sha256: async (text) =>
+      hexOf(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))),
+  };
 }
 
 /** What session.start found: the mod may run in this process. Null: inert. */
 interface Allowed {
-  dataDir: string
-  debugPath: string | null
+  dataDir: string;
+  debugPath: string | null;
   /** Register Claude's `plannotator` tool (the agent tool switch, on by default). */
-  agentTool: boolean
+  agentTool: boolean;
   /** Review ExitPlanMode (`planReview`, on by default). Off: Claude Code's own dialog. */
-  planReview: boolean
+  planReview: boolean;
   /** Connect to the Plannotator Inbox (the inbox tool switch, on by default). */
-  inboxTool: boolean
+  inboxTool: boolean;
   /** Reload Plannotator by itself after an update (`autoReload`, on by default). Off: the manual notice. */
-  autoReload: boolean
+  autoReload: boolean;
   /** With the Inbox tool: the one-line reminder at the start of each conversation (`inboxReminder`, on by default). */
-  inboxReminder: boolean
+  inboxReminder: boolean;
   /** The person's own reminder text (config.json `prompts.inbox`), or null: the built-in line. */
-  inboxReminderCustom: string | null
+  inboxReminderCustom: string | null;
   /** The person's rules (config.json, read at session start and again with the note: freshReminderRules), before the note check. */
-  inboxRulesSet: string | null
+  inboxRulesSet: string | null;
   /** The rules the reminder carries now: `inboxRulesSet`, or null while Claude Code's rules file holds them (freshReminderRules). */
-  inboxReminderRules: string | null
+  inboxReminderRules: string | null;
   /** This computer's agent words (`inboxAgentWordsOf`, the contract's one resolver): the agent tool's lead and actions. */
-  inboxWords: InboxAgentWords
+  inboxWords: InboxAgentWords;
   /** A panel host's chat (`isPanelSession`: VS Code, Orca): not interactive, a person reading it. */
-  panel: boolean
+  panel: boolean;
   /**
    * The host draws its own plan card (`panelHostOwnsPlanMode`: Orca's entrypoint, whatever the panel guard said):
    * ExitPlanMode is left to it.
    */
-  hostPlanMode: boolean
+  hostPlanMode: boolean;
   /** What `session.start` does with the plan review switch (`planSwitchAction`), and this session's marker value. */
-  planSwitch: 'set' | 'clear' | 'keep'
+  planSwitch: 'set' | 'clear' | 'keep';
   /** The T3 Code thread this session is (`t3ThreadOf`), or null. */
-  t3Thread: string | null
-  kind: SessionKind
+  t3Thread: string | null;
+  kind: SessionKind;
   /** `CLAUDE_CODE_ENTRYPOINT`, read for a panel session only (null otherwise): which panel host, for the note check (claudeSessionNoteFile). */
-  entrypoint: unknown
+  entrypoint: unknown;
   /** The non-blocking reviews: the slash commands, the `plannotator` tool, the Bash take-over (`SESSION_KIND_FEATURES`). */
-  reviews: boolean
+  reviews: boolean;
   /** The Inbox reply wake: the link polls and delivers replies as turns. */
-  wake: boolean
+  wake: boolean;
 }
 
 /** The session the Inbox files this one under: the T3 Code thread, else the Claude Code session itself. */
 function inboxSessionOf(settings: Allowed | null, sessionId: string): string {
-  return settings?.t3Thread ?? sessionId
+  return settings?.t3Thread ?? sessionId;
 }
 
 // One plugin instance per Claude Code process.
-let allowed: Allowed | null = null
+let allowed: Allowed | null = null;
 /** session.start has decided whether the mod runs (`allowed`) in this module. */
-let modDecided = false
+let modDecided = false;
 /**
  * The Inbox tools registered as `plannotator_inbox` at the first session.start,
  * or at `/plannotator-inbox on` in a session started with the Inbox off
  * (PLANNOTATOR_INBOX); null: no Inbox connection.
  */
-let inboxTools: readonly InboxToolInfo[] | null = null
+let inboxTools: readonly InboxToolInfo[] | null = null;
 /** `mcp__<plugin server>__plannotator_inbox` as the engine registered it; null until then. */
-let inboxToolName: string | null = null
-let silentInboxSpec: ReturnType<typeof inboxAgentTool> = null
+let inboxToolName: string | null = null;
+let silentInboxSpec: ReturnType<typeof inboxAgentTool> = null;
 /** `inbox/inbox.json` existed at the first session.start: the person has run the Inbox here (the reminder's gate). */
-let inboxRanHere = false
-let mod: PlannotatorMod | null = null
+let inboxRanHere = false;
+let mod: PlannotatorMod | null = null;
 /** Recent Bash calls' verdicts, read at their permission prompt (skip-rm-prompts.ts). */
-const removalAsks = new RemovalAsks()
-let switching: Promise<PlannotatorMod | null> | null = null
+const removalAsks = new RemovalAsks();
+let switching: Promise<PlannotatorMod | null> | null = null;
 /**
  * The self-heal's timer (self-heal.ts), started at the first session.start the
  * mod runs in, and when it last fired (or was armed): the engine ends an
  * interval at a refused period, so a turn's end arms it again once it has been
  * silent for two periods (`startSelfHeal`).
  */
-let healTimer: { cancel?: () => void } | null = null
-let healFiredAt = 0
-let healing = false
+let healTimer: { cancel?: () => void } | null = null;
+let healFiredAt = 0;
+let healing = false;
 /** When this session's own `session.end` disposed the instance; null: it did not. */
-let endedAt: number | null = null
+let endedAt: number | null = null;
 
 /**
  * The reminder is on in this process: the switch, an Inbox that has run here,
@@ -451,11 +524,11 @@ let endedAt: number | null = null
  * the first session.start.
  */
 function reminderOn(): boolean {
-  return !!allowed?.inboxReminder && inboxRanHere && !!inboxToolName
+  return !!allowed?.inboxReminder && inboxRanHere && !!inboxToolName;
 }
 
 function reminderAfterOn(settings: Allowed | null): boolean {
-  return !!settings?.inboxReminder && inboxRanHere && !!silentInboxSpec
+  return !!settings?.inboxReminder && inboxRanHere && !!silentInboxSpec;
 }
 
 /**
@@ -467,43 +540,47 @@ function reminderAfterOn(settings: Allowed | null): boolean {
  * so the first prompt's context waits on this, bounded, instead of reading
  * the not-yet-set module state.
  */
-let reminderGateValue: boolean | null = null
-let resolveReminderGate: (on: boolean) => void = () => undefined
+let reminderGateValue: boolean | null = null;
+let resolveReminderGate: (on: boolean) => void = () => undefined;
 const reminderGate = new Promise<boolean>((resolve) => {
-  resolveReminderGate = resolve
-})
+  resolveReminderGate = resolve;
+});
 function settleReminderGate(on: boolean): void {
-  if (reminderGateValue !== null) return
-  reminderGateValue = on
-  resolveReminderGate(on)
+  if (reminderGateValue !== null) {
+    return;
+  }
+  reminderGateValue = on;
+  resolveReminderGate(on);
 }
 /** The longest the first prompt's context waits for session.start's decision. */
-const REMINDER_GATE_WAIT_MS = 2_500
+const REMINDER_GATE_WAIT_MS = 2500;
 /**
  * The decision, waiting at most REMINDER_GATE_WAIT_MS for session.start;
  * `null` when it has not decided by then (the caller then knows nothing).
  */
 async function reminderGateDecided($: Engine): Promise<boolean | null> {
-  if (reminderGateValue !== null) return reminderGateValue
-  const controller = new AbortController()
+  if (reminderGateValue !== null) {
+    return reminderGateValue;
+  }
+  const controller = new AbortController();
   const waited = Promise.resolve()
     .then(() => $.clock.sleep(REMINDER_GATE_WAIT_MS, { signal: controller.signal }))
     .then(
       () => null,
       () => null,
-    )
+    );
   try {
-    return await Promise.race([reminderGate, waited])
+    return await Promise.race([reminderGate, waited]);
   } finally {
-    controller.abort()
+    controller.abort();
   }
 }
 
 /** The longest a resumed conversation's first prompt waits for its thread list. */
-const SESSION_THREADS_RESUME_MS = 1_500
+const SESSION_THREADS_RESUME_MS = 1500;
 
 /** How long a `/rename` or `/clear` that already ran waits for its name to be kept: the person is waiting on the prompt. */
-const SESSION_NAME_WRITE_MS = 500
+const SESSION_NAME_WRITE_MS = 500;
 
 /**
  * PLANNOTATOR_INBOX_REMINDER holds the reminder plus the thread list (ids and
@@ -512,50 +589,77 @@ const SESSION_NAME_WRITE_MS = 500
  * inherits the session's environment, and thread ids and subjects have no
  * business there longer than the hook needs them.
  */
-let reminderWithThreadsSet = false
+let reminderWithThreadsSet = false;
 
 /** Back to the plain reminder after a compaction's list (the hook has printed it by the next main-loop step or turn). */
 async function plainReminderAgain($: Engine): Promise<void> {
-  if (!reminderWithThreadsSet) return
-  reminderWithThreadsSet = false
-  if (!allowed) return
-  await Promise.resolve($.env.set('PLANNOTATOR_INBOX_REMINDER', reminderEnvNow())).catch(() => undefined)
+  if (!reminderWithThreadsSet) {
+    return;
+  }
+  reminderWithThreadsSet = false;
+  if (!allowed) {
+    return;
+  }
+  await Promise.resolve($.env.set('PLANNOTATOR_INBOX_REMINDER', reminderEnvNow())).catch(
+    () => undefined,
+  );
 }
 
 function reminderEnvNow(): string | undefined {
-  if (inboxOffState().off) return inboxSilent() ? undefined : INBOX_OFF_AGENT_TEXT
-  return allowed ? inboxReminderEnvValue(reminderOn(), inboxToolName, allowed.inboxReminderCustom, allowed.inboxReminderRules) : undefined
+  if (inboxOffState().off) {
+    return inboxSilent() ? undefined : INBOX_OFF_AGENT_TEXT;
+  }
+  return allowed
+    ? inboxReminderEnvValue(
+        reminderOn(),
+        inboxToolName,
+        allowed.inboxReminderCustom,
+        allowed.inboxReminderRules,
+      )
+    : undefined;
 }
 
 async function noteSessionOff($: Engine, instance: PlannotatorMod, off: boolean): Promise<void> {
-  inboxOffState().off = off
-  instance.inbox?.setInboxOff(off)
-  await Promise.resolve($.env.set('PLANNOTATOR_INBOX_REMINDER', reminderEnvNow())).catch(() => undefined)
+  inboxOffState().off = off;
+  instance.inbox?.setInboxOff(off);
+  await Promise.resolve($.env.set('PLANNOTATOR_INBOX_REMINDER', reminderEnvNow())).catch(
+    () => undefined,
+  );
 }
 
-async function answerInboxOff($: Engine, instance: PlannotatorMod, word: 'off' | 'on'): Promise<{ text: string; context: string[] }> {
+async function answerInboxOff(
+  $: Engine,
+  instance: PlannotatorMod,
+  word: 'off' | 'on',
+): Promise<{ text: string; context: string[] }> {
   if (inboxSilent()) {
-    if (word === 'off' || !(await registerSilentInboxTool($))) return { text: INBOX_OFF_NOTICE, context: [] }
-    endInboxSilence()
+    if (word === 'off' || !(await registerSilentInboxTool($))) {
+      return { text: INBOX_OFF_NOTICE, context: [] };
+    }
+    endInboxSilence();
   }
-  const sentence = word === 'off' ? INBOX_OFF_AGENT_TEXT : INBOX_ON_AGENT_TEXT
-  const state = inboxOffState()
-  state.owed = instance.turns.busy ? sentence : null
-  state.told = word === 'off' ? new Set([String(instance.session.sessionId)]) : new Set()
-  await noteSessionOff($, instance, word === 'off')
-  return { text: word === 'off' ? INBOX_OFF_NOTICE : INBOX_ON_NOTICE, context: [sentence] }
+  const sentence = word === 'off' ? INBOX_OFF_AGENT_TEXT : INBOX_ON_AGENT_TEXT;
+  const state = inboxOffState();
+  state.owed = instance.turns.busy ? sentence : null;
+  state.told = word === 'off' ? new Set([String(instance.session.sessionId)]) : new Set();
+  await noteSessionOff($, instance, word === 'off');
+  return { text: word === 'off' ? INBOX_OFF_NOTICE : INBOX_ON_NOTICE, context: [sentence] };
 }
 
 function owedSentenceNow(): { text: string; entered: () => Promise<void> } | null {
-  const state = inboxOffState()
-  const text = state.owed
-  if (!text) return null
+  const state = inboxOffState();
+  const text = state.owed;
+  if (!text) {
+    return null;
+  }
   return {
     text,
     entered: async () => {
-      if (state.owed === text) state.owed = null
+      if (state.owed === text) {
+        state.owed = null;
+      }
     },
-  }
+  };
 }
 
 /**
@@ -563,21 +667,21 @@ function owedSentenceNow(): { text: string; entered: () => Promise<void> } | nul
  * (`exportSessionProject`: the session's root, a folder check, `$.env.set`).
  * A hang never holds a Bash call or a turn; the export goes on behind it.
  */
-const SESSION_PROJECT_EXPORT_MS = 250
+const SESSION_PROJECT_EXPORT_MS = 250;
 
 /** `work`'s answer, or null once `ms` passed first (the bounding sleep is aborted when `work` settles). */
 async function withinMs<T>($: Engine, ms: number, work: () => Promise<T>): Promise<T | null> {
-  const controller = new AbortController()
+  const controller = new AbortController();
   const late = Promise.resolve()
     .then(() => $.clock.sleep(ms, { signal: controller.signal }))
     .then(
       () => null,
       () => null,
-    )
+    );
   try {
-    return await Promise.race([work().catch(() => null), late])
+    return await Promise.race([work().catch(() => null), late]);
   } finally {
-    controller.abort()
+    controller.abort();
   }
 }
 
@@ -589,46 +693,55 @@ async function withinMs<T>($: Engine, ms: number, work: () => Promise<T>): Promi
  * main-loop `turn.start` here, whatever session.start has decided by then.
  */
 interface ReminderConversation {
-  delivered: boolean
-  resumed: Promise<boolean> | null
+  delivered: boolean;
+  resumed: Promise<boolean> | null;
 }
-const reminderConversations = new Map<string, ReminderConversation>()
+const reminderConversations = new Map<string, ReminderConversation>();
 /** The conversation the main loop was last seen in: coming back to an earlier one is an in-process `/resume`. */
-let lastConversationId: string | null = null
+let lastConversationId: string | null = null;
 function reminderConversation(sessionId: string): ReminderConversation {
-  let state = reminderConversations.get(sessionId)
+  let state = reminderConversations.get(sessionId);
   if (!state || (lastConversationId !== null && lastConversationId !== sessionId)) {
     // A session this process already saw, back again (`/resume` to it): a resumed conversation, its threads again.
-    state = state ? { delivered: false, resumed: Promise.resolve(true) } : { delivered: false, resumed: null }
-    reminderConversations.set(sessionId, state)
+    state = state
+      ? { delivered: false, resumed: Promise.resolve(true) }
+      : { delivered: false, resumed: null };
+    reminderConversations.set(sessionId, state);
   }
-  lastConversationId = sessionId
-  return state
+  lastConversationId = sessionId;
+  return state;
 }
 
 /** Reads, once per conversation, whether it was resumed: before its first prompt here enters, so that prompt is not counted. */
 function noteConversationStart($: Engine, state: ReminderConversation): Promise<boolean> {
   state.resumed ??= Promise.resolve()
     .then(() => $.session.messages())
-    .then(conversationResumed, () => false)
-  return state.resumed
+    .then(conversationResumed, () => false);
+  return state.resumed;
 }
 
 /** Whether this session id's first prompt got the reminder, in any process (`$.store` STORE_INBOX_REMINDER_SESSIONS), read when asked. */
 async function reminderRecorded($: Engine, sessionId: string): Promise<boolean> {
-  const stored = await Promise.resolve($.store.get(STORE_INBOX_REMINDER_SESSIONS)).catch(() => undefined)
-  return Object.hasOwn(readReminderSessions(stored), sessionId)
+  const stored = await Promise.resolve($.store.get(STORE_INBOX_REMINDER_SESSIONS)).catch(
+    () => undefined,
+  );
+  return Object.hasOwn(readReminderSessions(stored), sessionId);
 }
 
 /** Records that this session id's first prompt got the reminder (read again before the write: another process may have added one). */
 async function recordReminder($: Engine, sessionId: string): Promise<void> {
-  const stored = await Promise.resolve($.store.get(STORE_INBOX_REMINDER_SESSIONS)).catch(() => undefined)
-  const now = Number(await Promise.resolve($.clock.now()).catch(() => Date.now()))
-  await $.store.set(STORE_INBOX_REMINDER_SESSIONS, withReminderSession(readReminderSessions(stored), sessionId, now))
+  const stored = await Promise.resolve($.store.get(STORE_INBOX_REMINDER_SESSIONS)).catch(
+    () => undefined,
+  );
+  const now = Number(await Promise.resolve($.clock.now()).catch(() => Date.now()));
+  await $.store.set(
+    STORE_INBOX_REMINDER_SESSIONS,
+    withReminderSession(readReminderSessions(stored), sessionId, now),
+  );
 }
 
 /** The longest a launched session's first wake waits to learn whether it carries the reminder. */
-const LAUNCH_REMINDER_MS = 1_500
+const LAUNCH_REMINDER_MS = 1500;
 
 /**
  * The reminder a launched session's first wake carries (approval "inbox-launched-agent-note"): that turn is the
@@ -637,21 +750,32 @@ const LAUNCH_REMINDER_MS = 1_500
  * per conversation: none when this conversation's first prompt had it (here or, by the store's record, in
  * another process). Taken, it counts as that first prompt's, so a prompt the person types later carries none.
  */
-async function launchReminderFor($: Engine, sessionId: string): Promise<InboxLaunchReminder | null> {
-  const settings = allowed
-  const toolName = inboxToolName
-  if (!settings || !toolName || reminderGateValue !== true) return null
-  const state = reminderConversation(sessionId)
-  if (state.delivered) return null
-  const recorded = await withinMs($, LAUNCH_REMINDER_MS, () => reminderRecorded($, sessionId))
-  if (recorded !== false) return null
-  return {
-    text: inboxReminderFor(settings.inboxReminderCustom, toolName, { rules: settings.inboxReminderRules }),
-    entered: async () => {
-      state.delivered = true
-      await recordReminder($, sessionId).catch(() => undefined)
-    },
+async function launchReminderFor(
+  $: Engine,
+  sessionId: string,
+): Promise<InboxLaunchReminder | null> {
+  const settings = allowed;
+  const toolName = inboxToolName;
+  if (!settings || !toolName || reminderGateValue !== true) {
+    return null;
   }
+  const state = reminderConversation(sessionId);
+  if (state.delivered) {
+    return null;
+  }
+  const recorded = await withinMs($, LAUNCH_REMINDER_MS, () => reminderRecorded($, sessionId));
+  if (recorded !== false) {
+    return null;
+  }
+  return {
+    text: inboxReminderFor(settings.inboxReminderCustom, toolName, {
+      rules: settings.inboxReminderRules,
+    }),
+    entered: async () => {
+      state.delivered = true;
+      await recordReminder($, sessionId).catch(() => undefined);
+    },
+  };
 }
 
 /**
@@ -662,13 +786,17 @@ async function launchReminderFor($: Engine, sessionId: string): Promise<InboxLau
  * cwd while a root answers: after a `cd` the list would name another project.
  */
 async function inboxProjectFolderOf($: Engine, fallback?: string): Promise<string> {
-  const sessionId = String(await $.session.id())
-  const link = mod && !mod.isDisposed && mod.session.sessionId === sessionId ? mod.inbox : null
-  const folder = link ? await link.projectFolder().catch(() => null) : null
-  if (folder) return folder
-  const root = await Promise.resolve($.session.root()).then(String, () => '')
-  if (isAbsolutePath(root)) return root
-  return fallback ?? String(await $.session.cwd())
+  const sessionId = String(await $.session.id());
+  const link = mod && !mod.isDisposed && mod.session.sessionId === sessionId ? mod.inbox : null;
+  const folder = link ? await link.projectFolder().catch(() => null) : null;
+  if (folder) {
+    return folder;
+  }
+  const root = await Promise.resolve($.session.root()).then(String, () => '');
+  if (isAbsolutePath(root)) {
+    return root;
+  }
+  return fallback ?? String(await $.session.cwd());
 }
 
 /**
@@ -680,12 +808,22 @@ async function inboxProjectFolderOf($: Engine, fallback?: string): Promise<strin
  * read and written back whole, so a write that changed nothing could only put
  * back what another session's command just replaced.
  */
-async function noteSessionName($: Engine, e: { command?: unknown; args?: unknown }, before: string): Promise<void> {
+async function noteSessionName(
+  $: Engine,
+  e: { command?: unknown; args?: unknown },
+  before: string,
+): Promise<void> {
   try {
-    const after = String(await $.session.id())
-    const stored = readSessionNames(await $.store.get(STORE_INBOX_SESSION_NAMES))
-    const updated = sessionNamesAfterCommand(stored, { command: e.command, args: e.args, before, after }, await $.clock.now())
-    if (updated !== stored) await $.store.set(STORE_INBOX_SESSION_NAMES, updated)
+    const after = String(await $.session.id());
+    const stored = readSessionNames(await $.store.get(STORE_INBOX_SESSION_NAMES));
+    const updated = sessionNamesAfterCommand(
+      stored,
+      { command: e.command, args: e.args, before, after },
+      await $.clock.now(),
+    );
+    if (updated !== stored) {
+      await $.store.set(STORE_INBOX_SESSION_NAMES, updated);
+    }
   } catch {
     // The poll says the last word it had.
   }
@@ -693,7 +831,7 @@ async function noteSessionName($: Engine, e: { command?: unknown; args?: unknown
 
 /** The name kept for `sessionId`; `''` when it has none. Rejects when the store cannot say, and the poll then repeats its last word. */
 async function sessionNameOf($: Engine, sessionId: string): Promise<string> {
-  return readSessionNames(await $.store.get(STORE_INBOX_SESSION_NAMES))[sessionId]?.name ?? ''
+  return readSessionNames(await $.store.get(STORE_INBOX_SESSION_NAMES))[sessionId]?.name ?? '';
 }
 
 /**
@@ -708,34 +846,51 @@ async function sessionNameOf($: Engine, sessionId: string): Promise<string> {
  */
 function sessionTitleOf($: Engine, host: Host, sessionId: string): TranscriptTitle {
   return new TranscriptTitle(host, sessionId, transcriptCandidatesOf($, sessionId), {
-    load: async () => readSessionTitles(await $.store.get(STORE_INBOX_SESSION_TITLES))[sessionId] ?? null,
+    load: async () =>
+      readSessionTitles(await $.store.get(STORE_INBOX_SESSION_TITLES))[sessionId] ?? null,
     save: async (known) => {
-      const stored = readSessionTitles(await $.store.get(STORE_INBOX_SESSION_TITLES))
-      const updated = withSessionTitles(stored, sessionId, known, await $.clock.now())
-      if (updated !== stored) await $.store.set(STORE_INBOX_SESSION_TITLES, updated)
+      const stored = readSessionTitles(await $.store.get(STORE_INBOX_SESSION_TITLES));
+      const updated = withSessionTitles(stored, sessionId, known, await $.clock.now());
+      if (updated !== stored) {
+        await $.store.set(STORE_INBOX_SESSION_TITLES, updated);
+      }
     },
-  })
+  });
 }
 
 /** `sessionId`'s first start: the one kept in `$.store` (STORE_INBOX_SESSION_STARTS), else `startedAt`, which is kept. */
-async function sessionFirstStartOf($: Engine, sessionId: string, startedAt: number): Promise<number> {
-  const stored = readSessionStarts(await $.store.get(STORE_INBOX_SESSION_STARTS))
-  const updated = withSessionStart(stored, sessionId, startedAt)
-  if (updated !== stored) await $.store.set(STORE_INBOX_SESSION_STARTS, updated)
-  return Math.min(stored[sessionId] ?? startedAt, startedAt)
+async function sessionFirstStartOf(
+  $: Engine,
+  sessionId: string,
+  startedAt: number,
+): Promise<number> {
+  const stored = readSessionStarts(await $.store.get(STORE_INBOX_SESSION_STARTS));
+  const updated = withSessionStart(stored, sessionId, startedAt);
+  if (updated !== stored) {
+    await $.store.set(STORE_INBOX_SESSION_STARTS, updated);
+  }
+  return Math.min(stored[sessionId] ?? startedAt, startedAt);
 }
 
 /** Where `sessionId`'s transcript may be, asked when needed: the folder it started in (its first root), its root now, its working folder. */
 function transcriptCandidatesOf($: Engine, sessionId: string): () => Promise<string[]> {
-  let firstRoot: string | null = null
-  const folder = (read: () => unknown) => Promise.resolve().then(read).then(String, () => '')
+  let firstRoot: string | null = null;
+  const folder = (read: () => unknown) =>
+    Promise.resolve()
+      .then(read)
+      .then(String, () => '');
   return async () => {
-    const configDir = (await $.env.get('CLAUDE_CONFIG_DIR')) || `${(await homeOf($)) ?? ''}/.claude`
-    const root = await folder(() => $.session.root())
-    if (firstRoot === null && isAbsolutePath(root)) firstRoot = root
-    const cwd = await folder(() => $.session.cwd())
-    return isAbsolutePath(configDir) ? claudeTranscriptPaths(configDir, [firstRoot ?? '', root, cwd], sessionId) : []
-  }
+    const configDir =
+      (await $.env.get('CLAUDE_CONFIG_DIR')) || `${(await homeOf($)) ?? ''}/.claude`;
+    const root = await folder(() => $.session.root());
+    if (firstRoot === null && isAbsolutePath(root)) {
+      firstRoot = root;
+    }
+    const cwd = await folder(() => $.session.cwd());
+    return isAbsolutePath(configDir)
+      ? claudeTranscriptPaths(configDir, [firstRoot ?? '', root, cwd], sessionId)
+      : [];
+  };
 }
 
 /**
@@ -745,36 +900,60 @@ function transcriptCandidatesOf($: Engine, sessionId: string): () => Promise<str
  * (restoring that session's open reviews) when it changed. The old one was
  * disposed at `session.end`, so its decisions never land in another session.
  */
-async function currentMod($: Engine, options: { healed?: boolean } = {}): Promise<PlannotatorMod | null> {
-  const settings = allowed
-  if (!settings) return null
-  const sessionId = await $.session.id()
+async function currentMod(
+  $: Engine,
+  options: { healed?: boolean } = {},
+): Promise<PlannotatorMod | null> {
+  const settings = allowed;
+  if (!settings) {
+    return null;
+  }
+  const sessionId = await $.session.id();
   if (mod && !mod.isDisposed && mod.session.sessionId === sessionId) {
     // Every hook that reaches the mod looks at the launch timer too.
-    void mod.ensureLaunchTicking().catch(() => undefined)
-    return mod
+    void mod.ensureLaunchTicking().catch(() => undefined);
+    return mod;
   }
-  if (switching) return switching
+  if (switching) {
+    return switching;
+  }
   switching = (async () => {
     // `session.end` has usually disposed it already; its tracker is read after (carryQueued below).
-    const previous = mod
-    mod?.dispose()
-    await $.env.set('PLANNOTATOR_SESSION_TAG', settings.t3Thread ? `t3:${settings.t3Thread}` : `claude-code:${sessionId}`)
+    const previous = mod;
+    mod?.dispose();
+    await $.env.set(
+      'PLANNOTATOR_SESSION_TAG',
+      settings.t3Thread ? `t3:${settings.t3Thread}` : `claude-code:${sessionId}`,
+    );
     // The switch's marker follows the session id (`/clear`, a resume): a binary honors a marked `0` only in its session's hook.
-    if (settings.planSwitch === 'set') await Promise.resolve($.env.set('PLANNOTATOR_PLAN_REVIEW_SET_BY', `claude-code:${sessionId}`)).catch(() => undefined)
-    const host = hostOf($, settings.debugPath)
+    if (settings.planSwitch === 'set') {
+      await Promise.resolve(
+        $.env.set('PLANNOTATOR_PLAN_REVIEW_SET_BY', `claude-code:${sessionId}`),
+      ).catch(() => undefined);
+    }
+    const host = hostOf($, settings.debugPath);
     // Auto reload off (`autoReload`): a host that cannot run the reload never reloads itself.
-    if (!settings.autoReload) delete host.runReload
-    const title = sessionTitleOf($, host, String(sessionId))
+    if (!settings.autoReload) {
+      delete host.runReload;
+    }
+    const title = sessionTitleOf($, host, String(sessionId));
     // A branched conversation (a new session id) says which session it continues: the Inbox hands it that one's replies.
-    const forkedFrom = new TranscriptForkedFrom(host, String(sessionId), transcriptCandidatesOf($, String(sessionId)))
+    const forkedFrom = new TranscriptForkedFrom(
+      host,
+      String(sessionId),
+      transcriptCandidatesOf($, String(sessionId)),
+    );
     // So does a conversation handed over to this session: the old transcript ends with a record that names it.
-    const continuedIn = new TranscriptContinuedIn(host, String(sessionId), transcriptCandidatesOf($, String(sessionId)))
-    const offState = inboxOffState()
-    offState.off = inboxOffCarriesAcrossClear(offState.off)
+    const continuedIn = new TranscriptContinuedIn(
+      host,
+      String(sessionId),
+      transcriptCandidatesOf($, String(sessionId)),
+    );
+    const offState = inboxOffState();
+    offState.off = inboxOffCarriesAcrossClear(offState.off);
     // Before the instance is reachable: this load is the live one in the process (run-live.ts), so a module a reload
     // replaced stops opening calls, and this one opens after `/clear`, a resume or a fork.
-    await markLiveHere($)
+    await markLiveHere($);
     const instance = new PlannotatorMod(host, {
       sessionId,
       dataDir: settings.dataDir,
@@ -785,49 +964,62 @@ async function currentMod($: Engine, options: { healed?: boolean } = {}): Promis
       // `claude --resume` folder, its Inbox project folder (InboxLink.projectFolder),
       // and where a plan's history chain is also looked for (#2197).
       root: async () => String(await $.session.root()),
-      label: async () => (await title.read().catch(() => null)) ?? sessionNameOf($, String(sessionId)),
+      label: async () =>
+        (await title.read().catch(() => null)) ?? sessionNameOf($, String(sessionId)),
       title: () => title.generatedTitle() ?? '',
       model: () => readModel($),
       effort: () => mainEffort,
       contextPercent: () => readContextPercent($),
       firstStart: (startedAt) => sessionFirstStartOf($, String(sessionId), startedAt),
-      continues: async (options) => [...new Set([...(await forkedFrom.read(options)), ...(await continuedIn.read(options))])],
+      continues: async (options) => [
+        ...new Set([...(await forkedFrom.read(options)), ...(await continuedIn.read(options))]),
+      ],
       // Of those, the ones Claude Code itself handed over to this session (no turn in them since): the Inbox gives
       // this session their items even while their old id still polls.
       handedOver: () => continuedIn.handedOver(),
       place: () => placeOf($),
       // The Orca chat this session is: only Orca's own chat session (`panel` sorts out a nested run's inherited id).
-      ...(settings.panel && settings.entrypoint === 'orca' ? { orcaChat: () => orcaChatOf($) } : {}),
+      ...(settings.panel && settings.entrypoint === 'orca'
+        ? { orcaChat: () => orcaChatOf($) }
+        : {}),
       ...(inboxTools ? { inboxTools } : {}),
-      ...(settings.t3Thread ? { inboxAs: inboxT3Agent(settings.t3Thread), inboxOwner: () => t3ThreadOwnHere($) } : {}),
+      ...(settings.t3Thread
+        ? { inboxAs: inboxT3Agent(settings.t3Thread), inboxOwner: () => t3ThreadOwnHere($) }
+        : {}),
       ...(settings.wake ? {} : { inboxWake: false }),
       launchReminder: () => launchReminderFor($, String(sessionId)),
       owedSentence: owedSentenceNow,
       ...(options.healed ? { healed: true } : {}),
-    })
+    });
     // A question queued behind the old session's turn still enters as a turn of the new one: the new instance drops it.
-    instance.carryQueued(previous)
-    instance.inbox?.setInboxOff(offState.off)
-    mod = instance
+    instance.carryQueued(previous);
+    instance.inbox?.setInboxOff(offState.off);
+    mod = instance;
     // Debug log only (#4208): the session this module serves now and before. Each line carries its module's tag, so
     // two processes on one conversation, or one process moving between its ids, read apart.
-    if (settings.debugPath) host.debug(`inbox: this module serves session ${String(sessionId)} now (before: ${previous ? previous.session.sessionId : 'none'})`)
-    if (offState.off) await noteSessionOff($, instance, true)
+    if (settings.debugPath) {
+      host.debug(
+        `inbox: this module serves session ${String(sessionId)} now (before: ${previous ? previous.session.sessionId : 'none'})`,
+      );
+    }
+    if (offState.off) {
+      await noteSessionOff($, instance, true);
+    }
     // Beside the tag, for the same session: the project its shell's `plannotator inbox call` / `card` file under.
     // Not awaited: every hook (ExitPlanMode included) waits on this switch, and the turn start and each Bash call export again.
-    void instance.exportSessionProject()
-    await instance.restore().catch(() => undefined)
-    return instance
-  })()
+    void instance.exportSessionProject();
+    await instance.restore().catch(() => undefined);
+    return instance;
+  })();
   try {
-    return await switching
+    return await switching;
   } finally {
-    switching = null
+    switching = null;
   }
 }
 
 /** Once yes, for the process: T3's `t3-code` server stays for the thread's Claude while it runs. */
-let t3ThreadOwn: InboxOwnerAnswer | null = null
+let t3ThreadOwn: InboxOwnerAnswer | null = null;
 
 /**
  * Whether this process is its T3 thread's own Claude: its tools include T3's
@@ -838,21 +1030,35 @@ let t3ThreadOwn: InboxOwnerAnswer | null = null
  * null, and the link runs as it did before the check.
  */
 async function t3ThreadOwnHere($: Engine): Promise<InboxOwnerAnswer> {
-  if (t3ThreadOwn) return t3ThreadOwn
-  let tools: unknown
-  try {
-    tools = await $.tool.list()
-  } catch (error) {
-    return { yes: null, via: `no $.tool.list here (${error instanceof Error ? error.message : String(error)})` }
+  if (t3ThreadOwn) {
+    return t3ThreadOwn;
   }
-  if (!Array.isArray(tools)) return { yes: null, via: 'no $.tool.list here' }
-  if (isT3ThreadOwnTools(tools.map((tool: { name?: unknown }) => tool?.name))) return (t3ThreadOwn = { yes: true, via: 'tools' })
+  let tools: unknown;
+  try {
+    tools = await $.tool.list();
+  } catch (error) {
+    return {
+      yes: null,
+      via: `no $.tool.list here (${error instanceof Error ? error.message : String(error)})`,
+    };
+  }
+  if (!Array.isArray(tools)) {
+    return { yes: null, via: 'no $.tool.list here' };
+  }
+  if (isT3ThreadOwnTools(tools.map((tool: { name?: unknown }) => tool?.name))) {
+    return (t3ThreadOwn = { yes: true, via: 'tools' });
+  }
   const usage = await Promise.resolve()
     .then(() => $.session.usage({ breakdown: 'summary' }))
-    .catch(() => null)
-  const servers = usage?.context?.breakdown?.mcpTools
-  if (Array.isArray(servers) && servers.some((tool: { serverName?: unknown }) => tool?.serverName === T3_THREAD_SERVER)) return (t3ThreadOwn = { yes: true, via: 'mcp server' })
-  return { yes: false, via: `no t3-code tools or server among ${tools.length} tools` }
+    .catch(() => null);
+  const servers = usage?.context?.breakdown?.mcpTools;
+  if (
+    Array.isArray(servers) &&
+    servers.some((tool: { serverName?: unknown }) => tool?.serverName === T3_THREAD_SERVER)
+  ) {
+    return (t3ThreadOwn = { yes: true, via: 'mcp server' });
+  }
+  return { yes: false, via: `no t3-code tools or server among ${tools.length} tools` };
 }
 
 /**
@@ -863,43 +1069,53 @@ async function t3ThreadOwnHere($: Engine): Promise<InboxOwnerAnswer> {
  * (the engine ended it), cancelling that one first.
  */
 async function startSelfHeal($: Engine): Promise<void> {
-  const armedAt = await $.clock.now()
+  const armedAt = await $.clock.now();
   // No await from here to the arm: two callers never both arm.
-  if (healTimer && armedAt - healFiredAt < 2 * MOD_HEAL_EVERY_MS) return
-  if (healTimer) {
-    healTimer.cancel?.()
-    if (allowed?.debugPath) hostOf($, allowed.debugPath).debug('self-heal: its timer had stopped firing; armed again')
+  if (healTimer && armedAt - healFiredAt < 2 * MOD_HEAL_EVERY_MS) {
+    return;
   }
-  healTimer = null
-  healFiredAt = armedAt
+  if (healTimer) {
+    healTimer.cancel?.();
+    if (allowed?.debugPath) {
+      hostOf($, allowed.debugPath).debug('self-heal: its timer had stopped firing; armed again');
+    }
+  }
+  healTimer = null;
+  healFiredAt = armedAt;
   healTimer = $.clock.every(MOD_HEAL_EVERY_MS, () => {
     void Promise.resolve($.clock.now()).then(
       (now) => {
-        healFiredAt = Math.max(healFiredAt, Number(now))
+        healFiredAt = Math.max(healFiredAt, Number(now));
       },
       () => undefined,
-    )
-    if (healing || !allowed) return
-    healing = true
+    );
+    if (healing || !allowed) {
+      return;
+    }
+    healing = true;
     void (async () => {
-      const action = healAction(mod, endedAt, await $.clock.now())
-      if (action === 'wait') return
+      const action = healAction(mod, endedAt, await $.clock.now());
+      if (action === 'wait') {
+        return;
+      }
       // Live and still this session's: only its tick is looked at. A session id that moved with no hook is rebuilt.
       if (action === 'check' && mod && mod.session.sessionId === (await $.session.id())) {
-        await mod.ensureLaunchTicking().catch(() => undefined)
-        return await mod.inbox?.ensureTicking()
+        await mod.ensureLaunchTicking().catch(() => undefined);
+        return await mod.inbox?.ensureTicking();
       }
-      const previous = mod
-      const instance = await currentMod($, { healed: true })
+      const previous = mod;
+      const instance = await currentMod($, { healed: true });
       if (instance && instance !== previous && allowed?.debugPath) {
-        hostOf($, allowed.debugPath).debug(`self-heal: made the instance for ${instance.session.sessionId} again (${previous ? 'it was disposed' : 'there was none'})`)
+        hostOf($, allowed.debugPath).debug(
+          `self-heal: made the instance for ${instance.session.sessionId} again (${previous ? 'it was disposed' : 'there was none'})`,
+        );
       }
     })()
       .catch(() => undefined)
       .finally(() => {
-        healing = false
-      })
-  })
+        healing = false;
+      });
+  });
 }
 
 /**
@@ -908,9 +1124,19 @@ async function startSelfHeal($: Engine): Promise<void> {
  * Inbox's note and this session is one proven to load that file (claudeSessionNoteFile: not a T3 Code
  * thread): the file is read only when there are rules.
  */
-async function reminderRulesOf($: Engine, session: { kind: SessionKind; entrypoint: unknown }, rules: string | null): Promise<string | null> {
-  if (rules === null) return null
-  return reminderRulesWithNote(rules, claudeSessionNoteFile(session, await $.env.get('CLAUDE_CONFIG_DIR'), await homeOf($)), (path) => $.fs.read(path))
+async function reminderRulesOf(
+  $: Engine,
+  session: { kind: SessionKind; entrypoint: unknown },
+  rules: string | null,
+): Promise<string | null> {
+  if (rules === null) {
+    return null;
+  }
+  return reminderRulesWithNote(
+    rules,
+    claudeSessionNoteFile(session, await $.env.get('CLAUDE_CONFIG_DIR'), await homeOf($)),
+    (path) => $.fs.read(path),
+  );
 }
 
 /**
@@ -919,9 +1145,16 @@ async function reminderRulesOf($: Engine, session: { kind: SessionKind; entrypoi
  * the note when the person saves new rules.
  */
 async function freshReminderRules($: Engine, settings: Allowed): Promise<string | null> {
-  settings.inboxRulesSet = await currentRules(settings.inboxRulesSet, `${settings.dataDir}/config.json`, (path) => $.fs.read(path), (path) => $.fs.exists(path))
-  settings.inboxReminderRules = await reminderRulesOf($, settings, settings.inboxRulesSet).catch(() => settings.inboxReminderRules)
-  return settings.inboxReminderRules
+  settings.inboxRulesSet = await currentRules(
+    settings.inboxRulesSet,
+    `${settings.dataDir}/config.json`,
+    (path) => $.fs.read(path),
+    (path) => $.fs.exists(path),
+  );
+  settings.inboxReminderRules = await reminderRulesOf($, settings, settings.inboxRulesSet).catch(
+    () => settings.inboxReminderRules,
+  );
+  return settings.inboxReminderRules;
 }
 
 /**
@@ -929,10 +1162,10 @@ async function freshReminderRules($: Engine, settings: Allowed): Promise<string 
  * Windows (where `HOME`, when set at all, may name another folder), else `HOME`.
  */
 async function homeOf($: Engine): Promise<string | undefined> {
-  const profile = await $.env.get('USERPROFILE')
-  const windows = (await $.env.get('OS')) === 'Windows_NT'
-  const home = (windows && profile) || (await $.env.get('HOME')) || profile
-  return typeof home === 'string' && home ? home : undefined
+  const profile = await $.env.get('USERPROFILE');
+  const windows = (await $.env.get('OS')) === 'Windows_NT';
+  const home = (windows && profile) || (await $.env.get('HOME')) || profile;
+  return typeof home === 'string' && home ? home : undefined;
 }
 
 /**
@@ -941,14 +1174,14 @@ async function homeOf($: Engine): Promise<string | undefined> {
  * (env-get-literal.test.ts).
  */
 async function placeOf($: Engine): Promise<InboxPlace | null> {
-  const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
   return inboxPlaceFromEnv({
     TERM_PROGRAM: text(await $.env.get('TERM_PROGRAM')),
     REX_SESSION: text(await $.env.get('REX_SESSION')),
     REX_BLOCK: text(await $.env.get('REX_BLOCK')),
     NODE_ENV: text(await $.env.get('NODE_ENV')),
     PLANNOTATOR_TEST_SANDBOX: text(await $.env.get('PLANNOTATOR_TEST_SANDBOX')),
-  })
+  });
 }
 
 /**
@@ -956,17 +1189,17 @@ async function placeOf($: Engine): Promise<InboxPlace | null> {
  * (`inboxOrcaChatFromEnv`). Each variable named as a literal (env-get-literal.test.ts).
  */
 async function orcaChatOf($: Engine): Promise<string | null> {
-  const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
   return inboxOrcaChatFromEnv({
     CLAUDE_CODE_ENTRYPOINT: text(await $.env.get('CLAUDE_CODE_ENTRYPOINT')),
     ORCA_AGENT_SESSION_ID: text(await $.env.get('ORCA_AGENT_SESSION_ID')),
-  })
+  });
 }
 
 /** How long the Orca doorbell's prompt waits for what the Inbox has for it; past that its note goes in alone. */
-const ORCA_DOORBELL_WAIT_MS = 2_500
+const ORCA_DOORBELL_WAIT_MS = 2500;
 
-type DoorbellTake = { words: string; entered: (ok: boolean) => Promise<void> }
+type DoorbellTake = { words: string; entered: (ok: boolean) => Promise<void> };
 
 /**
  * The Orca doorbell (#3869, `isInboxOrcaDoorbell`): in Orca's own chat session, the Inbox's mail woke the chat, and
@@ -974,16 +1207,33 @@ type DoorbellTake = { words: string; entered: (ok: boolean) => Promise<void> }
  * doorbell. `take` null: nothing in hand (none waits, the Inbox did not answer in time). A take that lands after the
  * wait is given back, so it goes in as any reply does.
  */
-async function orcaDoorbellOf($: Engine, text: unknown): Promise<{ take: DoorbellTake | null } | null> {
-  if (!isInboxOrcaDoorbell(text)) return null
-  if (!modDecided) await reminderGateDecided($)
-  if (!allowed?.panel || allowed.entrypoint !== 'orca' || !(await orcaChatOf($).catch(() => null))) return null
-  const instance = await currentMod($).catch(() => null)
-  if (!instance) return { take: null }
-  const taking = instance.takeInboxForDoorbell().catch(() => null)
-  const take = await withinMs($, ORCA_DOORBELL_WAIT_MS, () => taking)
-  if (!take) void taking.then((late) => late?.entered(false))
-  return { take }
+async function orcaDoorbellOf(
+  $: Engine,
+  text: unknown,
+): Promise<{ take: DoorbellTake | null } | null> {
+  if (!isInboxOrcaDoorbell(text)) {
+    return null;
+  }
+  if (!modDecided) {
+    await reminderGateDecided($);
+  }
+  if (
+    !allowed?.panel ||
+    allowed.entrypoint !== 'orca' ||
+    !(await orcaChatOf($).catch(() => null))
+  ) {
+    return null;
+  }
+  const instance = await currentMod($).catch(() => null);
+  if (!instance) {
+    return { take: null };
+  }
+  const taking = instance.takeInboxForDoorbell().catch(() => null);
+  const take = await withinMs($, ORCA_DOORBELL_WAIT_MS, () => taking);
+  if (!take) {
+    void taking.then((late) => late?.entered(false));
+  }
+  return { take };
 }
 
 /**
@@ -992,7 +1242,7 @@ async function orcaDoorbellOf($: Engine, text: unknown): Promise<{ take: Doorbel
  * (env-get-literal.test.ts).
  */
 async function shellEnvOf($: Engine): Promise<Record<string, string | undefined>> {
-  const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
+  const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
   return {
     OS: text(await $.env.get('OS')),
     // Which Windows shell: PLANNOTATOR_MOD_SHELL, then where findGitBash looks, then where powershell.exe is.
@@ -1004,31 +1254,31 @@ async function shellEnvOf($: Engine): Promise<Record<string, string | undefined>
     LOCALAPPDATA: text(await $.env.get('LOCALAPPDATA')),
     SYSTEMROOT: text(await $.env.get('SYSTEMROOT')),
     WINDIR: text(await $.env.get('WINDIR')),
-  }
+  };
 }
 
 /** The session's shell (shell.ts `pickShell`), with its pin in the session's folder. */
 async function pickShellOf($: Engine, dataDir: string): Promise<ModShell | null> {
-  const env = await shellEnvOf($)
-  const sessionDir = `${dataDir}/claude-code-mod/${String(await $.session.id()).replace(/[^A-Za-z0-9._-]/g, '_')}`
-  const pinPath = `${sessionDir}/shell`
+  const env = await shellEnvOf($);
+  const sessionDir = `${dataDir}/claude-code-mod/${String(await $.session.id()).replace(/[^A-Za-z0-9._-]/g, '_')}`;
+  const pinPath = `${sessionDir}/shell`;
   return pickShell(
     { exists: async (path) => Boolean(await $.fs.exists(path)), env: async (name) => env[name] },
     {
       readPin: async () => {
-        const text = await $.fs.read(pinPath).catch(() => null)
-        return typeof text === 'string' ? text : null
+        const text = await $.fs.read(pinPath).catch(() => null);
+        return typeof text === 'string' ? text : null;
       },
       writePin: async (shell) => {
         if (!(await $.fs.exists(sessionDir))) {
-          useShell(shell)
-          await $.process.run(privateDirArgv(sessionDir), { timeoutMs: 5_000 })
+          useShell(shell);
+          await $.process.run(privateDirArgv(sessionDir), { timeoutMs: 5000 });
         }
-        await $.fs.write(pinPath, `${shell.name}\n`)
+        await $.fs.write(pinPath, `${shell.name}\n`);
       },
-      run: (argv) => $.process.run(argv, { timeoutMs: 5_000 }),
+      run: (argv) => $.process.run(argv, { timeoutMs: 5000 }),
     },
-  )
+  );
 }
 
 /**
@@ -1038,34 +1288,52 @@ async function pickShellOf($: Engine, dataDir: string): Promise<ModShell | null>
  * (`isDesktopCodeTabSession`), or a T3 Code thread (`t3ThreadOf`), all in
  * enabled.ts. Each variable is named as a literal (env-get-literal.test.ts).
  */
-async function sdkHostOf($: Engine): Promise<{ panel: boolean; hostPlanMode: boolean; desktop: boolean; t3Thread: string | null }> {
-  const none = { panel: false, hostPlanMode: false, desktop: false, t3Thread: null }
-  const entrypoint = await $.env.get('CLAUDE_CODE_ENTRYPOINT')
+async function sdkHostOf(
+  $: Engine,
+): Promise<{ panel: boolean; hostPlanMode: boolean; desktop: boolean; t3Thread: string | null }> {
+  const none = { panel: false, hostPlanMode: false, desktop: false, t3Thread: null };
+  const entrypoint = await $.env.get('CLAUDE_CODE_ENTRYPOINT');
   // Read the rest only for a panel host's, the desktop app's or T3's entrypoint: every other session decides on the first read.
-  if (!isPanelEntrypoint(entrypoint) && !isDesktopCodeTabEntrypoint(entrypoint) && entrypoint !== T3_ENTRYPOINT) return none
+  if (
+    !isPanelEntrypoint(entrypoint) &&
+    !isDesktopCodeTabEntrypoint(entrypoint) &&
+    entrypoint !== T3_ENTRYPOINT
+  ) {
+    return none;
+  }
   const env = {
     entrypoint,
     claudecode: await $.env.get('CLAUDECODE'),
     childSession: await $.env.get('CLAUDE_CODE_CHILD_SESSION'),
     sessionTag: await $.env.get('PLANNOTATOR_SESSION_TAG'),
-  }
+  };
   if (isPanelEntrypoint(entrypoint)) {
-    const panel = isPanelSession(env, String(await $.session.id()))
+    const panel = isPanelSession(env, String(await $.session.id()));
     // Whatever the guard said: a process with Orca's entrypoint that is not the
     // panel (an inherited tag, a nested run) still sits under Orca's card.
-    return { ...none, panel, hostPlanMode: panelHostOwnsPlanMode(entrypoint) }
+    return { ...none, panel, hostPlanMode: panelHostOwnsPlanMode(entrypoint) };
   }
-  if (isDesktopCodeTabEntrypoint(entrypoint)) return { ...none, desktop: isDesktopCodeTabSession(env, String(await $.session.id())) }
-  return { ...none, t3Thread: t3ThreadOf({ ...env, thread: await $.env.get('T3CODE_THREAD_ID') }) }
+  if (isDesktopCodeTabEntrypoint(entrypoint)) {
+    return { ...none, desktop: isDesktopCodeTabSession(env, String(await $.session.id())) };
+  }
+  return { ...none, t3Thread: t3ThreadOf({ ...env, thread: await $.env.get('T3CODE_THREAD_ID') }) };
 }
 
 /** Why the mod passes an ExitPlanMode on, for the debug log. */
 function planPassReason(settings: Allowed | null): string {
-  if (!settings) return 'the mod is not running here'
-  if (settings.hostPlanMode) return `the host draws its own plan card (${settings.kind}); the classic hook gives no decision`
-  if (!SESSION_KIND_FEATURES[settings.kind].planReview) return `a ${settings.kind} session keeps the classic hook`
-  if (!settings.planReview) return 'plan review is turned off'
-  return 'a subagent keeps the classic hook'
+  if (!settings) {
+    return 'the mod is not running here';
+  }
+  if (settings.hostPlanMode) {
+    return `the host draws its own plan card (${settings.kind}); the classic hook gives no decision`;
+  }
+  if (!SESSION_KIND_FEATURES[settings.kind].planReview) {
+    return `a ${settings.kind} session keeps the classic hook`;
+  }
+  if (!settings.planReview) {
+    return 'plan review is turned off';
+  }
+  return 'a subagent keeps the classic hook';
 }
 
 /**
@@ -1081,17 +1349,27 @@ function planPassReason(settings: Allowed | null): string {
  * anything else (env-get-literal.test.ts).
  */
 async function applyPlanSwitch($: Engine, settings: Allowed): Promise<void> {
-  const log = (text: string) => settings.debugPath && hostOf($, settings.debugPath).debug(text)
+  const log = (text: string) => settings.debugPath && hostOf($, settings.debugPath).debug(text);
   if (settings.planSwitch === 'set') {
-    await Promise.resolve($.env.set('PLANNOTATOR_PLAN_REVIEW', HOST_PLAN_CARD_ENV.value)).catch(() => undefined)
-    await Promise.resolve($.env.set('PLANNOTATOR_PLAN_REVIEW_SET_BY', `claude-code:${String(await $.session.id())}`)).catch(() => undefined)
-    log(`plan review: the host draws its own plan card (${settings.kind}); ${HOST_PLAN_CARD_ENV.name}=${HOST_PLAN_CARD_ENV.value} set for the session's hooks`)
+    await Promise.resolve($.env.set('PLANNOTATOR_PLAN_REVIEW', HOST_PLAN_CARD_ENV.value)).catch(
+      () => undefined,
+    );
+    await Promise.resolve(
+      $.env.set('PLANNOTATOR_PLAN_REVIEW_SET_BY', `claude-code:${String(await $.session.id())}`),
+    ).catch(() => undefined);
+    log(
+      `plan review: the host draws its own plan card (${settings.kind}); ${HOST_PLAN_CARD_ENV.name}=${HOST_PLAN_CARD_ENV.value} set for the session's hooks`,
+    );
   } else if (settings.planSwitch === 'clear') {
-    await Promise.resolve($.env.set('PLANNOTATOR_PLAN_REVIEW', '')).catch(() => undefined)
-    await Promise.resolve($.env.set('PLANNOTATOR_PLAN_REVIEW_SET_BY', '')).catch(() => undefined)
-    log(`plan review: ${HOST_PLAN_CARD_ENV.name}=${HOST_PLAN_CARD_ENV.value} came from another session (${HOST_PLAN_CARD_MARKER}); cleared`)
+    await Promise.resolve($.env.set('PLANNOTATOR_PLAN_REVIEW', '')).catch(() => undefined);
+    await Promise.resolve($.env.set('PLANNOTATOR_PLAN_REVIEW_SET_BY', '')).catch(() => undefined);
+    log(
+      `plan review: ${HOST_PLAN_CARD_ENV.name}=${HOST_PLAN_CARD_ENV.value} came from another session (${HOST_PLAN_CARD_MARKER}); cleared`,
+    );
   } else if (settings.hostPlanMode) {
-    log(`plan review: the host draws its own plan card (${settings.kind}), but the person's own ${HOST_PLAN_CARD_ENV.name} stays`)
+    log(
+      `plan review: the host draws its own plan card (${settings.kind}), but the person's own ${HOST_PLAN_CARD_ENV.name} stays`,
+    );
   }
 }
 
@@ -1099,12 +1377,16 @@ async function applyPlanSwitch($: Engine, settings: Allowed): Promise<void> {
 async function resolveAllowed($: Engine, e: { isInteractive?: unknown }): Promise<Allowed | null> {
   // A `claude` Plannotator's Ask AI started (`isAskAiChild` in packages/shared/child-env.ts): the mod
   // there would hand Plannotator's own agent Plannotator's tools and the person's Inbox.
-  if ((await $.env.get('PLANNOTATOR_ASK_AI_CHILD')) === '1') return null
-  const isInteractive = e.isInteractive === true
-  const host = isInteractive ? { panel: false, hostPlanMode: false, desktop: false, t3Thread: null } : await sdkHostOf($)
-  const kind = sessionKindOf({ isInteractive, ...host })
-  const entrypoint = kind === 'panel' ? await $.env.get('CLAUDE_CODE_ENTRYPOINT') : null
-  const features = SESSION_KIND_FEATURES[kind]
+  if ((await $.env.get('PLANNOTATOR_ASK_AI_CHILD')) === '1') {
+    return null;
+  }
+  const isInteractive = e.isInteractive === true;
+  const host = isInteractive
+    ? { panel: false, hostPlanMode: false, desktop: false, t3Thread: null }
+    : await sdkHostOf($);
+  const kind = sessionKindOf({ isInteractive, ...host });
+  const entrypoint = kind === 'panel' ? await $.env.get('CLAUDE_CODE_ENTRYPOINT') : null;
+  const features = SESSION_KIND_FEATURES[kind];
   const dataDir = await resolveDataDir(
     {
       home: await homeOf($),
@@ -1112,48 +1394,68 @@ async function resolveAllowed($: Engine, e: { isInteractive?: unknown }): Promis
       xdgDataHome: await $.env.get('XDG_DATA_HOME'),
     },
     async (path) => Boolean(await $.fs.exists(path)),
-  )
-  if (!dataDir) return null
-  // On by default; nothing happens when the user turned the mod off.
-  const read = await $.fs.read(`${dataDir}/config.json`).catch(() => null)
-  const configText = typeof read === 'string' ? read : null
-  if (!resolveClaudeModEnabled(await $.env.get('PLANNOTATOR_CLAUDE_MOD'), configText)) {
-    return null
+  );
+  if (!dataDir) {
+    return null;
   }
-  const shell = await pickShellOf($, dataDir)
-  if (!shell) return null
-  useShell(shell)
-  const debug = await $.env.get('PLANNOTATOR_MOD_DEBUG')
-  const planSwitchValue = await $.env.get('PLANNOTATOR_PLAN_REVIEW')
+  // On by default; nothing happens when the user turned the mod off.
+  const read = await $.fs.read(`${dataDir}/config.json`).catch(() => null);
+  const configText = typeof read === 'string' ? read : null;
+  if (!resolveClaudeModEnabled(await $.env.get('PLANNOTATOR_CLAUDE_MOD'), configText)) {
+    return null;
+  }
+  const shell = await pickShellOf($, dataDir);
+  if (!shell) {
+    return null;
+  }
+  useShell(shell);
+  const debug = await $.env.get('PLANNOTATOR_MOD_DEBUG');
+  const planSwitchValue = await $.env.get('PLANNOTATOR_PLAN_REVIEW');
   const planSwitch = planSwitchAction({
     hostPlanCard: host.hostPlanMode,
     value: planSwitchValue,
     setBy: await $.env.get('PLANNOTATOR_PLAN_REVIEW_SET_BY'),
     sessionId: String(await $.session.id()),
-  })
-  const debugPath = debug && debug !== '0' ? `${dataDir}/claude-code-mod/debug.log` : null
+  });
+  const debugPath = debug && debug !== '0' ? `${dataDir}/claude-code-mod/debug.log` : null;
   // The Inbox only once the person turned it on here (inbox-turned-on.ts), and only where its switch allows it.
   // A test run's knob, or the test sandbox for a scratch data dir (in the temp folder) only (turned-on.ts testRunCountsOn).
-  const testKnob = await $.env.get('PLANNOTATOR_TEST_INBOX_ON')
-  const tmp = (await $.env.get('TMPDIR'))?.replace(/\/+$/, '')
-  const scratch = /^(?:\/private)?\/(?:tmp|var\/folders)\//.test(dataDir) || (!!tmp && dataDir.startsWith(`${tmp}/`))
-  const testOn = testKnob === '1' || (testKnob !== '0' && !!(await $.env.get('PLANNOTATOR_TEST_SANDBOX')) && scratch)
+  const testKnob = await $.env.get('PLANNOTATOR_TEST_INBOX_ON');
+  const tmp = (await $.env.get('TMPDIR'))?.replace(/\/+$/, '');
+  const scratch =
+    /^(?:\/private)?\/(?:tmp|var\/folders)\//.test(dataDir) ||
+    (!!tmp && dataDir.startsWith(`${tmp}/`));
+  const testOn =
+    testKnob === '1' ||
+    (testKnob !== '0' && !!(await $.env.get('PLANNOTATOR_TEST_SANDBOX')) && scratch);
   const inboxOn =
     features.inboxTool &&
     resolveInboxToolEnabled(await $.env.get('PLANNOTATOR_INBOX_TOOL'), configText) &&
-    (await inboxTurnedOnHere(hostOf($, debugPath), dataDir, testOn).catch(() => true))
+    (await inboxTurnedOnHere(hostOf($, debugPath), dataDir, testOn).catch(() => true));
   return {
     dataDir,
     debugPath,
-    agentTool: features.reviews && resolveAgentToolEnabled(await $.env.get('PLANNOTATOR_AGENT_TOOL'), configText),
+    agentTool:
+      features.reviews &&
+      resolveAgentToolEnabled(await $.env.get('PLANNOTATOR_AGENT_TOOL'), configText),
     // Another session's `0` (its marker names that session) counts as unset here.
-    planReview: features.planReview && !host.hostPlanMode && resolvePlanReviewEnabled(planSwitch === 'clear' ? undefined : planSwitchValue, configText),
+    planReview:
+      features.planReview &&
+      !host.hostPlanMode &&
+      resolvePlanReviewEnabled(planSwitch === 'clear' ? undefined : planSwitchValue, configText),
     inboxTool: inboxOn,
     autoReload: resolveAutoReloadEnabled(await $.env.get('PLANNOTATOR_AUTO_RELOAD'), configText),
-    inboxReminder: features.reminder && inboxOn && resolveInboxReminderEnabled(await $.env.get('PLANNOTATOR_INBOX_TOOL'), configText),
+    inboxReminder:
+      features.reminder &&
+      inboxOn &&
+      resolveInboxReminderEnabled(await $.env.get('PLANNOTATOR_INBOX_TOOL'), configText),
     inboxReminderCustom: resolveInboxReminderCustom(configText),
     inboxRulesSet: resolveInboxReminderRules(configText),
-    inboxReminderRules: await reminderRulesOf($, { kind, entrypoint }, resolveInboxReminderRules(configText)),
+    inboxReminderRules: await reminderRulesOf(
+      $,
+      { kind, entrypoint },
+      resolveInboxReminderRules(configText),
+    ),
     inboxWords: inboxAgentWordsOf(configText),
     panel: host.panel,
     hostPlanMode: host.hostPlanMode,
@@ -1163,21 +1465,36 @@ async function resolveAllowed($: Engine, e: { isInteractive?: unknown }): Promis
     entrypoint,
     reviews: features.reviews,
     wake: features.wake,
-  }
+  };
 }
 
 /** Register the slash commands no one holds (the user's own skills keep theirs; command.run answers them). */
 async function registerCommands($: Engine): Promise<void> {
-  const listed = await $.command.list().catch(() => [])
-  const taken = new Set((Array.isArray(listed) ? listed : []).map((command: { name: string }) => command.name))
+  const listed = await $.command.list().catch(() => []);
+  const taken = new Set(
+    (Array.isArray(listed) ? listed : []).map((command: { name: string }) => command.name),
+  );
   for (const [name, spec] of Object.entries(COMMANDS)) {
-    if (taken.has(name)) continue
+    if (taken.has(name)) {
+      continue;
+    }
     await $.command
-      .register({ name, description: spec.description, ...(spec.argumentHint ? { argumentHint: spec.argumentHint } : {}), immediate: true })
-      .catch(() => undefined)
+      .register({
+        name,
+        description: spec.description,
+        ...(spec.argumentHint ? { argumentHint: spec.argumentHint } : {}),
+        immediate: true,
+      })
+      .catch(() => undefined);
   }
   if (!taken.has(INBOX_COMMAND.name)) {
-    await $.command.register({ name: INBOX_COMMAND.name, description: INBOX_COMMAND.description, immediate: true }).catch(() => undefined)
+    await $.command
+      .register({
+        name: INBOX_COMMAND.name,
+        description: INBOX_COMMAND.description,
+        immediate: true,
+      })
+      .catch(() => undefined);
   }
 }
 
@@ -1186,7 +1503,7 @@ async function registerCommands($: Engine): Promise<void> {
  * (`mcp__<plugin server>__plannotator`); null until registered, and never set
  * while the mod is off.
  */
-let toolName: string | null = null
+let toolName: string | null = null;
 
 /** Register Claude's `plannotator` tool (tool.ts): agent-initiated opens get the slash commands' launch. */
 async function registerTool($: Engine): Promise<void> {
@@ -1196,13 +1513,15 @@ async function registerTool($: Engine): Promise<void> {
       name: PLANNOTATOR_TOOL_NAME,
       description: PLANNOTATOR_TOOL_TAILSCALE_DESCRIPTION,
       inputSchema: PLANNOTATOR_TOOL_TAILSCALE_INPUT_SCHEMA,
-    })
-    toolName = registered && typeof registered.tool === 'string' ? registered.tool : null
+    });
+    toolName = registered && typeof registered.tool === 'string' ? registered.tool : null;
   } catch (error) {
     // A session with no built-in tools, --bare, or a host without a tool
     // registrar: Claude keeps the CLI through the plannotator skill.
-    toolName = null
-    $.ui.log(`Plannotator: the plannotator tool is not available in this session (${error instanceof Error ? error.message : String(error)}).`)
+    toolName = null;
+    $.ui.log(
+      `Plannotator: the plannotator tool is not available in this session (${error instanceof Error ? error.message : String(error)}).`,
+    );
   }
 }
 
@@ -1213,62 +1532,94 @@ async function registerTool($: Engine): Promise<void> {
  * with the mod (the first call starts the Inbox).
  */
 async function registerInboxTool($: Engine, settings: Allowed): Promise<void> {
-  const host = hostOf($, settings.debugPath)
+  const host = hostOf($, settings.debugPath);
   // The reminder speaks only for an Inbox that has run here; the tool is there either way.
-  inboxRanHere = await host.exists(inboxRegistryPathOf(settings.dataDir)).catch(() => false)
-  const tools = await discoverInboxTools(host, settings.dataDir).catch(() => INBOX_DEFAULT_TOOLS.map((tool) => ({ ...tool })))
-  const spec = tools.length > 0 ? inboxAgentTool(tools, { words: settings.inboxWords }) : null
-  if (!spec) return
-  if (inboxSilent()) {
-    silentInboxSpec = spec
-    inboxTools = tools
-    return
+  inboxRanHere = await host.exists(inboxRegistryPathOf(settings.dataDir)).catch(() => false);
+  const tools = await discoverInboxTools(host, settings.dataDir).catch(() =>
+    INBOX_DEFAULT_TOOLS.map((tool) => ({ ...tool })),
+  );
+  const spec = tools.length > 0 ? inboxAgentTool(tools, { words: settings.inboxWords }) : null;
+  if (!spec) {
+    return;
   }
-  await registerInboxSpec($, spec, tools)
+  if (inboxSilent()) {
+    silentInboxSpec = spec;
+    inboxTools = tools;
+    return;
+  }
+  await registerInboxSpec($, spec, tools);
 }
 
-async function registerInboxSpec($: Engine, spec: NonNullable<ReturnType<typeof inboxAgentTool>>, tools: readonly InboxToolInfo[]): Promise<void> {
+async function registerInboxSpec(
+  $: Engine,
+  spec: NonNullable<ReturnType<typeof inboxAgentTool>>,
+  tools: readonly InboxToolInfo[],
+): Promise<void> {
   try {
-    const registered = await $.tool.register(spec)
-    inboxToolName = registered && typeof registered.tool === 'string' ? registered.tool : null
-    if (inboxToolName) inboxTools = tools
+    const registered = await $.tool.register(spec);
+    inboxToolName = registered && typeof registered.tool === 'string' ? registered.tool : null;
+    if (inboxToolName) {
+      inboxTools = tools;
+    }
   } catch (error) {
-    inboxToolName = null
-    $.ui.log(`Plannotator: the plannotator_inbox tool is not available in this session (${error instanceof Error ? error.message : String(error)}).`)
+    inboxToolName = null;
+    $.ui.log(
+      `Plannotator: the plannotator_inbox tool is not available in this session (${error instanceof Error ? error.message : String(error)}).`,
+    );
   }
 }
 
 async function registerSilentInboxTool($: Engine): Promise<boolean> {
-  const spec = silentInboxSpec
-  if (!spec || !inboxTools) return false
-  await registerInboxSpec($, spec, inboxTools)
-  if (!inboxToolName) return false
-  silentInboxSpec = null
-  return true
+  const spec = silentInboxSpec;
+  if (!spec || !inboxTools) {
+    return false;
+  }
+  await registerInboxSpec($, spec, inboxTools);
+  if (!inboxToolName) {
+    return false;
+  }
+  silentInboxSpec = null;
+  return true;
 }
 
 /** A tool call's arguments: the event minus the keys the engine reserves (and `requestMeta`, which a hook may set). */
 function toolArgsOf(e: Record<string, unknown>): Record<string, unknown> {
-  const { tool: _tool, tool_use_id: _id, agentId: _agent, consent: _consent, requestMeta: _meta, ...args } = e
-  return args
+  const {
+    tool: _tool,
+    tool_use_id: _id,
+    agentId: _agent,
+    consent: _consent,
+    requestMeta: _meta,
+    ...args
+  } = e;
+  return args;
 }
 
 /** Claude's `plannotator` tool, answered with the slash commands' detached launch (at `tool.call`, or at `tool.run`). */
 async function answerModTool($: Engine, e: any): Promise<{ result: string } | { deny: string }> {
-  const instance = await currentMod($)
-  if (!instance) return { deny: 'Plannotator is not available in this session; run the plannotator CLI instead.' }
-  return answerModToolWith(instance, e)
+  const instance = await currentMod($);
+  if (!instance) {
+    return {
+      deny: 'Plannotator is not available in this session; run the plannotator CLI instead.',
+    };
+  }
+  return answerModToolWith(instance, e);
 }
 
 /** answerModTool with the session's instance already in hand (the companion's path has no `$` of this module). */
-async function answerModToolWith(instance: PlannotatorMod, e: any): Promise<{ result: string } | { deny: string }> {
+async function answerModToolWith(
+  instance: PlannotatorMod,
+  e: any,
+): Promise<{ result: string } | { deny: string }> {
   // `last` reads the main session's transcript, so from a subagent it
   // would annotate a message the subagent never wrote.
   if (e.agentId && e.action === 'last') {
-    return { deny: 'Invalid plannotator call: action "last" annotates the main session\'s last message and is not available to a subagent.' }
+    return {
+      deny: 'Invalid plannotator call: action "last" annotates the main session\'s last message and is not available to a subagent.',
+    };
   }
-  const answer = await instance.runTool(toolArgsOf(e))
-  return 'deny' in answer ? { deny: answer.deny } : { result: answer.text }
+  const answer = await instance.runTool(toolArgsOf(e));
+  return 'deny' in answer ? { deny: answer.deny } : { result: answer.text };
 }
 
 /**
@@ -1277,9 +1628,15 @@ async function answerModToolWith(instance: PlannotatorMod, e: any): Promise<{ re
  * `tool.run`. Only for a tool that hook hears; any other refusal stands.
  */
 function heldUntilAllowed($: Engine, e: any, answer: { deny: string } | object): boolean {
-  if (!('deny' in answer) || !isEarlyRunRefusal(answer.deny) || !isServedAtRun(e.tool)) return false
-  if (allowed?.debugPath) hostOf($, allowed.debugPath).debug(`${e.tool} call: Claude Code's guard holds it until it is allowed; passed on, opened at ${RUN_EVENT}`)
-  return true
+  if (!('deny' in answer) || !isEarlyRunRefusal(answer.deny) || !isServedAtRun(e.tool)) {
+    return false;
+  }
+  if (allowed?.debugPath) {
+    hostOf($, allowed.debugPath).debug(
+      `${e.tool} call: Claude Code's guard holds it until it is allowed; passed on, opened at ${RUN_EVENT}`,
+    );
+  }
+  return true;
 }
 
 /**
@@ -1292,34 +1649,49 @@ function heldUntilAllowed($: Engine, e: any, answer: { deny: string } | object):
  * and when both hold it at once. The check and the mark happen with no await
  * between them, so a review is never opened twice.
  */
-const takenAtRun = new Map<string, { at: number; answer: Promise<object | undefined> }>()
-const takenAtRunByEvent = new WeakMap<object, Promise<object | undefined>>()
-const TAKEN_AT_RUN_KEEP_MS = 10 * 60_000
-const TAKEN_AT_RUN_MAX = 500
+const takenAtRun = new Map<string, { at: number; answer: Promise<object | undefined> }>();
+const takenAtRunByEvent = new WeakMap<object, Promise<object | undefined>>();
+const TAKEN_AT_RUN_KEEP_MS = 10 * 60_000;
+const TAKEN_AT_RUN_MAX = 500;
 
-function openAtRunOnce(e: any, open: () => Promise<object | undefined>): Promise<object | undefined> {
-  const id = typeof e?.tool_use_id === 'string' && e.tool_use_id ? e.tool_use_id : null
+function openAtRunOnce(
+  e: any,
+  open: () => Promise<object | undefined>,
+): Promise<object | undefined> {
+  const id = typeof e?.tool_use_id === 'string' && e.tool_use_id ? e.tool_use_id : null;
   if (!id) {
-    const known = e && typeof e === 'object' ? takenAtRunByEvent.get(e) : undefined
-    if (known) return known
-    const answer = open()
-    if (e && typeof e === 'object') takenAtRunByEvent.set(e, answer)
-    return answer
+    const known = e && typeof e === 'object' ? takenAtRunByEvent.get(e) : undefined;
+    if (known) {
+      return known;
+    }
+    const answer = open();
+    if (e && typeof e === 'object') {
+      takenAtRunByEvent.set(e, answer);
+    }
+    return answer;
   }
-  const now = Date.now()
-  const known = takenAtRun.get(id)
-  if (known && now - known.at < TAKEN_AT_RUN_KEEP_MS) return known.answer
-  const answer = open()
-  takenAtRun.set(id, { at: now, answer })
+  const now = Date.now();
+  const known = takenAtRun.get(id);
+  if (known && now - known.at < TAKEN_AT_RUN_KEEP_MS) {
+    return known.answer;
+  }
+  const answer = open();
+  takenAtRun.set(id, { at: now, answer });
   if (takenAtRun.size > TAKEN_AT_RUN_MAX) {
-    for (const [key, entry] of takenAtRun) if (now - entry.at >= TAKEN_AT_RUN_KEEP_MS) takenAtRun.delete(key)
+    for (const [key, entry] of takenAtRun) {
+      if (now - entry.at >= TAKEN_AT_RUN_KEEP_MS) {
+        takenAtRun.delete(key);
+      }
+    }
     // Still full: the oldest go first (a Map keeps insertion order).
     for (const key of takenAtRun.keys()) {
-      if (takenAtRun.size <= TAKEN_AT_RUN_MAX) break
-      takenAtRun.delete(key)
+      if (takenAtRun.size <= TAKEN_AT_RUN_MAX) {
+        break;
+      }
+      takenAtRun.delete(key);
     }
   }
-  return answer
+  return answer;
 }
 
 /**
@@ -1327,26 +1699,29 @@ function openAtRunOnce(e: any, open: () => Promise<object | undefined>): Promise
  * (`$` itself can't be kept: the engine refuses a module that binds it). `markedLive`: that write went through, so a
  * mark naming another load means this one was replaced.
  */
-const MODULE_LOAD = newModuleLoadToken()
-let runStore: RunLiveStore | null = null
-let runLive: RunLiveMark | null = null
-let markedLive = false
+const MODULE_LOAD = newModuleLoadToken();
+let runStore: RunLiveStore | null = null;
+let runLive: RunLiveMark | null = null;
+let markedLive = false;
 
 /** `$.store` for run-live.ts (the engine refuses `$.store` passed as a value). */
 function runStoreOf($: Engine): RunLiveStore {
-  return { get: (key) => $.store.get(key), set: (key, value) => $.store.set(key, value) }
+  return { get: (key) => $.store.get(key), set: (key, value) => $.store.set(key, value) };
 }
 
 /** The process's live mark for run-live.ts, in its environment (each variable named as a literal). */
 function runLiveMarkOf($: Engine): RunLiveMark {
-  return { read: () => $.env.get('PLANNOTATOR_RUN_LOAD'), write: (token) => $.env.set('PLANNOTATOR_RUN_LOAD', token) }
+  return {
+    read: () => $.env.get('PLANNOTATOR_RUN_LOAD'),
+    write: (token) => $.env.set('PLANNOTATOR_RUN_LOAD', token),
+  };
 }
 
 /** This load takes the process's live mark: each new instance (session.start, `/clear`, a resume, a fork). */
 async function markLiveHere($: Engine): Promise<void> {
-  runStore = runStoreOf($)
-  runLive = runLiveMarkOf($)
-  markedLive = await markRunLive(runLive, MODULE_LOAD)
+  runStore = runStoreOf($);
+  runLive = runLiveMarkOf($);
+  markedLive = await markRunLive(runLive, MODULE_LOAD);
 }
 
 /**
@@ -1354,40 +1729,56 @@ async function markLiveHere($: Engine): Promise<void> {
  * answers it in its own chain, so this one opens nothing. Asked only for calls this module would open.
  */
 async function takenByAnotherLoad(store: RunLiveStore | null, e: any): Promise<boolean> {
-  const id = typeof e?.tool_use_id === 'string' && e.tool_use_id ? e.tool_use_id : null
-  if (!store || !id || takenAtRun.has(id)) return false
-  return takenElsewhere(store, id, Date.now())
+  const id = typeof e?.tool_use_id === 'string' && e.tool_use_id ? e.tool_use_id : null;
+  if (!store || !id || takenAtRun.has(id)) {
+    return false;
+  }
+  return takenElsewhere(store, id, Date.now());
 }
 
 /** Note a call this load opened, off its path. */
 function noteTakenHere(store: RunLiveStore | null, e: any): void {
-  const id = typeof e?.tool_use_id === 'string' && e.tool_use_id ? e.tool_use_id : null
-  if (store && id) void noteTaken(store, id, Date.now())
+  const id = typeof e?.tool_use_id === 'string' && e.tool_use_id ? e.tool_use_id : null;
+  if (store && id) {
+    void noteTaken(store, id, Date.now());
+  }
 }
 
 /** This module would open the call at `tool.run` (its tool, or a Bash command it takes over). */
 function servesAtRun(e: any): boolean {
-  if (toolName && e.tool === toolName) return true
-  return !!allowed?.reviews && e.tool === SHELL_TOOL && !!shellTakeOver(e.command, !!e.agentId)
+  if (toolName && e.tool === toolName) {
+    return true;
+  }
+  return !!allowed?.reviews && e.tool === SHELL_TOOL && !!shellTakeOver(e.command, !!e.agentId);
 }
 
 /** What this module's own `tool.*` hook opens at `tool.run` (2.1.326-2.1.328), or `undefined` to pass the call on. */
 async function openFromOwnRunHook($: Engine, e: any): Promise<object | undefined> {
-  if (!allowed || !servesAtRun(e)) return undefined
-  const store = runStoreOf($)
-  if (await takenByAnotherLoad(store, e)) return undefined
-  noteTakenHere(store, e)
+  if (!allowed || !servesAtRun(e)) {
+    return undefined;
+  }
+  const store = runStoreOf($);
+  if (await takenByAnotherLoad(store, e)) {
+    return undefined;
+  }
+  noteTakenHere(store, e);
   return openAtRunOnce(e, async () => {
-    if (allowed && toolName && e.tool === toolName) return answerAtRun(await answerModTool($, e))
-    if (allowed?.reviews && e.tool === SHELL_TOOL) {
-      const input = shellTakeOver(e.command, !!e.agentId)
-      if (!input) return undefined
-      const instance = await currentMod($)
-      if (!instance) return undefined
-      return answerAtRun(await answerShellCall(instance, input))
+    if (allowed && toolName && e.tool === toolName) {
+      return answerAtRun(await answerModTool($, e));
     }
-    return undefined
-  })
+    if (allowed?.reviews && e.tool === SHELL_TOOL) {
+      const input = shellTakeOver(e.command, !!e.agentId);
+      if (!input) {
+        return undefined;
+      }
+      const instance = await currentMod($);
+      if (!instance) {
+        return undefined;
+      }
+      return answerAtRun(await answerShellCall(instance, input));
+    }
+    return undefined;
+  });
 }
 
 /**
@@ -1404,81 +1795,135 @@ async function openFromOwnRunHook($: Engine, e: any): Promise<object | undefined
  * here), it answers `undefined` and does nothing.
  */
 async function openForCompanion(input: any): Promise<object | undefined> {
-  const e = input && typeof input === 'object' ? input.e : null
-  if (!e || typeof e !== 'object') return undefined
-  const current = mod
-  const instance = allowed && current && !current.isDisposed && String(current.session.sessionId) === String(input.sessionId) ? current : null
-  if (!instance) return undefined
-  if (typeof e.tool_use_id === 'string' && e.tool_use_id) instance.onToolRan(e.tool_use_id)
-  if (!servesAtRun(e)) return undefined
+  const e = input && typeof input === 'object' ? input.e : null;
+  if (!e || typeof e !== 'object') {
+    return undefined;
+  }
+  const current = mod;
+  const instance =
+    allowed &&
+    current &&
+    !current.isDisposed &&
+    String(current.session.sessionId) === String(input.sessionId)
+      ? current
+      : null;
+  if (!instance) {
+    return undefined;
+  }
+  if (typeof e.tool_use_id === 'string' && e.tool_use_id) {
+    instance.onToolRan(e.tool_use_id);
+  }
+  if (!servesAtRun(e)) {
+    return undefined;
+  }
   // A module a reload replaced (the engine kept its action): the process's mark names the newer load, so this one
   // opens nothing from its old state and the companion passes the call on. Any doubt opens (run-live.ts).
-  if (markedLive && runLive && (await replacedInThisProcess(runLive, MODULE_LOAD))) return undefined
-  const store = runStore
-  if (await takenByAnotherLoad(store, e)) return undefined
-  noteTakenHere(store, e)
+  if (markedLive && runLive && (await replacedInThisProcess(runLive, MODULE_LOAD))) {
+    return undefined;
+  }
+  const store = runStore;
+  if (await takenByAnotherLoad(store, e)) {
+    return undefined;
+  }
+  noteTakenHere(store, e);
   return openAtRunOnce(e, async () => {
-    if (toolName && e.tool === toolName) return answerAtRun(await answerModToolWith(instance, e))
-    if (allowed?.reviews && e.tool === SHELL_TOOL) {
-      const command = shellTakeOver(e.command, !!e.agentId)
-      if (!command) return undefined
-      return answerAtRun(await answerShellCall(instance, command))
+    if (toolName && e.tool === toolName) {
+      return answerAtRun(await answerModToolWith(instance, e));
     }
-    return undefined
-  })
+    if (allowed?.reviews && e.tool === SHELL_TOOL) {
+      const command = shellTakeOver(e.command, !!e.agentId);
+      if (!command) {
+        return undefined;
+      }
+      return answerAtRun(await answerShellCall(instance, command));
+    }
+    return undefined;
+  });
 }
 
 export function register(on: On) {
   // The named action for the companion plugin (openForCompanion). An engine
   // with no `tool.run` (before 2.1.326) loads this too; nothing calls it there.
   on('engine.create', async ($: Engine, e: any, next: Next) => {
-    const built = await next(e)
-    return { ...built, plannotatorRun: { open: openForCompanion } }
-  })
+    const built = await next(e);
+    return { ...built, plannotatorRun: { open: openForCompanion } };
+  });
   on('session.start', async ($: Engine, e: any, next: Next) => {
-    const result = await next(e)
-    if (allowed) return result
+    const result = await next(e);
+    if (allowed) {
+      return result;
+    }
     try {
-      const decided = await resolveAllowed($, e)
+      const decided = await resolveAllowed($, e);
       // First, before any request of the mod's own: the plan review switch.
-      if (decided) await applyPlanSwitch($, decided)
+      if (decided) {
+        await applyPlanSwitch($, decided);
+      }
       // Before `allowed` is set: a turn.start that beats this hook (a
       // --reply-on-resume launch) would build the instance without the Inbox link.
-      if (decided) readInboxStartOff(await $.env.get('PLANNOTATOR_INBOX'))
-      if (decided?.inboxTool) await registerInboxTool($, decided)
-      allowed = decided
-      modDecided = true
-      if (!allowed) return result
+      if (decided) {
+        readInboxStartOff(await $.env.get('PLANNOTATOR_INBOX'));
+      }
+      if (decided?.inboxTool) {
+        await registerInboxTool($, decided);
+      }
+      allowed = decided;
+      modDecided = true;
+      if (!allowed) {
+        return result;
+      }
       // The reminder for the plugin's SessionStart `compact` command hook
       // (hooks.json), which prints it after a compaction: the conversation then
       // holds it again after the summary replaced the first prompt's copy. Unset
       // when the reminder is off (a value inherited from a parent Claude Code
       // must not speak for this session).
-      await Promise.resolve($.env.set('PLANNOTATOR_INBOX_REMINDER', inboxReminderEnvValue(reminderOn(), inboxToolName, allowed.inboxReminderCustom, allowed.inboxReminderRules))).catch(() => undefined)
+      await Promise.resolve(
+        $.env.set(
+          'PLANNOTATOR_INBOX_REMINDER',
+          inboxReminderEnvValue(
+            reminderOn(),
+            inboxToolName,
+            allowed.inboxReminderCustom,
+            allowed.inboxReminderRules,
+          ),
+        ),
+      ).catch(() => undefined);
     } finally {
       // Decided (or inert): a first prompt the engine may already be raising
       // gets its context now, without waiting for the commands and tools below.
-      settleReminderGate(reminderOn() || reminderAfterOn(allowed))
+      settleReminderGate(reminderOn() || reminderAfterOn(allowed));
     }
-    const instance = await currentMod($)
-    if (!instance) return result
+    const instance = await currentMod($);
+    if (!instance) {
+      return result;
+    }
     // A module the auto reload loaded says so first (auto-reload.ts); off the hook's path.
-    const checkedIn = instance.checkInAfterReload()
+    const checkedIn = instance.checkInAfterReload();
     // A headless session keeps the `/plannotator-*` skills: their CLI waits for the decision inside the run.
-    if (allowed.reviews) await registerCommands($)
+    if (allowed.reviews) {
+      await registerCommands($);
+    }
     // Decided once per process, here: the tool list is part of Claude's
     // prompt, so this tool never changes under a running session.
-    if (allowed.agentTool) await registerTool($)
-    void checkedIn.then((reloaded) => {
-      if (!reloaded || !allowed) return
-      const registered = (!allowed.agentTool || toolName !== null) && (!allowed.inboxTool || inboxToolName !== null || silentInboxSpec !== null)
-      return instance.autoReload?.noteTools(registered)
-    }).catch(() => undefined)
+    if (allowed.agentTool) {
+      await registerTool($);
+    }
+    void checkedIn
+      .then((reloaded) => {
+        if (!reloaded || !allowed) {
+          return;
+        }
+        const registered =
+          (!allowed.agentTool || toolName !== null) &&
+          (!allowed.inboxTool || inboxToolName !== null || silentInboxSpec !== null);
+        return instance.autoReload?.noteTools(registered);
+      })
+      .catch(() => undefined);
     // After the commands and the tool, and never holding them: a safety net only (a
     // refusal leaves no timer, and the next turn's end tries again).
-    void startSelfHeal($).catch(() => undefined)
-    return result
-  })
+    void startSelfHeal($).catch(() => undefined);
+    return result;
+  });
 
   on('session.end', async ($: Engine, e: any, next: Next) => {
     // Stop delivering for the session that ended; its open reviews stay in
@@ -1489,27 +1934,27 @@ export function register(on: On) {
     // Decided from the event first, so the dispose (the lease release, the
     // hand-off writes) goes out at once, inside the hook's time bound; the
     // process's own id is asked only when the event names another one.
-    const current = mod && !mod.isDisposed ? mod : null
-    let disposes = disposesOnSessionEnd(current ? current.session : null, e)
+    const current = mod && !mod.isDisposed ? mod : null;
+    let disposes = disposesOnSessionEnd(current ? current.session : null, e);
     if (current && !disposes && !e?.agentId && typeof e?.sessionId === 'string') {
       const processSessionId = await Promise.resolve()
         .then(() => $.session.id())
-        .then(String, () => '')
-      disposes = disposesOnSessionEnd(current.session, e, processSessionId)
+        .then(String, () => '');
+      disposes = disposesOnSessionEnd(current.session, e, processSessionId);
     }
     if (current && disposes && !current.isDisposed) {
-      current.dispose()
+      current.dispose();
       endedAt = await Promise.resolve()
         .then(() => $.clock.now())
-        .then(Number, () => Date.now())
+        .then(Number, () => Date.now());
     }
     if (allowed?.debugPath) {
       hostOf($, allowed.debugPath).debug(
         `session.end: sessionId ${String(e?.sessionId ?? 'none')}, agentId ${String(e?.agentId ?? 'none')}, reason ${String(e?.reason ?? 'none')}; ${current ? (disposes ? `disposed ${current.session.sessionId}` : `kept ${current.session.sessionId}`) : 'no live instance'}`,
-      )
+      );
     }
-    return next(e)
-  })
+    return next(e);
+  });
 
   // The session's open Inbox threads after a compaction: the plugin's
   // SessionStart `compact` command hook prints PLANNOTATOR_INBOX_REMINDER, so
@@ -1530,10 +1975,25 @@ export function register(on: On) {
   // engine's, and a reused precomputed summary installs at once.
   on('session.compact', async ($: Engine, e: any, next: Next) => {
     if (e?.trigger !== 'precompute' && !e?.agentId && allowed && inboxOffState().off) {
-      if (!inboxSilent()) await Promise.resolve($.env.set('PLANNOTATOR_INBOX_REMINDER', INBOX_OFF_AGENT_TEXT)).catch(() => undefined)
-    } else if (e?.trigger !== 'precompute' && !e?.agentId && reminderOn() && allowed && inboxToolName) {
+      if (!inboxSilent()) {
+        await Promise.resolve($.env.set('PLANNOTATOR_INBOX_REMINDER', INBOX_OFF_AGENT_TEXT)).catch(
+          () => undefined,
+        );
+      }
+    } else if (
+      e?.trigger !== 'precompute' &&
+      !e?.agentId &&
+      reminderOn() &&
+      allowed &&
+      inboxToolName
+    ) {
       try {
-        const reminder = inboxReminderEnvValue(true, inboxToolName, allowed.inboxReminderCustom, await freshReminderRules($, allowed))
+        const reminder = inboxReminderEnvValue(
+          true,
+          inboxToolName,
+          allowed.inboxReminderCustom,
+          await freshReminderRules($, allowed),
+        );
         if (reminder) {
           const threads = await readSessionThreads(
             hostOf($, allowed.debugPath),
@@ -1541,46 +2001,70 @@ export function register(on: On) {
             inboxSessionOf(allowed, String(await $.session.id())),
             await inboxProjectFolderOf($),
             inboxToolName,
-          )
-          await Promise.resolve($.env.set('PLANNOTATOR_INBOX_REMINDER', inboxReminderWithThreads(reminder, threads))).catch(() => undefined)
-          reminderWithThreadsSet = threads !== null
+          );
+          await Promise.resolve(
+            $.env.set('PLANNOTATOR_INBOX_REMINDER', inboxReminderWithThreads(reminder, threads)),
+          ).catch(() => undefined);
+          reminderWithThreadsSet = threads !== null;
         }
       } catch {
         // The reminder session.start set stays.
       }
     }
-    return next(e)
-  })
+    return next(e);
+  });
 
   // Matched by name: an unmatched hook makes the engine credit Plannotator on every plugin's command answer.
-  on('command.run', { command: [...Object.keys(COMMANDS), INBOX_COMMAND.name] }, async ($: Engine, e: any, next: Next) => {
-    const name: string = typeof e.command === 'string' ? e.command : ''
-    if (name === INBOX_COMMAND.name && allowed && !inboxToolName && !silentInboxSpec && inboxSilent() && inboxOffArgument(e.args) === 'on') {
-      endInboxSilence()
-      inboxOffState().off = false
-    }
-    const offWord = name === INBOX_COMMAND.name && allowed && (inboxToolName || silentInboxSpec) ? inboxOffArgument(e.args) : null
-    if (offWord) {
-      const instance = await currentMod($)
-      if (instance) return await answerInboxOff($, instance, offWord)
-    }
-    if (!allowed?.reviews || (!isModCommand(name) && name !== INBOX_COMMAND.name)) return next(e)
-    const instance = await currentMod($)
-    if (!instance) return next(e)
-    // `/plannotator-inbox`: open the Inbox and say where it is; no review opens.
-    // Opened, the model also gets the Inbox briefing as hidden context (no
-    // turn starts; the person sees only the address): people type the command
-    // to teach their agent the Inbox. `context` on a hook's own answer is on
-    // every engine the mod loads on (checked in the 2.1.287 binary). A former
-    // gap, the mod's own command typed while Claude works dropping `context`
-    // on the mid-turn path, is on 2.1.287 through 2.1.312 only (the mod loads
-    // there again; inbox-foundation.md). The installer's skill holds the name,
-    // so a queued command takes the normal path.
-    if (!isModCommand(name)) return await instance.openInbox(inboxToolName, !inboxSilent())
-    const spec = COMMANDS[name]
-    const text = await instance.runCommand(spec.kind, typeof e.args === 'string' ? e.args : '')
-    return { text }
-  })
+  on(
+    'command.run',
+    { command: [...Object.keys(COMMANDS), INBOX_COMMAND.name] },
+    async ($: Engine, e: any, next: Next) => {
+      const name: string = typeof e.command === 'string' ? e.command : '';
+      if (
+        name === INBOX_COMMAND.name &&
+        allowed &&
+        !inboxToolName &&
+        !silentInboxSpec &&
+        inboxSilent() &&
+        inboxOffArgument(e.args) === 'on'
+      ) {
+        endInboxSilence();
+        inboxOffState().off = false;
+      }
+      const offWord =
+        name === INBOX_COMMAND.name && allowed && (inboxToolName || silentInboxSpec)
+          ? inboxOffArgument(e.args)
+          : null;
+      if (offWord) {
+        const instance = await currentMod($);
+        if (instance) {
+          return await answerInboxOff($, instance, offWord);
+        }
+      }
+      if (!allowed?.reviews || (!isModCommand(name) && name !== INBOX_COMMAND.name)) {
+        return next(e);
+      }
+      const instance = await currentMod($);
+      if (!instance) {
+        return next(e);
+      }
+      // `/plannotator-inbox`: open the Inbox and say where it is; no review opens.
+      // Opened, the model also gets the Inbox briefing as hidden context (no
+      // turn starts; the person sees only the address): people type the command
+      // to teach their agent the Inbox. `context` on a hook's own answer is on
+      // every engine the mod loads on (checked in the 2.1.287 binary). A former
+      // gap, the mod's own command typed while Claude works dropping `context`
+      // on the mid-turn path, is on 2.1.287 through 2.1.312 only (the mod loads
+      // there again; inbox-foundation.md). The installer's skill holds the name,
+      // so a queued command takes the normal path.
+      if (!isModCommand(name)) {
+        return await instance.openInbox(inboxToolName, !inboxSilent());
+      }
+      const spec = COMMANDS[name];
+      const text = await instance.runCommand(spec.kind, typeof e.args === 'string' ? e.args : '');
+      return { text };
+    },
+  );
 
   // The session's name (see the header). Matched by name, as above, so at most
   // these two commands' answers are touched. It hands the engine's answer back as
@@ -1596,18 +2080,27 @@ export function register(on: On) {
   // its own code raised (seen live on 2.1.319: "ui.render skipped: re-entry"). A warning, an error or a
   // reload the person typed draws as always. The row is drawn by the module the reload loaded, often
   // before its session.start has decided, so it is hidden until a decision says the mod is off.
-  on('ui.render', { component: 'CommandOutput', props: { command: 'reload-plugins' } }, ($: Engine, e: any, next: Next) =>
-    (allowed || !modDecided) && hidesReloadOutput(e?.props ?? {}) ? { type: 'Box' } : next(e),
-  )
+  on(
+    'ui.render',
+    { component: 'CommandOutput', props: { command: 'reload-plugins' } },
+    ($: Engine, e: any, next: Next) =>
+      (allowed || !modDecided) && hidesReloadOutput(e?.props ?? {}) ? { type: 'Box' } : next(e),
+  );
 
-  on('command.run', { command: [...INBOX_SESSION_NAME_COMMANDS] }, async ($: Engine, e: any, next: Next) => {
-    const before = await Promise.resolve()
-      .then(() => $.session.id())
-      .then(String, () => '')
-    const result = await next(e)
-    if (before && (allowed || reminderGateValue === null)) await withinMs($, SESSION_NAME_WRITE_MS, () => noteSessionName($, e, before))
-    return result
-  })
+  on(
+    'command.run',
+    { command: [...INBOX_SESSION_NAME_COMMANDS] },
+    async ($: Engine, e: any, next: Next) => {
+      const before = await Promise.resolve()
+        .then(() => $.session.id())
+        .then(String, () => '');
+      const result = await next(e);
+      if (before && (allowed || reminderGateValue === null)) {
+        await withinMs($, SESSION_NAME_WRITE_MS, () => noteSessionName($, e, before));
+      }
+      return result;
+    },
+  );
 
   // What waits on the person where the session runs (terminal-prompts.ts), for the Inbox's Agents list, read only
   // from hooks the mod has anyway and never changing an answer (no wildcard, no hook on another tool's permission):
@@ -1616,26 +2109,35 @@ export function register(on: On) {
   // below, 2.1.326+) or settles. No other tool's permission prompt is seen, so none is told.
   // The body stays inline: Claude Code's check of this module follows `$` only into functions at the top of the file.
   on('tool.call', async ($: Engine, e: any, next: Next) => {
-    const callId = typeof e?.tool_use_id === 'string' && e.tool_use_id ? e.tool_use_id : null
-    const candidate = allowed && callId && (e.tool === ASK_QUESTION_TOOL || e.tool === SHELL_TOOL) ? mod : null
-    const watching = candidate && !candidate.isDisposed ? candidate : null
-    if (watching && callId && e.tool === ASK_QUESTION_TOOL) await watching.onQuestionAsked(callId, typeof e.agentId === 'string' ? e.agentId : undefined).catch(() => undefined)
+    const callId = typeof e?.tool_use_id === 'string' && e.tool_use_id ? e.tool_use_id : null;
+    const candidate =
+      allowed && callId && (e.tool === ASK_QUESTION_TOOL || e.tool === SHELL_TOOL) ? mod : null;
+    const watching = candidate && !candidate.isDisposed ? candidate : null;
+    if (watching && callId && e.tool === ASK_QUESTION_TOOL) {
+      await watching
+        .onQuestionAsked(callId, typeof e.agentId === 'string' ? e.agentId : undefined)
+        .catch(() => undefined);
+    }
     try {
       // Claude's `plannotator` tool: answered here, with the same detached
       // launch the slash commands use. No other hook or core runs for it,
       // unless Claude Code's guard holds the launch until the call is allowed:
       // then it goes on to the session's permission check and opens at tool.run.
       if (allowed && toolName && e.tool === toolName) {
-        const answer = await answerModTool($, e)
-        return heldUntilAllowed($, e, answer) ? await next(e) : answer
+        const answer = await answerModTool($, e);
+        return heldUntilAllowed($, e, answer) ? await next(e) : answer;
       }
       // `plannotator_inbox`: the Inbox tool the call names, through the Inbox's
       // /mcp, with this session's working folder and id filled in (inbox.ts).
       if (allowed && inboxToolName && e.tool === inboxToolName) {
-        const instance = await currentMod($)
-        if (!instance?.inbox) return { deny: 'The Plannotator Inbox is not connected in this session; use the plannotator inbox mcp server instead.' }
-        const answer = await instance.inbox.callTool(toolArgsOf(e), String(await $.session.cwd()))
-        return 'deny' in answer ? { deny: answer.deny } : { result: answer.text }
+        const instance = await currentMod($);
+        if (!instance?.inbox) {
+          return {
+            deny: 'The Plannotator Inbox is not connected in this session; use the plannotator inbox mcp server instead.',
+          };
+        }
+        const answer = await instance.inbox.callTool(toolArgsOf(e), String(await $.session.cwd()));
+        return 'deny' in answer ? { deny: answer.deny } : { result: answer.text };
       }
       // Claude running `plannotator annotate|review|last` in Bash on the main
       // loop: the same launch and result as the tool (take-over.ts); anything
@@ -1643,35 +2145,59 @@ export function register(on: On) {
       if (allowed?.reviews && e.tool === SHELL_TOOL) {
         // A worktree move in this turn moved the project: the command's `plannotator inbox call` / `card` follow it
         // (written only on a change).
-        const current = mod
-        if (current && !current.isDisposed) await withinMs($, SESSION_PROJECT_EXPORT_MS, () => current.exportSessionProject())
-        const input = shellTakeOver(e.command, !!e.agentId)
-        if (!input) return await next(e)
-        const instance = await currentMod($)
-        if (!instance) return await next(e)
-        const answer = await answerShellCall(instance, input)
+        const current = mod;
+        if (current && !current.isDisposed) {
+          await withinMs($, SESSION_PROJECT_EXPORT_MS, () => current.exportSessionProject());
+        }
+        const input = shellTakeOver(e.command, !!e.agentId);
+        if (!input) {
+          return await next(e);
+        }
+        const instance = await currentMod($);
+        if (!instance) {
+          return await next(e);
+        }
+        const answer = await answerShellCall(instance, input);
         // Held by Claude Code's guard until allowed: the session checks the command, tool.run opens it (it never runs).
-        return heldUntilAllowed($, e, answer) ? await next(e) : answer
+        return heldUntilAllowed($, e, answer) ? await next(e) : answer;
       }
       // Only the main loop's ExitPlanMode: a subagent's keeps the classic flow.
       if (!allowed?.planReview || e.tool !== PLAN_TOOL || e.agentId) {
-        if (allowed?.debugPath && e.tool === PLAN_TOOL) hostOf($, allowed.debugPath).debug(`ExitPlanMode (${e.agentId ? 'subagent' : 'main'}): passed on (${planPassReason(allowed)})`)
-        return await next(e)
+        if (allowed?.debugPath && e.tool === PLAN_TOOL) {
+          hostOf($, allowed.debugPath).debug(
+            `ExitPlanMode (${e.agentId ? 'subagent' : 'main'}): passed on (${planPassReason(allowed)})`,
+          );
+        }
+        return await next(e);
       }
-      const instance = await currentMod($)
-      if (!instance) return await next(e)
-      const answer = await instance.onPlanCall({ tool_use_id: e.tool_use_id, plan: e.plan, planFilePath: e.planFilePath })
-      if (allowed.debugPath) hostOf($, allowed.debugPath).debug(`ExitPlanMode (main): ${'deny' in answer ? "the mod's review (denied while it waits)" : 'an approved plan; passed on'}`)
-      if ('deny' in answer) return { deny: answer.deny }
+      const instance = await currentMod($);
+      if (!instance) {
+        return await next(e);
+      }
+      const answer = await instance.onPlanCall({
+        tool_use_id: e.tool_use_id,
+        plan: e.plan,
+        planFilePath: e.planFilePath,
+      });
+      if (allowed.debugPath) {
+        hostOf($, allowed.debugPath).debug(
+          `ExitPlanMode (main): ${'deny' in answer ? "the mod's review (denied while it waits)" : 'an approved plan; passed on'}`,
+        );
+      }
+      if ('deny' in answer) {
+        return { deny: answer.deny };
+      }
       try {
-        return await next(e)
+        return await next(e);
       } finally {
-        await instance.onPlanCallSettled(e.tool_use_id)
+        await instance.onPlanCallSettled(e.tool_use_id);
       }
     } finally {
-      if (watching && callId) watching.onToolSettled(callId)
+      if (watching && callId) {
+        watching.onToolSettled(callId);
+      }
     }
-  })
+  });
 
   // `tool.run` (Claude Code 2.1.326+): a call the session allowed, about to
   // run. Here the mod opens a `plannotator` tool call or a taken-over Bash
@@ -1699,12 +2225,16 @@ export function register(on: On) {
   // takes nothing else in on(); `$` goes only to functions declared at the top
   // of this file.
   on('tool.*', RUN_MATCHER, async ($: Engine, e: any, next: Next) => {
-    if (next?.event !== RUN_EVENT) return next(e)
+    if (next?.event !== RUN_EVENT) {
+      return next(e);
+    }
     // A Bash call runs: its permission prompt, if one was up, is over (and tool.run is seen in this process).
-    if (allowed && mod && !mod.isDisposed && typeof e.tool_use_id === 'string' && e.tool_use_id) mod.onToolRan(e.tool_use_id)
-    const answer = await openFromOwnRunHook($, e)
-    return answer === undefined ? next(e) : answer
-  })
+    if (allowed && mod && !mod.isDisposed && typeof e.tool_use_id === 'string' && e.tool_use_id) {
+      mod.onToolRan(e.tool_use_id);
+    }
+    const answer = await openFromOwnRunHook($, e);
+    return answer === undefined ? next(e) : answer;
+  });
 
   // Matched on ExitPlanMode alone (#2159): a plugin seated above that sends
   // classic.PermissionRequest past this mod (cc-plugin-sec-default) makes the
@@ -1712,19 +2242,40 @@ export function register(on: On) {
   // tool the hook is selected for. Unmatched, that was every permission prompt
   // of every tool. Matched, the engine never selects it for another tool, and
   // a skip during a plan approval is answered by the record plan.ts writes.
-  on('classic.PermissionRequest', { tool_name: PLAN_TOOL }, async ($: Engine, e: any, next: Next) => {
-    const instance = mod
-    // A subagent's ExitPlanMode keeps the classic hook (its tool.call was not ours).
-    if (!instance || instance.isDisposed || !allowed?.planReview || e.tool_name !== PLAN_TOOL || e.agent_id) {
-      if (allowed?.debugPath && e.tool_name === PLAN_TOOL) hostOf($, allowed.debugPath).debug(`ExitPlanMode permission request (${e.agent_id ? 'subagent' : 'main'}): passed on (${planPassReason(allowed)})`)
-      return next(e)
-    }
-    const decision = instance.onPlanPermission(typeof e.tool_use_id === 'string' ? e.tool_use_id : undefined, e.tool_input)
-    if (allowed.debugPath) hostOf($, allowed.debugPath).debug(`ExitPlanMode permission request (main): ${decision ? `${String(decision.behavior)}, the approved plan` : 'no approved plan; passed on'}`)
-    // Answered here, without next(e): the plugin's own classic command hook
-    // below never runs for this call, so it cannot open a second review.
-    return decision ? { decision } : next(e)
-  })
+  on(
+    'classic.PermissionRequest',
+    { tool_name: PLAN_TOOL },
+    async ($: Engine, e: any, next: Next) => {
+      const instance = mod;
+      // A subagent's ExitPlanMode keeps the classic hook (its tool.call was not ours).
+      if (
+        !instance ||
+        instance.isDisposed ||
+        !allowed?.planReview ||
+        e.tool_name !== PLAN_TOOL ||
+        e.agent_id
+      ) {
+        if (allowed?.debugPath && e.tool_name === PLAN_TOOL) {
+          hostOf($, allowed.debugPath).debug(
+            `ExitPlanMode permission request (${e.agent_id ? 'subagent' : 'main'}): passed on (${planPassReason(allowed)})`,
+          );
+        }
+        return next(e);
+      }
+      const decision = instance.onPlanPermission(
+        typeof e.tool_use_id === 'string' ? e.tool_use_id : undefined,
+        e.tool_input,
+      );
+      if (allowed.debugPath) {
+        hostOf($, allowed.debugPath).debug(
+          `ExitPlanMode permission request (main): ${decision ? `${String(decision.behavior)}, the approved plan` : 'no approved plan; passed on'}`,
+        );
+      }
+      // Answered here, without next(e): the plugin's own classic command hook
+      // below never runs for this call, so it cannot open a second review.
+      return decision ? { decision } : next(e);
+    },
+  );
 
   // CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS (skip-rm-prompts.ts):
   // Plannotator's plan hook turns the variable off, so where it would have
@@ -1734,215 +2285,364 @@ export function register(on: On) {
   // the call, and every PermissionRequest hook that could run for Bash (the
   // person's or an enabled plugin's) win.
   on('tool.check', { tool: SHELL_TOOL }, async ($: Engine, e: any, next: Next) => {
-    const verdict = await next(e)
-    if (!allowed || typeof e.tool_use_id !== 'string') return verdict
-    removalAsks.note(removalAskKey(e.agentId, e.input), verdict)
-    // A permission prompt for this Bash call (terminal-prompts.ts): the verdict is read, never changed.
-    const watching = mod
-    if (verdict?.decision === 'ask' && watching && !watching.isDisposed && !answeredByUs(e)) await watching.onToolAsked(e.tool_use_id, typeof e.agentId === 'string' ? e.agentId : undefined).catch(() => undefined)
-    if (allowed.debugPath && verdict?.decision === 'ask' && isEnvOn(await $.env.get('CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS'))) {
-      const by = ['rule', 'hook', 'setting', 'plugin'].filter((key) => verdict[key]).map((key) => `${key} ${verdict[key]}`)
-      hostOf($, allowed.debugPath).debug(`Bash ask (${e.agentId ? 'subagent' : 'main'}): ${String(verdict.reason ?? '').slice(0, 80)}${by.length ? ` [${by.join(', ')}]` : ''}`)
+    const verdict = await next(e);
+    if (!allowed || typeof e.tool_use_id !== 'string') {
+      return verdict;
     }
-    return verdict
-  })
+    removalAsks.note(removalAskKey(e.agentId, e.input), verdict);
+    // A permission prompt for this Bash call (terminal-prompts.ts): the verdict is read, never changed.
+    const watching = mod;
+    if (verdict?.decision === 'ask' && watching && !watching.isDisposed && !answeredByUs(e)) {
+      await watching
+        .onToolAsked(e.tool_use_id, typeof e.agentId === 'string' ? e.agentId : undefined)
+        .catch(() => undefined);
+    }
+    if (
+      allowed.debugPath &&
+      verdict?.decision === 'ask' &&
+      isEnvOn(await $.env.get('CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS'))
+    ) {
+      const by = ['rule', 'hook', 'setting', 'plugin']
+        .filter((key) => verdict[key])
+        .map((key) => `${key} ${verdict[key]}`);
+      hostOf($, allowed.debugPath).debug(
+        `Bash ask (${e.agentId ? 'subagent' : 'main'}): ${String(verdict.reason ?? '').slice(0, 80)}${by.length ? ` [${by.join(', ')}]` : ''}`,
+      );
+    }
+    return verdict;
+  });
 
   // A call one of our own hooks answers, however long that takes, is not a prompt in the terminal: ExitPlanMode (the
   // plan review opens in the browser, through the mod or the classic hook), the mod's own tools, and a Bash command the
   // mod takes over. Never noted as a permission prompt.
   function answeredByUs(e: any): boolean {
-    const tool = typeof e?.tool === 'string' ? e.tool : ''
-    if (tool === PLAN_TOOL || (toolName && tool === toolName) || (inboxToolName && tool === inboxToolName)) return true
-    if (tool === SHELL_TOOL) {
-      const command = typeof e?.input?.command === 'string' ? e.input.command : typeof e?.command === 'string' ? e.command : ''
-      return !!command && !!shellTakeOver(command, !!e.agentId)
+    const tool = typeof e?.tool === 'string' ? e.tool : '';
+    if (
+      tool === PLAN_TOOL ||
+      (toolName && tool === toolName) ||
+      (inboxToolName && tool === inboxToolName)
+    ) {
+      return true;
     }
-    return false
+    if (tool === SHELL_TOOL) {
+      const command =
+        typeof e?.input?.command === 'string'
+          ? e.input.command
+          : typeof e?.command === 'string'
+            ? e.command
+            : '';
+      return !!command && !!shellTakeOver(command, !!e.agentId);
+    }
+    return false;
   }
 
-  on('classic.PermissionRequest', { tool_name: SHELL_TOOL }, async ($: Engine, e: any, next: Next) => {
-    if (!allowed || e.tool_name !== SHELL_TOOL) return next(e)
-    let why = ''
-    const decision = await answerRemovalPrompt(e, removalAsks, {
-      variable: () => $.env.get('CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS'),
-      childSession: () => $.env.get('CLAUDE_CODE_CHILD_SESSION'),
-      settings: () => $.settings.read(),
-      configDir: async () => {
-        const home = await homeOf($)
-        return (await $.env.get('CLAUDE_CONFIG_DIR')) || (home ? `${home.replace(/[\\/]+$/, '')}/.claude` : null)
-      },
-      readText: async (path) => {
-        if (!(await $.fs.exists(path))) return null
-        const text = await $.fs.read(path)
-        if (typeof text !== 'string') throw new Error(`unreadable: ${path}`)
-        return text
-      },
-      // Claude Code's own verdict for one part of a several-parts command; nothing runs.
-      check: (command) => $.tool.check({ tool: SHELL_TOOL, input: { command } }),
-    }, (reason) => {
-      why = reason
-    })
-    if (allowed.debugPath && (decision || isEnvOn(await $.env.get('CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS')))) {
-      hostOf($, allowed.debugPath).debug(`removal prompt (${e.agent_id ? 'subagent' : 'main'}, ${String(e.permission_mode)}): ${decision ? 'allowed, as the variable asks' : `left to the dialog${why ? `: ${why}` : ''}`}`)
-    }
-    return decision ? { decision } : next(e)
-  })
+  on(
+    'classic.PermissionRequest',
+    { tool_name: SHELL_TOOL },
+    async ($: Engine, e: any, next: Next) => {
+      if (!allowed || e.tool_name !== SHELL_TOOL) {
+        return next(e);
+      }
+      let why = '';
+      const decision = await answerRemovalPrompt(
+        e,
+        removalAsks,
+        {
+          variable: () => $.env.get('CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS'),
+          childSession: () => $.env.get('CLAUDE_CODE_CHILD_SESSION'),
+          settings: () => $.settings.read(),
+          configDir: async () => {
+            const home = await homeOf($);
+            return (
+              (await $.env.get('CLAUDE_CONFIG_DIR')) ||
+              (home ? `${home.replace(/[\\/]+$/, '')}/.claude` : null)
+            );
+          },
+          readText: async (path) => {
+            if (!(await $.fs.exists(path))) {
+              return null;
+            }
+            const text = await $.fs.read(path);
+            if (typeof text !== 'string') {
+              throw new Error(`unreadable: ${path}`);
+            }
+            return text;
+          },
+          // Claude Code's own verdict for one part of a several-parts command; nothing runs.
+          check: (command) => $.tool.check({ tool: SHELL_TOOL, input: { command } }),
+        },
+        (reason) => {
+          why = reason;
+        },
+      );
+      if (
+        allowed.debugPath &&
+        (decision || isEnvOn(await $.env.get('CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS')))
+      ) {
+        hostOf($, allowed.debugPath).debug(
+          `removal prompt (${e.agent_id ? 'subagent' : 'main'}, ${String(e.permission_mode)}): ${decision ? 'allowed, as the variable asks' : `left to the dialog${why ? `: ${why}` : ''}`}`,
+        );
+      }
+      return decision ? { decision } : next(e);
+    },
+  );
 
   on('prompt.submit', async ($: Engine, e: any, next: Next) => {
-    const instance = allowed ? mod : null
-    const live = !!instance && !instance.isDisposed
+    const instance = allowed ? mod : null;
+    const live = !!instance && !instance.isDisposed;
     // A prompt typed (or delivered) while a turn ran carries that turn's id:
     // when the turn is a question's and a person sent it, the rest of the turn
     // answers this prompt instead (turns.ts, take-over). Streaming stops HERE,
     // before the hooks beneath run, so a slow one cannot let the next step
     // through; it resumes if one of them drops the prompt.
-    const origin = e.origin
+    const origin = e.origin;
     const ref = {
       fromUs: !!origin && origin.kind === 'plugin' && origin.name === PLUGIN_NAME,
       ...(typeof e.turnId === 'string' ? { turnId: e.turnId } : {}),
-      ...(origin && typeof origin.kind === 'string' ? { originKind: promptOriginKind(origin.kind, !!allowed?.panel || !!allowed?.t3Thread || allowed?.kind === 'desktop') } : {}),
+      ...(origin && typeof origin.kind === 'string'
+        ? {
+            originKind: promptOriginKind(
+              origin.kind,
+              !!allowed?.panel || !!allowed?.t3Thread || allowed?.kind === 'desktop',
+            ),
+          }
+        : {}),
+    };
+    if (live) {
+      instance.onPromptSubmitting(ref);
     }
-    if (live) instance.onPromptSubmitting(ref)
     // The Inbox reminder (#2243): the conversation's first prompt here carries
     // it as context; a resumed conversation's first prompt carries the
     // session's open Inbox threads, plus the reminder when no record says its
     // first prompt had it. Once per conversation in this process, counted once
     // the prompt entered.
-    let entering = e
-    let reminderFor: ReminderConversation | null = null
-    let recordFor: string | null = null
-    const offNow = inboxOffState()
-    const owedSent = !ref.fromUs && allowed && inboxToolName && e.isMeta !== true ? offNow.owed : null
-    const offId = !ref.fromUs && allowed && inboxToolName && offNow.off && e.isMeta !== true && !e.command ? await Promise.resolve($.session.id()).then(String, () => null) : null
-    const toldId = offId && !offNow.told.has(offId) && owedSent !== INBOX_OFF_AGENT_TEXT ? offId : null
-    const offTexts = [...(owedSent ? [owedSent] : []), ...(toldId ? [INBOX_OFF_AGENT_TEXT] : [])]
-    let reminderTexts: string[] = []
+    let entering = e;
+    let reminderFor: ReminderConversation | null = null;
+    let recordFor: string | null = null;
+    const offNow = inboxOffState();
+    const owedSent =
+      !ref.fromUs && allowed && inboxToolName && e.isMeta !== true ? offNow.owed : null;
+    const offId =
+      !ref.fromUs && allowed && inboxToolName && offNow.off && e.isMeta !== true && !e.command
+        ? await Promise.resolve($.session.id()).then(String, () => null)
+        : null;
+    const toldId =
+      offId && !offNow.told.has(offId) && owedSent !== INBOX_OFF_AGENT_TEXT ? offId : null;
+    const offTexts = [...(owedSent ? [owedSent] : []), ...(toldId ? [INBOX_OFF_AGENT_TEXT] : [])];
+    let reminderTexts: string[] = [];
     // Classified at first sight, whatever session.start has decided yet: a
     // first prompt that outwaits the gate must not leave the conversation to
     // be read as resumed once its first answer exists.
-    const sightId = !ref.fromUs && reminderGateValue !== false ? await Promise.resolve($.session.id()).then(String, () => null) : null
-    const sight = sightId ? reminderConversation(sightId) : null
-    const sightResumed = sight ? noteConversationStart($, sight) : null
+    const sightId =
+      !ref.fromUs && reminderGateValue !== false
+        ? await Promise.resolve($.session.id()).then(String, () => null)
+        : null;
+    const sight = sightId ? reminderConversation(sightId) : null;
+    const sightResumed = sight ? noteConversationStart($, sight) : null;
     // A prompt typed while session.start is still deciding waits for it (bounded).
-    if (sight && sightId && sightResumed && (await reminderGateDecided($)) === true && inboxToolName && allowed) {
+    if (
+      sight &&
+      sightId &&
+      sightResumed &&
+      (await reminderGateDecided($)) === true &&
+      inboxToolName &&
+      allowed
+    ) {
       try {
-        const sessionId = sightId
-        const state = sight
-        const resumed = await sightResumed
-        const settings = allowed
-        const toolName = inboxToolName
-        const isMeta = e.isMeta === true
-        const command = !!e.command
+        const sessionId = sightId;
+        const state = sight;
+        const resumed = await sightResumed;
+        const settings = allowed;
+        const toolName = inboxToolName;
+        const isMeta = e.isMeta === true;
+        const command = !!e.command;
         // The store is read only for a resumed conversation's first prompt here.
-        const recorded = resumed && !state.delivered && !isMeta && !command ? await reminderRecorded($, sessionId) : false
-        const carries = inboxFirstPromptContext({ delivered: state.delivered, resumed, recorded, isMeta, command })
-        const off = offNow.off
-        const texts: string[] = []
-        if (carries?.reminder && !off) texts.push(inboxReminderFor(settings.inboxReminderCustom, toolName, { rules: await freshReminderRules($, settings) }))
+        const recorded =
+          resumed && !state.delivered && !isMeta && !command
+            ? await reminderRecorded($, sessionId)
+            : false;
+        const carries = inboxFirstPromptContext({
+          delivered: state.delivered,
+          resumed,
+          recorded,
+          isMeta,
+          command,
+        });
+        const off = offNow.off;
+        const texts: string[] = [];
+        if (carries?.reminder && !off) {
+          texts.push(
+            inboxReminderFor(settings.inboxReminderCustom, toolName, {
+              rules: await freshReminderRules($, settings),
+            }),
+          );
+        }
         if (carries?.threads && !off) {
           const threads = await withinMs($, SESSION_THREADS_RESUME_MS, async () =>
-            readSessionThreads(hostOf($, settings.debugPath), settings.dataDir, inboxSessionOf(settings, sessionId), await inboxProjectFolderOf($), toolName),
-          )
-          if (threads) texts.push(threads)
+            readSessionThreads(
+              hostOf($, settings.debugPath),
+              settings.dataDir,
+              inboxSessionOf(settings, sessionId),
+              await inboxProjectFolderOf($),
+              toolName,
+            ),
+          );
+          if (threads) {
+            texts.push(threads);
+          }
         }
-        if (carries && !off) reminderFor = state
-        if (carries?.reminder && !off) recordFor = sessionId
-        reminderTexts = texts
+        if (carries && !off) {
+          reminderFor = state;
+        }
+        if (carries?.reminder && !off) {
+          recordFor = sessionId;
+        }
+        reminderTexts = texts;
       } catch {
-        reminderTexts = []
-        reminderFor = null
-        recordFor = null
+        reminderTexts = [];
+        reminderFor = null;
+        recordFor = null;
       }
     }
     // The Orca doorbell: the reply waiting here goes in with it, and the note says the mail needs no answer.
-    const doorbell = !ref.fromUs && e.isMeta !== true && !e.command ? await orcaDoorbellOf($, e.text) : null
-    const added = [...offTexts, ...reminderTexts, ...(doorbell ? [inboxOrcaDoorbellContext(doorbell.take?.words ?? null)] : [])]
-    if (added.length > 0) entering = { ...e, context: [...(Array.isArray(e.context) ? e.context : []), ...added] }
-    let result
+    const doorbell =
+      !ref.fromUs && e.isMeta !== true && !e.command ? await orcaDoorbellOf($, e.text) : null;
+    const added = [
+      ...offTexts,
+      ...reminderTexts,
+      ...(doorbell ? [inboxOrcaDoorbellContext(doorbell.take?.words ?? null)] : []),
+    ];
+    if (added.length > 0) {
+      entering = { ...e, context: [...(Array.isArray(e.context) ? e.context : []), ...added] };
+    }
+    let result;
     try {
-      result = await next(entering)
+      result = await next(entering);
     } catch (error) {
-      await doorbell?.take?.entered(false)
-      if (live) instance.onPromptDropped(ref)
-      throw error
+      await doorbell?.take?.entered(false);
+      if (live) {
+        instance.onPromptDropped(ref);
+      }
+      throw error;
     }
     // Not awaited: the turn never waits on the Inbox's acknowledgement.
-    void doorbell?.take?.entered(!!result && typeof result.text === 'string')
+    void doorbell?.take?.entered(!!result && typeof result.text === 'string');
     // Entered: the conversation has its first prompt's context now (a dropped prompt does not), or, resumed with no open thread, needs none.
     if (offTexts.length > 0 && result && typeof result.text === 'string') {
-      if (owedSent && offNow.owed === owedSent) offNow.owed = null
-      if (toldId) offNow.told.add(toldId)
-      if (owedSent === INBOX_OFF_AGENT_TEXT && offId) offNow.told.add(offId)
+      if (owedSent && offNow.owed === owedSent) {
+        offNow.owed = null;
+      }
+      if (toldId) {
+        offNow.told.add(toldId);
+      }
+      if (owedSent === INBOX_OFF_AGENT_TEXT && offId) {
+        offNow.told.add(offId);
+      }
     }
     if (reminderFor && result && typeof result.text === 'string') {
-      reminderFor.delivered = true
-      if (recordFor) await recordReminder($, recordFor).catch(() => undefined)
+      reminderFor.delivered = true;
+      if (recordFor) {
+        await recordReminder($, recordFor).catch(() => undefined);
+      }
     }
-    if (!live || instance.isDisposed) return result
+    if (!live || instance.isDisposed) {
+      return result;
+    }
     if (result && typeof result.text === 'string') {
       // Every prompt seen here is someone else's (the engine skips our hooks
       // for prompts our own code submitted): its turn is never a question's.
-      instance.onPromptEntered({ ...ref, text: result.text })
+      instance.onPromptEntered({ ...ref, text: result.text });
     } else {
-      instance.onPromptDropped(ref)
+      instance.onPromptDropped(ref);
     }
-    return result
-  })
+    return result;
+  });
 
   on('turn.start', async ($: Engine, e: any, next: Next) => {
-    if (!e.agentId) await plainReminderAgain($)
+    if (!e.agentId) {
+      await plainReminderAgain($);
+    }
     // A main turn no prompt.submit of ours saw start (our own plugin turns):
     // the conversation is classified here, before its first answer exists,
     // whatever session.start has decided yet.
     if (!e.agentId && reminderGateValue !== false) {
       await Promise.resolve($.session.id())
         .then((id: unknown) => noteConversationStart($, reminderConversation(String(id))))
-        .catch(() => undefined)
+        .catch(() => undefined);
     }
     if (allowed && typeof e.turnId === 'string') {
-      const instance = await currentMod($).catch(() => null)
+      const instance = await currentMod($).catch(() => null);
       // A subagent's start carries its id: the controller counts only the main loop's turns.
-      if (instance) await instance.onTurnStart(e.turnId, typeof e.text === 'string' ? e.text : '', typeof e.agentId === 'string' ? e.agentId : undefined)
+      if (instance) {
+        await instance.onTurnStart(
+          e.turnId,
+          typeof e.text === 'string' ? e.text : '',
+          typeof e.agentId === 'string' ? e.agentId : undefined,
+        );
+      }
       // A /cd since the last turn moved the project: the shell's Inbox commands follow it.
-      if (instance && !e.agentId) await withinMs($, SESSION_PROJECT_EXPORT_MS, () => instance.exportSessionProject())
+      if (instance && !e.agentId) {
+        await withinMs($, SESSION_PROJECT_EXPORT_MS, () => instance.exportSessionProject());
+      }
     }
-    return next(e)
-  })
+    return next(e);
+  });
 
   on('turn.step', async function* ($: Engine, e: any, next: Next) {
     if (!e.agentId) {
-      mainEffort = effortLevelOf(e.effort)
-      await plainReminderAgain($)
+      mainEffort = effortLevelOf(e.effort);
+      await plainReminderAgain($);
     }
-    const instance = allowed ? mod : null
+    const instance = allowed ? mod : null;
     // A model request of this loop: whatever it waited on in the terminal was answered (terminal-prompts.ts).
-    if (instance && !instance.isDisposed) instance.onLoopStep(typeof e.agentId === 'string' ? e.agentId : undefined)
+    if (instance && !instance.isDisposed) {
+      instance.onLoopStep(typeof e.agentId === 'string' ? e.agentId : undefined);
+    }
     // A main-loop model request is going out: a reply Send now put into the turn is in it (inbox.ts).
-    if (instance && !instance.isDisposed && !e.agentId && typeof e.turnId === 'string') instance.onMainStep(e.turnId)
-    if (!instance || !instance.turns.ownsTurn(e.turnId)) return yield* next(e)
+    if (instance && !instance.isDisposed && !e.agentId && typeof e.turnId === 'string') {
+      instance.onMainStep(e.turnId);
+    }
+    if (!instance || !instance.turns.ownsTurn(e.turnId)) {
+      return yield* next(e);
+    }
     // A question's turn that someone else's prompt entered settles here: this
     // request carries their prompt, so nothing it says is the question's answer.
-    instance.onTurnStep(e.turnId)
-    if (!instance.turns.ownsTurn(e.turnId)) return yield* next(e)
-    const stream = next(e)
-    let step = await stream.next()
-    while (!step.done) {
-      const chunk = step.value
-      if (chunk && chunk.kind === 'text' && typeof chunk.text === 'string') instance.turns.onText(e.turnId, chunk.text)
-      else if (chunk && chunk.kind === 'tool' && typeof chunk.name === 'string') instance.turns.onTool(e.turnId, chunk.name)
-      else if (chunk && chunk.kind === 'stop') instance.onTurnStepStop(e.turnId, typeof chunk.stopReason === 'string' ? chunk.stopReason : null)
-      yield chunk
-      step = await stream.next()
+    instance.onTurnStep(e.turnId);
+    if (!instance.turns.ownsTurn(e.turnId)) {
+      return yield* next(e);
     }
-    return step.value
-  })
+    const stream = next(e);
+    let step = await stream.next();
+    while (!step.done) {
+      const chunk = step.value;
+      if (chunk && chunk.kind === 'text' && typeof chunk.text === 'string') {
+        instance.turns.onText(e.turnId, chunk.text);
+      } else if (chunk && chunk.kind === 'tool' && typeof chunk.name === 'string') {
+        instance.turns.onTool(e.turnId, chunk.name);
+      } else if (chunk && chunk.kind === 'stop') {
+        instance.onTurnStepStop(
+          e.turnId,
+          typeof chunk.stopReason === 'string' ? chunk.stopReason : null,
+        );
+      }
+      yield chunk;
+      step = await stream.next();
+    }
+    return step.value;
+  });
 
   on('turn.complete', async ($: Engine, e: any, next: Next) => {
     if (allowed && mod && !mod.isDisposed && !e.agentId && typeof e.turnId === 'string') {
-      mod.onTurnComplete(e.turnId, typeof e.answer === 'string' ? e.answer : '', e.isAborted === true)
+      mod.onTurnComplete(
+        e.turnId,
+        typeof e.answer === 'string' ? e.answer : '',
+        e.isAborted === true,
+      );
     }
     // The session goes idle: a self-heal timer the engine ended is armed again (never a second one).
-    if (allowed && healTimer) void startSelfHeal($).catch(() => undefined)
-    return next(e)
-  })
+    if (allowed && healTimer) {
+      void startSelfHeal($).catch(() => undefined);
+    }
+    return next(e);
+  });
 }

@@ -16,7 +16,11 @@ import { AnnotationType, type Annotation, type ImageAttachment } from '@plannota
 import type { CachedDocState, FeedbackDocuments } from '@plannotator/ui/hooks/useLinkedDoc';
 import { parseMarkdownToBlocks } from '@plannotator/ui/utils/parser';
 import { buildCompleteAnnotateFeedback } from './annotateSubmission';
-import { collectSubmittedAnnotations, mergeExternalsIntoMessageEntries, resolveFeedbackSections } from './feedbackDocuments';
+import {
+  collectSubmittedAnnotations,
+  mergeExternalsIntoMessageEntries,
+  resolveFeedbackSections,
+} from './feedbackDocuments';
 
 const A_PATH = '/repo/docs/a.md';
 const B_PATH = '/repo/docs/b.md';
@@ -86,7 +90,12 @@ function submit(args: {
     linkedDocumentsHeading: sections.linkedDocumentsHeading,
     editorAnnotations: [],
     codeAnnotations: [],
-    title: args.annotateSource === 'folder' ? 'Folder Feedback' : args.annotateSource === 'file' ? 'File Feedback' : 'Plan Feedback',
+    title:
+      args.annotateSource === 'folder'
+        ? 'Folder Feedback'
+        : args.annotateSource === 'file'
+          ? 'File Feedback'
+          : 'Plan Feedback',
     subject: args.annotateSource ?? 'plan',
     sourceConverted: sections.sourceConverted,
     directEditsSection: '',
@@ -99,11 +108,20 @@ function count(haystack: string, needle: string): number {
 }
 
 /** Folder sessions: the root is the empty folder placeholder, stashed while a file is open. */
-const FOLDER_ROOT = { annotations: [], globalAttachments: [], markdown: '', isConverted: false, renderAs: 'markdown' as const };
+const FOLDER_ROOT = {
+  annotations: [],
+  globalAttachments: [],
+  markdown: '',
+  isConverted: false,
+  renderAs: 'markdown' as const,
+};
 
 describe('folder session feedback export', () => {
   test('comments on the open document are exported once, under its path', () => {
-    const anns = [global('g1', 'OPEN-GLOBAL'), inline('i1', A_TEXT, 'Alpha paragraph', 'OPEN-INLINE')];
+    const anns = [
+      global('g1', 'OPEN-GLOBAL'),
+      inline('i1', A_TEXT, 'Alpha paragraph', 'OPEN-INLINE'),
+    ];
     const out = submit({
       annotateSource: 'folder',
       feedbackDocuments: { root: FOLDER_ROOT, documents: new Map([[A_PATH, doc(A_TEXT, anns)]]) },
@@ -123,17 +141,34 @@ describe('folder session feedback export', () => {
   });
 
   test('the open document keeps full fidelity: document order, replies, diff and quick-label comments', () => {
-    const long = Array.from({ length: 12 }, (_, i) => `Paragraph number ${i + 1} text.`).join('\n\n');
-    const at = (id: string, blockId: string, text: string, extra: Partial<Annotation> = {}): Annotation => ({
-      id, blockId, startOffset: 0, endOffset: 9, type: AnnotationType.COMMENT,
-      text, originalText: 'Paragraph', createdA: 1, ...extra,
+    const long = Array.from({ length: 12 }, (_, i) => `Paragraph number ${i + 1} text.`).join(
+      '\n\n',
+    );
+    const at = (
+      id: string,
+      blockId: string,
+      text: string,
+      extra: Partial<Annotation> = {},
+    ): Annotation => ({
+      id,
+      blockId,
+      startOffset: 0,
+      endOffset: 9,
+      type: AnnotationType.COMMENT,
+      text,
+      originalText: 'Paragraph',
+      createdA: 1,
+      ...extra,
     });
     const anns: Annotation[] = [
       at('c10', 'block-10', 'ON-BLOCK-TEN'),
       at('c2', 'block-2', 'ON-BLOCK-TWO'),
       at('r1', 'block-2', 'A-REPLY', { inReplyTo: 'c2', author: 'agent', createdA: 9 }),
       at('d1', 'block-5', 'IN-THE-DIFF', { diffContext: 'modified' }),
-      at('q1', 'block-7', 'Needs tests', { isQuickLabel: true, quickLabelTip: 'Add a test.' } as Partial<Annotation>),
+      at('q1', 'block-7', 'Needs tests', {
+        isQuickLabel: true,
+        quickLabelTip: 'Add a test.',
+      } as Partial<Annotation>),
     ];
     const out = submit({
       annotateSource: 'folder',
@@ -157,7 +192,10 @@ describe('folder session feedback export', () => {
       annotateSource: 'folder',
       feedbackDocuments: {
         root: FOLDER_ROOT,
-        documents: new Map([[B_PATH, doc(B_TEXT, bAnns)], [A_PATH, doc(A_TEXT, [])]]),
+        documents: new Map([
+          [B_PATH, doc(B_TEXT, bAnns)],
+          [A_PATH, doc(A_TEXT, [])],
+        ]),
       },
       live: { markdown: A_TEXT, annotations: [] },
     });
@@ -169,18 +207,25 @@ describe('folder session feedback export', () => {
   });
 
   test('comments on both documents each appear once, under their own path', () => {
-    const aAnns = [global('g1', 'OPEN-GLOBAL'), inline('i1', A_TEXT, 'Alpha paragraph', 'OPEN-INLINE')];
+    const aAnns = [
+      global('g1', 'OPEN-GLOBAL'),
+      inline('i1', A_TEXT, 'Alpha paragraph', 'OPEN-INLINE'),
+    ];
     const bAnns = [inline('i2', B_TEXT, 'Bravo paragraph', 'OTHER-INLINE')];
     const out = submit({
       annotateSource: 'folder',
       feedbackDocuments: {
         root: FOLDER_ROOT,
-        documents: new Map([[B_PATH, doc(B_TEXT, bAnns)], [A_PATH, doc(A_TEXT, aAnns)]]),
+        documents: new Map([
+          [B_PATH, doc(B_TEXT, bAnns)],
+          [A_PATH, doc(A_TEXT, aAnns)],
+        ]),
       },
       live: { markdown: A_TEXT, annotations: aAnns },
     });
 
-    for (const text of ['OPEN-GLOBAL', 'OPEN-INLINE', 'OTHER-INLINE']) expect(count(out, text)).toBe(1);
+    for (const text of ['OPEN-GLOBAL', 'OPEN-INLINE', 'OTHER-INLINE'])
+      expect(count(out, text)).toBe(1);
     const aSection = out.slice(out.indexOf(`## ${A_PATH}`));
     const bSection = out.slice(out.indexOf(`## ${B_PATH}`), out.indexOf(`## ${A_PATH}`));
     expect(bSection).toContain('OTHER-INLINE');
@@ -245,7 +290,13 @@ describe('plain session with a linked document', () => {
     const out = submit({
       annotateSource: null,
       feedbackDocuments: {
-        root: { annotations: [planAnn], globalAttachments: [], markdown: PLAN_TEXT, isConverted: false, renderAs: 'markdown' },
+        root: {
+          annotations: [planAnn],
+          globalAttachments: [],
+          markdown: PLAN_TEXT,
+          isConverted: false,
+          renderAs: 'markdown',
+        },
         documents: new Map([[B_PATH, doc(B_TEXT, [linkedAnn])]]),
       },
       live: { markdown: B_TEXT, annotations: [linkedAnn] },
@@ -265,7 +316,13 @@ describe('plain session with a linked document', () => {
     const out = submit({
       annotateSource: 'file',
       feedbackDocuments: {
-        root: { annotations: [planAnn], globalAttachments: [], markdown: PLAN_TEXT, isConverted: false, renderAs: 'markdown' },
+        root: {
+          annotations: [planAnn],
+          globalAttachments: [],
+          markdown: PLAN_TEXT,
+          isConverted: false,
+          renderAs: 'markdown',
+        },
         documents: new Map([[B_PATH, doc(B_TEXT, [linkedAnn])]]),
       },
       live: { markdown: B_TEXT, annotations: [linkedAnn] },
@@ -286,14 +343,23 @@ describe('collectSubmittedAnnotations', () => {
     const b = inline('b1', B_TEXT, 'Bravo paragraph', 'ON-B');
     const sections = resolveFeedbackSections({
       // b.md is open; a.md was visited earlier.
-      feedbackDocuments: { root: FOLDER_ROOT, documents: new Map([[A_PATH, doc(A_TEXT, [a])], [B_PATH, doc(B_TEXT, [b])]]) },
+      feedbackDocuments: {
+        root: FOLDER_ROOT,
+        documents: new Map([
+          [A_PATH, doc(A_TEXT, [a])],
+          [B_PATH, doc(B_TEXT, [b])],
+        ]),
+      },
       live: { annotations: [b], globalAttachments: [], blocks: parseMarkdownToBlocks(B_TEXT) },
       externalAnnotations: [],
       sourceConverted: false,
       annotateSource: 'folder',
     });
     const submitted = collectSubmittedAnnotations(sections);
-    expect(submitted.map((x) => [x.id, x.documentPath])).toEqual([['a1', A_PATH], ['b1', B_PATH]]);
+    expect(submitted.map((x) => [x.id, x.documentPath])).toEqual([
+      ['a1', A_PATH],
+      ['b1', B_PATH],
+    ]);
   });
 
   test("the session's own document stays untagged; a linked document is tagged", () => {
@@ -301,24 +367,35 @@ describe('collectSubmittedAnnotations', () => {
     const a = inline('a1', A_TEXT, 'Alpha paragraph', 'ON-A');
     const sections = resolveFeedbackSections({
       feedbackDocuments: { root: null, documents: new Map([[A_PATH, doc(A_TEXT, [a])]]) },
-      live: { annotations: [plan], globalAttachments: [], blocks: parseMarkdownToBlocks(PLAN_TEXT) },
+      live: {
+        annotations: [plan],
+        globalAttachments: [],
+        blocks: parseMarkdownToBlocks(PLAN_TEXT),
+      },
       externalAnnotations: [],
       sourceConverted: false,
       annotateSource: 'file',
     });
     const submitted = collectSubmittedAnnotations(sections);
-    expect(submitted.map((x) => [x.id, x.documentPath])).toEqual([['p1', undefined], ['a1', A_PATH]]);
+    expect(submitted.map((x) => [x.id, x.documentPath])).toEqual([
+      ['p1', undefined],
+      ['a1', A_PATH],
+    ]);
   });
 
   test("multi-message annotate-last submits every message's comments", () => {
     const m1 = inline('m1', A_TEXT, 'Alpha paragraph', 'ON-MSG-1');
     const m2 = inline('m2', B_TEXT, 'Bravo paragraph', 'ON-MSG-2');
-    const entry = (messageId: string, text: string, annotations: Annotation[]) =>
-      ({ messageId, text, annotations, globalAttachments: [] });
-    const submitted = collectSubmittedAnnotations(
-      { annotations: [], linkedDocuments: new Map() },
-      [entry('x', A_TEXT, [m1]), entry('y', B_TEXT, [m2])],
-    );
+    const entry = (messageId: string, text: string, annotations: Annotation[]) => ({
+      messageId,
+      text,
+      annotations,
+      globalAttachments: [],
+    });
+    const submitted = collectSubmittedAnnotations({ annotations: [], linkedDocuments: new Map() }, [
+      entry('x', A_TEXT, [m1]),
+      entry('y', B_TEXT, [m2]),
+    ]);
     expect(submitted.map((x) => x.id)).toEqual(['m1', 'm2']);
   });
 });
@@ -328,35 +405,59 @@ describe('collectSubmittedAnnotations', () => {
 // feedback nor the submit body, and a session holding only such a comment
 // posted the "no feedback" sentence marked nothing-to-send.
 describe('mergeExternalsIntoMessageEntries', () => {
-  const entry = (messageId: string, text: string, annotations: Annotation[]) =>
-    ({ messageId, text, annotations, globalAttachments: [] as ImageAttachment[] });
-  const external = (id: string, text: string): Annotation => ({ ...global(id, text), source: 'browser-agent' });
+  const entry = (messageId: string, text: string, annotations: Annotation[]) => ({
+    messageId,
+    text,
+    annotations,
+    globalAttachments: [] as ImageAttachment[],
+  });
+  const external = (id: string, text: string): Annotation => ({
+    ...global(id, text),
+    source: 'browser-agent',
+  });
 
   function exportMessages(entries: ReturnType<typeof entry>[]): string {
     return buildCompleteAnnotateFeedback({
-      blocks: [], annotations: [], globalAttachments: [], linkedDocuments: new Map(),
-      editorAnnotations: [], codeAnnotations: [], title: 'Message Feedback', subject: 'message',
-      sourceConverted: false, directEditsSection: '', savedFileChangesSection: '',
+      blocks: [],
+      annotations: [],
+      globalAttachments: [],
+      linkedDocuments: new Map(),
+      editorAnnotations: [],
+      codeAnnotations: [],
+      title: 'Message Feedback',
+      subject: 'message',
+      sourceConverted: false,
+      directEditsSection: '',
+      savedFileChangesSection: '',
       messageEntries: entries,
     });
   }
 
   test('an external comment rides the current message into the export and the submit body', () => {
     const entries = [entry('latest', A_TEXT, []), entry('older', B_TEXT, [])];
-    const merged = mergeExternalsIntoMessageEntries(entries, 'older', [external('x1', 'AGENT-NOTE')]);
+    const merged = mergeExternalsIntoMessageEntries(entries, 'older', [
+      external('x1', 'AGENT-NOTE'),
+    ]);
 
     const out = exportMessages(merged);
     expect(out).toContain('AGENT-NOTE');
     expect(out).not.toContain('has no feedback');
-    expect(collectSubmittedAnnotations({ annotations: [], linkedDocuments: new Map() }, merged).map((a) => a.id))
-      .toEqual(['x1']);
+    expect(
+      collectSubmittedAnnotations({ annotations: [], linkedDocuments: new Map() }, merged).map(
+        (a) => a.id,
+      ),
+    ).toEqual(['x1']);
     expect(merged[1]!.annotations.map((a) => a.id)).toEqual(['x1']);
     expect(merged[0]!.annotations).toEqual([]);
   });
 
   test('a draft-restored copy of the same external is not exported twice', () => {
     const restored = { ...external('old-id', 'AGENT-NOTE') };
-    const merged = mergeExternalsIntoMessageEntries([entry('latest', A_TEXT, [restored])], 'latest', [external('x1', 'AGENT-NOTE')]);
+    const merged = mergeExternalsIntoMessageEntries(
+      [entry('latest', A_TEXT, [restored])],
+      'latest',
+      [external('x1', 'AGENT-NOTE')],
+    );
     expect(merged[0]!.annotations.map((a) => a.id)).toEqual(['x1']);
   });
 
@@ -365,26 +466,39 @@ describe('mergeExternalsIntoMessageEntries', () => {
     const fresh = external('fresh', 'Record the monitoring threshold');
 
     const merged = mergeExternalsIntoMessageEntries(
-      [entry('latest', A_TEXT, [restored])], 'latest', [fresh],
+      [entry('latest', A_TEXT, [restored])],
+      'latest',
+      [fresh],
     );
 
     const feedback = exportMessages(merged);
     expect(feedback).toContain('Verify the deployment rollback');
     expect(feedback).toContain('Record the monitoring threshold');
-    expect(collectSubmittedAnnotations({ annotations: [], linkedDocuments: new Map() }, merged).map((a) => a.id))
-      .toEqual(['restored', 'fresh']);
+    expect(
+      collectSubmittedAnnotations({ annotations: [], linkedDocuments: new Map() }, merged).map(
+        (a) => a.id,
+      ),
+    ).toEqual(['restored', 'fresh']);
   });
 
   test('a live edit replaces its restored copy with the same id', () => {
     const restored = external('unchanged-id', 'Original wording');
     const updated = external('unchanged-id', 'Corrected wording');
-    const merged = mergeExternalsIntoMessageEntries([entry('latest', A_TEXT, [restored])], 'latest', [updated]);
+    const merged = mergeExternalsIntoMessageEntries(
+      [entry('latest', A_TEXT, [restored])],
+      'latest',
+      [updated],
+    );
     expect(merged[0]!.annotations.map((a) => a.text)).toEqual(['Corrected wording']);
   });
 
   test('with no current match the latest message carries them; no externals changes nothing', () => {
     const entries = [entry('latest', A_TEXT, []), entry('older', B_TEXT, [])];
-    expect(mergeExternalsIntoMessageEntries(entries, null, [external('x1', 'N')])[0]!.annotations.map((a) => a.id)).toEqual(['x1']);
+    expect(
+      mergeExternalsIntoMessageEntries(entries, null, [external('x1', 'N')])[0]!.annotations.map(
+        (a) => a.id,
+      ),
+    ).toEqual(['x1']);
     expect(mergeExternalsIntoMessageEntries(entries, 'older', [])).toBe(entries);
   });
 });

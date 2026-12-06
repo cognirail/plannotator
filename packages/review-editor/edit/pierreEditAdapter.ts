@@ -69,7 +69,9 @@ export async function loadPierreEdit(): Promise<void> {
  * is unreachable in the wired flow.
  */
 export function createPierreEditor(options: PierreEditorOptions): PierreEditorInstance | undefined {
-  if (!loadedModule) return undefined;
+  if (!loadedModule) {
+    return undefined;
+  }
   return new loadedModule.Editor(options);
 }
 
@@ -93,10 +95,15 @@ export function __resetPierreEditForTests(): void {
  * (the exclusive-end LSP convention); the editor's TextDocument clamps an
  * end past the last line back to end-of-document.
  */
-export function buildEditorMarkers(annotations: CodeAnnotation[], filePath: string): PierreEditorMarker[] {
+export function buildEditorMarkers(
+  annotations: CodeAnnotation[],
+  filePath: string,
+): PierreEditorMarker[] {
   const markers: PierreEditorMarker[] = [];
   for (const ann of annotations) {
-    if (ann.filePath !== filePath || (ann.scope ?? 'line') !== 'line' || ann.side !== 'new') continue;
+    if (ann.filePath !== filePath || (ann.scope ?? 'line') !== 'line' || ann.side !== 'new') {
+      continue;
+    }
     const message = ann.text || (ann.suggestedCode ? 'Suggested change' : 'Comment');
     const startLine = Math.max(0, ann.lineStart - 1);
     markers.push({

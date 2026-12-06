@@ -14,7 +14,11 @@ import { isStoredGuideExpired, type GuideStore, type StoredGuideMeta } from '../
 
 /** The slice of `R2Bucket` this store touches; typed structurally so tests can hand in a fake without the Workers types. */
 export interface R2GuideBucket {
-  put(key: string, value: string, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  put(
+    key: string,
+    value: string,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<unknown>;
   get(key: string): Promise<{ text(): Promise<string> } | null>;
   delete(keys: string | string[]): Promise<void>;
 }
@@ -34,7 +38,9 @@ export class R2GuideStore implements GuideStore {
   }
 
   async put(id: string, body: string, meta: StoredGuideMeta): Promise<void> {
-    await this.bucket.put(this.metaKey(id), JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } });
+    await this.bucket.put(this.metaKey(id), JSON.stringify(meta), {
+      httpMetadata: { contentType: 'application/json' },
+    });
     await this.bucket.put(this.bodyKey(id), body, {
       httpMetadata: { contentType: meta.mode === 'plain' ? 'application/json' : 'text/plain' },
     });
@@ -42,7 +48,9 @@ export class R2GuideStore implements GuideStore {
 
   async get(id: string): Promise<{ body: string; meta: StoredGuideMeta } | null> {
     const metaObject = await this.bucket.get(this.metaKey(id));
-    if (!metaObject) return null;
+    if (!metaObject) {
+      return null;
+    }
     let meta: StoredGuideMeta;
     try {
       meta = JSON.parse(await metaObject.text()) as StoredGuideMeta;
@@ -54,7 +62,9 @@ export class R2GuideStore implements GuideStore {
       return null;
     }
     const bodyObject = await this.bucket.get(this.bodyKey(id));
-    if (!bodyObject) return null;
+    if (!bodyObject) {
+      return null;
+    }
     return { body: await bodyObject.text(), meta };
   }
 

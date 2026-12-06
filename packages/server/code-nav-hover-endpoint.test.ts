@@ -135,7 +135,7 @@ describe('POST /api/code-nav/hover', () => {
           body: JSON.stringify(HOVER_REQUEST),
         });
         expect(res.status).toBe(200);
-        const data = await res.json() as Record<string, unknown>;
+        const data = (await res.json()) as Record<string, unknown>;
 
         // The shape both runtimes owe the client, tier-independent.
         expect(Object.keys(data).sort()).toEqual([

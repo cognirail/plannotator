@@ -17,7 +17,8 @@ describe('isCodeFilePath', () => {
   });
 
   test('matches ES module and CommonJS variants', () => {
-    for (const name of ['build.mjs', 'config.cjs', 'types.mts', 'shim.cts']) expect(isCodeFilePath(name)).toBe(true);
+    for (const name of ['build.mjs', 'config.cjs', 'types.mts', 'shim.cts'])
+      expect(isCodeFilePath(name)).toBe(true);
     expect(isCodeFilePath('bundle.ms')).toBe(false);
   });
 

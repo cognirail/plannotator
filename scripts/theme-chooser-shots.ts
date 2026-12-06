@@ -16,7 +16,14 @@
  * WebP at quality 0.84, encoded by that Chromium (no image tool to install). Look at each picture before committing.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -24,12 +31,20 @@ const REPO = resolve(import.meta.dir, '..');
 const BUILT_PAGE = join(REPO, 'apps/hook/dist/inbox.html');
 
 const SHEETS: readonly { theme: string; mode: 'light' | 'dark'; phone: boolean }[] = [
-  ...(['plannotator', 'plannotator-modern'] as const).flatMap((theme) => (['light', 'dark'] as const).flatMap((mode) => [false, true].map((phone) => ({ theme, mode, phone })))),
+  ...(['plannotator', 'plannotator-modern'] as const).flatMap((theme) =>
+    (['light', 'dark'] as const).flatMap((mode) =>
+      [false, true].map((phone) => ({ theme, mode, phone })),
+    ),
+  ),
   { theme: 'catppuccin', mode: 'dark', phone: false },
   { theme: 'solarized', mode: 'light', phone: false },
   { theme: 'tokyo-night', mode: 'dark', phone: false },
 ];
-const DESKTOP = { viewport: { width: 1000, height: 680 }, scale: 2, out: { width: 1360, height: 925 } };
+const DESKTOP = {
+  viewport: { width: 1000, height: 680 },
+  scale: 2,
+  out: { width: 1360, height: 925 },
+};
 const PHONE = { viewport: { width: 390, height: 560 }, scale: 3, out: { width: 600, height: 862 } };
 const SUBJECT = 'Theme switch';
 
@@ -49,14 +64,43 @@ async function serve(root: string): Promise<void> {
   const { startInboxServer } = await import('../packages/server/inbox');
   const past = '2026-10-01T10:00:00.000Z';
   // The tour and the first-run asks are settled, so the window opens on the list.
-  writeFileSync(join(dataDir, 'config.json'), JSON.stringify({ inboxTour: { version: 2, seen_at: past, skipped_at: past }, inboxNotifications: { dismissed: true }, inboxAgentNotes: { offered: true }, inboxLaunch: { enabled: false } }));
+  writeFileSync(
+    join(dataDir, 'config.json'),
+    JSON.stringify({
+      inboxTour: { version: 2, seen_at: past, skipped_at: past },
+      inboxNotifications: { dismissed: true },
+      inboxAgentNotes: { offered: true },
+      inboxLaunch: { enabled: false },
+    }),
+  );
   const store = InboxStore.open(dataDir);
   const projectRoot = join(root, 'plannotator');
   mkdirSync(projectRoot, { recursive: true });
   const project = store.ensureProject({ name: 'plannotator', root: projectRoot });
-  const send = (host: string, name: string, subject: string, body: string) => store.sendMessage({ project_id: project.id, author: { kind: 'agent', host, session: `ses_shots_${subject.replace(/\W/g, '').toLowerCase()}`, name }, subject, body });
-  send('codex', 'Codex', 'Release notes', 'The release notes are drafted: three fixes and the new Settings page.');
-  send('claude-code', 'Claude Code', 'Docs pass', 'The docs pass is done. I shortened the install page and fixed two dead links.');
+  const send = (host: string, name: string, subject: string, body: string) =>
+    store.sendMessage({
+      project_id: project.id,
+      author: {
+        kind: 'agent',
+        host,
+        session: `ses_shots_${subject.replace(/\W/g, '').toLowerCase()}`,
+        name,
+      },
+      subject,
+      body,
+    });
+  send(
+    'codex',
+    'Codex',
+    'Release notes',
+    'The release notes are drafted: three fixes and the new Settings page.',
+  );
+  send(
+    'claude-code',
+    'Claude Code',
+    'Docs pass',
+    'The docs pass is done. I shortened the install page and fixed two dead links.',
+  );
   send(
     'claude-code',
     'Claude Code',
@@ -80,19 +124,30 @@ async function serve(root: string): Promise<void> {
       ':::',
     ].join('\n'),
   );
-  const server = await startInboxServer({ dataDir, binaryPath: null, phones: false, version: 'dev', htmlContent: readFileSync(BUILT_PAGE, 'utf8') });
+  const server = await startInboxServer({
+    dataDir,
+    binaryPath: null,
+    phones: false,
+    version: 'dev',
+    htmlContent: readFileSync(BUILT_PAGE, 'utf8'),
+  });
   console.log(JSON.stringify({ port: server.port }));
   await new Promise(() => {});
 }
 
 async function shoot(): Promise<void> {
-  if (!existsSync(BUILT_PAGE)) throw new Error(`${BUILT_PAGE} is missing: run \`bun run build:hook\` first.`);
+  if (!existsSync(BUILT_PAGE))
+    throw new Error(`${BUILT_PAGE} is missing: run \`bun run build:hook\` first.`);
   const outFlag = process.argv.indexOf('--out');
-  const out = outFlag > 0 ? resolve(process.argv[outFlag + 1]!) : join(REPO, 'packages/inbox/assets/theme-chooser');
+  const out =
+    outFlag > 0
+      ? resolve(process.argv[outFlag + 1]!)
+      : join(REPO, 'packages/inbox/assets/theme-chooser');
   mkdirSync(out, { recursive: true });
   const { NO_BROWSER } = await import('../tests/helpers/no-browser');
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'plannotator-theme-chooser-shots-')));
-  for (const name of ['data', 'home', 'xdg-config', 'xdg-data', 'codex', 'claude', 'gh']) mkdirSync(join(root, name));
+  for (const name of ['data', 'home', 'xdg-config', 'xdg-data', 'codex', 'claude', 'gh'])
+    mkdirSync(join(root, name));
   // The scratch HOME is the child's from its start: the Inbox reads the home once.
   const child = spawn(process.execPath, [import.meta.path, '--serve', root], {
     cwd: root,
@@ -135,13 +190,24 @@ async function shoot(): Promise<void> {
     try {
       for (const sheet of SHEETS) {
         const form = sheet.phone ? PHONE : DESKTOP;
-        const context = await browser.newContext({ viewport: form.viewport, deviceScaleFactor: form.scale, colorScheme: sheet.mode, isMobile: sheet.phone, hasTouch: sheet.phone });
+        const context = await browser.newContext({
+          viewport: form.viewport,
+          deviceScaleFactor: form.scale,
+          colorScheme: sheet.mode,
+          isMobile: sheet.phone,
+          hasTouch: sheet.phone,
+        });
         await context.addCookies(
           [
             ['plannotator-theme', sheet.mode],
             ['plannotator-light-theme', sheet.theme],
             ['plannotator-dark-theme', sheet.theme],
-          ].map(([name, value]) => ({ name: name!, value: value!, domain: 'localhost', path: '/' })),
+          ].map(([name, value]) => ({
+            name: name!,
+            value: value!,
+            domain: 'localhost',
+            path: '/',
+          })),
         );
         const page = await context.newPage();
         await page.goto(`http://localhost:${port}/`);

@@ -1,6 +1,10 @@
 import { extname } from 'node:path';
 import type { Plugin } from 'vite';
-import { packApp, PACKED_ASSET_ROUTE_PREFIX, type PackedAsset } from '../packages/shared/packed-app';
+import {
+  packApp,
+  PACKED_ASSET_ROUTE_PREFIX,
+  type PackedAsset,
+} from '../packages/shared/packed-app';
 
 /**
  * Every file type the app builds emit. A new one fails the build loudly rather
@@ -51,7 +55,10 @@ export const LOAD_FAILED_MESSAGE = "Plannotator couldn't finish loading.";
  * they arrive with the stylesheet instead of after the app renders: on a slow
  * link the text would otherwise paint in the fallback font and rewrap.
  */
-const PRELOADED_FONTS = [/^assets\/inter-latin-wght-normal-[^/]+\.woff2$/, /^assets\/geist-mono-latin-wght-normal-[^/]+\.woff2$/];
+const PRELOADED_FONTS = [
+  /^assets\/inter-latin-wght-normal-[^/]+\.woff2$/,
+  /^assets\/geist-mono-latin-wght-normal-[^/]+\.woff2$/,
+];
 
 /**
  * First in the head, before anything can paint:
@@ -111,23 +118,39 @@ export function packedApp(): Plugin {
           if (!type) throw new Error(`packed-app: no content type for ${output.fileName}`);
           // The servers answer packed files under this prefix only.
           const path = `/${output.fileName}`;
-          if (!path.startsWith(PACKED_ASSET_ROUTE_PREFIX)) throw new Error(`packed-app: ${output.fileName} is outside ${PACKED_ASSET_ROUTE_PREFIX}`);
+          if (!path.startsWith(PACKED_ASSET_ROUTE_PREFIX))
+            throw new Error(
+              `packed-app: ${output.fileName} is outside ${PACKED_ASSET_ROUTE_PREFIX}`,
+            );
           const source = output.type === 'chunk' ? output.code : output.source;
-          assets[path] = typeof source === 'string'
-            ? { type, text: source }
-            : { type, base64: Buffer.from(source).toString('base64') };
+          assets[path] =
+            typeof source === 'string'
+              ? { type, text: source }
+              : { type, base64: Buffer.from(source).toString('base64') };
           delete bundle[output.fileName];
         }
-        if (!page.source.includes('</head>')) throw new Error('packed-app: index.html has no </head>');
+        if (!page.source.includes('</head>'))
+          throw new Error('packed-app: index.html has no </head>');
         const charset = /<meta charset="UTF-8"\s*\/?>/i.exec(page.source);
-        if (!charset) throw new Error('packed-app: index.html has no <meta charset> to put the head script after');
+        if (!charset)
+          throw new Error(
+            'packed-app: index.html has no <meta charset> to put the head script after',
+          );
         // The page's own stylesheet and entry script, the two requests it cannot render without.
-        const core = [...page.source.matchAll(/<(?:script type="module"[^>]*\ssrc|link rel="stylesheet"[^>]*\shref)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+        const core = [
+          ...page.source.matchAll(
+            /<(?:script type="module"[^>]*\ssrc|link rel="stylesheet"[^>]*\shref)="(\/assets\/[^"]+)"/g,
+          ),
+        ].map((m) => m[1]);
         if (!core.some((u) => u.endsWith('.js')) || !core.some((u) => u.endsWith('.css'))) {
-          throw new Error(`packed-app: expected the entry script and stylesheet in index.html, found ${JSON.stringify(core)}`);
+          throw new Error(
+            `packed-app: expected the entry script and stylesheet in index.html, found ${JSON.stringify(core)}`,
+          );
         }
         const fonts = PRELOADED_FONTS.map((pattern) => {
-          const name = Object.keys(assets).map((path) => path.slice(1)).find((name) => pattern.test(name));
+          const name = Object.keys(assets)
+            .map((path) => path.slice(1))
+            .find((name) => pattern.test(name));
           if (!name) throw new Error(`packed-app: no font matching ${pattern} to preload`);
           return `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${name}">`;
         });
@@ -135,7 +158,10 @@ export function packedApp(): Plugin {
         const head = `\n    ${headScript(core)}\n    ${fonts.join('\n    ')}`;
         const at = charset.index + charset[0].length;
         const source = page.source.slice(0, at) + head + page.source.slice(at);
-        page.source = packApp(source.replace('</head>', `${UPDATED_WHILE_OPEN_SCRIPT}\n  </head>`), assets);
+        page.source = packApp(
+          source.replace('</head>', `${UPDATED_WHILE_OPEN_SCRIPT}\n  </head>`),
+          assets,
+        );
       },
     },
   };

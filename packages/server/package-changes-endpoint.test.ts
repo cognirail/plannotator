@@ -24,7 +24,19 @@ import { startReviewServer as startPiReviewServer } from '../../apps/pi-extensio
 import { getVcsContext } from './vcs';
 import { clearPackageMetadataCache } from '@plannotator/shared/package-metadata';
 
-const SAVED_ENV = ['PLANNOTATOR_DATA_DIR', 'PLANNOTATOR_PORT', 'HOME', 'PLANNOTATOR_PACKAGE_LOOKUP', 'PLANNOTATOR_PACKAGE_REGISTRY_URL', 'PLANNOTATOR_PACKAGE_DOWNLOADS_URL', 'npm_config_registry', 'NPM_CONFIG_REGISTRY', 'npm_config_globalconfig', 'npm_config_userconfig', 'XDG_CONFIG_HOME'] as const;
+const SAVED_ENV = [
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_PORT',
+  'HOME',
+  'PLANNOTATOR_PACKAGE_LOOKUP',
+  'PLANNOTATOR_PACKAGE_REGISTRY_URL',
+  'PLANNOTATOR_PACKAGE_DOWNLOADS_URL',
+  'npm_config_registry',
+  'NPM_CONFIG_REGISTRY',
+  'npm_config_globalconfig',
+  'npm_config_userconfig',
+  'XDG_CONFIG_HOME',
+] as const;
 const original = Object.fromEntries(SAVED_ENV.map((k) => [k, process.env[k]]));
 const tempDirs: string[] = [];
 const stops: (() => void)[] = [];
@@ -75,18 +87,26 @@ function stubRegistry(): { url: string; names: string[] } {
         const list = path.slice('/downloads/point/last-week/'.length).split(',');
         names.push(...list.map((n) => `downloads:${n}`));
         const one = (n: string) => ({ downloads: 1000, package: n });
-        return Response.json(list.length > 1 ? Object.fromEntries(list.map((n) => [n, one(n)])) : one(list[0]));
+        return Response.json(
+          list.length > 1 ? Object.fromEntries(list.map((n) => [n, one(n)])) : one(list[0]),
+        );
       }
       const name = path.slice(1);
       names.push(`packument:${name}`);
-      return Response.json({ 'dist-tags': { latest: '9.9.9' }, license: 'MIT', time: {}, versions: {} });
+      return Response.json({
+        'dist-tags': { latest: '9.9.9' },
+        license: 'MIT',
+        time: {},
+        versions: {},
+      });
     },
   });
   stops.push(() => server.stop(true));
   return { url: `http://127.0.0.1:${server.port}`, names };
 }
 
-const manifest = (deps: Record<string, string>) => JSON.stringify({ name: 'app', version: '1.0.0', dependencies: deps }, null, 2) + '\n';
+const manifest = (deps: Record<string, string>) =>
+  JSON.stringify({ name: 'app', version: '1.0.0', dependencies: deps }, null, 2) + '\n';
 
 /** A repo whose working tree changes package.json; `committed` commits the change and keeps `.npmrc` gitignored and untracked. */
 function makeRepo(npmrc: string, committed = false): string {
@@ -97,10 +117,21 @@ function makeRepo(npmrc: string, committed = false): string {
   git(repo, ['config', 'user.name', 'Test']);
   writeFileSync(join(repo, '.npmrc'), npmrc);
   if (committed) writeFileSync(join(repo, '.gitignore'), '.npmrc\n');
-  writeFileSync(join(repo, 'package.json'), manifest({ pg: '^8.13.0', '@acme/billing': '^1.0.0', '@types/node': '^22.0.0' }));
+  writeFileSync(
+    join(repo, 'package.json'),
+    manifest({ pg: '^8.13.0', '@acme/billing': '^1.0.0', '@types/node': '^22.0.0' }),
+  );
   git(repo, ['add', '.']);
   git(repo, ['commit', '-q', '-m', 'initial']);
-  writeFileSync(join(repo, 'package.json'), manifest({ pg: '^8.16.3', '@acme/billing': '^2.0.0', '@types/node': '^24.3.0', kysely: '^0.28.5' }));
+  writeFileSync(
+    join(repo, 'package.json'),
+    manifest({
+      pg: '^8.16.3',
+      '@acme/billing': '^2.0.0',
+      '@types/node': '^24.3.0',
+      kysely: '^0.28.5',
+    }),
+  );
   if (committed) {
     git(repo, ['add', 'package.json']);
     git(repo, ['commit', '-q', '-m', 'bump']);
@@ -108,7 +139,11 @@ function makeRepo(npmrc: string, committed = false): string {
   return repo;
 }
 
-type Card = { path: string; changes: { name: string }[]; lookup: { names: string[]; withheld: string[] } };
+type Card = {
+  path: string;
+  changes: { name: string }[];
+  lookup: { names: string[]; withheld: string[] };
+};
 type Analysis = { cards: Card[]; lookup: { total: number } };
 
 describe('package changes routes', () => {
@@ -140,16 +175,18 @@ describe('package changes routes', () => {
         htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       stops.push(() => server.stop());
-      const lookup = () => fetch(`${server.url}/api/package-changes/lookup`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ path: 'package.json' }),
-      });
-      const allow = (on: boolean) => fetch(`${server.url}/api/config`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ packageChanges: { lookup: on } }),
-      });
+      const lookup = () =>
+        fetch(`${server.url}/api/package-changes/lookup`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ path: 'package.json' }),
+        });
+      const allow = (on: boolean) =>
+        fetch(`${server.url}/api/config`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ packageChanges: { lookup: on } }),
+        });
       return { server, registry, lookup, allow };
     }
 
@@ -157,10 +194,18 @@ describe('package changes routes', () => {
       const { server, registry, lookup } = await start('@acme:registry=https://npm.acme.dev/\n');
       const res = await fetch(`${server.url}/api/package-changes`);
       expect(res.status).toBe(200);
-      const body = await res.json() as Analysis;
+      const body = (await res.json()) as Analysis;
       expect(body.cards).toHaveLength(1);
-      expect(body.cards[0].changes.map((c) => c.name).sort()).toEqual(['@acme/billing', '@types/node', 'kysely', 'pg']);
-      expect(body.cards[0].lookup).toEqual({ names: ['@types/node', 'kysely', 'pg'], withheld: ['@acme/billing'] });
+      expect(body.cards[0].changes.map((c) => c.name).sort()).toEqual([
+        '@acme/billing',
+        '@types/node',
+        'kysely',
+        'pg',
+      ]);
+      expect(body.cards[0].lookup).toEqual({
+        names: ['@types/node', 'kysely', 'pg'],
+        withheld: ['@acme/billing'],
+      });
       expect(body.lookup.total).toBe(3);
 
       expect((await lookup()).status).toBe(403);
@@ -168,12 +213,18 @@ describe('package changes routes', () => {
     });
 
     test(`${runtime}: after consent the registry sees exactly the listed names; the env hard off wins over config`, async () => {
-      const { server, registry, lookup, allow } = await start('@acme:registry=https://npm.acme.dev/\n');
+      const { server, registry, lookup, allow } = await start(
+        '@acme:registry=https://npm.acme.dev/\n',
+      );
       expect((await allow(true)).status).toBe(200);
       const res = await lookup();
       expect(res.status).toBe(200);
       const sent = new Set(registry.names.map((n) => n.split(':')[1]));
-      const listed = (await fetch(`${server.url}/api/package-changes`).then((r) => r.json()) as { cards: Card[] }).cards[0].lookup.names;
+      const listed = (
+        (await fetch(`${server.url}/api/package-changes`).then((r) => r.json())) as {
+          cards: Card[];
+        }
+      ).cards[0].lookup.names;
       expect([...sent].sort()).toEqual(listed);
       expect(registry.names.some((n) => n.includes('@acme'))).toBe(false);
 
@@ -184,9 +235,17 @@ describe('package changes routes', () => {
     });
 
     test(`${runtime}: a gitignored .npmrc withholds its scope when the diff is of commits`, async () => {
-      const { server, registry, lookup, allow } = await start('@acme:registry=https://npm.acme.dev/\n', true);
-      const body = await fetch(`${server.url}/api/package-changes`).then((r) => r.json()) as Analysis;
-      expect(body.cards[0].lookup).toEqual({ names: ['@types/node', 'kysely', 'pg'], withheld: ['@acme/billing'] });
+      const { server, registry, lookup, allow } = await start(
+        '@acme:registry=https://npm.acme.dev/\n',
+        true,
+      );
+      const body = (await fetch(`${server.url}/api/package-changes`).then((r) =>
+        r.json(),
+      )) as Analysis;
+      expect(body.cards[0].lookup).toEqual({
+        names: ['@types/node', 'kysely', 'pg'],
+        withheld: ['@acme/billing'],
+      });
       await allow(true);
       expect((await lookup()).status).toBe(200);
       expect(registry.names.length).toBeGreaterThan(0);
@@ -194,8 +253,12 @@ describe('package changes routes', () => {
     });
 
     test(`${runtime}: a private default registry sends no name at all`, async () => {
-      const { server, registry, lookup, allow } = await start('registry=https://artifactory.corp/api/npm/\n');
-      const body = await fetch(`${server.url}/api/package-changes`).then((r) => r.json()) as { cards: Card[] };
+      const { server, registry, lookup, allow } = await start(
+        'registry=https://artifactory.corp/api/npm/\n',
+      );
+      const body = (await fetch(`${server.url}/api/package-changes`).then((r) => r.json())) as {
+        cards: Card[];
+      };
       expect(body.cards[0].lookup.names).toEqual([]);
       await allow(true);
       expect((await lookup()).status).toBe(200);

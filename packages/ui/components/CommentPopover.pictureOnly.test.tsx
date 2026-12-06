@@ -20,12 +20,19 @@ let mounted: HTMLElement | null = null;
 let opened = 0;
 
 const settle = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
-const buttons = () => [...document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button')];
+const buttons = () => [
+  ...document.querySelectorAll<HTMLButtonElement>('[data-comment-popover] button'),
+];
 const named = (name: string) => buttons().find((b) => b.textContent?.trim() === name) ?? null;
 
-const upload: UploadTransport = { upload: async (file) => ({ path: `upl_1/${file.name}`, originalName: file.name }) };
+const upload: UploadTransport = {
+  upload: async (file) => ({ path: `upl_1/${file.name}`, originalName: file.name }),
+};
 
-async function open(props: { isGlobal?: boolean }, onSubmit: (text: string, images?: ImageAttachment[]) => void) {
+async function open(
+  props: { isGlobal?: boolean },
+  onSubmit: (text: string, images?: ImageAttachment[]) => void,
+) {
   mounted = document.createElement('div');
   document.body.appendChild(mounted);
   root = createRoot(mounted);
@@ -52,13 +59,22 @@ async function attachPicture() {
   expect(clip).toBeDefined();
   await act(async () => clip.click());
   const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
-  Object.defineProperty(input, 'files', { configurable: true, value: [new File([new Uint8Array([137, 80, 78, 71])], 'harbor-header.png', { type: 'image/png' })] });
+  Object.defineProperty(input, 'files', {
+    configurable: true,
+    value: [
+      new File([new Uint8Array([137, 80, 78, 71])], 'harbor-header.png', { type: 'image/png' }),
+    ],
+  });
   await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
   await settle();
   const stage = document.querySelector('[data-pn-image-annotator-stage]')!;
   expect(stage).not.toBeNull();
   await act(async () => stage.querySelector('img')!.dispatchEvent(new Event('load')));
-  await act(async () => document.querySelector<HTMLButtonElement>('[data-pn-image-annotator-toolbar] button[title^="Save"]')!.click());
+  await act(async () =>
+    document
+      .querySelector<HTMLButtonElement>('[data-pn-image-annotator-toolbar] button[title^="Save"]')!
+      .click(),
+  );
   await settle();
   expect(document.querySelector('[data-pn-image-annotator-stage]')).toBeNull();
 }
@@ -67,17 +83,26 @@ let realFetch: typeof fetch;
 const realCreate = URL.createObjectURL;
 const realRevoke = URL.revokeObjectURL;
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   realFetch = globalThis.fetch;
   // The picture screen reads the picked file back from its blob URL.
   URL.createObjectURL = () => 'blob:picked';
   URL.revokeObjectURL = () => {};
-  globalThis.fetch = (async () => new Response(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }))) as unknown as typeof fetch;
+  globalThis.fetch = (async () =>
+    new Response(
+      new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }),
+    )) as unknown as typeof fetch;
 });
 
 afterEach(async () => {
-  if (!hasDom) return;
-  if (root) await act(async () => root!.unmount());
+  if (!hasDom) {
+    return;
+  }
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   mounted?.remove();
   mounted = null;

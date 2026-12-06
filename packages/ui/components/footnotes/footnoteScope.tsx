@@ -36,12 +36,16 @@ export function useFootnotes(blocks: readonly Block[]): FootnoteIndex | null {
  * document gaining its first note keeps its tree; `index` null provides
  * nothing, and references stay text.
  */
-export const FootnoteProvider: React.FC<{ index: FootnoteIndex | null; children: React.ReactNode }> = ({ index, children }) => {
+export const FootnoteProvider: React.FC<{
+  index: FootnoteIndex | null;
+  children: React.ReactNode;
+}> = ({ index, children }) => {
   const id = useId();
   const lastRef = useRef<HTMLElement | null>(null);
   const numbers = index?.numbers ?? null;
   const scope = useMemo<FootnoteScope | null>(
-    () => (numbers ? { idPrefix: `pn${id.replace(/[^A-Za-z0-9_-]/g, '')}`, numbers, lastRef } : null),
+    () =>
+      numbers ? { idPrefix: `pn${id.replace(/[^A-Za-z0-9_-]/g, '')}`, numbers, lastRef } : null,
     [id, numbers],
   );
   return <FootnoteContext.Provider value={scope}>{children}</FootnoteContext.Provider>;
@@ -53,14 +57,22 @@ export const FootnoteProvider: React.FC<{ index: FootnoteIndex | null; children:
  * window at `#pn…-fn-N`, an address without the page's own hash (a share
  * link keeps its whole state there).
  */
-export function inPlaceLinkHandlers(go: (link: HTMLAnchorElement) => boolean): Pick<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'onClick' | 'onAuxClick'> {
+export function inPlaceLinkHandlers(
+  go: (link: HTMLAnchorElement) => boolean,
+): Pick<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'onClick' | 'onAuxClick'> {
   return {
     onClick: (e) => {
-      if (go(e.currentTarget)) e.preventDefault();
+      if (go(e.currentTarget)) {
+        e.preventDefault();
+      }
     },
     onAuxClick: (e) => {
-      if (e.button !== 1) return;
-      if (go(e.currentTarget)) e.preventDefault();
+      if (e.button !== 1) {
+        return;
+      }
+      if (go(e.currentTarget)) {
+        e.preventDefault();
+      }
     },
   };
 }
@@ -71,22 +83,27 @@ export function inPlaceLinkHandlers(go: (link: HTMLAnchorElement) => boolean): P
  * More`, not `claim.1 More`), so the agent reads its own words back; the
  * restore's search skips it the same way.
  */
-export const FootnoteRef: React.FC<{ scope: FootnoteScope; label: string; number: number }> = ({ scope, label, number }) => (
-  <sup className="pn-footnote-ref annotation-exclude" data-footnote-ref-mark="">
+export const FootnoteRef: React.FC<{ scope: FootnoteScope; label: string; number: number }> = ({
+  scope,
+  label,
+  number,
+}) => (
+  <sup className='pn-footnote-ref annotation-exclude' data-footnote-ref-mark=''>
     <a
       href={`#${noteId(scope, number)}`}
-      role="doc-noteref"
+      role='doc-noteref'
       aria-label={`Footnote ${number}`}
       data-footnote-ref={label}
-      className="px-px font-medium text-primary no-underline hover:underline focus-visible:underline"
+      className='px-px font-medium text-primary no-underline hover:underline focus-visible:underline'
       {...inPlaceLinkHandlers((link) => {
         const target = document.getElementById(noteId(scope, number));
-        if (!target) return false;
+        if (!target) {
+          return false;
+        }
         scope.lastRef.current = link;
         goTo(target);
         return true;
-      })}
-    >
+      })}>
       {number}
     </a>
   </sup>

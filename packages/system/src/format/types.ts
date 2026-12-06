@@ -87,7 +87,13 @@ export type SideSection = {
 export type Group = { id: string; label: string; means: string; marks: string[]; around: string[] };
 export type Callout = { to: string; side: string; title: string; text: string };
 export type Note = { l: string; on: string; text: string };
-export type Payload = { name: string; title: string; lines: string[]; changed: number[]; by: string };
+export type Payload = {
+  name: string;
+  title: string;
+  lines: string[];
+  changed: number[];
+  by: string;
+};
 
 export type Hop = {
   id: string;
@@ -102,7 +108,13 @@ export type Hop = {
   payload: Payload | null;
 };
 
-export type Place = { label: string; means: string; tone: string; marks: string[]; lanes: string[] };
+export type Place = {
+  label: string;
+  means: string;
+  tone: string;
+  marks: string[];
+  lanes: string[];
+};
 
 export type AlgoStep = {
   id: string;
@@ -119,7 +131,14 @@ export type AlgoStep = {
   payload: Payload | null;
 };
 
-export type Column = { label: string; means: string; tone: string; marks: string[]; row: string[]; says: string };
+export type Column = {
+  label: string;
+  means: string;
+  tone: string;
+  marks: string[];
+  row: string[];
+  says: string;
+};
 
 export type Sheet = {
   sheet: string;
@@ -193,7 +212,10 @@ export type Revision = {
     flows: Record<string, Flow | null>;
   };
   /** Where each added part goes: sheet code, then part id. */
-  place: Record<string, Record<string, { band: string; after: string | null; span: number | null }>>;
+  place: Record<
+    string,
+    Record<string, { band: string; after: string | null; span: number | null }>
+  >;
   change: Record<string, { says: string; set: Record<string, string>; pr: number | null }>;
   /** A removed part or line; `flow` carries a removed line's old ends so Before can draw it. */
   remove: Record<string, { says: string; flow: Flow | null }>;
@@ -201,7 +223,14 @@ export type Revision = {
   sheets: Record<string, { set: Record<string, unknown>; add: Record<string, unknown[]> }>;
   /** Per part, its line counts from the diff ("index.ts · +8"). */
   lines: Record<string, string>;
-  steps: { title: string; question: string; time: string; lanes: string[]; places: Place[]; hops: StepHop[] } | null;
+  steps: {
+    title: string;
+    question: string;
+    time: string;
+    lanes: string[];
+    places: Place[];
+    hops: StepHop[];
+  } | null;
 };
 
 export type SystemModel = {

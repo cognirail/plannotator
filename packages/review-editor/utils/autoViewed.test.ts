@@ -31,7 +31,9 @@ describe('AutoViewedTracker', () => {
     for (let i = 1; i < files.length; i++) {
       now += 60; // one frame-ish per file — a flick, not a read
       tracker.readingFileChanged(files[i], now);
-      if (tracker.filePassed(files[i - 1], now) === 'marked') marked.push(files[i - 1]);
+      if (tracker.filePassed(files[i - 1], now) === 'marked') {
+        marked.push(files[i - 1]);
+      }
     }
     expect(marked).toEqual([]);
   });
@@ -120,12 +122,12 @@ describe('AutoViewedTracker', () => {
     expect(tracker.filePassed('a.ts', AUTO_VIEW_DWELL_MS + 50)).toBe('marked');
 
     tracker.suppress('a.ts');
-    tracker.readingFileChanged('a.ts', 5_000);
-    tracker.readingFileChanged('b.ts', 5_000 + AUTO_VIEW_DWELL_MS + 50);
-    expect(tracker.filePassed('a.ts', 5_000 + AUTO_VIEW_DWELL_MS + 50)).toBe('suppressed');
+    tracker.readingFileChanged('a.ts', 5000);
+    tracker.readingFileChanged('b.ts', 5000 + AUTO_VIEW_DWELL_MS + 50);
+    expect(tracker.filePassed('a.ts', 5000 + AUTO_VIEW_DWELL_MS + 50)).toBe('suppressed');
 
     tracker.unsuppress('a.ts');
-    expect(tracker.filePassed('a.ts', 5_000 + AUTO_VIEW_DWELL_MS + 50)).toBe('marked');
+    expect(tracker.filePassed('a.ts', 5000 + AUTO_VIEW_DWELL_MS + 50)).toBe('marked');
   });
 
   test('a snapshot reset clears dwell but keeps suppression', () => {
@@ -242,7 +244,6 @@ describe('resolveContentChangedUnviews (Rule 5)', () => {
   });
 });
 
-
 describe('resolveDiffSwitchUnviews (Rule 5 call-site scope)', () => {
   // Every diff transition in the review app funnels through ONE apply path, so
   // what decides whether Rule 5 may act is the transition, not the patch
@@ -260,19 +261,25 @@ describe('resolveDiffSwitchUnviews (Rule 5 call-site scope)', () => {
   ];
   const viewedFiles = new Set(['a.ts', 'b.ts']);
   const base = {
-    enabled: true, isCommitDiffType, previousFiles, nextFiles, viewedFiles,
+    enabled: true,
+    isCommitDiffType,
+    previousFiles,
+    nextFiles,
+    viewedFiles,
   };
 
   test('a staleness refresh with changed content un-views the changed file', () => {
-    expect(resolveDiffSwitchUnviews({
-      ...base,
-      contentRefresh: true,
-      requestedDiffType: 'since-base',
-      activeDiffType: 'since-base',
-      requestedBase: 'origin/main',
-      activeBase: 'origin/main',
-      appliedDiffType: 'since-base',
-    })).toEqual(['a.ts']);
+    expect(
+      resolveDiffSwitchUnviews({
+        ...base,
+        contentRefresh: true,
+        requestedDiffType: 'since-base',
+        activeDiffType: 'since-base',
+        requestedBase: 'origin/main',
+        activeBase: 'origin/main',
+        appliedDiffType: 'since-base',
+      }),
+    ).toEqual(['a.ts']);
   });
 
   test('entering a commit detour un-views nothing', () => {
@@ -280,73 +287,85 @@ describe('resolveDiffSwitchUnviews (Rule 5 call-site scope)', () => {
     // different per-path text, so an ungated Rule 5 stripped the checkmark off
     // every file that commit touched. A commit detour is documented as inert
     // (Rule 4) and reading a historical rendition is not reviewing the change.
-    expect(resolveDiffSwitchUnviews({
-      ...base,
-      contentRefresh: false,
-      requestedDiffType: 'commit:abc1234',
-      activeDiffType: 'since-base',
-      requestedBase: 'origin/main',
-      activeBase: 'origin/main',
-      appliedDiffType: 'commit:abc1234',
-    })).toEqual([]);
+    expect(
+      resolveDiffSwitchUnviews({
+        ...base,
+        contentRefresh: false,
+        requestedDiffType: 'commit:abc1234',
+        activeDiffType: 'since-base',
+        requestedBase: 'origin/main',
+        activeBase: 'origin/main',
+        appliedDiffType: 'commit:abc1234',
+      }),
+    ).toEqual([]);
     // Belt and braces: even a caller that wrongly opts in cannot un-view on a
     // commit-family diff, on either side of the transition.
-    expect(resolveDiffSwitchUnviews({
-      ...base,
-      contentRefresh: true,
-      requestedDiffType: 'commit:abc1234',
-      activeDiffType: 'commit:abc1234',
-      requestedBase: 'origin/main',
-      activeBase: 'origin/main',
-      appliedDiffType: 'commit:abc1234',
-    })).toEqual([]);
+    expect(
+      resolveDiffSwitchUnviews({
+        ...base,
+        contentRefresh: true,
+        requestedDiffType: 'commit:abc1234',
+        activeDiffType: 'commit:abc1234',
+        requestedBase: 'origin/main',
+        activeBase: 'origin/main',
+        appliedDiffType: 'commit:abc1234',
+      }),
+    ).toEqual([]);
   });
 
   test('the hide-whitespace toggle un-views nothing', () => {
     // It re-fetches the same selection and every patch legitimately differs,
     // but that delta is a presentation choice, not the content changing.
-    expect(resolveDiffSwitchUnviews({
-      ...base,
-      contentRefresh: false,
-      requestedDiffType: 'since-base',
-      activeDiffType: 'since-base',
-      requestedBase: 'origin/main',
-      activeBase: 'origin/main',
-      appliedDiffType: 'since-base',
-    })).toEqual([]);
+    expect(
+      resolveDiffSwitchUnviews({
+        ...base,
+        contentRefresh: false,
+        requestedDiffType: 'since-base',
+        activeDiffType: 'since-base',
+        requestedBase: 'origin/main',
+        activeBase: 'origin/main',
+        appliedDiffType: 'since-base',
+      }),
+    ).toEqual([]);
   });
 
   test('a diff-type or base switch un-views nothing, even if it opts in', () => {
-    expect(resolveDiffSwitchUnviews({
-      ...base,
-      contentRefresh: true,
-      requestedDiffType: 'uncommitted',
-      activeDiffType: 'since-base',
-      requestedBase: 'origin/main',
-      activeBase: 'origin/main',
-      appliedDiffType: 'uncommitted',
-    })).toEqual([]);
-    expect(resolveDiffSwitchUnviews({
-      ...base,
-      contentRefresh: true,
-      requestedDiffType: 'since-base',
-      activeDiffType: 'since-base',
-      requestedBase: 'origin/develop',
-      activeBase: 'origin/main',
-      appliedDiffType: 'since-base',
-    })).toEqual([]);
+    expect(
+      resolveDiffSwitchUnviews({
+        ...base,
+        contentRefresh: true,
+        requestedDiffType: 'uncommitted',
+        activeDiffType: 'since-base',
+        requestedBase: 'origin/main',
+        activeBase: 'origin/main',
+        appliedDiffType: 'uncommitted',
+      }),
+    ).toEqual([]);
+    expect(
+      resolveDiffSwitchUnviews({
+        ...base,
+        contentRefresh: true,
+        requestedDiffType: 'since-base',
+        activeDiffType: 'since-base',
+        requestedBase: 'origin/develop',
+        activeBase: 'origin/main',
+        appliedDiffType: 'since-base',
+      }),
+    ).toEqual([]);
   });
 
   test('the off switch still severs it on an otherwise-qualifying refresh', () => {
-    expect(resolveDiffSwitchUnviews({
-      ...base,
-      enabled: false,
-      contentRefresh: true,
-      requestedDiffType: 'since-base',
-      activeDiffType: 'since-base',
-      requestedBase: 'origin/main',
-      activeBase: 'origin/main',
-      appliedDiffType: 'since-base',
-    })).toEqual([]);
+    expect(
+      resolveDiffSwitchUnviews({
+        ...base,
+        enabled: false,
+        contentRefresh: true,
+        requestedDiffType: 'since-base',
+        activeDiffType: 'since-base',
+        requestedBase: 'origin/main',
+        activeBase: 'origin/main',
+        appliedDiffType: 'since-base',
+      }),
+    ).toEqual([]);
   });
 });

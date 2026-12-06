@@ -1,1 +1,1 @@
-export * from "@plannotator/core/guide-viewer-manifest";
+export * from '@plannotator/core/guide-viewer-manifest';

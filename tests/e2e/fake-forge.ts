@@ -49,7 +49,7 @@ export function fakeForge(dir: string): FakeForge {
     '    printf \'%s"n%s":\' "$sep" "$n"; sep=","',
     '    if [ -f "$dir/gh-mark-$n.json" ]; then cat "$dir/gh-mark-$n.json"; else printf null; fi',
     '  done',
-    '  printf \'}}}\\n\'',
+    "  printf '}}}\\n'",
     '  exit 0',
     'fi',
     'n=""',
@@ -72,7 +72,10 @@ export function fakeForge(dir: string): FakeForge {
     'exit 0',
     '',
   ].join('\n');
-  for (const [name, body] of [['gh', gh], ['glab', glab]] as const) {
+  for (const [name, body] of [
+    ['gh', gh],
+    ['glab', glab],
+  ] as const) {
     writeFileSync(join(dir, name), body);
     chmodSync(join(dir, name), 0o755);
   }
@@ -82,9 +85,22 @@ export function fakeForge(dir: string): FakeForge {
     github: (number, answer) => {
       if (typeof answer === 'string') return writeFileSync(join(dir, `gh-${number}.err`), answer);
       writeFileSync(join(dir, `gh-${number}.json`), JSON.stringify(answer));
-      const item = (answer as { data?: { repository?: { issueOrPullRequest?: Record<string, unknown> } } }).data?.repository?.issueOrPullRequest;
-      if (item) writeFileSync(join(dir, `gh-mark-${number}.json`), JSON.stringify({ __typename: item.__typename, state: item.state, isDraft: item.isDraft ?? false, stateReason: item.stateReason ?? null, title: item.title }));
+      const item = (
+        answer as { data?: { repository?: { issueOrPullRequest?: Record<string, unknown> } } }
+      ).data?.repository?.issueOrPullRequest;
+      if (item)
+        writeFileSync(
+          join(dir, `gh-mark-${number}.json`),
+          JSON.stringify({
+            __typename: item.__typename,
+            state: item.state,
+            isDraft: item.isDraft ?? false,
+            stateReason: item.stateReason ?? null,
+            title: item.title,
+          }),
+        );
     },
-    gitlab: (kind, iid, answer) => writeFileSync(join(dir, `glab-${kind}-${iid}.json`), JSON.stringify(answer)),
+    gitlab: (kind, iid, answer) =>
+      writeFileSync(join(dir, `glab-${kind}-${iid}.json`), JSON.stringify(answer)),
   };
 }

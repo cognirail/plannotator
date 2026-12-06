@@ -6,7 +6,7 @@
  * failure here is returned so VS Code can warn and let the person decide.
  */
 
-import { GuideShareError, unshareGuide } from "../../../../packages/server/guide/guide-share";
+import { GuideShareError, unshareGuide } from '../../../../packages/server/guide/guide-share';
 
 export interface GuideShareRecord {
   id: string;
@@ -15,16 +15,27 @@ export interface GuideShareRecord {
   serviceUrl: string;
 }
 
-export type ShareRemoval = { ok: true } | { ok: false; url: string; reason: string; command: string };
+export type ShareRemoval =
+  { ok: true } | { ok: false; url: string; reason: string; command: string };
 
-export async function removeShareBeforeDelete(share: GuideShareRecord | undefined, doFetch?: typeof fetch): Promise<ShareRemoval> {
-  if (!share) return { ok: true };
+export async function removeShareBeforeDelete(
+  share: GuideShareRecord | undefined,
+  doFetch?: typeof fetch,
+): Promise<ShareRemoval> {
+  if (!share) {
+    return { ok: true };
+  }
   try {
-    await unshareGuide(share.id, share.deleteToken, { serviceUrl: share.serviceUrl, ...(doFetch && { fetch: doFetch }) });
+    await unshareGuide(share.id, share.deleteToken, {
+      serviceUrl: share.serviceUrl,
+      ...(doFetch && { fetch: doFetch }),
+    });
     return { ok: true };
   } catch (err) {
     // Already removed or expired on the host: nothing left to remove.
-    if (err instanceof GuideShareError && err.status === 404) return { ok: true };
+    if (err instanceof GuideShareError && err.status === 404) {
+      return { ok: true };
+    }
     return {
       ok: false,
       url: share.url,

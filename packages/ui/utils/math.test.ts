@@ -62,7 +62,9 @@ beforeEach(() => {
 afterEach(() => {
   resetMathRenderer();
   setMathRendererLoader(null);
-  if (savedRenderer) setMathRenderer(savedRenderer, savedSource ?? 'host');
+  if (savedRenderer) {
+    setMathRenderer(savedRenderer, savedSource ?? 'host');
+  }
 });
 
 describe('empty slot', () => {
@@ -79,7 +81,9 @@ describe('empty slot', () => {
   });
 
   test('inline math renders the wrapper with the TeX as text and the same attributes', () => {
-    const html = renderToStaticMarkup(createElement(InlineMarkdown, { text: 'Area is $A=\\pi r^2$.' }));
+    const html = renderToStaticMarkup(
+      createElement(InlineMarkdown, { text: 'Area is $A=\\pi r^2$.' }),
+    );
     expect(html).not.toContain('katex');
     expect(html).toContain('class="math-inline math-annotatable');
     expect(html).toContain('data-math-tex="A=\\pi r^2"');
@@ -149,7 +153,9 @@ describe('loadMathRenderer', () => {
     let attempts = 0;
     setMathRendererLoader(async () => {
       attempts += 1;
-      if (attempts === 1) throw new Error('chunk failed');
+      if (attempts === 1) {
+        throw new Error('chunk failed');
+      }
       return katex;
     });
     await expect(loadMathRenderer()).rejects.toThrow('chunk failed');

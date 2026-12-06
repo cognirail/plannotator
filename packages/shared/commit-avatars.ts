@@ -27,8 +27,12 @@
  * commits endpoint — rows just render the initials fallback.
  */
 
-import { classifyForgeHost, normalizeForgeHost, type ForgePlatform } from "@plannotator/core/forge-refs";
-import { parseRemoteUrl, parseRemoteHost } from "./repo";
+import {
+  classifyForgeHost,
+  normalizeForgeHost,
+  type ForgePlatform,
+} from '@plannotator/core/forge-refs';
+import { parseRemoteUrl, parseRemoteHost } from './repo';
 
 export interface CommandResult {
   stdout: string;
@@ -41,7 +45,7 @@ export interface CommandRunner {
 }
 
 /** The forges whose CLI answers an avatar lookup: Bitbucket has no CLI. */
-export type AvatarPlatform = Exclude<ForgePlatform, "bitbucket">;
+export type AvatarPlatform = Exclude<ForgePlatform, 'bitbucket'>;
 
 export interface AvatarRemote {
   platform: AvatarPlatform;
@@ -61,20 +65,24 @@ export interface AvatarRemote {
 export function classifyAvatarRemote(remoteUrl: string): AvatarRemote | null {
   const host = normalizeForgeHost(parseRemoteHost(remoteUrl));
   const path = parseRemoteUrl(remoteUrl);
-  if (!host || !path) return null;
+  if (!host || !path) {
+    return null;
+  }
   const platform = classifyForgeHost(host);
-  return platform === "github" || platform === "gitlab" ? { platform, host, path } : null;
+  return platform === 'github' || platform === 'gitlab' ? { platform, host, path } : null;
 }
 
 /** Mirrors pr-github's hostnameArgs: `--hostname` only off github.com. */
 function ghArgs(host: string, args: string[]): string[] {
-  return host !== "github.com" ? [...args, "--hostname", host] : args;
+  return host !== 'github.com' ? [...args, '--hostname', host] : args;
 }
 
 /** Mirrors pr-gitlab's apiArgs: `--hostname` only off gitlab.com. */
 function glabArgs(host: string, endpoint: string): string[] {
-  const args = ["api", endpoint];
-  if (host !== "gitlab.com") args.push("--hostname", host);
+  const args = ['api', endpoint];
+  if (host !== 'gitlab.com') {
+    args.push('--hostname', host);
+  }
   return args;
 }
 
@@ -85,15 +93,26 @@ function glabArgs(host: string, endpoint: string): string[] {
  */
 export function buildGitHubEmailAvatarMap(payload: unknown): Map<string, string> {
   const map = new Map<string, string>();
-  if (!Array.isArray(payload)) return map;
+  if (!Array.isArray(payload)) {
+    return map;
+  }
   for (const entry of payload) {
-    if (typeof entry !== "object" || entry === null) continue;
+    if (typeof entry !== 'object' || entry === null) {
+      continue;
+    }
     const e = entry as Record<string, unknown>;
-    const email = (((e.commit as Record<string, unknown> | undefined)?.author) as
-      | Record<string, unknown>
-      | undefined)?.email;
+    const email = (
+      (e.commit as Record<string, unknown> | undefined)?.author as
+        Record<string, unknown> | undefined
+    )?.email;
     const avatar = (e.author as Record<string, unknown> | null | undefined)?.avatar_url;
-    if (typeof email === "string" && email && typeof avatar === "string" && avatar && !map.has(email)) {
+    if (
+      typeof email === 'string' &&
+      email &&
+      typeof avatar === 'string' &&
+      avatar &&
+      !map.has(email)
+    ) {
       map.set(email, avatar);
     }
   }
@@ -106,7 +125,7 @@ export function buildGitHubEmailAvatarMap(payload: unknown): Map<string, string>
  * our local server. Exported for tests.
  */
 export function absolutizeGitLabAvatar(host: string, url: string): string {
-  return url.startsWith("/") ? `https://${host}${url}` : url;
+  return url.startsWith('/') ? `https://${host}${url}` : url;
 }
 
 /** Bound per-request subprocess fan-out for GitLab's per-email endpoint. */
@@ -148,18 +167,22 @@ export function createCommitAvatarResolver(
   const githubFetched = new Set<string>();
 
   async function classifyRemote(cwd: string | undefined): Promise<AvatarRemote | null> {
-    const key = cwd ?? "";
+    const key = cwd ?? '';
     const cached = remoteCache.get(key);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined) {
+      return cached;
+    }
     let remote: AvatarRemote | null = null;
     try {
-      const result = await runner.runCommand("git", [
-        ...(cwd ? ["-C", cwd] : []),
-        "remote",
-        "get-url",
-        "origin",
+      const result = await runner.runCommand('git', [
+        ...(cwd ? ['-C', cwd] : []),
+        'remote',
+        'get-url',
+        'origin',
       ]);
-      if (result.exitCode === 0) remote = classifyAvatarRemote(result.stdout.trim());
+      if (result.exitCode === 0) {
+        remote = classifyAvatarRemote(result.stdout.trim());
+      }
     } catch {
       remote = null;
     }
@@ -168,42 +191,46 @@ export function createCommitAvatarResolver(
   }
 
   async function fetchGitHubAvatars(remote: AvatarRemote): Promise<void> {
-    if (githubFetched.has(remote.path) || brokenPlatforms.has("github")) return;
+    if (githubFetched.has(remote.path) || brokenPlatforms.has('github')) {
+      return;
+    }
     githubFetched.add(remote.path);
     try {
       const result = await runner.runCommand(
-        "gh",
-        ghArgs(remote.host, ["api", `repos/${remote.path}/commits?per_page=100`]),
+        'gh',
+        ghArgs(remote.host, ['api', `repos/${remote.path}/commits?per_page=100`]),
       );
       if (result.exitCode !== 0) {
-        brokenPlatforms.add("github");
+        brokenPlatforms.add('github');
         return;
       }
       const map = buildGitHubEmailAvatarMap(JSON.parse(result.stdout));
       for (const [email, url] of map) {
-        if (!emailCache.get(email)) emailCache.set(email, url);
+        if (!emailCache.get(email)) {
+          emailCache.set(email, url);
+        }
       }
     } catch {
-      brokenPlatforms.add("github");
+      brokenPlatforms.add('github');
     }
   }
 
   async function fetchGitLabAvatar(remote: AvatarRemote, email: string): Promise<void> {
     try {
       const result = await runner.runCommand(
-        "glab",
+        'glab',
         glabArgs(remote.host, `avatar?email=${encodeURIComponent(email)}`),
       );
       if (result.exitCode !== 0) {
-        brokenPlatforms.add("gitlab");
+        brokenPlatforms.add('gitlab');
         return;
       }
       const parsed = JSON.parse(result.stdout) as { avatar_url?: unknown };
-      if (typeof parsed.avatar_url === "string" && parsed.avatar_url) {
+      if (typeof parsed.avatar_url === 'string' && parsed.avatar_url) {
         emailCache.set(email, absolutizeGitLabAvatar(remote.host, parsed.avatar_url));
       }
     } catch {
-      brokenPlatforms.add("gitlab");
+      brokenPlatforms.add('gitlab');
     }
   }
 
@@ -213,11 +240,15 @@ export function createCommitAvatarResolver(
       const collect = (unique: Set<string>) => {
         for (const email of unique) {
           const url = emailCache.get(email);
-          if (url) resolved.set(email, url);
+          if (url) {
+            resolved.set(email, url);
+          }
         }
       };
       const unique = new Set(emails.filter(Boolean));
-      if (unique.size === 0) return resolved;
+      if (unique.size === 0) {
+        return resolved;
+      }
 
       const pending = [...unique].filter((email) => !emailCache.has(email));
       if (pending.length === 0) {
@@ -231,26 +262,37 @@ export function createCommitAvatarResolver(
       const attempted = new Set<string>();
       const attempt = (async () => {
         const remote = await classifyRemote(cwd);
-        if (!remote || brokenPlatforms.has(remote.platform)) return;
-        if (remote.platform === "github") {
+        if (!remote || brokenPlatforms.has(remote.platform)) {
+          return;
+        }
+        if (remote.platform === 'github') {
           // One commits-list fetch covers the whole email map — every pending
           // email counts as attempted whether or not it resolved (unresolved
           // means the forge has no linked account for it).
           await fetchGitHubAvatars(remote);
-          for (const email of pending) attempted.add(email);
+          for (const email of pending) {
+            attempted.add(email);
+          }
         } else {
           // Parallel, not sequential: these lookups sit on /api/commits'
           // critical path, and ten serial subprocess spawns added seconds to
           // the rail's first paint on multi-author GitLab histories.
           const batch = pending.slice(0, MAX_GITLAB_EMAIL_LOOKUPS_PER_CALL);
-          for (const email of batch) attempted.add(email);
+          for (const email of batch) {
+            attempted.add(email);
+          }
           await Promise.all(batch.map((email) => fetchGitLabAvatar(remote, email)));
         }
       })();
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timedOut = await Promise.race([
-        attempt.then(() => false, () => false),
-        new Promise<boolean>((res) => { timer = setTimeout(() => res(true), fetchTimeoutMs); }),
+        attempt.then(
+          () => false,
+          () => false,
+        ),
+        new Promise<boolean>((res) => {
+          timer = setTimeout(() => res(true), fetchTimeoutMs);
+        }),
       ]);
       clearTimeout(timer);
       if (timedOut) {
@@ -260,7 +302,9 @@ export function createCommitAvatarResolver(
       }
 
       for (const email of attempted) {
-        if (!emailCache.has(email)) emailCache.set(email, null);
+        if (!emailCache.has(email)) {
+          emailCache.set(email, null);
+        }
       }
       collect(unique);
       return resolved;

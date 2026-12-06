@@ -23,24 +23,38 @@ const card = (id: string, images?: Annotation['images']): Annotation => ({
   type: AnnotationType.COMMENT,
   text: 'Too tall.',
   originalText: `quote ${id}`,
-  createdA: 1700000000000 + id.length,
+  createdA: 1_700_000_000_000 + id.length,
   ...(images ? { images } : {}),
 });
 const code = (id: string, images?: CodeAnnotation['images']): CodeAnnotation =>
-  ({ id, type: 'comment' as never, filePath: 'a.ts', lineStart: 2, lineEnd: 2, side: 'new', text: 'Rename this.', createdAt: 1, ...(images ? { images } : {}) }) as CodeAnnotation;
+  ({
+    id,
+    type: 'comment' as never,
+    filePath: 'a.ts',
+    lineStart: 2,
+    lineEnd: 2,
+    side: 'new',
+    text: 'Rename this.',
+    createdAt: 1,
+    ...(images ? { images } : {}),
+  }) as CodeAnnotation;
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
-async function mountEditing(id: string, edits: Array<[string, Partial<Annotation>]>) {
+async function mountEditing(id: string, edits: [string, Partial<Annotation>][]) {
   host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
@@ -54,8 +68,12 @@ async function mountEditing(id: string, edits: Array<[string, Partial<Annotation
         selectedId={null}
         onSelect={() => {}}
         onDelete={() => {}}
-        onEdit={(at, updates) => { edits.push([at, updates]); }}
-        onEditCodeAnnotation={(at, updates) => { edits.push([at, { text: updates.text }]); }}
+        onEdit={(at, updates) => {
+          edits.push([at, updates]);
+        }}
+        onEditCodeAnnotation={(at, updates) => {
+          edits.push([at, { text: updates.text }]);
+        }}
         reopenEdit={{ id, text: '' }}
       />,
     );
@@ -64,12 +82,14 @@ async function mountEditing(id: string, edits: Array<[string, Partial<Annotation
 }
 
 const saveOf = (id: string) =>
-  [...document.querySelectorAll<HTMLButtonElement>(`[data-annotation-id="${id}"] button`)].find((button) => button.textContent === 'Save') ?? null;
+  [...document.querySelectorAll<HTMLButtonElement>(`[data-annotation-id="${id}"] button`)].find(
+    (button) => button.textContent === 'Save',
+  ) ?? null;
 
 describe.if(hasDom)('editing a comment down to its picture', () => {
   for (const id of ['pictured', 'codePictured']) {
     test(`${id}: Save is on with no words, and saves the empty words`, async () => {
-      const edits: Array<[string, Partial<Annotation>]> = [];
+      const edits: [string, Partial<Annotation>][] = [];
       await mountEditing(id, edits);
       const save = saveOf(id);
       expect(save).not.toBeNull();

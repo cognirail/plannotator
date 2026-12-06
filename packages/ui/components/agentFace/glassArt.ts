@@ -30,14 +30,32 @@ export interface GlassColour {
 /** The set, in the order the picker shows it (round the hue wheel, black first, ice last). */
 export const GLASS_COLOURS: readonly GlassColour[] = [
   { id: 'glass', tint: [0.235, 0.006, 75], frame: 'dark', lens: 'orange' },
-  { id: 'glass-red', tint: [0.53, 0.175, 25], frame: 'dark', lens: 'ink', mouth: [0.93, 0.035, 80] },
+  {
+    id: 'glass-red',
+    tint: [0.53, 0.175, 25],
+    frame: 'dark',
+    lens: 'ink',
+    mouth: [0.93, 0.035, 80],
+  },
   { id: 'glass-orange', tint: [0.71, 0.165, 52], frame: 'light', lens: 'ink' },
   { id: 'yellow', tint: [0.865, 0.135, 93], frame: 'light', lens: 'ink' },
   { id: 'glass-green', tint: [0.6, 0.135, 152], frame: 'dark', lens: 'orange' },
   { id: 'glass-teal', tint: [0.6, 0.095, 196], frame: 'dark', lens: 'orange' },
   { id: 'glass-blue', tint: [0.53, 0.165, 258], frame: 'dark', lens: 'orange' },
-  { id: 'glass-purple', tint: [0.5, 0.17, 302], frame: 'dark', lens: 'orange', mouth: [0.78, 0.15, 350] },
-  { id: 'glass-pink', tint: [0.74, 0.135, 352], frame: 'light', lens: 'ink', mouth: [0.42, 0.16, 352] },
+  {
+    id: 'glass-purple',
+    tint: [0.5, 0.17, 302],
+    frame: 'dark',
+    lens: 'orange',
+    mouth: [0.78, 0.15, 350],
+  },
+  {
+    id: 'glass-pink',
+    tint: [0.74, 0.135, 352],
+    frame: 'light',
+    lens: 'ink',
+    mouth: [0.42, 0.16, 352],
+  },
   { id: 'glass-ice', tint: [0.955, 0.018, 230], frame: 'light', lens: 'ink' },
 ];
 
@@ -48,7 +66,11 @@ function toLinear([l, c, h]: Oklch): [number, number, number] {
   const L = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const M = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const S = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S, -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S, -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S];
+  return [
+    4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
+    -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
+    -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S,
+  ];
 }
 const gamma = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 
@@ -61,7 +83,13 @@ export function oklchHex(colour: Oklch): string {
     c *= 0.94;
     rgb = toLinear([l, c, h]);
   }
-  return `#${rgb.map((v) => Math.round(Math.max(0, Math.min(1, gamma(Math.max(0, v)))) * 255).toString(16).padStart(2, '0')).join('')}`;
+  return `#${rgb
+    .map((v) =>
+      Math.round(Math.max(0, Math.min(1, gamma(Math.max(0, v)))) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 }
 
 const shift = ([l, c, h]: Oklch, dl: number, kc = 1): Oklch => [l + dl, c * kc, h];
@@ -119,4 +147,5 @@ export function glassSvg(colour: GlassColour): string {
 }
 
 /** The face as a data URL (for an `<img>`). */
-export const glassDataUrl = (colour: GlassColour): string => `data:image/svg+xml,${encodeURIComponent(glassSvg(colour))}`;
+export const glassDataUrl = (colour: GlassColour): string =>
+  `data:image/svg+xml,${encodeURIComponent(glassSvg(colour))}`;

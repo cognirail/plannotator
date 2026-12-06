@@ -5,18 +5,18 @@
  * The review server (review.ts) calls into this module via the agent-jobs callbacks.
  */
 
-import { dirname, join } from "node:path";
-import { tmpdir } from "node:os";
-import { appendFile, mkdir, unlink, writeFile, readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { toRelativePath } from "./path-utils";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { appendFile, mkdir, unlink, writeFile, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { toRelativePath } from './path-utils';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
 import {
   composeReviewPrompt,
   type ResolvedReviewProfile,
-} from "@plannotator/shared/review-profiles";
-import { classifyFindingPlacement } from "@plannotator/shared/external-annotation";
-import { codexAskAiConfigArgs, readCodexConfigTexts } from "@plannotator/ai/providers/ask-ai-env";
+} from '@plannotator/shared/review-profiles';
+import { classifyFindingPlacement } from '@plannotator/shared/external-annotation';
+import { codexAskAiConfigArgs, readCodexConfigTexts } from '@plannotator/ai/providers/ask-ai-env';
 
 // ---------------------------------------------------------------------------
 // Debug log — only active when PLANNOTATOR_DEBUG is set
@@ -25,17 +25,22 @@ import { codexAskAiConfigArgs, readCodexConfigTexts } from "@plannotator/ai/prov
 const DEBUG_ENABLED = !!process.env.PLANNOTATOR_DEBUG;
 
 async function debugLog(label: string, data?: unknown): Promise<void> {
-  if (!DEBUG_ENABLED) return;
+  if (!DEBUG_ENABLED) {
+    return;
+  }
   try {
     // Resolved per call: PLANNOTATOR_DATA_DIR may change after import.
     const dataDir = getPlannotatorDataDir();
     await mkdir(dataDir, { recursive: true });
     const timestamp = new Date().toISOString();
-    const line = data !== undefined
-      ? `[${timestamp}] ${label}: ${typeof data === "string" ? data : JSON.stringify(data, null, 2)}\n`
-      : `[${timestamp}] ${label}\n`;
-    await appendFile(join(dataDir, "codex-review-debug.log"), line);
-  } catch { /* never fail the main flow */ }
+    const line =
+      data !== undefined
+        ? `[${timestamp}] ${label}: ${typeof data === 'string' ? data : JSON.stringify(data, null, 2)}\n`
+        : `[${timestamp}] ${label}\n`;
+    await appendFile(join(dataDir, 'codex-review-debug.log'), line);
+  } catch {
+    /* never fail the main flow */
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -45,53 +50,53 @@ async function debugLog(label: string, data?: unknown): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export const CODEX_REVIEW_SCHEMA = JSON.stringify({
-  type: "object",
+  type: 'object',
   properties: {
     findings: {
-      type: "array",
+      type: 'array',
       items: {
-        type: "object",
+        type: 'object',
         properties: {
-          title: { type: "string" },
-          body: { type: "string" },
-          confidence_score: { type: "number" },
-          priority: { type: ["integer", "null"] },
+          title: { type: 'string' },
+          body: { type: 'string' },
+          confidence_score: { type: 'number' },
+          priority: { type: ['integer', 'null'] },
           // Nullable, not omittable: OpenAI strict structured output requires
           // every property to appear in `required`. A whole-file finding sets
           // line_range to null; a general finding sets code_location to null.
           code_location: {
-            type: ["object", "null"],
+            type: ['object', 'null'],
             properties: {
-              absolute_file_path: { type: "string" },
+              absolute_file_path: { type: 'string' },
               line_range: {
-                type: ["object", "null"],
+                type: ['object', 'null'],
                 properties: {
-                  start: { type: "integer" },
-                  end: { type: "integer" },
+                  start: { type: 'integer' },
+                  end: { type: 'integer' },
                 },
-                required: ["start", "end"],
+                required: ['start', 'end'],
                 additionalProperties: false,
               },
             },
-            required: ["absolute_file_path", "line_range"],
+            required: ['absolute_file_path', 'line_range'],
             additionalProperties: false,
           },
         },
-        required: ["title", "body", "confidence_score", "priority", "code_location"],
+        required: ['title', 'body', 'confidence_score', 'priority', 'code_location'],
         additionalProperties: false,
       },
     },
-    overall_correctness: { type: "string" },
-    overall_explanation: { type: "string" },
-    overall_confidence_score: { type: "number" },
+    overall_correctness: { type: 'string' },
+    overall_explanation: { type: 'string' },
+    overall_confidence_score: { type: 'number' },
   },
-  required: ["findings", "overall_correctness", "overall_explanation", "overall_confidence_score"],
+  required: ['findings', 'overall_correctness', 'overall_explanation', 'overall_confidence_score'],
   additionalProperties: false,
 });
 
 /** Resolve the materialized schema path for the current data directory. */
 export function getCodexReviewSchemaPath(): string {
-  return join(getPlannotatorDataDir(), "codex-review-schema.json");
+  return join(getPlannotatorDataDir(), 'codex-review-schema.json');
 }
 
 /** Schema paths this process has already refreshed with its own schema. */
@@ -213,27 +218,30 @@ export async function buildCodexCommand(options: CodexCommandOptions): Promise<s
   const schemaPath = await ensureSchemaFile();
 
   const command = [
-    "codex",
-    ...(model ? ["-m", model] : []),
-    ...(reasoningEffort ? ["-c", `model_reasoning_effort=${reasoningEffort}`] : []),
-    ...(fastMode ? ["-c", "service_tier=fast"] : []),
+    'codex',
+    ...(model ? ['-m', model] : []),
+    ...(reasoningEffort ? ['-c', `model_reasoning_effort=${reasoningEffort}`] : []),
+    ...(fastMode ? ['-c', 'service_tier=fast'] : []),
     // The Inbox MCP server off: Codex hands a stdio MCP server none of the job's env.
     ...codexAskAiConfigArgs(readCodexConfigTexts(cwd)),
-    "exec",
-    "--output-schema", schemaPath,
-    "-o", outputPath,
-    "--approve-for-me",
-    "--ephemeral",
-    "-C", cwd,
+    'exec',
+    '--output-schema',
+    schemaPath,
+    '-o',
+    outputPath,
+    '--approve-for-me',
+    '--ephemeral',
+    '-C',
+    cwd,
     prompt,
   ];
 
-  debugLog("BUILD_COMMAND", {
+  debugLog('BUILD_COMMAND', {
     cwd,
     outputPath,
     schemaPath,
     promptLength: prompt.length,
-    command: command.map((c, i) => i === command.length - 1 ? `<prompt: ${c.length} chars>` : c),
+    command: command.map((c, i) => (i === command.length - 1 ? `<prompt: ${c.length} chars>` : c)),
   });
 
   return command;
@@ -270,31 +278,35 @@ export interface CodexReviewOutput {
 
 /** Read and parse the Codex -o output file. Returns null on any failure. */
 export async function parseCodexOutput(outputPath: string): Promise<CodexReviewOutput | null> {
-  await debugLog("PARSE_OUTPUT_START", { outputPath });
+  await debugLog('PARSE_OUTPUT_START', { outputPath });
 
   try {
     if (!existsSync(outputPath)) {
-      await debugLog("PARSE_OUTPUT_FILE_MISSING", outputPath);
+      await debugLog('PARSE_OUTPUT_FILE_MISSING', outputPath);
       return null;
     }
 
-    const text = await readFile(outputPath, "utf-8");
+    const text = await readFile(outputPath, 'utf-8');
 
     // Clean up temp file
-    try { await unlink(outputPath); } catch { /* ignore */ }
+    try {
+      await unlink(outputPath);
+    } catch {
+      /* ignore */
+    }
 
     if (!text.trim()) {
-      await debugLog("PARSE_OUTPUT_EMPTY");
+      await debugLog('PARSE_OUTPUT_EMPTY');
       return null;
     }
 
     const parsed = JSON.parse(text);
     if (!parsed || !Array.isArray(parsed.findings)) {
-      await debugLog("PARSE_OUTPUT_INVALID_SHAPE", { hasFindings: !!parsed?.findings });
+      await debugLog('PARSE_OUTPUT_INVALID_SHAPE', { hasFindings: !!parsed?.findings });
       return null;
     }
 
-    await debugLog("PARSE_OUTPUT_SUCCESS", {
+    await debugLog('PARSE_OUTPUT_SUCCESS', {
       findingsCount: parsed.findings.length,
       overall_correctness: parsed.overall_correctness,
       overall_confidence_score: parsed.overall_confidence_score,
@@ -302,9 +314,13 @@ export async function parseCodexOutput(outputPath: string): Promise<CodexReviewO
 
     return parsed as CodexReviewOutput;
   } catch (err) {
-    await debugLog("PARSE_OUTPUT_ERROR", err instanceof Error ? err.message : String(err));
+    await debugLog('PARSE_OUTPUT_ERROR', err instanceof Error ? err.message : String(err));
     // Clean up on error too
-    try { await unlink(outputPath); } catch { /* ignore */ }
+    try {
+      await unlink(outputPath);
+    } catch {
+      /* ignore */
+    }
     return null;
   }
 }
@@ -337,25 +353,31 @@ export function transformReviewFindings(
   // becomes a general comment; a file without a line range, a whole-file comment.
   const annotations = findings.map((f) => {
     const loc = f.code_location;
-    const rawFile = loc && typeof loc.absolute_file_path === "string" ? loc.absolute_file_path : "";
+    const rawFile = loc && typeof loc.absolute_file_path === 'string' ? loc.absolute_file_path : '';
     const filePath = rawFile
-      ? (pathTransform ? pathTransform(toRelativePath(rawFile, cwd)) : toRelativePath(rawFile, cwd))
-      : "";
-    const placement = classifyFindingPlacement(filePath, loc?.line_range?.start, loc?.line_range?.end);
+      ? pathTransform
+        ? pathTransform(toRelativePath(rawFile, cwd))
+        : toRelativePath(rawFile, cwd)
+      : '';
+    const placement = classifyFindingPlacement(
+      filePath,
+      loc?.line_range?.start,
+      loc?.line_range?.end,
+    );
     return {
       source,
       filePath: placement.filePath,
       lineStart: placement.lineStart,
       lineEnd: placement.lineEnd,
-      type: "comment",
-      side: "new",
+      type: 'comment',
+      side: 'new',
       scope: placement.scope,
       text: `${f.title}\n\n${f.body}`.trim(),
-      author: author ?? "Review Agent",
+      author: author ?? 'Review Agent',
     };
   });
 
-  debugLog("TRANSFORM_FINDINGS", {
+  debugLog('TRANSFORM_FINDINGS', {
     inputCount: findings.length,
     outputCount: annotations.length,
     annotations: annotations.map((a) => ({

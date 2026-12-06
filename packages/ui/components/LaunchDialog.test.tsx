@@ -13,26 +13,38 @@ import { createRoot, type Root } from 'react-dom/client';
 import { expectFocusOn } from '../../../tests/helpers/focus';
 
 const hasDom = typeof document !== 'undefined';
-const { LaunchDialog } = (hasDom ? await import('./LaunchDialog') : {}) as typeof import('./LaunchDialog');
-const { LAUNCH_DIALOG_WORDS, LAUNCH_ART_BASE } = (hasDom ? await import('../utils/launchDialogWords') : {}) as typeof import('../utils/launchDialogWords');
+const { LaunchDialog } = (
+  hasDom ? await import('./LaunchDialog') : {}
+) as typeof import('./LaunchDialog');
+const { LAUNCH_DIALOG_WORDS, LAUNCH_ART_BASE } = (
+  hasDom ? await import('../utils/launchDialogWords') : {}
+) as typeof import('../utils/launchDialogWords');
 
 const URL_ = 'https://www.producthunt.com/posts/plannotator';
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 async function mount(onAnswer: (a: string) => void, art = true) {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root!.render(<LaunchDialog campaign="product-hunt-2026" url={URL_} onAnswer={onAnswer} art={art} />));
+  await act(async () =>
+    root!.render(
+      <LaunchDialog campaign='product-hunt-2026' url={URL_} onAnswer={onAnswer} art={art} />,
+    ),
+  );
   await act(async () => new Promise((r) => setTimeout(r, 30)));
 }
 
@@ -48,7 +60,9 @@ describe.skipIf(!hasDom)('LaunchDialog', () => {
     expect(el.getAttribute('role')).toBe('dialog');
     const title = document.getElementById(el.getAttribute('aria-labelledby') ?? '');
     expect(title?.textContent).toBe(LAUNCH_DIALOG_WORDS.title);
-    expect(document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent).toBe(LAUNCH_DIALOG_WORDS.line);
+    expect(document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      LAUNCH_DIALOG_WORDS.line,
+    );
     // On the panel, not a control: nothing opens with a focus ring.
     expectFocusOn(el, 'the dialog panel');
     expect(el.tabIndex).toBe(-1);
@@ -58,8 +72,18 @@ describe.skipIf(!hasDom)('LaunchDialog', () => {
 
   test('the first Tab reaches Not now, the next See the launch (the panel is not in the Tab order)', async () => {
     await mount(() => {});
-    const tabbable = [...dialog()!.querySelectorAll<HTMLElement>('a[href], button, [tabindex]')].filter((el) => el.tabIndex >= 0);
-    expect(tabbable.map((el) => (el.hasAttribute('data-launch-not-now') ? 'not-now' : el.hasAttribute('data-launch-open') ? 'open' : el.outerHTML))).toEqual(['not-now', 'open']);
+    const tabbable = [
+      ...dialog()!.querySelectorAll<HTMLElement>('a[href], button, [tabindex]'),
+    ].filter((el) => el.tabIndex >= 0);
+    expect(
+      tabbable.map((el) =>
+        el.hasAttribute('data-launch-not-now')
+          ? 'not-now'
+          : el.hasAttribute('data-launch-open')
+            ? 'open'
+            : el.outerHTML,
+      ),
+    ).toEqual(['not-now', 'open']);
   });
 
   test('Enter on opening does nothing: no answer, the link is not followed, the page behind never sees it', async () => {
@@ -74,7 +98,11 @@ describe.skipIf(!hasDom)('LaunchDialog', () => {
     const onWindow = () => (behind += 1);
     window.addEventListener('keydown', onWindow);
     try {
-      await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+      await act(async () =>
+        document.activeElement!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        ),
+      );
       await wait(5);
     } finally {
       window.removeEventListener('keydown', onWindow);
@@ -109,7 +137,9 @@ describe.skipIf(!hasDom)('LaunchDialog', () => {
       const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
       if (!e.defaultPrevented && e.button === 0 && a?.target === '_blank') {
         const href = new URL(a.getAttribute('href')!, location.href);
-        if (href.origin !== location.origin && href.protocol === 'https:') bridged.push(href.href);
+        if (href.origin !== location.origin && href.protocol === 'https:') {
+          bridged.push(href.href);
+        }
       }
       e.preventDefault();
     };
@@ -117,7 +147,11 @@ describe.skipIf(!hasDom)('LaunchDialog', () => {
     try {
       await mount((a) => log.push(a));
       // On the arrow inside the link, as a person may click it.
-      await act(async () => open().querySelector('svg')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })));
+      await act(async () =>
+        open()
+          .querySelector('svg')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })),
+      );
       await wait(5);
     } finally {
       document.removeEventListener('click', bridge, false);
@@ -132,8 +166,11 @@ describe.skipIf(!hasDom)('LaunchDialog', () => {
       const log: string[] = [];
       await mount((a) => log.push(a));
       await act(async () => {
-        if (how === 'not-now') document.querySelector<HTMLElement>('[data-launch-not-now]')!.click();
-        else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (how === 'not-now') {
+          document.querySelector<HTMLElement>('[data-launch-not-now]')!.click();
+        } else {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        }
       });
       await wait(5);
       expect([how, log]).toEqual([how, ['dismissed']]);

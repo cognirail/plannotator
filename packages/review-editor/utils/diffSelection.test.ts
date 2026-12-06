@@ -115,10 +115,14 @@ describe.skipIf(!hasDom)('diffSelection', () => {
 
   test('a gutter + inside a multi-line selection comments on the whole selection (#991)', () => {
     const snapshot = { start: 4, end: 8, side: 'additions' as const, host: null };
-    expect(rangeForGutterClick({ start: 6, end: 6, side: 'additions' }, snapshot))
-      .toEqual({ start: 4, end: 8, side: 'additions' });
-    expect(rangeForGutterClick({ start: 4, end: 4, side: 'additions', endSide: 'additions' }, snapshot))
-      .toEqual({ start: 4, end: 8, side: 'additions', endSide: 'additions' });
+    expect(rangeForGutterClick({ start: 6, end: 6, side: 'additions' }, snapshot)).toEqual({
+      start: 4,
+      end: 8,
+      side: 'additions',
+    });
+    expect(
+      rangeForGutterClick({ start: 4, end: 4, side: 'additions', endSide: 'additions' }, snapshot),
+    ).toEqual({ start: 4, end: 8, side: 'additions', endSide: 'additions' });
   });
 
   test('a gutter + outside the selection, or on the other side, keeps the clicked line', () => {

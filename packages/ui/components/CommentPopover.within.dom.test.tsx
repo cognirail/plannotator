@@ -40,32 +40,55 @@ async function mountInColumn(): Promise<void> {
   column.appendChild(words);
   document.body.append(column, host);
   root = createRoot(host);
-  await act(async () => root?.render(<CommentPopover anchorEl={words} contextText="the words" isGlobal={false} onSubmit={() => {}} onClose={() => {}} />));
+  await act(async () =>
+    root?.render(
+      <CommentPopover
+        anchorEl={words}
+        contextText='the words'
+        isGlobal={false}
+        onSubmit={() => {}}
+        onClose={() => {}}
+      />,
+    ),
+  );
   await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
-const cardLeft = () => parseFloat(document.querySelector<HTMLElement>('[data-comment-card]')!.style.left);
+const cardLeft = () =>
+  parseFloat(document.querySelector<HTMLElement>('[data-comment-card]')!.style.left);
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   originalWidth = window.innerWidth;
   originalHeight = window.innerHeight;
   originalMatchMedia = window.matchMedia;
   window.matchMedia = ((query: string) => ({
-    matches: false, media: query, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true,
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => true,
   })) as unknown as typeof window.matchMedia;
   setViewport(1200, 800);
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host = null;
   resetCommentCardPolicy();
   if (hasDom) {
     document.body.replaceChildren();
-    if (originalMatchMedia) window.matchMedia = originalMatchMedia;
+    if (originalMatchMedia) {
+      window.matchMedia = originalMatchMedia;
+    }
     setViewport(originalWidth, originalHeight);
   }
 });

@@ -21,13 +21,17 @@ let host: HTMLElement | null = null;
 let anchor: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   anchor?.remove();
   anchor = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 function ModeShortcutHost({ onMode }: { onMode: (mode: string) => void }) {
@@ -75,7 +79,7 @@ describe.if(hasDom)('annotation-mode shortcuts vs type-to-comment', () => {
 
   test('with the toolbar open, typing "!" starts a comment and does NOT switch mode', async () => {
     const modes: string[] = [];
-    const commentChars: Array<string | undefined> = [];
+    const commentChars: (string | undefined)[] = [];
     anchor = document.createElement('p');
     anchor.textContent = 'annotated paragraph';
     document.body.appendChild(anchor);
@@ -84,7 +88,7 @@ describe.if(hasDom)('annotation-mode shortcuts vs type-to-comment', () => {
         <ModeShortcutHost onMode={(m) => modes.push(m)} />
         <AnnotationToolbar
           element={anchor}
-          positionMode="center-above"
+          positionMode='center-above'
           onAnnotate={() => {}}
           onClose={() => {}}
           onRequestComment={(initialChar) => commentChars.push(initialChar)}
@@ -111,7 +115,7 @@ describe.if(hasDom)('annotation-mode shortcuts vs type-to-comment', () => {
         <ModeShortcutHost onMode={(m) => modes.push(m)} />
         <AnnotationToolbar
           element={anchor}
-          positionMode="center-above"
+          positionMode='center-above'
           onAnnotate={() => {}}
           onClose={() => {}}
           onRequestComment={() => {}}

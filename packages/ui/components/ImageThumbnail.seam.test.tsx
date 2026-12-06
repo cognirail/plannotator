@@ -25,7 +25,9 @@ const hasDom = typeof document !== 'undefined';
 
 afterEach(() => {
   resetImageSrcResolver();
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 describe('ImageSrcResolver seam', () => {
@@ -46,7 +48,7 @@ describe('ImageSrcResolver seam', () => {
   });
 
   test('fake resolver receives the base parameter when provided', () => {
-    const calls: Array<{ path: string; base?: string }> = [];
+    const calls: { path: string; base?: string }[] = [];
     const fake = (p: string, b?: string) => {
       calls.push({ path: p, base: b });
       return `https://cdn.example.com/${p}`;
@@ -78,26 +80,32 @@ describe('ImageSrcResolver seam', () => {
     expect(result).toBe(remote);
   });
 
-  test.skipIf(!hasDom)('rendered <ImageThumbnail> img src reflects the installed fake resolver', async () => {
-    const React = (await import('react')).default;
-    const { createRoot } = await import('react-dom/client');
-    const { act } = await import('react');
-    const { ImageThumbnail } = await import('./ImageThumbnail');
+  test.skipIf(!hasDom)(
+    'rendered <ImageThumbnail> img src reflects the installed fake resolver',
+    async () => {
+      const React = (await import('react')).default;
+      const { createRoot } = await import('react-dom/client');
+      const { act } = await import('react');
+      const { ImageThumbnail } = await import('./ImageThumbnail');
 
-    const calls: string[] = [];
-    setImageSrcResolver((p) => { calls.push(p); return `https://cdn.test/${encodeURIComponent(p)}`; });
+      const calls: string[] = [];
+      setImageSrcResolver((p) => {
+        calls.push(p);
+        return `https://cdn.test/${encodeURIComponent(p)}`;
+      });
 
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    await act(async () => {
-      const root = createRoot(host);
-      root.render(React.createElement(ImageThumbnail, { path: '/foo/img.png' }));
-    });
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      await act(async () => {
+        const root = createRoot(host);
+        root.render(React.createElement(ImageThumbnail, { path: '/foo/img.png' }));
+      });
 
-    const img = host.querySelector('img');
-    const src = img?.getAttribute('src') ?? '';
+      const img = host.querySelector('img');
+      const src = img?.getAttribute('src') ?? '';
 
-    expect(calls).toContain('/foo/img.png');
-    expect(src).toContain('cdn.test');
-  });
+      expect(calls).toContain('/foo/img.png');
+      expect(src).toContain('cdn.test');
+    },
+  );
 });

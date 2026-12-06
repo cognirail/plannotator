@@ -25,14 +25,20 @@ export function rowsJoinWithoutSpace(before: string, after: string): boolean {
  */
 export function spaceWrappedRows(svg: Element): void {
   for (const text of Array.from(svg.querySelectorAll('text'))) {
-    const rows = Array.from(text.children).filter((child) => child.localName === 'tspan' && child.hasAttribute('y'));
+    const rows = Array.from(text.children).filter(
+      (child) => child.localName === 'tspan' && child.hasAttribute('y'),
+    );
     for (const row of rows.slice(1)) {
       const x = row.getAttribute('x') ?? '';
       const y = row.getAttribute('y') ?? '';
-      if (!NUMBER.test(x.trim()) || !NUMBER.test(y.trim())) continue;
+      if (!NUMBER.test(x.trim()) || !NUMBER.test(y.trim())) {
+        continue;
+      }
       const before = row.previousSibling?.textContent ?? '';
       const after = row.textContent ?? '';
-      if (/\s$/u.test(before) || /^\s/u.test(after) || rowsJoinWithoutSpace(before, after)) continue;
+      if (/\s$/u.test(before) || /^\s/u.test(after) || rowsJoinWithoutSpace(before, after)) {
+        continue;
+      }
       const space = svg.ownerDocument.createElementNS(SVG_NS, 'tspan');
       space.setAttribute('x', x);
       space.setAttribute('y', y);

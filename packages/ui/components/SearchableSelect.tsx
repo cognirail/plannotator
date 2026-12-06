@@ -1,4 +1,11 @@
-import React, { useState, useMemo, useRef, useCallback, type ReactElement, type ReactNode } from 'react';
+import React, {
+  useState,
+  useMemo,
+  useRef,
+  useCallback,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Popover, PopoverTrigger, PopoverContent } from './Popover';
 
 interface SearchableSelectProps<T extends { id: string }> {
@@ -60,7 +67,9 @@ export function SearchableSelect<T extends { id: string }>({
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       const len = filtered.length;
-      if (len === 0) return;
+      if (len === 0) {
+        return;
+      }
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -86,24 +95,19 @@ export function SearchableSelect<T extends { id: string }>({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger render={renderTrigger({ open })} />
-      <PopoverContent
-        align={align}
-        className={`${width} p-0`}
-        initialFocus={inputRef}
-      >
+      <PopoverContent align={align} className={`${width} p-0`} initialFocus={inputRef}>
         {/* Search row */}
-        <div className="flex items-center gap-2 border-b border-border/50 px-3 py-2">
+        <div className='flex items-center gap-2 border-b border-border/50 px-3 py-2'>
           <svg
-            className="w-3 h-3 flex-shrink-0 text-muted-foreground/60"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2.5}
-          >
+            className='w-3 h-3 flex-shrink-0 text-muted-foreground/60'
+            fill='none'
+            viewBox='0 0 24 24'
+            stroke='currentColor'
+            strokeWidth={2.5}>
             <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+              strokeLinecap='round'
+              strokeLinejoin='round'
+              d='M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z'
             />
           </svg>
           <input
@@ -116,22 +120,22 @@ export function SearchableSelect<T extends { id: string }>({
             }}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground/50 outline-none"
+            className='w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground/50 outline-none'
           />
         </div>
 
         {headerContent}
 
         {/* Item list */}
-        <div ref={listRef} className="max-h-60 overflow-y-auto py-1">
+        <div ref={listRef} className='max-h-60 overflow-y-auto py-1'>
           {filtered.length === 0 ? (
-            <p className="px-3 py-4 text-center text-xs text-muted-foreground/60">{emptyMessage}</p>
+            <p className='px-3 py-4 text-center text-xs text-muted-foreground/60'>{emptyMessage}</p>
           ) : (
             filtered.map((item, i) => (
               <button
                 data-pn-touch-target
                 key={item.id}
-                type="button"
+                type='button'
                 data-index={i}
                 onClick={() => {
                   onSelect(item);
@@ -140,8 +144,7 @@ export function SearchableSelect<T extends { id: string }>({
                 onMouseEnter={() => setFocusedIndex(i)}
                 className={`w-full text-left px-3 py-1.5 text-xs transition-colors ${
                   focusedIndex === i ? 'bg-muted/50' : 'hover:bg-muted/40'
-                }`}
-              >
+                }`}>
                 {renderItem(item, {
                   isSelected: item.id === selectedId,
                   isFocused: focusedIndex === i,

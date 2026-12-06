@@ -1,6 +1,6 @@
-import * as http from "http";
-import { EventEmitter } from "events";
-import { buildThemeListenerScript, THEME_MODE_COOKIE } from "./vscode-theme";
+import * as http from 'http';
+import { EventEmitter } from 'events';
+import { buildThemeListenerScript, THEME_MODE_COOKIE } from './vscode-theme';
 
 export interface CookieProxyOptions {
   loadCookies: () => string;
@@ -15,9 +15,7 @@ export interface CookieProxy {
   rewriteUrl: (originalUrl: string) => string;
 }
 
-export function createCookieProxy(
-  options: CookieProxyOptions,
-): Promise<CookieProxy> {
+export function createCookieProxy(options: CookieProxyOptions): Promise<CookieProxy> {
   return new Promise((resolve, reject) => {
     const events = new EventEmitter();
     let upstream: string | null = null;
@@ -25,33 +23,33 @@ export function createCookieProxy(
     let proxyOrigin: string | null = null;
 
     const server = http.createServer((req, res) => {
-      const reqUrl = new globalThis.URL(req.url!, "http://localhost");
+      const reqUrl = new globalThis.URL(req.url!, 'http://localhost');
 
       // Special endpoint: save cookies
-      if (reqUrl.pathname === "/___ext/cookies" && req.method === "POST") {
-        let body = "";
-        req.on("data", (chunk: string) => (body += chunk));
-        req.on("end", () => {
+      if (reqUrl.pathname === '/___ext/cookies' && req.method === 'POST') {
+        let body = '';
+        req.on('data', (chunk: string) => (body += chunk));
+        req.on('end', () => {
           options.onSaveCookies(body);
           res.writeHead(200);
-          res.end("ok");
+          res.end('ok');
         });
         return;
       }
 
       // Special endpoint: close panel
-      if (reqUrl.pathname === "/___ext/close" && req.method === "POST") {
+      if (reqUrl.pathname === '/___ext/close' && req.method === 'POST') {
         options.onClose?.();
-        events.emit("close");
+        events.emit('close');
         res.writeHead(200);
-        res.end("ok");
+        res.end('ok');
         return;
       }
 
       // Proxy to upstream
       if (!upstream) {
         res.writeHead(502);
-        res.end("no upstream configured");
+        res.end('no upstream configured');
         return;
       }
 
@@ -59,7 +57,7 @@ export function createCookieProxy(
       const proxyHeaders: Record<string, string | string[] | undefined> = {
         ...req.headers,
         host: targetUrl.host,
-        "accept-encoding": "identity",
+        'accept-encoding': 'identity',
       };
       // The page lives on this proxy's origin, so its writes carry
       // `Origin: http://127.0.0.1:<proxy port>` while Host now names the
@@ -73,8 +71,8 @@ export function createCookieProxy(
 
       // Buffer request body so retries can replay it
       const bodyChunks: Buffer[] = [];
-      req.on("data", (chunk: Buffer) => bodyChunks.push(chunk));
-      req.on("end", () => {
+      req.on('data', (chunk: Buffer) => bodyChunks.push(chunk));
+      req.on('end', () => {
         const body = Buffer.concat(bodyChunks);
         const MAX_RETRIES = 3;
         const BASE_DELAY = 200;
@@ -91,24 +89,24 @@ export function createCookieProxy(
               ...upstreamConnectOptions(targetUrl.hostname),
             },
             (proxyRes) => {
-              const contentType = proxyRes.headers["content-type"] || "";
+              const contentType = proxyRes.headers['content-type'] || '';
 
-              if (contentType.includes("text/html")) {
+              if (contentType.includes('text/html')) {
                 // Buffer HTML to inject cookie sync script
                 const chunks: Buffer[] = [];
-                proxyRes.on("data", (chunk: Buffer) => chunks.push(chunk));
-                proxyRes.on("end", () => {
-                  const html = Buffer.concat(chunks).toString("utf-8");
+                proxyRes.on('data', (chunk: Buffer) => chunks.push(chunk));
+                proxyRes.on('end', () => {
+                  const html = Buffer.concat(chunks).toString('utf-8');
                   const savedCookies = options.loadCookies();
                   const injected = injectScript(html, savedCookies);
                   const headers = { ...proxyRes.headers };
-                  delete headers["content-length"];
-                  delete headers["content-encoding"];
-                  delete headers["transfer-encoding"];
+                  delete headers['content-length'];
+                  delete headers['content-encoding'];
+                  delete headers['transfer-encoding'];
                   // Restore cookies via Set-Cookie headers (works before any JS runs)
                   const setCookieHeaders = buildSetCookieHeaders(savedCookies);
                   if (setCookieHeaders.length > 0) {
-                    headers["set-cookie"] = setCookieHeaders;
+                    headers['set-cookie'] = setCookieHeaders;
                   }
                   res.writeHead(proxyRes.statusCode || 200, headers);
                   res.end(injected);
@@ -121,13 +119,13 @@ export function createCookieProxy(
             },
           );
 
-          proxyReq.on("error", () => {
+          proxyReq.on('error', () => {
             if (attempt < MAX_RETRIES) {
               const delay = BASE_DELAY * Math.pow(2, attempt);
               setTimeout(() => tryUpstreamRequest(attempt + 1), delay);
             } else {
               res.writeHead(502);
-              res.end("proxy error");
+              res.end('proxy error');
             }
           });
 
@@ -138,9 +136,9 @@ export function createCookieProxy(
       });
     });
 
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
-      if (addr && typeof addr === "object") {
+      if (addr && typeof addr === 'object') {
         const port = addr.port;
         proxyOrigin = `http://127.0.0.1:${port}`;
         resolve({
@@ -154,11 +152,11 @@ export function createCookieProxy(
           },
         });
       } else {
-        reject(new Error("Failed to get proxy address"));
+        reject(new Error('Failed to get proxy address'));
       }
     });
 
-    server.on("error", reject);
+    server.on('error', reject);
   });
 }
 
@@ -171,23 +169,31 @@ export function createCookieProxy(
  * were. The same rule as `isLocalhostSubdomain` in packages/shared/loopback-host.ts.
  */
 export function upstreamConnectOptions(hostname: string): { hostname?: string } {
-  return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+localhost$/i.test(hostname) ? { hostname: "127.0.0.1" } : {};
+  return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+localhost$/i.test(hostname)
+    ? { hostname: '127.0.0.1' }
+    : {};
 }
 
 function buildSetCookieHeaders(savedCookies: string): string[] {
-  if (!savedCookies) return [];
+  if (!savedCookies) {
+    return [];
+  }
   return savedCookies
-    .split("; ")
-    .filter((c) => c.startsWith("plannotator-"))
+    .split('; ')
+    .filter((c) => c.startsWith('plannotator-'))
     .map((c) => `${c}; Path=/; Max-Age=31536000; SameSite=Lax`);
 }
 
 function parseCookieString(str: string): Record<string, string> {
   const store: Record<string, string> = {};
-  if (!str) return store;
-  for (const c of str.split("; ")) {
-    const eq = c.indexOf("=");
-    if (eq > 0) store[c.slice(0, eq)] = c.slice(eq + 1);
+  if (!str) {
+    return store;
+  }
+  for (const c of str.split('; ')) {
+    const eq = c.indexOf('=');
+    if (eq > 0) {
+      store[c.slice(0, eq)] = c.slice(eq + 1);
+    }
   }
   return store;
 }
@@ -213,8 +219,8 @@ function parseCookieString(str: string): Record<string, string> {
  * because a bumped version must not re-run a rule whose whole justification is
  * that the stored value predates it.
  */
-export const PANEL_SEED_COOKIE = "plannotator-vscode-seed";
-export const PANEL_SEED_VERSION = "1";
+export const PANEL_SEED_COOKIE = 'plannotator-vscode-seed';
+export const PANEL_SEED_VERSION = '1';
 
 /**
  * The mode a legacy panel store carries when the user never picked one.
@@ -226,7 +232,7 @@ export const PANEL_SEED_VERSION = "1";
  * has a mode cookie, and for a user who never chose one it is `dark` — the
  * app's default, which has never been anything else.
  */
-const LEGACY_AUTO_SEEDED_MODE = "dark";
+const LEGACY_AUTO_SEEDED_MODE = 'dark';
 
 /**
  * Values the panel starts its virtual cookie jar with, on top of whatever the
@@ -277,17 +283,15 @@ const LEGACY_AUTO_SEEDED_MODE = "dark";
  * Dark makes it stick for good. That one-time cost is the price of unbreaking
  * every user who never chose at all, and it is paid at most once.
  */
-export function applyPanelCookieDefaults(
-  store: Record<string, string>,
-): Record<string, string> {
+export function applyPanelCookieDefaults(store: Record<string, string>): Record<string, string> {
   const seeded: Record<string, string> = {
     ...store,
-    "plannotator-auto-close": "true",
+    'plannotator-auto-close': 'true',
   };
   const storedMode = seeded[THEME_MODE_COOKIE];
   const alreadyMarked = seeded[PANEL_SEED_COOKIE] !== undefined;
   if (!storedMode || (!alreadyMarked && storedMode === LEGACY_AUTO_SEEDED_MODE)) {
-    seeded[THEME_MODE_COOKIE] = "system";
+    seeded[THEME_MODE_COOKIE] = 'system';
   }
   // Unconditional, and unconditional on a fresh store too: a user who picks
   // Dark right after their first panel opens must not look like a legacy store
@@ -374,14 +378,14 @@ export const KEY_BRIDGE_SOURCE = `function(win,doc,post){
 }`;
 
 function injectScript(html: string, savedCookies: string): string {
-  const initial = JSON.stringify(
-    applyPanelCookieDefaults(parseCookieString(savedCookies)),
-  );
+  const initial = JSON.stringify(applyPanelCookieDefaults(parseCookieString(savedCookies)));
   const themeListener = buildThemeListenerScript();
 
   // Virtual cookie jar: overrides document.cookie so plannotator works even
   // when the browser blocks third-party cookies inside the iframe.
-  const script = themeListener + `<script>(function(){
+  const script =
+    themeListener +
+    `<script>(function(){
       var S=${initial};
       Object.defineProperty(document,"cookie",{configurable:true,
         get:function(){return Object.keys(S).map(function(k){return k+"="+S[k]}).join("; ");},
@@ -420,7 +424,7 @@ function injectScript(html: string, savedCookies: string): string {
       },false);
     })();</script>`;
 
-  const headMatch = html.match(/<head(\s[^>]*)?>/) ;
+  const headMatch = html.match(/<head(\s[^>]*)?>/);
   if (headMatch) {
     const idx = html.indexOf(headMatch[0]) + headMatch[0].length;
     return html.slice(0, idx) + script + html.slice(idx);

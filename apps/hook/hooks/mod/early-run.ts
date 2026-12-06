@@ -27,7 +27,7 @@
  * ("its tool.check hook was skipped").
  */
 
-import { SHELL_TOOL } from './take-over'
+import { SHELL_TOOL } from './take-over';
 
 /**
  * The guard's refusal of a repeat (`earlyRunRefusal` in Claude Code's
@@ -36,15 +36,16 @@ import { SHELL_TOOL } from './take-over'
  * an allowed call at tool.run`). Its other form, for a script tool ("pass it
  * on with next"), never names a call the mod launches.
  */
-const EARLY_RUN_REFUSAL = /\bthis repeats an? \S+ call that is not allowed; serve an allowed call at tool\.run\b/
+const EARLY_RUN_REFUSAL =
+  /\bthis repeats an? \S+ call that is not allowed; serve an allowed call at tool\.run\b/;
 
 /** Whether `text` (a launch's error, as the mod words it) carries the guard's early-run refusal. */
 export function isEarlyRunRefusal(text: unknown): boolean {
-  return typeof text === 'string' && EARLY_RUN_REFUSAL.test(text)
+  return typeof text === 'string' && EARLY_RUN_REFUSAL.test(text);
 }
 
 /** The event an allowed call runs at (Claude Code 2.1.326+). */
-export const RUN_EVENT = 'tool.run'
+export const RUN_EVENT = 'tool.run';
 
 /**
  * What Claude reads when the guard refuses the start at `tool.run`, where its
@@ -54,27 +55,27 @@ export const RUN_EVENT = 'tool.run'
  * a hook answered, and the guard keeps it until the person's next message.
  */
 export const HELD_AT_RUN_TEXT =
-  'Plannotator could not start: Claude Code\'s guard is still holding an earlier call with the same words (one refused or answered in this turn), so it refused this start. It lets go at the person\'s next message: ask them to send one, then call again.'
+  "Plannotator could not start: Claude Code's guard is still holding an earlier call with the same words (one refused or answered in this turn), so it refused this start. It lets go at the person's next message: ask them to send one, then call again.";
 
 /** The answer at `tool.run`: the guard's refusal there reads as HELD_AT_RUN_TEXT, anything else as it was. */
 export function answerAtRun<A extends object>(answer: A | { deny: string }): A | { deny: string } {
-  return 'deny' in answer && isEarlyRunRefusal(answer.deny) ? { deny: HELD_AT_RUN_TEXT } : answer
+  return 'deny' in answer && isEarlyRunRefusal(answer.deny) ? { deny: HELD_AT_RUN_TEXT } : answer;
 }
 
 /**
  * A plugin tool named `plannotator` as the engine names it (`mcp__<server>__plannotator`);
  * the hook still checks the call names the mod's own registered tool.
  */
-const MOD_TOOL = /^mcp__.+__plannotator$/
+const MOD_TOOL = /^mcp__.+__plannotator$/;
 
 /**
  * The calls the `tool.run` hook may serve: Claude Code's shell (the take-over)
  * and the mod's `plannotator` tool. Never every tool: a hook that may match a
  * tool is in that tool's chain.
  */
-export const RUN_MATCHER = { tool: [SHELL_TOOL, MOD_TOOL] }
+export const RUN_MATCHER = { tool: [SHELL_TOOL, MOD_TOOL] };
 
 /** Whether the `tool.run` hook hears calls to `tool` (RUN_MATCHER), so a call passed on there is served. */
 export function isServedAtRun(tool: unknown): boolean {
-  return typeof tool === 'string' && (tool === SHELL_TOOL || MOD_TOOL.test(tool))
+  return typeof tool === 'string' && (tool === SHELL_TOOL || MOD_TOOL.test(tool));
 }

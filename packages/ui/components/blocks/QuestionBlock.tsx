@@ -1,5 +1,13 @@
 import { QuestionOtherToolsContext } from '../QuestionOtherTools';
-import React, { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   canonicalQuestionAnswer,
   contextWithoutScenarioTable,
@@ -16,7 +24,13 @@ import {
 import { InlineMarkdown } from '../InlineMarkdown';
 import { QuestionContext } from './QuestionContext';
 import { QuestionScenarios } from './QuestionScenarios';
-import { QuestionChangeGroups, QuestionChoiceChange, QuestionWhere, questionChoiceHasChange, type QuestionChangeHost } from './QuestionChange';
+import {
+  QuestionChangeGroups,
+  QuestionChoiceChange,
+  QuestionWhere,
+  questionChoiceHasChange,
+  type QuestionChangeHost,
+} from './QuestionChange';
 import { HostTitle } from '../HostTitle';
 import { UNAVAILABLE_IMAGE_CLASS, useImageResolver } from '../ImageResolverContext';
 import { getImageSrc } from '../ImageThumbnail';
@@ -99,7 +113,7 @@ const now = (): number => (typeof performance !== 'undefined' ? performance.now(
  *  holds a character no choice label can). */
 const SUGGESTION_ROW = '\u0000suggestion';
 
-const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
+const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
 /** The box every pill in the eyebrow shares (the status tags, the decision
  *  tags, the toggle and the split tag): one height, one line-height, and a
@@ -110,9 +124,15 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
  *  `align-[1px]` does nothing inside that flex row; it stays because it is
  *  the only use of the class, and dropping it would change the stylesheet
  *  the guides.show viewer pins (a deploy for no visible change). */
-const PILL = 'annotation-exclude select-none inline-flex h-[18px] items-center gap-1 whitespace-nowrap rounded border px-1.5 align-[1px] text-[10.5px] font-semibold leading-4 tracking-[0.03em]';
+const PILL =
+  'annotation-exclude select-none inline-flex h-[18px] items-center gap-1 whitespace-nowrap rounded border px-1.5 align-[1px] text-[10.5px] font-semibold leading-4 tracking-[0.03em]';
 
-const Tag: React.FC<{ tone: 'rec' | 'ok' | 'skip' | 'open' | 'warn'; children: React.ReactNode; className?: string; style?: React.CSSProperties }> = ({ tone, children, className, style }) => (
+const Tag: React.FC<{
+  tone: 'rec' | 'ok' | 'skip' | 'open' | 'warn';
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}> = ({ tone, children, className, style }) => (
   <span
     className={cx(
       PILL,
@@ -124,42 +144,82 @@ const Tag: React.FC<{ tone: 'rec' | 'ok' | 'skip' | 'open' | 'warn'; children: R
       className,
     )}
     style={style}
-    data-pinpoint-ignore=""
-    data-question-tag={tone}
-  >
+    data-pinpoint-ignore=''
+    data-question-tag={tone}>
     {children}
   </span>
 );
 
 const CheckGlyph = () => (
-  <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-    <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+  <svg
+    viewBox='0 0 16 16'
+    width='10'
+    height='10'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='2.2'
+    aria-hidden='true'>
+    <path d='m3.5 8.5 3 3 6-7' strokeLinecap='round' strokeLinejoin='round' />
   </svg>
 );
 
 const ChevronRightGlyph = () => (
-  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="shrink-0 transition-transform duration-150 ease-out group-aria-expanded:rotate-90 motion-reduce:transition-none">
-    <path d="m6 3.5 4.5 4.5L6 12.5" strokeLinecap="round" strokeLinejoin="round" />
+  <svg
+    viewBox='0 0 16 16'
+    width='12'
+    height='12'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='1.8'
+    aria-hidden='true'
+    className='shrink-0 transition-transform duration-150 ease-out group-aria-expanded:rotate-90 motion-reduce:transition-none'>
+    <path d='m6 3.5 4.5 4.5L6 12.5' strokeLinecap='round' strokeLinejoin='round' />
   </svg>
 );
 
 const DiamondGlyph = () => (
-  <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0">
-    <path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z" strokeLinejoin="round" />
+  <svg
+    viewBox='0 0 24 24'
+    width='10'
+    height='10'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='2'
+    aria-hidden='true'
+    className='shrink-0'>
+    <path
+      d='M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z'
+      strokeLinejoin='round'
+    />
   </svg>
 );
 
 const ZoomGlyph = () => (
-  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5M11 8v6M8 11h6" strokeLinecap="round" />
+  <svg
+    viewBox='0 0 24 24'
+    width='14'
+    height='14'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='2'
+    aria-hidden='true'>
+    <circle cx='11' cy='11' r='7' />
+    <path d='m20 20-3.5-3.5M11 8v6M8 11h6' strokeLinecap='round' />
   </svg>
 );
 
 const PictureGlyph = () => (
-  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0">
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <path d="m3 16 5-5 4 4 3-3 6 6" strokeLinejoin="round" />
+  <svg
+    viewBox='0 0 24 24'
+    width='12'
+    height='12'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='2'
+    aria-hidden='true'
+    className='shrink-0'>
+    <rect x='3' y='4' width='18' height='16' rx='2' />
+    <path d='m3 16 5-5 4 4 3-3 6 6' strokeLinejoin='round' />
   </svg>
 );
 
@@ -205,12 +265,17 @@ const DECISION_OFF_STYLE: React.CSSProperties = {
  *   has no row gap, so a footer that fits is unchanged.
  * A footer that fits on one row draws exactly as before, on any pointer.
  */
-const FOOT_BUTTON = "whitespace-nowrap pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:top-1/2 pointer-coarse:before:h-11 pointer-coarse:before:w-full pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']";
-const FOOT_FIT = '@max-[10rem]/qcard:max-w-full @max-[10rem]/qcard:overflow-hidden @max-[10rem]/qcard:text-ellipsis';
+const FOOT_BUTTON =
+  "whitespace-nowrap pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:top-1/2 pointer-coarse:before:h-11 pointer-coarse:before:w-full pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:content-['']";
+const FOOT_FIT =
+  '@max-[10rem]/qcard:max-w-full @max-[10rem]/qcard:overflow-hidden @max-[10rem]/qcard:text-ellipsis';
 const FOOT_OWN_ROW = '@max-[10rem]/qcard:basis-full';
 
 /** Two answers say the same thing (identity and line ignored). */
-const sameAnswer = (a: QuestionAnswer | null | undefined, b: QuestionAnswer | null | undefined): boolean => {
+const sameAnswer = (
+  a: QuestionAnswer | null | undefined,
+  b: QuestionAnswer | null | undefined,
+): boolean => {
   const norm = (x: QuestionAnswer | null | undefined) =>
     !x || isQuestionAnswerEmpty(x)
       ? ''
@@ -280,7 +345,10 @@ export interface QuestionBlockProps {
    *  the Plannotator Inbox says "Not sent" for a pick it has saved but not
    *  sent, where the card would say "Answered"). Return undefined for the
    *  card's own tag. Absent: today's tags. Ignored with `statusTag: 'none'`. */
-  statusLabel?: (question: IndexedQuestion, status: QuestionStatus) => QuestionStatusLabel | undefined;
+  statusLabel?: (
+    question: IndexedQuestion,
+    status: QuestionStatus,
+  ) => QuestionStatusLabel | undefined;
   /** Host content drawn right under the prompt (a host note such as "Replaces
    *  <an earlier question>"), given the question. Return null for none.
    *  Absent: nothing is drawn there (today's card). */
@@ -339,12 +407,16 @@ export interface QuestionAcceptBehavior {
 
 /** A field a person types in: a textarea or a text input (not a choice's radio or checkbox). */
 const isTypingField = (el: EventTarget | null): boolean =>
-  el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && ['text', 'search', ''].includes(el.type));
+  el instanceof HTMLTextAreaElement ||
+  (el instanceof HTMLInputElement && ['text', 'search', ''].includes(el.type));
 
 /** The parts of an answer Accept recommended sets (the note is not one). */
 export const sameAnswerParts = (a: QuestionAnswer, b: QuestionAnswer): boolean =>
-  a.selected.length === b.selected.length && a.selected.every((l, i) => l === b.selected[i])
-  && (a.other ?? '') === (b.other ?? '') && (a.text ?? '') === (b.text ?? '') && !!a.skipped === !!b.skipped;
+  a.selected.length === b.selected.length &&
+  a.selected.every((l, i) => l === b.selected[i]) &&
+  (a.other ?? '') === (b.other ?? '') &&
+  (a.text ?? '') === (b.text ?? '') &&
+  !!a.skipped === !!b.skipped;
 
 /** The picture tile's label (`pictureBadge`): a small dark chip over the picture's top-left corner. */
 const PICTURE_BADGE_STYLE: React.CSSProperties = {
@@ -370,10 +442,14 @@ export interface QuestionStatusLabel {
 }
 
 /** The choices as they are, or (a host's `renderAfterChoices` drew something) in a tray box with that content right after it. */
-const TrayIf: React.FC<{ on: boolean; after: React.ReactNode; children: React.ReactNode }> = ({ on, after, children }) =>
+const TrayIf: React.FC<{ on: boolean; after: React.ReactNode; children: React.ReactNode }> = ({
+  on,
+  after,
+  children,
+}) =>
   on ? (
-    <div className="mt-2.5" data-question-tray-host="">
-      <div data-question-tray="">{children}</div>
+    <div className='mt-2.5' data-question-tray-host=''>
+      <div data-question-tray=''>{children}</div>
       {after}
     </div>
   ) : (
@@ -391,9 +467,13 @@ function fitOtherField(field: HTMLTextAreaElement): number | null {
   const one = field.offsetHeight;
   // Its border (no scrollbar while it is one line or growing: its overflow is hidden).
   const full = field.scrollHeight + (field.offsetHeight - field.clientHeight);
-  if (full <= one + 1) return null;
+  if (full <= one + 1) {
+    return null;
+  }
   field.style.height = `${full}px`;
-  if (field.scrollHeight > field.clientHeight + 1) field.style.overflowY = 'auto';
+  if (field.scrollHeight > field.clientHeight + 1) {
+    field.style.overflowY = 'auto';
+  }
   return one > 15 ? (one - 15) / 2 : null;
 }
 
@@ -435,8 +515,12 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   // it cannot be shown.
   const pictureSrc = (src: string): string | null => {
     const resolved = resolveImage ? resolveImage(src) : null;
-    if (resolved?.kind === 'unavailable') return null;
-    if (resolved?.kind === 'src') return resolved.src;
+    if (resolved?.kind === 'unavailable') {
+      return null;
+    }
+    if (resolved?.kind === 'src') {
+      return resolved.src;
+    }
     return /^(https?:\/\/|data:|blob:)/i.test(src) ? src : getImageSrc(src, imageBaseDir);
   };
   // The host's reason a picture is not shown (its resolver's `unavailable`
@@ -456,15 +540,20 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
     // `plain`: only the picture's alt text, as text: an empty string when it
     // has none, so a caller's own fallback (the raw path) is not drawn either.
     const resolved = title === null || !resolveImage ? null : resolveImage(src);
-    if (resolved?.kind === 'unavailable' && resolved.plain) return alt;
+    if (resolved?.kind === 'unavailable' && resolved.plain) {
+      return alt;
+    }
     return title === null ? null : (
-      <span className={UNAVAILABLE_IMAGE_CLASS} title={title} data-image-unavailable="">{alt || fallback || 'Image'}</span>
+      <span className={UNAVAILABLE_IMAGE_CLASS} title={title} data-image-unavailable=''>
+        {alt || fallback || 'Image'}
+      </span>
     );
   };
   // Pictures that failed to load (by the URL tried): a tile shows its alt
   // text instead, and with none left the choices are text rows.
   const [failedPictures, setFailedPictures] = useState<ReadonlySet<string>>(() => new Set());
-  const markPictureFailed = (url: string) => setFailedPictures((prev) => (prev.has(url) ? prev : new Set([...prev, url])));
+  const markPictureFailed = (url: string) =>
+    setFailedPictures((prev) => (prev.has(url) ? prev : new Set([...prev, url])));
   // An answer saved under an older label of a choice (0.28.1 read a wrapped
   // plain bullet's first line as its label) shows that choice picked; the
   // next edit stores the current label.
@@ -479,7 +568,8 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   // The Trade-offs table (option lines' Pros and Cons): closed until the person opens it.
   const [tradeoffsOpen, setTradeoffsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const answer: QuestionAnswer | undefined = saveMode && draft ? draft.answer ?? undefined : savedAnswer;
+  const answer: QuestionAnswer | undefined =
+    saveMode && draft ? (draft.answer ?? undefined) : savedAnswer;
   const dirty = saveMode && !!draft && !sameAnswer(draft.answer, savedAnswer);
   // Every edit goes through here: straight to the host in live mode, into the
   // draft in save mode.
@@ -492,10 +582,16 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   const readOnly = !onAnswer;
   const OtherTools = useContext(QuestionOtherToolsContext);
   const [otherRevision, setOtherRevision] = useState(0);
-  const supersedeOther = () => { if (OtherTools) setOtherRevision((n) => n + 1); };
+  const supersedeOther = () => {
+    if (OtherTools) {
+      setOtherRevision((n) => n + 1);
+    }
+  };
 
   const save = () => {
-    if (!onSaveAnswer || !draft || saving) return;
+    if (!onSaveAnswer || !draft || saving) {
+      return;
+    }
     const next = draft.answer && !isQuestionAnswerEmpty(draft.answer) ? draft.answer : null;
     const submitted = draft;
     const result = onSaveAnswer(question.key, next);
@@ -521,7 +617,8 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   };
   const hostFooter = renderFooter?.(indexed, savedAnswer);
   const afterChoices = question.kind === 'text' ? null : renderAfterChoices?.(indexed);
-  const hasAfterChoices = afterChoices !== null && afterChoices !== undefined && afterChoices !== false;
+  const hasAfterChoices =
+    afterChoices !== null && afterChoices !== undefined && afterChoices !== false;
   const hasHostFooter = hostFooter !== null && hostFooter !== undefined && hostFooter !== false;
   const uid = useId().replace(/:/g, '');
   const tradeoffsId = `q-tradeoffs-${uid}`;
@@ -540,7 +637,11 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   // Accept recommended goes away once clicked: focus moves to what
   // the click filled in, never to the page.
   const focusAfterAcceptRef = useRef(false);
-  const lastPickRef = useRef<{ label: string; before: QuestionAnswer | undefined; at: number } | null>(null);
+  const lastPickRef = useRef<{
+    label: string;
+    before: QuestionAnswer | undefined;
+    at: number;
+  } | null>(null);
   // Who set the "Other…" answer while this card was open: the recommended
   // row (its pick, or Accept recommended) or the Other field. null: neither
   // (an answer the host stored): an Other answer that is exactly the agent's
@@ -586,23 +687,27 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   // choice, and a pick-any question recommending only its own answer (the
   // recommended row after the choices: Accept would clear the ticks for it,
   // and the row is one click anyway) offer it no more.
-  const offerAccept = !readOnly && hasRecommendation && !settled && (
-    !answered
-    || (question.kind === 'multi'
-      && question.choices.some((c) => c.recommended)
-      && !question.choices.some((c) => c.settled)
-      && !isRecommendedQuestionAnswer(
-        acceptBehavior?.keepOther ? { ...answer!, other: undefined } : answer!,
-        question.choices.filter((c) => c.recommended).map((c) => c.label),
-        question.suggestedText,
-      ))
-  );
+  const offerAccept =
+    !readOnly &&
+    hasRecommendation &&
+    !settled &&
+    (!answered ||
+      (question.kind === 'multi' &&
+        question.choices.some((c) => c.recommended) &&
+        !question.choices.some((c) => c.settled) &&
+        !isRecommendedQuestionAnswer(
+          acceptBehavior?.keepOther ? { ...answer!, other: undefined } : answer!,
+          question.choices.filter((c) => c.recommended).map((c) => c.label),
+          question.suggestedText,
+        )));
   const showAccept = offerAccept && !(acceptBehavior?.asideWhileTyping && typing);
   const selected = answered || skipped ? answer!.selected : settledLabels;
   const base = answer ?? emptyQuestionAnswer(indexed);
 
   const commit = (next: QuestionAnswer) => {
-    if (!onAnswer) return;
+    if (!onAnswer) {
+      return;
+    }
     onAnswer(blockId, isQuestionAnswerEmpty(next) ? null : next, question.key);
   };
 
@@ -631,13 +736,17 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   // index, key or host check of picked labels changes.
   const pickSuggestion = (checked: boolean) => {
     const text = question.suggestedText;
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     supersedeOther();
     lastPickRef.current = { label: SUGGESTION_ROW, before: answer, at: now() };
     const { skipped: _s, other: _o, ...rest } = base;
     if (question.kind === 'multi') {
       if (checked) {
-        if (!suggestionPicked) replacedOtherRef.current = storedOther.trim() ? storedOther : null;
+        if (!suggestionPicked) {
+          replacedOtherRef.current = storedOther.trim() ? storedOther : null;
+        }
         setOtherBy('row');
         commit({ ...rest, selected, other: text });
       } else {
@@ -685,46 +794,74 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
 
   const acceptRecommended = () => {
     const recommended = recommendedQuestionAnswer(indexed, base);
-    if (!recommended) return;
-    const keptOther = acceptBehavior?.keepOther && question.kind === 'multi' && recommended.selected.length > 0 && base.other?.trim() ? base.other : undefined;
-    if (!keptOther) supersedeOther();
+    if (!recommended) {
+      return;
+    }
+    const keptOther =
+      acceptBehavior?.keepOther &&
+      question.kind === 'multi' &&
+      recommended.selected.length > 0 &&
+      base.other?.trim()
+        ? base.other
+        : undefined;
+    if (!keptOther) {
+      supersedeOther();
+    }
     const next = keptOther ? { ...recommended, other: keptOther } : recommended;
     const before = answer;
     replacedOtherRef.current = null;
-    if (next.other && !keptOther) setOtherBy('row');
+    if (next.other && !keptOther) {
+      setOtherBy('row');
+    }
     focusAfterAcceptRef.current = true;
     commit(next);
     const onAccepted = acceptBehavior?.onAccepted;
-    if (!onAccepted) return;
-    onAccepted(() => {
-      const now = answerRef.current;
-      if (!now || !sameAnswerParts(now, next)) return;
-      const { note: _n, ...was } = before ?? emptyQuestionAnswer(indexed);
-      replacedOtherRef.current = null;
-      setOtherBy(was.other ? 'field' : null);
-      commit({ ...was, ...(now.note ? { note: now.note } : {}) });
-    }, { key: question.key, answer: next });
+    if (!onAccepted) {
+      return;
+    }
+    onAccepted(
+      () => {
+        const now = answerRef.current;
+        if (!now || !sameAnswerParts(now, next)) {
+          return;
+        }
+        const { note: _n, ...was } = before ?? emptyQuestionAnswer(indexed);
+        replacedOtherRef.current = null;
+        setOtherBy(was.other ? 'field' : null);
+        commit({ ...was, ...(now.note ? { note: now.note } : {}) });
+      },
+      { key: question.key, answer: next },
+    );
   };
   // Runs after the render that drew the accepted answer (and once more at
   // most, should the host not redraw it): the first checked choice, else the
   // field holding the suggestion.
   useEffect(() => {
-    if (!focusAfterAcceptRef.current) return;
+    if (!focusAfterAcceptRef.current) {
+      return;
+    }
     focusAfterAcceptRef.current = false;
     const card = cardRef.current;
-    if (!card) return;
+    if (!card) {
+      return;
+    }
     // Focus still on something in the card (the button was not removed): leave it.
     const active = document.activeElement;
-    if (active && active !== document.body && card.contains(active)) return;
-    const target = card.querySelector<HTMLElement>('input:checked:not(:disabled)')
-      ?? card.querySelector<HTMLElement>('textarea:not(:disabled), input[type="text"]:not(:disabled)');
+    if (active && active !== document.body && card.contains(active)) {
+      return;
+    }
+    const target =
+      card.querySelector<HTMLElement>('input:checked:not(:disabled)') ??
+      card.querySelector<HTMLElement>('textarea:not(:disabled), input[type="text"]:not(:disabled)');
     target?.focus({ preventScroll: true });
   });
 
   const toggleNote = () => {
     const opening = !noteOpen;
     setNotePinned(opening);
-    if (opening) requestAnimationFrame(() => noteRef.current?.focus());
+    if (opening) {
+      requestAnimationFrame(() => noteRef.current?.focus());
+    }
   };
 
   // Drag-vs-pick guard. A native <label> forwards its click to the input, so
@@ -736,7 +873,9 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   const onRowClick = (event: React.MouseEvent, label: string) => {
     const press = pressRef.current;
     pressRef.current = null;
-    if (event.target instanceof HTMLInputElement) return;
+    if (event.target instanceof HTMLInputElement) {
+      return;
+    }
     const row = event.currentTarget;
     const again = lastRowClick === row;
     lastRowClick = row;
@@ -757,22 +896,26 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
     const moved = !!press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > limit;
     const selection = typeof window !== 'undefined' ? window.getSelection() : null;
     const selecting = !!selection && !selection.isCollapsed && selection.toString().trim() !== '';
-    if (moved || selecting) event.preventDefault();
+    if (moved || selecting) {
+      event.preventDefault();
+    }
   };
 
-  const eyebrow = number > 0
-    ? `Question ${number} of ${total}${question.kind === 'multi' ? ' · pick any' : ''}`
-    : `Question${question.kind === 'multi' ? ' · pick any' : ''}`;
+  const eyebrow =
+    number > 0
+      ? `Question ${number} of ${total}${question.kind === 'multi' ? ' · pick any' : ''}`
+      : `Question${question.kind === 'multi' ? ' · pick any' : ''}`;
   const groupName = `question-${uid}`;
   const inputType = question.kind === 'multi' ? 'checkbox' : 'radio';
   const storedOther = answer?.other ?? '';
   // The recommended row holds the "Other…" answer when it is the agent's
   // text; the Other field is then empty (typing there replaces it).
   const suggestionRow = question.kind !== 'text' && !!question.suggestedText;
-  const suggestionPicked = suggestionRow
-    && storedOther.trim() !== ''
-    && storedOther.trim() === question.suggestedText!.trim()
-    && (otherBy === 'row' || (otherBy === null && !otherFocused));
+  const suggestionPicked =
+    suggestionRow &&
+    storedOther.trim() !== '' &&
+    storedOther.trim() === question.suggestedText!.trim() &&
+    (otherBy === 'row' || (otherBy === null && !otherFocused));
   const other = suggestionPicked ? '' : storedOther;
   const otherOn = other.trim() !== '';
   // The Other field holds as many lines as its words take (typed or wrapped),
@@ -786,14 +929,19 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
     const grown = field ? fitOtherField(field) : null;
     // With host tools, a line can come under the field (the mic's status): the mark stays beside its first line, where
     // one line centres it, rather than centring on the taller box.
-    setOtherGlyphTop(grown ?? (field && OtherTools && field.offsetHeight > 15 ? (field.offsetHeight - 15) / 2 : null));
+    setOtherGlyphTop(
+      grown ??
+        (field && OtherTools && field.offsetHeight > 15 ? (field.offsetHeight - 15) / 2 : null),
+    );
     otherWidthRef.current = field ? field.clientWidth : -1;
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => fitOther(), [other, readOnly, otherOn]);
   useEffect(() => {
     const field = otherRef.current;
-    if (!field || typeof ResizeObserver === 'undefined') return;
+    if (!field || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     let frame = 0;
     const refit = () => {
       cancelAnimationFrame(frame);
@@ -801,12 +949,17 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
     };
     // Only a new width re-wraps; the heights this fit sets come back here too.
     const watch = new ResizeObserver(() => {
-      if (field.clientWidth !== otherWidthRef.current) refit();
+      if (field.clientWidth !== otherWidthRef.current) {
+        refit();
+      }
     });
     watch.observe(field);
     // A web font that arrives late re-wraps the words at the same width.
     let live = true;
-    document.fonts?.ready.then(() => live && refit(), () => {});
+    document.fonts?.ready.then(
+      () => live && refit(),
+      () => {},
+    );
     return () => {
       live = false;
       cancelAnimationFrame(frame);
@@ -817,60 +970,88 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
   }, [readOnly, otherOn]);
   // Picture choices: each choice's picture URL (null: none, or not shown).
   const pictures = question.choices.map((c) => (c.image ? pictureSrc(c.image.src) : null));
-  const showTiles = pictureChoices
-    && question.kind !== 'text'
-    && pictures.some((url) => url !== null && !failedPictures.has(url));
+  const showTiles =
+    pictureChoices &&
+    question.kind !== 'text' &&
+    pictures.some((url) => url !== null && !failedPictures.has(url));
   const recommendedLabels = question.choices.filter((c) => c.recommended).map((c) => c.label);
   const showsUrl = question.shows?.kind === 'image' ? pictureSrc(question.shows.src) : null;
   // A `Shows:` picture that failed to load is its label, as a picture tile's is.
   const showsSrc = showsUrl !== null && !failedPictures.has(showsUrl) ? showsUrl : null;
   // A held `Shows:` picture's placeholder, once: '' (a cloud agent's unsent
   // picture with no alt text) means there is nothing to show, so no Shows row.
-  const showsHeld = question.shows?.kind === 'image' && !(showsSrc && onImageClick)
-    ? heldPlaceholder(question.shows.src, question.shows.label)
-    : null;
+  const showsHeld =
+    question.shows?.kind === 'image' && !(showsSrc && onImageClick)
+      ? heldPlaceholder(question.shows.src, question.shows.label)
+      : null;
 
   // A `Decision: when answered` question the host may switch off, or (with
   // `decisionScope: 'any'`) any other question once the host supplies a
   // recording state for it. A recorded decision (`question.decision`) is
   // never affected.
-  const decisionCapable = !question.decision
-    && (!!question.decisionOnAnswer || (decisionScope === 'any' && decisionRecording !== undefined));
+  const decisionCapable =
+    !question.decision &&
+    (!!question.decisionOnAnswer || (decisionScope === 'any' && decisionRecording !== undefined));
   const recordingOn = decisionRecording ?? true;
   const decisionToggleable = decisionCapable && !readOnly && !!onToggleDecisionRecording;
   const decisionOpenable = decisionCapable && !readOnly && !!onOpenDecision;
   // Present only when the host speaks to recording, so a card without these
   // props carries exactly the attributes it always did.
-  const recordingAttr = decisionCapable && (decisionRecording !== undefined || !!onToggleDecisionRecording)
-    ? (recordingOn ? 'on' : 'off')
-    : undefined;
+  const recordingAttr =
+    decisionCapable && (decisionRecording !== undefined || !!onToggleDecisionRecording)
+      ? recordingOn
+        ? 'on'
+        : 'off'
+      : undefined;
 
   // A question that proposes a change (change lines): its Where, its places, and the pictures they open.
   const change = question.change;
-  const changeHost: QuestionChangeHost | null = change || question.choices.some((c) => c.before || c.after || c.places)
-    ? { inline, pictureSrc, heldPlaceholder, failed: failedPictures, onPictureError: markPictureFailed, onOpenPicture: onImageClick }
-    : null;
+  const changeHost: QuestionChangeHost | null =
+    change || question.choices.some((c) => c.before || c.after || c.places)
+      ? {
+          inline,
+          pictureSrc,
+          heldPlaceholder,
+          failed: failedPictures,
+          onPictureError: markPictureFailed,
+          onOpenPicture: onImageClick,
+        }
+      : null;
   // The `Shows:` picture is the place: with a Where it opens from "See it" there (with its `Source:`), not from the chip.
-  const firstWhere = change ? change.where ?? change.groups.find((g) => g.where !== undefined)?.where : undefined;
-  const place = firstWhere !== undefined && question.shows?.kind === 'image' && showsSrc && onImageClick
-    ? { url: showsSrc, alt: [question.shows.label || 'The place', change!.source].filter(Boolean).join(' · ') }
-    : null;
+  const firstWhere = change
+    ? (change.where ?? change.groups.find((g) => g.where !== undefined)?.where)
+    : undefined;
+  const place =
+    firstWhere !== undefined && question.shows?.kind === 'image' && showsSrc && onImageClick
+      ? {
+          url: showsSrc,
+          alt: [question.shows.label || 'The place', change!.source].filter(Boolean).join(' · '),
+        }
+      : null;
 
   // A `Source:` the parser took with the place picture, shown as written when that picture cannot open here.
   const changeSource = change?.source && !place ? change.source : undefined;
   // A choice's own change: its words, outside its label, describe its input.
-  const choiceChanges = changeHost ? question.choices.map((c, i) => questionChoiceHasChange(question, c, i)) : null;
+  const choiceChanges = changeHost
+    ? question.choices.map((c, i) => questionChoiceHasChange(question, c, i))
+    : null;
   const choiceChangeId = (index: number) => `${groupName}-change-${index}`;
   /** A click on a choice's own change picks it, as a click on its row does (never while selecting words or on a double-click). */
   const onChoiceChangeClick = (event: React.MouseEvent<HTMLDivElement>, label: string) => {
     onRowClick(event, label);
-    if (event.defaultPrevented || readOnly) return;
-    const holder = event.currentTarget.closest('[data-question-option-with-change], [data-question-tile]');
+    if (event.defaultPrevented || readOnly) {
+      return;
+    }
+    const holder = event.currentTarget.closest(
+      '[data-question-option-with-change], [data-question-tile]',
+    );
     holder?.querySelector<HTMLInputElement>('input[data-question-control]')?.click();
   };
   const choiceChange = (index: number, layout: 'row' | 'tile') => {
     const choice = question.choices[index];
-    if (!changeHost || !choice || !choiceChanges?.[index]) return null;
+    if (!changeHost || !choice || !choiceChanges?.[index]) {
+      return null;
+    }
     return (
       <QuestionChoiceChange
         question={question}
@@ -887,17 +1068,29 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
 
   // The scenario table stays in the question's context (every other reader shows it there); the card draws it as its
   // own section instead, so it leaves the context drawn here.
-  const context = question.kind !== 'text' && question.scenarios ? contextWithoutScenarioTable(question.context, question.scenarios) : question.context;
-  const describedBy = [question.stakes ? stakesId : null, change?.where ? whereId : null, context ? contextId : null, question.kind === 'text' && question.suggestedText && !answered ? suggestId : null]
-    .filter(Boolean)
-    .join(' ') || undefined;
+  const context =
+    question.kind !== 'text' && question.scenarios
+      ? contextWithoutScenarioTable(question.context, question.scenarios)
+      : question.context;
+  const describedBy =
+    [
+      question.stakes ? stakesId : null,
+      change?.where ? whereId : null,
+      context ? contextId : null,
+      question.kind === 'text' && question.suggestedText && !answered ? suggestId : null,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   // A text question's recommended answer: shown above the field with the
   // same Recommended tag a choice carries; the footer's Accept recommended
   // fills it in. (A pick question's is a row of its own, below.)
   const suggestedLine = question.kind === 'text' && question.suggestedText && !answered && (
-    <div id={suggestId} className="mt-2 text-[12.5px] text-muted-foreground" data-question-suggested="">
-      <Tag tone="rec">Recommended</Tag> {inline(question.suggestedText)}
+    <div
+      id={suggestId}
+      className='mt-2 text-[12.5px] text-muted-foreground'
+      data-question-suggested=''>
+      <Tag tone='rec'>Recommended</Tag> {inline(question.suggestedText)}
     </div>
   );
 
@@ -916,157 +1109,253 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
         answered ? 'border-primary/45' : 'border-border/85',
       )}
       data-block-id={blockId}
-      data-block-type="directive"
+      data-block-type='directive'
       data-directive-kind={question.directiveKind}
       data-question-key={question.key}
       data-question-status={status}
-      onFocus={acceptBehavior?.asideWhileTyping ? (event) => setTyping(isTypingField(event.target)) : undefined}
-      onBlur={acceptBehavior?.asideWhileTyping ? (event) => setTyping(isTypingField(event.relatedTarget) && !!cardRef.current?.contains(event.relatedTarget as Node)) : undefined}
+      onFocus={
+        acceptBehavior?.asideWhileTyping
+          ? (event) => setTyping(isTypingField(event.target))
+          : undefined
+      }
+      onBlur={
+        acceptBehavior?.asideWhileTyping
+          ? (event) =>
+              setTyping(
+                isTypingField(event.relatedTarget) &&
+                  !!cardRef.current?.contains(event.relatedTarget as Node),
+              )
+          : undefined
+      }
       aria-labelledby={promptId}
       aria-describedby={describedBy}
       aria-disabled={readOnly || undefined}
-      data-question-decision={question.decision ? 'recorded' : question.decisionOnAnswer ? 'on-answer' : undefined}
+      data-question-decision={
+        question.decision ? 'recorded' : question.decisionOnAnswer ? 'on-answer' : undefined
+      }
       data-question-decision-recording={recordingAttr}
-      {...sourceLineAttrs(sourceBlock)}
-    >
-      <div className="annotation-exclude select-none mb-1.5 flex items-center gap-2" data-pinpoint-ignore="">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{eyebrow}</span>
-        <span className="ml-auto inline-flex items-center gap-1">
-          {question.decision && <><Tag tone="rec"><DiamondGlyph />Decision</Tag>{' '}</>}
-          {decisionCapable && (decisionOpenable ? (
-            // Two targets in one tag: the diamond switches recording, the
-            // words open the host's decision card. Siblings, never nested.
-            // Target size (WCAG 2.5.8) without changing the drawn tag: the
-            // diamond's invisible `before:` box reaches 6 px past it on every
-            // side (24 px wide, about 30 px tall), and the words, positioned
-            // and later in the tree, paint over its right-hand part, so a
-            // click on the words is always the words. The words (110 px wide)
-            // meet the spacing exception: nothing else to click within 12 px
-            // of their centre line.
-            <><span
-              className="annotation-exclude select-none inline-flex h-[18px] items-stretch whitespace-nowrap rounded border border-transparent text-[10.5px] font-semibold leading-4 tracking-[0.03em] bg-primary/15 text-primary"
-              style={recordingOn ? undefined : DECISION_OFF_STYLE}
-              data-pinpoint-ignore=""
-              data-question-decision-tag=""
-            >{decisionToggleable ? (
-              <HostTitle title="Record as a decision"><button
-                type="button"
-                aria-pressed={recordingOn}
-                aria-label="Record as a decision"
-                onClick={() => onToggleDecisionRecording!(question.key, !recordingOn)}
-                className="relative inline-flex cursor-pointer items-center rounded pl-1.5 pr-0.5 before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                data-question-decision-toggle=""
-              ><DiamondGlyph /></button></HostTitle>
-            ) : (
-              <span className="inline-flex items-center pl-1.5 pr-0.5"><DiamondGlyph /></span>
-            )}<button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={(event) => onOpenDecision!(question.key, event.currentTarget)}
-              className="relative cursor-pointer rounded pl-0.5 pr-1.5 hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              data-question-decision-open=""
-            >Records a decision</button></span>{' '}</>
-          ) : decisionToggleable ? (
-            // Focus shows as a ring, not an outline: the dotted outline is
-            // what draws the off state.
-            <><button
-              type="button"
-              aria-pressed={recordingOn}
-              onClick={() => onToggleDecisionRecording!(question.key, !recordingOn)}
-              className={cx(PILL, 'cursor-pointer border-transparent bg-primary/15 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary')}
-              style={recordingOn ? undefined : DECISION_OFF_STYLE}
-              data-pinpoint-ignore=""
-              data-question-decision-toggle=""
-            ><DiamondGlyph />Records a decision</button>{' '}</>
-          ) : recordingOn ? (
-            <><Tag tone="rec"><DiamondGlyph />Records a decision</Tag>{' '}</>
-          ) : (
-            <><Tag tone="rec" style={DECISION_OFF_STYLE}><DiamondGlyph />Records a decision</Tag>{' '}</>
-          ))}
-          {question.reversible && (
-            <><HostTitle title={question.reversible.why ? `Can't be undone: ${question.reversible.why}` : "Can't be undone"}>
-              <span className="inline-flex" data-question-irreversible="">
-                <Tag tone="warn">Can&rsquo;t be undone</Tag>
-                {question.reversible.why && <span className="sr-only">: {question.reversible.why}</span>}
-              </span>
-            </HostTitle>{' '}</>
+      {...sourceLineAttrs(sourceBlock)}>
+      <div
+        className='annotation-exclude select-none mb-1.5 flex items-center gap-2'
+        data-pinpoint-ignore=''>
+        <span className='text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground'>
+          {eyebrow}
+        </span>
+        <span className='ml-auto inline-flex items-center gap-1'>
+          {question.decision && (
+            <>
+              <Tag tone='rec'>
+                <DiamondGlyph />
+                Decision
+              </Tag>{' '}
+            </>
           )}
-          {statusTag !== 'none' && hostStatus && <Tag tone={hostStatus.tone ?? 'open'}>{hostStatus.label}</Tag>}
+          {decisionCapable &&
+            (decisionOpenable ? (
+              // Two targets in one tag: the diamond switches recording, the
+              // words open the host's decision card. Siblings, never nested.
+              // Target size (WCAG 2.5.8) without changing the drawn tag: the
+              // diamond's invisible `before:` box reaches 6 px past it on every
+              // side (24 px wide, about 30 px tall), and the words, positioned
+              // and later in the tree, paint over its right-hand part, so a
+              // click on the words is always the words. The words (110 px wide)
+              // meet the spacing exception: nothing else to click within 12 px
+              // of their centre line.
+              <>
+                <span
+                  className='annotation-exclude select-none inline-flex h-[18px] items-stretch whitespace-nowrap rounded border border-transparent text-[10.5px] font-semibold leading-4 tracking-[0.03em] bg-primary/15 text-primary'
+                  style={recordingOn ? undefined : DECISION_OFF_STYLE}
+                  data-pinpoint-ignore=''
+                  data-question-decision-tag=''>
+                  {decisionToggleable ? (
+                    <HostTitle title='Record as a decision'>
+                      <button
+                        type='button'
+                        aria-pressed={recordingOn}
+                        aria-label='Record as a decision'
+                        onClick={() => onToggleDecisionRecording!(question.key, !recordingOn)}
+                        className="relative inline-flex cursor-pointer items-center rounded pl-1.5 pr-0.5 before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        data-question-decision-toggle=''>
+                        <DiamondGlyph />
+                      </button>
+                    </HostTitle>
+                  ) : (
+                    <span className='inline-flex items-center pl-1.5 pr-0.5'>
+                      <DiamondGlyph />
+                    </span>
+                  )}
+                  <button
+                    type='button'
+                    aria-haspopup='dialog'
+                    onClick={(event) => onOpenDecision!(question.key, event.currentTarget)}
+                    className='relative cursor-pointer rounded pl-0.5 pr-1.5 hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+                    data-question-decision-open=''>
+                    Records a decision
+                  </button>
+                </span>{' '}
+              </>
+            ) : decisionToggleable ? (
+              // Focus shows as a ring, not an outline: the dotted outline is
+              // what draws the off state.
+              <>
+                <button
+                  type='button'
+                  aria-pressed={recordingOn}
+                  onClick={() => onToggleDecisionRecording!(question.key, !recordingOn)}
+                  className={cx(
+                    PILL,
+                    'cursor-pointer border-transparent bg-primary/15 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                  )}
+                  style={recordingOn ? undefined : DECISION_OFF_STYLE}
+                  data-pinpoint-ignore=''
+                  data-question-decision-toggle=''>
+                  <DiamondGlyph />
+                  Records a decision
+                </button>{' '}
+              </>
+            ) : recordingOn ? (
+              <>
+                <Tag tone='rec'>
+                  <DiamondGlyph />
+                  Records a decision
+                </Tag>{' '}
+              </>
+            ) : (
+              <>
+                <Tag tone='rec' style={DECISION_OFF_STYLE}>
+                  <DiamondGlyph />
+                  Records a decision
+                </Tag>{' '}
+              </>
+            ))}
+          {question.reversible && (
+            <>
+              <HostTitle
+                title={
+                  question.reversible.why
+                    ? `Can't be undone: ${question.reversible.why}`
+                    : "Can't be undone"
+                }>
+                <span className='inline-flex' data-question-irreversible=''>
+                  <Tag tone='warn'>Can&rsquo;t be undone</Tag>
+                  {question.reversible.why && (
+                    <span className='sr-only'>: {question.reversible.why}</span>
+                  )}
+                </span>
+              </HostTitle>{' '}
+            </>
+          )}
+          {statusTag !== 'none' && hostStatus && (
+            <Tag tone={hostStatus.tone ?? 'open'}>{hostStatus.label}</Tag>
+          )}
           {statusTag !== 'none' && !hostStatus && (
             <>
-              {status === 'answered' && <Tag tone="ok"><CheckGlyph />Answered</Tag>}
-              {status === 'settled' && <Tag tone="ok"><CheckGlyph />Settled</Tag>}
-              {status === 'skipped' && <Tag tone="skip">Skipped</Tag>}
-              {status === 'open' && <Tag tone="open">Open</Tag>}
+              {status === 'answered' && (
+                <Tag tone='ok'>
+                  <CheckGlyph />
+                  Answered
+                </Tag>
+              )}
+              {status === 'settled' && (
+                <Tag tone='ok'>
+                  <CheckGlyph />
+                  Settled
+                </Tag>
+              )}
+              {status === 'skipped' && <Tag tone='skip'>Skipped</Tag>}
+              {status === 'open' && <Tag tone='open'>Open</Tag>}
             </>
           )}
         </span>
       </div>
 
-      <p id={promptId} className="m-0 text-[15px] font-semibold leading-[1.45] text-foreground" data-question-part="prompt">
+      <p
+        id={promptId}
+        className='m-0 text-[15px] font-semibold leading-[1.45] text-foreground'
+        data-question-part='prompt'>
         {inline(question.prompt)}
       </p>
       {question.stakes && (
-        <p id={stakesId} className="m-0 mt-1 text-[13px] font-medium leading-[1.45] text-foreground/90" data-question-part="stakes">
+        <p
+          id={stakesId}
+          className='m-0 mt-1 text-[13px] font-medium leading-[1.45] text-foreground/90'
+          data-question-part='stakes'>
           {inline(question.stakes)}
         </p>
       )}
-      {changeHost && change?.where !== undefined && <QuestionWhere id={whereId} where={change.where} host={changeHost} place={place} source={changeSource} />}
+      {changeHost && change?.where !== undefined && (
+        <QuestionWhere
+          id={whereId}
+          where={change.where}
+          host={changeHost}
+          place={place}
+          source={changeSource}
+        />
+      )}
       {question.shows && !place && showsHeld !== '' && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px]" data-question-shows="">
-          <span className="annotation-exclude select-none text-muted-foreground" data-pinpoint-ignore="">Shows</span>
+        <div
+          className='mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px]'
+          data-question-shows=''>
+          <span
+            className='annotation-exclude select-none text-muted-foreground'
+            data-pinpoint-ignore=''>
+            Shows
+          </span>
           {question.shows.kind === 'image' ? (
             showsSrc && onImageClick ? (
               <button
-                type="button"
+                type='button'
                 onClick={() => onImageClick(showsSrc, question.shows!.label || 'Picture')}
-                className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md border border-border/80 bg-background/60 py-0.5 pl-0.5 pr-2 text-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                data-question-shows-open=""
-              >
+                className='inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md border border-border/80 bg-background/60 py-0.5 pl-0.5 pr-2 text-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+                data-question-shows-open=''>
                 <img
                   src={showsSrc}
-                  alt=""
+                  alt=''
                   draggable={false}
-                  className="h-6 w-8 shrink-0 rounded-[4px] object-cover"
-                  data-question-picture=""
-                  data-zoomable=""
+                  className='h-6 w-8 shrink-0 rounded-[4px] object-cover'
+                  data-question-picture=''
+                  data-zoomable=''
                   data-image-src={question.shows.src}
                   onError={() => markPictureFailed(showsSrc)}
                 />
-                <span className="truncate">{question.shows.label || 'Picture'}</span>
+                <span className='truncate'>{question.shows.label || 'Picture'}</span>
               </button>
             ) : (
-              showsHeld
-                ?? <span className="inline-flex items-center gap-1 text-foreground"><PictureGlyph />{question.shows.label || question.shows.src}</span>
+              (showsHeld ?? (
+                <span className='inline-flex items-center gap-1 text-foreground'>
+                  <PictureGlyph />
+                  {question.shows.label || question.shows.src}
+                </span>
+              ))
             )
           ) : (
-            <span className="min-w-0 text-foreground">{inline(`[${question.shows.label}](${question.shows.src})`)}</span>
+            <span className='min-w-0 text-foreground'>
+              {inline(`[${question.shows.label}](${question.shows.src})`)}
+            </span>
           )}
         </div>
       )}
       {renderBelowPrompt?.(indexed)}
       {(question.decision || (decisionCapable && recordingOn)) && (
         <div
-          className="annotation-exclude mt-2 mb-0.5 flex items-center gap-2 rounded-lg bg-primary/8 px-[9px] py-1.5 text-[12.5px] leading-[18px] text-foreground [&>svg]:text-primary"
-          data-pinpoint-ignore=""
-          data-question-decision-row=""
-        >
+          className='annotation-exclude mt-2 mb-0.5 flex items-center gap-2 rounded-lg bg-primary/8 px-[9px] py-1.5 text-[12.5px] leading-[18px] text-foreground [&>svg]:text-primary'
+          data-pinpoint-ignore=''
+          data-question-decision-row=''>
           <DiamondGlyph />
           {question.decision ? (
-            <span className="min-w-0">
-              <span className="select-none text-muted-foreground">Decision: </span>
+            <span className='min-w-0'>
+              <span className='select-none text-muted-foreground'>Decision: </span>
               <a
                 href={question.decision.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline underline-offset-2 hover:text-primary/80"
-              >
+                target='_blank'
+                rel='noopener noreferrer'
+                className='text-primary underline underline-offset-2 hover:text-primary/80'>
                 {/* Plain text: inline markdown here could nest an autolink in the link. */}
                 {question.decision.statement}
               </a>
             </span>
           ) : (
-            <span className="select-none">Answering this records a decision</span>
+            <span className='select-none'>Answering this records a decision</span>
           )}
         </div>
       )}
@@ -1084,7 +1373,14 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
         />
       )}
       {/* The Where is the first thing under the prompt; the places' Now and After follow the context that explains them. */}
-      {changeHost && change && <QuestionChangeGroups question={question} host={changeHost} place={place} source={change.where === undefined ? changeSource : undefined} />}
+      {changeHost && change && (
+        <QuestionChangeGroups
+          question={question}
+          host={changeHost}
+          place={place}
+          source={change.where === undefined ? changeSource : undefined}
+        />
+      )}
 
       {question.kind === 'text' ? (
         <>
@@ -1106,251 +1402,346 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
       ) : (
         <>
           <TrayIf on={hasAfterChoices} after={afterChoices}>
-          <div
-            className={cx(hasAfterChoices ? 'grid gap-0.5' : 'mt-2.5 grid gap-0.5', skipped && 'opacity-55')}
-            role={inputType === 'radio' ? 'radiogroup' : 'group'}
-            aria-labelledby={promptId}
-          >
-            {showTiles ? (
-              <QuestionPictureTiles
-                choices={question.choices}
-                urls={question.choices.map((_c, index) => {
-                  const url = pictures[index];
-                  return url !== null && url !== undefined && !failedPictures.has(url) ? url : null;
-                })}
-                selected={selected}
-                inputType={inputType}
-                name={groupName}
-                readOnly={readOnly}
-                onPick={pick}
-                onZoom={
-                  onZoomChoice
-                    ? (url, alt, index) => onZoomChoice(question.key, index, url, alt)
-                    : onImageClick
-                }
-                onPictureError={markPictureFailed}
-                heldTitle={pictureHeldTitle}
-                renderText={inline}
-                labelProps={(label) => ({ onPointerDown: onRowPointerDown, onClickCapture: (event) => onRowClick(event, label) })}
-                pictureBadge={pictureBadge}
-                // Asked by the picture's own URL, loaded or not: a picture that fails keeps the set's layout.
-                pictureSize={pictureSize ? (index) => (pictures[index] ? pictureSize(pictures[index]!) : null) : undefined}
-                {...(choiceChanges?.some(Boolean)
-                  ? {
-                    inputProps: (label: string) => {
-                      const index = question.choices.findIndex((c) => c.label === label);
-                      return choiceChanges[index] ? { 'aria-describedby': choiceChangeId(index) } : {};
-                    },
-                    renderBelow: (_choice: unknown, index: number) => choiceChange(index, 'tile'),
-                  }
-                  : {})}
-              />
-            ) : (
-              question.choices.map((choice, choiceIndex) => {
-                const checked = selected.includes(choice.label);
-                const hasChange = !!choiceChanges?.[choiceIndex];
-                // A choice with a change of its own: the row and its change take the tint (hover, picked) as one.
-                const tint = cx('rounded-[7px] transition-colors', !readOnly && 'hover:bg-muted/45', checked && 'bg-primary/12 hover:bg-primary/12');
-                const row = (
-                  <label
-                    key={choice.label}
-                    className={hasChange
-                      ? cx('flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5', readOnly ? 'cursor-default' : 'cursor-pointer')
-                      : cx(
-                        'flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5 transition-colors',
-                        readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-muted/45',
-                        checked && 'bg-primary/12 hover:bg-primary/12',
-                      )}
-                    data-question-option=""
-                    onPointerDown={onRowPointerDown}
-                    onClickCapture={(event) => onRowClick(event, choice.label)}
-                  >
-                    <input
-                      type={inputType}
-                      name={groupName}
-                      checked={checked}
-                      onChange={(e) => pick(choice.label, e.target.checked)}
-                      className="mt-[3px] h-[15px] w-[15px] shrink-0 cursor-pointer accent-primary disabled:cursor-default"
-                      data-question-control=""
-                      disabled={readOnly}
-                      aria-describedby={hasChange ? choiceChangeId(choiceIndex) : undefined}
-                    />
-                    <span className="min-w-0 flex-1 select-text text-[13.5px] leading-[1.45] text-foreground" data-question-part="choice">
-                      <span className="font-[550]">{inline(choice.label)}</span>
-                      {choice.image && pictureChoices && pictureHeldTitle(choice.image.src) !== null && <> {heldPlaceholder(choice.image.src, choice.image.alt === choice.label ? '' : choice.image.alt, choice.label)}</>}
-                      {choice.description && (
-                        <span className="text-muted-foreground"> — {inline(choice.description)}</span>
-                      )}
-                      {choice.recommended && <> <Tag tone="rec">Recommended</Tag></>}
-                    </span>
-                  </label>
-                );
-                // A choice's own change (its version, its pictures, or today's words): under its row, outside its label.
-                return hasChange ? (
-                  <div key={choice.label} className={tint} data-question-option-with-change="" data-question-option-checked={checked ? '' : undefined} onPointerDown={onRowPointerDown}>
-                    {row}
-                    {choiceChange(choiceIndex, 'row')}
-                  </div>
-                ) : row;
-              })
-            )}
-            {suggestionRow && (
-              // The agent's recommended answer that is none of its choices:
-              // drawn exactly as a choice (the same control, row and tag), so
-              // the card reads as one list of answers.
-              <label
-                className={cx(
-                  'flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5 transition-colors',
-                  readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-muted/45',
-                  suggestionPicked && 'bg-primary/12 hover:bg-primary/12',
-                )}
-                data-question-option=""
-                data-question-suggested=""
-                onPointerDown={onRowPointerDown}
-                onClickCapture={(event) => onRowClick(event, SUGGESTION_ROW)}
-              >
-                <input
-                  type={inputType}
+            <div
+              className={cx(
+                hasAfterChoices ? 'grid gap-0.5' : 'mt-2.5 grid gap-0.5',
+                skipped && 'opacity-55',
+              )}
+              role={inputType === 'radio' ? 'radiogroup' : 'group'}
+              aria-labelledby={promptId}>
+              {showTiles ? (
+                <QuestionPictureTiles
+                  choices={question.choices}
+                  urls={question.choices.map((_c, index) => {
+                    const url = pictures[index];
+                    return url !== null && url !== undefined && !failedPictures.has(url)
+                      ? url
+                      : null;
+                  })}
+                  selected={selected}
+                  inputType={inputType}
                   name={groupName}
-                  checked={suggestionPicked}
-                  onChange={(e) => pickSuggestion(e.target.checked)}
-                  className="mt-[3px] h-[15px] w-[15px] shrink-0 cursor-pointer accent-primary disabled:cursor-default"
-                  data-question-control=""
-                  disabled={readOnly}
+                  readOnly={readOnly}
+                  onPick={pick}
+                  onZoom={
+                    onZoomChoice
+                      ? (url, alt, index) => onZoomChoice(question.key, index, url, alt)
+                      : onImageClick
+                  }
+                  onPictureError={markPictureFailed}
+                  heldTitle={pictureHeldTitle}
+                  renderText={inline}
+                  labelProps={(label) => ({
+                    onPointerDown: onRowPointerDown,
+                    onClickCapture: (event) => onRowClick(event, label),
+                  })}
+                  pictureBadge={pictureBadge}
+                  // Asked by the picture's own URL, loaded or not: a picture that fails keeps the set's layout.
+                  pictureSize={
+                    pictureSize
+                      ? (index) => (pictures[index] ? pictureSize(pictures[index]!) : null)
+                      : undefined
+                  }
+                  {...(choiceChanges?.some(Boolean)
+                    ? {
+                        inputProps: (label: string) => {
+                          const index = question.choices.findIndex((c) => c.label === label);
+                          return choiceChanges[index]
+                            ? { 'aria-describedby': choiceChangeId(index) }
+                            : {};
+                        },
+                        renderBelow: (_choice: unknown, index: number) =>
+                          choiceChange(index, 'tile'),
+                      }
+                    : {})}
                 />
-                <span className="min-w-0 flex-1 select-text text-[13.5px] leading-[1.45] text-foreground" data-question-part="choice">
-                  <span className="font-[550]">{inline(question.suggestedText!)}</span>
-                  {' '}<Tag tone="rec">Recommended</Tag>
-                </span>
-              </label>
-            )}
-            {/* A read-only card with no Other answer has nothing to show there (it drew a bare "+"). */}
-            {(!readOnly || otherOn) && (
-              <div className="flex items-center gap-2.5 rounded-[7px] px-[9px] py-[5px]">
-                <span
-                  aria-hidden="true"
-                  data-question-control=""
+              ) : (
+                question.choices.map((choice, choiceIndex) => {
+                  const checked = selected.includes(choice.label);
+                  const hasChange = !!choiceChanges?.[choiceIndex];
+                  // A choice with a change of its own: the row and its change take the tint (hover, picked) as one.
+                  const tint = cx(
+                    'rounded-[7px] transition-colors',
+                    !readOnly && 'hover:bg-muted/45',
+                    checked && 'bg-primary/12 hover:bg-primary/12',
+                  );
+                  const row = (
+                    <label
+                      key={choice.label}
+                      className={
+                        hasChange
+                          ? cx(
+                              'flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5',
+                              readOnly ? 'cursor-default' : 'cursor-pointer',
+                            )
+                          : cx(
+                              'flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5 transition-colors',
+                              readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-muted/45',
+                              checked && 'bg-primary/12 hover:bg-primary/12',
+                            )
+                      }
+                      data-question-option=''
+                      onPointerDown={onRowPointerDown}
+                      onClickCapture={(event) => onRowClick(event, choice.label)}>
+                      <input
+                        type={inputType}
+                        name={groupName}
+                        checked={checked}
+                        onChange={(e) => pick(choice.label, e.target.checked)}
+                        className='mt-[3px] h-[15px] w-[15px] shrink-0 cursor-pointer accent-primary disabled:cursor-default'
+                        data-question-control=''
+                        disabled={readOnly}
+                        aria-describedby={hasChange ? choiceChangeId(choiceIndex) : undefined}
+                      />
+                      <span
+                        className='min-w-0 flex-1 select-text text-[13.5px] leading-[1.45] text-foreground'
+                        data-question-part='choice'>
+                        <span className='font-[550]'>{inline(choice.label)}</span>
+                        {choice.image &&
+                          pictureChoices &&
+                          pictureHeldTitle(choice.image.src) !== null && (
+                            <>
+                              {' '}
+                              {heldPlaceholder(
+                                choice.image.src,
+                                choice.image.alt === choice.label ? '' : choice.image.alt,
+                                choice.label,
+                              )}
+                            </>
+                          )}
+                        {choice.description && (
+                          <span className='text-muted-foreground'>
+                            {' '}
+                            — {inline(choice.description)}
+                          </span>
+                        )}
+                        {choice.recommended && (
+                          <>
+                            {' '}
+                            <Tag tone='rec'>Recommended</Tag>
+                          </>
+                        )}
+                      </span>
+                    </label>
+                  );
+                  // A choice's own change (its version, its pictures, or today's words): under its row, outside its label.
+                  return hasChange ? (
+                    <div
+                      key={choice.label}
+                      className={tint}
+                      data-question-option-with-change=''
+                      data-question-option-checked={checked ? '' : undefined}
+                      onPointerDown={onRowPointerDown}>
+                      {row}
+                      {choiceChange(choiceIndex, 'row')}
+                    </div>
+                  ) : (
+                    row
+                  );
+                })
+              )}
+              {suggestionRow && (
+                // The agent's recommended answer that is none of its choices:
+                // drawn exactly as a choice (the same control, row and tag), so
+                // the card reads as one list of answers.
+                <label
                   className={cx(
-                    'annotation-exclude select-none grid h-[15px] w-[15px] shrink-0 place-items-center border-[1.5px] text-[11px] leading-none',
-                    question.kind === 'multi' ? 'rounded-[3px]' : 'rounded-full',
-                    otherOn ? 'border-solid border-primary bg-primary text-primary-foreground' : 'border-dashed border-border text-muted-foreground',
+                    'flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5 transition-colors',
+                    readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-muted/45',
+                    suggestionPicked && 'bg-primary/12 hover:bg-primary/12',
                   )}
-                  // Several lines: the mark stays beside the first, where one line centres it.
-                  style={otherGlyphTop === null ? undefined : { alignSelf: 'flex-start', marginTop: otherGlyphTop }}
-                >
-                  {otherOn ? <CheckGlyph /> : '+'}
-                </span>
-                {/* One line tall, as the one-line field it replaced; it grows with its lines (wrapped or typed:
+                  data-question-option=''
+                  data-question-suggested=''
+                  onPointerDown={onRowPointerDown}
+                  onClickCapture={(event) => onRowClick(event, SUGGESTION_ROW)}>
+                  <input
+                    type={inputType}
+                    name={groupName}
+                    checked={suggestionPicked}
+                    onChange={(e) => pickSuggestion(e.target.checked)}
+                    className='mt-[3px] h-[15px] w-[15px] shrink-0 cursor-pointer accent-primary disabled:cursor-default'
+                    data-question-control=''
+                    disabled={readOnly}
+                  />
+                  <span
+                    className='min-w-0 flex-1 select-text text-[13.5px] leading-[1.45] text-foreground'
+                    data-question-part='choice'>
+                    <span className='font-[550]'>{inline(question.suggestedText!)}</span>{' '}
+                    <Tag tone='rec'>Recommended</Tag>
+                  </span>
+                </label>
+              )}
+              {/* A read-only card with no Other answer has nothing to show there (it drew a bare "+"). */}
+              {(!readOnly || otherOn) && (
+                <div className='flex items-center gap-2.5 rounded-[7px] px-[9px] py-[5px]'>
+                  <span
+                    aria-hidden='true'
+                    data-question-control=''
+                    className={cx(
+                      'annotation-exclude select-none grid h-[15px] w-[15px] shrink-0 place-items-center border-[1.5px] text-[11px] leading-none',
+                      question.kind === 'multi' ? 'rounded-[3px]' : 'rounded-full',
+                      otherOn
+                        ? 'border-solid border-primary bg-primary text-primary-foreground'
+                        : 'border-dashed border-border text-muted-foreground',
+                    )}
+                    // Several lines: the mark stays beside the first, where one line centres it.
+                    style={
+                      otherGlyphTop === null
+                        ? undefined
+                        : { alignSelf: 'flex-start', marginTop: otherGlyphTop }
+                    }>
+                    {otherOn ? <CheckGlyph /> : '+'}
+                  </span>
+                  {/* One line tall, as the one-line field it replaced; it grows with its lines (wrapped or typed:
                     Enter makes a new line, as in the note) up to a cap, then scrolls. A read-only card shows it whole. */}
-                {/* The host's tools (the Inbox's mic) draw inside this box: over the field's right edge, and below it. */}
-                <div className="relative flex min-w-0 flex-1 flex-col">
-                <textarea
-                  ref={otherRef}
-                  rows={1}
-                  value={other}
-                  onChange={(e) => setOther(e.target.value)}
-                  onFocus={() => {
-                    // A stored answer that reads as the row stays the row
-                    // while the reviewer types here (typing replaces it).
-                    if (otherBy === null && suggestionPicked) setOtherBy('row');
-                    setOtherFocused(true);
-                  }}
-                  onBlur={() => setOtherFocused(false)}
-                  disabled={readOnly}
-                  placeholder={readOnly ? '' : 'Other…'}
-                  aria-label={number > 0 ? `Other answer to question ${number}` : 'Other answer'}
-                  data-question-other=""
-                  className={cx(
-                    'annotation-exclude w-full min-w-0 resize-none overflow-hidden break-words border-0 border-b border-transparent bg-transparent py-[3px] text-[13.5px] text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-ring',
-                    !readOnly && 'max-h-48',
-                  )}
-                />
-                {OtherTools && !readOnly && <OtherTools key={`${question.key}:${otherRevision}`} textareaRef={otherRef} />}
+                  {/* The host's tools (the Inbox's mic) draw inside this box: over the field's right edge, and below it. */}
+                  <div className='relative flex min-w-0 flex-1 flex-col'>
+                    <textarea
+                      ref={otherRef}
+                      rows={1}
+                      value={other}
+                      onChange={(e) => setOther(e.target.value)}
+                      onFocus={() => {
+                        // A stored answer that reads as the row stays the row
+                        // while the reviewer types here (typing replaces it).
+                        if (otherBy === null && suggestionPicked) {
+                          setOtherBy('row');
+                        }
+                        setOtherFocused(true);
+                      }}
+                      onBlur={() => setOtherFocused(false)}
+                      disabled={readOnly}
+                      placeholder={readOnly ? '' : 'Other…'}
+                      aria-label={
+                        number > 0 ? `Other answer to question ${number}` : 'Other answer'
+                      }
+                      data-question-other=''
+                      className={cx(
+                        'annotation-exclude w-full min-w-0 resize-none overflow-hidden break-words border-0 border-b border-transparent bg-transparent py-[3px] text-[13.5px] text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-ring',
+                        !readOnly && 'max-h-48',
+                      )}
+                    />
+                    {OtherTools && !readOnly && (
+                      <OtherTools key={`${question.key}:${otherRevision}`} textareaRef={otherRef} />
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
           </TrayIf>
         </>
       )}
 
       {question.why && (
-        <p className="m-0 mt-2 text-[12.5px] leading-[1.45] text-muted-foreground" data-question-part="why">
-          <span className="font-semibold text-foreground/85">
-            {recommendedLabels.length > 0 ? <>Why {recommendedLabels.map((label, i) => <React.Fragment key={label}>{i > 0 ? ', ' : ''}{inline(label)}</React.Fragment>)}:</> : 'Why:'}
+        <p
+          className='m-0 mt-2 text-[12.5px] leading-[1.45] text-muted-foreground'
+          data-question-part='why'>
+          <span className='font-semibold text-foreground/85'>
+            {recommendedLabels.length > 0 ? (
+              <>
+                Why{' '}
+                {recommendedLabels.map((label, i) => (
+                  <React.Fragment key={label}>
+                    {i > 0 ? ', ' : ''}
+                    {inline(label)}
+                  </React.Fragment>
+                ))}
+                :
+              </>
+            ) : (
+              'Why:'
+            )}
           </span>{' '}
           {inline(question.why)}
         </p>
       )}
 
-      {question.kind !== 'text' && question.scenarios && <QuestionScenarios table={question.scenarios} picked={selected} inline={inline} />}
+      {question.kind !== 'text' && question.scenarios && (
+        <QuestionScenarios table={question.scenarios} picked={selected} inline={inline} />
+      )}
 
       {/* Trade-offs (option lines, approval "inbox-question-tradeoffs"): one quiet line under Why that opens into a
           table, one row per option with its Pros and Cons side by side (stacked in a narrow card). No Recommended
           tag here: the option above carries it. Drawn only when a choice has Pros or Cons, which only a host that
           reads option lines (`questionOptionLines`) parses: every other card is unchanged. */}
-      {question.kind !== 'text' && question.choices.some((c) => c.pros?.length || c.cons?.length) && (
-        <div className="annotation-exclude" data-pinpoint-ignore="" data-question-part="tradeoffs">
-          <button
-            type="button"
-            className="group -ml-1.5 mt-1.5 inline-flex items-center gap-1 rounded-lg border-0 bg-transparent px-1.5 py-[3px] text-[12.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-            aria-expanded={tradeoffsOpen}
-            aria-controls={tradeoffsId}
-            onClick={() => setTradeoffsOpen((open) => !open)}
-            data-question-tradeoffs-toggle=""
-          >
-            <ChevronRightGlyph />
-            Trade-offs
-          </button>
+      {question.kind !== 'text' &&
+        question.choices.some((c) => c.pros?.length || c.cons?.length) && (
           <div
-            id={tradeoffsId}
-            hidden={!tradeoffsOpen}
-            role="table"
-            aria-label="Trade-offs"
-            className="mb-0.5 mt-1 grid gap-2.5 text-[12.5px] leading-[1.45] @min-[600px]/qcard:gap-2"
-            data-question-tradeoffs=""
-          >
-            <div role="row" className="hidden text-[12px] font-semibold text-foreground/85 @min-[600px]/qcard:grid @min-[600px]/qcard:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] @min-[600px]/qcard:gap-x-[18px]">
-              <span role="columnheader"><span className="sr-only">Option</span></span>
-              <span role="columnheader">Pros</span>
-              <span role="columnheader">Cons</span>
-            </div>
-            {question.choices.map((c, i) => (
+            className='annotation-exclude'
+            data-pinpoint-ignore=''
+            data-question-part='tradeoffs'>
+            <button
+              type='button'
+              className='group -ml-1.5 mt-1.5 inline-flex items-center gap-1 rounded-lg border-0 bg-transparent px-1.5 py-[3px] text-[12.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring'
+              aria-expanded={tradeoffsOpen}
+              aria-controls={tradeoffsId}
+              onClick={() => setTradeoffsOpen((open) => !open)}
+              data-question-tradeoffs-toggle=''>
+              <ChevronRightGlyph />
+              Trade-offs
+            </button>
+            <div
+              id={tradeoffsId}
+              hidden={!tradeoffsOpen}
+              role='table'
+              aria-label='Trade-offs'
+              className='mb-0.5 mt-1 grid gap-2.5 text-[12.5px] leading-[1.45] @min-[600px]/qcard:gap-2'
+              data-question-tradeoffs=''>
               <div
-                key={`${i}:${c.label}`}
-                role="row"
-                className="grid grid-cols-[minmax(0,1fr)] gap-y-0.5 @min-[600px]/qcard:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] @min-[600px]/qcard:gap-x-[18px]"
-                data-question-tradeoffs-row=""
-              >
-                <span role="rowheader" className="min-w-0 break-words text-[13px] font-[550] text-foreground">{inline(c.label)}</span>
-                {(['pros', 'cons'] as const).map((side) => (
-                  <span
-                    key={side}
-                    role="cell"
-                    className="grid min-w-0 grid-cols-[38px_minmax(0,1fr)] gap-2 text-muted-foreground @min-[600px]/qcard:block"
-                  >
-                    <b className="font-semibold text-foreground/85 @min-[600px]/qcard:sr-only">{side === 'pros' ? 'Pros' : 'Cons'}</b>
-                    <span className="min-w-0 break-words">
-                      {c[side]?.length ? inline(c[side]!.join('; ')) : <span aria-label="none">-</span>}
-                    </span>
-                  </span>
-                ))}
+                role='row'
+                className='hidden text-[12px] font-semibold text-foreground/85 @min-[600px]/qcard:grid @min-[600px]/qcard:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] @min-[600px]/qcard:gap-x-[18px]'>
+                <span role='columnheader'>
+                  <span className='sr-only'>Option</span>
+                </span>
+                <span role='columnheader'>Pros</span>
+                <span role='columnheader'>Cons</span>
               </div>
-            ))}
+              {question.choices.map((c, i) => (
+                <div
+                  key={`${i}:${c.label}`}
+                  role='row'
+                  className='grid grid-cols-[minmax(0,1fr)] gap-y-0.5 @min-[600px]/qcard:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] @min-[600px]/qcard:gap-x-[18px]'
+                  data-question-tradeoffs-row=''>
+                  <span
+                    role='rowheader'
+                    className='min-w-0 break-words text-[13px] font-[550] text-foreground'>
+                    {inline(c.label)}
+                  </span>
+                  {(['pros', 'cons'] as const).map((side) => (
+                    <span
+                      key={side}
+                      role='cell'
+                      className='grid min-w-0 grid-cols-[38px_minmax(0,1fr)] gap-2 text-muted-foreground @min-[600px]/qcard:block'>
+                      <b className='font-semibold text-foreground/85 @min-[600px]/qcard:sr-only'>
+                        {side === 'pros' ? 'Pros' : 'Cons'}
+                      </b>
+                      <span className='min-w-0 break-words'>
+                        {c[side]?.length ? (
+                          inline(c[side]!.join('; '))
+                        ) : (
+                          <span aria-label='none'>-</span>
+                        )}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       {noteOpen && (!readOnly || !!answer?.note?.trim()) && (
-        <div className="mt-2">
-          <p id={noteLabelId} className="annotation-exclude select-none mb-1 ml-0.5 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
+        <div className='mt-2'>
+          <p
+            id={noteLabelId}
+            className='annotation-exclude select-none mb-1 ml-0.5 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted-foreground'>
             Note
           </p>
           <textarea
             ref={noteRef}
-            className="annotation-exclude block min-h-[54px] w-full resize-y rounded-[7px] border border-border bg-background px-2.5 py-2 text-[13.5px] leading-normal text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-ring focus:ring-1 focus:ring-ring"
+            className='annotation-exclude block min-h-[54px] w-full resize-y rounded-[7px] border border-border bg-background px-2.5 py-2 text-[13.5px] leading-normal text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-ring focus:ring-1 focus:ring-ring'
             aria-labelledby={noteLabelId}
-            placeholder="Context for the agent…"
+            placeholder='Context for the agent…'
             value={answer?.note ?? ''}
             onChange={(e) => setNote(e.target.value)}
             disabled={readOnly}
@@ -1360,35 +1751,32 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
 
       {(!readOnly || hasHostFooter) && (
         <div
-          className="annotation-exclude select-none mt-2 flex flex-wrap items-center gap-1 pointer-coarse:gap-y-5 border-t border-border/55 pt-1.5"
-          data-pinpoint-ignore=""
-        >
+          className='annotation-exclude select-none mt-2 flex flex-wrap items-center gap-1 pointer-coarse:gap-y-5 border-t border-border/55 pt-1.5'
+          data-pinpoint-ignore=''>
           {!readOnly && (
             <button
-              type="button"
+              type='button'
               onClick={toggleNote}
               aria-expanded={noteOpen}
               className={cx(
                 FOOT_BUTTON,
                 'rounded-[5px] px-[7px] py-[3px] text-xs hover:bg-muted hover:text-foreground',
                 noteOpen ? 'text-foreground' : 'text-muted-foreground',
-              )}
-            >
+              )}>
               {noteOpen ? 'Hide note' : 'Add note'}
             </button>
           )}
           {/* Skip is a live-mode draft state; an explicit save never writes it. */}
           {!readOnly && !saveMode && (
             <button
-              type="button"
+              type='button'
               onClick={toggleSkip}
               aria-pressed={skipped}
               className={cx(
                 FOOT_BUTTON,
                 'rounded-[5px] px-[7px] py-[3px] text-xs hover:bg-muted hover:text-foreground',
                 skipped ? 'text-foreground' : 'text-muted-foreground',
-              )}
-            >
+              )}>
               {skipped ? 'Unskip' : 'Skip'}
             </button>
           )}
@@ -1397,43 +1785,65 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
           {!hasHostFooter && !dirty ? (
             showAccept && (
               <button
-                type="button"
+                type='button'
                 onClick={acceptRecommended}
-                className={cx(FOOT_BUTTON, FOOT_FIT, FOOT_OWN_ROW, 'ml-auto rtl:ml-0 rtl:mr-auto rounded-md border border-primary/45 bg-primary/10 px-2.5 py-[3px] text-[12.5px] font-medium text-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary')}
-              >
+                className={cx(
+                  FOOT_BUTTON,
+                  FOOT_FIT,
+                  FOOT_OWN_ROW,
+                  'ml-auto rtl:ml-0 rtl:mr-auto rounded-md border border-primary/45 bg-primary/10 px-2.5 py-[3px] text-[12.5px] font-medium text-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                )}>
                 Accept recommended
               </button>
             )
           ) : (
-            <div className={cx(FOOT_OWN_ROW, 'ml-auto rtl:ml-0 rtl:mr-auto flex min-w-0 flex-wrap items-center justify-end gap-1')}>
+            <div
+              className={cx(
+                FOOT_OWN_ROW,
+                'ml-auto rtl:ml-0 rtl:mr-auto flex min-w-0 flex-wrap items-center justify-end gap-1',
+              )}>
               {showAccept && (
                 <button
-                  type="button"
+                  type='button'
                   onClick={acceptRecommended}
-                  className={cx(FOOT_BUTTON, FOOT_FIT, 'rounded-md border border-primary/45 bg-primary/10 px-2.5 py-[3px] text-[12.5px] font-medium text-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary')}
-                >
+                  className={cx(
+                    FOOT_BUTTON,
+                    FOOT_FIT,
+                    'rounded-md border border-primary/45 bg-primary/10 px-2.5 py-[3px] text-[12.5px] font-medium text-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                  )}>
                   Accept recommended
                 </button>
               )}
-              {hasHostFooter && <span className="inline-flex items-center gap-1" data-question-host-footer="">{hostFooter}</span>}
+              {hasHostFooter && (
+                <span className='inline-flex items-center gap-1' data-question-host-footer=''>
+                  {hostFooter}
+                </span>
+              )}
               {dirty && (
                 <>
                   <button
-                    type="button"
+                    type='button'
                     onClick={cancel}
                     disabled={saving}
-                    className={cx(FOOT_BUTTON, FOOT_FIT, 'rounded-[5px] px-[7px] py-[3px] text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60')}
-                  >
+                    className={cx(
+                      FOOT_BUTTON,
+                      FOOT_FIT,
+                      'rounded-[5px] px-[7px] py-[3px] text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60',
+                    )}>
                     Cancel
                   </button>
                   <button
-                    type="button"
+                    type='button'
                     onClick={save}
                     disabled={saving}
                     aria-busy={saving || undefined}
-                    className={cx(FOOT_BUTTON, FOOT_FIT, 'rounded-md bg-primary px-2.5 py-[3px] text-[12.5px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60')}
-                  >
-                    {(typeof saveLabel === 'function' ? saveLabel(question) : saveLabel) || 'Save answer'}
+                    className={cx(
+                      FOOT_BUTTON,
+                      FOOT_FIT,
+                      'rounded-md bg-primary px-2.5 py-[3px] text-[12.5px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60',
+                    )}>
+                    {(typeof saveLabel === 'function' ? saveLabel(question) : saveLabel) ||
+                      'Save answer'}
                   </button>
                 </>
               )}
@@ -1516,24 +1926,29 @@ export const QuestionPictureTiles: React.FC<QuestionPictureTilesProps> = ({
   // Known before any picture loads, so a host's layout (inbox.css) never moves once they do.
   // A picture that fails to load keeps its recorded size and shape (the failed box draws none of it), so the set's
   // shape, and with it the layout, stays as it was.
-  const sizes = choices.map((choice, index) => (choice.image ? readQuestionPictureSize(pictureSize?.(index)) : null));
-  const shapes: (QuestionPictureShape | null)[] = sizes.map((size) => (size ? questionPictureShape(size) : null));
-  const pictured = choices.flatMap((choice, index) => (choice.image ? [shapes[index] ?? null] : []));
+  const sizes = choices.map((choice, index) =>
+    choice.image ? readQuestionPictureSize(pictureSize?.(index)) : null,
+  );
+  const shapes: (QuestionPictureShape | null)[] = sizes.map((size) =>
+    size ? questionPictureShape(size) : null,
+  );
+  const pictured = choices.flatMap((choice, index) =>
+    choice.image ? [shapes[index] ?? null] : [],
+  );
   return (
     <div
-      className="mb-1 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2"
-      data-question-tiles=""
+      className='mb-1 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2'
+      data-question-tiles=''
       data-question-tiles-count={choices.length}
       data-question-tiles-shape={questionPicturesShape(pictured)}
       data-question-tiles-words={questionChoiceWords(choices)}
-      data-question-tiles-bare={choices.some((choice) => !choice.image) ? '' : undefined}
-    >
+      data-question-tiles-bare={choices.some((choice) => !choice.image) ? '' : undefined}>
       {choices.map((choice, index) => {
         const checked = selected.includes(choice.label);
         const shown = urls[index] ?? null;
         const size = sizes[index];
         // The alt text names the picture; one that only repeats the label is decorative.
-        const alt = choice.image ? (choice.image.alt || choice.label) : '';
+        const alt = choice.image ? choice.image.alt || choice.label : '';
         const decorative = !!choice.image && alt.trim() === choice.label.trim();
         const host = labelProps?.(choice.label);
         const input = inputProps?.(choice.label);
@@ -1546,34 +1961,38 @@ export const QuestionPictureTiles: React.FC<QuestionPictureTilesProps> = ({
               checked ? 'border-primary/70 bg-primary/10' : 'border-border/80 bg-background/40',
               !readOnly && !checked && 'hover:border-foreground/30',
             )}
-            data-question-tile=""
+            data-question-tile=''
             data-question-tile-checked={checked ? '' : undefined}
             data-question-tile-recommended={choice.recommended ? '' : undefined}
             data-question-tile-shape={shapes[index] ?? undefined}
-            data-question-tile-no-picture={choice.image ? undefined : ''}
-          >
+            data-question-tile-no-picture={choice.image ? undefined : ''}>
             <label
               {...host}
-              className={cx('flex min-w-0 flex-1 flex-col', readOnly ? 'cursor-default' : 'cursor-pointer')}
-              data-question-option=""
-            >
+              className={cx(
+                'flex min-w-0 flex-1 flex-col',
+                readOnly ? 'cursor-default' : 'cursor-pointer',
+              )}
+              data-question-option=''>
               {choice.image && (
                 <span
-                  className="annotation-exclude select-none block aspect-[4/3] w-full overflow-hidden border-b border-border/60 bg-muted/35"
+                  className='annotation-exclude select-none block aspect-[4/3] w-full overflow-hidden border-b border-border/60 bg-muted/35'
                   // Inline, not a utility class: the badge's position needs it, and no new class reaches the guides.show viewer's CSS.
                   // The size rides custom properties, which draw nothing unless a host's CSS reads them.
                   style={
                     size
-                      ? ({ position: 'relative', '--question-picture-ratio': `${size.width} / ${size.height}`, '--question-picture-width': `${size.width}px` } as React.CSSProperties)
+                      ? ({
+                          position: 'relative',
+                          '--question-picture-ratio': `${size.width} / ${size.height}`,
+                          '--question-picture-width': `${size.width}px`,
+                        } as React.CSSProperties)
                       : { position: 'relative' }
                   }
-                  data-pinpoint-ignore=""
-                  data-question-tile-picture=""
-                >
+                  data-pinpoint-ignore=''
+                  data-question-tile-picture=''>
                   {(() => {
                     const badge = pictureBadge?.({ label: choice.label, image: choice.image });
                     return badge ? (
-                      <span style={PICTURE_BADGE_STYLE} data-question-picture-badge="">
+                      <span style={PICTURE_BADGE_STYLE} data-question-picture-badge=''>
                         {badge}
                       </span>
                     ) : null;
@@ -1583,58 +2002,68 @@ export const QuestionPictureTiles: React.FC<QuestionPictureTilesProps> = ({
                       src={shown}
                       alt={decorative ? '' : alt}
                       draggable={false}
-                      loading="lazy"
-                      className="h-full w-full object-contain"
-                      data-question-picture=""
-                      data-zoomable=""
+                      loading='lazy'
+                      className='h-full w-full object-contain'
+                      data-question-picture=''
+                      data-zoomable=''
                       data-image-src={choice.image.src}
                       onError={() => onPictureError?.(shown)}
                     />
                   ) : (
                     <span
-                      className="grid h-full place-items-center px-2 text-center text-xs text-muted-foreground"
+                      className='grid h-full place-items-center px-2 text-center text-xs text-muted-foreground'
                       title={held ?? undefined}
-                      data-image-unavailable=""
+                      data-image-unavailable=''
                       // Not held by the host: the picture failed to load.
-                      data-question-picture-failed={held ? undefined : ''}
-                    >
+                      data-question-picture-failed={held ? undefined : ''}>
                       {alt}
                     </span>
                   )}
                 </span>
               )}
-              <span className="flex w-full min-w-0 items-start gap-2 px-2.5 py-2" data-question-tile-caption="">
+              <span
+                className='flex w-full min-w-0 items-start gap-2 px-2.5 py-2'
+                data-question-tile-caption=''>
                 <input
                   {...input}
                   type={inputType}
                   name={name}
                   checked={checked}
                   onChange={(e) => onPick(choice.label, e.target.checked)}
-                  className="mt-[3px] h-[15px] w-[15px] shrink-0 cursor-pointer accent-primary disabled:cursor-default"
-                  data-question-control=""
+                  className='mt-[3px] h-[15px] w-[15px] shrink-0 cursor-pointer accent-primary disabled:cursor-default'
+                  data-question-control=''
                   disabled={readOnly}
                 />
-                <span className="min-w-0 flex-1 select-text text-[13px] leading-[1.4] text-foreground" data-question-part="choice">
-                  <span className="font-[550]" data-question-tile-label="">{renderText(choice.label)}</span>
+                <span
+                  className='min-w-0 flex-1 select-text text-[13px] leading-[1.4] text-foreground'
+                  data-question-part='choice'>
+                  <span className='font-[550]' data-question-tile-label=''>
+                    {renderText(choice.label)}
+                  </span>
                   {choice.description && (
-                    <span className="block text-muted-foreground" data-question-tile-description="">{renderText(choice.description)}</span>
+                    <span className='block text-muted-foreground' data-question-tile-description=''>
+                      {renderText(choice.description)}
+                    </span>
                   )}
                   {renderBadges
                     ? renderBadges(choice, index)
-                    : choice.recommended && <span className="mt-1 block"><Tag tone="rec">Recommended</Tag></span>}
+                    : choice.recommended && (
+                        <span className='mt-1 block'>
+                          <Tag tone='rec'>Recommended</Tag>
+                        </span>
+                      )}
                 </span>
               </span>
             </label>
             {renderBelow?.(choice, index)}
             {shown && onZoom && (
               <button
-                type="button"
+                type='button'
                 onClick={() => onZoom(shown, alt, index)}
                 aria-label={`Zoom: ${alt}`}
                 className="annotation-exclude absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-md bg-background/85 text-foreground shadow-sm ring-1 ring-border/70 before:absolute before:-inset-2 before:content-[''] hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                data-pinpoint-ignore=""
-                data-question-zoom=""
-              >
+                data-pinpoint-ignore=''
+                data-question-zoom=''>
                 <ZoomGlyph />
               </button>
             )}

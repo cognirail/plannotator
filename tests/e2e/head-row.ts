@@ -15,7 +15,11 @@ export function cutInHeadRow(part: Locator): Promise<string | null> {
     if (r.width === 0 || r.height === 0) return 'not drawn';
     const row = el.closest('.ib-fline');
     if (!row) return 'not in a head row';
-    const inside = (b: DOMRect) => r.left >= b.left - 0.5 && r.right <= b.right + 0.5 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5;
+    const inside = (b: DOMRect) =>
+      r.left >= b.left - 0.5 &&
+      r.right <= b.right + 0.5 &&
+      r.top >= b.top - 0.5 &&
+      r.bottom <= b.bottom + 0.5;
     if (!inside(row.getBoundingClientRect())) return 'runs past its row';
     for (let a = el.parentElement; a && !a.matches('section.ib-pane'); a = a.parentElement) {
       const style = getComputedStyle(a);

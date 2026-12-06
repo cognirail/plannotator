@@ -15,11 +15,12 @@
  * (with `approval=recorded|moved|none` when an approval was asked; absent is none), `error=access_denied` (Cancel)
  * or `error=claim_conflict` (someone else kept the space first; no code).
  */
-import { createHash, randomBytes } from "node:crypto";
-import { createServer, type Server } from "node:http";
-import type { SpacesCredential } from "./credential";
+import { createHash, randomBytes } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
+import type { SpacesCredential } from './credential';
 
-const base64url = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const base64url = (bytes: Uint8Array) =>
+  Buffer.from(bytes).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 export interface SpacesPkce {
   verifier: string;
@@ -29,11 +30,15 @@ export interface SpacesPkce {
 
 export function newSpacesPkce(): SpacesPkce {
   const verifier = base64url(randomBytes(32));
-  return { verifier, challenge: base64url(createHash("sha256").update(verifier).digest()), state: base64url(randomBytes(24)) };
+  return {
+    verifier,
+    challenge: base64url(createHash('sha256').update(verifier).digest()),
+    state: base64url(randomBytes(24)),
+  };
 }
 
 /** The name the space shows for this tool on its connect page (it refuses a name it does not know). */
-export const SPACES_CLIENT_NAME = "Plannotator";
+export const SPACES_CLIENT_NAME = 'Plannotator';
 
 /** What the sign-in page is asked besides the sign-in: the space it keeps, and the approval that goes with it. */
 export interface SpacesKeepAsk {
@@ -44,26 +49,29 @@ export interface SpacesKeepAsk {
 }
 
 /** The page the browser opens: the challenge, the way back and what it keeps, nothing secret. */
-export function spacesLoginUrl(host: string, input: { redirectUri: string; state: string; challenge: string } & SpacesKeepAsk): string {
-  const url = new URL("/cli/login", host);
-  url.searchParams.set("redirect_uri", input.redirectUri);
-  url.searchParams.set("state", input.state);
-  url.searchParams.set("code_challenge", input.challenge);
-  url.searchParams.set("code_challenge_method", "S256");
-  url.searchParams.set("client_name", SPACES_CLIENT_NAME);
+export function spacesLoginUrl(
+  host: string,
+  input: { redirectUri: string; state: string; challenge: string } & SpacesKeepAsk,
+): string {
+  const url = new URL('/cli/login', host);
+  url.searchParams.set('redirect_uri', input.redirectUri);
+  url.searchParams.set('state', input.state);
+  url.searchParams.set('code_challenge', input.challenge);
+  url.searchParams.set('code_challenge_method', 'S256');
+  url.searchParams.set('client_name', SPACES_CLIENT_NAME);
   if (input.space) {
-    url.searchParams.set("space", input.space);
+    url.searchParams.set('space', input.space);
     // An approval goes only with the space it is in.
     if (input.approve) {
-      url.searchParams.set("approve_document", input.approve.document);
-      url.searchParams.set("approve_version", input.approve.version);
+      url.searchParams.set('approve_document', input.approve.document);
+      url.searchParams.set('approve_version', input.approve.version);
     }
   }
   return url.toString();
 }
 
 /** What the page did with an approval sent along: recorded, the page had moved on (not recorded), or nothing. */
-export type SpacesApprovalOutcome = "recorded" | "moved" | "none";
+export type SpacesApprovalOutcome = 'recorded' | 'moved' | 'none';
 
 /**
  * How a sign-in ended. `signed_in`: the token (and `approval`, only when one was asked). `cancelled`: the person pressed
@@ -71,12 +79,13 @@ export type SpacesApprovalOutcome = "recorded" | "moved" | "none";
  * wait ran out, or it was given up here.
  */
 export type SpacesSignInResult =
-  | { kind: "signed_in"; credential: SpacesCredential; approval: SpacesApprovalOutcome | null }
-  | { kind: "cancelled" }
-  | { kind: "claim_conflict" }
-  | { kind: "failed" };
+  | { kind: 'signed_in'; credential: SpacesCredential; approval: SpacesApprovalOutcome | null }
+  | { kind: 'cancelled' }
+  | { kind: 'claim_conflict' }
+  | { kind: 'failed' };
 
-const approvalOutcomeOf = (value: string | null): SpacesApprovalOutcome => (value === "recorded" || value === "moved" ? value : "none");
+const approvalOutcomeOf = (value: string | null): SpacesApprovalOutcome =>
+  value === 'recorded' || value === 'moved' ? value : 'none';
 
 /**
  * Trade the code for the token: one form-encoded `POST /cli/token` with `grant_type`, `code`, the `redirect_uri` that
@@ -85,37 +94,59 @@ const approvalOutcomeOf = (value: string | null): SpacesApprovalOutcome => (valu
  * when the space refused it or did not answer with a token. The name is the account's (`GET /v1/me`), and a sign-in
  * that cannot read it still finishes, with no name.
  */
-export async function exchangeSpacesCode(host: string, input: { code: string; verifier: string; redirectUri: string }, doFetch: typeof fetch = fetch): Promise<SpacesCredential | null> {
+export async function exchangeSpacesCode(
+  host: string,
+  input: { code: string; verifier: string; redirectUri: string },
+  doFetch: typeof fetch = fetch,
+): Promise<SpacesCredential | null> {
   let token: string | null = null;
   try {
     const response = await doFetch(`${host}/cli/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-      body: new URLSearchParams({ grant_type: "authorization_code", code: input.code, redirect_uri: input.redirectUri, code_verifier: input.verifier }).toString(),
-      redirect: "error",
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: input.code,
+        redirect_uri: input.redirectUri,
+        code_verifier: input.verifier,
+      }).toString(),
+      redirect: 'error',
       signal: AbortSignal.timeout(30_000),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      return null;
+    }
     const body = (await response.json()) as Record<string, unknown> | null;
-    token = body && typeof body.access_token === "string" && body.access_token.length > 0 ? body.access_token : null;
+    token =
+      body && typeof body.access_token === 'string' && body.access_token.length > 0
+        ? body.access_token
+        : null;
   } catch {
     return null;
   }
-  if (!token) return null;
+  if (!token) {
+    return null;
+  }
   return { token, name: await spacesAccountName(host, token, doFetch) };
 }
 
 /** The signed-in account's display name (`name` on `GET /v1/me`, and nothing else of that answer), or null. */
-async function spacesAccountName(host: string, token: string, doFetch: typeof fetch): Promise<string | null> {
+async function spacesAccountName(
+  host: string,
+  token: string,
+  doFetch: typeof fetch,
+): Promise<string | null> {
   try {
     const response = await doFetch(`${host}/v1/me`, {
-      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-      redirect: "error",
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      redirect: 'error',
       signal: AbortSignal.timeout(15_000),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      return null;
+    }
     const body = (await response.json()) as Record<string, unknown> | null;
-    const name = body && typeof body.name === "string" ? body.name.trim() : "";
+    const name = body && typeof body.name === 'string' ? body.name.trim() : '';
     return name ? name.slice(0, 200) : null;
   } catch {
     return null;
@@ -137,7 +168,12 @@ export interface SpacesSignIn {
 }
 
 /** Start the listener and say which page to open. The sign-in ends by itself after `timeoutMs` (10 minutes). */
-export async function startSpacesSignIn(options: { host: string; fetch?: typeof fetch; timeoutMs?: number; keep?: SpacesKeepAsk }): Promise<SpacesSignIn> {
+export async function startSpacesSignIn(options: {
+  host: string;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+  keep?: SpacesKeepAsk;
+}): Promise<SpacesSignIn> {
   const pkce = newSpacesPkce();
   const space = options.keep?.space ?? null;
   const approveAsked = !!space && !!options.keep?.approve;
@@ -145,15 +181,23 @@ export async function startSpacesSignIn(options: { host: string; fetch?: typeof 
   const done = new Promise<SpacesSignInResult>((resolve) => (settle = resolve));
   let used = false;
   const server: Server = createServer((req, res) => {
-    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     const answer = (status: number, words: string, after?: () => void) => {
-      res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", Connection: "close" });
+      res.writeHead(status, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+        'X-Content-Type-Options': 'nosniff',
+        Connection: 'close',
+      });
       // The sign-in ends once the page is written, or soon after in any case: a browser that dropped the connection
       // first may never let the write finish, and the panel must not wait the whole 10 minutes for it.
       let ran = false;
       const once = after
         ? () => {
-            if (ran) return;
+            if (ran) {
+              return;
+            }
             ran = true;
             clearTimeout(fallback);
             after();
@@ -163,30 +207,57 @@ export async function startSpacesSignIn(options: { host: string; fetch?: typeof 
       (fallback as { unref?: () => void } | undefined)?.unref?.();
       res.end(DONE_PAGE(words), once);
     };
-    if (req.method !== "GET" || url.pathname !== "/callback" || used || url.searchParams.get("state") !== pkce.state) return answer(404, "Not found.");
+    if (
+      req.method !== 'GET' ||
+      url.pathname !== '/callback' ||
+      used ||
+      url.searchParams.get('state') !== pkce.state
+    ) {
+      return answer(404, 'Not found.');
+    }
     used = true;
-    const error = url.searchParams.get("error");
+    const error = url.searchParams.get('error');
     // The person pressed Cancel: back to where it was, nothing to say.
-    if (error === "access_denied") return answer(200, "You can close this tab.", () => finish({ kind: "cancelled" }));
+    if (error === 'access_denied') {
+      return answer(200, 'You can close this tab.', () => finish({ kind: 'cancelled' }));
+    }
     // Someone else kept the space first (only a sign-in that named a space can lose a claim).
-    if (error === "claim_conflict" && space) return answer(409, "Sign-in did not finish. You can close this tab.", () => finish({ kind: "claim_conflict" }));
-    const code = error ? null : url.searchParams.get("code");
-    const approval = approveAsked ? approvalOutcomeOf(url.searchParams.get("approval")) : null;
+    if (error === 'claim_conflict' && space) {
+      return answer(409, 'Sign-in did not finish. You can close this tab.', () =>
+        finish({ kind: 'claim_conflict' }),
+      );
+    }
+    const code = error ? null : url.searchParams.get('code');
+    const approval = approveAsked ? approvalOutcomeOf(url.searchParams.get('approval')) : null;
     // Loaded once only (`used`): a second load of the page finds nothing here, and the code is never traded twice.
-    void (code ? exchangeSpacesCode(options.host, { code, verifier: pkce.verifier, redirectUri }, options.fetch) : Promise.resolve(null)).then((credential) => {
-      answer(credential ? 200 : 400, credential ? "Signed in. You can close this tab." : "Sign-in did not finish. You can close this tab.", () => finish(credential ? { kind: "signed_in", credential, approval } : { kind: "failed" }));
+    void (
+      code
+        ? exchangeSpacesCode(
+            options.host,
+            { code, verifier: pkce.verifier, redirectUri },
+            options.fetch,
+          )
+        : Promise.resolve(null)
+    ).then((credential) => {
+      answer(
+        credential ? 200 : 400,
+        credential
+          ? 'Signed in. You can close this tab.'
+          : 'Sign-in did not finish. You can close this tab.',
+        () => finish(credential ? { kind: 'signed_in', credential, approval } : { kind: 'failed' }),
+      );
     });
   });
   await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
   });
   const address = server.address();
-  const port = address && typeof address === "object" ? address.port : 0;
+  const port = address && typeof address === 'object' ? address.port : 0;
   // The one way back, made once: the login page and the exchange get this same string (the space compares them).
   // `127.0.0.1` literally: the space refuses `localhost`.
   const redirectUri = `http://127.0.0.1:${port}/callback`;
-  const timer = setTimeout(() => finish({ kind: "failed" }), options.timeoutMs ?? 10 * 60_000);
+  const timer = setTimeout(() => finish({ kind: 'failed' }), options.timeoutMs ?? 10 * 60_000);
   (timer as { unref?: () => void }).unref?.();
   function finish(result: SpacesSignInResult) {
     clearTimeout(timer);
@@ -195,8 +266,14 @@ export async function startSpacesSignIn(options: { host: string; fetch?: typeof 
     settle(result);
   }
   return {
-    url: spacesLoginUrl(options.host, { redirectUri, state: pkce.state, challenge: pkce.challenge, space, approve: approveAsked ? options.keep!.approve : null }),
+    url: spacesLoginUrl(options.host, {
+      redirectUri,
+      state: pkce.state,
+      challenge: pkce.challenge,
+      space,
+      approve: approveAsked ? options.keep!.approve : null,
+    }),
     done,
-    cancel: () => finish({ kind: "failed" }),
+    cancel: () => finish({ kind: 'failed' }),
   };
 }

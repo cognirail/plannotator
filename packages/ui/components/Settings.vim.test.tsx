@@ -9,9 +9,12 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 function buttonWithExactText(text: string): HTMLButtonElement {
-  const button = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
-    .find(candidate => candidate.textContent?.trim() === text);
-  if (!button) throw new Error(`Button labelled "${text}" did not render`);
+  const button = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+    (candidate) => candidate.textContent?.trim() === text,
+  );
+  if (!button) {
+    throw new Error(`Button labelled "${text}" did not render`);
+  }
   return button;
 }
 
@@ -21,12 +24,7 @@ async function mountSettings(mode: 'plan' | 'annotate' | 'review'): Promise<void
   root = createRoot(host);
   await act(async () => {
     root?.render(
-      <Settings
-        taterMode={false}
-        onTaterModeChange={() => {}}
-        mode={mode}
-        externalOpen
-      />,
+      <Settings taterMode={false} onTaterModeChange={() => {}} mode={mode} externalOpen />,
     );
   });
 }
@@ -34,14 +32,18 @@ async function mountSettings(mode: 'plan' | 'annotate' | 'review'): Promise<void
 describe('Settings Vim panel', () => {
   afterEach(async () => {
     const mountedRoot = root;
-    if (mountedRoot) await act(async () => mountedRoot.unmount());
+    if (mountedRoot) {
+      await act(async () => mountedRoot.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
     configStore.set('vimModeEnabled', false);
     configStore.set('vimHudEnabled', false);
     configStore.set('vimHudKeyPanelEnabled', true);
-    if (hasDom) document.body.replaceChildren();
+    if (hasDom) {
+      document.body.replaceChildren();
+    }
   });
 
   test.skipIf(!hasDom)('keeps Vim configuration in a dedicated plan settings panel', async () => {
@@ -87,8 +89,9 @@ describe('Settings Vim panel', () => {
     await mountSettings('review');
 
     expect(
-      Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
-        .some(candidate => candidate.textContent?.trim() === 'Vim'),
+      Array.from(document.querySelectorAll<HTMLButtonElement>('button')).some(
+        (candidate) => candidate.textContent?.trim() === 'Vim',
+      ),
     ).toBe(false);
   });
 
@@ -108,11 +111,13 @@ describe('Settings Vim panel', () => {
     expect(dialog?.getAttribute('aria-labelledby')).toBe('plannotator-settings-title');
 
     await act(async () => {
-      dialog?.dispatchEvent(new KeyboardEvent('keydown', {
-        key: 'Escape',
-        bubbles: true,
-        cancelable: true,
-      }));
+      dialog?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
 
     expect(document.querySelector('[role="dialog"]')).toBeNull();

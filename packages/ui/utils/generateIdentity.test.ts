@@ -88,7 +88,9 @@ describe('loadTaterDictionary', () => {
   // rejection here would stop the entry module evaluating: a blank page.
   test('a chunk that fails to load leaves names on the built-in pool, and a later call retries', async () => {
     resetIdentityGenerator();
-    const failed = await loadTaterDictionary(() => Promise.reject(new Error('chunk failed to load')));
+    const failed = await loadTaterDictionary(() =>
+      Promise.reject(new Error('chunk failed to load')),
+    );
     expect(failed).toBeUndefined();
     expect(getIdentityGenerator()).toBe(fallbackIdentityGenerator);
     const [adjective, noun] = generateIdentity().split('-');

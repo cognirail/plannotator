@@ -5,9 +5,9 @@
  * Runtime-agnostic: uses only node:fs, node:os, node:child_process.
  */
 
-import { childEnv } from "./child-env";
-import { isAbsolute, join, resolve } from "path";
-import { getPlannotatorDataDir } from "./data-dir";
+import { childEnv } from './child-env';
+import { isAbsolute, join, resolve } from 'path';
+import { getPlannotatorDataDir } from './data-dir';
 import {
   readFileSync,
   writeFileSync,
@@ -22,18 +22,46 @@ import {
   unlinkSync,
   renameSync,
   realpathSync,
-} from "fs";
-import { execSync } from "child_process";
-import { homedir } from "os";
+} from 'fs';
+import { execSync } from 'child_process';
+import { homedir } from 'os';
 
-import type { DefaultDiffType, DiffLineBgIntensity, DiffOptions, DisplayOptions, JjDefaultDiffType, ReviewDefaults, ThemeConfig } from '@plannotator/core/config-types';
+import type {
+  DefaultDiffType,
+  DiffLineBgIntensity,
+  DiffOptions,
+  DisplayOptions,
+  JjDefaultDiffType,
+  ReviewDefaults,
+  ThemeConfig,
+} from '@plannotator/core/config-types';
 import { isFaviconStyle, type FaviconStyle } from './favicon';
 import { isAnnotateAgentTerminalSide, type AnnotateAgentTerminalSide } from './agent-terminal';
-import { parseAgentSwitchConfig, agentSwitchConfigValue, type AgentSwitchConfigValue } from './agent-switch';
+import {
+  parseAgentSwitchConfig,
+  agentSwitchConfigValue,
+  type AgentSwitchConfigValue,
+} from './agent-switch';
 import { isLocalhostSubdomain } from './loopback-host';
-import { INBOX_TOOL_NAME, inboxAgentWords, inboxNoteHoldsRules, inboxReminderCustomText, inboxReminderFor, inboxReminderRulesText } from './inbox/connection';
+import {
+  INBOX_TOOL_NAME,
+  inboxAgentWords,
+  inboxNoteHoldsRules,
+  inboxReminderCustomText,
+  inboxReminderFor,
+  inboxReminderRulesText,
+} from './inbox/connection';
 import { parseAnnotateView, type AnnotateView } from '@plannotator/core/config-types';
-export type { DefaultDiffType, DiffLineBgIntensity, DiffOptions, DisplayOptions, JjDefaultDiffType, ReviewDefaults, ThemeConfig, FaviconStyle };
+export type {
+  DefaultDiffType,
+  DiffLineBgIntensity,
+  DiffOptions,
+  DisplayOptions,
+  JjDefaultDiffType,
+  ReviewDefaults,
+  ThemeConfig,
+  FaviconStyle,
+};
 
 /** Single conventional comment label entry stored in config.json */
 export interface CCLabelConfig {
@@ -45,19 +73,19 @@ export interface CCLabelConfig {
 export type PromptSectionOverrides = Record<string, string | undefined>;
 
 export type PromptRuntime =
-  | "claude-code"
-  | "amp"
-  | "droid"
-  | "kiro-cli"
-  | "opencode"
-  | "copilot-cli"
-  | "pi"
-  | "codex"
-  | "gemini-cli"
-  | "oh-my-pi"
-  | "mistral-vibe"
-  | "qwen-code"
-  | "dsh";
+  | 'claude-code'
+  | 'amp'
+  | 'droid'
+  | 'kiro-cli'
+  | 'opencode'
+  | 'copilot-cli'
+  | 'pi'
+  | 'codex'
+  | 'gemini-cli'
+  | 'oh-my-pi'
+  | 'mistral-vibe'
+  | 'qwen-code'
+  | 'dsh';
 
 interface PromptSectionConfig {
   [key: string]: string | Partial<Record<PromptRuntime, PromptSectionOverrides>> | undefined;
@@ -100,13 +128,15 @@ export interface PromptConfig {
   };
 }
 
-const PROMPT_SECTIONS = ["review", "plan", "annotate"] as const;
+const PROMPT_SECTIONS = ['review', 'plan', 'annotate'] as const;
 
 export function mergePromptConfig(
   current?: PromptConfig,
   partial?: PromptConfig,
 ): PromptConfig | undefined {
-  if (!current && !partial) return undefined;
+  if (!current && !partial) {
+    return undefined;
+  }
 
   const result: Record<string, any> = { ...current, ...partial };
 
@@ -117,9 +147,8 @@ export function mergePromptConfig(
       result[section] = {
         ...cur,
         ...par,
-        runtimes: (cur?.runtimes || par?.runtimes)
-          ? { ...cur?.runtimes, ...par?.runtimes }
-          : undefined,
+        runtimes:
+          cur?.runtimes || par?.runtimes ? { ...cur?.runtimes, ...par?.runtimes } : undefined,
       };
     }
   }
@@ -128,16 +157,20 @@ export function mergePromptConfig(
   // key keeps the others; a key the write sets to undefined is deleted, and an
   // entry or section left empty goes with it. Only when the write names
   // `inbox`: otherwise whatever config.json holds there is kept verbatim.
-  if (partial && Object.prototype.hasOwnProperty.call(partial, "inbox")) {
+  if (partial && Object.prototype.hasOwnProperty.call(partial, 'inbox')) {
     result.inbox = mergeInboxPromptConfig(current?.inbox, partial.inbox);
-    if (Object.values(result).every((value) => value === undefined)) return undefined;
+    if (Object.values(result).every((value) => value === undefined)) {
+      return undefined;
+    }
   }
 
   return result as PromptConfig;
 }
 
 function plainRecord(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 function withoutUndefined(value: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -145,12 +178,14 @@ function withoutUndefined(value: Record<string, unknown>): Record<string, unknow
   return Object.keys(kept).length > 0 ? kept : undefined;
 }
 
-function mergeInboxPromptConfig(current: unknown, partial: unknown): PromptConfig["inbox"] {
+function mergeInboxPromptConfig(current: unknown, partial: unknown): PromptConfig['inbox'] {
   const par = plainRecord(partial);
-  if (!par) return partial as PromptConfig["inbox"];
+  if (!par) {
+    return partial as PromptConfig['inbox'];
+  }
   const cur = plainRecord(current) ?? {};
   const merged: Record<string, unknown> = { ...cur, ...par };
-  if (Object.prototype.hasOwnProperty.call(par, "runtimes")) {
+  if (Object.prototype.hasOwnProperty.call(par, 'runtimes')) {
     const parRuntimes = plainRecord(par.runtimes);
     if (!parRuntimes) {
       merged.runtimes = par.runtimes;
@@ -158,14 +193,16 @@ function mergeInboxPromptConfig(current: unknown, partial: unknown): PromptConfi
       const runtimes: Record<string, unknown> = { ...plainRecord(cur.runtimes) };
       for (const [host, entry] of Object.entries(parRuntimes)) {
         const parEntry = plainRecord(entry);
-        runtimes[host] = parEntry ? withoutUndefined({ ...plainRecord(runtimes[host]), ...parEntry }) : entry;
+        runtimes[host] = parEntry
+          ? withoutUndefined({ ...plainRecord(runtimes[host]), ...parEntry })
+          : entry;
       }
       merged.runtimes = withoutUndefined(runtimes);
     }
   } else if (cur.runtimes !== undefined) {
     merged.runtimes = cur.runtimes;
   }
-  return withoutUndefined(merged) as PromptConfig["inbox"];
+  return withoutUndefined(merged) as PromptConfig['inbox'];
 }
 
 export interface PlannotatorConfig {
@@ -509,7 +546,13 @@ export interface PlannotatorConfig {
    * offers notifications once more. Written by the server only, through POST
    * /api/inbox/settings `{ tour }`.
    */
-  inboxTour?: { version?: number; seen_at?: string | null; finished_at?: string | null; skipped_at?: string | null; notify_again?: boolean };
+  inboxTour?: {
+    version?: number;
+    seen_at?: string | null;
+    finished_at?: string | null;
+    skipped_at?: string | null;
+    notify_again?: boolean;
+  };
   /**
    * Experimental features, each off unless switched on (owner, approval
    * "inbox-decision-mode": experimental features ship off by default behind a
@@ -545,12 +588,17 @@ export interface PlannotatorConfig {
    * "inbox-list-options-intro") moves under `before`. `shownAt` once a page on this computer claimed it
    * (`POST /api/inbox/list-intro`, a compare-and-set): once per machine and version. No `version`: version 1.
    */
-  inboxListIntro?: { dueAt?: string; shownAt?: string; version?: number; before?: { dueAt?: string; shownAt?: string } };
+  inboxListIntro?: {
+    dueAt?: string;
+    shownAt?: string;
+    version?: number;
+    before?: { dueAt?: string; shownAt?: string };
+  };
   /**
    * Inbox voice dictation (approval "inbox-voice"), off unless turned on. Written by Settings → Voice and the
    * announcement (`POST /api/inbox/settings` `{ voice }`).
    */
-  inboxVoice?: { on?: boolean; phonesOnly?: boolean; engine?: "codex" | "api" };
+  inboxVoice?: { on?: boolean; phonesOnly?: boolean; engine?: 'codex' | 'api' };
   /** The voice announcement: the list intro's rule (`dueAt`, or `shownAt` on a fresh install), claimed with `POST /api/inbox/voice/intro`. `skippedAt`: the check found no ChatGPT login, so it never asks again. */
   inboxVoiceIntro?: { dueAt?: string; shownAt?: string; skippedAt?: string };
   /**
@@ -617,7 +665,7 @@ export interface PlannotatorConfig {
    * `comment` (one comment), `both` (a short section in the description that links to the full comment). Unset: the
    * description. Written by the Post group's "Where" in Export decisions (`POST /api/inbox/settings/decisions-post`).
    */
-  inboxDecisionsPostTo?: "description" | "comment" | "both";
+  inboxDecisionsPostTo?: 'description' | 'comment' | 'both';
   /**
    * The warning before a Mark read that sets questions aside (the owner's ask, 2026-11-10). On unless false: false
    * once the person ticked "Don't show this again" in it. Written by the warning and by Settings → General → When an
@@ -643,9 +691,9 @@ export interface PlannotatorConfig {
   starAsk?: {
     checkedAt?: string;
     shownAt?: string;
-    answer?: "starred" | "opened" | "not-now" | "already";
+    answer?: 'starred' | 'opened' | 'not-now' | 'already';
     answeredAt?: string;
-    surface?: "inbox" | "plan" | "review" | "annotate";
+    surface?: 'inbox' | 'plan' | 'review' | 'annotate';
     canStar?: boolean;
   };
   /**
@@ -653,7 +701,10 @@ export interface PlannotatorConfig {
    * per campaign: `shownAt` once a surface showed it, so none shows it again on this computer; `answer`: `opened`
    * (the launch link opened) or `dismissed`.
    */
-  launch?: Record<string, { shownAt?: string; answer?: "opened" | "dismissed"; answeredAt?: string }>;
+  launch?: Record<
+    string,
+    { shownAt?: string; answer?: 'opened' | 'dismissed'; answeredAt?: string }
+  >;
   /**
    * Code review in the Inbox (approval "inbox-code-review-direction",
    * 2026-11-03): something the person turns on, off by default. On: the
@@ -683,7 +734,12 @@ export interface PlannotatorConfig {
    * those whose note is still to come out; `edited`: each section a person edited, by the file it came out of
    * (resolved through links), put back there as they left it.
    */
-  inboxReviewOnlyNotes?: { for: "review_only" | "full"; back: string[]; out: string[]; edited?: Record<string, string> };
+  inboxReviewOnlyNotes?: {
+    for: 'review_only' | 'full';
+    back: string[];
+    out: string[];
+    edited?: Record<string, string>;
+  };
   /**
    * Machine state: an edited section from `inboxReviewOnlyNotes.edited` that could not be put back (no agent reads its
    * file any more, or the file holds another section now), kept here rather than lost. The 16 newest (`file`, `text`,
@@ -700,7 +756,12 @@ export interface PlannotatorConfig {
    * The rules are the person's own words: never logged, never sent in telemetry.
    * `branches` (Branch reviews): rank the branches agents report too; off unless `true`.
    */
-  inboxPullRisk?: { rules?: string; provider?: string | null; model?: string | null; branches?: boolean };
+  inboxPullRisk?: {
+    rules?: string;
+    provider?: string | null;
+    model?: string | null;
+    branches?: boolean;
+  };
   /**
    * Chapter diagrams, under Code review (Settings → Capabilities → Chapter diagrams): on unless `false`. On, the
    * guide brief and the review skills offer agents one diagram per chapter (`sections[].diagram`). Off, no agent
@@ -722,7 +783,7 @@ export interface PlannotatorConfig {
    */
   inboxPlans?: boolean;
   /** The Spaces home's view, the person's choice (`POST /api/plans/view`): "cards" unless they chose "list". */
-  inboxSpacesView?: "cards" | "list";
+  inboxSpacesView?: 'cards' | 'list';
   /**
    * Share this space (packages/shared/spaces/): the Share button on a plan's page in the Inbox, which puts a copy of
    * the plan in a hosted space. Off unless set to `true` here (config only: no Settings row, no command); it also
@@ -789,7 +850,26 @@ export interface PlannotatorConfig {
     notNowAt?: string;
     shownLoad?: string;
     agentNote?: { shownFor?: string[] };
-    waitingSince?: { review_welcome?: string; theme_chooser?: string; code_review?: string; sound?: string; list_intro?: string; voice?: string; tab_icon?: string; snooze?: string; bro?: string; grill_me_tip?: string; board?: string; steps?: string; agent_rules?: string; list_view?: string; view_choice?: string; personal_agents?: string; priority?: string; routines?: string };
+    waitingSince?: {
+      review_welcome?: string;
+      theme_chooser?: string;
+      code_review?: string;
+      sound?: string;
+      list_intro?: string;
+      voice?: string;
+      tab_icon?: string;
+      snooze?: string;
+      bro?: string;
+      grill_me_tip?: string;
+      board?: string;
+      steps?: string;
+      agent_rules?: string;
+      list_view?: string;
+      view_choice?: string;
+      personal_agents?: string;
+      priority?: string;
+      routines?: string;
+    };
     /**
      * Code review's one-time offer (approval "inbox-code-review-offer"), decided as the tab icon's: `dueAt` for someone
      * who used an earlier Inbox, `freshAt` for a fresh install (never due), both written at the first release start that
@@ -830,7 +910,13 @@ export interface PlannotatorConfig {
     /** The Launch tip (approval "launch-tip"; packages/shared/inbox/launch-tip.ts): stamped once when shown, outside the line. */
     launch_tip?: { shownAt?: string; key?: string; launchedAt?: string };
     /** The Sidebar tip (packages/shared/inbox/sidebar-tip.ts): held while unseen, stamped once seen, outside the line. */
-    sidebar_tip?: { shownAt?: string; key?: string; heldKey?: string; heldAt?: string; holds?: number };
+    sidebar_tip?: {
+      shownAt?: string;
+      key?: string;
+      heldKey?: string;
+      heldAt?: string;
+      holds?: number;
+    };
     /** The Group tip (packages/shared/inbox/band-tip.ts): stamped once when shown, or when a band's menu was opened first. */
     band_tip?: { shownAt?: string; key?: string; usedAt?: string };
     /** The Swarm tip (packages/shared/inbox/swarm-tip.ts): stamped once when shown, outside the line. */
@@ -841,7 +927,14 @@ export interface PlannotatorConfig {
      * The message rail tip (packages/shared/inbox/ticks-tip.ts): stamped once when shown, outside the line.
      * `hiddenAt`: the person hid the rail before it ever showed, so it never will.
      */
-    ticks_tip?: { shownAt?: string; key?: string; hiddenAt?: string; heldKey?: string; heldAt?: string; holds?: number };
+    ticks_tip?: {
+      shownAt?: string;
+      key?: string;
+      hiddenAt?: string;
+      heldKey?: string;
+      heldAt?: string;
+      holds?: number;
+    };
     /** The "Update Claude Code" dialog (packages/shared/inbox/old-claude-code.ts): stamped once when shown, outside the line. */
     old_claude_code?: { shownAt?: string; key?: string; version?: string };
   };
@@ -850,7 +943,7 @@ export interface PlannotatorConfig {
     enabled?: boolean;
     volume?: number;
     /** What rings it: "messages" (any new agent message; the default when absent) or "asks" (only an agent asking). */
-    when?: "messages" | "asks";
+    when?: 'messages' | 'asks';
     dialogDueFor?: string;
     dialogShownFor?: string;
   };
@@ -952,7 +1045,14 @@ export interface PlannotatorConfig {
    * can run as a thread of T3 Code when T3 Code is open on this computer; anything else (the default) runs it in
    * the background.
    */
-  inboxLaunch?: { enabled?: boolean; fullPermissions?: boolean; model?: string; settingsFile?: string; scratchDir?: string; startIn?: "inbox" | "rex" | "t3" | "orca" };
+  inboxLaunch?: {
+    enabled?: boolean;
+    fullPermissions?: boolean;
+    model?: string;
+    settingsFile?: string;
+    scratchDir?: string;
+    startIn?: 'inbox' | 'rex' | 't3' | 'orca';
+  };
   /**
    * Inject a Plannotator Flavored Markdown reminder into every EnterPlanMode
    * call so the agent is aware it can enrich plans with code-file links,
@@ -973,7 +1073,7 @@ export interface PlannotatorConfig {
    * for teams working with sensitive plans. Mirrors the PLANNOTATOR_SHARE
    * env var value, which takes precedence over this setting.
    */
-  share?: "enabled" | "disabled";
+  share?: 'enabled' | 'disabled';
   /**
    * Base URL of the guide host that `plannotator guide share` and the
    * in-app "Create share link" upload Guided Reviews to (default
@@ -1103,7 +1203,7 @@ export interface PlannotatorConfig {
    * editable, session-durable todos. Sync is one-way; provider-side edits are
    * never read back. Failures are non-fatal.
    */
-  todoProvider?: "auto" | "off";
+  todoProvider?: 'auto' | 'off';
   /**
    * Selected favicon style for Plannotator application surfaces:
    * 'glass' (the goggles in glass, the default), 'totman' (the Face icon, the
@@ -1114,46 +1214,62 @@ export interface PlannotatorConfig {
 }
 
 /** Parse the only server-writable call-review analysis flags. */
-export function parseReviewAnalysisConfig(value: unknown): PlannotatorConfig["reviewAnalysis"] | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+export function parseReviewAnalysisConfig(
+  value: unknown,
+): PlannotatorConfig['reviewAnalysis'] | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined;
+  }
   const input = value as Record<string, unknown>;
-  const result: NonNullable<PlannotatorConfig["reviewAnalysis"]> = {};
+  const result: NonNullable<PlannotatorConfig['reviewAnalysis']> = {};
   if (input.semanticDiff !== undefined) {
-    if (typeof input.semanticDiff !== "boolean") return undefined;
+    if (typeof input.semanticDiff !== 'boolean') {
+      return undefined;
+    }
     result.semanticDiff = input.semanticDiff;
   }
   if (input.callFlow !== undefined) {
-    if (typeof input.callFlow !== "boolean") return undefined;
+    if (typeof input.callFlow !== 'boolean') {
+      return undefined;
+    }
     result.callFlow = input.callFlow;
   }
   return result;
 }
 
 /** Parse the server-writable package changes switches: booleans only, or undefined (the route answers 400). */
-export function parsePackageChangesConfig(value: unknown): PlannotatorConfig["packageChanges"] | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+export function parsePackageChangesConfig(
+  value: unknown,
+): PlannotatorConfig['packageChanges'] | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined;
+  }
   const input = value as Record<string, unknown>;
-  const result: NonNullable<PlannotatorConfig["packageChanges"]> = {};
-  for (const key of ["card", "lookup"] as const) {
-    if (input[key] === undefined) continue;
-    if (typeof input[key] !== "boolean") return undefined;
+  const result: NonNullable<PlannotatorConfig['packageChanges']> = {};
+  for (const key of ['card', 'lookup'] as const) {
+    if (input[key] === undefined) {
+      continue;
+    }
+    if (typeof input[key] !== 'boolean') {
+      return undefined;
+    }
     result[key] = input[key] as boolean;
   }
   return Object.keys(result).length > 0 ? result : undefined;
 }
 
 const DISPLAY_OPTION_TYPES = {
-  textSize: "number",
-  fontFamily: "string",
-  showGrid: "boolean",
-  diagramShadow: "number",
-  autoOpenSidebar: "boolean",
-  stickyActions: "boolean",
-  planWidth: "string",
-  taterMode: "boolean",
-  inputMethod: "string",
-  htmlAnnotateOnStartup: "boolean",
-} as const satisfies Record<keyof DisplayOptions, "number" | "string" | "boolean">;
+  textSize: 'number',
+  fontFamily: 'string',
+  showGrid: 'boolean',
+  diagramShadow: 'number',
+  autoOpenSidebar: 'boolean',
+  stickyActions: 'boolean',
+  planWidth: 'string',
+  taterMode: 'boolean',
+  inputMethod: 'string',
+  htmlAnnotateOnStartup: 'boolean',
+} as const satisfies Record<keyof DisplayOptions, 'number' | 'string' | 'boolean'>;
 
 /**
  * Parse `displayOptions`: a plain object, or undefined (the route answers 400).
@@ -1161,11 +1277,15 @@ const DISPLAY_OPTION_TYPES = {
  * each value against its own choices (shared cannot import packages/ui).
  */
 export function parseDisplayOptionsConfig(value: unknown): DisplayOptions | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined;
+  }
   const input = value as Record<string, unknown>;
   const result: Record<string, unknown> = {};
   for (const [key, type] of Object.entries(DISPLAY_OPTION_TYPES)) {
-    if (typeof input[key] === type) result[key] = input[key];
+    if (typeof input[key] === type) {
+      result[key] = input[key];
+    }
   }
   return result as DisplayOptions;
 }
@@ -1178,12 +1298,17 @@ export function resolveHtmlStartsInInteract(config: PlannotatorConfig): boolean 
 /** PLANNOTATOR_PACKAGE_LOOKUP: `0` / `false` / `off` / `disabled` is a hard off; anything else decides nothing. */
 export function parsePackageLookupEnv(env: NodeJS.ProcessEnv = process.env): false | undefined {
   const v = env.PLANNOTATOR_PACKAGE_LOOKUP?.trim().toLowerCase();
-  return v === "0" || v === "false" || v === "off" || v === "disabled" ? false : undefined;
+  return v === '0' || v === 'false' || v === 'off' || v === 'disabled' ? false : undefined;
 }
 
 /** Whether the review server may ask npm about package changes: only after the reviewer said yes. */
-export function resolvePackageLookup(config: PlannotatorConfig, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (parsePackageLookupEnv(env) === false) return false;
+export function resolvePackageLookup(
+  config: PlannotatorConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (parsePackageLookupEnv(env) === false) {
+    return false;
+  }
   return coerceConfigBoolean(config.packageChanges?.lookup, false);
 }
 
@@ -1195,10 +1320,10 @@ function getConfigDir(): string {
   return getPlannotatorDataDir();
 }
 function getConfigPath(): string {
-  return join(getConfigDir(), "config.json");
+  return join(getConfigDir(), 'config.json');
 }
 function getStatePath(): string {
-  return join(getConfigDir(), "state.json");
+  return join(getConfigDir(), 'state.json');
 }
 
 /**
@@ -1210,19 +1335,39 @@ function getStatePath(): string {
  * it with state.json's (mergeMachineRecord).
  */
 const MACHINE_STATE_KEYS = [
-  "inboxAgentNotes", "inboxTour", "inboxBoardIntro", "inboxListIntro", "inboxVoiceIntro", "inboxSnoozeIntro",
-  "inboxReveals", "starAsk", "inboxThemeChooser", "inboxPriorityIntro", "launch", "inboxReviewWelcome", "inboxReviewOnlyNotes",
-  "inboxNoteSectionsKept", "inboxSidebarConnectOff",
+  'inboxAgentNotes',
+  'inboxTour',
+  'inboxBoardIntro',
+  'inboxListIntro',
+  'inboxVoiceIntro',
+  'inboxSnoozeIntro',
+  'inboxReveals',
+  'starAsk',
+  'inboxThemeChooser',
+  'inboxPriorityIntro',
+  'launch',
+  'inboxReviewWelcome',
+  'inboxReviewOnlyNotes',
+  'inboxNoteSectionsKept',
+  'inboxSidebarConnectOff',
 ] as const;
 type MachineStateKey = (typeof MACHINE_STATE_KEYS)[number];
 /** Machine-state fields inside a key whose other fields are settings (`inboxSound.enabled` / `volume`). */
-const MACHINE_STATE_FIELDS: Readonly<Record<string, readonly string[]>> = { inboxSound: ["dialogDueFor", "dialogShownFor"] };
+const MACHINE_STATE_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  inboxSound: ['dialogDueFor', 'dialogShownFor'],
+};
 
-function pickFields(value: Record<string, unknown>, fields: readonly string[], keep: boolean): Record<string, unknown> | undefined {
-  return withoutUndefined(Object.fromEntries(Object.entries(value).filter(([field]) => fields.includes(field) === keep)));
+function pickFields(
+  value: Record<string, unknown>,
+  fields: readonly string[],
+  keep: boolean,
+): Record<string, unknown> | undefined {
+  return withoutUndefined(
+    Object.fromEntries(Object.entries(value).filter(([field]) => fields.includes(field) === keep)),
+  );
 }
 
-const STATE_IS_FOLDER = "it is a folder";
+const STATE_IS_FOLDER = 'it is a folder';
 
 /**
  * Write state.json, under saveConfig's lock. One that exists but holds no state this version can read is set aside
@@ -1233,17 +1378,23 @@ function writeState(state: Record<string, unknown>, read: ReturnType<typeof read
   const statePath = getStatePath();
   try {
     if (read.problem === STATE_IS_FOLDER) {
-      process.stderr.write(`[plannotator] Warning: not saving state.json because ${read.problem}; remove ${statePath} to save the Inbox's dialog records again.\n`);
+      process.stderr.write(
+        `[plannotator] Warning: not saving state.json because ${read.problem}; remove ${statePath} to save the Inbox's dialog records again.\n`,
+      );
       return false;
     }
     if (read.problem) {
-      const aside = `${statePath}.corrupt-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+      const aside = `${statePath}.corrupt-${new Date().toISOString().replace(/[:.]/g, '-')}`;
       forgetConfigRead(statePath);
       renameSync(statePath, aside);
-      process.stderr.write(`[plannotator] Warning: state.json could not be used (${read.problem}); kept it as ${aside} and started a new one.\n`);
+      process.stderr.write(
+        `[plannotator] Warning: state.json could not be used (${read.problem}); kept it as ${aside} and started a new one.\n`,
+      );
     }
-    const text = JSON.stringify(state, null, 2) + "\n";
-    if (text !== read.raw) writeConfigAtomic(statePath, text);
+    const text = JSON.stringify(state, null, 2) + '\n';
+    if (text !== read.raw) {
+      writeConfigAtomic(statePath, text);
+    }
     return true;
   } catch (e) {
     process.stderr.write(`[plannotator] Warning: failed to write state.json: ${e}\n`);
@@ -1261,23 +1412,31 @@ function readState(): { raw: string | null; state: Record<string, unknown>; prob
     raw = readForLoad(getStatePath());
   } catch (e) {
     const code = (e as NodeJS.ErrnoException)?.code;
-    if (code === "ENOENT") return { raw: null, state: {} };
-    return { raw: null, state: {}, problem: code === "EISDIR" ? STATE_IS_FOLDER : `it could not be read (${code ?? String(e)})` };
+    if (code === 'ENOENT') {
+      return { raw: null, state: {} };
+    }
+    return {
+      raw: null,
+      state: {},
+      problem: code === 'EISDIR' ? STATE_IS_FOLDER : `it could not be read (${code ?? String(e)})`,
+    };
   }
-  const text = raw.replace(/^﻿/, "");
-  if (text.trim() === "") return { raw, state: {} };
+  const text = raw.replace(/^﻿/, '');
+  if (text.trim() === '') {
+    return { raw, state: {} };
+  }
   try {
     const state = plainRecord(JSON.parse(text));
-    return state ? { raw, state } : { raw, state: {}, problem: "it is not a JSON object" };
+    return state ? { raw, state } : { raw, state: {}, problem: 'it is not a JSON object' };
   } catch {
-    return { raw, state: {}, problem: "it is not valid JSON" };
+    return { raw, state: {}, problem: 'it is not valid JSON' };
   }
 }
 
 /** An ISO time (`2026-11-06T…`): a stamp, compared as text. */
 const STAMP = /^\d{4}-\d{2}-\d{2}T/;
 /** Stamps whose earliest value is the true one: when a reveal first became next, Snooze's first use. */
-const EARLIEST_STAMPS = new Set(["waitingSince", "firstUseAt"]);
+const EARLIEST_STAMPS = new Set(['waitingSince', 'firstUseAt']);
 
 /**
  * One record that both files hold, field by field, so the more protective copy wins: a list is the union (an agent
@@ -1286,8 +1445,12 @@ const EARLIEST_STAMPS = new Set(["waitingSince", "firstUseAt"]);
  * the larger number wins. Anything else, or two kinds that differ: state.json's.
  */
 function mergeStamps(fromConfig: unknown, fromState: unknown, earliest = false): unknown {
-  if (fromConfig === undefined || fromConfig === null) return fromState ?? fromConfig;
-  if (fromState === undefined || fromState === null) return fromConfig;
+  if (fromConfig === undefined || fromConfig === null) {
+    return fromState ?? fromConfig;
+  }
+  if (fromState === undefined || fromState === null) {
+    return fromConfig;
+  }
   if (Array.isArray(fromConfig) && Array.isArray(fromState)) {
     const seen = new Set(fromState.map((item) => JSON.stringify(item)));
     return [...fromState, ...fromConfig.filter((item) => !seen.has(JSON.stringify(item)))];
@@ -1296,23 +1459,37 @@ function mergeStamps(fromConfig: unknown, fromState: unknown, earliest = false):
   const b = plainRecord(fromState);
   if (a && b) {
     const out: Record<string, unknown> = {};
-    for (const key of new Set([...Object.keys(b), ...Object.keys(a)])) out[key] = mergeStamps(a[key], b[key], earliest || EARLIEST_STAMPS.has(key));
+    for (const key of new Set([...Object.keys(b), ...Object.keys(a)])) {
+      out[key] = mergeStamps(a[key], b[key], earliest || EARLIEST_STAMPS.has(key));
+    }
     return out;
   }
-  if (typeof fromConfig === "string" && typeof fromState === "string" && STAMP.test(fromConfig) && STAMP.test(fromState)) {
+  if (
+    typeof fromConfig === 'string' &&
+    typeof fromState === 'string' &&
+    STAMP.test(fromConfig) &&
+    STAMP.test(fromState)
+  ) {
     return (earliest ? fromConfig < fromState : fromConfig > fromState) ? fromConfig : fromState;
   }
-  if (typeof fromConfig === "boolean" && typeof fromState === "boolean") return fromConfig || fromState;
-  if (typeof fromConfig === "number" && typeof fromState === "number") return Math.max(fromConfig, fromState);
+  if (typeof fromConfig === 'boolean' && typeof fromState === 'boolean') {
+    return fromConfig || fromState;
+  }
+  if (typeof fromConfig === 'number' && typeof fromState === 'number') {
+    return Math.max(fromConfig, fromState);
+  }
   return fromState;
 }
 
 /** A record's version (`inboxListIntro`: none is version 1). */
-const recordVersion = (record: Record<string, unknown>, none?: number) => (typeof record.version === "number" ? record.version : none);
+const recordVersion = (record: Record<string, unknown>, none?: number) =>
+  typeof record.version === 'number' ? record.version : none;
 
 /** Which copy a starAsk record is further along in: answered, then shown, then only checked. */
-const starAskRank = (record: Record<string, unknown>) => (record.answer ? 2 : record.shownAt ? 1 : 0);
-const starAskTime = (record: Record<string, unknown>) => String(record.answeredAt ?? record.shownAt ?? record.checkedAt ?? "");
+const starAskRank = (record: Record<string, unknown>) =>
+  record.answer ? 2 : record.shownAt ? 1 : 0;
+const starAskTime = (record: Record<string, unknown>) =>
+  String(record.answeredAt ?? record.shownAt ?? record.checkedAt ?? '');
 
 /**
  * When config.json still holds a record that state.json holds too: an older Plannotator (an older Pi extension, a
@@ -1334,23 +1511,35 @@ const starAskTime = (record: Record<string, unknown>) => String(record.answeredA
  * | inboxSound dialog fields                | newer `dialogShownFor` and `dialogDueFor`; due only while the due       |
  * |                                         | version is newer than the shown one (soundDialog)                       |
  */
-function mergeMachineRecord(key: MachineStateKey, fromConfig: unknown, fromState: unknown): unknown {
+function mergeMachineRecord(
+  key: MachineStateKey,
+  fromConfig: unknown,
+  fromState: unknown,
+): unknown {
   const a = plainRecord(fromConfig);
   const b = plainRecord(fromState);
-  if (!a || !b) return fromState ?? fromConfig;
-  if (key === "starAsk") {
+  if (!a || !b) {
+    return fromState ?? fromConfig;
+  }
+  if (key === 'starAsk') {
     const order = starAskRank(a) - starAskRank(b) || (starAskTime(a) > starAskTime(b) ? 1 : 0);
     return order > 0 ? a : b;
   }
-  if (key === "inboxTour" || key === "inboxListIntro") {
-    const none = key === "inboxListIntro" ? 1 : undefined;
+  if (key === 'inboxTour' || key === 'inboxListIntro') {
+    const none = key === 'inboxListIntro' ? 1 : undefined;
     const va = recordVersion(a, none);
     const vb = recordVersion(b, none);
-    if (va !== undefined && vb !== undefined && va !== vb) return va > vb ? a : b;
+    if (va !== undefined && vb !== undefined && va !== vb) {
+      return va > vb ? a : b;
+    }
   }
   const merged = mergeStamps(a, b) as Record<string, unknown>;
-  if (key === "inboxTour") merged.notify_again = b.notify_again;
-  if (key === "inboxAgentNotes") merged.auto = b.auto;
+  if (key === 'inboxTour') {
+    merged.notify_again = b.notify_again;
+  }
+  if (key === 'inboxAgentNotes') {
+    merged.auto = b.auto;
+  }
   return withoutUndefined(merged) ?? {};
 }
 
@@ -1359,13 +1548,17 @@ function compareVersions(a: string, b: string): number | null {
   const parse = (v: string) => /^(\d+)\.(\d+)\.(\d+)/.exec(v)?.slice(1).map(Number);
   const pa = parse(a);
   const pb = parse(b);
-  if (!pa || !pb) return null;
+  if (!pa || !pb) {
+    return null;
+  }
   return pa[0] - pb[0] || pa[1] - pb[1] || pa[2] - pb[2];
 }
 function newerVersion(fromConfig: unknown, fromState: unknown): string | undefined {
-  const a = typeof fromConfig === "string" && fromConfig !== "" ? fromConfig : undefined;
-  const b = typeof fromState === "string" && fromState !== "" ? fromState : undefined;
-  if (a === undefined || b === undefined) return b ?? a;
+  const a = typeof fromConfig === 'string' && fromConfig !== '' ? fromConfig : undefined;
+  const b = typeof fromState === 'string' && fromState !== '' ? fromState : undefined;
+  if (a === undefined || b === undefined) {
+    return b ?? a;
+  }
   return (compareVersions(a, b) ?? 0) > 0 ? a : b;
 }
 
@@ -1374,33 +1567,55 @@ function newerVersion(fromConfig: unknown, fromState: unknown): string | undefin
  * shown one, so an old `dialogShownFor` left in config.json never hides a dialog that is due. Versions that cannot be
  * compared: state.json's own fields.
  */
-function soundDialog(fromConfig: Record<string, unknown>, fromState: Record<string, unknown>): Record<string, unknown> {
+function soundDialog(
+  fromConfig: Record<string, unknown>,
+  fromState: Record<string, unknown>,
+): Record<string, unknown> {
   const shown = newerVersion(fromConfig.dialogShownFor, fromState.dialogShownFor);
   const due = newerVersion(fromConfig.dialogDueFor, fromState.dialogDueFor);
-  if (due === undefined) return shown === undefined ? {} : { dialogShownFor: shown };
-  if (shown === undefined) return { dialogDueFor: due };
+  if (due === undefined) {
+    return shown === undefined ? {} : { dialogShownFor: shown };
+  }
+  if (shown === undefined) {
+    return { dialogDueFor: due };
+  }
   const order = compareVersions(due, shown);
-  if (order === null) return pickFields(fromState, MACHINE_STATE_FIELDS.inboxSound, true) ?? {};
+  if (order === null) {
+    return pickFields(fromState, MACHINE_STATE_FIELDS.inboxSound, true) ?? {};
+  }
   return order > 0 ? { dialogDueFor: due } : { dialogShownFor: shown };
 }
 
 /** config.json's settings with state.json's machine state merged in (mergeMachineRecord). */
-function withMachineState(config: Record<string, unknown>, state: Record<string, unknown>): PlannotatorConfig {
+function withMachineState(
+  config: Record<string, unknown>,
+  state: Record<string, unknown>,
+): PlannotatorConfig {
   const merged: Record<string, unknown> = { ...config };
   for (const key of MACHINE_STATE_KEYS) {
-    if (state[key] !== undefined) merged[key] = config[key] === undefined ? state[key] : mergeMachineRecord(key, config[key], state[key]);
+    if (state[key] !== undefined) {
+      merged[key] =
+        config[key] === undefined ? state[key] : mergeMachineRecord(key, config[key], state[key]);
+    }
   }
   for (const [key, fields] of Object.entries(MACHINE_STATE_FIELDS)) {
     const saved = plainRecord(state[key]);
-    if (!saved) continue;
+    if (!saved) {
+      continue;
+    }
     const kept = plainRecord(config[key]) ?? {};
-    merged[key] = withoutUndefined({ ...pickFields(kept, fields, false), ...soundDialog(pickFields(kept, fields, true) ?? {}, saved) });
+    merged[key] = withoutUndefined({
+      ...pickFields(kept, fields, false),
+      ...soundDialog(pickFields(kept, fields, true) ?? {}, saved),
+    });
   }
   return merged as PlannotatorConfig;
 }
 
 /** Chapter diagrams (config.json `inboxChapterDiagrams`): on unless the person turned it off. */
-export function inboxChapterDiagramsOn(config: Pick<PlannotatorConfig, "inboxChapterDiagrams">): boolean {
+export function inboxChapterDiagramsOn(
+  config: Pick<PlannotatorConfig, 'inboxChapterDiagrams'>,
+): boolean {
   return config.inboxChapterDiagrams !== false;
 }
 
@@ -1438,8 +1653,15 @@ const CONFIG_READ_SETTLE_MS = 3000;
 const CONFIG_READ_CACHE_LIMIT = 8;
 const configReadCache = new Map<string, { key: string; value: Record<string, unknown> }>();
 
-let statForLoad: (path: string) => { mtimeMs: number; ctimeMs: number; size: number; dev: number; ino: number; isFile(): boolean } = (path) => statSync(path);
-let readForLoad: (path: string) => string = (path) => readFileSync(path, "utf-8");
+let statForLoad: (path: string) => {
+  mtimeMs: number;
+  ctimeMs: number;
+  size: number;
+  dev: number;
+  ino: number;
+  isFile(): boolean;
+} = (path) => statSync(path);
+let readForLoad: (path: string) => string = (path) => readFileSync(path, 'utf-8');
 let nowForLoad: () => number = Date.now;
 
 /**
@@ -1450,31 +1672,41 @@ export function __setConfigReadForTest(
   seams: { stat?: typeof statForLoad; read?: (path: string) => string; now?: () => number } | null,
 ): void {
   statForLoad = seams?.stat ?? ((path) => statSync(path));
-  readForLoad = seams?.read ?? ((path) => readFileSync(path, "utf-8"));
+  readForLoad = seams?.read ?? ((path) => readFileSync(path, 'utf-8'));
   nowForLoad = seams?.now ?? Date.now;
   configReadCache.clear();
 }
 
 /** The file's stat as a cache key, and whether it is old enough to keep a parse under. "absent": no stat (not there, or not reachable); null: not a regular file (read as before, never kept). */
-function configFileSignature(path: string): { key: string; settled: boolean } | "absent" | null {
+function configFileSignature(path: string): { key: string; settled: boolean } | 'absent' | null {
   let stat: ReturnType<typeof statForLoad>;
   try {
     stat = statForLoad(path);
   } catch {
-    return "absent";
+    return 'absent';
   }
-  if (!stat.isFile()) return null;
+  if (!stat.isFile()) {
+    return null;
+  }
   return {
     key: `${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}:${stat.dev}:${stat.ino}`,
     settled: nowForLoad() - Math.max(stat.mtimeMs, stat.ctimeMs) >= CONFIG_READ_SETTLE_MS,
   };
 }
 
-function rememberConfigRead(path: string, signature: { key: string; settled: boolean }, value: Record<string, unknown>): void {
+function rememberConfigRead(
+  path: string,
+  signature: { key: string; settled: boolean },
+  value: Record<string, unknown>,
+): void {
   configReadCache.delete(path);
-  if (!signature.settled) return;
+  if (!signature.settled) {
+    return;
+  }
   configReadCache.set(path, { key: signature.key, value: copyJson(value) });
-  if (configReadCache.size > CONFIG_READ_CACHE_LIMIT) configReadCache.delete(configReadCache.keys().next().value!);
+  if (configReadCache.size > CONFIG_READ_CACHE_LIMIT) {
+    configReadCache.delete(configReadCache.keys().next().value!);
+  }
 }
 
 /** A write to `path` from this process: the next load reads it again. */
@@ -1484,9 +1716,13 @@ function forgetConfigRead(path: string): void {
 
 /** A parsed JSON value, copied all the way down (own keys kept as own keys, `__proto__` included). */
 function copyJson<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(copyJson) as T;
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, copyJson(inner)])) as T;
+  if (Array.isArray(value)) {
+    return value.map(copyJson) as T;
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, inner]) => [key, copyJson(inner)]),
+    ) as T;
   }
   return value;
 }
@@ -1499,7 +1735,9 @@ function copyJson<T>(value: T): T {
  */
 export function loadConfigOrNull(): PlannotatorConfig | null {
   const read = readConfigForSave(getConfigPath());
-  return read.ok ? withMachineState(read.config as Record<string, unknown>, readState().state) : null;
+  return read.ok
+    ? withMachineState(read.config as Record<string, unknown>, readState().state)
+    : null;
 }
 
 function loadSettings(options: { quiet?: boolean }): Record<string, unknown> {
@@ -1507,21 +1745,31 @@ function loadSettings(options: { quiet?: boolean }): Record<string, unknown> {
     const configPath = getConfigPath();
     // Not there (or not reachable): {}, as existsSync said before.
     const signature = configFileSignature(configPath);
-    if (signature === "absent") {
+    if (signature === 'absent') {
       forgetConfigRead(configPath);
       return {};
     }
     const kept = signature && configReadCache.get(configPath);
-    if (kept && kept.key === signature.key) return copyJson(kept.value);
-    if (kept) forgetConfigRead(configPath);
+    if (kept && kept.key === signature.key) {
+      return copyJson(kept.value);
+    }
+    if (kept) {
+      forgetConfigRead(configPath);
+    }
     // A UTF-8 BOM (Notepad's "UTF-8 with BOM") is not part of the JSON.
-    const raw = readForLoad(configPath).replace(/^\uFEFF/, "");
+    const raw = readForLoad(configPath).replace(/^\uFEFF/, '');
     const settings = plainRecord(JSON.parse(raw));
-    if (!settings) return {};
-    if (signature) rememberConfigRead(configPath, signature, settings);
+    if (!settings) {
+      return {};
+    }
+    if (signature) {
+      rememberConfigRead(configPath, signature, settings);
+    }
     return settings;
   } catch (e) {
-    if (!options.quiet) process.stderr.write(`[plannotator] Warning: failed to read config.json: ${e}\n`);
+    if (!options.quiet) {
+      process.stderr.write(`[plannotator] Warning: failed to read config.json: ${e}\n`);
+    }
     return {};
   }
 }
@@ -1534,15 +1782,21 @@ function loadState(): Record<string, unknown> {
   try {
     const statePath = getStatePath();
     const signature = configFileSignature(statePath);
-    if (signature === "absent") {
+    if (signature === 'absent') {
       forgetConfigRead(statePath);
       return {};
     }
     const kept = signature && configReadCache.get(statePath);
-    if (kept && kept.key === signature.key) return copyJson(kept.value);
-    if (kept) forgetConfigRead(statePath);
+    if (kept && kept.key === signature.key) {
+      return copyJson(kept.value);
+    }
+    if (kept) {
+      forgetConfigRead(statePath);
+    }
     const read = readState();
-    if (signature && read.raw !== null && !read.problem) rememberConfigRead(statePath, signature, read.state);
+    if (signature && read.raw !== null && !read.problem) {
+      rememberConfigRead(statePath, signature, read.state);
+    }
     return read.state;
   } catch {
     return {};
@@ -1557,23 +1811,31 @@ function loadState(): Record<string, unknown> {
  * refused: merging onto loadConfig's `{}` and writing would replace every
  * setting in it with the one key being saved.
  */
-function readConfigForSave(configPath: string): { ok: true; config: PlannotatorConfig } | { ok: false; reason: string } {
+function readConfigForSave(
+  configPath: string,
+): { ok: true; config: PlannotatorConfig } | { ok: false; reason: string } {
   let raw: string;
   try {
-    raw = readFileSync(configPath, "utf-8").replace(/^\uFEFF/, "");
+    raw = readFileSync(configPath, 'utf-8').replace(/^\uFEFF/, '');
   } catch (e) {
     const code = (e as NodeJS.ErrnoException)?.code;
-    if (code === "ENOENT") return { ok: true, config: {} };
+    if (code === 'ENOENT') {
+      return { ok: true, config: {} };
+    }
     return { ok: false, reason: `it could not be read (${code ?? String(e)})` };
   }
-  if (raw.trim() === "") return { ok: true, config: {} };
+  if (raw.trim() === '') {
+    return { ok: true, config: {} };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { ok: false, reason: "it is not valid JSON" };
+    return { ok: false, reason: 'it is not valid JSON' };
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return { ok: false, reason: "it is not a JSON object" };
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return { ok: false, reason: 'it is not a JSON object' };
+  }
   return { ok: true, config: parsed as PlannotatorConfig };
 }
 
@@ -1605,7 +1867,7 @@ function readConfigForSave(configPath: string): { ok: true; config: PlannotatorC
 // section that costs microseconds, and the cost of closing it (owner tokens,
 // re-verification, a second lock) is not worth paying for a settings file.
 
-const CONFIG_LOCK_SUFFIX = ".lock";
+const CONFIG_LOCK_SUFFIX = '.lock';
 const DEFAULT_CONFIG_LOCK_WAIT_BUDGET_MS = 3000;
 const DEFAULT_CONFIG_LOCK_STALE_MS = 1500;
 const CONFIG_LOCK_POLL_MS = 10;
@@ -1649,7 +1911,9 @@ function sleepSync(ms: number): void {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
   } catch {
     const until = Date.now() + ms;
-    while (Date.now() < until) { /* spin */ }
+    while (Date.now() < until) {
+      /* spin */
+    }
   }
 }
 
@@ -1662,14 +1926,16 @@ function acquireConfigLock(lockPath: string): boolean {
   for (;;) {
     try {
       // wx: create-exclusive. Whoever wins the create owns the section.
-      const handle = openSync(lockPath, "wx");
+      const handle = openSync(lockPath, 'wx');
       try {
         writeSync(handle, `${process.pid} ${new Date().toISOString()}\n`);
-      } catch { /* the lock is the file's existence, not its contents */ }
+      } catch {
+        /* the lock is the file's existence, not its contents */
+      }
       closeSync(handle);
       return true;
     } catch (e) {
-      if ((e as NodeJS.ErrnoException)?.code !== "EEXIST") {
+      if ((e as NodeJS.ErrnoException)?.code !== 'EEXIST') {
         // Unwritable directory, read-only fs: locking is not available here,
         // so do not let it block the write it was only meant to serialize.
         return false;
@@ -1683,9 +1949,13 @@ function acquireConfigLock(lockPath: string): boolean {
         unlinkSync(lockPath);
         continue;
       }
-    } catch { /* vanished between the create and the stat: just retry */ }
+    } catch {
+      /* vanished between the create and the stat: just retry */
+    }
 
-    if (Date.now() >= deadline) return false;
+    if (Date.now() >= deadline) {
+      return false;
+    }
     sleepSync(CONFIG_LOCK_POLL_MS);
   }
 }
@@ -1693,15 +1963,17 @@ function acquireConfigLock(lockPath: string): boolean {
 function releaseConfigLock(lockPath: string): void {
   try {
     unlinkSync(lockPath);
-  } catch { /* already gone (stale takeover by another writer): nothing to do */ }
+  } catch {
+    /* already gone (stale takeover by another writer): nothing to do */
+  }
 }
 
 /** Rename errors Windows gives while another program (antivirus, a sync client, an indexer) holds the file for a moment. */
-const RENAME_RETRY_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
+const RENAME_RETRY_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
 /** Backoff between rename tries: about 2 s in all. The config lock is touched before each wait so it never looks stale meanwhile. */
 const RENAME_RETRY_DELAYS_MS = [10, 20, 40, 80, 160, 320, 500, 500, 500];
 /** fsync errors that mean "this filesystem has no fsync", not "the data did not reach the disk". */
-const FSYNC_UNSUPPORTED_CODES = new Set(["EINVAL", "ENOTSUP", "EOPNOTSUPP"]);
+const FSYNC_UNSUPPORTED_CODES = new Set(['EINVAL', 'ENOTSUP', 'EOPNOTSUPP']);
 
 let renameForWrite: (from: string, to: string) => void = renameSync;
 let fsyncForWrite: (handle: number) => void = fsyncSync;
@@ -1711,7 +1983,11 @@ let sleepForRetry: (ms: number) => void = sleepSync;
  * (or skip the real waits) without a broken disk. Null, or a field left out, restores the real one.
  */
 export function __setConfigWriteForTest(
-  seams: { rename?: (from: string, to: string) => void; fsync?: (handle: number) => void; sleep?: (ms: number) => void } | null,
+  seams: {
+    rename?: (from: string, to: string) => void;
+    fsync?: (handle: number) => void;
+    sleep?: (ms: number) => void;
+  } | null,
 ): void {
   renameForWrite = seams?.rename ?? renameSync;
   fsyncForWrite = seams?.fsync ?? fsyncSync;
@@ -1745,26 +2021,36 @@ function writeConfigAtomic(configPath: string, contents: string): void {
 function writeConfigFile(configPath: string, contents: string): void {
   let targetPath = configPath;
   try {
-    if (existsSync(configPath)) targetPath = realpathSync(configPath);
-  } catch { /* unreadable link: fall back to the literal path */ }
+    if (existsSync(configPath)) {
+      targetPath = realpathSync(configPath);
+    }
+  } catch {
+    /* unreadable link: fall back to the literal path */
+  }
   // Rename replaces the destination's metadata with the temp file's, so carry
   // the existing file's permissions across instead of re-deciding them.
   let mode = 0o600;
   try {
-    if (existsSync(targetPath)) mode = statSync(targetPath).mode & 0o777;
-  } catch { /* new file: keep the private default */ }
+    if (existsSync(targetPath)) {
+      mode = statSync(targetPath).mode & 0o777;
+    }
+  } catch {
+    /* new file: keep the private default */
+  }
   const tempPath = `${targetPath}.${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`;
   let handle: number | null = null;
   try {
-    handle = openSync(tempPath, "wx", mode);
-    writeFileSync(handle, contents, "utf-8");
+    handle = openSync(tempPath, 'wx', mode);
+    writeFileSync(handle, contents, 'utf-8');
     // On disk before the rename, so a crash right after it cannot leave a renamed but empty file, and a write-back
     // error (ENOSPC, EDQUOT, EIO) that only fsync reports never renames a short temp file over config.json.
     try {
       fsyncForWrite(handle);
     } catch (e) {
       const code = (e as NodeJS.ErrnoException)?.code;
-      if (!code || !FSYNC_UNSUPPORTED_CODES.has(code)) throw e;
+      if (!code || !FSYNC_UNSUPPORTED_CODES.has(code)) {
+        throw e;
+      }
     }
     closeSync(handle);
     handle = null;
@@ -1774,12 +2060,16 @@ function writeConfigFile(configPath: string, contents: string): void {
         break;
       } catch (e) {
         const code = (e as NodeJS.ErrnoException)?.code;
-        if (attempt >= RENAME_RETRY_DELAYS_MS.length || !code || !RENAME_RETRY_CODES.has(code)) throw e;
+        if (attempt >= RENAME_RETRY_DELAYS_MS.length || !code || !RENAME_RETRY_CODES.has(code)) {
+          throw e;
+        }
         // The wait runs under saveConfig's lock: keep it fresh so no other writer takes it over as stale.
         try {
           const now = new Date();
           utimesSync(getConfigLockPath(), now, now);
-        } catch { /* no lock held (writing unlocked): nothing to refresh */ }
+        } catch {
+          /* no lock held (writing unlocked): nothing to refresh */
+        }
         sleepForRetry(RENAME_RETRY_DELAYS_MS[attempt]);
       }
     }
@@ -1787,11 +2077,15 @@ function writeConfigFile(configPath: string, contents: string): void {
     if (handle !== null) {
       try {
         closeSync(handle);
-      } catch { /* already closed */ }
+      } catch {
+        /* already closed */
+      }
     }
     try {
       unlinkSync(tempPath);
-    } catch { /* nothing to clean up */ }
+    } catch {
+      /* nothing to clean up */
+    }
     throw e;
   }
 }
@@ -1814,7 +2108,7 @@ function writeConfigFile(configPath: string, contents: string): void {
  * (or read the value back).
  */
 export function saveConfig(partial: Partial<PlannotatorConfig>): boolean {
-  return saveConfigLocked(partial) === "saved";
+  return saveConfigLocked(partial) === 'saved';
 }
 
 /**
@@ -1823,11 +2117,17 @@ export function saveConfig(partial: Partial<PlannotatorConfig>): boolean {
  * processes sharing the data dir cannot both pass the check (the launch switch's one-time stamp). `failed`: decided,
  * but the save did not land.
  */
-export function saveConfigIf(decide: (current: PlannotatorConfig) => Partial<PlannotatorConfig> | null): "saved" | "declined" | "failed" {
+export function saveConfigIf(
+  decide: (current: PlannotatorConfig) => Partial<PlannotatorConfig> | null,
+): 'saved' | 'declined' | 'failed' {
   return saveConfigLocked(decide);
 }
 
-function saveConfigLocked(input: Partial<PlannotatorConfig> | ((current: PlannotatorConfig) => Partial<PlannotatorConfig> | null)): "saved" | "declined" | "failed" {
+function saveConfigLocked(
+  input:
+    | Partial<PlannotatorConfig>
+    | ((current: PlannotatorConfig) => Partial<PlannotatorConfig> | null),
+): 'saved' | 'declined' | 'failed' {
   let lockPath: string | null = null;
   let locked = false;
   let saved = false;
@@ -1837,62 +2137,100 @@ function saveConfigLocked(input: Partial<PlannotatorConfig> | ((current: Plannot
     locked = acquireConfigLock(lockPath);
     if (!locked) {
       process.stderr.write(
-        `[plannotator] Warning: config.json lock unavailable after ${configLockWaitBudgetMs}ms; `
-        + `saving without it (a concurrent save may be overwritten).\n`,
+        `[plannotator] Warning: config.json lock unavailable after ${configLockWaitBudgetMs}ms; ` +
+          `saving without it (a concurrent save may be overwritten).\n`,
       );
     }
 
     const read = readConfigForSave(getConfigPath());
     if (!read.ok) {
       process.stderr.write(
-        `[plannotator] Warning: not saving config.json because ${read.reason}; `
-        + `the settings in it are kept. Fix or remove ${getConfigPath()} to save settings again.\n`,
+        `[plannotator] Warning: not saving config.json because ${read.reason}; ` +
+          `the settings in it are kept. Fix or remove ${getConfigPath()} to save settings again.\n`,
       );
-      return "failed";
+      return 'failed';
     }
     const current = read.config;
     configSaveMergeWindowHook?.();
     const stateRead = readState();
     let partial: Partial<PlannotatorConfig>;
-    if (typeof input === "function") {
+    if (typeof input === 'function') {
       const decided = input(withMachineState(current as Record<string, unknown>, stateRead.state));
-      if (decided === null) return "declined";
+      if (decided === null) {
+        return 'declined';
+      }
       partial = decided;
-    } else partial = input;
+    } else {
+      partial = input;
+    }
     // The nested settings merge key by key (one experimental switch saved keeps the others), but a
     // hand-edited config.json may hold anything there. A key the write does not name is kept verbatim,
     // whatever it holds; one it names merges only when both sides are plain objects, else the write's
     // value replaces it (a string `theme` is never spread into characters).
     const plain = (value: unknown): value is Record<string, unknown> =>
-      !!value && typeof value === "object" && !Array.isArray(value);
+      !!value && typeof value === 'object' && !Array.isArray(value);
     const merged: Record<string, unknown> = { ...current, ...partial };
-    const nested = (key: "experimental" | "diffOptions" | "displayOptions" | "reviewDefaults" | "theme" | "reviewAnalysis" | "prompts" | "packageChanges" | "inboxLaunch" | "inboxCapabilityFlips") => {
+    const nested = (
+      key:
+        | 'experimental'
+        | 'diffOptions'
+        | 'displayOptions'
+        | 'reviewDefaults'
+        | 'theme'
+        | 'reviewAnalysis'
+        | 'prompts'
+        | 'packageChanges'
+        | 'inboxLaunch'
+        | 'inboxCapabilityFlips',
+    ) => {
       const cur = (current as Record<string, unknown>)[key];
       const par = (partial as Record<string, unknown>)[key];
       if (par === undefined) {
-        if (cur !== undefined) merged[key] = cur;
+        if (cur !== undefined) {
+          merged[key] = cur;
+        }
         return;
       }
       if (!plain(cur) || !plain(par)) {
         merged[key] = par;
         return;
       }
-      merged[key] = key === "prompts" ? mergePromptConfig(cur as PromptConfig, par as PromptConfig) : { ...cur, ...par };
+      merged[key] =
+        key === 'prompts'
+          ? mergePromptConfig(cur as PromptConfig, par as PromptConfig)
+          : { ...cur, ...par };
     };
     // `inboxCapabilityFlips` too: a switch's flip time saved never drops another's saved meanwhile.
-    for (const key of ["experimental", "diffOptions", "displayOptions", "reviewDefaults", "theme", "reviewAnalysis", "prompts", "packageChanges", "inboxLaunch", "inboxCapabilityFlips"] as const) nested(key);
+    for (const key of [
+      'experimental',
+      'diffOptions',
+      'displayOptions',
+      'reviewDefaults',
+      'theme',
+      'reviewAnalysis',
+      'prompts',
+      'packageChanges',
+      'inboxLaunch',
+      'inboxCapabilityFlips',
+    ] as const) {
+      nested(key);
+    }
     // Machine state named by the save goes to state.json only (MACHINE_STATE_KEYS): config.json's copy, if any, is
     // kept as it is, for other machines and older versions that read it.
     const state = { ...stateRead.state };
     let stateNamed = false;
     for (const key of MACHINE_STATE_KEYS) {
-      if (!(key in partial)) continue;
+      if (!(key in partial)) {
+        continue;
+      }
       stateNamed = true;
       state[key] = (partial as Record<string, unknown>)[key];
       merged[key] = (current as Record<string, unknown>)[key];
     }
     for (const [key, fields] of Object.entries(MACHINE_STATE_FIELDS)) {
-      if (!(key in partial)) continue;
+      if (!(key in partial)) {
+        continue;
+      }
       stateNamed = true;
       const par = (partial as Record<string, unknown>)[key];
       const cur = plainRecord((current as Record<string, unknown>)[key]);
@@ -1901,22 +2239,34 @@ function saveConfigLocked(input: Partial<PlannotatorConfig> | ((current: Plannot
       if (parFields || par === undefined) {
         // The settings fields from the save, each in its place; config.json's own dialog fields kept.
         const next: Record<string, unknown> = {};
-        for (const [field, value] of Object.entries(cur ?? {})) next[field] = fields.includes(field) ? value : parFields?.[field];
-        for (const [field, value] of Object.entries(parFields ?? {})) if (!fields.includes(field) && !(field in next)) next[field] = value;
+        for (const [field, value] of Object.entries(cur ?? {})) {
+          next[field] = fields.includes(field) ? value : parFields?.[field];
+        }
+        for (const [field, value] of Object.entries(parFields ?? {})) {
+          if (!fields.includes(field) && !(field in next)) {
+            next[field] = value;
+          }
+        }
         merged[key] = withoutUndefined(next);
       }
     }
     let stateSaved = true;
-    if (stateNamed) stateSaved = writeState(state, stateRead);
+    if (stateNamed) {
+      stateSaved = writeState(state, stateRead);
+    }
     // config.json is written only when its settings change: a save of machine state alone never touches it.
-    if (JSON.stringify(merged) !== JSON.stringify(current)) writeConfigAtomic(getConfigPath(), JSON.stringify(merged, null, 2) + "\n");
+    if (JSON.stringify(merged) !== JSON.stringify(current)) {
+      writeConfigAtomic(getConfigPath(), JSON.stringify(merged, null, 2) + '\n');
+    }
     saved = stateSaved;
   } catch (e) {
     process.stderr.write(`[plannotator] Warning: failed to write config.json: ${e}\n`);
   } finally {
-    if (locked && lockPath) releaseConfigLock(lockPath);
+    if (locked && lockPath) {
+      releaseConfigLock(lockPath);
+    }
   }
-  return saved ? "saved" : "failed";
+  return saved ? 'saved' : 'failed';
 }
 
 /**
@@ -1925,7 +2275,13 @@ function saveConfigLocked(input: Partial<PlannotatorConfig> | ((current: Plannot
  */
 export function detectGitUser(cwd?: string): string | null {
   try {
-    const name = execSync("git config user.name", { cwd, env: childEnv(), encoding: "utf-8", timeout: 3000, windowsHide: true }).trim();
+    const name = execSync('git config user.name', {
+      cwd,
+      env: childEnv(),
+      encoding: 'utf-8',
+      timeout: 3000,
+      windowsHide: true,
+    }).trim();
     return name || null;
   } catch {
     return null;
@@ -1948,11 +2304,11 @@ export function getServerConfig(
   reviewDefaults?: ReviewDefaults;
   theme?: ThemeConfig;
   favicon?: FaviconStyle;
-  reviewAnalysis: NonNullable<PlannotatorConfig["reviewAnalysis"]>;
+  reviewAnalysis: NonNullable<PlannotatorConfig['reviewAnalysis']>;
   gitUser?: string;
   conventionalComments?: boolean;
   conventionalLabels?: CCLabelConfig[] | null;
-  agentTerminalSide?: PlannotatorConfig["agentTerminalSide"];
+  agentTerminalSide?: PlannotatorConfig['agentTerminalSide'];
   agentTerminalDefaultAgent?: string;
   agentSwitch?: AgentSwitchConfigValue;
   annotateView?: AnnotateView;
@@ -1990,11 +2346,13 @@ export function getServerConfig(
       callFlow: cfg.reviewAnalysis?.callFlow === true,
     },
     gitUser: gitUser ?? undefined,
-    ...(cfg.conventionalComments !== undefined && { conventionalComments: cfg.conventionalComments }),
+    ...(cfg.conventionalComments !== undefined && {
+      conventionalComments: cfg.conventionalComments,
+    }),
     ...(cfg.conventionalLabels !== undefined && { conventionalLabels: cfg.conventionalLabels }),
     ...(isAgentTerminalSide(cfg.agentTerminalSide) && { agentTerminalSide: cfg.agentTerminalSide }),
-    ...(typeof cfg.agentTerminalDefaultAgent === "string" &&
-      cfg.agentTerminalDefaultAgent !== "" && {
+    ...(typeof cfg.agentTerminalDefaultAgent === 'string' &&
+      cfg.agentTerminalDefaultAgent !== '' && {
         agentTerminalDefaultAgent: cfg.agentTerminalDefaultAgent,
       }),
     ...agentSwitchAdvert(cfg.agentSwitch),
@@ -2045,8 +2403,12 @@ function agentSwitchAdvert(value: unknown): { agentSwitch?: AgentSwitchConfigVal
  * save, `undefined` when the body leaves it out, or `null` when it is present
  * and invalid (the route answers 400 and saves nothing).
  */
-export function agentSwitchConfigToSave(body: { agentSwitch?: unknown }): AgentSwitchConfigValue | undefined | null {
-  if (body.agentSwitch === undefined) return undefined;
+export function agentSwitchConfigToSave(body: {
+  agentSwitch?: unknown;
+}): AgentSwitchConfigValue | undefined | null {
+  if (body.agentSwitch === undefined) {
+    return undefined;
+  }
   const choice = parseAgentSwitchConfig(body.agentSwitch);
   return (choice && agentSwitchConfigValue(choice)) ?? null;
 }
@@ -2078,7 +2440,9 @@ function agentToolAdvert(
   agentToolEnabled?: boolean;
 } {
   const configured = parseConfigBoolean(cfg.agentTool);
-  if (!host) return configured !== undefined ? { agentTool: configured, agentToolConfigured: true } : {};
+  if (!host) {
+    return configured !== undefined ? { agentTool: configured, agentToolConfigured: true } : {};
+  }
   const value = configured ?? AGENT_TOOL_DEFAULTS[host];
   return {
     agentTool: value,
@@ -2104,7 +2468,7 @@ function agentToolAdvert(
  */
 export function isAgentTerminalSide(
   value: unknown,
-): value is NonNullable<PlannotatorConfig["agentTerminalSide"]> {
+): value is NonNullable<PlannotatorConfig['agentTerminalSide']> {
   return isAnnotateAgentTerminalSide(value);
 }
 
@@ -2115,8 +2479,18 @@ export function isAgentTerminalSide(
  */
 export function resolveDefaultDiffType(cfg?: PlannotatorConfig): DefaultDiffType {
   const v = cfg?.diffOptions?.defaultDiffType as string | undefined;
-  if (v === 'branch') return 'merge-base';
-  return v === 'since-base' || v === 'local-vs-remote' || v === 'uncommitted' || v === 'unstaged' || v === 'staged' || v === 'merge-base' || v === 'all' ? v : 'since-base';
+  if (v === 'branch') {
+    return 'merge-base';
+  }
+  return v === 'since-base' ||
+    v === 'local-vs-remote' ||
+    v === 'uncommitted' ||
+    v === 'unstaged' ||
+    v === 'staged' ||
+    v === 'merge-base' ||
+    v === 'all'
+    ? v
+    : 'since-base';
 }
 
 /**
@@ -2128,9 +2502,17 @@ export function resolveDefaultDiffTypeFor(
   cfg: PlannotatorConfig | undefined,
   vcsId: string | undefined,
 ): DefaultDiffType | JjDefaultDiffType {
-  if (vcsId !== 'jj') return resolveDefaultDiffType(cfg);
+  if (vcsId !== 'jj') {
+    return resolveDefaultDiffType(cfg);
+  }
   const v = cfg?.reviewDefaults?.jj?.defaultDiffType;
-  return v === 'jj-current' || v === 'jj-last' || v === 'jj-line' || v === 'jj-evolog' || v === 'jj-all' ? v : 'jj-current';
+  return v === 'jj-current' ||
+    v === 'jj-last' ||
+    v === 'jj-line' ||
+    v === 'jj-evolog' ||
+    v === 'jj-all'
+    ? v
+    : 'jj-current';
 }
 
 /** A model name as Claude Code takes it (`haiku`, `claude-opus-4-1`, `opus[1m]`): letters, digits, `.`, `_`, `-`, `[`, `]`. */
@@ -2138,12 +2520,22 @@ const LAUNCH_MODEL = /^[\w.\-[\]]{1,64}$/;
 
 /** A hand-edited on/off: false, 0, "false", "0", "off", "no" are off; true, 1, "true", "1", "on", "yes" on; anything else says nothing. */
 function parseLaunchFlag(value: unknown): boolean | undefined {
-  if (typeof value === "boolean") return value;
-  if (value === 0 || value === 1) return value === 1;
-  if (typeof value !== "string") return undefined;
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (value === 0 || value === 1) {
+    return value === 1;
+  }
+  if (typeof value !== 'string') {
+    return undefined;
+  }
   const v = value.trim().toLowerCase();
-  if (v === "true" || v === "1" || v === "on" || v === "yes") return true;
-  if (v === "false" || v === "0" || v === "off" || v === "no") return false;
+  if (v === 'true' || v === '1' || v === 'on' || v === 'yes') {
+    return true;
+  }
+  if (v === 'false' || v === '0' || v === 'off' || v === 'no') {
+    return false;
+  }
   return undefined;
 }
 
@@ -2160,19 +2552,43 @@ function parseLaunchFlag(value: unknown): boolean | undefined {
 export function resolveInboxLaunch(
   config: PlannotatorConfig,
   platform: NodeJS.Platform = process.platform,
-): { enabled: boolean; fullPermissions: boolean | null; model: string | null; settingsFile: string | null; scratchDir: string | null; startIn: "inbox" | "rex" | "t3" | "orca" } {
+): {
+  enabled: boolean;
+  fullPermissions: boolean | null;
+  model: string | null;
+  settingsFile: string | null;
+  scratchDir: string | null;
+  startIn: 'inbox' | 'rex' | 't3' | 'orca';
+} {
   const raw: unknown = config.inboxLaunch;
-  const value = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as NonNullable<PlannotatorConfig["inboxLaunch"]>) : {};
+  const value =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as NonNullable<PlannotatorConfig['inboxLaunch']>)
+      : {};
   // `"inboxLaunch": false` (or "off") by hand: the whole feature off.
-  const whole = raw === undefined || (typeof raw === "object" && raw !== null) ? undefined : parseLaunchFlag(raw);
+  const whole =
+    raw === undefined || (typeof raw === 'object' && raw !== null)
+      ? undefined
+      : parseLaunchFlag(raw);
   return {
-    enabled: whole ?? parseLaunchFlag(value.enabled) ?? platform !== "win32",
+    enabled: whole ?? parseLaunchFlag(value.enabled) ?? platform !== 'win32',
     // null: the person never set the switch (a launch follows their login shell).
     fullPermissions: parseConfigBoolean(value.fullPermissions) ?? null,
-    model: typeof value.model === "string" && LAUNCH_MODEL.test(value.model) ? value.model : null,
-    settingsFile: typeof value.settingsFile === "string" && value.settingsFile.trim() ? value.settingsFile.trim() : null,
-    scratchDir: typeof value.scratchDir === "string" && isAbsolute(value.scratchDir) && resolve(value.scratchDir) !== resolve("/") ? resolve(value.scratchDir) : null,
-    startIn: value.startIn === "rex" || value.startIn === "t3" || value.startIn === "orca" ? value.startIn : "inbox",
+    model: typeof value.model === 'string' && LAUNCH_MODEL.test(value.model) ? value.model : null,
+    settingsFile:
+      typeof value.settingsFile === 'string' && value.settingsFile.trim()
+        ? value.settingsFile.trim()
+        : null,
+    scratchDir:
+      typeof value.scratchDir === 'string' &&
+      isAbsolute(value.scratchDir) &&
+      resolve(value.scratchDir) !== resolve('/')
+        ? resolve(value.scratchDir)
+        : null,
+    startIn:
+      value.startIn === 'rex' || value.startIn === 't3' || value.startIn === 'orca'
+        ? value.startIn
+        : 'inbox',
   };
 }
 
@@ -2188,11 +2604,17 @@ export function coerceConfigBoolean(value: unknown, fallback: boolean): boolean 
 
 /** `coerceConfigBoolean` without a fallback: undefined when the value is not a recognizable boolean. */
 function parseConfigBoolean(value: unknown): boolean | undefined {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "string") {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (typeof value === 'string') {
     const v = value.trim().toLowerCase();
-    if (v === "true" || v === "1") return true;
-    if (v === "false" || v === "0") return false;
+    if (v === 'true' || v === '1') {
+      return true;
+    }
+    if (v === 'false' || v === '0') {
+      return false;
+    }
   }
   return undefined;
 }
@@ -2206,7 +2628,7 @@ function parseConfigBoolean(value: unknown): boolean | undefined {
 export function resolveUseGlimpse(config: PlannotatorConfig): boolean {
   const envVal = process.env.PLANNOTATOR_GLIMPSE;
   if (envVal !== undefined) {
-    return envVal === "1" || envVal.toLowerCase() === "true";
+    return envVal === '1' || envVal.toLowerCase() === 'true';
   }
   return coerceConfigBoolean(config.glimpse, true);
 }
@@ -2226,7 +2648,7 @@ export function resolveUseGlimpse(config: PlannotatorConfig): boolean {
 export function resolveAnnotateHistory(config: PlannotatorConfig): boolean {
   const envVal = process.env.PLANNOTATOR_ANNOTATE_HISTORY;
   if (envVal !== undefined) {
-    return envVal === "1" || envVal.toLowerCase() === "true";
+    return envVal === '1' || envVal.toLowerCase() === 'true';
   }
   return coerceConfigBoolean(config.annotateHistory, true);
 }
@@ -2245,7 +2667,7 @@ export function resolveAnnotateHistory(config: PlannotatorConfig): boolean {
 export function resolveFeedbackHistory(config: PlannotatorConfig): boolean {
   const envVal = process.env.PLANNOTATOR_FEEDBACK_HISTORY;
   if (envVal !== undefined) {
-    return envVal === "1" || envVal.toLowerCase() === "true";
+    return envVal === '1' || envVal.toLowerCase() === 'true';
   }
   return coerceConfigBoolean(config.feedbackHistory, true);
 }
@@ -2259,7 +2681,7 @@ export function resolveFeedbackHistory(config: PlannotatorConfig): boolean {
 export function resolveGuideHistory(config: PlannotatorConfig): boolean {
   const envVal = process.env.PLANNOTATOR_GUIDE_HISTORY;
   if (envVal !== undefined) {
-    return envVal === "1" || envVal.toLowerCase() === "true";
+    return envVal === '1' || envVal.toLowerCase() === 'true';
   }
   return coerceConfigBoolean(config.guideHistory, true);
 }
@@ -2279,8 +2701,12 @@ export function resolveReviewProgress(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const v = env.PLANNOTATOR_REVIEW_PROGRESS?.trim().toLowerCase();
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
-  if (v === "1" || v === "true" || v === "on") return true;
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
   return coerceConfigBoolean(config.reviewProgress, true);
 }
 
@@ -2298,7 +2724,9 @@ export function resolveAutoUpdate(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const fromEnv = parseAutoUpdateEnv(env);
-  if (fromEnv !== undefined) return fromEnv;
+  if (fromEnv !== undefined) {
+    return fromEnv;
+  }
   return coerceConfigBoolean(config.autoUpdate, false);
 }
 
@@ -2314,22 +2742,34 @@ export function resolveAutoUpdate(
  * turn it on; an empty or unrecognized value counts as unset.
  */
 /** Whether config.json has the canvas on: on unless `inboxCanvas` is false (the Inbox and the agent's `--help` both ask this). */
-export const inboxCanvasOn = (config: { inboxCanvas?: boolean }): boolean => config.inboxCanvas !== false;
+export const inboxCanvasOn = (config: { inboxCanvas?: boolean }): boolean =>
+  config.inboxCanvas !== false;
 
 export function resolveUpdateCheck(
   config: PlannotatorConfig,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const fromEnv = parseUpdateCheckEnv(env);
-  if (fromEnv !== undefined) return fromEnv;
+  if (fromEnv !== undefined) {
+    return fromEnv;
+  }
   return coerceConfigBoolean(config.updateCheck, true);
 }
 
 /** What in the environment turns the daily ping off (it can only turn it off). */
-export type TelemetryEnvOff = "NO_ANON_PING" | "CI";
+export type TelemetryEnvOff = 'NO_ANON_PING' | 'CI';
 
 /** The CI variables that turn the daily ping off when set (CI itself: unless "0" or "false"). */
-export const TELEMETRY_CI_VARS = ["CI", "GITHUB_ACTIONS", "GITLAB_CI", "BUILDKITE", "CIRCLECI", "JENKINS_URL", "TF_BUILD", "CODEBUILD_BUILD_ID"] as const;
+export const TELEMETRY_CI_VARS = [
+  'CI',
+  'GITHUB_ACTIONS',
+  'GITLAB_CI',
+  'BUILDKITE',
+  'CIRCLECI',
+  'JENKINS_URL',
+  'TF_BUILD',
+  'CODEBUILD_BUILD_ID',
+] as const;
 
 /**
  * The environment's hard off for the daily ping, or undefined. In order:
@@ -2337,12 +2777,18 @@ export const TELEMETRY_CI_VARS = ["CI", "GITHUB_ACTIONS", "GITLAB_CI", "BUILDKIT
  * convention); a CI variable. No value turns the ping on. DO_NOT_TRACK is not
  * read here: the ping's one off switch is NO_ANON_PING (see doNotTrackSet).
  */
-export function parseTelemetryEnvOff(env: NodeJS.ProcessEnv = process.env): TelemetryEnvOff | undefined {
+export function parseTelemetryEnvOff(
+  env: NodeJS.ProcessEnv = process.env,
+): TelemetryEnvOff | undefined {
   const noPing = env.NO_ANON_PING;
-  if (noPing !== undefined && noPing !== "" && noPing.trim() !== "0") return "NO_ANON_PING";
+  if (noPing !== undefined && noPing !== '' && noPing.trim() !== '0') {
+    return 'NO_ANON_PING';
+  }
   for (const name of TELEMETRY_CI_VARS) {
     const v = env[name]?.trim().toLowerCase();
-    if (v && v !== "0" && v !== "false") return "CI";
+    if (v && v !== '0' && v !== 'false') {
+      return 'CI';
+    }
   }
   return undefined;
 }
@@ -2356,14 +2802,18 @@ export function parseTelemetryEnvOff(env: NodeJS.ProcessEnv = process.env): Tele
  */
 export function doNotTrackSet(env: NodeJS.ProcessEnv = process.env): boolean {
   const dnt = env.DO_NOT_TRACK?.trim().toLowerCase();
-  return !!dnt && !["0", "false", "no", "off"].includes(dnt);
+  return !!dnt && !['0', 'false', 'no', 'off'].includes(dnt);
 }
 
 /** The PLANNOTATOR_UPDATE_CHECK override, or undefined when it does not decide. */
 export function parseUpdateCheckEnv(env: NodeJS.ProcessEnv = process.env): boolean | undefined {
   const v = env.PLANNOTATOR_UPDATE_CHECK?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return undefined;
 }
 
@@ -2383,8 +2833,12 @@ export function resolveClaudeCodeMod(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const v = env.PLANNOTATOR_CLAUDE_MOD?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return coerceConfigBoolean(config.claudeCodeMod, true);
 }
 
@@ -2394,7 +2848,7 @@ export function resolveClaudeCodeMod(
  * from plain Pi itself (`apps/pi-extension/pi-host.ts`): it is the same
  * extension and the same session bridge (host `pi`), with its own default.
  */
-export type AgentToolHost = "claude-code" | "pi" | "oh-my-pi" | "opencode" | "dsh";
+export type AgentToolHost = 'claude-code' | 'pi' | 'oh-my-pi' | 'opencode' | 'dsh';
 
 /**
  * Whether each host registers the `plannotator` agent tool when nothing is
@@ -2410,9 +2864,9 @@ export type AgentToolHost = "claude-code" | "pi" | "oh-my-pi" | "opencode" | "ds
  * `enabled.test.ts`.
  */
 export const AGENT_TOOL_DEFAULTS: Readonly<Record<AgentToolHost, boolean>> = {
-  "claude-code": true,
+  'claude-code': true,
   pi: false,
-  "oh-my-pi": true,
+  'oh-my-pi': true,
   opencode: false,
   dsh: false,
 };
@@ -2428,14 +2882,20 @@ export const AGENT_TOOL_DEFAULTS: Readonly<Record<AgentToolHost, boolean>> = {
  * (the CLI only ever passes a session-bridge host, which is never `oh-my-pi`).
  */
 export function agentToolHostOf(host: string | null | undefined): AgentToolHost | null {
-  return host === "claude-code" || host === "pi" || host === "oh-my-pi" || host === "opencode" ? host : null;
+  return host === 'claude-code' || host === 'pi' || host === 'oh-my-pi' || host === 'opencode'
+    ? host
+    : null;
 }
 
 /** The PLANNOTATOR_AGENT_TOOL override, or undefined when it does not decide. */
 export function parseAgentToolEnv(env: NodeJS.ProcessEnv = process.env): boolean | undefined {
   const v = env.PLANNOTATOR_AGENT_TOOL?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return undefined;
 }
 
@@ -2457,15 +2917,22 @@ export const AUTO_RELOAD_DEFAULT = true;
  * Env `1` / `true` / `on` and `0` / `false` / `off` / `disabled` decide; an
  * empty or unrecognized value counts as unset.
  */
-export function resolveAutoReload(config: PlannotatorConfig, env: NodeJS.ProcessEnv = process.env): boolean {
+export function resolveAutoReload(
+  config: PlannotatorConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
   return parseAutoReloadEnv(env) ?? parseConfigBoolean(config.autoReload) ?? AUTO_RELOAD_DEFAULT;
 }
 
 /** The PLANNOTATOR_AUTO_RELOAD override, or undefined when it does not decide. */
 export function parseAutoReloadEnv(env: NodeJS.ProcessEnv = process.env): boolean | undefined {
   const v = env.PLANNOTATOR_AUTO_RELOAD?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return undefined;
 }
 
@@ -2487,14 +2954,20 @@ export function resolveAgentTool(
   env: NodeJS.ProcessEnv,
   host: AgentToolHost,
 ): boolean {
-  return parseAgentToolEnv(env) ?? parseConfigBoolean(config.agentTool) ?? AGENT_TOOL_DEFAULTS[host];
+  return (
+    parseAgentToolEnv(env) ?? parseConfigBoolean(config.agentTool) ?? AGENT_TOOL_DEFAULTS[host]
+  );
 }
 
 /** The PLANNOTATOR_PLAN_REVIEW override, or undefined when it does not decide. */
 export function parsePlanReviewEnv(env: NodeJS.ProcessEnv = process.env): boolean | undefined {
   const v = env.PLANNOTATOR_PLAN_REVIEW?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return undefined;
 }
 
@@ -2514,7 +2987,8 @@ export function resolvePlanReview(config: PlannotatorConfig, env: NodeJS.Process
  * `dsh` is the DeepSeek Harness plugin (`@plannotator/dsh`), `cline` the
  * Cline plugin (`@plannotator/cline`).
  */
-export type InboxToolHost = "claude-code" | "pi" | "opencode" | "dsh" | "cline" | "openclaw" | "hermes";
+export type InboxToolHost =
+  'claude-code' | 'pi' | 'opencode' | 'dsh' | 'cline' | 'openclaw' | 'hermes';
 
 /**
  * Whether each host registers the Inbox's `plannotator_inbox` tool when
@@ -2526,7 +3000,7 @@ export type InboxToolHost = "claude-code" | "pi" | "opencode" | "dsh" | "cline" 
  * its own, off like Pi's.
  */
 export const INBOX_TOOL_DEFAULTS: Readonly<Record<InboxToolHost, boolean>> = {
-  "claude-code": AGENT_TOOL_DEFAULTS["claude-code"],
+  'claude-code': AGENT_TOOL_DEFAULTS['claude-code'],
   pi: AGENT_TOOL_DEFAULTS.pi,
   opencode: AGENT_TOOL_DEFAULTS.opencode,
   dsh: AGENT_TOOL_DEFAULTS.dsh,
@@ -2535,7 +3009,15 @@ export const INBOX_TOOL_DEFAULTS: Readonly<Record<InboxToolHost, boolean>> = {
   hermes: false,
 };
 
-export const INBOX_TOOL_HOSTS: readonly InboxToolHost[] = ["claude-code", "pi", "opencode", "dsh", "cline", "openclaw", "hermes"];
+export const INBOX_TOOL_HOSTS: readonly InboxToolHost[] = [
+  'claude-code',
+  'pi',
+  'opencode',
+  'dsh',
+  'cline',
+  'openclaw',
+  'hermes',
+];
 
 /**
  * The hosts that give a session the Inbox reminder (INBOX_REMINDER_TEXT) with
@@ -2543,13 +3025,17 @@ export const INBOX_TOOL_HOSTS: readonly InboxToolHost[] = ["claude-code", "pi", 
  * Pi's, and a context message there shows as the person's own words. Nor does
  * Cline (its plugin has no hidden-message slot either).
  */
-export const INBOX_REMINDER_HOSTS: readonly InboxToolHost[] = ["claude-code", "pi", "opencode"];
+export const INBOX_REMINDER_HOSTS: readonly InboxToolHost[] = ['claude-code', 'pi', 'opencode'];
 
 /** The PLANNOTATOR_INBOX_TOOL override, or undefined when it does not decide. */
 export function parseInboxToolEnv(env: NodeJS.ProcessEnv = process.env): boolean | undefined {
   const v = env.PLANNOTATOR_INBOX_TOOL?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return undefined;
 }
 
@@ -2560,27 +3046,36 @@ export function parseInboxToolEnv(env: NodeJS.ProcessEnv = process.env): boolean
  * every host becomes that value for each host this version knows.
  */
 export function inboxToolWith(
-  current: PlannotatorConfig["inboxTool"],
+  current: PlannotatorConfig['inboxTool'],
   changes: Partial<Record<InboxToolHost, boolean>>,
 ): Partial<Record<InboxToolHost, boolean>> {
   // The readers' rule (configuredInboxTool): "true", "1", "false", "0" count too, so they are kept as booleans.
   const next: Record<string, boolean> = {};
-  if (current && typeof current === "object" && !Array.isArray(current)) {
+  if (current && typeof current === 'object' && !Array.isArray(current)) {
     for (const [host, value] of Object.entries(current)) {
       const parsed = parseConfigBoolean(value);
-      if (parsed !== undefined) next[host] = parsed;
+      if (parsed !== undefined) {
+        next[host] = parsed;
+      }
     }
   } else {
     const shared = parseConfigBoolean(current);
-    if (shared !== undefined) for (const host of INBOX_TOOL_HOSTS) next[host] = shared;
+    if (shared !== undefined) {
+      for (const host of INBOX_TOOL_HOSTS) {
+        next[host] = shared;
+      }
+    }
   }
   return { ...next, ...changes } as Partial<Record<InboxToolHost, boolean>>;
 }
 
 /** config.inboxTool for one host: the shared boolean, the host's own entry, or undefined. */
-export function configuredInboxTool(config: PlannotatorConfig, host: InboxToolHost): boolean | undefined {
+export function configuredInboxTool(
+  config: PlannotatorConfig,
+  host: InboxToolHost,
+): boolean | undefined {
   const value = config.inboxTool;
-  if (value && typeof value === "object" && !Array.isArray(value)) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
     return parseConfigBoolean((value as Record<string, unknown>)[host]);
   }
   return parseConfigBoolean(value);
@@ -2601,9 +3096,12 @@ export function resolveInboxTool(
 }
 
 /** config.inboxReminder for one host: the shared boolean, the host's own entry, or undefined. */
-export function configuredInboxReminder(config: PlannotatorConfig, host: InboxToolHost): boolean | undefined {
+export function configuredInboxReminder(
+  config: PlannotatorConfig,
+  host: InboxToolHost,
+): boolean | undefined {
   const value = config.inboxReminder;
-  if (value && typeof value === "object" && !Array.isArray(value)) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
     return parseConfigBoolean((value as Record<string, unknown>)[host]);
   }
   return parseConfigBoolean(value);
@@ -2623,7 +3121,12 @@ export function resolveInboxReminder(
   toolOn: boolean = resolveInboxTool(config, env, host),
 ): boolean {
   // Code review only (inboxAgentWords): no reminder, whatever the person's own switch says.
-  return INBOX_REMINDER_HOSTS.includes(host) && toolOn && inboxAgentWords(config).reminder && (configuredInboxReminder(config, host) ?? true);
+  return (
+    INBOX_REMINDER_HOSTS.includes(host) &&
+    toolOn &&
+    inboxAgentWords(config).reminder &&
+    (configuredInboxReminder(config, host) ?? true)
+  );
 }
 
 /** The Inbox tool's default in Oh My Pi (resolvePiInboxTool): on. Its own value, not the agent tool's, so either can change alone. */
@@ -2641,9 +3144,13 @@ export const INBOX_TOOL_OMP_DEFAULT = true;
 export function resolvePiInboxTool(
   config: PlannotatorConfig,
   env: NodeJS.ProcessEnv,
-  piHost: "pi" | "oh-my-pi",
+  piHost: 'pi' | 'oh-my-pi',
 ): boolean {
-  return parseInboxToolEnv(env) ?? configuredInboxTool(config, "pi") ?? (piHost === "oh-my-pi" ? INBOX_TOOL_OMP_DEFAULT : INBOX_TOOL_DEFAULTS.pi);
+  return (
+    parseInboxToolEnv(env) ??
+    configuredInboxTool(config, 'pi') ??
+    (piHost === 'oh-my-pi' ? INBOX_TOOL_OMP_DEFAULT : INBOX_TOOL_DEFAULTS.pi)
+  );
 }
 
 /**
@@ -2660,7 +3167,11 @@ export function resolveInboxReminderText(
   options: { wakes?: boolean; toolName?: string; rules?: string | null } = {},
 ): string {
   const rules = options.rules === undefined ? inboxReminderRulesText(config, host) : options.rules;
-  return inboxReminderFor(inboxReminderCustomText(config, host), options.toolName ?? INBOX_TOOL_NAME, { wakes: options.wakes, rules });
+  return inboxReminderFor(
+    inboxReminderCustomText(config, host),
+    options.toolName ?? INBOX_TOOL_NAME,
+    { wakes: options.wakes, rules },
+  );
 }
 
 /**
@@ -2670,18 +3181,37 @@ export function resolveInboxReminderText(
  * config folder, Pi's first instructions file that exists (it reads one),
  * OpenCode's `AGENTS.md`. Null for any other host.
  */
-export function inboxNoteFileOf(host: string, env: Readonly<Record<string, string | undefined>>, homeDir: string): string | null {
+export function inboxNoteFileOf(
+  host: string,
+  env: Readonly<Record<string, string | undefined>>,
+  homeDir: string,
+): string | null {
   const dir = (name: string): string | null => {
     const value = env[name]?.trim();
-    if (!value) return null;
-    const path = value === "~" ? homeDir : value.startsWith("~/") ? join(homeDir, value.slice(2)) : value;
+    if (!value) {
+      return null;
+    }
+    const path =
+      value === '~' ? homeDir : value.startsWith('~/') ? join(homeDir, value.slice(2)) : value;
     return isAbsolute(path) ? path : null;
   };
-  if (host === "claude-code") return join(dir("CLAUDE_CONFIG_DIR") ?? join(homeDir, ".claude"), "rules", "plannotator-inbox.md");
-  if (host === "opencode") return join(dir("OPENCODE_CONFIG_DIR") ?? join(dir("XDG_CONFIG_HOME") ?? join(homeDir, ".config"), "opencode"), "AGENTS.md");
-  if (host === "pi") {
-    const pi = dir("PI_CODING_AGENT_DIR") ?? join(homeDir, ".pi", "agent");
-    const names = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"];
+  if (host === 'claude-code') {
+    return join(
+      dir('CLAUDE_CONFIG_DIR') ?? join(homeDir, '.claude'),
+      'rules',
+      'plannotator-inbox.md',
+    );
+  }
+  if (host === 'opencode') {
+    return join(
+      dir('OPENCODE_CONFIG_DIR') ??
+        join(dir('XDG_CONFIG_HOME') ?? join(homeDir, '.config'), 'opencode'),
+      'AGENTS.md',
+    );
+  }
+  if (host === 'pi') {
+    const pi = dir('PI_CODING_AGENT_DIR') ?? join(homeDir, '.pi', 'agent');
+    const names = ['AGENTS.override.md', 'AGENTS.md', 'AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD'];
     return names.map((name) => join(pi, name)).find((path) => existsSync(path)) ?? null;
   }
   return null;
@@ -2699,13 +3229,20 @@ export function inboxNoteFileOf(host: string, env: Readonly<Record<string, strin
 export function inboxReminderRulesFor(
   config: PlannotatorConfig,
   host: InboxToolHost,
-  place: { env: Readonly<Record<string, string | undefined>>; homeDir: string } = { env: process.env, homeDir: homedir() },
+  place: { env: Readonly<Record<string, string | undefined>>; homeDir: string } = {
+    env: process.env,
+    homeDir: homedir(),
+  },
 ): string | null {
   const rules = inboxReminderRulesText(config, host);
-  if (rules === null) return null;
+  if (rules === null) {
+    return null;
+  }
   const file = inboxNoteFileOf(host, place.env, place.homeDir);
   try {
-    if (file && inboxNoteHoldsRules(readFileSync(file, "utf8"), rules)) return null;
+    if (file && inboxNoteHoldsRules(readFileSync(file, 'utf8'), rules)) {
+      return null;
+    }
   } catch {
     // No file, or not readable: the reminder carries them.
   }
@@ -2732,7 +3269,11 @@ function statKey(path: string | null): string {
  * that fails (loadConfigOrNull: the file there but unreadable, a save half
  * done) keeps the last good one, and is tried again at the next change.
  */
-export function inboxConfigWatch(initial: PlannotatorConfig, path: string = getConfigPath(), read: () => PlannotatorConfig | null = loadConfigOrNull): () => PlannotatorConfig {
+export function inboxConfigWatch(
+  initial: PlannotatorConfig,
+  path: string = getConfigPath(),
+  read: () => PlannotatorConfig | null = loadConfigOrNull,
+): () => PlannotatorConfig {
   let seen = statKey(path);
   let current = initial;
   return () => {
@@ -2761,15 +3302,20 @@ export function inboxConfigWatch(initial: PlannotatorConfig, path: string = getC
 export function inboxReminderRulesWatch(
   config: PlannotatorConfig | (() => PlannotatorConfig),
   host: InboxToolHost,
-  place: { env: Readonly<Record<string, string | undefined>>; homeDir: string } = { env: process.env, homeDir: homedir() },
+  place: { env: Readonly<Record<string, string | undefined>>; homeDir: string } = {
+    env: process.env,
+    homeDir: homedir(),
+  },
 ): () => string | null {
-  const configNow = typeof config === "function" ? config : () => config;
+  const configNow = typeof config === 'function' ? config : () => config;
   let seen: string | null = null;
   let answer: string | null = null;
   return () => {
     const now = configNow();
     const rules = inboxReminderRulesText(now, host);
-    if (rules === null) return null;
+    if (rules === null) {
+      return null;
+    }
     const key = `${statKey(inboxNoteFileOf(host, place.env, place.homeDir))}\0${rules}`;
     if (key !== seen) {
       seen = key;
@@ -2795,8 +3341,12 @@ export function resolveInboxPhones(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const v = env.PLANNOTATOR_INBOX_PHONES?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return coerceConfigBoolean(config.inboxPhones, false);
 }
 
@@ -2821,12 +3371,23 @@ export function resolveInboxPublicUrl(
 ): string | undefined {
   const envVal = env.PLANNOTATOR_INBOX_PUBLIC_URL;
   const raw = envVal !== undefined ? envVal : config.inboxPublicUrl;
-  if (typeof raw !== "string") return undefined;
+  if (typeof raw !== 'string') {
+    return undefined;
+  }
   const text = raw.trim();
-  if (text === "") return undefined;
+  if (text === '') {
+    return undefined;
+  }
   const parsed = text.length <= INBOX_PUBLIC_URL_MAX && URL.canParse(text) ? new URL(text) : null;
-  if (parsed && (parsed.protocol === "http:" || parsed.protocol === "https:") && !parsed.search && !parsed.hash && !parsed.username && !parsed.password) {
-    return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}/`;
+  if (
+    parsed &&
+    (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+    !parsed.search &&
+    !parsed.hash &&
+    !parsed.username &&
+    !parsed.password
+  ) {
+    return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}/`;
   }
   if (!warnedInvalidInboxPublicUrls.has(text)) {
     warnedInvalidInboxPublicUrls.add(text);
@@ -2845,7 +3406,7 @@ export const INBOX_PUBLIC_URL_MAX = 2048;
  * and at most 200 characters.
  */
 export function inboxPublicUrlForLog(text: string): string {
-  const redacted = text.replace(/^((?:[a-z][a-z0-9+.-]*:)?\/\/)?[^/?#]*@/i, "$1***@");
+  const redacted = text.replace(/^((?:[a-z][a-z0-9+.-]*:)?\/\/)?[^/?#]*@/i, '$1***@');
   return redacted.length > 200 ? `${redacted.slice(0, 200)}…` : redacted;
 }
 
@@ -2856,9 +3417,9 @@ export function inboxPublicUrlForLog(text: string): string {
  * separate piece of work and can grow out of this table.
  */
 export const EXPERIMENTAL_FEATURES = {
-  grid: "grid",
-  swarm: "swarm",
-  coordinator: "coordinator",
+  grid: 'grid',
+  swarm: 'swarm',
+  coordinator: 'coordinator',
 } as const;
 
 export type ExperimentalFeature = keyof typeof EXPERIMENTAL_FEATURES;
@@ -2869,14 +3430,22 @@ export type ExperimentalFeature = keyof typeof EXPERIMENTAL_FEATURES;
  * turns that feature on, a name with a leading `-` turns it off (`-grid`);
  * names are trimmed and compared case-insensitively, and unknown names are ignored.
  */
-export function parseExperimentalEnv(name: ExperimentalFeature, env: NodeJS.ProcessEnv = process.env): boolean | undefined {
+export function parseExperimentalEnv(
+  name: ExperimentalFeature,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean | undefined {
   const raw = env.PLANNOTATOR_EXPERIMENTAL;
-  if (!raw) return undefined;
+  if (!raw) {
+    return undefined;
+  }
   let decided: boolean | undefined;
-  for (const part of raw.split(",")) {
+  for (const part of raw.split(',')) {
     const token = part.trim().toLowerCase();
-    if (token === name) decided = true;
-    else if (token === `-${name}`) decided = false;
+    if (token === name) {
+      decided = true;
+    } else if (token === `-${name}`) {
+      decided = false;
+    }
   }
   return decided;
 }
@@ -2893,14 +3462,21 @@ export function resolveExperimental(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const fromEnv = parseExperimentalEnv(name, env);
-  if (fromEnv !== undefined) return fromEnv;
+  if (fromEnv !== undefined) {
+    return fromEnv;
+  }
   return savedExperimental(config, name) ?? false;
 }
 
 /** The person's saved choice for an experimental feature (config.json `experimental`), or undefined at its default. */
-export function savedExperimental(config: PlannotatorConfig, name: ExperimentalFeature): boolean | undefined {
+export function savedExperimental(
+  config: PlannotatorConfig,
+  name: ExperimentalFeature,
+): boolean | undefined {
   const saved = config.experimental;
-  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return undefined;
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+    return undefined;
+  }
   return parseConfigBoolean((saved as Record<string, unknown>)[EXPERIMENTAL_FEATURES[name]]);
 }
 
@@ -2911,7 +3487,7 @@ export function savedExperimental(config: PlannotatorConfig, name: ExperimentalF
  */
 export function inboxDecisionModeEnvOff(env: NodeJS.ProcessEnv = process.env): boolean {
   const raw = env.PLANNOTATOR_EXPERIMENTAL;
-  return !!raw && raw.split(",").some((part) => part.trim().toLowerCase() === "-decision-mode");
+  return !!raw && raw.split(',').some((part) => part.trim().toLowerCase() === '-decision-mode');
 }
 
 /**
@@ -2919,24 +3495,38 @@ export function inboxDecisionModeEnvOff(env: NodeJS.ProcessEnv = process.env): b
  * `inboxDecisionMode` when it is a boolean; else the old experimental switch (`experimental.decisionMode`), so a
  * choice made there is kept (false stays off, true stays on); else on.
  */
-export function inboxDecisionModeOn(config: PlannotatorConfig, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (inboxDecisionModeEnvOff(env)) return false;
+export function inboxDecisionModeOn(
+  config: PlannotatorConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (inboxDecisionModeEnvOff(env)) {
+    return false;
+  }
   const saved = parseConfigBoolean(config.inboxDecisionMode);
-  if (saved !== undefined) return saved;
+  if (saved !== undefined) {
+    return saved;
+  }
   const old = config.experimental;
-  const legacy = old && typeof old === "object" && !Array.isArray(old) ? parseConfigBoolean((old as Record<string, unknown>).decisionMode) : undefined;
+  const legacy =
+    old && typeof old === 'object' && !Array.isArray(old)
+      ? parseConfigBoolean((old as Record<string, unknown>).decisionMode)
+      : undefined;
   return legacy ?? true;
 }
 
 /** The PLANNOTATOR_INBOX_TAILSCALE override, or undefined when it does not decide. */
 export function parseInboxTailscaleEnv(env: NodeJS.ProcessEnv = process.env): boolean | undefined {
   const v = env.PLANNOTATOR_INBOX_TAILSCALE?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return undefined;
 }
 
-export type InboxTailscaleSource = "flag" | "env" | "config" | "default";
+export type InboxTailscaleSource = 'flag' | 'env' | 'config' | 'default';
 
 /**
  * Resolve whether the Plannotator Inbox publishes itself over the tailnet.
@@ -2955,14 +3545,20 @@ export function resolveInboxTailscale(
   flag = false,
 ): { on: boolean; source: InboxTailscaleSource } {
   const fromEnv = parseInboxTailscaleEnv(env);
-  if (fromEnv !== undefined) return { on: fromEnv, source: "env" };
-  if (flag) return { on: true, source: "flag" };
+  if (fromEnv !== undefined) {
+    return { on: fromEnv, source: 'env' };
+  }
+  if (flag) {
+    return { on: true, source: 'flag' };
+  }
   const fromConfig = parseConfigBoolean(config.inboxTailscale);
-  if (fromConfig !== undefined) return { on: fromConfig, source: "config" };
-  return { on: false, source: "default" };
+  if (fromConfig !== undefined) {
+    return { on: fromConfig, source: 'config' };
+  }
+  return { on: false, source: 'default' };
 }
 
-export type SessionTailscaleSource = "flag" | "env" | "config" | "default";
+export type SessionTailscaleSource = 'flag' | 'env' | 'config' | 'default';
 
 /**
  * Resolve whether a review / annotate / annotate-last session is published
@@ -2981,13 +3577,21 @@ export function resolveSessionTailscale(
   env: NodeJS.ProcessEnv = process.env,
   flag = false,
 ): { on: boolean; source: SessionTailscaleSource } {
-  if (flag) return { on: true, source: "flag" };
+  if (flag) {
+    return { on: true, source: 'flag' };
+  }
   const v = env.PLANNOTATOR_TAILSCALE?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return { on: true, source: "env" };
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return { on: false, source: "env" };
+  if (v === '1' || v === 'true' || v === 'on') {
+    return { on: true, source: 'env' };
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return { on: false, source: 'env' };
+  }
   const fromConfig = parseConfigBoolean(config.tailscale);
-  if (fromConfig !== undefined) return { on: fromConfig, source: "config" };
-  return { on: false, source: "default" };
+  if (fromConfig !== undefined) {
+    return { on: fromConfig, source: 'config' };
+  }
+  return { on: false, source: 'default' };
 }
 
 /**
@@ -2995,11 +3599,11 @@ export function resolveSessionTailscale(
  * dropping the flag does nothing when the env var or config key decided.
  */
 export function sessionTailscaleOptOut(source: SessionTailscaleSource): string {
-  return source === "flag"
-    ? "run the same command without --tailscale"
-    : source === "env"
-      ? "run the same command with PLANNOTATOR_TAILSCALE unset or set to 0"
-      : "run the same command with PLANNOTATOR_TAILSCALE=0 (config.json's \"tailscale\" key turned it on)";
+  return source === 'flag'
+    ? 'run the same command without --tailscale'
+    : source === 'env'
+      ? 'run the same command with PLANNOTATOR_TAILSCALE unset or set to 0'
+      : 'run the same command with PLANNOTATOR_TAILSCALE=0 (config.json\'s "tailscale" key turned it on)';
 }
 
 /**
@@ -3010,12 +3614,18 @@ export function sessionTailscaleOptOut(source: SessionTailscaleSource): string {
  */
 export function resolveInboxTailscaleAllow(config: PlannotatorConfig): string[] {
   const value = config.inboxTailscaleAllow;
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
   const out: string[] = [];
   for (const entry of value) {
-    if (typeof entry !== "string") continue;
+    if (typeof entry !== 'string') {
+      continue;
+    }
     const login = entry.trim().toLowerCase();
-    if (login === "" || /[\s\u0000-\u001f\u007f]/.test(login) || out.includes(login)) continue;
+    if (login === '' || /[\s\u0000-\u001f\u007f]/.test(login) || out.includes(login)) {
+      continue;
+    }
     out.push(login);
   }
   return out;
@@ -3029,26 +3639,34 @@ export function resolveInboxTailscaleAllow(config: PlannotatorConfig): string[] 
  * changed rather than promising the tool in the next session.
  */
 export function agentToolSaveFailed(toSave: { agentTool?: unknown }): boolean {
-  if (typeof toSave.agentTool !== "boolean") return false;
+  if (typeof toSave.agentTool !== 'boolean') {
+    return false;
+  }
   return parseConfigBoolean(loadConfig().agentTool) !== toSave.agentTool;
 }
 
 /** The PLANNOTATOR_AUTO_UPDATE override, or undefined when it does not decide. */
 export function parseAutoUpdateEnv(env: NodeJS.ProcessEnv = process.env): boolean | undefined {
   const v = env.PLANNOTATOR_AUTO_UPDATE?.trim().toLowerCase();
-  if (v === "1" || v === "true" || v === "on") return true;
-  if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
+  if (v === '1' || v === 'true' || v === 'on') {
+    return true;
+  }
+  if (v === '0' || v === 'false' || v === 'off' || v === 'disabled') {
+    return false;
+  }
   return undefined;
 }
 
 export function resolveUseJina(cliNoJina: boolean, config: PlannotatorConfig): boolean {
   // CLI flag has highest priority
-  if (cliNoJina) return false;
+  if (cliNoJina) {
+    return false;
+  }
 
   // Environment variable
   const envVal = process.env.PLANNOTATOR_JINA;
   if (envVal !== undefined) {
-    return envVal === "1" || envVal.toLowerCase() === "true";
+    return envVal === '1' || envVal.toLowerCase() === 'true';
   }
 
   // Config file (default: enabled)
@@ -3061,15 +3679,22 @@ export function resolveUseJina(cliNoJina: boolean, config: PlannotatorConfig): b
  * Priority (highest wins):
  *   PLANNOTATOR_SHARE env var  →  config.share  →  default true
  */
-export function resolveSharingEnabled(config: PlannotatorConfig, env: NodeJS.ProcessEnv = process.env): boolean {
+export function resolveSharingEnabled(
+  config: PlannotatorConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
   const envVal = env.PLANNOTATOR_SHARE;
-  if (envVal !== undefined) return envVal !== "disabled";
-  if (config.share !== undefined) return config.share !== "disabled";
+  if (envVal !== undefined) {
+    return envVal !== 'disabled';
+  }
+  if (config.share !== undefined) {
+    return config.share !== 'disabled';
+  }
   return true;
 }
 
 /** Where shared Guided Reviews are uploaded by default (guide share hosting contract, §7). */
-export const DEFAULT_GUIDE_SHARE_URL = "https://guides.show";
+export const DEFAULT_GUIDE_SHARE_URL = 'https://guides.show';
 
 /**
  * Validate and normalize a guide share service URL: http(s) only, credentials,
@@ -3083,8 +3708,10 @@ export function normalizeGuideShareUrl(input: string): string | null {
   } catch {
     return null;
   }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-  const path = parsed.pathname.replace(/\/+$/, "");
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return null;
+  }
+  const path = parsed.pathname.replace(/\/+$/, '');
   return `${parsed.protocol}//${parsed.host}${path}`;
 }
 
@@ -3101,12 +3728,19 @@ const warnedInvalidGuideShareUrls = new Set<string>();
  * setting must never break a server launch or a CLI run. Whether sharing is
  * allowed at all is a separate question (`resolveSharingEnabled`).
  */
-export function resolveGuideShareUrl(config: PlannotatorConfig, env: NodeJS.ProcessEnv = process.env): string {
+export function resolveGuideShareUrl(
+  config: PlannotatorConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
   const envVal = env.PLANNOTATOR_GUIDE_SHARE_URL;
-  const raw = envVal !== undefined && envVal.trim() !== "" ? envVal : config.guideShareUrl;
-  if (typeof raw !== "string" || raw.trim() === "") return DEFAULT_GUIDE_SHARE_URL;
+  const raw = envVal !== undefined && envVal.trim() !== '' ? envVal : config.guideShareUrl;
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    return DEFAULT_GUIDE_SHARE_URL;
+  }
   const normalized = normalizeGuideShareUrl(raw);
-  if (normalized) return normalized;
+  if (normalized) {
+    return normalized;
+  }
   if (!warnedInvalidGuideShareUrls.has(raw)) {
     warnedInvalidGuideShareUrls.add(raw);
     process.stderr.write(
@@ -3123,12 +3757,14 @@ export function isValidPublicUrl(value: string): boolean {
     return false;
   }
   const url = new URL(publicUrl);
-  return (url.protocol === "http:" || url.protocol === "https:")
-    && url.username === ""
-    && url.password === ""
-    && (url.pathname === "" || url.pathname === "/")
-    && url.search === ""
-    && url.hash === "";
+  return (
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
+    url.username === '' &&
+    url.password === '' &&
+    (url.pathname === '' || url.pathname === '/') &&
+    url.search === '' &&
+    url.hash === ''
+  );
 }
 
 const warnedInvalidPublicUrls = new Set<string>();
@@ -3146,10 +3782,16 @@ const warnedInvalidPublicUrls = new Set<string>();
 export function resolvePublicUrl(config: PlannotatorConfig): string | undefined {
   const envVal = process.env.PLANNOTATOR_PUBLIC_URL;
   const raw = envVal !== undefined ? envVal : config.publicUrl;
-  if (typeof raw !== "string") return undefined;
+  if (typeof raw !== 'string') {
+    return undefined;
+  }
   const publicUrl = raw.trim();
-  if (publicUrl === "") return undefined;
-  if (isValidPublicUrl(publicUrl)) return new URL(publicUrl).origin;
+  if (publicUrl === '') {
+    return undefined;
+  }
+  if (isValidPublicUrl(publicUrl)) {
+    return new URL(publicUrl).origin;
+  }
   if (!warnedInvalidPublicUrls.has(publicUrl)) {
     warnedInvalidPublicUrls.add(publicUrl);
     process.stderr.write(
@@ -3197,10 +3839,16 @@ const warnedInvalidUrlHosts = new Set<string>();
 export function resolveUrlHost(config: PlannotatorConfig): string | undefined {
   const envVal = process.env.PLANNOTATOR_URL_HOST;
   const raw = envVal !== undefined ? envVal : config.urlHost;
-  if (typeof raw !== "string") return undefined;
+  if (typeof raw !== 'string') {
+    return undefined;
+  }
   const host = raw.trim();
-  if (host === "") return undefined;
-  if (isValidUrlHost(host)) return host;
+  if (host === '') {
+    return undefined;
+  }
+  if (isValidUrlHost(host)) {
+    return host;
+  }
   if (!warnedInvalidUrlHosts.has(host)) {
     warnedInvalidUrlHosts.add(host);
     process.stderr.write(
@@ -3222,7 +3870,7 @@ export function resolveLocalUrlHostname(config: PlannotatorConfig): string | und
 }
 
 /** The name Settings' "Open Plannotator at plannotator.localhost" switch writes as `urlHost`. */
-export const ISOLATED_COOKIE_HOST = "plannotator.localhost";
+export const ISOLATED_COOKIE_HOST = 'plannotator.localhost';
 
 /**
  * The cookie switch as Settings shows it: `on` is the effective value
@@ -3240,23 +3888,36 @@ export interface CookieHostState {
 
 function otherConfigUrlHost(config: PlannotatorConfig): string | undefined {
   const raw = (config as Record<string, unknown>).urlHost;
-  if (raw === undefined || raw === null) return undefined;
-  if (typeof raw !== "string") return JSON.stringify(raw);
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (typeof raw !== 'string') {
+    return JSON.stringify(raw);
+  }
   const host = raw.trim();
-  if (host === "" || host.toLowerCase() === ISOLATED_COOKIE_HOST) return undefined;
+  if (host === '' || host.toLowerCase() === ISOLATED_COOKIE_HOST) {
+    return undefined;
+  }
   return host;
 }
 
-export function cookieHostState(config: PlannotatorConfig = loadConfig(), env: NodeJS.ProcessEnv = process.env): CookieHostState {
+export function cookieHostState(
+  config: PlannotatorConfig = loadConfig(),
+  env: NodeJS.ProcessEnv = process.env,
+): CookieHostState {
   const envValue = env.PLANNOTATOR_URL_HOST;
-  if (envValue !== undefined) return { on: envValue.trim().toLowerCase() === ISOLATED_COOKIE_HOST, env: envValue };
+  if (envValue !== undefined) {
+    return { on: envValue.trim().toLowerCase() === ISOLATED_COOKIE_HOST, env: envValue };
+  }
   const urlHost = otherConfigUrlHost(config);
-  if (urlHost !== undefined) return { on: false, urlHost };
+  if (urlHost !== undefined) {
+    return { on: false, urlHost };
+  }
   const raw = config.urlHost;
-  return { on: typeof raw === "string" && raw.trim().toLowerCase() === ISOLATED_COOKIE_HOST };
+  return { on: typeof raw === 'string' && raw.trim().toLowerCase() === ISOLATED_COOKIE_HOST };
 }
 
-export type CookieHostSaveOutcome = "saved" | "env" | "url_host" | "failed";
+export type CookieHostSaveOutcome = 'saved' | 'env' | 'url_host' | 'failed';
 
 /**
  * Turn the cookie switch on (write `urlHost: "plannotator.localhost"`) or off
@@ -3264,31 +3925,43 @@ export type CookieHostSaveOutcome = "saved" | "env" | "url_host" | "failed";
  * when config.json holds another `urlHost` (`url_host`), which is checked
  * under the config lock, so a value written meanwhile is never replaced.
  */
-export function saveCookieHost(on: boolean, env: NodeJS.ProcessEnv = process.env): { outcome: CookieHostSaveOutcome; state: CookieHostState } {
-  if (env.PLANNOTATOR_URL_HOST !== undefined) return { outcome: "env", state: cookieHostState(loadConfig(), env) };
+export function saveCookieHost(
+  on: boolean,
+  env: NodeJS.ProcessEnv = process.env,
+): { outcome: CookieHostSaveOutcome; state: CookieHostState } {
+  if (env.PLANNOTATOR_URL_HOST !== undefined) {
+    return { outcome: 'env', state: cookieHostState(loadConfig(), env) };
+  }
   let lockPath: string | null = null;
   let locked = false;
-  let outcome: CookieHostSaveOutcome = "failed";
+  let outcome: CookieHostSaveOutcome = 'failed';
   try {
     mkdirSync(getConfigDir(), { recursive: true });
     lockPath = getConfigLockPath();
     locked = acquireConfigLock(lockPath);
     const read = readConfigForSave(getConfigPath());
     if (!read.ok) {
-      process.stderr.write(`[plannotator] Warning: not saving config.json because ${read.reason}; the settings in it are kept.\n`);
+      process.stderr.write(
+        `[plannotator] Warning: not saving config.json because ${read.reason}; the settings in it are kept.\n`,
+      );
     } else if (otherConfigUrlHost(read.config) !== undefined) {
-      outcome = "url_host";
+      outcome = 'url_host';
     } else {
       const next: Record<string, unknown> = { ...read.config };
-      if (on) next.urlHost = ISOLATED_COOKIE_HOST;
-      else delete next.urlHost;
-      writeConfigAtomic(getConfigPath(), JSON.stringify(next, null, 2) + "\n");
-      outcome = "saved";
+      if (on) {
+        next.urlHost = ISOLATED_COOKIE_HOST;
+      } else {
+        delete next.urlHost;
+      }
+      writeConfigAtomic(getConfigPath(), JSON.stringify(next, null, 2) + '\n');
+      outcome = 'saved';
     }
   } catch (e) {
     process.stderr.write(`[plannotator] Warning: failed to write config.json: ${e}\n`);
   } finally {
-    if (locked && lockPath) releaseConfigLock(lockPath);
+    if (locked && lockPath) {
+      releaseConfigLock(lockPath);
+    }
   }
   return { outcome, state: cookieHostState(loadConfig(), env) };
 }
@@ -3299,15 +3972,53 @@ export function saveCookieHost(on: boolean, env: NodeJS.ProcessEnv = process.env
  * `exposed` (remote mode, a `--tailscale` session) refuses it: the switch is
  * for the browser on this computer, and those sessions do not advertise it.
  */
-export function cookieHostConfigWrite(value: unknown, exposed: boolean): { status: number; body: Record<string, unknown> } | undefined {
-  if (value === undefined) return undefined;
-  if (exposed) return { status: 403, body: { error: "This setting can be changed only on this computer.", code: "cookie_host_local_only" } };
-  if (typeof value !== "boolean") return { status: 400, body: { error: "cookieHost: must be a boolean." } };
+export function cookieHostConfigWrite(
+  value: unknown,
+  exposed: boolean,
+): { status: number; body: Record<string, unknown> } | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (exposed) {
+    return {
+      status: 403,
+      body: {
+        error: 'This setting can be changed only on this computer.',
+        code: 'cookie_host_local_only',
+      },
+    };
+  }
+  if (typeof value !== 'boolean') {
+    return { status: 400, body: { error: 'cookieHost: must be a boolean.' } };
+  }
   const { outcome, state } = saveCookieHost(value);
-  if (outcome === "saved") return { status: 200, body: { ok: true, cookieHost: state } };
-  if (outcome === "env") return { status: 409, body: { error: "PLANNOTATOR_URL_HOST decides this setting.", code: "cookie_host_env_decides", cookieHost: state } };
-  if (outcome === "url_host") return { status: 409, body: { error: "config.json already sets urlHost; it is not replaced.", code: "cookie_host_url_host_in_use", cookieHost: state } };
-  return { status: 500, body: { error: "config.json could not be saved; nothing changed.", cookieHost: state } };
+  if (outcome === 'saved') {
+    return { status: 200, body: { ok: true, cookieHost: state } };
+  }
+  if (outcome === 'env') {
+    return {
+      status: 409,
+      body: {
+        error: 'PLANNOTATOR_URL_HOST decides this setting.',
+        code: 'cookie_host_env_decides',
+        cookieHost: state,
+      },
+    };
+  }
+  if (outcome === 'url_host') {
+    return {
+      status: 409,
+      body: {
+        error: 'config.json already sets urlHost; it is not replaced.',
+        code: 'cookie_host_url_host_in_use',
+        cookieHost: state,
+      },
+    };
+  }
+  return {
+    status: 500,
+    body: { error: 'config.json could not be saved; nothing changed.', cookieHost: state },
+  };
 }
 
 /**
@@ -3317,10 +4028,8 @@ export function cookieHostConfigWrite(value: unknown, exposed: boolean): { statu
  * hide the corresponding UI. External agents may still open Plannotator as a
  * review surface and submit annotations through the external annotation API.
  */
-export function resolveAIEnabled(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  return env.PLANNOTATOR_AI?.toLowerCase() !== "disabled";
+export function resolveAIEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.PLANNOTATOR_AI?.toLowerCase() !== 'disabled';
 }
 
 /**
@@ -3337,7 +4046,7 @@ export function resolveCursorSandbox(config: PlannotatorConfig): boolean {
   const envVal = process.env.PLANNOTATOR_CURSOR_SANDBOX;
   if (envVal !== undefined) {
     const v = envVal.toLowerCase();
-    return v !== "0" && v !== "false" && v !== "disabled";
+    return v !== '0' && v !== 'false' && v !== 'disabled';
   }
   return coerceConfigBoolean(config.cursorSandbox, true);
 }
@@ -3356,7 +4065,7 @@ export function resolveClaudeSandbox(config: PlannotatorConfig): boolean {
   const envVal = process.env.PLANNOTATOR_CLAUDE_SANDBOX;
   if (envVal !== undefined) {
     const v = envVal.toLowerCase();
-    return v !== "0" && v !== "false" && v !== "disabled";
+    return v !== '0' && v !== 'false' && v !== 'disabled';
   }
   return coerceConfigBoolean(config.claudeSandbox, true);
 }
@@ -3381,11 +4090,13 @@ export function resolveGitRemoteCheck(
   config: PlannotatorConfig,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (cliNoGitRemoteCheck) return false;
+  if (cliNoGitRemoteCheck) {
+    return false;
+  }
   const envVal = env.PLANNOTATOR_GIT_REMOTE_CHECK;
   if (envVal !== undefined) {
     const v = envVal.trim().toLowerCase();
-    return v !== "0" && v !== "false" && v !== "disabled";
+    return v !== '0' && v !== 'false' && v !== 'disabled';
   }
   return coerceConfigBoolean(config.gitRemoteCheck, true);
 }
@@ -3406,14 +4117,16 @@ export function resolveTodoProviderEnabled(config: PlannotatorConfig): boolean {
   const envVal = process.env.PLANNOTATOR_TODO_PROVIDER;
   if (envVal !== undefined) {
     const v = envVal.toLowerCase();
-    return v !== "off" && v !== "0" && v !== "false" && v !== "disabled";
+    return v !== 'off' && v !== '0' && v !== 'false' && v !== 'disabled';
   }
-  if (config.todoProvider !== undefined) return config.todoProvider !== "off";
+  if (config.todoProvider !== undefined) {
+    return config.todoProvider !== 'off';
+  }
   return true;
 }
 
 /** Default Bitbucket Cloud REST API base. */
-export const DEFAULT_BITBUCKET_API_URL = "https://api.bitbucket.org/2.0";
+export const DEFAULT_BITBUCKET_API_URL = 'https://api.bitbucket.org/2.0';
 
 /** Resolved Bitbucket Cloud credentials. Never log `token`. */
 export interface BitbucketCredentials {
@@ -3439,13 +4152,15 @@ export function resolveBitbucketCredentials(
   env: Record<string, string | undefined> = process.env,
 ): BitbucketCredentials | null {
   const clean = (v: unknown): string | undefined =>
-    typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
+    typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined;
   const envToken = clean(env.PLANNOTATOR_BITBUCKET_TOKEN);
   if (envToken) {
     const email = clean(env.PLANNOTATOR_BITBUCKET_EMAIL);
     return { token: envToken, ...(email ? { email } : {}) };
   }
-  if (resolveBitbucketTokenCommand(config, env)) return null;
+  if (resolveBitbucketTokenCommand(config, env)) {
+    return null;
+  }
   const cfgToken = clean(config.bitbucketToken);
   if (cfgToken) {
     const email = clean(config.bitbucketEmail);
@@ -3469,10 +4184,24 @@ export function resolveBitbucketTokenCommand(
   config: PlannotatorConfig,
   env: Record<string, string | undefined> = process.env,
 ): BitbucketTokenCommand | null {
-  if (typeof env.PLANNOTATOR_BITBUCKET_TOKEN === "string" && env.PLANNOTATOR_BITBUCKET_TOKEN.trim() !== "") return null;
+  if (
+    typeof env.PLANNOTATOR_BITBUCKET_TOKEN === 'string' &&
+    env.PLANNOTATOR_BITBUCKET_TOKEN.trim() !== ''
+  ) {
+    return null;
+  }
   const argv = config.bitbucketTokenCommand;
-  if (!Array.isArray(argv) || argv.length === 0 || !argv.every((part) => typeof part === "string" && part !== "")) return null;
-  const email = typeof config.bitbucketEmail === "string" && config.bitbucketEmail.trim() !== "" ? config.bitbucketEmail.trim() : undefined;
+  if (
+    !Array.isArray(argv) ||
+    argv.length === 0 ||
+    !argv.every((part) => typeof part === 'string' && part !== '')
+  ) {
+    return null;
+  }
+  const email =
+    typeof config.bitbucketEmail === 'string' && config.bitbucketEmail.trim() !== ''
+      ? config.bitbucketEmail.trim()
+      : undefined;
   return { argv: [...argv], ...(email ? { email } : {}) };
 }
 
@@ -3485,8 +4214,12 @@ export function resolveBitbucketTokenCommand(
 export function normalizeForgejoOrigin(value: string): string | null {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    if (url.username || url.password) return null;
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      return null;
+    }
+    if (url.username || url.password) {
+      return null;
+    }
     return url.origin.toLowerCase();
   } catch {
     return null;
@@ -3510,17 +4243,23 @@ export function resolveForgejoToken(
   env: Record<string, string | undefined> = process.env,
 ): string | null {
   const wanted = normalizeForgejoOrigin(origin);
-  if (!wanted) return null;
+  if (!wanted) {
+    return null;
+  }
   const clean = (v: unknown): string | undefined =>
-    typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
+    typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined;
   const envToken = clean(env.PLANNOTATOR_FORGEJO_TOKEN);
   const envUrl = clean(env.PLANNOTATOR_FORGEJO_URL);
-  if (envToken && envUrl && normalizeForgejoOrigin(envUrl) === wanted) return envToken;
+  if (envToken && envUrl && normalizeForgejoOrigin(envUrl) === wanted) {
+    return envToken;
+  }
   const tokens = config.forgejoTokens;
-  if (tokens && typeof tokens === "object" && !Array.isArray(tokens)) {
+  if (tokens && typeof tokens === 'object' && !Array.isArray(tokens)) {
     for (const [key, value] of Object.entries(tokens)) {
       const token = clean(value);
-      if (token && normalizeForgejoOrigin(key) === wanted) return token;
+      if (token && normalizeForgejoOrigin(key) === wanted) {
+        return token;
+      }
     }
   }
   return null;
@@ -3532,16 +4271,27 @@ export function resolveForgejoToken(
  * are sent to this URL, so anything that is not `https:` — or `http:` on a
  * loopback host — is refused with a warning and the default is used.
  */
-export function resolveBitbucketApiUrl(env: Record<string, string | undefined> = process.env): string {
+export function resolveBitbucketApiUrl(
+  env: Record<string, string | undefined> = process.env,
+): string {
   const raw = env.PLANNOTATOR_BITBUCKET_API_URL?.trim();
-  if (!raw) return DEFAULT_BITBUCKET_API_URL;
+  if (!raw) {
+    return DEFAULT_BITBUCKET_API_URL;
+  }
   try {
     const u = new URL(raw);
-    const loopback = u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]";
-    if ((u.protocol === "https:" || (u.protocol === "http:" && loopback)) && !u.username && !u.password) {
-      return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+    const loopback =
+      u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]';
+    if (
+      (u.protocol === 'https:' || (u.protocol === 'http:' && loopback)) &&
+      !u.username &&
+      !u.password
+    ) {
+      return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
     }
-  } catch { /* fall through */ }
+  } catch {
+    /* fall through */
+  }
   if (!warnedBitbucketApiUrls.has(raw)) {
     warnedBitbucketApiUrls.add(raw);
     console.error(

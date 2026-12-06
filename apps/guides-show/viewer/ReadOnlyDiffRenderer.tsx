@@ -26,7 +26,10 @@ const NARROW_VIEWPORT = '(max-width: 1023px)';
 
 function useNarrowViewport(): boolean {
   const [narrow, setNarrow] = React.useState<boolean>(
-    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(NARROW_VIEWPORT).matches,
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(NARROW_VIEWPORT).matches,
   );
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;

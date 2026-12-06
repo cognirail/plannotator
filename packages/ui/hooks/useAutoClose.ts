@@ -54,7 +54,9 @@ function tryClose(onFail: () => void): void {
   // window.close() is silently ignored when the tab wasn't opened by script.
   // Check after a short delay whether we're still alive.
   setTimeout(() => {
-    if (!window.closed) onFail();
+    if (!window.closed) {
+      onFail();
+    }
   }, 300);
 }
 
@@ -68,7 +70,9 @@ export function useAutoClose(active: boolean): UseAutoCloseReturn {
 
   // On activation, read persisted delay and transition to the right phase.
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
 
     const delay = getAutoCloseDelay();
     if (delay === '0') {
@@ -83,13 +87,18 @@ export function useAutoClose(active: boolean): UseAutoCloseReturn {
 
   // Tick the countdown once per second.
   useEffect(() => {
-    if (state.phase !== 'counting') return;
+    if (state.phase !== 'counting') {
+      return;
+    }
     if (state.remaining <= 0) {
       tryClose(() => setState({ phase: 'closeFailed' }));
       return;
     }
     const timer = setTimeout(
-      () => setState((prev) => (prev.phase === 'counting' ? { phase: 'counting', remaining: prev.remaining - 1 } : prev)),
+      () =>
+        setState((prev) =>
+          prev.phase === 'counting' ? { phase: 'counting', remaining: prev.remaining - 1 } : prev,
+        ),
       1000,
     );
     return () => clearTimeout(timer);

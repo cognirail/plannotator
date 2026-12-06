@@ -53,7 +53,8 @@ export const FALLBACK_MODELS: Record<CatalogEngine, CatalogModel[]> = {
   codex: CODEX_FALLBACK_MODELS,
 };
 
-const isCatalogEngine = (engine: unknown): engine is CatalogEngine => engine === 'claude' || engine === 'codex';
+const isCatalogEngine = (engine: unknown): engine is CatalogEngine =>
+  engine === 'claude' || engine === 'codex';
 
 // One request per engine per page: every launcher surface shares the answer.
 // A failed request is forgotten so the next load retries it.
@@ -76,17 +77,23 @@ function loadCatalogEntry(engine: CatalogEngine): Promise<LoadedCatalog> {
         const matches = (p: { id?: string; name?: string }) => p.id === id || p.name === id;
         const provider = data?.providers?.find(matches) ?? data?.catalogProviders?.find(matches);
         const models = provider?.models;
-        if (!Array.isArray(models) || models.length === 0) return failed();
+        if (!Array.isArray(models) || models.length === 0) {
+          return failed();
+        }
         // The server answers 200 with its static fallback when discovery
         // failed; show it, but forget it so the next load retries (the
         // server's own cooldown bounds how often that spawns the CLI).
-        if (provider.modelsSource === 'fallback') loads.delete(engine);
+        if (provider.modelsSource === 'fallback') {
+          loads.delete(engine);
+        }
         return {
           models: models as CatalogModel[],
           ...(provider.modelsSource === 'fallback' || provider.modelsSource === 'discovered'
             ? { modelsSource: provider.modelsSource as ModelsSource }
             : {}),
-          ...(typeof provider.toolVersion === 'string' && provider.toolVersion ? { toolVersion: provider.toolVersion } : {}),
+          ...(typeof provider.toolVersion === 'string' && provider.toolVersion
+            ? { toolVersion: provider.toolVersion }
+            : {}),
         };
       })
       .catch(failed);
@@ -120,10 +127,16 @@ export function useModelCatalogs(capabilities: AgentCapabilities | null): ModelC
 
   const load = useCallback(
     (engine: string | null | undefined) => {
-      if (!isCatalogEngine(engine)) return;
-      if (!(engine === 'claude' ? claudeOn : codexOn)) return;
+      if (!isCatalogEngine(engine)) {
+        return;
+      }
+      if (!(engine === 'claude' ? claudeOn : codexOn)) {
+        return;
+      }
       void loadCatalogEntry(engine).then((entry) => {
-        if (mounted.current) setLoaded((prev) => (prev[engine] === entry ? prev : { ...prev, [engine]: entry }));
+        if (mounted.current) {
+          setLoaded((prev) => (prev[engine] === entry ? prev : { ...prev, [engine]: entry }));
+        }
       });
     },
     [claudeOn, codexOn],
@@ -131,8 +144,12 @@ export function useModelCatalogs(capabilities: AgentCapabilities | null): ModelC
 
   return useMemo(
     () => ({
-      claude: loaded.claude ? { ...loaded.claude, settled: true } : { models: FALLBACK_MODELS.claude, settled: false },
-      codex: loaded.codex ? { ...loaded.codex, settled: true } : { models: FALLBACK_MODELS.codex, settled: false },
+      claude: loaded.claude
+        ? { ...loaded.claude, settled: true }
+        : { models: FALLBACK_MODELS.claude, settled: false },
+      codex: loaded.codex
+        ? { ...loaded.codex, settled: true }
+        : { models: FALLBACK_MODELS.codex, settled: false },
       load,
     }),
     [loaded, load],

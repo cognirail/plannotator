@@ -17,7 +17,9 @@ async function mount(node: React.ReactElement) {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -27,14 +29,14 @@ describe.if(hasDom)('FileHeader file kind', () => {
   const patch = '@@ -1 +1 @@\n-a\n+b\n';
 
   test('a test file shows the flask, named for screen readers', async () => {
-    const el = await mount(<FileHeader filePath="src/a.test.ts" patch={patch} isTest />);
+    const el = await mount(<FileHeader filePath='src/a.test.ts' patch={patch} isTest />);
     const flask = el.querySelector('[data-file-kind-icon="test"]');
     expect(flask).not.toBeNull();
     expect(flask!.getAttribute('aria-label')).toBe('Test file');
   });
 
   test('other files show no kind icon', async () => {
-    const el = await mount(<FileHeader filePath="src/a.ts" patch={patch} />);
+    const el = await mount(<FileHeader filePath='src/a.ts' patch={patch} />);
     expect(el.querySelector('[data-file-kind-icon]')).toBeNull();
   });
 });

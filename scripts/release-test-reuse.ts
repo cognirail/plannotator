@@ -56,7 +56,12 @@ export const FEEDBACK_INDEX_FILE = 'packages/inbox/feedbackSearch.data.json';
 /** The test that reads the shipped search index; it runs on a reused tag when the index changed. */
 export const FEEDBACK_INDEX_TEST = 'packages/inbox/feedbackSearch.test.ts';
 /** Every file a bump commit may change. */
-export const BUMP_FILES = [...JSON_VERSION_FILES, MARKETPLACE_FILE, OPENPACKAGE_FILE, FEEDBACK_INDEX_FILE];
+export const BUMP_FILES = [
+  ...JSON_VERSION_FILES,
+  MARKETPLACE_FILE,
+  OPENPACKAGE_FILE,
+  FEEDBACK_INDEX_FILE,
+];
 /** Release notes at the repo root (untracked by design). */
 const RELEASE_NOTES = /^RELEASE_NOTES[^/]*\.md$/;
 /** How many passed Test runs on main the lookup reads (one API call). */
@@ -98,8 +103,11 @@ const full = (why: string): Decision => ({ reuse: false, why, indexChanged: fals
 
 /** The passed Test runs of pushes to main, newest first, checked again here whatever the API's filters did. */
 export function passedMainRuns(api: Deps['api'], repo: string): Run[] {
-  const body = api(`repos/${repo}/actions/workflows/test.yml/runs?branch=main&event=push&status=success&per_page=${LOOKBACK_RUNS}`) as { workflow_runs?: Run[] };
-  if (!body || !Array.isArray(body.workflow_runs)) throw new Error('the runs list has no workflow_runs');
+  const body = api(
+    `repos/${repo}/actions/workflows/test.yml/runs?branch=main&event=push&status=success&per_page=${LOOKBACK_RUNS}`,
+  ) as { workflow_runs?: Run[] };
+  if (!body || !Array.isArray(body.workflow_runs))
+    throw new Error('the runs list has no workflow_runs');
   return body.workflow_runs.filter(
     (r) =>
       typeof r.id === 'number' &&
@@ -115,7 +123,11 @@ export function passedMainRuns(api: Deps['api'], repo: string): Run[] {
 }
 
 /** Of `runs`, the one on the nearest ancestor of `head` (fewest commits between), or null. */
-export function nearestAncestorRun(runs: Run[], head: string, deps: Pick<Deps, 'git' | 'gitCode'>): Run | null {
+export function nearestAncestorRun(
+  runs: Run[],
+  head: string,
+  deps: Pick<Deps, 'git' | 'gitCode'>,
+): Run | null {
   let best: { run: Run; distance: number } | null = null;
   const seen = new Set<string>();
   for (const run of runs) {
@@ -125,7 +137,8 @@ export function nearestAncestorRun(runs: Run[], head: string, deps: Pick<Deps, '
     // 0: an ancestor (or head itself). 1: not one. Anything else (a commit this clone lacks): not one either.
     if (deps.gitCode(['merge-base', '--is-ancestor', sha, head]) !== 0) continue;
     const distance = Number(deps.git(['rev-list', '--count', `${sha}..${head}`]).trim());
-    if (!Number.isInteger(distance)) throw new Error(`rev-list --count ${sha}..${head} gave no number`);
+    if (!Number.isInteger(distance))
+      throw new Error(`rev-list --count ${sha}..${head} gave no number`);
     if (!best || distance < best.distance) best = { run, distance };
   }
   return best?.run ?? null;
@@ -133,7 +146,8 @@ export function nearestAncestorRun(runs: Run[], head: string, deps: Pick<Deps, '
 
 function parseObject(text: string, file: string): Record<string, unknown> {
   const parsed = JSON.parse(text) as unknown;
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error(`${file} is not a JSON object`);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+    throw new Error(`${file} is not a JSON object`);
   return parsed as Record<string, unknown>;
 }
 
@@ -141,7 +155,9 @@ function parseObject(text: string, file: string): Record<string, unknown> {
 function withoutVersion(file: string, text: string): string {
   if (file === OPENPACKAGE_FILE) {
     const lines = text.split('\n');
-    const at = lines.flatMap((line, i) => (/^version:\s*[^\s#]+\s*(?:#.*)?$/.test(line) ? [i] : []));
+    const at = lines.flatMap((line, i) =>
+      /^version:\s*[^\s#]+\s*(?:#.*)?$/.test(line) ? [i] : [],
+    );
     if (at.length !== 1) throw new Error(`${file} has ${at.length} top-level version lines`);
     lines[at[0]!] = 'version: <release>';
     return lines.join('\n');
@@ -149,8 +165,11 @@ function withoutVersion(file: string, text: string): string {
   const json = parseObject(text, file);
   if (file === MARKETPLACE_FILE) {
     const plugins = Array.isArray(json.plugins) ? (json.plugins as Record<string, unknown>[]) : [];
-    const entries = plugins.filter((p) => p && typeof p === 'object' && p.name === MARKETPLACE_PLUGIN);
-    if (entries.length !== 1 || typeof entries[0]!.version !== 'string') throw new Error(`${file} has no single ${MARKETPLACE_PLUGIN} version`);
+    const entries = plugins.filter(
+      (p) => p && typeof p === 'object' && p.name === MARKETPLACE_PLUGIN,
+    );
+    if (entries.length !== 1 || typeof entries[0]!.version !== 'string')
+      throw new Error(`${file} has no single ${MARKETPLACE_PLUGIN} version`);
     entries[0]!.version = '<release>';
     return JSON.stringify(json);
   }
@@ -163,23 +182,32 @@ function withoutVersion(file: string, text: string): string {
  * Why the change from `base` to `head` is not a release bump, or '' when it is
  * one. Also says whether the search index changed.
  */
-export function bumpOnly(base: string, head: string, git: Deps['git']): { problem: string; indexChanged: boolean } {
-  const changed = git(['diff', '--name-only', '--no-renames', '-z', base, head]).split('\0').filter(Boolean);
+export function bumpOnly(
+  base: string,
+  head: string,
+  git: Deps['git'],
+): { problem: string; indexChanged: boolean } {
+  const changed = git(['diff', '--name-only', '--no-renames', '-z', base, head])
+    .split('\0')
+    .filter(Boolean);
   let indexChanged = false;
   for (const file of changed) {
     if (RELEASE_NOTES.test(file)) continue;
-    if (!BUMP_FILES.includes(file)) return { problem: `${file} changed, and it is not a release bump file`, indexChanged };
+    if (!BUMP_FILES.includes(file))
+      return { problem: `${file} changed, and it is not a release bump file`, indexChanged };
     // `git show` throws for a file that one side lacks (added or deleted): not a bump.
     const after = git(['show', `${head}:${file}`]);
     if (file === FEEDBACK_INDEX_FILE) {
       const index = parseObject(after, file);
-      if (!Array.isArray(index.features) || !Array.isArray(index.links)) return { problem: `${file} has no features and links lists`, indexChanged };
+      if (!Array.isArray(index.features) || !Array.isArray(index.links))
+        return { problem: `${file} has no features and links lists`, indexChanged };
       git(['show', `${base}:${file}`]); // a rewrite, not a new file
       indexChanged = true;
       continue;
     }
     const before = git(['show', `${base}:${file}`]);
-    if (withoutVersion(file, before) !== withoutVersion(file, after)) return { problem: `${file} changed more than its version`, indexChanged };
+    if (withoutVersion(file, before) !== withoutVersion(file, after))
+      return { problem: `${file} changed more than its version`, indexChanged };
   }
   return { problem: '', indexChanged };
 }
@@ -188,17 +216,26 @@ export function bumpOnly(base: string, head: string, git: Deps['git']): { proble
 export function decide(env: Record<string, string | undefined>, deps: Deps): Decision {
   try {
     const event = env.GITHUB_EVENT_NAME;
-    if (event !== 'push' && event !== 'workflow_dispatch') return full(`a ${event ?? 'unknown'} run does not reuse`);
+    if (event !== 'push' && event !== 'workflow_dispatch')
+      return full(`a ${event ?? 'unknown'} run does not reuse`);
     const repo = env.GITHUB_REPOSITORY;
     if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return full('no GITHUB_REPOSITORY');
     const head = deps.git(['rev-parse', 'HEAD^{commit}']).trim();
     const run = nearestAncestorRun(passedMainRuns(deps.api, repo), head, deps);
-    if (!run) return full(`no passed Test run on main among the last ${LOOKBACK_RUNS} is in this commit's history`);
+    if (!run)
+      return full(
+        `no passed Test run on main among the last ${LOOKBACK_RUNS} is in this commit's history`,
+      );
     const sha = run.head_sha!;
     const { problem, indexChanged } = bumpOnly(sha, head, deps.git);
     const url = run.html_url ?? `https://github.com/${repo}/actions/runs/${run.id}`;
     if (problem) return full(`${problem} since ${sha.slice(0, 12)} (Test run ${url})`);
-    return { reuse: true, why: `only release bump files changed since ${sha} (Test passed in run ${url})`, run: { id: run.id, url, sha }, indexChanged };
+    return {
+      reuse: true,
+      why: `only release bump files changed since ${sha} (Test passed in run ${url})`,
+      run: { id: run.id, url, sha },
+      indexChanged,
+    };
   } catch (err) {
     return full(`the lookup failed: ${String(err).split('\n')[0]}`);
   }

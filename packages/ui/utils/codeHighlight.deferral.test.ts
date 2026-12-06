@@ -40,7 +40,9 @@ const fakePierre = {
   getSharedHighlighter: () => Promise.resolve(undefined),
   getHighlighterIfLoaded: () => ({
     codeToTokens: (code: string, { theme }: { theme: string }) => ({
-      tokens: code.split('\n').map((line) => (line ? [{ content: line, color: COLOR[theme] }] : [])),
+      tokens: code
+        .split('\n')
+        .map((line) => (line ? [{ content: line, color: COLOR[theme] }] : [])),
     }),
   }),
 } as unknown as typeof import('@pierre/diffs');
@@ -61,24 +63,32 @@ class StandInResizeObserver {
     this.observed.clear();
   }
   notice(): void {
-    if (this.observed.size === 0) return;
-    const entries = [...this.observed].map((target) => ({ target }) as unknown as ResizeObserverEntry);
+    if (this.observed.size === 0) {
+      return;
+    }
+    const entries = [...this.observed].map(
+      (target) => ({ target }) as unknown as ResizeObserverEntry,
+    );
     this.callback(entries, this as unknown as ResizeObserver);
   }
 }
 
 /** The browser's first notice to every observed fence: after layout, before the frame paints. */
 function layoutNotice(): void {
-  for (const observer of StandInResizeObserver.all) observer.notice();
+  for (const observer of StandInResizeObserver.all) {
+    observer.notice();
+  }
 }
 
-let idleQueue: Array<() => void> = [];
+let idleQueue: (() => void)[] = [];
 /** Run idle callbacks until none is asked for again. */
 function runIdle(): void {
   for (let round = 0; round < 100 && idleQueue.length > 0; round++) {
     const due = idleQueue;
     idleQueue = [];
-    for (const callback of due) callback();
+    for (const callback of due) {
+      callback();
+    }
   }
 }
 
@@ -97,7 +107,17 @@ function fence(top: number, height = 120): HTMLElement {
 function place(el: HTMLElement, top: number, height = 120): void {
   const width = height === 0 ? 0 : 600;
   el.getBoundingClientRect = () =>
-    ({ top, bottom: top + height, left: 0, right: width, width, height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    ({
+      top,
+      bottom: top + height,
+      left: 0,
+      right: width,
+      width,
+      height,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    }) as DOMRect;
 }
 
 const highlighted = (el: HTMLElement) => el.querySelector('span') !== null;
@@ -140,7 +160,9 @@ describe.if(hasDom)('deferOffscreenCodeHighlight', () => {
     setDeferOffscreenCodeHighlight(false);
     setCodeHighlightWorker(null);
     idleQueue = [];
-    for (const el of fences.splice(0)) el.remove();
+    for (const el of fences.splice(0)) {
+      el.remove();
+    }
   });
 
   test('a host that does not turn it on highlights every fence as it mounts', () => {
@@ -253,7 +275,9 @@ describe.if(hasDom)('deferOffscreenCodeHighlight', () => {
       html: async (code) => {
         asked.push(code);
         // Distinguishable from the page's own markup: one span over the whole line, in another colour.
-        return code === 'const fromWorker = 1;' ? `<span style="color:#00ff00">${code}</span>` : null;
+        return code === 'const fromWorker = 1;'
+          ? `<span style="color:#00ff00">${code}</span>`
+          : null;
       },
     };
     setCodeHighlightWorker(worker);
@@ -283,7 +307,9 @@ describe.if(hasDom)('deferOffscreenCodeHighlight', () => {
 
   test('markup for an older version of a fence never lands on the newer one', async () => {
     const answers = new Map<string, (html: string) => void>();
-    setCodeHighlightWorker({ html: (code) => new Promise((resolve) => answers.set(code, resolve)) });
+    setCodeHighlightWorker({
+      html: (code) => new Promise((resolve) => answers.set(code, resolve)),
+    });
     setDeferOffscreenCodeHighlight(true);
     const el = fence(screen() * 6);
     applyHighlight(el, 'const before = 1;', LANG, THEME);

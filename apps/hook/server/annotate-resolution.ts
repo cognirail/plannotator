@@ -15,26 +15,26 @@
  * surfaces verbatim.
  */
 
-import { existsSync, statSync } from "fs";
-import path from "path";
-import { resolveAtReference, stripAtPrefix } from "@plannotator/shared/at-reference";
-import { loadConfig, resolveUseJina } from "@plannotator/shared/config";
-import { htmlToMarkdown } from "@plannotator/shared/html-to-markdown";
-import { FILE_BROWSER_EXCLUDED } from "@plannotator/shared/reference-common";
+import { existsSync, statSync } from 'fs';
+import path from 'path';
+import { resolveAtReference, stripAtPrefix } from '@plannotator/shared/at-reference';
+import { loadConfig, resolveUseJina } from '@plannotator/shared/config';
+import { htmlToMarkdown } from '@plannotator/shared/html-to-markdown';
+import { FILE_BROWSER_EXCLUDED } from '@plannotator/shared/reference-common';
 import {
   buildAnnotatableDocRegex,
   buildAnnotatableExtensionsHint,
-} from "@plannotator/shared/annotatable";
+} from '@plannotator/shared/annotatable';
 import {
   getExtraMarkdownExtensions,
   MAX_ANNOTATABLE_FILE_BYTES,
   hasMarkdownFiles,
   resolveMarkdownFile,
   resolveUserPath,
-} from "@plannotator/shared/resolve-file";
-import { isConvertedSource, urlToMarkdown } from "@plannotator/shared/url-to-markdown";
-import { isLoopbackHostname } from "@plannotator/server/live-proxy";
-import type { AnnotateBundleFile } from "@plannotator/shared/annotate-bundle";
+} from '@plannotator/shared/resolve-file';
+import { isConvertedSource, urlToMarkdown } from '@plannotator/shared/url-to-markdown';
+import { isLoopbackHostname } from '@plannotator/server/live-proxy';
+import type { AnnotateBundleFile } from '@plannotator/shared/annotate-bundle';
 import {
   LIVE_APP_REQUIRES_HTTP_MESSAGE,
   LIVE_APP_REQUIRES_LOOPBACK_MESSAGE,
@@ -44,8 +44,8 @@ import {
   buildLiveProbeFallbackNotice,
   classifyLiveAppCandidate,
   probeLiveAppTarget,
-} from "@plannotator/shared/live-probe";
-import { listPlannotatorServerPorts } from "@plannotator/shared/plannotator-ports";
+} from '@plannotator/shared/live-probe';
+import { listPlannotatorServerPorts } from '@plannotator/shared/plannotator-ports';
 
 export interface AnnotateResolutionSuccess {
   ok: true;
@@ -54,7 +54,7 @@ export interface AnnotateResolutionSuccess {
   absolutePath: string;
   folderPath?: string;
   /** `annotate-bundle` is built by the CLI's bundle rule, never by this pipeline. */
-  annotateMode: "annotate" | "annotate-folder" | "annotate-bundle";
+  annotateMode: 'annotate' | 'annotate-folder' | 'annotate-bundle';
   /** Several files reviewed as one, in review order (annotate-bundle only). */
   bundleFiles?: AnnotateBundleFile[];
   sourceInfo?: string;
@@ -72,9 +72,7 @@ export interface AnnotateResolutionFailure {
   message: string;
 }
 
-export type AnnotateResolutionResult =
-  | AnnotateResolutionSuccess
-  | AnnotateResolutionFailure;
+export type AnnotateResolutionResult = AnnotateResolutionSuccess | AnnotateResolutionFailure;
 
 /** The loopback gate for the live-app probe: the proxy-side predicate is the
  * single source of truth (localhost, IPv6 loopback, or a LITERAL IPv4
@@ -99,9 +97,15 @@ export async function resolveAnnotateTarget(options: {
   forceStatic?: boolean;
   log?: (line: string) => void;
 }): Promise<AnnotateResolutionResult> {
-  const { rawFilePath, projectRoot, noJina, renderMarkdown, forceApp = false, forceStatic = false } = options;
-  const extraMarkdownExtensions =
-    options.extraMarkdownExtensions ?? getExtraMarkdownExtensions();
+  const {
+    rawFilePath,
+    projectRoot,
+    noJina,
+    renderMarkdown,
+    forceApp = false,
+    forceStatic = false,
+  } = options;
+  const extraMarkdownExtensions = options.extraMarkdownExtensions ?? getExtraMarkdownExtensions();
   const log = options.log ?? ((line: string) => console.error(line));
 
   // Primary resolution strips the `@` reference marker; rawFilePath is
@@ -144,7 +148,7 @@ export async function resolveAnnotateTarget(options: {
         message: LIVE_APP_REQUIRES_LOOPBACK_MESSAGE,
       };
     }
-    if (forceApp && parsedUrl?.protocol === "https:") {
+    if (forceApp && parsedUrl?.protocol === 'https:') {
       // The live proxy is http-only.
       return {
         ok: false,
@@ -153,7 +157,7 @@ export async function resolveAnnotateTarget(options: {
       };
     }
 
-    if (loopback && parsedUrl?.protocol === "http:" && !forceStatic) {
+    if (loopback && parsedUrl?.protocol === 'http:' && !forceStatic) {
       // Never a Plannotator server: the live proxy would give the proxied
       // page same-origin writes on it (see live-proxy-core).
       const probe = await probeLiveAppTarget(filePath, parsedUrl, fetch, {
@@ -162,9 +166,9 @@ export async function resolveAnnotateTarget(options: {
       if (probe.liveEligible) {
         return {
           ok: true,
-          markdown: "",
+          markdown: '',
           absolutePath: filePath,
-          annotateMode: "annotate",
+          annotateMode: 'annotate',
           liveApp: true,
           sourceInfo: filePath,
           sourceConverted: false,
@@ -191,7 +195,7 @@ export async function resolveAnnotateTarget(options: {
     }
 
     const useJina = resolveUseJina(noJina, loadConfig());
-    log(`Fetching: ${filePath}${useJina ? " (via Jina Reader)" : " (via fetch+Turndown)"}`);
+    log(`Fetching: ${filePath}${useJina ? ' (via Jina Reader)' : ' (via fetch+Turndown)'}`);
     let markdown: string;
     let sourceConverted: boolean;
     try {
@@ -212,7 +216,7 @@ export async function resolveAnnotateTarget(options: {
       ok: true,
       markdown,
       absolutePath: filePath, // Use URL as the "path" for display
-      annotateMode: "annotate",
+      annotateMode: 'annotate',
       sourceInfo: filePath, // Full URL for source attribution
       sourceConverted,
       isUrl,
@@ -231,7 +235,13 @@ export async function resolveAnnotateTarget(options: {
   if (folderCandidate !== null) {
     const resolvedArg = resolveUserPath(folderCandidate, projectRoot);
     // Folder annotation mode (markdown/plain text/config + HTML files)
-    if (!hasMarkdownFiles(resolvedArg, FILE_BROWSER_EXCLUDED, buildAnnotatableDocRegex(extraMarkdownExtensions))) {
+    if (
+      !hasMarkdownFiles(
+        resolvedArg,
+        FILE_BROWSER_EXCLUDED,
+        buildAnnotatableDocRegex(extraMarkdownExtensions),
+      )
+    ) {
       return {
         ok: false,
         notFound: false,
@@ -241,10 +251,10 @@ export async function resolveAnnotateTarget(options: {
     log(`Folder: ${resolvedArg}`);
     return {
       ok: true,
-      markdown: "",
+      markdown: '',
       absolutePath: resolvedArg,
       folderPath: resolvedArg,
-      annotateMode: "annotate-folder",
+      annotateMode: 'annotate-folder',
       sourceConverted: false,
       isUrl,
     };
@@ -266,18 +276,18 @@ export async function resolveAnnotateTarget(options: {
     let sourceConverted = false;
     if (renderHtmlForFile) {
       rawHtml = html;
-      markdown = "";
+      markdown = '';
     } else {
       markdown = htmlToMarkdown(html);
       sourceConverted = true;
     }
-    log(`${renderHtmlForFile ? "Raw HTML" : "Converted"}: ${resolvedArg}`);
+    log(`${renderHtmlForFile ? 'Raw HTML' : 'Converted'}: ${resolvedArg}`);
     return {
       ok: true,
       markdown,
       rawHtml,
       absolutePath: resolvedArg,
-      annotateMode: "annotate",
+      annotateMode: 'annotate',
       sourceInfo: path.basename(resolvedArg),
       sourceConverted,
       isUrl,
@@ -287,21 +297,21 @@ export async function resolveAnnotateTarget(options: {
   // Single markdown/plain-text file annotation mode
   // Strip-first with literal-@ fallback (scoped-package-style names).
   let resolved = resolveMarkdownFile(filePath, projectRoot, { extraMarkdownExtensions });
-  if (resolved.kind === "not_found" && rawFilePath !== filePath) {
+  if (resolved.kind === 'not_found' && rawFilePath !== filePath) {
     resolved = resolveMarkdownFile(rawFilePath, projectRoot, { extraMarkdownExtensions });
   }
 
-  if (resolved.kind === "ambiguous") {
+  if (resolved.kind === 'ambiguous') {
     return {
       ok: false,
       notFound: false,
       message: [
         `Ambiguous filename "${resolved.input}" — found ${resolved.matches.length} matches:`,
         ...resolved.matches.map((match) => `  ${match}`),
-      ].join("\n"),
+      ].join('\n'),
     };
   }
-  if (resolved.kind !== "found") {
+  if (resolved.kind !== 'found') {
     // Check if file exists but has unsupported type
     const resolvedPath = resolveUserPath(resolved.input, projectRoot);
     const fileExists = existsSync(resolvedPath);
@@ -338,7 +348,7 @@ export async function resolveAnnotateTarget(options: {
     ok: true,
     markdown,
     absolutePath,
-    annotateMode: "annotate",
+    annotateMode: 'annotate',
     sourceConverted: false,
     isUrl,
   };

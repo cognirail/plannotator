@@ -65,44 +65,44 @@
 
 // --- CONTRACT (copied verbatim into apps/hook/hooks/mod/tool.ts) ---
 
-export const PLANNOTATOR_TOOL_NAME = 'plannotator'
+export const PLANNOTATOR_TOOL_NAME = 'plannotator';
 
-export type PlannotatorToolAction = 'annotate' | 'review' | 'last' | 'list' | 'close'
+export type PlannotatorToolAction = 'annotate' | 'review' | 'last' | 'list' | 'close';
 
 /** The actions that open a review page. */
-export type PlannotatorToolOpenAction = 'annotate' | 'review' | 'last'
+export type PlannotatorToolOpenAction = 'annotate' | 'review' | 'last';
 
 export interface PlannotatorToolInput {
-  action: PlannotatorToolAction
+  action: PlannotatorToolAction;
   /**
    * annotate: one file, folder or URL, or (contract v2) several files as a
    * list, in the order they should be read. A one-item list is returned as a
    * plain string and exact duplicates are dropped, so a list here always has
    * two or more entries. review: a directory or PR URL (string only).
    */
-  target?: string | string[]
-  gate?: boolean
+  target?: string | string[];
+  gate?: boolean;
   /** guide (review only): a saved guide's id, the CLI's `review --guide <id>`. */
-  options?: { base?: string; markdown?: boolean; guide?: string }
+  options?: { base?: string; markdown?: boolean; guide?: string };
   /**
    * annotate, review, last: serve the page over the user's tailnet (the CLI's
    * `--tailscale`). Only from a host that parses with `{ tailscale: true }`.
    */
-  tailscale?: boolean
-  cloudflareAccess?: boolean
+  tailscale?: boolean;
+  cloudflareAccess?: boolean;
   /** close: a session id (`pn-` + 6 hex, as the results name it) or "all". */
-  session?: string
+  session?: string;
 }
 
 export const PLANNOTATOR_TOOL_DESCRIPTION = [
-  'Open Plannotator, the browser review UI, for the user, and return at once. Also lists and closes the reviews opened in this conversation (by this tool or the user\'s /plannotator-* commands).',
+  "Open Plannotator, the browser review UI, for the user, and return at once. Also lists and closes the reviews opened in this conversation (by this tool or the user's /plannotator-* commands).",
   '- action "annotate": annotate a file (markdown, text, config, HTML), a folder, or a URL; `target` is required. Pass a list as `target` to review several files together, in the order you want them read. `gate: true` adds an Approve button for an explicit sign-off. `options.markdown: true` converts HTML or a URL to markdown first.',
   '- action "review": review code changes; `target` is an optional repository directory or a GitHub/GitLab/Bitbucket/Forgejo pull request URL (default: the current repository). `options.base` sets the compare branch or ref (git only). `gate: true` when you wait for the sign-off: a bare Approve reaches you too.',
   '- action "last": annotate your own last assistant message; no target.',
   '- action "list": the reviews opened in this conversation that are still open, one line each: session id, what it shows, url, age, state, and how many comments the reviewer has not sent yet.',
   '- action "close": close a review opened in this conversation that is no longer needed; `session` is its id (pn-...) or "all". Nothing is sent to you, and the reviewer\'s unsent comments stay saved as a draft. Plan reviews are not closed this way: they end with the reviewer\'s decision.',
-  'Opening only opens the page and names its session id (pn-...). The reviewer\'s feedback arrives later as a message in this conversation that names the same id, so end your turn after opening and wait for it. Use this tool instead of running the `plannotator` CLI. Plan review is not done with this tool: it opens by itself when you exit plan mode.',
-].join('\n')
+  "Opening only opens the page and names its session id (pn-...). The reviewer's feedback arrives later as a message in this conversation that names the same id, so end your turn after opening and wait for it. Use this tool instead of running the `plannotator` CLI. Plan review is not done with this tool: it opens by itself when you exit plan mode.",
+].join('\n');
 
 export const PLANNOTATOR_TOOL_INPUT_SCHEMA = {
   type: 'object',
@@ -110,50 +110,65 @@ export const PLANNOTATOR_TOOL_INPUT_SCHEMA = {
     action: {
       type: 'string',
       enum: ['annotate', 'review', 'last', 'list', 'close'],
-      description: 'What to do: open a file/folder/URL to annotate, code changes or a PR to review, or your last message; list your open reviews; close one.',
+      description:
+        'What to do: open a file/folder/URL to annotate, code changes or a PR to review, or your last message; list your open reviews; close one.',
     },
     target: {
-      anyOf: [
-        { type: 'string' },
-        { type: 'array', items: { type: 'string' }, minItems: 1 },
-      ],
-      description: 'annotate: the file, folder or URL (required), or a list of file paths to review together in that order. review: a repository directory or PR URL (optional). Other actions: not used.',
+      anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' }, minItems: 1 }],
+      description:
+        'annotate: the file, folder or URL (required), or a list of file paths to review together in that order. review: a repository directory or PR URL (optional). Other actions: not used.',
     },
     gate: {
       type: 'boolean',
-      description: 'annotate: add an Approve button for an explicit sign-off. review: deliver a bare Approve too.',
+      description:
+        'annotate: add an Approve button for an explicit sign-off. review: deliver a bare Approve too.',
     },
     options: {
       type: 'object',
       properties: {
-        base: { type: 'string', description: 'review only: the branch or ref to compare against (git).' },
-        markdown: { type: 'boolean', description: 'annotate only: convert an HTML file or URL to markdown before annotating.' },
-        guide: { type: 'string', description: 'review only: open the page on this saved guide (the id `plannotator guide import` printed).' },
+        base: {
+          type: 'string',
+          description: 'review only: the branch or ref to compare against (git).',
+        },
+        markdown: {
+          type: 'boolean',
+          description: 'annotate only: convert an HTML file or URL to markdown before annotating.',
+        },
+        guide: {
+          type: 'string',
+          description:
+            'review only: open the page on this saved guide (the id `plannotator guide import` printed).',
+        },
       },
       additionalProperties: false,
     },
     session: {
       type: 'string',
-      description: 'close: the session id (pn-...) of a review opened in this conversation, or "all".',
+      description:
+        'close: the session id (pn-...) of a review opened in this conversation, or "all".',
     },
   },
   required: ['action'],
   additionalProperties: false,
-} as const
+} as const;
 
 /** The description line a host that publishes over the tailnet adds (see `PLANNOTATOR_TOOL_TAILSCALE_DESCRIPTION`). */
 export const PLANNOTATOR_TOOL_TAILSCALE_LINE =
-  '- `tailscale: true` (annotate, review, last): serve the page over the user\'s tailnet (HTTPS, never public) for their phone or another device; "Ask this session" works there for this computer\'s owner. Only when the user asks for that.'
+  '- `tailscale: true` (annotate, review, last): serve the page over the user\'s tailnet (HTTPS, never public) for their phone or another device; "Ask this session" works there for this computer\'s owner. Only when the user asks for that.';
 
 /**
  * The description for a host that accepts `tailscale` (the Claude Code mod):
  * the plain description with the tailscale line after the action lines.
  */
 export const PLANNOTATOR_TOOL_TAILSCALE_DESCRIPTION = (() => {
-  const lines = PLANNOTATOR_TOOL_DESCRIPTION.split('\n')
-  const lastAction = lines.findIndex((line) => line.startsWith('- action "close"'))
-  return [...lines.slice(0, lastAction + 1), PLANNOTATOR_TOOL_TAILSCALE_LINE, ...lines.slice(lastAction + 1)].join('\n')
-})()
+  const lines = PLANNOTATOR_TOOL_DESCRIPTION.split('\n');
+  const lastAction = lines.findIndex((line) => line.startsWith('- action "close"'));
+  return [
+    ...lines.slice(0, lastAction + 1),
+    PLANNOTATOR_TOOL_TAILSCALE_LINE,
+    ...lines.slice(lastAction + 1),
+  ].join('\n');
+})();
 
 /** The input schema for a host that accepts `tailscale`: the plain schema plus that one property. */
 export const PLANNOTATOR_TOOL_TAILSCALE_INPUT_SCHEMA = {
@@ -162,19 +177,21 @@ export const PLANNOTATOR_TOOL_TAILSCALE_INPUT_SCHEMA = {
     ...PLANNOTATOR_TOOL_INPUT_SCHEMA.properties,
     tailscale: {
       type: 'boolean',
-      description: 'annotate, review, last: serve the page over the user\'s tailnet (HTTPS, never public), to open on another device. "Ask this session" works there for the computer owner\'s Tailscale login.',
+      description:
+        'annotate, review, last: serve the page over the user\'s tailnet (HTTPS, never public), to open on another device. "Ask this session" works there for the computer owner\'s Tailscale login.',
     },
     cloudflareAccess: {
       type: 'boolean',
-      description: 'annotate, review, last: open the page at the user\'s own Cloudflare Access address instead, to open on another device, for their e-mail only. Only when they ask for it and have run `plannotator inbox cloudflare-access setup`. Not together with tailscale.',
+      description:
+        "annotate, review, last: open the page at the user's own Cloudflare Access address instead, to open on another device, for their e-mail only. Only when they ask for it and have run `plannotator inbox cloudflare-access setup`. Not together with tailscale.",
     },
   },
-} as const
+} as const;
 
 /** What a host's parser accepts beyond the plain contract. */
 export interface PlannotatorToolParseOptions {
   /** Accept `tailscale` (the host can publish over the tailnet). Default false: the field is unknown. */
-  tailscale?: boolean
+  tailscale?: boolean;
 }
 
 /**
@@ -184,10 +201,10 @@ export interface PlannotatorToolParseOptions {
  * review is not left open.
  */
 export const PLANNOTATOR_TOOL_TAILSCALE_UNAVAILABLE_TEXT =
-  'Plannotator did not open: the installed Plannotator is too old to open a review over the tailnet from this tool. Ask the user to update Plannotator (`plannotator update`), or open it without `tailscale` for now.'
+  'Plannotator did not open: the installed Plannotator is too old to open a review over the tailnet from this tool. Ask the user to update Plannotator (`plannotator update`), or open it without `tailscale` for now.';
 
 export const PLANNOTATOR_TOOL_CLOUDFLARE_ACCESS_UNAVAILABLE_TEXT =
-  'Plannotator did not open: the installed Plannotator is too old to open a review through Cloudflare Access from this tool. Ask the user to update Plannotator (`plannotator update`), or open it without `cloudflareAccess` for now.'
+  'Plannotator did not open: the installed Plannotator is too old to open a review through Cloudflare Access from this tool. Ask the user to update Plannotator (`plannotator update`), or open it without `cloudflareAccess` for now.';
 
 /**
  * Whether a CLI's startup error for a `tailscale` call is an OLDER CLI's
@@ -197,60 +214,77 @@ export const PLANNOTATOR_TOOL_CLOUDFLARE_ACCESS_UNAVAILABLE_TEXT =
  * out, the port already routed) and are the reason to show as it is.
  */
 export function isOlderCliTailscaleRefusal(errorText: string): boolean {
-  if (errorText.includes('--tailscale:')) return false
+  if (errorText.includes('--tailscale:')) {
+    return false;
+  }
   return (
     /File not found: [^\n]*--(?:tailscale|cloudflare-access)/.test(errorText) ||
     errorText.includes('--tailscale is only supported with') ||
-    /(?:unknown|unrecognized|unexpected) (?:option|flag|argument)[^\n]*--(?:tailscale|cloudflare-access)/i.test(errorText)
-  )
+    /(?:unknown|unrecognized|unexpected) (?:option|flag|argument)[^\n]*--(?:tailscale|cloudflare-access)/i.test(
+      errorText,
+    )
+  );
 }
 
 /** Longest target or base accepted; a real path or URL is far shorter. */
-export const PLANNOTATOR_TOOL_MAX_TEXT = 4096
+export const PLANNOTATOR_TOOL_MAX_TEXT = 4096;
 
 /**
  * A session id as every host names it: `pn-` and six lowercase hex digits, a
  * short alias of the host's own launch id. Hosts resolve an id only among the
  * reviews their own agent session opened.
  */
-export const PLANNOTATOR_SESSION_ID_PREFIX = 'pn-'
+export const PLANNOTATOR_SESSION_ID_PREFIX = 'pn-';
 
-const SESSION_ID = /^(?:pn-)?([0-9a-f]{6})$/i
+const SESSION_ID = /^(?:pn-)?([0-9a-f]{6})$/i;
 
 /** `pn-3f2a9c` from an id the agent typed (`pn-3F2A9C`, `3f2a9c`), or null when it is not one. */
 export function normalizePlannotatorSessionId(value: string): string | null {
-  const match = SESSION_ID.exec(value.trim())
-  return match ? `${PLANNOTATOR_SESSION_ID_PREFIX}${(match[1] as string).toLowerCase()}` : null
+  const match = SESSION_ID.exec(value.trim());
+  return match ? `${PLANNOTATOR_SESSION_ID_PREFIX}${(match[1] as string).toLowerCase()}` : null;
 }
 
 /** The session id for six hex digits a host drew for its launch. */
 export function plannotatorSessionId(hex6: string): string {
-  return `${PLANNOTATOR_SESSION_ID_PREFIX}${hex6.toLowerCase()}`
+  return `${PLANNOTATOR_SESSION_ID_PREFIX}${hex6.toLowerCase()}`;
 }
 
-const TOOL_KEYS = ['action', 'target', 'gate', 'options', 'session']
-const OPTION_KEYS = ['base', 'markdown', 'guide']
-const ACTIONS: readonly PlannotatorToolAction[] = ['annotate', 'review', 'last', 'list', 'close']
+const TOOL_KEYS = ['action', 'target', 'gate', 'options', 'session'];
+const OPTION_KEYS = ['base', 'markdown', 'guide'];
+const ACTIONS: readonly PlannotatorToolAction[] = ['annotate', 'review', 'last', 'list', 'close'];
 
-export type PlannotatorToolParse = { ok: true; input: PlannotatorToolInput } | { ok: false; error: string }
+export type PlannotatorToolParse =
+  { ok: true; input: PlannotatorToolInput } | { ok: false; error: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** A string the CLI can take as one argument: no control characters, never read as a flag. */
 function checkWord(name: string, value: unknown): string | null {
-  if (typeof value !== 'string') return `${name} must be a string`
-  if (value.trim() === '') return `${name} must not be empty`
-  if (value.length > PLANNOTATOR_TOOL_MAX_TEXT) return `${name} is longer than ${PLANNOTATOR_TOOL_MAX_TEXT} characters`
-  if (/[\u0000-\u001f\u007f]/.test(value)) return `${name} must not contain control characters or line breaks`
-  if (value.trim().startsWith('-')) return `${name} must not start with "-"`
-  return null
+  if (typeof value !== 'string') {
+    return `${name} must be a string`;
+  }
+  if (value.trim() === '') {
+    return `${name} must not be empty`;
+  }
+  if (value.length > PLANNOTATOR_TOOL_MAX_TEXT) {
+    return `${name} is longer than ${PLANNOTATOR_TOOL_MAX_TEXT} characters`;
+  }
+  if (/[\u0000-\u001f\u007f]/.test(value)) {
+    return `${name} must not contain control characters or line breaks`;
+  }
+  if (value.trim().startsWith('-')) {
+    return `${name} must not start with "-"`;
+  }
+  return null;
 }
 
 /** Whether the action opens a page (and so takes target, gate, options). */
-export function isPlannotatorToolOpenAction(action: PlannotatorToolAction): action is PlannotatorToolOpenAction {
-  return action === 'annotate' || action === 'review' || action === 'last'
+export function isPlannotatorToolOpenAction(
+  action: PlannotatorToolAction,
+): action is PlannotatorToolOpenAction {
+  return action === 'annotate' || action === 'review' || action === 'last';
 }
 
 /**
@@ -262,18 +296,24 @@ export function isPlannotatorToolOpenAction(action: PlannotatorToolAction): acti
  * `session: ""` still needs a session.
  */
 function isEmptyOptional(value: unknown): boolean {
-  if (value === null || value === '') return true
-  if (Array.isArray(value)) return value.length === 0
-  return isRecord(value) && Object.keys(value).length === 0
+  if (value === null || value === '') {
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return value.length === 0;
+  }
+  return isRecord(value) && Object.keys(value).length === 0;
 }
 
 /** The record without its empty optional members (see `isEmptyOptional`). */
 function withoutEmptyOptionals(value: Record<string, unknown>): Record<string, unknown> {
-  const kept: Record<string, unknown> = {}
+  const kept: Record<string, unknown> = {};
   for (const [key, member] of Object.entries(value)) {
-    if (!isEmptyOptional(member)) kept[key] = member
+    if (!isEmptyOptional(member)) {
+      kept[key] = member;
+    }
   }
-  return kept
+  return kept;
 }
 
 /**
@@ -283,115 +323,191 @@ function withoutEmptyOptionals(value: Record<string, unknown>): Record<string, u
  * `[]`, `{}`, also inside `options`) is read as absent. The error text is for
  * the model.
  */
-export function parsePlannotatorToolInput(value: unknown, parseOptions: PlannotatorToolParseOptions = {}): PlannotatorToolParse {
-  const fail = (error: string): PlannotatorToolParse => ({ ok: false, error: `Invalid plannotator call: ${error}.` })
-  if (!isRecord(value)) return fail('the input must be an object')
+export function parsePlannotatorToolInput(
+  value: unknown,
+  parseOptions: PlannotatorToolParseOptions = {},
+): PlannotatorToolParse {
+  const fail = (error: string): PlannotatorToolParse => ({
+    ok: false,
+    error: `Invalid plannotator call: ${error}.`,
+  });
+  if (!isRecord(value)) {
+    return fail('the input must be an object');
+  }
   for (const key of Object.keys(value)) {
-    if (!TOOL_KEYS.includes(key) && !((key === 'tailscale' || key === 'cloudflareAccess') && parseOptions.tailscale === true)) return fail(`unknown field "${key}"`)
+    if (
+      !TOOL_KEYS.includes(key) &&
+      !((key === 'tailscale' || key === 'cloudflareAccess') && parseOptions.tailscale === true)
+    ) {
+      return fail(`unknown field "${key}"`);
+    }
   }
-  const action = value.action
+  const action = value.action;
   if (typeof action !== 'string' || !ACTIONS.includes(action as PlannotatorToolAction)) {
-    return fail('action must be "annotate", "review", "last", "list" or "close"')
+    return fail('action must be "annotate", "review", "last", "list" or "close"');
   }
-  const fields = withoutEmptyOptionals(value)
+  const fields = withoutEmptyOptionals(value);
   if (isRecord(fields.options)) {
     for (const key of Object.keys(fields.options)) {
-      if (!OPTION_KEYS.includes(key)) return fail(`unknown option "${key}"`)
+      if (!OPTION_KEYS.includes(key)) {
+        return fail(`unknown option "${key}"`);
+      }
     }
-    const options = withoutEmptyOptionals(fields.options)
-    if (isEmptyOptional(options)) delete fields.options
-    else fields.options = options
+    const options = withoutEmptyOptionals(fields.options);
+    if (isEmptyOptional(options)) {
+      delete fields.options;
+    } else {
+      fields.options = options;
+    }
   }
-  const input: PlannotatorToolInput = { action: action as PlannotatorToolAction }
-  const opens = isPlannotatorToolOpenAction(input.action)
+  const input: PlannotatorToolInput = { action: action as PlannotatorToolAction };
+  const opens = isPlannotatorToolOpenAction(input.action);
 
   if (fields.target !== undefined) {
-    if (!opens || action === 'last') return fail(`action "${action}" takes no target`)
+    if (!opens || action === 'last') {
+      return fail(`action "${action}" takes no target`);
+    }
     if (Array.isArray(fields.target)) {
-      if (action !== 'annotate') return fail('a list of targets is for action "annotate" only')
-      const targets: string[] = []
-      for (const [index, item] of fields.target.entries()) {
-        const problem = checkWord(`target[${index}]`, item)
-        if (problem) return fail(problem)
-        const trimmed = (item as string).trim()
-        if (!targets.includes(trimmed)) targets.push(trimmed)
+      if (action !== 'annotate') {
+        return fail('a list of targets is for action "annotate" only');
       }
-      input.target = targets.length === 1 ? targets[0] : targets
+      const targets: string[] = [];
+      for (const [index, item] of fields.target.entries()) {
+        const problem = checkWord(`target[${index}]`, item);
+        if (problem) {
+          return fail(problem);
+        }
+        const trimmed = (item as string).trim();
+        if (!targets.includes(trimmed)) {
+          targets.push(trimmed);
+        }
+      }
+      input.target = targets.length === 1 ? targets[0] : targets;
     } else {
-      const problem = checkWord('target', fields.target)
-      if (problem) return fail(problem)
-      input.target = (fields.target as string).trim()
+      const problem = checkWord('target', fields.target);
+      if (problem) {
+        return fail(problem);
+      }
+      input.target = (fields.target as string).trim();
     }
   } else if (action === 'annotate') {
-    return fail('action "annotate" needs a target (a file, folder or URL)')
+    return fail('action "annotate" needs a target (a file, folder or URL)');
   }
 
   if (fields.gate !== undefined) {
-    if (typeof fields.gate !== 'boolean') return fail('gate must be true or false')
-    if (fields.gate && action !== 'annotate' && action !== 'review') return fail('gate is for actions "annotate" and "review" only')
-    if (fields.gate) input.gate = true
+    if (typeof fields.gate !== 'boolean') {
+      return fail('gate must be true or false');
+    }
+    if (fields.gate && action !== 'annotate' && action !== 'review') {
+      return fail('gate is for actions "annotate" and "review" only');
+    }
+    if (fields.gate) {
+      input.gate = true;
+    }
   }
 
   if (fields.tailscale !== undefined) {
-    if (typeof fields.tailscale !== 'boolean') return fail('tailscale must be true or false')
-    if (fields.tailscale && !opens) return fail('tailscale is for actions "annotate", "review" and "last" only')
-    if (fields.tailscale) input.tailscale = true
+    if (typeof fields.tailscale !== 'boolean') {
+      return fail('tailscale must be true or false');
+    }
+    if (fields.tailscale && !opens) {
+      return fail('tailscale is for actions "annotate", "review" and "last" only');
+    }
+    if (fields.tailscale) {
+      input.tailscale = true;
+    }
   }
 
   if (fields.cloudflareAccess !== undefined) {
-    if (typeof fields.cloudflareAccess !== 'boolean') return fail('cloudflareAccess must be true or false')
-    if (fields.cloudflareAccess && !opens) return fail('cloudflareAccess is for actions "annotate", "review" and "last" only')
-    if (fields.cloudflareAccess && input.tailscale) return fail('use tailscale or cloudflareAccess, not both')
-    if (fields.cloudflareAccess) input.cloudflareAccess = true
+    if (typeof fields.cloudflareAccess !== 'boolean') {
+      return fail('cloudflareAccess must be true or false');
+    }
+    if (fields.cloudflareAccess && !opens) {
+      return fail('cloudflareAccess is for actions "annotate", "review" and "last" only');
+    }
+    if (fields.cloudflareAccess && input.tailscale) {
+      return fail('use tailscale or cloudflareAccess, not both');
+    }
+    if (fields.cloudflareAccess) {
+      input.cloudflareAccess = true;
+    }
   }
 
   if (fields.options !== undefined) {
-    const options = fields.options
-    if (!isRecord(options)) return fail('options must be an object')
-    const parsed: NonNullable<PlannotatorToolInput['options']> = {}
+    const options = fields.options;
+    if (!isRecord(options)) {
+      return fail('options must be an object');
+    }
+    const parsed: NonNullable<PlannotatorToolInput['options']> = {};
     if (options.base !== undefined) {
-      if (action !== 'review') return fail('options.base is for action "review" only')
-      const problem = checkWord('options.base', options.base)
-      if (problem) return fail(problem)
-      if (/\s/.test((options.base as string).trim())) return fail('options.base must not contain spaces')
-      parsed.base = (options.base as string).trim()
+      if (action !== 'review') {
+        return fail('options.base is for action "review" only');
+      }
+      const problem = checkWord('options.base', options.base);
+      if (problem) {
+        return fail(problem);
+      }
+      if (/\s/.test((options.base as string).trim())) {
+        return fail('options.base must not contain spaces');
+      }
+      parsed.base = (options.base as string).trim();
     }
     if (options.markdown !== undefined) {
-      if (typeof options.markdown !== 'boolean') return fail('options.markdown must be true or false')
-      if (options.markdown && action !== 'annotate') return fail('options.markdown is for action "annotate" only')
-      if (options.markdown) parsed.markdown = true
+      if (typeof options.markdown !== 'boolean') {
+        return fail('options.markdown must be true or false');
+      }
+      if (options.markdown && action !== 'annotate') {
+        return fail('options.markdown is for action "annotate" only');
+      }
+      if (options.markdown) {
+        parsed.markdown = true;
+      }
     }
     if (options.guide !== undefined) {
       // Whether it names a guide saved for this review is the CLI's check at start.
-      if (action !== 'review') return fail('options.guide is for action "review" only')
-      const problem = checkWord('options.guide', options.guide)
-      if (problem) return fail(problem)
-      parsed.guide = (options.guide as string).trim()
+      if (action !== 'review') {
+        return fail('options.guide is for action "review" only');
+      }
+      const problem = checkWord('options.guide', options.guide);
+      if (problem) {
+        return fail(problem);
+      }
+      parsed.guide = (options.guide as string).trim();
     }
-    if (Object.keys(parsed).length > 0) input.options = parsed
+    if (Object.keys(parsed).length > 0) {
+      input.options = parsed;
+    }
   }
 
   if (fields.session !== undefined) {
-    if (action !== 'close') return fail('session is for action "close" only')
-    if (typeof fields.session !== 'string') return fail('session must be a string')
+    if (action !== 'close') {
+      return fail('session is for action "close" only');
+    }
+    if (typeof fields.session !== 'string') {
+      return fail('session must be a string');
+    }
     if (action === 'close' && fields.session.trim().toLowerCase() === 'all') {
-      input.session = 'all'
+      input.session = 'all';
     } else {
-      const id = normalizePlannotatorSessionId(fields.session)
-      if (!id) return fail('session must be a session id such as "pn-3f2a9c" or "all"')
-      input.session = id
+      const id = normalizePlannotatorSessionId(fields.session);
+      if (!id) {
+        return fail('session must be a session id such as "pn-3f2a9c" or "all"');
+      }
+      input.session = id;
     }
   } else if (action === 'close') {
-    return fail('action "close" needs a session (the pn-... id a result named, or "all")')
+    return fail('action "close" needs a session (the pn-... id a result named, or "all")');
   }
 
-  return { ok: true, input }
+  return { ok: true, input };
 }
 
 /** The files of an annotate call, in order (one or several). */
 export function plannotatorToolTargets(input: PlannotatorToolInput): string[] {
-  if (input.target === undefined) return []
-  return Array.isArray(input.target) ? [...input.target] : [input.target]
+  if (input.target === undefined) {
+    return [];
+  }
+  return Array.isArray(input.target) ? [...input.target] : [input.target];
 }
 
 /**
@@ -409,13 +525,15 @@ export function plannotatorToolArgs(input: PlannotatorToolInput): string[] {
         // one: a bare word becomes `./word`. The CLI then refuses a list with a
         // missing file instead of reading the bare word as prose.
         ...(Array.isArray(input.target)
-          ? input.target.map((target) => (looksLikeFilePath(target) || /^https?:\/\//i.test(target) ? target : `./${target}`))
+          ? input.target.map((target) =>
+              looksLikeFilePath(target) || /^https?:\/\//i.test(target) ? target : `./${target}`,
+            )
           : plannotatorToolTargets(input)),
         ...(input.gate ? ['--gate'] : []),
         ...(input.options?.markdown ? ['--markdown'] : []),
         ...(input.tailscale ? ['--tailscale'] : []),
         ...(input.cloudflareAccess ? ['--cloudflare-access'] : []),
-      ]
+      ];
     case 'review':
       // A review's `gate` is the host's alone (deliver a bare approval as a
       // message), never passed on: the review page always has Approve, and a
@@ -426,12 +544,16 @@ export function plannotatorToolArgs(input: PlannotatorToolInput): string[] {
         ...(input.tailscale ? ['--tailscale'] : []),
         ...(input.cloudflareAccess ? ['--cloudflare-access'] : []),
         ...plannotatorToolTargets(input),
-      ]
+      ];
     case 'last':
-      return input.tailscale ? ['--tailscale'] : input.cloudflareAccess ? ['--cloudflare-access'] : []
+      return input.tailscale
+        ? ['--tailscale']
+        : input.cloudflareAccess
+          ? ['--cloudflare-access']
+          : [];
     case 'list':
     case 'close':
-      return []
+      return [];
   }
 }
 
@@ -441,7 +563,7 @@ export function plannotatorToolArgs(input: PlannotatorToolInput): string[] {
  * Taken from the server that shows (and later submits) the review, never
  * guessed from the words the agent typed: two files can share a name.
  */
-export type PlannotatorTarget = string | readonly string[]
+export type PlannotatorTarget = string | readonly string[];
 
 /**
  * The line(s) naming a review's full target: `Target: /abs/path/notes.md`, or
@@ -451,12 +573,20 @@ export type PlannotatorTarget = string | readonly string[]
  * same-named files a decision is about.
  */
 export function plannotatorTargetLines(target: PlannotatorTarget | undefined): string {
-  if (target === undefined) return ''
-  if (typeof target === 'string') return target.trim() ? `Target: ${target}` : ''
-  const paths = target.filter((path) => path.trim() !== '')
-  if (paths.length === 0) return ''
-  if (paths.length === 1) return `Target: ${paths[0]}`
-  return ['Targets:', ...paths.map((path) => `- ${path}`)].join('\n')
+  if (target === undefined) {
+    return '';
+  }
+  if (typeof target === 'string') {
+    return target.trim() ? `Target: ${target}` : '';
+  }
+  const paths = target.filter((path) => path.trim() !== '');
+  if (paths.length === 0) {
+    return '';
+  }
+  if (paths.length === 1) {
+    return `Target: ${paths[0]}`;
+  }
+  return ['Targets:', ...paths.map((path) => `- ${path}`)].join('\n');
 }
 
 /**
@@ -464,14 +594,14 @@ export function plannotatorTargetLines(target: PlannotatorTarget | undefined): s
  * "Ask this session" answers there for the machine owner's Tailscale login.
  */
 export interface PlannotatorTailnetOpen {
-  ask: boolean
+  ask: boolean;
 }
 
 /** The line the opened text adds for a session served over the tailnet. */
 export function plannotatorTailnetOpenedLine(tailnet: PlannotatorTailnetOpen): string {
   return tailnet.ask
     ? 'It is served over the user\'s tailnet (HTTPS, never public): they open the URL on their phone or another device. "Ask this session" answers there only for the Tailscale login that owns this computer.'
-    : 'It is served over the user\'s tailnet (HTTPS, never public): they open the URL on their phone or another device. "Ask this session" is not available on the other device for this review.'
+    : 'It is served over the user\'s tailnet (HTTPS, never public): they open the URL on their phone or another device. "Ask this session" is not available on the other device for this review.';
 }
 
 /**
@@ -488,11 +618,13 @@ export function plannotatorToolOpenedText(
   target?: PlannotatorTarget,
   tailnet?: PlannotatorTailnetOpen,
 ): string {
-  const where = url ? `Opened ${subject} in Plannotator: ${url}` : `Plannotator is starting for ${subject}; it opens in the browser when ready.`
+  const where = url
+    ? `Opened ${subject} in Plannotator: ${url}`
+    : `Plannotator is starting for ${subject}; it opens in the browser when ready.`;
   const outcome = gate
     ? 'If they approve, an approval message arrives; if they send annotations, the feedback arrives. Closing it sends nothing.'
-    : 'When they send annotations, the feedback arrives. Closing it with nothing to send sends nothing.'
-  const targetLines = plannotatorTargetLines(target)
+    : 'When they send annotations, the feedback arrives. Closing it with nothing to send sends nothing.';
+  const targetLines = plannotatorTargetLines(target);
   return [
     ...(sessionId ? [`Session: ${sessionId}`] : []),
     ...(targetLines ? [targetLines] : []),
@@ -501,7 +633,7 @@ export function plannotatorToolOpenedText(
     'The reviewer is looking at it now. End your turn now and wait: their decision arrives later as a message in this conversation that starts with "Plannotator:".',
     outcome,
     'Do not poll, reopen it, or run the plannotator CLI for this session.',
-  ].join('\n')
+  ].join('\n');
 }
 
 /**
@@ -509,7 +641,7 @@ export function plannotatorToolOpenedText(
  * straight to the PR platform (GitHub, GitLab, Bitbucket, Forgejo): the same words on
  * every host that delivers it as a message.
  */
-export const PLANNOTATOR_OUTCOME_REVIEW_POSTED = 'Review posted'
+export const PLANNOTATOR_OUTCOME_REVIEW_POSTED = 'Review posted';
 
 /**
  * The first line of every decision message a host delivers: what was
@@ -524,19 +656,23 @@ export function plannotatorDecisionHeading(
   outcome: string,
   target?: PlannotatorTarget,
 ): string {
-  const heading = `Plannotator: ${subject}${sessionId ? ` (${sessionId})` : ''} — ${outcome}.`
-  const targetLines = plannotatorTargetLines(target)
-  return targetLines ? `${heading}\n${targetLines}` : heading
+  const heading = `Plannotator: ${subject}${sessionId ? ` (${sessionId})` : ''} — ${outcome}.`;
+  const targetLines = plannotatorTargetLines(target);
+  return targetLines ? `${heading}\n${targetLines}` : heading;
 }
 
-const PR_URL_PATTERN = /^https?:\/\/[^\s/]+\/.+\/(?:pull|pull-requests|merge_requests)\/(\d+)\b/i
+const PR_URL_PATTERN = /^https?:\/\/[^\s/]+\/.+\/(?:pull|pull-requests|merge_requests)\/(\d+)\b/i;
 
 /** How a pull request URL is named (`PR #12`, `MR !12`), or null when the target is not one. */
 export function plannotatorPrSubject(target: PlannotatorTarget | undefined): string | null {
-  if (typeof target !== 'string') return null
-  const match = PR_URL_PATTERN.exec(target)
-  if (!match) return null
-  return /merge_requests/i.test(target) ? `MR !${match[1]}` : `PR #${match[1]}`
+  if (typeof target !== 'string') {
+    return null;
+  }
+  const match = PR_URL_PATTERN.exec(target);
+  if (!match) {
+    return null;
+  }
+  return /merge_requests/i.test(target) ? `MR !${match[1]}` : `PR #${match[1]}`;
 }
 
 /**
@@ -549,25 +685,34 @@ export function plannotatorDecisionSubject(
   launchTarget: PlannotatorTarget | undefined,
   decisionTarget: PlannotatorTarget | undefined,
 ): string {
-  if (decisionTarget === undefined || plannotatorSameTarget(launchTarget, decisionTarget)) return subject
-  return plannotatorPrSubject(decisionTarget) ?? subject
+  if (decisionTarget === undefined || plannotatorSameTarget(launchTarget, decisionTarget)) {
+    return subject;
+  }
+  return plannotatorPrSubject(decisionTarget) ?? subject;
 }
 
 /** A target as a list of trimmed entries, trailing separators dropped. */
 function targetEntries(target: PlannotatorTarget): string[] {
-  return (typeof target === 'string' ? [target] : [...target]).map((value) => value.trim().replace(/[\\/]+$/, ''))
+  return (typeof target === 'string' ? [target] : [...target]).map((value) =>
+    value.trim().replace(/[\\/]+$/, ''),
+  );
 }
 
 /** Whether two targets name the same thing (a list compares entry by entry, in order). */
-export function plannotatorSameTarget(a: PlannotatorTarget | undefined, b: PlannotatorTarget | undefined): boolean {
-  if (a === undefined || b === undefined) return a === b
-  const left = targetEntries(a)
-  const right = targetEntries(b)
-  return left.length === right.length && left.every((value, index) => value === right[index])
+export function plannotatorSameTarget(
+  a: PlannotatorTarget | undefined,
+  b: PlannotatorTarget | undefined,
+): boolean {
+  if (a === undefined || b === undefined) {
+    return a === b;
+  }
+  const left = targetEntries(a);
+  const right = targetEntries(b);
+  return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
 function pathSegments(path: string): string[] {
-  return path.split(/[\\/]+/).filter((segment) => segment !== '')
+  return path.split(/[\\/]+/).filter((segment) => segment !== '');
 }
 
 /**
@@ -581,39 +726,50 @@ function pathSegments(path: string): string[] {
 export function plannotatorDistinctSubjects(
   reviews: readonly { subject: string; target?: PlannotatorTarget }[],
 ): string[] {
-  const subjects = reviews.map((review) => review.subject)
-  const groups = new Map<string, number[]>()
+  const subjects = reviews.map((review) => review.subject);
+  const groups = new Map<string, number[]>();
   reviews.forEach((review, index) => {
-    if (typeof review.target !== 'string' || /^https?:\/\//i.test(review.target)) return
-    const group = groups.get(review.subject) ?? []
-    group.push(index)
-    groups.set(review.subject, group)
-  })
+    if (typeof review.target !== 'string' || /^https?:\/\//i.test(review.target)) {
+      return;
+    }
+    const group = groups.get(review.subject) ?? [];
+    group.push(index);
+    groups.set(review.subject, group);
+  });
   for (const [subject, members] of groups) {
-    const paths = members.map((index) => pathSegments(targetEntries(reviews[index]?.target as string)[0] as string))
-    const joined = paths.map((segments) => segments.join('/'))
-    if (new Set(joined).size < 2) continue
-    const tail = (segments: readonly string[], depth: number) => segments.slice(-depth).join('/')
+    const paths = members.map((index) =>
+      pathSegments(targetEntries(reviews[index]?.target as string)[0] as string),
+    );
+    const joined = paths.map((segments) => segments.join('/'));
+    if (new Set(joined).size < 2) {
+      continue;
+    }
+    const tail = (segments: readonly string[], depth: number) => segments.slice(-depth).join('/');
     members.forEach((index, position) => {
-      const segments = paths[position] as string[]
-      const last = segments[segments.length - 1]
-      if (!last || !subject.endsWith(last)) return
-      let depth = 2
+      const segments = paths[position] as string[];
+      const last = segments[segments.length - 1];
+      if (!last || !subject.endsWith(last)) {
+        return;
+      }
+      let depth = 2;
       while (
         depth < segments.length &&
-        paths.some((other, at) => joined[at] !== joined[position] && tail(other, depth) === tail(segments, depth))
+        paths.some(
+          (other, at) =>
+            joined[at] !== joined[position] && tail(other, depth) === tail(segments, depth),
+        )
       ) {
-        depth += 1
+        depth += 1;
       }
-      subjects[index] = `${subject.slice(0, subject.length - last.length)}${tail(segments, depth)}`
-    })
+      subjects[index] = `${subject.slice(0, subject.length - last.length)}${tail(segments, depth)}`;
+    });
   }
-  return subjects
+  return subjects;
 }
 
 /** What a host answers a list of several files with when its Plannotator CLI is too old to open them as one review. */
 export const PLANNOTATOR_TOOL_BUNDLE_UNAVAILABLE_TEXT =
-  'Plannotator did not open: the installed Plannotator is too old to open several files at once. Ask the user to update Plannotator to open several files at once, or open them one at a time for now.'
+  'Plannotator did not open: the installed Plannotator is too old to open several files at once. Ask the user to update Plannotator to open several files at once, or open them one at a time for now.';
 
 /**
  * The line a CLI that opens bundles adds to its "Ambiguous annotate
@@ -621,7 +777,7 @@ export const PLANNOTATOR_TOOL_BUNDLE_UNAVAILABLE_TEXT =
  * because this section must stay dependency-free).
  */
 export const PLANNOTATOR_BUNDLE_HINT_LINE =
-  'To review several files together, pass only their paths: plannotator annotate a.md b.html'
+  'To review several files together, pass only their paths: plannotator annotate a.md b.html';
 
 /**
  * Whether a CLI's startup error for several file paths is an OLDER CLI's
@@ -630,13 +786,18 @@ export const PLANNOTATOR_BUNDLE_HINT_LINE =
  * then, instead of showing an error that tells the agent to pick one file.
  */
 export function isOlderCliBundleRefusal(errorText: string): boolean {
-  return errorText.includes('Ambiguous annotate arguments:') && !errorText.includes(PLANNOTATOR_BUNDLE_HINT_LINE)
+  return (
+    errorText.includes('Ambiguous annotate arguments:') &&
+    !errorText.includes(PLANNOTATOR_BUNDLE_HINT_LINE)
+  );
 }
 
 /** The file name of a path, for subjects (either separator). */
 function fileNameOf(path: string): string {
-  const trimmed = path.replace(/[\\/]+$/, '')
-  return trimmed.slice(Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\')) + 1) || trimmed
+  const trimmed = path.replace(/[\\/]+$/, '');
+  return (
+    trimmed.slice(Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\')) + 1) || trimmed
+  );
 }
 
 /**
@@ -646,9 +807,9 @@ function fileNameOf(path: string): string {
  * "5 files: a.md, b.md, c.md +2 more".
  */
 export function plannotatorBundleSubject(paths: readonly string[]): string {
-  const names = paths.map(fileNameOf)
-  const rest = names.length - 3
-  return `${names.length} files: ${names.slice(0, 3).join(', ')}${rest > 0 ? ` +${rest} more` : ''}`
+  const names = paths.map(fileNameOf);
+  const rest = names.length - 3;
+  return `${names.length} files: ${names.slice(0, 3).join(', ')}${rest > 0 ? ` +${rest} more` : ''}`;
 }
 
 /**
@@ -661,28 +822,45 @@ export function plannotatorBundleSubject(paths: readonly string[]): string {
  * words are not trusted for this when a target is known: the CLI ignores a
  * stray `.` or prose words beside a file, so `annotate . a.md` opens a.md.
  */
-export function plannotatorTargetSubject(kind: 'annotate' | 'review', target: PlannotatorTarget | undefined): string | null {
-  if (target === undefined) return null
-  const entries = (typeof target === 'string' ? [target] : [...target]).filter((entry) => entry.trim() !== '')
-  if (entries.length === 0) return null
-  if (kind === 'annotate' && entries.length > 1) return plannotatorBundleSubject(entries)
-  if (entries.length !== 1) return null
-  const only = entries[0] as string
+export function plannotatorTargetSubject(
+  kind: 'annotate' | 'review',
+  target: PlannotatorTarget | undefined,
+): string | null {
+  if (target === undefined) {
+    return null;
+  }
+  const entries = (typeof target === 'string' ? [target] : [...target]).filter(
+    (entry) => entry.trim() !== '',
+  );
+  if (entries.length === 0) {
+    return null;
+  }
+  if (kind === 'annotate' && entries.length > 1) {
+    return plannotatorBundleSubject(entries);
+  }
+  if (entries.length !== 1) {
+    return null;
+  }
+  const only = entries[0] as string;
   if (kind === 'review') {
-    const pr = plannotatorPrSubject(only)
-    if (pr) return pr
-    if (/^https?:\/\//i.test(only)) return null
-    const name = fileNameOf(only)
-    return name ? `changes in ${name}` : null
+    const pr = plannotatorPrSubject(only);
+    if (pr) {
+      return pr;
+    }
+    if (/^https?:\/\//i.test(only)) {
+      return null;
+    }
+    const name = fileNameOf(only);
+    return name ? `changes in ${name}` : null;
   }
   if (/^https?:\/\//i.test(only)) {
     try {
-      return new URL(only).host || only
+      return new URL(only).host || only;
     } catch {
-      return only
+      return only;
     }
   }
-  return fileNameOf(only) || null
+  return fileNameOf(only) || null;
 }
 
 /**
@@ -691,37 +869,49 @@ export function plannotatorTargetSubject(kind: 'annotate' | 'review', target: Pl
  * is not a path. Pure: nothing is looked up on disk.
  */
 export function looksLikeFilePath(word: string): boolean {
-  if (/^https?:\/\//i.test(word)) return false
-  if (/[\\/]/.test(word) || /^[~.@]/.test(word)) return true
-  return /\.[A-Za-z0-9]{1,12}$/.test(word)
+  if (/^https?:\/\//i.test(word)) {
+    return false;
+  }
+  if (/[\\/]/.test(word) || /^[~.@]/.test(word)) {
+    return true;
+  }
+  return /\.[A-Za-z0-9]{1,12}$/.test(word);
 }
 
 /** One open review, as `list` reports it. */
 export interface PlannotatorSessionSummary {
-  id: string
-  kind: 'plan' | 'annotate' | 'review' | 'last'
+  id: string;
+  kind: 'plan' | 'annotate' | 'review' | 'last';
   /** What it shows: the file(s), folder, URL, PR, or "local changes". */
-  subject: string
-  url?: string
-  ageMs: number
+  subject: string;
+  url?: string;
+  ageMs: number;
   /** starting: the server is not up yet. open: waiting for the reviewer. decided: the reviewer decided and it is closing. */
-  state: 'starting' | 'open' | 'decided'
+  state: 'starting' | 'open' | 'decided';
   /** Comments the reviewer wrote and has not sent; null when the server cannot say (an older Plannotator). */
-  unsent: number | null
+  unsent: number | null;
 }
 
 function ageText(ms: number): string {
-  const minutes = Math.floor(Math.max(0, ms) / 60_000)
-  if (minutes < 1) return 'under a minute'
-  if (minutes < 60) return `${minutes} min`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 48) return `${hours} h`
-  return `${Math.floor(hours / 24)} days`
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  if (minutes < 1) {
+    return 'under a minute';
+  }
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) {
+    return `${hours} h`;
+  }
+  return `${Math.floor(hours / 24)} days`;
 }
 
 /** `list`'s result: one line per open review, or a sentence when there is none. */
 export function plannotatorToolListText(sessions: readonly PlannotatorSessionSummary[]): string {
-  if (sessions.length === 0) return 'No open Plannotator reviews from this conversation.'
+  if (sessions.length === 0) {
+    return 'No open Plannotator reviews from this conversation.';
+  }
   const lines = sessions.map((session) =>
     [
       session.id,
@@ -732,49 +922,65 @@ export function plannotatorToolListText(sessions: readonly PlannotatorSessionSum
       session.state,
       `unsent: ${session.unsent === null ? 'unknown' : session.unsent}`,
     ].join(' · '),
-  )
-  const plans = sessions.some((session) => session.kind === 'plan')
+  );
+  const plans = sessions.some((session) => session.kind === 'plan');
   return [
     `${sessions.length} open Plannotator ${sessions.length === 1 ? 'review' : 'reviews'} from this conversation:`,
     ...lines,
     plans
       ? 'Close one you no longer need with action "close" and its session id. Plan reviews close only with the reviewer\'s decision.'
       : 'Close one you no longer need with action "close" and its session id.',
-  ].join('\n')
+  ].join('\n');
 }
 
 /** How one `close` went, for `plannotatorToolCloseText`. */
 export type PlannotatorCloseOutcome =
   | { id: string; subject: string; closed: true; unsent: number | null }
-  | { id: string; subject: string; closed: false; reason: 'plan' | 'decided' | 'failed'; detail?: string }
+  | {
+      id: string;
+      subject: string;
+      closed: false;
+      reason: 'plan' | 'decided' | 'failed';
+      detail?: string;
+    };
 
 function savedText(unsent: number | null): string {
-  if (unsent === null) return 'any unsent comments stay saved as a draft'
-  if (unsent === 0) return 'no unsent comments'
-  return `${unsent} unsent ${unsent === 1 ? 'comment' : 'comments'} saved as a draft`
+  if (unsent === null) {
+    return 'any unsent comments stay saved as a draft';
+  }
+  if (unsent === 0) {
+    return 'no unsent comments';
+  }
+  return `${unsent} unsent ${unsent === 1 ? 'comment' : 'comments'} saved as a draft`;
 }
 
 /** `close`'s result. Nothing is sent to the agent later for a review it closed. */
 export function plannotatorToolCloseText(outcomes: readonly PlannotatorCloseOutcome[]): string {
-  if (outcomes.length === 0) return 'No open Plannotator reviews from this conversation to close.'
+  if (outcomes.length === 0) {
+    return 'No open Plannotator reviews from this conversation to close.';
+  }
   const lines = outcomes.map((outcome) => {
-    if (outcome.closed) return `Closed ${outcome.subject} (${outcome.id}): ${savedText(outcome.unsent)}.`
+    if (outcome.closed) {
+      return `Closed ${outcome.subject} (${outcome.id}): ${savedText(outcome.unsent)}.`;
+    }
     switch (outcome.reason) {
       case 'plan':
-        return `Not closed: ${outcome.subject} (${outcome.id}) is a plan review; it ends with the reviewer's decision.`
+        return `Not closed: ${outcome.subject} (${outcome.id}) is a plan review; it ends with the reviewer's decision.`;
       case 'decided':
-        return `Not closed: ${outcome.subject} (${outcome.id}) was already decided; its decision arrives as a message.`
+        return `Not closed: ${outcome.subject} (${outcome.id}) was already decided; its decision arrives as a message.`;
       case 'failed':
-        return `Could not close ${outcome.subject} (${outcome.id})${outcome.detail ? `: ${outcome.detail}` : ''}.`
+        return `Could not close ${outcome.subject} (${outcome.id})${outcome.detail ? `: ${outcome.detail}` : ''}.`;
     }
-  })
-  const closedAny = outcomes.some((outcome) => outcome.closed)
-  return closedAny ? [...lines, 'Nothing more arrives for a review you closed.'].join('\n') : lines.join('\n')
+  });
+  const closedAny = outcomes.some((outcome) => outcome.closed);
+  return closedAny
+    ? [...lines, 'Nothing more arrives for a review you closed.'].join('\n')
+    : lines.join('\n');
 }
 
 /** `close` naming a session this conversation did not open (or that already ended). */
 export function plannotatorUnknownSessionText(id: string): string {
-  return `No open Plannotator review ${id} from this conversation. Call the plannotator tool with action "list" to see yours.`
+  return `No open Plannotator review ${id} from this conversation. Call the plannotator tool with action "list" to see yours.`;
 }
 
 /**
@@ -794,75 +1000,96 @@ export function plannotatorUnknownSessionText(id: string): string {
  * quote.
  */
 export function simpleShellCommandWords(command: string): string[] | null {
-  const input = command.trim()
-  const words: string[] = []
-  let word = ''
-  let inWord = false
-  let quote: '"' | "'" | null = null
+  const input = command.trim();
+  const words: string[] = [];
+  let word = '';
+  let inWord = false;
+  let quote: '"' | "'" | null = null;
 
   for (let index = 0; index < input.length; index += 1) {
-    const char = input[index] as string
+    const char = input[index] as string;
 
     if (quote === "'") {
-      if (char === "'") quote = null
-      else word += char
-      continue
+      if (char === "'") {
+        quote = null;
+      } else {
+        word += char;
+      }
+      continue;
     }
 
     if (quote === '"') {
       if (char === '"') {
-        quote = null
-      } else if (char === '\\' && index + 1 < input.length && '"\\$`'.includes(input[index + 1] as string)) {
-        word += input[index + 1]
-        index += 1
+        quote = null;
+      } else if (
+        char === '\\' &&
+        index + 1 < input.length &&
+        '"\\$`'.includes(input[index + 1] as string)
+      ) {
+        word += input[index + 1];
+        index += 1;
       } else if (char === '$' || char === '`') {
-        return null
+        return null;
       } else {
-        word += char
+        word += char;
       }
-      continue
+      continue;
     }
 
     if (char === "'" || char === '"') {
-      quote = char
-      inWord = true
-      continue
+      quote = char;
+      inWord = true;
+      continue;
     }
 
     if (char === '\\' && index + 1 < input.length) {
       // A backslash before a line break joins lines: not one simple word.
-      if (input[index + 1] === '\n' || input[index + 1] === '\r') return null
-      word += input[index + 1]
-      inWord = true
-      index += 1
-      continue
+      if (input[index + 1] === '\n' || input[index + 1] === '\r') {
+        return null;
+      }
+      word += input[index + 1];
+      inWord = true;
+      index += 1;
+      continue;
     }
 
-    if (char === '\n' || char === '\r') return null
+    if (char === '\n' || char === '\r') {
+      return null;
+    }
 
     if (/\s/.test(char)) {
       if (inWord) {
-        words.push(word)
-        word = ''
-        inWord = false
+        words.push(word);
+        word = '';
+        inWord = false;
       }
-      continue
+      continue;
     }
 
-    if (';&|<>()$`*?[{}'.includes(char)) return null
-    if (!inWord && char === '#') return null
+    if (';&|<>()$`*?[{}'.includes(char)) {
+      return null;
+    }
+    if (!inWord && char === '#') {
+      return null;
+    }
     if (!inWord && char === '~') {
-      const after = input[index + 1]
-      if (after !== undefined && after !== '/' && !/\s/.test(after)) return null
+      const after = input[index + 1];
+      if (after !== undefined && after !== '/' && !/\s/.test(after)) {
+        return null;
+      }
     }
 
-    word += char
-    inWord = true
+    word += char;
+    inWord = true;
   }
 
-  if (quote) return null
-  if (inWord) words.push(word)
-  return words
+  if (quote) {
+    return null;
+  }
+  if (inWord) {
+    words.push(word);
+  }
+  return words;
 }
 
 /**
@@ -874,11 +1101,15 @@ export function simpleShellCommandWords(command: string): string[] | null {
  * refuses annotate words carrying one (`scriptOnlyAnnotateFlag`), and the
  * shell take-over below leaves a command carrying one to run as written.
  */
-export const SCRIPT_ONLY_ANNOTATE_FLAGS: readonly string[] = ['--require-approval', '--result-file', '--hook']
+export const SCRIPT_ONLY_ANNOTATE_FLAGS: readonly string[] = [
+  '--require-approval',
+  '--result-file',
+  '--hook',
+];
 
 /** The first script-only annotate flag among the words, or null. */
 export function scriptOnlyAnnotateFlag(words: readonly string[]): string | null {
-  return words.find((word) => SCRIPT_ONLY_ANNOTATE_FLAGS.includes(word)) ?? null
+  return words.find((word) => SCRIPT_ONLY_ANNOTATE_FLAGS.includes(word)) ?? null;
 }
 
 /** What a detached host answers when the user's annotate words carry a script-only flag. */
@@ -888,7 +1119,7 @@ export function scriptOnlyAnnotateFlagText(flag: string): string {
     'and here your decision comes back as a message instead, so nothing would read it. ' +
     `Run \`plannotator annotate <file> --gate --json ${flag === '--result-file' ? '--result-file <path>' : flag}\` in a terminal, ` +
     `or drop ${SCRIPT_ONLY_ANNOTATE_FLAGS.join(' / ')} to annotate here.`
-  )
+  );
 }
 
 const COMMAND_ACTIONS: Record<string, PlannotatorToolAction> = {
@@ -896,7 +1127,7 @@ const COMMAND_ACTIONS: Record<string, PlannotatorToolAction> = {
   review: 'review',
   'annotate-last': 'last',
   last: 'last',
-}
+};
 
 /**
  * An agent's shell command (a Bash tool call) as the `plannotator` tool call
@@ -933,53 +1164,81 @@ export function plannotatorCommandToToolInput(
   command: string,
   parseOptions: PlannotatorToolParseOptions = {},
 ): PlannotatorToolInput | null {
-  const words = simpleShellCommandWords(command)
-  if (!words || words.length < 2) return null
-  const program = words[0] as string
-  if (program !== 'plannotator') return null
-  const action = COMMAND_ACTIONS[words[1] as string]
-  if (!action) return null
+  const words = simpleShellCommandWords(command);
+  if (!words || words.length < 2) {
+    return null;
+  }
+  const program = words[0] as string;
+  if (program !== 'plannotator') {
+    return null;
+  }
+  const action = COMMAND_ACTIONS[words[1] as string];
+  if (!action) {
+    return null;
+  }
 
-  const seen = new Set<string>()
-  const targets: string[] = []
-  const call: Record<string, unknown> = { action }
-  const options: Record<string, unknown> = {}
-  const rest = words.slice(2)
-  if (scriptOnlyAnnotateFlag(rest)) return null
+  const seen = new Set<string>();
+  const targets: string[] = [];
+  const call: Record<string, unknown> = { action };
+  const options: Record<string, unknown> = {};
+  const rest = words.slice(2);
+  if (scriptOnlyAnnotateFlag(rest)) {
+    return null;
+  }
   for (let index = 0; index < rest.length; index += 1) {
-    const word = rest[index] as string
+    const word = rest[index] as string;
     if (!word.startsWith('-')) {
-      targets.push(word)
-      continue
+      targets.push(word);
+      continue;
     }
-    if (seen.has(word)) return null
-    seen.add(word)
-    if (word === '--json') continue
-    if (word === '--gate' && (action === 'annotate' || action === 'review')) call.gate = true
-    else if (word === '--markdown' && action === 'annotate') options.markdown = true
-    else if (word === '--tailscale' && parseOptions.tailscale === true) call.tailscale = true
-    else if (word === '--cloudflare-access' && parseOptions.tailscale === true) call.cloudflareAccess = true
-    else if (word === '--base' && action === 'review') {
-      const value = rest[index + 1]
-      if (value === undefined || value.startsWith('-')) return null
-      options.base = value
-      index += 1
+    if (seen.has(word)) {
+      return null;
+    }
+    seen.add(word);
+    if (word === '--json') {
+      continue;
+    }
+    if (word === '--gate' && (action === 'annotate' || action === 'review')) {
+      call.gate = true;
+    } else if (word === '--markdown' && action === 'annotate') {
+      options.markdown = true;
+    } else if (word === '--tailscale' && parseOptions.tailscale === true) {
+      call.tailscale = true;
+    } else if (word === '--cloudflare-access' && parseOptions.tailscale === true) {
+      call.cloudflareAccess = true;
+    } else if (word === '--base' && action === 'review') {
+      const value = rest[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        return null;
+      }
+      options.base = value;
+      index += 1;
     } else if (word === '--guide' && action === 'review') {
-      const value = rest[index + 1]
-      if (value === undefined || value.startsWith('-')) return null
-      options.guide = value
-      index += 1
-    } else return null
+      const value = rest[index + 1];
+      if (value === undefined || value.startsWith('-')) {
+        return null;
+      }
+      options.guide = value;
+      index += 1;
+    } else {
+      return null;
+    }
   }
 
   if (targets.length > 1) {
     // Several targets are taken over only as a review of several files:
     // annotate, and every word a file path. Anything else (prose around a
     // path, which the CLI's tolerant resolution reads) runs as written.
-    if (action !== 'annotate' || !targets.every(looksLikeFilePath)) return null
-    call.target = targets
-  } else if (targets.length === 1) call.target = targets[0]
-  if (Object.keys(options).length > 0) call.options = options
-  const parsed = parsePlannotatorToolInput(call, parseOptions)
-  return parsed.ok ? parsed.input : null
+    if (action !== 'annotate' || !targets.every(looksLikeFilePath)) {
+      return null;
+    }
+    call.target = targets;
+  } else if (targets.length === 1) {
+    call.target = targets[0];
+  }
+  if (Object.keys(options).length > 0) {
+    call.options = options;
+  }
+  const parsed = parsePlannotatorToolInput(call, parseOptions);
+  return parsed.ok ? parsed.input : null;
 }

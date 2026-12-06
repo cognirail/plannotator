@@ -17,11 +17,18 @@ function subscribe(listener: () => void): () => void {
 
 export function setSvgView(path: string, view: SvgView): void {
   const had = sourcePaths.has(path);
-  if (view === 'source' === had) return;
-  if (view === 'source') sourcePaths.add(path);
-  else sourcePaths.delete(path);
+  if ((view === 'source') === had) {
+    return;
+  }
+  if (view === 'source') {
+    sourcePaths.add(path);
+  } else {
+    sourcePaths.delete(path);
+  }
   version += 1;
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 export function svgViewOf(path: string): SvgView {
@@ -34,9 +41,17 @@ export function resetSvgViewsForTests(): void {
 }
 
 export function useSvgView(path: string): SvgView {
-  return useSyncExternalStore(subscribe, () => svgViewOf(path), () => svgViewOf(path));
+  return useSyncExternalStore(
+    subscribe,
+    () => svgViewOf(path),
+    () => svgViewOf(path),
+  );
 }
 
 export function useSvgViewVersion(): number {
-  return useSyncExternalStore(subscribe, () => version, () => version);
+  return useSyncExternalStore(
+    subscribe,
+    () => version,
+    () => version,
+  );
 }

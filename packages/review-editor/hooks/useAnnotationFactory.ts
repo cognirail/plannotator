@@ -37,30 +37,47 @@ export function useAnnotationFactory(
   snapshotId?: string,
   localReviewTarget?: string | null,
 ) {
-  const prContext = useMemo(() => ({
-    ...(prMetadata ? {
-      prUrl: prMetadata.url,
-      prNumber: getPRNumber(prMetadata),
-      prTitle: prMetadata.title,
-      prRepo: getDisplayRepo(prMetadata),
-      ...(diffScope ? { diffScope } : {}),
-    } : {}),
-    ...(commitContext ? {
-      commitSha: commitContext.sha,
-      ...(commitContext.subject ? { commitSubject: commitContext.subject } : {}),
-    } : {}),
-    ...(gitButlerContext ? {
-      gitButlerDiffType: gitButlerContext.diffType,
-      ...(gitButlerContext.label ? { gitButlerDiffLabel: gitButlerContext.label } : {}),
-      ...(gitButlerContext.base ? { gitButlerBase: gitButlerContext.base } : {}),
-      ...(gitButlerContext.snapshotId ? { gitButlerSnapshotId: gitButlerContext.snapshotId } : {}),
-    } : {}),
-  }), [prMetadata, diffScope, commitContext, gitButlerContext]);
+  const prContext = useMemo(
+    () => ({
+      ...(prMetadata
+        ? {
+            prUrl: prMetadata.url,
+            prNumber: getPRNumber(prMetadata),
+            prTitle: prMetadata.title,
+            prRepo: getDisplayRepo(prMetadata),
+            ...(diffScope ? { diffScope } : {}),
+          }
+        : {}),
+      ...(commitContext
+        ? {
+            commitSha: commitContext.sha,
+            ...(commitContext.subject ? { commitSubject: commitContext.subject } : {}),
+          }
+        : {}),
+      ...(gitButlerContext
+        ? {
+            gitButlerDiffType: gitButlerContext.diffType,
+            ...(gitButlerContext.label ? { gitButlerDiffLabel: gitButlerContext.label } : {}),
+            ...(gitButlerContext.base ? { gitButlerBase: gitButlerContext.base } : {}),
+            ...(gitButlerContext.snapshotId
+              ? { gitButlerSnapshotId: gitButlerContext.snapshotId }
+              : {}),
+          }
+        : {}),
+    }),
+    [prMetadata, diffScope, commitContext, gitButlerContext],
+  );
 
   const withPRContext = useCallback(
     (annotation: CodeAnnotation): CodeAnnotation => {
-      const stamped = { ...annotation, ...prContext, ...(localReviewTarget ? { localReviewTarget } : {}) };
-      if ((!prMetadata && !localReviewTarget) || !files || (stamped.scope ?? 'line') !== 'line') return stamped;
+      const stamped = {
+        ...annotation,
+        ...prContext,
+        ...(localReviewTarget ? { localReviewTarget } : {}),
+      };
+      if ((!prMetadata && !localReviewTarget) || !files || (stamped.scope ?? 'line') !== 'line') {
+        return stamped;
+      }
       return {
         ...stamped,
         ...captureAnchor(stamped, files),

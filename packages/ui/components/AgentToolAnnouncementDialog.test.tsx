@@ -23,7 +23,9 @@ async function mount(onTurnOn: () => Promise<void>, onDismiss: () => void) {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
-    root?.render(<AgentToolAnnouncementDialog isOpen host="pi" onTurnOn={onTurnOn} onDismiss={onDismiss} />);
+    root?.render(
+      <AgentToolAnnouncementDialog isOpen host='pi' onTurnOn={onTurnOn} onDismiss={onDismiss} />,
+    );
   });
 }
 
@@ -32,24 +34,36 @@ function press(key: string) {
 }
 
 function button(label: string): HTMLButtonElement {
-  const found = Array.from(document.querySelectorAll<HTMLButtonElement>(`${DIALOG} button`))
-    .find((candidate) => candidate.textContent?.trim() === label);
-  if (!found) throw new Error(`"${label}" did not render`);
+  const found = Array.from(document.querySelectorAll<HTMLButtonElement>(`${DIALOG} button`)).find(
+    (candidate) => candidate.textContent?.trim() === label,
+  );
+  if (!found) {
+    throw new Error(`"${label}" did not render`);
+  }
   return found;
 }
 
 describe('AgentToolAnnouncementDialog', () => {
   afterEach(async () => {
-    if (root) await act(async () => root?.unmount());
+    if (root) {
+      await act(async () => root?.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
-    if (hasDom) document.body.replaceChildren();
+    if (hasDom) {
+      document.body.replaceChildren();
+    }
   });
 
   test.skipIf(!hasDom)('"Not now" holds focus; Escape and the backdrop dismiss', async () => {
     let dismissed = 0;
-    await mount(async () => {}, () => { dismissed += 1; });
+    await mount(
+      async () => {},
+      () => {
+        dismissed += 1;
+      },
+    );
     expectFocusOn(button('No, I’ll just use slash commands'));
 
     await act(async () => press('Escape'));
@@ -65,7 +79,15 @@ describe('AgentToolAnnouncementDialog', () => {
   test.skipIf(!hasDom)('cannot be closed while the save is in flight', async () => {
     let dismissed = 0;
     let finish: () => void = () => {};
-    await mount(() => new Promise<void>((resolve) => { finish = resolve; }), () => { dismissed += 1; });
+    await mount(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      () => {
+        dismissed += 1;
+      },
+    );
 
     await act(async () => button('Yes, turn it on').click());
     expect(button('Turning on…').disabled).toBe(true);

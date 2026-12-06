@@ -19,9 +19,9 @@
  * cannot start one without a shell); only the path check applies to it.
  */
 
-import { execFileSync } from "node:child_process";
-import { realpathSync, statSync } from "node:fs";
-import { basename, extname } from "node:path";
+import { execFileSync } from 'node:child_process';
+import { realpathSync, statSync } from 'node:fs';
+import { basename, extname } from 'node:path';
 
 /** What makes a program found under another name the agent's own CLI. */
 export interface SameProgramSignature {
@@ -34,7 +34,7 @@ export interface SameProgramSignature {
 /** Answers whether the program at `path` (as found on PATH) has the signature. */
 export type SameProgramCheck = (path: string, signature: SameProgramSignature) => boolean;
 
-const VERSION_TIMEOUT_MS = 5_000;
+const VERSION_TIMEOUT_MS = 5000;
 const WINDOWS_SCRIPT = /\.(cmd|bat)$/i;
 const cache = new Map<string, boolean>();
 
@@ -55,15 +55,20 @@ function realParts(path: string): { real: string; name: string; folders: string[
 /** The first non-empty line `program --version` prints, or null when it fails or runs past the limit. */
 export function readVersionLine(path: string, timeoutMs = VERSION_TIMEOUT_MS): string | null {
   try {
-    const out = execFileSync(path, ["--version"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
+    const out = execFileSync(path, ['--version'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
       timeout: timeoutMs,
-      killSignal: "SIGKILL",
+      killSignal: 'SIGKILL',
       windowsHide: true,
       maxBuffer: 64 * 1024,
     });
-    return out.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? null;
+    return (
+      out
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .find(Boolean) ?? null
+    );
   } catch {
     return null;
   }
@@ -71,17 +76,23 @@ export function readVersionLine(path: string, timeoutMs = VERSION_TIMEOUT_MS): s
 
 export const isSameProgram: SameProgramCheck = (path, signature) => {
   const { real, name, folders } = realParts(path);
-  if (name === signature.realName || folders.includes(signature.realName)) return true;
-  if (process.platform === "win32" && WINDOWS_SCRIPT.test(real)) return false;
+  if (name === signature.realName || folders.includes(signature.realName)) {
+    return true;
+  }
+  if (process.platform === 'win32' && WINDOWS_SCRIPT.test(real)) {
+    return false;
+  }
   let key: string;
   try {
     const st = statSync(real);
-    key = [real, st.size, st.mtimeMs, signature.versionLine.source].join("\u0000");
+    key = [real, st.size, st.mtimeMs, signature.versionLine.source].join('\u0000');
   } catch {
     return false;
   }
   const known = cache.get(key);
-  if (known !== undefined) return known;
+  if (known !== undefined) {
+    return known;
+  }
   const line = readVersionLine(real);
   const same = line !== null && signature.versionLine.test(line);
   cache.set(key, same);

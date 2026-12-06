@@ -38,12 +38,14 @@ export const InlineAnnotation: React.FC<InlineAnnotationProps> = ({
     <div
       className={`review-comment group${isSelected ? ' is-selected' : ''}`}
       data-annotation-id={metadata.annotationId}
-      onClick={() => onSelect(metadata.annotationId)}
-    >
+      onClick={() => onSelect(metadata.annotationId)}>
       <CommentMeta
         leading={
           severity && (
-            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${severity.dot}`} title={severity.label} />
+            <span
+              className={`w-2 h-2 rounded-full flex-shrink-0 ${severity.dot}`}
+              title={severity.label}
+            />
           )
         }
         conventionalLabel={metadata.conventionalLabel}
@@ -54,23 +56,31 @@ export const InlineAnnotation: React.FC<InlineAnnotationProps> = ({
         createdAt={metadata.createdAt}
       />
       {metadata.text && (
-        <ClampedCommentBody className="review-comment-body">{renderInlineMarkdown(metadata.text)}</ClampedCommentBody>
+        <ClampedCommentBody className='review-comment-body'>
+          {renderInlineMarkdown(metadata.text)}
+        </ClampedCommentBody>
       )}
       {metadata.reasoning && (
-        <div className="review-comment-reasoning text-xs text-muted-foreground/60 leading-relaxed mt-1.5">
+        <div className='review-comment-reasoning text-xs text-muted-foreground/60 leading-relaxed mt-1.5'>
           {metadata.reasoning}
         </div>
       )}
       {metadata.suggestedCode && (
-        <div className="mt-2">
-          <SuggestionBlock code={metadata.suggestedCode} originalCode={metadata.originalCode} filePath={filePath} />
+        <div className='mt-2'>
+          <SuggestionBlock
+            code={metadata.suggestedCode}
+            originalCode={metadata.originalCode}
+            filePath={filePath}
+          />
         </div>
       )}
       <CommentActions
         onEdit={() => onEdit(metadata.annotationId)}
-        onExplain={isAgentGeneratedFinding(metadata, agentFindingSources) && onExplain
-          ? () => onExplain(metadata.annotationId)
-          : undefined}
+        onExplain={
+          isAgentGeneratedFinding(metadata, agentFindingSources) && onExplain
+            ? () => onExplain(metadata.annotationId)
+            : undefined
+        }
         explainDisabled={explainDisabled}
         copyText={metadata.copyText}
         onDelete={() => onDelete(metadata.annotationId)}

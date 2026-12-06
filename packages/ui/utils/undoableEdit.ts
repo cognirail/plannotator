@@ -21,17 +21,30 @@ import { endTypingRun, type PlainTextField } from './pasteInsert';
  * is not focused, no `execCommand`, or the words came out different): the caller writes the words itself, as
  * before. Never takes focus.
  */
-export function replaceUndoably(field: PlainTextField, from: number, to: number, insert: string): boolean {
+export function replaceUndoably(
+  field: PlainTextField,
+  from: number,
+  to: number,
+  insert: string,
+): boolean {
   const doc = field.ownerDocument;
-  if (doc.activeElement !== field || typeof doc.execCommand !== 'function') return false;
+  if (doc.activeElement !== field || typeof doc.execCommand !== 'function') {
+    return false;
+  }
   const before = field.value;
-  if (from < 0 || to < from || to > before.length) return false;
+  if (from < 0 || to < from || to > before.length) {
+    return false;
+  }
   const expected = before.slice(0, from) + insert + before.slice(to);
-  if (expected === before) return true;
+  if (expected === before) {
+    return true;
+  }
   try {
     // Setting the selection also ends the typing run that is open (see endTypingRun).
     field.setSelectionRange(from, to);
-    const done = insert ? doc.execCommand('insertText', false, insert) : doc.execCommand('delete', false);
+    const done = insert
+      ? doc.execCommand('insertText', false, insert)
+      : doc.execCommand('delete', false);
     endTypingRun(field);
     return done === true && field.value === expected;
   } catch {

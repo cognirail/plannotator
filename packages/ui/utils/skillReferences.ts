@@ -65,23 +65,35 @@ export interface SkillTriggerContext {
  * field. See useSkillReferenceAutocomplete.
  */
 export function findSkillTrigger(text: string, caret: number): SkillTriggerContext | null {
-  if (caret < 1 || caret > text.length) return null;
+  if (caret < 1 || caret > text.length) {
+    return null;
+  }
 
   // Walk back over query characters to the nearest candidate trigger.
   let start = caret - 1;
   while (start >= 0 && !SKILL_TRIGGER_CHARS.includes(text[start] as SkillTriggerChar)) {
-    if (caret - start > MAX_SKILL_QUERY_LEN) return null;
+    if (caret - start > MAX_SKILL_QUERY_LEN) {
+      return null;
+    }
     start--;
   }
-  if (start < 0) return null;
+  if (start < 0) {
+    return null;
+  }
 
   const trigger = text[start] as SkillTriggerChar;
   const before = start === 0 ? '' : text[start - 1];
-  if (before !== '' && !/[\s(]/.test(before)) return null;
+  if (before !== '' && !/[\s(]/.test(before)) {
+    return null;
+  }
 
   const query = text.slice(start + 1, caret);
-  if (query.length > MAX_SKILL_QUERY_LEN) return null;
-  if (!TOKEN_CHARS.test(query)) return null;
+  if (query.length > MAX_SKILL_QUERY_LEN) {
+    return null;
+  }
+  if (!TOKEN_CHARS.test(query)) {
+    return null;
+  }
 
   return { start, trigger, query };
 }
@@ -97,16 +109,22 @@ export function filterSkillCatalog(
   limit = 50,
 ): SkillCatalogEntry[] {
   const q = query.toLowerCase();
-  if (!q) return catalog.slice(0, limit);
+  if (!q) {
+    return catalog.slice(0, limit);
+  }
 
   const prefix: SkillCatalogEntry[] = [];
   const substring: SkillCatalogEntry[] = [];
   const description: SkillCatalogEntry[] = [];
   for (const entry of catalog) {
     const name = entry.name.toLowerCase();
-    if (name.startsWith(q)) prefix.push(entry);
-    else if (name.includes(q)) substring.push(entry);
-    else if (entry.description?.toLowerCase().includes(q)) description.push(entry);
+    if (name.startsWith(q)) {
+      prefix.push(entry);
+    } else if (name.includes(q)) {
+      substring.push(entry);
+    } else if (entry.description?.toLowerCase().includes(q)) {
+      description.push(entry);
+    }
   }
   return [...prefix, ...substring, ...description].slice(0, limit);
 }
@@ -120,8 +138,25 @@ export function filterSkillCatalog(
  * for them so an inserted reference always survives extraction.
  */
 const RESERVED_PATH_SEGMENTS = new Set([
-  'bin', 'boot', 'dev', 'etc', 'home', 'lib', 'lib64', 'media', 'mnt', 'opt',
-  'proc', 'root', 'run', 'sbin', 'srv', 'sys', 'tmp', 'usr', 'var',
+  'bin',
+  'boot',
+  'dev',
+  'etc',
+  'home',
+  'lib',
+  'lib64',
+  'media',
+  'mnt',
+  'opt',
+  'proc',
+  'root',
+  'run',
+  'sbin',
+  'srv',
+  'sys',
+  'tmp',
+  'usr',
+  'var',
 ]);
 
 /**
@@ -143,12 +178,28 @@ const RESERVED_PATH_SEGMENTS = new Set([
  */
 const SLASH_PROSE_PRECEDING_WORDS = new Set([
   // HTTP method verbs
-  'get', 'head', 'post', 'put', 'delete', 'options', 'patch',
+  'get',
+  'head',
+  'post',
+  'put',
+  'delete',
+  'options',
+  'patch',
   // Modal auxiliaries
-  'can', 'could', 'may', 'might', 'must', 'shall', 'should', 'will', 'would',
+  'can',
+  'could',
+  'may',
+  'might',
+  'must',
+  'shall',
+  'should',
+  'will',
+  'would',
 ]);
 
-const LONGEST_PROSE_PRECEDING_WORD = Math.max(...[...SLASH_PROSE_PRECEDING_WORDS].map((word) => word.length));
+const LONGEST_PROSE_PRECEDING_WORD = Math.max(
+  ...[...SLASH_PROSE_PRECEDING_WORDS].map((word) => word.length),
+);
 
 /** `[A-Za-z]`, by UTF-16 code unit as the regex it replaces read it. */
 function isAsciiLetter(code: number): boolean {
@@ -166,14 +217,23 @@ function slashTokenReadsAsProse(text: string, triggerIndex: number): boolean {
   // over a copy of everything before it (that was a pass over the whole text for each `/name`, every key). The word
   // is the whole letter run before the spaces; one longer than any listed word cannot be listed, so the walk stops.
   let wordEnd = triggerIndex;
-  while (wordEnd > 0 && (text[wordEnd - 1] === ' ' || text[wordEnd - 1] === '\t')) wordEnd--;
-  if (wordEnd === triggerIndex) return false;
+  while (wordEnd > 0 && (text[wordEnd - 1] === ' ' || text[wordEnd - 1] === '\t')) {
+    wordEnd--;
+  }
+  if (wordEnd === triggerIndex) {
+    return false;
+  }
   let wordStart = wordEnd;
   while (wordStart > 0 && isAsciiLetter(text.charCodeAt(wordStart - 1))) {
     wordStart--;
-    if (wordEnd - wordStart > LONGEST_PROSE_PRECEDING_WORD) return false;
+    if (wordEnd - wordStart > LONGEST_PROSE_PRECEDING_WORD) {
+      return false;
+    }
   }
-  return wordStart < wordEnd && SLASH_PROSE_PRECEDING_WORDS.has(text.slice(wordStart, wordEnd).toLowerCase());
+  return (
+    wordStart < wordEnd &&
+    SLASH_PROSE_PRECEDING_WORDS.has(text.slice(wordStart, wordEnd).toLowerCase())
+  );
 }
 
 /**
@@ -243,7 +303,9 @@ export function findSkillReferenceTokens(
   text: string,
   catalog: SkillCatalogEntry[],
 ): SkillReferenceToken[] {
-  if (!text || catalog.length === 0) return [];
+  if (!text || catalog.length === 0) {
+    return [];
+  }
   // Exact-case entries win; the lowercase map is only a fallback, so two
   // skills differing only by case never collapse into one identity (an
   // explicit `$Write-Better` must never resolve to `write-better` — wrong
@@ -252,9 +314,13 @@ export function findSkillReferenceTokens(
   const byExactName = new Map<string, SkillCatalogEntry>();
   const byLowerName = new Map<string, SkillCatalogEntry>();
   for (const s of catalog) {
-    if (!byExactName.has(s.name)) byExactName.set(s.name, s);
+    if (!byExactName.has(s.name)) {
+      byExactName.set(s.name, s);
+    }
     const lower = s.name.toLowerCase();
-    if (!byLowerName.has(lower)) byLowerName.set(lower, s);
+    if (!byLowerName.has(lower)) {
+      byLowerName.set(lower, s);
+    }
   }
   const lookup = (n: string) => byExactName.get(n) ?? byLowerName.get(n.toLowerCase());
 
@@ -263,22 +329,34 @@ export function findSkillReferenceTokens(
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const after = text[m.index + m[0].length];
-    if (after === '/' || after === '\\') continue;
+    if (after === '/' || after === '\\') {
+      continue;
+    }
     // Markdown link destination: `[label](/name)` is a URL, not a reference.
-    if (m[1] === '(' && text[m.index - 1] === ']') continue;
+    if (m[1] === '(' && text[m.index - 1] === ']') {
+      continue;
+    }
     // Sentence-final dots are punctuation, not part of the name ("use $humanizer.").
     const name = m[3].toLowerCase();
     const trimmed = m[3].replace(/\.+$/, '');
     const trimmedName = trimmed.toLowerCase();
     // `/run`-style well-known absolute paths never count (only for `/`).
-    if (m[2] === '/' && (RESERVED_PATH_SEGMENTS.has(name) || RESERVED_PATH_SEGMENTS.has(trimmedName)))
+    if (
+      m[2] === '/' &&
+      (RESERVED_PATH_SEGMENTS.has(name) || RESERVED_PATH_SEGMENTS.has(trimmedName))
+    ) {
       continue;
+    }
     // Prose guard (only for `/`): "GET /show" is a route, "could /simplify"
     // is an emphasized verb — never a skill reference.
-    if (m[2] === '/' && slashTokenReadsAsProse(text, m.index + m[1].length)) continue;
+    if (m[2] === '/' && slashTokenReadsAsProse(text, m.index + m[1].length)) {
+      continue;
+    }
     const exact = lookup(m[3]);
     const entry = exact ?? lookup(trimmed);
-    if (!entry) continue;
+    if (!entry) {
+      continue;
+    }
     const start = m.index + m[1].length;
     const nameLen = exact ? m[3].length : trimmed.length;
     tokens.push({ start, end: start + 1 + nameLen, entry });
@@ -305,7 +383,9 @@ export function uniqueSkillReferences(tokens: readonly SkillReferenceToken[]): S
   const found: SkillCatalogEntry[] = [];
   const seen = new Set<string>();
   for (const token of tokens) {
-    if (seen.has(token.entry.name)) continue;
+    if (seen.has(token.entry.name)) {
+      continue;
+    }
     seen.add(token.entry.name);
     found.push(token.entry);
   }
@@ -374,7 +454,9 @@ export function skillReferenceExportBlock(
   injectedNames?: Set<string>,
   options?: { external?: boolean },
 ): string {
-  if (!text) return '';
+  if (!text) {
+    return '';
+  }
   const refs = extractSkillReferences(text, exportCatalog);
   return renderSkillReferencesBlock(refs, {
     contentOf: (name) => exportContents.get(name),

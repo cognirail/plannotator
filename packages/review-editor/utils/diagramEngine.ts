@@ -59,19 +59,30 @@ function sharedModules(): Record<DiagramEngineSharedModule, unknown> {
 
 /** A same-origin absolute path, as the review server advertises them. */
 const isServedPath = (value: unknown): value is string =>
-  typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !/[\s\\]/.test(value);
+  typeof value === 'string' &&
+  value.startsWith('/') &&
+  !value.startsWith('//') &&
+  !/[\s\\]/.test(value);
 
 /** The `/api/diff` advert, or null when absent or malformed (fences then show as code). */
 export function parseDiagramEngineUrls(value: unknown): DiagramEngineUrls | null {
-  if (!value || typeof value !== 'object') return null;
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
   const { engine, mermaid, graphviz } = value as Record<string, unknown>;
-  if (!isServedPath(engine) || !isServedPath(mermaid) || !isServedPath(graphviz)) return null;
+  if (!isServedPath(engine) || !isServedPath(mermaid) || !isServedPath(graphviz)) {
+    return null;
+  }
   return { engine, mermaid, graphviz };
 }
 
 function asEngine(value: unknown): DiagramEngineModule {
   const mod = value as Partial<DiagramEngineModule> | null;
-  if (!mod || mod.apiVersion !== DIAGRAM_ENGINE_API_VERSION || typeof mod.DiagramFence !== 'function') {
+  if (
+    !mod ||
+    mod.apiVersion !== DIAGRAM_ENGINE_API_VERSION ||
+    typeof mod.DiagramFence !== 'function'
+  ) {
     throw new Error('The diagram engine this server sent does not match this page.');
   }
   return mod as DiagramEngineModule;
@@ -111,8 +122,13 @@ export function peekDiagramEngine(urls: DiagramEngineUrls): DiagramEngineModule 
 }
 
 /** Import the engine once; concurrent and later callers share the import. */
-export function loadDiagramEngine(urls: DiagramEngineUrls, importer: DiagramEngineImporter = importByUrl): Promise<DiagramEngineModule> {
-  if (memo && memo.url === urls.engine) return memo.promise;
+export function loadDiagramEngine(
+  urls: DiagramEngineUrls,
+  importer: DiagramEngineImporter = importByUrl,
+): Promise<DiagramEngineModule> {
+  if (memo && memo.url === urls.engine) {
+    return memo.promise;
+  }
   const host: DiagramEngineHost = {
     apiVersion: DIAGRAM_ENGINE_API_VERSION,
     modules: sharedModules(),
@@ -125,11 +141,15 @@ export function loadDiagramEngine(urls: DiagramEngineUrls, importer: DiagramEngi
   memo = entry;
   promise.then(
     (engine) => {
-      if (memo === entry) loaded = { url: urls.engine, engine };
+      if (memo === entry) {
+        loaded = { url: urls.engine, engine };
+      }
     },
     () => {
       engineFailures.set(urls.engine, tries + 1);
-      if (memo === entry) memo = null;
+      if (memo === entry) {
+        memo = null;
+      }
     },
   );
   return promise;

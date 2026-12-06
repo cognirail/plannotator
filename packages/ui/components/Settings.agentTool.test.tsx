@@ -22,7 +22,11 @@ const ROW = '[data-agent-tool-setting]';
 type Mode = 'plan' | 'annotate' | 'review';
 
 /** Holds the setting like the Apps' useAgentToolSetting does. */
-function Harness({ mode, initial, save }: {
+function Harness({
+  mode,
+  initial,
+  save,
+}: {
   readonly mode: Mode;
   readonly initial: AgentToolSetting | undefined;
   readonly save?: (enabled: boolean) => Promise<void>;
@@ -33,14 +37,17 @@ function Harness({ mode, initial, save }: {
       taterMode={false}
       onTaterModeChange={() => {}}
       mode={mode}
-      origin="pi"
+      origin='pi'
       annotateParity={mode === 'annotate'}
       externalOpen
       agentToolSetting={setting}
-      onAgentToolChange={save && (async (enabled) => {
-        await save(enabled);
-        setSetting((current) => (current ? withSavedAgentTool(current, enabled) : current));
-      })}
+      onAgentToolChange={
+        save &&
+        (async (enabled) => {
+          await save(enabled);
+          setSetting((current) => (current ? withSavedAgentTool(current, enabled) : current));
+        })
+      }
     />
   );
 }
@@ -63,11 +70,15 @@ const PI_OFF: AgentToolSetting = { host: 'pi', enabled: false, configured: false
 describe('Settings agent tool switch', () => {
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
-    if (hasDom) document.body.replaceChildren();
+    if (hasDom) {
+      document.body.replaceChildren();
+    }
   });
 
   for (const mode of ['plan', 'annotate', 'review'] as const) {
@@ -85,7 +96,11 @@ describe('Settings agent tool switch', () => {
 
     test.skipIf(!hasDom)(`${mode}: locked when PLANNOTATOR_AGENT_TOOL decides it`, async () => {
       const saved: boolean[] = [];
-      await mount({ mode, initial: { ...PI_OFF, env: true, enabled: true }, save: async (enabled) => void saved.push(enabled) });
+      await mount({
+        mode,
+        initial: { ...PI_OFF, env: true, enabled: true },
+        save: async (enabled) => void saved.push(enabled),
+      });
       expect(toggle()?.disabled).toBe(true);
       expect(toggle()?.getAttribute('aria-checked')).toBe('true');
       expect(document.querySelector(ROW)?.textContent).toContain('PLANNOTATOR_AGENT_TOOL');
@@ -108,31 +123,49 @@ describe('Settings agent tool switch', () => {
     await mount({
       mode: 'review',
       initial: PI_OFF,
-      save: async () => { throw new Error('Could not save the setting to config.json.'); },
+      save: async () => {
+        throw new Error('Could not save the setting to config.json.');
+      },
     });
     await act(async () => toggle()?.click());
     expect(toggle()?.getAttribute('aria-checked')).toBe('false');
-    expect(document.querySelector(`${ROW} [data-agent-tool-setting-error]`)?.textContent).toContain('config.json');
+    expect(document.querySelector(`${ROW} [data-agent-tool-setting-error]`)?.textContent).toContain(
+      'config.json',
+    );
   });
 
-  test.skipIf(!hasDom)('names the cost per host: Claude Code defers the tool, Pi sends it every request', async () => {
-    await mount({ mode: 'plan', initial: { host: 'claude-code', enabled: true, configured: false }, save: async () => {} });
-    expect(document.querySelector(ROW)?.textContent).not.toContain('800 tokens');
-    // The mod decides once per Claude Code process, so it takes a restart, not a new session.
-    expect(document.querySelector(ROW)?.textContent).toContain('next time Claude Code starts');
-    await act(async () => root?.unmount());
-    root = null;
-    await mount({ mode: 'plan', initial: PI_OFF, save: async () => {} });
-    expect(document.querySelector(ROW)?.textContent).toContain('800 tokens');
-  });
+  test.skipIf(!hasDom)(
+    'names the cost per host: Claude Code defers the tool, Pi sends it every request',
+    async () => {
+      await mount({
+        mode: 'plan',
+        initial: { host: 'claude-code', enabled: true, configured: false },
+        save: async () => {},
+      });
+      expect(document.querySelector(ROW)?.textContent).not.toContain('800 tokens');
+      // The mod decides once per Claude Code process, so it takes a restart, not a new session.
+      expect(document.querySelector(ROW)?.textContent).toContain('next time Claude Code starts');
+      await act(async () => root?.unmount());
+      root = null;
+      await mount({ mode: 'plan', initial: PI_OFF, save: async () => {} });
+      expect(document.querySelector(ROW)?.textContent).toContain('800 tokens');
+    },
+  );
 
   // Oh My Pi defaults the tool on: the row must show it on and must not
   // quote Pi's per-request cost, which OMP does not pay.
-  test.skipIf(!hasDom)('Oh My Pi: shown on by default, with its own cost and when it applies', async () => {
-    await mount({ mode: 'plan', initial: { host: 'oh-my-pi', enabled: true, configured: false }, save: async () => {} });
-    expect(document.querySelector(ROW)?.getAttribute('data-agent-tool-setting')).toBe('oh-my-pi');
-    expect(toggle()?.getAttribute('aria-checked')).toBe('true');
-    expect(document.querySelector(ROW)?.textContent).not.toContain('800 tokens');
-    expect(document.querySelector(ROW)?.textContent).toContain('next time Oh My Pi starts');
-  });
+  test.skipIf(!hasDom)(
+    'Oh My Pi: shown on by default, with its own cost and when it applies',
+    async () => {
+      await mount({
+        mode: 'plan',
+        initial: { host: 'oh-my-pi', enabled: true, configured: false },
+        save: async () => {},
+      });
+      expect(document.querySelector(ROW)?.getAttribute('data-agent-tool-setting')).toBe('oh-my-pi');
+      expect(toggle()?.getAttribute('aria-checked')).toBe('true');
+      expect(document.querySelector(ROW)?.textContent).not.toContain('800 tokens');
+      expect(document.querySelector(ROW)?.textContent).toContain('next time Oh My Pi starts');
+    },
+  );
 });

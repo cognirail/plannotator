@@ -35,10 +35,7 @@ const memoryBackend: StorageBackend = {
 
 type HookResult = ReturnType<typeof useAIProviderConfig>;
 
-function Harness(props: {
-  providers: AIProviderOption[];
-  onRender: (result: HookResult) => void;
-}) {
+function Harness(props: { providers: AIProviderOption[]; onRender: (result: HookResult) => void }) {
   const result = useAIProviderConfig({
     providers: props.providers,
     defaultProvider: 'codex-local',
@@ -69,10 +66,19 @@ async function mountHarness(providers: AIProviderOption[]): Promise<() => HookRe
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
-    root!.render(<Harness providers={providers} onRender={(r) => { latest = r; }} />);
+    root!.render(
+      <Harness
+        providers={providers}
+        onRender={(r) => {
+          latest = r;
+        }}
+      />,
+    );
   });
   return () => {
-    if (!latest) throw new Error('Harness did not render');
+    if (!latest) {
+      throw new Error('Harness did not render');
+    }
     return latest;
   };
 }
@@ -89,7 +95,9 @@ async function unmountHarness() {
 beforeEach(async () => {
   await unmountHarness();
   memory.clear();
-  if (hasDom) setStorageBackend(memoryBackend);
+  if (hasDom) {
+    setStorageBackend(memoryBackend);
+  }
 });
 
 afterAll(async () => {
@@ -98,71 +106,80 @@ afterAll(async () => {
 });
 
 describe('useAIProviderConfig persistence', () => {
-  test.skipIf(!hasDom)('does not persist an automatically resolved provider or fallback model', async () => {
-    const getResult = await mountHarness(fallbackOnlyProviders);
+  test.skipIf(!hasDom)(
+    'does not persist an automatically resolved provider or fallback model',
+    async () => {
+      const getResult = await mountHarness(fallbackOnlyProviders);
 
-    expect(getResult().aiConfig.providerId).toBe('codex-local');
-    expect(getResult().aiConfig.model).toBe('gpt-5.6-sol');
+      expect(getResult().aiConfig.providerId).toBe('codex-local');
+      expect(getResult().aiConfig.model).toBe('gpt-5.6-sol');
 
-    const persisted = getAIProviderSettings();
-    expect(persisted.providerId).toBeNull();
-    expect(persisted.providerByOrigin).toEqual({});
-    expect(persisted.preferredModels['codex-local']).toBeUndefined();
-  });
+      const persisted = getAIProviderSettings();
+      expect(persisted.providerId).toBeNull();
+      expect(persisted.providerByOrigin).toEqual({});
+      expect(persisted.preferredModels['codex-local']).toBeUndefined();
+    },
+  );
 
-  test.skipIf(!hasDom)('a resolver-derived fallback model is not persisted over the saved preference', async () => {
-    // The user's real Codex model preference, saved from a prior session —
-    // not present in the pre-activation fallback list.
-    saveAIProviderSettings({
-      providerId: 'codex-local',
-      preferredModels: { 'codex-local': 'gpt-5.3-codex' },
-      providerByOrigin: {},
-    });
+  test.skipIf(!hasDom)(
+    'a resolver-derived fallback model is not persisted over the saved preference',
+    async () => {
+      // The user's real Codex model preference, saved from a prior session —
+      // not present in the pre-activation fallback list.
+      saveAIProviderSettings({
+        providerId: 'codex-local',
+        preferredModels: { 'codex-local': 'gpt-5.3-codex' },
+        providerByOrigin: {},
+      });
 
-    const getResult = await mountHarness(fallbackOnlyProviders);
+      const getResult = await mountHarness(fallbackOnlyProviders);
 
-    // Session-facing state falls back to the advertised model...
-    expect(getResult().aiConfig.providerId).toBe('codex-local');
-    expect(getResult().aiConfig.model).toBe('gpt-5.6-sol');
+      // Session-facing state falls back to the advertised model...
+      expect(getResult().aiConfig.providerId).toBe('codex-local');
+      expect(getResult().aiConfig.model).toBe('gpt-5.6-sol');
 
-    // ...and a non-model change (reasoning effort) persists without touching
-    // the saved model preference.
-    await act(async () => {
-      getResult().applyConfigChange({ reasoningEffort: 'high' });
-    });
+      // ...and a non-model change (reasoning effort) persists without touching
+      // the saved model preference.
+      await act(async () => {
+        getResult().applyConfigChange({ reasoningEffort: 'high' });
+      });
 
-    expect(getAIProviderSettings().preferredModels['codex-local']).toBe('gpt-5.3-codex');
-  });
+      expect(getAIProviderSettings().preferredModels['codex-local']).toBe('gpt-5.3-codex');
+    },
+  );
 
-  test.skipIf(!hasDom)('a provider switch does not overwrite the saved model preference either', async () => {
-    saveAIProviderSettings({
-      providerId: 'codex-local',
-      preferredModels: { 'codex-local': 'gpt-5.3-codex' },
-      providerByOrigin: {},
-    });
+  test.skipIf(!hasDom)(
+    'a provider switch does not overwrite the saved model preference either',
+    async () => {
+      saveAIProviderSettings({
+        providerId: 'codex-local',
+        preferredModels: { 'codex-local': 'gpt-5.3-codex' },
+        providerByOrigin: {},
+      });
 
-    const providers: AIProviderOption[] = [
-      ...fallbackOnlyProviders,
-      {
-        id: 'claude-local',
-        name: 'claude-agent-sdk',
-        models: [{ id: 'claude-default', label: 'Claude Default', default: true }],
-      },
-    ];
-    const getResult = await mountHarness(providers);
+      const providers: AIProviderOption[] = [
+        ...fallbackOnlyProviders,
+        {
+          id: 'claude-local',
+          name: 'claude-agent-sdk',
+          models: [{ id: 'claude-default', label: 'Claude Default', default: true }],
+        },
+      ];
+      const getResult = await mountHarness(providers);
 
-    // Switch away and back: both are provider-only gestures.
-    await act(async () => {
-      getResult().applyConfigChange({ providerId: 'claude-local' });
-    });
-    await act(async () => {
-      getResult().applyConfigChange({ providerId: 'codex-local' });
-    });
+      // Switch away and back: both are provider-only gestures.
+      await act(async () => {
+        getResult().applyConfigChange({ providerId: 'claude-local' });
+      });
+      await act(async () => {
+        getResult().applyConfigChange({ providerId: 'codex-local' });
+      });
 
-    const persisted = getAIProviderSettings();
-    expect(persisted.preferredModels['codex-local']).toBe('gpt-5.3-codex');
-    expect(persisted.providerId).toBe('codex-local');
-  });
+      const persisted = getAIProviderSettings();
+      expect(persisted.preferredModels['codex-local']).toBe('gpt-5.3-codex');
+      expect(persisted.providerId).toBe('codex-local');
+    },
+  );
 
   test.skipIf(!hasDom)('an explicit model pick is persisted', async () => {
     saveAIProviderSettings({
@@ -182,26 +199,33 @@ describe('useAIProviderConfig persistence', () => {
 
   // A server with a session bridge offers only the bridge. The saved pick is
   // for sessions without one, so selecting the bridge must not overwrite it.
-  test.skipIf(!hasDom)('a bridge-only capability answer selects the bridge and leaves the saved pick alone', async () => {
-    saveAIProviderSettings({
-      providerId: 'codex-local',
-      preferredModels: { 'codex-local': 'gpt-5.3-codex' },
-      providerByOrigin: {},
-    });
-    const before = new Map(memory);
+  test.skipIf(!hasDom)(
+    'a bridge-only capability answer selects the bridge and leaves the saved pick alone',
+    async () => {
+      saveAIProviderSettings({
+        providerId: 'codex-local',
+        preferredModels: { 'codex-local': 'gpt-5.3-codex' },
+        providerByOrigin: {},
+      });
+      const before = new Map(memory);
 
-    const getResult = await mountHarness([
-      {
-        id: 'session-bridge',
-        name: 'session-bridge',
-        label: 'Ask this session · Claude Code',
-        models: [],
-        sessionBridge: { host: 'claude-code', status: 'ready', modes: { turn: true, transient: false } },
-      },
-    ]);
+      const getResult = await mountHarness([
+        {
+          id: 'session-bridge',
+          name: 'session-bridge',
+          label: 'Ask this session · Claude Code',
+          models: [],
+          sessionBridge: {
+            host: 'claude-code',
+            status: 'ready',
+            modes: { turn: true, transient: false },
+          },
+        },
+      ]);
 
-    expect(getResult().aiConfig.providerId).toBe('session-bridge');
-    expect(getResult().aiConfig.model).toBeNull();
-    expect(memory).toEqual(before);
-  });
+      expect(getResult().aiConfig.providerId).toBe('session-bridge');
+      expect(getResult().aiConfig.model).toBeNull();
+      expect(memory).toEqual(before);
+    },
+  );
 });

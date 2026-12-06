@@ -23,27 +23,26 @@ export const FILE_KIND_LABELS: Record<FileKind, string> = {
   generated: 'Generated',
 };
 
-export const FileKindIcon: React.FC<{ kind: FileKind; size?: number; className?: string; title?: string }> = ({
-  kind,
-  size = 12,
-  className,
-  title,
-}) => (
+export const FileKindIcon: React.FC<{
+  kind: FileKind;
+  size?: number;
+  className?: string;
+  title?: string;
+}> = ({ kind, size = 12, className, title }) => (
   <svg
     width={size}
     height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
     strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
+    strokeLinecap='round'
+    strokeLinejoin='round'
     className={className ?? 'flex-shrink-0 text-muted-foreground'}
     data-file-kind-icon={kind}
     role={title ? 'img' : undefined}
     aria-label={title}
-    aria-hidden={title ? undefined : true}
-  >
+    aria-hidden={title ? undefined : true}>
     {title && <title>{title}</title>}
     <path d={KIND_PATHS[kind]} />
   </svg>

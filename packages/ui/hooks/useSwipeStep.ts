@@ -63,7 +63,9 @@ export const swipeDirOf = (dx: number): SwipeDir => (dx < 0 ? 1 : -1);
 
 /** Once the finger has moved (`mx`, `my` from where it went down): wait, a swipe, or the page's own (a scroll). */
 export function decideSwipe(mx: number, my: number): 'wait' | 'swipe' | 'native' {
-  if (Math.abs(mx) < SWIPE_DECIDE_PX && Math.abs(my) < SWIPE_DECIDE_PX) return 'wait';
+  if (Math.abs(mx) < SWIPE_DECIDE_PX && Math.abs(my) < SWIPE_DECIDE_PX) {
+    return 'wait';
+  }
   return Math.abs(mx) > SWIPE_RATIO * Math.abs(my) ? 'swipe' : 'native';
 }
 
@@ -74,13 +76,21 @@ export function isDragDown(mx: number, my: number): boolean {
 
 /** Released at `dx` (raw finger travel) with speed `vx` (px/ms): whether it steps. */
 export function swipeCommits(dx: number, width: number, vx: number): boolean {
-  if (Math.abs(dx) > width * SWIPE_COMMIT_SHARE) return true;
-  return Math.abs(vx) > SWIPE_FLICK_SPEED && Math.abs(dx) > SWIPE_FLICK_MIN_PX && Math.sign(vx) === Math.sign(dx);
+  if (Math.abs(dx) > width * SWIPE_COMMIT_SHARE) {
+    return true;
+  }
+  return (
+    Math.abs(vx) > SWIPE_FLICK_SPEED &&
+    Math.abs(dx) > SWIPE_FLICK_MIN_PX &&
+    Math.sign(vx) === Math.sign(dx)
+  );
 }
 
 /** Released `dy` down (with speed `vy`, px/ms) on a stage `height` tall: whether it closes. */
 export function dismissCommits(dy: number, height: number, vy: number): boolean {
-  if (dy > height * SWIPE_DISMISS_SHARE) return true;
+  if (dy > height * SWIPE_DISMISS_SHARE) {
+    return true;
+  }
   return vy > SWIPE_FLICK_SPEED && dy > SWIPE_FLICK_MIN_PX;
 }
 
@@ -89,7 +99,8 @@ export function dismissCommits(dy: number, height: number, vy: number): boolean 
  * adds its own (`SwipeStepOptions.owners`: the Inbox adds the diagram canvas,
  * which ui's document Viewer must not reach statically).
  */
-const TOUCH_OWNERS = 'video, audio, input, textarea, select, [contenteditable=""], [contenteditable="true"], iframe, [data-claims-arrows="true"]';
+const TOUCH_OWNERS =
+  'video, audio, input, textarea, select, [contenteditable=""], [contenteditable="true"], iframe, [data-claims-arrows="true"]';
 
 /**
  * Why the touch is not the swipe's, or null when it may be: `owner` (a field,
@@ -97,12 +108,22 @@ const TOUCH_OWNERS = 'video, audio, input, textarea, select, [contenteditable=""
  * scroll that way). `path` is the touchstart's composed path (through shadow
  * roots); `dir` the way the swipe would step.
  */
-export function sidewaysOwner(path: readonly EventTarget[], dir: SwipeDir, owners?: string): 'owner' | 'sideways' | null {
+export function sidewaysOwner(
+  path: readonly EventTarget[],
+  dir: SwipeDir,
+  owners?: string,
+): 'owner' | 'sideways' | null {
   const own = owners ? `${TOUCH_OWNERS}, ${owners}` : TOUCH_OWNERS;
   for (const node of path) {
-    if (typeof Element === 'undefined' || !(node instanceof Element)) continue;
-    if (node === document.documentElement || node === document.body) continue;
-    if (node.matches(own)) return 'owner';
+    if (typeof Element === 'undefined' || !(node instanceof Element)) {
+      continue;
+    }
+    if (node === document.documentElement || node === document.body) {
+      continue;
+    }
+    if (node.matches(own)) {
+      return 'owner';
+    }
     if (node.scrollWidth > node.clientWidth + 1) {
       const overflow = getComputedStyle(node).overflowX;
       if (overflow === 'auto' || overflow === 'scroll') {
@@ -110,7 +131,9 @@ export function sidewaysOwner(path: readonly EventTarget[], dir: SwipeDir, owner
         // Next (the finger moves left) scrolls the block right, so it is at its edge when scrolled to its end.
         const max = node.scrollWidth - node.clientWidth;
         const atEdge = dir > 0 ? node.scrollLeft >= max - 1 : node.scrollLeft <= 1;
-        if (!atEdge) return 'sideways';
+        if (!atEdge) {
+          return 'sideways';
+        }
       }
     }
   }
@@ -122,7 +145,10 @@ const textSelected = () => {
   return !!selection && !selection.isCollapsed && selection.toString().trim() !== '';
 };
 
-export const prefersReducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Where a swipe is, for what the host draws beside it: which way, how far
@@ -152,10 +178,23 @@ function createProgressStore(): ProgressStore {
   return {
     get: () => value,
     set: (next) => {
-      if (next === value) return;
-      if (next && value && next.dir === value.dir && next.phase === value.phase && Math.abs(next.progress - value.progress) < 0.005 && Math.abs(next.offset - value.offset) < 0.5) return;
+      if (next === value) {
+        return;
+      }
+      if (
+        next &&
+        value &&
+        next.dir === value.dir &&
+        next.phase === value.phase &&
+        Math.abs(next.progress - value.progress) < 0.005 &&
+        Math.abs(next.offset - value.offset) < 0.5
+      ) {
+        return;
+      }
       value = next;
-      for (const listener of listeners) listener();
+      for (const listener of listeners) {
+        listener();
+      }
     },
     subscribe: (listener) => {
       listeners.add(listener);
@@ -177,7 +216,9 @@ export function useSwipePhase(store: SwipeStep): Pick<SwipeProgress, 'dir' | 'ph
   };
   const key = useSyncExternalStore(store.subscribe, read, read);
   return useMemo(() => {
-    if (!key) return null;
+    if (!key) {
+      return null;
+    }
     const [phase, dir] = key.split(':');
     return { phase: phase as SwipeProgress['phase'], dir: (dir === '1' ? 1 : -1) as SwipeDir };
   }, [key]);
@@ -206,7 +247,10 @@ export interface SwipeStepOptions {
    * `onStep` (the host's picture covers the change), so they may be the item's own. Without `peek` the next item
    * fades in on the same elements, so they must outlive the step. Absent, null or empty: `area` moves.
    */
-  move?: (gesture: 'step' | 'dismiss', dir: SwipeDir) => readonly (HTMLElement | null | undefined)[] | null;
+  move?: (
+    gesture: 'step' | 'dismiss',
+    dir: SwipeDir,
+  ) => readonly (HTMLElement | null | undefined)[] | null;
   /** The item keeps this touch itself (a zoomed image that can still pan that way): no swipe. Absent: nothing does. */
   keeps?: (dir: SwipeDir) => boolean;
   /**
@@ -232,7 +276,10 @@ export interface SwipeStepOptions {
  * names) moved by `transform` only, and the progress for what the host draws
  * beside it.
  */
-export function useSwipeStep(area: RefObject<HTMLElement | null>, options: SwipeStepOptions): SwipeStep {
+export function useSwipeStep(
+  area: RefObject<HTMLElement | null>,
+  options: SwipeStepOptions,
+): SwipeStep {
   const progressStore = useMemo(createProgressStore, []);
   const optionsRef = useRef(options);
   optionsRef.current = options;
@@ -243,8 +290,12 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
       get: progressStore.get,
       subscribe: progressStore.subscribe,
       settle: () => {
-        if (progressStore.get()?.phase !== 'handoff') return;
-        if (handoffTimer.current) clearTimeout(handoffTimer.current);
+        if (progressStore.get()?.phase !== 'handoff') {
+          return;
+        }
+        if (handoffTimer.current) {
+          clearTimeout(handoffTimer.current);
+        }
         handoffTimer.current = null;
         progressStore.set(null);
       },
@@ -254,7 +305,9 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
 
   useEffect(() => {
     const el = area.current;
-    if (!el || !enabled) return;
+    if (!el || !enabled) {
+      return;
+    }
     let start: { x: number; y: number; path: EventTarget[] } | null = null;
     let mode: 'idle' | 'swipe' | 'dismiss' | 'native' = 'idle';
     let last = { x: 0, y: 0, t: 0 };
@@ -284,15 +337,26 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
     };
     /** Point the swipe at what follows the finger for this gesture (the last one's are put back first). */
     const pick = (gesture: 'step' | 'dismiss', dir: SwipeDir) => {
-      const named = optionsRef.current.move?.(gesture, dir)?.filter((node): node is HTMLElement => !!node) ?? [];
+      const named =
+        optionsRef.current.move?.(gesture, dir)?.filter((node): node is HTMLElement => !!node) ??
+        [];
       const next = named.length > 0 ? named : [el];
       if (next.length !== moved.length || next.some((node, i) => node !== moved[i])) {
         reset(moved.filter((node) => !next.includes(node)));
         moved = next;
       }
     };
-    const draw = (offset: number, transition: string | null, opacity = '', axis: 'x' | 'y' = 'x') => {
-      const transform = offset ? (axis === 'x' ? `translateX(${offset}px)` : `translateY(${offset}px)`) : '';
+    const draw = (
+      offset: number,
+      transition: string | null,
+      opacity = '',
+      axis: 'x' | 'y' = 'x',
+    ) => {
+      const transform = offset
+        ? axis === 'x'
+          ? `translateX(${offset}px)`
+          : `translateY(${offset}px)`
+        : '';
       for (const node of moved) {
         node.style.transition = transition ?? 'none';
         node.style.transform = transform;
@@ -300,13 +364,18 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
       }
     };
     const unsetTransition = () => {
-      for (const node of moved) node.style.transition = '';
+      for (const node of moved) {
+        node.style.transition = '';
+      }
     };
     /**
      * A step's slide that is still under way: what lands it. A touch that comes meanwhile lands it at once
      * (`landNow`), so the new swipe starts from the item it brought in.
      */
-    let sliding: { timer: ReturnType<typeof setTimeout>; land: (interrupted: boolean) => void } | null = null;
+    let sliding: {
+      timer: ReturnType<typeof setTimeout>;
+      land: (interrupted: boolean) => void;
+    } | null = null;
     const slideThen = (ms: number, land: (interrupted: boolean) => void) => {
       const timer = setTimeout(() => {
         sliding = null;
@@ -322,7 +391,9 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
         draw(0, null, '');
         unsetTransition();
       }
-      if (!sliding) return;
+      if (!sliding) {
+        return;
+      }
       const { timer, land } = sliding;
       sliding = null;
       clearTimeout(timer);
@@ -338,7 +409,9 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
     /** Once a spring-back or slide-in has run, the item carries no inline transition (unless a new swipe took it meanwhile). */
     const clearTransitionAfter = (ms: number) =>
       later(ms, () => {
-        if (mode !== 'swipe' && mode !== 'dismiss') unsetTransition();
+        if (mode !== 'swipe' && mode !== 'dismiss') {
+          unsetTransition();
+        }
       });
     const fade = (share: number) => optionsRef.current.dismiss?.onProgress?.(share);
     const springBack = () => {
@@ -347,17 +420,32 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
       draw(0, reduced ? null : `transform ${SWIPE_SPRING_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`);
       fade(0);
       if (was && !reduced) {
-        progressStore.set({ dir: was.dir, progress: 0, offset: 0, phase: 'back', ms: SWIPE_SPRING_MS });
-        later(SWIPE_SPRING_MS, () => {
-          if (progressStore.get()?.phase === 'back') progressStore.set(null);
+        progressStore.set({
+          dir: was.dir,
+          progress: 0,
+          offset: 0,
+          phase: 'back',
+          ms: SWIPE_SPRING_MS,
         });
-      } else progressStore.set(null);
-      if (reduced) unsetTransition();
-      else clearTransitionAfter(SWIPE_SPRING_MS);
+        later(SWIPE_SPRING_MS, () => {
+          if (progressStore.get()?.phase === 'back') {
+            progressStore.set(null);
+          }
+        });
+      } else {
+        progressStore.set(null);
+      }
+      if (reduced) {
+        unsetTransition();
+      } else {
+        clearTransitionAfter(SWIPE_SPRING_MS);
+      }
     };
     const onStart = (event: TouchEvent) => {
       if (event.touches.length !== 1) {
-        if (mode === 'swipe' || mode === 'dismiss') springBack();
+        if (mode === 'swipe' || mode === 'dismiss') {
+          springBack();
+        }
         start = null;
         mode = 'native';
         return;
@@ -374,9 +462,13 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
       rawY = 0;
     };
     const onMove = (event: TouchEvent) => {
-      if (!start || mode === 'native') return;
+      if (!start || mode === 'native') {
+        return;
+      }
       if (event.touches.length !== 1) {
-        if (mode === 'swipe' || mode === 'dismiss') springBack();
+        if (mode === 'swipe' || mode === 'dismiss') {
+          springBack();
+        }
         mode = 'native';
         return;
       }
@@ -385,11 +477,19 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
       const my = touch.clientY - start.y;
       if (mode === 'idle') {
         const decided = decideSwipe(mx, my);
-        if (decided === 'wait') return;
+        if (decided === 'wait') {
+          return;
+        }
         const { dismiss, keeps } = optionsRef.current;
         if (decided === 'native') {
           // Mostly down: a drag to close, where the host allows one now; anything else is the page's own.
-          if (dismiss && isDragDown(mx, my) && !textSelected() && sidewaysOwner(start.path, 1, optionsRef.current.owners) !== 'owner' && dismiss.can()) {
+          if (
+            dismiss &&
+            isDragDown(mx, my) &&
+            !textSelected() &&
+            sidewaysOwner(start.path, 1, optionsRef.current.owners) !== 'owner' &&
+            dismiss.can()
+          ) {
             mode = 'dismiss';
             pick('dismiss', 1);
           } else {
@@ -397,7 +497,11 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
             return;
           }
         } else {
-          if (textSelected() || sidewaysOwner(start.path, swipeDirOf(mx), optionsRef.current.owners) || keeps?.(swipeDirOf(mx))) {
+          if (
+            textSelected() ||
+            sidewaysOwner(start.path, swipeDirOf(mx), optionsRef.current.owners) ||
+            keeps?.(swipeDirOf(mx))
+          ) {
             mode = 'native';
             return;
           }
@@ -407,7 +511,9 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
         }
         measure();
       }
-      if (event.cancelable) event.preventDefault();
+      if (event.cancelable) {
+        event.preventDefault();
+      }
       const dt = Math.max(1, event.timeStamp - last.t);
       vx = (touch.clientX - last.x) / dt;
       vy = (touch.clientY - last.y) / dt;
@@ -432,13 +538,26 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
       const can = optionsRef.current.canStep(dir);
       const offset = can ? mx : mx * SWIPE_END_RESIST;
       // Reduced motion: nothing follows the finger (the host's card still says where a release goes).
-      if (!prefersReducedMotion()) draw(offset, null);
-      progressStore.set(can ? { dir, progress: Math.min(1, Math.abs(mx) / width()), offset: prefersReducedMotion() ? 0 : offset, phase: 'drag' } : null);
+      if (!prefersReducedMotion()) {
+        draw(offset, null);
+      }
+      progressStore.set(
+        can
+          ? {
+              dir,
+              progress: Math.min(1, Math.abs(mx) / width()),
+              offset: prefersReducedMotion() ? 0 : offset,
+              phase: 'drag',
+            }
+          : null,
+      );
     };
     const endDismiss = () => {
       const { dismiss, wouldAsk } = optionsRef.current;
       const h = height();
-      if (!dismiss || !dismissCommits(rawY, h, vy)) return springBack();
+      if (!dismiss || !dismissCommits(rawY, h, vy)) {
+        return springBack();
+      }
       if (wouldAsk() || prefersReducedMotion()) {
         // A typed comment (the question row) or reduced motion: no fall, the close (or its question) at once.
         draw(0, null);
@@ -448,7 +567,12 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
         return;
       }
       // The image falls away the way the finger went, the backdrop gone with it, then the viewer closes.
-      draw(h, `transform ${SWIPE_SLIDE_MS}ms cubic-bezier(0.23, 1, 0.32, 1), opacity ${SWIPE_SLIDE_MS}ms ease-out`, '0', 'y');
+      draw(
+        h,
+        `transform ${SWIPE_SLIDE_MS}ms cubic-bezier(0.23, 1, 0.32, 1), opacity ${SWIPE_SLIDE_MS}ms ease-out`,
+        '0',
+        'y',
+      );
       fade(1);
       later(SWIPE_SLIDE_MS, () => {
         dismiss.onDismiss();
@@ -470,12 +594,16 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
       const was = mode;
       start = null;
       mode = 'idle';
-      if (was === 'dismiss') return endDismiss();
+      if (was === 'dismiss') {
+        return endDismiss();
+      }
       const dir = swipeDirOf(raw);
       const w = width();
       const commits = swipeCommits(raw, w, vx);
       const { canStep, onStep, wouldAsk, peek } = optionsRef.current;
-      if (!commits) return springBack();
+      if (!commits) {
+        return springBack();
+      }
       if (!canStep(dir) || wouldAsk() || prefersReducedMotion()) {
         // An end (the note), a typed comment (the question row) or reduced motion: no slide, the step (or its answer) at once.
         draw(0, null);
@@ -495,10 +623,14 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
           onStep(dir);
           draw(0, null);
           unsetTransition();
-          if (handoffTimer.current) clearTimeout(handoffTimer.current);
+          if (handoffTimer.current) {
+            clearTimeout(handoffTimer.current);
+          }
           handoffTimer.current = setTimeout(() => {
             handoffTimer.current = null;
-            if (progressStore.get()?.phase === 'handoff') progressStore.set(null);
+            if (progressStore.get()?.phase === 'handoff') {
+              progressStore.set(null);
+            }
           }, SWIPE_HANDOFF_MAX_MS);
         });
         return;
@@ -518,7 +650,11 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
         frame = requestAnimationFrame(() => {
           frame = requestAnimationFrame(() => {
             frame = 0;
-            draw(0, `transform ${SWIPE_SLIDE_MS + 40}ms cubic-bezier(0.23, 1, 0.32, 1), opacity ${SWIPE_SLIDE_MS}ms ease-out`, '');
+            draw(
+              0,
+              `transform ${SWIPE_SLIDE_MS + 40}ms cubic-bezier(0.23, 1, 0.32, 1), opacity ${SWIPE_SLIDE_MS}ms ease-out`,
+              '',
+            );
             clearTransitionAfter(SWIPE_SLIDE_MS + 40);
           });
         });
@@ -552,15 +688,21 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
     };
     // The same event reaches the target and the item while the target is in the page: handled once.
     const onMoveAny = (event: TouchEvent) => {
-      if (event === seen) return;
+      if (event === seen) {
+        return;
+      }
       seen = event;
       onMove(event);
     };
     const onEndAny = (event: TouchEvent) => {
-      if (event === seen) return;
+      if (event === seen) {
+        return;
+      }
       seen = event;
       // A second finger lifting while one stays down is not the end of the gesture.
-      if (event.type === 'touchend' && event.touches.length > 0) return;
+      if (event.type === 'touchend' && event.touches.length > 0) {
+        return;
+      }
       onEnd();
       follow(null);
     };
@@ -574,21 +716,29 @@ export function useSwipeStep(area: RefObject<HTMLElement | null>, options: Swipe
       el.removeEventListener('touchend', onEndAny);
       el.removeEventListener('touchcancel', onEndAny);
       follow(null);
-      for (const timer of timers) clearTimeout(timer);
-      if (sliding) clearTimeout(sliding.timer);
+      for (const timer of timers) {
+        clearTimeout(timer);
+      }
+      if (sliding) {
+        clearTimeout(sliding.timer);
+      }
       sliding = null;
       cancelAnimationFrame(frame);
       reset(moved);
       reset([el]);
       optionsRef.current.dismiss?.onProgress?.(0);
       // A step's picture of the new item (`handoff`) outlives the swipe: it goes with `settle` or its own timer.
-      if (progressStore.get()?.phase !== 'handoff') progressStore.set(null);
+      if (progressStore.get()?.phase !== 'handoff') {
+        progressStore.set(null);
+      }
     };
   }, [area, enabled, progressStore]);
 
   useEffect(
     () => () => {
-      if (handoffTimer.current) clearTimeout(handoffTimer.current);
+      if (handoffTimer.current) {
+        clearTimeout(handoffTimer.current);
+      }
     },
     [],
   );

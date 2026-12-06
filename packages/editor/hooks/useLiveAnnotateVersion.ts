@@ -82,18 +82,24 @@ export function useLiveAnnotateVersion({
     }
     if (seq !== seqRef.current || !enabledRef.current) return;
     if (answer.ok !== true || answer.saved !== true || !answer.versionInfo) return;
-    onSavedRef.current({ previousPlan: answer.previousPlan ?? null, versionInfo: answer.versionInfo });
+    onSavedRef.current({
+      previousPlan: answer.previousPlan ?? null,
+      versionInfo: answer.versionInfo,
+    });
   }, []);
 
-  const schedule = useCallback((hash: string) => {
-    if (!enabledRef.current || !hash) return;
-    if (timerRef.current) clearTimeout(timerRef.current);
-    const seq = ++seqRef.current;
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      void save(hash, seq);
-    }, settleMs);
-  }, [save, settleMs]);
+  const schedule = useCallback(
+    (hash: string) => {
+      if (!enabledRef.current || !hash) return;
+      if (timerRef.current) clearTimeout(timerRef.current);
+      const seq = ++seqRef.current;
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        void save(hash, seq);
+      }, settleMs);
+    },
+    [save, settleMs],
+  );
 
   useEffect(() => cancel, [cancel]);
   useEffect(() => {

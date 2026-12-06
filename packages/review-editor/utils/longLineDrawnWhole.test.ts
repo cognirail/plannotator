@@ -38,7 +38,8 @@ import { MAX_LINE_DIFF_LENGTH } from './diffChromeMetrics';
 
 const hasDom = typeof document !== 'undefined';
 
-const items = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `'${prefix}${i}'`).join(', ');
+const items = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, i) => `'${prefix}${i}'`).join(', ');
 const ROUTES = items('route', 160);
 const ROWS = items('row', 1200);
 const source = (last: string) =>
@@ -51,7 +52,9 @@ const ROWS_LINE = `export const rows = [${ROWS}, 'current'];`;
 async function waitFor(check: () => boolean, what: string) {
   const start = Date.now();
   while (!check()) {
-    if (Date.now() - start > 4_000) throw new Error(`timed out waiting for ${what}`);
+    if (Date.now() - start > 4000) {
+      throw new Error(`timed out waiting for ${what}`);
+    }
     await new Promise((done) => setTimeout(done, 10));
   }
 }
@@ -65,14 +68,20 @@ const coloured = (line: Element) => line.querySelectorAll('span[style]').length 
  * coloured, so the check above is not vacuous.
  */
 function expectLongLinesWholeAndPlain(root: ParentNode, rowsPerLine: number) {
-  expect(root.querySelector('[data-expand-line]'), 'no "Show full line" button anywhere').toBeNull();
+  expect(
+    root.querySelector('[data-expand-line]'),
+    'no "Show full line" button anywhere',
+  ).toBeNull();
   const lines = Array.from(root.querySelectorAll('[data-content] > [data-line]'));
   for (const start of ['export const routes', 'export const rows']) {
     const long = lines.filter((line) => (line.textContent ?? '').startsWith(start));
     expect(long.length, `the rows of "${start}"`).toBe(rowsPerLine);
     for (const line of long) {
       expect(line.textContent).toMatch(/'(legacy|current)'\];$/);
-      expect(coloured(line), `"${start}" (${line.textContent!.length} characters) is not syntax-coloured`).toBe(false);
+      expect(
+        coloured(line),
+        `"${start}" (${line.textContent!.length} characters) is not syntax-coloured`,
+      ).toBe(false);
     }
   }
   const short = lines.find((line) => (line.textContent ?? '').startsWith('export function count'));
@@ -80,101 +89,169 @@ function expectLongLinesWholeAndPlain(root: ParentNode, rowsPerLine: number) {
   expect(coloured(short!), 'the short line is coloured').toBe(true);
 }
 
-const rowsDrawn = (container: HTMLElement) => (container.shadowRoot?.querySelectorAll('[data-content] > [data-line]').length ?? 0) > 0;
+const rowsDrawn = (container: HTMLElement) =>
+  (container.shadowRoot?.querySelectorAll('[data-content] > [data-line]').length ?? 0) > 0;
 const shortLineColoured = (container: HTMLElement) =>
-  Array.from(container.shadowRoot?.querySelectorAll('[data-content] > [data-line]') ?? []).some((line) => (line.textContent ?? '').startsWith('export function count') && coloured(line));
+  Array.from(container.shadowRoot?.querySelectorAll('[data-content] > [data-line]') ?? []).some(
+    (line) => (line.textContent ?? '').startsWith('export function count') && coloured(line),
+  );
 
-describe.if(hasDom)('lines longer than 1,000 characters are drawn whole, never cut, and not coloured', () => {
-  afterAll(async () => {
-    await sem.disposeHighlighter();
-    await stock.disposeHighlighter();
-  });
+describe.if(hasDom)(
+  'lines longer than 1,000 characters are drawn whole, never cut, and not coloured',
+  () => {
+    afterAll(async () => {
+      await sem.disposeHighlighter();
+      await stock.disposeHighlighter();
+    });
 
-  for (const diffStyle of ['split', 'unified'] as const) {
-    test(`code review (fork, ${diffStyle}): whole, uncoloured, with the far-right change marked`, async () => {
+    for (const diffStyle of ['split', 'unified'] as const) {
+      test(`code review (fork, ${diffStyle}): whole, uncoloured, with the far-right change marked`, async () => {
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        const fileDiff = sem.parseDiffFromFile(OLD, NEW);
+        const instance = new sem.FileDiff<undefined>({
+          disableFileHeader: true,
+          disableErrorHandling: true,
+          theme: sem.DEFAULT_THEMES,
+          diffStyle,
+          lineDiffType: 'word-alt',
+          maxLineDiffLength: MAX_LINE_DIFF_LENGTH,
+          ...PIERRE_LONG_LINE_OPTIONS,
+        });
+        try {
+          instance.render({ fileDiff, fileContainer: container, forceRender: true });
+          await waitFor(
+            () => rowsDrawn(container) && shortLineColoured(container),
+            'the coloured diff rows',
+          );
+          expectLongLinesWholeAndPlain(container.shadowRoot!, 2);
+          const marks = Array.from(container.shadowRoot!.querySelectorAll('[data-diff-span]')).map(
+            (mark) => mark.textContent,
+          );
+          expect(marks).toContain('legacy');
+          expect(marks).toContain('current');
+        } finally {
+          instance.cleanUp();
+          container.remove();
+        }
+      });
+    }
+
+    test("code review through CodeView (AllFilesCodeView's component and line options): whole and uncoloured", async () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const root = createRoot(host);
+      const fileDiff = sem.parseDiffFromFile(OLD, NEW);
+      const item = {
+        id: 'z-routes.ts',
+        type: 'diff',
+        fileDiff,
+        version: 0,
+      } as sem.CodeViewItem<undefined>;
+      // happy-dom reports zero-size rects: give the virtualizer a viewport so the item is drawn.
+      const viewport = (el: HTMLDivElement | null) => {
+        if (el) {
+          el.getBoundingClientRect = () =>
+            ({
+              x: 0,
+              y: 0,
+              top: 0,
+              left: 0,
+              right: 1000,
+              bottom: 800,
+              width: 1000,
+              height: 800,
+              toJSON: () => ({}),
+            }) as DOMRect;
+        }
+      };
+      const itemShadow = () => host.querySelector('diffs-container')?.shadowRoot ?? null;
+      const itemContainer = () => host.querySelector('diffs-container') as HTMLElement | null;
+      try {
+        await act(async () =>
+          root.render(
+            createElement(SemCodeView<undefined>, {
+              containerRef: viewport,
+              initialItems: [item],
+              options: {
+                disableErrorHandling: true,
+                theme: sem.DEFAULT_THEMES,
+                ...codeViewLineOptions({ diffStyle: 'unified', lineDiffType: 'word-alt' }),
+              },
+            }),
+          ),
+        );
+        await waitFor(() => {
+          const container = itemContainer();
+          return container != null && rowsDrawn(container) && shortLineColoured(container);
+        }, 'the coloured CodeView rows');
+        expectLongLinesWholeAndPlain(itemShadow()!, 2);
+      } finally {
+        await act(async () => root.unmount());
+        host.remove();
+      }
+    });
+
+    test('a diff drawn by stock Pierre: whole and uncoloured', async () => {
       const container = document.createElement('div');
       document.body.appendChild(container);
-      const fileDiff = sem.parseDiffFromFile(OLD, NEW);
-      const instance = new sem.FileDiff<undefined>({ disableFileHeader: true, disableErrorHandling: true, theme: sem.DEFAULT_THEMES, diffStyle, lineDiffType: 'word-alt', maxLineDiffLength: MAX_LINE_DIFF_LENGTH, ...PIERRE_LONG_LINE_OPTIONS });
+      const fileDiff = stock.parseDiffFromFile(OLD, NEW);
+      const instance = new stock.FileDiff<undefined>({
+        disableFileHeader: true,
+        disableErrorHandling: true,
+        theme: stock.DEFAULT_THEMES,
+        diffStyle: 'unified',
+        lineDiffType: 'word-alt',
+        ...PIERRE_LONG_LINE_OPTIONS,
+      });
       try {
         instance.render({ fileDiff, fileContainer: container, forceRender: true });
-        await waitFor(() => rowsDrawn(container) && shortLineColoured(container), 'the coloured diff rows');
+        await waitFor(
+          () => rowsDrawn(container) && shortLineColoured(container),
+          'the coloured diff rows',
+        );
         expectLongLinesWholeAndPlain(container.shadowRoot!, 2);
-        const marks = Array.from(container.shadowRoot!.querySelectorAll('[data-diff-span]')).map((mark) => mark.textContent);
-        expect(marks).toContain('legacy');
-        expect(marks).toContain('current');
       } finally {
         instance.cleanUp();
         container.remove();
       }
     });
-  }
 
-  test("code review through CodeView (AllFilesCodeView's component and line options): whole and uncoloured", async () => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    const fileDiff = sem.parseDiffFromFile(OLD, NEW);
-    const item = { id: 'z-routes.ts', type: 'diff', fileDiff, version: 0 } as sem.CodeViewItem<undefined>;
-    // happy-dom reports zero-size rects: give the virtualizer a viewport so the item is drawn.
-    const viewport = (el: HTMLDivElement | null) => {
-      if (el) el.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 1000, bottom: 800, width: 1000, height: 800, toJSON: () => ({}) }) as DOMRect;
-    };
-    const itemShadow = () => host.querySelector('diffs-container')?.shadowRoot ?? null;
-    const itemContainer = () => host.querySelector('diffs-container') as HTMLElement | null;
-    try {
-      await act(async () => root.render(createElement(SemCodeView<undefined>, {
-        containerRef: viewport,
-        initialItems: [item],
-        options: { disableErrorHandling: true, theme: sem.DEFAULT_THEMES, ...codeViewLineOptions({ diffStyle: 'unified', lineDiffType: 'word-alt' }) },
-      })));
-      await waitFor(() => {
-        const container = itemContainer();
-        return container != null && rowsDrawn(container) && shortLineColoured(container);
-      }, 'the coloured CodeView rows');
-      expectLongLinesWholeAndPlain(itemShadow()!, 2);
-    } finally {
-      await act(async () => root.unmount());
-      host.remove();
-    }
-  });
+    test('a code file (CodeFilePopout, stock File): whole and uncoloured', async () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const instance = new stock.File<undefined>({
+        disableFileHeader: true,
+        disableErrorHandling: true,
+        theme: stock.DEFAULT_THEMES,
+        ...PIERRE_LONG_LINE_OPTIONS,
+      });
+      try {
+        instance.render({ file: NEW, fileContainer: container, forceRender: true });
+        await waitFor(
+          () => rowsDrawn(container) && shortLineColoured(container),
+          'the coloured file rows',
+        );
+        expectLongLinesWholeAndPlain(container.shadowRoot!, 1);
+      } finally {
+        instance.cleanUp();
+        container.remove();
+      }
+    });
 
-  test('a diff drawn by stock Pierre: whole and uncoloured', async () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    const fileDiff = stock.parseDiffFromFile(OLD, NEW);
-    const instance = new stock.FileDiff<undefined>({ disableFileHeader: true, disableErrorHandling: true, theme: stock.DEFAULT_THEMES, diffStyle: 'unified', lineDiffType: 'word-alt', ...PIERRE_LONG_LINE_OPTIONS });
-    try {
-      instance.render({ fileDiff, fileContainer: container, forceRender: true });
-      await waitFor(() => rowsDrawn(container) && shortLineColoured(container), 'the coloured diff rows');
-      expectLongLinesWholeAndPlain(container.shadowRoot!, 2);
-    } finally {
-      instance.cleanUp();
-      container.remove();
-    }
-  });
-
-  test('a code file (CodeFilePopout, stock File): whole and uncoloured', async () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    const instance = new stock.File<undefined>({ disableFileHeader: true, disableErrorHandling: true, theme: stock.DEFAULT_THEMES, ...PIERRE_LONG_LINE_OPTIONS });
-    try {
-      instance.render({ file: NEW, fileContainer: container, forceRender: true });
-      await waitFor(() => rowsDrawn(container) && shortLineColoured(container), 'the coloured file rows');
-      expectLongLinesWholeAndPlain(container.shadowRoot!, 1);
-    } finally {
-      instance.cleanUp();
-      container.remove();
-    }
-  });
-
-  test("a code file's server-side prerender (preloadFile): whole, uncoloured, no cut button", async () => {
-    const { prerenderedHTML } = await preloadFile({ file: NEW, options: { disableFileHeader: true, ...PIERRE_LONG_LINE_OPTIONS } });
-    const host = document.createElement('div');
-    host.innerHTML = prerenderedHTML;
-    expectLongLinesWholeAndPlain(host, 1);
-    const text = Array.from(host.querySelectorAll('[data-content] > [data-line]')).map((line) => line.textContent ?? '');
-    expect(text).toContain(ROUTES_LINE);
-    expect(text).toContain(ROWS_LINE);
-  });
-});
+    test("a code file's server-side prerender (preloadFile): whole, uncoloured, no cut button", async () => {
+      const { prerenderedHTML } = await preloadFile({
+        file: NEW,
+        options: { disableFileHeader: true, ...PIERRE_LONG_LINE_OPTIONS },
+      });
+      const host = document.createElement('div');
+      host.innerHTML = prerenderedHTML;
+      expectLongLinesWholeAndPlain(host, 1);
+      const text = Array.from(host.querySelectorAll('[data-content] > [data-line]')).map(
+        (line) => line.textContent ?? '',
+      );
+      expect(text).toContain(ROUTES_LINE);
+      expect(text).toContain(ROWS_LINE);
+    });
+  },
+);

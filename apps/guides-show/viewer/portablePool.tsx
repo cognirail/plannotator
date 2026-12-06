@@ -48,7 +48,8 @@ function toWorkerUrl(source: string, kind: WorkerStrategy['kind']): string {
   if (kind === 'blob') return URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
   const bytes = new TextEncoder().encode(source);
   let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:text/javascript;base64,${btoa(binary)}`;
 }
 
@@ -72,7 +73,10 @@ function probeStrategy(strategy: WorkerStrategy): { done: Promise<boolean>; canc
     const timer = setTimeout(() => finish(false), PROBE_TIMEOUT_MS);
     cancel = () => finish(false);
     try {
-      worker = new Worker(toWorkerUrl('self.postMessage(1)', strategy.kind), workerOptions(strategy));
+      worker = new Worker(
+        toWorkerUrl('self.postMessage(1)', strategy.kind),
+        workerOptions(strategy),
+      );
       worker.onmessage = () => finish(true);
       worker.onerror = () => finish(false);
     } catch {
@@ -95,7 +99,10 @@ export async function preparePortableWorkerFactory(): Promise<(() => Worker) | n
     const probes = STRATEGIES.map(probeStrategy);
     let strategy: WorkerStrategy | undefined;
     for (const [i, probe] of probes.entries()) {
-      if (await probe.done) { strategy = STRATEGIES[i]; break; }
+      if (await probe.done) {
+        strategy = STRATEGIES[i];
+        break;
+      }
     }
     for (const probe of probes) probe.cancel();
     if (!strategy) return null;
@@ -111,7 +118,20 @@ export async function preparePortableWorkerFactory(): Promise<(() => Worker) | n
 const highlighterOptions: WorkerInitializationRenderOptions = {
   preferredHighlighter: 'shiki-js',
   useTokenTransformer: true,
-  langs: ['typescript', 'tsx', 'javascript', 'json', 'css', 'html', 'python', 'go', 'rust', 'sh', 'yaml', 'markdown'],
+  langs: [
+    'typescript',
+    'tsx',
+    'javascript',
+    'json',
+    'css',
+    'html',
+    'python',
+    'go',
+    'rust',
+    'sh',
+    'yaml',
+    'markdown',
+  ],
 };
 
 // A pool whose workers die after construction never reports failure — the
@@ -141,10 +161,18 @@ function PoolWatchdog({ onDead }: { onDead: () => void }) {
   return null;
 }
 
-export function PortableWorkerPool({ workerFactory, children }: { workerFactory: () => Worker; children: ReactNode }) {
+export function PortableWorkerPool({
+  workerFactory,
+  children,
+}: {
+  workerFactory: () => Worker;
+  children: ReactNode;
+}) {
   const [dead, setDead] = useState(false);
   const onDead = useCallback(() => {
-    console.warn('Plannotator: highlight worker pool never initialized — rendering on the main thread.');
+    console.warn(
+      'Plannotator: highlight worker pool never initialized — rendering on the main thread.',
+    );
     document.documentElement.dataset.pgrHighlighter = 'main-thread';
     setDead(true);
   }, []);

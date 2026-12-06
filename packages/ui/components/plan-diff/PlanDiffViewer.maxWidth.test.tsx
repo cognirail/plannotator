@@ -16,7 +16,7 @@ function outerStyle(maxWidth?: number | null): string {
     <PlanDiffViewer
       diffBlocks={blocks}
       diffStats={stats}
-      diffMode="clean"
+      diffMode='clean'
       onDiffModeChange={() => {}}
       onPlanDiffToggle={() => {}}
       {...(maxWidth === undefined ? {} : { maxWidth })}

@@ -40,7 +40,9 @@ describe('parser output for documents without footnotes', () => {
       const markdown = readFileSync(join(FIXTURES, `${name}.md`), 'utf8');
       const blocks = parseMarkdownToBlocks(markdown);
       expect(blocks.some((b) => b.footnoteLabel !== undefined)).toBe(false);
-      expect(createHash('sha256').update(JSON.stringify(blocks)).digest('hex').slice(0, 16)).toBe(hash);
+      expect(createHash('sha256').update(JSON.stringify(blocks)).digest('hex').slice(0, 16)).toBe(
+        hash,
+      );
     });
   }
 });

@@ -12,7 +12,9 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -22,10 +24,23 @@ afterEach(async () => {
 test.skipIf(!hasDom)('AI off: the saved guides are listed and open; no Generate', async () => {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
-    const body = url === '/api/guides'
-      ? [{ id: 'g1', label: 'PR #12', title: 'Locale fallback chain', savedAt: Date.now() - 60_000, progress: { reviewed: 1, total: 3 }, moved: false }]
-      : '';
-    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const body =
+      url === '/api/guides'
+        ? [
+            {
+              id: 'g1',
+              label: 'PR #12',
+              title: 'Locale fallback chain',
+              savedAt: Date.now() - 60_000,
+              progress: { reviewed: 1, total: 3 },
+              moved: false,
+            },
+          ]
+        : '';
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }) as typeof fetch;
   const opened: string[] = [];
   host = document.createElement('div');
@@ -33,13 +48,27 @@ test.skipIf(!hasDom)('AI off: the saved guides are listed and open; no Generate'
   root = createRoot(host);
   await act(async () => {
     const GuideEmptyState = Empty!;
-    root!.render(<GuideEmptyState capabilities={null} launchJob={async () => null} onBack={() => {}} onOpenSavedGuide={(id) => opened.push(id)} launchOff />);
+    root!.render(
+      <GuideEmptyState
+        capabilities={null}
+        launchJob={async () => null}
+        onBack={() => {}}
+        onOpenSavedGuide={(id) => opened.push(id)}
+        launchOff
+      />,
+    );
   });
-  await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
   expect(host.querySelector('h1')?.textContent).toBe('Saved guides');
-  const entry = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Locale fallback chain'));
+  const entry = Array.from(host.querySelectorAll('button')).find((b) =>
+    b.textContent?.includes('Locale fallback chain'),
+  );
   expect(entry).toBeDefined();
   await act(async () => entry!.click());
   expect(opened).toEqual(['saved:g1']);
-  expect(Array.from(host.querySelectorAll('button')).some((b) => /generate/i.test(b.textContent ?? ''))).toBe(false);
+  expect(
+    Array.from(host.querySelectorAll('button')).some((b) => /generate/i.test(b.textContent ?? '')),
+  ).toBe(false);
 });

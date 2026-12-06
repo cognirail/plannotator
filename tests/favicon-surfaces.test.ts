@@ -1,8 +1,14 @@
-import { describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { inflateSync } from "node:zlib";
-import { FACE_FAVICON_PNG_BYTES, FAVICON_ICO_BYTES, FAVICON_PNG_BYTES, YELLOW_FAVICON_ICO_BYTES, YELLOW_FAVICON_PNG_BYTES } from "../packages/core/favicon";
+import { describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { inflateSync } from 'node:zlib';
+import {
+  FACE_FAVICON_PNG_BYTES,
+  FAVICON_ICO_BYTES,
+  FAVICON_PNG_BYTES,
+  YELLOW_FAVICON_ICO_BYTES,
+  YELLOW_FAVICON_PNG_BYTES,
+} from '../packages/core/favicon';
 
 // The server-served entry points link /favicon.ico with its sizes and no type:
 // handleFavicon() answers Glass's multi-size .ico (the tab takes its
@@ -24,17 +30,17 @@ const MARKETING_FAVICON_LINKS = [
 ];
 // The studio's files, byte for byte. Never redrawn, resized or re-encoded here.
 const MARKETING_ICON_SHA256: Record<string, string> = {
-  "apps/marketing/public/favicon.ico":
-    "7402e8509ac4ab49194fa387ab0722766cfab5ab94230c798facfd0e97771c59",
-  "apps/marketing/public/favicon.svg":
-    "47cb128c12a479dd1f5d13fe56be141393b04c845e5a7fd6941538a951bd9fd6",
-  "apps/marketing/public/apple-touch-icon.png":
-    "5f5d84c3c72bf0acbcc6e634e037108754794ff9f9c8e3b596d0e7b7c088f4fb",
+  'apps/marketing/public/favicon.ico':
+    '7402e8509ac4ab49194fa387ab0722766cfab5ab94230c798facfd0e97771c59',
+  'apps/marketing/public/favicon.svg':
+    '47cb128c12a479dd1f5d13fe56be141393b04c845e5a7fd6941538a951bd9fd6',
+  'apps/marketing/public/apple-touch-icon.png':
+    '5f5d84c3c72bf0acbcc6e634e037108754794ff9f9c8e3b596d0e7b7c088f4fb',
   // Not linked from the head. Outside sites and caches still ask for
   // https://plannotator.ai/favicon.png, so that URL keeps answering, now with
   // the studio's web/icon-512.png.
-  "apps/marketing/public/favicon.png":
-    "801d533f995fa75efd4d3521fabeb90e98427a444b61f125d91a471c26745333",
+  'apps/marketing/public/favicon.png':
+    '801d533f995fa75efd4d3521fabeb90e98427a444b61f125d91a471c26745333',
 };
 
 interface PngStats {
@@ -73,8 +79,8 @@ function inspectPng(bytes: Uint8Array): PngStats {
   let offset = 8;
   while (offset < buffer.length) {
     const chunkLength = buffer.readUInt32BE(offset);
-    const chunkType = buffer.toString("ascii", offset + 4, offset + 8);
-    if (chunkType === "IDAT") {
+    const chunkType = buffer.toString('ascii', offset + 4, offset + 8);
+    if (chunkType === 'IDAT') {
       idatChunks.push(buffer.subarray(offset + 8, offset + 8 + chunkLength));
     }
     offset += chunkLength + 12;
@@ -95,9 +101,7 @@ function inspectPng(bytes: Uint8Array): PngStats {
       const left = x >= bytesPerPixel ? pixels[y * stride + x - bytesPerPixel] : 0;
       const above = y > 0 ? pixels[(y - 1) * stride + x] : 0;
       const upperLeft =
-        y > 0 && x >= bytesPerPixel
-          ? pixels[(y - 1) * stride + x - bytesPerPixel]
-          : 0;
+        y > 0 && x >= bytesPerPixel ? pixels[(y - 1) * stride + x - bytesPerPixel] : 0;
       const predictor =
         filter === 1
           ? left
@@ -130,56 +134,62 @@ async function readRepoFile(path: string): Promise<Buffer> {
   return readFile(new URL(`../${path}`, import.meta.url));
 }
 
-describe("favicon surfaces", () => {
-  test("every product HTML entry point references the expected favicon", async () => {
-    for (const path of ["apps/hook/index.html", "apps/review/index.html", "apps/inbox/index.html"]) {
+describe('favicon surfaces', () => {
+  test('every product HTML entry point references the expected favicon', async () => {
+    for (const path of [
+      'apps/hook/index.html',
+      'apps/review/index.html',
+      'apps/inbox/index.html',
+    ]) {
       const html = (await readRepoFile(path)).toString();
       expect(html).toContain(SERVED_FAVICON_LINK);
       expect(html).not.toContain('rel="icon" type=');
       expect(html).not.toContain('href="/favicon.png"');
     }
 
-    expect((await readRepoFile("apps/portal/index.html")).toString()).toContain(
+    expect((await readRepoFile('apps/portal/index.html')).toString()).toContain(
       STATIC_FAVICON_LINK,
     );
 
     // Only the Inbox is installed as an app: its server answers the manifest
     // and the touch icon (packages/server/inbox-app-icons.ts).
-    const inbox = (await readRepoFile("apps/inbox/index.html")).toString();
-    expect(inbox).toContain('<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">');
+    const inbox = (await readRepoFile('apps/inbox/index.html')).toString();
+    expect(inbox).toContain(
+      '<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">',
+    );
     expect(inbox).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
 
     for (const path of [
-      "apps/marketing/src/layouts/Base.astro",
-      "apps/marketing/public/tui-annotate/index.html",
+      'apps/marketing/src/layouts/Base.astro',
+      'apps/marketing/public/tui-annotate/index.html',
     ]) {
       const html = (await readRepoFile(path)).toString();
       for (const link of MARKETING_FAVICON_LINKS) expect(html).toContain(link);
-      expect(html).not.toContain("/favicon.png");
+      expect(html).not.toContain('/favicon.png');
     }
   });
 
-  test("the share portal emits its favicon from the shared application asset", async () => {
-    const portalConfig = (await readRepoFile("apps/portal/vite.config.ts")).toString();
+  test('the share portal emits its favicon from the shared application asset', async () => {
+    const portalConfig = (await readRepoFile('apps/portal/vite.config.ts')).toString();
     expect(portalConfig).toContain("fileName: 'favicon.ico'");
-    expect(portalConfig).toContain("source: FAVICON_ICO_BYTES");
+    expect(portalConfig).toContain('source: FAVICON_ICO_BYTES');
     expect(portalConfig).toContain("fileName: 'favicon.png'");
-    expect(portalConfig).toContain("source: FAVICON_PNG_BYTES");
+    expect(portalConfig).toContain('source: FAVICON_PNG_BYTES');
   });
 
   test("the apps' tab icon is the same .ico plannotator.ai serves, byte for byte", async () => {
     // The bug this pins: the apps used the 192px PWA icon, a full square the
     // browser shrank, while plannotator.ai showed the hand-pixelled 16 and 32.
-    const marketing = await readRepoFile("apps/marketing/public/favicon.ico");
+    const marketing = await readRepoFile('apps/marketing/public/favicon.ico');
     expect(Buffer.from(FAVICON_ICO_BYTES).equals(marketing)).toBe(true);
-    expect(createHash("sha256").update(FAVICON_ICO_BYTES).digest("hex")).toBe(
-      "7402e8509ac4ab49194fa387ab0722766cfab5ab94230c798facfd0e97771c59",
+    expect(createHash('sha256').update(FAVICON_ICO_BYTES).digest('hex')).toBe(
+      '7402e8509ac4ab49194fa387ab0722766cfab5ab94230c798facfd0e97771c59',
     );
   });
 
   test("/favicon.png is the studio's hand-pixelled 32 build", () => {
-    expect(createHash("sha256").update(FAVICON_PNG_BYTES).digest("hex")).toBe(
-      "02dd9afe0ab91344168142cc4aa7cdac952e2f88e1cd55c089798b7f79520d2b",
+    expect(createHash('sha256').update(FAVICON_PNG_BYTES).digest('hex')).toBe(
+      '02dd9afe0ab91344168142cc4aa7cdac952e2f88e1cd55c089798b7f79520d2b',
     );
     const stats = inspectPng(FAVICON_PNG_BYTES);
     expect(stats).toMatchObject({ width: 32, height: 32 });
@@ -188,20 +198,20 @@ describe("favicon surfaces", () => {
     expect(stats.opaquePixels).toBeGreaterThan((32 * 32) / 2);
   });
 
-  test("the Yellow and Face styles are their pinned icons", () => {
+  test('the Yellow and Face styles are their pinned icons', () => {
     // The other two things /favicon.png can answer with, so they belong in this
     // enumeration alongside the default. Yellow is the yellow glass set's
     // pixel/fav-32.png (and its web/favicon.ico for /favicon.ico); Face is the
     // icon PR 2975 replaced (eede4aecf^1).
-    expect(createHash("sha256").update(YELLOW_FAVICON_PNG_BYTES).digest("hex")).toBe(
-      "22f9b788ee9ce33caf76521b7c1e8962b82964805c54cbc139b072e7b2ba73db",
+    expect(createHash('sha256').update(YELLOW_FAVICON_PNG_BYTES).digest('hex')).toBe(
+      '22f9b788ee9ce33caf76521b7c1e8962b82964805c54cbc139b072e7b2ba73db',
     );
     expect(inspectPng(YELLOW_FAVICON_PNG_BYTES)).toMatchObject({ width: 32, height: 32 });
-    expect(createHash("sha256").update(YELLOW_FAVICON_ICO_BYTES).digest("hex")).toBe(
-      "2c5bbca9b41885f9d07b8b17b50b65e88e236760888ede779192ccb59ff1f8e4",
+    expect(createHash('sha256').update(YELLOW_FAVICON_ICO_BYTES).digest('hex')).toBe(
+      '2c5bbca9b41885f9d07b8b17b50b65e88e236760888ede779192ccb59ff1f8e4',
     );
-    expect(createHash("sha256").update(FACE_FAVICON_PNG_BYTES).digest("hex")).toBe(
-      "8467d50dba314f3b72ab73ba37d406baabd8d74ed72529e853613442a8c65073",
+    expect(createHash('sha256').update(FACE_FAVICON_PNG_BYTES).digest('hex')).toBe(
+      '8467d50dba314f3b72ab73ba37d406baabd8d74ed72529e853613442a8c65073',
     );
     expect(inspectPng(FACE_FAVICON_PNG_BYTES)).toMatchObject({ width: 64, height: 64 });
   });
@@ -209,11 +219,11 @@ describe("favicon surfaces", () => {
   test("the marketing site ships the studio's web icon set unchanged", async () => {
     for (const [path, sha256] of Object.entries(MARKETING_ICON_SHA256)) {
       const bytes = await readRepoFile(path);
-      expect(createHash("sha256").update(bytes).digest("hex"), path).toBe(sha256);
+      expect(createHash('sha256').update(bytes).digest('hex'), path).toBe(sha256);
     }
-    const touch = inspectPng(await readRepoFile("apps/marketing/public/apple-touch-icon.png"));
+    const touch = inspectPng(await readRepoFile('apps/marketing/public/apple-touch-icon.png'));
     expect(touch).toMatchObject({ width: 180, height: 180 });
-    const legacy = inspectPng(await readRepoFile("apps/marketing/public/favicon.png"));
+    const legacy = inspectPng(await readRepoFile('apps/marketing/public/favicon.png'));
     expect(legacy).toMatchObject({ width: 512, height: 512 });
   });
 });

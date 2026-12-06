@@ -43,11 +43,7 @@ export interface PRAuthResult {
 }
 
 export interface PRRuntime {
-  runCommand: (
-    cmd: string,
-    args: string[],
-    options?: CommandOptions,
-  ) => Promise<CommandResult>;
+  runCommand: (cmd: string, args: string[], options?: CommandOptions) => Promise<CommandResult>;
   runCommandWithInput?: (
     cmd: string,
     args: string[],
@@ -70,11 +66,11 @@ export interface PRRuntime {
 
 // --- Platform Types ---
 
-export type Platform = "github" | "gitlab" | "bitbucket" | "forgejo";
+export type Platform = 'github' | 'gitlab' | 'bitbucket' | 'forgejo';
 
 /** GitHub PR reference */
 export interface GithubPRRef {
-  platform: "github";
+  platform: 'github';
   host: string;
   owner: string;
   repo: string;
@@ -83,7 +79,7 @@ export interface GithubPRRef {
 
 /** GitLab MR reference */
 export interface GitlabMRRef {
-  platform: "gitlab";
+  platform: 'gitlab';
   host: string;
   projectPath: string;
   iid: number;
@@ -91,7 +87,7 @@ export interface GitlabMRRef {
 
 /** Bitbucket Cloud PR reference (`bitbucket.org/{workspace}/{repo}/pull-requests/{id}`) */
 export interface BitbucketPRRef {
-  platform: "bitbucket";
+  platform: 'bitbucket';
   host: string;
   workspace: string;
   repo: string;
@@ -100,11 +96,11 @@ export interface BitbucketPRRef {
 
 /** Forgejo PR reference (`{host}/{owner}/{repo}/pulls/{number}`) */
 export interface ForgejoPRRef {
-  platform: "forgejo";
+  platform: 'forgejo';
   /** As written in the URL; may include `:port`. */
   host: string;
   /** Omitted means https; only `http` is ever stored. */
-  scheme?: "http";
+  scheme?: 'http';
   owner: string;
   repo: string;
   number: number;
@@ -115,7 +111,7 @@ export type PRRef = GithubPRRef | GitlabMRRef | BitbucketPRRef | ForgejoPRRef;
 
 /** GitHub PR metadata */
 export interface GithubPRMetadata {
-  platform: "github";
+  platform: 'github';
   host: string;
   owner: string;
   repo: string;
@@ -137,7 +133,7 @@ export interface GithubPRMetadata {
 
 /** GitLab MR metadata */
 export interface GitlabMRMetadata {
-  platform: "gitlab";
+  platform: 'gitlab';
   host: string;
   projectPath: string;
   iid: number;
@@ -156,7 +152,7 @@ export interface GitlabMRMetadata {
 
 /** Bitbucket Cloud PR metadata */
 export interface BitbucketPRMetadata {
-  platform: "bitbucket";
+  platform: 'bitbucket';
   host: string;
   workspace: string;
   repo: string;
@@ -184,11 +180,11 @@ export interface BitbucketPRMetadata {
 
 /** Forgejo PR metadata */
 export interface ForgejoPRMetadata {
-  platform: "forgejo";
+  platform: 'forgejo';
   /** As written in the URL; may include `:port`. */
   host: string;
   /** Omitted means https; only `http` is ever stored. */
-  scheme?: "http";
+  scheme?: 'http';
   owner: string;
   repo: string;
   number: number;
@@ -211,7 +207,8 @@ export interface ForgejoPRMetadata {
 }
 
 /** Discriminated union — downstream gets type narrowing for free */
-export type PRMetadata = GithubPRMetadata | GitlabMRMetadata | BitbucketPRMetadata | ForgejoPRMetadata;
+export type PRMetadata =
+  GithubPRMetadata | GitlabMRMetadata | BitbucketPRMetadata | ForgejoPRMetadata;
 
 // --- PR Context Types (platform-agnostic) ---
 
@@ -288,7 +285,7 @@ export interface PRContext {
   body: string;
   state: string;
   isDraft: boolean;
-  labels: Array<{ name: string; color: string }>;
+  labels: { name: string; color: string }[];
   reviewDecision: string;
   mergeable: string;
   mergeStateStatus: string;
@@ -314,10 +311,10 @@ export interface PRRequestedReviewer {
 export interface PRReviewFileComment {
   path: string;
   line: number;
-  side: "LEFT" | "RIGHT";
+  side: 'LEFT' | 'RIGHT';
   body: string;
   start_line?: number;
-  start_side?: "LEFT" | "RIGHT";
+  start_side?: 'LEFT' | 'RIGHT';
 }
 
 /**
@@ -325,11 +322,11 @@ export interface PRReviewFileComment {
  * `APPROVE` / `COMMENT` / `REQUEST_CHANGES`. GitLab posts a note plus
  * discussions, then `approve` or `request_changes` sets the decision separately.
  */
-export type PRReviewAction = "approve" | "comment" | "request_changes";
+export type PRReviewAction = 'approve' | 'comment' | 'request_changes';
 
 /** Read the untrusted `action` field of a review request; null when invalid. */
 export function parsePRReviewAction(value: unknown): PRReviewAction | null {
-  return value === "approve" || value === "comment" || value === "request_changes" ? value : null;
+  return value === 'approve' || value === 'comment' || value === 'request_changes' ? value : null;
 }
 
 /**
@@ -346,11 +343,18 @@ export interface PRReviewFileLevelComment {
  * entries with a non-empty string path and body; anything else is dropped.
  */
 export function parseFileLevelComments(value: unknown): PRReviewFileLevelComment[] {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
   return value.flatMap((item): PRReviewFileLevelComment[] => {
-    if (typeof item !== "object" || item === null) return [];
+    if (typeof item !== 'object' || item === null) {
+      return [];
+    }
     const { path, body } = item as Record<string, unknown>;
-    return typeof path === "string" && path.length > 0 && typeof body === "string" && body.trim().length > 0
+    return typeof path === 'string' &&
+      path.length > 0 &&
+      typeof body === 'string' &&
+      body.trim().length > 0
       ? [{ path, body }]
       : [];
   });
@@ -383,12 +387,12 @@ export interface PRReviewRetry {
 
 /** A platform review for which every requested mutation completed. */
 export interface PRReviewSubmissionComplete {
-  status: "complete";
+  status: 'complete';
   /**
    * What went when it is not what was asked: `comment` when a GitLab older
    * than 18.9 has no request-changes, so the review stays a plain comment.
    */
-  postedAs?: "comment";
+  postedAs?: 'comment';
 }
 
 /**
@@ -396,27 +400,25 @@ export interface PRReviewSubmissionComplete {
  * mutation. Callers must use `retry` instead of replaying the original review.
  */
 export interface PRReviewSubmissionPartial {
-  status: "partial";
+  status: 'partial';
   postedFileCommentCount: number;
   failedFileComments: PRReviewCommentFailure[];
   reviewBodyPosted: boolean;
   /** Outcome of the decision mutation (approve, or Bitbucket's request-changes). */
-  approval: "not-requested" | "succeeded" | "failed";
+  approval: 'not-requested' | 'succeeded' | 'failed';
   approvalError?: string;
   /** Why the general comment failed (Bitbucket; `retry.body` then carries it). */
   reviewBodyError?: string;
   recoveryFile?: string;
   /** As `PRReviewSubmissionComplete.postedAs`: the decision already went as a comment. */
-  postedAs?: "comment";
+  postedAs?: 'comment';
   retry: PRReviewRetry;
 }
 
 /** Caller-visible result of posting a review to GitHub or GitLab. */
-export type PRReviewSubmissionResult =
-  | PRReviewSubmissionComplete
-  | PRReviewSubmissionPartial;
+export type PRReviewSubmissionResult = PRReviewSubmissionComplete | PRReviewSubmissionPartial;
 
-export type PRDiffScope = "layer" | "full-stack";
+export type PRDiffScope = 'layer' | 'full-stack';
 
 export interface PRDiffScopeOption {
   id: PRDiffScope;
@@ -430,7 +432,13 @@ export interface PRStackInfo {
   baseBranch: string;
   defaultBranch?: string;
   label: string;
-  source: "branch-inferred" | "tree-discovered" | "github-native" | "gitlab-native" | "graphite" | "ghstack";
+  source:
+    | 'branch-inferred'
+    | 'tree-discovered'
+    | 'github-native'
+    | 'gitlab-native'
+    | 'graphite'
+    | 'ghstack';
 }
 
 export interface PRStackNode {
@@ -468,9 +476,9 @@ export interface PRPlatformCapabilities {
   /** Human label: "GitHub", "GitLab", "Bitbucket". */
   label: string;
   /** "PR" or "MR". */
-  changeLabel: "PR" | "MR";
+  changeLabel: 'PR' | 'MR';
   /** Prefix of the change number in labels: "#" or "!". */
-  numberPrefix: "#" | "!";
+  numberPrefix: '#' | '!';
   /**
    * The platform records a real request-changes decision. GitHub:
    * REQUEST_CHANGES review; GitLab: `mergeRequestRequestChanges`; Bitbucket:
@@ -504,9 +512,9 @@ export interface PRPlatformCapabilities {
 
 const PLATFORM_CAPABILITIES: Record<Platform, PRPlatformCapabilities> = {
   github: {
-    label: "GitHub",
-    changeLabel: "PR",
-    numberPrefix: "#",
+    label: 'GitHub',
+    changeLabel: 'PR',
+    numberPrefix: '#',
     requestChanges: true,
     selfReviewBlocked: true,
     selfRequestChangesBlocked: true,
@@ -515,12 +523,12 @@ const PLATFORM_CAPABILITIES: Record<Platform, PRPlatformCapabilities> = {
     artifacts: true,
     reviewBodyRequired: true,
     agentCliAccess: true,
-    cli: { name: "gh", installUrl: "https://cli.github.com" },
+    cli: { name: 'gh', installUrl: 'https://cli.github.com' },
   },
   gitlab: {
-    label: "GitLab",
-    changeLabel: "MR",
-    numberPrefix: "!",
+    label: 'GitLab',
+    changeLabel: 'MR',
+    numberPrefix: '!',
     requestChanges: true,
     // GitLab lets an author approve their own MR unless the project forbids
     // it; then GitLab refuses and the review shows its answer. Nothing mutes.
@@ -532,12 +540,12 @@ const PLATFORM_CAPABILITIES: Record<Platform, PRPlatformCapabilities> = {
     artifacts: true,
     reviewBodyRequired: false,
     agentCliAccess: true,
-    cli: { name: "glab", installUrl: "https://gitlab.com/gitlab-org/cli" },
+    cli: { name: 'glab', installUrl: 'https://gitlab.com/gitlab-org/cli' },
   },
   bitbucket: {
-    label: "Bitbucket",
-    changeLabel: "PR",
-    numberPrefix: "#",
+    label: 'Bitbucket',
+    changeLabel: 'PR',
+    numberPrefix: '#',
     requestChanges: true,
     // Bitbucket Cloud lets an author approve their own PR (the approval just
     // does not count toward merge checks), so nothing is muted.
@@ -555,9 +563,9 @@ const PLATFORM_CAPABILITIES: Record<Platform, PRPlatformCapabilities> = {
     cli: null,
   },
   forgejo: {
-    label: "Forgejo",
-    changeLabel: "PR",
-    numberPrefix: "#",
+    label: 'Forgejo',
+    changeLabel: 'PR',
+    numberPrefix: '#',
     // `event: "REQUEST_CHANGES"` on POST /pulls/{n}/reviews.
     requestChanges: true,
     // Forgejo answers 422 to approve and to request-changes on your own PR
@@ -599,7 +607,7 @@ export function getMRLabel(m: HasPlatform): string {
 
 /** The PR/MR number (GitLab's `iid`). */
 export function getPRNumber(m: PRRef | PRMetadata): number {
-  return m.platform === "gitlab" ? m.iid : m.number;
+  return m.platform === 'gitlab' ? m.iid : m.number;
 }
 
 /** "#123" or "!42" */
@@ -609,13 +617,17 @@ export function getMRNumberLabel(m: PRRef | PRMetadata): string {
 
 /** `scheme://host` of a Forgejo instance; the scheme is https unless the ref says http. */
 export function getForgejoOrigin(m: ForgejoPRRef | ForgejoPRMetadata): string {
-  return `${m.scheme ?? "https"}://${m.host}`;
+  return `${m.scheme ?? 'https'}://${m.host}`;
 }
 
 /** "owner/repo", "group/project" or "workspace/repo" */
 export function getDisplayRepo(m: PRRef | PRMetadata): string {
-  if (m.platform === "github" || m.platform === "forgejo") return `${m.owner}/${m.repo}`;
-  if (m.platform === "bitbucket") return `${m.workspace}/${m.repo}`;
+  if (m.platform === 'github' || m.platform === 'forgejo') {
+    return `${m.owner}/${m.repo}`;
+  }
+  if (m.platform === 'bitbucket') {
+    return `${m.workspace}/${m.repo}`;
+  }
   return m.projectPath;
 }
 
@@ -625,35 +637,46 @@ export function getDisplayRepo(m: PRRef | PRMetadata): string {
  * `blob/<sha>/<path>#L10-L11`, GitLab `-/blob/<sha>/<path>#L10-11`, Bitbucket
  * `src/<sha>/<path>#lines-10:11`.
  */
-export function prBlobPermalink(m: PRMetadata, path: string, lineStart: number, lineEnd: number): string {
-  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+export function prBlobPermalink(
+  m: PRMetadata,
+  path: string,
+  lineStart: number,
+  lineEnd: number,
+): string {
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
   const sha = encodeURIComponent(m.headSha);
-  const host = m.host.replace(/\/+$/, "");
+  const host = m.host.replace(/\/+$/, '');
   const single = lineStart === lineEnd;
-  if (m.platform === "github") {
-    return `https://${host}/${m.owner}/${m.repo}/blob/${sha}/${encodedPath}#L${lineStart}${single ? "" : `-L${lineEnd}`}`;
+  if (m.platform === 'github') {
+    return `https://${host}/${m.owner}/${m.repo}/blob/${sha}/${encodedPath}#L${lineStart}${single ? '' : `-L${lineEnd}`}`;
   }
-  if (m.platform === "gitlab") {
-    return `https://${host}/${m.projectPath}/-/blob/${sha}/${encodedPath}#L${lineStart}${single ? "" : `-${lineEnd}`}`;
+  if (m.platform === 'gitlab') {
+    return `https://${host}/${m.projectPath}/-/blob/${sha}/${encodedPath}#L${lineStart}${single ? '' : `-${lineEnd}`}`;
   }
-  if (m.platform === "forgejo") {
-    const origin = `${m.scheme ?? "https"}://${host}`;
-    return `${origin}/${m.owner}/${m.repo}/src/commit/${sha}/${encodedPath}#L${lineStart}${single ? "" : `-L${lineEnd}`}`;
+  if (m.platform === 'forgejo') {
+    const origin = `${m.scheme ?? 'https'}://${host}`;
+    return `${origin}/${m.owner}/${m.repo}/src/commit/${sha}/${encodedPath}#L${lineStart}${single ? '' : `-L${lineEnd}`}`;
   }
-  return `https://${host}/${m.workspace}/${m.repo}/src/${sha}/${encodedPath}#lines-${lineStart}${single ? "" : `:${lineEnd}`}`;
+  return `https://${host}/${m.workspace}/${m.repo}/src/${sha}/${encodedPath}#lines-${lineStart}${single ? '' : `:${lineEnd}`}`;
 }
 
 /** Reconstruct a PRRef from metadata */
 export function prRefFromMetadata(m: PRMetadata): PRRef {
-  if (m.platform === "github") {
-    return { platform: "github", host: m.host, owner: m.owner, repo: m.repo, number: m.number };
+  if (m.platform === 'github') {
+    return { platform: 'github', host: m.host, owner: m.owner, repo: m.repo, number: m.number };
   }
-  if (m.platform === "bitbucket") {
-    return { platform: "bitbucket", host: m.host, workspace: m.workspace, repo: m.repo, number: m.number };
-  }
-  if (m.platform === "forgejo") {
+  if (m.platform === 'bitbucket') {
     return {
-      platform: "forgejo",
+      platform: 'bitbucket',
+      host: m.host,
+      workspace: m.workspace,
+      repo: m.repo,
+      number: m.number,
+    };
+  }
+  if (m.platform === 'forgejo') {
+    return {
+      platform: 'forgejo',
       host: m.host,
       ...(m.scheme ? { scheme: m.scheme } : {}),
       owner: m.owner,
@@ -661,41 +684,47 @@ export function prRefFromMetadata(m: PRMetadata): PRRef {
       number: m.number,
     };
   }
-  return { platform: "gitlab", host: m.host, projectPath: m.projectPath, iid: m.iid };
+  return { platform: 'gitlab', host: m.host, projectPath: m.projectPath, iid: m.iid };
 }
 
 export function isSameProject(a: PRRef, b: PRRef): boolean {
-  if (a.platform !== b.platform) return false;
-  if (a.platform === "github" && b.platform === "github") {
+  if (a.platform !== b.platform) {
+    return false;
+  }
+  if (a.platform === 'github' && b.platform === 'github') {
     return a.host === b.host && a.owner === b.owner && a.repo === b.repo;
   }
-  if (a.platform === "gitlab" && b.platform === "gitlab") {
+  if (a.platform === 'gitlab' && b.platform === 'gitlab') {
     return a.host === b.host && a.projectPath === b.projectPath;
   }
-  if (a.platform === "bitbucket" && b.platform === "bitbucket") {
+  if (a.platform === 'bitbucket' && b.platform === 'bitbucket') {
     // Bitbucket workspace and repository slugs are case-insensitive.
-    return a.host === b.host
-      && a.workspace.toLowerCase() === b.workspace.toLowerCase()
-      && a.repo.toLowerCase() === b.repo.toLowerCase();
+    return (
+      a.host === b.host &&
+      a.workspace.toLowerCase() === b.workspace.toLowerCase() &&
+      a.repo.toLowerCase() === b.repo.toLowerCase()
+    );
   }
-  if (a.platform === "forgejo" && b.platform === "forgejo") {
+  if (a.platform === 'forgejo' && b.platform === 'forgejo') {
     // Host names and Forgejo owner/repo names are case-insensitive; http and https are different instances.
-    return a.host.toLowerCase() === b.host.toLowerCase()
-      && (a.scheme ?? "https") === (b.scheme ?? "https")
-      && a.owner.toLowerCase() === b.owner.toLowerCase()
-      && a.repo.toLowerCase() === b.repo.toLowerCase();
+    return (
+      a.host.toLowerCase() === b.host.toLowerCase() &&
+      (a.scheme ?? 'https') === (b.scheme ?? 'https') &&
+      a.owner.toLowerCase() === b.owner.toLowerCase() &&
+      a.repo.toLowerCase() === b.repo.toLowerCase()
+    );
   }
   return false;
 }
 
 /** CLI tool name for the platform ("" for a REST-only platform such as Bitbucket). */
 export function getCliName(ref: PRRef): string {
-  return getPRPlatformCapabilities(ref).cli?.name ?? "";
+  return getPRPlatformCapabilities(ref).cli?.name ?? '';
 }
 
 /** Install URL for the platform CLI ("" for a REST-only platform). */
 export function getCliInstallUrl(ref: PRRef): string {
-  return getPRPlatformCapabilities(ref).cli?.installUrl ?? "";
+  return getPRPlatformCapabilities(ref).cli?.installUrl ?? '';
 }
 
 /**
@@ -705,11 +734,17 @@ export function getCliInstallUrl(ref: PRRef): string {
  * `remote` null means the base repository's `origin`.
  */
 export function getPRHeadFetchSpec(m: PRMetadata): { remote: string | null; ref: string } {
-  if (m.platform === "github") return { remote: null, ref: `refs/pull/${m.number}/head` };
-  if (m.platform === "gitlab") return { remote: null, ref: `refs/merge-requests/${m.iid}/head` };
+  if (m.platform === 'github') {
+    return { remote: null, ref: `refs/pull/${m.number}/head` };
+  }
+  if (m.platform === 'gitlab') {
+    return { remote: null, ref: `refs/merge-requests/${m.iid}/head` };
+  }
   // Forgejo publishes the head, forks included, as refs/pull/N/head on the base repository.
-  if (m.platform === "forgejo") return { remote: null, ref: `refs/pull/${m.number}/head` };
-  if (m.headBranch.startsWith("-") || m.headBranch.includes("..")) {
+  if (m.platform === 'forgejo') {
+    return { remote: null, ref: `refs/pull/${m.number}/head` };
+  }
+  if (m.headBranch.startsWith('-') || m.headBranch.includes('..')) {
     throw new Error(`Invalid source branch: ${m.headBranch}`);
   }
   const ref = `refs/heads/${m.headBranch}`;
@@ -728,29 +763,47 @@ export function getPRCloneCommand(
   m: PRMetadata,
   dest: string,
 ): { argv: string[]; env?: Record<string, string> } {
-  if (m.platform === "bitbucket") {
+  if (m.platform === 'bitbucket') {
     // Plain git: Bitbucket has no gh-like CLI. The user's own git credentials
     // (credential helper) authenticate private repositories; the API token is
     // never put on a command line. No terminal prompt: this runs in the
     // background.
     return {
-      argv: ["git", "clone", "--depth=1", "--no-checkout", "--", `https://${m.host}/${m.workspace}/${m.repo}.git`, dest],
-      env: { GIT_TERMINAL_PROMPT: "0" },
+      argv: [
+        'git',
+        'clone',
+        '--depth=1',
+        '--no-checkout',
+        '--',
+        `https://${m.host}/${m.workspace}/${m.repo}.git`,
+        dest,
+      ],
+      env: { GIT_TERMINAL_PROMPT: '0' },
     };
   }
-  if (m.platform === "forgejo") {
+  if (m.platform === 'forgejo') {
     // Plain git, like Bitbucket: no CLI, and the API token never goes on a command line.
     return {
-      argv: ["git", "clone", "--depth=1", "--no-checkout", "--", `${getForgejoOrigin(m)}/${m.owner}/${m.repo}.git`, dest],
-      env: { GIT_TERMINAL_PROMPT: "0" },
+      argv: [
+        'git',
+        'clone',
+        '--depth=1',
+        '--no-checkout',
+        '--',
+        `${getForgejoOrigin(m)}/${m.owner}/${m.repo}.git`,
+        dest,
+      ],
+      env: { GIT_TERMINAL_PROMPT: '0' },
     };
   }
-  const cli = m.platform === "github" ? "gh" : "glab";
+  const cli = m.platform === 'github' ? 'gh' : 'glab';
   // gh/glab repo clone doesn't accept --hostname; set GH_HOST/GITLAB_HOST env instead
-  const isDefaultHost = m.host === "github.com" || m.host === "gitlab.com";
+  const isDefaultHost = m.host === 'github.com' || m.host === 'gitlab.com';
   return {
-    argv: [cli, "repo", "clone", getDisplayRepo(m), dest, "--", "--depth=1", "--no-checkout"],
-    ...(isDefaultHost ? {} : { env: m.platform === "github" ? { GH_HOST: m.host } : { GITLAB_HOST: m.host } }),
+    argv: [cli, 'repo', 'clone', getDisplayRepo(m), dest, '--', '--depth=1', '--no-checkout'],
+    ...(isDefaultHost
+      ? {}
+      : { env: m.platform === 'github' ? { GH_HOST: m.host } : { GITLAB_HOST: m.host } }),
   };
 }
 
@@ -759,9 +812,9 @@ export function getPRCloneCommand(
  * failures other than "not found" throw, so the endpoint can answer 502.
  */
 export type PRFileBytesResult =
-  | { kind: "ok"; bytes: Uint8Array; etag?: string }
-  | { kind: "missing" }
-  | { kind: "too-large"; size: number };
+  | { kind: 'ok'; bytes: Uint8Array; etag?: string }
+  | { kind: 'missing' }
+  | { kind: 'too-large'; size: number };
 
 /** Every file path of one commit from a platform tree API (All files without a checkout). */
 export interface PRTreeResult {
@@ -772,10 +825,12 @@ export interface PRTreeResult {
 
 /** Decode a platform API base64 payload (GitHub wraps it at 60 columns). */
 export function decodeBase64Bytes(value: string): Uint8Array {
-  const clean = value.replace(/\s+/g, "");
+  const clean = value.replace(/\s+/g, '');
   const binary = atob(clean);
   const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
   return bytes;
 }
 
@@ -796,7 +851,7 @@ export function encodeApiFilePath(filePath: string): string {
 // --- URL Parsing ---
 
 /** The public hosts of the other platforms: never a Forgejo instance. */
-const NOT_FORGEJO_HOSTS = new Set(["github.com", "gitlab.com", "bitbucket.org"]);
+const NOT_FORGEJO_HOSTS = new Set(['github.com', 'gitlab.com', 'bitbucket.org']);
 /** A Forgejo host as a URL may write it: a DNS name or IPv4 address, or a bracketed IPv6 literal, then an optional port. */
 const FORGEJO_HOST = /^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/;
 /** A Forgejo owner or repository name. */
@@ -810,18 +865,24 @@ const FORGEJO_NAME = /^[A-Za-z0-9._-]+$/;
  * platforms' public hosts.
  */
 function isForgejoHost(scheme: string, host: string): boolean {
-  if (!FORGEJO_HOST.test(host)) return false;
-  const name = host.toLowerCase().replace(/:\d+$/, "");
-  if (name.endsWith(".")) return false;
+  if (!FORGEJO_HOST.test(host)) {
+    return false;
+  }
+  const name = host.toLowerCase().replace(/:\d+$/, '');
+  if (name.endsWith('.')) {
+    return false;
+  }
   try {
-    if (new URL(`${scheme}://${host}`).host !== host.toLowerCase()) return false;
+    if (new URL(`${scheme}://${host}`).host !== host.toLowerCase()) {
+      return false;
+    }
   } catch {
     return false;
   }
-  return !NOT_FORGEJO_HOSTS.has(name.replace(/\.+$/, "").replace(/^www\./, ""));
+  return !NOT_FORGEJO_HOSTS.has(name.replace(/\.+$/, '').replace(/^www\./, ''));
 }
 
-const isForgejoName = (name: string) => FORGEJO_NAME.test(name) && name !== "." && name !== "..";
+const isForgejoName = (name: string) => FORGEJO_NAME.test(name) && name !== '.' && name !== '..';
 
 /**
  * Parse a PR/MR URL into its components. Auto-detects platform.
@@ -841,7 +902,9 @@ const isForgejoName = (name: string) => FORGEJO_NAME.test(name) && name !== "." 
  * and API, and is not supported).
  */
 export function parsePRUrl(url: string): PRRef | null {
-  if (!url) return null;
+  if (!url) {
+    return null;
+  }
 
   // Bitbucket Cloud: https://bitbucket.org/{workspace}/{repo}/pull-requests/{id}[/...]
   const bbMatch = url.match(
@@ -849,8 +912,8 @@ export function parsePRUrl(url: string): PRRef | null {
   );
   if (bbMatch) {
     return {
-      platform: "bitbucket",
-      host: "bitbucket.org",
+      platform: 'bitbucket',
+      host: 'bitbucket.org',
       workspace: bbMatch[1],
       repo: bbMatch[2],
       number: parseInt(bbMatch[3], 10),
@@ -859,12 +922,10 @@ export function parsePRUrl(url: string): PRRef | null {
 
   // GitLab: https://{host}/{projectPath}/-/merge_requests/{iid}[/...]
   // Checked first — `/-/merge_requests/` is the most specific pattern.
-  const glMatch = url.match(
-    /^https?:\/\/([^/]+)\/(.+?)\/-\/merge_requests\/(\d+)/,
-  );
+  const glMatch = url.match(/^https?:\/\/([^/]+)\/(.+?)\/-\/merge_requests\/(\d+)/);
   if (glMatch) {
     return {
-      platform: "gitlab",
+      platform: 'gitlab',
       host: glMatch[1],
       projectPath: glMatch[2],
       iid: parseInt(glMatch[3], 10),
@@ -872,12 +933,10 @@ export function parsePRUrl(url: string): PRRef | null {
   }
 
   // GitHub (including GHE): https://{host}/{owner}/{repo}/pull/{number}[/...]
-  const ghMatch = url.match(
-    /^https?:\/\/([^/]+)\/([^/]+)\/([^/]+)\/pull\/(\d+)/,
-  );
+  const ghMatch = url.match(/^https?:\/\/([^/]+)\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
   if (ghMatch) {
     return {
-      platform: "github",
+      platform: 'github',
       host: ghMatch[1],
       owner: ghMatch[2],
       repo: ghMatch[3],
@@ -895,15 +954,22 @@ export function parsePRUrl(url: string): PRRef | null {
   const fjMatch = url.match(
     /^(https?):\/\/([^/?#]+)\/([^/?#]+)\/([^/?#]+)\/pulls\/(\d+)(?:[/?#]|$)/,
   );
-  if (fjMatch && isForgejoHost(fjMatch[1], fjMatch[2]) && isForgejoName(fjMatch[3]) && isForgejoName(fjMatch[4])) {
+  if (
+    fjMatch &&
+    isForgejoHost(fjMatch[1], fjMatch[2]) &&
+    isForgejoName(fjMatch[3]) &&
+    isForgejoName(fjMatch[4])
+  ) {
     const ref: ForgejoPRRef = {
-      platform: "forgejo",
+      platform: 'forgejo',
       host: fjMatch[2],
       owner: fjMatch[3],
       repo: fjMatch[4],
       number: parseInt(fjMatch[5], 10),
     };
-    if (fjMatch[1] === "http") ref.scheme = "http";
+    if (fjMatch[1] === 'http') {
+      ref.scheme = 'http';
+    }
     return ref;
   }
 

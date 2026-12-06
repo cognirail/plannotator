@@ -21,7 +21,12 @@ import { diffsWorkerCatalogs } from '../../build/diffs-worker-catalogs';
 export default defineConfig({
   root: __dirname,
   base: './',
-  plugins: [readOnlyStubsPlugin(), react(), tailwindcss(), viewerManifestPlugin({ version: GUIDE_SNAPSHOT_VERSION })],
+  plugins: [
+    readOnlyStubsPlugin(),
+    react(),
+    tailwindcss(),
+    viewerManifestPlugin({ version: GUIDE_SNAPSHOT_VERSION }),
+  ],
   server: { port: 3011 },
   resolve: {
     alias: {
@@ -30,7 +35,10 @@ export default defineConfig({
       'shiki/wasm': path.resolve(__dirname, '../../build/shiki-wasm-stub.ts'),
       // Highlights, Pierre's second highlighter (WASM), never runs: Plannotator
       // highlights with Shiki. See build/pierre-highlights-stub.ts.
-      '@pierre/highlights/themes/loader': path.resolve(__dirname, '../../build/pierre-highlights-stub.ts'),
+      '@pierre/highlights/themes/loader': path.resolve(
+        __dirname,
+        '../../build/pierre-highlights-stub.ts',
+      ),
       '@pierre/highlights': path.resolve(__dirname, '../../build/pierre-highlights-stub.ts'),
       '@pierre/patches': path.resolve(__dirname, '../../build/pierre-patches-stub.ts'),
       // Read-only hosts never render the annotation composer, comment popover
@@ -52,7 +60,7 @@ export default defineConfig({
     emptyOutDir: true,
     cssCodeSplit: false,
     assetsInlineLimit: 0,
-    chunkSizeWarningLimit: 2_000,
+    chunkSizeWarningLimit: 2000,
     rollupOptions: {
       input: { viewer: path.resolve(__dirname, 'viewer/main.tsx') },
       output: {
@@ -61,8 +69,12 @@ export default defineConfig({
         chunkFileNames: 'chunks/[name].[hash].js',
         assetFileNames: (info) => {
           const name = info.names?.[0] ?? info.name ?? 'asset';
-          if (name.endsWith('.css')) return 'viewer.[hash].css';
-          if (/\.(woff2?|ttf|otf)$/.test(name)) return 'fonts/[name].[hash][extname]';
+          if (name.endsWith('.css')) {
+            return 'viewer.[hash].css';
+          }
+          if (/\.(woff2?|ttf|otf)$/.test(name)) {
+            return 'fonts/[name].[hash][extname]';
+          }
           return 'assets/[name].[hash][extname]';
         },
       },

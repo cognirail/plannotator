@@ -17,23 +17,47 @@
  * Bun-only callers, node:fs only.
  */
 
-import { randomBytes } from "node:crypto";
-import { chmodSync, closeSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readlinkSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { randomBytes } from 'node:crypto';
+import {
+  chmodSync,
+  closeSync,
+  fsyncSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readlinkSync,
+  readSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 /** Files larger than this are never edited. */
 export const AGENT_FILE_MAX_BYTES = 1024 * 1024;
 
 export type AgentFileRead =
-  | { kind: "missing"; path: string; target: string }
+  | { kind: 'missing'; path: string; target: string }
   /**
    * `text` without its UTF-8 BOM (`bom` says it had one; put it back when
    * writing); `crlf`: CRLF is the file's dominant line ending (more CRLF than
    * lone LF), which new text takes.
    */
-  | { kind: "file"; path: string; target: string; text: string; mode: number; crlf: boolean; bom: boolean; linked: boolean }
+  | {
+      kind: 'file';
+      path: string;
+      target: string;
+      text: string;
+      mode: number;
+      crlf: boolean;
+      bom: boolean;
+      linked: boolean;
+    }
   /** `tooBig`: refused only for its size. */
-  | { kind: "refused"; path: string; target: string; reason: string; tooBig?: true };
+  | { kind: 'refused'; path: string; target: string; reason: string; tooBig?: true };
 
 /** Where `path` leads: its target when it is a symlink (followed as far as it exists), else itself. */
 export function resolveAgentFileTarget(path: string): string {
@@ -54,7 +78,10 @@ export function resolveAgentFileTarget(path: string): string {
 }
 
 /** Read an agent's file under the rules above. */
-export function readAgentFile(path: string, maxBytes: number = AGENT_FILE_MAX_BYTES): AgentFileRead {
+export function readAgentFile(
+  path: string,
+  maxBytes: number = AGENT_FILE_MAX_BYTES,
+): AgentFileRead {
   const target = resolveAgentFileTarget(path);
   let linked = false;
   try {
@@ -66,27 +93,50 @@ export function readAgentFile(path: string, maxBytes: number = AGENT_FILE_MAX_BY
   try {
     stat = statSync(target);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { kind: "missing", path, target };
-    return { kind: "refused", path, target, reason: describeFsError(error) };
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return { kind: 'missing', path, target };
+    }
+    return { kind: 'refused', path, target, reason: describeFsError(error) };
   }
-  if (!stat.isFile()) return { kind: "refused", path, target, reason: "it is not a regular file" };
-  if (stat.size > maxBytes) return { kind: "refused", path, target, reason: `it is larger than ${Math.round(maxBytes / (1024 * 1024))} MiB`, tooBig: true };
+  if (!stat.isFile()) {
+    return { kind: 'refused', path, target, reason: 'it is not a regular file' };
+  }
+  if (stat.size > maxBytes) {
+    return {
+      kind: 'refused',
+      path,
+      target,
+      reason: `it is larger than ${Math.round(maxBytes / (1024 * 1024))} MiB`,
+      tooBig: true,
+    };
+  }
   let bytes: Buffer;
   try {
     bytes = readFileSync(target);
   } catch (error) {
-    return { kind: "refused", path, target, reason: describeFsError(error) };
+    return { kind: 'refused', path, target, reason: describeFsError(error) };
   }
   let text: string;
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    return { kind: "refused", path, target, reason: "it is not UTF-8 text" };
+    return { kind: 'refused', path, target, reason: 'it is not UTF-8 text' };
   }
   // TextDecoder drops a leading BOM; the bytes say whether there was one.
   const bom = bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
-  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-  return { kind: "file", path, target, text, mode: stat.mode & 0o777, crlf: dominantCrlf(text), bom, linked };
+  if (text.charCodeAt(0) === 0xfe_ff) {
+    text = text.slice(1);
+  }
+  return {
+    kind: 'file',
+    path,
+    target,
+    text,
+    mode: stat.mode & 0o777,
+    crlf: dominantCrlf(text),
+    bom,
+    linked,
+  };
 }
 
 /**
@@ -95,22 +145,30 @@ export function readAgentFile(path: string, maxBytes: number = AGENT_FILE_MAX_BY
  * not searched (missing, not a file, or not over `above`); `readAgentFile`
  * decides it. Read-only.
  */
-export function agentFileContains(path: string, needle: string, above: number): "small" | "absent" | "present" | { refused: string } {
+export function agentFileContains(
+  path: string,
+  needle: string,
+  above: number,
+): 'small' | 'absent' | 'present' | { refused: string } {
   const target = resolveAgentFileTarget(path);
   let size: number;
   try {
     const stat = statSync(target);
-    if (!stat.isFile()) return "small";
+    if (!stat.isFile()) {
+      return 'small';
+    }
     size = stat.size;
   } catch {
-    return "small";
+    return 'small';
   }
-  if (size <= above) return "small";
-  const pattern = Buffer.from(needle, "utf8");
+  if (size <= above) {
+    return 'small';
+  }
+  const pattern = Buffer.from(needle, 'utf8');
   const chunk = Buffer.alloc(1024 * 1024 + pattern.length);
   let fd: number;
   try {
-    fd = openSync(target, "r");
+    fd = openSync(target, 'r');
   } catch (error) {
     return { refused: describeFsError(error) };
   }
@@ -118,9 +176,13 @@ export function agentFileContains(path: string, needle: string, above: number): 
     let carried = 0;
     for (;;) {
       const read = readSync(fd, chunk, carried, chunk.length - carried, null);
-      if (read === 0) return "absent";
+      if (read === 0) {
+        return 'absent';
+      }
       const filled = carried + read;
-      if (chunk.subarray(0, filled).includes(pattern)) return "present";
+      if (chunk.subarray(0, filled).includes(pattern)) {
+        return 'present';
+      }
       // Keep the tail, in case the needle spans two chunks.
       carried = Math.min(pattern.length - 1, filled);
       chunk.copy(chunk, 0, filled - carried, filled);
@@ -146,21 +208,32 @@ export function withBom(text: string, bom: boolean): string {
 
 /** `text` with LF line endings turned into the file's own (CRLF stays CRLF). */
 export function withLineEndings(text: string, crlf: boolean): string {
-  const lf = text.replace(/\r\n/g, "\n");
-  return crlf ? lf.replace(/\n/g, "\r\n") : lf;
+  const lf = text.replace(/\r\n/g, '\n');
+  return crlf ? lf.replace(/\n/g, '\r\n') : lf;
 }
 
 /**
  * Write `text` to `target` atomically: a temp file beside it, then a rename,
  * keeping `mode`. Creates the folder when missing (`mkdirParents`).
  */
-export function writeAgentFileAtomic(target: string, text: string, mode: number, mkdirParents = true, fsync = false): void {
+export function writeAgentFileAtomic(
+  target: string,
+  text: string,
+  mode: number,
+  mkdirParents = true,
+  fsync = false,
+): void {
   const dir = dirname(target);
-  if (mkdirParents) mkdirSync(dir, { recursive: true });
-  const temp = join(dir, `.${randomBytes(6).toString("hex")}.plannotator.tmp`);
+  if (mkdirParents) {
+    mkdirSync(dir, { recursive: true });
+  }
+  const temp = join(dir, `.${randomBytes(6).toString('hex')}.plannotator.tmp`);
   try {
-    if (fsync) writeAndFlush(temp, text, mode);
-    else writeFileSync(temp, text, { mode });
+    if (fsync) {
+      writeAndFlush(temp, text, mode);
+    } else {
+      writeFileSync(temp, text, { mode });
+    }
     chmodSync(temp, mode);
     renameSync(temp, target);
   } catch (error) {
@@ -171,7 +244,7 @@ export function writeAgentFileAtomic(target: string, text: string, mode: number,
 
 /** `text` in a new file, on the disk before this returns: a power cut after a rename can't leave it empty. */
 function writeAndFlush(path: string, text: string, mode: number): void {
-  const fd = openSync(path, "w", mode);
+  const fd = openSync(path, 'w', mode);
   try {
     writeFileSync(fd, text);
     fsyncSync(fd);
@@ -197,7 +270,9 @@ export function placeKey(path: string): string {
       break;
     } catch {
       const parent = dirname(head);
-      if (parent === head) break;
+      if (parent === head) {
+        break;
+      }
       rest.unshift(basename(head));
       head = parent;
     }
@@ -213,20 +288,34 @@ export function samePlace(a: string, b: string): boolean {
 /** A short, plain reason for a file-system error. */
 export function describeFsError(error: unknown): string {
   const code = (error as NodeJS.ErrnoException | undefined)?.code;
-  if (code === "EACCES" || code === "EPERM") return "permission denied";
-  if (code === "EROFS") return "it is on a read-only disk";
-  if (code === "ENOSPC") return "the disk is full";
-  if (code === "EISDIR") return "it is a folder";
-  if (code === "ENOTDIR") return "a folder on its path is a file";
-  if (code === "ELOOP") return "it is a link that leads back to itself";
+  if (code === 'EACCES' || code === 'EPERM') {
+    return 'permission denied';
+  }
+  if (code === 'EROFS') {
+    return 'it is on a read-only disk';
+  }
+  if (code === 'ENOSPC') {
+    return 'the disk is full';
+  }
+  if (code === 'EISDIR') {
+    return 'it is a folder';
+  }
+  if (code === 'ENOTDIR') {
+    return 'a folder on its path is a file';
+  }
+  if (code === 'ELOOP') {
+    return 'it is a link that leads back to itself';
+  }
   return error instanceof Error ? error.message : String(error);
 }
 
 /** The indentation a JSON file uses (its first indented line), two spaces by default. */
 export function jsonIndentOf(text: string): string | number {
-  const match = /\n([ \t]+)["}\]]/.exec(text.replace(/\r\n/g, "\n"));
-  if (!match) return 2;
-  return match[1]!.includes("\t") ? "\t" : match[1]!.length;
+  const match = /\n([ \t]+)["}\]]/.exec(text.replace(/\r\n/g, '\n'));
+  if (!match) {
+    return 2;
+  }
+  return match[1]!.includes('\t') ? '\t' : match[1]!.length;
 }
 
 /**
@@ -236,28 +325,32 @@ export function jsonIndentOf(text: string): string | number {
  * does). Strings are kept as they are.
  */
 export function stripJsonComments(text: string): string {
-  let out = "";
+  let out = '';
   let i = 0;
   while (i < text.length) {
     const ch = text[i]!;
     if (ch === '"') {
       let j = i + 1;
-      while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      while (j < text.length && text[j] !== '"') {
+        j += text[j] === '\\' ? 2 : 1;
+      }
       out += text.slice(i, j + 1);
       i = j + 1;
       continue;
     }
-    if (ch === "/" && text[i + 1] === "/") {
-      while (i < text.length && text[i] !== "\n") i += 1;
+    if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') {
+        i += 1;
+      }
       continue;
     }
-    if (ch === "/" && text[i + 1] === "*") {
-      const end = text.indexOf("*/", i + 2);
+    if (ch === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
       i = end === -1 ? text.length : end + 2;
       continue;
     }
     out += ch;
     i += 1;
   }
-  return out.replace(/,(\s*[}\]])/g, "$1");
+  return out.replace(/,(\s*[}\]])/g, '$1');
 }

@@ -13,7 +13,13 @@
  */
 import { describe, expect, test } from 'bun:test';
 import type { PRMetadata } from '@plannotator/shared/pr-types';
-import { forgejoImageHandling, prImageSrc, prImageSrcset, proxiesGitHubImages, resolvePRImage } from './prImage';
+import {
+  forgejoImageHandling,
+  prImageSrc,
+  prImageSrcset,
+  proxiesGitHubImages,
+  resolvePRImage,
+} from './prImage';
 
 const proxied = (url: string) => `/api/pr-artifact-content?${new URLSearchParams({ url })}`;
 
@@ -67,9 +73,21 @@ describe('prImageSrc', () => {
 
 describe('proxiesGitHubImages', () => {
   test('only a PR on github.com proxies attachment images', () => {
-    expect(proxiesGitHubImages({ platform: 'github', url: 'https://github.com/acme/widgets/pull/1' })).toBe(true);
-    expect(proxiesGitHubImages({ platform: 'github', url: 'https://github.example.com/acme/widgets/pull/1' })).toBe(false);
-    expect(proxiesGitHubImages({ platform: 'gitlab', url: 'https://gitlab.com/acme/widgets/-/merge_requests/7' })).toBe(false);
+    expect(
+      proxiesGitHubImages({ platform: 'github', url: 'https://github.com/acme/widgets/pull/1' }),
+    ).toBe(true);
+    expect(
+      proxiesGitHubImages({
+        platform: 'github',
+        url: 'https://github.example.com/acme/widgets/pull/1',
+      }),
+    ).toBe(false);
+    expect(
+      proxiesGitHubImages({
+        platform: 'gitlab',
+        url: 'https://gitlab.com/acme/widgets/-/merge_requests/7',
+      }),
+    ).toBe(false);
     expect(proxiesGitHubImages(null)).toBe(false);
   });
 });
@@ -81,15 +99,29 @@ describe('proxiesGitHubImages', () => {
  */
 describe('forgejoImageHandling', () => {
   const pr = {
-    platform: 'forgejo', host: 'forgejo.example.com', owner: 'acme', repo: 'widgets', number: 5, title: 't', author: 'a',
-    baseBranch: 'main', headBranch: 'b', baseSha: 'x', headSha: 'y', url: 'https://forgejo.example.com/acme/widgets/pulls/5',
+    platform: 'forgejo',
+    host: 'forgejo.example.com',
+    owner: 'acme',
+    repo: 'widgets',
+    number: 5,
+    title: 't',
+    author: 'a',
+    baseBranch: 'main',
+    headBranch: 'b',
+    baseSha: 'x',
+    headSha: 'y',
+    url: 'https://forgejo.example.com/acme/widgets/pulls/5',
   } as PRMetadata;
   const uuid = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
   const handling = forgejoImageHandling(pr)!;
 
-  test('makes the editor\'s relative upload links absolute on the PR\'s origin, in both shapes', () => {
-    expect(handling.prepare(`Screenshot: ![dot.png](/attachments/${uuid})`)).toBe(`Screenshot: ![dot.png](https://forgejo.example.com/attachments/${uuid})`);
-    expect(handling.prepare(`![a](/acme/widgets/attachments/${uuid})`)).toBe(`![a](https://forgejo.example.com/acme/widgets/attachments/${uuid})`);
+  test("makes the editor's relative upload links absolute on the PR's origin, in both shapes", () => {
+    expect(handling.prepare(`Screenshot: ![dot.png](/attachments/${uuid})`)).toBe(
+      `Screenshot: ![dot.png](https://forgejo.example.com/attachments/${uuid})`,
+    );
+    expect(handling.prepare(`![a](/acme/widgets/attachments/${uuid})`)).toBe(
+      `![a](https://forgejo.example.com/acme/widgets/attachments/${uuid})`,
+    );
   });
 
   test('leaves an upload link inside fenced or inline code as written', () => {
@@ -98,25 +130,43 @@ describe('forgejoImageHandling', () => {
     expect(handling.prepare(fenced)).toBe(fenced);
     expect(handling.prepare(`Write \`${own}\` to embed it.`)).toBe(`Write \`${own}\` to embed it.`);
     // Text after a closed fence, and beside a code span, is still rewritten.
-    expect(handling.prepare(['```', 'code', '```', own].join('\n'))).toBe(['```', 'code', '```', `![dot.png](https://forgejo.example.com/attachments/${uuid})`].join('\n'));
-    expect(handling.prepare(`\`x\` ${own}`)).toBe(`\`x\` ![dot.png](https://forgejo.example.com/attachments/${uuid})`);
+    expect(handling.prepare(['```', 'code', '```', own].join('\n'))).toBe(
+      ['```', 'code', '```', `![dot.png](https://forgejo.example.com/attachments/${uuid})`].join(
+        '\n',
+      ),
+    );
+    expect(handling.prepare(`\`x\` ${own}`)).toBe(
+      `\`x\` ![dot.png](https://forgejo.example.com/attachments/${uuid})`,
+    );
   });
 
   test('leaves any other image as written', () => {
-    for (const text of ['![x](/somewhere/else.png)', '![x](/other/repo/attachments/' + uuid + ')', '![x](https://example.com/attachments/' + uuid + ')', '![x](/attachments/not-a-uuid)']) {
+    for (const text of [
+      '![x](/somewhere/else.png)',
+      '![x](/other/repo/attachments/' + uuid + ')',
+      '![x](https://example.com/attachments/' + uuid + ')',
+      '![x](/attachments/not-a-uuid)',
+    ]) {
       expect(handling.prepare(text)).toBe(text);
     }
   });
 
-  test('loads the PR\'s own upload through the proxy, and nothing else', () => {
+  test("loads the PR's own upload through the proxy, and nothing else", () => {
     const own = `https://forgejo.example.com/attachments/${uuid}`;
     expect(handling.src(own)).toBe(proxied(own));
-    expect(handling.src(`https://evil.example/attachments/${uuid}`)).toBe(`https://evil.example/attachments/${uuid}`);
-    expect(handling.src('https://forgejo.example.com/acme/widgets/raw/branch/main/a.png')).toBe('https://forgejo.example.com/acme/widgets/raw/branch/main/a.png');
+    expect(handling.src(`https://evil.example/attachments/${uuid}`)).toBe(
+      `https://evil.example/attachments/${uuid}`,
+    );
+    expect(handling.src('https://forgejo.example.com/acme/widgets/raw/branch/main/a.png')).toBe(
+      'https://forgejo.example.com/acme/widgets/raw/branch/main/a.png',
+    );
   });
 
-  test('resolves the PR\'s own upload, as written, for the description renderer; anything else keeps its default', () => {
-    expect(handling.resolve(`/attachments/${uuid}`)).toEqual({ kind: 'src', src: proxied(`https://forgejo.example.com/attachments/${uuid}`) });
+  test("resolves the PR's own upload, as written, for the description renderer; anything else keeps its default", () => {
+    expect(handling.resolve(`/attachments/${uuid}`)).toEqual({
+      kind: 'src',
+      src: proxied(`https://forgejo.example.com/attachments/${uuid}`),
+    });
     expect(handling.resolve(`https://evil.example/attachments/${uuid}`)).toBeNull();
     expect(handling.resolve('/somewhere/else.png')).toBeNull();
   });

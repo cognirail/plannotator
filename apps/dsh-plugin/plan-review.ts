@@ -18,8 +18,8 @@
  * rejects, as DSH expects of an answerer.
  */
 
-import { randomUUID } from "node:crypto";
-import { resolvePlannotatorBinary, runDshPlan, type DshPlanResult } from "./cli";
+import { randomUUID } from 'node:crypto';
+import { resolvePlannotatorBinary, runDshPlan, type DshPlanResult } from './cli';
 
 /** The subset of DSH's question shapes this plugin reads. */
 export interface DshQuestion {
@@ -46,9 +46,9 @@ export interface DshQuestionRequest {
 /** A DSH user message, built as `createUserMessage` from dsh-llm builds it. */
 export interface DshUserMessage {
   readonly id: string;
-  readonly role: "user";
-  readonly content: readonly { readonly type: "text"; readonly text: string }[];
-  readonly source: { readonly kind: "user" };
+  readonly role: 'user';
+  readonly content: readonly { readonly type: 'text'; readonly text: string }[];
+  readonly source: { readonly kind: 'user' };
 }
 
 export interface DshLogger {
@@ -59,7 +59,7 @@ export interface DshLogger {
 /** The subset of the Cordis context this plugin uses. */
 export interface DshContext {
   on(
-    event: "user-questions/request",
+    event: 'user-questions/request',
     listener: (request: DshQuestionRequest, next: () => Promise<DshAnswer>) => Promise<DshAnswer>,
     options?: { prepend?: boolean },
   ): unknown;
@@ -87,49 +87,76 @@ function anySignal(...signals: (AbortSignal | undefined)[]): AbortSignal | undef
 }
 
 /** The single plan-review question of a request, or undefined for anything else. */
-export function planReviewQuestion(request: DshQuestionRequest | undefined): (DshQuestion & { detail: string; intent: { kind: "plan-review"; approve: string } }) | undefined {
+export function planReviewQuestion(
+  request: DshQuestionRequest | undefined,
+):
+  (DshQuestion & { detail: string; intent: { kind: 'plan-review'; approve: string } }) | undefined {
   const questions = request?.questions;
-  if (!Array.isArray(questions) || questions.length !== 1) return undefined;
+  if (!Array.isArray(questions) || questions.length !== 1) {
+    return undefined;
+  }
   const question = questions[0];
-  if (question?.intent?.kind !== "plan-review" || typeof question.intent.approve !== "string") return undefined;
-  if (typeof question.detail !== "string" || !question.detail.trim()) return undefined;
-  return question as DshQuestion & { detail: string; intent: { kind: "plan-review"; approve: string } };
+  if (question?.intent?.kind !== 'plan-review' || typeof question.intent.approve !== 'string') {
+    return undefined;
+  }
+  if (typeof question.detail !== 'string' || !question.detail.trim()) {
+    return undefined;
+  }
+  return question as DshQuestion & {
+    detail: string;
+    intent: { kind: 'plan-review'; approve: string };
+  };
 }
 
 /** The session's current directory, else the directory it started in. */
 export function sessionCwd(ctx: DshContext, agent: DshAgent | undefined): string | undefined {
-  if (!agent) return undefined;
+  if (!agent) {
+    return undefined;
+  }
   try {
-    const workingDirectory = ctx.get?.("workingDirectory") as { get?(session: unknown): unknown } | undefined;
+    const workingDirectory = ctx.get?.('workingDirectory') as
+      { get?(session: unknown): unknown } | undefined;
     const current = workingDirectory?.get?.(agent.session);
-    if (typeof current === "string" && current) return current;
+    if (typeof current === 'string' && current) {
+      return current;
+    }
   } catch {
     // The service may be absent or not ready; the header still names the project.
   }
   const original = agent.session?.header?.cwd;
-  return typeof original === "string" && original ? original : undefined;
+  return typeof original === 'string' && original ? original : undefined;
 }
 
 export function createUserMessage(text: string): DshUserMessage {
   return Object.freeze({
     id: randomUUID(),
-    role: "user" as const,
-    content: Object.freeze([Object.freeze({ type: "text" as const, text })]),
-    source: Object.freeze({ kind: "user" as const }),
+    role: 'user' as const,
+    content: Object.freeze([Object.freeze({ type: 'text' as const, text })]),
+    source: Object.freeze({ kind: 'user' as const }),
   });
 }
 
 /** The answer DSH's plan mode reads for one decision. */
-export function answerFor(question: { id: string; intent: { approve: string } }, result: DshPlanResult): DshAnswer {
-  if (result.approved) return { answers: [{ id: question.id, selected: [question.intent.approve] }] };
+export function answerFor(
+  question: { id: string; intent: { approve: string } },
+  result: DshPlanResult,
+): DshAnswer {
+  if (result.approved) {
+    return { answers: [{ id: question.id, selected: [question.intent.approve] }] };
+  }
   const custom = result.message ?? result.feedback;
   return { answers: [{ id: question.id, selected: [], ...(custom && { custom }) }] };
 }
 
 const URL_RE = /https?:\/\/\S+/;
 
-export function createPlanReviewListener(ctx: DshContext, config: ResolvedConfig, deps: PlanReviewDeps = {}) {
-  const resolveBinary = deps.resolveBinary ?? ((configured?: string) => resolvePlannotatorBinary({ configured }));
+export function createPlanReviewListener(
+  ctx: DshContext,
+  config: ResolvedConfig,
+  deps: PlanReviewDeps = {},
+) {
+  const resolveBinary =
+    deps.resolveBinary ?? ((configured?: string) => resolvePlannotatorBinary({ configured }));
   const run = deps.run ?? runDshPlan;
   const warn = (format: string, ...args: unknown[]) => {
     try {
@@ -139,13 +166,20 @@ export function createPlanReviewListener(ctx: DshContext, config: ResolvedConfig
     }
   };
 
-  return async function planReview(request: DshQuestionRequest, next: () => Promise<DshAnswer>): Promise<DshAnswer> {
+  return async function planReview(
+    request: DshQuestionRequest,
+    next: () => Promise<DshAnswer>,
+  ): Promise<DshAnswer> {
     const question = planReviewQuestion(request);
-    if (!question) return next();
+    if (!question) {
+      return next();
+    }
 
     const binary = resolveBinary(config.binary);
     if (!binary) {
-      warn("plannotator: the plannotator CLI was not found (set the plugin's `binary` or PLANNOTATOR_BIN); using DSH's own plan review");
+      warn(
+        "plannotator: the plannotator CLI was not found (set the plugin's `binary` or PLANNOTATOR_BIN); using DSH's own plan review",
+      );
       return next();
     }
 
@@ -161,7 +195,7 @@ export function createPlanReviewListener(ctx: DshContext, config: ResolvedConfig
           for (const line of chunk.split(/\r?\n/)) {
             if (URL_RE.test(line)) {
               try {
-                ctx.logger?.info?.("plannotator: %s", line.trim());
+                ctx.logger?.info?.('plannotator: %s', line.trim());
               } catch {
                 // Logging is best-effort.
               }
@@ -170,8 +204,13 @@ export function createPlanReviewListener(ctx: DshContext, config: ResolvedConfig
         },
       });
     } catch (error) {
-      if (request.signal?.aborted) throw error;
-      warn("plannotator: plan review failed (%s); using DSH's own plan review", error instanceof Error ? error.message : String(error));
+      if (request.signal?.aborted) {
+        throw error;
+      }
+      warn(
+        "plannotator: plan review failed (%s); using DSH's own plan review",
+        error instanceof Error ? error.message : String(error),
+      );
       return next();
     }
 
@@ -179,7 +218,10 @@ export function createPlanReviewListener(ctx: DshContext, config: ResolvedConfig
       try {
         request.agent?.steer?.(createUserMessage(result.message));
       } catch (error) {
-        warn("plannotator: could not deliver the approval notes: %s", error instanceof Error ? error.message : String(error));
+        warn(
+          'plannotator: could not deliver the approval notes: %s',
+          error instanceof Error ? error.message : String(error),
+        );
       }
     }
     return answerFor(question, result);
@@ -191,23 +233,30 @@ export function createPlanReviewListener(ctx: DshContext, config: ResolvedConfig
  * A wrong type or an unknown key fails plugin load instead of being ignored.
  */
 export function resolveConfig(config: unknown): ResolvedConfig {
-  if (config === undefined || config === null) return { planReview: true };
-  if (typeof config !== "object" || Array.isArray(config)) {
-    throw new Error("@plannotator/dsh config must be an object: { binary?, planReview? }");
+  if (config === undefined || config === null) {
+    return { planReview: true };
+  }
+  if (typeof config !== 'object' || Array.isArray(config)) {
+    throw new Error('@plannotator/dsh config must be an object: { binary?, planReview? }');
   }
   const record = config as Record<string, unknown>;
-  const unknown = Object.keys(record).filter((key) => key !== "binary" && key !== "planReview");
+  const unknown = Object.keys(record).filter((key) => key !== 'binary' && key !== 'planReview');
   if (unknown.length > 0) {
-    throw new Error(`@plannotator/dsh config has unknown key(s) ${unknown.join(", ")}; config is { binary?, planReview? }`);
+    throw new Error(
+      `@plannotator/dsh config has unknown key(s) ${unknown.join(', ')}; config is { binary?, planReview? }`,
+    );
   }
-  if (record.binary !== undefined && typeof record.binary !== "string") {
-    throw new Error("@plannotator/dsh config `binary` must be a string path to the plannotator CLI");
+  if (record.binary !== undefined && typeof record.binary !== 'string') {
+    throw new Error(
+      '@plannotator/dsh config `binary` must be a string path to the plannotator CLI',
+    );
   }
-  if (record.planReview !== undefined && typeof record.planReview !== "boolean") {
-    throw new Error("@plannotator/dsh config `planReview` must be a boolean");
+  if (record.planReview !== undefined && typeof record.planReview !== 'boolean') {
+    throw new Error('@plannotator/dsh config `planReview` must be a boolean');
   }
   return {
-    ...(typeof record.binary === "string" && record.binary.trim() && { binary: record.binary.trim() }),
+    ...(typeof record.binary === 'string' &&
+      record.binary.trim() && { binary: record.binary.trim() }),
     planReview: record.planReview !== false,
   };
 }

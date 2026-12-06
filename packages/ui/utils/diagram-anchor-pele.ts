@@ -1,5 +1,14 @@
-import { diagramSourceLine, sameTarget, type DiagramTarget } from '@plannotator/core/diagram-anchor';
-import { diagramFamilyOf, MERMAID_FINDER, splitEdgeStem, type DiagramFinder } from './diagram-anchor';
+import {
+  diagramSourceLine,
+  sameTarget,
+  type DiagramTarget,
+} from '@plannotator/core/diagram-anchor';
+import {
+  diagramFamilyOf,
+  MERMAID_FINDER,
+  splitEdgeStem,
+  type DiagramFinder,
+} from './diagram-anchor';
 import { rowsJoinWithoutSpace } from './peleRowSpaces';
 
 /**
@@ -36,7 +45,11 @@ function isPele(svg: Element): boolean {
 }
 
 function peleRole(svg: Element): string | null {
-  return Array.from(svg.classList).find((name) => name.startsWith('pele-'))?.slice(5) ?? null;
+  return (
+    Array.from(svg.classList)
+      .find((name) => name.startsWith('pele-'))
+      ?.slice(5) ?? null
+  );
 }
 
 function cleanText(value: string | null | undefined): string {
@@ -57,30 +70,50 @@ const ROW_BREAK = '\u0001';
  * cluster title read once (not at all).
  */
 export function peleLabelText(el: Element | null | undefined, lineJoin: string): string {
-  if (el === null || el === undefined) return '';
+  if (el === null || el === undefined) {
+    return '';
+  }
   let out = '';
   const walk = (node: Node): void => {
     if (node.nodeType === 3) {
       out += node.nodeValue ?? '';
       return;
     }
-    if (node.nodeType !== 1) return;
+    if (node.nodeType !== 1) {
+      return;
+    }
     const element = node as Element;
-    if (element.localName.toLowerCase() === 'foreignobject' && element.hasAttribute(TEX_ATTR)) return;
-    if (element.localName === 'text' && element.getAttribute('fill') === 'none' && element.hasAttribute('stroke')) return;
-    if (element.localName === 'tspan' && element.hasAttribute('y') && out !== '') out += ROW_BREAK;
+    if (element.localName.toLowerCase() === 'foreignobject' && element.hasAttribute(TEX_ATTR)) {
+      return;
+    }
+    if (
+      element.localName === 'text' &&
+      element.getAttribute('fill') === 'none' &&
+      element.hasAttribute('stroke')
+    ) {
+      return;
+    }
+    if (element.localName === 'tspan' && element.hasAttribute('y') && out !== '') {
+      out += ROW_BREAK;
+    }
     const tex = element.getAttribute(TEX_ATTR);
     if (tex !== null) {
       out += ` $$${tex}$$ `;
       return;
     }
-    for (const child of Array.from(element.childNodes)) walk(child);
+    for (const child of Array.from(element.childNodes)) {
+      walk(child);
+    }
   };
   walk(el);
   // A row break joins with `lineJoin`, except inside Chinese or Japanese text, which Pele wraps between characters.
-  const joined = out.replace(/\u200b/gu, '').replace(/\u0001[\s\u0001]*/gu, (run, at: number, all: string) =>
-    rowsJoinWithoutSpace(all.slice(0, at).trimEnd(), all.slice(at + run.length)) ? '' : `${lineJoin}${run.replace(/\u0001/gu, '')}`,
-  );
+  const joined = out
+    .replace(/\u200b/gu, '')
+    .replace(/\u0001[\s\u0001]*/gu, (run, at: number, all: string) =>
+      rowsJoinWithoutSpace(all.slice(0, at).trimEnd(), all.slice(at + run.length))
+        ? ''
+        : `${lineJoin}${run.replace(/\u0001/gu, '')}`,
+    );
   return cleanText(joined);
 }
 
@@ -97,7 +130,11 @@ function nameOf(el: Element): string {
 }
 
 function byDataId(svg: Element, selector: string, id: string): Element | null {
-  return Array.from(svg.querySelectorAll(selector)).find((candidate) => candidate.getAttribute('data-id') === id) ?? null;
+  return (
+    Array.from(svg.querySelectorAll(selector)).find(
+      (candidate) => candidate.getAttribute('data-id') === id,
+    ) ?? null
+  );
 }
 
 function edgeLabelText(svg: Element, id: string): string {
@@ -110,19 +147,34 @@ function clusterTitle(svg: Element, own: string, id: string): string {
 }
 
 function nodeIds(svg: Element): ReadonlySet<string> {
-  return new Set(Array.from(svg.querySelectorAll('g.pele-node[data-id]'), (node) => node.getAttribute('data-id') ?? ''));
+  return new Set(
+    Array.from(
+      svg.querySelectorAll('g.pele-node[data-id]'),
+      (node) => node.getAttribute('data-id') ?? '',
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- flowchart
 
 function flowchartTarget(svg: Element, el: Element, id: string): DiagramTarget | null {
-  if (el.classList.contains('pele-cluster')) return { family: 'flowchart', kind: 'cluster', id, label: clusterTitle(svg, textOf(el), id) };
-  if (el.classList.contains('pele-node')) return { family: 'flowchart', kind: 'node', id, label: textOf(el) };
-  if (!el.classList.contains('pele-edge')) return null;
+  if (el.classList.contains('pele-cluster')) {
+    return { family: 'flowchart', kind: 'cluster', id, label: clusterTitle(svg, textOf(el), id) };
+  }
+  if (el.classList.contains('pele-node')) {
+    return { family: 'flowchart', kind: 'node', id, label: textOf(el) };
+  }
+  if (!el.classList.contains('pele-edge')) {
+    return null;
+  }
   const stem = /^L_(.+)_\d+$/u.exec(id)?.[1];
-  if (stem === undefined) return null;
+  if (stem === undefined) {
+    return null;
+  }
   const ends = splitEdgeStem(stem, nodeIds(svg));
-  if (ends === null) return null;
+  if (ends === null) {
+    return null;
+  }
   // Two edges with the same ends (`A -->|yes| B`, `A -->|no| B`) are told
   // apart by their label, as Mermaid's restore tells them apart
   // (`peleTargetFromElement`, `peleFindTarget`).
@@ -140,13 +192,17 @@ function statementIndex(el: Element): number {
 
 /** Messages or notes in source order: by the statement number Pele writes. */
 function inStatementOrder(svg: Element, selector: string): Element[] {
-  return Array.from(svg.querySelectorAll(selector)).sort((a, b) => statementIndex(a) - statementIndex(b));
+  return Array.from(svg.querySelectorAll(selector)).sort(
+    (a, b) => statementIndex(a) - statementIndex(b),
+  );
 }
 
-const sequenceMessages = (svg: Element): Element[] => inStatementOrder(svg, 'g.pele-edge.pele-message[data-id]');
+const sequenceMessages = (svg: Element): Element[] =>
+  inStatementOrder(svg, 'g.pele-edge.pele-message[data-id]');
 const sequenceNotes = (svg: Element): Element[] => inStatementOrder(svg, 'g.pele-note[data-id]');
 /** Frames in the order both engines draw them: a frame is drawn at its `end`, so a nested frame comes before the one around it. */
-const sequenceFrames = (svg: Element): Element[] => Array.from(svg.querySelectorAll('g.pele-frame'));
+const sequenceFrames = (svg: Element): Element[] =>
+  Array.from(svg.querySelectorAll('g.pele-frame'));
 
 function sequenceActorLabel(svg: Element, name: string): string {
   const actor = byDataId(svg, 'g.pele-actor[data-id]', name);
@@ -193,20 +249,30 @@ function pathPoints(d: string): Point[] | null {
   let x = 0;
   let y = 0;
   let command = '';
-  for (let i = 0; i < tokens.length; ) {
+  for (let i = 0; i < tokens.length;) {
     const token = tokens[i] ?? '';
     if (/^[A-Za-z]$/u.test(token)) {
       command = token;
       i += 1;
-      if (command === 'Z' && points[0] !== undefined) points.push(points[0]);
+      if (command === 'Z' && points[0] !== undefined) {
+        points.push(points[0]);
+      }
       continue;
     }
     const spec = shape[command];
-    if (spec === undefined) return null;
+    if (spec === undefined) {
+      return null;
+    }
     const args = tokens.slice(i, i + spec[0]).map(Number);
-    if (args.length < spec[0] || args.some((n) => Number.isNaN(n))) return null;
-    if (spec[1] >= 0) x = args[spec[1]] ?? x;
-    if (spec[2] >= 0) y = args[spec[2]] ?? y;
+    if (args.length < spec[0] || args.some((n) => Number.isNaN(n))) {
+      return null;
+    }
+    if (spec[1] >= 0) {
+      x = args[spec[1]] ?? x;
+    }
+    if (spec[2] >= 0) {
+      y = args[spec[2]] ?? y;
+    }
     points.push({ x, y });
     i += spec[0];
   }
@@ -217,17 +283,22 @@ function pathPoints(d: string): Point[] | null {
 function nearestLifeline(lines: readonly Lifeline[], x: number, limit: number): string | null {
   const sorted = [...lines].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
   const nearest = sorted[0];
-  if (nearest === undefined) return null;
+  if (nearest === undefined) {
+    return null;
+  }
   const distance = Math.abs(nearest.x - x);
   const runnerUp = sorted[1];
-  if (distance > limit || (runnerUp !== undefined && Math.abs(runnerUp.x - x) - distance < 8)) return null;
+  if (distance > limit || (runnerUp !== undefined && Math.abs(runnerUp.x - x) - distance < 8)) {
+    return null;
+  }
   return nearest.name;
 }
 
 /** An arrowhead's length past the edge a line points at, and some rounding. */
 const EDGE_REACH = 10;
 
-const numberAttr = (el: Element, name: string): number => Number(el.getAttribute(name) ?? Number.NaN);
+const numberAttr = (el: Element, name: string): number =>
+  Number(el.getAttribute(name) ?? Number.NaN);
 
 /** The actor whose activation bar a point sits on the edge of: a line from or
  * to a nested activation starts or stops at its innermost bar, ~5 px further
@@ -235,9 +306,15 @@ const numberAttr = (el: Element, name: string): number => Number(el.getAttribute
 function activationAt(svg: Element, p: Point): string | null {
   const names = new Set<string>();
   for (const bar of Array.from(svg.querySelectorAll('rect.pele-activation[data-id]'))) {
-    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((name) => numberAttr(bar, name)) as [number, number, number, number];
-    if ([x, y, width, height].some((n) => Number.isNaN(n))) continue;
-    if (p.y < y || p.y > y + height || p.x < x - EDGE_REACH || p.x > x + width + EDGE_REACH) continue;
+    const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((name) =>
+      numberAttr(bar, name),
+    ) as [number, number, number, number];
+    if ([x, y, width, height].some((n) => Number.isNaN(n))) {
+      continue;
+    }
+    if (p.y < y || p.y > y + height || p.x < x - EDGE_REACH || p.x > x + width + EDGE_REACH) {
+      continue;
+    }
     names.add(bar.getAttribute('data-id') ?? '');
   }
   const [name] = [...names];
@@ -249,10 +326,20 @@ function verticalSpan(actor: Element): { top: number; bottom: number } | null {
   const ys: number[] = [];
   for (const el of Array.from(actor.querySelectorAll('rect, circle, path, text'))) {
     const tag = el.tagName.toLowerCase();
-    if (tag === 'rect') ys.push(numberAttr(el, 'y'), numberAttr(el, 'y') + numberAttr(el, 'height'));
-    else if (tag === 'circle') ys.push(numberAttr(el, 'cy') - numberAttr(el, 'r'), numberAttr(el, 'cy') + numberAttr(el, 'r'));
-    else if (tag === 'text') ys.push(numberAttr(el, 'y') - 16, numberAttr(el, 'y') + 4);
-    else for (const point of pathPoints(el.getAttribute('d') ?? '') ?? []) ys.push(point.y);
+    if (tag === 'rect') {
+      ys.push(numberAttr(el, 'y'), numberAttr(el, 'y') + numberAttr(el, 'height'));
+    } else if (tag === 'circle') {
+      ys.push(
+        numberAttr(el, 'cy') - numberAttr(el, 'r'),
+        numberAttr(el, 'cy') + numberAttr(el, 'r'),
+      );
+    } else if (tag === 'text') {
+      ys.push(numberAttr(el, 'y') - 16, numberAttr(el, 'y') + 4);
+    } else {
+      for (const point of pathPoints(el.getAttribute('d') ?? '') ?? []) {
+        ys.push(point.y);
+      }
+    }
   }
   const known = ys.filter((n) => !Number.isNaN(n));
   return known.length === 0 ? null : { top: Math.min(...known), bottom: Math.max(...known) };
@@ -263,14 +350,20 @@ function verticalSpan(actor: Element): { top: number; bottom: number } | null {
  * box. The one such actor, when the point is also nearer its lifeline than
  * any other's. */
 function createdActorAt(svg: Element, lines: readonly Lifeline[], p: Point): string | null {
-  const level = Array.from(svg.querySelectorAll('g.pele-actor[data-id]:not(.pele-actor-footer)')).filter((actor) => {
+  const level = Array.from(
+    svg.querySelectorAll('g.pele-actor[data-id]:not(.pele-actor-footer)'),
+  ).filter((actor) => {
     const line = lines.find((candidate) => candidate.name === actor.getAttribute('data-id'));
-    if (line === undefined || line.top <= p.y) return false;
+    if (line === undefined || line.top <= p.y) {
+      return false;
+    }
     const span = verticalSpan(actor);
     return span !== null && p.y >= span.top && p.y <= span.bottom;
   });
   const name = level.length === 1 ? level[0]?.getAttribute('data-id') : null;
-  if (name === null || name === undefined) return null;
+  if (name === null || name === undefined) {
+    return null;
+  }
   return nearestLifeline(lines, p.x, Number.POSITIVE_INFINITY) === name ? name : null;
 }
 
@@ -282,13 +375,17 @@ function createdActorAt(svg: Element, lines: readonly Lifeline[], p: Point): str
 function actorAtEnd(svg: Element, lines: readonly Lifeline[], p: Point): string | null {
   const byLifeline = nearestLifeline(lines, p.x, 24);
   const byBar = activationAt(svg, p);
-  if (byLifeline !== null && byBar !== null) return byLifeline === byBar ? byLifeline : null;
+  if (byLifeline !== null && byBar !== null) {
+    return byLifeline === byBar ? byLifeline : null;
+  }
   return byLifeline ?? byBar ?? createdActorAt(svg, lines, p);
 }
 
 function sequenceMessageTarget(svg: Element, index: number): DiagramTarget | null {
   const message = sequenceMessages(svg)[index];
-  if (message === undefined) return null;
+  if (message === undefined) {
+    return null;
+  }
   const id = message.getAttribute('data-id') ?? '';
   const line = message.querySelector('path:not(.pele-marker)');
   const points = line === null ? null : pathPoints(line.getAttribute('d') ?? '');
@@ -310,43 +407,70 @@ function sequenceTarget(svg: Element, el: Element): DiagramTarget | null {
   const cl = el.classList;
   if (cl.contains('pele-actor') || cl.contains('pele-lifeline')) {
     const name = el.getAttribute('data-id');
-    if (name === null || name === '') return null;
+    if (name === null || name === '') {
+      return null;
+    }
     return { family: 'sequence', kind: 'node', id: name, label: sequenceActorLabel(svg, name) };
   }
   if (cl.contains('pele-message') || cl.contains('pele-edge-label')) {
-    const message = cl.contains('pele-message') ? el : byDataId(svg, 'g.pele-edge.pele-message[data-id]', el.getAttribute('data-id') ?? '');
-    if (message === null) return null;
+    const message = cl.contains('pele-message')
+      ? el
+      : byDataId(svg, 'g.pele-edge.pele-message[data-id]', el.getAttribute('data-id') ?? '');
+    if (message === null) {
+      return null;
+    }
     return sequenceMessageTarget(svg, sequenceMessages(svg).indexOf(message));
   }
   if (cl.contains('pele-note')) {
     const index = sequenceNotes(svg).indexOf(el);
-    if (index === -1) return null;
+    if (index === -1) {
+      return null;
+    }
     return { family: 'sequence', kind: 'node', id: `note-${index + 1}`, label: nameOf(el) };
   }
   if (cl.contains('pele-frame')) {
     const index = sequenceFrames(svg).indexOf(el);
-    if (index === -1) return null;
+    if (index === -1) {
+      return null;
+    }
     // `alt [ok]`: the kind and the label beside it (an `else` label sits lower in the same group).
     const kind = el.querySelector(':scope > .pele-frame-kind');
     const next = kind?.nextElementSibling;
     const label = next?.classList.contains('pele-frame-label') === true ? textOf(next) : '';
-    return { family: 'sequence', kind: 'cluster', id: `frame-${index + 1}`, label: cleanText(`${textOf(kind)} ${label}`) };
+    return {
+      family: 'sequence',
+      kind: 'cluster',
+      id: `frame-${index + 1}`,
+      label: cleanText(`${textOf(kind)} ${label}`),
+    };
   }
   return null;
 }
 
 /** The ONE element that stands for a sequence part by its id alone. */
 function sequenceElementById(svg: Element, target: DiagramTarget): Element | null {
-  if (target.id === undefined) return null;
+  if (target.id === undefined) {
+    return null;
+  }
   const ordinal = /^(msg|note|frame)-(\d+)$/u.exec(target.id);
   if (ordinal === null) {
-    if (target.kind !== 'node') return null;
-    const actors = Array.from(svg.querySelectorAll('g.pele-actor[data-id]')).filter((actor) => actor.getAttribute('data-id') === target.id);
-    return actors.find((actor) => !actor.classList.contains('pele-actor-footer')) ?? actors[0] ?? null;
+    if (target.kind !== 'node') {
+      return null;
+    }
+    const actors = Array.from(svg.querySelectorAll('g.pele-actor[data-id]')).filter(
+      (actor) => actor.getAttribute('data-id') === target.id,
+    );
+    return (
+      actors.find((actor) => !actor.classList.contains('pele-actor-footer')) ?? actors[0] ?? null
+    );
   }
   const index = Number(ordinal[2]) - 1;
-  if (ordinal[1] === 'msg') return target.kind === 'edge' ? (sequenceMessages(svg)[index] ?? null) : null;
-  if (ordinal[1] === 'note') return target.kind === 'node' ? (sequenceNotes(svg)[index] ?? null) : null;
+  if (ordinal[1] === 'msg') {
+    return target.kind === 'edge' ? (sequenceMessages(svg)[index] ?? null) : null;
+  }
+  if (ordinal[1] === 'note') {
+    return target.kind === 'node' ? (sequenceNotes(svg)[index] ?? null) : null;
+  }
   return target.kind === 'cluster' ? (sequenceFrames(svg)[index] ?? null) : null;
 }
 
@@ -358,17 +482,32 @@ function findSequenceTarget(svg: Element, target: DiagramTarget): Element | null
   const byId = sequenceElementById(svg, target);
   const isOrdinal = target.id !== undefined && /^(msg|note|frame)-\d+$/u.test(target.id);
   if (!isOrdinal) {
-    if (byId !== null) return byId;
-    if (target.kind !== 'node' || target.label === '') return null;
-    const named = Array.from(svg.querySelectorAll('g.pele-actor[data-id]:not(.pele-actor-footer)')).filter((actor) => nameOf(actor) === target.label);
+    if (byId !== null) {
+      return byId;
+    }
+    if (target.kind !== 'node' || target.label === '') {
+      return null;
+    }
+    const named = Array.from(
+      svg.querySelectorAll('g.pele-actor[data-id]:not(.pele-actor-footer)'),
+    ).filter((actor) => nameOf(actor) === target.label);
     return named.length === 1 ? (named[0] ?? null) : null;
   }
   const label = (el: Element): string => sequenceTarget(svg, el)?.label ?? '';
-  if (byId !== null && (target.label === '' || label(byId) === target.label)) return byId;
+  if (byId !== null && (target.label === '' || label(byId) === target.label)) {
+    return byId;
+  }
   if (target.label !== '') {
-    const pool = target.kind === 'edge' ? sequenceMessages(svg) : target.kind === 'node' ? sequenceNotes(svg) : sequenceFrames(svg);
+    const pool =
+      target.kind === 'edge'
+        ? sequenceMessages(svg)
+        : target.kind === 'node'
+          ? sequenceNotes(svg)
+          : sequenceFrames(svg);
     const matches = pool.filter((el) => label(el) === target.label);
-    if (matches.length === 1) return matches[0] ?? null;
+    if (matches.length === 1) {
+      return matches[0] ?? null;
+    }
   }
   return byId;
 }
@@ -385,66 +524,131 @@ function stateTarget(svg: Element, el: Element, id: string): DiagramTarget | nul
   const cl = el.classList;
   if (cl.contains('pele-edge')) {
     // A note's dashed connector is not a transition; Mermaid offers none either.
-    if (!cl.contains('pele-transition') || !/^edge\d+$/u.test(id)) return null;
+    if (!cl.contains('pele-transition') || !/^edge\d+$/u.test(id)) {
+      return null;
+    }
     return { family: 'state', kind: 'edge', id, label: edgeLabelText(svg, id) };
   }
   if (cl.contains('pele-cluster')) {
     // Mermaid addresses a composite state as a node (its `state-{id}-{n}` group).
-    return { family: 'state', kind: 'node', id, label: clusterTitle(svg, textOf(el.querySelector(':scope > .pele-cluster-label')), id) };
+    return {
+      family: 'state',
+      kind: 'node',
+      id,
+      label: clusterTitle(svg, textOf(el.querySelector(':scope > .pele-cluster-label')), id),
+    };
   }
   if (cl.contains('pele-note')) {
     const note = /^(.+)-\d+$/u.exec(id)?.[1];
-    return note === undefined ? null : { family: 'state', kind: 'node', id: note, label: nameOf(el) };
+    return note === undefined
+      ? null
+      : { family: 'state', kind: 'node', id: note, label: nameOf(el) };
   }
-  if (!cl.contains('pele-node')) return null;
-  if (cl.contains('pele-state-start') || cl.contains('pele-state-end') || /_(?:start|end)$/u.test(id)) return null;
+  if (!cl.contains('pele-node')) {
+    return null;
+  }
+  if (
+    cl.contains('pele-state-start') ||
+    cl.contains('pele-state-end') ||
+    /_(?:start|end)$/u.test(id)
+  ) {
+    return null;
+  }
   return { family: 'state', kind: 'node', id, label: nameOf(el) };
 }
 
-function edgeOrNodeTarget(svg: Element, el: Element, role: string, id: string): DiagramTarget | null {
+function edgeOrNodeTarget(
+  svg: Element,
+  el: Element,
+  role: string,
+  id: string,
+): DiagramTarget | null {
   const cl = el.classList;
-  if (role === 'state') return stateTarget(svg, el, id);
+  if (role === 'state') {
+    return stateTarget(svg, el, id);
+  }
   if (role === 'class') {
     if (cl.contains('pele-edge')) {
-      if (!cl.contains('pele-relation')) return null;
+      if (!cl.contains('pele-relation')) {
+        return null;
+      }
       const stem = /^id_(.+)_\d+$/u.exec(id)?.[1];
       const ends = stem === undefined ? null : splitEdgeStem(stem, classNames(svg));
-      return ends === null ? null : { family: 'class', kind: 'edge', ...ends, label: edgeLabelText(svg, id) };
+      return ends === null
+        ? null
+        : { family: 'class', kind: 'edge', ...ends, label: edgeLabelText(svg, id) };
     }
-    if (!cl.contains('pele-node') || !cl.contains('pele-class')) return null;
+    if (!cl.contains('pele-node') || !cl.contains('pele-class')) {
+      return null;
+    }
     return { family: 'class', kind: 'node', id, label: nameOf(el) };
   }
   if (role === 'er') {
     if (cl.contains('pele-edge')) {
       const m = /^id_entity-(.+)-\d+_entity-(.+)-\d+_\d+$/u.exec(id);
-      return m === null ? null : { family: 'er', kind: 'edge', from: m[1] ?? '', to: m[2] ?? '', label: edgeLabelText(svg, id) };
+      return m === null
+        ? null
+        : {
+            family: 'er',
+            kind: 'edge',
+            from: m[1] ?? '',
+            to: m[2] ?? '',
+            label: edgeLabelText(svg, id),
+          };
     }
-    if (!cl.contains('pele-node') || !cl.contains('pele-entity')) return null;
+    if (!cl.contains('pele-node') || !cl.contains('pele-entity')) {
+      return null;
+    }
     return { family: 'er', kind: 'node', id, label: nameOf(el) };
   }
   if (role === 'requirement') {
     if (cl.contains('pele-edge')) {
       const stem = /^(.+)-\d+$/u.exec(id)?.[1];
-      return stem === undefined ? null : { family: 'requirement', kind: 'edge', id: stem, label: requirementEdgeLabel(edgeLabelText(svg, id)) };
+      return stem === undefined
+        ? null
+        : {
+            family: 'requirement',
+            kind: 'edge',
+            id: stem,
+            label: requirementEdgeLabel(edgeLabelText(svg, id)),
+          };
     }
-    if (!cl.contains('pele-node') || !(cl.contains('pele-requirement') || cl.contains('pele-element'))) return null;
+    if (
+      !cl.contains('pele-node') ||
+      !(cl.contains('pele-requirement') || cl.contains('pele-element'))
+    ) {
+      return null;
+    }
     return { family: 'requirement', kind: 'node', id, label: nameOf(el) };
   }
   return null;
 }
 
 function classNames(svg: Element): ReadonlySet<string> {
-  return new Set(Array.from(svg.querySelectorAll('g.pele-node.pele-class[data-id]'), (node) => node.getAttribute('data-id') ?? ''));
+  return new Set(
+    Array.from(
+      svg.querySelectorAll('g.pele-node.pele-class[data-id]'),
+      (node) => node.getAttribute('data-id') ?? '',
+    ),
+  );
 }
 
 /** The part an element draws, before the duplicate check. */
 function rawTarget(svg: Element, el: Element): DiagramTarget | null {
-  if (!isPele(svg)) return null;
+  if (!isPele(svg)) {
+    return null;
+  }
   const role = peleRole(svg);
-  if (role === 'sequence') return sequenceTarget(svg, el);
-  if (el.classList.contains('pele-frame')) return null;
+  if (role === 'sequence') {
+    return sequenceTarget(svg, el);
+  }
+  if (el.classList.contains('pele-frame')) {
+    return null;
+  }
   const id = el.getAttribute('data-id');
-  if (id === null || id === '') return null;
+  if (id === null || id === '') {
+    return null;
+  }
   if (el.classList.contains('pele-edge-label')) {
     const edge = byDataId(svg, 'g.pele-edge[data-id]', id);
     return edge === null ? null : rawTarget(svg, edge);
@@ -453,14 +657,22 @@ function rawTarget(svg: Element, el: Element): DiagramTarget | null {
     const cluster = byDataId(svg, 'g.pele-cluster[data-id]', id);
     return cluster === null ? null : rawTarget(svg, cluster);
   }
-  if (role === 'flowchart') return flowchartTarget(svg, el, id);
-  if (role === null) return null;
+  if (role === 'flowchart') {
+    return flowchartTarget(svg, el, id);
+  }
+  if (role === null) {
+    return null;
+  }
   return edgeOrNodeTarget(svg, el, role, id);
 }
 
 /** Every element that stands for the same part as `target` (an edge label resolves to its edge). */
 function matchingParts(svg: Element, target: DiagramTarget): Element[] {
-  return Array.from(svg.querySelectorAll('g.pele-node[data-id], g.pele-cluster[data-id], g.pele-edge[data-id], g.pele-note[data-id]')).filter((el) => {
+  return Array.from(
+    svg.querySelectorAll(
+      'g.pele-node[data-id], g.pele-cluster[data-id], g.pele-edge[data-id], g.pele-note[data-id]',
+    ),
+  ).filter((el) => {
     const candidate = rawTarget(svg, el);
     return candidate !== null && sameTarget(candidate, target);
   });
@@ -472,8 +684,12 @@ function matchingParts(svg: Element, target: DiagramTarget): Element[] {
  * cannot be told apart after a reload, so neither is offered. */
 function peleTargetFromElement(svg: Element, el: Element): DiagramTarget | null {
   const target = rawTarget(svg, el);
-  if (target === null || target.kind !== 'edge' || peleRole(svg) === 'sequence') return target;
-  const twins = matchingParts(svg, target).filter((part) => rawTarget(svg, part)?.label === target.label);
+  if (target === null || target.kind !== 'edge' || peleRole(svg) === 'sequence') {
+    return target;
+  }
+  const twins = matchingParts(svg, target).filter(
+    (part) => rawTarget(svg, part)?.label === target.label,
+  );
   return twins.length === 1 ? target : null;
 }
 
@@ -483,33 +699,51 @@ function peleTargetFromElement(svg: Element, el: Element): DiagramTarget | null 
  * Pele as a space, so "Line1Line2" saved under Mermaid names the part Pele
  * labels "Line1 Line2". Two that match the same way name neither.
  */
-function oneLabelled(els: readonly Element[], labelOf: (el: Element) => string, label: string): Element | null {
+function oneLabelled(
+  els: readonly Element[],
+  labelOf: (el: Element) => string,
+  label: string,
+): Element | null {
   const exact = els.filter((el) => labelOf(el) === label);
-  if (exact.length > 0) return exact.length === 1 ? (exact[0] ?? null) : null;
+  if (exact.length > 0) {
+    return exact.length === 1 ? (exact[0] ?? null) : null;
+  }
   const squash = (text: string): string => text.replace(/\s+/gu, '');
   const loose = els.filter((el) => squash(labelOf(el)) === squash(label));
   return loose.length === 1 ? (loose[0] ?? null) : null;
 }
 
 function peleFindTarget(svg: Element, target: DiagramTarget): Element | null {
-  if (!isPele(svg)) return null;
+  if (!isPele(svg)) {
+    return null;
+  }
   // Every Pele type supports a whole-diagram comment, even when no parts
   // have a codec. Restore it before narrowing to the addressed types.
-  if (target.kind === 'diagram') return svg;
+  if (target.kind === 'diagram') {
+    return svg;
+  }
   const family = diagramFamilyOf(svg);
-  if (family === 'other' || target.family !== family) return null;
-  if (family === 'sequence') return findSequenceTarget(svg, target);
+  if (family === 'other' || target.family !== family) {
+    return null;
+  }
+  if (family === 'sequence') {
+    return findSequenceTarget(svg, target);
+  }
   const matches = matchingParts(svg, target);
-  if (matches.length === 1) return matches[0] ?? null;
+  if (matches.length === 1) {
+    return matches[0] ?? null;
+  }
   if (matches.length > 1) {
     // The same ends twice: the ONE whose label is the stored label, else none.
     return oneLabelled(matches, (el) => rawTarget(svg, el)?.label ?? '', target.label);
   }
-  if (target.kind !== 'node' || target.label === '') return null;
+  if (target.kind !== 'node' || target.label === '') {
+    return null;
+  }
   // The id is gone (renamed): the ONE node that still carries the label.
-  const nodes = Array.from(svg.querySelectorAll('g.pele-node[data-id], g.pele-cluster[data-id], g.pele-note[data-id]')).filter(
-    (el) => rawTarget(svg, el)?.kind === 'node',
-  );
+  const nodes = Array.from(
+    svg.querySelectorAll('g.pele-node[data-id], g.pele-cluster[data-id], g.pele-note[data-id]'),
+  ).filter((el) => rawTarget(svg, el)?.kind === 'node');
   return oneLabelled(nodes, (el) => rawTarget(svg, el)?.label ?? '', target.label);
 }
 
@@ -524,7 +758,6 @@ export const PELE_FINDER: DiagramFinder = {
   },
 };
 
-
 /** Select the codec from the SVG actually displayed, not the user's current
  * engine preference. This lets a cached/restored SVG keep its own grammar. */
 export const PELE_COMPAT_FINDER: DiagramFinder = {
@@ -534,10 +767,14 @@ export const PELE_COMPAT_FINDER: DiagramFinder = {
     return `${PELE_TARGET_SELECTOR}, ${MERMAID_FINDER.targetSelector}`;
   },
   targetFromElement(svg, el, renderId) {
-    return isPele(svg) ? PELE_FINDER.targetFromElement(svg, el, renderId) : MERMAID_FINDER.targetFromElement(svg, el, renderId);
+    return isPele(svg)
+      ? PELE_FINDER.targetFromElement(svg, el, renderId)
+      : MERMAID_FINDER.targetFromElement(svg, el, renderId);
   },
   findTarget(svg, target, renderId) {
-    return isPele(svg) ? PELE_FINDER.findTarget(svg, target, renderId) : MERMAID_FINDER.findTarget(svg, target, renderId);
+    return isPele(svg)
+      ? PELE_FINDER.findTarget(svg, target, renderId)
+      : MERMAID_FINDER.findTarget(svg, target, renderId);
   },
   sourceLine(source, target) {
     // Both renderers' source locations use the shared token parser.

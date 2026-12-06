@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, realpathSync, statSync, type Dirent } from "node:fs";
-import { basename, relative, resolve } from "node:path";
+import { existsSync, readdirSync, realpathSync, statSync, type Dirent } from 'node:fs';
+import { basename, relative, resolve } from 'node:path';
 
 import {
   formatDiffMetadataPathToken,
@@ -9,22 +9,22 @@ import {
   parseDiffMetadataPathLines,
   parseDiffMetadataPathToken,
   parsePatchPathToken,
-} from "./diff-paths";
-import { validateFilePath } from "./review-core";
-import { getFileBrowserMaxFiles } from "./resolve-file";
+} from './diff-paths';
+import { validateFilePath } from './review-core';
+import { getFileBrowserMaxFiles } from './resolve-file';
 
 const SKIP_DIRS = new Set([
-  ".git",
-  ".jj",
-  "node_modules",
-  ".turbo",
-  ".next",
-  "dist",
-  "build",
-  "coverage",
+  '.git',
+  '.jj',
+  'node_modules',
+  '.turbo',
+  '.next',
+  'dist',
+  'build',
+  'coverage',
 ]);
 
-const VCS_MARKERS = [".jj", ".git"] as const;
+const VCS_MARKERS = ['.jj', '.git'] as const;
 
 export interface WorkspacePathEntry {
   label: string;
@@ -50,48 +50,66 @@ export interface WorkspacePatchAggregate {
 }
 
 export function normalizeWorkspacePath(path: string): string {
-  return path.replace(/\\/g, "/").replace(/^\/+/, "");
+  return path.replace(/\\/g, '/').replace(/^\/+/, '');
 }
 
 function prefixRepoPath(label: string, filePath: string): string {
-  if (filePath === "/dev/null") return filePath;
+  if (filePath === '/dev/null') {
+    return filePath;
+  }
   const normalizedFilePath = normalizeWorkspacePath(filePath);
   return `${normalizeWorkspacePath(label)}/${normalizedFilePath}`;
 }
 
 function rewritePatchLine(line: string, label: string): string {
-  if (line.startsWith("--- ")) {
-    const parsed = parsePatchPathToken(line.slice(4), "a");
-    if (parsed === "/dev/null") return line;
-    if (parsed) return `--- ${formatPatchPathToken("a", prefixRepoPath(label, parsed))}`;
+  if (line.startsWith('--- ')) {
+    const parsed = parsePatchPathToken(line.slice(4), 'a');
+    if (parsed === '/dev/null') {
+      return line;
+    }
+    if (parsed) {
+      return `--- ${formatPatchPathToken('a', prefixRepoPath(label, parsed))}`;
+    }
     return line;
   }
 
-  if (line.startsWith("+++ ")) {
-    const parsed = parsePatchPathToken(line.slice(4), "b");
-    if (parsed === "/dev/null") return line;
-    if (parsed) return `+++ ${formatPatchPathToken("b", prefixRepoPath(label, parsed))}`;
+  if (line.startsWith('+++ ')) {
+    const parsed = parsePatchPathToken(line.slice(4), 'b');
+    if (parsed === '/dev/null') {
+      return line;
+    }
+    if (parsed) {
+      return `+++ ${formatPatchPathToken('b', prefixRepoPath(label, parsed))}`;
+    }
     return line;
   }
 
-  if (line.startsWith("rename from ")) {
-    const parsed = parseDiffMetadataPathToken(line.slice("rename from ".length));
-    if (parsed === "/dev/null") return line;
+  if (line.startsWith('rename from ')) {
+    const parsed = parseDiffMetadataPathToken(line.slice('rename from '.length));
+    if (parsed === '/dev/null') {
+      return line;
+    }
     return `rename from ${formatDiffMetadataPathToken(prefixRepoPath(label, parsed))}`;
   }
-  if (line.startsWith("rename to ")) {
-    const parsed = parseDiffMetadataPathToken(line.slice("rename to ".length));
-    if (parsed === "/dev/null") return line;
+  if (line.startsWith('rename to ')) {
+    const parsed = parseDiffMetadataPathToken(line.slice('rename to '.length));
+    if (parsed === '/dev/null') {
+      return line;
+    }
     return `rename to ${formatDiffMetadataPathToken(prefixRepoPath(label, parsed))}`;
   }
-  if (line.startsWith("copy from ")) {
-    const parsed = parseDiffMetadataPathToken(line.slice("copy from ".length));
-    if (parsed === "/dev/null") return line;
+  if (line.startsWith('copy from ')) {
+    const parsed = parseDiffMetadataPathToken(line.slice('copy from '.length));
+    if (parsed === '/dev/null') {
+      return line;
+    }
     return `copy from ${formatDiffMetadataPathToken(prefixRepoPath(label, parsed))}`;
   }
-  if (line.startsWith("copy to ")) {
-    const parsed = parseDiffMetadataPathToken(line.slice("copy to ".length));
-    if (parsed === "/dev/null") return line;
+  if (line.startsWith('copy to ')) {
+    const parsed = parseDiffMetadataPathToken(line.slice('copy to '.length));
+    if (parsed === '/dev/null') {
+      return line;
+    }
     return `copy to ${formatDiffMetadataPathToken(prefixRepoPath(label, parsed))}`;
   }
 
@@ -99,36 +117,40 @@ function rewritePatchLine(line: string, label: string): string {
 }
 
 function rewritePatchChunk(chunk: string, label: string): string {
-  const lines = chunk.split("\n");
+  const lines = chunk.split('\n');
   const fromFileLines = parseDiffFilePathLines(lines);
   const fromMetadata = parseDiffMetadataPathLines(lines);
-  const fromHeader = parseDiffGitHeader(lines[0] ?? "");
+  const fromHeader = parseDiffGitHeader(lines[0] ?? '');
   const oldPath = fromFileLines.oldPath ?? fromMetadata.oldPath ?? fromHeader.oldPath;
   const newPath = fromFileLines.newPath ?? fromMetadata.newPath ?? fromHeader.newPath;
   const headerOldPath = oldPath ?? newPath;
   const headerNewPath = newPath ?? oldPath;
 
-  if (lines[0]?.startsWith("diff --git ") && headerOldPath && headerNewPath) {
+  if (lines[0]?.startsWith('diff --git ') && headerOldPath && headerNewPath) {
     const prefixedOld = prefixRepoPath(label, headerOldPath);
     const prefixedNew = prefixRepoPath(label, headerNewPath);
-    lines[0] = `diff --git ${formatPatchPathToken("a", prefixedOld)} ${formatPatchPathToken("b", prefixedNew)}`;
+    lines[0] = `diff --git ${formatPatchPathToken('a', prefixedOld)} ${formatPatchPathToken('b', prefixedNew)}`;
   }
 
-  return lines.map((line, index) => index === 0 ? line : rewritePatchLine(line, label)).join("\n");
+  return lines
+    .map((line, index) => (index === 0 ? line : rewritePatchLine(line, label)))
+    .join('\n');
 }
 
 export function prefixWorkspacePatchPaths(rawPatch: string, label: string): string {
-  if (!rawPatch.trim()) return rawPatch;
-  if (!rawPatch.includes("diff --git ")) {
+  if (!rawPatch.trim()) {
+    return rawPatch;
+  }
+  if (!rawPatch.includes('diff --git ')) {
     return rawPatch
-      .split("\n")
+      .split('\n')
       .map((line) => rewritePatchLine(line, label))
-      .join("\n");
+      .join('\n');
   }
 
   const chunks = rawPatch.split(/^diff --git /m);
-  const prefix = chunks.shift() ?? "";
-  return prefix + chunks.map((chunk) => rewritePatchChunk(`diff --git ${chunk}`, label)).join("");
+  const prefix = chunks.shift() ?? '';
+  return prefix + chunks.map((chunk) => rewritePatchChunk(`diff --git ${chunk}`, label)).join('');
 }
 
 export function resolveWorkspaceFilePath<T extends WorkspacePathEntry>(
@@ -145,7 +167,9 @@ export function resolveWorkspaceFilePath<T extends WorkspacePathEntry>(
     const prefix = `${label}/`;
     if (normalizedPath.startsWith(prefix)) {
       const repoRelativePath = normalizedPath.slice(prefix.length);
-      if (!repoRelativePath) return null;
+      if (!repoRelativePath) {
+        return null;
+      }
       return {
         repo,
         repoRelativePath,
@@ -162,7 +186,9 @@ function hasVcsMarker(dirPath: string): boolean {
 
 function resolveDirectoryRealPath(path: string): string | null {
   try {
-    if (!statSync(path).isDirectory()) return null;
+    if (!statSync(path).isDirectory()) {
+      return null;
+    }
     return realpathSync(path);
   } catch {
     return null;
@@ -170,8 +196,12 @@ function resolveDirectoryRealPath(path: string): string | null {
 }
 
 function compareDirentsByName(a: Dirent, b: Dirent): number {
-  if (a.name < b.name) return -1;
-  if (a.name > b.name) return 1;
+  if (a.name < b.name) {
+    return -1;
+  }
+  if (a.name > b.name) {
+    return 1;
+  }
   return 0;
 }
 
@@ -186,9 +216,13 @@ function collectWorkspaceRepos(
   state: WorkspaceScanState,
   results: string[],
 ): void {
-  if (state.visitedRealPaths.size >= state.limit) return;
+  if (state.visitedRealPaths.size >= state.limit) {
+    return;
+  }
   const realPath = resolveDirectoryRealPath(current);
-  if (!realPath || state.visitedRealPaths.has(realPath)) return;
+  if (!realPath || state.visitedRealPaths.has(realPath)) {
+    return;
+  }
   state.visitedRealPaths.add(realPath);
 
   let entries: Dirent[];
@@ -204,9 +238,15 @@ function collectWorkspaceRepos(
   }
 
   for (const entry of entries) {
-    if (state.visitedRealPaths.size >= state.limit) return;
-    if (SKIP_DIRS.has(entry.name)) continue;
-    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+    if (state.visitedRealPaths.size >= state.limit) {
+      return;
+    }
+    if (SKIP_DIRS.has(entry.name)) {
+      continue;
+    }
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) {
+      continue;
+    }
     collectWorkspaceRepos(root, resolve(current, entry.name), state, results);
   }
 }
@@ -239,7 +279,7 @@ export function discoverWorkspaceRepoPaths(root: string): string[] {
 
 function buildRepoLabel(root: string, cwd: string, used: Set<string>): string {
   const rel = normalizeWorkspacePath(relative(root, cwd));
-  const preferred = rel && rel !== "" ? rel : basename(cwd);
+  const preferred = rel && rel !== '' ? rel : basename(cwd);
   if (!used.has(preferred)) {
     used.add(preferred);
     return preferred;
@@ -272,10 +312,14 @@ export function aggregateWorkspacePatch(repos: WorkspacePatchEntry[]): Workspace
   const trimmedPatches = selected
     .map((repo) => repo.rawPatch)
     .filter((patch) => patch.trim().length > 0)
-    .map((patch) => patch.replace(/\n+$/, ""));
+    .map((patch) => patch.replace(/\n+$/, ''));
   return {
-    rawPatch: trimmedPatches.join("\n\n"),
-    gitRef: selected.map((repo) => repo.gitRef || repo.label).filter(Boolean).join(" | ") || "Workspace review",
-    errors: repos.flatMap((repo) => repo.error ? [`${repo.label}: ${repo.error}`] : []),
+    rawPatch: trimmedPatches.join('\n\n'),
+    gitRef:
+      selected
+        .map((repo) => repo.gitRef || repo.label)
+        .filter(Boolean)
+        .join(' | ') || 'Workspace review',
+    errors: repos.flatMap((repo) => (repo.error ? [`${repo.label}: ${repo.error}`] : [])),
   };
 }

@@ -20,11 +20,12 @@ export const DEMO_GUIDE: CodeGuideData = {
     {
       title: 'Button respects disabled at both the prop and DOM level',
       overview:
-        'The click handler now checks `disabled` before calling `onClick`, and the underlying `<button>` also gets the native `disabled` attribute via a new `variant` prop. Previously only the visual style hinted at disabled state; the handler still fired. This closes the gap that let a slow double-click submit a form twice. The handler is wrapped in `useCallback` so existing callsites that pass inline arrow functions don\'t cause extra re-renders.',
+        "The click handler now checks `disabled` before calling `onClick`, and the underlying `<button>` also gets the native `disabled` attribute via a new `variant` prop. Previously only the visual style hinted at disabled state; the handler still fired. This closes the gap that let a slow double-click submit a form twice. The handler is wrapped in `useCallback` so existing callsites that pass inline arrow functions don't cause extra re-renders.",
       diffs: [
         {
           file: 'src/components/Button.tsx',
-          summary: 'Guards `onClick` behind the `disabled` prop and forwards native `disabled` to the DOM element.',
+          summary:
+            'Guards `onClick` behind the `disabled` prop and forwards native `disabled` to the DOM element.',
         },
       ],
     },
@@ -35,11 +36,13 @@ export const DEMO_GUIDE: CodeGuideData = {
       diffs: [
         {
           file: 'src/hooks/useAuth.ts',
-          summary: 'Replaces the untyped fetch calls with `api.auth.*` and adds `error` state so failed logins surface in the UI.',
+          summary:
+            'Replaces the untyped fetch calls with `api.auth.*` and adds `error` state so failed logins surface in the UI.',
         },
         {
           file: 'src/services/api.ts',
-          summary: 'New typed request client with an `ApiError` class carrying HTTP status and error code.',
+          summary:
+            'New typed request client with an `ApiError` class carrying HTTP status and error code.',
         },
       ],
     },

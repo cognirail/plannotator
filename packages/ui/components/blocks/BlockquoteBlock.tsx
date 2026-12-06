@@ -11,7 +11,8 @@ import { BlockRenderer } from '../BlockRenderer';
 import { sourceLineAttrs } from '../../utils/sourceLineAttrs';
 
 /** The quote's look. Shared by both render paths so they cannot drift. */
-export const BLOCKQUOTE_CLASS_NAME = 'relative border-l-2 border-primary/50 pl-4 my-4 text-muted-foreground italic [overflow-wrap:anywhere]';
+export const BLOCKQUOTE_CLASS_NAME =
+  'relative border-l-2 border-primary/50 pl-4 my-4 text-muted-foreground italic [overflow-wrap:anywhere]';
 
 /**
  * Spacing and tone for a quote whose content has block structure. A
@@ -54,7 +55,8 @@ export const MAX_QUOTE_DEPTH = 12;
 const QuoteDepthContext = createContext(0);
 
 /** Whether a quote or callout rendering here is at MAX_QUOTE_DEPTH and must not parse its body. */
-export const useAtQuoteDepthCap = (): boolean => useContext(QuoteDepthContext) + 1 >= MAX_QUOTE_DEPTH;
+export const useAtQuoteDepthCap = (): boolean =>
+  useContext(QuoteDepthContext) + 1 >= MAX_QUOTE_DEPTH;
 
 export interface BlockquoteBlockProps {
   block: Block;
@@ -94,7 +96,10 @@ export const BlockquoteBlock: React.FC<BlockquoteBlockProps> = ({ block, ...inli
       .join('\n')
       .split(/\n\n+/);
     return (
-      <blockquote className={BLOCKQUOTE_CLASS_NAME} data-block-id={block.id} {...sourceLineAttrs(block)}>
+      <blockquote
+        className={BLOCKQUOTE_CLASS_NAME}
+        data-block-id={block.id}
+        {...sourceLineAttrs(block)}>
         {paragraphs.map((para, i) => (
           <p key={i} className={i > 0 ? 'mt-2' : ''}>
             <InlineMarkdown text={para} {...inlineProps} />
@@ -105,9 +110,14 @@ export const BlockquoteBlock: React.FC<BlockquoteBlockProps> = ({ block, ...inli
   }
 
   return (
-    <blockquote className={`${BLOCKQUOTE_CLASS_NAME} pn-quote-body`} data-block-id={block.id} {...sourceLineAttrs(block)}>
+    <blockquote
+      className={`${BLOCKQUOTE_CLASS_NAME} pn-quote-body`}
+      data-block-id={block.id}
+      {...sourceLineAttrs(block)}>
       {/* React hoists this into <head> once for every quote. */}
-      <style href="plannotator-quote-body" precedence="default">{QUOTE_BODY_CSS}</style>
+      <style href='plannotator-quote-body' precedence='default'>
+        {QUOTE_BODY_CSS}
+      </style>
       <QuoteDepthContext.Provider value={depth + 1}>
         <QuoteBody inner={inner} {...inlineProps} />
       </QuoteDepthContext.Provider>
@@ -119,15 +129,23 @@ export const BlockquoteBlock: React.FC<BlockquoteBlockProps> = ({ block, ...inli
  *  renderers omit `data-block-id`. */
 const anonymous = (block: Block): Block => ({ ...block, id: undefined as unknown as string });
 
-const QuoteBody: React.FC<Omit<BlockquoteBlockProps, 'block'> & { inner: Block[] }> = ({ inner, ...inlineProps }) => (
+const QuoteBody: React.FC<Omit<BlockquoteBlockProps, 'block'> & { inner: Block[] }> = ({
+  inner,
+  ...inlineProps
+}) => (
   <>
     {groupBlocks(inner).map((group, i) => {
       if (group.type === 'list-group') {
         const indices = computeListIndices(group.blocks);
         return (
-          <div key={`l-${i}`} data-quote-list="">
+          <div key={`l-${i}`} data-quote-list=''>
             {group.blocks.map((block, j) => (
-              <BlockRenderer key={j} block={anonymous(block)} orderedIndex={indices[j]} {...inlineProps} />
+              <BlockRenderer
+                key={j}
+                block={anonymous(block)}
+                orderedIndex={indices[j]}
+                {...inlineProps}
+              />
             ))}
           </div>
         );
@@ -151,7 +169,7 @@ const QuoteBody: React.FC<Omit<BlockquoteBlockProps, 'block'> & { inner: Block[]
             kind={kind}
             body={block.content}
             containerClassName={`directive directive-${kind} my-4 px-4 py-3 rounded-md border`}
-            blockType="directive"
+            blockType='directive'
             kindAttribute={kind}
             {...inlineProps}
           />
@@ -171,11 +189,15 @@ export const calloutNeedsBlocks = (inner: readonly Block[]): boolean =>
  * nested quote): its blocks laid out as a quote's are, one quote level
  * deeper and without ids of their own, so the callout stays one block.
  */
-export const CalloutBlocks: React.FC<Omit<BlockquoteBlockProps, 'block'> & { inner: Block[]; className?: string }> = ({ inner, className, ...inlineProps }) => {
+export const CalloutBlocks: React.FC<
+  Omit<BlockquoteBlockProps, 'block'> & { inner: Block[]; className?: string }
+> = ({ inner, className, ...inlineProps }) => {
   const depth = useContext(QuoteDepthContext);
   return (
     <div className={className ? `pn-quote-body ${className}` : 'pn-quote-body'}>
-      <style href="plannotator-quote-body" precedence="default">{QUOTE_BODY_CSS}</style>
+      <style href='plannotator-quote-body' precedence='default'>
+        {QUOTE_BODY_CSS}
+      </style>
       <QuoteDepthContext.Provider value={depth + 1}>
         <QuoteBody inner={inner} {...inlineProps} />
       </QuoteDepthContext.Provider>

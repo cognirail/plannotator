@@ -19,41 +19,52 @@ const hasDom = typeof document !== 'undefined';
 
 type AnyRecord = Record<string, unknown>;
 
-const restorers: Array<() => void> = [];
+const restorers: (() => void)[] = [];
 
 /** Override a property (saving whatever was there) and restore it afterEach. */
 function override(target: object, key: string, value: unknown): void {
   const original = Object.getOwnPropertyDescriptor(target, key);
   Object.defineProperty(target, key, { value, configurable: true, writable: true });
   restorers.push(() => {
-    if (original) Object.defineProperty(target, key, original);
-    else delete (target as AnyRecord)[key];
+    if (original) {
+      Object.defineProperty(target, key, original);
+    } else {
+      delete (target as AnyRecord)[key];
+    }
   });
 }
 
 afterEach(() => {
-  while (restorers.length > 0) restorers.pop()!();
+  while (restorers.length > 0) {
+    restorers.pop()!();
+  }
 });
 
 describe('copyTextToClipboard', () => {
-  test.skipIf(!hasDom)('navigator.clipboard undefined: falls back and returns the execCommand result', async () => {
-    override(navigator, 'clipboard', undefined);
-    const execCommand = mock(() => true);
-    override(document, 'execCommand', execCommand);
+  test.skipIf(!hasDom)(
+    'navigator.clipboard undefined: falls back and returns the execCommand result',
+    async () => {
+      override(navigator, 'clipboard', undefined);
+      const execCommand = mock(() => true);
+      override(document, 'execCommand', execCommand);
 
-    await expect(copyTextToClipboard('hello')).resolves.toBe(true);
-    expect(execCommand).toHaveBeenCalledWith('copy');
-  });
+      await expect(copyTextToClipboard('hello')).resolves.toBe(true);
+      expect(execCommand).toHaveBeenCalledWith('copy');
+    },
+  );
 
-  test.skipIf(!hasDom)('navigator.clipboard undefined and execCommand reports failure: resolves false', async () => {
-    override(navigator, 'clipboard', undefined);
-    const execCommand = mock(() => false);
-    override(document, 'execCommand', execCommand);
+  test.skipIf(!hasDom)(
+    'navigator.clipboard undefined and execCommand reports failure: resolves false',
+    async () => {
+      override(navigator, 'clipboard', undefined);
+      const execCommand = mock(() => false);
+      override(document, 'execCommand', execCommand);
 
-    await expect(copyTextToClipboard('hello')).resolves.toBe(false);
-    // First the copy-event attempt, then the hidden-textarea retry.
-    expect(execCommand.mock.calls.length).toBe(2);
-  });
+      await expect(copyTextToClipboard('hello')).resolves.toBe(false);
+      // First the copy-event attempt, then the hidden-textarea retry.
+      expect(execCommand.mock.calls.length).toBe(2);
+    },
+  );
 
   test.skipIf(!hasDom)('writeText rejects: falls back to the legacy path', async () => {
     const writeText = mock(() => Promise.reject(new Error('insecure context')));
@@ -66,28 +77,34 @@ describe('copyTextToClipboard', () => {
     expect(execCommand).toHaveBeenCalledWith('copy');
   });
 
-  test.skipIf(!hasDom)('writeText throws synchronously: falls back to the legacy path', async () => {
-    const writeText = mock(() => {
-      throw new Error('restricted embed');
-    });
-    override(navigator, 'clipboard', { writeText });
-    const execCommand = mock(() => true);
-    override(document, 'execCommand', execCommand);
+  test.skipIf(!hasDom)(
+    'writeText throws synchronously: falls back to the legacy path',
+    async () => {
+      const writeText = mock(() => {
+        throw new Error('restricted embed');
+      });
+      override(navigator, 'clipboard', { writeText });
+      const execCommand = mock(() => true);
+      override(document, 'execCommand', execCommand);
 
-    await expect(copyTextToClipboard('hello')).resolves.toBe(true);
-    expect(execCommand).toHaveBeenCalledWith('copy');
-  });
+      await expect(copyTextToClipboard('hello')).resolves.toBe(true);
+      expect(execCommand).toHaveBeenCalledWith('copy');
+    },
+  );
 
-  test.skipIf(!hasDom)('writeText resolves: returns true without invoking the fallback', async () => {
-    const writeText = mock(() => Promise.resolve());
-    override(navigator, 'clipboard', { writeText });
-    const execCommand = mock(() => true);
-    override(document, 'execCommand', execCommand);
+  test.skipIf(!hasDom)(
+    'writeText resolves: returns true without invoking the fallback',
+    async () => {
+      const writeText = mock(() => Promise.resolve());
+      override(navigator, 'clipboard', { writeText });
+      const execCommand = mock(() => true);
+      override(document, 'execCommand', execCommand);
 
-    await expect(copyTextToClipboard('hello')).resolves.toBe(true);
-    expect(writeText).toHaveBeenCalledWith('hello');
-    expect(execCommand).not.toHaveBeenCalled();
-  });
+      await expect(copyTextToClipboard('hello')).resolves.toBe(true);
+      expect(writeText).toHaveBeenCalledWith('hello');
+      expect(execCommand).not.toHaveBeenCalled();
+    },
+  );
 
   test.skipIf(!hasDom)('everything fails: resolves false and never throws', async () => {
     const writeText = mock(() => Promise.reject(new Error('denied')));
@@ -122,7 +139,9 @@ describe('copyTextToClipboard', () => {
     // proceeds to the hidden-textarea retry (second execCommand call).
     let dispatched = 0;
     const execCommand = mock((command: string) => {
-      if (command !== 'copy') return false;
+      if (command !== 'copy') {
+        return false;
+      }
       dispatched += 1;
       if (dispatched === 1) {
         const event = new Event('copy', { cancelable: true });
@@ -147,10 +166,12 @@ describe('copyTextToClipboard', () => {
     let call = 0;
     const execCommand = mock(() => {
       call += 1;
-      if (call === 1) return false;
+      if (call === 1) {
+        return false;
+      }
       const textarea = document.querySelector('textarea[data-clipboard-fallback="true"]');
-      sawTaggedTextarea = textarea !== null &&
-        ANNOTATION_SELECTORS.some((sel) => textarea.closest(sel) !== null);
+      sawTaggedTextarea =
+        textarea !== null && ANNOTATION_SELECTORS.some((sel) => textarea.closest(sel) !== null);
       return true;
     });
     override(document, 'execCommand', execCommand);
@@ -167,7 +188,9 @@ describe('copyTextToClipboard', () => {
     // helper's listener runs, then report success only if it set data.
     let captured: string | null = null;
     const execCommand = mock((command: string) => {
-      if (command !== 'copy') return false;
+      if (command !== 'copy') {
+        return false;
+      }
       const event = new Event('copy', { cancelable: true }) as ClipboardEvent;
       Object.defineProperty(event, 'clipboardData', {
         value: {

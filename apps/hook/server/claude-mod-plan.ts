@@ -9,7 +9,7 @@
  * server's `updatePlan`, and acknowledges it in `<revisionFile>.ack`.
  */
 
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
 /** What the mod writes on stdin when it starts the subcommand. */
 export interface ModPlanInput {
@@ -33,16 +33,21 @@ export function parseModPlanInput(raw: string): ModPlanInput | null {
   } catch {
     return null;
   }
-  if (!value || typeof value !== "object") return null;
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
   const record = value as Record<string, unknown>;
-  if (typeof record.plan !== "string" || !record.plan.trim()) return null;
-  const text = (key: string) => (typeof record[key] === "string" && record[key] ? (record[key] as string) : undefined);
+  if (typeof record.plan !== 'string' || !record.plan.trim()) {
+    return null;
+  }
+  const text = (key: string) =>
+    typeof record[key] === 'string' && record[key] ? (record[key] as string) : undefined;
   return {
     plan: record.plan,
-    planFilePath: text("planFilePath"),
-    permissionMode: text("permissionMode"),
-    revisionFile: text("revisionFile"),
-    ...(text("projectRoot") ? { projectRoot: text("projectRoot") } : {}),
+    planFilePath: text('planFilePath'),
+    permissionMode: text('permissionMode'),
+    revisionFile: text('revisionFile'),
+    ...(text('projectRoot') ? { projectRoot: text('projectRoot') } : {}),
   };
 }
 
@@ -56,13 +61,19 @@ export interface ModPlanRevision {
  * mod is still writing does not parse and reads as "nothing yet".
  */
 export function readModPlanRevision(path: string, afterSeq: number): ModPlanRevision | null {
-  if (!existsSync(path)) return null;
+  if (!existsSync(path)) {
+    return null;
+  }
   try {
-    const value = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+    const value = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
     const seq = value.seq;
     const plan = value.plan;
-    if (typeof seq !== "number" || !Number.isInteger(seq) || seq <= afterSeq) return null;
-    if (typeof plan !== "string" || !plan.trim()) return null;
+    if (typeof seq !== 'number' || !Number.isInteger(seq) || seq <= afterSeq) {
+      return null;
+    }
+    if (typeof plan !== 'string' || !plan.trim()) {
+      return null;
+    }
     return { seq, plan };
   } catch {
     return null;
@@ -82,7 +93,7 @@ export function writeModPlanRevisionAck(revisionFile: string, ack: ModPlanRevisi
   const path = `${revisionFile}.ack`;
   const temp = `${path}.tmp`;
   try {
-    writeFileSync(temp, JSON.stringify(ack), "utf8");
+    writeFileSync(temp, JSON.stringify(ack), 'utf8');
     renameSync(temp, path);
   } catch {
     // The mod times out waiting and tells Claude the review is still open.

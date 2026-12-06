@@ -28,10 +28,14 @@ function normalize(content: string): string {
 }
 
 function splitLines(content: string): string[] {
-  if (content === '') return [];
+  if (content === '') {
+    return [];
+  }
   const lines = content.split('\n');
   // A trailing newline yields a final empty element that is not a real line.
-  if (lines[lines.length - 1] === '') lines.pop();
+  if (lines[lines.length - 1] === '') {
+    lines.pop();
+  }
   return lines;
 }
 
@@ -88,10 +92,15 @@ interface PendingHunk {
  * merging any violating hunk into its predecessor rather than ever returning
  * overlapping ranges.
  */
-export function deriveSuggestionHunks(preEditContent: string, editedContent: string): SuggestionHunk[] {
+export function deriveSuggestionHunks(
+  preEditContent: string,
+  editedContent: string,
+): SuggestionHunk[] {
   const original = normalize(preEditContent);
   const edited = normalize(editedContent);
-  if (original === edited) return [];
+  if (original === edited) {
+    return [];
+  }
 
   const originalLines = splitLines(original);
   const parts = diffLines(original, edited);
@@ -104,10 +113,14 @@ export function deriveSuggestionHunks(preEditContent: string, editedContent: str
   for (const part of parts) {
     const lines = splitLines(part.value);
     if (part.added) {
-      if (!current) current = { start: origLine, originalLines: [], suggestedLines: [] };
+      if (!current) {
+        current = { start: origLine, originalLines: [], suggestedLines: [] };
+      }
       current.suggestedLines.push(...lines);
     } else if (part.removed) {
-      if (!current) current = { start: origLine, originalLines: [], suggestedLines: [] };
+      if (!current) {
+        current = { start: origLine, originalLines: [], suggestedLines: [] };
+      }
       current.originalLines.push(...lines);
       origLine += lines.length;
     } else {
@@ -118,7 +131,9 @@ export function deriveSuggestionHunks(preEditContent: string, editedContent: str
       origLine += lines.length;
     }
   }
-  if (current) regions.push(current);
+  if (current) {
+    regions.push(current);
+  }
 
   const lineCount = originalLines.length;
   const hunks: PendingHunk[] = [];

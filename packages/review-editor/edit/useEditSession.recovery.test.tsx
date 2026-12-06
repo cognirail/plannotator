@@ -61,9 +61,9 @@ describe('recoverDirtySessionHunks', () => {
         throw new Error('document disposed');
       },
     };
-    expect(
-      recoverDirtySessionHunks({ preEditContent: 'one\n', latestContents: broken }),
-    ).toEqual([]);
+    expect(recoverDirtySessionHunks({ preEditContent: 'one\n', latestContents: broken })).toEqual(
+      [],
+    );
   });
 
   test('returns [] when the edits net out to no change', () => {
@@ -92,14 +92,16 @@ describe.if(hasDom)('useEditSession file-set change with a dirty session (DOM)',
     }
     host?.remove();
     host = null;
-    if (hasDom && realConfirm) window.confirm = realConfirm;
+    if (hasDom && realConfirm) {
+      window.confirm = realConfirm;
+    }
   });
 
   interface Harness {
     api: EditSessionApi;
     item: CodeViewItem<DiffAnnotationMetadata>;
     fileSetKeyRef: { current: string };
-    added: Array<{ filePath: string; hunks: SuggestionHunk[] }>;
+    added: { filePath: string; hunks: SuggestionHunk[] }[];
   }
 
   async function mountHarness(): Promise<Harness> {
@@ -127,7 +129,7 @@ describe.if(hasDom)('useEditSession file-set change with a dirty session (DOM)',
       patch: '@@ -1 +1 @@\n-a\n+b\n',
     } as DiffFile;
 
-    const added: Array<{ filePath: string; hunks: SuggestionHunk[] }> = [];
+    const added: { filePath: string; hunks: SuggestionHunk[] }[] = [];
     const fileSetKeyRef = { current: 'gen-1' };
     let api: EditSessionApi | null = null;
 

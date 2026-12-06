@@ -68,23 +68,30 @@ function contextMarkdown(context: PRContext): readonly string[] {
 }
 
 function decodeHtmlEntities(value: string): string {
-  return value.replace(
-    /&(?:amp|quot|apos|lt|gt|#\d+|#x[\da-f]+);/gi,
-    (entity) => {
-      const normalized = entity.toLowerCase();
-      if (normalized === '&amp;') return '&';
-      if (normalized === '&quot;') return '"';
-      if (normalized === '&apos;') return "'";
-      if (normalized === '&lt;') return '<';
-      if (normalized === '&gt;') return '>';
-      const numeric = normalized.startsWith('&#x')
-        ? Number.parseInt(normalized.slice(3, -1), 16)
-        : Number.parseInt(normalized.slice(2, -1), 10);
-      return Number.isInteger(numeric) && numeric >= 0 && numeric <= 0x10ffff
-        ? String.fromCodePoint(numeric)
-        : entity;
-    },
-  );
+  return value.replace(/&(?:amp|quot|apos|lt|gt|#\d+|#x[\da-f]+);/gi, (entity) => {
+    const normalized = entity.toLowerCase();
+    if (normalized === '&amp;') {
+      return '&';
+    }
+    if (normalized === '&quot;') {
+      return '"';
+    }
+    if (normalized === '&apos;') {
+      return "'";
+    }
+    if (normalized === '&lt;') {
+      return '<';
+    }
+    if (normalized === '&gt;') {
+      return '>';
+    }
+    const numeric = normalized.startsWith('&#x')
+      ? Number.parseInt(normalized.slice(3, -1), 16)
+      : Number.parseInt(normalized.slice(2, -1), 10);
+    return Number.isInteger(numeric) && numeric >= 0 && numeric <= 0x10_ff_ff
+      ? String.fromCodePoint(numeric)
+      : entity;
+  });
 }
 
 function isReferencedByContext(url: URL, metadata: PRMetadata, context: PRContext): boolean {
@@ -95,13 +102,16 @@ function isReferencedByContext(url: URL, metadata: PRMetadata, context: PRContex
   }
   return contextMarkdown(context).some((markdown) => {
     const decodedEntities = decodeHtmlEntities(markdown);
-    if (needles.some((needle) => decodedEntities.includes(needle))) return true;
+    if (needles.some((needle) => decodedEntities.includes(needle))) {
+      return true;
+    }
     // An absolute reference that differs only in the case of its scheme or
     // host, or by naming the default port, still names the requested URL.
     // Nothing else is normalized: an `http://` reference never names an
     // `https://` URL.
-    return [...decodedEntities.matchAll(/https?:\/\/[^\s<>"'`\)\]]+/gi)]
-      .some(([reference]) => referenceNamesUrl(reference, url));
+    return [...decodedEntities.matchAll(/https?:\/\/[^\s<>"'`\)\]]+/gi)].some(([reference]) =>
+      referenceNamesUrl(reference, url),
+    );
   });
 }
 
@@ -117,7 +127,9 @@ const PATH_REWRITTEN_BY_PARSING_RE = /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)|\\/i;
  */
 function referenceNamesUrl(reference: string, url: URL): boolean {
   const writtenPath = /^https?:\/\/[^/?#]*([^?#]*)/i.exec(reference)?.[1] ?? '';
-  if (PATH_REWRITTEN_BY_PARSING_RE.test(writtenPath)) return false;
+  if (PATH_REWRITTEN_BY_PARSING_RE.test(writtenPath)) {
+    return false;
+  }
   try {
     const candidate = new URL(reference);
     candidate.hash = '';
@@ -146,38 +158,60 @@ function githubRepositoryPath(
 ): GitHubRepositoryPath | null {
   const [owner, repo, rawMode, ...remainder] = url.pathname.split('/').filter(Boolean);
   if (
-    owner?.toLowerCase() !== metadata.owner.toLowerCase()
-    || repo?.toLowerCase() !== metadata.repo.toLowerCase()
-  ) return null;
+    owner?.toLowerCase() !== metadata.owner.toLowerCase() ||
+    repo?.toLowerCase() !== metadata.repo.toLowerCase()
+  ) {
+    return null;
+  }
   const mode = rawMode?.toLowerCase();
-  if ((mode !== 'blob' && mode !== 'raw') || remainder.length === 0) return null;
+  if ((mode !== 'blob' && mode !== 'raw') || remainder.length === 0) {
+    return null;
+  }
   return { mode, remainder: remainder.join('/') };
 }
 
-function isGitHubArtifactHost(url: URL, metadata: Extract<PRMetadata, { platform: 'github' }>): boolean {
+function isGitHubArtifactHost(
+  url: URL,
+  metadata: Extract<PRMetadata, { platform: 'github' }>,
+): boolean {
   const origin = url.origin.toLowerCase();
   const metadataOrigin = providerOrigin(metadata);
   if (origin === metadataOrigin) {
-    if (/^\/user-attachments\/(?:assets|files)\//.test(url.pathname)) return true;
+    if (/^\/user-attachments\/(?:assets|files)\//.test(url.pathname)) {
+      return true;
+    }
     return githubRepositoryPath(url, metadata) !== null;
   }
-  if (metadataOrigin !== 'https://github.com') return false;
+  if (metadataOrigin !== 'https://github.com') {
+    return false;
+  }
   if (origin === 'https://raw.githubusercontent.com') {
     const [owner, repo] = url.pathname.split('/').filter(Boolean);
-    return owner?.toLowerCase() === metadata.owner.toLowerCase()
-      && repo?.toLowerCase() === metadata.repo.toLowerCase();
+    return (
+      owner?.toLowerCase() === metadata.owner.toLowerCase() &&
+      repo?.toLowerCase() === metadata.repo.toLowerCase()
+    );
   }
-  return origin === 'https://user-images.githubusercontent.com'
-    || origin === 'https://private-user-images.githubusercontent.com';
+  return (
+    origin === 'https://user-images.githubusercontent.com' ||
+    origin === 'https://private-user-images.githubusercontent.com'
+  );
 }
 
-function isGitLabArtifactHost(url: URL, metadata: Extract<PRMetadata, { platform: 'gitlab' }>): boolean {
-  if (!isSameOrigin(url, providerOrigin(metadata))) return false;
+function isGitLabArtifactHost(
+  url: URL,
+  metadata: Extract<PRMetadata, { platform: 'gitlab' }>,
+): boolean {
+  if (!isSameOrigin(url, providerOrigin(metadata))) {
+    return false;
+  }
   const projectPath = `/${metadata.projectPath.replace(/^\/+|\/+$/g, '')}`;
-  return url.pathname.startsWith('/uploads/')
-    || url.pathname.startsWith(`${projectPath}/uploads/`)
-    || url.pathname.startsWith(`${projectPath}/-/raw/`)
-    || url.pathname.startsWith(`${projectPath}/-/blob/`);
+  return (
+    url.pathname.startsWith('/uploads/') ||
+    url.pathname.startsWith(`${projectPath}/uploads/`) ||
+    url.pathname.startsWith(`${projectPath}/-/raw/`) ||
+    url.pathname.startsWith(`${projectPath}/-/blob/`)
+  );
 }
 
 const FORGEJO_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -202,37 +236,52 @@ function forgejoArtifactKind(
   metadata: Extract<PRMetadata, { platform: 'forgejo' }>,
 ): ForgejoArtifactKind | null {
   const origin = getForgejoOrigin(metadata).toLowerCase();
-  if (providerOrigin(metadata) !== origin || !isSameOrigin(url, origin)) return null;
-  if (url.username !== '' || url.password !== '') return null;
+  if (providerOrigin(metadata) !== origin || !isSameOrigin(url, origin)) {
+    return null;
+  }
+  if (url.username !== '' || url.password !== '') {
+    return null;
+  }
   // An encoded slash, backslash, dot or percent stays inside one segment here, but a reverse proxy
   // in front of the instance may decode it and route `raw/branch/..%2F..%2Fapi/...` to the API.
-  if (/%(?:2f|5c|2e|25)/i.test(url.pathname) || url.pathname.includes('\\')) return null;
+  if (/%(?:2f|5c|2e|25)/i.test(url.pathname) || url.pathname.includes('\\')) {
+    return null;
+  }
   const parts = url.pathname.split('/');
   if (parts.length === 3 && parts[1] === 'attachments') {
     return FORGEJO_UUID_RE.test(parts[2] ?? '') ? 'attachment' : null;
   }
-  if (parts.length < 5) return null;
+  if (parts.length < 5) {
+    return null;
+  }
   const [, owner, repo, section, ...rest] = parts;
   if (
-    owner?.toLowerCase() !== metadata.owner.toLowerCase()
-    || repo?.toLowerCase() !== metadata.repo.toLowerCase()
-  ) return null;
+    owner?.toLowerCase() !== metadata.owner.toLowerCase() ||
+    repo?.toLowerCase() !== metadata.repo.toLowerCase()
+  ) {
+    return null;
+  }
   if (section === 'attachments') {
     return rest.length === 1 && FORGEJO_UUID_RE.test(rest[0] ?? '') ? 'attachment' : null;
   }
-  if (section !== 'raw' && section !== 'src') return null;
+  if (section !== 'raw' && section !== 'src') {
+    return null;
+  }
   const [refType, ...path] = rest;
-  if (refType !== 'branch' && refType !== 'tag' && refType !== 'commit') return null;
-  if (path.length === 0 || path.some((segment) => segment === '')) return null;
+  if (refType !== 'branch' && refType !== 'tag' && refType !== 'commit') {
+    return null;
+  }
+  if (path.length === 0 || path.some((segment) => segment === '')) {
+    return null;
+  }
   return section;
 }
 
 /** A Forgejo `src` page is read as its raw file; the token routes do not serve the page. */
-function forgejoContentUrl(
-  url: URL,
-  metadata: Extract<PRMetadata, { platform: 'forgejo' }>,
-): URL {
-  if (forgejoArtifactKind(url, metadata) !== 'src') return url;
+function forgejoContentUrl(url: URL, metadata: Extract<PRMetadata, { platform: 'forgejo' }>): URL {
+  if (forgejoArtifactKind(url, metadata) !== 'src') {
+    return url;
+  }
   const rawUrl = new URL(url);
   const parts = rawUrl.pathname.split('/');
   parts[3] = 'raw';
@@ -260,7 +309,9 @@ function gitlabUploadApiUrl(
     ? url.pathname.slice(projectPrefix.length)
     : url.pathname;
   const match = GITLAB_UPLOAD_RE.exec(uploadPath);
-  if (match === null) return null;
+  if (match === null) {
+    return null;
+  }
   const [, secret, filename] = match;
   return new URL(
     `${url.origin}/api/v4/projects/${encodeURIComponent(projectPath)}/uploads/${secret}/${filename}${url.search}`,
@@ -268,18 +319,28 @@ function gitlabUploadApiUrl(
 }
 
 function isProviderArtifactUrl(url: URL, metadata: PRMetadata): boolean {
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    return false;
+  }
   // Bitbucket artifact documents are not supported yet: no URL is a provider artifact.
-  if (metadata.platform === 'bitbucket') return false;
-  if (metadata.platform === 'forgejo') return forgejoArtifactKind(url, metadata) !== null;
+  if (metadata.platform === 'bitbucket') {
+    return false;
+  }
+  if (metadata.platform === 'forgejo') {
+    return forgejoArtifactKind(url, metadata) !== null;
+  }
   return metadata.platform === 'github'
     ? isGitHubArtifactHost(url, metadata)
     : isGitLabArtifactHost(url, metadata);
 }
 
 function providerContentUrl(url: URL, metadata: PRMetadata): URL {
-  if (metadata.platform === 'bitbucket') return url;
-  if (metadata.platform === 'forgejo') return forgejoContentUrl(url, metadata);
+  if (metadata.platform === 'bitbucket') {
+    return url;
+  }
+  if (metadata.platform === 'forgejo') {
+    return forgejoContentUrl(url, metadata);
+  }
   if (metadata.platform === 'github') {
     const metadataOrigin = providerOrigin(metadata);
     if (isSameOrigin(url, metadataOrigin)) {
@@ -292,9 +353,7 @@ function providerContentUrl(url: URL, metadata: PRMetadata): URL {
           );
         }
         if (repositoryPath.mode === 'blob') {
-          return new URL(
-            `${url.origin}${repoPrefix}raw/${repositoryPath.remainder}${url.search}`,
-          );
+          return new URL(`${url.origin}${repoPrefix}raw/${repositoryPath.remainder}${url.search}`);
         }
       }
     }
@@ -302,7 +361,9 @@ function providerContentUrl(url: URL, metadata: PRMetadata): URL {
   }
 
   const uploadUrl = gitlabUploadApiUrl(url, metadata);
-  if (uploadUrl !== null) return uploadUrl;
+  if (uploadUrl !== null) {
+    return uploadUrl;
+  }
 
   const blobMarker = '/-/blob/';
   if (url.pathname.includes(blobMarker)) {
@@ -326,8 +387,7 @@ export function isPRArtifactDocumentUrlAllowed(
     return false;
   }
   url.hash = '';
-  return isProviderArtifactUrl(url, metadata)
-    && isReferencedByContext(url, metadata, context);
+  return isProviderArtifactUrl(url, metadata) && isReferencedByContext(url, metadata, context);
 }
 
 function isPRArtifactContentUrlAllowed(
@@ -339,7 +399,9 @@ function isPRArtifactContentUrlAllowed(
   if (sourceUrl === undefined) {
     return isPRArtifactDocumentUrlAllowed(rawUrl, metadata, context);
   }
-  if (!isPRArtifactDocumentUrlAllowed(sourceUrl, metadata, context)) return false;
+  if (!isPRArtifactDocumentUrlAllowed(sourceUrl, metadata, context)) {
+    return false;
+  }
   try {
     const url = new URL(rawUrl);
     url.hash = '';
@@ -351,13 +413,15 @@ function isPRArtifactContentUrlAllowed(
 
 function isPrivateNetworkUrl(url: URL): boolean {
   const host = url.hostname.toLowerCase();
-  return host === 'localhost'
-    || host === '0.0.0.0'
-    || host === '::1'
-    || host === '[::1]'
-    || host.endsWith('.local')
-    || PRIVATE_IPV4_RE.test(host)
-    || PRIVATE_IPV6_RE.test(host);
+  return (
+    host === 'localhost' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.endsWith('.local') ||
+    PRIVATE_IPV4_RE.test(host) ||
+    PRIVATE_IPV6_RE.test(host)
+  );
 }
 
 const GITHUB_REDIRECT_ORIGINS = new Set([
@@ -371,30 +435,51 @@ const GITHUB_UPLOAD_BUCKET_RE = /^github-production-user-asset-[0-9a-z]+\.s3\.am
 // github.com redirects stay on GitHub's hosts and its S3 upload bucket. GitLab and GitHub Enterprise
 // object storage hand off to a host each instance configures, so there only public https is checked.
 function mayFollowProviderRedirect(currentUrl: URL, nextUrl: URL, metadata: PRMetadata): boolean {
-  if (currentUrl.protocol === 'https:' && nextUrl.protocol !== 'https:') return false;
-  if (nextUrl.protocol !== 'https:' && nextUrl.protocol !== 'http:') return false;
+  if (currentUrl.protocol === 'https:' && nextUrl.protocol !== 'https:') {
+    return false;
+  }
+  if (nextUrl.protocol !== 'https:' && nextUrl.protocol !== 'http:') {
+    return false;
+  }
   // Forgejo: only to another artifact route on the instance the review was opened on, which may
   // itself be on a private network. Object storage served directly (SERVE_DIRECT) is not followed.
-  if (metadata.platform === 'forgejo') return forgejoArtifactKind(nextUrl, metadata) !== null;
-  if (nextUrl.username || nextUrl.password || isPrivateNetworkUrl(nextUrl)) return false;
-  if (metadata.platform !== 'github' || providerOrigin(metadata) !== 'https://github.com') return true;
+  if (metadata.platform === 'forgejo') {
+    return forgejoArtifactKind(nextUrl, metadata) !== null;
+  }
+  if (nextUrl.username || nextUrl.password || isPrivateNetworkUrl(nextUrl)) {
+    return false;
+  }
+  if (metadata.platform !== 'github' || providerOrigin(metadata) !== 'https://github.com') {
+    return true;
+  }
   if (nextUrl.origin.toLowerCase() === 'https://media.githubusercontent.com') {
     // Only Git LFS's hand-off for this repository's own file.
     const [kind, owner, repo] = nextUrl.pathname.split('/').filter(Boolean);
-    return currentUrl.origin.toLowerCase() === 'https://raw.githubusercontent.com'
-      && kind === 'media'
-      && owner?.toLowerCase() === metadata.owner.toLowerCase()
-      && repo?.toLowerCase() === metadata.repo.toLowerCase();
+    return (
+      currentUrl.origin.toLowerCase() === 'https://raw.githubusercontent.com' &&
+      kind === 'media' &&
+      owner?.toLowerCase() === metadata.owner.toLowerCase() &&
+      repo?.toLowerCase() === metadata.repo.toLowerCase()
+    );
   }
-  return GITHUB_REDIRECT_ORIGINS.has(nextUrl.origin.toLowerCase())
-    || (nextUrl.protocol === 'https:' && nextUrl.port === '' && GITHUB_UPLOAD_BUCKET_RE.test(nextUrl.hostname));
+  return (
+    GITHUB_REDIRECT_ORIGINS.has(nextUrl.origin.toLowerCase()) ||
+    (nextUrl.protocol === 'https:' &&
+      nextUrl.port === '' &&
+      GITHUB_UPLOAD_BUCKET_RE.test(nextUrl.hostname))
+  );
 }
 
-async function providerAuthHeaders(runtime: PRRuntime, metadata: PRMetadata): Promise<Record<string, string>> {
+async function providerAuthHeaders(
+  runtime: PRRuntime,
+  metadata: PRMetadata,
+): Promise<Record<string, string>> {
   // The review runs as another signed-in gh account (#2157): send its token, not the active one's.
   if (metadata.platform === 'github') {
     const chosen = ghAccountTokenFor(metadata);
-    if (chosen) return { Authorization: `Bearer ${chosen}` };
+    if (chosen) {
+      return { Authorization: `Bearer ${chosen}` };
+    }
   }
   // Forgejo has no CLI to ask: the server hands the runtime the token configured for exactly this origin.
   if (metadata.platform === 'forgejo') {
@@ -403,18 +488,25 @@ async function providerAuthHeaders(runtime: PRRuntime, metadata: PRMetadata): Pr
   }
   const cacheKey = `${metadata.platform}:${metadata.host.toLowerCase()}`;
   const cached = providerAuthCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) return cached.promise;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.promise;
+  }
 
   const promise = (async (): Promise<Record<string, string>> => {
     try {
-      if (metadata.platform === 'bitbucket') return {};
+      if (metadata.platform === 'bitbucket') {
+        return {};
+      }
       const command = metadata.platform === 'github' ? 'gh' : 'glab';
-      const args = metadata.platform === 'github'
-        ? ['auth', 'token', '--hostname', metadata.host]
-        : ['config', 'get', 'token', '--host', metadata.host];
+      const args =
+        metadata.platform === 'github'
+          ? ['auth', 'token', '--hostname', metadata.host]
+          : ['config', 'get', 'token', '--host', metadata.host];
       const result = await runtime.runCommand(command, args);
       const token = result.exitCode === 0 ? result.stdout.trim() : '';
-      if (token === '') return {};
+      if (token === '') {
+        return {};
+      }
       return metadata.platform === 'github'
         ? { Authorization: `Bearer ${token}` }
         : { 'PRIVATE-TOKEN': token };
@@ -433,36 +525,46 @@ async function providerAuthHeaders(runtime: PRRuntime, metadata: PRMetadata): Pr
 function shouldSendProviderAuth(url: URL, metadata: PRMetadata): boolean {
   const origin = url.origin.toLowerCase();
   const metadataOrigin = providerOrigin(metadata);
-  if (origin === metadataOrigin) return true;
-  if (metadata.platform === 'gitlab' || metadataOrigin !== 'https://github.com') return false;
-  return origin === 'https://raw.githubusercontent.com'
-    || origin === 'https://private-user-images.githubusercontent.com';
+  if (origin === metadataOrigin) {
+    return true;
+  }
+  if (metadata.platform === 'gitlab' || metadataOrigin !== 'https://github.com') {
+    return false;
+  }
+  return (
+    origin === 'https://raw.githubusercontent.com' ||
+    origin === 'https://private-user-images.githubusercontent.com'
+  );
 }
 
 /**
  * Our credentials were not accepted. Name the command that fixes it: the alternative is a
  * bare transport status, which reads as a broken artifact rather than a missing login.
  */
-function providerAuthRequiredError(metadata: PRMetadata, sentToken = false): PRArtifactDocumentError {
+function providerAuthRequiredError(
+  metadata: PRMetadata,
+  sentToken = false,
+): PRArtifactDocumentError {
   if (metadata.platform === 'forgejo' && sentToken) {
     return new PRArtifactDocumentError(
-      `Artifact host requires authentication: the token for ${providerOrigin(metadata)} was refused: check it `
-        + '(scopes read:issue and read:repository), in forgejoTokens in config.json or PLANNOTATOR_FORGEJO_TOKEN',
+      `Artifact host requires authentication: the token for ${providerOrigin(metadata)} was refused: check it ` +
+        '(scopes read:issue and read:repository), in forgejoTokens in config.json or PLANNOTATOR_FORGEJO_TOKEN',
       401,
     );
   }
   if (metadata.platform === 'forgejo') {
     return new PRArtifactDocumentError(
-      `Artifact host requires authentication: add a token for ${providerOrigin(metadata)} under forgejoTokens in config.json `
-        + '(scopes read:issue and read:repository), or set PLANNOTATOR_FORGEJO_TOKEN and PLANNOTATOR_FORGEJO_URL',
+      `Artifact host requires authentication: add a token for ${providerOrigin(metadata)} under forgejoTokens in config.json ` +
+        '(scopes read:issue and read:repository), or set PLANNOTATOR_FORGEJO_TOKEN and PLANNOTATOR_FORGEJO_URL',
       401,
     );
   }
-  const loginHint = metadata.platform === 'github'
-    ? `gh auth login --hostname ${metadata.host}`
-    : metadata.platform === 'bitbucket'
-      ? 'set PLANNOTATOR_BITBUCKET_TOKEN'
-      : `glab auth login --hostname ${metadata.host}`;
+  const loginHint =
+    metadata.platform === 'github'
+      ? `gh auth login --hostname ${metadata.host}`
+      : metadata.platform === 'bitbucket'
+        ? 'set PLANNOTATOR_BITBUCKET_TOKEN'
+        : `glab auth login --hostname ${metadata.host}`;
   return new PRArtifactDocumentError(
     `Artifact host requires authentication: run \`${loginHint}\``,
     401,
@@ -477,21 +579,30 @@ function providerAuthRequiredError(metadata: PRMetadata, sentToken = false): PRA
  */
 function isProviderAuthRefusal(status: number, metadata: PRMetadata): boolean {
   // Forgejo answers 403 to a token missing the scope the attachment needs.
-  return status === 401 || (status === 403 && (metadata.platform === 'gitlab' || metadata.platform === 'forgejo'));
+  return (
+    status === 401 ||
+    (status === 403 && (metadata.platform === 'gitlab' || metadata.platform === 'forgejo'))
+  );
 }
 
 function responseContentLength(response: Response): number | undefined {
   const contentEncoding = response.headers.get('content-encoding');
-  if (contentEncoding !== null && contentEncoding.toLowerCase() !== 'identity') return undefined;
+  if (contentEncoding !== null && contentEncoding.toLowerCase() !== 'identity') {
+    return undefined;
+  }
   const rawLength = response.headers.get('content-length');
-  if (rawLength === null || !/^\d+$/.test(rawLength)) return undefined;
+  if (rawLength === null || !/^\d+$/.test(rawLength)) {
+    return undefined;
+  }
   const contentLength = Number(rawLength);
   return Number.isSafeInteger(contentLength) ? contentLength : undefined;
 }
 
 async function rejectOversizedResponse(response: Response, maxBytes: number): Promise<void> {
   const contentLength = responseContentLength(response);
-  if (contentLength === undefined || contentLength <= maxBytes) return;
+  if (contentLength === undefined || contentLength <= maxBytes) {
+    return;
+  }
   await response.body?.cancel();
   throw new PRArtifactDocumentError('Artifact content is too large to preview', 413);
 }
@@ -511,7 +622,9 @@ async function readBytesWithLimit(response: Response, maxBytes: number): Promise
   let totalBytes = 0;
   while (true) {
     const chunk = await reader.read();
-    if (chunk.done) break;
+    if (chunk.done) {
+      break;
+    }
     totalBytes += chunk.value.byteLength;
     if (totalBytes > maxBytes) {
       await reader.cancel();
@@ -555,7 +668,9 @@ const EXTENSION_CONTENT_TYPES: Readonly<Record<string, string>> = {
 };
 
 function refineOpaqueContentType(contentType: string, url: URL): string {
-  if (contentType !== 'application/octet-stream') return contentType;
+  if (contentType !== 'application/octet-stream') {
+    return contentType;
+  }
   const extension = url.pathname.split('.').pop()?.toLowerCase() ?? '';
   return EXTENSION_CONTENT_TYPES[extension] ?? contentType;
 }
@@ -581,8 +696,12 @@ function rewriteCssReferences(
     }
     try {
       const resolved = new URL(reference, cssUrl);
-      if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null;
-      if (!isProviderArtifactUrl(resolved, metadata)) return null;
+      if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
+        return null;
+      }
+      if (!isProviderArtifactUrl(resolved, metadata)) {
+        return null;
+      }
       return proxyUrl(resolved.href, sourceUrl);
     } catch {
       return null;
@@ -623,9 +742,8 @@ async function fetchArtifactContent(
   const requestedUrl = new URL(rawUrl);
   requestedUrl.hash = '';
   // Kept so a 404 from the rewritten uploads API can be told apart from a 404 anywhere else.
-  const uploadApiUrl = metadata.platform === 'gitlab'
-    ? gitlabUploadApiUrl(requestedUrl, metadata)
-    : null;
+  const uploadApiUrl =
+    metadata.platform === 'gitlab' ? gitlabUploadApiUrl(requestedUrl, metadata) : null;
   let currentUrl = providerContentUrl(requestedUrl, metadata);
   const firstOrigin = currentUrl.origin;
   try {
@@ -638,7 +756,9 @@ async function fetchArtifactContent(
           'User-Agent': 'Plannotator artifact review',
           ...(isValidRangeHeader(options.range) ? { Range: options.range } : {}),
           // The token never crosses a redirect: GitHub's signed S3 URL needs none.
-          ...(shouldSendProviderAuth(currentUrl, metadata) && currentUrl.origin === firstOrigin ? providerHeaders : {}),
+          ...(shouldSendProviderAuth(currentUrl, metadata) && currentUrl.origin === firstOrigin
+            ? providerHeaders
+            : {}),
         },
       });
       if (REDIRECT_STATUSES.has(response.status)) {
@@ -649,11 +769,21 @@ async function fetchArtifactContent(
         }
         const nextUrl = new URL(location, currentUrl);
         // Forgejo sends a signed-out request on an instance that requires sign-in to its login page.
-        if (metadata.platform === 'forgejo' && isSameOrigin(nextUrl, providerOrigin(metadata)) && nextUrl.pathname === '/user/login') {
+        if (
+          metadata.platform === 'forgejo' &&
+          isSameOrigin(nextUrl, providerOrigin(metadata)) &&
+          nextUrl.pathname === '/user/login'
+        ) {
           throw providerAuthRequiredError(metadata, sentToken);
         }
-        if (!mayFollowProviderRedirect(currentUrl, nextUrl, metadata) || (options.followRedirect && !options.followRedirect(nextUrl))) {
-          throw new PRArtifactDocumentError('Artifact document redirected to a blocked address', 403);
+        if (
+          !mayFollowProviderRedirect(currentUrl, nextUrl, metadata) ||
+          (options.followRedirect && !options.followRedirect(nextUrl))
+        ) {
+          throw new PRArtifactDocumentError(
+            'Artifact document redirected to a blocked address',
+            403,
+          );
         }
         // A sign-in hop returns HTTP 200 with a login/SSO page. Following it would render
         // that page as the artifact, so fail loudly instead.
@@ -661,7 +791,8 @@ async function fetchArtifactContent(
           throw providerAuthRequiredError(metadata, sentToken);
         }
         // A Forgejo `src` page is read as its raw file on a redirect hop too.
-        currentUrl = metadata.platform === 'forgejo' ? forgejoContentUrl(nextUrl, metadata) : nextUrl;
+        currentUrl =
+          metadata.platform === 'forgejo' ? forgejoContentUrl(nextUrl, metadata) : nextUrl;
         continue;
       }
       if (!response.ok) {
@@ -670,7 +801,11 @@ async function fetchArtifactContent(
         // self-hosted instance has no such route, while the original web route still reads
         // a public project anonymously, so retry that route once before giving up. The
         // retry is same-origin, so it carries credentials on the usual terms.
-        if (response.status === 404 && uploadApiUrl !== null && currentUrl.href === uploadApiUrl.href) {
+        if (
+          response.status === 404 &&
+          uploadApiUrl !== null &&
+          currentUrl.href === uploadApiUrl.href
+        ) {
           currentUrl = requestedUrl;
           continue;
         }
@@ -706,7 +841,9 @@ async function fetchArtifactContent(
     }
     throw new PRArtifactDocumentError('Artifact document redirected too many times', 502);
   } catch (error) {
-    if (error instanceof PRArtifactDocumentError) throw error;
+    if (error instanceof PRArtifactDocumentError) {
+      throw error;
+    }
     if (error instanceof Error && error.name === 'AbortError') {
       throw new PRArtifactDocumentError('Artifact document request timed out', 504);
     }
@@ -716,7 +853,16 @@ async function fetchArtifactContent(
   }
 }
 
-const MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'video/mp4', 'video/quicktime', 'video/webm']);
+const MEDIA_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+]);
 
 /**
  * Fetch bounded media or a derived document resource with provider authentication.

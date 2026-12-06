@@ -22,13 +22,18 @@ const hasDom = typeof document !== 'undefined' && typeof document.createRange ==
 
 function extractFunction(name: string): string {
   const start = BRIDGE_SCRIPT.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error(`bridge no longer defines ${name}`);
+  if (start < 0) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   let depth = 0;
   for (let i = BRIDGE_SCRIPT.indexOf('{', start); i < BRIDGE_SCRIPT.length; i += 1) {
-    if (BRIDGE_SCRIPT[i] === '{') depth += 1;
-    else if (BRIDGE_SCRIPT[i] === '}') {
+    if (BRIDGE_SCRIPT[i] === '{') {
+      depth += 1;
+    } else if (BRIDGE_SCRIPT[i] === '}') {
       depth -= 1;
-      if (depth === 0) return BRIDGE_SCRIPT.slice(start, i + 1);
+      if (depth === 0) {
+        return BRIDGE_SCRIPT.slice(start, i + 1);
+      }
     }
   }
   throw new Error(`unbalanced braces around ${name}`);
@@ -36,14 +41,22 @@ function extractFunction(name: string): string {
 
 const constant = (name: string): number => {
   const match = new RegExp(`var ${name} = (\\d+);`).exec(BRIDGE_SCRIPT);
-  if (!match) throw new Error(`bridge no longer defines ${name}`);
+  if (!match) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   return Number(match[1]);
 };
 
 const KEEP_MS = constant('LOST_PLACE_KEEP_MS');
 const MAX_QUOTE = constant('MAX_SELECTION_TEXT');
 
-type Target = { kind: 'range'; range: Range | null; text: string; markerless: boolean; searchBackoffUntil?: number };
+type Target = {
+  kind: 'range';
+  range: Range | null;
+  text: string;
+  markerless: boolean;
+  searchBackoffUntil?: number;
+};
 type Record = { id: string; params: { anchor: { id: string } | null }; targets: Target[] };
 
 /** The bridge's per-pass target refresh in this document, on a clock the test moves. */
@@ -69,7 +82,14 @@ function bridge() {
        pageChanged: function() { domGeneration += 1; },
        advance: function(ms) { clock += ms; },
      };`,
-  )(document, NodeFilter, constant('DEAD_SEARCH_BACKOFF_MS'), constant('DEAD_SEARCH_BACKOFF_MAX_MS'), KEEP_MS, MAX_QUOTE) as {
+  )(
+    document,
+    NodeFilter,
+    constant('DEAD_SEARCH_BACKOFF_MS'),
+    constant('DEAD_SEARCH_BACKOFF_MAX_MS'),
+    KEEP_MS,
+    MAX_QUOTE,
+  ) as {
     rangeAlive: (range: Range | null) => boolean;
     refresh: (record: Record) => void;
     pageChanged: () => void;
@@ -86,7 +106,10 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   test('the same row moved: restored at the exact original start and end, leading space included', () => {
     const { list, range, record, b } = setup(
       '<div id="l"><p id="r0">First row</p><p id="r1">The quoted sentence.</p><p id="r2">Last row</p></div>',
-      'r1', 3, 10, 'quoted',
+      'r1',
+      3,
+      10,
+      'quoted',
     );
     const row = byId('r1');
     const node = row.firstChild as Text;
@@ -108,7 +131,8 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   // Guards: a highlight spanning two text nodes, hidden by removal and shown again later (same nodes), comes back
   // with both ends exactly where they were.
   test('a highlight across two text nodes, hidden by removal and shown again: both ends restored', () => {
-    document.body.innerHTML = '<div id="l"><p id="r0">Intro</p><p id="r1">Net <b>revenue</b> fell sharply</p></div>';
+    document.body.innerHTML =
+      '<div id="l"><p id="r0">Intro</p><p id="r1">Net <b>revenue</b> fell sharply</p></div>';
     const list = byId('l');
     const row = byId('r1');
     const first = row.firstChild as Text; // "Net "
@@ -140,7 +164,10 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   test('the row recreated with identical text: stays unanchored and is reported unanchored', () => {
     const { list, range, record, b } = setup(
       '<div id="l"><p id="r0">First row</p><p id="r1">The quoted sentence.</p><p id="r2">Last row</p></div>',
-      'r1', 4, 10, 'quoted',
+      'r1',
+      4,
+      10,
+      'quoted',
     );
     liveRemove(byId('r1'), [range]);
     pass(record, b);
@@ -159,7 +186,10 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   test('two rows share the word, the highlighted one is removed: never placed on the other row', () => {
     const { list, range, record, b } = setup(
       '<div id="l"><p id="r0">Revenue grew.</p><p id="r1">Revenue fell.</p></div>',
-      'r1', 0, 7, 'Revenue',
+      'r1',
+      0,
+      7,
+      'Revenue',
     );
     liveRemove(byId('r1'), [range]);
     for (let i = 0; i < 3; i += 1) {
@@ -181,7 +211,10 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   test('three identical rows, the middle one removed: not moved to a neighbour', () => {
     const { range, record, b } = setup(
       '<div id="l"><p id="r0">Same row text.</p><p id="r1">Same row text.</p><p id="r2">Same row text.</p></div>',
-      'r1', 0, 4, 'Same',
+      'r1',
+      0,
+      4,
+      'Same',
     );
     liveRemove(byId('r1'), [range]);
     for (let i = 0; i < 3; i += 1) {
@@ -197,7 +230,10 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   test("a row's text rewritten in place (node.data): unanchored, back exactly when the same text returns", () => {
     const { range, record, b } = setup(
       '<div id="l"><p id="r0">Revenue grew.</p><p id="r1">Revenue fell.</p></div>',
-      'r1', 0, 7, 'Revenue',
+      'r1',
+      0,
+      7,
+      'Revenue',
     );
     const t0 = byId('r0').firstChild as Text;
     const t1 = byId('r1').firstChild as Text;
@@ -221,7 +257,10 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   test('the text node replaced by a new one (replaceChild): unanchored, not re-found', () => {
     const { range, record, b } = setup(
       '<div id="l"><p id="r0">Revenue grew.</p><p id="r1">Revenue fell.</p></div>',
-      'r1', 0, 7, 'Revenue',
+      'r1',
+      0,
+      7,
+      'Revenue',
     );
     const row = byId('r1');
     const old = row.firstChild as Text;
@@ -240,7 +279,10 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   test('the text rewritten and then the row removed: unanchored, never the first occurrence', () => {
     const { range, record, b } = setup(
       '<div id="l"><p id="r0">Revenue grew.</p><p id="r1">Q3 Revenue fell.</p></div>',
-      'r1', 3, 10, 'Revenue',
+      'r1',
+      3,
+      10,
+      'Revenue',
     );
     replaceAllData(byId('r1').firstChild as Text, 'Q3: Revenue fell.', [range]);
     pass(record, b);
@@ -289,12 +331,20 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   test('a target never in place still finds its text by the restore search', () => {
     document.body.innerHTML = '<p id="r0">Late rendered text.</p>';
     const b = bridge();
-    const record: Record = { id: 'late', params: { anchor: null }, targets: [{ kind: 'range', range: null, text: 'rendered', markerless: false }] };
+    const record: Record = {
+      id: 'late',
+      params: { anchor: null },
+      targets: [{ kind: 'range', range: null, text: 'rendered', markerless: false }],
+    };
     pass(record, b);
     expect(rowOf(record)).toBe('r0');
     expect(record.targets[0]!.range!.toString()).toBe('rendered');
 
-    const anchored: Record = { id: 'late2', params: { anchor: { id: 'missing' } }, targets: [{ kind: 'range', range: null, text: 'rendered', markerless: true }] };
+    const anchored: Record = {
+      id: 'late2',
+      params: { anchor: { id: 'missing' } },
+      targets: [{ kind: 'range', range: null, text: 'rendered', markerless: true }],
+    };
     pass(anchored, b);
     expect(rowOf(anchored)).toBe('r0');
   });
@@ -367,7 +417,13 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   // Guards the bound: a lost highlight lets go of the detached nodes after LOST_PLACE_KEEP_MS (and then stays
   // unanchored even if the same node returns); before the bound, the same node returning restores it.
   test('references to the lost nodes are dropped after the bound', () => {
-    const early = setup('<div id="l"><p id="r0">Row</p><p id="r1">The quoted sentence.</p></div>', 'r1', 4, 10, 'quoted');
+    const early = setup(
+      '<div id="l"><p id="r0">Row</p><p id="r1">The quoted sentence.</p></div>',
+      'r1',
+      4,
+      10,
+      'quoted',
+    );
     const earlyRow = byId('r1');
     liveRemove(earlyRow, [early.range]);
     pass(early.record, early.b);
@@ -376,7 +432,13 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
     pass(early.record, early.b);
     expect(early.record.targets[0]!.range!.toString()).toBe('quoted');
 
-    const late = setup('<div id="l"><p id="r0">Row</p><p id="r1">The quoted sentence.</p></div>', 'r1', 4, 10, 'quoted');
+    const late = setup(
+      '<div id="l"><p id="r0">Row</p><p id="r1">The quoted sentence.</p></div>',
+      'r1',
+      4,
+      10,
+      'quoted',
+    );
     const lateRow = byId('r1');
     const lateNode = lateRow.firstChild as Text;
     liveRemove(lateRow, [late.range]);
@@ -416,7 +478,8 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   // selection) has no text to confirm it by, so once lost it stays unanchored: never searched for, even with the
   // same paragraph back and its words elsewhere on the page.
   test('a highlight starting on an element boundary, once lost, stays unanchored', () => {
-    document.body.innerHTML = '<div id="l"><p id="r0">Revenue fell.</p><p id="r1">Revenue fell.</p></div>';
+    document.body.innerHTML =
+      '<div id="l"><p id="r0">Revenue fell.</p><p id="r1">Revenue fell.</p></div>';
     const list = byId('l');
     const row = byId('r1');
     const range = document.createRange();
@@ -439,11 +502,19 @@ describe.skipIf(!hasDom)('a text highlight whose text leaves the page', () => {
   // must not abort the overlay pass.
   test('a page whose Range and Node getters throw cannot abort the pass', () => {
     const node = setup('<p id="r0">Revenue fell.</p>', 'r0', 0, 7, 'Revenue');
-    Object.defineProperty(byId('r0').firstChild!, 'nodeType', { get() { throw new Error('page getter'); } });
+    Object.defineProperty(byId('r0').firstChild!, 'nodeType', {
+      get() {
+        throw new Error('page getter');
+      },
+    });
     expect(() => pass(node.record, node.b)).not.toThrow();
 
     const range = setup('<p id="r0">Revenue fell.</p>', 'r0', 0, 7, 'Revenue');
-    Object.defineProperty(range.range, 'collapsed', { get() { throw new Error('page getter'); } });
+    Object.defineProperty(range.range, 'collapsed', {
+      get() {
+        throw new Error('page getter');
+      },
+    });
     expect(() => pass(range.record, range.b)).not.toThrow();
   });
 });
@@ -453,7 +524,11 @@ function byId(id: string): HTMLElement {
 }
 
 function makeRecord(range: Range, text: string): Record {
-  return { id: 'a1', params: { anchor: null }, targets: [{ kind: 'range', range, text, markerless: false }] };
+  return {
+    id: 'a1',
+    params: { anchor: null },
+    targets: [{ kind: 'range', range, text, markerless: false }],
+  };
 }
 
 /** A document, a live highlight from `start` to `end` in row `rowId`'s first text node, painted once. */
@@ -472,13 +547,15 @@ function setup(html: string, rowId: string, start: number, end: number, text: st
 
 /** "Revenue grew." outside, and an anchored card holding "Revenue fell." with a markerless highlight on "Revenue". */
 function anchoredSetup() {
-  document.body.innerHTML = '<p id="r0">Revenue grew.</p><div id="card"><p id="r1">Revenue fell.</p></div>';
+  document.body.innerHTML =
+    '<p id="r0">Revenue grew.</p><div id="card"><p id="r1">Revenue fell.</p></div>';
   const range = document.createRange();
   range.setStart(byId('r1').firstChild!, 0);
   range.setEnd(byId('r1').firstChild!, 7);
   const b = bridge();
   const record: Record = {
-    id: 'anchored', params: { anchor: { id: 'card' } },
+    id: 'anchored',
+    params: { anchor: { id: 'card' } },
     targets: [{ kind: 'range', range, text: 'Revenue', markerless: true }],
   };
   b.refresh(record);
@@ -488,7 +565,8 @@ function anchoredSetup() {
 
 /** A highlight from "row." in the first row to "Beta" in the second (two text nodes), painted once. */
 function twoRowHighlight() {
-  document.body.innerHTML = '<div id="l"><p id="r0">Alpha row.</p><p id="r1">Beta row.</p><p id="r2">Gamma.</p></div>';
+  document.body.innerHTML =
+    '<div id="l"><p id="r0">Alpha row.</p><p id="r1">Beta row.</p><p id="r2">Gamma.</p></div>';
   const rows = [byId('r0'), byId('r1')];
   const range = document.createRange();
   range.setStart(rows[0]!.firstChild!, 6);
@@ -504,7 +582,9 @@ function twoRowHighlight() {
 function pass(record: Record, b: Bridge) {
   b.pageChanged();
   b.advance(16);
-  for (const target of record.targets) target.searchBackoffUntil = 0;
+  for (const target of record.targets) {
+    target.searchBackoffUntil = 0;
+  }
   b.refresh(record);
 }
 
@@ -516,17 +596,25 @@ function reportedUnanchored(record: Record, b: Bridge): boolean {
 /** The id of the row the highlight starts in, or null when it has none. */
 function rowOf(record: Record): string | null {
   const range = record.targets[0]!.range;
-  if (!range) return null;
+  if (!range) {
+    return null;
+  }
   const start = range.startContainer;
   return ((start.nodeType === 3 ? start.parentNode : start) as Element).id;
 }
 
 /** Whether the target (or a plain object it holds) still references the node. */
 function holds(value: unknown, node: Node, depth = 0): boolean {
-  if (value === node) return true;
-  if (!value || typeof value !== 'object' || depth > 2) return false;
+  if (value === node) {
+    return true;
+  }
+  if (!value || typeof value !== 'object' || depth > 2) {
+    return false;
+  }
   const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null && !Array.isArray(value)) return false;
+  if (proto !== Object.prototype && proto !== null && !Array.isArray(value)) {
+    return false;
+  }
   return Object.values(value as object).some((child) => holds(child, node, depth + 1));
 }
 
@@ -538,12 +626,26 @@ function liveRemove(node: Node, ranges: Range[]) {
   const index = indexOf(node);
   const points = ranges.map((r) => {
     let [sc, so, ec, eo] = [r.startContainer, r.startOffset, r.endContainer, r.endOffset];
-    if (node.contains(sc)) { sc = parent; so = index; } else if (sc === parent && so > index) so -= 1;
-    if (node.contains(ec)) { ec = parent; eo = index; } else if (ec === parent && eo > index) eo -= 1;
+    if (node.contains(sc)) {
+      sc = parent;
+      so = index;
+    } else if (sc === parent && so > index) {
+      so -= 1;
+    }
+    if (node.contains(ec)) {
+      ec = parent;
+      eo = index;
+    } else if (ec === parent && eo > index) {
+      eo -= 1;
+    }
     return [sc, so, ec, eo] as const;
   });
   parent.removeChild(node);
-  ranges.forEach((r, i) => { const [sc, so, ec, eo] = points[i]!; r.setStart(sc, so); r.setEnd(ec, eo); });
+  ranges.forEach((r, i) => {
+    const [sc, so, ec, eo] = points[i]!;
+    r.setStart(sc, so);
+    r.setEnd(ec, eo);
+  });
 }
 
 /** insertBefore plus the DOM spec's insert steps for live ranges (a boundary in parent after the index shifts right). */
@@ -551,22 +653,38 @@ function liveInsert(parent: Node, node: Node, before: Node | null, ranges: Range
   const index = before ? indexOf(before) : parent.childNodes.length;
   const points = ranges.map((r) => {
     let [sc, so, ec, eo] = [r.startContainer, r.startOffset, r.endContainer, r.endOffset];
-    if (sc === parent && so > index) so += 1;
-    if (ec === parent && eo > index) eo += 1;
+    if (sc === parent && so > index) {
+      so += 1;
+    }
+    if (ec === parent && eo > index) {
+      eo += 1;
+    }
     return [sc, so, ec, eo] as const;
   });
   parent.insertBefore(node, before);
-  ranges.forEach((r, i) => { const [sc, so, ec, eo] = points[i]!; r.setStart(sc, so); r.setEnd(ec, eo); });
+  ranges.forEach((r, i) => {
+    const [sc, so, ec, eo] = points[i]!;
+    r.setStart(sc, so);
+    r.setEnd(ec, eo);
+  });
 }
 
 /** node.data = text plus the DOM spec's replace data steps: a boundary inside the node with offset > 0 moves to 0. */
 function replaceAllData(node: Text, text: string, ranges: Range[]) {
   const points = ranges.map((r) => {
     let [sc, so, ec, eo] = [r.startContainer, r.startOffset, r.endContainer, r.endOffset];
-    if (sc === node && so > 0) so = 0;
-    if (ec === node && eo > 0) eo = 0;
+    if (sc === node && so > 0) {
+      so = 0;
+    }
+    if (ec === node && eo > 0) {
+      eo = 0;
+    }
     return [sc, so, ec, eo] as const;
   });
   node.data = text;
-  ranges.forEach((r, i) => { const [sc, so, ec, eo] = points[i]!; r.setStart(sc, so); r.setEnd(ec, eo); });
+  ranges.forEach((r, i) => {
+    const [sc, so, ec, eo] = points[i]!;
+    r.setStart(sc, so);
+    r.setEnd(ec, eo);
+  });
 }

@@ -25,7 +25,8 @@ export const PREVIEW_DEBOUNCE_MS = 250;
  * baseline; `stale` means someone else saved first and the host hands back
  * what is there now, which Reload adopts. Any other failure is a thrown
  * error, shown as the save error with its message. */
-export type SaveResult = { readonly status: 'ok' } | { readonly status: 'stale'; readonly currentSource: string };
+export type SaveResult =
+  { readonly status: 'ok' } | { readonly status: 'stale'; readonly currentSource: string };
 
 export interface DiagramSourceDraft {
   /** The buffer's text. */
@@ -73,7 +74,9 @@ export function useDiagramSourceDraft({
   useEffect(() => {
     if (dirtyRef.current) {
       setBaseline((current) => {
-        if (current !== source) setNewer(source);
+        if (current !== source) {
+          setNewer(source);
+        }
         return current;
       });
       return;
@@ -86,14 +89,18 @@ export function useDiagramSourceDraft({
 
   // The live preview: one render per typing burst.
   useEffect(() => {
-    if (draft === preview) return;
+    if (draft === preview) {
+      return;
+    }
     const timer = setTimeout(() => setPreview(draft), PREVIEW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [draft, preview]);
 
   const setDraft = useCallback(
     (next: string) => {
-      if (!editable) return;
+      if (!editable) {
+        return;
+      }
       setDraftState(next);
       setSaveError(null);
     },
@@ -103,7 +110,9 @@ export function useDiagramSourceDraft({
   const stale = newer !== null && newer !== baseline;
 
   const save = useCallback(async () => {
-    if (!editable || saving || !dirtyRef.current || onSave === undefined) return;
+    if (!editable || saving || !dirtyRef.current || onSave === undefined) {
+      return;
+    }
     const text = draft;
     setSaving(true);
     setSaveError(null);
@@ -116,7 +125,9 @@ export function useDiagramSourceDraft({
         setNewer(null);
       }
     } catch (error) {
-      setSaveError(error instanceof Error && error.message ? error.message : 'The diagram could not be saved.');
+      setSaveError(
+        error instanceof Error && error.message ? error.message : 'The diagram could not be saved.',
+      );
     } finally {
       setSaving(false);
     }
@@ -129,7 +140,9 @@ export function useDiagramSourceDraft({
   }, [baseline]);
 
   const reload = useCallback(() => {
-    if (newer === null) return;
+    if (newer === null) {
+      return;
+    }
     setBaseline(newer);
     setSaveError(null);
     if (!dirtyRef.current) {
@@ -139,5 +152,17 @@ export function useDiagramSourceDraft({
     setNewer(null);
   }, [newer]);
 
-  return { draft, preview, baseline, dirty, saving, stale, saveError, setDraft, save, discard, reload };
+  return {
+    draft,
+    preview,
+    baseline,
+    dirty,
+    saving,
+    stale,
+    saveError,
+    setDraft,
+    save,
+    discard,
+    reload,
+  };
 }

@@ -40,7 +40,7 @@
  * a Cloudflare rate-limiting rule on /ping and /usage at the zone (it stores
  * nothing here). What bounds /usage meanwhile: README "Abuse".
  */
-import { parseUsageReport, USAGE_ZERO } from "../../../packages/core/usage-metrics";
+import { parseUsageReport, USAGE_ZERO } from '../../../packages/core/usage-metrics';
 
 /** A bound statement (D1PreparedStatement fits). */
 export interface PingStatement {
@@ -70,15 +70,15 @@ export interface TotalsCache {
 /** How long a /totals answer is served from the cache. */
 export const TOTALS_CACHE_SECONDS = 300;
 /** The one cache key every /totals request shares (no query string can split it). */
-const TOTALS_CACHE_KEY = "https://ping.plannotator.ai/totals";
+const TOTALS_CACHE_KEY = 'https://ping.plannotator.ai/totals';
 
 export const MAX_BODY_BYTES = 160;
 /** The usage report's cap: the longest report a client can build is well under it (test/usage.test.ts). */
 export const USAGE_MAX_BODY_BYTES = 8192;
 export const AGE_WEEKS = [1, 2, 3, 4] as const;
-export const TOOLS = ["inbox", "plan", "review", "annotate", "last"] as const;
+export const TOOLS = ['inbox', 'plan', 'review', 'annotate', 'last'] as const;
 /** The favicon set in Settings (packages/shared/daily-ping.ts), or none when never picked. */
-export const FAVICONS = ["glass", "yellow", "face", "none"] as const;
+export const FAVICONS = ['glass', 'yellow', 'face', 'none'] as const;
 /** How many days GET /totals answers, newest last. */
 export const TOTALS_DAYS = 90;
 
@@ -86,20 +86,20 @@ const VERSION_RE = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 const DAY_MS = 86_400_000;
 
 export const TOOL_UPSERT_SQL =
-  "INSERT INTO daily (day, version, age_week, tool, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (day, version, age_week, tool) DO UPDATE SET n = n + 1";
+  'INSERT INTO daily (day, version, age_week, tool, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (day, version, age_week, tool) DO UPDATE SET n = n + 1';
 export const TOTAL_UPSERT_SQL =
-  "INSERT INTO daily_total (day, version, age_week, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (day, version, age_week) DO UPDATE SET n = n + 1";
+  'INSERT INTO daily_total (day, version, age_week, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (day, version, age_week) DO UPDATE SET n = n + 1';
 export const FAVICON_UPSERT_SQL =
-  "INSERT INTO daily_favicon (day, favicon, n) VALUES (?1, ?2, 1) ON CONFLICT (day, favicon) DO UPDATE SET n = n + 1";
+  'INSERT INTO daily_favicon (day, favicon, n) VALUES (?1, ?2, 1) ON CONFLICT (day, favicon) DO UPDATE SET n = n + 1';
 /** One (day, fact, value) counter of the usage reports: n = n + 1. */
 export const USAGE_UPSERT_SQL =
-  "INSERT INTO daily_usage (day, fact, value, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (day, fact, value) DO UPDATE SET n = n + 1";
+  'INSERT INTO daily_usage (day, fact, value, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (day, fact, value) DO UPDATE SET n = n + 1';
 /** How many reports carried a group that day: n = n + 1 per group a report carries. */
 export const USAGE_REPORTS_UPSERT_SQL =
-  "INSERT INTO daily_usage_reports (day, grp, n) VALUES (?1, ?2, 1) ON CONFLICT (day, grp) DO UPDATE SET n = n + 1";
-export const TOOL_TOTALS_SQL = "SELECT day, version, age_week, tool, n FROM daily WHERE day >= ?1";
-export const USER_TOTALS_SQL = "SELECT day, version, age_week, n FROM daily_total WHERE day >= ?1";
-export const FAVICON_TOTALS_SQL = "SELECT day, favicon, n FROM daily_favicon WHERE day >= ?1";
+  'INSERT INTO daily_usage_reports (day, grp, n) VALUES (?1, ?2, 1) ON CONFLICT (day, grp) DO UPDATE SET n = n + 1';
+export const TOOL_TOTALS_SQL = 'SELECT day, version, age_week, tool, n FROM daily WHERE day >= ?1';
+export const USER_TOTALS_SQL = 'SELECT day, version, age_week, n FROM daily_total WHERE day >= ?1';
+export const FAVICON_TOTALS_SQL = 'SELECT day, favicon, n FROM daily_favicon WHERE day >= ?1';
 
 export interface Ping {
   version: string;
@@ -122,18 +122,39 @@ export function parsePing(text: string): Ping | null {
   } catch {
     return null;
   }
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  const keys = Object.keys(value).sort().join(",");
-  if (keys !== "age_week,first,tool,version" && keys !== "age_week,favicon,first,tool,version") return null;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const keys = Object.keys(value).sort().join(',');
+  if (keys !== 'age_week,first,tool,version' && keys !== 'age_week,favicon,first,tool,version') {
+    return null;
+  }
   const { version, age_week, tool, first, favicon } = value as Record<string, unknown>;
-  if (typeof version !== "string" || !VERSION_RE.test(version)) return null;
-  if (typeof age_week !== "number" || !(AGE_WEEKS as readonly number[]).includes(age_week)) return null;
-  if (typeof tool !== "string" || !(TOOLS as readonly string[]).includes(tool)) return null;
-  if (first !== 0 && first !== 1) return null;
-  const out: Ping = { version, age_week: age_week as Ping["age_week"], tool: tool as Ping["tool"], first };
-  if (favicon === undefined) return out;
-  if (typeof favicon !== "string" || !(FAVICONS as readonly string[]).includes(favicon)) return null;
-  return { ...out, favicon: favicon as Ping["favicon"] };
+  if (typeof version !== 'string' || !VERSION_RE.test(version)) {
+    return null;
+  }
+  if (typeof age_week !== 'number' || !(AGE_WEEKS as readonly number[]).includes(age_week)) {
+    return null;
+  }
+  if (typeof tool !== 'string' || !(TOOLS as readonly string[]).includes(tool)) {
+    return null;
+  }
+  if (first !== 0 && first !== 1) {
+    return null;
+  }
+  const out: Ping = {
+    version,
+    age_week: age_week as Ping['age_week'],
+    tool: tool as Ping['tool'],
+    first,
+  };
+  if (favicon === undefined) {
+    return out;
+  }
+  if (typeof favicon !== 'string' || !(FAVICONS as readonly string[]).includes(favicon)) {
+    return null;
+  }
+  return { ...out, favicon: favicon as Ping['favicon'] };
 }
 
 function utcDay(now: number): string {
@@ -141,7 +162,7 @@ function utcDay(now: number): string {
 }
 
 function empty(status: number): Response {
-  return new Response(null, { status, headers: { "cache-control": "no-store" } });
+  return new Response(null, { status, headers: { 'cache-control': 'no-store' } });
 }
 
 export interface DayTotals {
@@ -167,7 +188,9 @@ export function sumDays(users: UserRow[], tools: ToolRow[], favicons: FaviconRow
   const days = new Map<string, DayTotals>();
   const day = (d: string) => {
     let t = days.get(d);
-    if (!t) days.set(d, (t = { day: d, users: 0, age_week: {}, versions: {}, tools: {}, favicon: {} }));
+    if (!t) {
+      days.set(d, (t = { day: d, users: 0, age_week: {}, versions: {}, tools: {}, favicon: {} }));
+    }
     return t;
   };
   for (const row of users) {
@@ -191,30 +214,42 @@ export function sumDays(users: UserRow[], tools: ToolRow[], favicons: FaviconRow
 
 /** `application/json`, with or without parameters (`; charset=utf-8`). */
 function isJson(contentType: string | null): boolean {
-  return contentType?.split(";")[0]?.trim().toLowerCase() === "application/json";
+  return contentType?.split(';')[0]?.trim().toLowerCase() === 'application/json';
 }
 
 /** Read a capped JSON body for a POST route; a Response when it is refused. */
 async function readPost(req: Request, max: number): Promise<string | Response> {
-  if (req.method !== "POST") return empty(405);
-  const declared = Number(req.headers.get("content-length") ?? "0");
-  if (!(declared <= max)) return empty(413);
+  if (req.method !== 'POST') {
+    return empty(405);
+  }
+  const declared = Number(req.headers.get('content-length') ?? '0');
+  if (!(declared <= max)) {
+    return empty(413);
+  }
   const bytes = await readCapped(req, max);
-  if (!bytes) return empty(413);
+  if (!bytes) {
+    return empty(413);
+  }
   return new TextDecoder().decode(bytes);
 }
 
 /** A public JSON answer, cached under `cacheKey` for TOTALS_CACHE_SECONDS. */
-async function cachedJson(cacheKey: string, cache: TotalsCache | undefined, build: () => Promise<unknown>): Promise<Response> {
+async function cachedJson(
+  cacheKey: string,
+  cache: TotalsCache | undefined,
+  build: () => Promise<unknown>,
+): Promise<Response> {
   const key = new Request(cacheKey);
   const hit = await cache?.match(key);
-  if (hit) return hit;
+  if (hit) {
+    return hit;
+  }
   const res = new Response(JSON.stringify(await build()), {
     status: 200,
     headers: {
-      "content-type": "application/json",
-      "cache-control": `public, max-age=${TOTALS_CACHE_SECONDS}`,
-      "access-control-allow-origin": "*",
+      'content-type': 'application/json',
+      'cache-control': `public, max-age=${TOTALS_CACHE_SECONDS}`,
+      'access-control-allow-origin': '*',
     },
   });
   await cache?.put(key, res.clone());
@@ -223,13 +258,17 @@ async function cachedJson(cacheKey: string, cache: TotalsCache | undefined, buil
 
 /** The body, read up to `max` bytes; null when it is larger (the rest is never read). */
 async function readCapped(req: Request, max: number): Promise<Uint8Array | null> {
-  if (!req.body) return new Uint8Array(0);
+  if (!req.body) {
+    return new Uint8Array(0);
+  }
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     size += value.byteLength;
     if (size > max) {
       await reader.cancel().catch(() => {});
@@ -246,42 +285,65 @@ async function readCapped(req: Request, max: number): Promise<Uint8Array | null>
   return out;
 }
 
-export async function handleRequest(req: Request, env: Env, now: number = Date.now(), cache?: TotalsCache): Promise<Response> {
+export async function handleRequest(
+  req: Request,
+  env: Env,
+  now: number = Date.now(),
+  cache?: TotalsCache,
+): Promise<Response> {
   const path = new URL(req.url).pathname;
-  if (path === "/ping") {
+  if (path === '/ping') {
     const text = await readPost(req, MAX_BODY_BYTES);
-    if (typeof text !== "string") return text;
+    if (typeof text !== 'string') {
+      return text;
+    }
     const ping = parsePing(text);
-    if (!ping) return empty(400);
+    if (!ping) {
+      return empty(400);
+    }
     const day = utcDay(now);
     await env.DB.prepare(TOOL_UPSERT_SQL).bind(day, ping.version, ping.age_week, ping.tool).run();
     if (ping.first === 1) {
       await env.DB.prepare(TOTAL_UPSERT_SQL).bind(day, ping.version, ping.age_week).run();
-      if (ping.favicon) await env.DB.prepare(FAVICON_UPSERT_SQL).bind(day, ping.favicon).run();
+      if (ping.favicon) {
+        await env.DB.prepare(FAVICON_UPSERT_SQL).bind(day, ping.favicon).run();
+      }
     }
     return empty(204);
   }
-  if (path === "/usage") {
+  if (path === '/usage') {
     // POST only (OPTIONS too gets 405, with no CORS header: no page may send a preflighted report), and only
     // application/json, refused before the body is read: a web page can post text/plain from a visitor's
     // browser without a preflight, never application/json.
-    if (req.method !== "POST") return empty(405);
-    if (!isJson(req.headers.get("content-type"))) return empty(415);
+    if (req.method !== 'POST') {
+      return empty(405);
+    }
+    if (!isJson(req.headers.get('content-type'))) {
+      return empty(415);
+    }
     const text = await readPost(req, USAGE_MAX_BODY_BYTES);
-    if (typeof text !== "string") return text;
+    if (typeof text !== 'string') {
+      return text;
+    }
     const report = parseUsageReport(text, utcDay(now));
-    if (!report) return empty(400);
+    if (!report) {
+      return empty(400);
+    }
     // One transaction, and one counter per (day, fact, value): nothing written
     // ties two facts of this report together, and "0" writes nothing.
     const statements = [
       ...report.groups.map((g) => env.DB.prepare(USAGE_REPORTS_UPSERT_SQL).bind(report.day, g)),
-      ...report.facts.filter(([, value]) => value !== USAGE_ZERO).map(([fact, value]) => env.DB.prepare(USAGE_UPSERT_SQL).bind(report.day, fact, value)),
+      ...report.facts
+        .filter(([, value]) => value !== USAGE_ZERO)
+        .map(([fact, value]) => env.DB.prepare(USAGE_UPSERT_SQL).bind(report.day, fact, value)),
     ];
     await env.DB.batch(statements);
     return empty(204);
   }
-  if (path === "/totals") {
-    if (req.method !== "GET") return empty(405);
+  if (path === '/totals') {
+    if (req.method !== 'GET') {
+      return empty(405);
+    }
     return cachedJson(TOTALS_CACHE_KEY, cache, async () => {
       const from = utcDay(now - (TOTALS_DAYS - 1) * DAY_MS);
       const users = await env.DB.prepare(USER_TOTALS_SQL).bind(from).all<UserRow>();

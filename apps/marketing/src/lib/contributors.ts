@@ -22,19 +22,23 @@ async function fetchJSON(url: string, headers: Record<string, string>) {
 async function fetchGraphQL(token: string, query: string) {
   const res = await fetch('https://api.github.com/graphql', {
     method: 'POST',
-    headers: { 'Authorization': `bearer ${token}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ query }),
   });
   return res.ok ? res.json() : null;
 }
 
 export async function getContributors(): Promise<Contributors> {
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   const authors = new Map<string, Person>();
-  const headers: Record<string, string> = { 'Accept': 'application/vnd.github.v3+json' };
+  const headers: Record<string, string> = { Accept: 'application/vnd.github.v3+json' };
   const token = import.meta.env.GITHUB_TOKEN || process.env.GITHUB_TOKEN;
-  if (token) headers['Authorization'] = `bearer ${token}`;
+  if (token) {
+    headers['Authorization'] = `bearer ${token}`;
+  }
 
   // REST /contributors covers the full commit history.
   try {
@@ -61,7 +65,9 @@ export async function getContributors(): Promise<Contributors> {
       let hasNextPage = true;
       while (hasNextPage) {
         const afterClause = cursor ? `, after: "${cursor}"` : '';
-        const json = await fetchGraphQL(token, `{
+        const json = await fetchGraphQL(
+          token,
+          `{
           repository(owner: "backnotprop", name: "plannotator") {
             defaultBranchRef {
               target {
@@ -74,9 +80,12 @@ export async function getContributors(): Promise<Contributors> {
               }
             }
           }
-        }`);
+        }`,
+        );
         const history = json?.data?.repository?.defaultBranchRef?.target?.history;
-        if (!history) break;
+        if (!history) {
+          break;
+        }
         for (const node of history.nodes || []) {
           const message: string = node?.message || '';
           for (const match of message.matchAll(COAUTHOR_RE)) {
@@ -94,7 +103,11 @@ export async function getContributors(): Promise<Contributors> {
           if (login && !authors.has(login)) {
             const user = await fetchJSON(`https://api.github.com/users/${login}`, headers);
             if (user?.login && user?.type === 'User') {
-              authors.set(user.login, { login: user.login, avatarUrl: user.avatar_url, url: user.html_url });
+              authors.set(user.login, {
+                login: user.login,
+                avatarUrl: user.avatar_url,
+                url: user.html_url,
+              });
             }
           }
         } else {
@@ -104,13 +117,19 @@ export async function getContributors(): Promise<Contributors> {
           );
           const item = data?.items?.[0];
           if (item?.login && item?.type === 'User' && !authors.has(item.login)) {
-            authors.set(item.login, { login: item.login, avatarUrl: item.avatar_url, url: item.html_url });
+            authors.set(item.login, {
+              login: item.login,
+              avatarUrl: item.avatar_url,
+              url: item.html_url,
+            });
           }
         }
       }
 
       // Issue and discussion authors who aren't code contributors
-      const json = await fetchGraphQL(token, `{
+      const json = await fetchGraphQL(
+        token,
+        `{
         repository(owner: "backnotprop", name: "plannotator") {
           issues(first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
             nodes { author { login avatarUrl url } }
@@ -119,15 +138,20 @@ export async function getContributors(): Promise<Contributors> {
             nodes { author { login avatarUrl url } }
           }
         }
-      }`);
+      }`,
+      );
       const repo = json?.data?.repository;
       for (const node of repo?.issues?.nodes || []) {
         const u = node?.author;
-        if (u?.login && !authors.has(u.login)) community.set(u.login, u);
+        if (u?.login && !authors.has(u.login)) {
+          community.set(u.login, u);
+        }
       }
       for (const node of repo?.discussions?.nodes || []) {
         const u = node?.author;
-        if (u?.login && !authors.has(u.login)) community.set(u.login, u);
+        if (u?.login && !authors.has(u.login)) {
+          community.set(u.login, u);
+        }
       }
     } catch {}
   }

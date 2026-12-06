@@ -7,7 +7,9 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
-const { AnnotationToolstrip } = (hasDom ? await import('./AnnotationToolstrip') : {}) as typeof import('./AnnotationToolstrip');
+const { AnnotationToolstrip } = (
+  hasDom ? await import('./AnnotationToolstrip') : {}
+) as typeof import('./AnnotationToolstrip');
 
 let root: Root | null = null;
 afterEach(() => {
@@ -20,7 +22,18 @@ function render(props: Partial<React.ComponentProps<typeof AnnotationToolstrip>>
   const el = document.createElement('div');
   document.body.appendChild(el);
   root = createRoot(el);
-  act(() => root!.render(<AnnotationToolstrip inputMethod="pinpoint" onInputMethodChange={() => {}} mode="selection" onModeChange={() => {}} showHelpLink={false} {...props} />));
+  act(() =>
+    root!.render(
+      <AnnotationToolstrip
+        inputMethod='pinpoint'
+        onInputMethodChange={() => {}}
+        mode='selection'
+        onModeChange={() => {}}
+        showHelpLink={false}
+        {...props}
+      />,
+    ),
+  );
   return [...el.querySelectorAll('button')].map((b) => b.textContent?.trim() ?? '').join(' ');
 }
 

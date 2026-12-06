@@ -1,5 +1,5 @@
-import { type ClassValue, clsx } from "clsx";
-import { extendTailwindMerge } from "tailwind-merge";
+import { type ClassValue, clsx } from 'clsx';
+import { extendTailwindMerge } from 'tailwind-merge';
 
 /**
  * The frame's `cn`. tailwind-merge is told the `--frame-*` theme names, so
@@ -10,11 +10,18 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ["frame-2xs", "frame-xs", "frame-sm"],
-      radius: ["frame-pane", "frame-structure", "frame-control", "frame-selection", "frame-floating", "frame-dialog"],
-      shadow: ["frame-pane", "frame-float"],
-      spacing: ["frame-row", "frame-control"],
-      ease: ["frame-enter"],
+      text: ['frame-2xs', 'frame-xs', 'frame-sm'],
+      radius: [
+        'frame-pane',
+        'frame-structure',
+        'frame-control',
+        'frame-selection',
+        'frame-floating',
+        'frame-dialog',
+      ],
+      shadow: ['frame-pane', 'frame-float'],
+      spacing: ['frame-row', 'frame-control'],
+      ease: ['frame-enter'],
     },
   },
 });

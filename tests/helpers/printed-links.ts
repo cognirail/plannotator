@@ -16,7 +16,8 @@ export function linksNotEndingClean(text: string): string[] {
   const bad: string[] = [];
   for (const match of text.matchAll(LINK)) {
     const before = text.slice(0, match.index);
-    if (STRAY_END.test(match[0]) || OPENS_INSIDE.test(before)) bad.push(`${before.slice(-24)}${match[0]}`);
+    if (STRAY_END.test(match[0]) || OPENS_INSIDE.test(before))
+      bad.push(`${before.slice(-24)}${match[0]}`);
   }
   return bad;
 }

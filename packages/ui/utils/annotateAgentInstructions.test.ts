@@ -6,17 +6,26 @@ import { resolveAnnotateInstructionsSurface } from './annotateAgentInstructions'
 // `.plan`, which is empty for HTML, live-app and folder sessions).
 describe('resolveAnnotateInstructionsSurface', () => {
   test('a live app wins over its HTML render', () => {
-    expect(resolveAnnotateInstructionsSurface({ liveApp: true, annotateSource: 'file', renderAs: 'html' })).toBe('live-app');
+    expect(
+      resolveAnnotateInstructionsSurface({
+        liveApp: true,
+        annotateSource: 'file',
+        renderAs: 'html',
+      }),
+    ).toBe('live-app');
   });
 
   test('a folder session stays a folder whatever file type is open', () => {
     for (const renderAs of ['markdown', 'html', 'mermaid']) {
-      expect(resolveAnnotateInstructionsSurface({ liveApp: false, annotateSource: 'folder', renderAs })).toBe('folder');
+      expect(
+        resolveAnnotateInstructionsSurface({ liveApp: false, annotateSource: 'folder', renderAs }),
+      ).toBe('folder');
     }
   });
 
   test('single-file sessions follow the render kind', () => {
-    const pick = (renderAs: string) => resolveAnnotateInstructionsSurface({ liveApp: false, annotateSource: 'file', renderAs });
+    const pick = (renderAs: string) =>
+      resolveAnnotateInstructionsSurface({ liveApp: false, annotateSource: 'file', renderAs });
     expect(pick('html')).toBe('html');
     expect(pick('mermaid')).toBe('diagram');
     expect(pick('plannotator-diagram')).toBe('plannotator-diagram');
@@ -25,6 +34,12 @@ describe('resolveAnnotateInstructionsSurface', () => {
   });
 
   test('annotate-last is a message session', () => {
-    expect(resolveAnnotateInstructionsSurface({ liveApp: false, annotateSource: 'message', renderAs: 'markdown' })).toBe('message');
+    expect(
+      resolveAnnotateInstructionsSurface({
+        liveApp: false,
+        annotateSource: 'message',
+        renderAs: 'markdown',
+      }),
+    ).toBe('message');
   });
 });

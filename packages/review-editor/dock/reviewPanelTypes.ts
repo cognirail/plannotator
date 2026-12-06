@@ -23,8 +23,7 @@ export interface ReviewDiffPanelParams {
   filePath: string;
 }
 
-export const makeReviewAgentJobPanelId = (jobId: string) =>
-  `review-agent-job:${jobId}`;
+export const makeReviewAgentJobPanelId = (jobId: string) => `review-agent-job:${jobId}`;
 
 export const REVIEW_PR_OVERVIEW_PANEL_ID = 'review-pr-overview';
 export const REVIEW_PR_ARTIFACTS_PANEL_ID = 'review-pr-artifacts';
@@ -37,10 +36,10 @@ export function isReviewDiffPanelId(panelId: string): boolean {
   return panelId === REVIEW_DIFF_PANEL_ID;
 }
 
-export function getReviewDiffPanelFilePath(
-  params: unknown,
-): string | null {
-  if (!params || typeof params !== 'object') return null;
+export function getReviewDiffPanelFilePath(params: unknown): string | null {
+  if (!params || typeof params !== 'object') {
+    return null;
+  }
   const filePath = (params as { filePath?: unknown }).filePath;
   return typeof filePath === 'string' ? filePath : null;
 }
@@ -64,9 +63,13 @@ export interface ReviewFilePanelParams {
 }
 
 export function isReviewFilePanelId(panelId: string): boolean {
-  return panelId.startsWith(REVIEW_FILE_PREVIEW_PANEL_ID) || panelId.startsWith(REVIEW_FILE_PANEL_PREFIX);
+  return (
+    panelId.startsWith(REVIEW_FILE_PREVIEW_PANEL_ID) || panelId.startsWith(REVIEW_FILE_PANEL_PREFIX)
+  );
 }
 
 export function isReviewFilePreviewParams(params: unknown): boolean {
-  return !!params && typeof params === 'object' && (params as { preview?: unknown }).preview === true;
+  return (
+    !!params && typeof params === 'object' && (params as { preview?: unknown }).preview === true
+  );
 }

@@ -11,14 +11,20 @@ import {
 const stroke = (id: string): Stroke => ({
   id,
   tool: 'pen',
-  points: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+  points: [
+    { x: 0, y: 0 },
+    { x: 1, y: 1 },
+  ],
   color: '#fff',
   size: 3,
 });
 
 describe('image stroke history', () => {
   it('undoes, redoes, and invalidates redo after a new stroke', () => {
-    const withTwo = recordStroke(recordStroke(DEFAULT_STROKE_HISTORY_STATE, stroke('a')), stroke('b'));
+    const withTwo = recordStroke(
+      recordStroke(DEFAULT_STROKE_HISTORY_STATE, stroke('a')),
+      stroke('b'),
+    );
     const undone = undoStroke(withTwo);
     expect(undone.strokes.map(({ id }) => id)).toEqual(['a']);
     expect(undone.futureStrokes.map(({ id }) => id)).toEqual(['b']);
@@ -27,7 +33,10 @@ describe('image stroke history', () => {
   });
 
   it('clear invalidates both visible and redo strokes', () => {
-    const withTwo = recordStroke(recordStroke(DEFAULT_STROKE_HISTORY_STATE, stroke('a')), stroke('b'));
+    const withTwo = recordStroke(
+      recordStroke(DEFAULT_STROKE_HISTORY_STATE, stroke('a')),
+      stroke('b'),
+    );
     const undone = undoStroke(withTwo);
     const cleared = clearStrokeHistory(undone);
     expect(cleared.strokes).toEqual([]);

@@ -13,7 +13,7 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
  */
 export function openInLineForDiff(
   patch: string,
-  range?: Pick<SelectedLineRange, 'start'> & { side?: SelectedLineRange['side'] } | null,
+  range?: (Pick<SelectedLineRange, 'start'> & { side?: SelectedLineRange['side'] }) | null,
 ): number | undefined {
   if (range && range.side === 'additions' && Number.isSafeInteger(range.start) && range.start > 0) {
     return range.start;
@@ -31,17 +31,23 @@ export function openInLineForDiff(
       inHunk = true;
       continue;
     }
-    if (!inHunk) continue;
+    if (!inHunk) {
+      continue;
+    }
     const mark = text[0];
     if (mark === ' ') {
-      if (oldTarget === oldLine) return Math.max(1, newLine);
+      if (oldTarget === oldLine) {
+        return Math.max(1, newLine);
+      }
       oldLine++;
       newLine++;
     } else if (mark === '+') {
       firstChange ??= Math.max(1, newLine);
       newLine++;
     } else if (mark === '-') {
-      if (oldTarget === oldLine) return Math.max(1, newLine);
+      if (oldTarget === oldLine) {
+        return Math.max(1, newLine);
+      }
       firstChange ??= Math.max(1, newLine);
       oldLine++;
     } else if (mark !== '\\') {

@@ -6,15 +6,15 @@
  * server-side commit-avatar lookup classifies remotes with the same rule.
  */
 
-export type ForgePlatform = "github" | "gitlab" | "bitbucket";
+export type ForgePlatform = 'github' | 'gitlab' | 'bitbucket';
 
 /** How each forge names and addresses its pull requests and issues. */
 export interface ForgeSpec {
   name: string;
   /** What the forge calls a pull request. */
-  pullName: "Pull request" | "Merge request";
+  pullName: 'Pull request' | 'Merge request';
   /** The mark before a pull request's number: GitLab writes `!7`. */
-  pullMark: "#" | "!";
+  pullMark: '#' | '!';
   /** The path between a repository and a pull request's number. */
   pullPath: string;
   /** Issues and pull requests are numbered apart, so a ref's key carries its kind. */
@@ -22,9 +22,27 @@ export interface ForgeSpec {
 }
 
 export const FORGE_SPECS: Readonly<Record<ForgePlatform, ForgeSpec>> = {
-  github: { name: "GitHub", pullName: "Pull request", pullMark: "#", pullPath: "pull", numbersByKind: false },
-  gitlab: { name: "GitLab", pullName: "Merge request", pullMark: "!", pullPath: "-/merge_requests", numbersByKind: true },
-  bitbucket: { name: "Bitbucket", pullName: "Pull request", pullMark: "#", pullPath: "pull-requests", numbersByKind: true },
+  github: {
+    name: 'GitHub',
+    pullName: 'Pull request',
+    pullMark: '#',
+    pullPath: 'pull',
+    numbersByKind: false,
+  },
+  gitlab: {
+    name: 'GitLab',
+    pullName: 'Merge request',
+    pullMark: '!',
+    pullPath: '-/merge_requests',
+    numbersByKind: true,
+  },
+  bitbucket: {
+    name: 'Bitbucket',
+    pullName: 'Pull request',
+    pullMark: '#',
+    pullPath: 'pull-requests',
+    numbersByKind: true,
+  },
 };
 
 /**
@@ -37,14 +55,18 @@ export const FORGE_SPECS: Readonly<Record<ForgePlatform, ForgeSpec>> = {
  * the forge, so callers treat it as absent.
  */
 export function normalizeForgeHost(host: string | null | undefined): string | null {
-  if (!host) return null;
-  let h = host.trim().toLowerCase().replace(/:\d+$/, "");
-  if (h === "www.github.com" || h === "ssh.github.com" || h.startsWith("github.com-")) {
-    h = "github.com";
-  } else if (h === "altssh.gitlab.com") {
-    h = "gitlab.com";
+  if (!host) {
+    return null;
   }
-  if (!/^[a-z0-9.-]+$/.test(h) || !h.includes(".")) return null;
+  let h = host.trim().toLowerCase().replace(/:\d+$/, '');
+  if (h === 'www.github.com' || h === 'ssh.github.com' || h.startsWith('github.com-')) {
+    h = 'github.com';
+  } else if (h === 'altssh.gitlab.com') {
+    h = 'gitlab.com';
+  }
+  if (!/^[a-z0-9.-]+$/.test(h) || !h.includes('.')) {
+    return null;
+  }
   return h;
 }
 
@@ -60,22 +82,35 @@ export function normalizeForgeHost(host: string | null | undefined): string | nu
  * self-hosted names return null.
  */
 export function classifyForgeHost(host: string): ForgePlatform | null {
-  if (host === "github.com" || host.startsWith("github.")) return "github";
-  if (host === "bitbucket.org") return "bitbucket";
-  if (host.split(".").slice(0, -1).some(gitlabLabel) || knownGitlabHosts.has(host)) return "gitlab";
+  if (host === 'github.com' || host.startsWith('github.')) {
+    return 'github';
+  }
+  if (host === 'bitbucket.org') {
+    return 'bitbucket';
+  }
+  if (host.split('.').slice(0, -1).some(gitlabLabel) || knownGitlabHosts.has(host)) {
+    return 'gitlab';
+  }
   return null;
 }
 
-const gitlabLabel = (label: string): boolean => label === "gitlab" || label.startsWith("gitlab-");
+const gitlabLabel = (label: string): boolean => label === 'gitlab' || label.startsWith('gitlab-');
 
 let knownGitlabHosts: ReadonlySet<string> = new Set();
 const knownGitlabListeners = new Set<() => void>();
 
 export function learnGitlabHosts(hosts: Iterable<string>): void {
   const next = new Set([...hosts].map((host) => host.toLowerCase()));
-  if (next.size === knownGitlabHosts.size && [...next].every((host) => knownGitlabHosts.has(host))) return;
+  if (
+    next.size === knownGitlabHosts.size &&
+    [...next].every((host) => knownGitlabHosts.has(host))
+  ) {
+    return;
+  }
   knownGitlabHosts = next;
-  for (const listener of knownGitlabListeners) listener();
+  for (const listener of knownGitlabListeners) {
+    listener();
+  }
 }
 
 export function subscribeGitlabHosts(listener: () => void): () => void {
@@ -111,16 +146,23 @@ export interface ForgeRefLinks {
  */
 export function forgeRefLinks(repo: { display?: string; host?: string }): ForgeRefLinks | null {
   const path = repo.display;
-  if (!path || !path.includes("/")) return null;
-  const host = normalizeForgeHost(repo.host) ?? "github.com";
+  if (!path || !path.includes('/')) {
+    return null;
+  }
+  const host = normalizeForgeHost(repo.host) ?? 'github.com';
   const platform = classifyForgeHost(host);
-  if (platform !== "github" && platform !== "gitlab") return null;
+  if (platform !== 'github' && platform !== 'gitlab') {
+    return null;
+  }
   const base = `https://${host}`;
-  const issues = platform === "gitlab" ? `${base}/${path}/-/issues` : `${base}/${path}/issues`;
+  const issues = platform === 'gitlab' ? `${base}/${path}/-/issues` : `${base}/${path}/issues`;
   return {
     issue: (num) => `${issues}/${num}`,
     user: (handle) => `${base}/${handle}`,
-    mergeRequest: platform === "gitlab" ? (num) => `${base}/${path}/${FORGE_SPECS.gitlab.pullPath}/${num}` : null,
+    mergeRequest:
+      platform === 'gitlab'
+        ? (num) => `${base}/${path}/${FORGE_SPECS.gitlab.pullPath}/${num}`
+        : null,
   };
 }
 
@@ -129,17 +171,23 @@ export function forgeRefLinks(repo: { display?: string; host?: string }): ForgeR
  * Inbox's thread PRs (`parseForgePullRef`): a path part, and a number with
  * no leading zero.
  */
-const PATH_PART = "[A-Za-z0-9_.-]{1,100}";
-const REF_NUMBER = "[1-9]\\d{0,9}";
-const GITLAB_SHORT_MR = new RegExp(`^(${PATH_PART}(?:\\/${PATH_PART})*)\\/(${PATH_PART})!(${REF_NUMBER})$`);
+const PATH_PART = '[A-Za-z0-9_.-]{1,100}';
+const REF_NUMBER = '[1-9]\\d{0,9}';
+const GITLAB_SHORT_MR = new RegExp(
+  `^(${PATH_PART}(?:\\/${PATH_PART})*)\\/(${PATH_PART})!(${REF_NUMBER})$`,
+);
 
 /**
  * GitLab's `group/sub/project!45`, the whole of `text`, or null: the
  * namespace (`group/sub`), the project and the number. No part is `.` or `..`.
  */
-export function readGitlabShortMr(text: string): { namespace: string; project: string; number: number } | null {
+export function readGitlabShortMr(
+  text: string,
+): { namespace: string; project: string; number: number } | null {
   const m = GITLAB_SHORT_MR.exec(text);
-  if (!m || [...m[1]!.split("/"), m[2]!].some((part) => part === "." || part === "..")) return null;
+  if (!m || [...m[1]!.split('/'), m[2]!].some((part) => part === '.' || part === '..')) {
+    return null;
+  }
   return { namespace: m[1]!, project: m[2]!, number: Number(m[3]) };
 }
 
@@ -166,7 +214,9 @@ const MORE_PARTS = 21;
 export const CROSS_REPO_REF_PATTERN = new RegExp(
   `(?<![\\w./@-])([A-Za-z0-9][A-Za-z0-9_-]{0,99})((?:\\/[A-Za-z0-9_.][A-Za-z0-9_.-]{0,99}){1,${MORE_PARTS}})([#!])(${REF_NUMBER})(?!\\w)`,
 );
-const CROSS_REPO_REF_AT_START = new RegExp(`^${CROSS_REPO_REF_PATTERN.source.replace("(?<![\\w./@-])", "")}`);
+const CROSS_REPO_REF_AT_START = new RegExp(
+  `^${CROSS_REPO_REF_PATTERN.source.replace('(?<![\\w./@-])', '')}`,
+);
 
 /**
  * A repo part that reads as a file, so `docs/guide.md#2` or `src/app.ts#12`
@@ -180,7 +230,23 @@ const FILE_LIKE_REPO =
   /\.(?:git|mdx?|markdown|txt|html?|rst|adoc|[cm]?ts|tsx|jsx|mjs|cjs|py|rb|go|rs|java|c|cpp|h|hpp|cs|swift|kt|scala|sh|bash|zsh|sql|graphql|json|ya?ml|toml|ini|css|scss|less|xml|tf|lua|dart|ex|exs|vue|svelte|astro|zig|proto|lock|log|csv|pdf|png|jpe?g|gif|svg)$/i;
 
 /** Prose pairs written with a slash (`and/or#1` in a list is not a repo). */
-const PROSE_PAIRS = new Set(["and/or", "either/or", "he/she", "his/her", "him/her", "s/he", "yes/no", "on/off", "true/false", "read/write", "input/output", "i/o", "before/after", "pros/cons", "client/server"]);
+const PROSE_PAIRS = new Set([
+  'and/or',
+  'either/or',
+  'he/she',
+  'his/her',
+  'him/her',
+  's/he',
+  'yes/no',
+  'on/off',
+  'true/false',
+  'read/write',
+  'input/output',
+  'i/o',
+  'before/after',
+  'pros/cons',
+  'client/server',
+]);
 
 export interface CrossRepoRef {
   /** The ref as written: `owner/repo#123`, `group/sub/project!45`. */
@@ -212,19 +278,45 @@ export function matchCrossRepoRef(
   previousChar: string,
   project: { host?: string; withoutRepo?: boolean },
 ): CrossRepoRef | null {
-  if (previousChar && /[\w./@-]/.test(previousChar)) return null;
+  if (previousChar && /[\w./@-]/.test(previousChar)) {
+    return null;
+  }
   const m = text.match(CROSS_REPO_REF_AT_START);
-  if (!m) return null;
-  const [label, owner, rest, mark, number] = m as unknown as [string, string, string, "#" | "!", string];
-  const parts = rest.slice(1).split("/");
+  if (!m) {
+    return null;
+  }
+  const [label, owner, rest, mark, number] = m as unknown as [
+    string,
+    string,
+    string,
+    '#' | '!',
+    string,
+  ];
+  const parts = rest.slice(1).split('/');
   const repo = parts[parts.length - 1]!;
   const path = `${owner}${rest}`;
-  if (/^\d+$/.test(owner) || parts.some((part) => /^\.+$/.test(part)) || FILE_LIKE_REPO.test(repo) || PROSE_PAIRS.has(path.toLowerCase())) return null;
-  if (mark === "#") {
-    if (parts.length !== 1) return null;
-    return { label, path, href: forgeRefLinks({ display: path, host: project.host })?.issue(number) ?? null };
+  if (
+    /^\d+$/.test(owner) ||
+    parts.some((part) => /^\.+$/.test(part)) ||
+    FILE_LIKE_REPO.test(repo) ||
+    PROSE_PAIRS.has(path.toLowerCase())
+  ) {
+    return null;
   }
-  const mergeRequest = !project.withoutRepo && readGitlabShortMr(label) ? forgeRefLinks({ display: path, host: project.host })?.mergeRequest : null;
+  if (mark === '#') {
+    if (parts.length !== 1) {
+      return null;
+    }
+    return {
+      label,
+      path,
+      href: forgeRefLinks({ display: path, host: project.host })?.issue(number) ?? null,
+    };
+  }
+  const mergeRequest =
+    !project.withoutRepo && readGitlabShortMr(label)
+      ? forgeRefLinks({ display: path, host: project.host })?.mergeRequest
+      : null;
   return mergeRequest ? { label, path, href: mergeRequest(number) } : null;
 }
 
@@ -243,13 +335,19 @@ export function findCrossRepoRef(
 ): number {
   // Only a word's start can begin a ref; a sticky match there reads no further than the ref itself, so the scan
   // stays linear however deep a GitLab path may be.
-  const re = new RegExp(CROSS_REPO_REF_AT_START.source.slice(1), "y");
+  const re = new RegExp(CROSS_REPO_REF_AT_START.source.slice(1), 'y');
   for (let i = 1; i < end && i < text.length; i++) {
-    if (!/[A-Za-z0-9]/.test(text[i]!) || /[\w./@-]/.test(text[i - 1]!)) continue;
+    if (!/[A-Za-z0-9]/.test(text[i]!) || /[\w./@-]/.test(text[i - 1]!)) {
+      continue;
+    }
     re.lastIndex = i;
-    if (!re.test(text)) continue;
+    if (!re.test(text)) {
+      continue;
+    }
     const ref = matchCrossRepoRef(text.slice(i), text[i - 1]!, project);
-    if (ref && accept(ref)) return i;
+    if (ref && accept(ref)) {
+      return i;
+    }
   }
   return -1;
 }

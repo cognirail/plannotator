@@ -15,14 +15,18 @@ import { createRoot, type Root } from 'react-dom/client';
 import { resetCommentCardPolicy, setCommentCardEnabled } from '../../utils/commentCardPolicy';
 
 const hasDom = typeof document !== 'undefined';
-const { DiagramComposer } = hasDom ? await import('./DiagramComposer') : ({} as typeof import('./DiagramComposer'));
+const { DiagramComposer } = hasDom
+  ? await import('./DiagramComposer')
+  : ({} as typeof import('./DiagramComposer'));
 const { CommentDraftScopeContext } = await import('../../utils/commentDraftScope');
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -30,13 +34,29 @@ afterEach(async () => {
 });
 
 let parts = 0;
-interface Props { scope: string; label: string; error?: string | null; onSubmit?: (text: string) => void; onCancel?: () => void; onAskAI?: (q: string) => Promise<boolean>; anchorTop?: number; hostHeight?: number }
+interface Props {
+  scope: string;
+  label: string;
+  error?: string | null;
+  onSubmit?: (text: string) => void;
+  onCancel?: () => void;
+  onAskAI?: (q: string) => Promise<boolean>;
+  anchorTop?: number;
+  hostHeight?: number;
+}
 async function show(props: Props): Promise<void> {
   const element = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   const tree = (
     <CommentDraftScopeContext.Provider value={props.scope}>
       <DiagramComposer
-        draft={{ primary: { element, target: { family: 'flowchart', kind: 'node', id: 'A', label: props.label } }, additional: [], sourceLine: [3, 3] }}
+        draft={{
+          primary: {
+            element,
+            target: { family: 'flowchart', kind: 'node', id: 'A', label: props.label },
+          },
+          additional: [],
+          sourceLine: [3, 3],
+        }}
         anchorRect={{ left: 10, top: props.anchorTop ?? 10, width: 20, height: 20 }}
         hostWidth={800}
         hostHeight={props.hostHeight}
@@ -87,14 +107,18 @@ describe.if(hasDom)('DiagramComposer as the comment card', () => {
     const label = `Start ${++parts}`;
     await show({ scope: 'doc', label });
     await type('Say why.');
-    await act(async () => document.querySelector<HTMLButtonElement>('[data-comment-card-submit]')!.click());
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[data-comment-card-submit]')!.click(),
+    );
     // The host refuses: an error shows and the box stays; the chevron closes it.
     await show({ scope: 'doc', label, error: 'Could not save.' });
     await hide();
     await show({ scope: 'doc', label });
     expect(field().value).toBe('Say why.');
 
-    await act(async () => document.querySelector<HTMLButtonElement>('[data-comment-card-submit]')!.click());
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[data-comment-card-submit]')!.click(),
+    );
     await hide();
     await show({ scope: 'doc', label });
     expect(field().value).toBe('');
@@ -105,8 +129,12 @@ describe.if(hasDom)('DiagramComposer as the comment card', () => {
     const label = `Start ${++parts}`;
     await show({ scope: 'doc', label, onAskAI: async () => true });
     await type('Why two starts?');
-    await act(async () => { document.querySelector<HTMLButtonElement>('[data-diagram-ask-ai]')!.click(); });
-    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-diagram-ask-ai]')!.click();
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
     await hide();
     await show({ scope: 'doc', label, onAskAI: async () => true });
     expect(field().value).toBe('');
@@ -116,7 +144,10 @@ describe.if(hasDom)('DiagramComposer as the comment card', () => {
     setCommentCardEnabled(true);
     // The DOM here lays nothing out: the card is 100 px tall for this test only.
     const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 100 });
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get: () => 100,
+    });
     try {
       const card = () => document.querySelector<HTMLElement>('[data-comment-card]')!;
       // A part low in a 300 px canvas: the card is lifted to end at the canvas's bottom (top 200).
@@ -127,8 +158,11 @@ describe.if(hasDom)('DiagramComposer as the comment card', () => {
       await show({ scope: 'doc', label: `High ${++parts}`, anchorTop: 40, hostHeight: 300 });
       expect([card().style.top, card().hasAttribute('data-above')]).toEqual(['40px', false]);
     } finally {
-      if (own) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', own);
-      else delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
+      if (own) {
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', own);
+      } else {
+        delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
+      }
     }
   });
 });

@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test';
 import {
   parsePlannotatorToolInput,
   plannotatorCommandToToolInput as take,
   simpleShellCommandWords,
-} from './plannotator-tool'
+} from './plannotator-tool';
 
 // The failure these guard: a host answers an agent's shell command itself, so
 // a command taken over that should have run (a strict gate, a pipeline, a flag
@@ -14,63 +14,128 @@ import {
 function expectPassThrough(commands: string[]): void {
   for (const command of commands) {
     // The command rides along so a failure names it.
-    expect([command, take(command)]).toEqual([command, null])
+    expect([command, take(command)]).toEqual([command, null]);
   }
 }
 
 describe('plannotatorCommandToToolInput: taken over', () => {
   test('annotate, with the flags the tool carries', () => {
-    expect(take('plannotator annotate notes.md')).toEqual({ action: 'annotate', target: 'notes.md' })
-    expect(take('plannotator annotate /tmp/INDEX.html --gate --json')).toEqual({ action: 'annotate', target: '/tmp/INDEX.html', gate: true })
-    expect(take('plannotator annotate --gate --json REVIEW-3.md')).toEqual({ action: 'annotate', target: 'REVIEW-3.md', gate: true })
-    expect(take('plannotator annotate page.html --markdown')).toEqual({ action: 'annotate', target: 'page.html', options: { markdown: true } })
-    expect(take('plannotator annotate https://example.com/docs')).toEqual({ action: 'annotate', target: 'https://example.com/docs' })
-    expect(take('plannotator annotate docs/')).toEqual({ action: 'annotate', target: 'docs/' })
-  })
+    expect(take('plannotator annotate notes.md')).toEqual({
+      action: 'annotate',
+      target: 'notes.md',
+    });
+    expect(take('plannotator annotate /tmp/INDEX.html --gate --json')).toEqual({
+      action: 'annotate',
+      target: '/tmp/INDEX.html',
+      gate: true,
+    });
+    expect(take('plannotator annotate --gate --json REVIEW-3.md')).toEqual({
+      action: 'annotate',
+      target: 'REVIEW-3.md',
+      gate: true,
+    });
+    expect(take('plannotator annotate page.html --markdown')).toEqual({
+      action: 'annotate',
+      target: 'page.html',
+      options: { markdown: true },
+    });
+    expect(take('plannotator annotate https://example.com/docs')).toEqual({
+      action: 'annotate',
+      target: 'https://example.com/docs',
+    });
+    expect(take('plannotator annotate docs/')).toEqual({ action: 'annotate', target: 'docs/' });
+  });
 
   test('review, with an optional target and --base', () => {
-    expect(take('plannotator review')).toEqual({ action: 'review' })
-    expect(take('plannotator review --json')).toEqual({ action: 'review' })
-    expect(take('plannotator review https://github.com/o/r/pull/7')).toEqual({ action: 'review', target: 'https://github.com/o/r/pull/7' })
-    expect(take('plannotator review --base main ../wt')).toEqual({ action: 'review', target: '../wt', options: { base: 'main' } })
-    expect(take('plannotator review ../wt --base origin/feature/x')).toEqual({ action: 'review', target: '../wt', options: { base: 'origin/feature/x' } })
+    expect(take('plannotator review')).toEqual({ action: 'review' });
+    expect(take('plannotator review --json')).toEqual({ action: 'review' });
+    expect(take('plannotator review https://github.com/o/r/pull/7')).toEqual({
+      action: 'review',
+      target: 'https://github.com/o/r/pull/7',
+    });
+    expect(take('plannotator review --base main ../wt')).toEqual({
+      action: 'review',
+      target: '../wt',
+      options: { base: 'main' },
+    });
+    expect(take('plannotator review ../wt --base origin/feature/x')).toEqual({
+      action: 'review',
+      target: '../wt',
+      options: { base: 'origin/feature/x' },
+    });
     // #1907: an agent waiting for the sign-off; the bare Approve reaches it.
-    expect(take('plannotator review --gate --json')).toEqual({ action: 'review', gate: true })
+    expect(take('plannotator review --gate --json')).toEqual({ action: 'review', gate: true });
     // The command `plannotator guide import` prints.
-    expect(take('plannotator review --guide 1796127932478-harbor https://github.com/o/r/pull/7')).toEqual({ action: 'review', target: 'https://github.com/o/r/pull/7', options: { guide: '1796127932478-harbor' } })
-  })
+    expect(
+      take('plannotator review --guide 1796127932478-harbor https://github.com/o/r/pull/7'),
+    ).toEqual({
+      action: 'review',
+      target: 'https://github.com/o/r/pull/7',
+      options: { guide: '1796127932478-harbor' },
+    });
+  });
 
   test('last and annotate-last', () => {
-    expect(take('plannotator last')).toEqual({ action: 'last' })
-    expect(take('plannotator annotate-last')).toEqual({ action: 'last' })
-    expect(take('plannotator annotate-last --json')).toEqual({ action: 'last' })
-  })
+    expect(take('plannotator last')).toEqual({ action: 'last' });
+    expect(take('plannotator annotate-last')).toEqual({ action: 'last' });
+    expect(take('plannotator annotate-last --json')).toEqual({ action: 'last' });
+  });
 
   test('several file paths become one review of several files, in order', () => {
-    expect(take('plannotator annotate spec.md mock.html notes.md')).toEqual({ action: 'annotate', target: ['spec.md', 'mock.html', 'notes.md'] })
-    expect(take('plannotator annotate docs/a ~/b.md @c.md --gate --json')).toEqual({ action: 'annotate', target: ['docs/a', '~/b.md', '@c.md'], gate: true })
+    expect(take('plannotator annotate spec.md mock.html notes.md')).toEqual({
+      action: 'annotate',
+      target: ['spec.md', 'mock.html', 'notes.md'],
+    });
+    expect(take('plannotator annotate docs/a ~/b.md @c.md --gate --json')).toEqual({
+      action: 'annotate',
+      target: ['docs/a', '~/b.md', '@c.md'],
+      gate: true,
+    });
     // An exact duplicate collapses; one path left is a plain target.
-    expect(take('plannotator annotate a.md a.md')).toEqual({ action: 'annotate', target: 'a.md' })
-  })
+    expect(take('plannotator annotate a.md a.md')).toEqual({ action: 'annotate', target: 'a.md' });
+  });
 
   test('surrounding whitespace is ignored', () => {
-    expect(take('  plannotator   annotate\ta.md  \n')).toEqual({ action: 'annotate', target: 'a.md' })
-  })
+    expect(take('  plannotator   annotate\ta.md  \n')).toEqual({
+      action: 'annotate',
+      target: 'a.md',
+    });
+  });
 
   test('quoting yields the word the program would receive', () => {
-    expect(take('plannotator annotate "docs/my notes.md" --gate')).toEqual({ action: 'annotate', target: 'docs/my notes.md', gate: true })
-    expect(take("plannotator annotate 'it''s.md'")).toEqual({ action: 'annotate', target: 'its.md' })
-    expect(take('plannotator annotate my\\ notes.md')).toEqual({ action: 'annotate', target: 'my notes.md' })
-    expect(take("plannotator annotate '$HOME/a.md'")).toEqual({ action: 'annotate', target: '$HOME/a.md' })
-    expect(take('plannotator annotate ~/notes.md')).toEqual({ action: 'annotate', target: '~/notes.md' })
-  })
+    expect(take('plannotator annotate "docs/my notes.md" --gate')).toEqual({
+      action: 'annotate',
+      target: 'docs/my notes.md',
+      gate: true,
+    });
+    expect(take("plannotator annotate 'it''s.md'")).toEqual({
+      action: 'annotate',
+      target: 'its.md',
+    });
+    expect(take('plannotator annotate my\\ notes.md')).toEqual({
+      action: 'annotate',
+      target: 'my notes.md',
+    });
+    expect(take("plannotator annotate '$HOME/a.md'")).toEqual({
+      action: 'annotate',
+      target: '$HOME/a.md',
+    });
+    expect(take('plannotator annotate ~/notes.md')).toEqual({
+      action: 'annotate',
+      target: '~/notes.md',
+    });
+  });
 
   test('every take-over is a valid tool call', () => {
-    for (const command of ['plannotator annotate a.md --gate --markdown', 'plannotator review --base main x', 'plannotator last']) {
-      expect(parsePlannotatorToolInput(take(command)).ok).toBe(true)
+    for (const command of [
+      'plannotator annotate a.md --gate --markdown',
+      'plannotator review --base main x',
+      'plannotator last',
+    ]) {
+      expect(parsePlannotatorToolInput(take(command)).ok).toBe(true);
     }
-  })
-})
+  });
+});
 
 describe('plannotatorCommandToToolInput: passed through', () => {
   test('strict gates and flags the tool cannot carry keep the real CLI', () => {
@@ -103,8 +168,8 @@ describe('plannotatorCommandToToolInput: passed through', () => {
       'plannotator review --guide a --guide b',
       'plannotator annotate a.md --guide a',
       'plannotator annotate a.md --',
-    ])
-  })
+    ]);
+  });
 
   test('other programs, subcommands and argument shapes keep the real CLI', () => {
     expectPassThrough([
@@ -132,8 +197,8 @@ describe('plannotatorCommandToToolInput: passed through', () => {
       'echo plannotator annotate a.md',
       'PLANNOTATOR_ORIGIN=pi plannotator annotate a.md',
       'env plannotator annotate a.md',
-    ])
-  })
+    ]);
+  });
 
   test('any shell syntax keeps the real CLI', () => {
     expectPassThrough([
@@ -163,18 +228,22 @@ describe('plannotatorCommandToToolInput: passed through', () => {
       '(plannotator annotate a.md)',
       'plannotator annotate "unterminated.md',
       "plannotator annotate 'unterminated.md",
-    ])
-  })
+    ]);
+  });
 
   test('targets the tool itself would refuse are not taken over', () => {
-    expectPassThrough(['plannotator annotate " "', 'plannotator review --base "a b"', 'plannotator annotate "a.md\tb"'])
-  })
-})
+    expectPassThrough([
+      'plannotator annotate " "',
+      'plannotator review --base "a b"',
+      'plannotator annotate "a.md\tb"',
+    ]);
+  });
+});
 
 describe('simpleShellCommandWords', () => {
   test('splits a simple command into the words a shell would pass', () => {
-    expect(simpleShellCommandWords(`a "b c" 'd' e\\ f`)).toEqual(['a', 'b c', 'd', 'e f'])
-    expect(simpleShellCommandWords('a "x\\"y" "\\$z"')).toEqual(['a', 'x"y', '$z'])
-    expect(simpleShellCommandWords('a b#c ~ ~/x ""')).toEqual(['a', 'b#c', '~', '~/x', ''])
-  })
-})
+    expect(simpleShellCommandWords(`a "b c" 'd' e\\ f`)).toEqual(['a', 'b c', 'd', 'e f']);
+    expect(simpleShellCommandWords('a "x\\"y" "\\$z"')).toEqual(['a', 'x"y', '$z']);
+    expect(simpleShellCommandWords('a b#c ~ ~/x ""')).toEqual(['a', 'b#c', '~', '~/x', '']);
+  });
+});

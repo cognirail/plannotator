@@ -16,7 +16,9 @@ const entry = resolve(folder, '../../../../apps/inbox/index.css');
 
 /** The app's stylesheet graph, with fonts (no rules a class could use) left out. */
 async function loadStylesheet(id: string, base: string) {
-  if (id.startsWith('@fontsource')) return { path: id, base, content: '' };
+  if (id.startsWith('@fontsource')) {
+    return { path: id, base, content: '' };
+  }
   const path = id.startsWith('.')
     ? resolve(base, id)
     : Bun.resolveSync(id === 'tailwindcss' ? 'tailwindcss/index.css' : id, folder);
@@ -37,7 +39,13 @@ function sources(): ts.SourceFile[] {
   return readdirSync(folder)
     .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
     .map((name) =>
-      ts.createSourceFile(name, readFileSync(join(folder, name), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX),
+      ts.createSourceFile(
+        name,
+        readFileSync(join(folder, name), 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      ),
     );
 }
 
@@ -46,7 +54,9 @@ function constants(files: ts.SourceFile[]): Map<string, ts.Expression> {
   const found = new Map<string, ts.Expression>();
   for (const file of files) {
     for (const statement of file.statements) {
-      if (!ts.isVariableStatement(statement)) continue;
+      if (!ts.isVariableStatement(statement)) {
+        continue;
+      }
       for (const declaration of statement.declarationList.declarations) {
         if (ts.isIdentifier(declaration.name) && declaration.initializer) {
           found.set(declaration.name.text, declaration.initializer);
@@ -64,7 +74,12 @@ interface ClassText {
 }
 
 /** The string literals an expression can evaluate to, following constants. */
-function literals(node: ts.Node, named: Map<string, ts.Expression>, seen: Set<string>, out: ClassText[]) {
+function literals(
+  node: ts.Node,
+  named: Map<string, ts.Expression>,
+  seen: Set<string>,
+  out: ClassText[],
+) {
   if (ts.isStringLiteralLike(node)) {
     out.push({ text: node.text, file: node.getSourceFile().fileName });
     return;
@@ -83,7 +98,10 @@ function literals(node: ts.Node, named: Map<string, ts.Expression>, seen: Set<st
     literals(node.whenFalse, named, seen, out);
     return;
   }
-  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+  if (
+    ts.isBinaryExpression(node) &&
+    node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+  ) {
     literals(node.right, named, seen, out);
     return;
   }
@@ -115,7 +133,9 @@ async function classesWithNoRule(classes: Iterable<string>) {
   const missing: string[] = [];
   for (const name of classes) {
     const next = build([name]);
-    if (next === sheet) missing.push(name);
+    if (next === sheet) {
+      missing.push(name);
+    }
     sheet = next;
   }
   return missing;
@@ -151,7 +171,7 @@ describe('every chat class has a rule in the Inbox', () => {
   // Compiling a class by hand says nothing about whether an app's build ever
   // sees it: `@source` takes these folders as `**/*.tsx`, so a class written in
   // a .ts file compiles here and is missing from the real stylesheet.
-  test('every class is written in a file the apps\' @source globs reach', () => {
+  test("every class is written in a file the apps' @source globs reach", () => {
     const entrySource = readFileSync(entry, 'utf8');
     expect(entrySource).toContain('@source "../../packages/ui/components/**/*.tsx"');
     expect(texts.map(({ file }) => file).filter((file) => !file.endsWith('.tsx'))).toEqual([]);

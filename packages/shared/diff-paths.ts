@@ -1,1 +1,1 @@
-export * from "@plannotator/core/diff-paths";
+export * from '@plannotator/core/diff-paths';

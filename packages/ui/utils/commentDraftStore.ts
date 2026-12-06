@@ -42,16 +42,16 @@ export function setCommentDraftStore(store: CommentDraftStore | null): void {
 
 /** cyrb53: a fast 53-bit string hash. Not a security hash. */
 function hash53(text: string): string {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
+  let h1 = 0xde_ad_be_ef;
+  let h2 = 0x41_c6_ce_57;
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
+    h1 = Math.imul(h1 ^ c, 2_654_435_761);
+    h2 = Math.imul(h2 ^ c, 1_597_334_677);
   }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2_246_822_507) ^ Math.imul(h2 ^ (h2 >>> 13), 3_266_489_909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2_246_822_507) ^ Math.imul(h1 ^ (h1 >>> 13), 3_266_489_909);
+  return (4_294_967_296 * (2_097_151 & h2) + (h1 >>> 0)).toString(36);
 }
 
 /** The key a host store sees for a box's in-memory key (see the file's header). */
@@ -84,22 +84,35 @@ const fellBack = new Set<string>();
 let warned = false;
 function hostFailed(hostKey: string, error: unknown): void {
   fellBack.add(hostKey);
-  if (warned) return;
+  if (warned) {
+    return;
+  }
   warned = true;
-  console.warn('[plannotator] the host comment draft store failed; unsent words stay in this window', error);
+  console.warn(
+    '[plannotator] the host comment draft store failed; unsent words stay in this window',
+    error,
+  );
 }
 
 /** One kind of box's drafts, by its own key: `toHost`/`fromHost` turn a value into the host store's shape and back. */
-function draftBin<T>(kind: 'comment' | 'diagram', memory: Map<string, T>, toHost: (value: T) => StoredCommentDraft,
-  fromHost: (draft: StoredCommentDraft | undefined) => T | undefined): DraftBin<T> {
+function draftBin<T>(
+  kind: 'comment' | 'diagram',
+  memory: Map<string, T>,
+  toHost: (value: T) => StoredCommentDraft,
+  fromHost: (draft: StoredCommentDraft | undefined) => T | undefined,
+): DraftBin<T> {
   const host = (key: string): { store: CommentDraftStore; key: string } | null => {
-    if (!hostStore) return null;
+    if (!hostStore) {
+      return null;
+    }
     const hostKey = commentDraftHostKey(kind, key);
     return fellBack.has(hostKey) ? null : { store: hostStore, key: hostKey };
   };
   const get = (key: string): T | undefined => {
     const h = host(key);
-    if (!h) return memory.get(key);
+    if (!h) {
+      return memory.get(key);
+    }
     try {
       return fromHost(h.store.get(h.key));
     } catch (error) {
@@ -111,7 +124,9 @@ function draftBin<T>(kind: 'comment' | 'diagram', memory: Map<string, T>, toHost
     get,
     has: (key) => get(key) !== undefined,
     set: (key, value, openedAt) => {
-      if (openedAt !== undefined && openedAt !== epoch) return;
+      if (openedAt !== undefined && openedAt !== epoch) {
+        return;
+      }
       const h = host(key);
       if (h) {
         try {
@@ -126,7 +141,9 @@ function draftBin<T>(kind: 'comment' | 'diagram', memory: Map<string, T>, toHost
     delete: (key) => {
       memory.delete(key);
       const h = host(key);
-      if (!h) return;
+      if (!h) {
+        return;
+      }
       try {
         h.store.delete(h.key);
       } catch (error) {
@@ -140,10 +157,20 @@ const popoverMemory = new Map<string, StoredCommentDraft>();
 const diagramMemory = new Map<string, string>();
 
 /** `CommentPopover`'s drafts, by `draftKey`. */
-export const commentBoxDrafts: DraftBin<StoredCommentDraft> = draftBin('comment', popoverMemory, (draft) => draft, (draft) => draft);
+export const commentBoxDrafts: DraftBin<StoredCommentDraft> = draftBin(
+  'comment',
+  popoverMemory,
+  (draft) => draft,
+  (draft) => draft,
+);
 
 /** A diagram part's comment card's drafts (words only), by the card's key. */
-export const diagramCardDrafts: DraftBin<string> = draftBin('diagram', diagramMemory, (text) => ({ text, images: [] }), (draft) => draft?.text);
+export const diagramCardDrafts: DraftBin<string> = draftBin(
+  'diagram',
+  diagramMemory,
+  (text) => ({ text, images: [] }),
+  (draft) => draft?.text,
+);
 
 // The comment boxes whose words were sent, by `draftKey`, with the reset count then: a save that fails after a reset
 // (`restoreCommentDraft`) must not put the last person's words back.
@@ -158,7 +185,9 @@ export function noteCommentDraftSent(key: string): void {
 export function mayRestoreCommentDraft(key: string, openedAt?: number): boolean {
   const at = sentAt.get(key);
   sentAt.delete(key);
-  if (openedAt !== undefined && openedAt !== epoch) return false;
+  if (openedAt !== undefined && openedAt !== epoch) {
+    return false;
+  }
   return at === undefined || at === epoch;
 }
 
@@ -170,7 +199,9 @@ const resetListeners = new Set<() => void>();
  */
 export function onCommentDraftsReset(listener: () => void): () => void {
   resetListeners.add(listener);
-  return () => { resetListeners.delete(listener); };
+  return () => {
+    resetListeners.delete(listener);
+  };
 }
 
 /**
@@ -195,5 +226,7 @@ export function resetCommentDrafts(): void {
       console.warn('[plannotator] the host comment draft store failed to reset', error);
     }
   }
-  for (const listener of [...resetListeners]) listener();
+  for (const listener of [...resetListeners]) {
+    listener();
+  }
 }

@@ -12,7 +12,7 @@ const TOTAL_WIDTH = NATIVE_SIZE * FRAMES * SCALE;
 export const TaterSpritePullup: React.FC = () => {
   return (
     <div
-      className="absolute pointer-events-none hidden md:block -z-10"
+      className='absolute pointer-events-none hidden md:block -z-10'
       style={{
         bottom: -49, // Hangs off bottom of dialog
         left: 12,
@@ -22,8 +22,7 @@ export const TaterSpritePullup: React.FC = () => {
         backgroundSize: `${TOTAL_WIDTH}px ${DISPLAY_SIZE}px`,
         animation: 'tater-pullup 3.5s steps(24) infinite',
         imageRendering: 'pixelated',
-      }}
-    >
+      }}>
       <style>{`
         @keyframes tater-pullup {
           to { background-position: -${TOTAL_WIDTH}px 0; }

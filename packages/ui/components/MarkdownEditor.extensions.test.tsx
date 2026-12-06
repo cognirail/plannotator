@@ -48,7 +48,7 @@ describe('MarkdownEditor shim: extensions passthrough', () => {
           <ThemeProvider>
             <MarkdownEditor
               markdown={SOURCE}
-              documentId="extensions-probe-doc"
+              documentId='extensions-probe-doc'
               editorHandleRef={handleRef}
               extensions={PROBE_EXTENSIONS}
             />

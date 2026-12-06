@@ -10,7 +10,11 @@
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { resetStorageBackend, setStorageBackend } from '../utils/storage';
-import { DEFAULT_DIAGRAM_SHADOW, DIAGRAM_SHADOW_OPTIONS, diagramShadowAmount } from '../utils/diagramShadow';
+import {
+  DEFAULT_DIAGRAM_SHADOW,
+  DIAGRAM_SHADOW_OPTIONS,
+  diagramShadowAmount,
+} from '../utils/diagramShadow';
 import { SETTINGS } from './settings';
 
 const KEY = 'plannotator-diagram-shadow';
@@ -19,8 +23,12 @@ function installBackend(seed: Record<string, string> = {}): Map<string, string> 
   const values = new Map(Object.entries(seed));
   setStorageBackend({
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
   });
   return values;
 }

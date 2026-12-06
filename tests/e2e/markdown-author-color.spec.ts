@@ -40,7 +40,9 @@ test.beforeEach(async ({ page }) => {
   const dir = mkdtempSync(join(tmpdir(), 'author-color-'));
   const entry = join(dir, 'entry.ts');
   const out = join(dir, 'bundle.js');
-  writeFileSync(entry, `import { sanitizeBlockHtml, sanitizeInlineHtml } from ${JSON.stringify(sanitizeModule)};
+  writeFileSync(
+    entry,
+    `import { sanitizeBlockHtml, sanitizeInlineHtml } from ${JSON.stringify(sanitizeModule)};
 import { paintAuthorColor } from ${JSON.stringify(contrastModule)};
 import { parseAuthorColor } from ${JSON.stringify(colorModule)};
 const styles = (html: string) => { const d = document.createElement('div'); d.innerHTML = html; return Array.from(d.querySelectorAll('[style]')).map((el) => el.tagName.toLowerCase() + '|' + el.getAttribute('style')); };
@@ -52,28 +54,51 @@ const styles = (html: string) => { const d = document.createElement('div'); d.in
   paintAuthorColor(span, parseAuthorColor(value)!);
   const read = (c: string) => { const ctx = document.createElement('canvas').getContext('2d')!; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)); };
   return { fg: read(getComputedStyle(span).color), bg: read(getComputedStyle(card).backgroundColor) };
-};`);
-  execFileSync('bun', ['build', entry, '--target=browser', '--define', 'process.env.NODE_ENV="production"', '--outfile', out]);
+};`,
+  );
+  execFileSync('bun', [
+    'build',
+    entry,
+    '--target=browser',
+    '--define',
+    'process.env.NODE_ENV="production"',
+    '--outfile',
+    out,
+  ]);
   await page.setContent('<body></body>');
   await page.addScriptTag({ path: out });
 });
 
 type Block = { html: string; styles: string[] };
-const block = (page: import('@playwright/test').Page, html: string) => page.evaluate((h) => (window as any).block(h) as Block, html);
+const block = (page: import('@playwright/test').Page, html: string) =>
+  page.evaluate((h) => (window as any).block(h) as Block, html);
 
 test('a coloured span and font keep only a normalized colour', async ({ page }) => {
-  expect((await block(page, '<p>Coverage <span style="COLOR:#D00000;">73.0%</span></p>')).html).toBe('<p>Coverage <span style="color: #d00000">73.0%</span></p>');
+  expect(
+    (await block(page, '<p>Coverage <span style="COLOR:#D00000;">73.0%</span></p>')).html,
+  ).toBe('<p>Coverage <span style="color: #d00000">73.0%</span></p>');
 
-  const font = await block(page, '<p><font color="green" face="Comic Sans" size="7">ok</font> <font color=hsl(30,100%,45%)>amber</font></p>');
+  const font = await block(
+    page,
+    '<p><font color="green" face="Comic Sans" size="7">ok</font> <font color=hsl(30,100%,45%)>amber</font></p>',
+  );
   expect(font.html).not.toContain('<font');
   expect(font.styles).toEqual(['span|color: green', 'span|color: hsl(30, 100%, 45%)']);
 
-  const nested = await block(page, '<div><font color="red">a <font color="blue">b</font> <span style="color: lime">c</span></font></div>');
+  const nested = await block(
+    page,
+    '<div><font color="red">a <font color="blue">b</font> <span style="color: lime">c</span></font></div>',
+  );
   expect(nested.html).not.toContain('<font');
   expect(nested.styles).toEqual(['span|color: red', 'span|color: blue', 'span|color: lime']);
 
-  expect((await block(page, '<p><font color="url(//evil.test)">x</font><font size="7">y</font></p>')).html).toBe('<p>xy</p>');
-  expect((await block(page, '<span style="  Color :  RGB( 0 , 128 , 0 ) ; ">w</span>')).styles).toEqual(['span|color: rgb(0, 128, 0)']);
+  expect(
+    (await block(page, '<p><font color="url(//evil.test)">x</font><font size="7">y</font></p>'))
+      .html,
+  ).toBe('<p>xy</p>');
+  expect(
+    (await block(page, '<span style="  Color :  RGB( 0 , 128 , 0 ) ; ">w</span>')).styles,
+  ).toEqual(['span|color: rgb(0, 128, 0)']);
 });
 
 test('hostile styles are dropped whole and the words kept', async ({ page }) => {
@@ -82,44 +107,97 @@ test('hostile styles are dropped whole and the words kept', async ({ page }) => 
     expect([hostile.slice(0, 40), out.styles]).toEqual([hostile.slice(0, 40), []]);
     expect(out.html).toContain('words');
   }
-  const handlers = await block(page, '<span style="color: red" class="x" id="y" onclick="alert(1)">a<script>alert(1)</script><img src=x onerror=alert(1)></span>');
+  const handlers = await block(
+    page,
+    '<span style="color: red" class="x" id="y" onclick="alert(1)">a<script>alert(1)</script><img src=x onerror=alert(1)></span>',
+  );
   expect(handlers.html).not.toMatch(/script|onerror|onclick|class=|id=/);
   expect(handlers.styles).toEqual(['span|color: red']);
 });
 
-test('a see-through colour is refused in every alpha form, so a caller that never paints shows the words', async ({ page }) => {
-  for (const faint of ['#0000', '#ffffff00', 'rgba(255,255,255,0.02)', 'rgb(0 0 0 / 0)', 'rgb(0 0 0 / 10%)', 'hsla(0,100%,50%,0.01)', 'hsl(0 0% 0% / .4)']) {
+test('a see-through colour is refused in every alpha form, so a caller that never paints shows the words', async ({
+  page,
+}) => {
+  for (const faint of [
+    '#0000',
+    '#ffffff00',
+    'rgba(255,255,255,0.02)',
+    'rgb(0 0 0 / 0)',
+    'rgb(0 0 0 / 10%)',
+    'hsla(0,100%,50%,0.01)',
+    'hsl(0 0% 0% / .4)',
+  ]) {
     const span = await block(page, `<p>a <span style="color:${faint}">hidden</span> b</p>`);
     expect([faint, span.styles, span.html]).toEqual([faint, [], '<p>a <span>hidden</span> b</p>']);
     const font = await block(page, `<p>a <font color="${faint}">hidden</font> b</p>`);
     expect([faint, font.html]).toEqual([faint, '<p>a hidden b</p>']);
-    const inline = await page.evaluate((f) => (window as any).inline(`<span style="color:${f}">hidden</span>`), faint);
+    const inline = await page.evaluate(
+      (f) => (window as any).inline(`<span style="color:${f}">hidden</span>`),
+      faint,
+    );
     expect([faint, inline]).toEqual([faint, '<span>hidden</span>']);
   }
-  expect((await block(page, '<p><span style="color: rgba(208, 0, 0, 0.5)">half</span></p>')).styles).toEqual(['span|color: rgba(208, 0, 0, 0.5)']);
+  expect(
+    (await block(page, '<p><span style="color: rgba(208, 0, 0, 0.5)">half</span></p>')).styles,
+  ).toEqual(['span|color: rgba(208, 0, 0, 0.5)']);
 });
 
 test('style on every other tag stays stripped, even a pure colour', async ({ page }) => {
-  for (const tag of ['p', 'div', 'td', 'a', 'strong', 'mark', 'img', 'table', 'details', 'summary', 'li']) {
-    const out = await block(page, `<table><tr><td><${tag} style="color: red">w</${tag}></td></tr></table>`);
+  for (const tag of [
+    'p',
+    'div',
+    'td',
+    'a',
+    'strong',
+    'mark',
+    'img',
+    'table',
+    'details',
+    'summary',
+    'li',
+  ]) {
+    const out = await block(
+      page,
+      `<table><tr><td><${tag} style="color: red">w</${tag}></td></tr></table>`,
+    );
     expect([tag, out.styles]).toEqual([tag, []]);
   }
-  expect(await page.evaluate(() => (window as any).inline('<span style="color: red; top: 0">a</span><span style="color: teal">b</span>'))).toBe('<span>a</span><span style="color: teal">b</span>');
+  expect(
+    await page.evaluate(() =>
+      (window as any).inline(
+        '<span style="color: red; top: 0">a</span><span style="color: teal">b</span>',
+      ),
+    ),
+  ).toBe('<span>a</span><span style="color: teal">b</span>');
 });
 
 test('HTML with no colour comes out as it always did', async ({ page }) => {
-  const out = await block(page, '<details open><summary>More</summary>\n\n**bun** <a href="https://x.test" title="t">x</a>\n\n</details>');
-  expect(out.html).toBe('<details open=""><summary>More</summary>\n\n<p><strong>bun</strong> <a href="https://x.test" title="t">x</a></p>\n</details>');
+  const out = await block(
+    page,
+    '<details open><summary>More</summary>\n\n**bun** <a href="https://x.test" title="t">x</a>\n\n</details>',
+  );
+  expect(out.html).toBe(
+    '<details open=""><summary>More</summary>\n\n<p><strong>bun</strong> <a href="https://x.test" title="t">x</a></p>\n</details>',
+  );
 });
 
-test('an unreadable colour is lightened or darkened to 3:1, a readable one is left alone', async ({ page }) => {
+test('an unreadable colour is lightened or darkened to 3:1, a readable one is left alone', async ({
+  page,
+}) => {
   const luminance = ([r, g, b]: number[]) => {
-    const ch = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const ch = (c: number) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
     return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
   };
-  const ratio = (a: number[], b: number[]) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const ratio = (a: number[], b: number[]) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
   type Painted = { fg: number[]; bg: number[] };
-  const paint = (bg: string, value: string) => page.evaluate(([b, v]) => (window as any).paint(b, v) as Painted, [bg, value]);
+  const paint = (bg: string, value: string) =>
+    page.evaluate(([b, v]) => (window as any).paint(b, v) as Painted, [bg, value]);
 
   // An oklch card, as the themes write them: read through the canvas.
   const dark = await paint('oklch(0.21 0.01 260)', '#5a0000');

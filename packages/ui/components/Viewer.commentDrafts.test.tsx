@@ -17,7 +17,11 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { expectFocusOn } from '../../../tests/helpers/focus';
-import { resetCommentCardPolicy, setCommentCardEnabled, setVisibleCommentDrafts } from '../utils/commentCardPolicy';
+import {
+  resetCommentCardPolicy,
+  setCommentCardEnabled,
+  setVisibleCommentDrafts,
+} from '../utils/commentCardPolicy';
 
 const hasDom = typeof document !== 'undefined';
 const viewerModule = hasDom ? await import('./Viewer') : null;
@@ -25,32 +29,50 @@ const parserModule = hasDom ? await import('../utils/parser') : null;
 
 const PHRASE = 'waits for an event';
 const OTHER = 'Another paragraph';
-const MARKDOWN = ['# Routines', '', `The routine ${PHRASE} that only fires on a refund.`, '', `${OTHER}.`, ''].join('\n');
+const MARKDOWN = [
+  '# Routines',
+  '',
+  `The routine ${PHRASE} that only fires on a refund.`,
+  '',
+  `${OTHER}.`,
+  '',
+].join('\n');
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 let originalRects: typeof HTMLElement.prototype.getClientRects | undefined;
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   // happy-dom lays nothing out: a highlight's pieces report one line, so the badge has an end to hang under.
   originalRects = HTMLElement.prototype.getClientRects;
   HTMLElement.prototype.getClientRects = function (this: HTMLElement) {
-    if (this.tagName === 'MARK') return [new DOMRect(120, 40, 140, 20)] as unknown as DOMRectList;
+    if (this.tagName === 'MARK') {
+      return [new DOMRect(120, 40, 140, 20)] as unknown as DOMRectList;
+    }
     return originalRects!.call(this);
   };
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   resetCommentCardPolicy();
   if (hasDom) {
-    if (originalRects) HTMLElement.prototype.getClientRects = originalRects;
+    if (originalRects) {
+      HTMLElement.prototype.getClientRects = originalRects;
+    }
     document.body.replaceChildren();
     window.getSelection()?.removeAllRanges();
   }
@@ -59,7 +81,9 @@ afterEach(async () => {
 // Each test its own document path: the composer keeps words per path and selection for the whole run.
 let docs = 0;
 async function mountViewer(again = false): Promise<HTMLElement> {
-  if (!again) docs += 1;
+  if (!again) {
+    docs += 1;
+  }
   const Viewer = viewerModule!.Viewer;
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -73,8 +97,8 @@ async function mountViewer(again = false): Promise<HTMLElement> {
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
-        inputMethod="drag"
+        mode='comment'
+        inputMethod='drag'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -97,9 +121,14 @@ async function selectPhrase(container: HTMLElement, phrase = PHRASE): Promise<vo
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   let node: Text | null = null;
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (n.textContent?.includes(phrase)) { node = n as Text; break; }
+    if (n.textContent?.includes(phrase)) {
+      node = n as Text;
+      break;
+    }
   }
-  if (!node) throw new Error('phrase not found');
+  if (!node) {
+    throw new Error('phrase not found');
+  }
   const start = node.textContent!.indexOf(phrase);
   const range = document.createRange();
   range.setStart(node, start);
@@ -108,15 +137,23 @@ async function selectPhrase(container: HTMLElement, phrase = PHRASE): Promise<vo
   selection.removeAllRanges();
   selection.addRange(range);
   const article = node.parentElement!.closest('article') ?? container;
-  await act(async () => { article.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true })); });
+  await act(async () => {
+    article.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  });
   await settle();
 }
 
 const popover = () => document.querySelector<HTMLElement>('[data-comment-popover]');
 const badge = () => document.querySelector<HTMLButtonElement>('[data-comment-draft-badge]');
-const badges = () => [...document.querySelectorAll<HTMLButtonElement>('[data-comment-draft-badge]')];
-const draftMarks = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('mark.annotation-highlight.comment-draft')];
-const marks = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('mark.annotation-highlight')];
+const badges = () => [
+  ...document.querySelectorAll<HTMLButtonElement>('[data-comment-draft-badge]'),
+];
+const draftMarks = (container: HTMLElement) => [
+  ...container.querySelectorAll<HTMLElement>('mark.annotation-highlight.comment-draft'),
+];
+const marks = (container: HTMLElement) => [
+  ...container.querySelectorAll<HTMLElement>('mark.annotation-highlight'),
+];
 
 async function type(words: string): Promise<void> {
   const field = popover()!.querySelector<HTMLTextAreaElement>('textarea')!;
@@ -128,8 +165,9 @@ async function type(words: string): Promise<void> {
 }
 
 async function closeBox(): Promise<void> {
-  const chevron = popover()!.querySelector<HTMLButtonElement>('[data-comment-card-close]')
-    ?? popover()!.querySelector<HTMLButtonElement>('button[title="Close"]');
+  const chevron =
+    popover()!.querySelector<HTMLButtonElement>('[data-comment-card-close]') ??
+    popover()!.querySelector<HTMLButtonElement>('button[title="Close"]');
   await act(async () => chevron!.click());
   await settle();
 }
@@ -179,7 +217,11 @@ describe.if(hasDom)('Viewer: visible comment drafts (the Inbox opts in)', () => 
     await unmountViewer();
     container = await mountViewer(true);
     expect(badges()).toHaveLength(1);
-    expect(draftMarks(container).map((m) => m.textContent).join('')).toBe(PHRASE);
+    expect(
+      draftMarks(container)
+        .map((m) => m.textContent)
+        .join(''),
+    ).toBe(PHRASE);
     await act(async () => badge()!.click());
     await settle();
     expect(popover()!.querySelector('textarea')!.value).toBe('Say which plans.');
@@ -193,7 +235,11 @@ describe.if(hasDom)('Viewer: visible comment drafts (the Inbox opts in)', () => 
     container = await mountViewer(true);
     expect(popover()).toBeNull();
     expect(badges()).toHaveLength(1);
-    expect(draftMarks(container).map((m) => m.textContent).join('')).toBe(PHRASE);
+    expect(
+      draftMarks(container)
+        .map((m) => m.textContent)
+        .join(''),
+    ).toBe(PHRASE);
   });
 
   test('selecting other words while the box holds words keeps it as a draft; the new words get their own box', async () => {
@@ -202,7 +248,11 @@ describe.if(hasDom)('Viewer: visible comment drafts (the Inbox opts in)', () => 
     await type('Keep me');
     await selectPhrase(container, OTHER);
     expect(badges()).toHaveLength(1);
-    expect(draftMarks(container).map((m) => m.textContent).join('')).toBe(PHRASE);
+    expect(
+      draftMarks(container)
+        .map((m) => m.textContent)
+        .join(''),
+    ).toBe(PHRASE);
     expect(popover()).not.toBeNull();
     expect(popover()!.querySelector('textarea')!.value).toBe('');
   });
@@ -220,7 +270,9 @@ describe.if(hasDom)('Viewer: visible comment drafts (the Inbox opts in)', () => 
 
     await act(async () => badge()!.click());
     await settle();
-    await act(async () => popover()!.querySelector<HTMLButtonElement>('[data-comment-card-submit]')!.click());
+    await act(async () =>
+      popover()!.querySelector<HTMLButtonElement>('[data-comment-card-submit]')!.click(),
+    );
     await settle();
     expect(badges()).toHaveLength(0);
     expect(draftMarks(container)).toHaveLength(0);
@@ -236,7 +288,11 @@ describe.if(hasDom)('Viewer: visible comment drafts (the Inbox opts in)', () => 
     await settle();
     const field = popover()!.querySelector<HTMLTextAreaElement>('textarea')!;
     field.focus();
-    await act(async () => { field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+    await act(async () => {
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    });
     await settle();
     expect(popover()).toBeNull();
     expect(badges()).toHaveLength(1);
@@ -256,7 +312,9 @@ describe.if(hasDom)('Viewer: visible comment drafts (the Inbox opts in)', () => 
     const container = await mountViewer();
     await selectPhrase(container);
     await type('Never mind');
-    await act(async () => popover()!.querySelector<HTMLButtonElement>('[data-comment-card-discard]')!.click());
+    await act(async () =>
+      popover()!.querySelector<HTMLButtonElement>('[data-comment-card-discard]')!.click(),
+    );
     await settle();
     expect(badge()).toBeNull();
     expect(marks(container)).toHaveLength(0);

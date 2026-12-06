@@ -25,7 +25,10 @@ export default defineConfig({
       'shiki/wasm': path.resolve(__dirname, '../../build/shiki-wasm-stub.ts'),
       // Highlights, Pierre's second highlighter (WASM), never runs: Plannotator
       // highlights with Shiki. See build/pierre-highlights-stub.ts.
-      '@pierre/highlights/themes/loader': path.resolve(__dirname, '../../build/pierre-highlights-stub.ts'),
+      '@pierre/highlights/themes/loader': path.resolve(
+        __dirname,
+        '../../build/pierre-highlights-stub.ts',
+      ),
       '@pierre/highlights': path.resolve(__dirname, '../../build/pierre-highlights-stub.ts'),
       '@pierre/patches': path.resolve(__dirname, '../../build/pierre-patches-stub.ts'),
       '@': path.resolve(__dirname, '.'),
@@ -33,11 +36,11 @@ export default defineConfig({
       '@plannotator/ui': path.resolve(__dirname, '../../packages/ui'),
       '@plannotator/editor/styles': path.resolve(__dirname, '../../packages/editor/index.css'),
       '@plannotator/editor': path.resolve(__dirname, '../../packages/editor/App.tsx'),
-    }
+    },
   },
   build: {
     target: 'esnext',
-    chunkSizeWarningLimit: 100000000,
+    chunkSizeWarningLimit: 100_000_000,
     cssCodeSplit: false,
   },
 });

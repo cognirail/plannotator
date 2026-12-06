@@ -15,25 +15,17 @@
  * sees rendered in chat.
  */
 
-import { childEnv } from "@plannotator/shared/child-env";
-import {
-  accessSync,
-  constants as fsConstants,
-  readdirSync,
-  statSync,
-  readFileSync,
-} from "node:fs";
-import { spawnSync } from "node:child_process";
-import { join, dirname, basename } from "node:path";
-import { homedir } from "node:os";
+import { childEnv } from '@plannotator/shared/child-env';
+import { accessSync, constants as fsConstants, readdirSync, statSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join, dirname, basename } from 'node:path';
+import { homedir } from 'node:os';
 
-const claudeConfigDir =
-  process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
-const DEFAULT_SESSIONS_DIR = join(claudeConfigDir, "sessions");
-const DEFAULT_PROJECTS_DIR = join(claudeConfigDir, "projects");
-const factoryConfigDir =
-  process.env.FACTORY_CONFIG_DIR || join(homedir(), ".factory");
-const DEFAULT_FACTORY_SESSIONS_DIR = join(factoryConfigDir, "sessions");
+const claudeConfigDir = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
+const DEFAULT_SESSIONS_DIR = join(claudeConfigDir, 'sessions');
+const DEFAULT_PROJECTS_DIR = join(claudeConfigDir, 'projects');
+const factoryConfigDir = process.env.FACTORY_CONFIG_DIR || join(homedir(), '.factory');
+const DEFAULT_FACTORY_SESSIONS_DIR = join(factoryConfigDir, 'sessions');
 
 /**
  * Resolve the Vibe home directory. Vibe (Mistral's TUI agent) respects the
@@ -41,8 +33,10 @@ const DEFAULT_FACTORY_SESSIONS_DIR = join(factoryConfigDir, "sessions");
  */
 function resolveVibeHome(): string {
   const raw = process.env.VIBE_HOME;
-  if (raw) return raw.startsWith("~") ? join(homedir(), raw.slice(1)) : raw;
-  return join(homedir(), ".vibe");
+  if (raw) {
+    return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw;
+  }
+  return join(homedir(), '.vibe');
 }
 
 /**
@@ -51,8 +45,8 @@ function resolveVibeHome(): string {
  * fold slashes. On Unix, cwds are compared as-is.
  */
 export function normalizeCwdForCompare(cwd: string): string {
-  if (process.platform === "win32") {
-    return cwd.replace(/\//g, "\\").toLowerCase();
+  if (process.platform === 'win32') {
+    return cwd.replace(/\//g, '\\').toLowerCase();
   }
   return cwd;
 }
@@ -101,7 +95,7 @@ export interface RenderedMessage {
  * On Windows it also lowercases drive letters (C: → c-).
  */
 export function projectSlugFromCwd(cwd: string): string {
-  return cwd.replace(/[^a-zA-Z0-9-]/g, "-");
+  return cwd.replace(/[^a-zA-Z0-9-]/g, '-');
 }
 
 /**
@@ -112,12 +106,14 @@ export function projectSlugFromCwd(cwd: string): string {
 export function findSessionLogs(projectDir: string): string[] {
   let files: string[];
   try {
-    files = readdirSync(projectDir).filter((f) => f.endsWith(".jsonl"));
+    files = readdirSync(projectDir).filter((f) => f.endsWith('.jsonl'));
   } catch {
     return [];
   }
 
-  if (files.length === 0) return [];
+  if (files.length === 0) {
+    return [];
+  }
 
   const withMtime: { path: string; mtime: number }[] = [];
   for (const f of files) {
@@ -129,9 +125,7 @@ export function findSessionLogs(projectDir: string): string[] {
     }
   }
 
-  return withMtime
-    .sort((a, b) => b.mtime - a.mtime)
-    .map((f) => f.path);
+  return withMtime.sort((a, b) => b.mtime - a.mtime).map((f) => f.path);
 }
 
 /**
@@ -150,7 +144,9 @@ export function findSessionLogsForCwd(cwd: string, projectsDirOverride?: string)
 
   // Try exact match first
   const logs = findSessionLogs(projectDir);
-  if (logs.length > 0) return logs;
+  if (logs.length > 0) {
+    return logs;
+  }
 
   // Fallback: case-insensitive directory scan (handles Windows drive letter casing)
   const slugLower = slug.toLowerCase();
@@ -159,7 +155,9 @@ export function findSessionLogsForCwd(cwd: string, projectsDirOverride?: string)
     for (const dir of dirs) {
       if (dir.toLowerCase() === slugLower) {
         const fallbackLogs = findSessionLogs(join(projectsDir, dir));
-        if (fallbackLogs.length > 0) return fallbackLogs;
+        if (fallbackLogs.length > 0) {
+          return fallbackLogs;
+        }
       }
     }
   } catch {
@@ -170,24 +168,24 @@ export function findSessionLogsForCwd(cwd: string, projectsDirOverride?: string)
 }
 
 type ClaudeSessionLogLookup =
-  | { status: "found"; logPath: string }
-  | { status: "missing" }
+  | { status: 'found'; logPath: string }
+  | { status: 'missing' }
   // Invalid id, unreadable file, or the id exists under more than one slug.
-  | { status: "unknown" };
+  | { status: 'unknown' };
 
 function lookupClaudeSessionLogById(
   sessionId: string,
   projectsDirOverride?: string,
 ): ClaudeSessionLogLookup {
   if (
-    typeof sessionId !== "string" ||
+    typeof sessionId !== 'string' ||
     !sessionId ||
-    sessionId.includes("/") ||
-    sessionId.includes("\\") ||
-    sessionId.includes("\0") ||
+    sessionId.includes('/') ||
+    sessionId.includes('\\') ||
+    sessionId.includes('\0') ||
     basename(sessionId) !== sessionId
   ) {
-    return { status: "unknown" };
+    return { status: 'unknown' };
   }
 
   const projectsDir = projectsDirOverride ?? DEFAULT_PROJECTS_DIR;
@@ -197,9 +195,9 @@ function lookupClaudeSessionLogById(
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name);
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "ENOENT"
-      ? { status: "missing" }
-      : { status: "unknown" };
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
+      ? { status: 'missing' }
+      : { status: 'unknown' };
   }
 
   const matches: string[] = [];
@@ -212,14 +210,16 @@ function lookupClaudeSessionLogById(
       }
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      if (code !== "ENOENT" && code !== "ENOTDIR") return { status: "unknown" };
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+        return { status: 'unknown' };
+      }
     }
-    if (matches.length > 1) return { status: "unknown" };
+    if (matches.length > 1) {
+      return { status: 'unknown' };
+    }
   }
 
-  return matches[0]
-    ? { status: "found", logPath: matches[0] }
-    : { status: "missing" };
+  return matches[0] ? { status: 'found', logPath: matches[0] } : { status: 'missing' };
 }
 
 /**
@@ -232,17 +232,14 @@ export function findClaudeSessionLogById(
   projectsDirOverride?: string,
 ): string | null {
   const lookup = lookupClaudeSessionLogById(sessionId, projectsDirOverride);
-  return lookup.status === "found" ? lookup.logPath : null;
+  return lookup.status === 'found' ? lookup.logPath : null;
 }
 
 /**
  * Find Droid/Factory session log candidates for a given working directory.
  * Returns all .jsonl paths sorted by mtime (most recent first).
  */
-export function findDroidSessionLogsForCwd(
-  cwd: string,
-  sessionsDirOverride?: string,
-): string[] {
+export function findDroidSessionLogsForCwd(cwd: string, sessionsDirOverride?: string): string[] {
   return findSessionLogsForCwd(cwd, sessionsDirOverride ?? DEFAULT_FACTORY_SESSIONS_DIR);
 }
 
@@ -255,10 +252,7 @@ export function findDroidSessionLogsByAncestorWalk(
   cwd: string,
   sessionsDirOverride?: string,
 ): string[] {
-  return findSessionLogsByAncestorWalk(
-    cwd,
-    sessionsDirOverride ?? DEFAULT_FACTORY_SESSIONS_DIR,
-  );
+  return findSessionLogsByAncestorWalk(cwd, sessionsDirOverride ?? DEFAULT_FACTORY_SESSIONS_DIR);
 }
 
 /**
@@ -276,7 +270,9 @@ export function resolveDroidSessionLogForCwd(
 ): string | null {
   const sessionsDir = sessionsDirOverride ?? DEFAULT_FACTORY_SESSIONS_DIR;
   const exactLogs = findDroidSessionLogsForCwd(cwd, sessionsDir);
-  if (exactLogs.length > 0) return exactLogs[0];
+  if (exactLogs.length > 0) {
+    return exactLogs[0];
+  }
 
   const ancestorLogs = findDroidSessionLogsByAncestorWalk(cwd, sessionsDir);
   return ancestorLogs[0] ?? null;
@@ -304,13 +300,13 @@ export interface SessionMetadata {
 }
 
 export type ClaudeSessionLogResolution =
-  | { status: "unavailable" }
-  | { status: "blocked"; source: "cwd-metadata" }
+  | { status: 'unavailable' }
+  | { status: 'blocked'; source: 'cwd-metadata' }
   | {
-      status: "identified";
+      status: 'identified';
       sessionId: string;
       logPath: string | null;
-      source: "ancestor-pid" | "cwd-metadata";
+      source: 'ancestor-pid' | 'cwd-metadata';
     };
 
 export interface ClaudeSessionLogResolutionOptions {
@@ -325,16 +321,18 @@ export interface ClaudeSessionLogResolutionOptions {
 }
 
 function parseSessionMetadata(value: unknown): SessionMetadata | null {
-  if (!value || typeof value !== "object") return null;
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
   const meta = value as Record<string, unknown>;
   if (
-    typeof meta.pid !== "number" ||
+    typeof meta.pid !== 'number' ||
     !Number.isFinite(meta.pid) ||
-    typeof meta.sessionId !== "string" ||
+    typeof meta.sessionId !== 'string' ||
     !meta.sessionId ||
-    typeof meta.cwd !== "string" ||
+    typeof meta.cwd !== 'string' ||
     !meta.cwd ||
-    typeof meta.startedAt !== "number" ||
+    typeof meta.startedAt !== 'number' ||
     !Number.isFinite(meta.startedAt)
   ) {
     return null;
@@ -348,9 +346,7 @@ function parseSessionMetadata(value: unknown): SessionMetadata | null {
 }
 
 type SessionMetadataReadResult =
-  | { status: "absent" }
-  | { status: "invalid" }
-  | { status: "valid"; metadata: SessionMetadata };
+  { status: 'absent' } | { status: 'invalid' } | { status: 'valid'; metadata: SessionMetadata };
 
 // Claude rewrites its metadata file in place, so a read can land mid-write.
 const SESSION_METADATA_RETRY_MS = 50;
@@ -365,32 +361,29 @@ function readSessionMetadataDetailed(
   beforeRetry?: (path: string) => void,
 ): SessionMetadataReadResult {
   const first = readSessionMetadataOnce(pid, sessionsDir);
-  if (first.status !== "invalid") return first;
+  if (first.status !== 'invalid') {
+    return first;
+  }
   beforeRetry?.(join(sessionsDir, `${pid}.json`));
   sleepSync(SESSION_METADATA_RETRY_MS);
   return readSessionMetadataOnce(pid, sessionsDir);
 }
 
-function readSessionMetadataOnce(
-  pid: number,
-  sessionsDir: string,
-): SessionMetadataReadResult {
+function readSessionMetadataOnce(pid: number, sessionsDir: string): SessionMetadataReadResult {
   const metaPath = join(sessionsDir, `${pid}.json`);
   let content: string;
   try {
-    content = readFileSync(metaPath, "utf-8");
+    content = readFileSync(metaPath, 'utf-8');
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "ENOENT"
-      ? { status: "absent" }
-      : { status: "invalid" };
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
+      ? { status: 'absent' }
+      : { status: 'invalid' };
   }
   try {
     const metadata = parseSessionMetadata(JSON.parse(content));
-    return metadata
-      ? { status: "valid", metadata }
-      : { status: "invalid" };
+    return metadata ? { status: 'valid', metadata } : { status: 'invalid' };
   } catch {
-    return { status: "invalid" };
+    return { status: 'invalid' };
   }
 }
 
@@ -401,11 +394,15 @@ function readSessionMetadataOnce(
  */
 export function parseProcessTablePs(stdout: string): Map<number, number> {
   const table = new Map<number, number>();
-  for (const line of stdout.split("\n")) {
+  for (const line of stdout.split('\n')) {
     const trimmed = line.trim();
-    if (!trimmed) continue;
+    if (!trimmed) {
+      continue;
+    }
     const parts = trimmed.split(/\s+/);
-    if (parts.length < 2) continue;
+    if (parts.length < 2) {
+      continue;
+    }
     const pid = parseInt(parts[0], 10);
     const ppid = parseInt(parts[1], 10);
     if (Number.isFinite(pid) && Number.isFinite(ppid)) {
@@ -425,7 +422,9 @@ export function parseProcessTableCsv(stdout: string): Map<number, number> {
   // Skip the CSV header row if present
   for (let i = 1; i < lines.length; i++) {
     const match = lines[i].trim().match(/^"?(\d+)"?\s*,\s*"?(\d+)"?$/);
-    if (!match) continue;
+    if (!match) {
+      continue;
+    }
     const pid = parseInt(match[1], 10);
     const ppid = parseInt(match[2], 10);
     if (Number.isFinite(pid) && Number.isFinite(ppid)) {
@@ -448,27 +447,31 @@ export function parseProcessTableCsv(stdout: string): Map<number, number> {
  */
 function snapshotProcessTable(): Map<number, number> {
   try {
-    if (process.platform === "win32") {
+    if (process.platform === 'win32') {
       const result = spawnSync(
-        "powershell",
+        'powershell',
         [
-          "-NoProfile",
-          "-NonInteractive",
-          "-Command",
-          "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Csv -NoTypeInformation",
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Csv -NoTypeInformation',
         ],
-        { env: childEnv(), encoding: "utf-8", timeout: 2000, windowsHide: true }
+        { env: childEnv(), encoding: 'utf-8', timeout: 2000, windowsHide: true },
       );
-      if (result.status !== 0) return new Map();
+      if (result.status !== 0) {
+        return new Map();
+      }
       return parseProcessTableCsv(result.stdout);
     }
-    const result = spawnSync("ps", ["-eo", "pid=,ppid="], {
+    const result = spawnSync('ps', ['-eo', 'pid=,ppid='], {
       env: childEnv(),
       windowsHide: true,
-      encoding: "utf-8",
+      encoding: 'utf-8',
       timeout: 2000,
     });
-    if (result.status !== 0) return new Map();
+    if (result.status !== 0) {
+      return new Map();
+    }
     return parseProcessTablePs(result.stdout);
   } catch {
     return new Map();
@@ -483,7 +486,9 @@ function snapshotProcessTable(): Map<number, number> {
 export function createDefaultGetParentPid(): (pid: number) => number | null {
   let table: Map<number, number> | null = null;
   return (pid: number) => {
-    if (table === null) table = snapshotProcessTable();
+    if (table === null) {
+      table = snapshotProcessTable();
+    }
     const ppid = table.get(pid);
     return ppid && ppid > 0 ? ppid : null;
   };
@@ -500,9 +505,11 @@ export function createDefaultGetParentPid(): (pid: number) => number | null {
 export function getAncestorPids(
   startPid: number,
   maxHops: number,
-  getParent: (pid: number) => number | null
+  getParent: (pid: number) => number | null,
 ): number[] {
-  if (!startPid || startPid <= 1) return [];
+  if (!startPid || startPid <= 1) {
+    return [];
+  }
   const chain: number[] = [];
   const seen = new Set<number>();
   let pid: number | null = startPid;
@@ -520,7 +527,7 @@ export function getAncestorPids(
  * in metadata) from legitimate concurrent sessions (which have their own PID's
  * metadata file).
  */
-type SessionRegistrationStatus = "registered" | "unregistered" | "unknown";
+type SessionRegistrationStatus = 'registered' | 'unregistered' | 'unknown';
 
 function resolveSessionRegistration(
   sessionId: string,
@@ -529,16 +536,16 @@ function resolveSessionRegistration(
 ): SessionRegistrationStatus {
   let files: string[];
   try {
-    files = readdirSync(sessionsDir).filter((f) => f.endsWith(".json"));
+    files = readdirSync(sessionsDir).filter((f) => f.endsWith('.json'));
   } catch {
-    return "unknown";
+    return 'unknown';
   }
 
   for (const f of files) {
     const path = join(sessionsDir, f);
     let content: string;
     try {
-      content = readFileSync(path, "utf-8");
+      content = readFileSync(path, 'utf-8');
     } catch {
       // Unreadable metadata cannot be attributed to a session.
       continue;
@@ -553,30 +560,27 @@ function resolveSessionRegistration(
       beforeRetry?.(path);
       sleepSync(SESSION_METADATA_RETRY_MS);
       try {
-        value = JSON.parse(readFileSync(path, "utf-8"));
+        value = JSON.parse(readFileSync(path, 'utf-8'));
       } catch {
-        return "unknown";
+        return 'unknown';
       }
     }
     // Match on the id alone so a record with other invalid fields still
     // counts as registering its session.
     if (
       value &&
-      typeof value === "object" &&
+      typeof value === 'object' &&
       (value as Record<string, unknown>).sessionId === sessionId
     ) {
-      return "registered";
+      return 'registered';
     }
   }
 
-  return "unregistered";
+  return 'unregistered';
 }
 
-export function isSessionRegistered(
-  sessionId: string,
-  sessionsDir: string,
-): boolean {
-  return resolveSessionRegistration(sessionId, sessionsDir) === "registered";
+export function isSessionRegistered(sessionId: string, sessionsDir: string): boolean {
+  return resolveSessionRegistration(sessionId, sessionsDir) === 'registered';
 }
 
 /**
@@ -591,7 +595,9 @@ function resolveSessionLogByAncestorPidsDetailed(
   opts: ClaudeSessionLogResolutionOptions = {},
 ): ClaudeSessionLogResolution {
   const startPid = opts.startPid ?? process.ppid;
-  if (!startPid) return { status: "unavailable" };
+  if (!startPid) {
+    return { status: 'unavailable' };
+  }
   const sessionsDir = opts.sessionsDir ?? DEFAULT_SESSIONS_DIR;
   // Fresh closure per call: each resolver invocation gets its own snapshot,
   // so the process table can't go stale between unrelated lookups.
@@ -600,33 +606,31 @@ function resolveSessionLogByAncestorPidsDetailed(
 
   const pids = getAncestorPids(startPid, maxHops, getParent);
   for (const pid of pids) {
-    const metadata = readSessionMetadataDetailed(
-      pid,
-      sessionsDir,
-      opts.beforeMetadataRetry,
-    );
-    if (metadata.status === "absent") continue;
-    if (metadata.status === "invalid") {
+    const metadata = readSessionMetadataDetailed(pid, sessionsDir, opts.beforeMetadataRetry);
+    if (metadata.status === 'absent') {
+      continue;
+    }
+    if (metadata.status === 'invalid') {
       // Still unreadable after a retry: let the cwd scan decide rather than
       // continuing up the tree into an unrelated outer session.
-      return { status: "unavailable" };
+      return { status: 'unavailable' };
     }
     const meta = metadata.metadata;
 
     const match = findClaudeSessionLogById(meta.sessionId, opts.projectsDir);
     if (!match) {
       return {
-        status: "identified",
+        status: 'identified',
         sessionId: meta.sessionId,
         logPath: null,
-        source: "ancestor-pid",
+        source: 'ancestor-pid',
       };
     }
     const preciseMatch: ClaudeSessionLogResolution = {
-      status: "identified",
+      status: 'identified',
       sessionId: meta.sessionId,
       logPath: match,
-      source: "ancestor-pid",
+      source: 'ancestor-pid',
     };
 
     // Check for stale metadata: if a newer sibling log has no registered
@@ -639,24 +643,28 @@ function resolveSessionLogByAncestorPidsDetailed(
       return preciseMatch;
     }
     for (const candidate of candidates) {
-      if (candidate === match) break;
+      if (candidate === match) {
+        break;
+      }
       try {
-        if (statSync(candidate).mtimeMs <= matchMtime) break;
-        const candidateSessionId = basename(candidate, ".jsonl");
+        if (statSync(candidate).mtimeMs <= matchMtime) {
+          break;
+        }
+        const candidateSessionId = basename(candidate, '.jsonl');
         const registration = resolveSessionRegistration(
           candidateSessionId,
           sessionsDir,
           opts.beforeMetadataRetry,
         );
-        if (registration === "unknown") {
+        if (registration === 'unknown') {
           return preciseMatch;
         }
-        if (registration === "unregistered") {
+        if (registration === 'unregistered') {
           return {
-            status: "identified",
+            status: 'identified',
             sessionId: candidateSessionId,
             logPath: candidate,
-            source: "ancestor-pid",
+            source: 'ancestor-pid',
           };
         }
       } catch {
@@ -666,14 +674,14 @@ function resolveSessionLogByAncestorPidsDetailed(
 
     return preciseMatch;
   }
-  return { status: "unavailable" };
+  return { status: 'unavailable' };
 }
 
 export function resolveSessionLogByAncestorPids(
   opts: ClaudeSessionLogResolutionOptions = {},
 ): string | null {
   const resolution = resolveSessionLogByAncestorPidsDetailed(opts);
-  return resolution.status === "identified" ? resolution.logPath : null;
+  return resolution.status === 'identified' ? resolution.logPath : null;
 }
 
 /**
@@ -693,9 +701,9 @@ function resolveSessionLogByCwdScanDetailed(
 
   let files: string[];
   try {
-    files = readdirSync(sessionsDir).filter((f) => f.endsWith(".json"));
+    files = readdirSync(sessionsDir).filter((f) => f.endsWith('.json'));
   } catch {
-    return { status: "unavailable" };
+    return { status: 'unavailable' };
   }
 
   const normalizedTarget = normalizeCwdForCompare(cwd);
@@ -703,21 +711,22 @@ function resolveSessionLogByCwdScanDetailed(
   for (const f of files) {
     let value: unknown;
     try {
-      value = JSON.parse(readFileSync(join(sessionsDir, f), "utf-8"));
+      value = JSON.parse(readFileSync(join(sessionsDir, f), 'utf-8'));
     } catch {
       // Cannot associate unreadable or malformed metadata with this cwd.
       continue;
     }
-    if (!value || typeof value !== "object") continue;
+    if (!value || typeof value !== 'object') {
+      continue;
+    }
     const rawCwd = (value as Record<string, unknown>).cwd;
-    if (
-      typeof rawCwd !== "string" ||
-      normalizeCwdForCompare(rawCwd) !== normalizedTarget
-    ) {
+    if (typeof rawCwd !== 'string' || normalizeCwdForCompare(rawCwd) !== normalizedTarget) {
       continue;
     }
     const meta = parseSessionMetadata(value);
-    if (!meta) return { status: "blocked", source: "cwd-metadata" };
+    if (!meta) {
+      return { status: 'blocked', source: 'cwd-metadata' };
+    }
     candidates.push(meta);
   }
 
@@ -728,22 +737,24 @@ function resolveSessionLogByCwdScanDetailed(
 
   for (const meta of candidates) {
     const lookup = lookupClaudeSessionLogById(meta.sessionId, opts.projectsDir);
-    if (lookup.status === "missing") continue;
+    if (lookup.status === 'missing') {
+      continue;
+    }
     return {
-      status: "identified",
+      status: 'identified',
       sessionId: meta.sessionId,
-      logPath: lookup.status === "found" ? lookup.logPath : null,
-      source: "cwd-metadata",
+      logPath: lookup.status === 'found' ? lookup.logPath : null,
+      source: 'cwd-metadata',
     };
   }
-  return { status: "unavailable" };
+  return { status: 'unavailable' };
 }
 
 export function resolveSessionLogByCwdScan(
   opts: ClaudeSessionLogResolutionOptions = {},
 ): string | null {
   const resolution = resolveSessionLogByCwdScanDetailed(opts);
-  return resolution.status === "identified" ? resolution.logPath : null;
+  return resolution.status === 'identified' ? resolution.logPath : null;
 }
 
 /**
@@ -753,10 +764,10 @@ export function resolveSessionLogByCwdScan(
 export function describeClaudeSessionResolutionFailure(
   resolution: ClaudeSessionLogResolution,
 ): string | null {
-  if (resolution.status === "blocked") {
-    return "Claude session metadata for this directory could not be used, so the current session is ambiguous. Try again in a moment.";
+  if (resolution.status === 'blocked') {
+    return 'Claude session metadata for this directory could not be used, so the current session is ambiguous. Try again in a moment.';
   }
-  if (resolution.status === "identified" && !resolution.logPath) {
+  if (resolution.status === 'identified' && !resolution.logPath) {
     return `No unique readable transcript found for Claude session ${resolution.sessionId} (a new session has none until its first message).`;
   }
   return null;
@@ -766,7 +777,9 @@ export function resolveClaudeSessionLog(
   opts: ClaudeSessionLogResolutionOptions = {},
 ): ClaudeSessionLogResolution {
   const ancestor = resolveSessionLogByAncestorPidsDetailed(opts);
-  if (ancestor.status !== "unavailable") return ancestor;
+  if (ancestor.status !== 'unavailable') {
+    return ancestor;
+  }
   return resolveSessionLogByCwdScanDetailed(opts);
 }
 
@@ -777,19 +790,22 @@ export function resolveClaudeSessionLog(
  * Used as a fallback when session metadata resolution (PPID) is unavailable.
  * Stops at the filesystem root to avoid infinite loops.
  */
-export function findSessionLogsByAncestorWalk(
-  cwd: string,
-  projectsDirOverride?: string
-): string[] {
+export function findSessionLogsByAncestorWalk(cwd: string, projectsDirOverride?: string): string[] {
   let dir = dirname(cwd);
-  if (dir === cwd) return [];
+  if (dir === cwd) {
+    return [];
+  }
 
   while (true) {
     const logs = findSessionLogsForCwd(dir, projectsDirOverride);
-    if (logs.length > 0) return logs;
+    if (logs.length > 0) {
+      return logs;
+    }
 
     const parent = dirname(dir);
-    if (parent === dir) break;
+    if (parent === dir) {
+      break;
+    }
     dir = parent;
   }
 
@@ -803,7 +819,7 @@ export function findSessionLogsByAncestorWalk(
  * Invalid lines are silently skipped.
  */
 export function parseSessionLog(content: string): SessionLogEntry[] {
-  const lines = content.trim().split("\n");
+  const lines = content.trim().split('\n');
   const entries: SessionLogEntry[] = [];
   for (const line of lines) {
     try {
@@ -821,27 +837,31 @@ export function parseSessionLog(content: string): SessionLogEntry[] {
  * other system messages as type:"user" with string content.
  */
 const SYSTEM_USER_PREFIXES = [
-  "<local-command-",
-  "<command-name>",
-  "<local-command-stdout>",
-  "<local-command-stderr>",
-  "<system-reminder>",
-  "<system-notification>",
+  '<local-command-',
+  '<command-name>',
+  '<local-command-stdout>',
+  '<local-command-stderr>',
+  '<system-reminder>',
+  '<system-notification>',
 ];
 
-function getEntryRole(entry: SessionLogEntry): "user" | "assistant" | null {
-  if (entry.type === "user" || entry.type === "assistant") return entry.type;
+function getEntryRole(entry: SessionLogEntry): 'user' | 'assistant' | null {
+  if (entry.type === 'user' || entry.type === 'assistant') {
+    return entry.type;
+  }
   const role = entry.message?.role;
-  return role === "user" || role === "assistant" ? role : null;
+  return role === 'user' || role === 'assistant' ? role : null;
 }
 
 function getVisibleTextBlocks(content: string | ContentBlock[] | undefined): string[] {
-  if (typeof content === "string") {
+  if (typeof content === 'string') {
     return content.trim() ? [content] : [];
   }
-  if (!Array.isArray(content)) return [];
+  if (!Array.isArray(content)) {
+    return [];
+  }
   return content
-    .filter((b: ContentBlock) => b.type === "text" && b.text?.trim())
+    .filter((b: ContentBlock) => b.type === 'text' && b.text?.trim())
     .map((b: ContentBlock) => b.text!);
 }
 
@@ -851,7 +871,7 @@ function getEntryVisibility(entry: SessionLogEntry): string | undefined {
 
 function isHiddenTranscriptEntry(entry: SessionLogEntry): boolean {
   const visibility = getEntryVisibility(entry)?.trim().toLowerCase();
-  return visibility === "llm_only" || visibility === "assistant_only" || visibility === "hidden";
+  return visibility === 'llm_only' || visibility === 'assistant_only' || visibility === 'hidden';
 }
 
 function getEntryMessageId(entry: SessionLogEntry): string | undefined {
@@ -863,14 +883,22 @@ function getEntryMessageId(entry: SessionLogEntry): string | undefined {
  * (as opposed to a tool result or system-generated user message).
  */
 export function isHumanPrompt(entry: SessionLogEntry): boolean {
-  if (getEntryRole(entry) !== "user") return false;
-  if (isHiddenTranscriptEntry(entry)) return false;
+  if (getEntryRole(entry) !== 'user') {
+    return false;
+  }
+  if (isHiddenTranscriptEntry(entry)) {
+    return false;
+  }
   const blocks = getVisibleTextBlocks(entry.message?.content);
-  if (blocks.length === 0) return false;
-  const content = blocks.join("\n");
+  if (blocks.length === 0) {
+    return false;
+  }
+  const content = blocks.join('\n');
   // Filter out system-generated user messages
   for (const prefix of SYSTEM_USER_PREFIXES) {
-    if (content.startsWith(prefix)) return false;
+    if (content.startsWith(prefix)) {
+      return false;
+    }
   }
   return true;
 }
@@ -879,8 +907,12 @@ export function isHumanPrompt(entry: SessionLogEntry): boolean {
  * Check if a session log entry is an assistant message with rendered text.
  */
 function hasTextContent(entry: SessionLogEntry): boolean {
-  if (getEntryRole(entry) !== "assistant") return false;
-  if (isHiddenTranscriptEntry(entry)) return false;
+  if (getEntryRole(entry) !== 'assistant') {
+    return false;
+  }
+  if (isHiddenTranscriptEntry(entry)) {
+    return false;
+  }
   return getVisibleTextBlocks(entry.message?.content).length > 0;
 }
 
@@ -888,8 +920,12 @@ function hasTextContent(entry: SessionLogEntry): boolean {
  * Extract text blocks from an assistant message's content array.
  */
 function extractTextBlocks(entry: SessionLogEntry): string[] {
-  if (getEntryRole(entry) !== "assistant") return [];
-  if (isHiddenTranscriptEntry(entry)) return [];
+  if (getEntryRole(entry) !== 'assistant') {
+    return [];
+  }
+  if (isHiddenTranscriptEntry(entry)) {
+    return [];
+  }
   return getVisibleTextBlocks(entry.message?.content);
 }
 
@@ -901,14 +937,20 @@ function extractTextBlocks(entry: SessionLogEntry): string[] {
 export function findAnchorIndex(
   entries: SessionLogEntry[],
   anchorText?: string,
-  beforeIndex?: number
+  beforeIndex?: number,
 ): number {
   const end = beforeIndex ?? entries.length - 1;
   for (let i = end; i >= 0; i--) {
-    if (!isHumanPrompt(entries[i])) continue;
-    if (!anchorText) return i;
-    const content = getVisibleTextBlocks(entries[i].message?.content).join("\n");
-    if (content.includes(anchorText)) return i;
+    if (!isHumanPrompt(entries[i])) {
+      continue;
+    }
+    if (!anchorText) {
+      return i;
+    }
+    const content = getVisibleTextBlocks(entries[i].message?.content).join('\n');
+    if (content.includes(anchorText)) {
+      return i;
+    }
   }
   return -1;
 }
@@ -924,7 +966,7 @@ export function findAnchorIndex(
  */
 export function extractLastRenderedMessage(
   entries: SessionLogEntry[],
-  beforeIndex: number
+  beforeIndex: number,
 ): RenderedMessage | null {
   let targetMessageId: string | null = null;
   const textParts: { text: string; lineNum: number }[] = [];
@@ -933,26 +975,40 @@ export function extractLastRenderedMessage(
     const entry = entries[i];
 
     // Skip noise
-    if (entry.type === "progress" || entry.type === "system") continue;
-    if (entry.type === "file-history-snapshot") continue;
-    if (entry.type === "queue-operation") continue;
+    if (entry.type === 'progress' || entry.type === 'system') {
+      continue;
+    }
+    if (entry.type === 'file-history-snapshot') {
+      continue;
+    }
+    if (entry.type === 'queue-operation') {
+      continue;
+    }
 
     // Skip non-human user messages (tool results, system-generated)
-    if (getEntryRole(entry) === "user" && !isHumanPrompt(entry)) continue;
+    if (getEntryRole(entry) === 'user' && !isHumanPrompt(entry)) {
+      continue;
+    }
 
     // At a human prompt: if we already have text, stop.
     // If no text yet, skip and keep looking in earlier turns.
     if (isHumanPrompt(entry)) {
-      if (textParts.length > 0) break;
+      if (textParts.length > 0) {
+        break;
+      }
       continue;
     }
 
-    if (getEntryRole(entry) !== "assistant") continue;
+    if (getEntryRole(entry) !== 'assistant') {
+      continue;
+    }
 
     // If we already locked onto a message.id, collect earlier chunks of it
     if (targetMessageId) {
       const msgId = getEntryMessageId(entry);
-      if (msgId !== targetMessageId) break;
+      if (msgId !== targetMessageId) {
+        break;
+      }
       const texts = extractTextBlocks(entry);
       if (texts.length > 0) {
         textParts.push(...texts.map((t) => ({ text: t, lineNum: i + 1 })));
@@ -961,22 +1017,28 @@ export function extractLastRenderedMessage(
     }
 
     // Haven't found target yet — look for assistant with text
-    if (!hasTextContent(entry)) continue;
+    if (!hasTextContent(entry)) {
+      continue;
+    }
     const msgId = getEntryMessageId(entry);
-    if (!msgId) continue;
+    if (!msgId) {
+      continue;
+    }
 
     targetMessageId = msgId;
     const texts = extractTextBlocks(entry);
     textParts.push(...texts.map((t) => ({ text: t, lineNum: i + 1 })));
   }
 
-  if (!targetMessageId || textParts.length === 0) return null;
+  if (!targetMessageId || textParts.length === 0) {
+    return null;
+  }
 
   textParts.reverse();
 
   return {
     messageId: targetMessageId,
-    text: textParts.map((p) => p.text).join("\n"),
+    text: textParts.map((p) => p.text).join('\n'),
     lineNumbers: textParts.map((p) => p.lineNum),
   };
 }
@@ -989,11 +1051,9 @@ export function extractLastRenderedMessage(
  * so we can't anchor on it. Instead, we just find the last assistant
  * text entry in the entire log.
  */
-export function getLastRenderedMessage(
-  logPath: string,
-): RenderedMessage | null {
+export function getLastRenderedMessage(logPath: string): RenderedMessage | null {
   try {
-    const content = readFileSync(logPath, "utf-8");
+    const content = readFileSync(logPath, 'utf-8');
     const entries = parseSessionLog(content);
     return extractLastRenderedMessage(entries, entries.length);
   } catch {
@@ -1021,14 +1081,12 @@ export function getLastRenderedMessage(
  * to a linear scan rather than returning nothing. Measured against 311 local
  * transcripts, every one reaches the root with no dangling parents or cycles.
  */
-export function resolveActiveBranchIndices(
-  entries: SessionLogEntry[],
-): Set<number> | null {
+export function resolveActiveBranchIndices(entries: SessionLogEntry[]): Set<number> | null {
   const indexByUuid = new Map<string, number>();
   let cursor = -1;
   for (let i = 0; i < entries.length; i++) {
     const uuid = entries[i]?.uuid;
-    if (typeof uuid === "string" && uuid) {
+    if (typeof uuid === 'string' && uuid) {
       indexByUuid.set(uuid, i);
       cursor = i;
     }
@@ -1049,7 +1107,7 @@ export function resolveActiveBranchIndices(
     if (parentUuid === null || parentUuid === undefined) {
       return branch;
     }
-    if (typeof parentUuid !== "string") {
+    if (typeof parentUuid !== 'string') {
       return null;
     }
     const parentIndex = indexByUuid.get(parentUuid);
@@ -1079,7 +1137,9 @@ export function extractRecentRenderedMessages(
   limit: number,
   opts: { branchIndices?: Set<number> | null } = {},
 ): RenderedMessage[] {
-  if (limit <= 0) return [];
+  if (limit <= 0) {
+    return [];
+  }
   const { branchIndices } = opts;
 
   // Map preserves insertion order — we walk backward, so first key inserted is
@@ -1091,24 +1151,44 @@ export function extractRecentRenderedMessages(
 
   for (let i = beforeIndex - 1; i >= 0; i--) {
     const entry = entries[i];
-    if (!entry) continue;
-    if (branchIndices && !branchIndices.has(i)) continue;
+    if (!entry) {
+      continue;
+    }
+    if (branchIndices && !branchIndices.has(i)) {
+      continue;
+    }
 
-    if (entry.type === "progress" || entry.type === "system") continue;
-    if (entry.type === "file-history-snapshot") continue;
-    if (entry.type === "queue-operation") continue;
-    if (getEntryRole(entry) !== "assistant") continue;
-    if (isHiddenTranscriptEntry(entry)) continue;
+    if (entry.type === 'progress' || entry.type === 'system') {
+      continue;
+    }
+    if (entry.type === 'file-history-snapshot') {
+      continue;
+    }
+    if (entry.type === 'queue-operation') {
+      continue;
+    }
+    if (getEntryRole(entry) !== 'assistant') {
+      continue;
+    }
+    if (isHiddenTranscriptEntry(entry)) {
+      continue;
+    }
 
     const texts = extractTextBlocks(entry);
-    if (texts.length === 0) continue;
+    if (texts.length === 0) {
+      continue;
+    }
     const msgId = getEntryMessageId(entry);
-    if (!msgId) continue;
+    if (!msgId) {
+      continue;
+    }
 
     let bucket = buckets.get(msgId);
     if (!bucket) {
-      if (buckets.size >= limit) continue;
-      const ts = typeof entry.timestamp === "string" ? entry.timestamp : undefined;
+      if (buckets.size >= limit) {
+        continue;
+      }
+      const ts = typeof entry.timestamp === 'string' ? entry.timestamp : undefined;
       bucket = { chunks: [], timestamp: ts };
       buckets.set(msgId, bucket);
     }
@@ -1120,7 +1200,7 @@ export function extractRecentRenderedMessages(
     const chrono = b.chunks.slice().reverse();
     return {
       messageId,
-      text: chrono.flatMap((e) => e.texts).join("\n"),
+      text: chrono.flatMap((e) => e.texts).join('\n'),
       lineNumbers: chrono.map((e) => e.lineNum),
       timestamp: b.timestamp,
     };
@@ -1148,11 +1228,9 @@ export function getRecentRenderedMessages(
   opts: { activeBranchOnly?: boolean } = {},
 ): RenderedMessage[] {
   try {
-    const content = readFileSync(logPath, "utf-8");
+    const content = readFileSync(logPath, 'utf-8');
     const entries = parseSessionLog(content);
-    const branchIndices = opts.activeBranchOnly
-      ? resolveActiveBranchIndices(entries)
-      : null;
+    const branchIndices = opts.activeBranchOnly ? resolveActiveBranchIndices(entries) : null;
     const messages = extractRecentRenderedMessages(entries, entries.length, limit, {
       branchIndices,
     });
@@ -1182,12 +1260,10 @@ interface VibeSessionIndexEntry {
 }
 type VibeSessionIndex = Record<string, VibeSessionIndexEntry>;
 
-function readVibeSessionIndex(
-  sessionLogDir: string,
-): VibeSessionIndex | null {
-  const indexPath = join(sessionLogDir, ".session_index.json");
+function readVibeSessionIndex(sessionLogDir: string): VibeSessionIndex | null {
+  const indexPath = join(sessionLogDir, '.session_index.json');
   try {
-    return JSON.parse(readFileSync(indexPath, "utf-8"));
+    return JSON.parse(readFileSync(indexPath, 'utf-8'));
   } catch {
     return null;
   }
@@ -1209,9 +1285,11 @@ export function resolveVibeSessionLogForCwd(
   opts: { vibeHome?: string } = {},
 ): string | null {
   const vibeHome = opts.vibeHome
-    ? (opts.vibeHome.startsWith("~") ? join(homedir(), opts.vibeHome.slice(1)) : opts.vibeHome)
+    ? opts.vibeHome.startsWith('~')
+      ? join(homedir(), opts.vibeHome.slice(1))
+      : opts.vibeHome
     : resolveVibeHome();
-  const sessionLogDir = join(vibeHome, "logs", "session");
+  const sessionLogDir = join(vibeHome, 'logs', 'session');
   const normalizedTarget = normalizeCwdForCompare(cwd);
 
   const index = readVibeSessionIndex(sessionLogDir);
@@ -1219,10 +1297,14 @@ export function resolveVibeSessionLogForCwd(
     let bestDir: string | null = null;
     let bestMtime = -1;
     for (const [dirName, entry] of Object.entries(index)) {
-      if (!entry?.cwd || !entry?.mtime_ns) continue;
-      if (normalizeCwdForCompare(entry.cwd) !== normalizedTarget) continue;
+      if (!entry?.cwd || !entry?.mtime_ns) {
+        continue;
+      }
+      if (normalizeCwdForCompare(entry.cwd) !== normalizedTarget) {
+        continue;
+      }
       if (entry.mtime_ns > bestMtime) {
-        const messagesPath = join(sessionLogDir, dirName, "messages.jsonl");
+        const messagesPath = join(sessionLogDir, dirName, 'messages.jsonl');
         try {
           statSync(messagesPath);
           bestMtime = entry.mtime_ns;
@@ -1243,22 +1325,24 @@ export function resolveVibeSessionLogForCwd(
   // the index path does — never pick the newest session across all projects.
   let dirs: string[];
   try {
-    dirs = readdirSync(sessionLogDir).filter((d) => d.startsWith("session_"));
+    dirs = readdirSync(sessionLogDir).filter((d) => d.startsWith('session_'));
   } catch {
     return null;
   }
   let newest: string | null = null;
   let newestMtime = -1;
   for (const d of dirs) {
-    const messagesPath = join(sessionLogDir, d, "messages.jsonl");
+    const messagesPath = join(sessionLogDir, d, 'messages.jsonl');
     try {
-      const metaPath = join(sessionLogDir, d, "meta.json");
-      const meta = JSON.parse(readFileSync(metaPath, "utf-8"));
+      const metaPath = join(sessionLogDir, d, 'meta.json');
+      const meta = JSON.parse(readFileSync(metaPath, 'utf-8'));
       const metaCwd =
-        typeof meta?.environment?.working_directory === "string"
+        typeof meta?.environment?.working_directory === 'string'
           ? meta.environment.working_directory
           : undefined;
-      if (!metaCwd || normalizeCwdForCompare(metaCwd) !== normalizedTarget) continue;
+      if (!metaCwd || normalizeCwdForCompare(metaCwd) !== normalizedTarget) {
+        continue;
+      }
       const mtime = statSync(messagesPath).mtimeMs;
       if (mtime > newestMtime) {
         newestMtime = mtime;
@@ -1288,41 +1372,47 @@ interface VibeMessageEntry {
  * non-empty string `content`; reasoning-only or tool-call-only turns are skipped.
  * Chunks sharing a message_id are concatenated.
  */
-export function getRecentVibeMessages(
-  logPath: string,
-  limit: number,
-): RenderedMessage[] {
-  if (limit <= 0) return [];
+export function getRecentVibeMessages(logPath: string, limit: number): RenderedMessage[] {
+  if (limit <= 0) {
+    return [];
+  }
   let lines: string[];
   try {
-    lines = readFileSync(logPath, "utf-8").split("\n");
+    lines = readFileSync(logPath, 'utf-8').split('\n');
   } catch {
     return [];
   }
 
-  const buckets = new Map<
-    string,
-    { texts: string[]; lineNums: number[]; timestamp?: string }
-  >();
+  const buckets = new Map<string, { texts: string[]; lineNums: number[]; timestamp?: string }>();
 
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = lines[i].trim();
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     let entry: VibeMessageEntry;
     try {
       entry = JSON.parse(line);
     } catch {
       continue;
     }
-    if (entry.role !== "assistant") continue;
-    const text = typeof entry.content === "string" ? entry.content.trim() : "";
-    if (!text) continue;
+    if (entry.role !== 'assistant') {
+      continue;
+    }
+    const text = typeof entry.content === 'string' ? entry.content.trim() : '';
+    if (!text) {
+      continue;
+    }
     const msgId = entry.message_id;
-    if (!msgId) continue;
+    if (!msgId) {
+      continue;
+    }
 
     let bucket = buckets.get(msgId);
     if (!bucket) {
-      if (buckets.size >= limit) continue;
+      if (buckets.size >= limit) {
+        continue;
+      }
       bucket = { texts: [], lineNums: [] };
       buckets.set(msgId, bucket);
     }
@@ -1334,7 +1424,7 @@ export function getRecentVibeMessages(
     const chrono = b.texts.slice().reverse();
     return {
       messageId,
-      text: chrono.join("\n"),
+      text: chrono.join('\n'),
       lineNumbers: b.lineNums.slice().reverse(),
     };
   });

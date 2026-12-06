@@ -19,7 +19,8 @@ import { preloadHighlighter } from '@pierre/diffs';
 import type { CodeAnnotation } from '@plannotator/ui/types';
 import type { DiffFile } from '../types';
 
-const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme')).resolveSyntaxTheme;
+const realResolveSyntaxTheme = (await import('@plannotator/ui/utils/syntaxTheme'))
+  .resolveSyntaxTheme;
 
 // workerPool imports a Vite-only `?worker&inline` module bun cannot load. Without a pool, CodeView uses the shared
 // highlighter on the main thread.
@@ -42,11 +43,15 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (realRect) HTMLElement.prototype.getBoundingClientRect = realRect;
+  if (realRect) {
+    HTMLElement.prototype.getBoundingClientRect = realRect;
+  }
 });
 
 const file: DiffFile = {
@@ -83,7 +88,7 @@ function view(annotations: CodeAnnotation[]) {
   return (
     <AllFilesCodeView
       files={[file]}
-      diffStyle="unified"
+      diffStyle='unified'
       annotations={annotations}
       selectedAnnotationId={null}
       scrollTargetAnnotation={null}
@@ -108,21 +113,38 @@ async function render(annotations: CodeAnnotation[]) {
 const slotText = (side: 'additions' | 'deletions', line: number) =>
   host!.querySelector(`[slot="annotation-${side}-${line}"]`)?.textContent ?? null;
 
-test.skipIf(!hasDom)('a line comment is drawn at its line, the one there at open and one added after', async () => {
-  // Loaded up front: without a pool, CodeView waits for the shared highlighter before it draws.
-  await preloadHighlighter({ themes: ['pierre-dark', 'pierre-light'], langs: [], preferredHighlighter: 'shiki-js' });
-  HTMLElement.prototype.getBoundingClientRect = () =>
-    ({ x: 0, y: 0, top: 0, left: 0, width: 1000, height: 800, right: 1000, bottom: 800, toJSON() {} }) as DOMRect;
-  host = document.createElement('div');
-  document.body.appendChild(host);
-  root = createRoot(host);
+test.skipIf(!hasDom)(
+  'a line comment is drawn at its line, the one there at open and one added after',
+  async () => {
+    // Loaded up front: without a pool, CodeView waits for the shared highlighter before it draws.
+    await preloadHighlighter({
+      themes: ['pierre-dark', 'pierre-light'],
+      langs: [],
+      preferredHighlighter: 'shiki-js',
+    });
+    HTMLElement.prototype.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        width: 1000,
+        height: 800,
+        right: 1000,
+        bottom: 800,
+        toJSON() {},
+      }) as DOMRect;
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
 
-  const first = comment('c1', 2, 'new', 'Throw a typed error the caller can catch.');
-  await render([first]);
-  expect(slotText('additions', 2)).toContain('Throw a typed error the caller can catch.');
+    const first = comment('c1', 2, 'new', 'Throw a typed error the caller can catch.');
+    await render([first]);
+    expect(slotText('additions', 2)).toContain('Throw a typed error the caller can catch.');
 
-  // Added after the view opened: it reaches CodeView through updateItem, not the first render.
-  await render([first, comment('c2', 2, 'old', 'The old check let an empty string through.')]);
-  expect(slotText('deletions', 2)).toContain('The old check let an empty string through.');
-  expect(slotText('additions', 2)).toContain('Throw a typed error the caller can catch.');
-});
+    // Added after the view opened: it reaches CodeView through updateItem, not the first render.
+    await render([first, comment('c2', 2, 'old', 'The old check let an empty string through.')]);
+    expect(slotText('deletions', 2)).toContain('The old check let an empty string through.');
+    expect(slotText('additions', 2)).toContain('Throw a typed error the caller can catch.');
+  },
+);

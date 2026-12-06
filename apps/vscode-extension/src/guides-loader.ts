@@ -8,41 +8,41 @@
  * bundle uses.
  */
 
-import * as vscode from "vscode";
-import * as path from "path";
+import * as vscode from 'vscode';
+import * as path from 'path';
 
 /** Every `plannotator.guides.*` command in package.json. */
 export const GUIDE_COMMANDS = [
-  "plannotator.guides.newReview",
-  "plannotator.guides.openHome",
-  "plannotator.guides.refresh",
-  "plannotator.guides.guideLocal",
-  "plannotator.guides.guidePullRequest",
-  "plannotator.guides.openGuide",
-  "plannotator.guides.closeGuide",
-  "plannotator.guides.resumeDraft",
-  "plannotator.guides.saveDraftAsIs",
-  "plannotator.guides.deleteDraft",
-  "plannotator.guides.deleteGuide",
-  "plannotator.guides.exportGuide",
-  "plannotator.guides.showGeneration",
-  "plannotator.guides.cancelGeneration",
-  "plannotator.guides.openChapter",
-  "plannotator.guides.nextChapter",
-  "plannotator.guides.markChapterReviewed",
-  "plannotator.guides.openFile",
-  "plannotator.guides.nextFile",
-  "plannotator.guides.toggleFileReviewed",
-  "plannotator.guides.askAboutSelection",
-  "plannotator.guides.openAnswer",
-  "plannotator.guides.changeDefaults",
-  "plannotator.guides.updateAdapters",
-  "plannotator.guides.openPullRequestOnGitHub",
-  "plannotator.guides.openPullRequest",
-  "plannotator.guides.openFolder",
+  'plannotator.guides.newReview',
+  'plannotator.guides.openHome',
+  'plannotator.guides.refresh',
+  'plannotator.guides.guideLocal',
+  'plannotator.guides.guidePullRequest',
+  'plannotator.guides.openGuide',
+  'plannotator.guides.closeGuide',
+  'plannotator.guides.resumeDraft',
+  'plannotator.guides.saveDraftAsIs',
+  'plannotator.guides.deleteDraft',
+  'plannotator.guides.deleteGuide',
+  'plannotator.guides.exportGuide',
+  'plannotator.guides.showGeneration',
+  'plannotator.guides.cancelGeneration',
+  'plannotator.guides.openChapter',
+  'plannotator.guides.nextChapter',
+  'plannotator.guides.markChapterReviewed',
+  'plannotator.guides.openFile',
+  'plannotator.guides.nextFile',
+  'plannotator.guides.toggleFileReviewed',
+  'plannotator.guides.askAboutSelection',
+  'plannotator.guides.openAnswer',
+  'plannotator.guides.changeDefaults',
+  'plannotator.guides.updateAdapters',
+  'plannotator.guides.openPullRequestOnGitHub',
+  'plannotator.guides.openPullRequest',
+  'plannotator.guides.openFolder',
 ] as const;
 
-export const GUIDES_TREE_VIEW = "plannotator.guides.tree";
+export const GUIDES_TREE_VIEW = 'plannotator.guides.tree';
 
 interface Disposable {
   dispose(): unknown;
@@ -75,7 +75,14 @@ interface LoaderTreeView extends Disposable {
 }
 
 interface LoaderWindow {
-  createTreeView(id: string, options: { treeDataProvider: unknown; showCollapseAll?: boolean; manageCheckboxStateManually?: boolean }): LoaderTreeView;
+  createTreeView(
+    id: string,
+    options: {
+      treeDataProvider: unknown;
+      showCollapseAll?: boolean;
+      manageCheckboxStateManually?: boolean;
+    },
+  ): LoaderTreeView;
 }
 
 /**
@@ -85,7 +92,10 @@ interface LoaderWindow {
  * user hides and shows it, it does. (The controller skips it when a
  * dashboard, guide or run tab is already open.)
  */
-export function dashboardAutoOpener(initiallyVisible: boolean, open: () => void): (visible: boolean) => void {
+export function dashboardAutoOpener(
+  initiallyVisible: boolean,
+  open: () => void,
+): (visible: boolean) => void {
   let wasVisible = initiallyVisible;
   let opened = false;
   return (visible) => {
@@ -106,14 +116,18 @@ export function registerGuidesLoader(
   let treeView: Disposable | null = null;
 
   const load = (): GuidesApi => {
-    if (api) return api;
+    if (api) {
+      return api;
+    }
     // A computed path, so the bundler leaves it alone: the Guides bundle is loaded only now.
-    const modulePath = path.join(context.extensionPath, "dist", "guides.cjs");
+    const modulePath = path.join(context.extensionPath, 'dist', 'guides.cjs');
     const mod = require(modulePath) as GuidesModule;
     api = mod.createGuides(context, log, {
       treeView,
       fireTreeChanged: (element) => {
-        for (const l of treeListeners) l(element);
+        for (const l of treeListeners) {
+          l(element);
+        }
       },
     });
     context.subscriptions.push({ dispose: () => api?.dispose() });
@@ -124,7 +138,7 @@ export function registerGuidesLoader(
     try {
       return fn();
     } catch (err) {
-      log.error(`[guides] ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+      log.error(`[guides] ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
       return fallback;
     }
   };
@@ -140,25 +154,35 @@ export function registerGuidesLoader(
   };
 
   const win = vscode.window as unknown as LoaderWindow;
-  const view = win.createTreeView(GUIDES_TREE_VIEW, { treeDataProvider, showCollapseAll: true, manageCheckboxStateManually: true });
+  const view = win.createTreeView(GUIDES_TREE_VIEW, {
+    treeDataProvider,
+    showCollapseAll: true,
+    manageCheckboxStateManually: true,
+  });
   treeView = view;
   context.subscriptions.push(view);
   const onVisible = dashboardAutoOpener(view.visible === true, () => {
     try {
-      void load().runCommand("plannotator.guides.openHome", [{ auto: true }]);
+      void load().runCommand('plannotator.guides.openHome', [{ auto: true }]);
     } catch (err) {
-      log.error(`[guides] openHome: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+      log.error(
+        `[guides] openHome: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
+      );
     }
   });
   const visibility = view.onDidChangeVisibility?.((e) => onVisible(e.visible));
-  if (visibility) context.subscriptions.push(visibility);
+  if (visibility) {
+    context.subscriptions.push(visibility);
+  }
   for (const id of GUIDE_COMMANDS) {
     context.subscriptions.push(
       vscode.commands.registerCommand(id, (...args: unknown[]) => {
         try {
           return load().runCommand(id, args);
         } catch (err) {
-          log.error(`[guides] ${id}: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+          log.error(
+            `[guides] ${id}: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`,
+          );
           return undefined;
         }
       }),

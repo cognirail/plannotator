@@ -24,7 +24,8 @@ export type GraphvizRuntimeSource = 'loader' | 'host';
 export type GraphvizRuntimeLoader = () => Promise<Viz>;
 
 /** Default lazy loader: import the engine and instantiate its wasm once. */
-const defaultGraphvizLoader: GraphvizRuntimeLoader = () => import('@viz-js/viz').then((m) => m.instance());
+const defaultGraphvizLoader: GraphvizRuntimeLoader = () =>
+  import('@viz-js/viz').then((m) => m.instance());
 
 let runtime: Viz | null = null;
 let runtimeSource: GraphvizRuntimeSource | null = null;
@@ -63,7 +64,9 @@ export function getGraphvizRetryDelayMs(): number {
  * `import()` instead of replaying the cached rejection.
  */
 export function loadGraphvizRuntime(): Promise<Viz> {
-  if (runtime) return Promise.resolve(runtime);
+  if (runtime) {
+    return Promise.resolve(runtime);
+  }
   if (!pending) {
     const attempt = loader().then(
       (loaded) => {
@@ -71,7 +74,9 @@ export function loadGraphvizRuntime(): Promise<Viz> {
         return loaded;
       },
       (err: unknown) => {
-        if (pending === attempt) pending = null;
+        if (pending === attempt) {
+          pending = null;
+        }
         throw err;
       },
     );

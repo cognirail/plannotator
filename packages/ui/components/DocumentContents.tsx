@@ -29,7 +29,13 @@ interface DocumentContentsProps {
  * current heading is read at once. The marked entry is kept in view inside the
  * list's own scroll box (a sheet).
  */
-export function DocumentContents({ blocks, annotations, scrollViewport, onNavigate, className = '' }: DocumentContentsProps) {
+export function DocumentContents({
+  blocks,
+  annotations,
+  scrollViewport,
+  onNavigate,
+  className = '',
+}: DocumentContentsProps) {
   const headingIds = useMemo(
     () => tocHeadings(blocks, CONTENTS_RAIL_MAX_LEVEL).map((heading) => heading.id),
     [blocks],
@@ -39,7 +45,9 @@ export function DocumentContents({ blocks, annotations, scrollViewport, onNaviga
   const wrapRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const item = wrapRef.current?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (item) revealInList(item);
+    if (item) {
+      revealInList(item);
+    }
   }, [activeId]);
 
   return (
@@ -63,12 +71,19 @@ export function DocumentContents({ blocks, annotations, scrollViewport, onNaviga
  */
 function revealInList(item: HTMLElement) {
   let box = item.parentElement;
-  while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
-  if (!box || box.scrollHeight <= box.clientHeight) return;
+  while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) {
+    box = box.parentElement;
+  }
+  if (!box || box.scrollHeight <= box.clientHeight) {
+    return;
+  }
   const area = box.getBoundingClientRect();
   const rect = item.getBoundingClientRect();
-  if (rect.top < area.top) box.scrollTop -= area.top - rect.top;
-  else if (rect.bottom > area.bottom) box.scrollTop += Math.min(rect.bottom - area.bottom, rect.top - area.top);
+  if (rect.top < area.top) {
+    box.scrollTop -= area.top - rect.top;
+  } else if (rect.bottom > area.bottom) {
+    box.scrollTop += Math.min(rect.bottom - area.bottom, rect.top - area.top);
+  }
 }
 
 function noop() {}

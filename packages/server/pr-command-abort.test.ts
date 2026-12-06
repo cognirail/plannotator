@@ -4,11 +4,11 @@
  * regresses: the abort ignored, or only the command itself ended while a child it started lives on. Real processes
  * (`sh`, `sleep`), no network.
  */
-import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { prCommandRuntime } from "./pr";
+import { afterEach, expect, test } from 'bun:test';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { prCommandRuntime } from './pr';
 
 const alive = (pid: number): boolean => {
   try {
@@ -33,21 +33,33 @@ afterEach(() => {
   dir = null;
 });
 
-test.skipIf(process.platform === "win32")("an aborted command is ended with the child it started", async () => {
-  dir = mkdtempSync(join(tmpdir(), "plannotator-abort-"));
-  const pidFile = join(dir, "child.pid");
-  const giveUp = new AbortController();
-  const run = prCommandRuntime.runCommand("sh", ["-c", `sleep 30 & echo $! > "${pidFile}"; wait`], { signal: giveUp.signal });
-  await until(() => existsSync(pidFile) && readFileSync(pidFile, "utf8").trim() !== "", "the child's pid");
-  const child = Number(readFileSync(pidFile, "utf8").trim());
-  expect(alive(child)).toBe(true);
-  giveUp.abort();
-  const result = await run;
-  expect(result.exitCode).not.toBe(0);
-  await until(() => !alive(child), "the child to end");
-});
+test.skipIf(process.platform === 'win32')(
+  'an aborted command is ended with the child it started',
+  async () => {
+    dir = mkdtempSync(join(tmpdir(), 'plannotator-abort-'));
+    const pidFile = join(dir, 'child.pid');
+    const giveUp = new AbortController();
+    const run = prCommandRuntime.runCommand(
+      'sh',
+      ['-c', `sleep 30 & echo $! > "${pidFile}"; wait`],
+      { signal: giveUp.signal },
+    );
+    await until(
+      () => existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim() !== '',
+      "the child's pid",
+    );
+    const child = Number(readFileSync(pidFile, 'utf8').trim());
+    expect(alive(child)).toBe(true);
+    giveUp.abort();
+    const result = await run;
+    expect(result.exitCode).not.toBe(0);
+    await until(() => !alive(child), 'the child to end');
+  },
+);
 
-test("a command with a signal that never aborts runs as before", async () => {
-  const result = await prCommandRuntime.runCommand("sh", ["-c", "echo ok"], { signal: new AbortController().signal });
-  expect(result).toMatchObject({ stdout: "ok\n", exitCode: 0 });
+test('a command with a signal that never aborts runs as before', async () => {
+  const result = await prCommandRuntime.runCommand('sh', ['-c', 'echo ok'], {
+    signal: new AbortController().signal,
+  });
+  expect(result).toMatchObject({ stdout: 'ok\n', exitCode: 0 });
 });

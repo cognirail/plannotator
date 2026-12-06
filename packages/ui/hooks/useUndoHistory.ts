@@ -67,7 +67,9 @@ export function useUndoHistory<TAction>({
       replaceLast(expected, next) {
         const history = historyRef.current;
         const { past, future } = history.state;
-        if (past.length === 0 || past[past.length - 1] !== expected || future.length > 0) return false;
+        if (past.length === 0 || past[past.length - 1] !== expected || future.length > 0) {
+          return false;
+        }
         history.state = {
           past: next === null ? past.slice(0, -1) : [...past.slice(0, -1), next],
           future,
@@ -77,7 +79,9 @@ export function useUndoHistory<TAction>({
       undo() {
         const history = historyRef.current;
         const step = takeUndoAction(history.state);
-        if (step.action === null) return false;
+        if (step.action === null) {
+          return false;
+        }
         history.state = step.state;
         optionsRef.current.apply(step.action, 'undo');
         return true;
@@ -85,7 +89,9 @@ export function useUndoHistory<TAction>({
       redo() {
         const history = historyRef.current;
         const step = takeRedoAction(history.state, optionsRef.current.capacity);
-        if (step.action === null) return false;
+        if (step.action === null) {
+          return false;
+        }
         history.state = step.state;
         optionsRef.current.apply(step.action, 'redo');
         return true;

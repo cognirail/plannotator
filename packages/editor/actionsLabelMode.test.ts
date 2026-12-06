@@ -1,8 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import {
-  actionsLabelModeForWidth,
-  observeActionsLabelMode,
-} from "./actionsLabelMode";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { actionsLabelModeForWidth, observeActionsLabelMode } from './actionsLabelMode';
 
 const originalResizeObserver = globalThis.ResizeObserver;
 
@@ -34,15 +31,15 @@ afterEach(() => {
   ControllableResizeObserver.latest = null;
 });
 
-describe("action-label responsive measurement", () => {
-  test("maps exact thresholds without overlap", () => {
-    expect(actionsLabelModeForWidth(800)).toBe("full");
-    expect(actionsLabelModeForWidth(799.99)).toBe("short");
-    expect(actionsLabelModeForWidth(680)).toBe("short");
-    expect(actionsLabelModeForWidth(679.99)).toBe("icon");
+describe('action-label responsive measurement', () => {
+  test('maps exact thresholds without overlap', () => {
+    expect(actionsLabelModeForWidth(800)).toBe('full');
+    expect(actionsLabelModeForWidth(799.99)).toBe('short');
+    expect(actionsLabelModeForWidth(680)).toBe('short');
+    expect(actionsLabelModeForWidth(679.99)).toBe('icon');
   });
 
-  test("uses the border box for both initial and observer-triggered measurements", () => {
+  test('uses the border box for both initial and observer-triggered measurements', () => {
     globalThis.ResizeObserver = ControllableResizeObserver;
     let borderBoxWidth = 800;
     const element = {
@@ -52,16 +49,13 @@ describe("action-label responsive measurement", () => {
 
     // SAFETY: observeActionsLabelMode only reads getBoundingClientRect and passes
     // the same object to this test's no-op ResizeObserver implementation.
-    const disconnect = observeActionsLabelMode(
-      element as HTMLElement,
-      (mode) => modes.push(mode),
-    );
-    expect(modes).toEqual(["full"]);
+    const disconnect = observeActionsLabelMode(element as HTMLElement, (mode) => modes.push(mode));
+    expect(modes).toEqual(['full']);
 
     const observer = ControllableResizeObserver.latest;
-    if (!observer) throw new Error("ResizeObserver was not installed");
+    if (!observer) throw new Error('ResizeObserver was not installed');
     expect(observer.observedTarget).toBe(element as HTMLElement);
-    expect(observer.observedOptions).toEqual({ box: "border-box" });
+    expect(observer.observedOptions).toEqual({ box: 'border-box' });
 
     const contentBoxEntry: ResizeObserverEntry = {
       target: element as HTMLElement,
@@ -82,11 +76,11 @@ describe("action-label responsive measurement", () => {
     };
     observer.callback([contentBoxEntry], observer);
 
-    expect(modes).toEqual(["full", "icon"]);
+    expect(modes).toEqual(['full', 'icon']);
 
     borderBoxWidth = 700;
     observer.callback([{ ...contentBoxEntry, borderBoxSize: [] }], observer);
-    expect(modes).toEqual(["full", "icon", "short"]);
+    expect(modes).toEqual(['full', 'icon', 'short']);
 
     disconnect();
     expect(observer.disconnected).toBe(true);

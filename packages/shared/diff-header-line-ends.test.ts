@@ -10,39 +10,41 @@
  * here as the reference: ordinary and CRLF patches must parse exactly as
  * before.
  */
-import { describe, expect, test } from "bun:test";
-import { parseDiffToFiles } from "@plannotator/core/diff-files";
-import { extractChangedFiles } from "./code-nav";
-import { countChangedFiles } from "./feedback-archive";
+import { describe, expect, test } from 'bun:test';
+import { parseDiffToFiles } from '@plannotator/core/diff-files';
+import { extractChangedFiles } from './code-nav';
+import { countChangedFiles } from './feedback-archive';
 
 const fileWithLine = (line: string) =>
   [
-    "diff --git a/src/real.ts b/src/real.ts",
-    "index 1111111..2222222 100644",
-    "--- a/src/real.ts",
-    "+++ b/src/real.ts",
-    "@@ -1,2 +1,3 @@",
-    " const a = 1;",
+    'diff --git a/src/real.ts b/src/real.ts',
+    'index 1111111..2222222 100644',
+    '--- a/src/real.ts',
+    '+++ b/src/real.ts',
+    '@@ -1,2 +1,3 @@',
+    ' const a = 1;',
     `+${line}`,
-    " const b = 2;",
-    "",
-  ].join("\n");
+    ' const b = 2;',
+    '',
+  ].join('\n');
 
 const secondFile = [
-  "diff --git a/docs/readme.md b/docs/readme.md",
-  "index 3333333..4444444 100644",
-  "--- a/docs/readme.md",
-  "+++ b/docs/readme.md",
-  "@@ -1 +1 @@",
-  "-old",
-  "+new",
-  "",
-].join("\n");
+  'diff --git a/docs/readme.md b/docs/readme.md',
+  'index 3333333..4444444 100644',
+  '--- a/docs/readme.md',
+  '+++ b/docs/readme.md',
+  '@@ -1 +1 @@',
+  '-old',
+  '+new',
+  '',
+].join('\n');
 
 // main's patterns, the reference for ordinary input.
 function referenceChunks(rawPatch: string): string[] {
   const matches = [...rawPatch.matchAll(/^diff --git /gm)];
-  return matches.map((match, index) => rawPatch.slice(match.index ?? 0, matches[index + 1]?.index ?? rawPatch.length));
+  return matches.map((match, index) =>
+    rawPatch.slice(match.index ?? 0, matches[index + 1]?.index ?? rawPatch.length),
+  );
 }
 function referenceChangedFiles(patch: string): string[] {
   const set = new Set<string>();
@@ -62,18 +64,22 @@ function referenceCount(patch: string): number {
   return files.size;
 }
 
-describe("a diff --git inside a changed line is content, not a file", () => {
-  for (const [name, separator] of [["a lone CR", "\r"], ["U+2028", String.fromCharCode(0x2028)], ["U+2029", String.fromCharCode(0x2029)]] as const) {
+describe('a diff --git inside a changed line is content, not a file', () => {
+  for (const [name, separator] of [
+    ['a lone CR', '\r'],
+    ['U+2028', String.fromCharCode(0x2028)],
+    ['U+2029', String.fromCharCode(0x2029)],
+  ] as const) {
     const patch = fileWithLine(`const s = "x${separator}diff --git a/p b/q";`);
     test(`after ${name}: code review lists one file with all its lines`, () => {
       const files = parseDiffToFiles(patch);
-      expect(files.map((f) => f.path)).toEqual(["src/real.ts"]);
+      expect(files.map((f) => f.path)).toEqual(['src/real.ts']);
       expect(files[0].patch).toBe(patch);
       expect(files[0].additions).toBe(1);
       expect(files[0].deletions).toBe(0);
     });
     test(`after ${name}: code navigation's changed files`, () => {
-      expect(extractChangedFiles(patch)).toEqual(["src/real.ts"]);
+      expect(extractChangedFiles(patch)).toEqual(['src/real.ts']);
     });
     test(`after ${name}: the feedback archive's file count`, () => {
       expect(countChangedFiles(patch)).toBe(1);
@@ -81,11 +87,15 @@ describe("a diff --git inside a changed line is content, not a file", () => {
   }
 });
 
-describe("ordinary patches parse exactly as before", () => {
-  const twoFiles = `${fileWithLine("const c = 3;")}${secondFile}`;
-  const crlf = twoFiles.replace(/\n/g, "\r\n");
+describe('ordinary patches parse exactly as before', () => {
+  const twoFiles = `${fileWithLine('const c = 3;')}${secondFile}`;
+  const crlf = twoFiles.replace(/\n/g, '\r\n');
 
-  for (const [name, patch] of [["two files", twoFiles], ["CRLF line ends", crlf], ["no trailing newline", twoFiles.trimEnd()]] as const) {
+  for (const [name, patch] of [
+    ['two files', twoFiles],
+    ['CRLF line ends', crlf],
+    ['no trailing newline', twoFiles.trimEnd()],
+  ] as const) {
     test(name, () => {
       const files = parseDiffToFiles(patch);
       expect(files.map((f) => f.patch)).toEqual(referenceChunks(patch));
@@ -96,7 +106,7 @@ describe("ordinary patches parse exactly as before", () => {
   }
 
   test("a CRLF header's path ends before its CR, as before", () => {
-    expect(extractChangedFiles(crlf)).toEqual(["src/real.ts", "docs/readme.md"]);
+    expect(extractChangedFiles(crlf)).toEqual(['src/real.ts', 'docs/readme.md']);
     expect(countChangedFiles(crlf)).toBe(2);
   });
 });

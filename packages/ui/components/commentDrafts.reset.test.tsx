@@ -15,13 +15,19 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import React, { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Annotation } from '../types';
-import { resetCommentCardPolicy, setCommentCardEnabled, setVisibleCommentDrafts } from '../utils/commentCardPolicy';
+import {
+  resetCommentCardPolicy,
+  setCommentCardEnabled,
+  setVisibleCommentDrafts,
+} from '../utils/commentCardPolicy';
 
 const hasDom = typeof document !== 'undefined';
 const viewerModule = hasDom ? await import('./Viewer') : null;
 const parserModule = hasDom ? await import('../utils/parser') : null;
 const popoverModule = hasDom ? await import('./CommentPopover') : null;
-const { DiagramComposer } = hasDom ? await import('./diagram/DiagramComposer') : ({} as typeof import('./diagram/DiagramComposer'));
+const { DiagramComposer } = hasDom
+  ? await import('./diagram/DiagramComposer')
+  : ({} as typeof import('./diagram/DiagramComposer'));
 const { CommentDraftScopeContext } = await import('../utils/commentDraftScope');
 const { configurePlannotatorUI } = await import('../configure');
 const { setCommentDraftStore, commentDraftHostKey } = await import('../utils/commentDraftStore');
@@ -44,26 +50,37 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 let originalRects: typeof HTMLElement.prototype.getClientRects | undefined;
 
-const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   originalRects = HTMLElement.prototype.getClientRects;
   HTMLElement.prototype.getClientRects = function (this: HTMLElement) {
-    if (this.tagName === 'MARK') return [new DOMRect(120, 40, 140, 20)] as unknown as DOMRectList;
+    if (this.tagName === 'MARK') {
+      return [new DOMRect(120, 40, 140, 20)] as unknown as DOMRectList;
+    }
     return originalRects!.call(this);
   };
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   resetCommentCardPolicy();
   setCommentDraftStore(null);
   if (hasDom) {
-    if (originalRects) HTMLElement.prototype.getClientRects = originalRects;
+    if (originalRects) {
+      HTMLElement.prototype.getClientRects = originalRects;
+    }
     document.body.replaceChildren();
     window.getSelection()?.removeAllRanges();
   }
@@ -71,7 +88,9 @@ afterEach(async () => {
 
 let docs = 0;
 async function mountViewer(again = false): Promise<HTMLElement> {
-  if (!again) docs += 1;
+  if (!again) {
+    docs += 1;
+  }
   const Viewer = viewerModule!.Viewer;
   function Host() {
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
@@ -83,8 +102,8 @@ async function mountViewer(again = false): Promise<HTMLElement> {
         onAddAnnotation={(a) => setAnnotations((list) => [...list, a])}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="comment"
-        inputMethod="drag"
+        mode='comment'
+        inputMethod='drag'
         taterMode={false}
         stickyActions={false}
         disableCodePathValidation
@@ -115,9 +134,14 @@ async function selectPhrase(container: HTMLElement): Promise<void> {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   let node: Text | null = null;
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (n.textContent?.includes(PHRASE)) { node = n as Text; break; }
+    if (n.textContent?.includes(PHRASE)) {
+      node = n as Text;
+      break;
+    }
   }
-  if (!node) throw new Error('phrase not found');
+  if (!node) {
+    throw new Error('phrase not found');
+  }
   const start = node.textContent!.indexOf(PHRASE);
   const range = document.createRange();
   range.setStart(node, start);
@@ -126,13 +150,17 @@ async function selectPhrase(container: HTMLElement): Promise<void> {
   selection.removeAllRanges();
   selection.addRange(range);
   const article = node.parentElement!.closest('article') ?? container;
-  await act(async () => { article.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true })); });
+  await act(async () => {
+    article.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  });
   await settle();
 }
 
 const popover = () => document.querySelector<HTMLElement>('[data-comment-popover]');
 const badges = () => [...document.querySelectorAll('[data-comment-draft-badge]')];
-const draftMarks = (container: HTMLElement) => [...container.querySelectorAll('mark.annotation-highlight.comment-draft')];
+const draftMarks = (container: HTMLElement) => [
+  ...container.querySelectorAll('mark.annotation-highlight.comment-draft'),
+];
 
 async function typeInto(field: HTMLTextAreaElement, words: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
@@ -143,22 +171,35 @@ async function typeInto(field: HTMLTextAreaElement, words: string): Promise<void
 }
 
 async function closeBox(): Promise<void> {
-  const chevron = popover()!.querySelector<HTMLButtonElement>('[data-comment-card-close]')
-    ?? popover()!.querySelector<HTMLButtonElement>('button[title="Close"]');
+  const chevron =
+    popover()!.querySelector<HTMLButtonElement>('[data-comment-card-close]') ??
+    popover()!.querySelector<HTMLButtonElement>('button[title="Close"]');
   await act(async () => chevron!.click());
   await settle();
 }
 
 async function press(el: HTMLElement, key: string, init: KeyboardEventInit = {}) {
   await act(async () => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    );
   });
   await settle();
 }
 
 async function pointer(target: HTMLElement, type: string, x: number, y: number) {
   await act(async () => {
-    target.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: x, clientY: y, button: 0, pointerType: 'mouse', bubbles: true, cancelable: true }));
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 1,
+        clientX: x,
+        clientY: y,
+        button: 0,
+        pointerType: 'mouse',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
 }
 
@@ -173,20 +214,28 @@ async function openRegionTool(): Promise<HTMLElement> {
   const img = stage.querySelector<HTMLImageElement>('[data-lightbox-image]')!;
   Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 2000 });
   Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 1000 });
-  await act(async () => { img.dispatchEvent(new Event('load')); });
+  await act(async () => {
+    img.dispatchEvent(new Event('load'));
+  });
   const region = document.querySelector<HTMLButtonElement>('[data-region-tool="region"]')!;
   await act(async () => region.click());
   return stage;
 }
 
-async function drawBox(stage: HTMLElement, from: [number, number], to: [number, number]): Promise<HTMLTextAreaElement> {
+async function drawBox(
+  stage: HTMLElement,
+  from: [number, number],
+  to: [number, number],
+): Promise<HTMLTextAreaElement> {
   await pointer(stage, 'pointerdown', from[0], from[1]);
   await pointer(stage, 'pointermove', (from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
   await pointer(stage, 'pointermove', to[0], to[1]);
   await pointer(stage, 'pointerup', to[0], to[1]);
   await settle();
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('region composer missing');
+  if (!el) {
+    throw new Error('region composer missing');
+  }
   return el;
 }
 
@@ -197,20 +246,26 @@ async function showDiagramCard(scope: string, label: string): Promise<HTMLTextAr
     document.body.appendChild(host);
     root = createRoot(host);
   }
-  await act(async () => root!.render(
-    <CommentDraftScopeContext.Provider value={scope}>
-      <DiagramComposer
-        draft={{ primary: { element, target: { family: 'flowchart', kind: 'node', id: 'A', label } }, additional: [], sourceLine: [3, 3] }}
-        anchorRect={{ left: 10, top: 10, width: 20, height: 20 }}
-        hostWidth={800}
-        sourceDirty={false}
-        submitting={false}
-        error={null}
-        onSubmit={() => {}}
-        onCancel={() => {}}
-      />
-    </CommentDraftScopeContext.Provider>,
-  ));
+  await act(async () =>
+    root!.render(
+      <CommentDraftScopeContext.Provider value={scope}>
+        <DiagramComposer
+          draft={{
+            primary: { element, target: { family: 'flowchart', kind: 'node', id: 'A', label } },
+            additional: [],
+            sourceLine: [3, 3],
+          }}
+          anchorRect={{ left: 10, top: 10, width: 20, height: 20 }}
+          hostWidth={800}
+          sourceDirty={false}
+          submitting={false}
+          error={null}
+          onSubmit={() => {}}
+          onCancel={() => {}}
+        />
+      </CommentDraftScopeContext.Provider>,
+    ),
+  );
   return document.querySelector<HTMLTextAreaElement>('[data-comment-card] textarea')!;
 }
 
@@ -279,12 +334,24 @@ describe.if(hasDom)('resetCommentDrafts', () => {
 /** A host store over a Map (as one over local storage would be), logging every call. */
 function fakeStore() {
   const entries = new Map<string, StoredCommentDraft>();
-  const calls: Array<[string, string]> = [];
+  const calls: [string, string][] = [];
   const store: CommentDraftStore = {
-    get: (key) => { calls.push(['get', key]); return entries.get(key); },
-    set: (key, draft) => { calls.push(['set', key]); entries.set(key, draft); },
-    delete: (key) => { calls.push(['delete', key]); entries.delete(key); },
-    reset: () => { calls.push(['reset', '']); entries.clear(); },
+    get: (key) => {
+      calls.push(['get', key]);
+      return entries.get(key);
+    },
+    set: (key, draft) => {
+      calls.push(['set', key]);
+      entries.set(key, draft);
+    },
+    delete: (key) => {
+      calls.push(['delete', key]);
+      entries.delete(key);
+    },
+    reset: () => {
+      calls.push(['reset', '']);
+      entries.clear();
+    },
   };
   const keysOf = (op: string) => [...new Set(calls.filter(([o]) => o === op).map(([, k]) => k))];
   return { store, entries, calls, keysOf };
@@ -365,7 +432,10 @@ describe.if(hasDom)('a host store for unsent comment words', () => {
     const host = fakeStore();
     setCommentDraftStore(host.store);
     await typeInto(await showDiagramCard('host/plan.md', 'Checkout'), 'Name the retry.');
-    const expected = commentDraftHostKey('diagram', ['host/plan.md', 3, 'A', '', '', 'node', 'Checkout'].join('\u0000'));
+    const expected = commentDraftHostKey(
+      'diagram',
+      ['host/plan.md', 3, 'A', '', '', 'node', 'Checkout'].join('\u0000'),
+    );
     expect(host.keysOf('set')).toEqual([expected]);
     expect(expected).not.toContain('Checkout');
     expect(host.entries.get(expected)).toEqual({ text: 'Name the retry.', images: [] });
@@ -389,20 +459,42 @@ const ANCHOR = { top: 120, bottom: 140, left: 300, right: 420, width: 120 } as D
 let boxes = 0;
 
 /** A bare comment box (no Viewer) under `draftKey`, optionally global and inside a host's own draft context. */
-async function openBox(draftKey: string, options: { onSubmit?: (text: string) => void; draftHost?: CommentDraftHost; isGlobal?: boolean } = {}) {
+async function openBox(
+  draftKey: string,
+  options: {
+    onSubmit?: (text: string) => void;
+    draftHost?: CommentDraftHost;
+    isGlobal?: boolean;
+  } = {},
+) {
   const Popover = popoverModule!.CommentPopover;
   const box = (
-    <Popover key={(boxes += 1)} anchorRect={ANCHOR} contextText={options.isGlobal ? '' : 'the words'} isGlobal={options.isGlobal}
-      draftKey={draftKey} onSubmit={options.onSubmit ?? (() => {})} onClose={() => {}} />
+    <Popover
+      key={(boxes += 1)}
+      anchorRect={ANCHOR}
+      contextText={options.isGlobal ? '' : 'the words'}
+      isGlobal={options.isGlobal}
+      draftKey={draftKey}
+      onSubmit={options.onSubmit ?? (() => {})}
+      onClose={() => {}}
+    />
   );
   if (!root) {
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
   }
-  await act(async () => root!.render(options.draftHost
-    ? <CommentDraftHostContext.Provider value={options.draftHost}>{box}</CommentDraftHostContext.Provider>
-    : box));
+  await act(async () =>
+    root!.render(
+      options.draftHost ? (
+        <CommentDraftHostContext.Provider value={options.draftHost}>
+          {box}
+        </CommentDraftHostContext.Provider>
+      ) : (
+        box
+      ),
+    ),
+  );
   await settle();
   return popover()!.querySelector('textarea')!;
 }
@@ -418,8 +510,12 @@ describe.if(hasDom)('a host store that throws', () => {
       const entries = new Map<string, StoredCommentDraft>();
       setCommentDraftStore({
         get: (key) => entries.get(key),
-        set: () => { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); },
-        delete: (key) => { entries.delete(key); },
+        set: () => {
+          throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+        },
+        delete: (key) => {
+          entries.delete(key);
+        },
         reset: () => entries.clear(),
       });
       const field = await openBox('quota:box');
@@ -428,7 +524,9 @@ describe.if(hasDom)('a host store that throws', () => {
       expect(popover()!.querySelector('textarea')!.value).toBe('Say which plans, and when.');
       await closeBare();
       expect((await openBox('quota:box')).value).toBe('Say which plans, and when.');
-      expect(warn.mock.calls.filter(([first]) => String(first).includes('comment draft store'))).toHaveLength(1);
+      expect(
+        warn.mock.calls.filter(([first]) => String(first).includes('comment draft store')),
+      ).toHaveLength(1);
     } finally {
       warn.mockRestore();
     }
@@ -438,7 +536,9 @@ describe.if(hasDom)('a host store that throws', () => {
     const warn = spyOn(console, 'warn').mockImplementation(() => {});
     try {
       setCommentDraftStore({
-        get: () => { throw new Error('storage is unavailable'); },
+        get: () => {
+          throw new Error('storage is unavailable');
+        },
         set: () => {},
         delete: () => {},
         reset: () => {},
@@ -485,12 +585,17 @@ describe.if(hasDom)('resetCommentDrafts without a remount', () => {
     const writes: (HostCommentDraft | null)[] = [];
     const draftHost: CommentDraftHost = {
       read: async () => null,
-      write: async (_key, draft) => { writes.push(draft); return 'saved'; },
+      write: async (_key, draft) => {
+        writes.push(draft);
+        return 'saved';
+      },
     };
     const field = await openBox('global:reset', { draftHost, isGlobal: true });
     await typeInto(field, 'The last person');
     await act(async () => popoverModule!.resetCommentDrafts());
-    await act(async () => { await new Promise((r) => setTimeout(r, 550)); });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 550));
+    });
     expect(writes.filter((w) => w?.text === 'The last person')).toHaveLength(0);
     expect(popover()!.querySelector('textarea')!.value).toBe('');
 
@@ -500,7 +605,9 @@ describe.if(hasDom)('resetCommentDrafts without a remount', () => {
       popoverModule!.resetCommentDrafts();
       root!.render(<></>);
     });
-    await act(async () => { await new Promise((r) => setTimeout(r, 550)); });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 550));
+    });
     expect(writes.filter((w) => w?.text === 'Another last person')).toHaveLength(0);
   });
 
@@ -509,7 +616,14 @@ describe.if(hasDom)('resetCommentDrafts without a remount', () => {
     const field = await openBox('restore:box', { onSubmit: (text) => sent.push(text) });
     await typeInto(field, 'Sent before the reset');
     await act(async () => {
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true }));
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
     expect(sent).toEqual(['Sent before the reset']);
     await closeBare();
@@ -521,7 +635,14 @@ describe.if(hasDom)('resetCommentDrafts without a remount', () => {
     const again = popover()!.querySelector('textarea')!;
     await typeInto(again, 'Sent now');
     await act(async () => {
-      again.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true }));
+      again.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          metaKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
     await closeBare();
     popoverModule!.restoreCommentDraft('restore:box', 'Sent now');

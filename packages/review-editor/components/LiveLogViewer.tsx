@@ -26,15 +26,16 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
   maxRenderSize = 50_000,
   className,
 }) => {
-  const { ref: containerRef, viewport, onViewportReady } =
-    useOverlayViewport<HTMLDivElement>();
+  const { ref: containerRef, viewport, onViewportReady } = useOverlayViewport<HTMLDivElement>();
   const isAtBottomRef = useRef(true);
 
   // Track whether the user is within 40px of the bottom. Attach directly
   // to the OverlayScrollbars viewport because React's onScroll doesn't
   // bubble across the library's wrapper layers.
   useEffect(() => {
-    if (!viewport) return;
+    if (!viewport) {
+      return;
+    }
     const handleScroll = () => {
       isAtBottomRef.current =
         viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 40;
@@ -51,43 +52,45 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
   }, [content, viewport]);
 
   const displayText = useMemo(() => {
-    if (content.length <= maxRenderSize) return content;
+    if (content.length <= maxRenderSize) {
+      return content;
+    }
     const sliceFrom = content.indexOf('\n', content.length - maxRenderSize);
-    return '[earlier output truncated]\n' + content.slice(sliceFrom === -1 ? content.length - maxRenderSize : sliceFrom + 1);
+    return (
+      '[earlier output truncated]\n' +
+      content.slice(sliceFrom === -1 ? content.length - maxRenderSize : sliceFrom + 1)
+    );
   }, [content, maxRenderSize]);
 
   if (!content && !isLive) {
     return (
       <div className={`flex items-center justify-center py-8 ${className ?? ''}`}>
-        <p className="text-xs text-muted-foreground">No output captured.</p>
+        <p className='text-xs text-muted-foreground'>No output captured.</p>
       </div>
     );
   }
 
   return (
     <div className={`group relative flex-1 min-h-0 ${className ?? ''}`}>
-      <OverlayScrollArea
-        className="h-full rounded bg-muted/30"
-        onViewportReady={onViewportReady}
-      >
-        <div className="p-3">
-        {!content && isLive ? (
-          <span className="text-xs text-muted-foreground/50 animate-pulse">
-            Waiting for output...
-          </span>
-        ) : (
-          <pre className="text-xs leading-relaxed font-mono whitespace-pre-wrap break-words text-foreground/80">
-            {displayText}
-            {isLive && content && (
-              <span className="inline-block w-1.5 h-3.5 bg-primary/60 ml-0.5 animate-pulse rounded-sm" />
-            )}
-          </pre>
-        )}
+      <OverlayScrollArea className='h-full rounded bg-muted/30' onViewportReady={onViewportReady}>
+        <div className='p-3'>
+          {!content && isLive ? (
+            <span className='text-xs text-muted-foreground/50 animate-pulse'>
+              Waiting for output...
+            </span>
+          ) : (
+            <pre className='text-xs leading-relaxed font-mono whitespace-pre-wrap break-words text-foreground/80'>
+              {displayText}
+              {isLive && content && (
+                <span className='inline-block w-1.5 h-3.5 bg-primary/60 ml-0.5 animate-pulse rounded-sm' />
+              )}
+            </pre>
+          )}
         </div>
       </OverlayScrollArea>
       {content && (
-        <div className="absolute top-2 right-2">
-          <CopyButton text={content} variant="inline" />
+        <div className='absolute top-2 right-2'>
+          <CopyButton text={content} variant='inline' />
         </div>
       )}
     </div>

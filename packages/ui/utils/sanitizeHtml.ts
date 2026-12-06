@@ -3,24 +3,81 @@ import { marked } from 'marked';
 import { parseAuthorColor, parseColorStyle, type AuthorColor } from './authorColor';
 
 const ALLOWED_TAGS = [
-  'sub', 'sup', 'b', 'i', 'em', 'strong', 'br', 'hr', 'p', 'span',
-  'del', 'ins', 'mark', 'small', 'abbr', 'kbd', 'var', 'samp',
-  'details', 'summary', 'blockquote', 'ul', 'ol', 'li',
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre', 'code',
-  'table', 'thead', 'tbody', 'tr', 'th', 'td',
-  'a', 'img', 'div', 'section', 'article', 'aside', 'header', 'footer',
-  'video', 'source', 'picture',
+  'sub',
+  'sup',
+  'b',
+  'i',
+  'em',
+  'strong',
+  'br',
+  'hr',
+  'p',
+  'span',
+  'del',
+  'ins',
+  'mark',
+  'small',
+  'abbr',
+  'kbd',
+  'var',
+  'samp',
+  'details',
+  'summary',
+  'blockquote',
+  'ul',
+  'ol',
+  'li',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'pre',
+  'code',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'a',
+  'img',
+  'div',
+  'section',
+  'article',
+  'aside',
+  'header',
+  'footer',
+  'video',
+  'source',
+  'picture',
 ];
 
 const ALLOWED_ATTR = [
-  'href', 'src', 'alt', 'title', 'rel', 'target', 'width', 'height', 'align',
+  'href',
+  'src',
+  'alt',
+  'title',
+  'rel',
+  'target',
+  'width',
+  'height',
+  'align',
   'open', // preserve <details open> default-expanded state
   // <video>/<source> — deliberately no `autoplay`, so embedded clips don't play
   // on their own when a comment/description scrolls into view.
-  'controls', 'poster', 'muted', 'loop', 'playsinline', 'type',
+  'controls',
+  'poster',
+  'muted',
+  'loop',
+  'playsinline',
+  'type',
   // <picture>/<source> and responsive <img> — without these the alternate-format
   // selection is inert and <source> renders as a no-op.
-  'srcset', 'media', 'sizes',
+  'srcset',
+  'media',
+  'sizes',
 ];
 
 type Purifier = typeof DOMPurify;
@@ -38,19 +95,29 @@ let purifier: Purifier | null = null;
  * into a `<span>`, so no `<font>` reaches the page.
  */
 function purify(): Purifier | null {
-  if (purifier) return purifier;
-  if (typeof window === 'undefined') return null;
+  if (purifier) {
+    return purifier;
+  }
+  if (typeof window === 'undefined') {
+    return null;
+  }
   purifier = DOMPurify(window);
   purifier.addHook('uponSanitizeAttribute', (node, data) => {
     const color =
-      node.nodeName === 'SPAN' && data.attrName === 'style' ? parseColorStyle(data.attrValue)
-        : node.nodeName === 'FONT' && data.attrName === 'color' ? parseAuthorColor(data.attrValue)
+      node.nodeName === 'SPAN' && data.attrName === 'style'
+        ? parseColorStyle(data.attrValue)
+        : node.nodeName === 'FONT' && data.attrName === 'color'
+          ? parseAuthorColor(data.attrValue)
           : null;
-    if (color) authorColors.set(node, color);
+    if (color) {
+      authorColors.set(node, color);
+    }
   });
   purifier.addHook('afterSanitizeAttributes', (node) => {
     const color = node.nodeName === 'SPAN' ? authorColors.get(node) : undefined;
-    if (color) node.setAttribute('style', `color: ${color.css}`);
+    if (color) {
+      node.setAttribute('style', `color: ${color.css}`);
+    }
   });
   return purifier;
 }
@@ -77,7 +144,9 @@ function toHtml(fragment: DocumentFragment): string {
 
 function sanitize(html: string): string {
   const p = purify();
-  if (!p) return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
+  if (!p) {
+    return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
+  }
   const fragment = p.sanitize(html, { ...PURIFY_CONFIG, RETURN_DOM_FRAGMENT: true });
   // Null when DOMPurify cannot parse the input: nothing to render.
   return fragment === null ? '' : toHtml(fragment);
@@ -113,16 +182,25 @@ export function sanitizeInlineHtml(html: string): string {
  * (server render) it answers false.
  */
 export function sanitizedHtmlDrawsNothing(sanitized: string): boolean {
-  if (typeof document === 'undefined') return false;
-  if (!sanitized.trim()) return true;
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  if (!sanitized.trim()) {
+    return true;
+  }
   const known = drawsNothingCache.get(sanitized);
-  if (known !== undefined) return known;
+  if (known !== undefined) {
+    return known;
+  }
   const template = document.createElement('template');
   template.innerHTML = sanitized;
   const content = template.content;
-  const answer = !(content.textContent ?? '').trim() && !content.querySelector('img, video, picture, hr, table');
+  const answer =
+    !(content.textContent ?? '').trim() && !content.querySelector('img, video, picture, hr, table');
   // One parse per distinct block, not per mount or per keystroke elsewhere in the document.
-  if (drawsNothingCache.size >= DRAWS_NOTHING_CACHE_MAX) drawsNothingCache.delete(drawsNothingCache.keys().next().value!);
+  if (drawsNothingCache.size >= DRAWS_NOTHING_CACHE_MAX) {
+    drawsNothingCache.delete(drawsNothingCache.keys().next().value!);
+  }
   drawsNothingCache.set(sanitized, answer);
   return answer;
 }

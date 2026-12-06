@@ -19,7 +19,11 @@ describe('resolveModelContext', () => {
 
   test('null, not a throw, when the property access itself throws (restricted contexts)', () => {
     const hostile = {};
-    Object.defineProperty(hostile, 'modelContext', { get() { throw new Error('denied'); } });
+    Object.defineProperty(hostile, 'modelContext', {
+      get() {
+        throw new Error('denied');
+      },
+    });
     expect(resolveModelContext(hostile as Document)).toBeNull();
   });
 

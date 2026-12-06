@@ -3,9 +3,9 @@
  * in the main bundle.
  */
 
-import type * as vscode from "vscode";
-import { GuidesController, type GuidesHostBridge } from "./controller";
-import type { TreeNode } from "./tree";
+import type * as vscode from 'vscode';
+import { GuidesController, type GuidesHostBridge } from './controller';
+import type { TreeNode } from './tree';
 
 interface Log {
   info(message: string): void;

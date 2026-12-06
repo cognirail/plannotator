@@ -19,7 +19,12 @@ export const xProfileCardProvider: RefCardProvider = {
   label: () => 'X profile',
   onlyWithData: true,
   local: (ref) => {
-    const data: XProfileCardData = { platform: 'x', handle: ref.owner, url: `https://x.com/${ref.owner}`, title: `@${ref.owner}` };
+    const data: XProfileCardData = {
+      platform: 'x',
+      handle: ref.owner,
+      url: `https://x.com/${ref.owner}`,
+      title: `@${ref.owner}`,
+    };
     return { ok: true, fetchedAt: Date.now(), data: data as unknown as ForgeRefCardData };
   },
 };

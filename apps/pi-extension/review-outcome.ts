@@ -1,16 +1,16 @@
 export interface PiReviewDecision {
-	approved: boolean;
-	feedback?: string;
-	exit?: boolean;
-	/** Set by the review server only for the PR-platform status post. */
-	platform?: boolean;
+  approved: boolean;
+  feedback?: string;
+  exit?: boolean;
+  /** Set by the review server only for the PR-platform status post. */
+  platform?: boolean;
 }
 
 export type ClassifiedReviewOutcome =
-	| { kind: "closed" }
-	| { kind: "approved" }
-	| { kind: "no-feedback" }
-	| { kind: "feedback"; appendDeniedSuffix: boolean };
+  | { kind: 'closed' }
+  | { kind: 'approved' }
+  | { kind: 'no-feedback' }
+  | { kind: 'feedback'; appendDeniedSuffix: boolean };
 
 /**
  * How `/plannotator-review` delivers a decision. Request-changes feedback
@@ -21,8 +21,14 @@ export type ClassifiedReviewOutcome =
  * delivered verbatim. Never inferred from an empty annotation list.
  */
 export function classifyReviewOutcome(result: PiReviewDecision): ClassifiedReviewOutcome {
-	if (result.exit) return { kind: "closed" };
-	if (result.approved) return { kind: "approved" };
-	if (!result.feedback) return { kind: "no-feedback" };
-	return { kind: "feedback", appendDeniedSuffix: result.platform !== true };
+  if (result.exit) {
+    return { kind: 'closed' };
+  }
+  if (result.approved) {
+    return { kind: 'approved' };
+  }
+  if (!result.feedback) {
+    return { kind: 'no-feedback' };
+  }
+  return { kind: 'feedback', appendDeniedSuffix: result.platform !== true };
 }

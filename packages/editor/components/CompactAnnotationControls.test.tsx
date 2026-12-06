@@ -15,7 +15,7 @@ afterEach(() => {
 describe('CompactAnnotationControls', () => {
   test('keeps the idle compact surface to one current-method entry', () => {
     const html = renderToStaticMarkup(
-      <CompactAnnotationControls inputMethod="pinpoint" onInputMethodChange={() => {}} />,
+      <CompactAnnotationControls inputMethod='pinpoint' onInputMethodChange={() => {}} />,
     );
 
     expect(html).toContain('data-pn-compact-annotate-entry="true"');
@@ -27,32 +27,36 @@ describe('CompactAnnotationControls', () => {
     expect(html).not.toContain('Label');
   });
 
-  test.skipIf(!hasDom)('reveals only target acquisition choices and collapses after selection', async () => {
-    const choices: string[] = [];
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = domClient!.createRoot(host);
+  test.skipIf(!hasDom)(
+    'reveals only target acquisition choices and collapses after selection',
+    async () => {
+      const choices: string[] = [];
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const root = domClient!.createRoot(host);
 
-    await act!(async () => {
-      root.render(
-        <CompactAnnotationControls
-          inputMethod="pinpoint"
-          onInputMethodChange={(method) => choices.push(method)}
-        />,
-      );
-    });
-    await act!(async () => {
-      host.querySelector<HTMLButtonElement>('[data-pn-compact-annotate-entry]')!.click();
-    });
+      await act!(async () => {
+        root.render(
+          <CompactAnnotationControls
+            inputMethod='pinpoint'
+            onInputMethodChange={(method) => choices.push(method)}
+          />,
+        );
+      });
+      await act!(async () => {
+        host.querySelector<HTMLButtonElement>('[data-pn-compact-annotate-entry]')!.click();
+      });
 
-    expect(host.querySelector('[data-pn-compact-annotate-choices]')).not.toBeNull();
-    const selectText = Array.from(host.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.includes('Select text'))!;
-    expect(selectText.getAttribute('data-pn-touch-target')).not.toBeNull();
+      expect(host.querySelector('[data-pn-compact-annotate-choices]')).not.toBeNull();
+      const selectText = Array.from(host.querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.textContent?.includes('Select text'),
+      )!;
+      expect(selectText.getAttribute('data-pn-touch-target')).not.toBeNull();
 
-    await act!(async () => selectText.click());
-    expect(choices).toEqual(['drag']);
-    expect(host.querySelector('[data-pn-compact-annotate-choices]')).toBeNull();
-    await act!(async () => root.unmount());
-  });
+      await act!(async () => selectText.click());
+      expect(choices).toEqual(['drag']);
+      expect(host.querySelector('[data-pn-compact-annotate-choices]')).toBeNull();
+      await act!(async () => root.unmount());
+    },
+  );
 });

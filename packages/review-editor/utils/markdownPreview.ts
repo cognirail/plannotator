@@ -25,7 +25,9 @@ export function isMarkdownPreviewPath(
   extra: readonly string[] = getExtraMarkdownExtensions(),
 ): boolean {
   const trimmed = path.trim();
-  if (BUILTIN_MARKDOWN_PREVIEW_RE.test(trimmed)) return true;
+  if (BUILTIN_MARKDOWN_PREVIEW_RE.test(trimmed)) {
+    return true;
+  }
   const lower = trimmed.toLowerCase();
   return extra.some((ext) => lower.endsWith(ext));
 }
@@ -42,7 +44,7 @@ export function markdownPreviewSourcePath(
   status: DiffFileStatus | undefined,
   extra?: readonly string[],
 ): string | null {
-  const shown = status === 'deleted' ? (oldPath || filePath) : filePath;
+  const shown = status === 'deleted' ? oldPath || filePath : filePath;
   return isMarkdownPreviewPath(shown, extra) ? shown : null;
 }
 
@@ -68,9 +70,15 @@ function dirnameOf(path: string): string {
  */
 export function resolveReviewRelativePath(fromFile: string, target: string): string | null {
   let raw = target.trim().replace(/[?#].*$/, '');
-  if (raw === '') return null;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[a-z]:[\\/]/i.test(raw)) return null;
-  if (raw.startsWith('//')) return null;
+  if (raw === '') {
+    return null;
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[a-z]:[\\/]/i.test(raw)) {
+    return null;
+  }
+  if (raw.startsWith('//')) {
+    return null;
+  }
   try {
     raw = decodeURIComponent(raw);
   } catch {
@@ -80,9 +88,13 @@ export function resolveReviewRelativePath(fromFile: string, target: string): str
   const fromRoot = raw.startsWith('/');
   const segments = fromRoot ? [] : dirnameOf(fromFile).split('/').filter(Boolean);
   for (const segment of raw.split('/')) {
-    if (segment === '' || segment === '.') continue;
+    if (segment === '' || segment === '.') {
+      continue;
+    }
     if (segment === '..') {
-      if (segments.length === 0) return null;
+      if (segments.length === 0) {
+        return null;
+      }
       segments.pop();
       continue;
     }
@@ -108,7 +120,9 @@ export function markdownPreviewImageUrl(options: {
   snapshot?: string;
 }): string {
   const params = new URLSearchParams({ doc: options.doc, side: options.side, src: options.src });
-  if (options.snapshot) params.set('snapshot', options.snapshot);
+  if (options.snapshot) {
+    params.set('snapshot', options.snapshot);
+  }
   return `${MARKDOWN_PREVIEW_IMAGE_ENDPOINT}?${params}`;
 }
 
@@ -127,7 +141,8 @@ export function isRemoteImageSource(src: string): boolean {
 }
 
 /** The title of a remote image a PR review holds back until the reviewer loads it. */
-export const REMOTE_IMAGE_HELD_TITLE = 'Remote image, not loaded: loading it tells that server your IP address';
+export const REMOTE_IMAGE_HELD_TITLE =
+  'Remote image, not loaded: loading it tells that server your IP address';
 
 /** The title of a remote image on a page that never loads one (`MarkdownFilePreview`'s `neverLoadRemoteImages`). */
 export const REMOTE_IMAGE_NOT_LOADED_TITLE = 'Remote image, not loaded';
@@ -164,20 +179,35 @@ export function parseMarkdownFileView(value: string | null | undefined): Markdow
  * "Changes" would be that side again with every line marked: Source and Read
  * only. So does a rename that changed nothing (no hunks to show).
  */
-export function markdownViewsFor(file: { status?: DiffFileStatus; patch?: string }): readonly MarkdownFileView[] {
-  if (file.status === 'added' || file.status === 'deleted') return SINGLE_SIDE_VIEWS;
-  if (file.status === 'renamed' && !/^@@ /m.test(file.patch ?? '')) return SINGLE_SIDE_VIEWS;
+export function markdownViewsFor(file: {
+  status?: DiffFileStatus;
+  patch?: string;
+}): readonly MarkdownFileView[] {
+  if (file.status === 'added' || file.status === 'deleted') {
+    return SINGLE_SIDE_VIEWS;
+  }
+  if (file.status === 'renamed' && !/^@@ /m.test(file.patch ?? '')) {
+    return SINGLE_SIDE_VIEWS;
+  }
   return MARKDOWN_FILE_VIEWS;
 }
 
 /** `wanted` when the file offers it; a rendered wish stays rendered (Changes -> Read). */
-export function resolveMarkdownView(wanted: MarkdownFileView, views: readonly MarkdownFileView[]): MarkdownFileView {
-  if (views.includes(wanted)) return wanted;
+export function resolveMarkdownView(
+  wanted: MarkdownFileView,
+  views: readonly MarkdownFileView[],
+): MarkdownFileView {
+  if (views.includes(wanted)) {
+    return wanted;
+  }
   return wanted === 'changes' && views.includes('read') ? 'read' : 'source';
 }
 
 /** The view after `current` in Source -> Changes -> Read -> Source, skipping what the file lacks. */
-export function nextMarkdownView(current: MarkdownFileView, views: readonly MarkdownFileView[]): MarkdownFileView {
+export function nextMarkdownView(
+  current: MarkdownFileView,
+  views: readonly MarkdownFileView[],
+): MarkdownFileView {
   const index = views.indexOf(current);
   return views[(index + 1) % views.length] ?? 'source';
 }
@@ -191,7 +221,11 @@ const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
  * renders the whole document, so a file edited since the diff was captured
  * (even to the same length) must not be shown as the reviewed version.
  */
-export function patchAgreesWithContent(patch: string, content: string, side: 'old' | 'new'): boolean {
+export function patchAgreesWithContent(
+  patch: string,
+  content: string,
+  side: 'old' | 'new',
+): boolean {
   // Line endings never count: with core.autocrlf or `eol=crlf` git prints LF
   // while the file on disk (what /api/file-content returns) has CRLF.
   const lines = content.split('\n').map(stripCarriageReturn);
@@ -200,7 +234,9 @@ export function patchAgreesWithContent(patch: string, content: string, side: 'ol
   while (i < patchLines.length) {
     const header = HUNK_RE.exec(patchLines[i]);
     i += 1;
-    if (!header) continue;
+    if (!header) {
+      continue;
+    }
     let oldLine = Number(header[1]);
     let newLine = Number(header[3]);
     let oldLeft = header[2] != null ? Number(header[2]) : 1;
@@ -217,14 +253,25 @@ export function patchAgreesWithContent(patch: string, content: string, side: 'ol
         // Whitespace-insensitive: under "hide whitespace" (`git diff -w`) a
         // context line may be printed from the other side.
         const expected = side === 'new' ? lines[newLine - 1] : lines[oldLine - 1];
-        if (expected === undefined || squashWhitespace(expected) !== squashWhitespace(text)) return false;
-        oldLine += 1; newLine += 1; oldLeft -= 1; newLeft -= 1;
+        if (expected === undefined || squashWhitespace(expected) !== squashWhitespace(text)) {
+          return false;
+        }
+        oldLine += 1;
+        newLine += 1;
+        oldLeft -= 1;
+        newLeft -= 1;
       } else if (tag === '-') {
-        if (side === 'old' && lines[oldLine - 1] !== text) return false;
-        oldLine += 1; oldLeft -= 1;
+        if (side === 'old' && lines[oldLine - 1] !== text) {
+          return false;
+        }
+        oldLine += 1;
+        oldLeft -= 1;
       } else if (tag === '+') {
-        if (side === 'new' && lines[newLine - 1] !== text) return false;
-        newLine += 1; newLeft -= 1;
+        if (side === 'new' && lines[newLine - 1] !== text) {
+          return false;
+        }
+        newLine += 1;
+        newLeft -= 1;
       } else {
         break;
       }
@@ -243,7 +290,9 @@ function squashWhitespace(text: string): string {
 }
 
 function countContentLines(content: string): number {
-  if (content.length === 0) return 0;
+  if (content.length === 0) {
+    return 0;
+  }
   const segments = content.split('\n').length;
   // A trailing newline does not start an extra line (git semantics).
   return content.endsWith('\n') ? segments - 1 : segments;
@@ -255,7 +304,9 @@ function hunkTotals(patch: string): { old: number; new: number } | null {
   let saw = false;
   for (const line of patch.split('\n')) {
     const header = HUNK_RE.exec(line);
-    if (!header) continue;
+    if (!header) {
+      continue;
+    }
     saw = true;
     oldTotal += header[2] != null ? Number(header[2]) : 1;
     newTotal += header[4] != null ? Number(header[4]) : 1;
@@ -284,14 +335,23 @@ export function markdownPreviewDocument(
 ): MarkdownPreviewDocument {
   const side = status === 'deleted' ? 'old' : 'new';
   const content = side === 'old' ? oldContent : newContent;
-  if (content == null) return { kind: 'missing' };
-  if (!patchAgreesWithContent(patch, content, side)) return { kind: 'stale' };
+  if (content == null) {
+    return { kind: 'missing' };
+  }
+  if (!patchAgreesWithContent(patch, content, side)) {
+    return { kind: 'stale' };
+  }
   const totals = hunkTotals(patch);
   if (totals) {
-    if (status === 'added' && countContentLines(content) !== totals.new) return { kind: 'stale' };
-    if (status === 'deleted' && countContentLines(content) !== totals.old) return { kind: 'stale' };
+    if (status === 'added' && countContentLines(content) !== totals.new) {
+      return { kind: 'stale' };
+    }
+    if (status === 'deleted' && countContentLines(content) !== totals.old) {
+      return { kind: 'stale' };
+    }
     if (
-      oldContent != null && newContent != null &&
+      oldContent != null &&
+      newContent != null &&
       countContentLines(newContent) - countContentLines(oldContent) !== totals.new - totals.old
     ) {
       return { kind: 'stale' };
@@ -317,10 +377,20 @@ export function markdownPreviewSides(
   status: DiffFileStatus | undefined,
 ): MarkdownPreviewSides {
   const shown = markdownPreviewDocument(patch, oldContent, newContent, status);
-  if (shown.kind !== 'ready') return shown;
-  if (status === 'added') return { kind: 'ready', old: null, new: newContent };
-  if (status === 'deleted') return { kind: 'ready', old: oldContent, new: null };
-  if (oldContent == null) return { kind: 'missing' };
-  if (!patchAgreesWithContent(patch, oldContent, 'old')) return { kind: 'stale' };
+  if (shown.kind !== 'ready') {
+    return shown;
+  }
+  if (status === 'added') {
+    return { kind: 'ready', old: null, new: newContent };
+  }
+  if (status === 'deleted') {
+    return { kind: 'ready', old: oldContent, new: null };
+  }
+  if (oldContent == null) {
+    return { kind: 'missing' };
+  }
+  if (!patchAgreesWithContent(patch, oldContent, 'old')) {
+    return { kind: 'stale' };
+  }
   return { kind: 'ready', old: oldContent, new: newContent };
 }

@@ -11,7 +11,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
-const motion = (hasDom ? await import('./shellMotion') : null) as typeof import('./shellMotion') | null;
+const motion = (hasDom ? await import('./shellMotion') : null) as
+  typeof import('./shellMotion') | null;
 
 let root: Root | null = null;
 const realNow = hasDom ? performance.now.bind(performance) : () => 0;
@@ -22,7 +23,8 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const wait = (ms: number) => act(async () => await new Promise((resolve) => setTimeout(resolve, ms)));
+const wait = (ms: number) =>
+  act(async () => await new Promise((resolve) => setTimeout(resolve, ms)));
 
 function Panel({ open }: { open: boolean }) {
   const { mounted } = motion!.useShellProgress(open);
@@ -42,7 +44,7 @@ test.skipIf(!hasDom)('reopened as its close runs out: the panel stays mounted', 
   await wait(60);
   expect(state()).toBe('mounted');
 
-  const later = realNow() + 5_000;
+  const later = realNow() + 5000;
   performance.now = () => later;
   draw(true);
   await act(async () => {

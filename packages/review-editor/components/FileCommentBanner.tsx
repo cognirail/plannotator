@@ -29,7 +29,9 @@ interface FileCommentBannerProps {
 function firstLine(text: string): string {
   for (const line of text.split('\n')) {
     const trimmed = line.trim();
-    if (trimmed) return trimmed.replace(/^#+\s*/, '').replace(/[*_`>]/g, '');
+    if (trimmed) {
+      return trimmed.replace(/^#+\s*/, '').replace(/[*_`>]/g, '');
+    }
   }
   return text.trim();
 }
@@ -52,7 +54,17 @@ export const FileCommentCard: React.FC<{
   /** Fired after our rendered height changes (expand/collapse/edit) so the
    *  virtualized all-files host can re-measure this item. */
   onHeightChange?: () => void;
-}> = ({ comment, isSelected, onSelect, onEdit, onDelete, onExplain, agentFindingSources, explainDisabled = false, onHeightChange }) => {
+}> = ({
+  comment,
+  isSelected,
+  onSelect,
+  onEdit,
+  onDelete,
+  onExplain,
+  agentFindingSources,
+  explainDisabled = false,
+  onHeightChange,
+}) => {
   // Default expanded (the comment IS the point of a guided review); the toggle
   // lets a reviewer collapse a long note back to one line to reach the hunks.
   const [collapsed, setCollapsed] = useState(false);
@@ -67,22 +79,27 @@ export const FileCommentCard: React.FC<{
   // Layout effect (before paint) so the re-measure lands without a one-frame
   // overlap when the card grows/shrinks.
   useLayoutEffect(() => {
-    if (mounted.current) onHeightChange?.();
-    else mounted.current = true;
+    if (mounted.current) {
+      onHeightChange?.();
+    } else {
+      mounted.current = true;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collapsed, isEditing]);
 
-  const html = useMemo(
-    () => (comment.text ? sanitizeBlockHtml(comment.text) : ''),
-    [comment.text],
-  );
+  const html = useMemo(() => (comment.text ? sanitizeBlockHtml(comment.text) : ''), [comment.text]);
   const bodyRef = useRef<HTMLDivElement>(null);
   const bodyShown = !!comment.text && !collapsed && !isEditing;
-  useLayoutEffect(() => (bodyShown && bodyRef.current ? paintAuthorColors(bodyRef.current) : undefined), [html, bodyShown]);
+  useLayoutEffect(
+    () => (bodyShown && bodyRef.current ? paintAuthorColors(bodyRef.current) : undefined),
+    [html, bodyShown],
+  );
 
   const saveEdit = () => {
     const trimmed = draft.trim();
-    if (trimmed && trimmed !== comment.text) onEdit(comment.id, trimmed);
+    if (trimmed && trimmed !== comment.text) {
+      onEdit(comment.id, trimmed);
+    }
     setIsEditing(false);
   };
 
@@ -90,20 +107,26 @@ export const FileCommentCard: React.FC<{
     <div
       className={`review-comment group${isSelected ? ' is-selected' : ''}`}
       data-annotation-id={comment.id}
-      onClick={() => onSelect(comment.id)}
-    >
+      onClick={() => onSelect(comment.id)}>
       <CommentMeta
         leading={
           <>
             {/* Collapse toggle — always visible (primary affordance for reclaiming
                 space from a long comment), unlike the hover-revealed actions. */}
             <button
-              className="flex-none -ml-0.5 rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              onClick={(e) => { e.stopPropagation(); setCollapsed((c) => !c); }}
-              title={collapsed ? 'Expand comment' : 'Collapse comment'}
-            >
-              <svg className={`w-3.5 h-3.5 transition-transform ${collapsed ? '' : 'rotate-90'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              className='flex-none -ml-0.5 rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors'
+              onClick={(e) => {
+                e.stopPropagation();
+                setCollapsed((c) => !c);
+              }}
+              title={collapsed ? 'Expand comment' : 'Collapse comment'}>
+              <svg
+                className={`w-3.5 h-3.5 transition-transform ${collapsed ? '' : 'rotate-90'}`}
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={2}>
+                <path strokeLinecap='round' strokeLinejoin='round' d='M9 5l7 7-7 7' />
               </svg>
             </button>
             <FileNameChip path={comment.filePath} />
@@ -120,51 +143,74 @@ export const FileCommentCard: React.FC<{
       {/* Made in the rendered Markdown preview: the text it is about. */}
       {comment.markdownPreview && !collapsed && (
         <div
-          data-file-comment-markdown-quote=""
-          className="mt-1 mb-1 border-l-2 border-border/40 pl-1.5 text-xs italic text-muted-foreground/80 line-clamp-2"
-          title="Commented in the rendered Markdown preview"
-        >
+          data-file-comment-markdown-quote=''
+          className='mt-1 mb-1 border-l-2 border-border/40 pl-1.5 text-xs italic text-muted-foreground/80 line-clamp-2'
+          title='Commented in the rendered Markdown preview'>
           {comment.markdownPreview.originalText}
         </div>
       )}
 
       {isEditing ? (
-        <div className="mt-1" onClick={(e) => e.stopPropagation()}>
+        <div className='mt-1' onClick={(e) => e.stopPropagation()}>
           <textarea
             autoFocus
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (holdsImeEscape(e)) return;
-              if (e.key === 'Escape') { e.preventDefault(); setIsEditing(false); }
-              else if (isCommentSubmitKey(e, enterSavesComment)) { e.preventDefault(); saveEdit(); }
+              if (holdsImeEscape(e)) {
+                return;
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setIsEditing(false);
+              } else if (isCommentSubmitKey(e, enterSavesComment)) {
+                e.preventDefault();
+                saveEdit();
+              }
             }}
-            className="w-full min-h-[80px] resize-y rounded border border-border bg-background p-2 text-xs leading-relaxed focus:outline-none focus:ring-1 focus:ring-primary/40"
-            placeholder="File comment (markdown supported)…"
+            className='w-full min-h-[80px] resize-y rounded border border-border bg-background p-2 text-xs leading-relaxed focus:outline-none focus:ring-1 focus:ring-primary/40'
+            placeholder='File comment (markdown supported)…'
           />
-          <div className="mt-1 flex items-center justify-end gap-2">
-            <button className="text-xs px-2 py-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted" onClick={() => setIsEditing(false)}>
+          <div className='mt-1 flex items-center justify-end gap-2'>
+            <button
+              className='text-xs px-2 py-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted'
+              onClick={() => setIsEditing(false)}>
               Cancel
             </button>
-            <button className="text-xs px-2 py-1 rounded bg-primary/15 text-primary hover:bg-primary/25" onClick={saveEdit}>
+            <button
+              className='text-xs px-2 py-1 rounded bg-primary/15 text-primary hover:bg-primary/25'
+              onClick={saveEdit}>
               Save
             </button>
           </div>
         </div>
       ) : comment.text ? (
         collapsed ? (
-          <div className="review-comment-body truncate text-muted-foreground/80">{firstLine(comment.text)}</div>
+          <div className='review-comment-body truncate text-muted-foreground/80'>
+            {firstLine(comment.text)}
+          </div>
         ) : (
-          <div ref={bodyRef} className="review-comment-body ai-markdown max-h-[220px] overflow-y-auto" dangerouslySetInnerHTML={{ __html: html }} />
+          <div
+            ref={bodyRef}
+            className='review-comment-body ai-markdown max-h-[220px] overflow-y-auto'
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
         )
       ) : null}
       {/* What the comment box attached (pictures, files), drawn as a whole-file line comment draws them. */}
       {!collapsed && comment.images && comment.images.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" data-file-comment-attachments="">
+        <div className='mt-2 flex flex-wrap gap-1.5' data-file-comment-attachments=''>
           {comment.images.map((img) => (
-            <div key={img.path} className="text-center">
-              <ImageThumbnail path={img.path} size="sm" showRemove={false} file={img.kind === 'file'} />
-              <div className="max-w-[3rem] truncate text-[9px] text-muted-foreground" title={img.name}>
+            <div key={img.path} className='text-center'>
+              <ImageThumbnail
+                path={img.path}
+                size='sm'
+                showRemove={false}
+                file={img.kind === 'file'}
+              />
+              <div
+                className='max-w-[3rem] truncate text-[9px] text-muted-foreground'
+                title={img.name}>
                 {img.name}
               </div>
             </div>
@@ -173,10 +219,16 @@ export const FileCommentCard: React.FC<{
       )}
       {!isEditing && (
         <CommentActions
-          onEdit={() => { setDraft(comment.text ?? ''); setIsEditing(true); setCollapsed(false); }}
-          onExplain={isAgentGeneratedFinding(comment, agentFindingSources) && onExplain
-            ? () => onExplain(comment.id)
-            : undefined}
+          onEdit={() => {
+            setDraft(comment.text ?? '');
+            setIsEditing(true);
+            setCollapsed(false);
+          }}
+          onExplain={
+            isAgentGeneratedFinding(comment, agentFindingSources) && onExplain
+              ? () => onExplain(comment.id)
+              : undefined
+          }
           explainDisabled={explainDisabled}
           copyText={comment.text ? commentCopyText(comment) : undefined}
           onDelete={() => onDelete(comment.id)}
@@ -204,9 +256,11 @@ export const FileCommentBanner: React.FC<FileCommentBannerProps> = ({
   explainDisabled = false,
   onHeightChange,
 }) => {
-  if (comments.length === 0) return null;
+  if (comments.length === 0) {
+    return null;
+  }
   return (
-    <div className="file-comment-banner flex flex-col px-4 pt-1 pb-1">
+    <div className='file-comment-banner flex flex-col px-4 pt-1 pb-1'>
       {comments.map((comment) => (
         <FileCommentCard
           key={comment.id}

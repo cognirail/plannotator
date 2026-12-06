@@ -75,7 +75,7 @@ async function mountDiff(
         <MarkdownDiff
           originalMarkdown={OLDER}
           modifiedMarkdown={NEWER}
-          documentId="diff-doc"
+          documentId='diff-doc'
           editorHandleRef={handleRef}
           {...diffProps}
         />
@@ -114,27 +114,30 @@ describe('MarkdownDiff shim: byte preservation', () => {
 });
 
 describe('MarkdownDiff shim: frozen surface', () => {
-  test.skipIf(!hasDom)('the content DOM is contenteditable="false" and changes are navigable', async () => {
-    const mounted = await mountDiff({});
-    const handle = mounted.handleRef.current;
-    expect(handle).not.toBeNull();
+  test.skipIf(!hasDom)(
+    'the content DOM is contenteditable="false" and changes are navigable',
+    async () => {
+      const mounted = await mountDiff({});
+      const handle = mounted.handleRef.current;
+      expect(handle).not.toBeNull();
 
-    // Frozen at the view boundary: CM6's content element must never be editable.
-    const content = handle!.getContentDOM();
-    expect(content).not.toBeNull();
-    expect(content!.getAttribute('contenteditable')).toBe('false');
+      // Frozen at the view boundary: CM6's content element must never be editable.
+      const content = handle!.getContentDOM();
+      expect(content).not.toBeNull();
+      expect(content!.getAttribute('contenteditable')).toBe('false');
 
-    // The comparison is real: changed regions exist and the review cursor moves.
-    expect(handle!.getChangeCount()).toBeGreaterThan(0);
-    // Navigation updates the toolbar's React state — keep it inside act.
-    let moved = false;
-    await act(async () => {
-      moved = handle!.goToNextChange();
-    });
-    expect(moved).toBe(true);
+      // The comparison is real: changed regions exist and the review cursor moves.
+      expect(handle!.getChangeCount()).toBeGreaterThan(0);
+      // Navigation updates the toolbar's React state — keep it inside act.
+      let moved = false;
+      await act(async () => {
+        moved = handle!.goToNextChange();
+      });
+      expect(moved).toBe(true);
 
-    await mounted.unmount();
-  });
+      await mounted.unmount();
+    },
+  );
 });
 
 describe('MarkdownDiff shim: extension composition', () => {
@@ -147,31 +150,28 @@ describe('MarkdownDiff shim: extension composition', () => {
     EditorView.editorAttributes.of({ 'data-extensions-probe': 'reached-diff-engine' }),
   ];
 
-  test.skipIf(!hasDom)(
-    'wikiLinks from the ui surface composes into the frozen view',
-    async () => {
-      const mounted = await mountDiff({
-        originalMarkdown: WIKI_OLDER,
-        modifiedMarkdown: WIKI_NEWER,
-        extensions: WIKI_EXTENSIONS,
-      });
+  test.skipIf(!hasDom)('wikiLinks from the ui surface composes into the frozen view', async () => {
+    const mounted = await mountDiff({
+      originalMarkdown: WIKI_OLDER,
+      modifiedMarkdown: WIKI_NEWER,
+      extensions: WIKI_EXTENSIONS,
+    });
 
-      // The facet probe proves the extension array reached the engine's
-      // EditorState.create() through the shim and the packaged wrapper.
-      const probed = mounted.host.querySelector('[data-extensions-probe="reached-diff-engine"]');
-      expect(probed).not.toBeNull();
+    // The facet probe proves the extension array reached the engine's
+    // EditorState.create() through the shim and the packaged wrapper.
+    const probed = mounted.host.querySelector('[data-extensions-probe="reached-diff-engine"]');
+    expect(probed).not.toBeNull();
 
-      // And the wiki-link decoration actually renders in the frozen document.
-      const wikiEl = mounted.host.querySelector('.cm-atomic-wiki-link');
-      expect(wikiEl).not.toBeNull();
+    // And the wiki-link decoration actually renders in the frozen document.
+    const wikiEl = mounted.host.querySelector('.cm-atomic-wiki-link');
+    expect(wikiEl).not.toBeNull();
 
-      // Byte fidelity is unaffected by consumer extensions.
-      expect(mounted.handleRef.current?.getMarkdown()).toBe(WIKI_NEWER);
-      expect(mounted.handleRef.current?.getOriginalMarkdown()).toBe(WIKI_OLDER);
+    // Byte fidelity is unaffected by consumer extensions.
+    expect(mounted.handleRef.current?.getMarkdown()).toBe(WIKI_NEWER);
+    expect(mounted.handleRef.current?.getOriginalMarkdown()).toBe(WIKI_OLDER);
 
-      await mounted.unmount();
-    },
-  );
+    await mounted.unmount();
+  });
 });
 
 describe('MarkdownDiff shim: theme and host-class forwarding', () => {
@@ -190,12 +190,15 @@ describe('MarkdownDiff shim: theme and host-class forwarding', () => {
     await mounted.unmount();
   });
 
-  test.skipIf(!hasDom)('dark mode leaves the wrapper unstamped (package default contract)', async () => {
-    const mounted = await mountDiff({ defaultTheme: 'dark' });
-    const wrapper = mounted.host.querySelector('.pn-markdown-editor.pn-markdown-diff');
-    expect(wrapper!.getAttribute('data-theme')).toBeNull();
-    await mounted.unmount();
-  });
+  test.skipIf(!hasDom)(
+    'dark mode leaves the wrapper unstamped (package default contract)',
+    async () => {
+      const mounted = await mountDiff({ defaultTheme: 'dark' });
+      const wrapper = mounted.host.querySelector('.pn-markdown-editor.pn-markdown-diff');
+      expect(wrapper!.getAttribute('data-theme')).toBeNull();
+      await mounted.unmount();
+    },
+  );
 
   test.skipIf(!hasDom)('className and gridEnabled forward to wrapper and card', async () => {
     const mounted = await mountDiff({ className: 'host-outer-probe', gridEnabled: true });

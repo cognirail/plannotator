@@ -77,11 +77,17 @@ export const FENCE_COLOR_FIXES: Readonly<Record<FenceHalf, Readonly<Record<strin
 
 /** `#rgb`, `#rrggbb` or `#rrggbbaa` with its fix applied (the alpha kept); anything else as it was. */
 export function fixFenceColor(color: unknown, half: FenceHalf): unknown {
-  if (typeof color !== 'string') return color;
+  if (typeof color !== 'string') {
+    return color;
+  }
   const match = /^#([0-9a-f]{3}|[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color.trim());
-  if (!match) return color;
+  if (!match) {
+    return color;
+  }
   let rgb = match[1]!.toLowerCase();
-  if (rgb.length === 3) rgb = [...rgb].map((c) => c + c).join('');
+  if (rgb.length === 3) {
+    rgb = [...rgb].map((c) => c + c).join('');
+  }
   const fixed = FENCE_COLOR_FIXES[half][`#${rgb}`];
   return fixed === undefined ? color : `${fixed}${match[2] ?? ''}`;
 }
@@ -89,11 +95,17 @@ export function fixFenceColor(color: unknown, half: FenceHalf): unknown {
 type Rule = { settings?: Record<string, unknown> } & Record<string, unknown>;
 
 function fixRules(rules: unknown, half: FenceHalf): unknown {
-  if (!Array.isArray(rules)) return rules;
+  if (!Array.isArray(rules)) {
+    return rules;
+  }
   return rules.map((rule: Rule) => {
-    if (!rule || typeof rule !== 'object' || !rule.settings || typeof rule.settings !== 'object') return rule;
+    if (!rule || typeof rule !== 'object' || !rule.settings || typeof rule.settings !== 'object') {
+      return rule;
+    }
     const settings = { ...rule.settings };
-    if ('foreground' in settings) settings.foreground = fixFenceColor(settings.foreground, half);
+    if ('foreground' in settings) {
+      settings.foreground = fixFenceColor(settings.foreground, half);
+    }
     return { ...rule, settings };
   });
 }
@@ -102,17 +114,29 @@ function fixRules(rules: unknown, half: FenceHalf): unknown {
  * The fence theme made from Pierre's resolved TextMate theme, named `name`.
  * A copy: Pierre's own theme object is never changed.
  */
-export function fenceThemeFromBase(base: unknown, half: FenceHalf, name: string = FENCE_SYNTAX_THEME[half]): Record<string, unknown> {
+export function fenceThemeFromBase(
+  base: unknown,
+  half: FenceHalf,
+  name: string = FENCE_SYNTAX_THEME[half],
+): Record<string, unknown> {
   const theme = { ...(base && typeof base === 'object' ? (base as Record<string, unknown>) : {}) };
   theme.name = name;
-  if ('fg' in theme) theme.fg = fixFenceColor(theme.fg, half);
+  if ('fg' in theme) {
+    theme.fg = fixFenceColor(theme.fg, half);
+  }
   if (theme.colors && typeof theme.colors === 'object') {
     const colors = { ...(theme.colors as Record<string, unknown>) };
-    if ('editor.foreground' in colors) colors['editor.foreground'] = fixFenceColor(colors['editor.foreground'], half);
+    if ('editor.foreground' in colors) {
+      colors['editor.foreground'] = fixFenceColor(colors['editor.foreground'], half);
+    }
     theme.colors = colors;
   }
-  if ('settings' in theme) theme.settings = fixRules(theme.settings, half);
-  if ('tokenColors' in theme) theme.tokenColors = fixRules(theme.tokenColors, half);
+  if ('settings' in theme) {
+    theme.settings = fixRules(theme.settings, half);
+  }
+  if ('tokenColors' in theme) {
+    theme.tokenColors = fixRules(theme.tokenColors, half);
+  }
   return theme;
 }
 
@@ -126,9 +150,16 @@ const registered = new WeakSet<object>();
 
 /** Register both fence themes with Pierre (once per Pierre module: a second registration logs an error there). */
 export function connectFenceSyntaxThemes(pierre: FencePierre): void {
-  if (typeof pierre?.registerCustomTheme !== 'function' || typeof pierre.resolveTheme !== 'function') return;
+  if (
+    typeof pierre?.registerCustomTheme !== 'function' ||
+    typeof pierre.resolveTheme !== 'function'
+  ) {
+    return;
+  }
   const key = pierre.registerCustomTheme as unknown as object;
-  if (registered.has(key)) return;
+  if (registered.has(key)) {
+    return;
+  }
   registered.add(key);
   for (const half of ['light', 'dark'] as const) {
     pierre.registerCustomTheme(FENCE_SYNTAX_THEME[half], (async () => {

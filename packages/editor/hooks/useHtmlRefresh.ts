@@ -42,21 +42,27 @@ export function useHtmlRefresh({
 }: UseHtmlRefreshOptions): UseHtmlRefreshResult {
   const canRefresh = enabled && !!activePath && !/^https?:\/\//i.test(activePath);
 
-  const fetchSnapshot = useCallback(async (path: string | null): Promise<HtmlRefreshSnapshot<HtmlVersionDiffFields>> => {
-    const result = await fetchHtmlDocumentSnapshot(path ?? '');
-    if (result.status !== 'ok') return { status: result.status };
-    const { rawHtml, diffHtml, previousPlan, versionInfo } = result.snapshot;
-    return { status: 'ok', rawHtml, diffHtml, previousPlan, versionInfo };
-  }, []);
+  const fetchSnapshot = useCallback(
+    async (path: string | null): Promise<HtmlRefreshSnapshot<HtmlVersionDiffFields>> => {
+      const result = await fetchHtmlDocumentSnapshot(path ?? '');
+      if (result.status !== 'ok') return { status: result.status };
+      const { rawHtml, diffHtml, previousPlan, versionInfo } = result.snapshot;
+      return { status: 'ok', rawHtml, diffHtml, previousPlan, versionInfo };
+    },
+    [],
+  );
 
-  const handleSnapshot = useCallback((rawHtml: string, snapshot: HtmlVersionDiffFields) => {
-    onSnapshot({
-      rawHtml,
-      diffHtml: snapshot.diffHtml,
-      previousPlan: snapshot.previousPlan,
-      versionInfo: snapshot.versionInfo,
-    });
-  }, [onSnapshot]);
+  const handleSnapshot = useCallback(
+    (rawHtml: string, snapshot: HtmlVersionDiffFields) => {
+      onSnapshot({
+        rawHtml,
+        diffHtml: snapshot.diffHtml,
+        previousPlan: snapshot.previousPlan,
+        versionInfo: snapshot.versionInfo,
+      });
+    },
+    [onSnapshot],
+  );
 
   const handleResult = useCallback((result: 'refreshed' | 'missing' | 'unavailable') => {
     if (result === 'missing') {
@@ -72,14 +78,20 @@ export function useHtmlRefresh({
     }
   }, []);
 
-  const handleUnanchored = useCallback((missingIds: string[]) => {
-    onUnanchored?.(missingIds);
-    if (missingIds.length === 0) return;
-    toast(`${missingIds.length} annotation${missingIds.length === 1 ? ' no longer matches' : 's no longer match'} the HTML`, {
-      description: 'Their comments remain available in the annotations panel.',
-      duration: 5000,
-    });
-  }, [onUnanchored]);
+  const handleUnanchored = useCallback(
+    (missingIds: string[]) => {
+      onUnanchored?.(missingIds);
+      if (missingIds.length === 0) return;
+      toast(
+        `${missingIds.length} annotation${missingIds.length === 1 ? ' no longer matches' : 's no longer match'} the HTML`,
+        {
+          description: 'Their comments remain available in the annotations panel.',
+          duration: 5000,
+        },
+      );
+    },
+    [onUnanchored],
+  );
 
   return usePublishedHtmlRefresh<HtmlVersionDiffFields>({
     enabled: canRefresh,

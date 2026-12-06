@@ -26,32 +26,59 @@ async function mountSettings(mode: 'plan' | 'annotate' | 'review') {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
-    root?.render(<Settings taterMode={false} onTaterModeChange={() => {}} mode={mode} annotateParity={mode === 'annotate'} externalOpen />);
+    root?.render(
+      <Settings
+        taterMode={false}
+        onTaterModeChange={() => {}}
+        mode={mode}
+        annotateParity={mode === 'annotate'}
+        externalOpen
+      />,
+    );
   });
 }
 
 /** The desktop sidebar's tabs, in order. */
-const sidebarTabs = () => Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).map((b) => b.textContent?.trim() ?? '');
+const sidebarTabs = () =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).map(
+    (b) => b.textContent?.trim() ?? '',
+  );
 /** The phone's horizontal tab bar, in order. */
-const phoneTabs = () => Array.from(document.querySelectorAll<HTMLButtonElement>('nav.md\\:hidden button')).map((b) => b.textContent?.trim() ?? '');
+const phoneTabs = () =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>('nav.md\\:hidden button')).map(
+    (b) => b.textContent?.trim() ?? '',
+  );
 
 async function openTab(label: string) {
-  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).find((b) => b.textContent?.trim() === label);
-  if (!tab) throw new Error(`Tab "${label}" did not render`);
+  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).find(
+    (b) => b.textContent?.trim() === label,
+  );
+  if (!tab) {
+    throw new Error(`Tab "${label}" did not render`);
+  }
   await act(async () => tab.click());
 }
 
-const editSwitch = () => document.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="Edit Code to Suggest"]');
+const editSwitch = () =>
+  document.querySelector<HTMLButtonElement>(
+    'button[role="switch"][aria-label="Edit Code to Suggest"]',
+  );
 
 describe.if(hasDom)('Settings → Experimental', () => {
   beforeEach(() => {
     saved.clear();
-    setStorageBackend({ getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => void saved.set(k, v), removeItem: (k) => void saved.delete(k) });
+    setStorageBackend({
+      getItem: (k) => saved.get(k) ?? null,
+      setItem: (k, v) => void saved.set(k, v),
+      removeItem: (k) => void saved.delete(k),
+    });
   });
 
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host?.remove();
     host = null;

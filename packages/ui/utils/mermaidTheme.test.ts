@@ -19,7 +19,15 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MERMAID_CONFIG, MERMAID_LABEL_WRAP_WIDTH } from './mermaid';
-import { compositeOver, contrastRatio, parseCssColor, relativeLuminance, rgbToOklab, toHex, type RgbColor } from './cssColor';
+import {
+  compositeOver,
+  contrastRatio,
+  parseCssColor,
+  relativeLuminance,
+  rgbToOklab,
+  toHex,
+  type RgbColor,
+} from './cssColor';
 import { DEFAULT_DIAGRAM_SHADOW, DIAGRAM_SHADOW_OPTIONS } from './diagramShadow';
 import {
   DEFAULT_MERMAID_SHADOW_AMOUNT,
@@ -46,7 +54,9 @@ const HEX = /^#[0-9a-f]{6}$/;
  * by the shadow sweep below).
  */
 const themesDir = join(import.meta.dir, '..', 'themes');
-const themeFiles = readdirSync(themesDir).filter((f) => f.endsWith('.css')).sort();
+const themeFiles = readdirSync(themesDir)
+  .filter((f) => f.endsWith('.css'))
+  .sort();
 expect(themeFiles.length).toBeGreaterThan(30);
 
 /** First rule whose selector list names `selector` (some files write `.theme-x,\n.theme-x.light {`). */
@@ -54,9 +64,13 @@ function tokensFromCss(css: string, selector: string): MermaidThemeTokens | unde
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const rule of stripped.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
     const selectors = rule[1].split(',').map((sel) => sel.trim());
-    if (!selectors.includes(selector)) continue;
+    if (!selectors.includes(selector)) {
+      continue;
+    }
     const tokens: Record<string, string> = {};
-    for (const m of rule[2].matchAll(/--([a-z-]+)\s*:\s*([^;]+);/g)) tokens[m[1]] = m[2].trim();
+    for (const m of rule[2].matchAll(/--([a-z-]+)\s*:\s*([^;]+);/g)) {
+      tokens[m[1]] = m[2].trim();
+    }
     return tokens as MermaidThemeTokens;
   }
   return undefined;
@@ -108,40 +122,118 @@ const PLANNOTATOR_LIGHT: MermaidThemeTokens = {
  */
 const DOCUMENTED_VARIABLES = {
   general: [
-    'background', 'primaryColor', 'primaryTextColor', 'primaryBorderColor', 'secondaryColor',
-    'secondaryTextColor', 'secondaryBorderColor', 'tertiaryColor', 'tertiaryTextColor',
-    'tertiaryBorderColor', 'textColor', 'titleColor', 'lineColor', 'arrowheadColor', 'mainBkg',
-    'secondBkg', 'border1', 'border2', 'labelBackground', 'errorBkgColor', 'errorTextColor',
+    'background',
+    'primaryColor',
+    'primaryTextColor',
+    'primaryBorderColor',
+    'secondaryColor',
+    'secondaryTextColor',
+    'secondaryBorderColor',
+    'tertiaryColor',
+    'tertiaryTextColor',
+    'tertiaryBorderColor',
+    'textColor',
+    'titleColor',
+    'lineColor',
+    'arrowheadColor',
+    'mainBkg',
+    'secondBkg',
+    'border1',
+    'border2',
+    'labelBackground',
+    'errorBkgColor',
+    'errorTextColor',
   ],
-  flowchart: ['nodeBkg', 'nodeBorder', 'nodeTextColor', 'clusterBkg', 'clusterBorder', 'defaultLinkColor', 'edgeLabelBackground'],
+  flowchart: [
+    'nodeBkg',
+    'nodeBorder',
+    'nodeTextColor',
+    'clusterBkg',
+    'clusterBorder',
+    'defaultLinkColor',
+    'edgeLabelBackground',
+  ],
   sequence: [
-    'actorBkg', 'actorBorder', 'actorTextColor', 'actorLineColor', 'signalColor', 'signalTextColor',
-    'labelBoxBkgColor', 'labelBoxBorderColor', 'labelTextColor', 'loopTextColor', 'noteBkgColor',
-    'noteBorderColor', 'noteTextColor', 'activationBkgColor', 'activationBorderColor', 'sequenceNumberColor',
+    'actorBkg',
+    'actorBorder',
+    'actorTextColor',
+    'actorLineColor',
+    'signalColor',
+    'signalTextColor',
+    'labelBoxBkgColor',
+    'labelBoxBorderColor',
+    'labelTextColor',
+    'loopTextColor',
+    'noteBkgColor',
+    'noteBorderColor',
+    'noteTextColor',
+    'activationBkgColor',
+    'activationBorderColor',
+    'sequenceNumberColor',
   ],
   state: [
-    'stateBkg', 'stateLabelColor', 'transitionColor', 'transitionLabelColor', 'labelBackgroundColor',
-    'compositeBackground', 'compositeTitleBackground', 'compositeBorder', 'altBackground',
-    'innerEndBackground', 'specialStateColor', 'labelColor',
+    'stateBkg',
+    'stateLabelColor',
+    'transitionColor',
+    'transitionLabelColor',
+    'labelBackgroundColor',
+    'compositeBackground',
+    'compositeTitleBackground',
+    'compositeBorder',
+    'altBackground',
+    'innerEndBackground',
+    'specialStateColor',
+    'labelColor',
   ],
   class: ['classText'],
   er: ['attributeBackgroundColorOdd', 'attributeBackgroundColorEven', 'rowOdd', 'rowEven'],
-  requirement: ['requirementBackground', 'requirementBorderColor', 'requirementTextColor', 'relationColor', 'relationLabelBackground', 'relationLabelColor'],
+  requirement: [
+    'requirementBackground',
+    'requirementBorderColor',
+    'requirementTextColor',
+    'relationColor',
+    'relationLabelBackground',
+    'relationLabelColor',
+  ],
   git: [
     ...Array.from({ length: 8 }, (_, i) => `git${i}`),
     ...Array.from({ length: 8 }, (_, i) => `gitInv${i}`),
     ...Array.from({ length: 8 }, (_, i) => `gitBranchLabel${i}`),
-    'commitLabelColor', 'commitLabelBackground', 'tagLabelColor', 'tagLabelBackground', 'tagLabelBorder',
+    'commitLabelColor',
+    'commitLabelBackground',
+    'tagLabelColor',
+    'tagLabelBackground',
+    'tagLabelBorder',
   ],
   gantt: [
-    'sectionBkgColor', 'altSectionBkgColor', 'sectionBkgColor2', 'excludeBkgColor', 'taskBorderColor',
-    'taskBkgColor', 'taskTextColor', 'taskTextLightColor', 'taskTextDarkColor', 'taskTextOutsideColor',
-    'taskTextClickableColor', 'activeTaskBorderColor', 'activeTaskBkgColor', 'gridColor', 'doneTaskBkgColor',
-    'doneTaskBorderColor', 'critBorderColor', 'critBkgColor', 'todayLineColor', 'vertLineColor',
+    'sectionBkgColor',
+    'altSectionBkgColor',
+    'sectionBkgColor2',
+    'excludeBkgColor',
+    'taskBorderColor',
+    'taskBkgColor',
+    'taskTextColor',
+    'taskTextLightColor',
+    'taskTextDarkColor',
+    'taskTextOutsideColor',
+    'taskTextClickableColor',
+    'activeTaskBorderColor',
+    'activeTaskBkgColor',
+    'gridColor',
+    'doneTaskBkgColor',
+    'doneTaskBorderColor',
+    'critBorderColor',
+    'critBkgColor',
+    'todayLineColor',
+    'vertLineColor',
   ],
   pie: [
     ...Array.from({ length: 12 }, (_, i) => `pie${i + 1}`),
-    'pieTitleTextColor', 'pieSectionTextColor', 'pieLegendTextColor', 'pieStrokeColor', 'pieOuterStrokeColor',
+    'pieTitleTextColor',
+    'pieSectionTextColor',
+    'pieLegendTextColor',
+    'pieStrokeColor',
+    'pieOuterStrokeColor',
   ],
   scale: [
     ...Array.from({ length: 12 }, (_, i) => `cScale${i}`),
@@ -152,23 +244,69 @@ const DOCUMENTED_VARIABLES = {
   ],
   journey: Array.from({ length: 8 }, (_, i) => `fillType${i}`),
   quadrant: [
-    'quadrant1Fill', 'quadrant2Fill', 'quadrant3Fill', 'quadrant4Fill', 'quadrant1TextFill', 'quadrant2TextFill',
-    'quadrant3TextFill', 'quadrant4TextFill', 'quadrantPointFill', 'quadrantPointTextFill', 'quadrantXAxisTextFill',
-    'quadrantYAxisTextFill', 'quadrantInternalBorderStrokeFill', 'quadrantExternalBorderStrokeFill', 'quadrantTitleFill',
+    'quadrant1Fill',
+    'quadrant2Fill',
+    'quadrant3Fill',
+    'quadrant4Fill',
+    'quadrant1TextFill',
+    'quadrant2TextFill',
+    'quadrant3TextFill',
+    'quadrant4TextFill',
+    'quadrantPointFill',
+    'quadrantPointTextFill',
+    'quadrantXAxisTextFill',
+    'quadrantYAxisTextFill',
+    'quadrantInternalBorderStrokeFill',
+    'quadrantExternalBorderStrokeFill',
+    'quadrantTitleFill',
   ],
   architecture: ['archEdgeColor', 'archEdgeArrowColor', 'archGroupBorderColor'],
   c4: ['personBkg', 'personBorder'],
-  venn: [...Array.from({ length: 8 }, (_, i) => `venn${i + 1}`), 'vennTitleTextColor', 'vennSetTextColor'],
+  venn: [
+    ...Array.from({ length: 8 }, (_, i) => `venn${i + 1}`),
+    'vennTitleTextColor',
+    'vennSetTextColor',
+  ],
 } as const;
 
 const NESTED_VARIABLES = {
   xyChart: [
-    'backgroundColor', 'titleColor', 'dataLabelColor', 'legendTextColor', 'xAxisTitleColor', 'xAxisLabelColor',
-    'xAxisTickColor', 'xAxisLineColor', 'yAxisTitleColor', 'yAxisLabelColor', 'yAxisTickColor', 'yAxisLineColor',
+    'backgroundColor',
+    'titleColor',
+    'dataLabelColor',
+    'legendTextColor',
+    'xAxisTitleColor',
+    'xAxisLabelColor',
+    'xAxisTickColor',
+    'xAxisLineColor',
+    'yAxisTitleColor',
+    'yAxisLabelColor',
+    'yAxisTickColor',
+    'yAxisLineColor',
   ],
-  packet: ['startByteColor', 'endByteColor', 'labelColor', 'titleColor', 'blockStrokeColor', 'blockFillColor'],
+  packet: [
+    'startByteColor',
+    'endByteColor',
+    'labelColor',
+    'titleColor',
+    'blockStrokeColor',
+    'blockFillColor',
+  ],
   radar: ['axisColor', 'graticuleColor'],
-  wardley: ['backgroundColor', 'axisColor', 'axisTextColor', 'gridColor', 'componentFill', 'componentStroke', 'componentLabelColor', 'linkStroke', 'evolutionStroke', 'annotationStroke', 'annotationTextColor', 'annotationFill'],
+  wardley: [
+    'backgroundColor',
+    'axisColor',
+    'axisTextColor',
+    'gridColor',
+    'componentFill',
+    'componentStroke',
+    'componentLabelColor',
+    'linkStroke',
+    'evolutionStroke',
+    'annotationStroke',
+    'annotationTextColor',
+    'annotationFill',
+  ],
 } as const;
 
 function rgb(value: unknown) {
@@ -198,7 +336,9 @@ describe('buildMermaidThemeVariables', () => {
         expect(nested[name], `${family}.${name}`).toMatch(HEX);
       }
     }
-    expect((vars.xyChart as { plotColorPalette: string }).plotColorPalette.split(',')).toHaveLength(12);
+    expect((vars.xyChart as { plotColorPalette: string }).plotColorPalette.split(',')).toHaveLength(
+      12,
+    );
     expect(vars.darkMode).toBe(true);
     // Nothing handed to Mermaid may still be in a syntax its colour library cannot read.
     const flat = JSON.stringify(vars);
@@ -224,7 +364,9 @@ describe('buildMermaidThemeVariables', () => {
     expect(buildMermaidThemeVariables(undefined, 'dark')).toBeNull();
     expect(buildMermaidThemeVariables({}, 'dark')).toBeNull();
     expect(buildMermaidThemeVariables({ foreground: '#fff' }, 'dark')).toBeNull();
-    expect(buildMermaidThemeVariables({ background: 'var(--x)', foreground: '#fff' }, 'dark')).toBeNull();
+    expect(
+      buildMermaidThemeVariables({ background: 'var(--x)', foreground: '#fff' }, 'dark'),
+    ).toBeNull();
     // Identity, not a copy: the fallback IS the pinned static config.
     expect(buildMermaidConfig(null)).toBe(MERMAID_CONFIG);
     const dynamic = buildMermaidConfig(buildMermaidThemeVariables(PLANNOTATOR_DARK, 'dark'));
@@ -235,14 +377,24 @@ describe('buildMermaidThemeVariables', () => {
   });
 
   test('the two required tokens are enough; the rest are derived', () => {
-    const spec = buildMermaidThemeVariables({ background: '#ffffff', foreground: '#111111' }, 'light')!;
+    const spec = buildMermaidThemeVariables(
+      { background: '#ffffff', foreground: '#111111' },
+      'light',
+    )!;
     expect(spec.themeVariables.nodeBkg).toBe('#ffffff');
-    expect(ratio(spec.themeVariables, 'primaryTextColor', 'nodeBkg')).toBeGreaterThanOrEqual(MERMAID_TEXT_CONTRAST_MIN);
-    expect(ratio(spec.themeVariables, 'lineColor', 'background')).toBeGreaterThanOrEqual(MERMAID_LINE_CONTRAST_MIN);
+    expect(ratio(spec.themeVariables, 'primaryTextColor', 'nodeBkg')).toBeGreaterThanOrEqual(
+      MERMAID_TEXT_CONTRAST_MIN,
+    );
+    expect(ratio(spec.themeVariables, 'lineColor', 'background')).toBeGreaterThanOrEqual(
+      MERMAID_LINE_CONTRAST_MIN,
+    );
   });
 
   test('an alpha muted-foreground is composited, never passed through with alpha', () => {
-    const spec = buildMermaidThemeVariables({ background: '#000000', foreground: '#ffffff', 'muted-foreground': '#ffffff99' }, 'dark')!;
+    const spec = buildMermaidThemeVariables(
+      { background: '#000000', foreground: '#ffffff', 'muted-foreground': '#ffffff99' },
+      'dark',
+    )!;
     expect(spec.themeVariables.lineColor).toMatch(HEX);
     // #ffffff99 over black is #999999, a neutral grey; the guard may lift it
     // toward the foreground but never re-introduces alpha or a hue.
@@ -280,12 +432,16 @@ describe('contrast guard', () => {
       border: '#212121',
     };
     const vars = buildMermaidThemeVariables(tokens, 'dark')!.themeVariables;
-    expect(ratio(vars, 'lineColor', 'background')).toBeGreaterThanOrEqual(MERMAID_LINE_CONTRAST_MIN);
-    expect(ratio(vars, 'primaryTextColor', 'nodeBkg')).toBeGreaterThanOrEqual(MERMAID_TEXT_CONTRAST_MIN);
+    expect(ratio(vars, 'lineColor', 'background')).toBeGreaterThanOrEqual(
+      MERMAID_LINE_CONTRAST_MIN,
+    );
+    expect(ratio(vars, 'primaryTextColor', 'nodeBkg')).toBeGreaterThanOrEqual(
+      MERMAID_TEXT_CONTRAST_MIN,
+    );
     expect(ratio(vars, 'nodeBorder', 'background')).toBeGreaterThanOrEqual(1.5);
   });
 
-  const TEXT_PAIRS: Array<[string, string]> = [
+  const TEXT_PAIRS: [string, string][] = [
     ['primaryTextColor', 'nodeBkg'],
     ['nodeTextColor', 'nodeBkg'],
     ['textColor', 'background'],
@@ -319,7 +475,7 @@ describe('contrast guard', () => {
     ...Array.from({ length: 12 }, (_, i) => [`cScaleLabel${i}`, `cScale${i}`] as [string, string]),
     ...Array.from({ length: 8 }, (_, i) => [`gitBranchLabel${i}`, `git${i}`] as [string, string]),
   ];
-  const LINE_PAIRS: Array<[string, string]> = [
+  const LINE_PAIRS: [string, string][] = [
     ['lineColor', 'background'],
     ['arrowheadColor', 'background'],
     ['defaultLinkColor', 'background'],
@@ -346,16 +502,52 @@ describe('contrast guard', () => {
    * can match). Every outside label, the marker's included on purpose, is
    * drawn in the page's text colour.
    */
-  const OUTSIDE_LABELS: Array<{ kind: string; classes: string[]; mermaidFill: string }> = [
-    { kind: 'plain', classes: ['taskTextOutsideRight', 'taskTextOutside1'], mermaidFill: 'taskTextOutsideColor' },
-    { kind: 'done', classes: ['taskTextOutsideRight', 'taskTextOutside1', 'doneText1'], mermaidFill: 'taskTextOutsideColor' },
-    { kind: 'crit', classes: ['taskTextOutsideRight', 'taskTextOutside1', 'critText1'], mermaidFill: 'taskTextOutsideColor' },
-    { kind: 'done crit', classes: ['taskTextOutsideLeft', 'taskTextOutside0', 'doneCritText0'], mermaidFill: 'taskTextOutsideColor' },
-    { kind: 'active', classes: ['taskTextOutsideRight', 'taskTextOutside1', 'activeText1'], mermaidFill: 'taskTextDarkColor' },
-    { kind: 'active (left)', classes: ['taskTextOutsideLeft', 'taskTextOutside0', 'activeText0'], mermaidFill: 'taskTextDarkColor' },
-    { kind: 'crit active', classes: ['taskTextOutsideRight', 'taskTextOutside1', 'activeCritText1', 'critText1'], mermaidFill: 'taskTextDarkColor' },
-    { kind: 'active milestone', classes: ['taskTextOutsideRight', 'taskTextOutside0', 'activeText0', 'milestoneText'], mermaidFill: 'taskTextDarkColor' },
-    { kind: 'vertical marker', classes: ['taskTextOutsideRight', 'taskTextOutside0', 'vertText'], mermaidFill: 'vertLineColor' },
+  const OUTSIDE_LABELS: { kind: string; classes: string[]; mermaidFill: string }[] = [
+    {
+      kind: 'plain',
+      classes: ['taskTextOutsideRight', 'taskTextOutside1'],
+      mermaidFill: 'taskTextOutsideColor',
+    },
+    {
+      kind: 'done',
+      classes: ['taskTextOutsideRight', 'taskTextOutside1', 'doneText1'],
+      mermaidFill: 'taskTextOutsideColor',
+    },
+    {
+      kind: 'crit',
+      classes: ['taskTextOutsideRight', 'taskTextOutside1', 'critText1'],
+      mermaidFill: 'taskTextOutsideColor',
+    },
+    {
+      kind: 'done crit',
+      classes: ['taskTextOutsideLeft', 'taskTextOutside0', 'doneCritText0'],
+      mermaidFill: 'taskTextOutsideColor',
+    },
+    {
+      kind: 'active',
+      classes: ['taskTextOutsideRight', 'taskTextOutside1', 'activeText1'],
+      mermaidFill: 'taskTextDarkColor',
+    },
+    {
+      kind: 'active (left)',
+      classes: ['taskTextOutsideLeft', 'taskTextOutside0', 'activeText0'],
+      mermaidFill: 'taskTextDarkColor',
+    },
+    {
+      kind: 'crit active',
+      classes: ['taskTextOutsideRight', 'taskTextOutside1', 'activeCritText1', 'critText1'],
+      mermaidFill: 'taskTextDarkColor',
+    },
+    {
+      kind: 'active milestone',
+      classes: ['taskTextOutsideRight', 'taskTextOutside0', 'activeText0', 'milestoneText'],
+      mermaidFill: 'taskTextDarkColor',
+    },
+    {
+      kind: 'vertical marker',
+      classes: ['taskTextOutsideRight', 'taskTextOutside0', 'vertText'],
+      mermaidFill: 'vertLineColor',
+    },
   ];
 
   /** A done bar must not read as a plain, active or critical one (OKLab distance). */
@@ -371,14 +563,24 @@ describe('contrast guard', () => {
     let found: string | null = null;
     for (const rule of (themeCSS ?? '').matchAll(/([^{}]+)\{([^}]*)\}/g)) {
       const fill = /fill\s*:\s*(#[0-9a-f]{6})\s*!important/i.exec(rule[2]!)?.[1];
-      if (!fill) continue;
+      if (!fill) {
+        continue;
+      }
       const matches = rule[1]!.split(',').some((selector) => {
         const sel = selector.trim();
         const excluded = [...sel.matchAll(/:not\(\.([\w-]+)\)/g)].map((m) => m[1]!);
-        const required = [...sel.replace(/:not\([^)]*\)/g, '').matchAll(/\.([\w-]+)/g)].map((m) => m[1]!);
-        return required.length > 0 && required.every((c) => classes.includes(c)) && !excluded.some((c) => classes.includes(c));
+        const required = [...sel.replace(/:not\([^)]*\)/g, '').matchAll(/\.([\w-]+)/g)].map(
+          (m) => m[1]!,
+        );
+        return (
+          required.length > 0 &&
+          required.every((c) => classes.includes(c)) &&
+          !excluded.some((c) => classes.includes(c))
+        );
       });
-      if (matches) found = fill;
+      if (matches) {
+        found = fill;
+      }
     }
     return found;
   }
@@ -394,10 +596,17 @@ describe('contrast guard', () => {
         const vars = config.themeVariables as Record<string, unknown>;
         const failures: string[] = [];
         for (const label of OUTSIDE_LABELS) {
-          const fill = themeCssFill(config.themeCSS, label.classes) ?? (vars[label.mermaidFill] as string);
+          const fill =
+            themeCssFill(config.themeCSS, label.classes) ?? (vars[label.mermaidFill] as string);
           const r = contrastRatio(rgb(fill), rgb(vars.background));
-          if (r < MERMAID_TEXT_CONTRAST_MIN) failures.push(`${label.kind} outside label on background: ${r.toFixed(2)}`);
-          if (fill !== vars.taskTextOutsideColor) failures.push(`${label.kind} outside label is ${fill}, not the page text ${vars.taskTextOutsideColor}`);
+          if (r < MERMAID_TEXT_CONTRAST_MIN) {
+            failures.push(`${label.kind} outside label on background: ${r.toFixed(2)}`);
+          }
+          if (fill !== vars.taskTextOutsideColor) {
+            failures.push(
+              `${label.kind} outside label is ${fill}, not the page text ${vars.taskTextOutsideColor}`,
+            );
+          }
         }
         expect(failures).toEqual([]);
       });
@@ -406,10 +615,16 @@ describe('contrast guard', () => {
         const failures: string[] = [];
         for (const other of ['taskBkgColor', 'activeTaskBkgColor', 'critBkgColor']) {
           const d = deltaE(rgb(vars.doneTaskBkgColor), rgb(vars[other]));
-          if (d < DONE_BAR_MIN_DELTA_E) failures.push(`doneTaskBkgColor ${vars.doneTaskBkgColor} vs ${other} ${vars[other]}: dE ${d.toFixed(3)}`);
+          if (d < DONE_BAR_MIN_DELTA_E) {
+            failures.push(
+              `doneTaskBkgColor ${vars.doneTaskBkgColor} vs ${other} ${vars[other]}: dE ${d.toFixed(3)}`,
+            );
+          }
         }
         const page = ratio(vars, 'doneTaskBkgColor', 'background');
-        if (page < MERMAID_LINE_CONTRAST_MIN) failures.push(`doneTaskBkgColor on background: ${page.toFixed(2)}`);
+        if (page < MERMAID_LINE_CONTRAST_MIN) {
+          failures.push(`doneTaskBkgColor on background: ${page.toFixed(2)}`);
+        }
         expect(failures).toEqual([]);
       });
       test(`${id} / ${mode}: every text pair >= ${MERMAID_TEXT_CONTRAST_MIN}:1, every line pair >= ${MERMAID_LINE_CONTRAST_MIN}:1`, () => {
@@ -420,11 +635,15 @@ describe('contrast guard', () => {
         const failures: string[] = [];
         for (const [text, fill] of TEXT_PAIRS) {
           const r = ratio(vars, text, fill);
-          if (r < MERMAID_TEXT_CONTRAST_MIN) failures.push(`${text} on ${fill}: ${r.toFixed(2)}`);
+          if (r < MERMAID_TEXT_CONTRAST_MIN) {
+            failures.push(`${text} on ${fill}: ${r.toFixed(2)}`);
+          }
         }
         for (const [stroke, canvas] of LINE_PAIRS) {
           const r = ratio(vars, stroke, canvas);
-          if (r < MERMAID_LINE_CONTRAST_MIN) failures.push(`${stroke} vs ${canvas}: ${r.toFixed(2)}`);
+          if (r < MERMAID_LINE_CONTRAST_MIN) {
+            failures.push(`${stroke} vs ${canvas}: ${r.toFixed(2)}`);
+          }
         }
         expect(failures).toEqual([]);
         // The categorical scale is twelve distinct fills.
@@ -456,7 +675,10 @@ describe('label wrap width', () => {
   });
 
   test('the themed config keeps it in both modes', () => {
-    for (const [tokens, mode] of [[PLANNOTATOR_DARK, 'dark'], [PLANNOTATOR_LIGHT, 'light']] as const) {
+    for (const [tokens, mode] of [
+      [PLANNOTATOR_DARK, 'dark'],
+      [PLANNOTATOR_LIGHT, 'light'],
+    ] as const) {
       const themed = buildMermaidConfig(buildMermaidThemeVariables(tokens, mode));
       expect(themed.flowchart?.wrappingWidth).toBe(140);
       expect(themed.state?.wrappingWidth).toBe(140);
@@ -467,7 +689,12 @@ describe('label wrap width', () => {
 describe('applyMermaidTheme', () => {
   function fakeRuntime() {
     const calls: unknown[] = [];
-    return { calls, initialize: (config: unknown) => { calls.push(config); } };
+    return {
+      calls,
+      initialize: (config: unknown) => {
+        calls.push(config);
+      },
+    };
   }
 
   test('without theme tokens it never re-initializes a fresh runtime (host fallback contract)', () => {
@@ -517,7 +744,9 @@ describe('node shadow', () => {
   /** The `rgba(r, g, b, a)` inside a `drop-shadow(x y blur rgba(...))`. */
   function shadowColor(filter: string): { color: RgbColor; alpha: number } {
     const m = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/u.exec(filter);
-    if (!m) throw new Error(`no rgba in ${filter}`);
+    if (!m) {
+      throw new Error(`no rgba in ${filter}`);
+    }
     return {
       color: { r: Number(m[1]) / 255, g: Number(m[2]) / 255, b: Number(m[3]) / 255, a: 1 },
       alpha: Number(m[4]),
@@ -567,7 +796,7 @@ describe('node shadow', () => {
     for (const [tokens, mode] of [
       [PLANNOTATOR_DARK, 'dark'],
       [PLANNOTATOR_LIGHT, 'light'],
-    ] as Array<[MermaidThemeTokens, MermaidThemeMode]>) {
+    ] as [MermaidThemeTokens, MermaidThemeMode][]) {
       const off = buildMermaidThemeVariables(tokens, mode, { shadowAmount: 0 })!.themeVariables;
       const on = buildMermaidThemeVariables(tokens, mode)!.themeVariables;
       expect(fingerprint(on)).toBe(fingerprint(off));
@@ -576,11 +805,17 @@ describe('node shadow', () => {
 
   test('the cache key carries the amount, and the default key is the old (palette, mode) key', () => {
     expect(mermaidThemeKey('plannotator', 'dark')).toBe('dark:plannotator');
-    expect(mermaidThemeKey('plannotator', 'dark', DEFAULT_MERMAID_SHADOW_AMOUNT)).toBe('dark:plannotator');
+    expect(mermaidThemeKey('plannotator', 'dark', DEFAULT_MERMAID_SHADOW_AMOUNT)).toBe(
+      'dark:plannotator',
+    );
     expect(mermaidThemeKey('plannotator', 'dark', 0)).not.toBe('dark:plannotator');
-    expect(mermaidThemeKey('plannotator', 'dark', 0)).not.toBe(mermaidThemeKey('plannotator', 'dark', 0.4));
+    expect(mermaidThemeKey('plannotator', 'dark', 0)).not.toBe(
+      mermaidThemeKey('plannotator', 'dark', 0.4),
+    );
     expect(shadowAmountFromKey(mermaidThemeKey('plannotator', 'dark', 0.4))).toBe(0.4);
-    expect(shadowAmountFromKey(mermaidThemeKey('plannotator', 'dark'))).toBe(DEFAULT_MERMAID_SHADOW_AMOUNT);
+    expect(shadowAmountFromKey(mermaidThemeKey('plannotator', 'dark'))).toBe(
+      DEFAULT_MERMAID_SHADOW_AMOUNT,
+    );
     // A palette id is never mistaken for an amount.
     expect(shadowAmountFromKey('light:one-light')).toBe(DEFAULT_MERMAID_SHADOW_AMOUNT);
   });
@@ -599,7 +834,12 @@ describe('node shadow', () => {
         const filter = spec.themeVariables.dropShadow;
         expect(typeof filter).toBe('string');
         expect(filter as string).toStartWith('drop-shadow(0.79px 1.58px 1.58px ');
-        const ground = compositeOver(parseCssColor(tokens!.background!)!, { r: 1, g: 1, b: 1, a: 1 });
+        const ground = compositeOver(parseCssColor(tokens!.background!)!, {
+          r: 1,
+          g: 1,
+          b: 1,
+          a: 1,
+        });
         const { color, alpha } = shadowColor(filter as string);
         const groundL = relativeLuminance(ground);
         if (isDarkBackground(ground)) {

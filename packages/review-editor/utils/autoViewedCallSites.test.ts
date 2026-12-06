@@ -29,8 +29,11 @@ function fetchDiffSwitchCalls(): string[] {
     let end = start;
     while (end < flat.length && depth > 0) {
       const ch = flat[end++];
-      if (ch === '(') depth++;
-      else if (ch === ')') depth--;
+      if (ch === '(') {
+        depth++;
+      } else if (ch === ')') {
+        depth--;
+      }
     }
     return flat.slice(start, end - 1);
   });
@@ -45,7 +48,9 @@ describe('Rule 5 call-site scope', () => {
     expect(optedIn).toHaveLength(2);
     // Both are the "same selection, fresh snapshot" shape: they also preserve
     // the active file, which is what a refresh does and a switch does not.
-    for (const args of optedIn) expect(args).toContain('preserveFile: true');
+    for (const args of optedIn) {
+      expect(args).toContain('preserveFile: true');
+    }
   });
 
   test('the hide-whitespace toggle does not opt in', () => {

@@ -32,30 +32,43 @@
  * proxy that sends only loopback `X-Forwarded-For` reads as local).
  */
 
-import { checkTailnetIdentity, normalizeTailnetLogin, TAILSCALE_FUNNEL_HEADER, TAILSCALE_LOGIN_HEADER } from "./inbox/tailnet";
-import { isLoopbackForwardedFor } from "./loopback-host";
+import {
+  checkTailnetIdentity,
+  normalizeTailnetLogin,
+  TAILSCALE_FUNNEL_HEADER,
+  TAILSCALE_LOGIN_HEADER,
+} from './inbox/tailnet';
+import { isLoopbackForwardedFor } from './loopback-host';
 
-export type TailnetAudience = "local" | "owner" | "peer";
+export type TailnetAudience = 'local' | 'owner' | 'peer';
 
 /** Headers only `tailscale serve` sets on a request it proxies (and deletes from what a client sent). */
-const SERVE_HEADERS = [TAILSCALE_LOGIN_HEADER, "tailscale-headers-info", TAILSCALE_FUNNEL_HEADER] as const;
+const SERVE_HEADERS = [
+  TAILSCALE_LOGIN_HEADER,
+  'tailscale-headers-info',
+  TAILSCALE_FUNNEL_HEADER,
+] as const;
 
 /** Whether a request carries a mark of `tailscale serve` (or of another proxy that forwards a non-loopback client). */
 export function cameThroughTailscaleServe(headers: Headers): boolean {
-  if (SERVE_HEADERS.some((name) => headers.has(name))) return true;
-  const forwardedFor = headers.get("x-forwarded-for");
+  if (SERVE_HEADERS.some((name) => headers.has(name))) {
+    return true;
+  }
+  const forwardedFor = headers.get('x-forwarded-for');
   return forwardedFor !== null && !isLoopbackForwardedFor(forwardedFor);
 }
 
 /** One `X-Forwarded-For` entry without brackets or a port. */
 function forwardedAddress(entry: string): string {
   let host = entry.trim();
-  if (host.startsWith("[")) {
-    const close = host.indexOf("]");
+  if (host.startsWith('[')) {
+    const close = host.indexOf(']');
     return close > 0 ? host.slice(1, close) : host;
   }
   // IPv4 with a port (100.64.0.1:51234); several colons is a bare IPv6 address.
-  if (host.includes(":") && host.indexOf(":") === host.lastIndexOf(":")) host = host.slice(0, host.indexOf(":"));
+  if (host.includes(':') && host.indexOf(':') === host.lastIndexOf(':')) {
+    host = host.slice(0, host.indexOf(':'));
+  }
   return host;
 }
 
@@ -65,7 +78,9 @@ export function isTailnetAddress(address: string): boolean {
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(value);
   if (v4) {
     const octets = v4.slice(1).map(Number);
-    if (octets.some((octet) => octet > 255)) return false;
+    if (octets.some((octet) => octet > 255)) {
+      return false;
+    }
     return octets[0] === 100 && (octets[1] as number) >= 64 && (octets[1] as number) <= 127;
   }
   return /^fd7a:115c:a1e0(?::|$)/.test(value) && /^[0-9a-f:]+$/.test(value);
@@ -73,9 +88,11 @@ export function isTailnetAddress(address: string): boolean {
 
 /** Every `X-Forwarded-For` entry is a Tailscale address (and there is at least one). */
 export function forwardedForIsTailnet(headers: Headers): boolean {
-  const value = headers.get("x-forwarded-for");
-  if (value === null) return false;
-  const entries = value.split(",").map(forwardedAddress).filter(Boolean);
+  const value = headers.get('x-forwarded-for');
+  if (value === null) {
+    return false;
+  }
+  const entries = value.split(',').map(forwardedAddress).filter(Boolean);
   return entries.length > 0 && entries.every(isTailnetAddress);
 }
 
@@ -88,9 +105,11 @@ export function forwardedForIsTailnet(headers: Headers): boolean {
  * never published.
  */
 export function cameThroughTailscale(headers: Headers): boolean {
-  if (SERVE_HEADERS.some((name) => headers.has(name))) return true;
-  const value = headers.get("x-forwarded-for");
-  return value !== null && value.split(",").map(forwardedAddress).some(isTailnetAddress);
+  if (SERVE_HEADERS.some((name) => headers.has(name))) {
+    return true;
+  }
+  const value = headers.get('x-forwarded-for');
+  return value !== null && value.split(',').map(forwardedAddress).some(isTailnetAddress);
 }
 
 /**
@@ -99,7 +118,13 @@ export function cameThroughTailscale(headers: Headers): boolean {
  * Tailscale names, else the allowlist). Empty: nobody is the owner.
  */
 export function tailnetAudience(headers: Headers, ownerLogins: readonly string[]): TailnetAudience {
-  if (!cameThroughTailscaleServe(headers)) return "local";
-  if (ownerLogins.length === 0 || !forwardedForIsTailnet(headers)) return "peer";
-  return checkTailnetIdentity(headers, ownerLogins.map(normalizeTailnetLogin)).ok ? "owner" : "peer";
+  if (!cameThroughTailscaleServe(headers)) {
+    return 'local';
+  }
+  if (ownerLogins.length === 0 || !forwardedForIsTailnet(headers)) {
+    return 'peer';
+  }
+  return checkTailnetIdentity(headers, ownerLogins.map(normalizeTailnetLogin)).ok
+    ? 'owner'
+    : 'peer';
 }

@@ -12,9 +12,13 @@ function expectDisjoint(hunks: SuggestionHunk[]): void {
 }
 
 function splitContentLines(content: string): string[] {
-  if (content === '') return [];
+  if (content === '') {
+    return [];
+  }
   const lines = content.split('\n');
-  if (lines[lines.length - 1] === '') lines.pop();
+  if (lines[lines.length - 1] === '') {
+    lines.pop();
+  }
   return lines;
 }
 
@@ -73,14 +77,15 @@ describe('deriveSuggestionHunks', () => {
     const hunks = deriveSuggestionHunks(FILE, edited);
     expect(hunks).toHaveLength(2);
     expect(hunks[0]).toMatchObject({ lineStart: 2, lineEnd: 2, suggestedCode: '  return b + a;' });
-    expect(hunks[1]).toMatchObject({ lineStart: 6, lineEnd: 6, suggestedCode: '  return -(b - a);' });
+    expect(hunks[1]).toMatchObject({
+      lineStart: 6,
+      lineEnd: 6,
+      suggestedCode: '  return -(b - a);',
+    });
   });
 
   test('multi-line replacement groups into one modified hunk', () => {
-    const edited = FILE.replace(
-      '  return a + b;\n}',
-      '  const sum = a + b;\n  return sum;\n}',
-    );
+    const edited = FILE.replace('  return a + b;\n}', '  const sum = a + b;\n  return sum;\n}');
     const hunks = deriveSuggestionHunks(FILE, edited);
     expect(hunks).toEqual([
       {
@@ -178,9 +183,7 @@ describe('deriveSuggestionHunks', () => {
 
   test('edit into an empty file produces an unanchored insertion hunk', () => {
     const hunks = deriveSuggestionHunks('', 'hello\n');
-    expect(hunks).toEqual([
-      { lineStart: 1, lineEnd: 1, originalCode: '', suggestedCode: 'hello' },
-    ]);
+    expect(hunks).toEqual([{ lineStart: 1, lineEnd: 1, originalCode: '', suggestedCode: 'hello' }]);
   });
 
   describe('anchor collisions between adjacent regions', () => {
@@ -252,10 +255,10 @@ describe('deriveSuggestionHunks', () => {
       let a = seed >>> 0;
       return () => {
         a |= 0;
-        a = (a + 0x6d2b79f5) | 0;
+        a = (a + 0x6d_2b_79_f5) | 0;
         let t = Math.imul(a ^ (a >>> 15), 1 | a);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
       };
     }
 
@@ -292,7 +295,7 @@ describe('deriveSuggestionHunks', () => {
     }
 
     test('5000 seeded multi-region edits: zero overlaps, all round-trip', () => {
-      const rand = mulberry32(0x5eed);
+      const rand = mulberry32(0x5e_ed);
       let overlaps = 0;
       let roundTripFailures = 0;
       let anchorMismatches = 0;
@@ -301,15 +304,19 @@ describe('deriveSuggestionHunks', () => {
         const hunks = deriveSuggestionHunks(before, after);
         const beforeLines = splitContentLines(before);
         for (let j = 1; j < hunks.length; j++) {
-          if (hunks[j].lineStart <= hunks[j - 1].lineEnd) overlaps++;
+          if (hunks[j].lineStart <= hunks[j - 1].lineEnd) {
+            overlaps++;
+          }
         }
         for (const hunk of hunks) {
-          const expectedOriginal = beforeLines
-            .slice(hunk.lineStart - 1, hunk.lineEnd)
-            .join('\n');
-          if (hunk.originalCode !== expectedOriginal) anchorMismatches++;
+          const expectedOriginal = beforeLines.slice(hunk.lineStart - 1, hunk.lineEnd).join('\n');
+          if (hunk.originalCode !== expectedOriginal) {
+            anchorMismatches++;
+          }
         }
-        if (applyHunks(before, hunks) !== normalizeForCompare(after)) roundTripFailures++;
+        if (applyHunks(before, hunks) !== normalizeForCompare(after)) {
+          roundTripFailures++;
+        }
       }
       expect(overlaps).toBe(0);
       expect(anchorMismatches).toBe(0);

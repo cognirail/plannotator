@@ -171,13 +171,7 @@ export type VimSelectionActionId = keyof typeof vimSelectionShortcuts.shortcuts;
 
 /** Vim navigation state used to make HUD command descriptions contextual. */
 export type VimSelectionHudContext =
-  | 'inactive'
-  | 'block'
-  | 'inline'
-  | 'text'
-  | 'visual'
-  | 'visual-block'
-  | 'action';
+  'inactive' | 'block' | 'inline' | 'text' | 'visual' | 'visual-block' | 'action';
 
 /**
  * Return the user-facing HUD description for a handled Vim action.
@@ -191,14 +185,26 @@ export function describeVimSelectionAction(
 ): string {
   switch (actionId) {
     case 'moveDown':
-      if (context === 'inline') return 'Next semantic sibling';
-      if (context === 'text' || context === 'visual') return 'Next line';
-      if (context === 'visual-block') return 'Extend to next block';
+      if (context === 'inline') {
+        return 'Next semantic sibling';
+      }
+      if (context === 'text' || context === 'visual') {
+        return 'Next line';
+      }
+      if (context === 'visual-block') {
+        return 'Extend to next block';
+      }
       return 'Next block';
     case 'moveUp':
-      if (context === 'inline') return 'Previous semantic sibling';
-      if (context === 'text' || context === 'visual') return 'Previous line';
-      if (context === 'visual-block') return 'Extend to previous block';
+      if (context === 'inline') {
+        return 'Previous semantic sibling';
+      }
+      if (context === 'text' || context === 'visual') {
+        return 'Previous line';
+      }
+      if (context === 'visual-block') {
+        return 'Extend to previous block';
+      }
       return 'Previous block';
     case 'moveOut':
       return context === 'text' || context === 'visual'
@@ -209,13 +215,9 @@ export function describeVimSelectionAction(
         ? 'Move right one character'
         : 'Refine into child or text';
     case 'visual':
-      return context === 'visual'
-        ? 'Return to Normal mode'
-        : 'Start Visual selection';
+      return context === 'visual' ? 'Return to Normal mode' : 'Start Visual selection';
     case 'visualBlock':
-      return context === 'visual-block'
-        ? 'Return to block navigation'
-        : 'Select the whole block';
+      return context === 'visual-block' ? 'Return to block navigation' : 'Select the whole block';
     case 'documentStart':
     case 'documentEnd':
     case 'wordForward':
@@ -240,11 +242,11 @@ export function describeVimSelectionAction(
 }
 
 /** Parse an unknown bridge value into a registered Vim action identifier. */
-export function isVimSelectionActionId(
-  value: unknown,
-): value is VimSelectionActionId {
-  return typeof value === 'string'
-    && Object.prototype.hasOwnProperty.call(vimSelectionShortcuts.shortcuts, value);
+export function isVimSelectionActionId(value: unknown): value is VimSelectionActionId {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(vimSelectionShortcuts.shortcuts, value)
+  );
 }
 
 /** Bind Vim selection handlers to the opted-in document focus surface. */

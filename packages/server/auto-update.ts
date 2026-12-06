@@ -29,10 +29,13 @@
  * immediately and every failure ends in a log line, never a thrown error.
  */
 
-import { UPDATE_EXIT_CHECKSUM_MISMATCH, UPDATE_EXIT_DOWNLOAD_FAILED } from "@plannotator/core/update-exit-codes";
-import { lastRunLog, stagingFailureIn } from "./update-log";
-import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import {
+  UPDATE_EXIT_CHECKSUM_MISMATCH,
+  UPDATE_EXIT_DOWNLOAD_FAILED,
+} from '@plannotator/core/update-exit-codes';
+import { lastRunLog, stagingFailureIn } from './update-log';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import {
   closeSync,
   existsSync,
@@ -46,11 +49,11 @@ import {
   unlinkSync,
   writeFileSync,
   appendFileSync,
-} from "node:fs";
-import { homedir, hostname, uptime } from "node:os";
-import { join, posix, win32 } from "node:path";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
-import { loadConfig, resolveAutoUpdate, resolveUpdateCheck } from "@plannotator/shared/config";
+} from 'node:fs';
+import { homedir, hostname, uptime } from 'node:os';
+import { join, posix, win32 } from 'node:path';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
+import { loadConfig, resolveAutoUpdate, resolveUpdateCheck } from '@plannotator/shared/config';
 import {
   buildUpdateAdvert,
   cachedLatestTag,
@@ -80,11 +83,11 @@ import {
   type UpdateAdvert,
   type UpdateCheckFailingAdvert,
   type UpdateState,
-} from "@plannotator/shared/update-check";
-import { isSameOriginOrNoOrigin } from "@plannotator/shared/request-origin";
-import { isLoopbackHostHeader } from "@plannotator/shared/loopback-host";
-import { checkServerSession, serverSessionMismatchBody } from "@plannotator/shared/server-session";
-import { listLiveSessions, listSessions, type SessionInfo } from "./sessions";
+} from '@plannotator/shared/update-check';
+import { isSameOriginOrNoOrigin } from '@plannotator/shared/request-origin';
+import { isLoopbackHostHeader } from '@plannotator/shared/loopback-host';
+import { checkServerSession, serverSessionMismatchBody } from '@plannotator/shared/server-session';
+import { listLiveSessions, listSessions, type SessionInfo } from './sessions';
 
 // The version helpers and the install-flag allowlist moved to
 // @plannotator/shared/update-check (vendored to Pi); re-exported so existing
@@ -102,7 +105,7 @@ export {
   releaseUrlFor,
   type InstallFlagId,
   type InstallFlagsRead,
-} from "@plannotator/shared/update-check";
+} from '@plannotator/shared/update-check';
 
 export const AUTO_UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /**
@@ -139,7 +142,7 @@ export interface AutoUpdateResult {
 export interface AutoUpdateNotice {
   /** Stable per install attempt (per version for a mismatch), so a client can remember it was shown. */
   id: string;
-  kind: "updated" | "failed";
+  kind: 'updated' | 'failed';
   version: string;
   releaseUrl: string;
   logPath?: string;
@@ -149,16 +152,16 @@ export interface AutoUpdateNotice {
    * or `download` (Plannotator could not download the update), or `prepare`
    * (downloaded, but the temp folder could not hold it). Additive.
    */
-  reason?: "mismatch" | "download" | "prepare";
+  reason?: 'mismatch' | 'download' | 'prepare';
 }
 
 export function autoUpdatePaths(dataDir: string = getPlannotatorDataDir()) {
   return {
-    state: join(dataDir, "update-state.json"),
-    result: join(dataDir, "update-result.json"),
-    lock: join(dataDir, "update.lock"),
-    log: join(dataDir, "update.log"),
-    installFlags: join(dataDir, "install-flags.json"),
+    state: join(dataDir, 'update-state.json'),
+    result: join(dataDir, 'update-result.json'),
+    lock: join(dataDir, 'update.lock'),
+    log: join(dataDir, 'update.log'),
+    installFlags: join(dataDir, 'install-flags.json'),
   };
 }
 
@@ -168,9 +171,13 @@ export function autoUpdatePaths(dataDir: string = getPlannotatorDataDir()) {
 
 export function isCheckDue(state: AutoUpdateState, now: number): boolean {
   const last = state.lastCheckAt;
-  if (typeof last !== "number" || !Number.isFinite(last)) return true;
+  if (typeof last !== 'number' || !Number.isFinite(last)) {
+    return true;
+  }
   // A clock that moved backwards must not freeze updates until it catches up.
-  if (last > now) return true;
+  if (last > now) {
+    return true;
+  }
   return now - last >= AUTO_UPDATE_INTERVAL_MS;
 }
 
@@ -190,31 +197,35 @@ export function deriveAutoUpdateNotice(
   logPath: string,
 ): AutoUpdateNotice | undefined {
   const pending = state.pending;
-  if (!pending) return undefined;
-  const version = pending.version.replace(/^v/, "");
+  if (!pending) {
+    return undefined;
+  }
+  const version = pending.version.replace(/^v/, '');
   const id = `${version}@${pending.startedAt}`;
   const cmp = compareStableVersions(currentVersion, version);
   if (cmp !== null && cmp >= 0) {
-    return { id, kind: "updated", version, releaseUrl: releaseUrlFor(version) };
+    return { id, kind: 'updated', version, releaseUrl: releaseUrlFor(version) };
   }
-  if (result && result.version.replace(/^v/, "") === version && result.exitCode !== 0) {
+  if (result && result.version.replace(/^v/, '') === version && result.exitCode !== 0) {
     // A background run that could not download anything changed nothing:
     // update.log only, and the next window tries again. Never a notice.
-    if (result.exitCode === UPDATE_PREPARE_FAILED && pending.by !== "person") return undefined;
+    if (result.exitCode === UPDATE_PREPARE_FAILED && pending.by !== 'person') {
+      return undefined;
+    }
     // A 75 whose download worked but whose temp folder could not hold it
     // (update-prepare's staging line in this run's log) is `prepare`.
     const reason =
       result.exitCode === UPDATE_CHECKSUM_MISMATCH
-        ? "mismatch"
+        ? 'mismatch'
         : result.exitCode === UPDATE_PREPARE_FAILED
           ? stagingFailureIn(lastRunLog(logPath))
-            ? "prepare"
-            : "download"
+            ? 'prepare'
+            : 'download'
           : undefined;
     return {
       // A mismatch shows once per version, however many retries the back-off makes.
-      id: reason === "mismatch" ? `${version}@mismatch` : id,
-      kind: "failed",
+      id: reason === 'mismatch' ? `${version}@mismatch` : id,
+      kind: 'failed',
       version,
       releaseUrl: releaseUrlFor(version),
       logPath,
@@ -226,7 +237,8 @@ export function deriveAutoUpdateNotice(
 
 /** How long auto-update waits after the `attempts`-th mismatching download of one version. */
 export function mismatchBackoffMs(attempts: number): number {
-  const days = MISMATCH_BACKOFF_DAYS[Math.min(Math.max(attempts, 1), MISMATCH_BACKOFF_DAYS.length) - 1]!;
+  const days =
+    MISMATCH_BACKOFF_DAYS[Math.min(Math.max(attempts, 1), MISMATCH_BACKOFF_DAYS.length) - 1]!;
   return days * AUTO_UPDATE_INTERVAL_MS;
 }
 
@@ -235,22 +247,42 @@ export function mismatchBackoffMs(attempts: number): number {
  * `mismatchBackoff`, once per install attempt (`pending.startedAt`). Returns
  * the back-off as it stands. Pure.
  */
-export function noteMismatchResult(state: AutoUpdateState, result: AutoUpdateResult | null): AutoUpdateState["mismatchBackoff"] {
+export function noteMismatchResult(
+  state: AutoUpdateState,
+  result: AutoUpdateResult | null,
+): AutoUpdateState['mismatchBackoff'] {
   const backoff = state.mismatchBackoff;
-  if (!result || result.exitCode !== UPDATE_CHECKSUM_MISMATCH) return backoff;
-  const version = result.version.replace(/^v/, "");
+  if (!result || result.exitCode !== UPDATE_CHECKSUM_MISMATCH) {
+    return backoff;
+  }
+  const version = result.version.replace(/^v/, '');
   const pending = state.pending;
-  if (!pending || pending.version.replace(/^v/, "") !== version) return backoff;
-  if (backoff && backoff.version === version && backoff.lastAttemptAt === pending.startedAt) return backoff;
-  const attempts = backoff && backoff.version === version && Number.isFinite(backoff.attempts) ? backoff.attempts + 1 : 1;
+  if (!pending || pending.version.replace(/^v/, '') !== version) {
+    return backoff;
+  }
+  if (backoff && backoff.version === version && backoff.lastAttemptAt === pending.startedAt) {
+    return backoff;
+  }
+  const attempts =
+    backoff && backoff.version === version && Number.isFinite(backoff.attempts)
+      ? backoff.attempts + 1
+      : 1;
   return { version, attempts, lastAttemptAt: pending.startedAt };
 }
 
 /** Whether background auto-update holds back `latest` for now. Pure. */
-export function isMismatchBackedOff(backoff: AutoUpdateState["mismatchBackoff"], latest: string, now: number): boolean {
-  if (!backoff || backoff.version !== latest.replace(/^v/, "")) return false;
+export function isMismatchBackedOff(
+  backoff: AutoUpdateState['mismatchBackoff'],
+  latest: string,
+  now: number,
+): boolean {
+  if (!backoff || backoff.version !== latest.replace(/^v/, '')) {
+    return false;
+  }
   const at = backoff.lastAttemptAt;
-  if (typeof at !== "number" || !Number.isFinite(at) || at > now) return false;
+  if (typeof at !== 'number' || !Number.isFinite(at) || at > now) {
+    return false;
+  }
   return now - at < mismatchBackoffMs(backoff.attempts);
 }
 
@@ -263,14 +295,14 @@ export function managedBinaryPath(
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
   // HOME as the environment says it now (os.homedir() may be fixed at startup).
-  home: string = (platform !== "win32" && env.HOME) || homedir(),
+  home: string = (platform !== 'win32' && env.HOME) || homedir(),
 ): string {
   // Join with the TARGET platform's separator, not the host's.
-  if (platform === "win32") {
-    const localAppData = env.LOCALAPPDATA || win32.join(home, "AppData", "Local");
-    return win32.join(localAppData, "plannotator", "plannotator.exe");
+  if (platform === 'win32') {
+    const localAppData = env.LOCALAPPDATA || win32.join(home, 'AppData', 'Local');
+    return win32.join(localAppData, 'plannotator', 'plannotator.exe');
   }
-  return posix.join(home, ".local", "bin", "plannotator");
+  return posix.join(home, '.local', 'bin', 'plannotator');
 }
 
 export function isManagedBinary(
@@ -278,7 +310,7 @@ export function isManagedBinary(
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
   // HOME as the environment says it now (os.homedir() may be fixed at startup).
-  home: string = (platform !== "win32" && env.HOME) || homedir(),
+  home: string = (platform !== 'win32' && env.HOME) || homedir(),
 ): boolean {
   const target = managedBinaryPath(platform, env, home);
   const canon = (p: string) => {
@@ -290,7 +322,7 @@ export function isManagedBinary(
   };
   const a = canon(execPath);
   const b = canon(target);
-  return platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+  return platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
 // ---------------------------------------------------------------------------
@@ -299,7 +331,7 @@ export function isManagedBinary(
 
 function readJson<T>(path: string): T | null {
   try {
-    return JSON.parse(readFileSync(path, "utf-8")) as T;
+    return JSON.parse(readFileSync(path, 'utf-8')) as T;
   } catch {
     return null;
   }
@@ -311,12 +343,14 @@ export function readAutoUpdateState(dataDir?: string): AutoUpdateState {
 
 export function readAutoUpdateResult(dataDir?: string): AutoUpdateResult | null {
   const raw = readJson<AutoUpdateResult>(autoUpdatePaths(dataDir).result);
-  if (!raw || typeof raw.version !== "string" || typeof raw.exitCode !== "number") return null;
+  if (!raw || typeof raw.version !== 'string' || typeof raw.exitCode !== 'number') {
+    return null;
+  }
   return raw;
 }
 
 function log(message: string, dataDir?: string): void {
-  updateLog(message, dataDir, "auto-update");
+  updateLog(message, dataDir, 'auto-update');
 }
 
 /**
@@ -324,7 +358,7 @@ function log(message: string, dataDir?: string): void {
  * gone (it is a fresh process group; nothing should race it, but a lock is
  * never reaped in the instant it was written).
  */
-export const UPDATE_LOCK_HANDOFF_MS = 5_000;
+export const UPDATE_LOCK_HANDOFF_MS = 5000;
 
 /**
  * Whether a lock with this mtime is past its life: older than an hour, or
@@ -354,29 +388,35 @@ export interface UpdateLockHolder {
 }
 
 export function parseUpdateLockHolder(content: string): UpdateLockHolder | null {
-  const m = /^pid=(\d+) group=(\d+) host=(\S*) boot=(\S*) pidns=(\S*)(?: run=[a-f0-9]+)?\s*$/.exec(content);
-  if (!m) return null;
+  const m = /^pid=(\d+) group=(\d+) host=(\S*) boot=(\S*) pidns=(\S*)(?: run=[a-f0-9]+)?\s*$/.exec(
+    content,
+  );
+  if (!m) {
+    return null;
+  }
   const pid = Number(m[1]);
   const group = Number(m[2]);
-  if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(group) || group <= 1) return null;
+  if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(group) || group <= 1) {
+    return null;
+  }
   return { pid, group, host: m[3]!, boot: m[4]!, pidns: m[5]! };
 }
 
 function readTrimmed(path: string): string {
   try {
-    return readFileSync(path, "utf-8").trim();
+    return readFileSync(path, 'utf-8').trim();
   } catch {
-    return "";
+    return '';
   }
 }
 
 /** This machine as the wrapper names it (uname -n, Linux's boot id and pid namespace). */
 export function thisLockMachine(): { host: string; boot: string; pidns: string } {
-  let pidns = "";
+  let pidns = '';
   try {
-    pidns = readlinkSync("/proc/self/ns/pid");
+    pidns = readlinkSync('/proc/self/ns/pid');
   } catch {}
-  return { host: hostname(), boot: readTrimmed("/proc/sys/kernel/random/boot_id"), pidns };
+  return { host: hostname(), boot: readTrimmed('/proc/sys/kernel/random/boot_id'), pidns };
 }
 
 /**
@@ -386,26 +426,34 @@ export function thisLockMachine(): { host: string; boot: string; pidns: string }
  * "unknown" and keeps the hour's rule. A wrapper killed alone leaves its
  * installer in the group: still alive.
  */
-function judgeLockHolder(content: string): "alive" | "gone" | "unknown" {
+function judgeLockHolder(content: string): 'alive' | 'gone' | 'unknown' {
   const holder = parseUpdateLockHolder(content);
-  if (!holder || !holder.host) return "unknown";
+  if (!holder || !holder.host) {
+    return 'unknown';
+  }
   const machine = thisLockMachine();
-  if (holder.host.toLowerCase() !== machine.host.toLowerCase()) return "unknown";
-  if (holder.boot !== machine.boot || holder.pidns !== machine.pidns) return "unknown";
+  if (holder.host.toLowerCase() !== machine.host.toLowerCase()) {
+    return 'unknown';
+  }
+  if (holder.boot !== machine.boot || holder.pidns !== machine.pidns) {
+    return 'unknown';
+  }
   try {
-    process.kill(process.platform === "win32" ? holder.pid : -holder.group, 0);
-    return "alive";
+    process.kill(process.platform === 'win32' ? holder.pid : -holder.group, 0);
+    return 'alive';
   } catch (err) {
     // EPERM: the group exists, under another user.
     const code = (err as NodeJS.ErrnoException)?.code;
-    return code === "ESRCH" ? "gone" : code === "EPERM" ? "alive" : "unknown";
+    return code === 'ESRCH' ? 'gone' : code === 'EPERM' ? 'alive' : 'unknown';
   }
 }
 
 /** The holder is certainly gone (judgeLockHolder), past the handoff grace. */
 function lockHolderGone(content: string, mtimeMs: number, now: number = Date.now()): boolean {
-  if (now - mtimeMs < UPDATE_LOCK_HANDOFF_MS) return false;
-  return judgeLockHolder(content) === "gone";
+  if (now - mtimeMs < UPDATE_LOCK_HANDOFF_MS) {
+    return false;
+  }
+  return judgeLockHolder(content) === 'gone';
 }
 
 /**
@@ -417,11 +465,22 @@ function lockHolderGone(content: string, mtimeMs: number, now: number = Date.now
  * keeps the hour: it reuses a bare pid too soon to trust it for longer.
  */
 function lockHeld(lock: { mtimeMs: number; content: string }, now: number = Date.now()): boolean {
-  if (lockHolderGone(lock.content, lock.mtimeMs, now)) return false;
-  if (!lockExpired(lock.mtimeMs, now)) return true;
-  if (process.platform === "win32" || Math.abs(now - lock.mtimeMs) >= AUTO_UPDATE_LOCK_LIVE_MAX_MS) return false;
-  if (!parseUpdateLockHolder(lock.content)?.boot && lock.mtimeMs <= bootTime(now)) return false;
-  return judgeLockHolder(lock.content) === "alive";
+  if (lockHolderGone(lock.content, lock.mtimeMs, now)) {
+    return false;
+  }
+  if (!lockExpired(lock.mtimeMs, now)) {
+    return true;
+  }
+  if (
+    process.platform === 'win32' ||
+    Math.abs(now - lock.mtimeMs) >= AUTO_UPDATE_LOCK_LIVE_MAX_MS
+  ) {
+    return false;
+  }
+  if (!parseUpdateLockHolder(lock.content)?.boot && lock.mtimeMs <= bootTime(now)) {
+    return false;
+  }
+  return judgeLockHolder(lock.content) === 'alive';
 }
 
 let bootTimeOverride: number | undefined;
@@ -445,7 +504,10 @@ export function setBootTimeForTests(at: number | undefined): void {
  * renamed aside first, so a lock another process took in between is never
  * deleted; if it was not ours, it is put back (link, never over a newer one).
  */
-export function removeJudgedLock(lockPath: string, judged: { ino: number; content: string }): boolean {
+export function removeJudgedLock(
+  lockPath: string,
+  judged: { ino: number; content: string },
+): boolean {
   const aside = `${lockPath}.reaped.${process.pid}.${Math.random().toString(36).slice(2)}`;
   try {
     renameSync(lockPath, aside);
@@ -454,7 +516,7 @@ export function removeJudgedLock(lockPath: string, judged: { ino: number; conten
   }
   let same = false;
   try {
-    same = statSync(aside).ino === judged.ino && readFileSync(aside, "utf-8") === judged.content;
+    same = statSync(aside).ino === judged.ino && readFileSync(aside, 'utf-8') === judged.content;
   } catch {}
   if (!same) {
     try {
@@ -471,7 +533,7 @@ export function removeJudgedLock(lockPath: string, judged: { ino: number; conten
 function readLock(lockPath: string): { ino: number; mtimeMs: number; content: string } | null {
   try {
     const stat = statSync(lockPath);
-    return { ino: stat.ino, mtimeMs: stat.mtimeMs, content: readFileSync(lockPath, "utf-8") };
+    return { ino: stat.ino, mtimeMs: stat.mtimeMs, content: readFileSync(lockPath, 'utf-8') };
   } catch {
     return null;
   }
@@ -486,16 +548,20 @@ function readLock(lockPath: string): { ino: number; mtimeMs: number; content: st
 export function reapDeadUpdateLock(dataDir?: string): boolean {
   const paths = autoUpdatePaths(dataDir);
   const lock = readLock(paths.lock);
-  if (!lock || lockHeld(lock)) return false;
-  if (!removeJudgedLock(paths.lock, lock)) return false;
+  if (!lock || lockHeld(lock)) {
+    return false;
+  }
+  if (!removeJudgedLock(paths.lock, lock)) {
+    return false;
+  }
   const pending = normalizeStableVersion(readAutoUpdateState(dataDir).pending?.version);
   const result = readAutoUpdateResult(dataDir);
   if (pending && normalizeStableVersion(result?.version) !== pending) {
     try {
-      writeFileSync(paths.result, JSON.stringify({ version: pending, exitCode: -1 }) + "\n");
+      writeFileSync(paths.result, JSON.stringify({ version: pending, exitCode: -1 }) + '\n');
     } catch {}
   }
-  log("the update stopped without finishing; the lock is released", dataDir);
+  log('the update stopped without finishing; the lock is released', dataDir);
   return true;
 }
 
@@ -505,10 +571,14 @@ export function acquireUpdateLock(lockPath: string): boolean {
     const lock = readLock(lockPath);
     if (lock) {
       // Wall clock, not the injected clock: this compares against a file mtime.
-      if (lockHeld(lock)) return false;
-      if (!removeJudgedLock(lockPath, lock)) return false;
+      if (lockHeld(lock)) {
+        return false;
+      }
+      if (!removeJudgedLock(lockPath, lock)) {
+        return false;
+      }
     }
-    const fd = openSync(lockPath, "wx");
+    const fd = openSync(lockPath, 'wx');
     writeFileSync(fd, String(process.pid));
     closeSync(fd);
     return true;
@@ -568,39 +638,53 @@ export interface AutoUpdateDeps {
 }
 
 export type AutoUpdateOutcome =
-  | "dev-build"
-  | "disabled"
-  | "checks-off"
-  | "unmanaged"
-  | "throttled"
-  | "no-release"
-  | "up-to-date"
-  | "sessions-open"
-  | "locked"
-  | "backed-off"
-  | "launched"
-  | "launch-failed";
+  | 'dev-build'
+  | 'disabled'
+  | 'checks-off'
+  | 'unmanaged'
+  | 'throttled'
+  | 'no-release'
+  | 'up-to-date'
+  | 'sessions-open'
+  | 'locked'
+  | 'backed-off'
+  | 'launched'
+  | 'launch-failed';
 
-function releaseFetcher(deps: Pick<AutoUpdateDeps, "fetchRelease" | "fetchLatestTag">): () => Promise<FetchReleaseResult> {
-  if (deps.fetchRelease) return deps.fetchRelease;
+function releaseFetcher(
+  deps: Pick<AutoUpdateDeps, 'fetchRelease' | 'fetchLatestTag'>,
+): () => Promise<FetchReleaseResult> {
+  if (deps.fetchRelease) {
+    return deps.fetchRelease;
+  }
   const fetchTag = deps.fetchLatestTag;
   return async () => {
     const tag = fetchTag ? await fetchTag() : null;
-    return tag === null ? { ok: false, error: "no response" } : { ok: true, release: { tag } };
+    return tag === null ? { ok: false, error: 'no response' } : { ok: true, release: { tag } };
   };
 }
 
 export async function runAutoUpdateCheck(deps: AutoUpdateDeps): Promise<AutoUpdateOutcome> {
   const current = deps.currentVersion;
-  if (!current || !parseStableVersion(current)) return "dev-build";
-  if (!deps.enabled()) return "disabled";
-  if (deps.checksEnabled && !deps.checksEnabled()) return "checks-off";
-  if (!deps.isManaged()) return "unmanaged";
+  if (!current || !parseStableVersion(current)) {
+    return 'dev-build';
+  }
+  if (!deps.enabled()) {
+    return 'disabled';
+  }
+  if (deps.checksEnabled && !deps.checksEnabled()) {
+    return 'checks-off';
+  }
+  if (!deps.isManaged()) {
+    return 'unmanaged';
+  }
 
   const paths = autoUpdatePaths(deps.dataDir);
   const state = readAutoUpdateState(deps.dataDir);
   const now = deps.now();
-  if (!isCheckDue(state, now)) return "throttled";
+  if (!isCheckDue(state, now)) {
+    return 'throttled';
+  }
 
   // Claim the window before the network call so concurrent session starts do
   // not all query GitHub.
@@ -611,8 +695,11 @@ export async function runAutoUpdateCheck(deps: AutoUpdateDeps): Promise<AutoUpda
   const restoreWindow = () =>
     patchUpdateState((s) => {
       const next = { ...s };
-      if (state.lastCheckAt === undefined) delete next.lastCheckAt;
-      else next.lastCheckAt = state.lastCheckAt;
+      if (state.lastCheckAt === undefined) {
+        delete next.lastCheckAt;
+      } else {
+        next.lastCheckAt = state.lastCheckAt;
+      }
       return next;
     }, deps.dataDir);
 
@@ -628,7 +715,7 @@ export async function runAutoUpdateCheck(deps: AutoUpdateDeps): Promise<AutoUpda
       ...(deps.fetchReleasePage && { fetchReleasePage: deps.fetchReleasePage }),
       fetchRelease: releaseFetcher(deps),
     });
-    latest = checked.outcome === "checked" ? checked.version : null;
+    latest = checked.outcome === 'checked' ? checked.version : null;
     if (!latest) {
       // The check failed (or waits out its back-off), but an earlier one
       // already named a newer release: install that one. Without this, a
@@ -637,26 +724,33 @@ export async function runAutoUpdateCheck(deps: AutoUpdateDeps): Promise<AutoUpda
       const known = knownLatestRelease(readAutoUpdateState(deps.dataDir));
       if (known && isNewerStableVersion(known.version, current)) {
         latest = known.version;
-        log(`could not check for a newer release; installing ${latest}, the newest one known`, deps.dataDir);
+        log(
+          `could not check for a newer release; installing ${latest}, the newest one known`,
+          deps.dataDir,
+        );
       } else {
         restoreWindow();
-        return "no-release";
+        return 'no-release';
       }
     }
   }
-  if (!isNewerStableVersion(latest, current)) return "up-to-date";
+  if (!isNewerStableVersion(latest, current)) {
+    return 'up-to-date';
+  }
 
   // Safe updates: a version whose download did not match the checksum
   // Plannotator fetched waits 1, 3, then 7 days before the background tries
   // it again (the 24 h window is spent: one check a day, never a loop).
   const backoff = noteMismatchResult(state, readAutoUpdateResult(deps.dataDir));
-  if (backoff !== state.mismatchBackoff) patchUpdateState((s) => ({ ...s, mismatchBackoff: backoff }), deps.dataDir);
+  if (backoff !== state.mismatchBackoff) {
+    patchUpdateState((s) => ({ ...s, mismatchBackoff: backoff }), deps.dataDir);
+  }
   if (isMismatchBackedOff(backoff, latest, now)) {
     log(
       `v${latest} is held back until ${new Date(backoff!.lastAttemptAt + mismatchBackoffMs(backoff!.attempts)).toISOString()}: its last download did not match the checksum Plannotator fetched`,
       deps.dataDir,
     );
-    return "backed-off";
+    return 'backed-off';
   }
 
   const others = otherOpenSessions(deps.listSessions(), deps.pid);
@@ -669,12 +763,12 @@ export async function runAutoUpdateCheck(deps: AutoUpdateDeps): Promise<AutoUpda
       `${latest} is available; skipped because ${others.length} other Plannotator session(s) are open`,
       deps.dataDir,
     );
-    return "sessions-open";
+    return 'sessions-open';
   }
 
   if (!acquireUpdateLock(paths.lock)) {
-    log("another update is already running", deps.dataDir);
-    return "locked";
+    log('another update is already running', deps.dataDir);
+    return 'locked';
   }
 
   const version = latest;
@@ -683,12 +777,18 @@ export async function runAutoUpdateCheck(deps: AutoUpdateDeps): Promise<AutoUpda
       unlinkSync(paths.result);
     } catch {}
     patchUpdateState(
-      (s) => ({ ...s, lastCheckAt: now, pending: { version, fromVersion: current, startedAt: now } }),
+      (s) => ({
+        ...s,
+        lastCheckAt: now,
+        pending: { version, fromVersion: current, startedAt: now },
+      }),
       deps.dataDir,
     );
     const remembered = readInstallFlags(deps.dataDir);
-    if (remembered.problem) log(remembered.problem, deps.dataDir);
-    const flagNote = remembered.flags.length > 0 ? ` with ${remembered.flags.join(", ")}` : "";
+    if (remembered.problem) {
+      log(remembered.problem, deps.dataDir);
+    }
+    const flagNote = remembered.flags.length > 0 ? ` with ${remembered.flags.join(', ')}` : '';
     log(`installing v${version} (from v${current})${flagNote}`, deps.dataDir);
     deps.launchInstaller({
       version: `v${version}`,
@@ -698,19 +798,25 @@ export async function runAutoUpdateCheck(deps: AutoUpdateDeps): Promise<AutoUpda
       platform: deps.platform,
       flags: remembered.flags,
     });
-    return "launched";
+    return 'launched';
   } catch (err) {
     abortLaunch(version, err, deps.dataDir);
-    return "launch-failed";
+    return 'launch-failed';
   }
 }
 
 /** A launch that never started: record a failed result and release the lock. */
 function abortLaunch(version: string, err: unknown, dataDir?: string): void {
   const paths = autoUpdatePaths(dataDir);
-  log(`could not start the installer: ${err instanceof Error ? err.message : String(err)}`, dataDir);
+  log(
+    `could not start the installer: ${err instanceof Error ? err.message : String(err)}`,
+    dataDir,
+  );
   try {
-    writeFileSync(paths.result, JSON.stringify({ version: version.replace(/^v/, ""), exitCode: -1 }) + "\n");
+    writeFileSync(
+      paths.result,
+      JSON.stringify({ version: version.replace(/^v/, ''), exitCode: -1 }) + '\n',
+    );
   } catch {}
   try {
     unlinkSync(paths.lock);
@@ -730,8 +836,8 @@ export interface ManualUpdateDeps {
 }
 
 export type ManualUpdateBegin =
-  | { outcome: "ready"; launch: InstallerLaunch; fromVersion: string }
-  | { outcome: "dev-build" | "unmanaged" | "no-release" | "up-to-date" | "locked" };
+  | { outcome: 'ready'; launch: InstallerLaunch; fromVersion: string }
+  | { outcome: 'dev-build' | 'unmanaged' | 'no-release' | 'up-to-date' | 'locked' };
 
 /**
  * The person asked for the update: the same installer, lock, log, result file
@@ -743,30 +849,43 @@ export type ManualUpdateBegin =
  */
 export function beginManualUpdate(deps: ManualUpdateDeps): ManualUpdateBegin {
   const current = deps.currentVersion;
-  if (!current || !parseStableVersion(current)) return { outcome: "dev-build" };
-  if (!deps.isManaged()) return { outcome: "unmanaged" };
+  if (!current || !parseStableVersion(current)) {
+    return { outcome: 'dev-build' };
+  }
+  if (!deps.isManaged()) {
+    return { outcome: 'unmanaged' };
+  }
   const latest = knownLatestRelease(readAutoUpdateState(deps.dataDir));
-  if (!latest) return { outcome: "no-release" };
-  if (!isNewerStableVersion(latest.version, current)) return { outcome: "up-to-date" };
+  if (!latest) {
+    return { outcome: 'no-release' };
+  }
+  if (!isNewerStableVersion(latest.version, current)) {
+    return { outcome: 'up-to-date' };
+  }
   const paths = autoUpdatePaths(deps.dataDir);
   if (!acquireUpdateLock(paths.lock)) {
-    log("Update now: another update is already running", deps.dataDir);
-    return { outcome: "locked" };
+    log('Update now: another update is already running', deps.dataDir);
+    return { outcome: 'locked' };
   }
   const now = deps.now();
   try {
     unlinkSync(paths.result);
   } catch {}
   patchUpdateState(
-    (s) => ({ ...s, pending: { version: latest.version, fromVersion: current, startedAt: now, by: "person" } }),
+    (s) => ({
+      ...s,
+      pending: { version: latest.version, fromVersion: current, startedAt: now, by: 'person' },
+    }),
     deps.dataDir,
   );
   const remembered = readInstallFlags(deps.dataDir);
-  if (remembered.problem) log(remembered.problem, deps.dataDir);
-  const flagNote = remembered.flags.length > 0 ? ` with ${remembered.flags.join(", ")}` : "";
+  if (remembered.problem) {
+    log(remembered.problem, deps.dataDir);
+  }
+  const flagNote = remembered.flags.length > 0 ? ` with ${remembered.flags.join(', ')}` : '';
   log(`Update now: installing v${latest.version} (from v${current})${flagNote}`, deps.dataDir);
   return {
-    outcome: "ready",
+    outcome: 'ready',
     fromVersion: current,
     launch: {
       version: `v${latest.version}`,
@@ -780,28 +899,32 @@ export function beginManualUpdate(deps: ManualUpdateDeps): ManualUpdateBegin {
 }
 
 export type ManualUpdateOutcome =
-  | { outcome: "launched"; version: string }
-  | { outcome: "launch-failed"; version: string }
-  | { outcome: "dev-build" | "unmanaged" | "no-release" | "up-to-date" | "locked" };
+  | { outcome: 'launched'; version: string }
+  | { outcome: 'launch-failed'; version: string }
+  | { outcome: 'dev-build' | 'unmanaged' | 'no-release' | 'up-to-date' | 'locked' };
 
 /** Update now, detached: what the Inbox and a review window's Update button run. */
 export function startManualUpdate(
   deps: ManualUpdateDeps & { launchInstaller: (launch: InstallerLaunch) => void },
 ): ManualUpdateOutcome {
   const begun = beginManualUpdate(deps);
-  if (begun.outcome !== "ready") return begun;
-  const version = begun.launch.version.replace(/^v/, "");
+  if (begun.outcome !== 'ready') {
+    return begun;
+  }
+  const version = begun.launch.version.replace(/^v/, '');
   try {
     deps.launchInstaller(begun.launch);
-    return { outcome: "launched", version };
+    return { outcome: 'launched', version };
   } catch (err) {
     abortLaunch(version, err, deps.dataDir);
-    return { outcome: "launch-failed", version };
+    return { outcome: 'launch-failed', version };
   }
 }
 
 /** startManualUpdate for this process: the compiled CLI's own binary and data dir. */
-export function startManualUpdateForThisBinary(currentVersion: string | undefined): ManualUpdateOutcome {
+export function startManualUpdateForThisBinary(
+  currentVersion: string | undefined,
+): ManualUpdateOutcome {
   return startManualUpdate({
     currentVersion,
     dataDir: getPlannotatorDataDir(),
@@ -923,7 +1046,7 @@ release_lock
 // constant table above, never from input.
 const POWERSHELL_ALLOWED_FLAGS = Object.values(INSTALL_FLAG_SPELLINGS)
   .map((s) => `'${s.powershell}'`)
-  .join(",");
+  .join(',');
 
 /**
  * Windows: the remembered switches arrive space-separated in
@@ -1006,12 +1129,18 @@ try {
  * environment (Windows may sit on any drive), as apps/hook/hooks/mod/shell.ts
  * finds it.
  */
-export function windowsSystemPrograms(env: NodeJS.ProcessEnv = process.env): { root: string; powershell: string } {
-  const root = [env.SystemRoot, env.SYSTEMROOT, env.windir, env.WINDIR].find((dir) => dir && /^[A-Za-z]:[\\/]/.test(dir)) ?? "C:\\Windows";
-  const system32 = win32.join(root, "System32");
+export function windowsSystemPrograms(env: NodeJS.ProcessEnv = process.env): {
+  root: string;
+  powershell: string;
+} {
+  const root =
+    [env.SystemRoot, env.SYSTEMROOT, env.windir, env.WINDIR].find(
+      (dir) => dir && /^[A-Za-z]:[\\/]/.test(dir),
+    ) ?? 'C:\\Windows';
+  const system32 = win32.join(root, 'System32');
   return {
     root,
-    powershell: win32.join(system32, "WindowsPowerShell", "v1.0", "powershell.exe"),
+    powershell: win32.join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
   };
 }
 
@@ -1027,21 +1156,25 @@ export function installerCommand(
   env: NodeJS.ProcessEnv = process.env,
 ): { file: string; args: string[]; env: Record<string, string> } {
   const flagArgs = installerFlagArgs(flags, platform);
-  if (platform === "win32") {
+  if (platform === 'win32') {
     return {
       file: windowsSystemPrograms(env).powershell,
       args: [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-EncodedCommand",
-        Buffer.from(POWERSHELL_WRAPPER, "utf16le").toString("base64"),
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-EncodedCommand',
+        Buffer.from(POWERSHELL_WRAPPER, 'utf16le').toString('base64'),
       ],
-      env: { PLANNOTATOR_UPDATE_FLAGS: flagArgs.join(" ") },
+      env: { PLANNOTATOR_UPDATE_FLAGS: flagArgs.join(' ') },
     };
   }
-  return { file: "/bin/sh", args: ["-c", POSIX_WRAPPER, "plannotator-auto-update", ...flagArgs], env: {} };
+  return {
+    file: '/bin/sh',
+    args: ['-c', POSIX_WRAPPER, 'plannotator-auto-update', ...flagArgs],
+    env: {},
+  };
 }
 
 /**
@@ -1049,10 +1182,15 @@ export function installerCommand(
  * a testing / mirror knob (`https:` or loopback `http:` only; anything else is
  * ignored), like PLANNOTATOR_UPDATE_API_URL for the release check.
  */
-export function installScriptUrl(platform: NodeJS.Platform, env: NodeJS.ProcessEnv = process.env): string {
+export function installScriptUrl(
+  platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
   const raw = env.PLANNOTATOR_INSTALL_SCRIPT_URL?.trim();
-  if (raw && isAllowedOverrideUrl(raw)) return raw;
-  return platform === "win32" ? INSTALL_PS1_URL : INSTALL_SH_URL;
+  if (raw && isAllowedOverrideUrl(raw)) {
+    return raw;
+  }
+  return platform === 'win32' ? INSTALL_PS1_URL : INSTALL_SH_URL;
 }
 
 /**
@@ -1060,13 +1198,16 @@ export function installScriptUrl(platform: NodeJS.Platform, env: NodeJS.ProcessE
  * own entry; a source run (`bun …/index.ts`, the process tests' entries)
  * passes its script as the first argument.
  */
-export function updatePrepareInvocation(main: string = typeof Bun !== "undefined" ? Bun.main : process.argv[1] ?? ""): {
+export function updatePrepareInvocation(
+  main: string = typeof Bun !== 'undefined' ? Bun.main : (process.argv[1] ?? ''),
+): {
   binary: string;
   entry: string;
 } {
-  const normalized = main.replace(/\\/g, "/");
-  const compiled = normalized.startsWith("/$bunfs/") || /^\/?[A-Za-z]:\/(?:\$bunfs|~BUN)\//i.test(normalized);
-  return { binary: process.execPath, entry: compiled ? "" : main };
+  const normalized = main.replace(/\\/g, '/');
+  const compiled =
+    normalized.startsWith('/$bunfs/') || /^\/?[A-Za-z]:\/(?:\$bunfs|~BUN)\//i.test(normalized);
+  return { binary: process.execPath, entry: compiled ? '' : main };
 }
 
 /**
@@ -1074,11 +1215,21 @@ export function updatePrepareInvocation(main: string = typeof Bun !== "undefined
  * order. Unchanged on Windows (no login shell to add) and when there is
  * nothing to add.
  */
-export function installerPathWith(base: string | undefined, extra: readonly string[] = [], platform: NodeJS.Platform = process.platform): string | undefined {
-  if (platform === "win32" || extra.length === 0) return base;
-  const folders = (base ?? "").split(":").filter(Boolean);
-  for (const folder of extra) if (folder && !folders.includes(folder)) folders.push(folder);
-  return folders.join(":");
+export function installerPathWith(
+  base: string | undefined,
+  extra: readonly string[] = [],
+  platform: NodeJS.Platform = process.platform,
+): string | undefined {
+  if (platform === 'win32' || extra.length === 0) {
+    return base;
+  }
+  const folders = (base ?? '').split(':').filter(Boolean);
+  for (const folder of extra) {
+    if (folder && !folders.includes(folder)) {
+      folders.push(folder);
+    }
+  }
+  return folders.join(':');
 }
 
 /**
@@ -1089,12 +1240,23 @@ export function installerPathWith(base: string | undefined, extra: readonly stri
  * install.ps1 fails at the checksum. Without the variable powershell.exe
  * builds its own module path.
  */
-export function installerBaseEnv(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): NodeJS.ProcessEnv {
-  if (platform !== "win32") return env;
-  return Object.fromEntries(Object.entries(env).filter(([key]) => key.toLowerCase() !== "psmodulepath"));
+export function installerBaseEnv(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): NodeJS.ProcessEnv {
+  if (platform !== 'win32') {
+    return env;
+  }
+  return Object.fromEntries(
+    Object.entries(env).filter(([key]) => key.toLowerCase() !== 'psmodulepath'),
+  );
 }
 
-function installerEnv(launch: InstallerLaunch): { file: string; args: string[]; env: NodeJS.ProcessEnv } {
+function installerEnv(launch: InstallerLaunch): {
+  file: string;
+  args: string[];
+  env: NodeJS.ProcessEnv;
+} {
   const { file, args, env: commandEnv } = installerCommand(launch.platform, launch.flags);
   const prepare = launch.prepare ?? updatePrepareInvocation();
   const path = installerPathWith(process.env.PATH, launch.extraPath, launch.platform);
@@ -1110,7 +1272,7 @@ function installerEnv(launch: InstallerLaunch): { file: string; args: string[]; 
       PLANNOTATOR_UPDATE_LOCK: launch.lockPath,
       PLANNOTATOR_UPDATE_LOG: launch.logPath,
       // A foreground run must never inherit another launch's handoff token.
-      PLANNOTATOR_UPDATE_HANDOFF: "",
+      PLANNOTATOR_UPDATE_HANDOFF: '',
       // Windows only: its wrapper still downloads install.ps1 itself (Windows
       // blocks the leaked eMudhra keys in its own certificate store).
       PLANNOTATOR_UPDATE_SCRIPT_URL: installScriptUrl(launch.platform),
@@ -1119,8 +1281,8 @@ function installerEnv(launch: InstallerLaunch): { file: string; args: string[]; 
       PLANNOTATOR_UPDATE_ENTRY: prepare.entry,
       // A stalled skills clone gives up after a minute instead of holding the
       // lock (a live install holds it past the hour; the person's own values win).
-      GIT_HTTP_LOW_SPEED_LIMIT: process.env.GIT_HTTP_LOW_SPEED_LIMIT || "1",
-      GIT_HTTP_LOW_SPEED_TIME: process.env.GIT_HTTP_LOW_SPEED_TIME || "60",
+      GIT_HTTP_LOW_SPEED_LIMIT: process.env.GIT_HTTP_LOW_SPEED_LIMIT || '1',
+      GIT_HTTP_LOW_SPEED_TIME: process.env.GIT_HTTP_LOW_SPEED_TIME || '60',
       ...commandEnv,
     },
   };
@@ -1146,19 +1308,21 @@ export function detachedInstallerSpawn(
   handoff: string,
 ): { command: string; args: string[]; env: NodeJS.ProcessEnv; cwd?: string } {
   const { file, args, env } = installerEnv(launch);
-  if (!handoff) return { command: file, args, env: { ...env, PLANNOTATOR_UPDATE_DETACHED: "1" } };
+  if (!handoff) {
+    return { command: file, args, env: { ...env, PLANNOTATOR_UPDATE_DETACHED: '1' } };
+  }
   const host = launch.prepare ?? updatePrepareInvocation();
-  const dataFolder = join(launch.logPath, "..");
+  const dataFolder = join(launch.logPath, '..');
   return {
     command: host.binary,
     args: [...(host.entry ? [host.entry] : []), UPDATE_HOST_COMMAND],
-    env: { ...env, PLANNOTATOR_UPDATE_DETACHED: "1", PLANNOTATOR_UPDATE_HANDOFF: handoff },
+    env: { ...env, PLANNOTATOR_UPDATE_DETACHED: '1', PLANNOTATOR_UPDATE_HANDOFF: handoff },
     cwd: existsSync(dataFolder) ? dataFolder : windowsSystemPrograms().root,
   };
 }
 
 /** The internal subcommand the detached Windows update runs in (runUpdateHost). */
-export const UPDATE_HOST_COMMAND = "update-host";
+export const UPDATE_HOST_COMMAND = 'update-host';
 
 /**
  * `plannotator update-host` (Windows, internal): the detached update's host.
@@ -1168,17 +1332,21 @@ export const UPDATE_HOST_COMMAND = "update-host";
  * nothing.
  */
 export function runUpdateHost(env: NodeJS.ProcessEnv = process.env): Promise<number> {
-  if (process.platform !== "win32" || !env.PLANNOTATOR_UPDATE_HANDOFF) return Promise.resolve(2);
-  const { file, args } = installerCommand("win32", [], env);
+  if (process.platform !== 'win32' || !env.PLANNOTATOR_UPDATE_HANDOFF) {
+    return Promise.resolve(2);
+  }
+  const { file, args } = installerCommand('win32', [], env);
   return new Promise((resolve) => {
     try {
       // windowsHide with no inherited handle: CREATE_NO_WINDOW.
-      const child = spawn(file, args, { stdio: "ignore", env, windowsHide: true });
-      child.on("error", (err) => {
-        if (child.pid === undefined) abortHostLaunch(env, err);
+      const child = spawn(file, args, { stdio: 'ignore', env, windowsHide: true });
+      child.on('error', (err) => {
+        if (child.pid === undefined) {
+          abortHostLaunch(env, err);
+        }
         resolve(1);
       });
-      child.on("exit", (code) => resolve(code ?? 1));
+      child.on('exit', (code) => resolve(code ?? 1));
     } catch (err) {
       abortHostLaunch(env, err);
       resolve(1);
@@ -1196,33 +1364,48 @@ export function runUpdateHost(env: NodeJS.ProcessEnv = process.env): Promise<num
 function abortHostLaunch(env: NodeJS.ProcessEnv, err: unknown): void {
   const lockPath = env.PLANNOTATOR_UPDATE_LOCK;
   const resultPath = env.PLANNOTATOR_UPDATE_RESULT;
-  if (!lockPath || !resultPath || !env.PLANNOTATOR_UPDATE_HANDOFF) return;
+  if (!lockPath || !resultPath || !env.PLANNOTATOR_UPDATE_HANDOFF) {
+    return;
+  }
   const lock = readLock(lockPath);
-  if (!lock || !lock.content.trimEnd().endsWith(` run=${env.PLANNOTATOR_UPDATE_HANDOFF}`)) return;
-  const dataDir = join(lockPath, "..");
-  log(`could not start the installer: ${err instanceof Error ? err.message : String(err)}`, dataDir);
+  if (!lock || !lock.content.trimEnd().endsWith(` run=${env.PLANNOTATOR_UPDATE_HANDOFF}`)) {
+    return;
+  }
+  const dataDir = join(lockPath, '..');
+  log(
+    `could not start the installer: ${err instanceof Error ? err.message : String(err)}`,
+    dataDir,
+  );
   try {
-    writeFileSync(resultPath, JSON.stringify({ version: (env.PLANNOTATOR_UPDATE_VERSION ?? "").replace(/^v/, ""), exitCode: -1 }) + "\n");
+    writeFileSync(
+      resultPath,
+      JSON.stringify({
+        version: (env.PLANNOTATOR_UPDATE_VERSION ?? '').replace(/^v/, ''),
+        exitCode: -1,
+      }) + '\n',
+    );
   } catch {}
   removeJudgedLock(lockPath, lock);
 }
 
 export function launchInstaller(launch: InstallerLaunch): void {
-  const logFd = openSync(launch.logPath, "a");
+  const logFd = openSync(launch.logPath, 'a');
   try {
-    const handoff = launch.platform === "win32" ? randomBytes(16).toString("hex") : "";
+    const handoff = launch.platform === 'win32' ? randomBytes(16).toString('hex') : '';
     const { command, args, env, cwd } = detachedInstallerSpawn(launch, handoff);
     const child = spawn(command, args, {
       detached: true,
       ...(cwd && { cwd }),
       // Its own process group: the wrapper writes it into update.lock (POSIX_WRAPPER).
-      stdio: handoff ? "ignore" : ["ignore", logFd, logFd],
+      stdio: handoff ? 'ignore' : ['ignore', logFd, logFd],
       env,
       windowsHide: true,
     });
     // A spawn that fails after returning (no pid): Failed with Try again at once.
-    child.on("error", (err) => {
-      if (child.pid === undefined) abortLaunch(launch.version, err, join(launch.logPath, ".."));
+    child.on('error', (err) => {
+      if (child.pid === undefined) {
+        abortLaunch(launch.version, err, join(launch.logPath, '..'));
+      }
     });
     if (child.pid !== undefined) {
       // Name the wrapper in the lock from the first moment (its group on
@@ -1230,7 +1413,10 @@ export function launchInstaller(launch: InstallerLaunch): void {
       // judged gone at once (reapDeadUpdateLock) instead of after the hour.
       const m = thisLockMachine();
       try {
-        writeFileSync(launch.lockPath, `pid=${child.pid} group=${child.pid} host=${m.host} boot=${m.boot} pidns=${m.pidns}${handoff ? ` run=${handoff}` : ""}\n`);
+        writeFileSync(
+          launch.lockPath,
+          `pid=${child.pid} group=${child.pid} host=${m.host} boot=${m.boot} pidns=${m.pidns}${handoff ? ` run=${handoff}` : ''}\n`,
+        );
       } catch {}
     }
     child.unref();
@@ -1258,11 +1444,11 @@ export function runInstallerForeground(
         child?.kill(signal);
       } catch {}
     };
-    const onInt = forward("SIGINT");
-    const onTerm = forward("SIGTERM");
+    const onInt = forward('SIGINT');
+    const onTerm = forward('SIGTERM');
     const unhook = () => {
-      process.off("SIGINT", onInt);
-      process.off("SIGTERM", onTerm);
+      process.off('SIGINT', onInt);
+      process.off('SIGTERM', onTerm);
     };
     const { file, args, env } = installerEnv(launch);
     const tee = (chunk: Buffer | string) => {
@@ -1274,40 +1460,48 @@ export function runInstallerForeground(
     };
     let child: ReturnType<typeof spawn> | undefined;
     try {
-      child = spawn(file, args, { stdio: ["ignore", "pipe", "pipe"], env, windowsHide: true });
+      child = spawn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], env, windowsHide: true });
     } catch (err) {
-      abortLaunch(launch.version, err, join(launch.logPath, ".."));
+      abortLaunch(launch.version, err, join(launch.logPath, '..'));
       resolve(-1);
       return;
     }
-    process.on("SIGINT", onInt);
-    process.on("SIGTERM", onTerm);
+    process.on('SIGINT', onInt);
+    process.on('SIGTERM', onTerm);
     options.onSpawn?.(child);
-    child.stdout?.on("data", tee);
-    child.stderr?.on("data", tee);
+    child.stdout?.on('data', tee);
+    child.stderr?.on('data', tee);
     let settled = false;
     const finish = () => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       unhook();
       const raw = readJson<AutoUpdateResult>(launch.resultPath);
-      if (raw && typeof raw.exitCode === "number") {
+      if (raw && typeof raw.exitCode === 'number') {
         resolve(raw.exitCode);
         return;
       }
-      abortLaunch(launch.version, new Error("the installer ended without a result"), join(launch.logPath, ".."));
+      abortLaunch(
+        launch.version,
+        new Error('the installer ended without a result'),
+        join(launch.logPath, '..'),
+      );
       resolve(-1);
     };
-    child.on("error", (err) => {
-      if (settled) return;
+    child.on('error', (err) => {
+      if (settled) {
+        return;
+      }
       settled = true;
       unhook();
-      abortLaunch(launch.version, err, join(launch.logPath, ".."));
+      abortLaunch(launch.version, err, join(launch.logPath, '..'));
       resolve(-1);
     });
     // "exit", not "close": a wrapper killed outright can leave its own children
     // holding the pipes open, and the lock must not wait for them.
-    child.on("exit", finish);
+    child.on('exit', finish);
   });
 }
 
@@ -1329,10 +1523,14 @@ let noticeVersion: string | undefined;
  * from that same cache.
  */
 export function scheduleAutoUpdateCheck(currentVersion: string | undefined): void {
-  if (scheduled) return;
+  if (scheduled) {
+    return;
+  }
   scheduled = true;
   // No check at all in dev/source runs.
-  if (!currentVersion || !parseStableVersion(currentVersion)) return;
+  if (!currentVersion || !parseStableVersion(currentVersion)) {
+    return;
+  }
   const timer = setTimeout(() => {
     const dataDir = getPlannotatorDataDir();
     void (async () => {
@@ -1352,7 +1550,9 @@ export function scheduleAutoUpdateCheck(currentVersion: string | undefined): voi
         listSessions,
         launchInstaller,
       });
-    })().catch((err) => log(`check failed: ${err instanceof Error ? err.message : String(err)}`, dataDir));
+    })().catch((err) =>
+      log(`check failed: ${err instanceof Error ? err.message : String(err)}`, dataDir),
+    );
   }, 0);
   // Never hold a finished CLI process open for the check.
   (timer as { unref?: () => void }).unref?.();
@@ -1360,7 +1560,9 @@ export function scheduleAutoUpdateCheck(currentVersion: string | undefined): voi
 
 /** The compiled CLI turns the post-update notice on for its servers. */
 export function enableAutoUpdateNotice(currentVersion: string | undefined): void {
-  if (currentVersion && parseStableVersion(currentVersion)) noticeVersion = currentVersion;
+  if (currentVersion && parseStableVersion(currentVersion)) {
+    noticeVersion = currentVersion;
+  }
 }
 
 /** Tests only: set or clear the version enableAutoUpdateNotice recorded (restore it in finally). */
@@ -1379,10 +1581,18 @@ export function cliNoticeVersion(): string | undefined {
  * redundant "new version available" toast.
  */
 export function isAutoUpdateActive(): boolean {
-  if (!noticeVersion) return false;
+  if (!noticeVersion) {
+    return false;
+  }
   try {
     const config = loadConfig();
-    if (!(resolveAutoUpdate(config) && resolveUpdateCheck(config) && isManagedBinary(process.execPath))) return false;
+    if (!(
+      resolveAutoUpdate(config) &&
+      resolveUpdateCheck(config) &&
+      isManagedBinary(process.execPath)
+    )) {
+      return false;
+    }
     const dataDir = getPlannotatorDataDir();
     return autoUpdateCanInstall({
       lockHeld: isUpdateLockHeld(dataDir),
@@ -1402,8 +1612,15 @@ export function isAutoUpdateActive(): boolean {
  * so without these a person would be neither updated nor told for up to a
  * day, or for good while a session is always open. Pure, for the tests.
  */
-export function autoUpdateCanInstall(input: { lockHeld: boolean; windowOpen: boolean; sessions: SessionInfo[]; ownPid: number }): boolean {
-  if (input.lockHeld) return true;
+export function autoUpdateCanInstall(input: {
+  lockHeld: boolean;
+  windowOpen: boolean;
+  sessions: SessionInfo[];
+  ownPid: number;
+}): boolean {
+  if (input.lockHeld) {
+    return true;
+  }
   return input.windowOpen && otherOpenSessions(input.sessions, input.ownPid).length === 0;
 }
 
@@ -1418,7 +1635,9 @@ export function getAutoUpdateAdvert(): {
   autoUpdateActive?: true;
   autoUpdateNotice?: AutoUpdateNotice;
 } {
-  if (!noticeVersion) return {};
+  if (!noticeVersion) {
+    return {};
+  }
   let managed = false;
   try {
     managed = isManagedBinary(process.execPath);
@@ -1433,7 +1652,9 @@ export function getAutoUpdateAdvert(): {
 
 /** The notice for the UI, or undefined (always undefined outside the compiled CLI). */
 export function getAutoUpdateNotice(): AutoUpdateNotice | undefined {
-  if (!noticeVersion) return undefined;
+  if (!noticeVersion) {
+    return undefined;
+  }
   try {
     const dataDir = getPlannotatorDataDir();
     return deriveAutoUpdateNotice(
@@ -1448,12 +1669,20 @@ export function getAutoUpdateNotice(): AutoUpdateNotice | undefined {
 }
 
 /** What updating means for a server the compiled CLI started for `origin`. */
-export function updateActionFor(origin: string | null | undefined, managed: boolean, exposed = false): UpdateAction {
-  if (origin === "opencode") return "opencode";
-  if (origin === "pi") return "pi";
+export function updateActionFor(
+  origin: string | null | undefined,
+  managed: boolean,
+  exposed = false,
+): UpdateAction {
+  if (origin === 'opencode') {
+    return 'opencode';
+  }
+  if (origin === 'pi') {
+    return 'pi';
+  }
   // A session other devices can reach (remote mode, --tailscale) never offers
   // to start the installer: it shows the command instead.
-  return managed && !exposed ? "script" : "copy";
+  return managed && !exposed ? 'script' : 'copy';
 }
 
 /**
@@ -1465,22 +1694,41 @@ export function getUpdateAdvert(
   origin?: string | null,
   options: { exposed?: boolean } = {},
 ): { updateAvailable?: UpdateAdvert; updateCheckFailing?: UpdateCheckFailingAdvert } {
-  if (!noticeVersion) return {};
+  if (!noticeVersion) {
+    return {};
+  }
   try {
-    if (!resolveUpdateCheck(loadConfig())) return {};
+    if (!resolveUpdateCheck(loadConfig())) {
+      return {};
+    }
     const dataDir = getPlannotatorDataDir();
     const state = readAutoUpdateState(dataDir);
     const flags = readInstallFlags(dataDir).flags;
-    const action = updateActionFor(origin, isManagedBinary(process.execPath), options.exposed === true);
-    const advert = buildUpdateAdvert({ state, current: noticeVersion, action, platform: process.platform, flags });
-    if (advert) return { updateAvailable: advert };
-    const failing = buildUpdateCheckFailing(state, Date.now(), action === "pi" ? PI_UPDATE_COMMAND : installCommandFor(process.platform, flags));
+    const action = updateActionFor(
+      origin,
+      isManagedBinary(process.execPath),
+      options.exposed === true,
+    );
+    const advert = buildUpdateAdvert({
+      state,
+      current: noticeVersion,
+      action,
+      platform: process.platform,
+      flags,
+    });
+    if (advert) {
+      return { updateAvailable: advert };
+    }
+    const failing = buildUpdateCheckFailing(
+      state,
+      Date.now(),
+      action === 'pi' ? PI_UPDATE_COMMAND : installCommandFor(process.platform, flags),
+    );
     return failing ? { updateCheckFailing: failing } : {};
   } catch {
     return {};
   }
 }
-
 
 /**
  * POST /api/update on the compiled CLI's plan, review and annotate servers:
@@ -1497,20 +1745,42 @@ export function getUpdateAdvert(
 export function handleUpdateRoute(
   req: Request,
   url: URL,
-  ctx: { port: number | null | undefined; exposed: boolean; serverSession: string; localHostname?: string | null },
+  ctx: {
+    port: number | null | undefined;
+    exposed: boolean;
+    serverSession: string;
+    localHostname?: string | null;
+  },
 ): Promise<Response> | null {
-  if (url.pathname !== "/api/update") return null;
+  if (url.pathname !== '/api/update') {
+    return null;
+  }
   return (async () => {
-    if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405 });
-    if (!isLoopbackHostHeader(req.headers.get("host"), ctx.port, ctx.localHostname)) {
-      return Response.json({ error: "Update answers only this computer.", code: "forbidden_host" }, { status: 403 });
+    if (req.method !== 'POST') {
+      return Response.json({ error: 'Use POST.' }, { status: 405 });
     }
-    if (!isSameOriginOrNoOrigin(req.headers.get("origin"), url.host, req.headers.get("sec-fetch-site"))) {
-      return Response.json({ error: "Cross-origin requests are not accepted." }, { status: 403 });
+    if (!isLoopbackHostHeader(req.headers.get('host'), ctx.port, ctx.localHostname)) {
+      return Response.json(
+        { error: 'Update answers only this computer.', code: 'forbidden_host' },
+        { status: 403 },
+      );
+    }
+    if (
+      !isSameOriginOrNoOrigin(
+        req.headers.get('origin'),
+        url.host,
+        req.headers.get('sec-fetch-site'),
+      )
+    ) {
+      return Response.json({ error: 'Cross-origin requests are not accepted.' }, { status: 403 });
     }
     if (ctx.exposed) {
       return Response.json(
-        { error: "This session is reachable from other devices, so it does not start the installer. Run the install command instead.", code: "update_exposed" },
+        {
+          error:
+            'This session is reachable from other devices, so it does not start the installer. Run the install command instead.',
+          code: 'update_exposed',
+        },
         { status: 403 },
       );
     }
@@ -1518,19 +1788,27 @@ export function handleUpdateRoute(
     try {
       body = await req.json();
     } catch {}
-    if (checkServerSession(body, ctx.serverSession) === "mismatch") return Response.json(serverSessionMismatchBody(), { status: 409 });
+    if (checkServerSession(body, ctx.serverSession) === 'mismatch') {
+      return Response.json(serverSessionMismatchBody(), { status: 409 });
+    }
     const result = startManualUpdateForThisBinary(noticeVersion);
-    if (result.outcome === "launched") return Response.json({ ok: true, version: result.version });
+    if (result.outcome === 'launched') {
+      return Response.json({ ok: true, version: result.version });
+    }
     const refused: Record<string, string> = {
-      locked: "An update is already running.",
-      unmanaged: "This copy of Plannotator was not installed by the install script, so it can't update itself.",
-      "dev-build": "This is a development build; there is nothing to update.",
-      "no-release": "No newer release is known yet.",
-      "up-to-date": "Plannotator is up to date.",
-      "launch-failed": "The install script could not be started; see update.log.",
+      locked: 'An update is already running.',
+      unmanaged:
+        "This copy of Plannotator was not installed by the install script, so it can't update itself.",
+      'dev-build': 'This is a development build; there is nothing to update.',
+      'no-release': 'No newer release is known yet.',
+      'up-to-date': 'Plannotator is up to date.',
+      'launch-failed': 'The install script could not be started; see update.log.',
     };
     return Response.json(
-      { error: refused[result.outcome] ?? "The update could not start.", code: `update_${result.outcome.replace(/-/g, "_")}` },
+      {
+        error: refused[result.outcome] ?? 'The update could not start.',
+        code: `update_${result.outcome.replace(/-/g, '_')}`,
+      },
       { status: 409 },
     );
   })();

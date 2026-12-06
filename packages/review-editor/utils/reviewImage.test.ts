@@ -62,7 +62,7 @@ describe('review image cache', () => {
     expect(peekReviewImage('snap', 'img-19.png', 'new')).toBeDefined();
   });
 
-  test("a late response for an older snapshot neither caches nor wipes the current snapshot", async () => {
+  test('a late response for an older snapshot neither caches nor wipes the current snapshot', async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -84,7 +84,9 @@ describe('review image cache', () => {
       fetchReviewImage('snap', 'a.png', 'new', signal()),
       fetchReviewImage('snap', 'a.png', 'new', signal()),
     ]);
-    if (!first.ok || !second.ok) throw new Error('expected ok');
+    if (!first.ok || !second.ok) {
+      throw new Error('expected ok');
+    }
     expect(second.image.url).toBe(first.image.url);
     expect(revoked).not.toContain(first.image.url);
     expect(peekReviewImage('snap', 'a.png', 'new')?.url).toBe(first.image.url);
@@ -94,7 +96,9 @@ describe('review image cache', () => {
   test('an evicted URL a mounted image still uses is revoked only on release', async () => {
     serveBytes(64 * 1024 * 1024);
     const first = await fetchReviewImage('snap', 'a.png', 'new', signal());
-    if (!first.ok) throw new Error('expected ok');
+    if (!first.ok) {
+      throw new Error('expected ok');
+    }
     const release = retainReviewImageUrl(first.image.url);
     // Two more 64 MB sides push the first out of the 128 MB cache.
     await fetchReviewImage('snap', 'b.png', 'new', signal());

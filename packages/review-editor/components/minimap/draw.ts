@@ -65,17 +65,27 @@ function laneBox(lane: Exclude<Lane, 'mark'>, dpr: number): [number, number] {
 }
 
 export function densityAlpha(value: number): number {
-  if (value <= 0.002) return 0;
+  if (value <= 0.002) {
+    return 0;
+  }
   return FLOOR_ALPHA + (CEILING_ALPHA - FLOOR_ALPHA) * Math.pow(Math.min(1, value), 0.75);
 }
 
 function alphaColumn(column: Float32Array): Float32Array {
   const out = new Float32Array(column.length);
-  for (let i = 0; i < column.length; i++) out[i] = densityAlpha(column[i]);
+  for (let i = 0; i < column.length; i++) {
+    out[i] = densityAlpha(column[i]);
+  }
   return out;
 }
 
-function fillColumn(ctx: CanvasRenderingContext2D, alpha: Float32Array, x: number, w: number, scale: number) {
+function fillColumn(
+  ctx: CanvasRenderingContext2D,
+  alpha: Float32Array,
+  x: number,
+  w: number,
+  scale: number,
+) {
   let start = 0;
   let current = 0;
   const flush = (end: number) => {
@@ -96,7 +106,14 @@ function fillColumn(ctx: CanvasRenderingContext2D, alpha: Float32Array, x: numbe
 
 export const SEMANTIC_MIN_HEIGHT = 3;
 
-function fillRuns(ctx: CanvasRenderingContext2D, column: Float32Array, x: number, w: number, minHeight: number, alpha: number) {
+function fillRuns(
+  ctx: CanvasRenderingContext2D,
+  column: Float32Array,
+  x: number,
+  w: number,
+  minHeight: number,
+  alpha: number,
+) {
   ctx.globalAlpha = alpha;
   let i = 0;
   while (i < column.length) {
@@ -105,13 +122,21 @@ function fillRuns(ctx: CanvasRenderingContext2D, column: Float32Array, x: number
       continue;
     }
     const start = i;
-    while (i < column.length && column[i] > 0) i++;
+    while (i < column.length && column[i] > 0) {
+      i++;
+    }
     const height = Math.min(column.length, Math.max(minHeight, i - start));
     ctx.fillRect(x, Math.max(0, Math.min(start, column.length - height)), w, height);
   }
 }
 
-function fillMarks(ctx: CanvasRenderingContext2D, column: Float32Array, width: number, minHeight: number, scale: number) {
+function fillMarks(
+  ctx: CanvasRenderingContext2D,
+  column: Float32Array,
+  width: number,
+  minHeight: number,
+  scale: number,
+) {
   ctx.globalAlpha = scale;
   let i = 0;
   while (i < column.length) {
@@ -120,7 +145,9 @@ function fillMarks(ctx: CanvasRenderingContext2D, column: Float32Array, width: n
       continue;
     }
     const start = i;
-    while (i < column.length && column[i] > 0) i++;
+    while (i < column.length && column[i] > 0) {
+      i++;
+    }
     const height = Math.max(minHeight, i - start);
     ctx.fillRect(0, Math.min(start, column.length - height), width, height);
   }
@@ -137,28 +164,46 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, input: MinimapDrawInp
   let last = -Infinity;
   for (const y of boundaries) {
     const row = Math.floor(y);
-    if (row - last < gap) continue;
+    if (row - last < gap) {
+      continue;
+    }
     last = row;
     ctx.fillRect(0, row, width, Math.max(1, Math.round(dpr / 2)));
   }
 
   const kinds = new Set<MinimapKind>();
-  for (const key of coverage.keys()) kinds.add(key.replace(/:dim$/, ''));
-  const ordered = [...kinds].sort((a, b) => (KIND_STYLE[a]?.lane === 'mark' ? 1 : 0) - (KIND_STYLE[b]?.lane === 'mark' ? 1 : 0));
+  for (const key of coverage.keys()) {
+    kinds.add(key.replace(/:dim$/, ''));
+  }
+  const ordered = [...kinds].sort(
+    (a, b) => (KIND_STYLE[a]?.lane === 'mark' ? 1 : 0) - (KIND_STYLE[b]?.lane === 'mark' ? 1 : 0),
+  );
   for (const kind of ordered) {
     const style = KIND_STYLE[kind] ?? { lane: 'mark' as const, color: 'other' as const };
     ctx.fillStyle = colors[style.color];
     for (const dim of [true, false]) {
       const column = coverage.get(coverageKey(kind, dim));
-      if (!column) continue;
+      if (!column) {
+        continue;
+      }
       const scale = dim ? DIM : 1;
       if (style.lane === 'mark') {
         fillMarks(ctx, column, width, Math.round(2 * dpr), dim ? DIM : 0.95);
       } else {
         const [x, w] = laneBox(style.lane, dpr);
-        if (style.lane === 'add' || style.lane === 'del') fillColumn(ctx, alphaColumn(column), x, w, scale);
-        else if (style.lane === 'semantic') fillRuns(ctx, column, x, w, Math.round(SEMANTIC_MIN_HEIGHT * dpr), scale);
-        else fillColumn(ctx, column.map((v) => (v > 0 ? 0.9 : 0)), x, w, scale);
+        if (style.lane === 'add' || style.lane === 'del') {
+          fillColumn(ctx, alphaColumn(column), x, w, scale);
+        } else if (style.lane === 'semantic') {
+          fillRuns(ctx, column, x, w, Math.round(SEMANTIC_MIN_HEIGHT * dpr), scale);
+        } else {
+          fillColumn(
+            ctx,
+            column.map((v) => (v > 0 ? 0.9 : 0)),
+            x,
+            w,
+            scale,
+          );
+        }
       }
     }
   }

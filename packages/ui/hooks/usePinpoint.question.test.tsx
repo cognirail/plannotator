@@ -23,7 +23,7 @@ import { BlockRenderer } from '../components/BlockRenderer';
 
 const hasDom = typeof document !== 'undefined';
 const mod = hasDom ? await import('./usePinpoint') : null;
-const usePinpoint = mod?.usePinpoint as typeof import('./usePinpoint')['usePinpoint'];
+const usePinpoint = mod?.usePinpoint as (typeof import('./usePinpoint'))['usePinpoint'];
 
 const DOC = `:::question
 Where should conflicts live?
@@ -49,7 +49,9 @@ function Harness() {
     containerRef,
     inputMethod: 'pinpoint',
     enabled: true,
-    onSelectRange: (range) => { pinned.push(range.toString()); },
+    onSelectRange: (range) => {
+      pinned.push(range.toString());
+    },
     onCodeBlockClick: () => {},
   });
   const answers = collectQuestionAnswers(annotations);
@@ -78,7 +80,9 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
@@ -95,14 +99,18 @@ async function mount() {
 }
 
 const row = (el: HTMLElement, label: string) =>
-  Array.from(el.querySelectorAll<HTMLLabelElement>('label[data-question-option]')).find((l) => l.textContent?.includes(label))!;
+  Array.from(el.querySelectorAll<HTMLLabelElement>('label[data-question-option]')).find((l) =>
+    l.textContent?.includes(label),
+  )!;
 
 describe('usePinpoint over a question card', () => {
   test.skipIf(!hasDom)('a click on option text pins it and does not pick the option', async () => {
     const el = await mount();
     const text = row(el, 'Server-side').querySelector('span')!;
     await act(async () => {
-      text.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+      text.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+      );
     });
     expect(pinned).toEqual(['Server-side']);
     expect(latest).toEqual([]);
@@ -113,7 +121,9 @@ describe('usePinpoint over a question card', () => {
     const el = await mount();
     const text = row(el, 'Local only').querySelector('span')!;
     await act(async () => {
-      text.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+      text.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+      );
     });
     expect(pinned).toEqual(['Local only']);
   });
@@ -123,8 +133,12 @@ describe('usePinpoint over a question card', () => {
     const prompt = el.querySelector<HTMLElement>('[data-question-part="prompt"]')!;
     const context = el.querySelector<HTMLElement>('[data-question-part="context"] p')!;
     await act(async () => {
-      prompt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
-      context.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+      prompt.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+      );
+      context.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+      );
     });
     expect(pinned[0]).toBe('Where should conflicts live?');
     // The context pins as one part (its own list included), never the prompt.

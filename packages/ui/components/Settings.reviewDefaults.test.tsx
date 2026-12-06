@@ -18,35 +18,53 @@ const hasDom = typeof document !== 'undefined';
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 const saved = new Map<string, string>();
-let restore: { defaultDiffType: SettingValue<'defaultDiffType'>; reviewDefaults: SettingValue<'reviewDefaults'> };
+let restore: {
+  defaultDiffType: SettingValue<'defaultDiffType'>;
+  reviewDefaults: SettingValue<'reviewDefaults'>;
+};
 
 async function mountReviewSettings() {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
-    root?.render(<Settings taterMode={false} onTaterModeChange={() => {}} mode="review" externalOpen />);
+    root?.render(
+      <Settings taterMode={false} onTaterModeChange={() => {}} mode='review' externalOpen />,
+    );
   });
 }
 
-const sidebarTabs = () => Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).map((b) => b.textContent?.trim() ?? '');
+const sidebarTabs = () =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).map(
+    (b) => b.textContent?.trim() ?? '',
+  );
 
 async function openTab(label: string) {
-  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).find((b) => b.textContent?.trim() === label);
-  if (!tab) throw new Error(`Tab "${label}" did not render`);
+  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).find(
+    (b) => b.textContent?.trim() === label,
+  );
+  if (!tab) {
+    throw new Error(`Tab "${label}" did not render`);
+  }
   await act(async () => tab.click());
 }
 
-const section = (id: 'git' | 'jj') => document.querySelector<HTMLElement>(`section[aria-labelledby="settings-review-${id}"]`);
-const diffSelect = (id: 'git' | 'jj') => section(id)?.querySelector<HTMLSelectElement>('select') ?? null;
+const section = (id: 'git' | 'jj') =>
+  document.querySelector<HTMLElement>(`section[aria-labelledby="settings-review-${id}"]`);
+const diffSelect = (id: 'git' | 'jj') =>
+  section(id)?.querySelector<HTMLSelectElement>('select') ?? null;
 const checkedLabel = (id: 'git' | 'jj') => {
   const select = diffSelect(id);
-  return select ? Array.from(select.options).find((o) => o.value === select.value)?.textContent : undefined;
+  return select
+    ? Array.from(select.options).find((o) => o.value === select.value)?.textContent
+    : undefined;
 };
 async function pick(id: 'git' | 'jj', label: string) {
   const select = diffSelect(id);
   const option = select && Array.from(select.options).find((o) => o.textContent === label);
-  if (!select || !option) throw new Error(`No "${label}" choice in ${id}`);
+  if (!select || !option) {
+    throw new Error(`No "${label}" choice in ${id}`);
+  }
   await act(async () => {
     select.value = option.value;
     select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -57,15 +75,24 @@ async function pick(id: 'git' | 'jj', label: string) {
 describe.if(hasDom)('Settings → Reviews: default diff per VCS', () => {
   beforeEach(() => {
     saved.clear();
-    setStorageBackend({ getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => void saved.set(k, v), removeItem: (k) => void saved.delete(k) });
-    restore = { defaultDiffType: configStore.get('defaultDiffType'), reviewDefaults: configStore.get('reviewDefaults') };
+    setStorageBackend({
+      getItem: (k) => saved.get(k) ?? null,
+      setItem: (k, v) => void saved.set(k, v),
+      removeItem: (k) => void saved.delete(k),
+    });
+    restore = {
+      defaultDiffType: configStore.get('defaultDiffType'),
+      reviewDefaults: configStore.get('reviewDefaults'),
+    };
     configStore.set('defaultDiffType', 'since-base');
     configStore.set('reviewDefaults', {});
   });
 
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host?.remove();
     host = null;

@@ -15,23 +15,23 @@
  *   POST /api/ai/bridge/event  — "Ask this session" pull bridge: host progress events
  */
 
-import { resolveModelChoice } from "@plannotator/core/model-catalog";
-import type { AIContext, AIMessage, AIProvider, CreateSessionOptions } from "./types.ts";
-import type { ProviderRegistry } from "./provider.ts";
-import type { SessionManager } from "./session-manager.ts";
-import { SessionBridgeProvider, SessionBridgeSession } from "./session-bridge.ts";
-import { SESSION_BRIDGE_EVENT_PATH, SESSION_BRIDGE_POLL_PATH } from "./session-bridge-pull.ts";
+import { resolveModelChoice } from '@plannotator/core/model-catalog';
+import type { AIContext, AIMessage, AIProvider, CreateSessionOptions } from './types.ts';
+import type { ProviderRegistry } from './provider.ts';
+import type { SessionManager } from './session-manager.ts';
+import { SessionBridgeProvider, SessionBridgeSession } from './session-bridge.ts';
+import { SESSION_BRIDGE_EVENT_PATH, SESSION_BRIDGE_POLL_PATH } from './session-bridge-pull.ts';
 
 /** Canonical paths handled by the shared AI endpoint runtime. */
 export const AI_ENDPOINT_PATHS = [
-  "/api/ai/capabilities",
-  "/api/ai/session",
-  "/api/ai/query",
-  "/api/ai/abort",
-  "/api/ai/permission",
-  "/api/ai/sessions",
-  "/api/ai/bridge/poll",
-  "/api/ai/bridge/event",
+  '/api/ai/capabilities',
+  '/api/ai/session',
+  '/api/ai/query',
+  '/api/ai/abort',
+  '/api/ai/permission',
+  '/api/ai/sessions',
+  '/api/ai/bridge/poll',
+  '/api/ai/bridge/event',
 ] as const;
 
 /**
@@ -39,7 +39,7 @@ export const AI_ENDPOINT_PATHS = [
  * long-poll): servers with a per-request idle timeout lift it for these.
  */
 export function isLongLivedAIEndpointPath(path: string): boolean {
-  return path === "/api/ai/query" || path === SESSION_BRIDGE_POLL_PATH;
+  return path === '/api/ai/query' || path === SESSION_BRIDGE_POLL_PATH;
 }
 
 /** A path handled by the shared AI endpoint runtime. */
@@ -84,7 +84,7 @@ export interface QueryRequest {
    */
   contextUpdate?: string;
   /** "Ask this session" only: what to do when the host session is busy. */
-  busyPolicy?: "wait" | "interrupt";
+  busyPolicy?: 'wait' | 'interrupt';
   /**
    * "Ask this session" only: the reviewer's unsubmitted annotations as a plain
    * list, framed by the bridge as read-only context (see `AIQueryOptions`).
@@ -97,7 +97,7 @@ export interface AbortRequest {
   /** The session ID to abort. */
   sessionId: string;
   /** A newer question replaced this answer. Session bridges keep a host turn running. */
-  reason?: "supersede";
+  reason?: 'supersede';
 }
 
 // ---------------------------------------------------------------------------
@@ -129,7 +129,7 @@ export interface AIEndpointDeps {
    */
   beforeProviderSession?: (
     providerId: string,
-    reason: "session" | "activate",
+    reason: 'session' | 'activate',
     requestedModel?: string,
   ) => Promise<void> | void;
   /**
@@ -157,7 +157,7 @@ export interface AIEndpointDeps {
 }
 
 /** Error code for a bridge request refused by `authorizeSessionBridgeRequest`. */
-export const SESSION_BRIDGE_FORBIDDEN_HOST = "session_bridge_forbidden_host";
+export const SESSION_BRIDGE_FORBIDDEN_HOST = 'session_bridge_forbidden_host';
 
 function sessionBridgeForbidden(): Response {
   return Response.json(
@@ -211,22 +211,39 @@ export function createBestEffortOnce(
  */
 export function createDeferredModelDiscovery() {
   const initializers = new Map<string, () => Promise<void>>();
-  const background = new Map<string, Pick<AIProvider, "models" | "modelsSource">>();
+  const background = new Map<string, Pick<AIProvider, 'models' | 'modelsSource'>>();
   return {
-    defer(providerId: string, provider: object | null | undefined, { blockSession = true }: { blockSession?: boolean } = {}) {
-      if (!provider || !("fetchModels" in provider)) return;
+    defer(
+      providerId: string,
+      provider: object | null | undefined,
+      { blockSession = true }: { blockSession?: boolean } = {},
+    ) {
+      if (!provider || !('fetchModels' in provider)) {
+        return;
+      }
       const fetchModels = provider.fetchModels as () => Promise<void>;
-      initializers.set(providerId, createBestEffortOnce(() => fetchModels.call(provider)));
-      if (!blockSession) background.set(providerId, provider as Pick<AIProvider, "models" | "modelsSource">);
+      initializers.set(
+        providerId,
+        createBestEffortOnce(() => fetchModels.call(provider)),
+      );
+      if (!blockSession) {
+        background.set(providerId, provider as Pick<AIProvider, 'models' | 'modelsSource'>);
+      }
     },
-    async beforeProviderSession(providerId: string, reason: "session" | "activate", requestedModel?: string): Promise<void> {
+    async beforeProviderSession(
+      providerId: string,
+      reason: 'session' | 'activate',
+      requestedModel?: string,
+    ): Promise<void> {
       const initialize = initializers.get(providerId);
-      if (!initialize) return;
+      if (!initialize) {
+        return;
+      }
       const provider = background.get(providerId);
-      if (reason === "session" && provider) {
+      if (reason === 'session' && provider) {
         const pickOnFallbackOnly =
           !!requestedModel &&
-          provider.modelsSource === "fallback" &&
+          provider.modelsSource === 'fallback' &&
           !(provider.models ?? []).some((m) => m.id === requestedModel);
         if (!pickOnFallbackOnly) {
           void initialize();
@@ -239,12 +256,16 @@ export function createDeferredModelDiscovery() {
 }
 
 function clampPositiveInteger(value: unknown, max: number): number | undefined {
-  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return undefined;
+  }
   return Math.max(1, Math.min(max, Math.floor(value)));
 }
 
 function clampPositiveNumber(value: unknown, max: number): number | undefined {
-  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return undefined;
+  }
   return Math.min(max, value);
 }
 
@@ -283,14 +304,19 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
 
   const handlePullBridge = async (req: Request): Promise<Response> => {
     if (!pullBridge) {
-      return Response.json({ error: "No session bridge on this server.", code: "session_bridge_unavailable" }, { status: 404 });
+      return Response.json(
+        { error: 'No session bridge on this server.', code: 'session_bridge_unavailable' },
+        { status: 404 },
+      );
     }
-    if (!authorizeSessionBridgeRequest?.(req)) return sessionBridgeForbidden();
-    return (await pullBridge.handle(req)) ?? Response.json({ error: "Not found" }, { status: 404 });
+    if (!authorizeSessionBridgeRequest?.(req)) {
+      return sessionBridgeForbidden();
+    }
+    return (await pullBridge.handle(req)) ?? Response.json({ error: 'Not found' }, { status: 404 });
   };
 
   return {
-    "/api/ai/capabilities": async (req: Request) => {
+    '/api/ai/capabilities': async (req: Request) => {
       await beforeCapabilities?.();
       // Explicit provider activation (?activate=<providerId>): run the same
       // deferred initializer the session path uses, then report the refreshed
@@ -299,10 +325,11 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
       // probe must never activate anything: the editor calls it automatically
       // on load, and activating there would reintroduce the eager launch this
       // deferral exists to prevent.
-      const activateId = new URL(req.url).searchParams.get("activate");
-      const catalogOnly = activateId && !registry.get(activateId) ? catalogRegistry?.get(activateId) : undefined;
+      const activateId = new URL(req.url).searchParams.get('activate');
+      const catalogOnly =
+        activateId && !registry.get(activateId) ? catalogRegistry?.get(activateId) : undefined;
       if (activateId && (registry.get(activateId) || catalogOnly)) {
-        await beforeProviderSession?.(activateId, "activate");
+        await beforeProviderSession?.(activateId, 'activate');
       }
       const defaultEntry = registry.getDefault();
       const describe = (id: string, p: AIProvider) => ({
@@ -315,28 +342,27 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
         ...(p.label ? { label: p.label } : {}),
         ...(p.sessionBridge ? { sessionBridge: p.sessionBridge } : {}),
       });
-      const providerDetails = registry.list().map(id => describe(id, registry.get(id)!));
+      const providerDetails = registry.list().map((id) => describe(id, registry.get(id)!));
       return Response.json({
         available: !!defaultEntry,
         providers: providerDetails,
         defaultProvider: defaultEntry?.id ?? null,
-        ...(activateId && catalogOnly ? { catalogProviders: [describe(activateId, catalogOnly)] } : {}),
+        ...(activateId && catalogOnly
+          ? { catalogProviders: [describe(activateId, catalogOnly)] }
+          : {}),
       });
     },
 
-    "/api/ai/session": async (req: Request) => {
-      if (req.method !== "POST") {
-        return new Response("Method not allowed", { status: 405 });
+    '/api/ai/session': async (req: Request) => {
+      if (req.method !== 'POST') {
+        return new Response('Method not allowed', { status: 405 });
       }
 
       const body = (await req.json()) as CreateSessionRequest;
       const { context, providerId, model, maxTurns, maxBudgetUsd, reasoningEffort } = body;
 
       if (!context?.mode) {
-        return Response.json(
-          { error: "Missing context.mode" },
-          { status: 400 }
-        );
+        return Response.json({ error: 'Missing context.mode' }, { status: 400 });
       }
 
       // Resolve provider: by ID, or default
@@ -347,8 +373,8 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
 
       if (!provider) {
         return Response.json(
-          { error: providerId ? `Provider "${providerId}" not found` : "No AI provider available" },
-          { status: 503 }
+          { error: providerId ? `Provider "${providerId}" not found` : 'No AI provider available' },
+          { status: 503 },
         );
       }
 
@@ -357,19 +383,20 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
       }
 
       try {
-        await beforeProviderSession?.(providerEntry.id, "session", model);
+        await beforeProviderSession?.(providerEntry.id, 'session', model);
         // Resolve the model against the post-activation list with the shared
         // resolver (exact id → the model an alias covers → same-family alias →
         // the provider's default), so a stale pre-discovery pick lands on the
         // closest current model. Providers that report no models pass the
         // request through verbatim.
         const models = provider.models ?? [];
-        const effectiveModel = models.length > 0 ? resolveModelChoice(model ?? "", models) : model;
+        const effectiveModel = models.length > 0 ? resolveModelChoice(model ?? '', models) : model;
         // Only forward an effort the resolved model accepts (a model that
         // reports no efforts takes none); unlisted models pass it through.
         const modelInfo = models.find((candidate) => candidate.id === effectiveModel);
         const effectiveEffort =
-          reasoningEffort && (!modelInfo || modelInfo.reasoningEfforts?.some((e) => e.id === reasoningEffort))
+          reasoningEffort &&
+          (!modelInfo || modelInfo.reasoningEfforts?.some((e) => e.id === reasoningEffort))
             ? reasoningEffort
             : undefined;
         const boundedMaxTurns = clampPositiveInteger(maxTurns, MAX_CLIENT_MAX_TURNS);
@@ -402,38 +429,32 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
       } catch (err) {
         return Response.json(
           {
-            error:
-              err instanceof Error ? err.message : "Failed to create session",
+            error: err instanceof Error ? err.message : 'Failed to create session',
           },
-          { status: 500 }
+          { status: 500 },
         );
       }
     },
 
-    "/api/ai/query": async (req: Request) => {
-      if (req.method !== "POST") {
-        return new Response("Method not allowed", { status: 405 });
+    '/api/ai/query': async (req: Request) => {
+      if (req.method !== 'POST') {
+        return new Response('Method not allowed', { status: 405 });
       }
 
       const body = (await req.json()) as QueryRequest;
       const { sessionId, prompt, contextUpdate } = body;
       const busyPolicy =
-        body.busyPolicy === "wait" || body.busyPolicy === "interrupt" ? body.busyPolicy : undefined;
-      const draftAnnotations = typeof body.draftAnnotations === "string" ? body.draftAnnotations : undefined;
+        body.busyPolicy === 'wait' || body.busyPolicy === 'interrupt' ? body.busyPolicy : undefined;
+      const draftAnnotations =
+        typeof body.draftAnnotations === 'string' ? body.draftAnnotations : undefined;
 
       if (!sessionId || !prompt) {
-        return Response.json(
-          { error: "Missing sessionId or prompt" },
-          { status: 400 }
-        );
+        return Response.json({ error: 'Missing sessionId or prompt' }, { status: 400 });
       }
 
       const entry = sessionManager.get(sessionId);
       if (!entry) {
-        return Response.json(
-          { error: "Session not found" },
-          { status: 404 }
-        );
+        return Response.json({ error: 'Session not found' }, { status: 404 });
       }
 
       if (entry.session instanceof SessionBridgeSession && !authorizeSessionBridgeRequest?.(req)) {
@@ -449,9 +470,10 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
       // for, and the update is the feedback export of drafts the reviewer has
       // not submitted, which it would carry out (#1748). Drafts reach it only
       // as `draftAnnotations`, inside the bridge's read-only frame.
-      const effectivePrompt = contextUpdate && !isSessionBridge
-        ? `[Context update: the user has made changes since this conversation started]\n${contextUpdate}\n\n${prompt}`
-        : prompt;
+      const effectivePrompt =
+        contextUpdate && !isSessionBridge
+          ? `[Context update: the user has made changes since this conversation started]\n${contextUpdate}\n\n${prompt}`
+          : prompt;
       const queryOptions = {
         ...(busyPolicy && { busyPolicy }),
         ...(isSessionBridge && draftAnnotations !== undefined && { draftAnnotations }),
@@ -466,37 +488,46 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
       const encoder = new TextEncoder();
       const marker = { handled: false };
       let markers = liveStreams.get(sessionId);
-      if (!markers) liveStreams.set(sessionId, (markers = new Set()));
+      if (!markers) {
+        liveStreams.set(sessionId, (markers = new Set()));
+      }
       markers.add(marker);
       const forget = () => {
         markers!.delete(marker);
-        if (markers!.size === 0 && liveStreams.get(sessionId) === markers) liveStreams.delete(sessionId);
+        if (markers!.size === 0 && liveStreams.get(sessionId) === markers) {
+          liveStreams.delete(sessionId);
+        }
       };
       // Set only with `keepRunningOnDisconnect`: the question drains into nothing.
       let draining = false;
       const stream = new ReadableStream({
         async start(controller) {
           const send = (text: string) => {
-            if (!draining) controller.enqueue(encoder.encode(text));
+            if (!draining) {
+              controller.enqueue(encoder.encode(text));
+            }
           };
           try {
-            const messages = Object.keys(queryOptions).length > 0
-              ? entry.session.query(effectivePrompt, queryOptions)
-              : entry.session.query(effectivePrompt);
+            const messages =
+              Object.keys(queryOptions).length > 0
+                ? entry.session.query(effectivePrompt, queryOptions)
+                : entry.session.query(effectivePrompt);
             for await (const message of messages) {
               send(`data: ${JSON.stringify(message)}\n\n`);
             }
-            send("data: [DONE]\n\n");
+            send('data: [DONE]\n\n');
           } catch (err) {
             const errorMsg: AIMessage = {
-              type: "error",
+              type: 'error',
               error: err instanceof Error ? err.message : String(err),
-              code: "stream_error",
+              code: 'stream_error',
             };
             send(`data: ${JSON.stringify(errorMsg)}\n\n`);
           } finally {
             forget();
-            if (!draining) controller.close();
+            if (!draining) {
+              controller.close();
+            }
           }
         },
         cancel() {
@@ -506,36 +537,37 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
           // request already handled this question (see liveStreams).
           draining = keepRunningOnDisconnect;
           forget();
-          if (marker.handled || draining) return;
+          if (marker.handled || draining) {
+            return;
+          }
           entry.session.abort();
         },
       });
 
       return new Response(stream, {
         headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          Connection: "keep-alive",
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
         },
       });
     },
 
-    "/api/ai/abort": async (req: Request) => {
-      if (req.method !== "POST") {
-        return new Response("Method not allowed", { status: 405 });
+    '/api/ai/abort': async (req: Request) => {
+      if (req.method !== 'POST') {
+        return new Response('Method not allowed', { status: 405 });
       }
 
       const body = (await req.json()) as AbortRequest;
       const entry = sessionManager.get(body.sessionId);
       if (!entry) {
-        return Response.json(
-          { error: "Session not found" },
-          { status: 404 }
-        );
+        return Response.json({ error: 'Session not found' }, { status: 404 });
       }
 
-      for (const marker of liveStreams.get(body.sessionId) ?? []) marker.handled = true;
-      if (body.reason === "supersede" && entry.session instanceof SessionBridgeSession) {
+      for (const marker of liveStreams.get(body.sessionId) ?? []) {
+        marker.handled = true;
+      }
+      if (body.reason === 'supersede' && entry.session instanceof SessionBridgeSession) {
         entry.session.supersede();
       } else {
         entry.session.abort();
@@ -543,9 +575,9 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
       return Response.json({ ok: true });
     },
 
-    "/api/ai/permission": async (req: Request) => {
-      if (req.method !== "POST") {
-        return new Response("Method not allowed", { status: 405 });
+    '/api/ai/permission': async (req: Request) => {
+      if (req.method !== 'POST') {
+        return new Response('Method not allowed', { status: 405 });
       }
 
       const body = (await req.json()) as {
@@ -556,30 +588,20 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
       };
 
       if (!body.sessionId || !body.requestId) {
-        return Response.json(
-          { error: "Missing sessionId or requestId" },
-          { status: 400 }
-        );
+        return Response.json({ error: 'Missing sessionId or requestId' }, { status: 400 });
       }
 
       const entry = sessionManager.get(body.sessionId);
       if (!entry) {
-        return Response.json(
-          { error: "Session not found" },
-          { status: 404 }
-        );
+        return Response.json({ error: 'Session not found' }, { status: 404 });
       }
 
-      entry.session.respondToPermission?.(
-        body.requestId,
-        body.allow,
-        body.message
-      );
+      entry.session.respondToPermission?.(body.requestId, body.allow, body.message);
 
       return Response.json({ ok: true });
     },
 
-    "/api/ai/sessions": async (_req: Request) => {
+    '/api/ai/sessions': async (_req: Request) => {
       const entries = sessionManager.list();
       return Response.json(
         entries.map((e) => ({
@@ -590,7 +612,7 @@ export function createAIEndpoints(deps: AIEndpointDeps) {
           lastActiveAt: e.lastActiveAt,
           isActive: e.session.isActive,
           label: e.label,
-        }))
+        })),
       );
     },
 

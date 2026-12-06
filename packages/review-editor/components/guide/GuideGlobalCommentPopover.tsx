@@ -17,7 +17,7 @@ export function GuideGlobalCommentPopover({
   return (
     <CommentPopover
       anchorEl={anchorEl}
-      contextText=""
+      contextText=''
       isGlobal
       // The export prints a global comment's words only.
       allowImages={false}
@@ -26,7 +26,9 @@ export function GuideGlobalCommentPopover({
       onSubmit={(text) => {
         onClose();
         const trimmed = text.trim();
-        if (trimmed && onAdd(trimmed) === false) restoreCommentDraft(draftKey, text);
+        if (trimmed && onAdd(trimmed) === false) {
+          restoreCommentDraft(draftKey, text);
+        }
       }}
       onClose={onClose}
     />

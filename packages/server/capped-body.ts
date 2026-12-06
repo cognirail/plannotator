@@ -6,15 +6,21 @@
  * (`/api/usage-count`, `/api/inbox/usage/count`, `/api/inbox/usage`).
  */
 export async function readCappedText(req: Request, max: number): Promise<string | null> {
-  const declared = Number(req.headers.get("content-length") ?? "0");
-  if (!(declared <= max)) return null;
-  if (!req.body) return "";
+  const declared = Number(req.headers.get('content-length') ?? '0');
+  if (!(declared <= max)) {
+    return null;
+  }
+  if (!req.body) {
+    return '';
+  }
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     size += value.byteLength;
     if (size > max) {
       await reader.cancel().catch(() => {});
@@ -22,5 +28,5 @@ export async function readCappedText(req: Request, max: number): Promise<string 
     }
     chunks.push(value);
   }
-  return Buffer.concat(chunks, size).toString("utf-8");
+  return Buffer.concat(chunks, size).toString('utf-8');
 }

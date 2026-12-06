@@ -1,22 +1,31 @@
 import { useEffect, type RefObject } from 'react';
 
-const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [role="button"], [role="switch"], [role="tab"], [role="radio"]';
+const FOCUSABLE =
+  'button:not([disabled]), a[href], input:not([disabled]), [role="button"], [role="switch"], [role="tab"], [role="radio"]';
 
 function items(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.closest('[data-roving-skip], [hidden]'));
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => !el.closest('[data-roving-skip], [hidden]'),
+  );
 }
 
 export function useRovingToolbar(ref: RefObject<HTMLElement | null>, enabled = true): void {
   useEffect(() => {
     const root = ref.current;
-    if (!root || !enabled) return;
+    if (!root || !enabled) {
+      return;
+    }
     let current: HTMLElement | null = null;
     const sync = () => {
       const list = items(root);
-      if (!current || !list.includes(current)) current = list[0] ?? null;
+      if (!current || !list.includes(current)) {
+        current = list[0] ?? null;
+      }
       for (const el of list) {
         const want = el === current ? '0' : '-1';
-        if (el.getAttribute('tabindex') !== want) el.setAttribute('tabindex', want);
+        if (el.getAttribute('tabindex') !== want) {
+          el.setAttribute('tabindex', want);
+        }
       }
     };
     const onFocusIn = (event: FocusEvent) => {
@@ -29,11 +38,17 @@ export function useRovingToolbar(ref: RefObject<HTMLElement | null>, enabled = t
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      if (event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+        return;
+      }
+      if (event.altKey || event.metaKey || event.ctrlKey) {
+        return;
+      }
       const list = items(root);
       const index = list.findIndex((el) => el === document.activeElement);
-      if (index === -1) return;
+      if (index === -1) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       const next = (index + (event.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;

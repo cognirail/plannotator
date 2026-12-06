@@ -250,7 +250,11 @@ function sameMeasure(left: Measure, right: Measure): boolean {
   ) {
     return false;
   }
-  for (const [id, top] of left.anchors) if (right.anchors.get(id) !== top) return false;
+  for (const [id, top] of left.anchors) {
+    if (right.anchors.get(id) !== top) {
+      return false;
+    }
+  }
   return true;
 }
 
@@ -269,7 +273,13 @@ function pixels(value: string | undefined): number {
 function wordsIntoView(view: HTMLElement, mark: HTMLElement, always: boolean): void {
   const frame = view.getBoundingClientRect();
   const words = mark.getBoundingClientRect();
-  if (!always && words.top > frame.top + WORDS_CLEAR_ABOVE && words.bottom < frame.bottom - WORDS_CLEAR_BELOW) return;
+  if (
+    !always &&
+    words.top > frame.top + WORDS_CLEAR_ABOVE &&
+    words.bottom < frame.bottom - WORDS_CLEAR_BELOW
+  ) {
+    return;
+  }
   const top = view.scrollTop + words.top - frame.top - frame.height * SHEET_TEXT_SHARE;
   if (typeof view.scrollTo !== 'function') {
     view.scrollTop = top;
@@ -284,8 +294,11 @@ function wordsIntoView(view: HTMLElement, mark: HTMLElement, always: boolean): v
 function cardIntoList(box: HTMLElement, card: HTMLElement): void {
   const frame = box.getBoundingClientRect();
   const at = card.getBoundingClientRect();
-  if (at.top < frame.top) box.scrollTop += at.top - frame.top;
-  else if (at.bottom > frame.bottom) box.scrollTop += Math.min(at.top - frame.top, at.bottom - frame.bottom);
+  if (at.top < frame.top) {
+    box.scrollTop += at.top - frame.top;
+  } else if (at.bottom > frame.bottom) {
+    box.scrollTop += Math.min(at.top - frame.top, at.bottom - frame.bottom);
+  }
 }
 
 /** One thread, drawn again only when its own slot or the host's `renderThread` changes. */
@@ -413,14 +426,21 @@ export const CommentsBeside = memo(function CommentsBeside({
   const listed = list && (resolved.length > 0 || goneArrival);
   const wasList = useRef(list);
   useEffect(() => {
-    if (wasList.current && !list) setGoneFor(null);
+    if (wasList.current && !list) {
+      setGoneFor(null);
+    }
     wasList.current = list;
   }, [list]);
-  const activeId = selectedId !== null && rows.some((thread) => thread.id === selectedId) ? selectedId : null;
+  const activeId =
+    selectedId !== null && rows.some((thread) => thread.id === selectedId) ? selectedId : null;
   const [litId, setLitId] = useState<string | null>(null);
 
   const layerRef = useRef<HTMLDivElement | null>(null);
-  const naturalPadding = useRef<{ readonly at: string; readonly frame: HTMLElement | null; readonly value: number } | null>(null);
+  const naturalPadding = useRef<{
+    readonly at: string;
+    readonly frame: HTMLElement | null;
+    readonly value: number;
+  } | null>(null);
   const held = useRef<{ readonly element: HTMLElement; readonly beside: boolean } | null>(null);
   const railHeld = useRef<{ readonly element: HTMLElement; readonly wanted: boolean } | null>(null);
   /** The element the layout put the tight mark on (the content's frame), if it did. */
@@ -451,7 +471,9 @@ export const CommentsBeside = memo(function CommentsBeside({
   const noteOverruled = useCallback((now: boolean) => {
     const before = insisted.current;
     insisted.current = now;
-    if (now && !before) live.current.onGiveWay?.();
+    if (now && !before) {
+      live.current.onGiveWay?.();
+    }
   }, []);
   useEffect(() => {
     noteOverruled(overruledNow(rail));
@@ -465,12 +487,26 @@ export const CommentsBeside = memo(function CommentsBeside({
   const relight = useCallback(() => {
     const current = live.current;
     const want = new Map<HTMLElement, string>();
-    if (current.litId !== null) for (const mark of painted.current.get(current.litId) ?? []) want.set(mark, 'near');
-    if (current.activeId !== null) {
-      for (const mark of painted.current.get(current.activeId) ?? []) want.set(mark, 'active');
+    if (current.litId !== null) {
+      for (const mark of painted.current.get(current.litId) ?? []) {
+        want.set(mark, 'near');
+      }
     }
-    for (const mark of litNow.current.keys()) if (!want.has(mark)) mark.removeAttribute(LIT);
-    for (const [mark, strength] of want) if (litNow.current.get(mark) !== strength) mark.setAttribute(LIT, strength);
+    if (current.activeId !== null) {
+      for (const mark of painted.current.get(current.activeId) ?? []) {
+        want.set(mark, 'active');
+      }
+    }
+    for (const mark of litNow.current.keys()) {
+      if (!want.has(mark)) {
+        mark.removeAttribute(LIT);
+      }
+    }
+    for (const [mark, strength] of want) {
+      if (litNow.current.get(mark) !== strength) {
+        mark.setAttribute(LIT, strength);
+      }
+    }
     litNow.current = want;
   }, []);
 
@@ -478,7 +514,9 @@ export const CommentsBeside = memo(function CommentsBeside({
   // element) writes nothing, since nothing would take its writes back.
   const holding = useRef<HTMLElement | null>(null);
   const sync = useCallback(() => {
-    if (holding.current !== scrollViewport) return;
+    if (holding.current !== scrollViewport) {
+      return;
+    }
     const current = live.current;
     const content = scrollViewport.querySelector<HTMLElement>(current.selectors.content);
     const surface = scrollViewport.querySelector<HTMLElement>(current.selectors.surface);
@@ -495,10 +533,18 @@ export const CommentsBeside = memo(function CommentsBeside({
       // The side room the text has when the layout asks for nothing: measured with the tight mark off. The one
       // place a write comes before a read, and only when the page's width changed.
       const tight = frame?.hasAttribute(TIGHT) === true;
-      if (tight) frame?.removeAttribute(TIGHT);
+      if (tight) {
+        frame?.removeAttribute(TIGHT);
+      }
       const frameStyle = frame === null ? null : getComputedStyle(frame);
-      naturalPadding.current = { at, frame, value: pixels(frameStyle?.paddingLeft) + pixels(frameStyle?.paddingRight) };
-      if (tight) frame?.setAttribute(TIGHT, '');
+      naturalPadding.current = {
+        at,
+        frame,
+        value: pixels(frameStyle?.paddingLeft) + pixels(frameStyle?.paddingRight),
+      };
+      if (tight) {
+        frame?.setAttribute(TIGHT, '');
+      }
     }
     const padding = naturalPadding.current!.value;
 
@@ -510,10 +556,16 @@ export const CommentsBeside = memo(function CommentsBeside({
     const found = current.open.map((thread) => {
       const marks = current.marksOf(surface, thread.id);
       const first = marks[0];
-      return { thread, marks, top: first === undefined ? null : Math.round(first.getBoundingClientRect().top + offset) };
+      return {
+        thread,
+        marks,
+        top: first === undefined ? null : Math.round(first.getBoundingClientRect().top + offset),
+      };
     });
     const header =
-      current.selectors.header === undefined ? null : surface.querySelector<HTMLElement>(current.selectors.header);
+      current.selectors.header === undefined
+        ? null
+        : surface.querySelector<HTMLElement>(current.selectors.header);
     const toolsTop = Math.round((header?.getBoundingClientRect().top ?? contentRect.top) + offset);
     const viewHeight = scrollViewport.clientHeight;
     const padRight = current.list ? pixels(getComputedStyle(scrollViewport).paddingRight) : 0;
@@ -526,16 +578,28 @@ export const CommentsBeside = memo(function CommentsBeside({
     const none = current.open.length === 0 && !current.listed;
     const phone = window.innerWidth < PHONE_BELOW;
     let geometry = none || phone ? NO_BESIDE : besideGeometry(pageWidth, textWidth, padding);
-    if (!none && !phone && geometry.mode === 'sheet' && held.current?.element === scrollViewport && held.current.beside) {
+    if (
+      !none &&
+      !phone &&
+      geometry.mode === 'sheet' &&
+      held.current?.element === scrollViewport &&
+      held.current.beside
+    ) {
       // The gutter can bring a scrollbar that takes the very width that made room for it. Having had room, the
       // cards keep it until the page is clearly narrower.
       const wider = besideGeometry(pageWidth + BESIDE_HOLD, textWidth, padding);
-      if (wider.mode === 'beside') geometry = wider;
+      if (wider.mode === 'beside') {
+        geometry = wider;
+      }
     }
     held.current = { element: scrollViewport, beside: geometry.mode === 'beside' };
     const closedWidth = pageWidth + railRoom;
     let railClosed = besideGeometry(closedWidth, textWidth, padding);
-    if (railClosed.mode === 'sheet' && railHeld.current?.element === scrollViewport && railHeld.current.wanted) {
+    if (
+      railClosed.mode === 'sheet' &&
+      railHeld.current?.element === scrollViewport &&
+      railHeld.current.wanted
+    ) {
       // The same hold for the rail: a rail asked to close is not told it is free because the gutter's scrollbar
       // took a few px, or a host that reopens it on that would close and open it in a loop.
       railClosed = besideGeometry(closedWidth + BESIDE_HOLD, textWidth, padding);
@@ -553,7 +617,9 @@ export const CommentsBeside = memo(function CommentsBeside({
 
     // Every write.
     noteOverruled(overruled);
-    if (!wanted || !overruled) current.rail.ask(wanted);
+    if (!wanted || !overruled) {
+      current.rail.ask(wanted);
+    }
     // The tight mark, in both arrangements: only ever the layout's own, on the content's wrapper.
     // Only a mark the layout put on is ever taken off: one the host put on is the host's.
     const tightFrame = geometry.tight ? frame : null;
@@ -571,28 +637,50 @@ export const CommentsBeside = memo(function CommentsBeside({
     for (const { thread, marks, top } of found) {
       const first = marks[0];
       if (first === undefined || top === null) {
-        if (thread.anchorless === true || thread.placeAtTop === true) anchors.set(thread.id, contentTop);
+        if (thread.anchorless === true || thread.placeAtTop === true) {
+          anchors.set(thread.id, contentTop);
+        }
         continue;
       }
       anchors.set(thread.id, top);
       marksById.set(thread.id, marks);
       stale.delete(first);
-      if (first.getAttribute(ANCHOR) !== thread.id) first.setAttribute(ANCHOR, thread.id);
+      if (first.getAttribute(ANCHOR) !== thread.id) {
+        first.setAttribute(ANCHOR, thread.id);
+      }
       if (geometry.mode === 'sheet') {
         const label = thread.markLabel ?? current.markLabel;
-        if (first.getAttribute('tabindex') !== '0') first.setAttribute('tabindex', '0');
-        if (first.getAttribute('role') !== 'button') first.setAttribute('role', 'button');
-        if (first.getAttribute('aria-label') !== label) first.setAttribute('aria-label', label);
+        if (first.getAttribute('tabindex') !== '0') {
+          first.setAttribute('tabindex', '0');
+        }
+        if (first.getAttribute('role') !== 'button') {
+          first.setAttribute('role', 'button');
+        }
+        if (first.getAttribute('aria-label') !== label) {
+          first.setAttribute('aria-label', label);
+        }
       } else {
-        if (first.getAttribute('tabindex') !== '-1') first.setAttribute('tabindex', '-1');
+        if (first.getAttribute('tabindex') !== '-1') {
+          first.setAttribute('tabindex', '-1');
+        }
         first.removeAttribute('role');
         first.removeAttribute('aria-label');
       }
     }
-    for (const mark of stale) releaseAnchor(mark);
+    for (const mark of stale) {
+      releaseAnchor(mark);
+    }
     painted.current = marksById;
     relight();
-    const next: Measure = { ready: true, geometry, contentTop, viewHeight, toolsTop, padRight, anchors };
+    const next: Measure = {
+      ready: true,
+      geometry,
+      contentTop,
+      viewHeight,
+      toolsTop,
+      padRight,
+      anchors,
+    };
     setMeasure((previous) => (sameMeasure(previous, next) ? previous : next));
   }, [scrollViewport, relight, noteOverruled]);
 
@@ -619,7 +707,9 @@ export const CommentsBeside = memo(function CommentsBeside({
   useEffect(() => {
     let frame = 0;
     const schedule = () => {
-      if (frame !== 0) return;
+      if (frame !== 0) {
+        return;
+      }
       frame = requestAnimationFrame(() => {
         frame = 0;
         sync();
@@ -628,7 +718,9 @@ export const CommentsBeside = memo(function CommentsBeside({
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     resize?.observe(scrollViewport);
     const content = scrollViewport.querySelector(contentSelector);
-    if (content !== null) resize?.observe(content);
+    if (content !== null) {
+      resize?.observe(content);
+    }
     let last = 0;
     let trailing = 0;
     const paced = () => {
@@ -638,7 +730,9 @@ export const CommentsBeside = memo(function CommentsBeside({
         schedule();
         return;
       }
-      if (trailing !== 0) return;
+      if (trailing !== 0) {
+        return;
+      }
       trailing = window.setTimeout(() => {
         trailing = 0;
         last = performance.now();
@@ -648,16 +742,27 @@ export const CommentsBeside = memo(function CommentsBeside({
     // The layout's own drawing is inside the scroll element: only what changes outside its layer is measured again.
     const mutation = new MutationObserver((records) => {
       const layer = layerRef.current;
-      if (records.some((record) => layer === null || !(record.target instanceof Node && layer.contains(record.target)))) {
+      if (
+        records.some(
+          (record) =>
+            layer === null || !(record.target instanceof Node && layer.contains(record.target)),
+        )
+      ) {
         paced();
       }
     });
     mutation.observe(scrollViewport, { childList: true, subtree: true });
     const around = new MutationObserver(paced);
-    if (scrollViewport.parentElement !== null) around.observe(scrollViewport.parentElement, { childList: true });
+    if (scrollViewport.parentElement !== null) {
+      around.observe(scrollViewport.parentElement, { childList: true });
+    }
     return () => {
-      if (frame !== 0) cancelAnimationFrame(frame);
-      if (trailing !== 0) window.clearTimeout(trailing);
+      if (frame !== 0) {
+        cancelAnimationFrame(frame);
+      }
+      if (trailing !== 0) {
+        window.clearTimeout(trailing);
+      }
       resize?.disconnect();
       mutation.disconnect();
       around.disconnect();
@@ -669,7 +774,9 @@ export const CommentsBeside = memo(function CommentsBeside({
   // next element's first measure, so the marks found there are not forgotten.
   useLayoutEffect(
     () => () => {
-      for (const mark of scrollViewport.querySelectorAll<HTMLElement>(`[${ANCHOR}], [${LIT}]`)) releaseAnchor(mark);
+      for (const mark of scrollViewport.querySelectorAll<HTMLElement>(`[${ANCHOR}], [${LIT}]`)) {
+        releaseAnchor(mark);
+      }
       tightOn.current?.removeAttribute(TIGHT);
       tightOn.current = null;
       painted.current = new Map();
@@ -687,7 +794,9 @@ export const CommentsBeside = memo(function CommentsBeside({
   const placement = !list || !ready || nothingListed ? null : mode === 'beside' ? 'margin' : 'top';
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (placement === null) return;
+    if (placement === null) {
+      return;
+    }
     const made = document.createElement('div');
     made.setAttribute('data-comments-list-host', placement);
     made.className = placement === 'margin' ? 'sticky top-0 z-10 h-0' : '-mb-3';
@@ -703,12 +812,16 @@ export const CommentsBeside = memo(function CommentsBeside({
   // wrote another one in the meantime: then the host's stays.
   const gutter = list ? 0 : geometry.gutter;
   useLayoutEffect(() => {
-    if (gutter === 0) return;
+    if (gutter === 0) {
+      return;
+    }
     const before = scrollViewport.style.paddingRight;
     const wrote = `${gutter}px`;
     scrollViewport.style.paddingRight = wrote;
     return () => {
-      if (scrollViewport.style.paddingRight === wrote) scrollViewport.style.paddingRight = before;
+      if (scrollViewport.style.paddingRight === wrote) {
+        scrollViewport.style.paddingRight = before;
+      }
     };
   }, [scrollViewport, gutter]);
 
@@ -719,13 +832,17 @@ export const CommentsBeside = memo(function CommentsBeside({
   const room = `${listGutter}:${listTight}`;
   const told = useRef(AT_REST);
   useLayoutEffect(() => {
-    if (told.current === room) return;
+    if (told.current === room) {
+      return;
+    }
     told.current = room;
     live.current.onRoomChange?.({ gutter: listGutter, tight: listTight });
   }, [room, listGutter, listTight]);
   useLayoutEffect(
     () => () => {
-      if (told.current === AT_REST) return;
+      if (told.current === AT_REST) {
+        return;
+      }
       told.current = AT_REST;
       live.current.onRoomChange?.({ gutter: 0, tight: false });
     },
@@ -736,16 +853,22 @@ export const CommentsBeside = memo(function CommentsBeside({
   // either is put on, changed or taken off, or when the room passes between the layout's padding and the host's,
   // and the last one when the layout leaves (after the marks, the padding and the room above are back).
   const shape =
-    geometry.gutter === 0 && !geometry.tight ? AT_REST : `${list ? 'list' : 'beside'}:${geometry.gutter}:${geometry.tight}`;
+    geometry.gutter === 0 && !geometry.tight
+      ? AT_REST
+      : `${list ? 'list' : 'beside'}:${geometry.gutter}:${geometry.tight}`;
   const shaped = useRef(AT_REST);
   useLayoutEffect(() => {
-    if (shaped.current === shape) return;
+    if (shaped.current === shape) {
+      return;
+    }
     shaped.current = shape;
     window.dispatchEvent(new Event('resize'));
   }, [shape, scrollViewport]);
   useLayoutEffect(
     () => () => {
-      if (shaped.current === AT_REST) return;
+      if (shaped.current === AT_REST) {
+        return;
+      }
       shaped.current = AT_REST;
       window.dispatchEvent(new Event('resize'));
     },
@@ -759,7 +882,8 @@ export const CommentsBeside = memo(function CommentsBeside({
         .map((thread, index) => ({ thread, index }))
         .sort(
           (left, right) =>
-            (anchors.get(left.thread.id) ?? 0) - (anchors.get(right.thread.id) ?? 0) || left.index - right.index,
+            (anchors.get(left.thread.id) ?? 0) - (anchors.get(right.thread.id) ?? 0) ||
+            left.index - right.index,
         )
         .map((entry) => entry.thread),
     [open, anchors],
@@ -767,23 +891,34 @@ export const CommentsBeside = memo(function CommentsBeside({
 
   const arrived = useRef<string | null>(null);
   useEffect(() => {
-    if (arrivalId === undefined || arrived.current === arrivalId) return;
-    if (!loaded) return;
+    if (arrivalId === undefined || arrived.current === arrivalId) {
+      return;
+    }
+    if (!loaded) {
+      return;
+    }
     const thread = threads.find((entry) => entry.id === arrivalId);
     // Gone, resolved or a whole-page comment: the list. Any other (`placeAtTop` too) waits to be placed and is
     // opened where it is.
     if (thread === undefined || thread.resolved || thread.anchorless === true) {
       arrived.current = arrivalId;
       onArrivalHandled?.(arrivalId);
-      if (thread === undefined) setGoneFor(listKey);
-      else {
-        if (thread.resolved) setResolvedFor(listKey);
+      if (thread === undefined) {
+        setGoneFor(listKey);
+      } else {
+        if (thread.resolved) {
+          setResolvedFor(listKey);
+        }
         onSelect(arrivalId);
       }
-      if (!list) onArrivalElsewhere?.();
+      if (!list) {
+        onArrivalElsewhere?.();
+      }
       return;
     }
-    if (!anchors.has(arrivalId)) return;
+    if (!anchors.has(arrivalId)) {
+      return;
+    }
     arrived.current = arrivalId;
     onArrivalHandled?.(arrivalId);
     onSelect(arrivalId);
@@ -809,21 +944,29 @@ export const CommentsBeside = memo(function CommentsBeside({
   const cardNodes = useRef(new Map<string, HTMLElement>());
   const noteHeight = useCallback((id: string, height: number) => {
     setHeights((previous) => {
-      if (previous.get(id) === height) return previous;
+      if (previous.get(id) === height) {
+        return previous;
+      }
       return new Map(previous).set(id, height);
     });
   }, []);
   useEffect(() => {
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const node = entry.target as HTMLElement;
         const id = node.getAttribute('data-beside-thread');
-        if (id !== null) noteHeight(id, Math.round(node.offsetHeight));
+        if (id !== null) {
+          noteHeight(id, Math.round(node.offsetHeight));
+        }
       }
     });
     cardObserver.current = observer;
-    for (const node of cardNodes.current.values()) observer.observe(node);
+    for (const node of cardNodes.current.values()) {
+      observer.observe(node);
+    }
     return () => {
       observer.disconnect();
       cardObserver.current = null;
@@ -832,23 +975,33 @@ export const CommentsBeside = memo(function CommentsBeside({
   const cardRefs = useRef(new Map<string, (node: HTMLElement | null) => void>());
   useEffect(() => {
     const known = new Set(open.map((thread) => thread.id));
-    for (const id of cardRefs.current.keys()) if (!known.has(id)) cardRefs.current.delete(id);
+    for (const id of cardRefs.current.keys()) {
+      if (!known.has(id)) {
+        cardRefs.current.delete(id);
+      }
+    }
     setHeights((previous) => {
-      if ([...previous.keys()].every((id) => known.has(id))) return previous;
+      if ([...previous.keys()].every((id) => known.has(id))) {
+        return previous;
+      }
       return new Map([...previous].filter(([id]) => known.has(id)));
     });
   }, [open]);
   const cardRef = useCallback(
     (id: string) => {
       const kept = cardRefs.current.get(id);
-      if (kept !== undefined) return kept;
+      if (kept !== undefined) {
+        return kept;
+      }
       const made = (node: HTMLElement | null) => {
         const known = cardNodes.current.get(id);
         if (known !== undefined && known !== node) {
           cardObserver.current?.unobserve(known);
           cardNodes.current.delete(id);
         }
-        if (node === null || known === node) return;
+        if (node === null || known === node) {
+          return;
+        }
         cardNodes.current.set(id, node);
         cardObserver.current?.observe(node);
         noteHeight(id, Math.round(node.offsetHeight));
@@ -864,7 +1017,9 @@ export const CommentsBeside = memo(function CommentsBeside({
   // event listeners on whatever element a portal is given, and they must go when the layout does.
   const [besideHost, setBesideHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (!beside) return;
+    if (!beside) {
+      return;
+    }
     const made = document.createElement('div');
     made.setAttribute('data-comments-beside-host', '');
     made.style.display = 'contents';
@@ -902,14 +1057,19 @@ export const CommentsBeside = memo(function CommentsBeside({
   const lastActive = useRef<string | null>(null);
   const focusBack = useCallback(
     (id: string | null) => {
-      if (id === null) return;
+      if (id === null) {
+        return;
+      }
       requestAnimationFrame(() => {
         // Focus is never taken from a field the reader is in.
         const field = document.activeElement?.closest(EDITABLE) ?? null;
-        if (field !== null && layerRef.current?.contains(field) !== true) return;
+        if (field !== null && layerRef.current?.contains(field) !== true) {
+          return;
+        }
         const target =
-          layerRef.current?.querySelector<HTMLElement>(`[data-annotation-id="${escapeAttributeValue(id)}"]`) ??
-          live.current.marksOf(scrollViewport, id)[0];
+          layerRef.current?.querySelector<HTMLElement>(
+            `[data-annotation-id="${escapeAttributeValue(id)}"]`,
+          ) ?? live.current.marksOf(scrollViewport, id)[0];
         target?.focus({ preventScroll: true });
       });
     },
@@ -930,14 +1090,22 @@ export const CommentsBeside = memo(function CommentsBeside({
       return;
     }
     const previous = lastActive.current;
-    if (previous === null || selectedId !== previous) return;
+    if (previous === null || selectedId !== previous) {
+      return;
+    }
     lastActive.current = null;
-    if (!loaded) return;
+    if (!loaded) {
+      return;
+    }
     const still = threads.find((thread) => thread.id === previous);
-    if (still !== undefined && !still.resolved) return;
+    if (still !== undefined && !still.resolved) {
+      return;
+    }
     onDeselect();
     const held = document.activeElement;
-    if (held !== null && held !== document.body && layerRef.current?.contains(held) !== true) return;
+    if (held !== null && held !== document.body && layerRef.current?.contains(held) !== true) {
+      return;
+    }
     const order = lastOrder.current;
     const at = order.indexOf(previous);
     const left = new Set(open.map((thread) => thread.id));
@@ -950,15 +1118,25 @@ export const CommentsBeside = memo(function CommentsBeside({
 
   // Selecting a thread moves focus to its card, unless the reader is typing somewhere else.
   useEffect(() => {
-    if (activeId === null || sheet) return;
+    if (activeId === null || sheet) {
+      return;
+    }
     const frame = requestAnimationFrame(() => {
       const layer = layerRef.current;
-      if (layer === null) return;
-      const target = layer.querySelector<HTMLElement>(`[data-annotation-id="${escapeAttributeValue(activeId)}"]`);
+      if (layer === null) {
+        return;
+      }
+      const target = layer.querySelector<HTMLElement>(
+        `[data-annotation-id="${escapeAttributeValue(activeId)}"]`,
+      );
       const held = document.activeElement;
       if (held instanceof HTMLElement) {
-        if (target?.contains(held) === true) return;
-        if (!layer.contains(held) && held.closest(EDITABLE) !== null) return;
+        if (target?.contains(held) === true) {
+          return;
+        }
+        if (!layer.contains(held) && held.closest(EDITABLE) !== null) {
+          return;
+        }
       }
       target?.focus({ preventScroll: true });
     });
@@ -968,7 +1146,9 @@ export const CommentsBeside = memo(function CommentsBeside({
   // In the list, a selected card is brought into the list's view and its words into the page's.
   const pressedAt = useRef(0);
   useEffect(() => {
-    if (activeId === null || placement === null) return;
+    if (activeId === null || placement === null) {
+      return;
+    }
     const fromList = performance.now() - pressedAt.current < PRESS_WINDOW_MS;
     const thread = live.current.open.find((entry) => entry.id === activeId);
     const wordless = thread === undefined || thread.anchorless === true;
@@ -978,44 +1158,66 @@ export const CommentsBeside = memo(function CommentsBeside({
     const settle = () => {
       const box = layerRef.current;
       const card =
-        box?.querySelector<HTMLElement>(`[data-beside-thread="${escapeAttributeValue(activeId)}"]`) ?? null;
+        box?.querySelector<HTMLElement>(
+          `[data-beside-thread="${escapeAttributeValue(activeId)}"]`,
+        ) ?? null;
       if (placement === 'top') {
-        if (!fromList) card?.scrollIntoView?.({ block: 'nearest' });
+        if (!fromList) {
+          card?.scrollIntoView?.({ block: 'nearest' });
+        }
         return;
       }
-      if (box !== null && card !== null) cardIntoList(box, card);
-      if (wordless) return;
+      if (box !== null && card !== null) {
+        cardIntoList(box, card);
+      }
+      if (wordless) {
+        return;
+      }
       const mark = live.current.marksOf(scrollViewport, activeId)[0];
       if (mark !== undefined) {
         wordsIntoView(scrollViewport, mark, false);
         return;
       }
       tries += 1;
-      if (tries < 30) frame = requestAnimationFrame(settle);
+      if (tries < 30) {
+        frame = requestAnimationFrame(settle);
+      }
     };
     frame = requestAnimationFrame(settle);
     return () => cancelAnimationFrame(frame);
   }, [activeId, placement, scrollViewport]);
 
   useEffect(() => {
-    if (activeId === null || sheet) return;
+    if (activeId === null || sheet) {
+      return;
+    }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return;
+      }
       // An Escape that ends an input method's composition belongs to the field it was typed in.
-      if (isImeCompositionKey(event)) return;
+      if (isImeCompositionKey(event)) {
+        return;
+      }
       const target = event.target instanceof Element ? event.target : null;
       if (target !== null) {
         // The host's own element keeps the key.
-        if (live.current.keepsEscape?.(target) === true) return;
+        if (live.current.keepsEscape?.(target) === true) {
+          return;
+        }
         const inLayer = layerRef.current?.contains(target) === true;
         // A field in a card keeps it (its box closes). A field outside the cards does not: the page's own text
         // may be one, and Escape there lets go of the thread (focus stays in the field, see `focusBack`).
-        if (inLayer && target.closest(EDITABLE) !== null) return;
+        if (inLayer && target.closest(EDITABLE) !== null) {
+          return;
+        }
         // Inside a dialog or menu that is not the layout's it is theirs (a native `<dialog>` has the role without
         // the attribute).
         if (
           !inLayer &&
-          target.closest('dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]') !== null
+          target.closest(
+            'dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+          ) !== null
         ) {
           return;
         }
@@ -1025,9 +1227,15 @@ export const CommentsBeside = memo(function CommentsBeside({
     };
     const onPointer = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target === null) return;
-      if (layerRef.current?.contains(target) === true) return;
-      if (target.closest(MARK_SELECTOR) !== null) return;
+      if (target === null) {
+        return;
+      }
+      if (layerRef.current?.contains(target) === true) {
+        return;
+      }
+      if (target.closest(MARK_SELECTOR) !== null) {
+        return;
+      }
       if (target === scrollViewport) {
         // A press on the scroll element's own scrollbar is not a press on the page.
         const box = scrollViewport.getBoundingClientRect();
@@ -1055,10 +1263,14 @@ export const CommentsBeside = memo(function CommentsBeside({
   // In sheet mode a thread's words are a button: Enter or Space selects the thread.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.key !== 'Enter' && event.key !== ' ') {
+        return;
+      }
       const target = event.target instanceof Element ? event.target : null;
       const id = target?.getAttribute(ANCHOR) ?? null;
-      if (id === null || target?.getAttribute('role') !== 'button') return;
+      if (id === null || target?.getAttribute('role') !== 'button') {
+        return;
+      }
       event.preventDefault();
       onSelect(id);
     };
@@ -1072,11 +1284,17 @@ export const CommentsBeside = memo(function CommentsBeside({
   const sheetRef = useCallback((element: HTMLElement | null) => {
     sheetElement.current = element;
   }, []);
-  const bottom = useRef<{ readonly before: string; readonly wrote: string; readonly added: number } | null>(null);
+  const bottom = useRef<{
+    readonly before: string;
+    readonly wrote: string;
+    readonly added: number;
+  } | null>(null);
   const sheetRoom = useRef<(() => void) | null>(null);
   const hasSheet = renderSheet !== undefined;
   useEffect(() => {
-    if (activeId === null || !sheet || !hasSheet) return;
+    if (activeId === null || !sheet || !hasSheet) {
+      return;
+    }
     sheetRoom.current?.();
     let frame = 0;
     let tries = 0;
@@ -1085,8 +1303,11 @@ export const CommentsBeside = memo(function CommentsBeside({
       const mark = live.current.marksOf(scrollViewport, activeId)[0];
       if (mark === undefined || drawn === null || drawn.offsetHeight === 0) {
         tries += 1;
-        if (tries < 30) frame = requestAnimationFrame(place);
-        else mark?.scrollIntoView?.({ block: 'center' });
+        if (tries < 30) {
+          frame = requestAnimationFrame(place);
+        } else {
+          mark?.scrollIntoView?.({ block: 'center' });
+        }
         return;
       }
       const view = scrollViewport.getBoundingClientRect();
@@ -1094,7 +1315,11 @@ export const CommentsBeside = memo(function CommentsBeside({
       const room = Math.max(0, Math.min(view.bottom, sheetTop) - view.top);
       const added = Math.max(0, view.bottom - sheetTop);
       const wrote = `${added}px`;
-      bottom.current = { before: bottom.current?.before ?? scrollViewport.style.paddingBottom, wrote, added };
+      bottom.current = {
+        before: bottom.current?.before ?? scrollViewport.style.paddingBottom,
+        wrote,
+        added,
+      };
       scrollViewport.style.paddingBottom = wrote;
       const wanted = view.top + room * SHEET_TEXT_SHARE;
       scrollViewport.scrollTop += mark.getBoundingClientRect().top - wanted;
@@ -1103,11 +1328,17 @@ export const CommentsBeside = memo(function CommentsBeside({
     return () => {
       cancelAnimationFrame(frame);
       const kept = bottom.current;
-      if (kept === null) return;
+      if (kept === null) {
+        return;
+      }
       const release = () => {
         const rest = scrollViewport.scrollHeight - kept.added - scrollViewport.clientHeight;
-        if (scrollViewport.scrollTop > rest + 1) return;
-        if (scrollViewport.style.paddingBottom === kept.wrote) scrollViewport.style.paddingBottom = kept.before;
+        if (scrollViewport.scrollTop > rest + 1) {
+          return;
+        }
+        if (scrollViewport.style.paddingBottom === kept.wrote) {
+          scrollViewport.style.paddingBottom = kept.before;
+        }
         bottom.current = null;
         scrollViewport.removeEventListener('scroll', release);
         sheetRoom.current = null;
@@ -1123,7 +1354,9 @@ export const CommentsBeside = memo(function CommentsBeside({
   useEffect(
     () => () => {
       sheetRoom.current?.();
-      if (bottom.current === null) return;
+      if (bottom.current === null) {
+        return;
+      }
       if (scrollViewport.style.paddingBottom === bottom.current.wrote) {
         scrollViewport.style.paddingBottom = bottom.current.before;
       }
@@ -1136,19 +1369,26 @@ export const CommentsBeside = memo(function CommentsBeside({
   const more = placement === 'margin' && host !== null;
   useLayoutEffect(() => {
     const box = layerRef.current;
-    if (!more || box === null) return;
+    if (!more || box === null) {
+      return;
+    }
     const mark = () => {
       const above = box.scrollTop > 1;
       const below = box.scrollTop + box.clientHeight < box.scrollHeight - 1;
       const next = above && below ? 'both' : above ? 'above' : below ? 'below' : null;
-      if (next === null) box.removeAttribute('data-comments-more');
-      else if (box.getAttribute('data-comments-more') !== next) box.setAttribute('data-comments-more', next);
+      if (next === null) {
+        box.removeAttribute('data-comments-more');
+      } else if (box.getAttribute('data-comments-more') !== next) {
+        box.setAttribute('data-comments-more', next);
+      }
     };
     mark();
     box.addEventListener('scroll', mark, { passive: true });
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark);
     watch?.observe(box);
-    for (const child of box.children) watch?.observe(child);
+    for (const child of box.children) {
+      watch?.observe(child);
+    }
     return () => {
       box.removeEventListener('scroll', mark);
       watch?.disconnect();
@@ -1158,22 +1398,29 @@ export const CommentsBeside = memo(function CommentsBeside({
   // The layout brings a selected thread's words into view itself in the list, and above the sheet in sheet mode.
   const ownsScroll =
     ready &&
-    (list || (mode === 'sheet' && !(open.length === 0 && typeof window !== 'undefined' && window.innerWidth >= PHONE_BELOW)));
+    (list ||
+      (mode === 'sheet' &&
+        !(open.length === 0 && typeof window !== 'undefined' && window.innerWidth >= PHONE_BELOW)));
   useLayoutEffect(() => {
-    if (!ownsScroll) return;
+    if (!ownsScroll) {
+      return;
+    }
     live.current.onOwnScrollChange?.(true);
     return () => live.current.onOwnScrollChange?.(false);
   }, [ownsScroll]);
 
-  const activeThread = activeId === null ? undefined : open.find((thread) => thread.id === activeId);
+  const activeThread =
+    activeId === null ? undefined : open.find((thread) => thread.id === activeId);
 
   const status = (
-    <p role="status" aria-live="polite" className="sr-only" data-comments-notice="">
+    <p role='status' aria-live='polite' className='sr-only' data-comments-notice=''>
       {notice}
     </p>
   );
 
-  if (!ready) return status;
+  if (!ready) {
+    return status;
+  }
 
   if (sheet) {
     return (
@@ -1186,8 +1433,16 @@ export const CommentsBeside = memo(function CommentsBeside({
           sheetRef,
           children:
             activeThread === undefined ? null : (
-              <div data-comments-beside="sheet" data-beside-thread={activeThread.id} data-beside-active="">
-                <ThreadSlot id={activeThread.id} selected onSelect={onSelect} render={renderThread} />
+              <div
+                data-comments-beside='sheet'
+                data-beside-thread={activeThread.id}
+                data-beside-active=''>
+                <ThreadSlot
+                  id={activeThread.id}
+                  selected
+                  onSelect={onSelect}
+                  render={renderThread}
+                />
               </div>
             ),
         })}
@@ -1218,27 +1473,35 @@ export const CommentsBeside = memo(function CommentsBeside({
     const row = (thread: BesideThread, index: number) => (
       <div
         key={thread.id}
-        role="listitem"
+        role='listitem'
         data-beside-thread={thread.id}
         data-beside-active={thread.id === activeId ? '' : undefined}
-        style={{ marginTop: index === 0 ? 0 : BESIDE_CARD_GAP - 2 * CARD_PAD }}
-      >
-        <ThreadSlot id={thread.id} selected={thread.id === activeId} onSelect={onSelect} render={renderThread} />
+        style={{ marginTop: index === 0 ? 0 : BESIDE_CARD_GAP - 2 * CARD_PAD }}>
+        <ThreadSlot
+          id={thread.id}
+          selected={thread.id === activeId}
+          onSelect={onSelect}
+          render={renderThread}
+        />
       </div>
     );
     // A press on the open card's quote goes to its words, wherever they are.
     const toWords = (target: EventTarget | null) => {
       const quote = target instanceof Element ? target.closest(QUOTE_SELECTOR) : null;
       const id = quote?.closest('[data-annotation-id]')?.getAttribute('data-annotation-id') ?? null;
-      if (id === null || id !== live.current.activeId) return;
+      if (id === null || id !== live.current.activeId) {
+        return;
+      }
       const mark = live.current.marksOf(scrollViewport, id)[0];
-      if (mark !== undefined) wordsIntoView(scrollViewport, mark, true);
+      if (mark !== undefined) {
+        wordsIntoView(scrollViewport, mark, true);
+      }
     };
     const column = (
       <div
         ref={layerRef}
-        data-comments-beside="list"
-        role="complementary"
+        data-comments-beside='list'
+        role='complementary'
         aria-label={words.comments}
         onPointerOver={(event) => light(event.target)}
         onPointerLeave={() => light(null)}
@@ -1263,18 +1526,17 @@ export const CommentsBeside = memo(function CommentsBeside({
                 paddingInline: (BESIDE_GUTTER - BESIDE_CARD) / 2 - CARD_PAD,
               }
             : undefined
-        }
-      >
+        }>
         {goneArrival ? (
-          <p role="status" data-comments-gone="" className={LIST_WORDS}>
+          <p role='status' data-comments-gone='' className={LIST_WORDS}>
             {words.gone}
           </p>
         ) : null}
-        <div role="list">{ordered.map(row)}</div>
+        <div role='list'>{ordered.map(row)}</div>
         {resolved.length > 0 ? (
           <button
-            type="button"
-            data-comments-resolved-toggle=""
+            type='button'
+            data-comments-resolved-toggle=''
             aria-expanded={resolvedShown}
             onClick={(event) => {
               event.stopPropagation();
@@ -1283,13 +1545,12 @@ export const CommentsBeside = memo(function CommentsBeside({
             className={cn(
               LIST_WORDS,
               'block rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-            )}
-          >
+            )}>
             {words.resolved}
           </button>
         ) : null}
         {resolvedShown && resolved.length > 0 ? (
-          <div role="list" aria-label={words.resolved}>
+          <div role='list' aria-label={words.resolved}>
             {resolved.map(row)}
           </div>
         ) : null}
@@ -1306,20 +1567,19 @@ export const CommentsBeside = memo(function CommentsBeside({
   const layer = (
     <div
       ref={layerRef}
-      data-comments-beside="beside"
-      role="complementary"
+      data-comments-beside='beside'
+      role='complementary'
       aria-label={words.beside}
       onPointerOver={(event) => light(event.target)}
       onPointerLeave={() => light(null)}
-      className="pointer-events-none absolute top-0 right-0 h-0"
-      style={{ width: BESIDE_GUTTER }}
-    >
-      <div role="list">
+      className='pointer-events-none absolute top-0 right-0 h-0'
+      style={{ width: BESIDE_GUTTER }}>
+      <div role='list'>
         {placed.map((thread) => (
           <div
             key={thread.id}
             ref={cardRef(thread.id)}
-            role="listitem"
+            role='listitem'
             data-beside-thread={thread.id}
             data-beside-active={thread.id === activeId ? '' : undefined}
             data-beside-settled={settled ? '' : undefined}
@@ -1328,9 +1588,13 @@ export const CommentsBeside = memo(function CommentsBeside({
               left: (BESIDE_GUTTER - BESIDE_CARD) / 2 - CARD_PAD,
               width: BESIDE_CARD + 2 * CARD_PAD,
               transform: `translateY(${(tops.get(thread.id) ?? 0) - CARD_PAD}px)`,
-            }}
-          >
-            <ThreadSlot id={thread.id} selected={thread.id === activeId} onSelect={onSelect} render={renderThread} />
+            }}>
+            <ThreadSlot
+              id={thread.id}
+              selected={thread.id === activeId}
+              onSelect={onSelect}
+              render={renderThread}
+            />
           </div>
         ))}
       </div>

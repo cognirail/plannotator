@@ -17,7 +17,8 @@ describe('marketing videos live outside the repository', () => {
 
   test("the deploy's sync never deletes the uploaded videos", () => {
     const workflow = readFileSync(join(here, '../../.github/workflows/deploy.yml'), 'utf8');
-    const sync = workflow.match(/aws s3 sync apps\/marketing\/dist\/[^\n]*(?:\n\s+--[^\n]*)*/)?.[0] ?? '';
+    const sync =
+      workflow.match(/aws s3 sync apps\/marketing\/dist\/[^\n]*(?:\n\s+--[^\n]*)*/)?.[0] ?? '';
     expect(sync).toContain('--delete');
     expect(sync).toContain('--exclude "assets/*.mp4"');
     expect(sync).toContain('--exclude "assets/*.webm"');
@@ -28,7 +29,9 @@ describe('marketing videos live outside the repository', () => {
     const pages = readdirSync(join(here, 'src'), { recursive: true }) as string[];
     const relative = pages
       .filter((f) => /\.(astro|tsx?|mdx?)$/.test(f))
-      .filter((f) => /["'(]\/assets\/[^"')]+\.(mp4|webm)/.test(readFileSync(join(here, 'src', f), 'utf8')));
+      .filter((f) =>
+        /["'(]\/assets\/[^"')]+\.(mp4|webm)/.test(readFileSync(join(here, 'src', f), 'utf8')),
+      );
     expect(relative).toEqual([]);
   });
 });

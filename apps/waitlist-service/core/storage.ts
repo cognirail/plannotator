@@ -1,4 +1,4 @@
-import type { NormalizedSignup } from "./validation";
+import type { NormalizedSignup } from './validation';
 
 export interface SignupRow extends NormalizedSignup {
   id: number;

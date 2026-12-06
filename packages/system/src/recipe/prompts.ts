@@ -10,7 +10,8 @@ export const recipes = { draw: DRAW, update: UPDATE, review: REVIEW, format: FOR
 
 /** Text from a repo or a person (a path, a name) on one line, so it cannot start a line of its own in a prompt. */
 const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ');
-const list = (items: readonly string[], none: string) => (items.length ? items.map((i) => `  - ${oneLine(i)}`).join('\n') : `  - ${none}`);
+const list = (items: readonly string[], none: string) =>
+  items.length ? items.map((i) => `  - ${oneLine(i)}`).join('\n') : `  - ${none}`;
 
 /**
  * The prompt that starts a project's first drawing, for the agent the person
@@ -31,7 +32,9 @@ export function firstDrawPrompt(
   projectRoot: string,
   o: { drawing?: string; source?: string; name?: string; repo?: string } = {},
 ): string {
-  const name = oneLine(o.name ?? (projectRoot.replace(/\/+$/, '').split('/').pop() || 'the project'));
+  const name = oneLine(
+    o.name ?? (projectRoot.replace(/\/+$/, '').split('/').pop() || 'the project'),
+  );
   const facts = [
     `# The job: the first drawing of ${name}`,
     '',
@@ -85,15 +88,24 @@ export function updatePrompt(o: UpdatePromptInput): string {
     `- From (the last commit the drawing was checked against: its sources.repos.self.at, or a later commit the check found nothing to redraw for): ${oneLine(o.from)}`,
     `- To (the new commit; set sources.repos.self.at to it): ${oneLine(o.to)}`,
     '- Merged pull requests in that range:',
-    list(o.prs.map((n) => `PR ${n}`), 'none named in the merge commits'),
+    list(
+      o.prs.map((n) => `PR ${n}`),
+      'none named in the merge commits',
+    ),
     '- Why you were woken (a changed file and its reason):',
-    list(o.gate.why.map((w) => `${w.path} (${w.reason})`), 'nothing named'),
+    list(
+      o.gate.why.map((w) => `${w.path} (${w.reason})`),
+      'nothing named',
+    ),
     '- Parts that cite a changed file:',
     list(o.gate.touched.parts, 'none'),
     '- Lines that cite a changed file:',
     list(o.gate.touched.flows, 'none'),
     '- Stored reviews of those pull requests:',
-    list(o.reviews.map((r) => `PR ${r.pr}: ${r.path}`), 'none'),
+    list(
+      o.reviews.map((r) => `PR ${r.pr}: ${r.path}`),
+      'none',
+    ),
     `- The summary file: ${oneLine(o.summaryFile)}`,
     '- Doc sites you may read:',
     list(o.docs, 'none'),

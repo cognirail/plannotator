@@ -80,54 +80,63 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
   return (
     <ActionMenu
       compactEdgeSwipe={compactTouchLayout}
-      panelWidth="wide"
+      panelWidth='wide'
       renderTrigger={({ isOpen, toggleMenu }) => (
         <button
           data-pn-touch-target
           data-pn-touch-target-icon
           onClick={() => {
-            if (!isOpen && showUpdateDot) updateInfo?.dismiss();
+            if (!isOpen && showUpdateDot) {
+              updateInfo?.dismiss();
+            }
             toggleMenu();
           }}
           // Desktop: the ☰ alone (owner's header order), named by its tooltip
           // and aria-label. Compact touch keeps today's button and word.
           className={`relative flex h-7 items-center rounded-md transition-colors ${
-            compactTouchLayout ? 'gap-1.5 px-1.5 lg:px-2.5 text-xs font-medium' : 'w-7 justify-center'
+            compactTouchLayout
+              ? 'gap-1.5 px-1.5 lg:px-2.5 text-xs font-medium'
+              : 'w-7 justify-center'
           } ${
             isOpen
               ? 'bg-muted text-foreground'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           }`}
-          title="Options"
-          aria-label="Options"
-          aria-expanded={isOpen}
-        >
+          title='Options'
+          aria-label='Options'
+          aria-expanded={isOpen}>
           {isOpen ? <CloseIcon /> : <MenuIcon />}
           {/* The dot says an update is out; the label never moves (no shimmer). */}
-          {compactTouchLayout && <span className="hidden lg:inline">Options</span>}
+          {compactTouchLayout && <span className='hidden lg:inline'>Options</span>}
           {showUpdateDot && (
-            <span className={`absolute w-2 h-2 rounded-full bg-primary ring-2 ring-background ${
-              compactTouchLayout ? 'top-0.5 right-0.5 lg:-top-0.5 lg:-right-0.5' : 'top-0.5 right-0.5'
-            }`} />
+            <span
+              className={`absolute w-2 h-2 rounded-full bg-primary ring-2 ring-background ${
+                compactTouchLayout
+                  ? 'top-0.5 right-0.5 lg:-top-0.5 lg:-right-0.5'
+                  : 'top-0.5 right-0.5'
+              }`}
+            />
           )}
         </button>
-      )}
-    >
+      )}>
       {({ closeMenu }) => (
         <>
           {compactTouchLayout && (compactDestination || compactActions.length > 0) && (
             <>
-              <div className="px-3 py-2 space-y-2">
+              <div className='px-3 py-2 space-y-2'>
                 <ActionMenuSectionLabel plain>Review</ActionMenuSectionLabel>
                 {compactDestination && (
-                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-0.5" aria-label="Review destination">
+                  <div
+                    className='grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-0.5'
+                    aria-label='Review destination'>
                     {(['agent', 'platform'] as const).map((destination) => {
                       const selected = compactDestination.value === destination;
-                      const label = destination === 'agent' ? 'Agent' : compactDestination.platformLabel;
+                      const label =
+                        destination === 'agent' ? 'Agent' : compactDestination.platformLabel;
                       return (
                         <button
                           data-pn-touch-target
-                          type="button"
+                          type='button'
                           key={destination}
                           aria-pressed={selected}
                           onClick={() => compactDestination.onChange(destination)}
@@ -135,13 +144,16 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
                             selected
                               ? 'bg-background text-foreground shadow-sm'
                               : 'text-muted-foreground hover:text-foreground'
-                          }`}
-                        >
-                          {destination === 'platform'
-                            ? <PRPlatformIcon platform={compactDestination.platform} className="w-3.5 h-3.5" />
-                            : <AgentDestinationIcon />
-                          }
-                          <span className="truncate">{label}</span>
+                          }`}>
+                          {destination === 'platform' ? (
+                            <PRPlatformIcon
+                              platform={compactDestination.platform}
+                              className='w-3.5 h-3.5'
+                            />
+                          ) : (
+                            <AgentDestinationIcon />
+                          )}
+                          <span className='truncate'>{label}</span>
                         </button>
                       );
                     })}
@@ -165,9 +177,9 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
             </>
           )}
 
-          <div className="px-3 py-2 space-y-1.5">
+          <div className='px-3 py-2 space-y-1.5'>
             <ActionMenuSectionLabel plain>Theme</ActionMenuSectionLabel>
-            <div className="flex items-center gap-1 rounded-lg bg-muted/50 p-0.5">
+            <div className='flex items-center gap-1 rounded-lg bg-muted/50 p-0.5'>
               {THEME_MODES.map(({ id, label, Icon }) => (
                 <button
                   data-pn-touch-target={compactTouchLayout || undefined}
@@ -180,8 +192,7 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
                     theme === id
                       ? 'bg-background text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
+                  }`}>
                   <Icon />
                   <span>{label}</span>
                 </button>
@@ -197,7 +208,7 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
               onOpenSettings();
             }}
             icon={<SettingsIcon />}
-            label="Settings"
+            label='Settings'
           />
           <ActionMenuItem
             onClick={() => {
@@ -205,7 +216,7 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
               onOpenExport();
             }}
             icon={<ExportIcon />}
-            label="Export"
+            label='Export'
           />
           {agentInstructionsEnabled && (
             <ActionMenuItem
@@ -214,8 +225,8 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
                 onCopyAgentInstructions();
               }}
               icon={<ReviewAgentsIcon />}
-              label="Agent Instructions"
-              subtitle="Copy agent instructions for external review comments"
+              label='Agent Instructions'
+              subtitle='Copy agent instructions for external review comments'
             />
           )}
 
@@ -229,7 +240,7 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
                     onOpenGuide();
                   }}
                   icon={<GuideIcon />}
-                  label="Guided Review"
+                  label='Guided Review'
                 />
               )}
               {onOpenAnnotations && (
@@ -239,7 +250,7 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
                     onOpenAnnotations();
                   }}
                   icon={<SidebarIcon />}
-                  label="Comments"
+                  label='Comments'
                 />
               )}
               {onOpenAI && (
@@ -248,8 +259,8 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
                     closeMenu();
                     onOpenAI();
                   }}
-                  icon={<SparklesIcon className="w-3.5 h-3.5" />}
-                  label="AI"
+                  icon={<SparklesIcon className='w-3.5 h-3.5' />}
+                  label='AI'
                 />
               )}
               {onOpenAgents && (
@@ -258,8 +269,8 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
                     closeMenu();
                     onOpenAgents();
                   }}
-                  icon={<ReviewAgentsIcon className="w-3.5 h-3.5" />}
-                  label="Agents"
+                  icon={<ReviewAgentsIcon className='w-3.5 h-3.5' />}
+                  label='Agents'
                 />
               )}
             </>
@@ -273,9 +284,14 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
               onToggleFileTree();
             }}
             icon={<FileTreeMenuIcon />}
-            label={compactTouchLayout
-              ? (isFileTreeOpen ? 'Close review navigation' : 'Open review navigation')
-              : (isFileTreeOpen ? 'Hide File Tree' : 'Show File Tree')
+            label={
+              compactTouchLayout
+                ? isFileTreeOpen
+                  ? 'Close review navigation'
+                  : 'Open review navigation'
+                : isFileTreeOpen
+                  ? 'Hide File Tree'
+                  : 'Show File Tree'
             }
             badge={compactTouchLayout ? undefined : <KbdHint keys={[modKey, 'B']} />}
           />
@@ -307,41 +323,69 @@ export const ReviewHeaderMenu: React.FC<ReviewHeaderMenuProps> = ({
 };
 
 const MenuIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M4 6h16M4 12h16M4 18h16' />
   </svg>
 );
 
 const CloseIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2.5}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M6 18L18 6M6 6l12 12' />
   </svg>
 );
 
 const SettingsIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'
+    />
+    <path strokeLinecap='round' strokeLinejoin='round' d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' />
   </svg>
 );
 
-
 const ExportIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12'
+    />
   </svg>
 );
 
 const FileTreeMenuIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z'
+    />
   </svg>
 );
 
 const KbdHint: React.FC<{ keys: string[] }> = ({ keys }) => (
-  <span className="inline-flex items-center gap-0.5 ml-auto">
+  <span className='inline-flex items-center gap-0.5 ml-auto'>
     {keys.map((k, i) => (
-      <kbd key={i} className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded bg-muted border border-border/60 text-xs font-mono leading-none text-muted-foreground">
+      <kbd
+        key={i}
+        className='inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded bg-muted border border-border/60 text-xs font-mono leading-none text-muted-foreground'>
         {k}
       </kbd>
     ))}
@@ -349,38 +393,81 @@ const KbdHint: React.FC<{ keys: string[] }> = ({ keys }) => (
 );
 
 const SidebarIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M9 4h10a2 2 0 012 2v12a2 2 0 01-2 2H9M9 4H5a2 2 0 00-2 2v12a2 2 0 002 2h4M9 4v16" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M9 4h10a2 2 0 012 2v12a2 2 0 01-2 2H9M9 4H5a2 2 0 00-2 2v12a2 2 0 002 2h4M9 4v16'
+    />
   </svg>
 );
 
 const GuideIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M8 6h8M8 10h8M8 14h5M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M8 6h8M8 10h8M8 14h5M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z'
+    />
   </svg>
 );
 
 const AgentDestinationIcon = () => (
-  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M8 9h8m-8 4h5m-7 7 3-3h8a3 3 0 003-3V7a3 3 0 00-3-3H5a3 3 0 00-3 3v7a3 3 0 003 3h1v3z" />
+  <svg
+    className='w-3.5 h-3.5'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M8 9h8m-8 4h5m-7 7 3-3h8a3 3 0 003-3V7a3 3 0 00-3-3H5a3 3 0 00-3 3v7a3 3 0 003 3h1v3z'
+    />
   </svg>
 );
 
 const CompactReviewActionIcon: React.FC<{ kind: CompactReviewAction['id'] }> = ({ kind }) => {
   if (kind === 'approve' || kind === 'discard-finish') {
     return (
-      <svg className="w-3.5 h-3.5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+      <svg
+        className='w-3.5 h-3.5 text-success'
+        fill='none'
+        viewBox='0 0 24 24'
+        stroke='currentColor'
+        strokeWidth={2}>
+        <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
       </svg>
     );
   }
   if (kind === 'feedback' || kind === 'note' || kind === 'comment') {
     return (
-      <svg className="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-4l-4 4v-4z" />
+      <svg
+        className='w-3.5 h-3.5 text-primary'
+        fill='none'
+        viewBox='0 0 24 24'
+        stroke='currentColor'
+        strokeWidth={2}>
+        <path
+          strokeLinecap='round'
+          strokeLinejoin='round'
+          d='M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-4l-4 4v-4z'
+        />
       </svg>
     );
   }
-  if (kind === 'copy') return <ExportIcon />;
+  if (kind === 'copy') {
+    return <ExportIcon />;
+  }
   return <CloseIcon />;
 };

@@ -9,20 +9,40 @@ import {
   parseGuideSnapshot,
 } from '@plannotator/core/guide-format';
 import { MemoryGuideStore } from '../stores/memory';
-import { MAX_SHARED_GUIDE_BYTES, handleGuideShareRequest, isGuideShareRoute, sha256Hex, type GuideShareContext } from './handler';
+import {
+  MAX_SHARED_GUIDE_BYTES,
+  handleGuideShareRequest,
+  isGuideShareRoute,
+  sha256Hex,
+  type GuideShareContext,
+} from './handler';
 
 const ORIGIN = 'https://guides.show';
-const MANIFEST = { js: 'viewer.bundled.js', css: 'viewer.bundled.css', jsIntegrity: 'sha384-bundledjs', cssIntegrity: 'sha384-bundledcss' };
+const MANIFEST = {
+  js: 'viewer.bundled.js',
+  css: 'viewer.bundled.css',
+  jsIntegrity: 'sha384-bundledjs',
+  cssIntegrity: 'sha384-bundledcss',
+};
 
-function context(overrides: Partial<GuideShareContext> = {}): GuideShareContext & { store: MemoryGuideStore } {
+function context(
+  overrides: Partial<GuideShareContext> = {},
+): GuideShareContext & { store: MemoryGuideStore } {
   const store = new MemoryGuideStore();
-  return { store, viewerManifest: MANIFEST, ...overrides } as GuideShareContext & { store: MemoryGuideStore };
+  return { store, viewerManifest: MANIFEST, ...overrides } as GuideShareContext & {
+    store: MemoryGuideStore;
+  };
 }
 
-const call = (ctx: GuideShareContext, path: string, init?: RequestInit) => handleGuideShareRequest(new Request(`${ORIGIN}${path}`, init), ctx);
+const call = (ctx: GuideShareContext, path: string, init?: RequestInit) =>
+  handleGuideShareRequest(new Request(`${ORIGIN}${path}`, init), ctx);
 
 const post = (ctx: GuideShareContext, body: unknown, headers: Record<string, string> = {}) =>
-  call(ctx, '/api/g', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...headers } });
+  call(ctx, '/api/g', {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...headers },
+  });
 
 interface Created {
   id: string;
@@ -31,13 +51,19 @@ interface Created {
   expiresAt?: string;
 }
 
-async function createPlain(ctx: GuideShareContext, extra: Record<string, unknown> = {}): Promise<Created> {
+async function createPlain(
+  ctx: GuideShareContext,
+  extra: Record<string, unknown> = {},
+): Promise<Created> {
   const res = await post(ctx, { mode: 'plain', data: JSON.stringify(FIXTURE_V1_LOCAL), ...extra });
   expect(res.status).toBe(201);
   return (await res.json()) as Created;
 }
 
-async function createEncrypted(ctx: GuideShareContext, extra: Record<string, unknown> = {}): Promise<Created & { key: string }> {
+async function createEncrypted(
+  ctx: GuideShareContext,
+  extra: Record<string, unknown> = {},
+): Promise<Created & { key: string }> {
   const { ciphertext, key } = await encrypt(await compress(FIXTURE_V1_PR));
   const res = await post(ctx, { mode: 'encrypted', data: ciphertext, ...extra });
   expect(res.status).toBe(201);
@@ -63,7 +89,9 @@ describe('share handler: create', () => {
     // The token is stored hashed, never in the clear.
     const stored = await ctx.store.get(created.id);
     expect(stored?.meta.deleteTokenHash).toBe(await sha256Hex(created.deleteToken));
-    expect(stored?.meta.bytes).toBe(new TextEncoder().encode(JSON.stringify(FIXTURE_V1_LOCAL)).byteLength);
+    expect(stored?.meta.bytes).toBe(
+      new TextEncoder().encode(JSON.stringify(FIXTURE_V1_LOCAL)).byteLength,
+    );
   });
 
   test('encrypted: the body round-trips as opaque text and decrypts back to the snapshot with the uploader-held key', async () => {
@@ -72,7 +100,9 @@ describe('share handler: create', () => {
     const body = await call(ctx, `/api/g/${created.id}`);
     expect(body.status).toBe(200);
     expect(body.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
-    const snapshot = parseGuideSnapshot(await decompress(await decrypt(await body.text(), created.key)));
+    const snapshot = parseGuideSnapshot(
+      await decompress(await decrypt(await body.text(), created.key)),
+    );
     expect(snapshot.ok && snapshot.value.guide.title).toBe(FIXTURE_V1_PR.guide.title);
   });
 
@@ -84,10 +114,36 @@ describe('share handler: create', () => {
     expect((await post(ctx, { mode: 'encrypted', data: '' })).status).toBe(400);
     expect((await post(ctx, { mode: 'encrypted', data: 'not base64url!' })).status).toBe(400);
     expect((await post(ctx, { mode: 'encrypted', data: 'abc', ttlSeconds: -5 })).status).toBe(400);
-    expect((await post(ctx, { mode: 'encrypted', data: 'abc', ttlSeconds: 'soon' })).status).toBe(400);
-    expect((await post(ctx, { mode: 'encrypted', data: 'abc', viewer: { js: '/etc/passwd', css: 'x.css' } })).status).toBe(400);
-    expect((await post(ctx, { mode: 'encrypted', data: 'abc', viewer: { js: 'https://evil.example/v.js', css: 'x.css' } })).status).toBe(400);
-    expect((await post(ctx, { mode: 'encrypted', data: 'abc', viewer: { js: 'v.js', css: 'v.css', jsIntegrity: 'md5-nope' } })).status).toBe(400);
+    expect((await post(ctx, { mode: 'encrypted', data: 'abc', ttlSeconds: 'soon' })).status).toBe(
+      400,
+    );
+    expect(
+      (
+        await post(ctx, {
+          mode: 'encrypted',
+          data: 'abc',
+          viewer: { js: '/etc/passwd', css: 'x.css' },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await post(ctx, {
+          mode: 'encrypted',
+          data: 'abc',
+          viewer: { js: 'https://evil.example/v.js', css: 'x.css' },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await post(ctx, {
+          mode: 'encrypted',
+          data: 'abc',
+          viewer: { js: 'v.js', css: 'v.css', jsIntegrity: 'md5-nope' },
+        })
+      ).status,
+    ).toBe(400);
     expect(ctx.store.size).toBe(0);
   });
 
@@ -108,11 +164,18 @@ describe('share handler: create', () => {
 
   test('bodies over MAX_SHARED_GUIDE_BYTES are refused with 413 and the cap', async () => {
     const ctx = context();
-    const res = await post(ctx, { mode: 'encrypted', data: 'a'.repeat(MAX_SHARED_GUIDE_BYTES + 1) });
+    const res = await post(ctx, {
+      mode: 'encrypted',
+      data: 'a'.repeat(MAX_SHARED_GUIDE_BYTES + 1),
+    });
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ error: 'too large', maxBytes: MAX_SHARED_GUIDE_BYTES });
     // A declared Content-Length far over the cap is refused before the body is read.
-    const early = await call(ctx, '/api/g', { method: 'POST', body: '{}', headers: { 'Content-Length': String(MAX_SHARED_GUIDE_BYTES * 3) } });
+    const early = await call(ctx, '/api/g', {
+      method: 'POST',
+      body: '{}',
+      headers: { 'Content-Length': String(MAX_SHARED_GUIDE_BYTES * 3) },
+    });
     expect(early.status).toBe(413);
     expect(ctx.store.size).toBe(0);
   });
@@ -127,7 +190,14 @@ describe('share handler: create', () => {
     now += 3600 * 1000 + 1;
     expect((await call(ctx, `/g/${created.id}`)).status).toBe(404);
     expect((await call(ctx, `/api/g/${created.id}`)).status).toBe(404);
-    expect((await call(ctx, `/api/g/${created.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${created.deleteToken}` } })).status).toBe(404);
+    expect(
+      (
+        await call(ctx, `/api/g/${created.id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${created.deleteToken}` },
+        })
+      ).status,
+    ).toBe(404);
   });
 });
 
@@ -158,7 +228,9 @@ describe('share handler: pages', () => {
     const ctx = context();
     const created = await createEncrypted(ctx);
     const html = await (await call(ctx, `/g/${created.id}`)).text();
-    expect(html).toContain(`<meta name="${GUIDE_PAYLOAD_META_NAME}" content="/api/g/${created.id}">`);
+    expect(html).toContain(
+      `<meta name="${GUIDE_PAYLOAD_META_NAME}" content="/api/g/${created.id}">`,
+    );
     expect(html).toContain(`<meta name="${GUIDE_HOSTED_META_NAME}" content="${created.url}">`);
     expect(html).not.toContain(FIXTURE_V1_PR.guide.title);
     expect(html).not.toContain(FIXTURE_V1_PR.guide.intent);
@@ -167,14 +239,22 @@ describe('share handler: pages', () => {
 
   test('an uploaded viewer pin wins over the bundled manifest, but the base is always this host', async () => {
     const ctx = context();
-    const pin = { js: 'viewer.pinned.js', css: 'viewer.pinned.css', jsIntegrity: 'sha384-pinnedjs', langs: { typescript: 'chunks/typescript.abc.js' } };
+    const pin = {
+      js: 'viewer.pinned.js',
+      css: 'viewer.pinned.css',
+      jsIntegrity: 'sha384-pinnedjs',
+      langs: { typescript: 'chunks/typescript.abc.js' },
+    };
     const created = await createPlain(ctx, { viewer: pin });
     const html = await (await call(ctx, `/g/${created.id}`)).text();
     expect(html).toContain(`src="${ORIGIN}/v1/viewer.pinned.js" integrity="sha384-pinnedjs"`);
     expect(html).toContain(`href="${ORIGIN}/v1/chunks/typescript.abc.js"`);
     expect(html).not.toContain(MANIFEST.js);
     // A different host origin renders against ITS /v1/, not the uploader's.
-    const elsewhere = await handleGuideShareRequest(new Request(`http://localhost:8788/g/${created.id}`), ctx);
+    const elsewhere = await handleGuideShareRequest(
+      new Request(`http://localhost:8788/g/${created.id}`),
+      ctx,
+    );
     const local = await elsewhere.text();
     expect(local).toContain('src="http://localhost:8788/v1/viewer.pinned.js"');
     expect(local).toContain(`content="http://localhost:8788/g/${created.id}"`);
@@ -191,12 +271,17 @@ describe('share handler: pages', () => {
       expect(html).toContain('<meta name="robots" content="noindex">');
     }
     // A self-host's failure page is not branded guides.show.
-    const selfHosted = await handleGuideShareRequest(new Request('https://guides.example.com:8443/g/doesnotexist0000000000'), ctx);
+    const selfHosted = await handleGuideShareRequest(
+      new Request('https://guides.example.com:8443/g/doesnotexist0000000000'),
+      ctx,
+    );
     const selfHtml = await selfHosted.text();
     expect(selfHtml).toContain('<a href="/">guides.example.com:8443</a>');
     expect(selfHtml).not.toContain('guides.show');
     expect((await call(ctx, '/api/g/doesnotexist0000000000')).status).toBe(404);
-    expect(await (await call(ctx, '/api/g/doesnotexist0000000000')).json()).toEqual({ error: 'not found' });
+    expect(await (await call(ctx, '/api/g/doesnotexist0000000000')).json()).toEqual({
+      error: 'not found',
+    });
   });
 });
 
@@ -204,7 +289,8 @@ describe('share handler: delete', () => {
   test('bearer token semantics: missing 401, wrong 401, right 204, then 404 everywhere', async () => {
     const ctx = context();
     const created = await createPlain(ctx);
-    const del = (headers: Record<string, string> = {}) => call(ctx, `/api/g/${created.id}`, { method: 'DELETE', headers });
+    const del = (headers: Record<string, string> = {}) =>
+      call(ctx, `/api/g/${created.id}`, { method: 'DELETE', headers });
     expect((await del()).status).toBe(401);
     expect((await del({ Authorization: 'Bearer nope' })).status).toBe(401);
     expect((await del({ Authorization: `Basic ${created.deleteToken}` })).status).toBe(401);
@@ -221,7 +307,10 @@ describe('share handler: delete', () => {
     const ctx = context();
     const a = await createPlain(ctx);
     const b = await createEncrypted(ctx);
-    const res = await call(ctx, `/api/g/${b.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${a.deleteToken}` } });
+    const res = await call(ctx, `/api/g/${b.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${a.deleteToken}` },
+    });
     expect(res.status).toBe(401);
     expect((await call(ctx, `/api/g/${b.id}`)).status).toBe(200);
   });
@@ -262,8 +351,18 @@ describe('share handler: routing and CORS', () => {
     const logged: unknown[] = [];
     const boom = new Error("EACCES: permission denied, open '/srv/guides-data/x.meta.json'");
     const ctx = context({
-      store: { put: async () => { throw boom; }, get: async () => { throw boom; }, delete: async () => {} },
-      logError: (_message, error) => { logged.push(error); },
+      store: {
+        put: async () => {
+          throw boom;
+        },
+        get: async () => {
+          throw boom;
+        },
+        delete: async () => {},
+      },
+      logError: (_message, error) => {
+        logged.push(error);
+      },
     });
     const api = await call(ctx, '/api/g/doesnotexist0000000000');
     expect(api.status).toBe(500);

@@ -20,17 +20,21 @@ export function slugifyHeading(text: string): string {
  * later duplicate is added.
  */
 export function buildHeadingSlugMap(
-  blocks: Array<{ id: string; type: string; content: string }>,
+  blocks: { id: string; type: string; content: string }[],
 ): Map<string, string> {
   const map = new Map<string, string>();
   const counts = new Map<string, number>();
   for (const block of blocks) {
-    if (block.type !== 'heading') continue;
+    if (block.type !== 'heading') {
+      continue;
+    }
     // From the heading as written, `[^1]` included (`Title[^1]` is
     // `#title-1`, as before footnotes were drawn): hand-written links keep
     // working. Only the displayed text leaves a reference out.
     const base = slugifyHeading(block.content);
-    if (!base) continue;
+    if (!base) {
+      continue;
+    }
     const n = counts.get(base) ?? 0;
     const slug = n === 0 ? base : `${base}-${n}`;
     counts.set(base, n + 1);

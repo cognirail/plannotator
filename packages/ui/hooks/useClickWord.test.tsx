@@ -22,17 +22,37 @@ import { CLICK_WORD_WAIT_MS, useClickWord } from './useClickWord';
 const hasDom = typeof document !== 'undefined';
 const TEXT = 'Run the focused tests now.';
 
-interface Props { enabled?: boolean; clicksEnabled?: boolean; annotationUiOpen?: boolean; onSelect: (range: Range) => void }
-function Harness({ enabled = true, clicksEnabled = true, annotationUiOpen = false, onSelect }: Props) {
+interface Props {
+  enabled?: boolean;
+  clicksEnabled?: boolean;
+  annotationUiOpen?: boolean;
+  onSelect: (range: Range) => void;
+}
+function Harness({
+  enabled = true,
+  clicksEnabled = true,
+  annotationUiOpen = false,
+  onSelect,
+}: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  useClickWord({ containerRef, enabled, clicksEnabled, snapDrags: true, annotationUiOpen, onSelectRange: onSelect });
+  useClickWord({
+    containerRef,
+    enabled,
+    clicksEnabled,
+    snapDrags: true,
+    annotationUiOpen,
+    onSelectRange: onSelect,
+  });
   return (
     <div>
-      <div ref={containerRef} data-testid="doc">
+      <div ref={containerRef} data-testid='doc'>
         <p>{TEXT}</p>
-        <p><a href="#x">linked words</a> <button type="button">Press</button> <mark className="annotation-highlight">marked words</mark></p>
+        <p>
+          <a href='#x'>linked words</a> <button type='button'>Press</button>{' '}
+          <mark className='annotation-highlight'>marked words</mark>
+        </p>
       </div>
-      <p data-testid="outside">outside words</p>
+      <p data-testid='outside'>outside words</p>
     </div>
   );
 }
@@ -46,7 +66,9 @@ type CaretDoc = { caretRangeFromPoint?: unknown; caretPositionFromPoint?: unknow
 let saved: { range: unknown; position: unknown; rects: unknown } | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -65,21 +87,34 @@ afterEach(async () => {
 
 async function mount(props: Omit<Props, 'onSelect'> = {}) {
   const doc = document as unknown as CaretDoc;
-  saved = { range: doc.caretRangeFromPoint, position: doc.caretPositionFromPoint, rects: Range.prototype.getClientRects };
+  saved = {
+    range: doc.caretRangeFromPoint,
+    position: doc.caretPositionFromPoint,
+    rects: Range.prototype.getClientRects,
+  };
   doc.caretRangeFromPoint = undefined;
-  doc.caretPositionFromPoint = () => (caret ? { offsetNode: caret.node, offset: caret.offset } : null);
-  (Range.prototype as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [onGlyphs ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: 500, right: 540, top: 0, bottom: 0 }];
+  doc.caretPositionFromPoint = () =>
+    caret ? { offsetNode: caret.node, offset: caret.offset } : null;
+  (Range.prototype as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [
+    onGlyphs
+      ? { left: 0, right: 0, top: 0, bottom: 0 }
+      : { left: 500, right: 540, top: 0, bottom: 0 },
+  ];
 
   host = document.createElement('div');
   document.body.appendChild(host);
   const picked: string[] = [];
   root = createRoot(host);
-  await act(async () => { root?.render(<Harness {...props} onSelect={(range) => picked.push(range.toString())} />); });
+  await act(async () => {
+    root?.render(<Harness {...props} onSelect={(range) => picked.push(range.toString())} />);
+  });
   const container = host.querySelector('[data-testid="doc"]') as HTMLElement;
   const first = container.children[0] as HTMLElement;
   const second = container.children[1] as HTMLElement;
   return {
-    first, text: first.firstChild as Text, picked,
+    first,
+    text: first.firstChild as Text,
+    picked,
     link: second.querySelector('a') as HTMLElement,
     button: second.querySelector('button') as HTMLElement,
     mark: second.querySelector('mark') as HTMLElement,
@@ -88,14 +123,36 @@ async function mount(props: Omit<Props, 'onSelect'> = {}) {
 }
 
 const pointer = (type: string, init: Record<string, unknown> = {}): Event => {
-  const base = { bubbles: true, cancelable: true, button: 0, clientX: 0, clientY: 0, pointerType: 'mouse', ...init };
-  return typeof PointerEvent === 'function' ? new PointerEvent(type, base) : new MouseEvent(type, base);
+  const base = {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: 0,
+    clientY: 0,
+    pointerType: 'mouse',
+    ...init,
+  };
+  return typeof PointerEvent === 'function'
+    ? new PointerEvent(type, base)
+    : new MouseEvent(type, base);
 };
 const mouse = (type: string, init: MouseEventInit = {}) =>
-  new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: 0, clientY: 0, detail: 1, ...init });
+  new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: 0,
+    clientY: 0,
+    detail: 1,
+    ...init,
+  });
 
 /** One click on `target`, the caret under it at `at`. */
-const click = (target: HTMLElement, at: { node: Node; offset: number } | null, init: MouseEventInit = {}) => {
+const click = (
+  target: HTMLElement,
+  at: { node: Node; offset: number } | null,
+  init: MouseEventInit = {},
+) => {
   caret = at;
   target.dispatchEvent(pointer('pointerdown', init as Record<string, unknown>));
   target.dispatchEvent(mouse('mousedown', init));
@@ -103,7 +160,10 @@ const click = (target: HTMLElement, at: { node: Node; offset: number } | null, i
   target.dispatchEvent(mouse('mouseup', init));
   target.dispatchEvent(mouse('click', init));
 };
-const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
 const AFTER = CLICK_WORD_WAIT_MS + 60;
 
 describe.if(hasDom)('useClickWord: a click on a word', () => {
@@ -118,7 +178,7 @@ describe.if(hasDom)('useClickWord: a click on a word', () => {
     expect(picked).toEqual(['focused']);
   });
 
-  test('a second press within the wait cancels it: a double click is the browser\'s', async () => {
+  test("a second press within the wait cancels it: a double click is the browser's", async () => {
     const { first, text, picked } = await mount();
 
     click(first, { node: text, offset: 10 });
@@ -261,7 +321,7 @@ describe.if(hasDom)('useClickWord: clicks that keep their own meaning', () => {
 });
 
 describe.if(hasDom)('useClickWord: a drag selects whole words', () => {
-  test('both ends of the browser\'s selection move out to word edges', async () => {
+  test("both ends of the browser's selection move out to word edges", async () => {
     const { first, text } = await mount();
 
     caret = { node: text, offset: 10 }; // in "focused"

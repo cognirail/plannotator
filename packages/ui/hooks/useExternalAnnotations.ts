@@ -30,10 +30,7 @@ const SNAPSHOT_URL = '/api/external-annotations';
  */
 export interface ExternalAnnotationTransport<T extends { id: string; source?: string }> {
   /** Open the live event stream. Returns an unsubscribe fn that tears it down. */
-  subscribe(
-    onEvent: (event: ExternalAnnotationEvent<T>) => void,
-    onError: () => void,
-  ): () => void;
+  subscribe(onEvent: (event: ExternalAnnotationEvent<T>) => void, onError: () => void): () => void;
   /** Fetch a version-gated snapshot. Resolves null when there are no changes (304). */
   getSnapshot(since: number): Promise<{ annotations: T[]; version: number } | null>;
   add(items: T[]): Promise<void>;
@@ -47,7 +44,9 @@ export interface ExternalAnnotationTransport<T extends { id: string; source?: st
  * EventSource on /api/external-annotations/stream; GET snapshot honoring 304→null;
  * CRUD via DELETE/PATCH fetches (optimistic local mutation stays in the hook).
  */
-function createDefaultTransport<T extends { id: string; source?: string }>(): ExternalAnnotationTransport<T> {
+function createDefaultTransport<
+  T extends { id: string; source?: string },
+>(): ExternalAnnotationTransport<T> {
   return {
     subscribe(onEvent, onError) {
       const es = new SharedEventSource(STREAM_URL);
@@ -67,13 +66,19 @@ function createDefaultTransport<T extends { id: string; source?: string }>(): Ex
     async getSnapshot(since) {
       const url = since > 0 ? `${SNAPSHOT_URL}?since=${since}` : SNAPSHOT_URL;
       const res = await fetch(url);
-      if (res.status === 304) return null; // No changes
-      if (!res.ok) return null;
+      if (res.status === 304) {
+        return null;
+      } // No changes
+      if (!res.ok) {
+        return null;
+      }
       const data = await res.json();
       // Skip (don't apply) on a malformed 200 — preserves existing annotations
       // and the version cursor instead of clearing them, matching the
       // pre-seam fetchSnapshot which only updated on well-formed payloads.
-      if (!Array.isArray(data.annotations) || typeof data.version !== 'number') return null;
+      if (!Array.isArray(data.annotations) || typeof data.version !== 'number') {
+        return null;
+      }
       return { annotations: data.annotations, version: data.version };
     },
     async add(items) {
@@ -131,22 +136,20 @@ export interface ExternalSessionClosed {
   by?: 'agent' | 'session';
 }
 
-export function useExternalAnnotations<T extends { id: string; source?: string }>(
-  options?: {
-    enabled?: boolean;
-    /**
-     * The stream reported that the agent closed this review
-     * (`POST /api/host/close`). Only the SSE stream carries it; the polling
-     * fallback does not.
-     */
-    onSessionClosed?: (event: ExternalSessionClosed) => void;
-    /**
-     * The stream reported whether the agent that asked for this review is
-     * gone (`agent-gone`). Only the SSE stream carries it.
-     */
-    onAgentGone?: (gone: boolean) => void;
-  },
-): UseExternalAnnotationsReturn<T> {
+export function useExternalAnnotations<T extends { id: string; source?: string }>(options?: {
+  enabled?: boolean;
+  /**
+   * The stream reported that the agent closed this review
+   * (`POST /api/host/close`). Only the SSE stream carries it; the polling
+   * fallback does not.
+   */
+  onSessionClosed?: (event: ExternalSessionClosed) => void;
+  /**
+   * The stream reported whether the agent that asked for this review is
+   * gone (`agent-gone`). Only the SSE stream carries it.
+   */
+  onAgentGone?: (gone: boolean) => void;
+}): UseExternalAnnotationsReturn<T> {
   const enabled = options?.enabled ?? true;
   const onSessionClosedRef = useRef(options?.onSessionClosed);
   onSessionClosedRef.current = options?.onSessionClosed;
@@ -164,7 +167,9 @@ export function useExternalAnnotations<T extends { id: string; source?: string }
   const transportRef = useRef(externalAnnotationTransport as ExternalAnnotationTransport<T>);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     let cancelled = false;
 
     // Reset fallback state on (re-)enable so a false→true toggle re-attempts SSE
@@ -187,25 +192,22 @@ export function useExternalAnnotations<T extends { id: string; source?: string }
           setAnnotations((prev) => [...prev, ...parsed.annotations]);
           break;
         case 'remove':
-          setAnnotations((prev) =>
-            prev.filter((a) => !parsed.ids.includes(a.id)),
-          );
+          setAnnotations((prev) => prev.filter((a) => !parsed.ids.includes(a.id)));
           break;
         case 'clear':
           setAnnotations((prev) =>
-            parsed.source
-              ? prev.filter((a) => a.source !== parsed.source)
-              : [],
+            parsed.source ? prev.filter((a) => a.source !== parsed.source) : [],
           );
           break;
         case 'update':
           setAnnotations((prev) =>
-            prev.map((a) => a.id === parsed.id ? (parsed.annotation as T) : a),
+            prev.map((a) => (a.id === parsed.id ? (parsed.annotation as T) : a)),
           );
           break;
         case 'session-closed':
           onSessionClosedRef.current?.({
-            unsentAnnotations: typeof parsed.unsentAnnotations === 'number' ? parsed.unsentAnnotations : 0,
+            unsentAnnotations:
+              typeof parsed.unsentAnnotations === 'number' ? parsed.unsentAnnotations : 0,
             by: parsed.by === 'session' ? 'session' : 'agent',
           });
           break;
@@ -222,7 +224,9 @@ export function useExternalAnnotations<T extends { id: string; source?: string }
     let unsubscribe: (() => void) | undefined;
     unsubscribe = transport.subscribe(
       (parsed) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         applyEvent(parsed);
       },
       () => {
@@ -238,13 +242,17 @@ export function useExternalAnnotations<T extends { id: string; source?: string }
 
     // --- Polling fallback ---
     function startPolling() {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
 
       // Initial fetch
       fetchSnapshot();
 
       pollTimerRef.current = setInterval(() => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         fetchSnapshot();
       }, POLL_INTERVAL_MS);
     }
@@ -252,7 +260,9 @@ export function useExternalAnnotations<T extends { id: string; source?: string }
     async function fetchSnapshot() {
       try {
         const snap = await transport.getSnapshot(versionRef.current);
-        if (snap === null) return; // No changes (304) or unavailable
+        if (snap === null) {
+          return;
+        } // No changes (304) or unavailable
         setAnnotations(snap.annotations);
         versionRef.current = snap.version;
       } catch {
@@ -282,9 +292,7 @@ export function useExternalAnnotations<T extends { id: string; source?: string }
 
   const clearExternalAnnotations = useCallback(async (source?: string) => {
     // Optimistic update
-    setAnnotations((prev) =>
-      source ? prev.filter((a) => a.source !== source) : [],
-    );
+    setAnnotations((prev) => (source ? prev.filter((a) => a.source !== source) : []));
     try {
       await transportRef.current.clear(source);
     } catch {
@@ -301,5 +309,10 @@ export function useExternalAnnotations<T extends { id: string; source?: string }
     }
   }, []);
 
-  return { externalAnnotations: annotations, updateExternalAnnotation, deleteExternalAnnotation, clearExternalAnnotations };
+  return {
+    externalAnnotations: annotations,
+    updateExternalAnnotation,
+    deleteExternalAnnotation,
+    clearExternalAnnotations,
+  };
 }

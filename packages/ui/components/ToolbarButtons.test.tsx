@@ -9,7 +9,7 @@ describe('ToolbarButtons responsive labels', () => {
   test('preserves the existing medium breakpoint by default', () => {
     const html = renderToStaticMarkup(
       <>
-        <FeedbackButton onClick={noop} shortLabel="Send" />
+        <FeedbackButton onClick={noop} shortLabel='Send' />
         <ApproveButton onClick={noop} />
         <ExitButton onClick={noop} />
       </>,
@@ -23,9 +23,9 @@ describe('ToolbarButtons responsive labels', () => {
   test('can remain compact until the large breakpoint', () => {
     const html = renderToStaticMarkup(
       <>
-        <FeedbackButton onClick={noop} shortLabel="Post" labelBreakpoint="lg" />
-        <ApproveButton onClick={noop} labelBreakpoint="lg" />
-        <ExitButton onClick={noop} labelBreakpoint="lg" />
+        <FeedbackButton onClick={noop} shortLabel='Post' labelBreakpoint='lg' />
+        <ApproveButton onClick={noop} labelBreakpoint='lg' />
+        <ExitButton onClick={noop} labelBreakpoint='lg' />
       </>,
     );
 

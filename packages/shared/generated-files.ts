@@ -29,10 +29,10 @@
  * vendor.sh).
  */
 
-import type { ReviewGitRuntime } from "./review-core";
-import { DEFAULT_GENERATED_PATTERNS, isDefaultGeneratedPath } from "@plannotator/core/file-kind";
+import type { ReviewGitRuntime } from './review-core';
+import { DEFAULT_GENERATED_PATTERNS, isDefaultGeneratedPath } from '@plannotator/core/file-kind';
 
-export const GENERATED_ATTRIBUTE = "linguist-generated";
+export const GENERATED_ATTRIBUTE = 'linguist-generated';
 
 /** Same bound as review-core's stdin-driven git callers (`cat-file --batch-check`). */
 const CHECK_ATTR_TIMEOUT_MS = 5000;
@@ -58,17 +58,21 @@ export function detectGeneratedFilesByName(paths: string[]): string[] {
  * UN-mark it — overriding the built-in defaults. `unspecified` (or any other
  * value) expresses no opinion and falls through to the defaults.
  */
-export function parseCheckAttrStates(
-  stdout: string,
-): Map<string, "set" | "unset" | "unspecified"> {
-  const tokens = stdout.split("\0");
-  const states = new Map<string, "set" | "unset" | "unspecified">();
+export function parseCheckAttrStates(stdout: string): Map<string, 'set' | 'unset' | 'unspecified'> {
+  const tokens = stdout.split('\0');
+  const states = new Map<string, 'set' | 'unset' | 'unspecified'>();
   for (let i = 0; i + 2 < tokens.length; i += 3) {
     const [path, attribute, value] = [tokens[i], tokens[i + 1], tokens[i + 2]];
-    if (attribute !== GENERATED_ATTRIBUTE) continue;
-    if (value === "set" || value === "true") states.set(path, "set");
-    else if (value === "unset" || value === "false") states.set(path, "unset");
-    else states.set(path, "unspecified");
+    if (attribute !== GENERATED_ATTRIBUTE) {
+      continue;
+    }
+    if (value === 'set' || value === 'true') {
+      states.set(path, 'set');
+    } else if (value === 'unset' || value === 'false') {
+      states.set(path, 'unset');
+    } else {
+      states.set(path, 'unspecified');
+    }
   }
   return states;
 }
@@ -87,24 +91,26 @@ export async function detectGeneratedFiles(
   paths: string[],
 ): Promise<string[]> {
   const unique = [...new Set(paths.filter((p) => p.length > 0))];
-  if (unique.length === 0) return [];
+  if (unique.length === 0) {
+    return [];
+  }
   const marked = new Set(unique.filter(isDefaultGeneratedPath));
   try {
-    const result = await runtime.runGit(
-      ["check-attr", "--stdin", "-z", GENERATED_ATTRIBUTE],
-      {
-        cwd,
-        // NUL-terminated input pairs with -z output; paths with spaces,
-        // quotes, or newlines round-trip without any quoting layer.
-        stdin: unique.join("\0") + "\0",
-        timeoutMs: CHECK_ATTR_TIMEOUT_MS,
-        interaction: "forbid",
-      },
-    );
+    const result = await runtime.runGit(['check-attr', '--stdin', '-z', GENERATED_ATTRIBUTE], {
+      cwd,
+      // NUL-terminated input pairs with -z output; paths with spaces,
+      // quotes, or newlines round-trip without any quoting layer.
+      stdin: unique.join('\0') + '\0',
+      timeoutMs: CHECK_ATTR_TIMEOUT_MS,
+      interaction: 'forbid',
+    });
     if (result.exitCode === 0 && !result.truncated) {
       for (const [path, state] of parseCheckAttrStates(result.stdout)) {
-        if (state === "set") marked.add(path);
-        else if (state === "unset") marked.delete(path);
+        if (state === 'set') {
+          marked.add(path);
+        } else if (state === 'unset') {
+          marked.delete(path);
+        }
         // unspecified: no opinion — the built-in default stands.
       }
     }

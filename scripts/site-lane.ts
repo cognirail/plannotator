@@ -39,7 +39,19 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import {
-  CORE_GUARDS, PUSH_RUNTIME_SITE, SITE_DIR, buildGraph, changesBetween, plan, pushLight, pushRange, repoRoot, type Change, type Graph, type Plan, type RepoApi,
+  CORE_GUARDS,
+  PUSH_RUNTIME_SITE,
+  SITE_DIR,
+  buildGraph,
+  changesBetween,
+  plan,
+  pushLight,
+  pushRange,
+  repoRoot,
+  type Change,
+  type Graph,
+  type Plan,
+  type RepoApi,
 } from './ci-affected';
 import { siteInput } from './site-deploy';
 
@@ -58,21 +70,33 @@ const REL_IMPORT = /(?:from\s+|import\s*\(?\s*|@import\s+|src=)(['"])(\.\.?\/[^'
  */
 export function siteReads(g: Graph, repo = repoRoot): Set<string> {
   const tracked = new Set(g.files);
-  const stack = g.files.filter((f) => f.startsWith(SITE) && SITE_SOURCE.test(f) && !/\.test\.|\/test\//.test(f));
+  const stack = g.files.filter(
+    (f) => f.startsWith(SITE) && SITE_SOURCE.test(f) && !/\.test\.|\/test\//.test(f),
+  );
   const seen = new Set(stack);
   while (stack.length) {
     const f = stack.pop()!;
     const next = [...(g.graph[f]?.imports ?? [])];
     if (SITE_SOURCE.test(f)) {
       let src = '';
-      try { src = readFileSync(join(repo, f), 'utf8'); } catch { /* listed, not on disk */ }
+      try {
+        src = readFileSync(join(repo, f), 'utf8');
+      } catch {
+        /* listed, not on disk */
+      }
       for (const m of src.matchAll(REL_IMPORT)) {
         const base = relative(repo, resolve(repo, dirname(f), m[2]!.replace(/\?.*$/, '')));
-        const hit = ['', '.ts', '.tsx', '.js', '/index.ts', '/index.tsx'].map((e) => base + e).find((c) => tracked.has(c));
+        const hit = ['', '.ts', '.tsx', '.js', '/index.ts', '/index.tsx']
+          .map((e) => base + e)
+          .find((c) => tracked.has(c));
         if (hit) next.push(hit);
       }
     }
-    for (const d of next) if (!seen.has(d)) { seen.add(d); stack.push(d); }
+    for (const d of next)
+      if (!seen.has(d)) {
+        seen.add(d);
+        stack.push(d);
+      }
   }
   return new Set([...seen].filter((f) => tracked.has(f) && !f.startsWith(SITE)));
 }
@@ -82,11 +106,19 @@ export function siteReads(g: Graph, repo = repoRoot): Set<string> {
  * picker and the test lane it runs, the vendoring before the tests, the publish
  * guard. An untested change to one would decide or check its own push, so it waits for Test.
  */
-const LANE_CODE = ['scripts/site-lane.ts', 'scripts/ci-affected.ts', 'scripts/ci-test-lane.ts', 'apps/pi-extension/vendor.sh', 'scripts/site-deploy.ts'];
+const LANE_CODE = [
+  'scripts/site-lane.ts',
+  'scripts/ci-affected.ts',
+  'scripts/ci-test-lane.ts',
+  'apps/pi-extension/vendor.sh',
+  'scripts/site-deploy.ts',
+];
 
 /** Outside apps/marketing, what installs or publishes the site: SITE_INPUTS but the shared folders (siteReads narrows those), any manifest, the lane's own code. */
 const installsOrPublishes = (path: string) =>
-  (siteInput(path) && !/^(packages|apps\/skills)\//.test(path)) || /(^|\/)package\.json$/.test(path) || LANE_CODE.includes(path);
+  (siteInput(path) && !/^(packages|apps\/skills)\//.test(path)) ||
+  /(^|\/)package\.json$/.test(path) ||
+  LANE_CODE.includes(path);
 
 /**
  * Why this path keeps a range off the site lane, or null when the lane may take
@@ -94,22 +126,33 @@ const installsOrPublishes = (path: string) =>
  * `light` is PUSH_LIGHT's verdict on a site file; the runtime-file, install and
  * read checks do not rest on it.
  */
-export function offLane(path: string, reads: ReadonlySet<string>, light: (path: string) => boolean = pushLight): string | null {
-  if (PUSH_RUNTIME_SITE.some((r) => r.test(path))) return 'a site file the product fetches at runtime (PUSH_RUNTIME_SITE)';
+export function offLane(
+  path: string,
+  reads: ReadonlySet<string>,
+  light: (path: string) => boolean = pushLight,
+): string | null {
+  if (PUSH_RUNTIME_SITE.some((r) => r.test(path)))
+    return 'a site file the product fetches at runtime (PUSH_RUNTIME_SITE)';
   if (path.startsWith(SITE)) return light(path) ? null : 'a site file that is not light';
-  if (installsOrPublishes(path)) return 'outside apps/marketing, what installs or publishes the site';
+  if (installsOrPublishes(path))
+    return 'outside apps/marketing, what installs or publishes the site';
   if (reads.has(path)) return "outside apps/marketing, a file the site's build reads (siteReads)";
   return null;
 }
 
 /** Whether the lane takes a range: no path keeps it off, and at least one is a site file. */
-export function laneRange(changes: Change[], reads: ReadonlySet<string>): { eligible: true } | { eligible: false; why: string } {
-  if (!changes.length) return { eligible: false, why: 'nothing changed since the last passed Test run' };
+export function laneRange(
+  changes: Change[],
+  reads: ReadonlySet<string>,
+): { eligible: true } | { eligible: false; why: string } {
+  if (!changes.length)
+    return { eligible: false, why: 'nothing changed since the last passed Test run' };
   for (const c of changes) {
     const why = offLane(c.path, reads);
     if (why) return { eligible: false, why: `${c.path}: ${why}` };
   }
-  if (!changes.some((c) => c.path.startsWith(SITE))) return { eligible: false, why: 'no site file changed' };
+  if (!changes.some((c) => c.path.startsWith(SITE)))
+    return { eligible: false, why: 'no site file changed' };
   return { eligible: true };
 }
 
@@ -117,10 +160,24 @@ export function laneRange(changes: Change[], reads: ReadonlySet<string>): { elig
 export const lanePart = (changes: Change[]) => changes.filter((c) => pushLight(c.path));
 
 /** The test files the lane runs: the website plan's (scripts/ci-affected.ts), the core guards left to Test. */
-export function laneTests(p: Plan): { eligible: true; unit: string[]; dom: string[] } | { eligible: false; why: string } {
-  if (p.mode === 'all') return { eligible: false, why: `a PR with this change would run everything (${p.reasons[0] ?? 'no reason given'})` };
-  if (p.mode !== 'site') return { eligible: false, why: `a PR with this change would not plan it as website-only (${p.notes.find((n) => n.startsWith('a website-only change')) ?? p.mode})` };
-  return { eligible: true, unit: p.site.unit.filter((f) => !CORE_GUARDS.includes(f)), dom: p.site.dom };
+export function laneTests(
+  p: Plan,
+): { eligible: true; unit: string[]; dom: string[] } | { eligible: false; why: string } {
+  if (p.mode === 'all')
+    return {
+      eligible: false,
+      why: `a PR with this change would run everything (${p.reasons[0] ?? 'no reason given'})`,
+    };
+  if (p.mode !== 'site')
+    return {
+      eligible: false,
+      why: `a PR with this change would not plan it as website-only (${p.notes.find((n) => n.startsWith('a website-only change')) ?? p.mode})`,
+    };
+  return {
+    eligible: true,
+    unit: p.site.unit.filter((f) => !CORE_GUARDS.includes(f)),
+    dom: p.site.dom,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -130,28 +187,46 @@ const SHA = /^[0-9a-f]{40}$/;
 
 function output(lines: Record<string, string>) {
   for (const [k, v] of Object.entries(lines)) console.log(`${k}=${v}`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(lines).map(([k, v]) => `${k}=${v}\n`).join(''));
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      Object.entries(lines)
+        .map(([k, v]) => `${k}=${v}\n`)
+        .join(''),
+    );
 }
 
 function verdict(eligible: boolean, why: string) {
   const text = eligible ? why : `not site-only, so the site deploys after Test passes: ${why}`;
   console.log(text);
-  console.log(`::notice title=Site lane: ${eligible ? 'publishing after the site checks' : 'not this push'}::${text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**Site lane:** ${text}\n\n`);
+  console.log(
+    `::notice title=Site lane: ${eligible ? 'publishing after the site checks' : 'not this push'}::${text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`,
+  );
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**Site lane:** ${text}\n\n`);
 }
 
 /** A push's verdict: the range since the last passed Test run, and whether the lane takes it. */
 /** `reads`: what the site's build reads outside its folder; worked out from this checkout's graph (after the install) when not given. */
-export async function decideRange(env: NodeJS.ProcessEnv = process.env, api?: RepoApi, repo = repoRoot, reads?: ReadonlySet<string>): Promise<
-  { eligible: true; base: string; head: string; changes: Change[]; reads: ReadonlySet<string> } | { eligible: false; why: string; changes?: Change[]; reads?: ReadonlySet<string> }
+export async function decideRange(
+  env: NodeJS.ProcessEnv = process.env,
+  api?: RepoApi,
+  repo = repoRoot,
+  reads?: ReadonlySet<string>,
+): Promise<
+  | { eligible: true; base: string; head: string; changes: Change[]; reads: ReadonlySet<string> }
+  | { eligible: false; why: string; changes?: Change[]; reads?: ReadonlySet<string> }
 > {
-  if ((env.SITE_LANE ?? '').trim().toLowerCase() === 'off') return { eligible: false, why: 'the repo variable SITE_LANE is off' };
+  if ((env.SITE_LANE ?? '').trim().toLowerCase() === 'off')
+    return { eligible: false, why: 'the repo variable SITE_LANE is off' };
   const range = await pushRange(env, api, repo);
   if ('why' in range) return { eligible: false, why: range.why };
   const changes = changesBetween(range.base, range.head, repo);
   reads ??= siteReads(buildGraph(repo), repo);
   const r = laneRange(changes, reads);
-  return r.eligible ? { eligible: true, ...range, changes, reads } : { eligible: false, why: r.why, changes, reads };
+  return r.eligible
+    ? { eligible: true, ...range, changes, reads }
+    : { eligible: false, why: r.why, changes, reads };
 }
 
 async function ciRange(env: NodeJS.ProcessEnv = process.env) {
@@ -160,7 +235,9 @@ async function ciRange(env: NodeJS.ProcessEnv = process.env) {
     console.log('Every path changed since the last main commit whose Test run passed:');
     for (const c of r.changes) {
       const off = offLane(c.path, r.reads ?? new Set());
-      const note = off ?? (c.path.startsWith(SITE) || pushLight(c.path) ? '' : 'not read by the site: left to Test');
+      const note =
+        off ??
+        (c.path.startsWith(SITE) || pushLight(c.path) ? '' : 'not read by the site: left to Test');
       console.log(`  ${c.status}\t${c.path}${note ? `   <- ${note}` : ''}`);
     }
   }
@@ -168,41 +245,62 @@ async function ciRange(env: NodeJS.ProcessEnv = process.env) {
     verdict(false, r.why);
     return output({ eligible: 'false' });
   }
-  verdict(true, `every commit since ${r.base.slice(0, 9)}, the last one whose Test run passed, changes the site, and nothing else the site is built from`);
+  verdict(
+    true,
+    `every commit since ${r.base.slice(0, 9)}, the last one whose Test run passed, changes the site, and nothing else the site is built from`,
+  );
   output({ eligible: 'true', base: r.base, sha: r.head });
 }
 
 export function ciTests(env: NodeJS.ProcessEnv = process.env) {
   const base = (env.BASE ?? '').trim();
   if (!SHA.test(base)) throw new Error(`BASE is not a commit id: ${JSON.stringify(base)}`);
-  const head = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: repoRoot }).stdout.toString().trim();
+  const head = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: repoRoot })
+    .stdout.toString()
+    .trim();
   const p = plan(buildGraph(), { changes: lanePart(changesBetween(base, head)), docsOnly: false });
   const r = laneTests(p);
   if (!r.eligible) {
     verdict(false, r.why);
     return output({ eligible: 'false' });
   }
-  console.log(`The site's checks: ${r.unit.length} test files${r.dom.length ? ` and ${r.dom.length} DOM test files` : ''}:`);
+  console.log(
+    `The site's checks: ${r.unit.length} test files${r.dom.length ? ` and ${r.dom.length} DOM test files` : ''}:`,
+  );
   for (const f of [...r.unit, ...r.dom]) console.log(`  ${f}`);
-  output({ eligible: 'true', unit_tests: JSON.stringify(r.unit), dom_tests: JSON.stringify(r.dom) });
+  output({
+    eligible: 'true',
+    unit_tests: JSON.stringify(r.unit),
+    dom_tests: JSON.stringify(r.dom),
+  });
 }
 
 /**
  * The command line. Never fails on a doubt: any error is the answer "not
  * site-only" (eligible=false), and the site deploys after Test. Returns the exit code.
  */
-export async function cli(cmd: string | undefined, steps: { range?: () => Promise<void>; tests?: () => void } = {}): Promise<number> {
+export async function cli(
+  cmd: string | undefined,
+  steps: { range?: () => Promise<void>; tests?: () => void } = {},
+): Promise<number> {
   const { range = () => ciRange(), tests = () => ciTests() } = steps;
   if (cmd === 'range') {
-    try { await range(); } catch (e) {
+    try {
+      await range();
+    } catch (e) {
       verdict(false, `the lane could not decide: ${(e as Error).message.split('\n')[0]}`);
       output({ eligible: 'false' });
     }
     return 0;
   }
   if (cmd === 'tests') {
-    try { tests(); } catch (e) {
-      verdict(false, `the lane could not plan the site's tests: ${(e as Error).message.split('\n')[0]}`);
+    try {
+      tests();
+    } catch (e) {
+      verdict(
+        false,
+        `the lane could not plan the site's tests: ${(e as Error).message.split('\n')[0]}`,
+      );
       output({ eligible: 'false' });
     }
     return 0;

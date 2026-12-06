@@ -15,7 +15,9 @@ export class MemoryGuideStore implements GuideStore {
 
   async get(id: string): Promise<{ body: string; meta: StoredGuideMeta } | null> {
     const entry = this.entries.get(id);
-    if (!entry) return null;
+    if (!entry) {
+      return null;
+    }
     if (isStoredGuideExpired(entry.meta, this.now())) {
       this.entries.delete(id);
       return null;

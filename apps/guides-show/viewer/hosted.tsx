@@ -89,7 +89,8 @@ export async function loadHostedEncryptedSnapshot(
     // is the host origin the page's CSP `connect-src` allows.
     const url = new URL(payloadUrl, baseUrl).href;
     const response = await fetchImpl(url, { mode: 'cors', credentials: 'omit' });
-    if (!response.ok) return { kind: 'unavailable', detail: `${response.status} ${response.statusText}`.trim() };
+    if (!response.ok)
+      return { kind: 'unavailable', detail: `${response.status} ${response.statusText}`.trim() };
     body = (await response.text()).trim();
     if (!body) return { kind: 'unavailable', detail: 'empty payload' };
   } catch (error) {
@@ -110,10 +111,15 @@ export async function loadHostedEncryptedSnapshot(
   try {
     value = await decompress(compressed);
   } catch (error) {
-    return { kind: 'invalid', path: '$', message: error instanceof Error ? error.message : 'payload is not deflate-raw JSON' };
+    return {
+      kind: 'invalid',
+      path: '$',
+      message: error instanceof Error ? error.message : 'payload is not deflate-raw JSON',
+    };
   }
   const parsed = parseGuideSnapshot(value);
-  if (parsed.ok === false) return { kind: 'invalid', path: parsed.error.path, message: parsed.error.message };
+  if (parsed.ok === false)
+    return { kind: 'invalid', path: parsed.error.path, message: parsed.error.message };
   return { kind: 'ok', snapshot: parsed.value };
 }
 
@@ -133,7 +139,10 @@ export interface ViewerDocumentLike {
  * script's directory can be found; `buildPortableGuideFile` then separately
  * refuses a base `createGuideHtml` rejects (plain http off localhost).
  */
-export function readViewerAssetsFromDocument(doc: ViewerDocumentLike, scriptUrl: string): GuideViewerAssets | null {
+export function readViewerAssetsFromDocument(
+  doc: ViewerDocumentLike,
+  scriptUrl: string,
+): GuideViewerAssets | null {
   let script: URL;
   try {
     script = new URL(scriptUrl);
@@ -147,10 +156,12 @@ export function readViewerAssetsFromDocument(doc: ViewerDocumentLike, scriptUrl:
   if (!js) return null;
 
   const scripts = Array.from(doc.querySelectorAll('script[type="module"][src]'));
-  const scriptEl = scripts.find((el) => safeHref(el.getAttribute('src'), doc.baseURI) === script.href) ?? null;
+  const scriptEl =
+    scripts.find((el) => safeHref(el.getAttribute('src'), doc.baseURI) === script.href) ?? null;
 
   const links = Array.from(doc.querySelectorAll('link[rel="stylesheet"][href]'));
-  const cssEl = links.find((el) => relativeTo(safeHref(el.getAttribute('href'), doc.baseURI)) !== null) ?? null;
+  const cssEl =
+    links.find((el) => relativeTo(safeHref(el.getAttribute('href'), doc.baseURI)) !== null) ?? null;
   const css = cssEl ? relativeTo(safeHref(cssEl.getAttribute('href'), doc.baseURI)) : null;
   if (!css) return null;
 
@@ -169,9 +180,15 @@ function safeHref(value: string | null, base: string): string | null {
 }
 
 /** Build the portable file for `snapshot` against `viewer`; null when the head cannot be built (non-https base). */
-export function buildPortableGuideFile(snapshot: GuideSnapshot, viewer: GuideViewerAssets): { html: string; filename: string } | null {
+export function buildPortableGuideFile(
+  snapshot: GuideSnapshot,
+  viewer: GuideViewerAssets,
+): { html: string; filename: string } | null {
   try {
-    return { html: createGuideHtml(snapshot, { viewer }), filename: guideExportFilename(snapshot.guide.title) };
+    return {
+      html: createGuideHtml(snapshot, { viewer }),
+      filename: guideExportFilename(snapshot.guide.title),
+    };
   } catch {
     return null;
   }
@@ -200,20 +217,19 @@ function saveBlob(html: string, filename: string): void {
 function DownloadIcon({ size = 13 }: { size?: number }) {
   return (
     <svg
-      xmlns="http://www.w3.org/2000/svg"
+      xmlns='http://www.w3.org/2000/svg'
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
       strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 15V3" />
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <path d="m7 10 5 5 5-5" />
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'>
+      <path d='M12 15V3' />
+      <path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' />
+      <path d='m7 10 5 5 5-5' />
     </svg>
   );
 }
@@ -224,7 +240,13 @@ function DownloadIcon({ size = 13 }: { size?: number }) {
  * reconstructed from this page, so a page that cannot produce a valid export
  * never shows a dead control.
  */
-export function HostedDownloadButton({ snapshot, scriptUrl }: { snapshot: GuideSnapshot; scriptUrl: string }) {
+export function HostedDownloadButton({
+  snapshot,
+  scriptUrl,
+}: {
+  snapshot: GuideSnapshot;
+  scriptUrl: string;
+}) {
   const viewer = useMemo(() => readViewerAssetsFromDocument(document, scriptUrl), [scriptUrl]);
   const [failed, setFailed] = useState(false);
   if (!viewer) return null;
@@ -243,16 +265,15 @@ export function HostedDownloadButton({ snapshot, scriptUrl }: { snapshot: GuideS
 
   return (
     <button
-      type="button"
+      type='button'
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:border-border hover:text-foreground pointer-coarse:px-3.5 pointer-coarse:py-2.5"
+      className='inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:border-border hover:text-foreground pointer-coarse:px-3.5 pointer-coarse:py-2.5'
       title={
         failed
           ? 'The portable file could not be built from this page.'
           : 'Download this guide as one portable HTML file. Opens anywhere, no Plannotator needed.'
       }
-      data-testid="guide-download"
-    >
+      data-testid='guide-download'>
       <DownloadIcon size={13} />
       <span>{failed ? 'Download failed' : 'Download portable guide'}</span>
     </button>

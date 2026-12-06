@@ -21,7 +21,14 @@ import { startReviewServer as startPiReviewServer } from '../../apps/pi-extensio
 import { setPRCommandRuntimeForTests as setPiPRRuntime } from '../../apps/pi-extension/server/pr';
 import { getVcsContext, runVcsDiff } from './vcs';
 
-const SAVED_ENV = ['PLANNOTATOR_AI', 'PLANNOTATOR_DATA_DIR', 'PLANNOTATOR_PORT', 'PLANNOTATOR_REMOTE', 'PLANNOTATOR_BROWSER', 'HOME'] as const;
+const SAVED_ENV = [
+  'PLANNOTATOR_AI',
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_REMOTE',
+  'PLANNOTATOR_BROWSER',
+  'HOME',
+] as const;
 const original = Object.fromEntries(SAVED_ENV.map((k) => [k, process.env[k]]));
 const tempDirs: string[] = [];
 const stops: (() => void)[] = [];
@@ -104,11 +111,22 @@ function contentsFrom(repo: string) {
     if (!target) return undefined;
     const m = /^repos\/acme\/widgets\/contents\/([^?]+)\?ref=(.+)$/.exec(target);
     if (!m) return undefined;
-    const blob = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${m[2]}:${decodeURIComponent(m[1])}`], { cwd: repo, encoding: 'utf-8' });
+    const blob = spawnSync(
+      'git',
+      ['rev-parse', '--verify', '--quiet', `${m[2]}:${decodeURIComponent(m[1])}`],
+      { cwd: repo, encoding: 'utf-8' },
+    );
     if (blob.status !== 0) return { stdout: '', stderr: 'gh: Not Found (HTTP 404)\n', exitCode: 1 };
-    const bytes = spawnSync('git', ['cat-file', 'blob', blob.stdout.trim()], { cwd: repo }).stdout as Buffer;
+    const bytes = spawnSync('git', ['cat-file', 'blob', blob.stdout.trim()], { cwd: repo })
+      .stdout as Buffer;
     return {
-      stdout: JSON.stringify({ type: 'file', sha: blob.stdout.trim(), size: bytes.length, encoding: 'base64', content: bytes.toString('base64') }),
+      stdout: JSON.stringify({
+        type: 'file',
+        sha: blob.stdout.trim(),
+        size: bytes.length,
+        encoding: 'base64',
+        content: bytes.toString('base64'),
+      }),
       stderr: '',
       exitCode: 0,
     };
@@ -131,7 +149,13 @@ describe('image diffs read both sides in each review mode', () => {
     }
 
     const read = async (url: string, snapshot: string, side: 'old' | 'new') =>
-      new Uint8Array(await (await fetch(`${url}/api/review-image?path=shot.png&side=${side}&snapshot=${encodeURIComponent(snapshot)}`)).arrayBuffer());
+      new Uint8Array(
+        await (
+          await fetch(
+            `${url}/api/review-image?path=shot.png&side=${side}&snapshot=${encodeURIComponent(snapshot)}`,
+          )
+        ).arrayBuffer(),
+      );
 
     test(`${runtime}: staged reads HEAD and the index; the branch compare reads main and the branch tip`, async () => {
       await environment();
@@ -146,7 +170,9 @@ describe('image diffs read both sides in each review mode', () => {
         htmlContent: '<html></html>',
       });
       stops.push(() => server.stop());
-      const staged = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as { snapshotId: string };
+      const staged = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as {
+        snapshotId: string;
+      };
       expect(await read(server.url, staged.snapshotId, 'old')).toEqual(BRANCH);
       expect(await read(server.url, staged.snapshotId, 'new')).toEqual(STAGED);
 
@@ -186,11 +212,16 @@ describe('image diffs read both sides in each review mode', () => {
         prMetadata,
       });
       stops.push(() => server.stop());
-      const payload = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as { snapshotId: string; imagePreviewSupported?: boolean };
+      const payload = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as {
+        snapshotId: string;
+        imagePreviewSupported?: boolean;
+      };
       expect(payload.imagePreviewSupported).toBe(true);
       expect(await read(server.url, payload.snapshotId, 'old')).toEqual(MAIN);
       expect(await read(server.url, payload.snapshotId, 'new')).toEqual(BRANCH);
-      expect(fake.calls.some((c) => c.args.some((a) => a.includes(`/contents/shot.png?ref=${head}`)))).toBe(true);
+      expect(
+        fake.calls.some((c) => c.args.some((a) => a.includes(`/contents/shot.png?ref=${head}`))),
+      ).toBe(true);
     }, 30_000);
   }
 });

@@ -19,13 +19,21 @@ import {
 
 /** A side as text: removed words as [-…-], added as {+…+}. */
 const side = (row: QuestionChangeRow, which: 'before' | 'after'): string => {
-  if (row.type !== 'mod') throw new Error(`not a changed pair: ${row.type}`);
+  if (row.type !== 'mod') {
+    throw new Error(`not a changed pair: ${row.type}`);
+  }
   const tokens = which === 'before' ? row.beforeTokens : row.afterTokens;
   let out = '';
   let open = false;
   for (const t of tokens) {
-    if (t.mark && !open) { out += which === 'before' ? '[-' : '{+'; open = true; }
-    if (!t.mark && open) { out += which === 'before' ? '-]' : '+}'; open = false; }
+    if (t.mark && !open) {
+      out += which === 'before' ? '[-' : '{+';
+      open = true;
+    }
+    if (!t.mark && open) {
+      out += which === 'before' ? '-]' : '+}';
+      open = false;
+    }
     out += t.text;
   }
   return out + (open ? (which === 'before' ? '-]' : '+}') : '');
@@ -37,8 +45,12 @@ describe('word marks', () => {
       'A soft doorbell when an agent asks you something and this tab is hidden.',
       'A soft doorbell when an agent sends you something and this tab is hidden.',
     );
-    expect(side(row, 'before')).toBe('A soft doorbell when an agent [-asks-] you something and this tab is hidden.');
-    expect(side(row, 'after')).toBe('A soft doorbell when an agent {+sends+} you something and this tab is hidden.');
+    expect(side(row, 'before')).toBe(
+      'A soft doorbell when an agent [-asks-] you something and this tab is hidden.',
+    );
+    expect(side(row, 'after')).toBe(
+      'A soft doorbell when an agent {+sends+} you something and this tab is hidden.',
+    );
   });
 
   test('a lone unchanged word between two changes joins them on both sides, so a rewrite reads as one run and a word is kept on both or neither', () => {
@@ -71,10 +83,19 @@ describe('word marks', () => {
       'You are viewing the version **it sent** at 5:40 PM. [Open the file as it is now](#)',
     );
     // (The card draws a run's edge spaces outside its mark.)
-    expect(side(row, 'after')).toBe('{+You are viewing the +}version it sent at 5:40 PM. Open the file as it is now');
+    expect(side(row, 'after')).toBe(
+      '{+You are viewing the +}version it sent at 5:40 PM. Open the file as it is now',
+    );
     if (row.type === 'mod') {
-      expect(row.afterTokens.filter((t) => t.kind === 'link').map((t) => t.text)).toEqual(['Open the file as it is now']);
-      expect(row.afterTokens.filter((t) => t.bold).map((t) => t.text).join('')).toBe('it sent');
+      expect(row.afterTokens.filter((t) => t.kind === 'link').map((t) => t.text)).toEqual([
+        'Open the file as it is now',
+      ]);
+      expect(
+        row.afterTokens
+          .filter((t) => t.bold)
+          .map((t) => t.text)
+          .join(''),
+      ).toBe('it sent');
     }
     const [code] = diffQuestionChange('Run `bun test` now please', 'Run `bun run test` now please');
     expect(side(code, 'before')).toBe('Run [-bun test-] now please');
@@ -106,23 +127,41 @@ describe('writing systems and size', () => {
   });
 
   test('a mark never splits an emoji sequence or a letter from its accent', () => {
-    const [row] = diffQuestionChange('Ship it 👍🏽 today, team 👩‍💻 ready', 'Ship it 👍🏽 tomorrow, team 👩‍💻 ready');
-    if (row.type !== 'mod') throw new Error('not a changed pair');
+    const [row] = diffQuestionChange(
+      'Ship it 👍🏽 today, team 👩‍💻 ready',
+      'Ship it 👍🏽 tomorrow, team 👩‍💻 ready',
+    );
+    if (row.type !== 'mod') {
+      throw new Error('not a changed pair');
+    }
     expect(row.afterTokens.map((t) => t.text)).toContain('👍🏽');
     expect(row.afterTokens.map((t) => t.text)).toContain('👩‍💻');
     expect(side(row, 'after')).toBe('Ship it 👍🏽 {+tomorrow+}, team 👩‍💻 ready');
     const [accent] = diffQuestionChange('Cafe\u0301 open', 'Cafe\u0301 closed');
-    if (accent.type !== 'mod') throw new Error('not a changed pair');
+    if (accent.type !== 'mod') {
+      throw new Error('not a changed pair');
+    }
     expect(accent.beforeTokens[0]!.text).toBe('Cafe\u0301');
   });
 
   test(`a pair over ${QUESTION_CHANGE_MAX_DIFF_CHARS} characters is never diffed: its lines are shown unmarked, quickly`, () => {
-    const big = (word: string) => Array.from({ length: 900 }, (_, i) => `Line ${i} says ${word} ${'lorem ipsum '.repeat(2)}`).join('\n');
+    const big = (word: string) =>
+      Array.from(
+        { length: 900 },
+        (_, i) => `Line ${i} says ${word} ${'lorem ipsum '.repeat(2)}`,
+      ).join('\n');
     const started = performance.now();
     const rows = diffQuestionChange(big('old'), big('new'));
     expect(performance.now() - started).toBeLessThan(1500);
     expect(rows.length).toBe(900);
-    expect(rows.every((r) => r.type === 'same' || (r.type === 'mod' && r.whole) || ((r.type === 'del' || r.type === 'add') && r.unmarked))).toBe(true);
+    expect(
+      rows.every(
+        (r) =>
+          r.type === 'same' ||
+          (r.type === 'mod' && r.whole) ||
+          ((r.type === 'del' || r.type === 'add') && r.unmarked),
+      ),
+    ).toBe(true);
   });
 
   test('the same pair is worked out once: a re-render (a pick, a keystroke) gets the same rows back', () => {
@@ -132,7 +171,11 @@ describe('writing systems and size', () => {
 
   test('a diff that ran out of time is not kept: the next render tries again', () => {
     // Over the edit cap (every line differs), under the size cap: the diff gives up.
-    const pair = (n: number) => [Array.from({ length: 1400 }, (_, i) => `a${i}`).join('\n'), Array.from({ length: 1400 }, (_, i) => `b${i + n}`).join('\n')] as const;
+    const pair = (n: number) =>
+      [
+        Array.from({ length: 1400 }, (_, i) => `a${i}`).join('\n'),
+        Array.from({ length: 1400 }, (_, i) => `b${i + n}`).join('\n'),
+      ] as const;
     let t = 0;
     const previous = setQuestionChangeDiffClock(() => (t += 100));
     try {
@@ -158,8 +201,16 @@ describe('writing systems and size', () => {
 
 describe('what a screen reader hears', () => {
   test('the removed and added runs, and the words without markdown', () => {
-    const rows = diffQuestionChange('The version it sent. [Open it](#)', 'You are viewing the version it sent. [Open it](#)');
-    expect(questionChangeMarkedRuns(rows)).toEqual({ removed: ['The'], added: ['You are viewing the'] });
-    expect(questionChangePlainText('**Heading**\n- Play a sound — [when](#) asked\n- `code`')).toBe('Heading. Play a sound — when asked. code.');
+    const rows = diffQuestionChange(
+      'The version it sent. [Open it](#)',
+      'You are viewing the version it sent. [Open it](#)',
+    );
+    expect(questionChangeMarkedRuns(rows)).toEqual({
+      removed: ['The'],
+      added: ['You are viewing the'],
+    });
+    expect(questionChangePlainText('**Heading**\n- Play a sound — [when](#) asked\n- `code`')).toBe(
+      'Heading. Play a sound — when asked. code.',
+    );
   });
 });

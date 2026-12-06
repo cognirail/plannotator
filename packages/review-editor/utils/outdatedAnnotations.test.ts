@@ -41,7 +41,9 @@ describe('agent feedback export', () => {
 
   test('exports without the field are unchanged by it', () => {
     const plain = comment({});
-    expect(exportReviewFeedback([plain])).toBe(exportReviewFeedback([{ ...plain, outdated: undefined }]));
+    expect(exportReviewFeedback([plain])).toBe(
+      exportReviewFeedback([{ ...plain, outdated: undefined }]),
+    );
     expect(exportReviewFeedback([plain])).not.toContain(OUTDATED_ANNOTATION_LABEL);
   });
 });
@@ -71,7 +73,15 @@ describe('hosted PR review submission', () => {
     const OTHER = 'https://github.com/acme/widgets/pull/43';
     const submission = buildReviewSubmission(
       [
-        comment({ id: 'other', prUrl: OTHER, text: 'On 43', lineStart: 12, lineEnd: 12, anchorSnapshot: 's43', anchorText: 'const x = 1;' }),
+        comment({
+          id: 'other',
+          prUrl: OTHER,
+          text: 'On 43',
+          lineStart: 12,
+          lineEnd: 12,
+          anchorSnapshot: 's43',
+          anchorText: 'const x = 1;',
+        }),
         comment({ id: 'here', text: 'On 42', lineStart: 20, lineEnd: 20, anchorSnapshot: 'now' }),
       ],
       [],
@@ -90,12 +100,23 @@ describe('hosted PR review submission', () => {
   test('a comment stamped on a snapshot its PR has moved past rides the body with its code, but is not labelled Outdated', () => {
     const OTHER = 'https://github.com/acme/widgets/pull/43';
     const submission = buildReviewSubmission(
-      [comment({ id: 'other', prUrl: OTHER, text: 'On 43', anchorSnapshot: 'gone', anchorText: 'const legacy = 1;' })],
+      [
+        comment({
+          id: 'other',
+          prUrl: OTHER,
+          text: 'On 43',
+          anchorSnapshot: 'gone',
+          anchorText: 'const legacy = 1;',
+        }),
+      ],
       [],
       PR_URL,
       new Set(['src/a.ts']),
       undefined,
-      new Map([[PR_URL, 'now'], [OTHER, 's43-new']]),
+      new Map([
+        [PR_URL, 'now'],
+        [OTHER, 's43-new'],
+      ]),
     );
     const [other] = submission.targets;
     expect(other.fileComments).toEqual([]);

@@ -50,8 +50,8 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
             onAddAnnotation={(annotation) => annotations.push(annotation)}
             onSelectAnnotation={() => {}}
             selectedAnnotationId={null}
-            mode="selection"
-            inputMethod="drag"
+            mode='selection'
+            inputMethod='drag'
             taterMode={false}
             stickyActions={false}
             disableCodePathValidation
@@ -61,18 +61,25 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
       });
 
       const article = host.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
-      if (!article) throw new Error(`Vim article missing for ${fixture}`);
+      if (!article) {
+        throw new Error(`Vim article missing for ${fixture}`);
+      }
       act(() => article.focus());
-      act(() => { keydown(article, 'v'); });
-      act(() => { keydown(article, 'w'); });
+      act(() => {
+        keydown(article, 'v');
+      });
+      act(() => {
+        keydown(article, 'w');
+      });
       let action: KeyboardEvent | null = null;
-      act(() => { action = keydown(article, 'd'); });
+      act(() => {
+        action = keydown(article, 'd');
+      });
 
       expect(action?.defaultPrevented).toBe(true);
       expect(annotations).toHaveLength(1);
       expect(annotations[0]?.originalText.trim().length).toBeGreaterThan(0);
-      expect(host.querySelectorAll('mark.annotation-highlight.deletion').length)
-        .toBeGreaterThan(0);
+      expect(host.querySelectorAll('mark.annotation-highlight.deletion').length).toBeGreaterThan(0);
 
       act(() => root.unmount());
       host.remove();
@@ -98,8 +105,8 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="drag"
+          mode='selection'
+          inputMethod='drag'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -109,7 +116,9 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
     });
 
     const article = host.querySelector<HTMLElement>('[data-print-region="article"]');
-    if (!article) throw new Error('Viewer article missing');
+    if (!article) {
+      throw new Error('Viewer article missing');
+    }
     const event = keydown(article, 'v');
     expect(event.defaultPrevented).toBe(false);
     expect(article.hasAttribute('tabindex')).toBe(false);
@@ -137,8 +146,8 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="comment"
-          inputMethod="drag"
+          mode='comment'
+          inputMethod='drag'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -148,10 +157,14 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
     });
 
     const article = host.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
-    if (!article) throw new Error('Vim article missing');
+    if (!article) {
+      throw new Error('Vim article missing');
+    }
     act(() => article.focus());
     let markupEvent: KeyboardEvent | null = null;
-    act(() => { markupEvent = keydown(article, 'm'); });
+    act(() => {
+      markupEvent = keydown(article, 'm');
+    });
 
     expect(markupEvent?.defaultPrevented).toBe(true);
     expect(article.dataset.vimPhase).toBe('action');
@@ -167,13 +180,7 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
     if (!viewerModule || !parserModule) {
       throw new Error('DOM test environment is not registered');
     }
-    const markdown = [
-      '# Block cursor',
-      '',
-      'First paragraph.',
-      '',
-      'Second paragraph.',
-    ].join('\n');
+    const markdown = ['# Block cursor', '', 'First paragraph.', '', 'Second paragraph.'].join('\n');
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
@@ -187,8 +194,8 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="drag"
+          mode='selection'
+          inputMethod='drag'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -198,19 +205,25 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
     });
 
     const article = host.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
-    if (!article) throw new Error('Vim article missing');
+    if (!article) {
+      throw new Error('Vim article missing');
+    }
     act(() => article.focus());
 
     expect(article.style.outline).toContain('none');
     expect(article.className).not.toContain('focus-visible:ring');
     expect(article.dataset.vimPhase).toBe('block');
     expect(host.querySelector('[data-pinpoint-overlay]')).not.toBeNull();
-    expect(host.querySelector<HTMLElement>('[data-pinpoint-label]')?.dataset.pinpointLabel)
-      .toContain('heading');
+    expect(
+      host.querySelector<HTMLElement>('[data-pinpoint-label]')?.dataset.pinpointLabel,
+    ).toContain('heading');
 
-    act(() => { keydown(article, 'j'); });
-    expect(host.querySelector<HTMLElement>('[data-pinpoint-label]')?.dataset.pinpointLabel)
-      .toContain('First paragraph');
+    act(() => {
+      keydown(article, 'j');
+    });
+    expect(
+      host.querySelector<HTMLElement>('[data-pinpoint-label]')?.dataset.pinpointLabel,
+    ).toContain('First paragraph');
 
     act(() => root.unmount());
     host.remove();
@@ -234,8 +247,8 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="pinpoint"
+          mode='selection'
+          inputMethod='pinpoint'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -246,27 +259,34 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
 
     const article = host.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
     const strong = host.querySelector<HTMLElement>('strong');
-    if (!article || !strong) throw new Error('Missing inline Pinpoint fixture');
+    if (!article || !strong) {
+      throw new Error('Missing inline Pinpoint fixture');
+    }
 
     act(() => {
-      strong.dispatchEvent(new MouseEvent('mousemove', {
-        bubbles: true,
-        clientX: 10,
-        clientY: 10,
-      }));
+      strong.dispatchEvent(
+        new MouseEvent('mousemove', {
+          bubbles: true,
+          clientX: 10,
+          clientY: 10,
+        }),
+      );
     });
-    const pointerLabel = host
-      .querySelector<HTMLElement>('[data-pinpoint-label]')
-      ?.dataset.pinpointLabel;
+    const pointerLabel =
+      host.querySelector<HTMLElement>('[data-pinpoint-label]')?.dataset.pinpointLabel;
     expect(pointerLabel).toContain('bold');
 
     act(() => article.focus());
-    act(() => { keydown(article, 'l'); });
+    act(() => {
+      keydown(article, 'l');
+    });
     expect(article.dataset.vimTargetKey).toContain(':inline:0');
-    expect(
-      host.querySelector<HTMLElement>('[data-pinpoint-label]')?.dataset.pinpointLabel,
-    ).toBe(pointerLabel);
-    act(() => { keydown(article, 'h'); });
+    expect(host.querySelector<HTMLElement>('[data-pinpoint-label]')?.dataset.pinpointLabel).toBe(
+      pointerLabel,
+    );
+    act(() => {
+      keydown(article, 'h');
+    });
     expect(article.dataset.vimTargetKey).toContain(':block');
     expect(
       host.querySelector<HTMLElement>('[data-pinpoint-label]')?.dataset.pinpointLabel,
@@ -295,22 +315,28 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="pinpoint"
+          mode='selection'
+          inputMethod='pinpoint'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
           vimModeEnabled
           vimHudEnabled
-          onVimHudKeyPanelChange={(enabled) => { keyPanelEnabled = enabled; }}
+          onVimHudKeyPanelChange={(enabled) => {
+            keyPanelEnabled = enabled;
+          }}
         />,
       );
     });
 
     const article = host.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
-    if (!article) throw new Error('Vim article missing');
+    if (!article) {
+      throw new Error('Vim article missing');
+    }
     act(() => article.focus());
-    act(() => { keydown(article, 'j'); });
+    act(() => {
+      keydown(article, 'j');
+    });
 
     const hud = document.querySelector<HTMLElement>('[data-vim-key-hud]');
     const reticle = host.querySelector<HTMLElement>('[data-vim-target-reticle]');
@@ -327,54 +353,65 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
     expect(hud?.style.background).toContain('rgba(43,35,59,0.46)');
     expect(hud?.style.backdropFilter).toBe('blur(10px)');
     expect(document.querySelector('[data-vim-hud-active-key="j"]')).not.toBeNull();
-    expect(document.querySelector('[data-vim-hud-phase]')?.textContent)
-      .toBe('BLOCK / PINPOINT');
-    expect(document.querySelector('[data-vim-hud-command]')?.textContent)
-      .toBe('Next block');
+    expect(document.querySelector('[data-vim-hud-phase]')?.textContent).toBe('BLOCK / PINPOINT');
+    expect(document.querySelector('[data-vim-hud-command]')?.textContent).toBe('Next block');
 
-    act(() => { keydown(article, 'k'); });
-    act(() => { keydown(article, 'j'); });
-    act(() => { keydown(article, 'k'); });
+    act(() => {
+      keydown(article, 'k');
+    });
+    act(() => {
+      keydown(article, 'j');
+    });
+    act(() => {
+      keydown(article, 'k');
+    });
     expect(
-      Array.from(document.querySelectorAll<HTMLElement>('[data-vim-hud-previous-key]'))
-        .map((element) => element.dataset.vimHudPreviousKey),
+      Array.from(document.querySelectorAll<HTMLElement>('[data-vim-hud-previous-key]')).map(
+        (element) => element.dataset.vimHudPreviousKey,
+      ),
     ).toEqual(['j', 'k', 'j']);
     expect(document.querySelector('[data-vim-hud-active-key="k"]')).not.toBeNull();
 
-    const mapToggle = document.querySelector<HTMLButtonElement>(
-      '[data-vim-key-map-toggle]',
-    );
+    const mapToggle = document.querySelector<HTMLButtonElement>('[data-vim-key-map-toggle]');
     expect(mapToggle).not.toBeNull();
     expect(mapToggle?.getAttribute('aria-expanded')).toBe('false');
-    act(() => { mapToggle?.focus(); });
+    act(() => {
+      mapToggle?.focus();
+    });
     expect(document.querySelector('[data-vim-key-hud]')).not.toBeNull();
-    act(() => { mapToggle?.click(); });
+    act(() => {
+      mapToggle?.click();
+    });
 
     expect(mapToggle?.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('[data-vim-key-map]')).not.toBeNull();
     expect(document.querySelectorAll('[data-vim-key-map-group]')).toHaveLength(5);
-    expect(document.querySelector(
-      '[data-vim-key-map-group="structure"][data-current="true"]',
-    )).not.toBeNull();
-    expect(document.querySelector(
-      '[data-vim-key-map-action="wordForward"]',
-    )?.textContent).toContain('Move to next word');
-    expect(document.querySelector(
-      '[data-vim-key-map-action="comment"]',
-    )?.textContent).toContain('Comment selection or target');
+    expect(
+      document.querySelector('[data-vim-key-map-group="structure"][data-current="true"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector('[data-vim-key-map-action="wordForward"]')?.textContent,
+    ).toContain('Move to next word');
+    expect(document.querySelector('[data-vim-key-map-action="comment"]')?.textContent).toContain(
+      'Comment selection or target',
+    );
 
-    act(() => { keydown(article, '?'); });
+    act(() => {
+      keydown(article, '?');
+    });
     expect(document.querySelector('[data-vim-key-map]')).toBeNull();
     expect(mapToggle?.getAttribute('aria-expanded')).toBe('false');
 
-    act(() => { keydown(article, '?'); });
+    act(() => {
+      keydown(article, '?');
+    });
     expect(document.querySelector('[data-vim-key-map]')).not.toBeNull();
 
-    const hideButton = document.querySelector<HTMLButtonElement>(
-      '[data-vim-key-panel-hide]',
-    );
+    const hideButton = document.querySelector<HTMLButtonElement>('[data-vim-key-panel-hide]');
     expect(hideButton?.getAttribute('title')).toContain('keep target reticle');
-    act(() => { hideButton?.click(); });
+    act(() => {
+      hideButton?.click();
+    });
     expect(keyPanelEnabled).toBe(false);
     expect(document.querySelector('[data-vim-key-map]')).toBeNull();
 
@@ -400,8 +437,8 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="pinpoint"
+          mode='selection'
+          inputMethod='pinpoint'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -413,18 +450,26 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
     });
 
     const article = host.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
-    if (!article) throw new Error('Vim article missing');
+    if (!article) {
+      throw new Error('Vim article missing');
+    }
     act(() => article.focus());
-    act(() => { keydown(article, 'j'); });
+    act(() => {
+      keydown(article, 'j');
+    });
 
     expect(host.querySelector('[data-vim-target-reticle]')).not.toBeNull();
     expect(document.querySelector('[data-vim-key-hud]')).toBeNull();
 
-    act(() => { keydown(article, '?'); });
+    act(() => {
+      keydown(article, '?');
+    });
     expect(document.querySelector('[data-vim-key-hud]')).not.toBeNull();
     expect(document.querySelector('[data-vim-key-map]')).not.toBeNull();
 
-    act(() => { keydown(article, '?'); });
+    act(() => {
+      keydown(article, '?');
+    });
     expect(document.querySelector('[data-vim-key-hud]')).toBeNull();
     expect(host.querySelector('[data-vim-target-reticle]')).not.toBeNull();
 
@@ -450,8 +495,8 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="drag"
+          mode='selection'
+          inputMethod='drag'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -462,9 +507,13 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
     });
 
     const article = host.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
-    if (!article) throw new Error('Vim article missing');
+    if (!article) {
+      throw new Error('Vim article missing');
+    }
     act(() => article.focus());
-    act(() => { keydown(article, 'l'); });
+    act(() => {
+      keydown(article, 'l');
+    });
 
     let reticle = host.querySelector<HTMLElement>('[data-vim-target-reticle]');
     expect(article.dataset.vimPhase).toBe('text');
@@ -472,8 +521,12 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
     expect(reticle?.dataset.vimTargetLabel).toBe('CURSOR · INLINE TEXT');
     expect(host.querySelector('[data-vim-cursor]')).not.toBeNull();
 
-    act(() => { keydown(article, 'v'); });
-    act(() => { keydown(article, 'e'); });
+    act(() => {
+      keydown(article, 'v');
+    });
+    act(() => {
+      keydown(article, 'e');
+    });
     reticle = host.querySelector<HTMLElement>('[data-vim-target-reticle]');
     expect(article.dataset.vimPhase).toBe('visual');
     expect(reticle?.dataset.vimTargetPhase).toBe('visual');
@@ -512,8 +565,8 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
           onAddAnnotation={() => {}}
           onSelectAnnotation={() => {}}
           selectedAnnotationId={null}
-          mode="selection"
-          inputMethod="drag"
+          mode='selection'
+          inputMethod='drag'
           taterMode={false}
           stickyActions={false}
           disableCodePathValidation
@@ -525,7 +578,9 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
 
     const article = host.querySelector<HTMLElement>('[data-vim-mode="enabled"]');
     const codeBlock = host.querySelector<HTMLElement>('pre')?.parentElement;
-    if (!article || !codeBlock) throw new Error('Missing code-hover Vim fixture');
+    if (!article || !codeBlock) {
+      throw new Error('Missing code-hover Vim fixture');
+    }
     act(() => article.focus());
 
     // Scrolling with j/k can move a code block underneath a stationary pointer.
@@ -537,8 +592,12 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
 
     let nextEvent: KeyboardEvent | null = null;
     let previousEvent: KeyboardEvent | null = null;
-    act(() => { nextEvent = keydown(article, 'j'); });
-    act(() => { previousEvent = keydown(article, 'k'); });
+    act(() => {
+      nextEvent = keydown(article, 'j');
+    });
+    act(() => {
+      previousEvent = keydown(article, 'k');
+    });
 
     expect(nextEvent?.defaultPrevented).toBe(true);
     expect(previousEvent?.defaultPrevented).toBe(true);
@@ -549,11 +608,17 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
 
     // The same code toolbar may take keyboard ownership only after an explicit
     // Vim action on the code target.
-    act(() => { keydown(article, 'j'); });
-    act(() => { keydown(article, 'j'); });
+    act(() => {
+      keydown(article, 'j');
+    });
+    act(() => {
+      keydown(article, 'j');
+    });
     expect(article.dataset.vimTargetKey).toContain(':code');
     let openActionsEvent: KeyboardEvent | null = null;
-    act(() => { openActionsEvent = keydown(article, 'Enter'); });
+    act(() => {
+      openActionsEvent = keydown(article, 'Enter');
+    });
     expect(openActionsEvent?.defaultPrevented).toBe(true);
     expect(article.dataset.vimPhase).toBe('action');
     expect(article.dataset.vimBlocked).toBe('true');
@@ -565,10 +630,14 @@ describe.if(hasDom)('Viewer Vim mode with repository fixtures', () => {
       cancelable: true,
     });
     alreadyHandledEvent.preventDefault();
-    act(() => { article.dispatchEvent(alreadyHandledEvent); });
+    act(() => {
+      article.dispatchEvent(alreadyHandledEvent);
+    });
     expect(document.querySelector('[data-comment-popover="true"]')).toBeNull();
 
-    act(() => { keydown(article, 'x'); });
+    act(() => {
+      keydown(article, 'x');
+    });
     expect(document.querySelector('[data-comment-popover="true"]')).not.toBeNull();
     expect(document.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('x');
 

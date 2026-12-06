@@ -46,14 +46,13 @@ export function topInsideViewport(node: HTMLElement, viewport: HTMLElement): num
  * bound, so a heading of an embedded document (its ids are namespaced) is never
  * read; when an id is drawn twice, the first one in document order is.
  */
-export function bindHeadings(
-  viewport: HTMLElement,
-  blockIds: readonly string[],
-): HeadingBinding[] {
+export function bindHeadings(viewport: HTMLElement, blockIds: readonly string[]): HeadingBinding[] {
   const nodesByBlockId = new Map<string, HTMLElement>();
   for (const node of viewport.querySelectorAll<HTMLElement>('[data-block-type="heading"]')) {
     const id = node.dataset.blockId ?? '';
-    if (!nodesByBlockId.has(id)) nodesByBlockId.set(id, node);
+    if (!nodesByBlockId.has(id)) {
+      nodesByBlockId.set(id, node);
+    }
   }
   const bindings = blockIds.flatMap<HeadingBinding>((blockId, itemIndex) => {
     const node = nodesByBlockId.get(blockId);
@@ -93,7 +92,9 @@ export function activeHeadingBinding(
   bindings: readonly HeadingBinding[],
   viewport: HTMLElement,
 ): HeadingBinding | null {
-  if (bindings.length === 0) return null;
+  if (bindings.length === 0) {
+    return null;
+  }
   const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
   const atDocumentEnd = maxScrollTop > 0 && viewport.scrollTop >= maxScrollTop - 1;
   return atDocumentEnd

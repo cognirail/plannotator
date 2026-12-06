@@ -6,7 +6,7 @@
  * to build the system prompt it needs.
  */
 
-import type { AIContext } from "./types.ts";
+import type { AIContext } from './types.ts';
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -23,11 +23,11 @@ import type { AIContext } from "./types.ts";
  */
 export function buildSystemPrompt(ctx: AIContext): string {
   switch (ctx.mode) {
-    case "plan-review":
+    case 'plan-review':
       return buildPlanReviewPrompt(ctx);
-    case "code-review":
+    case 'code-review':
       return buildCodeReviewPrompt();
-    case "annotate":
+    case 'annotate':
       return buildAnnotatePrompt(ctx);
   }
 }
@@ -41,62 +41,64 @@ export function buildSystemPrompt(ctx: AIContext): string {
  */
 export function buildForkPreamble(ctx: AIContext): string {
   const lines: string[] = [
-    "The user is now reviewing your work in Plannotator and has a question.",
+    'The user is now reviewing your work in Plannotator and has a question.',
     "Answer the user's message directly and concisely based on the conversation " +
-      "history and the context below. Do not re-review or summarize the work unless they ask.",
-    "",
+      'history and the context below. Do not re-review or summarize the work unless they ask.',
+    '',
   ];
 
   switch (ctx.mode) {
-    case "plan-review": {
-      lines.push("## Current Plan Under Review");
+    case 'plan-review': {
+      lines.push('## Current Plan Under Review');
       if (ctx.plan.version) {
-        const total = ctx.plan.totalVersions ? ` of ${ctx.plan.totalVersions}` : "";
+        const total = ctx.plan.totalVersions ? ` of ${ctx.plan.totalVersions}` : '';
         lines.push(`Plan version: ${ctx.plan.version}${total}`);
       }
       if (ctx.plan.project) {
         lines.push(`Project: ${ctx.plan.project}`);
       }
-      lines.push("");
+      lines.push('');
       lines.push(bounded(ctx.plan.plan));
       if (ctx.plan.annotations) {
-        lines.push("");
-        lines.push("## User Annotations So Far");
+        lines.push('');
+        lines.push('## User Annotations So Far');
         lines.push(ctx.plan.annotations);
       }
       break;
     }
-    case "code-review": {
+    case 'code-review': {
       if (ctx.review.filePath) {
         lines.push(`## Reviewing: ${ctx.review.filePath}`);
       }
       if (ctx.review.selectedCode) {
-        lines.push("");
-        lines.push("### Selected Code");
-        lines.push("```");
+        lines.push('');
+        lines.push('### Selected Code');
+        lines.push('```');
         lines.push(ctx.review.selectedCode);
-        lines.push("```");
+        lines.push('```');
       }
       if (ctx.review.lineRange) {
         const { start, end, side } = ctx.review.lineRange;
         lines.push(`Lines ${start}-${end} (${side} side)`);
       }
-      lines.push("");
-      lines.push("## Diff Patch");
-      lines.push("```diff");
+      lines.push('');
+      lines.push('## Diff Patch');
+      lines.push('```diff');
       lines.push(bounded(ctx.review.patch));
-      lines.push("```");
+      lines.push('```');
       if (ctx.review.annotations) {
-        lines.push("");
-        lines.push("## User Annotations So Far");
+        lines.push('');
+        lines.push('## User Annotations So Far');
         lines.push(ctx.review.annotations);
       }
       break;
     }
-    case "annotate": {
+    case 'annotate': {
       lines.push(`## Annotating: ${ctx.annotate.filePath}`);
       if (ctx.annotate.bundlePosition) {
-        lines.push(`File ${ctx.annotate.bundlePosition.index} of ${ctx.annotate.bundlePosition.total} in a review of several files.`);
+        lines.push(
+          `File ${ctx.annotate.bundlePosition.index} of ${ctx.annotate.bundlePosition.total} in a review of several files.`,
+        );
       }
       if (ctx.annotate.sourceInfo) {
         lines.push(`Source: ${ctx.annotate.sourceInfo}`);
@@ -105,20 +107,22 @@ export function buildForkPreamble(ctx: AIContext): string {
         lines.push(`Render mode: ${ctx.annotate.renderAs}`);
       }
       if (ctx.annotate.sourceConverted) {
-        lines.push("Note: this content was converted before annotation, so source line numbers may not match the original document.");
+        lines.push(
+          'Note: this content was converted before annotation, so source line numbers may not match the original document.',
+        );
       }
-      lines.push("");
+      lines.push('');
       lines.push(bounded(ctx.annotate.content));
       if (ctx.annotate.annotations) {
-        lines.push("");
-        lines.push("## User Annotations So Far");
+        lines.push('');
+        lines.push('## User Annotations So Far');
         lines.push(ctx.annotate.annotations);
       }
       break;
     }
   }
 
-  return lines.join("\n");
+  return lines.join('\n');
 }
 
 /**
@@ -153,8 +157,10 @@ export function buildEffectivePrompt(
 const MAX_CONTEXT_CHARS = 300_000;
 
 function bounded(text: string): string {
-  if (text.length <= MAX_CONTEXT_CHARS) return text;
-  return `${text.slice(0, MAX_CONTEXT_CHARS)}\n\n... [truncated for context window: ${MAX_CONTEXT_CHARS.toLocaleString("en-US")} of ${text.length.toLocaleString("en-US")} characters shown]`;
+  if (text.length <= MAX_CONTEXT_CHARS) {
+    return text;
+  }
+  return `${text.slice(0, MAX_CONTEXT_CHARS)}\n\n... [truncated for context window: ${MAX_CONTEXT_CHARS.toLocaleString('en-US')} of ${text.length.toLocaleString('en-US')} characters shown]`;
 }
 
 /**
@@ -167,19 +173,17 @@ const ANSWER_DIRECTLY =
   "The material below is context for what the user is looking at — do NOT review, summarize, or critique it unless the user's message asks you to. " +
   "Only investigate further (read files, run git) if the user's question actually requires it.";
 
-function buildPlanReviewPrompt(
-  ctx: Extract<AIContext, { mode: "plan-review" }>
-): string {
+function buildPlanReviewPrompt(ctx: Extract<AIContext, { mode: 'plan-review' }>): string {
   const sections: string[] = [
     ANSWER_DIRECTLY,
-    "",
-    "The user is reviewing an implementation plan in Plannotator.",
-    "",
-    "## Plan Under Review",
+    '',
+    'The user is reviewing an implementation plan in Plannotator.',
+    '',
+    '## Plan Under Review',
   ];
 
   if (ctx.plan.version) {
-    const total = ctx.plan.totalVersions ? ` of ${ctx.plan.totalVersions}` : "";
+    const total = ctx.plan.totalVersions ? ` of ${ctx.plan.totalVersions}` : '';
     sections.push(`Plan version: ${ctx.plan.version}${total}`);
   }
 
@@ -187,22 +191,22 @@ function buildPlanReviewPrompt(
     sections.push(`Project: ${ctx.plan.project}`);
   }
 
-  sections.push("");
+  sections.push('');
   sections.push(bounded(ctx.plan.plan));
 
   if (ctx.plan.previousPlan) {
-    sections.push("");
-    sections.push("## Previous Plan Version (for reference)");
+    sections.push('');
+    sections.push('## Previous Plan Version (for reference)');
     sections.push(bounded(ctx.plan.previousPlan));
   }
 
   if (ctx.plan.annotations) {
-    sections.push("");
-    sections.push("## User Annotations");
+    sections.push('');
+    sections.push('## User Annotations');
     sections.push(ctx.plan.annotations);
   }
 
-  return sections.join("\n");
+  return sections.join('\n');
 }
 
 /**
@@ -216,26 +220,26 @@ function buildPlanReviewPrompt(
 function buildCodeReviewPrompt(): string {
   return [
     ANSWER_DIRECTLY,
-    "",
-    "The user is reviewing a set of code changes in Plannotator. Their messages " +
-      "describe the changeset under review and how to inspect it — either a git " +
-      "command to run, or the diff inline.",
-  ].join("\n");
+    '',
+    'The user is reviewing a set of code changes in Plannotator. Their messages ' +
+      'describe the changeset under review and how to inspect it — either a git ' +
+      'command to run, or the diff inline.',
+  ].join('\n');
 }
 
-function buildAnnotatePrompt(
-  ctx: Extract<AIContext, { mode: "annotate" }>
-): string {
+function buildAnnotatePrompt(ctx: Extract<AIContext, { mode: 'annotate' }>): string {
   const sections: string[] = [
     ANSWER_DIRECTLY,
-    "",
-    "The user is annotating a markdown document in Plannotator.",
-    "",
+    '',
+    'The user is annotating a markdown document in Plannotator.',
+    '',
     `## Document: ${ctx.annotate.filePath}`,
   ];
 
   if (ctx.annotate.bundlePosition) {
-    sections.push(`File ${ctx.annotate.bundlePosition.index} of ${ctx.annotate.bundlePosition.total} in a review of several files.`);
+    sections.push(
+      `File ${ctx.annotate.bundlePosition.index} of ${ctx.annotate.bundlePosition.total} in a review of several files.`,
+    );
   }
 
   if (ctx.annotate.sourceInfo) {
@@ -247,17 +251,19 @@ function buildAnnotatePrompt(
   }
 
   if (ctx.annotate.sourceConverted) {
-    sections.push("Note: this content was converted before annotation, so source line numbers may not match the original document.");
+    sections.push(
+      'Note: this content was converted before annotation, so source line numbers may not match the original document.',
+    );
   }
 
-  sections.push("");
+  sections.push('');
   sections.push(bounded(ctx.annotate.content));
 
   if (ctx.annotate.annotations) {
-    sections.push("");
-    sections.push("## User Annotations");
+    sections.push('');
+    sections.push('## User Annotations');
     sections.push(ctx.annotate.annotations);
   }
 
-  return sections.join("\n");
+  return sections.join('\n');
 }

@@ -20,7 +20,10 @@ export interface DiffChange {
   side: ChangeSide;
 }
 
-export type ChangeHunk = Pick<Hunk, 'additionStart' | 'deletionStart' | 'unifiedLineStart' | 'hunkContent'>;
+export type ChangeHunk = Pick<
+  Hunk,
+  'additionStart' | 'deletionStart' | 'unifiedLineStart' | 'hunkContent'
+>;
 
 /** Every change of a file diff, in file order. */
 export function listDiffChanges(hunks: readonly ChangeHunk[] | null | undefined): DiffChange[] {
@@ -36,7 +39,9 @@ export function listDiffChanges(hunks: readonly ChangeHunk[] | null | undefined)
         newLine += content.lines;
         continue;
       }
-      if (content.deletions + content.additions === 0) continue;
+      if (content.deletions + content.additions === 0) {
+        continue;
+      }
       changes.push(
         content.deletions > 0
           ? { unifiedIndex: unified, lineNumber: oldLine, side: 'deletions' }
@@ -71,12 +76,21 @@ export function resolveChangeJump(
   current: number | null,
   landings?: readonly unknown[],
 ): number | null {
-  if (placements.length === 0) return null;
+  if (placements.length === 0) {
+    return null;
+  }
   if (current != null && current >= 0 && current < placements.length) {
     const step = direction === 'next' ? 1 : -1;
     const here = landings?.[current];
     let target = current + step;
-    while (here != null && target >= 0 && target < placements.length && landings![target] === here) target += step;
+    while (
+      here != null &&
+      target >= 0 &&
+      target < placements.length &&
+      landings![target] === here
+    ) {
+      target += step;
+    }
     return target >= 0 && target < placements.length ? target : null;
   }
   if (direction === 'next') {
@@ -99,8 +113,12 @@ export function readingLineFor(
   direction: 'next' | 'prev',
   scroll: { atTop: boolean; atBottom: boolean },
 ): number {
-  if (direction === 'next' && scroll.atTop) return view.top - 1;
-  if (direction === 'prev' && scroll.atBottom) return view.bottom + 1;
+  if (direction === 'next' && scroll.atTop) {
+    return view.top - 1;
+  }
+  if (direction === 'prev' && scroll.atBottom) {
+    return view.bottom + 1;
+  }
   return (view.top + view.bottom) / 2;
 }
 
@@ -110,8 +128,12 @@ export function placementOf(
 ): ChangePlacement {
   const middle = rect.top + rect.height / 2;
   const slack = Math.max(4, rect.height / 2);
-  if (middle < readingLine - slack) return 'before';
-  if (middle > readingLine + slack) return 'after';
+  if (middle < readingLine - slack) {
+    return 'before';
+  }
+  if (middle > readingLine + slack) {
+    return 'after';
+  }
   return 'at';
 }
 
@@ -129,14 +151,26 @@ export function findChangeElement(root: ParentNode, change: DiffChange): HTMLEle
   const selector = `[data-line-type][data-line-index^="${change.unifiedIndex},"]`;
   for (const searchRoot of getSearchRoots(root)) {
     const el = searchRoot.querySelector?.(selector);
-    if (el instanceof HTMLElement) return el;
+    if (el instanceof HTMLElement) {
+      return el;
+    }
   }
-  if (change.side !== 'deletions') return null;
+  if (change.side !== 'deletions') {
+    return null;
+  }
   for (const searchRoot of getSearchRoots(root)) {
-    for (const fold of searchRoot.querySelectorAll?.('[data-semantic-fold][data-semantic-fold-start]') ?? []) {
+    for (const fold of searchRoot.querySelectorAll?.(
+      '[data-semantic-fold][data-semantic-fold-start]',
+    ) ?? []) {
       const start = Number.parseInt(fold.getAttribute('data-semantic-fold-start') ?? '', 10);
       const end = Number.parseInt(fold.getAttribute('data-semantic-fold-end') ?? '', 10);
-      if (fold instanceof HTMLElement && start <= change.lineNumber && change.lineNumber <= (Number.isFinite(end) ? end : start)) return fold;
+      if (
+        fold instanceof HTMLElement &&
+        start <= change.lineNumber &&
+        change.lineNumber <= (Number.isFinite(end) ? end : start)
+      ) {
+        return fold;
+      }
     }
   }
   return null;
@@ -152,7 +186,9 @@ export function placeUnrendered(
   fileBottom: number,
   readingLine: number,
 ): ChangePlacement {
-  if (rows != null) return change.unifiedIndex < rows.min ? 'before' : 'after';
+  if (rows != null) {
+    return change.unifiedIndex < rows.min ? 'before' : 'after';
+  }
   return fileBottom <= readingLine ? 'before' : 'after';
 }
 
@@ -163,9 +199,15 @@ export function renderedUnifiedRange(root: ParentNode): { min: number; max: numb
   for (const searchRoot of getSearchRoots(root)) {
     for (const el of searchRoot.querySelectorAll?.('[data-line-index]') ?? []) {
       const unified = Number.parseInt(el.getAttribute('data-line-index') ?? '', 10);
-      if (!Number.isFinite(unified)) continue;
-      if (unified < min) min = unified;
-      if (unified > max) max = unified;
+      if (!Number.isFinite(unified)) {
+        continue;
+      }
+      if (unified < min) {
+        min = unified;
+      }
+      if (unified > max) {
+        max = unified;
+      }
     }
   }
   return min === Infinity ? null : { min, max };
@@ -178,10 +220,18 @@ export function renderedUnifiedRange(root: ParentNode): { min: number; max: numb
  * handler took the key.
  */
 export function changeJumpDirection(event: KeyboardEvent): 'next' | 'prev' | null {
-  if (event.defaultPrevented || event.isComposing) return null;
-  if (event.metaKey || event.ctrlKey || event.altKey) return null;
-  if (event.key !== 'n' && event.key !== 'N') return null;
-  if (isTypingOrigin(event)) return null;
+  if (event.defaultPrevented || event.isComposing) {
+    return null;
+  }
+  if (event.metaKey || event.ctrlKey || event.altKey) {
+    return null;
+  }
+  if (event.key !== 'n' && event.key !== 'N') {
+    return null;
+  }
+  if (isTypingOrigin(event)) {
+    return null;
+  }
   return event.shiftKey ? 'prev' : 'next';
 }
 
@@ -192,7 +242,11 @@ export function changeJumpDirection(event: KeyboardEvent): 'next' | 'prev' | nul
  */
 export function isTypingOrigin(event: KeyboardEvent): boolean {
   const origin = (event.composedPath?.()[0] ?? event.target) as HTMLElement | null;
-  if (!origin || typeof origin !== 'object') return false;
+  if (!origin || typeof origin !== 'object') {
+    return false;
+  }
   const tag = origin.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || origin.isContentEditable === true;
+  return (
+    tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || origin.isContentEditable === true
+  );
 }

@@ -6,8 +6,16 @@ const NativeDiagramBlock = lazy(async () => ({
 }));
 
 /** Opt this host's Viewers into native diagram review. */
-export function NativeDiagramProvider({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
-  return <NativeDiagramBlockContext.Provider value={enabled ? NativeDiagramBlock : null}>
-    {children}
-  </NativeDiagramBlockContext.Provider>;
+export function NativeDiagramProvider({
+  children,
+  enabled = true,
+}: {
+  children: ReactNode;
+  enabled?: boolean;
+}) {
+  return (
+    <NativeDiagramBlockContext.Provider value={enabled ? NativeDiagramBlock : null}>
+      {children}
+    </NativeDiagramBlockContext.Provider>
+  );
 }

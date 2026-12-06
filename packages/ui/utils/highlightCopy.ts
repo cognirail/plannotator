@@ -25,11 +25,15 @@ export const HIGHLIGHT_COMPOSER_ATTR = 'data-highlight-composer';
 const COMPOSER_SELECTOR = `[data-comment-popover], [${HIGHLIGHT_COMPOSER_ATTR}]`;
 
 function isEditable(target: EventTarget | null): target is HTMLElement {
-  if (!(target instanceof HTMLElement)) return false;
-  return target instanceof HTMLInputElement
-    || target instanceof HTMLTextAreaElement
-    || target instanceof HTMLSelectElement
-    || target.isContentEditable;
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    target.isContentEditable
+  );
 }
 
 /** True when the copy belongs to a selection the person made themselves. */
@@ -37,7 +41,9 @@ export function copyHasOwnSelection(event: ClipboardEvent): boolean {
   const target = event.target;
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
     try {
-      if (target.selectionStart !== null && target.selectionStart !== target.selectionEnd) return true;
+      if (target.selectionStart !== null && target.selectionStart !== target.selectionEnd) {
+        return true;
+      }
     } catch {
       // An input type without a text selection (checkbox, number).
     }
@@ -59,8 +65,12 @@ export function copyFromOtherField(event: ClipboardEvent): boolean {
  * selection and a copy from another field alone.
  */
 export function writeHighlightCopy(event: ClipboardEvent, text: string): boolean {
-  if (event.defaultPrevented || !text || !event.clipboardData) return false;
-  if (copyHasOwnSelection(event) || copyFromOtherField(event)) return false;
+  if (event.defaultPrevented || !text || !event.clipboardData) {
+    return false;
+  }
+  if (copyHasOwnSelection(event) || copyFromOtherField(event)) {
+    return false;
+  }
   event.preventDefault();
   event.clipboardData.setData('text/plain', text);
   return true;
@@ -72,10 +82,14 @@ export function useHighlightCopy(text: string | null | undefined): void {
   textRef.current = text;
   const active = !!text;
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     const onCopy = (event: ClipboardEvent) => {
       const current = textRef.current;
-      if (current) writeHighlightCopy(event, current);
+      if (current) {
+        writeHighlightCopy(event, current);
+      }
     };
     document.addEventListener('copy', onCopy);
     return () => document.removeEventListener('copy', onCopy);

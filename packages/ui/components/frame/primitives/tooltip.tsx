@@ -1,6 +1,6 @@
-import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 
-import { cn } from "../lib/utils";
+import { cn } from '../lib/utils';
 
 function TooltipProvider({ delay = 150, ...props }: TooltipPrimitive.Provider.Props) {
   return <TooltipPrimitive.Provider delay={delay} {...props} />;
@@ -20,7 +20,7 @@ function Tooltip({
 }
 
 function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+  return <TooltipPrimitive.Trigger data-slot='tooltip-trigger' {...props} />;
 }
 
 function TooltipContent({
@@ -32,7 +32,7 @@ function TooltipContent({
   children,
   ...props
 }: TooltipPrimitive.Popup.Props &
-  Pick<TooltipPrimitive.Positioner.Props, "side" | "sideOffset" | "align" | "alignOffset">) {
+  Pick<TooltipPrimitive.Positioner.Props, 'side' | 'sideOffset' | 'align' | 'alignOffset'>) {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Positioner
@@ -40,16 +40,14 @@ function TooltipContent({
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
-        className="isolate z-50"
-      >
+        className='isolate z-50'>
         <TooltipPrimitive.Popup
-          data-slot="tooltip-content"
+          data-slot='tooltip-content'
           className={cn(
-            "frame-tooltip bg-popover text-popover-foreground shadow-frame-float z-50 w-fit rounded-frame-control px-2 py-1 text-frame-2xs font-medium will-change-transform",
+            'frame-tooltip bg-popover text-popover-foreground shadow-frame-float z-50 w-fit rounded-frame-control px-2 py-1 text-frame-2xs font-medium will-change-transform',
             className,
           )}
-          {...props}
-        >
+          {...props}>
           {children}
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>

@@ -64,7 +64,12 @@ export function identiconPng(login: string, size = 60): Buffer {
   ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8;
   ihdr[9] = 2;
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', new Uint8Array(0))]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', new Uint8Array(0)),
+  ]);
 }
 
 export interface FakeAvatars {
@@ -89,10 +94,17 @@ export async function startFakeAvatars(): Promise<FakeAvatars> {
       return;
     }
     const png = identiconPng(match[1]!);
-    res.writeHead(200, { 'content-type': 'image/png', 'content-length': String(png.length) }).end(png);
+    res
+      .writeHead(200, { 'content-type': 'image/png', 'content-length': String(png.length) })
+      .end(png);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   const origin = `http://127.0.0.1:${port}`;
-  return { origin, url: (login) => `${origin}/${login}.png`, served, close: () => new Promise((resolve) => server.close(() => resolve())) };
+  return {
+    origin,
+    url: (login) => `${origin}/${login}.png`,
+    served,
+    close: () => new Promise((resolve) => server.close(() => resolve())),
+  };
 }

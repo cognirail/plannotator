@@ -25,14 +25,21 @@
  */
 
 /** The names Bun's NO_PROXY match needs for this machine's own servers. */
-export const LOOPBACK_NO_PROXY_HOSTS: readonly string[] = ["127.0.0.1", "localhost", "::1"];
+export const LOOPBACK_NO_PROXY_HOSTS: readonly string[] = ['127.0.0.1', 'localhost', '::1'];
 
 /** `value` with every loopback name added that it does not already hold (case-insensitive), existing entries kept in order. */
 export function withLoopbackNoProxy(value: string | undefined): string {
-	const entries = (value ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
-	const held = new Set(entries.map((entry) => entry.toLowerCase()));
-	for (const host of LOOPBACK_NO_PROXY_HOSTS) if (!held.has(host)) entries.push(host);
-	return entries.join(",");
+  const entries = (value ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const held = new Set(entries.map((entry) => entry.toLowerCase()));
+  for (const host of LOOPBACK_NO_PROXY_HOSTS) {
+    if (!held.has(host)) {
+      entries.push(host);
+    }
+  }
+  return entries.join(',');
 }
 
 /**
@@ -41,13 +48,13 @@ export function withLoopbackNoProxy(value: string | undefined): string {
  * spelling first does not lose them. When both are set, each keeps its own.
  */
 export function bypassProxyForLoopback(env: Record<string, string | undefined>): void {
-	const upper = env.NO_PROXY;
-	const lower = env.no_proxy;
-	env.NO_PROXY = withLoopbackNoProxy(upper ?? lower);
-	env.no_proxy = withLoopbackNoProxy(lower ?? upper);
+  const upper = env.NO_PROXY;
+  const lower = env.no_proxy;
+  env.NO_PROXY = withLoopbackNoProxy(upper ?? lower);
+  env.no_proxy = withLoopbackNoProxy(lower ?? upper);
 }
 
 /** `init` for a loopback `fetch` from a host process: a direct connection, whatever proxy the environment names. */
 export function directFetchInit<T extends object>(init: T): T {
-	return { ...init, proxy: false } as T;
+  return { ...init, proxy: false } as T;
 }

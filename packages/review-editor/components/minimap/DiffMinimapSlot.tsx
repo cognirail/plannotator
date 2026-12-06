@@ -13,13 +13,21 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm;
 export function lastHunkLine(patch: string): number {
   let last = 0;
   for (const match of patch.matchAll(HUNK_HEADER)) {
-    last = Math.max(last, Number(match[1]) + Number(match[2] ?? 1), Number(match[3]) + Number(match[4] ?? 1));
+    last = Math.max(
+      last,
+      Number(match[1]) + Number(match[2] ?? 1),
+      Number(match[3]) + Number(match[4] ?? 1),
+    );
   }
   return last;
 }
 
 export function hasBigFile(patches: Iterable<string>): boolean {
-  for (const patch of patches) if (lastHunkLine(patch) > MINIMAP_BIG_FILE_LINES) return true;
+  for (const patch of patches) {
+    if (lastHunkLine(patch) > MINIMAP_BIG_FILE_LINES) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -54,17 +62,32 @@ export interface DiffMinimapSlotProps {
 
 const DiffMinimap = React.lazy(() => import('./DiffMinimap'));
 
-export function minimapShows(mode: DiffMinimapMode, contentHeight: number, viewportHeight: number, bigFile: boolean): boolean {
-  if (mode === 'off' || viewportHeight <= 0 || contentHeight <= 0) return false;
-  if (mode === 'always') return true;
+export function minimapShows(
+  mode: DiffMinimapMode,
+  contentHeight: number,
+  viewportHeight: number,
+  bigFile: boolean,
+): boolean {
+  if (mode === 'off' || viewportHeight <= 0 || contentHeight <= 0) {
+    return false;
+  }
+  if (mode === 'always') {
+    return true;
+  }
   return contentHeight > viewportHeight * (bigFile ? 1 : MINIMAP_LONG_SCREENS);
 }
 
-export const DiffMinimapSlot: React.FC<DiffMinimapSlotProps> = ({ pulseRef, onShownChange, ...props }) => {
+export const DiffMinimapSlot: React.FC<DiffMinimapSlotProps> = ({
+  pulseRef,
+  onShownChange,
+  ...props
+}) => {
   const mode = useConfigValue('diffMinimap');
   const { source } = props;
   const bigFile = useMemo(
-    () => props.files.some((file) => (file.wholeFile?.lineCount ?? 0) > MINIMAP_BIG_FILE_LINES) || hasBigFile(props.files.filter((file) => !file.wholeFile).map((file) => file.patch)),
+    () =>
+      props.files.some((file) => (file.wholeFile?.lineCount ?? 0) > MINIMAP_BIG_FILE_LINES) ||
+      hasBigFile(props.files.filter((file) => !file.wholeFile).map((file) => file.patch)),
     [props.files],
   );
   const [shown, setShown] = useState(false);
@@ -77,7 +100,9 @@ export const DiffMinimapSlot: React.FC<DiffMinimapSlotProps> = ({ pulseRef, onSh
   }, [source, bigFile, mode]);
 
   const pulse = useCallback(() => {
-    if (timerRef.current != null) return;
+    if (timerRef.current != null) {
+      return;
+    }
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       check();
@@ -91,15 +116,21 @@ export const DiffMinimapSlot: React.FC<DiffMinimapSlotProps> = ({ pulseRef, onSh
     let tries = 0;
     const settle = () => {
       check();
-      if (source.contentHeight() > 0 || ++tries > 60) return;
+      if (source.contentHeight() > 0 || ++tries > 60) {
+        return;
+      }
       frame = requestAnimationFrame(settle);
     };
     frame = requestAnimationFrame(settle);
     return () => {
-      if (pulseRef.current === pulse) pulseRef.current = null;
+      if (pulseRef.current === pulse) {
+        pulseRef.current = null;
+      }
       window.removeEventListener('resize', pulse);
       cancelAnimationFrame(frame);
-      if (timerRef.current != null) clearTimeout(timerRef.current);
+      if (timerRef.current != null) {
+        clearTimeout(timerRef.current);
+      }
       timerRef.current = null;
     };
   }, [pulse, pulseRef, check, source]);
@@ -112,7 +143,9 @@ export const DiffMinimapSlot: React.FC<DiffMinimapSlotProps> = ({ pulseRef, onSh
     onShownChange?.(shown);
   }, [shown, onShownChange]);
 
-  if (!shown) return null;
+  if (!shown) {
+    return null;
+  }
   return (
     <Suspense fallback={null}>
       <DiffMinimap {...props} pulseRef={innerPulseRef} />

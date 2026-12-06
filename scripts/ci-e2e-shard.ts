@@ -51,12 +51,17 @@ export const SMOKE_SPECS = ['tests/e2e/inbox.spec.ts', 'tests/e2e/inbox-message-
 
 /** Every spec Playwright's testMatch can find, relative to the repo root, sorted. */
 export function specFiles(): string[] {
-  return [...new Bun.Glob('tests/e2e/**/*.spec.ts').scanSync({ cwd: repoRoot })].map((f) => f.replaceAll('\\', '/')).sort();
+  return [...new Bun.Glob('tests/e2e/**/*.spec.ts').scanSync({ cwd: repoRoot })]
+    .map((f) => f.replaceAll('\\', '/'))
+    .sort();
 }
 
 /** Measured seconds per spec, by file name. */
 export function specTimes(): Record<string, number> {
-  return JSON.parse(readFileSync(join(repoRoot, 'tests/e2e/shard-times.json'), 'utf8')) as Record<string, number>;
+  return JSON.parse(readFileSync(join(repoRoot, 'tests/e2e/shard-times.json'), 'utf8')) as Record<
+    string,
+    number
+  >;
 }
 
 /** The spec files of each shard (index 0 is shard 1). */
@@ -76,7 +81,10 @@ export function shards(files = specFiles(), times = specTimes(), n = E2E_SHARDS)
 }
 
 /** The specs of shard k (1-based) and the shard count, from the reuse plan when it leaves specs out. */
-export function shardOf(k: number, plan: { count: number; specs: string[] | null } | null): { count: number; files: string[] } {
+export function shardOf(
+  k: number,
+  plan: { count: number; specs: string[] | null } | null,
+): { count: number; files: string[] } {
   if (!plan || plan.specs === null) return { count: E2E_SHARDS, files: shards()[k - 1] ?? [] };
   return { count: plan.count, files: shards(plan.specs, specTimes(), plan.count)[k - 1] ?? [] };
 }
@@ -88,13 +96,27 @@ export function fileFilter(file: string): string {
 
 /** Runs Playwright on these spec files, with the JSON report the workflow reads. Returns its exit code. Also the PR slice's runner (scripts/e2e-slice.ts). */
 export function runSpecs(files: string[], passWithNoTests: boolean, reportPath?: string): number {
-  const report = resolve(reportPath ?? process.env.E2E_REPORT ?? join(repoRoot, '.local/e2e-report/report.json'));
+  const report = resolve(
+    reportPath ?? process.env.E2E_REPORT ?? join(repoRoot, '.local/e2e-report/report.json'),
+  );
   const noTests = passWithNoTests ? ['--pass-with-no-tests'] : [];
-  const child = Bun.spawnSync(['bunx', 'playwright', 'test', '-c', E2E_CONFIG, '--reporter=list,json', ...noTests, ...files.map(fileFilter)], {
-    cwd: repoRoot,
-    env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: report },
-    stdio: ['inherit', 'inherit', 'inherit'],
-  });
+  const child = Bun.spawnSync(
+    [
+      'bunx',
+      'playwright',
+      'test',
+      '-c',
+      E2E_CONFIG,
+      '--reporter=list,json',
+      ...noTests,
+      ...files.map(fileFilter),
+    ],
+    {
+      cwd: repoRoot,
+      env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: report },
+      stdio: ['inherit', 'inherit', 'inherit'],
+    },
+  );
   return child.exitCode ?? 1;
 }
 
@@ -108,7 +130,9 @@ if (import.meta.main && process.argv[2] === 'smoke') {
     console.error(`e2e shard: no plan at ${planFile}`);
     process.exit(2);
   }
-  const plan = planFile ? (JSON.parse(readFileSync(planFile, 'utf8')) as { count: number; specs: string[] | null }) : null;
+  const plan = planFile
+    ? (JSON.parse(readFileSync(planFile, 'utf8')) as { count: number; specs: string[] | null })
+    : null;
   const k = Number(process.argv[2]);
   const count = plan?.specs ? plan.count : E2E_SHARDS;
   if (!Number.isInteger(k) || k < 1 || k > count) {

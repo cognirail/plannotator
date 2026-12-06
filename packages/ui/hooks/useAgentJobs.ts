@@ -12,7 +12,11 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { AgentJobInfo, AgentJobEvent, AgentCapabilities } from '../types';
-import { noteServerSessionMismatch, withServerSession, withServerSessionQuery } from '../utils/serverSession';
+import {
+  noteServerSessionMismatch,
+  withServerSession,
+  withServerSessionQuery,
+} from '../utils/serverSession';
 import { SharedEventSource } from '../utils/sharedEventSource';
 
 const POLL_INTERVAL_MS = 500;
@@ -75,8 +79,12 @@ export function jobMatchesReviewContext(
   currentPrUrl: string | undefined,
   currentWorktreePath?: string | null,
 ): boolean {
-  if (currentPrUrl) return job.prUrl === currentPrUrl;
-  if (job.prUrl) return false;
+  if (currentPrUrl) {
+    return job.prUrl === currentPrUrl;
+  }
+  if (job.prUrl) {
+    return false;
+  }
   return (job.diffContext?.worktreePath ?? null) === (currentWorktreePath ?? null);
 }
 
@@ -89,7 +97,9 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 function isAgentJobInfo(value: unknown): value is AgentJobInfo {
-  if (!isRecord(value)) return false;
+  if (!isRecord(value)) {
+    return false;
+  }
   return (
     typeof value.id === 'string' &&
     typeof value.source === 'string' &&
@@ -104,7 +114,9 @@ function isAgentJobInfo(value: unknown): value is AgentJobInfo {
 
 function upsertJob(jobs: AgentJobInfo[], job: AgentJobInfo): AgentJobInfo[] {
   const existing = jobs.findIndex((current) => current.id === job.id);
-  if (existing === -1) return [...jobs, job];
+  if (existing === -1) {
+    return [...jobs, job];
+  }
   const next = [...jobs];
   next[existing] = job;
   return next;
@@ -115,7 +127,9 @@ async function readResponseError(response: Response): Promise<string> {
     const body: unknown = await response.json();
     if (body && typeof body === 'object' && 'error' in body) {
       const error = (body as { readonly error?: unknown }).error;
-      if (typeof error === 'string' && error.trim()) return error;
+      if (typeof error === 'string' && error.trim()) {
+        return error;
+      }
     }
   } catch {
     // Fall through to the generic launch message.
@@ -124,7 +138,9 @@ async function readResponseError(response: Response): Promise<string> {
 }
 
 function parseLaunchJob(body: unknown): AgentJobInfo | null {
-  if (!isRecord(body)) return null;
+  if (!isRecord(body)) {
+    return null;
+  }
   const job = body.job;
   return isAgentJobInfo(job) ? job : null;
 }
@@ -139,9 +155,7 @@ interface UseAgentJobsReturn {
   killAll: () => Promise<void>;
 }
 
-export function useAgentJobs(
-  options?: { enabled?: boolean },
-): UseAgentJobsReturn {
+export function useAgentJobs(options?: { enabled?: boolean }): UseAgentJobsReturn {
   const enabled = options?.enabled ?? true;
   const [jobs, setJobs] = useState<AgentJobInfo[]>([]);
   const [jobLogs, setJobLogs] = useState<Map<string, string>>(new Map());
@@ -153,7 +167,9 @@ export function useAgentJobs(
 
   // Fetch capabilities once on mount
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
 
     fetch(CAPABILITIES_URL)
       .then((res) => res.json())
@@ -169,7 +185,9 @@ export function useAgentJobs(
 
   // SSE + polling for job state
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     let cancelled = false;
     receivedSnapshotRef.current = false;
     fallbackRef.current = false;
@@ -178,7 +196,9 @@ export function useAgentJobs(
     const es = new SharedEventSource(STREAM_URL);
 
     es.onmessage = (event) => {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
 
       try {
         const parsed: AgentJobEvent = JSON.parse(event.data);
@@ -193,9 +213,7 @@ export function useAgentJobs(
             break;
           case 'job:updated':
           case 'job:completed':
-            setJobs((prev) =>
-              prev.map((j) => (j.id === parsed.job.id ? parsed.job : j)),
-            );
+            setJobs((prev) => prev.map((j) => (j.id === parsed.job.id ? parsed.job : j)));
             break;
           case 'job:log':
             setJobLogs((prev) => {
@@ -226,27 +244,32 @@ export function useAgentJobs(
 
     // --- Polling fallback ---
     function startPolling() {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
 
       fetchSnapshot();
 
       pollTimerRef.current = setInterval(() => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         fetchSnapshot();
       }, POLL_INTERVAL_MS);
     }
 
     async function fetchSnapshot() {
       try {
-        const url =
-          versionRef.current > 0
-            ? `${JOBS_URL}?since=${versionRef.current}`
-            : JOBS_URL;
+        const url = versionRef.current > 0 ? `${JOBS_URL}?since=${versionRef.current}` : JOBS_URL;
 
         const res = await fetch(url);
 
-        if (res.status === 304) return;
-        if (!res.ok) return;
+        if (res.status === 304) {
+          return;
+        }
+        if (!res.ok) {
+          return;
+        }
 
         const data = await res.json();
         if (Array.isArray(data.jobs)) {
@@ -270,30 +293,29 @@ export function useAgentJobs(
     };
   }, [enabled]);
 
-  const launchJob = useCallback(
-    async (params: AgentLaunchParams): Promise<AgentJobInfo | null> => {
-      const res = await fetch(JOBS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        // The stale-tab guard (a no-op for a host that never adopted a session).
-        body: JSON.stringify(withServerSession(params)),
-      });
-      if (!res.ok) {
-        await noteServerSessionMismatch(res);
-        throw new Error(await readResponseError(res));
-      }
+  const launchJob = useCallback(async (params: AgentLaunchParams): Promise<AgentJobInfo | null> => {
+    const res = await fetch(JOBS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // The stale-tab guard (a no-op for a host that never adopted a session).
+      body: JSON.stringify(withServerSession(params)),
+    });
+    if (!res.ok) {
+      await noteServerSessionMismatch(res);
+      throw new Error(await readResponseError(res));
+    }
 
-      const data: unknown = await res.json();
-      const job = parseLaunchJob(data);
-      // The response shows a launch the stream has not announced yet (#980).
-      // It never replaces a job the stream already has: a job that exits
-      // within the POST's round trip is already done there, and this copy
-      // ("running") would leave it running for good.
-      if (job) setJobs((prev) => (prev.some((current) => current.id === job.id) ? prev : [...prev, job]));
-      return job;
-    },
-    [],
-  );
+    const data: unknown = await res.json();
+    const job = parseLaunchJob(data);
+    // The response shows a launch the stream has not announced yet (#980).
+    // It never replaces a job the stream already has: a job that exits
+    // within the POST's round trip is already done there, and this copy
+    // ("running") would leave it running for good.
+    if (job) {
+      setJobs((prev) => (prev.some((current) => current.id === job.id) ? prev : [...prev, job]));
+    }
+    return job;
+  }, []);
 
   const killJob = useCallback(async (id: string) => {
     try {

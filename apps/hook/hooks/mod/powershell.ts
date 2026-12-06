@@ -24,7 +24,7 @@
  * keeps the two in step.
  */
 
-import type { ModShell, ShellScriptId } from './shell'
+import type { ModShell, ShellScriptId } from './shell';
 
 /** Runs before every script: stop on errors, UTF-8 output, and the helpers the scripts share. */
 const PRELUDE = String.raw`$ErrorActionPreference = 'Stop'
@@ -33,7 +33,7 @@ $ProgressPreference = 'SilentlyContinue'
 function Write-Line([string]$text) { [Console]::Out.Write($text + [char]10) }
 function Join-Child([string]$dir, [string]$name) { [IO.Path]::Combine($dir, $name) }
 function Read-Argument([string]$encoded) { [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($encoded)) }
-`
+`;
 
 const SCRIPTS: Record<ShellScriptId, string> = {
   /** Polls every 100 ms, up to `argv[0]` times, for any of the other paths; exit 0 when one appears, 1 on timeout. */
@@ -471,38 +471,45 @@ try {
   if (-not [IO.Directory]::Exists($folder)) { exit 3 }
   Write-Line (Resolve-Path -LiteralPath $folder).ProviderPath
 } catch { exit 3 }`,
-}
+};
 
 /** `text` as PowerShell's `-EncodedCommand` wants it: UTF-16LE, base64. Built by hand: a hooks module has no Buffer. */
 export function encodePowerShell(text: string): string {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-  const bytes: number[] = []
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const bytes: number[] = [];
   for (let i = 0; i < text.length; i++) {
-    const unit = text.charCodeAt(i)
-    bytes.push(unit & 0xff, unit >> 8)
+    const unit = text.charCodeAt(i);
+    bytes.push(unit & 0xff, unit >> 8);
   }
-  let out = ''
+  let out = '';
   for (let i = 0; i < bytes.length; i += 3) {
-    const [b0, b1 = 0, b2 = 0] = [bytes[i] as number, bytes[i + 1], bytes[i + 2]]
-    const chunk = (b0 << 16) | (b1 << 8) | b2
-    out += alphabet[(chunk >> 18) & 63]! + alphabet[(chunk >> 12) & 63]!
-    out += i + 1 < bytes.length ? alphabet[(chunk >> 6) & 63]! : '='
-    out += i + 2 < bytes.length ? alphabet[chunk & 63]! : '='
+    const [b0, b1 = 0, b2 = 0] = [bytes[i] as number, bytes[i + 1], bytes[i + 2]];
+    const chunk = (b0 << 16) | (b1 << 8) | b2;
+    out += alphabet[(chunk >> 18) & 63]! + alphabet[(chunk >> 12) & 63]!;
+    out += i + 1 < bytes.length ? alphabet[(chunk >> 6) & 63]! : '=';
+    out += i + 2 < bytes.length ? alphabet[chunk & 63]! : '=';
   }
-  return out
+  return out;
 }
 
 /** The full script for `id` with `args`: the prelude, the arguments as `$argv`, then the script. */
 export function powerShellScript(id: ShellScriptId, args: readonly string[]): string {
-  const encoded = args.map((arg) => `(Read-Argument '${encodePowerShell(arg)}')`).join(', ')
-  return `${PRELUDE}$argv = @(${encoded})\n${SCRIPTS[id]}\n`
+  const encoded = args.map((arg) => `(Read-Argument '${encodePowerShell(arg)}')`).join(', ');
+  return `${PRELUDE}$argv = @(${encoded})\n${SCRIPTS[id]}\n`;
 }
 
 /** Runs each script's PowerShell twin in `powershell` (powershell.exe). */
 export function powerShellShell(powershell: string): ModShell {
   return {
-    argv: (id, _posix, _tag, args) => [powershell, '-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encodePowerShell(powerShellScript(id, args))],
+    argv: (id, _posix, _tag, args) => [
+      powershell,
+      '-NoLogo',
+      '-NoProfile',
+      '-NonInteractive',
+      '-EncodedCommand',
+      encodePowerShell(powerShellScript(id, args)),
+    ],
     windows: true,
     name: 'powershell',
-  }
+  };
 }

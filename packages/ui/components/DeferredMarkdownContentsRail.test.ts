@@ -9,13 +9,21 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 
 const hasDom = typeof window !== 'undefined';
-const { scheduleMarkdownContentsRail } = (hasDom ? await import('./DeferredMarkdownContentsRail') : {}) as typeof import('./DeferredMarkdownContentsRail');
+const { scheduleMarkdownContentsRail } = (
+  hasDom ? await import('./DeferredMarkdownContentsRail') : {}
+) as typeof import('./DeferredMarkdownContentsRail');
 
-const realIdle = hasDom ? (window as { requestIdleCallback?: unknown }).requestIdleCallback : undefined;
-const realCancel = hasDom ? (window as { cancelIdleCallback?: unknown }).cancelIdleCallback : undefined;
+const realIdle = hasDom
+  ? (window as { requestIdleCallback?: unknown }).requestIdleCallback
+  : undefined;
+const realCancel = hasDom
+  ? (window as { cancelIdleCallback?: unknown }).cancelIdleCallback
+  : undefined;
 
 afterEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   (window as { requestIdleCallback?: unknown }).requestIdleCallback = realIdle;
   (window as { cancelIdleCallback?: unknown }).cancelIdleCallback = realCancel;
 });

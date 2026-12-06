@@ -40,10 +40,16 @@ export function useHoverPreview<T>(load: () => Promise<T | null>, enabled = true
   loadRef.current = load;
 
   const cancelShow = useCallback(() => {
-    if (showTimerRef.current) { clearTimeout(showTimerRef.current); showTimerRef.current = null; }
+    if (showTimerRef.current) {
+      clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+    }
   }, []);
   const cancelHide = useCallback(() => {
-    if (hideTimerRef.current) { clearTimeout(hideTimerRef.current); hideTimerRef.current = null; }
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
   }, []);
 
   const scheduleHide = useCallback(() => {
@@ -52,15 +58,21 @@ export function useHoverPreview<T>(load: () => Promise<T | null>, enabled = true
   }, [cancelHide]);
 
   const onEnter = useCallback(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     cancelHide();
-    if (previewRef.current || showTimerRef.current) return;
+    if (previewRef.current || showTimerRef.current) {
+      return;
+    }
     const generation = generationRef.current;
     showTimerRef.current = setTimeout(async () => {
       showTimerRef.current = null;
       try {
         const data = await loadRef.current();
-        if (data != null && generation === generationRef.current) setPreview(data);
+        if (data != null && generation === generationRef.current) {
+          setPreview(data);
+        }
       } catch {}
     }, HOVER_PREVIEW_SHOW_DELAY_MS);
   }, [enabled, cancelHide]);
@@ -78,10 +90,13 @@ export function useHoverPreview<T>(load: () => Promise<T | null>, enabled = true
     setPreview(null);
   }, [cancelShow, cancelHide]);
 
-  useEffect(() => () => {
-    cancelShow();
-    cancelHide();
-  }, [cancelShow, cancelHide]);
+  useEffect(
+    () => () => {
+      cancelShow();
+      cancelHide();
+    },
+    [cancelShow, cancelHide],
+  );
 
   return {
     preview,

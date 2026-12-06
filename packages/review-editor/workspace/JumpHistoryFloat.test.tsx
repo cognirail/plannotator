@@ -10,11 +10,20 @@ function Probe(props: { api: { id: string } }) {
 }
 
 mock.module('../dock/reviewPanelComponents', () => ({
-  reviewPanelComponents: { 'review-all-files': Probe, 'review-file': Probe, 'review-diff': Probe, 'review-code-nav': Probe },
+  reviewPanelComponents: {
+    'review-all-files': Probe,
+    'review-file': Probe,
+    'review-diff': Probe,
+    'review-code-nav': Probe,
+  },
 }));
 
-const { ReviewWorkspace } = (hasDom ? await import('./ReviewWorkspace') : {}) as typeof import('./ReviewWorkspace');
-const { ReviewStateProvider } = (hasDom ? await import('../dock/ReviewStateContext') : {}) as typeof import('../dock/ReviewStateContext');
+const { ReviewWorkspace } = (
+  hasDom ? await import('./ReviewWorkspace') : {}
+) as typeof import('./ReviewWorkspace');
+const { ReviewStateProvider } = (
+  hasDom ? await import('../dock/ReviewStateContext') : {}
+) as typeof import('../dock/ReviewStateContext');
 type Api = import('./workspaceStore').WorkspaceApi;
 type NavLocation = import('../utils/explorerNavigation').NavLocation;
 
@@ -25,7 +34,9 @@ const back = mock(() => {});
 const forward = mock(() => {});
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -42,7 +53,11 @@ async function render(backTo: NavLocation | null, forwardTo: NavLocation | null 
   await act(async () => {
     root!.render(
       <ReviewStateProvider value={state}>
-        <ReviewWorkspace onReady={(event) => { api = event.api; }} />
+        <ReviewWorkspace
+          onReady={(event) => {
+            api = event.api;
+          }}
+        />
       </ReviewStateProvider>,
     );
   });
@@ -67,7 +82,14 @@ describe.skipIf(!hasDom)('the jump history float', () => {
   test('nothing with no history; after a jump Back says where it goes and goes there, Forward is shown but off', async () => {
     await mount();
     expect(float().length).toBe(0);
-    await act(async () => { api!.addPanel({ id: 'review-file:src/b.ts', component: 'review-file', title: 'b.ts', params: { filePath: 'src/b.ts' } }); });
+    await act(async () => {
+      api!.addPanel({
+        id: 'review-file:src/b.ts',
+        component: 'review-file',
+        title: 'b.ts',
+        params: { filePath: 'src/b.ts' },
+      });
+    });
     await render({ path: 'src/a.ts', line: 42 });
     expect(float().length).toBe(1);
     expect(backButton().getAttribute('aria-label')).toBe('Back to a.ts:42 · Go to Definition');
@@ -82,15 +104,32 @@ describe.skipIf(!hasDom)('the jump history float', () => {
   test('one float, on the active pane only, and none over the References tab', async () => {
     await mount();
     await render({ path: null });
-    await act(async () => { api!.addPanel({ id: 'review-file:src/b.ts', component: 'review-file', title: 'b.ts', params: { filePath: 'src/b.ts' }, position: { referencePanel: 'review-all-files', direction: 'right' } }); });
+    await act(async () => {
+      api!.addPanel({
+        id: 'review-file:src/b.ts',
+        component: 'review-file',
+        title: 'b.ts',
+        params: { filePath: 'src/b.ts' },
+        position: { referencePanel: 'review-all-files', direction: 'right' },
+      });
+    });
     expect(host!.querySelectorAll('[data-pane]').length).toBe(2);
     expect(float().length).toBe(1);
     expect(float()[0].closest('[data-pane]')!.getAttribute('data-pane')).toBe('1');
     expect(backButton().getAttribute('aria-label')).toBe('Back to All changes · Go to Definition');
-    await act(async () => { api!.getPanel('review-all-files')!.api.setActive(); });
+    await act(async () => {
+      api!.getPanel('review-all-files')!.api.setActive();
+    });
     expect(float().length).toBe(1);
     expect(float()[0].closest('[data-pane]')!.getAttribute('data-pane')).toBe('0');
-    await act(async () => { api!.addPanel({ id: 'review-code-nav', component: 'review-code-nav', title: 'References', position: { referencePanel: 'review-all-files', direction: 'within' } }); });
+    await act(async () => {
+      api!.addPanel({
+        id: 'review-code-nav',
+        component: 'review-code-nav',
+        title: 'References',
+        position: { referencePanel: 'review-all-files', direction: 'within' },
+      });
+    });
     expect(float().length).toBe(0);
   });
 
@@ -106,9 +145,19 @@ describe.skipIf(!hasDom)('the jump history float', () => {
   test('a focused float does not pull the active pane back when another pane takes over', async () => {
     await mount();
     await render({ path: null });
-    await act(async () => { api!.addPanel({ id: 'review-file:src/b.ts', component: 'review-file', title: 'b.ts', params: { filePath: 'src/b.ts' }, position: { referencePanel: 'review-all-files', direction: 'right' } }); });
+    await act(async () => {
+      api!.addPanel({
+        id: 'review-file:src/b.ts',
+        component: 'review-file',
+        title: 'b.ts',
+        params: { filePath: 'src/b.ts' },
+        position: { referencePanel: 'review-all-files', direction: 'right' },
+      });
+    });
     backButton().focus();
-    await act(async () => { api!.getPanel('review-all-files')!.api.setActive(); });
+    await act(async () => {
+      api!.getPanel('review-all-files')!.api.setActive();
+    });
     expect(float().length).toBe(1);
     expect(float()[0].closest('[data-pane]')!.getAttribute('data-pane')).toBe('0');
   });

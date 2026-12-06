@@ -30,26 +30,47 @@ let host: HTMLElement | null = null;
 /** What the page saved, by storage key (the storage seam; the default backend is cookies). */
 const saved = new Map<string, string>();
 const TOUCHED: SettingName[] = [
-  'diffStyle', 'diffOverflow', 'semanticDiffEnabled', 'diffSemantic', 'callFlowEnabled', 'diffPowerUp',
-  'diffPowerUpMotion', 'reviewAutoViewed', 'reviewPanelView', 'defaultDiffType', 'tokenHoverTrigger',
-  'tokenHoverDelay', 'diffFontSize', 'diffTabSize', 'reviewDefaults',
+  'diffStyle',
+  'diffOverflow',
+  'semanticDiffEnabled',
+  'diffSemantic',
+  'callFlowEnabled',
+  'diffPowerUp',
+  'diffPowerUpMotion',
+  'reviewAutoViewed',
+  'reviewPanelView',
+  'defaultDiffType',
+  'tokenHoverTrigger',
+  'tokenHoverDelay',
+  'diffFontSize',
+  'diffTabSize',
+  'reviewDefaults',
 ];
 let restore: Map<SettingName, unknown>;
 
 /** IntersectionObserver stand-in: nothing is on screen until `showObserved()`. */
-let observed: Array<() => void> = [];
+let observed: (() => void)[] = [];
 class ObserverStandIn {
   constructor(private readonly callback: IntersectionObserverCallback) {}
   observe(target: Element) {
-    observed.push(() => this.callback([{ isIntersecting: true, target } as unknown as IntersectionObserverEntry], this as unknown as IntersectionObserver));
+    observed.push(() =>
+      this.callback(
+        [{ isIntersecting: true, target } as unknown as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      ),
+    );
   }
   unobserve() {}
   disconnect() {}
-  takeRecords() { return []; }
+  takeRecords() {
+    return [];
+  }
 }
 async function showObserved() {
   await act(async () => {
-    for (const fire of observed) fire();
+    for (const fire of observed) {
+      fire();
+    }
     await new Promise((r) => setTimeout(r, 10));
   });
 }
@@ -59,9 +80,17 @@ async function mountPage(props: Partial<React.ComponentProps<typeof ReviewSettin
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
-    root?.render(<ReviewSettingsPage controls={CLASSIC_REVIEW_SETTINGS_CONTROLS} opinionRoute="/opinion-settings" {...props} />);
+    root?.render(
+      <ReviewSettingsPage
+        controls={CLASSIC_REVIEW_SETTINGS_CONTROLS}
+        opinionRoute='/opinion-settings'
+        {...props}
+      />,
+    );
   });
-  await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 10));
+  });
 }
 
 async function mountSettings(
@@ -73,7 +102,16 @@ async function mountSettings(
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => {
-    root?.render(<Settings taterMode={false} onTaterModeChange={() => {}} mode={mode} externalOpen externalTab={externalTab} externalSection={externalSection} />);
+    root?.render(
+      <Settings
+        taterMode={false}
+        onTaterModeChange={() => {}}
+        mode={mode}
+        externalOpen
+        externalTab={externalTab}
+        externalSection={externalSection}
+      />,
+    );
   });
 }
 
@@ -85,55 +123,87 @@ async function remount(props: Partial<React.ComponentProps<typeof ReviewSettings
 }
 
 async function slide(label: string, value: number) {
-  const input = document.querySelector<HTMLInputElement>(`input[type="range"][aria-label="${label}"]`);
-  if (!input) throw new Error(`no slider "${label}"`);
+  const input = document.querySelector<HTMLInputElement>(
+    `input[type="range"][aria-label="${label}"]`,
+  );
+  if (!input) {
+    throw new Error(`no slider "${label}"`);
+  }
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, String(value));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+      input,
+      String(value),
+    );
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
 
 async function choose(label: string, value: string) {
   const select = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`);
-  if (!select) throw new Error(`no select "${label}"`);
+  if (!select) {
+    throw new Error(`no select "${label}"`);
+  }
   await act(async () => {
     select.value = value;
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
 
-const section = (id: string) => document.querySelector<HTMLElement>(`[data-review-settings-section="${id}"]`);
+const section = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-review-settings-section="${id}"]`);
 const switchNamed = (label: string) =>
-  [...document.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find((b) => b.textContent?.trim().startsWith(label)) ?? null;
-const radioGroup = (label: string) => document.querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${label}"]`);
+  [...document.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find((b) =>
+    b.textContent?.trim().startsWith(label),
+  ) ?? null;
+const radioGroup = (label: string) =>
+  document.querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${label}"]`);
 const radio = (group: string, label: string) =>
-  [...(radioGroup(group)?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])].find((b) => b.textContent === label || b.getAttribute('aria-label') === label) ?? null;
-const sidebarTabs = () => [...document.querySelectorAll<HTMLButtonElement>('nav.hidden button')].map((b) => b.textContent?.trim() ?? '');
-const activeSidebarTab = () => [...document.querySelectorAll<HTMLButtonElement>('nav.hidden button')].find((b) => b.className.includes('font-medium'))?.textContent?.trim();
+  [...(radioGroup(group)?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])].find(
+    (b) => b.textContent === label || b.getAttribute('aria-label') === label,
+  ) ?? null;
+const sidebarTabs = () =>
+  [...document.querySelectorAll<HTMLButtonElement>('nav.hidden button')].map(
+    (b) => b.textContent?.trim() ?? '',
+  );
+const activeSidebarTab = () =>
+  [...document.querySelectorAll<HTMLButtonElement>('nav.hidden button')]
+    .find((b) => b.className.includes('font-medium'))
+    ?.textContent?.trim();
 
 async function click(el: HTMLElement | null) {
-  if (!el) throw new Error('control did not render');
+  if (!el) {
+    throw new Error('control did not render');
+  }
   await act(async () => el.click());
 }
 
 describe.if(hasDom)('Settings → Reviews', () => {
   beforeEach(() => {
     saved.clear();
-    setStorageBackend({ getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => void saved.set(k, v), removeItem: (k) => void saved.delete(k) });
+    setStorageBackend({
+      getItem: (k) => saved.get(k) ?? null,
+      setItem: (k, v) => void saved.set(k, v),
+      removeItem: (k) => void saved.delete(k),
+    });
     restore = new Map(TOUCHED.map((k) => [k, configStore.get(k)]));
-    globalThis.fetch = (async () => Response.json({ configured: false, provider: null })) as unknown as typeof fetch;
+    globalThis.fetch = (async () =>
+      Response.json({ configured: false, provider: null })) as unknown as typeof fetch;
     observed = [];
     globalThis.IntersectionObserver = ObserverStandIn as unknown as typeof IntersectionObserver;
   });
 
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host?.remove();
     host = null;
     document.body.replaceChildren();
-    for (const [k, v] of restore) configStore.set(k, v as never);
+    for (const [k, v] of restore) {
+      configStore.set(k, v as never);
+    }
     resetStorageBackend();
     globalThis.fetch = realFetch;
     globalThis.IntersectionObserver = realObserver;
@@ -141,8 +211,17 @@ describe.if(hasDom)('Settings → Reviews', () => {
   });
 
   test('the sections come in the agreed order', async () => {
-    await mountPage({ packageChangesSetting: { card: true, lookup: false, setCard: () => {}, setLookup: async () => true } });
-    const order = [...document.querySelectorAll('[data-review-settings-section]')].map((el) => el.getAttribute('data-review-settings-section'));
+    await mountPage({
+      packageChangesSetting: {
+        card: true,
+        lookup: false,
+        setCard: () => {},
+        setLookup: async () => true,
+      },
+    });
+    const order = [...document.querySelectorAll('[data-review-settings-section]')].map((el) =>
+      el.getAttribute('data-review-settings-section'),
+    );
     expect(order).toEqual(['display', 'semantic', 'powerUp', 'callFlow', 'packages', 'files']);
   });
 
@@ -190,9 +269,13 @@ describe.if(hasDom)('Settings → Reviews', () => {
     expect(powerUp?.disabled).toBe(true);
     expect(powerUp?.textContent).toContain('Off while Semantic changes is off.');
     // A key can still be added or removed.
-    const key = section('powerUp')?.querySelector<HTMLInputElement>('input[aria-label="TypeSafe API key"]');
+    const key = section('powerUp')?.querySelector<HTMLInputElement>(
+      'input[aria-label="TypeSafe API key"]',
+    );
     expect(key?.disabled).toBe(false);
-    expect(section('powerUp')?.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
+    expect(
+      section('powerUp')?.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled,
+    ).toBe(false);
     // Layers that do not depend on it stay as they were.
     expect(switchNamed('Call flow')?.disabled).toBe(false);
 
@@ -226,7 +309,11 @@ describe.if(hasDom)('Settings → Reviews', () => {
     configStore.set('tokenHoverDelay', 300);
     saved.clear();
     await mountPage();
-    const delayButtons = () => [...(radioGroup('How long the pointer rests before a card is requested')?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])];
+    const delayButtons = () => [
+      ...(radioGroup(
+        'How long the pointer rests before a card is requested',
+      )?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []),
+    ];
     expect(delayButtons().length).toBe(3);
     expect(delayButtons().every((b) => !b.disabled)).toBe(true);
     await click(radio('How long the pointer rests before a card is requested', 'Relaxed'));
@@ -235,7 +322,11 @@ describe.if(hasDom)('Settings → Reviews', () => {
     await click(radio('Hover cards', 'Off'));
     expect(saved.get('plannotator-token-hover-trigger')).toBe('off');
     expect(delayButtons().every((b) => b.disabled)).toBe(true);
-    expect(radioGroup('How long the pointer rests before a card is requested')?.getAttribute('aria-disabled')).toBe('true');
+    expect(
+      radioGroup('How long the pointer rests before a card is requested')?.getAttribute(
+        'aria-disabled',
+      ),
+    ).toBe('true');
   });
 
   test('Code Font Size writes its key, and Reset clears it', async () => {
@@ -245,7 +336,9 @@ describe.if(hasDom)('Settings → Reviews', () => {
     await slide('Code Font Size', 16);
     expect(saved.get('plannotator-diff-font-size')).toBe('16px');
     expect(section('display')?.textContent).toContain('16px');
-    const reset = [...section('display')!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Reset');
+    const reset = [...section('display')!.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent === 'Reset',
+    );
     await click(reset ?? null);
     expect(configStore.get('diffFontSize')).toBe('');
   });
@@ -254,7 +347,9 @@ describe.if(hasDom)('Settings → Reviews', () => {
     configStore.set('diffTabSize', 7);
     saved.clear();
     await mountPage();
-    const increase = document.querySelector<HTMLButtonElement>('button[aria-label="Increase tab size"]');
+    const increase = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Increase tab size"]',
+    );
     await click(increase);
     expect(saved.get('plannotator-diff-tab-size')).toBe('8');
     expect(increase?.disabled).toBe(true);
@@ -265,11 +360,13 @@ describe.if(hasDom)('Settings → Reviews', () => {
     configStore.set('defaultDiffType', 'since-base');
     configStore.set('reviewPanelView', 'sections');
     saved.clear();
-    const writes: Array<[string, unknown]> = [];
+    const writes: [string, unknown][] = [];
     await mountPage({ onChange: (key, value) => void writes.push([key, value]) });
     await showObserved();
     await click(switchNamed('Wrap long lines'));
-    await click(document.querySelector<HTMLButtonElement>('button[aria-label="Decrease tab size"]'));
+    await click(
+      document.querySelector<HTMLButtonElement>('button[aria-label="Decrease tab size"]'),
+    );
     await click(radio('Motion', 'Stream'));
     await click(switchNamed('Semantic changes'));
     await click(switchNamed('Call flow'));
@@ -282,7 +379,10 @@ describe.if(hasDom)('Settings → Reviews', () => {
     expect(keys).toContain('diffPowerUpMotion');
     expect(keys).toContain('semanticDiffEnabled');
     expect(keys).toContain('callFlowEnabled');
-    expect(writes.find(([k]) => k === 'reviewDefaults')?.[1]).toEqual({ ...configStore.get('reviewDefaults'), jj: { defaultDiffType: 'jj-line' } });
+    expect(writes.find(([k]) => k === 'reviewDefaults')?.[1]).toEqual({
+      ...configStore.get('reviewDefaults'),
+      jj: { defaultDiffType: 'jj-line' },
+    });
     expect(writes).toContainEqual(['defaultDiffType', 'uncommitted']);
     expect(writes).toContainEqual(['reviewPanelView', 'tree']);
     expect(saved.size).toBe(0);
@@ -294,7 +394,9 @@ describe.if(hasDom)('Settings → Reviews', () => {
     saved.clear();
     await mountPage();
     await choose('Default diff view (Jujutsu)', 'jj-evolog');
-    expect(JSON.parse(saved.get('plannotator-review-defaults') ?? '{}')).toEqual({ jj: { defaultDiffType: 'jj-evolog' } });
+    expect(JSON.parse(saved.get('plannotator-review-defaults') ?? '{}')).toEqual({
+      jj: { defaultDiffType: 'jj-evolog' },
+    });
   });
 
   test('a host leaves out the rows it cannot honour; the rest stay', async () => {
@@ -304,7 +406,9 @@ describe.if(hasDom)('Settings → Reviews', () => {
     expect(radioGroup('Hover cards')).not.toBeNull();
     expect(document.querySelector('select[aria-label="Default diff view (Git)"]')).not.toBeNull();
 
-    await remount({ rows: { hideWhitespace: false, minimap: false, hoverCards: false, defaultDiffViews: false } });
+    await remount({
+      rows: { hideWhitespace: false, minimap: false, hoverCards: false, defaultDiffViews: false },
+    });
     expect(switchNamed('Hide whitespace')).toBeNull();
     expect(radioGroup('Minimap')).toBeNull();
     expect(radioGroup('Hover cards')).toBeNull();
@@ -328,17 +432,23 @@ describe.if(hasDom)('Settings → Reviews', () => {
   });
 
   test('Package changes: both switches go to the host setting; no setting, no section; the environment locks the lookup', async () => {
-    const calls: Array<[string, boolean]> = [];
+    const calls: [string, boolean][] = [];
     const setting: PackageChangesSetting = {
       card: true,
       lookup: false,
       setCard: (next) => void calls.push(['card', next]),
-      setLookup: async (next) => { calls.push(['lookup', next]); return true; },
+      setLookup: async (next) => {
+        calls.push(['lookup', next]);
+        return true;
+      },
     };
     await mountPage({ packageChangesSetting: setting });
     await click(switchNamed('Package changes'));
     await click(switchNamed('Look up packages on npm'));
-    expect(calls).toEqual([['card', false], ['lookup', true]]);
+    expect(calls).toEqual([
+      ['card', false],
+      ['lookup', true],
+    ]);
 
     await act(async () => root?.unmount());
     root = null;
@@ -377,12 +487,20 @@ describe.if(hasDom)('Settings → Reviews', () => {
     await mountSettings('review');
     const tabs = sidebarTabs();
     expect(tabs).toContain('Reviews');
-    for (const old of ['Review', 'Editor', 'Semantic diffs', 'Analysis']) expect(tabs).not.toContain(old);
+    for (const old of ['Review', 'Editor', 'Semantic diffs', 'Analysis']) {
+      expect(tabs).not.toContain(old);
+    }
     expect(tabs.indexOf('Reviews')).toBe(tabs.indexOf('Theme') + 1);
     expect(tabs.indexOf('Comments')).toBe(tabs.indexOf('Reviews') + 1);
   });
 
-  for (const [old, landing] of [['semantic', 'semantic'], ['analysis', 'semantic'], ['review', 'files'], ['display', null], ['reviews', null]] as const) {
+  for (const [old, landing] of [
+    ['semantic', 'semantic'],
+    ['analysis', 'semantic'],
+    ['review', 'files'],
+    ['display', null],
+    ['reviews', null],
+  ] as const) {
     test(`an outside link to the old "${old}" tab opens Reviews ${landing ? `scrolled to ${landing}` : 'at the top'}`, async () => {
       const scrolled: string[] = [];
       Element.prototype.scrollIntoView = function (this: Element) {
@@ -416,7 +534,15 @@ describe.if(hasDom)('Settings → Reviews', () => {
     expect(document.querySelector('[data-review-settings]')).toBeNull();
 
     // Opened again with no link (the host's open signal goes off, then on with no tab).
-    const render = (open: boolean) => root?.render(<Settings taterMode={false} onTaterModeChange={() => {}} mode="review" externalOpen={open} />);
+    const render = (open: boolean) =>
+      root?.render(
+        <Settings
+          taterMode={false}
+          onTaterModeChange={() => {}}
+          mode='review'
+          externalOpen={open}
+        />,
+      );
     await act(async () => render(false));
     await act(async () => render(true));
     expect(activeSidebarTab()).toBe('Reviews');
@@ -425,7 +551,8 @@ describe.if(hasDom)('Settings → Reviews', () => {
   });
 
   test('a greyed Power Up switch shows off and keeps the saved choice', async () => {
-    globalThis.fetch = (async () => Response.json({ configured: true, provider: 'jev' })) as unknown as typeof fetch;
+    globalThis.fetch = (async () =>
+      Response.json({ configured: true, provider: 'jev' })) as unknown as typeof fetch;
     configStore.set('semanticDiffEnabled', true);
     configStore.set('diffSemantic', true);
     configStore.set('diffPowerUp', true);

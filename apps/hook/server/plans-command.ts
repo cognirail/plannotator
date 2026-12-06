@@ -16,16 +16,16 @@
  * `{ plans: { on } }`, as the window would), so every open window hears `event: capabilities` and its Plans row comes
  * or goes at once. With none running, or one that refuses, the command writes config.json itself.
  */
-import { createPlanStore } from "@plannotator/shared/plans/store";
-import { PLANS_SWITCH_NOT_SAVED, plansOn, setPlansSwitch } from "@plannotator/shared/plans/switch";
-import { inboxStatus } from "@plannotator/shared/inbox/registry";
-import type { PlanSummary } from "@plannotator/core/plans";
-import { PLANS_COMMAND_USAGE } from "./cli";
+import { createPlanStore } from '@plannotator/shared/plans/store';
+import { PLANS_SWITCH_NOT_SAVED, plansOn, setPlansSwitch } from '@plannotator/shared/plans/switch';
+import { inboxStatus } from '@plannotator/shared/inbox/registry';
+import type { PlanSummary } from '@plannotator/core/plans';
+import { PLANS_COMMAND_USAGE } from './cli';
 
 export { PLANS_COMMAND_USAGE };
 
 /** What every `plannotator plans …` but `plans` and `plans off` says while Plans is off. */
-export const PLANS_OFF_TEXT = "plans_off: Plans is off. To turn it on, run `plannotator plans`.";
+export const PLANS_OFF_TEXT = 'plans_off: Plans is off. To turn it on, run `plannotator plans`.';
 
 export interface PlansCommandDeps {
   dataDir: string;
@@ -48,20 +48,28 @@ export interface PlansCommandDeps {
 
 /** The running Inbox, else null; never starts one. */
 const runningInboxOf = (deps: PlansCommandDeps) =>
-  (deps.runningInbox ?? (async () => {
-    const status = await inboxStatus(deps.dataDir);
-    return status.state === "running" ? status.entry : null;
-  }))();
+  (
+    deps.runningInbox ??
+    (async () => {
+      const status = await inboxStatus(deps.dataDir);
+      return status.state === 'running' ? status.entry : null;
+    })
+  )();
 
 /** Ask the running Inbox to show the Plans page in the window used last; false: no window is open (or no answer). */
-async function showInOpenWindow(entry: { url: string; token?: string }, deps: PlansCommandDeps): Promise<boolean> {
-  if (!entry.token) return false;
+async function showInOpenWindow(
+  entry: { url: string; token?: string },
+  deps: PlansCommandDeps,
+): Promise<boolean> {
+  if (!entry.token) {
+    return false;
+  }
   try {
-    const answer = await (deps.fetch ?? fetch)(new URL("/api/inbox/control/show", entry.url).href, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${entry.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ page: "plans" }),
-      signal: AbortSignal.timeout(deps.switchTimeoutMs ?? 5_000),
+    const answer = await (deps.fetch ?? fetch)(new URL('/api/inbox/control/show', entry.url).href, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${entry.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ page: 'plans' }),
+      signal: AbortSignal.timeout(deps.switchTimeoutMs ?? 5000),
     });
     const body = (await answer.json().catch(() => null)) as { shown?: unknown } | null;
     return answer.ok && body?.shown === true;
@@ -78,14 +86,16 @@ async function savePlansSwitch(on: boolean, deps: PlansCommandDeps): Promise<boo
   const running = await runningInboxOf(deps).catch(() => null);
   if (running) {
     try {
-      const answer = await (deps.fetch ?? fetch)(new URL("/api/inbox/settings", running.url).href, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const answer = await (deps.fetch ?? fetch)(new URL('/api/inbox/settings', running.url).href, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plans: { on } }),
-        signal: AbortSignal.timeout(deps.switchTimeoutMs ?? 5_000),
+        signal: AbortSignal.timeout(deps.switchTimeoutMs ?? 5000),
       });
       const body = (await answer.json().catch(() => null)) as { plans?: { on?: unknown } } | null;
-      if (answer.ok && body?.plans?.on === on) return true;
+      if (answer.ok && body?.plans?.on === on) {
+        return true;
+      }
     } catch {
       // Gone, or not answering: config.json below.
     }
@@ -93,17 +103,20 @@ async function savePlansSwitch(on: boolean, deps: PlansCommandDeps): Promise<boo
   return setPlansSwitch(on);
 }
 
-export async function runPlansCommand(argv: readonly string[], deps: PlansCommandDeps): Promise<number> {
+export async function runPlansCommand(
+  argv: readonly string[],
+  deps: PlansCommandDeps,
+): Promise<number> {
   const out = deps.stdout ?? ((text: string) => void process.stdout.write(`${text}\n`));
   const err = deps.stderr ?? ((text: string) => void process.stderr.write(`${text}\n`));
   const which = argv[0];
 
-  if (which === "off" && argv.length === 1) {
+  if (which === 'off' && argv.length === 1) {
     if (!(await savePlansSwitch(false, deps))) {
       err(`config_not_saved: ${PLANS_SWITCH_NOT_SAVED}`);
       return 1;
     }
-    out("Plans is off.");
+    out('Plans is off.');
     return 0;
   }
 
@@ -112,7 +125,7 @@ export async function runPlansCommand(argv: readonly string[], deps: PlansComman
       err(`config_not_saved: ${PLANS_SWITCH_NOT_SAVED}`);
       return 1;
     }
-    err("Plans is on.");
+    err('Plans is on.');
     let entry: { url: string; port: number };
     try {
       entry = await deps.ensureInbox();
@@ -120,9 +133,15 @@ export async function runPlansCommand(argv: readonly string[], deps: PlansComman
       err(error instanceof Error ? error.message : String(error));
       return 1;
     }
-    const url = new URL("#plans", entry.url).href;
+    const url = new URL('#plans', entry.url).href;
     // An open window goes to the page; with none, a new tab opens on it.
-    if (!(await showInOpenWindow(entry, deps)) && (await deps.openUrl(url)) === "remote" && deps.remoteHint) err(deps.remoteHint(entry.port));
+    if (
+      !(await showInOpenWindow(entry, deps)) &&
+      (await deps.openUrl(url)) === 'remote' &&
+      deps.remoteHint
+    ) {
+      err(deps.remoteHint(entry.port));
+    }
     out(url);
     return 0;
   }
@@ -132,15 +151,19 @@ export async function runPlansCommand(argv: readonly string[], deps: PlansComman
     return 1;
   }
 
-  if ((which === "--help" || which === "-h") && argv.length === 1) {
+  if ((which === '--help' || which === '-h') && argv.length === 1) {
     out(PLANS_COMMAND_USAGE);
     return 0;
   }
 
-  if (which === "list" && argv.length === 1) {
+  if (which === 'list' && argv.length === 1) {
     const plans = await listPlans(deps);
-    if (plans.length === 0) out("No plans yet.");
-    for (const plan of plans) out(planLine(plan));
+    if (plans.length === 0) {
+      out('No plans yet.');
+    }
+    for (const plan of plans) {
+      out(planLine(plan));
+    }
     return 0;
   }
 
@@ -151,9 +174,14 @@ export async function runPlansCommand(argv: readonly string[], deps: PlansComman
 /** One plan as `plans list` prints it: id, last change, project, head version, decision, name. */
 export function planLine(plan: PlanSummary): string {
   const day = plan.updated_at.slice(0, 10);
-  const decision = plan.decision ? `${plan.decision.decision}${plan.decision.version_number ? ` v${plan.decision.version_number}` : ""}` : "no decision";
-  const changed = plan.changed && plan.seen_version_number !== null ? ` · changed, you saw v${plan.seen_version_number}` : "";
-  return `${plan.id}  ${day}  ${plan.project_name ?? "-"}  v${plan.head_version_number}  ${decision}${changed}  ${plan.name}`;
+  const decision = plan.decision
+    ? `${plan.decision.decision}${plan.decision.version_number ? ` v${plan.decision.version_number}` : ''}`
+    : 'no decision';
+  const changed =
+    plan.changed && plan.seen_version_number !== null
+      ? ` · changed, you saw v${plan.seen_version_number}`
+      : '';
+  return `${plan.id}  ${day}  ${plan.project_name ?? '-'}  v${plan.head_version_number}  ${decision}${changed}  ${plan.name}`;
 }
 
 async function listPlans(deps: PlansCommandDeps): Promise<PlanSummary[]> {
@@ -163,15 +191,21 @@ async function listPlans(deps: PlansCommandDeps): Promise<PlanSummary[]> {
     const until = Date.now() + (deps.listWaitMs ?? 30_000);
     for (;;) {
       try {
-        const answer = await get(new URL("/api/plans", running.url).href);
-        if (!answer.ok) break; // an Inbox older than Plans: the library on disk
+        const answer = await get(new URL('/api/plans', running.url).href);
+        if (!answer.ok) {
+          break;
+        } // an Inbox older than Plans: the library on disk
         const body = (await answer.json()) as { plans?: PlanSummary[]; importing?: boolean };
-        if (!body.importing || Date.now() >= until) return body.plans ?? [];
+        if (!body.importing || Date.now() >= until) {
+          return body.plans ?? [];
+        }
       } catch {
         break; // gone between the status and the read: the library on disk
       }
       await new Promise((resolve) => setTimeout(resolve, 200));
-      if (Date.now() >= until) break;
+      if (Date.now() >= until) {
+        break;
+      }
     }
   }
   return createPlanStore({ dataDir: deps.dataDir }).list();

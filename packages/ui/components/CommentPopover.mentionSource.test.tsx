@@ -19,7 +19,7 @@ const hasDom = typeof document !== 'undefined';
 // inert in the DOM-less default `bun test` run.
 const popoverMod = hasDom ? await import('./CommentPopover') : null;
 const CommentPopover =
-  popoverMod?.CommentPopover as typeof import('./CommentPopover')['CommentPopover'];
+  popoverMod?.CommentPopover as (typeof import('./CommentPopover'))['CommentPopover'];
 
 const person = (over: Partial<MentionPerson> & { id: string; label: string }): MentionPerson => ({
   kind: 'user',
@@ -38,21 +38,22 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 interface Submitted {
   args: unknown[];
 }
 
-async function mountPopover(
-  mentionSource: MentionSource | undefined,
-  submitted: Submitted,
-) {
+async function mountPopover(mentionSource: MentionSource | undefined, submitted: Submitted) {
   host = document.createElement('div');
   document.body.appendChild(host);
   await act(async () => {
@@ -60,9 +61,11 @@ async function mountPopover(
     root.render(
       <CommentPopover
         anchorRect={new DOMRect(100, 400, 60, 20)}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
-        onSubmit={(...args: unknown[]) => { submitted.args = args; }}
+        onSubmit={(...args: unknown[]) => {
+          submitted.args = args;
+        }}
         onClose={() => {}}
         mentionSource={mentionSource}
       />,
@@ -73,15 +76,20 @@ async function mountPopover(
 
 function textarea(): HTMLTextAreaElement {
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('CommentPopover textarea did not render');
+  if (!el) {
+    throw new Error('CommentPopover textarea did not render');
+  }
   return el;
 }
 
 async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(el, value);
-    else el.value = value;
+    if (setter) {
+      setter.call(el, value);
+    } else {
+      el.value = value;
+    }
     el.selectionStart = el.selectionEnd = value.length;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new KeyboardEvent('keyup', { key: value.slice(-1) || 'a', bubbles: true }));
@@ -90,7 +98,9 @@ async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
 
 async function press(el: HTMLTextAreaElement, key: string, init: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-  await act(async () => { el.dispatchEvent(event); });
+  await act(async () => {
+    el.dispatchEvent(event);
+  });
   return event;
 }
 
@@ -99,8 +109,8 @@ function picker(): Element | null {
 }
 
 function options(): string[] {
-  return Array.from(document.querySelectorAll('[data-mention-option]')).map(
-    (b) => b.getAttribute('data-mention-option')!,
+  return Array.from(document.querySelectorAll('[data-mention-option]')).map((b) =>
+    b.getAttribute('data-mention-option')!,
   );
 }
 
@@ -186,10 +196,7 @@ describe.if(hasDom)('CommentPopover mentionSource seam', () => {
   test('a blocked person inserts nothing when the host supplied onPickBlocked', async () => {
     const blocked: string[] = [];
     const submitted: Submitted = { args: [] };
-    await mountPopover(
-      { people: PEOPLE, onPickBlocked: (p) => blocked.push(p.id) },
-      submitted,
-    );
+    await mountPopover({ people: PEOPLE, onPickBlocked: (p) => blocked.push(p.id) }, submitted);
     const el = textarea();
     await type(el, 'ping @pri');
     await press(el, 'ArrowDown');
@@ -229,17 +236,27 @@ describe.if(hasDom)('CommentPopover mentionSource seam', () => {
 
   test('avatars render before the label: an image when url is set, else initials on a disc', async () => {
     const submitted: Submitted = { args: [] };
-    await mountPopover({
-      people: [
-        person({ id: 'u1', label: 'Marcus Chen', avatar: { url: 'https://example.test/m.png' } }),
-        person({ id: 'u2', label: 'Dana Ruiz', avatar: { initials: 'DR', tint: 'rgb(10, 20, 30)' } }),
-        person({ id: 'u3', label: 'Priya Nair', avatar: {} }),
-      ],
-    }, submitted);
+    await mountPopover(
+      {
+        people: [
+          person({ id: 'u1', label: 'Marcus Chen', avatar: { url: 'https://example.test/m.png' } }),
+          person({
+            id: 'u2',
+            label: 'Dana Ruiz',
+            avatar: { initials: 'DR', tint: 'rgb(10, 20, 30)' },
+          }),
+          person({ id: 'u3', label: 'Priya Nair', avatar: {} }),
+        ],
+      },
+      submitted,
+    );
     await type(textarea(), 'ping @');
     const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-mention-option]'));
-    expect(rows.map((r) => r.querySelector('[data-mention-avatar]')?.getAttribute('data-mention-avatar')))
-      .toEqual(['image', 'initials', 'initials']);
+    expect(
+      rows.map((r) =>
+        r.querySelector('[data-mention-avatar]')?.getAttribute('data-mention-avatar'),
+      ),
+    ).toEqual(['image', 'initials', 'initials']);
     expect(rows[0]!.querySelector('img')!.getAttribute('src')).toBe('https://example.test/m.png');
     const dana = rows[1]!.querySelector<HTMLElement>('[data-mention-avatar]')!;
     expect(dana.textContent).toBe('DR');
@@ -257,8 +274,9 @@ describe.if(hasDom)('CommentPopover mentionSource seam', () => {
     const el = textarea();
     await type(el, 'ping @');
     expect(picker()).not.toBeNull();
-    expect(document.querySelector('[data-mention-empty]')?.textContent)
-      .toBe('Mentions need a team workspace');
+    expect(document.querySelector('[data-mention-empty]')?.textContent).toBe(
+      'Mentions need a team workspace',
+    );
     expect(options()).toEqual([]);
     const enter = await press(el, 'Enter');
     expect(enter.defaultPrevented).toBe(false);
@@ -296,68 +314,107 @@ describe.if(hasDom)('CommentPopover mentionSource seam', () => {
   });
 });
 
-describe.if(hasDom)('CommentPopover mentionSource: agents, groups and the notice (the Inbox)', () => {
-  const AGENTS: MentionPerson[] = [
-    person({ id: 'cc-2', label: 'Claude Code (another session)', detail: 'billing-api · idle', kind: 'agent', group: 'Claude Code' }),
-    person({ id: 'pi-1', label: 'Pi', detail: 'infra · working', kind: 'agent', group: 'Pi' }),
-    person({ id: 'codex', label: 'Codex', detail: 'docs-site', kind: 'agent', group: 'Reads the Inbox, not woken' }),
-  ];
+describe.if(hasDom)(
+  'CommentPopover mentionSource: agents, groups and the notice (the Inbox)',
+  () => {
+    const AGENTS: MentionPerson[] = [
+      person({
+        id: 'cc-2',
+        label: 'Claude Code (another session)',
+        detail: 'billing-api · idle',
+        kind: 'agent',
+        group: 'Claude Code',
+      }),
+      person({ id: 'pi-1', label: 'Pi', detail: 'infra · working', kind: 'agent', group: 'Pi' }),
+      person({
+        id: 'codex',
+        label: 'Codex',
+        detail: 'docs-site',
+        kind: 'agent',
+        group: 'Reads the Inbox, not woken',
+      }),
+    ];
 
-  test('with kinds agent the agents are offered, under one labelled group each; matchDetail false matches names only; the notice draws the tagged', async () => {
-    const submitted: Submitted = { args: [] };
-    await mountPopover(
-      {
-        people: AGENTS,
-        kinds: ['agent'],
-        matchDetail: false,
-        renderNotice: (tagged) => <p data-test-notice="">{tagged.map((p) => p.label).join(',') || 'none'}</p>,
-      },
-      submitted,
-    );
-    const el = textarea();
-    await type(el, 'ok @');
-    expect(options()).toEqual(['cc-2', 'pi-1', 'codex']);
-    const groups = Array.from(document.querySelectorAll('[data-mention-picker] [role="group"]'));
-    expect(groups.map((g) => g.getAttribute('data-mention-group'))).toEqual(['Claude Code', 'Pi', 'Reads the Inbox, not woken']);
-    // Each group is named by its heading.
-    for (const g of groups) expect(document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent).toBe(g.getAttribute('data-mention-group'));
-    // "infra" is only Pi's detail: with matchDetail false nothing matches, so the picker closes.
-    await type(el, 'ok @infra');
-    expect(picker()).toBeNull();
-    await type(el, 'ok @pi');
-    expect(options()).toEqual(['pi-1']);
-    expect(document.querySelector('[data-test-notice]')?.textContent).toBe('none');
-    await press(el, 'ArrowDown');
-    await press(el, 'Enter');
-    expect(el.value).toBe('ok @Pi ');
-    expect(document.querySelector('[data-test-notice]')?.textContent).toBe('Pi');
-    await press(el, 'Enter', { metaKey: true });
-    expect(submitted.args[2]).toEqual(['pi-1']);
-  });
+    test('with kinds agent the agents are offered, under one labelled group each; matchDetail false matches names only; the notice draws the tagged', async () => {
+      const submitted: Submitted = { args: [] };
+      await mountPopover(
+        {
+          people: AGENTS,
+          kinds: ['agent'],
+          matchDetail: false,
+          renderNotice: (tagged) => (
+            <p data-test-notice=''>{tagged.map((p) => p.label).join(',') || 'none'}</p>
+          ),
+        },
+        submitted,
+      );
+      const el = textarea();
+      await type(el, 'ok @');
+      expect(options()).toEqual(['cc-2', 'pi-1', 'codex']);
+      const groups = Array.from(document.querySelectorAll('[data-mention-picker] [role="group"]'));
+      expect(groups.map((g) => g.getAttribute('data-mention-group'))).toEqual([
+        'Claude Code',
+        'Pi',
+        'Reads the Inbox, not woken',
+      ]);
+      // Each group is named by its heading.
+      for (const g of groups) {
+        expect(document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent).toBe(
+          g.getAttribute('data-mention-group'),
+        );
+      }
+      // "infra" is only Pi's detail: with matchDetail false nothing matches, so the picker closes.
+      await type(el, 'ok @infra');
+      expect(picker()).toBeNull();
+      await type(el, 'ok @pi');
+      expect(options()).toEqual(['pi-1']);
+      expect(document.querySelector('[data-test-notice]')?.textContent).toBe('none');
+      await press(el, 'ArrowDown');
+      await press(el, 'Enter');
+      expect(el.value).toBe('ok @Pi ');
+      expect(document.querySelector('[data-test-notice]')?.textContent).toBe('Pi');
+      await press(el, 'Enter', { metaKey: true });
+      expect(submitted.args[2]).toEqual(['pi-1']);
+    });
 
-  test('a row found by the name the person gave it (alsoKnownAs) shows that name, grouped or flat; a pick still inserts the label', async () => {
-    const named = person({ id: 'pi-1', label: 'Pi', detail: 'Pi · working', kind: 'agent', group: 'Pi', alsoKnownAs: ['Rollback helper'] });
-    const rowName = (id: string) => document.querySelector(`[data-mention-option="${id}"] .truncate`)?.textContent;
-    await mountPopover({ people: [AGENTS[0]!, named], kinds: ['agent'], matchDetail: false }, { args: [] });
-    const el = textarea();
-    await type(el, 'ok @rollback');
-    expect(options()).toEqual(['pi-1']);
-    expect(rowName('pi-1')).toBe('Rollback helper');
-    await press(el, 'ArrowDown');
-    await press(el, 'Enter');
-    expect(el.value).toBe('ok @Pi ');
-    await act(async () => root?.unmount());
-    root = null;
-    host?.remove();
-    await mountPopover({ people: [{ ...named, group: undefined }], kinds: ['agent'], matchDetail: false }, { args: [] });
-    await type(textarea(), 'ok @helper');
-    expect(rowName('pi-1')).toBe('Rollback helper');
-  });
+    test('a row found by the name the person gave it (alsoKnownAs) shows that name, grouped or flat; a pick still inserts the label', async () => {
+      const named = person({
+        id: 'pi-1',
+        label: 'Pi',
+        detail: 'Pi · working',
+        kind: 'agent',
+        group: 'Pi',
+        alsoKnownAs: ['Rollback helper'],
+      });
+      const rowName = (id: string) =>
+        document.querySelector(`[data-mention-option="${id}"] .truncate`)?.textContent;
+      await mountPopover(
+        { people: [AGENTS[0]!, named], kinds: ['agent'], matchDetail: false },
+        { args: [] },
+      );
+      const el = textarea();
+      await type(el, 'ok @rollback');
+      expect(options()).toEqual(['pi-1']);
+      expect(rowName('pi-1')).toBe('Rollback helper');
+      await press(el, 'ArrowDown');
+      await press(el, 'Enter');
+      expect(el.value).toBe('ok @Pi ');
+      await act(async () => root?.unmount());
+      root = null;
+      host?.remove();
+      await mountPopover(
+        { people: [{ ...named, group: undefined }], kinds: ['agent'], matchDetail: false },
+        { args: [] },
+      );
+      await type(textarea(), 'ok @helper');
+      expect(rowName('pi-1')).toBe('Rollback helper');
+    });
 
-  test('without group on any person the list is the flat one it always was', async () => {
-    await mountPopover({ people: PEOPLE }, { args: [] });
-    await type(textarea(), 'ping @');
-    expect(document.querySelectorAll('[data-mention-picker] [role="group"]').length).toBe(0);
-    expect(options()).toEqual(['user_1', 'user_2', 'user_3']);
-  });
-});
+    test('without group on any person the list is the flat one it always was', async () => {
+      await mountPopover({ people: PEOPLE }, { args: [] });
+      await type(textarea(), 'ping @');
+      expect(document.querySelectorAll('[data-mention-picker] [role="group"]').length).toBe(0);
+      expect(options()).toEqual(['user_1', 'user_2', 'user_3']);
+    });
+  },
+);

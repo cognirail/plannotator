@@ -26,14 +26,29 @@ const gateModule = hasDom ? await import('./loadGate') : null;
 const readyModule = hasDom ? await import('./HtmlEmbedBlock') : null;
 
 const PAGE = '<div id="chart">bars</div>';
-const MARKDOWN = ['Here is the chart:', '', '```html', PAGE, '```', '', 'And a drawing:', '', '```svg', '<svg width="10" height="10"><rect width="10" height="10"/></svg>', '```', ''].join('\n');
+const MARKDOWN = [
+  'Here is the chart:',
+  '',
+  '```html',
+  PAGE,
+  '```',
+  '',
+  'And a drawing:',
+  '',
+  '```svg',
+  '<svg width="10" height="10"><rect width="10" height="10"/></svg>',
+  '```',
+  '',
+].join('\n');
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 let restoreObserver: (() => void) | null = null;
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   gateModule!.resetEmbedGateForTests();
   // happy-dom never reports an intersection: without the observer, an embed counts as near at once.
   const saved = (globalThis as Record<string, unknown>).IntersectionObserver;
@@ -44,16 +59,23 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   restoreObserver?.();
   restoreObserver = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
 
 async function mount(htmlEmbeds?: HtmlEmbedHost, markdown = MARKDOWN): Promise<HTMLElement> {
   const Viewer = viewerModule!.Viewer;
@@ -69,7 +91,7 @@ async function mount(htmlEmbeds?: HtmlEmbedHost, markdown = MARKDOWN): Promise<H
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
+        mode='selection'
         taterMode={false}
         disableCodePathValidation
         answerOnly
@@ -87,7 +109,8 @@ const servedAt = (url: string | null): HtmlEmbedHost & { asked: string[] } => {
   return { asked, author: 'Claude Code', frameUrl: async (html) => (asked.push(html), url) };
 };
 
-const frameOf = (el: HTMLElement) => el.querySelector<HTMLIFrameElement>('iframe[data-html-embed-frame="inline"]');
+const frameOf = (el: HTMLElement) =>
+  el.querySelector<HTMLIFrameElement>('iframe[data-html-embed-frame="inline"]');
 const say = (source: unknown, data: unknown) =>
   act(async () => {
     window.dispatchEvent(new MessageEvent('message', { data, source: source as Window }));
@@ -142,7 +165,9 @@ describe.skipIf(!hasDom)('fences a host draws', () => {
     await act(async () => code.click());
     expect(frameOf(el)).toBeNull();
     expect(code.getAttribute('aria-pressed')).toBe('true');
-    expect(el.querySelector('[data-html-embed]')!.textContent).toContain('<div id="chart">bars</div>');
+    expect(el.querySelector('[data-html-embed]')!.textContent).toContain(
+      '<div id="chart">bars</div>',
+    );
     await act(async () => code.click());
     await settle();
     expect(frameOf(el)).not.toBeNull();
@@ -151,8 +176,12 @@ describe.skipIf(!hasDom)('fences a host draws', () => {
   test('a host that cannot serve the page shows the code', async () => {
     const el = await mount(servedAt(null));
     expect(frameOf(el)).toBeNull();
-    expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe('failed');
-    expect(el.querySelector('[data-html-embed]')!.textContent).toContain('<div id="chart">bars</div>');
+    expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe(
+      'failed',
+    );
+    expect(el.querySelector('[data-html-embed]')!.textContent).toContain(
+      '<div id="chart">bars</div>',
+    );
   });
 });
 
@@ -163,10 +192,18 @@ describe.skipIf(!hasDom)('readiness', () => {
       const el = await mount(servedAt('/api/inbox/embeds/abc'));
       // The frame loading (a blank, refused frame loads too) is not the page running.
       await settle();
-      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).not.toBe('ready');
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 600)); });
-      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe('failed');
-      expect(el.querySelector('[data-html-embed]')!.textContent).toContain('<div id="chart">bars</div>');
+      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).not.toBe(
+        'ready',
+      );
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      });
+      expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe(
+        'failed',
+      );
+      expect(el.querySelector('[data-html-embed]')!.textContent).toContain(
+        '<div id="chart">bars</div>',
+      );
     } finally {
       readyModule!.setEmbedReadyTimeoutForTests(10_000);
     }
@@ -175,7 +212,9 @@ describe.skipIf(!hasDom)('readiness', () => {
   test('a page that speaks is ready', async () => {
     const el = await mount(servedAt('/api/inbox/embeds/abc'));
     await say(frameOf(el)!.contentWindow, { pnEmbed: 1, kind: 'height', height: 200 });
-    expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe('ready');
+    expect(el.querySelector('[data-html-embed]')!.getAttribute('data-html-embed-phase')).toBe(
+      'ready',
+    );
   });
 });
 
@@ -189,11 +228,17 @@ describe.skipIf(!hasDom)('a link the page hands over', () => {
     const saved = window.open;
     window.open = ((...args: unknown[]) => (opened.push(args), null)) as typeof window.open;
     const descriptor = Object.getOwnPropertyDescriptor(navigator, 'userActivation');
-    Object.defineProperty(navigator, 'userActivation', { configurable: true, get: () => ({ isActive: active, hasBeenActive: true }) });
+    Object.defineProperty(navigator, 'userActivation', {
+      configurable: true,
+      get: () => ({ isActive: active, hasBeenActive: true }),
+    });
     restore = () => {
       window.open = saved;
-      if (descriptor) Object.defineProperty(navigator, 'userActivation', descriptor);
-      else delete (navigator as unknown as Record<string, unknown>).userActivation;
+      if (descriptor) {
+        Object.defineProperty(navigator, 'userActivation', descriptor);
+      } else {
+        delete (navigator as unknown as Record<string, unknown>).userActivation;
+      }
     };
   });
   afterEach(() => restore?.());

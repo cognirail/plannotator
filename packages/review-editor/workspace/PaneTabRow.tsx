@@ -3,17 +3,21 @@ import type { WorkspaceStore } from './workspaceStore';
 import { PaneTabs } from './PaneTabs';
 import { useReviewStateOptional } from '../dock/ReviewStateContext';
 
-export const PaneTabRow: React.FC<{ store: WorkspaceStore; paneIndex: number }> = ({ store, paneIndex }) => {
+export const PaneTabRow: React.FC<{ store: WorkspaceStore; paneIndex: number }> = ({
+  store,
+  paneIndex,
+}) => {
   const layout = useSyncExternalStore(store.subscribe, store.getLayout, store.getLayout);
   const state = useReviewStateOptional();
   const pane = layout.panes[paneIndex];
-  if (!pane) return null;
+  if (!pane) {
+    return null;
+  }
   return (
     <div
-      className="flex-none pl-3 pr-2 flex items-stretch border-b border-border"
+      className='flex-none pl-3 pr-2 flex items-stretch border-b border-border'
       style={{ height: 'var(--panel-header-h)' }}
-      data-pane-tab-row=""
-    >
+      data-pane-tab-row=''>
       <PaneTabs
         pane={pane}
         paneIndex={paneIndex}

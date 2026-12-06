@@ -23,28 +23,54 @@ describe('parseAlertTitleLine', () => {
 
   test('bold title followed by one space and an icon comment', () => {
     const r = parseAlertTitleLine('**Browser quirks** <!-- icon: compass -->\n\nprose');
-    expect(r).toEqual({ emoji: undefined, title: 'Browser quirks', icon: 'compass', rest: 'prose' });
+    expect(r).toEqual({
+      emoji: undefined,
+      title: 'Browser quirks',
+      icon: 'compass',
+      rest: 'prose',
+    });
   });
 
   test('an emoji alone is a title line with no text', () => {
-    expect(parseAlertTitleLine('🚧\n\nbody')).toEqual({ emoji: '🚧', title: undefined, icon: undefined, rest: 'body' });
+    expect(parseAlertTitleLine('🚧\n\nbody')).toEqual({
+      emoji: '🚧',
+      title: undefined,
+      icon: undefined,
+      rest: 'body',
+    });
   });
 
   test('an icon comment alone is a title line with no text', () => {
     expect(parseAlertTitleLine('<!-- icon: compass -->\n\nbody')).toEqual({
-      emoji: undefined, title: undefined, icon: 'compass', rest: 'body',
+      emoji: undefined,
+      title: undefined,
+      icon: 'compass',
+      rest: 'body',
     });
   });
 
   test('all three parts together', () => {
     expect(parseAlertTitleLine('🧭 **T** <!-- icon: compass -->\n\nb')).toEqual({
-      emoji: '🧭', title: 'T', icon: 'compass', rest: 'b',
+      emoji: '🧭',
+      title: 'T',
+      icon: 'compass',
+      rest: 'b',
     });
   });
 
   test('a title line that ends the block has an empty rest', () => {
-    expect(parseAlertTitleLine('**Only a title**')).toEqual({ emoji: undefined, title: 'Only a title', icon: undefined, rest: '' });
-    expect(parseAlertTitleLine('**Only a title**\n')).toEqual({ emoji: undefined, title: 'Only a title', icon: undefined, rest: '' });
+    expect(parseAlertTitleLine('**Only a title**')).toEqual({
+      emoji: undefined,
+      title: 'Only a title',
+      icon: undefined,
+      rest: '',
+    });
+    expect(parseAlertTitleLine('**Only a title**\n')).toEqual({
+      emoji: undefined,
+      title: 'Only a title',
+      icon: undefined,
+      rest: '',
+    });
   });
 
   test('ZWJ and modifier sequences count as one emoji', () => {

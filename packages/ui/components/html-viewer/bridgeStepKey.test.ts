@@ -12,13 +12,18 @@ import { BRIDGE_SCRIPT } from './bridge-script';
 
 function extractFunction(name: string): string {
   const start = BRIDGE_SCRIPT.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error(`bridge no longer defines ${name}`);
+  if (start < 0) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   let depth = 0;
   for (let i = BRIDGE_SCRIPT.indexOf('{', start); i < BRIDGE_SCRIPT.length; i += 1) {
-    if (BRIDGE_SCRIPT[i] === '{') depth += 1;
-    else if (BRIDGE_SCRIPT[i] === '}') {
+    if (BRIDGE_SCRIPT[i] === '{') {
+      depth += 1;
+    } else if (BRIDGE_SCRIPT[i] === '}') {
       depth -= 1;
-      if (depth === 0) return BRIDGE_SCRIPT.slice(start, i + 1);
+      if (depth === 0) {
+        return BRIDGE_SCRIPT.slice(start, i + 1);
+      }
     }
   }
   throw new Error(`unbalanced braces around ${name}`);
@@ -48,7 +53,13 @@ function bridge(options: { armed: boolean; vim?: boolean }) {
     `var stepKeyReachedWindow = null;
      ${extractFunction('offerStepKey')}
      return { offer: offerStepKey, reached: function(e) { stepKeyReachedWindow = e; } };`,
-  )('plannotator-bridge-', (m: Record<string, unknown>) => posted.push(m), (fn: () => void) => timers.push(fn), options.armed, options.vim === true) as {
+  )(
+    'plannotator-bridge-',
+    (m: Record<string, unknown>) => posted.push(m),
+    (fn: () => void) => timers.push(fn),
+    options.armed,
+    options.vim === true,
+  ) as {
     offer: (e: Key) => void;
     reached: (e: Key | null) => void;
   };
@@ -56,9 +67,15 @@ function bridge(options: { armed: boolean; vim?: boolean }) {
   const press = (e: Key, page: (e: Key) => 'used' | 'stopped' | 'none' = () => 'none') => {
     api.offer(e);
     const did = page(e);
-    if (did === 'used') e.defaultPrevented = true;
-    if (did !== 'stopped') api.reached(e);
-    for (const run of timers.splice(0)) run();
+    if (did === 'used') {
+      e.defaultPrevented = true;
+    }
+    if (did !== 'stopped') {
+      api.reached(e);
+    }
+    for (const run of timers.splice(0)) {
+      run();
+    }
   };
   return { posted, press };
 }

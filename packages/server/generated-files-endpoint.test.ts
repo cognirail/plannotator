@@ -121,7 +121,7 @@ describe('generatedFiles sidecar (#1317)', () => {
         htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       try {
-        const data = await fetch(`${server.url}/api/diff`).then((r) => r.json()) as {
+        const data = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as {
           rawPatch: string;
           generatedFiles?: string[];
         };
@@ -145,7 +145,7 @@ describe('generatedFiles sidecar (#1317)', () => {
         htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       try {
-        const data = await fetch(`${server.url}/api/diff`).then((r) => r.json()) as {
+        const data = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as {
           generatedFiles?: string[];
         };
         expect(data.generatedFiles).toEqual(['bun.lock']);
@@ -165,7 +165,7 @@ describe('generatedFiles sidecar (#1317)', () => {
         htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       try {
-        const data = await fetch(`${server.url}/api/diff`).then((r) => r.json()) as {
+        const data = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as {
           generatedFiles?: string[];
         };
         expect(data.generatedFiles).toBeUndefined();
@@ -181,7 +181,9 @@ describe('generatedFiles sidecar (#1317)', () => {
       // No .gitattributes: bun.lock collapses from the built-in list alone.
       // Then the second half: an explicit un-mark beats the built-in list.
       const gitContext = await getVcsContext(repoDir, 'git');
-      const patch = [fileChunk('bun.lock'), fileChunk('yarn.lock'), fileChunk('src/app.ts')].join('\n');
+      const patch = [fileChunk('bun.lock'), fileChunk('yarn.lock'), fileChunk('src/app.ts')].join(
+        '\n',
+      );
 
       const bare = await startServer({
         rawPatch: patch,
@@ -192,7 +194,7 @@ describe('generatedFiles sidecar (#1317)', () => {
         htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       try {
-        const data = await fetch(`${bare.url}/api/diff`).then((r) => r.json()) as {
+        const data = (await fetch(`${bare.url}/api/diff`).then((r) => r.json())) as {
           generatedFiles?: string[];
         };
         expect(data.generatedFiles).toEqual(['bun.lock', 'yarn.lock']);
@@ -211,7 +213,7 @@ describe('generatedFiles sidecar (#1317)', () => {
         htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       try {
-        const data = await fetch(`${unmarked.url}/api/diff`).then((r) => r.json()) as {
+        const data = (await fetch(`${unmarked.url}/api/diff`).then((r) => r.json())) as {
           generatedFiles?: string[];
         };
         expect(data.generatedFiles).toEqual(['bun.lock']);
@@ -234,7 +236,7 @@ describe('generatedFiles sidecar (#1317)', () => {
         htmlContent: '<!doctype html><html><body>review</body></html>',
       });
       try {
-        const data = await fetch(`${server.url}/api/diff`).then((r) => r.json()) as {
+        const data = (await fetch(`${server.url}/api/diff`).then((r) => r.json())) as {
           generatedFiles?: string[];
         };
         expect(data.generatedFiles).toBeUndefined();

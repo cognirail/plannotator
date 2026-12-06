@@ -23,8 +23,19 @@ const REMINDER = '[Still reviewing the same changes shown earlier in this conver
 type HookResult = ReturnType<typeof useAIChat>;
 const STORAGE_KEY = 'plannotator-ai-chat:review-wrapper-test';
 
-function Harness({ resultRef, storageKey }: { resultRef: { current: HookResult | null }; storageKey?: string }) {
-  resultRef.current = useAIChat({ patch: 'diff --git a/x b/x', diffType: 'uncommitted', reviewContext: REVIEW_CONTEXT, storageKey });
+function Harness({
+  resultRef,
+  storageKey,
+}: {
+  resultRef: { current: HookResult | null };
+  storageKey?: string;
+}) {
+  resultRef.current = useAIChat({
+    patch: 'diff --git a/x b/x',
+    diffType: 'uncommitted',
+    reviewContext: REVIEW_CONTEXT,
+    storageKey,
+  });
   return null;
 }
 
@@ -33,11 +44,15 @@ let host: HTMLDivElement | null = null;
 
 afterEach(async () => {
   resetAITransport();
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   host?.remove();
   root = null;
   host = null;
-  if (hasDom) window.sessionStorage.removeItem(STORAGE_KEY);
+  if (hasDom) {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  }
 });
 
 describe.if(hasDom)('code review Ask AI: new chat', () => {
@@ -45,7 +60,8 @@ describe.if(hasDom)('code review Ask AI: new chat', () => {
     const prompts: string[] = [];
     let sessions = 0;
     setAITransport({
-      session: async () => new Response(JSON.stringify({ sessionId: `s-${++sessions}` }), { status: 200 }),
+      session: async () =>
+        new Response(JSON.stringify({ sessionId: `s-${++sessions}` }), { status: 200 }),
       query: async (body) => {
         prompts.push((body as { prompt: string }).prompt);
         return new Response(
@@ -65,7 +81,9 @@ describe.if(hasDom)('code review Ask AI: new chat', () => {
       root.render(<Harness resultRef={chat} />);
     });
     const ask = async (prompt: string) => {
-      await act(async () => { await chat.current!.ask({ prompt }); });
+      await act(async () => {
+        await chat.current!.ask({ prompt });
+      });
     };
 
     await ask('first');
@@ -74,7 +92,9 @@ describe.if(hasDom)('code review Ask AI: new chat', () => {
     expect(prompts[1].startsWith(REMINDER)).toBe(true);
 
     let started = false;
-    await act(async () => { started = chat.current!.newChat(); });
+    await act(async () => {
+      started = chat.current!.newChat();
+    });
     expect(started).toBe(true);
 
     await ask('third');
@@ -85,12 +105,14 @@ describe.if(hasDom)('code review Ask AI: new chat', () => {
 
   test('a review reload keeps its answers and follow-up in the original AI session', async () => {
     let sessions = 0;
-    const queries: Array<{ sessionId: string; prompt: string }> = [];
+    const queries: { sessionId: string; prompt: string }[] = [];
     setAITransport({
       session: async () => Response.json({ sessionId: `s-${++sessions}` }),
-      query: async body => {
+      query: async (body) => {
         queries.push(body as { sessionId: string; prompt: string });
-        return new Response(`data: ${JSON.stringify({ type: 'result', result: `review answer ${queries.length}` })}\n\ndata: [DONE]\n\n`);
+        return new Response(
+          `data: ${JSON.stringify({ type: 'result', result: `review answer ${queries.length}` })}\n\ndata: [DONE]\n\n`,
+        );
       },
       abort: async () => {},
       permission: () => {},
@@ -105,12 +127,18 @@ describe.if(hasDom)('code review Ask AI: new chat', () => {
       });
     };
     await mount();
-    await act(async () => { await chat.current!.ask({ prompt: 'review first question' }); });
-    await act(async () => { root!.unmount(); });
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'review first question' });
+    });
+    await act(async () => {
+      root!.unmount();
+    });
     root = null;
     await mount();
     expect(chat.current!.messages[0].response.text).toBe('review answer 1');
-    await act(async () => { await chat.current!.ask({ prompt: 'review follow-up' }); });
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'review follow-up' });
+    });
     expect(sessions).toBe(1);
     expect(queries[1].sessionId).toBe('s-1');
     expect(queries[1].prompt).toContain('review follow-up');

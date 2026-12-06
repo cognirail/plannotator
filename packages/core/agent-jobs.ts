@@ -12,7 +12,7 @@
 // Types
 // ---------------------------------------------------------------------------
 
-export type AgentJobStatus = "starting" | "running" | "done" | "failed" | "killed";
+export type AgentJobStatus = 'starting' | 'running' | 'done' | 'failed' | 'killed';
 
 /**
  * Snapshot of the diff the reviewer was looking at when this job was launched.
@@ -44,15 +44,21 @@ export interface AgentJobAnnotationContext {
 export function getAgentJobAnnotationContext(
   diffContext?: AgentJobDiffContext,
 ): AgentJobAnnotationContext {
-  if (!diffContext) return {};
+  if (!diffContext) {
+    return {};
+  }
   // `commit:<sha>` (git) and `jj-commit:<commit id>` (jj) are the same
   // single-commit detour; findings anchor to that commit's diff either way.
-  const commitPrefix = ["commit:", "jj-commit:"].find((prefix) => diffContext.mode.startsWith(prefix));
+  const commitPrefix = ['commit:', 'jj-commit:'].find((prefix) =>
+    diffContext.mode.startsWith(prefix),
+  );
   if (commitPrefix) {
     const commitSha = diffContext.mode.slice(commitPrefix.length);
     return commitSha ? { commitSha } : {};
   }
-  if (!diffContext.mode.startsWith("gitbutler:")) return {};
+  if (!diffContext.mode.startsWith('gitbutler:')) {
+    return {};
+  }
   return {
     gitButlerDiffType: diffContext.mode,
     ...(diffContext.label ? { gitButlerDiffLabel: diffContext.label } : {}),
@@ -147,7 +153,7 @@ export interface AgentCapability {
 }
 
 export interface AgentCapabilities {
-  mode: "plan" | "review" | "annotate";
+  mode: 'plan' | 'review' | 'annotate';
   providers: AgentCapability[];
   /** True if at least one provider is available. */
   available: boolean;
@@ -158,19 +164,19 @@ export interface AgentCapabilities {
 // ---------------------------------------------------------------------------
 
 export type AgentJobEvent =
-  | { type: "snapshot"; jobs: AgentJobInfo[] }
-  | { type: "job:started"; job: AgentJobInfo }
-  | { type: "job:updated"; job: AgentJobInfo }
-  | { type: "job:completed"; job: AgentJobInfo }
-  | { type: "job:log"; jobId: string; delta: string }
-  | { type: "jobs:cleared" };
+  | { type: 'snapshot'; jobs: AgentJobInfo[] }
+  | { type: 'job:started'; job: AgentJobInfo }
+  | { type: 'job:updated'; job: AgentJobInfo }
+  | { type: 'job:completed'; job: AgentJobInfo }
+  | { type: 'job:log'; jobId: string; delta: string }
+  | { type: 'jobs:cleared' };
 
 // ---------------------------------------------------------------------------
 // SSE helpers
 // ---------------------------------------------------------------------------
 
 /** Heartbeat comment to keep SSE connections alive (sent every 30s). */
-export const AGENT_HEARTBEAT_COMMENT = ":\n\n";
+export const AGENT_HEARTBEAT_COMMENT = ':\n\n';
 
 /** Interval in ms between heartbeat comments. */
 export const AGENT_HEARTBEAT_INTERVAL_MS = 30_000;
@@ -186,12 +192,12 @@ export function serializeAgentSSEEvent(event: AgentJobEvent): string {
 
 /** Check if a status is terminal (no further transitions). */
 export function isTerminalStatus(status: AgentJobStatus): boolean {
-  return status === "done" || status === "failed" || status === "killed";
+  return status === 'done' || status === 'failed' || status === 'killed';
 }
 
 /** Generate the source identifier for a job from its ID. */
 export function jobSource(id: string): string {
-  return "agent-" + id.slice(0, 8);
+  return 'agent-' + id.slice(0, 8);
 }
 
 // ---------------------------------------------------------------------------
@@ -199,17 +205,18 @@ export function jobSource(id: string): string {
 // ---------------------------------------------------------------------------
 
 /** Calm, provider-neutral failure reason. Never leak schema/CLI internals. */
-export const REVIEW_OUTPUT_FAILED = "Review finished but produced no usable findings.";
+export const REVIEW_OUTPUT_FAILED = 'Review finished but produced no usable findings.';
 
 /** Flip a job to failed with a calm one-liner. */
 export function markJobReviewFailed(job: AgentJobInfo, error: string): void {
-  job.status = "failed";
+  job.status = 'failed';
   job.error = error;
 }
 
 export function launchLabelOf(sent: unknown, stored: string): string | undefined {
-  if (typeof sent !== "string") return undefined;
+  if (typeof sent !== 'string') {
+    return undefined;
+  }
   const label = sent.trim().slice(0, 200);
   return label && label !== stored ? label : undefined;
 }
-

@@ -9,8 +9,8 @@
  * Its one import, ./sandboxShim, is a dependency-free string constant as well;
  * the Pi extension vendors both files (apps/pi-extension/vendor.sh).
  */
-import { SANDBOX_SHIM_SCRIPT } from "./sandboxShim";
-import { LINK_GUARD_FUNCTION } from "./linkGuard";
+import { SANDBOX_SHIM_SCRIPT } from './sandboxShim';
+import { LINK_GUARD_FUNCTION } from './linkGuard';
 
 /**
  * Reads only viewer-namespaced \`--pn-*\` variables (with fallbacks): arbitrary

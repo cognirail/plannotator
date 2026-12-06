@@ -30,8 +30,14 @@ export interface StarAskClient {
 }
 
 async function post<T>(path: string, body: unknown = {}): Promise<T> {
-  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`${path}: ${res.status}`);
+  }
   return (await res.json()) as T;
 }
 
@@ -60,7 +66,13 @@ export interface StarAskDoneScreenInput {
  * The card for the done screen, or null. Claims (checks) once per page, when `ready` and `eligible` first hold with
  * auto-close off; at the decision, if the claim said it may show, stamps it and draws the card.
  */
-export function useStarAskDoneScreen({ ready, eligible, decided, client = starAskHttpClient, autoCloseDelay = getAutoCloseDelay }: StarAskDoneScreenInput): ReactNode | null {
+export function useStarAskDoneScreen({
+  ready,
+  eligible,
+  decided,
+  client = starAskHttpClient,
+  autoCloseDelay = getAutoCloseDelay,
+}: StarAskDoneScreenInput): ReactNode | null {
   const [mayShow, setMayShow] = useState(false);
   const [shown, setShown] = useState(false);
   const [gone, setGone] = useState(false);
@@ -72,35 +84,49 @@ export function useStarAskDoneScreen({ ready, eligible, decided, client = starAs
   closeDelay.current = autoCloseDelay;
 
   useEffect(() => {
-    if (!ready || !eligible || asked.current) return;
+    if (!ready || !eligible || asked.current) {
+      return;
+    }
     asked.current = true;
     // Auto-close on: the tab closes on the decision, so it never asks.
-    if (closeDelay.current() !== 'off') return;
+    if (closeDelay.current() !== 'off') {
+      return;
+    }
     api.current
       .claim()
       .then((answer) => {
-        if (answer.show) setMayShow(true);
+        if (answer.show) {
+          setMayShow(true);
+        }
       })
       .catch(() => undefined);
   }, [ready, eligible]);
 
   useEffect(() => {
-    if (!decided || !eligible || !mayShow || stamped.current) return;
+    if (!decided || !eligible || !mayShow || stamped.current) {
+      return;
+    }
     stamped.current = true;
     // Auto-close turned on during the review: the tab closes now, so nothing is used up.
-    if (closeDelay.current() !== 'off') return;
+    if (closeDelay.current() !== 'off') {
+      return;
+    }
     api.current
       .shown()
       .then((answer) => {
-        if (answer.show) setShown(true);
+        if (answer.show) {
+          setShown(true);
+        }
       })
       .catch(() => undefined);
   }, [decided, eligible, mayShow]);
 
-  if (!shown || gone || !decided || !eligible) return null;
+  if (!shown || gone || !decided || !eligible) {
+    return null;
+  }
   return (
     <StarAskCard
-      shape="card"
+      shape='card'
       canStar={false}
       onStar={async () => false}
       onAnswer={(answer) => void api.current.answer(answer)}

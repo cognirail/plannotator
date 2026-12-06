@@ -20,21 +20,32 @@ import { createRoot } from 'react-dom/client';
 const hasDom = typeof document !== 'undefined';
 const htmlViewerModule = hasDom ? await import('./HtmlViewer') : null;
 
-const mountedRoots: Array<{ unmount: () => void }> = [];
+const mountedRoots: { unmount: () => void }[] = [];
 
 afterEach(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   await act(async () => {
-    for (const root of mountedRoots.splice(0)) root.unmount();
+    for (const root of mountedRoots.splice(0)) {
+      root.unmount();
+    }
   });
   document.body.replaceChildren();
 });
 
 // `sandbox` is typed `string`; `null` reaches it from plain JS or a cast.
-type MountProps = { sandbox?: string | null; hostNavigates?: boolean; src?: string; rawHtml?: string };
+type MountProps = {
+  sandbox?: string | null;
+  hostNavigates?: boolean;
+  src?: string;
+  rawHtml?: string;
+};
 
 async function frameFor(props: MountProps): Promise<HTMLIFrameElement> {
-  if (!htmlViewerModule) throw new Error('DOM test environment is not registered');
+  if (!htmlViewerModule) {
+    throw new Error('DOM test environment is not registered');
+  }
   const HtmlViewer = htmlViewerModule.HtmlViewer;
   const host = document.createElement('div');
   document.body.appendChild(host);
@@ -43,14 +54,14 @@ async function frameFor(props: MountProps): Promise<HTMLIFrameElement> {
   await act(async () => {
     root.render(
       <HtmlViewer
-        rawHtml="<html><head><title>t</title></head><body><p>Target</p></body></html>"
+        rawHtml='<html><head><title>t</title></head><body><p>Target</p></body></html>'
         annotations={[]}
         onAddAnnotation={() => {}}
         onSelectAnnotation={() => {}}
         selectedAnnotationId={null}
-        mode="selection"
-        inputMethod="pinpoint"
-        {...(props as Omit<MountProps, "sandbox"> & { sandbox?: string })}
+        mode='selection'
+        inputMethod='pinpoint'
+        {...(props as Omit<MountProps, 'sandbox'> & { sandbox?: string })}
       />,
     );
   });
@@ -73,25 +84,35 @@ describe.if(hasDom)('HtmlViewer sandbox', () => {
   });
 
   test('hostNavigates adds allow-popups to the default and to a host value', async () => {
-    expect((await frameFor({ hostNavigates: true })).getAttribute('sandbox'))
-      .toBe('allow-scripts allow-modals allow-popups');
-    expect((await frameFor({ hostNavigates: true, sandbox: 'allow-scripts' })).getAttribute('sandbox'))
-      .toBe('allow-scripts allow-popups');
-    expect((await frameFor({ hostNavigates: true, sandbox: 'allow-scripts allow-popups' })).getAttribute('sandbox'))
-      .toBe('allow-scripts allow-popups');
+    expect((await frameFor({ hostNavigates: true })).getAttribute('sandbox')).toBe(
+      'allow-scripts allow-modals allow-popups',
+    );
+    expect(
+      (await frameFor({ hostNavigates: true, sandbox: 'allow-scripts' })).getAttribute('sandbox'),
+    ).toBe('allow-scripts allow-popups');
+    expect(
+      (await frameFor({ hostNavigates: true, sandbox: 'allow-scripts allow-popups' })).getAttribute(
+        'sandbox',
+      ),
+    ).toBe('allow-scripts allow-popups');
   });
 
   test('a null sandbox falls back to the default instead of dropping the attribute', async () => {
-    expect((await frameFor({ sandbox: null })).getAttribute('sandbox')).toBe('allow-scripts allow-modals');
-    expect((await frameFor({ sandbox: null, hostNavigates: true })).getAttribute('sandbox'))
-      .toBe('allow-scripts allow-modals allow-popups');
+    expect((await frameFor({ sandbox: null })).getAttribute('sandbox')).toBe(
+      'allow-scripts allow-modals',
+    );
+    expect((await frameFor({ sandbox: null, hostNavigates: true })).getAttribute('sandbox')).toBe(
+      'allow-scripts allow-modals allow-popups',
+    );
   });
 
   test('an empty sandbox is the strictest frame, never the wider default', async () => {
     const frame = await frameFor({ sandbox: '' });
     expect(frame.hasAttribute('sandbox')).toBe(true);
     expect(frame.getAttribute('sandbox')).toBe('');
-    expect((await frameFor({ sandbox: '', hostNavigates: true })).getAttribute('sandbox')).toBe('allow-popups');
+    expect((await frameFor({ sandbox: '', hostNavigates: true })).getAttribute('sandbox')).toBe(
+      'allow-popups',
+    );
   });
 
   test('live-app src mode stays unsandboxed when a sandbox is passed', async () => {
@@ -105,7 +126,8 @@ describe.if(hasDom)('HtmlViewer no-network documents', () => {
 
   test('a page its server marked starts with connect-src none, ahead of its own script', async () => {
     const frame = await frameFor({
-      rawHtml: '<!DOCTYPE html><html><head><meta name="plannotator-network" content="none"><script>fetch("/api/plan")</script></head><body><p>Target</p></body></html>',
+      rawHtml:
+        '<!DOCTYPE html><html><head><meta name="plannotator-network" content="none"><script>fetch("/api/plan")</script></head><body><p>Target</p></body></html>',
     });
     const srcdoc = frame.getAttribute('srcdoc')!;
     expect(srcdoc.startsWith(`<!DOCTYPE html>${CSP}`)).toBe(true);

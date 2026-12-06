@@ -34,7 +34,13 @@ export function recordingAudioContext(record: AudioRecord) {
       return { gain: param(), connect: (to: unknown) => to };
     }
     createOscillator() {
-      return { type: 'sine', frequency: param((value) => record.freqs.push(value)), connect: (to: unknown) => to, start() {}, stop() {} };
+      return {
+        type: 'sine',
+        frequency: param((value) => record.freqs.push(value)),
+        connect: (to: unknown) => to,
+        start() {},
+        stop() {},
+      };
     }
   };
 }

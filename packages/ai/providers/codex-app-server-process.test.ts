@@ -2,11 +2,19 @@
  * The one `codex app-server` process Ask AI and voice dictation share: its stdout reader and its stop. A scratch
  * `codex` script stands in each time and CODEX_HOME points at scratch, so no test runs the real one or reads its config.
  */
-import { afterEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { CODEX_LINE_MAX, CodexAppServerProcess } from "./codex-app-server";
+import { afterEach, describe, expect, test } from 'bun:test';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CODEX_LINE_MAX, CodexAppServerProcess } from './codex-app-server';
 
 const roots: string[] = [];
 const started: CodexAppServerProcess[] = [];
@@ -17,10 +25,10 @@ afterEach(() => {
 });
 
 function rig(body: string, lineMax?: number) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "plannotator-codex-process-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'plannotator-codex-process-')));
   roots.push(root);
-  const path = join(root, "codex");
-  writeFileSync(path, `#!/bin/sh\n${body.replaceAll("<root>", root)}\n`);
+  const path = join(root, 'codex');
+  writeFileSync(path, `#!/bin/sh\n${body.replaceAll('<root>', root)}\n`);
   chmodSync(path, 0o755);
   const codex = new CodexAppServerProcess(lineMax);
   started.push(codex);
@@ -50,12 +58,12 @@ async function until(check: () => boolean, ms: number): Promise<boolean> {
   return check();
 }
 
-describe("stdout", () => {
-  test("a `codex` that never ends a line is failed at the limit, and promptly", async () => {
+describe('stdout', () => {
+  test('a `codex` that never ends a line is failed at the limit, and promptly', async () => {
     const { codex, start } = rig(`exec tr -d '\\n' < /dev/zero`, 1024 * 1024);
     const began = Date.now();
     const failure = await start(30_000).catch((error: Error) => error);
-    expect((failure as Error).message).toContain("past the limit");
+    expect((failure as Error).message).toContain('past the limit');
     expect(Date.now() - began).toBeLessThan(5_000);
     expect(codex.alive).toBe(false);
   }, 10_000);
@@ -64,7 +72,7 @@ describe("stdout", () => {
     const { start } = rig(`exec tr -d '\\n' < /dev/zero`);
     const began = Date.now();
     const failure = await start(30_000).catch((error: Error) => error);
-    expect((failure as Error).message).toContain("past the limit");
+    expect((failure as Error).message).toContain('past the limit');
     expect(Date.now() - began).toBeLessThan(15_000);
   }, 20_000);
 
@@ -78,27 +86,35 @@ describe("stdout", () => {
   }, 20_000);
 
   test("a line cut across chunks, two in one chunk, CRLF, and a character split at a chunk's edge arrive whole", async () => {
-    const bytes = Buffer.from(`${JSON.stringify({ id: 1, result: { userAgent: "éééé" } })}\r\n{"method":"note/one","params":{}}\n`);
+    const bytes = Buffer.from(
+      `${JSON.stringify({ id: 1, result: { userAgent: 'éééé' } })}\r\n{"method":"note/one","params":{}}\n`,
+    );
     const cuts = [bytes.indexOf(0xc3) + 1, bytes.length - 5];
-    const parts = [bytes.subarray(0, cuts[0]), bytes.subarray(cuts[0], cuts[1]), bytes.subarray(cuts[1])].map((part) => part.toString("base64"));
+    const parts = [
+      bytes.subarray(0, cuts[0]),
+      bytes.subarray(cuts[0], cuts[1]),
+      bytes.subarray(cuts[1]),
+    ].map((part) => part.toString('base64'));
     const { codex, start } = rig(
       `exec ${JSON.stringify(process.execPath)} -e 'const parts=${JSON.stringify(parts)};let at=0;const next=()=>{if(at<parts.length){process.stdout.write(Buffer.from(parts[at++],"base64"));setTimeout(next,40)}};process.stdin.once("data",next);setTimeout(()=>{},5000)'`,
     );
     const notes: string[] = [];
     codex.onEvent((note) => notes.push(note.method));
     await start(5_000);
-    expect(codex.userAgent).toBe("éééé");
-    expect(await until(() => notes.includes("note/one"), 2_000)).toBe(true);
+    expect(codex.userAgent).toBe('éééé');
+    expect(await until(() => notes.includes('note/one'), 2_000)).toBe(true);
   }, 10_000);
 
-  test("a bad line is skipped and the next one is read", async () => {
-    const { codex, start } = rig(answering(`process.stdout.write("%%% not json\\n");answer({userAgent:"good"})`));
+  test('a bad line is skipped and the next one is read', async () => {
+    const { codex, start } = rig(
+      answering(`process.stdout.write("%%% not json\\n");answer({userAgent:"good"})`),
+    );
     await start(5_000);
-    expect(codex.userAgent).toBe("good");
+    expect(codex.userAgent).toBe('good');
   }, 10_000);
 });
 
-describe("stopping", () => {
+describe('stopping', () => {
   /** Answers `initialize`, then ignores SIGTERM for longer than any test here. Its children inherit the ignore. */
   const STUBBORN = `trap '' TERM
 read -r line
@@ -110,12 +126,14 @@ while true; do sleep 0.05; done`;
   async function running() {
     const world = rig(STUBBORN);
     await world.start(5_000);
-    const file = join(world.root, "pid");
-    expect(await until(() => existsSync(file) && readFileSync(file, "utf8").endsWith("\n"), 2_000)).toBe(true);
-    return { ...world, pid: Number(readFileSync(file, "utf8").trim()) };
+    const file = join(world.root, 'pid');
+    expect(
+      await until(() => existsSync(file) && readFileSync(file, 'utf8').endsWith('\n'), 2_000),
+    ).toBe(true);
+    return { ...world, pid: Number(readFileSync(file, 'utf8').trim()) };
   }
 
-  test("a Codex that ignores SIGTERM is still there at first, then gets SIGKILL", async () => {
+  test('a Codex that ignores SIGTERM is still there at first, then gets SIGKILL', async () => {
     const { codex, pid } = await running();
     expect(alive(pid)).toBe(true);
     codex.kill();
@@ -124,7 +142,7 @@ while true; do sleep 0.05; done`;
     expect(await until(() => !alive(pid), 3_000)).toBe(true);
   }, 12_000);
 
-  test("kill(true) does not wait: the Inbox is exiting and no timer would run", async () => {
+  test('kill(true) does not wait: the Inbox is exiting and no timer would run', async () => {
     const { codex, pid } = await running();
     codex.kill(true);
     expect(await until(() => !alive(pid), 500)).toBe(true);

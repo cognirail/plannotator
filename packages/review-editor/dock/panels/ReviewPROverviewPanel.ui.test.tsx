@@ -8,8 +8,8 @@ import { ReviewStateProvider, type ReviewState } from '../ReviewStateContext';
 const hasDom = typeof document !== 'undefined';
 const overviewModule = hasDom ? await import('./ReviewPROverviewPanel') : null;
 // SAFETY: DOM-gated tests never render this component when the dynamic import is absent.
-const ReviewPROverviewPanel = overviewModule?.ReviewPROverviewPanel as
-  typeof import('./ReviewPROverviewPanel')['ReviewPROverviewPanel'];
+const ReviewPROverviewPanel =
+  overviewModule?.ReviewPROverviewPanel as (typeof import('./ReviewPROverviewPanel'))['ReviewPROverviewPanel'];
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
@@ -63,19 +63,25 @@ async function renderOverview(context: PRContext, compact: boolean): Promise<voi
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root?.render(
-    <ReviewStateProvider value={state}>
-      <ReviewPROverviewPanel {...({} as IDockviewPanelProps)} />
-    </ReviewStateProvider>,
-  ));
+  await act(async () =>
+    root?.render(
+      <ReviewStateProvider value={state}>
+        <ReviewPROverviewPanel {...({} as IDockviewPanelProps)} />
+      </ReviewStateProvider>,
+    ),
+  );
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
 describe('ReviewPROverviewPanel responsive composition', () => {
@@ -87,23 +93,33 @@ describe('ReviewPROverviewPanel responsive composition', () => {
     expect(document.querySelectorAll('section')).toHaveLength(1);
   });
 
-  test.skipIf(!hasDom)('shows one PR context region at a time on compact touch layouts', async () => {
-    await renderOverview(makeContext({
-      comments: [{
-        id: 'comment-1',
-        author: 'alex',
-        body: 'Please keep the mobile shell focused.',
-        createdAt: '2026-08-12T12:00:00Z',
-        url: 'https://github.com/acme/widgets/pull/12#issuecomment-1',
-      }],
-    }), true);
+  test.skipIf(!hasDom)(
+    'shows one PR context region at a time on compact touch layouts',
+    async () => {
+      await renderOverview(
+        makeContext({
+          comments: [
+            {
+              id: 'comment-1',
+              author: 'alex',
+              body: 'Please keep the mobile shell focused.',
+              createdAt: '2026-08-12T12:00:00Z',
+              url: 'https://github.com/acme/widgets/pull/12#issuecomment-1',
+            },
+          ],
+        }),
+        true,
+      );
 
-    const commentsButton = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('Comments · 1'));
-    expect(commentsButton).not.toBeUndefined();
-    expect(document.querySelectorAll('section')).toHaveLength(1);
+      const commentsButton = Array.from(document.querySelectorAll('button')).find((button) =>
+        button.textContent?.includes('Comments · 1'),
+      );
+      expect(commentsButton).not.toBeUndefined();
+      expect(document.querySelectorAll('section')).toHaveLength(1);
 
-    await act(async () => commentsButton?.click());
-    expect(document.body.textContent).toContain('Please keep the mobile shell focused.');
-    expect(document.querySelectorAll('section')).toHaveLength(1);
-  });
+      await act(async () => commentsButton?.click());
+      expect(document.body.textContent).toContain('Please keep the mobile shell focused.');
+      expect(document.querySelectorAll('section')).toHaveLength(1);
+    },
+  );
 });

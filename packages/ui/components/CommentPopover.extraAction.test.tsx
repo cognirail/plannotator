@@ -37,9 +37,19 @@ const type = async (words: string) => {
 };
 
 describe.skipIf(!hasDom)('CommentPopover extraAction', () => {
-  const base = { contextText: 'A part', isGlobal: false, onSubmit: () => {}, submitLabel: 'Change it', askAILabel: 'Ask', onAskAI: () => {} };
+  const base = {
+    contextText: 'A part',
+    isGlobal: false,
+    onSubmit: () => {},
+    submitLabel: 'Change it',
+    askAILabel: 'Ask',
+    onAskAI: () => {},
+  };
 
-  const primary = () => [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Change it'))!;
+  const primary = () =>
+    [...document.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Change it'),
+    )!;
 
   test('absent: the box has no third button, and its footer row does not wrap (as every other host has it)', async () => {
     await mount((el) => <CommentPopover {...base} anchorEl={el} onClose={() => {}} />);
@@ -48,15 +58,31 @@ describe.skipIf(!hasDom)('CommentPopover extraAction', () => {
   });
 
   test('present: the row may wrap in a narrow box, and Tab reaches Change it before Show me, as they read on screen', async () => {
-    await mount((el) => <CommentPopover {...base} anchorEl={el} onClose={() => {}} extraAction={{ label: 'Show me', onAction: () => {} }} />);
+    await mount((el) => (
+      <CommentPopover
+        {...base}
+        anchorEl={el}
+        onClose={() => {}}
+        extraAction={{ label: 'Show me', onAction: () => {} }}
+      />
+    ));
     expect(primary().parentElement!.className.split(' ')).toContain('flex-wrap');
-    expect(primary().compareDocumentPosition(extra()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      primary().compareDocumentPosition(extra()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   test('takes no words: enabled with an empty box, and it closes', async () => {
     const got: string[] = [];
     let closed = 0;
-    await mount((el) => <CommentPopover {...base} anchorEl={el} onClose={() => closed++} extraAction={{ label: 'Show me', onAction: (words) => got.push(words) }} />);
+    await mount((el) => (
+      <CommentPopover
+        {...base}
+        anchorEl={el}
+        onClose={() => closed++}
+        extraAction={{ label: 'Show me', onAction: (words) => got.push(words) }}
+      />
+    ));
     expect(extra()!.disabled).toBe(false);
     await act(async () => extra()!.click());
     expect(got).toEqual(['']);
@@ -65,7 +91,14 @@ describe.skipIf(!hasDom)('CommentPopover extraAction', () => {
 
   test('gets the words typed, and Change it stays what it was: it still needs them', async () => {
     const got: string[] = [];
-    await mount((el) => <CommentPopover {...base} anchorEl={el} onClose={() => {}} extraAction={{ label: 'Show me', onAction: (words) => got.push(words) }} />);
+    await mount((el) => (
+      <CommentPopover
+        {...base}
+        anchorEl={el}
+        onClose={() => {}}
+        extraAction={{ label: 'Show me', onAction: (words) => got.push(words) }}
+      />
+    ));
     expect(primary().disabled).toBe(true);
     await type('  how it adds up ');
     await act(async () => extra()!.click());

@@ -3,11 +3,7 @@ import {
   markLookAndFeelChoiceResolved,
   needsLookAndFeelAnnouncement,
 } from './lookAndFeelAnnouncement';
-import {
-  resetStorageBackend,
-  setStorageBackend,
-  type StorageBackend,
-} from './storage';
+import { resetStorageBackend, setStorageBackend, type StorageBackend } from './storage';
 
 const values = new Map<string, string>();
 const memoryStorage: StorageBackend = {

@@ -12,7 +12,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { bridgeSanitizerDom } from '../../../../tests/helpers/chat-sanitizer-dom';
 import type * as Markdown from './chatMarkdown';
 import type * as Transcript from './ChatTranscript';
-import type { ChatMessage, ChatPartContext, ChatTextPart, ChatTranscriptProps } from './ChatTranscript';
+import type {
+  ChatMessage,
+  ChatPartContext,
+  ChatTextPart,
+  ChatTranscriptProps,
+} from './ChatTranscript';
 
 const hasDom = typeof document !== 'undefined';
 let chatMarkdownHtml: typeof Markdown.chatMarkdownHtml;
@@ -25,9 +30,12 @@ let ChatMessageView: typeof Transcript.ChatMessageView;
 let unbridge: (() => void) | undefined;
 
 beforeAll(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   unbridge = bridgeSanitizerDom();
-  ({ chatMarkdownHtml, personMarkdownHtml, richMarkdownHtml, chatTextRenderer } = await import('./chatMarkdown'));
+  ({ chatMarkdownHtml, personMarkdownHtml, richMarkdownHtml, chatTextRenderer } =
+    await import('./chatMarkdown'));
   ({ ChatTranscript, ChatMarkdown, ChatMessageView } = await import('./ChatTranscript'));
   // The sanitizers prove themselves on first use, so that has to happen with the walk in place.
   chatMarkdownHtml('first use');
@@ -49,7 +57,7 @@ const attributesOf = (element: Element | null) => element?.getAttributeNames().s
 /** Run with every look at the clock a second later, so the budget is gone at once. */
 function withBudgetGone<Result>(run: () => Result): Result {
   let now = 0;
-  const clock = spyOn(Date, 'now').mockImplementation(() => (now += 1_000));
+  const clock = spyOn(Date, 'now').mockImplementation(() => (now += 1000));
   try {
     return run();
   } finally {
@@ -58,7 +66,11 @@ function withBudgetGone<Result>(run: () => Result): Result {
 }
 
 const gaps = [
-  ['an image', '![a cat](https://example.test/cat.png "Cat")', 'img[src="https://example.test/cat.png"][alt="a cat"][title="Cat"]'],
+  [
+    'an image',
+    '![a cat](https://example.test/cat.png "Cat")',
+    'img[src="https://example.test/cat.png"][alt="a cat"][title="Cat"]',
+  ],
   ['strikethrough', '~~gone~~', 'del'],
   ['a task checkbox', '- [ ] open\n', 'input[type="checkbox"][disabled]'],
   ['a ticked task checkbox', '- [x] done\n', 'input[type="checkbox"][disabled][checked]'],
@@ -85,7 +97,7 @@ describe.if(hasDom)('each gap', () => {
     expect(parsed(personMarkdownHtml(text)).querySelector(selector)).toBeNull();
   });
 
-  test('a link with a title is still a link that cannot take the host\'s page', () => {
+  test("a link with a title is still a link that cannot take the host's page", () => {
     const link = rich('[x](https://example.test "A hint")').querySelector('a');
     expect(link?.getAttribute('target')).toBe('_blank');
     expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
@@ -93,7 +105,9 @@ describe.if(hasDom)('each gap', () => {
 
   test('an image in a link draws in the link', () => {
     const view = rich('[![build](https://example.test/b.svg)](https://example.test)');
-    expect(view.querySelector('a[href="https://example.test"] img')?.getAttribute('src')).toBe('https://example.test/b.svg');
+    expect(view.querySelector('a[href="https://example.test"] img')?.getAttribute('src')).toBe(
+      'https://example.test/b.svg',
+    );
   });
 
   test('what the default takes out with no trace still leaves the words around it', () => {
@@ -138,9 +152,11 @@ describe.if(hasDom)('which addresses an image may have', () => {
   });
 });
 
-describe.if(hasDom)('a raw image in an agent\'s text', () => {
+describe.if(hasDom)("a raw image in an agent's text", () => {
   test('draws with its sizes, as Workspaces does', () => {
-    const image = rich('<img src="https://example.test/a.png" alt="a" title="t" width="120" height="80">').querySelector('img');
+    const image = rich(
+      '<img src="https://example.test/a.png" alt="a" title="t" width="120" height="80">',
+    ).querySelector('img');
     expect(attributesOf(image)).toEqual(['alt', 'height', 'loading', 'src', 'title', 'width']);
     expect(image?.getAttribute('width')).toBe('120');
     expect(image?.getAttribute('height')).toBe('80');
@@ -174,7 +190,9 @@ describe.if(hasDom)('a raw image in an agent\'s text', () => {
   });
 
   test('the first of two spellings wins, as in a browser, so a later one cannot hide', () => {
-    const image = rich('<img src="https://example.test/a.png" src="javascript:alert(1)">').querySelector('img');
+    const image = rich(
+      '<img src="https://example.test/a.png" src="javascript:alert(1)">',
+    ).querySelector('img');
     expect(image?.getAttribute('src')).toBe('https://example.test/a.png');
   });
 
@@ -196,8 +214,10 @@ describe.if(hasDom)('a raw image in an agent\'s text', () => {
     expect(view.querySelector('code')?.textContent).toContain('<img');
   });
 
-  test('a block of images takes no paragraph, so no paragraph\'s margin', () => {
-    const view = rich('<img src="https://example.test/a.png">\n<img src="https://example.test/b.png">\n\nafter');
+  test("a block of images takes no paragraph, so no paragraph's margin", () => {
+    const view = rich(
+      '<img src="https://example.test/a.png">\n<img src="https://example.test/b.png">\n\nafter',
+    );
     expect(view.querySelectorAll('img').length).toBe(2);
     expect(view.querySelector('p img')).toBeNull();
   });
@@ -212,7 +232,8 @@ describe.if(hasDom)('a raw image in an agent\'s text', () => {
 
 describe.if(hasDom)('how many images one message can ask for', () => {
   const LIMIT = 100;
-  const addresses = (view: Element) => [...view.querySelectorAll('img')].map((image) => image.getAttribute('src'));
+  const addresses = (view: Element) =>
+    [...view.querySelectorAll('img')].map((image) => image.getAttribute('src'));
   const address = (at: number) => `https://example.test/${at}.png`;
   const each = (count: number, write: (at: number) => string) =>
     Array.from({ length: count }, (_, at) => write(at)).join(' ');
@@ -223,8 +244,12 @@ describe.if(hasDom)('how many images one message can ask for', () => {
     ['markdown', (count: number) => each(count, inMarkdown), rich],
     ['raw tags in a sentence', (count: number) => `See ${each(count, asRawTag)}`, rich],
     ['a raw block', (count: number) => `${each(count, asRawTag)}\n`, rich],
-    ['a raw block in a wrapper', (count: number) => `<div>\n${each(count, asRawTag)}\n</div>\n`, rich],
-    ['a person\'s markdown', (count: number) => each(count, inMarkdown), richPerson],
+    [
+      'a raw block in a wrapper',
+      (count: number) => `<div>\n${each(count, asRawTag)}\n</div>\n`,
+      rich,
+    ],
+    ["a person's markdown", (count: number) => each(count, inMarkdown), richPerson],
   ])('%s stops requesting at the limit, in order', (_name, text, render) => {
     const found = addresses(render(text(LIMIT + 50)));
     expect(found.length).toBe(LIMIT);
@@ -249,7 +274,9 @@ describe.if(hasDom)('how many images one message can ask for', () => {
   });
 
   test('alt text past the limit is text, whatever it spells', () => {
-    const view = rich(`${each(LIMIT, inMarkdown)} <img src="https://evil.test/a.png" alt="<b onclick=x>y</b>">`);
+    const view = rich(
+      `${each(LIMIT, inMarkdown)} <img src="https://evil.test/a.png" alt="<b onclick=x>y</b>">`,
+    );
     expect(view.querySelector('b')).toBeNull();
     expect(view.textContent).toContain('<b onclick=x>y</b>');
   });
@@ -260,7 +287,9 @@ describe.if(hasDom)('how many images one message can ask for', () => {
   });
 
   test('an image inside a link keeps the link and loses the request', () => {
-    const view = rich(`${each(LIMIT, inMarkdown)} [![badge](https://example.test/b.svg)](https://example.test)`);
+    const view = rich(
+      `${each(LIMIT, inMarkdown)} [![badge](https://example.test/b.svg)](https://example.test)`,
+    );
     expect(view.querySelector('a[href="https://example.test"]')?.textContent).toBe('badge');
     expect(view.querySelector('a[href="https://example.test"] img')).toBeNull();
   });
@@ -282,14 +311,19 @@ describe.if(hasDom)('an image waits until it is near', () => {
   test.each([
     ['markdown', '![a](https://example.test/a.png)'],
     ['a raw tag', '<img src="https://example.test/a.png">'],
-    ['a raw tag that asks to load at once', '<img src="https://example.test/a.png" loading="eager">'],
+    [
+      'a raw tag that asks to load at once',
+      '<img src="https://example.test/a.png" loading="eager">',
+    ],
   ])('%s loads lazily', (_name, text) => {
     expect(rich(text).querySelector('img')?.getAttribute('loading')).toBe('lazy');
   });
 
   // Firefox reads `loading` only if it comes before `src` (bug 1647077).
   test('`loading` is written before `src`', () => {
-    const names = rich('![a](https://example.test/a.png)').querySelector('img')!.getAttributeNames();
+    const names = rich('![a](https://example.test/a.png)')
+      .querySelector('img')!
+      .getAttributeNames();
     expect(names).toContain('loading');
     expect(names.indexOf('loading')).toBeLessThan(names.indexOf('src'));
   });
@@ -332,12 +366,14 @@ describe.if(hasDom)('form controls', () => {
   });
 
   test('a form around one does not draw', () => {
-    const view = rich('<form action="https://evil.test"><input type="checkbox"><button>go</button></form>');
+    const view = rich(
+      '<form action="https://evil.test"><input type="checkbox"><button>go</button></form>',
+    );
     expect(view.querySelector('form, button')).toBeNull();
   });
 });
 
-describe.if(hasDom)('a person\'s message', () => {
+describe.if(hasDom)("a person's message", () => {
   test.each([
     ['an image', '<img src="https://evil.test/a.png" onerror="alert(1)">', 'img'],
     ['a checkbox', '<input type="checkbox">', 'input'],
@@ -349,12 +385,12 @@ describe.if(hasDom)('a person\'s message', () => {
     expect(view.textContent).toContain(text);
   });
 
-  test('a comment they typed stays too: only an agent\'s is dropped', () => {
+  test("a comment they typed stays too: only an agent's is dropped", () => {
     expect(richPerson('<!-- note -->').textContent).toContain('<!-- note -->');
   });
 });
 
-describe.if(hasDom)('the rest of an agent\'s raw HTML', () => {
+describe.if(hasDom)("the rest of an agent's raw HTML", () => {
   test.each([
     ['bold', '<b>x</b>', 'b'],
     ['a link', '<a href="https://evil.test" class="fixed">x</a>', 'a'],
@@ -397,8 +433,10 @@ describe.if(hasDom)('the limits, with the switch on', () => {
   });
 
   test('a text whose HTML runs past the limit is plain text', () => {
-    const uses = '![a][r] '.repeat(1_000);
-    expect(isPlain(richMarkdownHtml(`${uses}\n\n[r]: https://example.test/${'a'.repeat(1_500)}`))).toBe(true);
+    const uses = '![a][r] '.repeat(1000);
+    expect(
+      isPlain(richMarkdownHtml(`${uses}\n\n[r]: https://example.test/${'a'.repeat(1500)}`)),
+    ).toBe(true);
   });
 
   test('a spent time budget is plain text', () => {
@@ -410,19 +448,21 @@ describe.if(hasDom)('the limits, with the switch on', () => {
   });
 
   test('so is a raw block of them, even around an image', () => {
-    const html = richMarkdownHtml(`<div><img src="https://example.test/a.png">${'字'.repeat(10_001)}</div>\n`);
+    const html = richMarkdownHtml(
+      `<div><img src="https://example.test/a.png">${'字'.repeat(10_001)}</div>\n`,
+    );
     expect(isPlain(html)).toBe(true);
   });
 
   test('a table past the cell limit stays text, and the rest stays formatted', () => {
     const header = `|${' a |'.repeat(500)}\n|${'---|'.repeat(500)}\n`;
-    const view = rich(`${image}\n\n${header}${'|b|\n'.repeat(2_000)}`);
+    const view = rich(`${image}\n\n${header}${'|b|\n'.repeat(2000)}`);
     expect(view.querySelector('img')).not.toBeNull();
     expect(view.querySelector('td')).toBeNull();
   });
 
   test('a run with a word past the limit is literal, so a long data: image stays text', () => {
-    const view = rich(`![a](data:image/png;base64,${'A'.repeat(9_000)})`);
+    const view = rich(`![a](data:image/png;base64,${'A'.repeat(9000)})`);
     expect(view.querySelector('img')).toBeNull();
     expect(view.textContent).toContain('![a]');
   });
@@ -435,7 +475,7 @@ describe.if(hasDom)('the limits, with the switch on', () => {
   });
 
   test('raw tags still never reach the parser: unclosed formatting stays text', () => {
-    const html = richMarkdownHtml('<b>'.repeat(9_000));
+    const html = richMarkdownHtml('<b>'.repeat(9000));
     expect(parsed(html).querySelector('b')).toBeNull();
   });
 
@@ -458,7 +498,7 @@ describe.if(hasDom)('the limits, with the switch on', () => {
     const started = performance.now();
     richMarkdownHtml(`<div>\n${text}\n`);
     richMarkdownHtml(`a ${text}`);
-    expect(performance.now() - started).toBeLessThan(1_500);
+    expect(performance.now() - started).toBeLessThan(1500);
   });
 });
 
@@ -467,7 +507,8 @@ describe.if(hasDom)('the proof', () => {
   // once. Each breaks the DOM as a partial one can be broken, and the same text
   // must then go out with none of its markup.
   let fresh = 0;
-  const freshModule = async () => (await import(`./chatMarkdown?proof=${(fresh += 1)}`)) as typeof Markdown;
+  const freshModule = async () =>
+    (await import(`./chatMarkdown?proof=${(fresh += 1)}`)) as typeof Markdown;
   const text = '![a](https://example.test/a.png)\n\n**b** ~~c~~\n\n- [ ] d\n';
 
   function breaking(spy: { mockRestore: () => void }, run: () => string) {
@@ -491,7 +532,9 @@ describe.if(hasDom)('the proof', () => {
   test('fails closed where attributes cannot be taken off: handlers, class, javascript:', async () => {
     const { richMarkdownHtml: render } = await freshModule();
     const byName = spyOn(Element.prototype, 'removeAttribute').mockImplementation(() => {});
-    const byNode = spyOn(Element.prototype, 'removeAttributeNode').mockImplementation(((attr: Attr) => attr) as never);
+    const byNode = spyOn(Element.prototype, 'removeAttributeNode').mockImplementation(
+      ((attr: Attr) => attr) as never,
+    );
     try {
       isPlainText(render(text));
     } finally {
@@ -502,7 +545,9 @@ describe.if(hasDom)('the proof', () => {
 
   test('fails closed where elements cannot be taken out: scripts', async () => {
     const { richMarkdownHtml: render } = await freshModule();
-    const spy = spyOn(Node.prototype, 'removeChild').mockImplementation(((child: Node) => child) as never);
+    const spy = spyOn(Node.prototype, 'removeChild').mockImplementation(
+      ((child: Node) => child) as never,
+    );
     const remove = spyOn(Element.prototype, 'remove').mockImplementation(() => {});
     try {
       isPlainText(render(text));
@@ -515,22 +560,39 @@ describe.if(hasDom)('the proof', () => {
   test('fails closed where a checkbox cannot be disabled', async () => {
     const { richMarkdownHtml: render } = await freshModule();
     const real = Element.prototype.setAttribute;
-    const spy = spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, name: string, value: string) {
-      if (name !== 'disabled') real.call(this, name, value);
+    const spy = spyOn(Element.prototype, 'setAttribute').mockImplementation(function (
+      this: Element,
+      name: string,
+      value: string,
+    ) {
+      if (name !== 'disabled') {
+        real.call(this, name, value);
+      }
     });
     isPlainText(breaking(spy, () => render(text)));
   });
 
   test('fails closed where a text field cannot be removed', async () => {
     const { richMarkdownHtml: render } = await freshModule();
-    isPlainText(breaking(spyOn(Element.prototype, 'remove').mockImplementation(() => {}), () => render(text)));
+    isPlainText(
+      breaking(
+        spyOn(Element.prototype, 'remove').mockImplementation(() => {}),
+        () => render(text),
+      ),
+    );
   });
 
   test('each mode proves itself: a failed rich proof leaves the default drawing', async () => {
     const { chatMarkdownHtml: plain, richMarkdownHtml: render } = await freshModule();
     const real = Element.prototype.setAttribute;
-    const spy = spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, name: string, value: string) {
-      if (name !== 'disabled') real.call(this, name, value);
+    const spy = spyOn(Element.prototype, 'setAttribute').mockImplementation(function (
+      this: Element,
+      name: string,
+      value: string,
+    ) {
+      if (name !== 'disabled') {
+        real.call(this, name, value);
+      }
     });
     isPlainText(breaking(spy, () => render(text)));
     expect(parsed(plain(text)).querySelector('strong')).not.toBeNull();
@@ -559,15 +621,23 @@ describe.if(hasDom)('the switch on the transcript', () => {
     host ??= document.createElement('div');
     document.body.appendChild(host);
     root ??= createRoot(host);
-    act(() => root!.render(<ChatTranscript messages={[]} status="ready" agentName="Claude" {...props} />));
+    act(() =>
+      root!.render(<ChatTranscript messages={[]} status='ready' agentName='Claude' {...props} />),
+    );
     return host;
   }
 
   /** The folder's documented way to paint into a text part. */
-  const ownMarkdown = (overrides: { richMarkdown?: boolean } = {}) =>
+  const ownMarkdown =
+    (overrides: { richMarkdown?: boolean } = {}) =>
     (part: ChatMessage['parts'][number], { message, index }: ChatPartContext) =>
       part.type === 'text' ? (
-        <ChatMarkdown text={(part as ChatTextPart).text} messageId={message.id} partIndex={index} {...overrides} />
+        <ChatMarkdown
+          text={(part as ChatTextPart).text}
+          messageId={message.id}
+          partIndex={index}
+          {...overrides}
+        />
       ) : undefined;
 
   test('off by default, for both sides', () => {
@@ -576,13 +646,19 @@ describe.if(hasDom)('the switch on the transcript', () => {
   });
 
   test('on, it reaches both sides', () => {
-    const view = render({ messages: [say('1', 'user', picture), say('2', 'assistant', picture)], richMarkdown: true });
+    const view = render({
+      messages: [say('1', 'user', picture), say('2', 'assistant', picture)],
+      richMarkdown: true,
+    });
     expect(view.querySelectorAll('[data-text-part] img').length).toBe(2);
   });
 
-  test('on, a person\'s raw HTML stays their words and an agent\'s image draws', () => {
+  test("on, a person's raw HTML stays their words and an agent's image draws", () => {
     const tag = '<img src="https://example.test/a.png">';
-    const view = render({ messages: [say('1', 'user', tag), say('2', 'assistant', tag)], richMarkdown: true });
+    const view = render({
+      messages: [say('1', 'user', tag), say('2', 'assistant', tag)],
+      richMarkdown: true,
+    });
     expect(view.querySelector('[data-message-role="user"] img')).toBeNull();
     expect(view.querySelector('[data-message-role="assistant"] img')).not.toBeNull();
   });
@@ -593,12 +669,16 @@ describe.if(hasDom)('the switch on the transcript', () => {
     expect(render({ messages, richMarkdown: true }).querySelector('img')).not.toBeNull();
   });
 
-  test('a host\'s own ChatMarkdown in renderPart does not have to be told twice', () => {
-    const view = render({ messages: [say('1', 'assistant', picture)], richMarkdown: true, renderPart: ownMarkdown() });
+  test("a host's own ChatMarkdown in renderPart does not have to be told twice", () => {
+    const view = render({
+      messages: [say('1', 'assistant', picture)],
+      richMarkdown: true,
+      renderPart: ownMarkdown(),
+    });
     expect(view.querySelector('[data-text-part] img')).not.toBeNull();
   });
 
-  test('a host\'s own ChatMarkdown can still say no', () => {
+  test("a host's own ChatMarkdown can still say no", () => {
     const view = render({
       messages: [say('1', 'assistant', picture)],
       richMarkdown: true,
@@ -607,11 +687,11 @@ describe.if(hasDom)('the switch on the transcript', () => {
     expect(view.querySelector('img')).toBeNull();
   });
 
-  test('a host\'s row in renderMessage hears it too', () => {
+  test("a host's row in renderMessage hears it too", () => {
     const view = render({
       messages: [say('1', 'assistant', picture)],
       richMarkdown: true,
-      renderMessage: (message) => <ChatMessageView message={message} agentName="Claude" />,
+      renderMessage: (message) => <ChatMessageView message={message} agentName='Claude' />,
     });
     expect(view.querySelector('img')).not.toBeNull();
   });
@@ -633,16 +713,26 @@ describe.if(hasDom)('the switch on the transcript', () => {
     });
 
     test('a bare ChatMessageView draws no image', () => {
-      const view = bare(<ChatMessageView message={say('1', 'assistant', picture)} agentName="Claude" />);
+      const view = bare(
+        <ChatMessageView message={say('1', 'assistant', picture)} agentName='Claude' />,
+      );
       expect(view.querySelector('img')).toBeNull();
     });
 
     test('a bare ChatMarkdown draws one when it says so', () => {
-      expect(bare(<ChatMarkdown text={picture} richMarkdown />).querySelector('img')).not.toBeNull();
+      expect(
+        bare(<ChatMarkdown text={picture} richMarkdown />).querySelector('img'),
+      ).not.toBeNull();
     });
 
     test('a bare ChatMessageView draws one when it says so', () => {
-      const view = bare(<ChatMessageView message={say('1', 'assistant', picture)} agentName="Claude" richMarkdown />);
+      const view = bare(
+        <ChatMessageView
+          message={say('1', 'assistant', picture)}
+          agentName='Claude'
+          richMarkdown
+        />,
+      );
       expect(view.querySelector('img')).not.toBeNull();
     });
   });
@@ -658,18 +748,19 @@ describe.if(hasDom)('the switch on the transcript', () => {
       Object.defineProperty(element, 'clientHeight', { configurable: true, value: clientHeight });
       return element;
     }
-    const arrive = (image: Element | null) => act(() => void image!.dispatchEvent(new Event('load')));
+    const arrive = (image: Element | null) =>
+      act(() => void image!.dispatchEvent(new Event('load')));
 
     test('keeps a pane at its live edge there', () => {
       const view = render({ messages: [say('1', 'assistant', picture)], richMarkdown: true });
-      const element = pane(view, 1_000, 100);
+      const element = pane(view, 1000, 100);
       arrive(view.querySelector('img'));
-      expect(element.scrollTop).toBe(1_000);
+      expect(element.scrollTop).toBe(1000);
     });
 
     test('leaves a person who scrolled away where they are', () => {
       const view = render({ messages: [say('1', 'assistant', picture)], richMarkdown: true });
-      const element = pane(view, 1_000, 100);
+      const element = pane(view, 1000, 100);
       element.scrollTop = 200;
       act(() => void element.dispatchEvent(new Event('scroll', { bubbles: true })));
       arrive(view.querySelector('img'));
@@ -679,9 +770,9 @@ describe.if(hasDom)('the switch on the transcript', () => {
     test('with the switch off, an image a host drew itself moves nothing', () => {
       const view = render({
         messages: [say('1', 'assistant', 'Hi')],
-        renderPart: () => <img alt="" src="https://example.test/host.png" />,
+        renderPart: () => <img alt='' src='https://example.test/host.png' />,
       });
-      const element = pane(view, 1_000, 100);
+      const element = pane(view, 1000, 100);
       arrive(view.querySelector('img'));
       expect(element.scrollTop).toBe(0);
     });
@@ -691,7 +782,7 @@ describe.if(hasDom)('the switch on the transcript', () => {
     const nameRowOf = (view: HTMLElement, role: string) =>
       view.querySelector(`[data-message-role="${role}"]:not([data-text-part])`)!.firstElementChild!;
 
-    test('sits after the agent\'s name and before Stopped', () => {
+    test("sits after the agent's name and before Stopped", () => {
       const view = render({
         messages: [say('1', 'assistant', 'Hi')],
         agentBadge: <span data-badge />,
@@ -703,7 +794,7 @@ describe.if(hasDom)('the switch on the transcript', () => {
       expect(row[badge + 1]?.textContent).toBe('Stopped');
     });
 
-    test('is the agent\'s alone', () => {
+    test("is the agent's alone", () => {
       const view = render({ messages: [say('1', 'user', 'Hi')], agentBadge: <span data-badge /> });
       expect(view.querySelector('[data-badge]')).toBeNull();
     });

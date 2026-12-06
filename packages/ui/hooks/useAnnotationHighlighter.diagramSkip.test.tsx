@@ -20,7 +20,7 @@ const hasDom = typeof document !== 'undefined';
 // web-highlighter reads `window` at module-eval time (see the sibling test).
 const mod = hasDom ? await import('./useAnnotationHighlighter') : null;
 const useAnnotationHighlighter =
-  mod?.useAnnotationHighlighter as typeof import('./useAnnotationHighlighter')['useAnnotationHighlighter'];
+  mod?.useAnnotationHighlighter as (typeof import('./useAnnotationHighlighter'))['useAnnotationHighlighter'];
 type Report = import('./useAnnotationHighlighter').AnnotationRestoreReport;
 
 const DIAGRAM: Annotation = {
@@ -32,7 +32,14 @@ const DIAGRAM: Annotation = {
   text: 'rename',
   originalText: 'Approve?',
   createdA: 1,
-  diagramAnchor: { v: 1, family: 'flowchart', kind: 'node', id: 'D', label: 'Approve?', sourceLine: [7, 7] },
+  diagramAnchor: {
+    v: 1,
+    family: 'flowchart',
+    kind: 'node',
+    id: 'D',
+    label: 'Approve?',
+    sourceLine: [7, 7],
+  },
 };
 const TEXT: Annotation = {
   id: 't1',
@@ -69,7 +76,15 @@ const QUOTELESS: Annotation = {
   diagramAnchor: { v: 1, family: 'flowchart', kind: 'diagram', label: '', sourceLine: null },
 };
 
-function Harness({ onReport, applyRef, annotations = ANNOTATIONS }: { onReport: (report: Report) => void; applyRef: { current: (() => void) | null }; annotations?: Annotation[] }) {
+function Harness({
+  onReport,
+  applyRef,
+  annotations = ANNOTATIONS,
+}: {
+  onReport: (report: Report) => void;
+  applyRef: { current: (() => void) | null };
+  annotations?: Annotation[];
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const hook = useAnnotationHighlighter({
     containerRef,
@@ -84,9 +99,9 @@ function Harness({ onReport, applyRef, annotations = ANNOTATIONS }: { onReport: 
   applyRef.current = () => hook.applyAnnotations(annotations);
   return (
     <div ref={containerRef}>
-      <p data-block-id="block-1">Should we Approve? the plan</p>
+      <p data-block-id='block-1'>Should we Approve? the plan</p>
       {/* What DiagramBlock renders: the diagram is excluded from the text layer. */}
-      <div className="annotation-exclude" data-block-id="block-2" data-diagram-block="mermaid">
+      <div className='annotation-exclude' data-block-id='block-2' data-diagram-block='mermaid'>
         <svg>
           <text>OnlyInsideTheDiagram</text>
         </svg>
@@ -96,64 +111,76 @@ function Harness({ onReport, applyRef, annotations = ANNOTATIONS }: { onReport: 
 }
 
 describe('useAnnotationHighlighter: diagram anchors', () => {
-  test.skipIf(!hasDom)('a diagramAnchor row is neither painted, attempted nor unanchored', async () => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    const reports: Report[] = [];
-    const applyRef: { current: (() => void) | null } = { current: null };
-    await act(async () => {
-      root.render(<Harness onReport={(r) => reports.push(r)} applyRef={applyRef} />);
-    });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 30));
-    });
-    await act(async () => {
-      applyRef.current?.();
-      await new Promise((r) => setTimeout(r, 30));
-    });
-    const last = reports[reports.length - 1];
-    expect(last).toBeDefined();
-    expect(last!.attempted).not.toContain('d1');
-    expect(last!.unanchored).not.toContain('d1');
-    // The text row went through the pass as usual; the diagram row's label
-    // IS in the prose and must not be painted there.
-    expect(last!.attempted).toContain('t1');
-    expect(host.querySelector('[data-bind-id="d1"], [data-highlight-id="d1"]')).toBeNull();
-    expect(host.querySelectorAll('mark').length).toBe(0);
-    // Text restore never enters a diagram: no <mark> is ever wrapped into
-    // the svg, whatever the row's quote is.
-    expect(host.querySelector('[data-diagram-block] mark')).toBeNull();
-    expect(host.querySelector('svg')!.innerHTML).not.toContain('mark');
-    await act(async () => root.unmount());
-    host.remove();
-  });
+  test.skipIf(!hasDom)(
+    'a diagramAnchor row is neither painted, attempted nor unanchored',
+    async () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const root = createRoot(host);
+      const reports: Report[] = [];
+      const applyRef: { current: (() => void) | null } = { current: null };
+      await act(async () => {
+        root.render(<Harness onReport={(r) => reports.push(r)} applyRef={applyRef} />);
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      await act(async () => {
+        applyRef.current?.();
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      const last = reports[reports.length - 1];
+      expect(last).toBeDefined();
+      expect(last!.attempted).not.toContain('d1');
+      expect(last!.unanchored).not.toContain('d1');
+      // The text row went through the pass as usual; the diagram row's label
+      // IS in the prose and must not be painted there.
+      expect(last!.attempted).toContain('t1');
+      expect(host.querySelector('[data-bind-id="d1"], [data-highlight-id="d1"]')).toBeNull();
+      expect(host.querySelectorAll('mark').length).toBe(0);
+      // Text restore never enters a diagram: no <mark> is ever wrapped into
+      // the svg, whatever the row's quote is.
+      expect(host.querySelector('[data-diagram-block] mark')).toBeNull();
+      expect(host.querySelector('svg')!.innerHTML).not.toContain('mark');
+      await act(async () => root.unmount());
+      host.remove();
+    },
+  );
 
   // A diagram row with no quote and no block is the one shape the text pass
   // would otherwise reject outright: `findTextInDOM('')` matches nothing and
   // the blockId names nothing. It must still be skipped rather than reported,
   // or a comment on a whole diagram comes back from a reload wearing the
   // "Unanchored" chip while the diagram overlay is showing it perfectly well.
-  test.skipIf(!hasDom)('a diagram row with no quote and no blockId is skipped, not called unrestorable', async () => {
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    const reports: Report[] = [];
-    const applyRef: { current: (() => void) | null } = { current: null };
-    const annotations = [QUOTELESS, TEXT];
-    await act(async () => {
-      root.render(<Harness onReport={(r) => reports.push(r)} applyRef={applyRef} annotations={annotations} />);
-    });
-    await act(async () => {
-      applyRef.current?.();
-      await new Promise((r) => setTimeout(r, 30));
-    });
-    const last = reports[reports.length - 1];
-    expect(last).toBeDefined();
-    expect(last!.attempted).not.toContain('d2');
-    expect(last!.unanchored).not.toContain('d2');
-    expect(host.querySelector('[data-bind-id="d2"], [data-highlight-id="d2"]')).toBeNull();
-    await act(async () => root.unmount());
-    host.remove();
-  });
+  test.skipIf(!hasDom)(
+    'a diagram row with no quote and no blockId is skipped, not called unrestorable',
+    async () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const root = createRoot(host);
+      const reports: Report[] = [];
+      const applyRef: { current: (() => void) | null } = { current: null };
+      const annotations = [QUOTELESS, TEXT];
+      await act(async () => {
+        root.render(
+          <Harness
+            onReport={(r) => reports.push(r)}
+            applyRef={applyRef}
+            annotations={annotations}
+          />,
+        );
+      });
+      await act(async () => {
+        applyRef.current?.();
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      const last = reports[reports.length - 1];
+      expect(last).toBeDefined();
+      expect(last!.attempted).not.toContain('d2');
+      expect(last!.unanchored).not.toContain('d2');
+      expect(host.querySelector('[data-bind-id="d2"], [data-highlight-id="d2"]')).toBeNull();
+      await act(async () => root.unmount());
+      host.remove();
+    },
+  );
 });

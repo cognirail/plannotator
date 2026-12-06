@@ -1,5 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { post } from "./bridge";
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { post } from './bridge';
 
 interface StripChapter {
   title: string;
@@ -36,7 +36,8 @@ export function ChapterStrip({
   useLayoutEffect(() => {
     const el = stripRef.current;
     if (!el) return;
-    const set = () => document.documentElement.style.setProperty("--pn-strip-h", `${el.offsetHeight}px`);
+    const set = () =>
+      document.documentElement.style.setProperty('--pn-strip-h', `${el.offsetHeight}px`);
     set();
     const observer = new ResizeObserver(set);
     observer.observe(el);
@@ -44,45 +45,73 @@ export function ChapterStrip({
   }, []);
   const reviewed = chapters.filter((c) => c.reviewed).length;
   return (
-    <header ref={stripRef} data-reader-strip className="pn-strip sticky top-0 z-40 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur">
-      <span className="codicon codicon-book flex-shrink-0 text-muted-foreground" aria-hidden="true" />
-      <h1 className="min-w-0 flex-shrink truncate text-[13px] font-semibold text-foreground" title={title}>
-        {label ? `${label} · ` : ""}
+    <header
+      ref={stripRef}
+      data-reader-strip
+      className='pn-strip sticky top-0 z-40 flex items-center gap-2 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur'>
+      <span
+        className='codicon codicon-book flex-shrink-0 text-muted-foreground'
+        aria-hidden='true'
+      />
+      <h1
+        className='min-w-0 flex-shrink truncate text-[13px] font-semibold text-foreground'
+        title={title}>
+        {label ? `${label} · ` : ''}
         {title}
       </h1>
-      <span className="pn-strip-count flex-shrink-0 whitespace-nowrap text-[12px] text-muted-foreground">
+      <span className='pn-strip-count flex-shrink-0 whitespace-nowrap text-[12px] text-muted-foreground'>
         {reviewed} of {chapters.length} reviewed
       </span>
       {back && (
-        <button type="button" className="pn-pill flex-shrink-0" onClick={onBack} title="Back to where you were reading" aria-label={back.label}>
-          <span className="codicon codicon-arrow-left" aria-hidden="true" /> <span className="pn-strip-back">{back.label}</span>
+        <button
+          type='button'
+          className='pn-pill flex-shrink-0'
+          onClick={onBack}
+          title='Back to where you were reading'
+          aria-label={back.label}>
+          <span className='codicon codicon-arrow-left' aria-hidden='true' />{' '}
+          <span className='pn-strip-back'>{back.label}</span>
         </button>
       )}
-      <span className="flex-1" />
-      <nav className="pn-strip-nav flex flex-shrink-0 items-center gap-1" aria-label="Chapters">
-        <button type="button" className="pn-pill flex-shrink-0" onClick={onOverview}>
+      <span className='flex-1' />
+      <nav className='pn-strip-nav flex flex-shrink-0 items-center gap-1' aria-label='Chapters'>
+        <button type='button' className='pn-pill flex-shrink-0' onClick={onOverview}>
           Overview
         </button>
         {chapters.map((c, i) => (
           <button
             key={i}
-            type="button"
-            className="pn-pill flex-shrink-0"
+            type='button'
+            className='pn-pill flex-shrink-0'
             data-current={current === i || undefined}
-            aria-current={current === i ? "true" : undefined}
-            title={`Chapter ${i + 1} · ${c.title}${c.reviewed ? " · reviewed" : ""}`}
-            onClick={() => onChapter(i)}
-          >
-            <span className="pn-dot" style={{ background: c.color }} aria-hidden="true" />
-            {c.reviewed ? <span className="codicon codicon-check text-success" aria-label="reviewed" /> : <span>{i + 1}</span>}
+            aria-current={current === i ? 'true' : undefined}
+            title={`Chapter ${i + 1} · ${c.title}${c.reviewed ? ' · reviewed' : ''}`}
+            onClick={() => onChapter(i)}>
+            <span className='pn-dot' style={{ background: c.color }} aria-hidden='true' />
+            {c.reviewed ? (
+              <span className='codicon codicon-check text-success' aria-label='reviewed' />
+            ) : (
+              <span>{i + 1}</span>
+            )}
           </button>
         ))}
       </nav>
-      <button type="button" className="pn-pill flex-shrink-0" onClick={() => post({ type: "command", command: "export" })} title="Download the guide as one HTML file that opens in any browser" aria-label="Export">
-        <span className="codicon codicon-link-external" aria-hidden="true" /> <span className="pn-strip-export">Export</span>
+      <button
+        type='button'
+        className='pn-pill flex-shrink-0'
+        onClick={() => post({ type: 'command', command: 'export' })}
+        title='Download the guide as one HTML file that opens in any browser'
+        aria-label='Export'>
+        <span className='codicon codicon-link-external' aria-hidden='true' />{' '}
+        <span className='pn-strip-export'>Export</span>
       </button>
-      <button type="button" className="pn-pill flex-shrink-0" onClick={() => post({ type: "command", command: "outline" })} title="Show the guide's outline in the side bar" aria-label="Show the outline">
-        <span className="codicon codicon-list-tree" aria-hidden="true" />
+      <button
+        type='button'
+        className='pn-pill flex-shrink-0'
+        onClick={() => post({ type: 'command', command: 'outline' })}
+        title="Show the guide's outline in the side bar"
+        aria-label='Show the outline'>
+        <span className='codicon codicon-list-tree' aria-hidden='true' />
       </button>
     </header>
   );
@@ -90,7 +119,8 @@ export function ChapterStrip({
 
 /** The chapter whose card holds the line just under the strip (-1 above the first: the overview). */
 export function chapterInView(count: number): number {
-  const strip = (document.querySelector("[data-reader-strip]") as HTMLElement | null)?.offsetHeight ?? 0;
+  const strip =
+    (document.querySelector('[data-reader-strip]') as HTMLElement | null)?.offsetHeight ?? 0;
   // A chapter counts from when its card reaches a little below the strip.
   const y = strip + 48;
   let found = -1;
@@ -115,16 +145,16 @@ function useChapterInView(count: number): number {
       if (!raf) raf = requestAnimationFrame(measure);
     };
     measure();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [count]);
   useEffect(() => {
-    post({ type: "chapter", chapter: current });
+    post({ type: 'chapter', chapter: current });
   }, [current]);
   return current;
 }

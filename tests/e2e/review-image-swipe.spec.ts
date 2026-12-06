@@ -14,7 +14,18 @@
 
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
@@ -71,7 +82,12 @@ function png(withBlock: boolean): Buffer {
   for (let y = 0; y < HEIGHT; y++) {
     const row = Buffer.alloc(1 + WIDTH * 3);
     for (let x = 0; x < WIDTH; x++) {
-      const inBlock = withBlock && x >= BLOCK.x && x < BLOCK.x + BLOCK.size && y >= BLOCK.y && y < BLOCK.y + BLOCK.size;
+      const inBlock =
+        withBlock &&
+        x >= BLOCK.x &&
+        x < BLOCK.x + BLOCK.size &&
+        y >= BLOCK.y &&
+        y < BLOCK.y + BLOCK.size;
       const [r, g, b] = inBlock ? MAGENTA : GREY;
       row[1 + x * 3] = r;
       row[2 + x * 3] = g;
@@ -150,9 +166,15 @@ async function pixel(page: Page, x: number, y: number): Promise<[number, number,
   );
 }
 
-function expectColor(actual: [number, number, number], expected: [number, number, number], where: string) {
+function expectColor(
+  actual: [number, number, number],
+  expected: [number, number, number],
+  where: string,
+) {
   const near = actual.every((value, i) => Math.abs(value - expected[i]!) <= 2);
-  expect(near, `${where}: got rgb(${actual.join(', ')}), wanted rgb(${expected.join(', ')})`).toBe(true);
+  expect(near, `${where}: got rgb(${actual.join(', ')}), wanted rgb(${expected.join(', ')})`).toBe(
+    true,
+  );
 }
 
 async function withReview(browser: Browser, dpr: number, run: (page: Page) => Promise<void>) {
@@ -179,10 +201,21 @@ async function withReview(browser: Browser, dpr: number, run: (page: Page) => Pr
         PLANNOTATOR_UPDATE_CHECK: '0',
       },
     });
-    await expect.poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), { timeout: 30_000 }).toContain('"url"');
-    const url = (JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }).url;
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: dpr });
-    await context.addCookies(Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })));
+    await expect
+      .poll(() => (existsSync(readyFile) ? readFileSync(readyFile, 'utf8') : ''), {
+        timeout: 30_000,
+      })
+      .toContain('"url"');
+    const url = (
+      JSON.parse(readFileSync(readyFile, 'utf8').trim().split('\n')[0]!) as { url: string }
+    ).url;
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      deviceScaleFactor: dpr,
+    });
+    await context.addCookies(
+      Object.entries(FIRST_RUN).map(([name, value]) => ({ name, value, url })),
+    );
     const page = await context.newPage();
     await page.goto(url);
     await run(page);
@@ -202,11 +235,15 @@ for (const dpr of [1, 2]) {
     await withReview(browser, dpr, async (page) => {
       const stage = page.locator('[data-image-stage][data-image-mode="swipe"]').first();
       await expect(stage).toBeVisible({ timeout: 20_000 });
-      await expect(page.locator('[data-image-layer="new"]').first()).toHaveJSProperty('complete', true);
+      await expect(page.locator('[data-image-layer="new"]').first()).toHaveJSProperty(
+        'complete',
+        true,
+      );
       const box = (await stage.boundingBox())!;
       const scale = box.width / WIDTH;
       expect(scale).toBe(1);
-      const at = (x: number, y: number, leanX = 0.5, leanY = 0.5) => pixel(page, box.x + (x + leanX) * scale, box.y + (y + leanY) * scale);
+      const at = (x: number, y: number, leanX = 0.5, leanY = 0.5) =>
+        pixel(page, box.x + (x + leanX) * scale, box.y + (y + leanY) * scale);
       const AWAY = 0.25;
       const TOWARD = 0.75;
       const inside = { x: BLOCK.x + 20, y: BLOCK.y + 20 };
@@ -218,9 +255,17 @@ for (const dpr of [1, 2]) {
       await page.keyboard.press('Home');
       expectColor(await at(inside.x, inside.y), MAGENTA, 'at inside.x, inside.y');
       expectColor(await at(BLOCK.x - 1, inside.y, AWAY), GREY, 'at BLOCK.x - 1, inside.y');
-      expectColor(await at(BLOCK.x + BLOCK.size, inside.y, TOWARD), GREY, 'at BLOCK.x + BLOCK.size, inside.y');
+      expectColor(
+        await at(BLOCK.x + BLOCK.size, inside.y, TOWARD),
+        GREY,
+        'at BLOCK.x + BLOCK.size, inside.y',
+      );
       expectColor(await at(BLOCK.x, BLOCK.y, TOWARD, TOWARD), MAGENTA, 'at BLOCK.x, BLOCK.y');
-      expectColor(await at(BLOCK.x + BLOCK.size - 1, BLOCK.y + BLOCK.size - 1, AWAY, AWAY), MAGENTA, 'at BLOCK.x + BLOCK.size - 1, BLOCK.y + BLOCK.size - 1');
+      expectColor(
+        await at(BLOCK.x + BLOCK.size - 1, BLOCK.y + BLOCK.size - 1, AWAY, AWAY),
+        MAGENTA,
+        'at BLOCK.x + BLOCK.size - 1, BLOCK.y + BLOCK.size - 1',
+      );
       expectColor(await at(inside.x, BLOCK.y - 1, 0.5, AWAY), GREY, 'at inside.x, BLOCK.y - 1');
 
       for (let i = 0; i < 75; i++) await page.keyboard.press('ArrowRight');
@@ -231,7 +276,11 @@ for (const dpr of [1, 2]) {
       if (shots) {
         await page.screenshot({ path: join(shots, `swipe-registration-dpr${dpr}.png`) });
         await page.keyboard.press('Home');
-        await page.screenshot({ path: join(shots, `swipe-edge-crop-dpr${dpr}.png`), scale: 'device', clip: { x: box.x + BLOCK.x - 6, y: box.y + BLOCK.y - 6, width: 12, height: 12 } });
+        await page.screenshot({
+          path: join(shots, `swipe-edge-crop-dpr${dpr}.png`),
+          scale: 'device',
+          clip: { x: box.x + BLOCK.x - 6, y: box.y + BLOCK.y - 6, width: 12, height: 12 },
+        });
       }
     });
   });

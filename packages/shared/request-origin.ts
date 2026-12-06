@@ -31,10 +31,18 @@ export function isSameOriginOrNoOrigin(
   fetchSite?: string | string[] | null,
 ): boolean {
   const site = (Array.isArray(fetchSite) ? fetchSite[0] : fetchSite)?.trim().toLowerCase();
-  if (site === "cross-site" || site === "same-site") return false;
-  if (!originHeader) return true;
-  if (originHeader.trim() === "null") return false;
-  if (site === "same-origin") return true;
+  if (site === 'cross-site' || site === 'same-site') {
+    return false;
+  }
+  if (!originHeader) {
+    return true;
+  }
+  if (originHeader.trim() === 'null') {
+    return false;
+  }
+  if (site === 'same-origin') {
+    return true;
+  }
   try {
     return new URL(originHeader).host === requestHost;
   } catch {
@@ -47,14 +55,18 @@ export function isSameOriginOrNoOrigin(
  * before routing; GET, HEAD and OPTIONS are left to their routes.
  */
 export function isStateChangingMethod(method: string | null | undefined): boolean {
-  const m = (method ?? "").toUpperCase();
-  return m === "POST" || m === "PUT" || m === "PATCH" || m === "DELETE";
+  const m = (method ?? '').toUpperCase();
+  return m === 'POST' || m === 'PUT' || m === 'PATCH' || m === 'DELETE';
 }
 
 /** The machine-readable code a cross-origin refusal carries. */
-export const CROSS_ORIGIN_REFUSED_CODE = "cross_origin";
+export const CROSS_ORIGIN_REFUSED_CODE = 'cross_origin';
 
 /** The JSON body of a cross-origin refusal (status 403). */
 export function crossOriginRefusalBody(): { ok: false; error: string; code: string } {
-  return { ok: false, error: "Cross-origin requests are not allowed", code: CROSS_ORIGIN_REFUSED_CODE };
+  return {
+    ok: false,
+    error: 'Cross-origin requests are not allowed',
+    code: CROSS_ORIGIN_REFUSED_CODE,
+  };
 }

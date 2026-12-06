@@ -35,7 +35,7 @@ const hasDom = typeof document !== 'undefined';
 
 const popoverMod = hasDom ? await import('./CommentPopover') : null;
 const CommentPopover =
-  popoverMod?.CommentPopover as typeof import('./CommentPopover')['CommentPopover'];
+  popoverMod?.CommentPopover as (typeof import('./CommentPopover'))['CommentPopover'];
 
 const catalog: SkillCatalogEntry[] = [
   { name: 'animate', root: 'claude', description: 'Motion design', humanOnly: false },
@@ -52,7 +52,7 @@ async function mountPopover() {
     root.render(
       <CommentPopover
         anchorRect={new DOMRect(100, 100, 60, 20)}
-        contextText="selected text"
+        contextText='selected text'
         isGlobal={false}
         onSubmit={() => {}}
         onClose={() => {}}
@@ -64,7 +64,9 @@ async function mountPopover() {
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   resetSkillCatalogCache();
   setSkillCatalogTransport(async () => catalog);
 });
@@ -78,20 +80,26 @@ afterEach(async () => {
   }
   host?.remove();
   host = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
   resetSkillCatalogCache();
   resetSkillCatalogTransport();
 });
 
 function textarea(): HTMLTextAreaElement {
   const el = document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-  if (!el) throw new Error('CommentPopover textarea did not render');
+  if (!el) {
+    throw new Error('CommentPopover textarea did not render');
+  }
   return el;
 }
 
 function overlay(): HTMLElement {
   const el = document.querySelector<HTMLElement>('[data-skill-ref-overlay]');
-  if (!el) throw new Error('composer overlay did not render');
+  if (!el) {
+    throw new Error('composer overlay did not render');
+  }
   return el;
 }
 
@@ -104,14 +112,19 @@ function stubBox(el: HTMLTextAreaElement, scrollbar: number, border = 0): void {
     configurable: true,
   });
   el.style.paddingRight = '4px'; // stands in for the composer's `px-1`
-  if (border) el.style.border = `${border}px solid black`;
+  if (border) {
+    el.style.border = `${border}px solid black`;
+  }
 }
 
 async function type(el: HTMLTextAreaElement, value: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
   await act(async () => {
-    if (setter) setter.call(el, value);
-    else el.value = value;
+    if (setter) {
+      setter.call(el, value);
+    } else {
+      el.value = value;
+    }
     el.selectionStart = el.selectionEnd = value.length;
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });

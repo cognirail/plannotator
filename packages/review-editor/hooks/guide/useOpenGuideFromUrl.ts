@@ -11,13 +11,19 @@ import { useEffect, useRef, useState } from 'react';
  * that sets the PR and worktree clears an open saved guide, and it must run
  * before this, not after. The query of the first render decides.
  */
-export function useOpenGuideFromUrl(ready: boolean, openGuide: (jobId: string) => void, search: string): void {
+export function useOpenGuideFromUrl(
+  ready: boolean,
+  openGuide: (jobId: string) => void,
+  search: string,
+): void {
   const [id] = useState(() => new URLSearchParams(search).get('guide')?.trim() || null);
   const openRef = useRef(openGuide);
   openRef.current = openGuide;
   const opened = useRef(false);
   useEffect(() => {
-    if (!ready || !id || opened.current) return;
+    if (!ready || !id || opened.current) {
+      return;
+    }
     opened.current = true;
     openRef.current(`saved:${id}`);
   }, [ready, id]);

@@ -25,10 +25,21 @@ if (import.meta.main) {
   }
   console.log(`Quarantined specs, run whole:\n  ${specs.join('\n  ')}`);
   const { CI: _ci, ...env } = process.env;
-  const child = Bun.spawnSync(['bunx', 'playwright', 'test', '-c', 'tests/e2e/playwright.config.ts', ...specs.map((spec) => `tests/e2e/${escape(spec)}$`), ...process.argv.slice(2)], {
-    cwd: repoRoot,
-    env,
-    stdio: ['inherit', 'inherit', 'inherit'],
-  });
+  const child = Bun.spawnSync(
+    [
+      'bunx',
+      'playwright',
+      'test',
+      '-c',
+      'tests/e2e/playwright.config.ts',
+      ...specs.map((spec) => `tests/e2e/${escape(spec)}$`),
+      ...process.argv.slice(2),
+    ],
+    {
+      cwd: repoRoot,
+      env,
+      stdio: ['inherit', 'inherit', 'inherit'],
+    },
+  );
   process.exit(child.exitCode ?? 1);
 }

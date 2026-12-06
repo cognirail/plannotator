@@ -11,7 +11,9 @@ describe('parseAutoUpdateNotice', () => {
 
   test('accepts the shape the server sends', () => {
     expect(parseAutoUpdateNotice(valid)?.kind).toBe('updated');
-    expect(parseAutoUpdateNotice({ ...valid, kind: 'failed', logPath: '/x/update.log' })?.logPath).toBe('/x/update.log');
+    expect(
+      parseAutoUpdateNotice({ ...valid, kind: 'failed', logPath: '/x/update.log' })?.logPath,
+    ).toBe('/x/update.log');
   });
 
   test('absent or malformed payloads (old servers, hosts) show nothing', () => {
@@ -22,7 +24,9 @@ describe('parseAutoUpdateNotice', () => {
 
   test('the toast link can only point at GitHub', () => {
     expect(parseAutoUpdateNotice({ ...valid, releaseUrl: 'javascript:alert(1)' })).toBeUndefined();
-    expect(parseAutoUpdateNotice({ ...valid, releaseUrl: 'https://evil.example/' })).toBeUndefined();
+    expect(
+      parseAutoUpdateNotice({ ...valid, releaseUrl: 'https://evil.example/' }),
+    ).toBeUndefined();
   });
 });
 
@@ -50,7 +54,9 @@ describe('safe-update failure reasons', () => {
   });
 
   test('a mismatch says nothing changed and offers no install command', () => {
-    const text = describeAutoUpdateNotice(parseAutoUpdateNotice({ ...failed, reason: 'mismatch' })!);
+    const text = describeAutoUpdateNotice(
+      parseAutoUpdateNotice({ ...failed, reason: 'mismatch' })!,
+    );
     expect(text.title).toBe('Update to v0.28.33 stopped');
     expect(text.description).toContain('Nothing was changed');
     expect(text.description).not.toContain('curl');

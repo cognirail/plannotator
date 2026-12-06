@@ -106,7 +106,10 @@ const EMPHASIS_LIGHTNESS_SHIFT = 0.07;
  * "hide emphasis when diff bg is off" rule so that toggle behaves consistently
  * at every intensity.
  */
-export function buildLineBgOverrides(intensity: DiffLineBgIntensity, mode: 'light' | 'dark'): string {
+export function buildLineBgOverrides(
+  intensity: DiffLineBgIntensity,
+  mode: 'light' | 'dark',
+): string {
   // The library's word-emphasis rule (`[data-line-type=…] [data-diff-span] {
   // background-color: var(--diffs-bg-addition-emphasis); }`) is NOT gated on
   // `[data-background]`, so disabling diff backgrounds still leaves chips
@@ -134,7 +137,7 @@ export function buildLineBgOverrides(intensity: DiffLineBgIntensity, mode: 'ligh
   // via hoverEmittedMix, see INTENSITY_CONFIG docs).
   const changedLine =
     "[data-background] :is([data-line-type='change-addition'], [data-line-type='change-deletion'])" +
-    ":is([data-line], [data-no-newline])";
+    ':is([data-line], [data-no-newline])';
   if (intensity === 'subtle') {
     // Keep Pierre's rest bg untouched, but pin the hovered finals to the
     // 1.2.x values (see SUBTLE_HOVER_FINALS). Per-type split preserved:
@@ -154,9 +157,8 @@ export function buildLineBgOverrides(intensity: DiffLineBgIntensity, mode: 'ligh
     `;
   }
   const cfg = INTENSITY_CONFIG[intensity];
-  const lShift = mode === 'dark'
-    ? `+ ${EMPHASIS_LIGHTNESS_SHIFT}`
-    : `- ${EMPHASIS_LIGHTNESS_SHIFT}`;
+  const lShift =
+    mode === 'dark' ? `+ ${EMPHASIS_LIGHTNESS_SHIFT}` : `- ${EMPHASIS_LIGHTNESS_SHIFT}`;
   return `
     ${changedLine}:not([data-hovered]) {
       --mix-light: ${cfg.restMixLight}%;
@@ -269,7 +271,9 @@ export function usePierreTheme(options?: {
     const border = styles.getPropertyValue('--border').trim();
     const primary = styles.getPropertyValue('--primary').trim();
     const syntaxTheme = resolveSyntaxTheme(colorTheme, mode);
-    if (!bg || !fg) return { type: mode, css: '', syntaxTheme };
+    if (!bg || !fg) {
+      return { type: mode, css: '', syntaxTheme };
+    }
     const fontCSS = buildPierreFontCSS(fontFamily, fontSize);
     return {
       type: mode,
@@ -412,7 +416,17 @@ export function usePierreTheme(options?: {
       extendThemeSwitch();
       setPierreTheme(buildTheme());
     });
-  }, [resolvedMode, colorTheme, fontFamily, fontSize, showFileHeader, flushCodeTop, lineBgIntensity, compactTouchCSS, separatorPx]);
+  }, [
+    resolvedMode,
+    colorTheme,
+    fontFamily,
+    fontSize,
+    showFileHeader,
+    flushCodeTop,
+    lineBgIntensity,
+    compactTouchCSS,
+    separatorPx,
+  ]);
 
   return pierreTheme;
 }

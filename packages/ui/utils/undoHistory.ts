@@ -32,9 +32,13 @@ export function recordUndoAction<TAction>(
 }
 
 /** Take the newest undo action, if one exists. */
-export function takeUndoAction<TAction>(state: UndoHistoryState<TAction>): UndoHistoryStep<TAction> {
+export function takeUndoAction<TAction>(
+  state: UndoHistoryState<TAction>,
+): UndoHistoryStep<TAction> {
   const action = state.past.at(-1) ?? null;
-  if (action === null) return { state, action: null };
+  if (action === null) {
+    return { state, action: null };
+  }
   return {
     action,
     state: {
@@ -50,7 +54,9 @@ export function takeRedoAction<TAction>(
   capacity: number,
 ): UndoHistoryStep<TAction> {
   const action = state.future.at(-1) ?? null;
-  if (action === null) return { state, action: null };
+  if (action === null) {
+    return { state, action: null };
+  }
   const boundedCapacity = Math.max(1, Math.floor(capacity));
   return {
     action,
@@ -90,7 +96,7 @@ export function applyCollectionMutation<TItem>(
         : items.filter((item) => getId(item) !== getId(mutation.item));
     case 'edit': {
       const replacement = direction === 'undo' ? mutation.before : mutation.after;
-      return items.map((item) => getId(item) === getId(replacement) ? replacement : item);
+      return items.map((item) => (getId(item) === getId(replacement) ? replacement : item));
     }
   }
 }
@@ -131,9 +137,10 @@ const ACTIVE_HISTORY_OVERLAY_SELECTOR = [
  */
 export function isNativeHistoryOwner(event: KeyboardEvent): boolean {
   const first = event.composedPath()[0];
-  if (!(first instanceof Element)) return false;
-  return first.matches(NATIVE_HISTORY_SELECTOR)
-    || first.closest(NATIVE_HISTORY_SELECTOR) !== null;
+  if (!(first instanceof Element)) {
+    return false;
+  }
+  return first.matches(NATIVE_HISTORY_SELECTOR) || first.closest(NATIVE_HISTORY_SELECTOR) !== null;
 }
 
 /** Return whether a dialog, composer, or source editor currently owns history. */
@@ -161,7 +168,12 @@ export function syncHistoryHighlight<TItem extends { readonly id: string }>(
   item: TItem,
   visible: boolean,
 ): void {
-  if (!target) return;
-  if (visible) target.applySharedAnnotations([item]);
-  else target.removeHighlight(item.id);
+  if (!target) {
+    return;
+  }
+  if (visible) {
+    target.applySharedAnnotations([item]);
+  } else {
+    target.removeHighlight(item.id);
+  }
 }

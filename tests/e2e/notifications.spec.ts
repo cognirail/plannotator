@@ -29,11 +29,19 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer, type Server } from 'node:net';
 import { join, resolve } from 'node:path';
 import { DEMO_MESSAGES, SimAgent, scratchProject } from '../../scripts/inbox-sim';
-import { inboxScratch, rememberInboxOf, removeInboxScratch, stopScratchInbox } from './inbox-scratch';
+import {
+  inboxScratch,
+  rememberInboxOf,
+  removeInboxScratch,
+  stopScratchInbox,
+} from './inbox-scratch';
 
 const repo = resolve(__dirname, '../..');
 const binary = resolve(process.env.PLANNOTATOR_E2E_BINARY ?? join(repo, '.local/plannotator'));
-const proofDir = join(resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')), 'notifications');
+const proofDir = join(
+  resolve(process.env.PLANNOTATOR_E2E_PROOF_DIR ?? join(repo, '.local/proof')),
+  'notifications',
+);
 
 interface Recorded {
   title: string;
@@ -79,7 +87,10 @@ function recordNotifications(): void {
   window.__notifications = { calls, instances, prompts };
   const front = { visible: true, focused: true };
   window.__front = front;
-  Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (front.visible ? 'visible' : 'hidden') });
+  Object.defineProperty(Document.prototype, 'visibilityState', {
+    configurable: true,
+    get: () => (front.visible ? 'visible' : 'hidden'),
+  });
   Document.prototype.hasFocus = () => front.focused;
 }
 
@@ -110,7 +121,11 @@ function config(): { inboxNotifications?: Record<string, unknown> } {
 }
 
 function startInbox(): string {
-  const started = spawnSync(binary, ['inbox', '--background'], { env: world.env, encoding: 'utf8', timeout: 60_000 });
+  const started = spawnSync(binary, ['inbox', '--background'], {
+    env: world.env,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
   // Each start's pid, for the teardown (inbox-scratch.ts): the registry names only the latest.
   rememberInboxOf(world.dataDir);
   expect(started.status, started.stderr).toBe(0);
@@ -197,7 +212,17 @@ async function pageSaw(threadId: string): Promise<void> {
 
 /** A message with one question; `line` adds a `Stopped:` or `Holds up:` line. */
 const question = (prompt: string, line?: string) =>
-  ['A short note before I go on.', '', ':::question', prompt, ...(line ? [line] : []), '', '- [ ] Yes', '- [ ] No', ':::'].join('\n');
+  [
+    'A short note before I go on.',
+    '',
+    ':::question',
+    prompt,
+    ...(line ? [line] : []),
+    '',
+    '- [ ] Yes',
+    '- [ ] No',
+    ':::',
+  ].join('\n');
 
 test.describe.configure({ mode: 'serial' });
 // Chromium's new headless mode, the browser itself: the headless shell answers
@@ -214,7 +239,10 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   mkdirSync(home);
   // The first-run screen's notifications ask, not the tour's entry screen (inbox-tour.spec.ts proves that one).
   markTourDecided(dataDir);
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+  });
   await context.addInitScript(recordNotifications);
   const page = await context.newPage();
   const errors: string[] = [];
@@ -262,7 +290,9 @@ test.afterAll(async () => {
 test('the first-run screen asks before the first question; once the first thread arrives the ask is above the list, and stays until answered', async () => {
   const { page } = world;
   await page.goto(world.url);
-  await expect(page.getByRole('heading', { name: 'No agent has written yet', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'No agent has written yet', exact: true }),
+  ).toBeVisible();
   expect(await page.evaluate(() => Notification.permission)).toBe('default');
   // The moment before the first question (the onboarding audit, finding 3): under Try it, in its own words.
   const firstRun = page.locator('[data-first-run-ask] [data-notification-ask="ask"]');
@@ -327,13 +357,19 @@ test('"Not now" is kept by the Inbox: it holds across a reload and a port change
   const opencode = await agent('OpenCode', 'opencode');
   const first = await opencode.send({ project_path: world.docs, body: DEMO_MESSAGES.holding });
   await pageSaw(first.thread_id);
-  await page.locator('[data-notification-ask="ask"]').getByRole('button', { name: 'Not now' }).click();
+  await page
+    .locator('[data-notification-ask="ask"]')
+    .getByRole('button', { name: 'Not now' })
+    .click();
   await expect(page.locator('[data-notification-ask]')).toHaveCount(0);
   await expect.poll(() => config().inboxNotifications?.dismissed).toBe(true);
 
   await page.reload();
   await expect(page.locator(`[data-thread-id="${first.thread_id}"]`)).toBeVisible();
-  const again = await opencode.send({ project_path: world.docs, body: question('Publish the install page today?') });
+  const again = await opencode.send({
+    project_path: world.docs,
+    body: question('Publish the install page today?'),
+  });
   await pageSaw(again.thread_id);
   await expect(page.locator('[data-notification-ask]')).toHaveCount(0);
 
@@ -344,7 +380,10 @@ test('"Not now" is kept by the Inbox: it holds across a reload and a port change
   expect(new URL(page.url()).origin).not.toBe(before);
   await expect(page.locator(`[data-thread-id="${first.thread_id}"]`)).toBeVisible();
   const moved = await agent('Codex', 'codex');
-  const third = await moved.send({ project_path: world.billing, body: question('Rename the retry flag?') });
+  const third = await moved.send({
+    project_path: world.billing,
+    body: question('Rename the retry flag?'),
+  });
   await pageSaw(third.thread_id);
   await expect(page.locator('[data-notification-ask]')).toHaveCount(0);
 });
@@ -362,7 +401,10 @@ test('Settings shows the status, a test and the reach; after a port change "move
   const tested = (await calls()).length;
   await block.getByRole('button', { name: 'Send a test notification' }).click();
   await expect.poll(async () => (await calls()).length).toBe(tested + 1);
-  expect((await calls()).at(-1)).toMatchObject({ title: 'Plannotator Inbox: test notification', tag: 'plannotator-inbox-test' });
+  expect((await calls()).at(-1)).toMatchObject({
+    title: 'Plannotator Inbox: test notification',
+    tag: 'plannotator-inbox-test',
+  });
   await expect(block.locator('[data-notify-test]')).toContainText("Didn't see it?");
   const main = block.getByRole('switch', { name: 'Desktop notifications' });
   // On by default, and allowed by the browser: the one notifications switch reads on.
@@ -370,14 +412,18 @@ test('Settings shows the status, a test and the reach; after a port change "move
   await expect(block.getByRole('switch', { name: 'Desktop notifications' })).toHaveCount(1);
   // The card's other switches are named: the sound's and the Mark read warning's; no second notifications switch.
   await expect(block.getByRole('switch', { name: 'Play a sound' })).toHaveCount(1);
-  await expect(block.getByRole('switch', { name: 'Warn before Mark read sets questions aside' })).toHaveCount(1);
+  await expect(
+    block.getByRole('switch', { name: 'Warn before Mark read sets questions aside' }),
+  ).toHaveCount(1);
   await expect(block.getByRole('switch')).toHaveCount(3);
   await main.click();
   await expect(main).toHaveAttribute('aria-checked', 'false');
   await expect.poll(() => config().inboxNotifications?.enabled).toBe(false);
   await main.click();
   await expect(main).toHaveAttribute('aria-checked', 'true');
-  await expect.poll(() => config().inboxNotifications).toEqual({ dismissed: false, enabled: true, allowedOrigin: new URL(world.url).origin });
+  await expect
+    .poll(() => config().inboxNotifications)
+    .toEqual({ dismissed: false, enabled: true, allowedOrigin: new URL(world.url).origin });
   await page.locator('.ib-spage').evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await shot('7.2-settings-notifications');
 
@@ -392,17 +438,26 @@ test('Settings shows the status, a test and the reach; after a port change "move
   await shot('6.1-moved');
   // Settings says the same, with Allow.
   await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.locator('[data-settings-notifications] [data-notify-status="not-allowed"]')).toBeVisible();
-  await expect(page.locator('[data-settings-notifications] [data-notify-reach="no"]')).toBeVisible();
+  await expect(
+    page.locator('[data-settings-notifications] [data-notify-status="not-allowed"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-settings-notifications] [data-notify-reach="no"]'),
+  ).toBeVisible();
   await page.goto(url);
   const claude = world.agents[0]!;
-  const sent = await claude.send({ project_path: world.billing, body: question('Keep the old retry window?') });
+  const sent = await claude.send({
+    project_path: world.billing,
+    body: question('Keep the old retry window?'),
+  });
   await pageSaw(sent.thread_id);
   await expect(ask).toBeVisible();
 
   // Allow raises the browser's own prompt; the context answers Allow for this origin.
   await ask.getByRole('button', { name: 'Allow' }).click();
-  await expect.poll(() => page.evaluate(() => window.__notifications.prompts)).toEqual([new URL(url).origin]);
+  await expect
+    .poll(() => page.evaluate(() => window.__notifications.prompts))
+    .toEqual([new URL(url).origin]);
   await context.grantPermissions(['notifications'], { origin: new URL(url).origin });
   await expect(page.locator('[data-notification-ask]')).toHaveCount(0);
   await expect.poll(() => config().inboxNotifications?.allowedOrigin).toBe(new URL(url).origin);
@@ -412,16 +467,24 @@ test('an Inbox restart forgets the windows; the open tab reconnects and reports 
   const { page } = world;
   // This tab's stream was opened before Allow, so its URL still says permission=default.
   const health = async () =>
-    ((await (await fetch(`${world.url}api/inbox/health`)).json()) as { notify_reach: { windows: number; allowed: number } }).notify_reach;
+    (
+      (await (await fetch(`${world.url}api/inbox/health`)).json()) as {
+        notify_reach: { windows: number; allowed: number };
+      }
+    ).notify_reach;
   await expect.poll(async () => (await health()).allowed).toBe(1);
   const before = registry();
   await stopScratchInbox(world.dataDir);
   const url = startInbox();
   expect(new URL(url).port).toBe(String(before.port));
   // EventSource retries every 2 s; on its hello the page reports again.
-  await expect.poll(async () => health(), { timeout: 20_000 }).toMatchObject({ windows: 1, allowed: 1 });
+  await expect
+    .poll(async () => health(), { timeout: 20_000 })
+    .toMatchObject({ windows: 1, allowed: 1 });
   await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.locator('[data-settings-notifications] [data-notify-reach="yes"]')).toBeVisible();
+  await expect(
+    page.locator('[data-settings-notifications] [data-notify-reach="yes"]'),
+  ).toBeVisible();
   await page.goto(url);
 });
 
@@ -448,16 +511,24 @@ test('with permission, a Stopped thread raises exactly one notification with the
   writeFileSync(join(proofDir, '6.2-notification.json'), `${JSON.stringify(raised[0], null, 2)}\n`);
 });
 
-test('a second item in the same thread replaces the first, and the title follows the thread\'s section', async () => {
+test("a second item in the same thread replaces the first, and the title follows the thread's section", async () => {
   const pi = world.agents.at(-1)!;
   const before = await calls();
-  const next = await pi.send({ project_path: world.billing, body: question('Also cap the retries at the worker?'), reply_to: stoppedThread });
+  const next = await pi.send({
+    project_path: world.billing,
+    body: question('Also cap the retries at the worker?'),
+    reply_to: stoppedThread,
+  });
   expect(next.thread_id).toBe(stoppedThread);
   await expect.poll(async () => (await calls()).length).toBe(before.length + 1);
   await world.page.waitForTimeout(400);
   // The new question is a plain one, but the thread is still Stopped on you.
   expect((await calls()).slice(before.length)).toEqual([
-    { title: 'billing-svc: Pi stopped on you', body: 'Which way should the worker go on a Stripe 409?', tag: TAG },
+    {
+      title: 'billing-svc: Pi stopped on you',
+      body: 'Which way should the worker go on a Stripe 409?',
+      tag: TAG,
+    },
   ]);
 });
 
@@ -467,7 +538,10 @@ test('in front: every new thread notifies, a question in the thread open on scre
   const before = (await calls()).length;
   // A new thread that asks nothing notifies, the tab in front.
   const amp = await agent('Amp', 'amp');
-  const news = await amp.send({ project_path: world.docs, body: 'Deployed the docs preview to staging. Nothing needed from you yet.' });
+  const news = await amp.send({
+    project_path: world.docs,
+    body: 'Deployed the docs preview to staging. Nothing needed from you yet.',
+  });
   await expect.poll(async () => (await calls()).length).toBe(before + 1);
   const first = (await calls()).at(-1)!;
   expect(first.title.startsWith('docs-site: Amp')).toBe(true);
@@ -475,7 +549,10 @@ test('in front: every new thread notifies, a question in the thread open on scre
   expect(first.tag).toBe(TAG);
   // A second new thread within the burst window: one notice for both, on the one tag.
   const codex = await agent('Codex', 'codex');
-  const sent = await codex.send({ project_path: world.docs, body: question('Ship the install page?', 'Stopped: the docs deploy waits on this.') });
+  const sent = await codex.send({
+    project_path: world.docs,
+    body: question('Ship the install page?', 'Stopped: the docs deploy waits on this.'),
+  });
   codexThread = sent.thread_id;
   await expect.poll(async () => (await calls()).length).toBe(before + 2);
   expect((await calls()).at(-1)).toMatchObject({ body: 'docs-site', tag: TAG });
@@ -489,19 +566,31 @@ test('in front: every new thread notifies, a question in the thread open on scre
   }, sent.thread_id);
   await expect(page.locator('section.ib-pane')).toContainText('Ship the install page?');
   const opened = (await calls()).length;
-  const again = await codex.send({ project_path: world.docs, body: question('And publish the changelog with it?'), reply_to: sent.message_id });
+  const again = await codex.send({
+    project_path: world.docs,
+    body: question('And publish the changelog with it?'),
+    reply_to: sent.message_id,
+  });
   expect(again.thread_id).toBe(sent.thread_id);
   await expect(page.locator('section.ib-pane')).toContainText('And publish the changelog with it?');
   await page.waitForTimeout(600);
   expect((await calls()).length).toBe(opened);
 
   // Plain news in an existing thread never notifies.
-  await piAgent.send({ project_path: world.billing, body: 'Retried the 409 once more; same answer.', reply_to: stoppedThread });
+  await piAgent.send({
+    project_path: world.billing,
+    body: 'Retried the 409 once more; same answer.',
+    reply_to: stoppedThread,
+  });
   await page.waitForTimeout(800);
   expect((await calls()).length).toBe(opened);
 
   // A question in another thread, with this one open: it notifies.
-  await piAgent.send({ project_path: world.billing, body: question('Should the worker give up after three tries?'), reply_to: stoppedThread });
+  await piAgent.send({
+    project_path: world.billing,
+    body: question('Should the worker give up after three tries?'),
+    reply_to: stoppedThread,
+  });
   await expect.poll(async () => (await calls()).length).toBe(opened + 1);
   expect((await calls()).at(-1)!.tag).toBe(TAG);
 });
@@ -510,10 +599,18 @@ test('a click on the notification focuses the tab and opens the thread', async (
   const { page } = world;
   await setFront(false, false);
   const codex = world.agents.at(-1)!;
-  const sent = await codex.send({ project_path: world.docs, body: question('Move the changelog under docs/?'), reply_to: codexThread });
+  const sent = await codex.send({
+    project_path: world.docs,
+    body: question('Move the changelog under docs/?'),
+    reply_to: codexThread,
+  });
   expect(sent.thread_id).toBe(codexThread);
-  await expect.poll(async () => (await calls()).at(-1)?.title).toBe('docs-site: Codex stopped on you');
-  await page.evaluate(() => window.__notifications.instances.at(-1)!.dispatchEvent(new Event('click')));
+  await expect
+    .poll(async () => (await calls()).at(-1)?.title)
+    .toBe('docs-site: Codex stopped on you');
+  await page.evaluate(() =>
+    window.__notifications.instances.at(-1)!.dispatchEvent(new Event('click')),
+  );
   await expect(page).toHaveURL(new RegExp(`#thread=${sent.thread_id}$`));
   // The thread this agent opened a moment ago, with the new question in it.
   await expect(page.locator('section.ib-pane')).toContainText('Move the changelog under docs/?');
@@ -535,12 +632,19 @@ async function addressesDuring(act: () => Promise<void>): Promise<string[]> {
   return seen;
 }
 
-const clickLast = () => world.page.evaluate(() => window.__notifications.instances.at(-1)!.dispatchEvent(new Event('click')));
+const clickLast = () =>
+  world.page.evaluate(() =>
+    window.__notifications.instances.at(-1)!.dispatchEvent(new Event('click')),
+  );
 const hashNow = () => world.page.evaluate(() => location.hash);
 /** The thread's own scroller: the first element in the pane with more to scroll. */
 const scrollPane = (top?: number) =>
   world.page.evaluate((to) => {
-    const scroller = [...document.querySelectorAll('section.ib-pane *')].find((el) => el.scrollHeight > el.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(el).overflowY));
+    const scroller = [...document.querySelectorAll('section.ib-pane *')].find(
+      (el) =>
+        el.scrollHeight > el.clientHeight + 40 &&
+        /auto|scroll/.test(getComputedStyle(el).overflowY),
+    );
     if (scroller && to !== undefined) scroller.scrollTop = to;
     return scroller?.scrollTop ?? -1;
   }, top);
@@ -550,10 +654,18 @@ test('a click on a notice about the thread already showing changes the address a
   const threadId = new URLSearchParams((await hashNow()).slice(1)).get('thread')!;
   const pane = page.locator('section.ib-pane');
   const codex = world.agents.at(-1)!;
-  await codex.send({ project_path: world.docs, body: `${Array.from({ length: 80 }, (_, i) => `Line ${i}.`).join('\n\n')}\n\nThe end of the long note.`, reply_to: codexThread });
+  await codex.send({
+    project_path: world.docs,
+    body: `${Array.from({ length: 80 }, (_, i) => `Line ${i}.`).join('\n\n')}\n\nThe end of the long note.`,
+    reply_to: codexThread,
+  });
   await expect(pane).toContainText('The end of the long note.');
   const before = (await calls()).length;
-  await codex.send({ project_path: world.docs, body: question('Keep the changelog headings as they are?'), reply_to: codexThread });
+  await codex.send({
+    project_path: world.docs,
+    body: question('Keep the changelog headings as they are?'),
+    reply_to: codexThread,
+  });
   await expect.poll(async () => (await calls()).length).toBe(before + 1);
   await expect(pane).toContainText('Keep the changelog headings as they are?');
   await page.waitForTimeout(800);
@@ -570,7 +682,11 @@ test('a click on a notice about the thread already showing changes the address a
   });
   const threadReads: string[] = [];
   const onRequest = (request: { method(): string; url(): string }) => {
-    if (request.method() === 'GET' && new URL(request.url()).pathname.includes(`/threads/${threadId}`)) threadReads.push(request.url());
+    if (
+      request.method() === 'GET' &&
+      new URL(request.url()).pathname.includes(`/threads/${threadId}`)
+    )
+      threadReads.push(request.url());
   };
   page.on('request', onRequest);
 
@@ -588,9 +704,13 @@ test('a click on a notice about the thread already showing changes the address a
   expect(second[0]).not.toBe(first[0]);
 
   expect(await hashNow()).toBe(`#thread=${threadId}`);
-  expect(await page.evaluate(() => ({ length: history.length, state: history.state }))).toEqual(entry);
+  expect(await page.evaluate(() => ({ length: history.length, state: history.state }))).toEqual(
+    entry,
+  );
   expect(threadReads).toEqual([]);
-  expect(await page.evaluate(() => document.querySelector('section.ib-pane') === window.__reader)).toBe(true);
+  expect(
+    await page.evaluate(() => document.querySelector('section.ib-pane') === window.__reader),
+  ).toBe(true);
   await expect(pane.locator('.ib-rbox textarea')).toHaveValue('half a thou');
   expect(await scrollPane()).toBe(300);
   await pane.locator('.ib-rbox textarea').fill('');
@@ -649,14 +769,22 @@ test("on a phone's width the click adds no entry: Back goes where it went before
   await expect.poll(hashNow).toBe(open);
   await setFront(false, false);
   const before = (await calls()).length;
-  await world.agents.at(-1)!.send({ project_path: world.docs, body: question('Sort the changelog by date?'), reply_to: codexThread });
+  await world.agents
+    .at(-1)!
+    .send({
+      project_path: world.docs,
+      body: question('Sort the changelog by date?'),
+      reply_to: codexThread,
+    });
   await expect.poll(async () => (await calls()).length).toBe(before + 1);
   const entry = await page.evaluate(() => ({ length: history.length, state: history.state }));
   expect((entry.state as { ibFrom?: unknown } | null)?.ibFrom).toBe('');
   const steps = await addressesDuring(async () => void (await clickLast()));
   expect(steps).toHaveLength(2);
   expect(steps[1]).toBe(open);
-  expect(await page.evaluate(() => ({ length: history.length, state: history.state }))).toEqual(entry);
+  expect(await page.evaluate(() => ({ length: history.length, state: history.state }))).toEqual(
+    entry,
+  );
   await page.goBack();
   await expect.poll(hashNow).toBe('');
   await expect(page.locator('section.ib-pane')).toHaveCount(0);
@@ -673,7 +801,10 @@ test('a tab the browser froze in the background raises what arrived meanwhile as
   const cdp = await context.newCDPSession(page);
   await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
   const codex = world.agents.find((a) => a.name === 'Codex') ?? (await agent('Codex', 'codex'));
-  const sent = await codex.send({ project_path: world.billing, body: question('Archive the 2025 invoices?', 'Stopped: the cleanup waits on this.') });
+  const sent = await codex.send({
+    project_path: world.billing,
+    body: question('Archive the 2025 invoices?', 'Stopped: the cleanup waits on this.'),
+  });
   await new Promise((resolve) => setTimeout(resolve, 1500));
   await cdp.send('Page.setWebLifecycleState', { state: 'active' });
   await expect.poll(async () => (await calls()).length).toBe(before + 1);
@@ -682,7 +813,9 @@ test('a tab the browser froze in the background raises what arrived meanwhile as
   expect(woke.title).toContain('Codex');
   await page.waitForTimeout(800);
   expect((await calls()).length).toBe(before + 1);
-  await expect(page.locator(`[data-thread-id="${sent.thread_id}"], [data-inbox-notice]`).first()).toBeVisible();
+  await expect(
+    page.locator(`[data-thread-id="${sent.thread_id}"], [data-inbox-notice]`).first(),
+  ).toBeVisible();
   await cdp.detach();
 });
 
@@ -701,9 +834,13 @@ test('a burst becomes one notice, "3 waiting in 2 projects", and its click opens
     body: 'Detect the installed agents, or ask the reader to pick?',
     tag: TAG,
   });
-  const second = await (await agent('OpenCode', 'opencode')).send({ project_path: world.billing, body: question('Drop the old refunds table?') });
+  const second = await (
+    await agent('OpenCode', 'opencode')
+  ).send({ project_path: world.billing, body: question('Drop the old refunds table?') });
   await expect.poll(async () => (await calls()).length).toBe(before + 2);
-  const third = await (await agent('Pi', 'pi')).send({ project_path: world.billing, body: question('Rotate the webhook secret now?') });
+  const third = await (
+    await agent('Pi', 'pi')
+  ).send({ project_path: world.billing, body: question('Rotate the webhook secret now?') });
   await expect.poll(async () => (await calls()).length).toBe(before + 3);
   const raised = (await calls()).slice(before);
   // Each replaces the last on the one tag: the browser shows only the summary.
@@ -714,12 +851,15 @@ test('a burst becomes one notice, "3 waiting in 2 projects", and its click opens
   ]);
   writeFileSync(join(proofDir, '6.2-burst.json'), `${JSON.stringify(raised, null, 2)}\n`);
 
-  await page.evaluate(() => window.__notifications.instances.at(-1)!.dispatchEvent(new Event('click')));
+  await page.evaluate(() =>
+    window.__notifications.instances.at(-1)!.dispatchEvent(new Event('click')),
+  );
   // The list at rest, as it now is: no thread open, nothing held behind "N new".
   await expect(page).not.toHaveURL(/#thread=/);
   await expect(page.locator('section.ib-pane')).toHaveCount(0);
   await expect(page.locator('[data-inbox-notice]')).toHaveCount(0);
-  for (const sent of [first, second, third]) await expect(page.locator(`.ib-lbody [data-thread-id="${sent.thread_id}"]`)).toBeVisible();
+  for (const sent of [first, second, third])
+    await expect(page.locator(`.ib-lbody [data-thread-id="${sent.thread_id}"]`)).toBeVisible();
   await shot('6.2-burst-opened-list');
 });
 
@@ -735,17 +875,31 @@ test('the Settings switch off raises nothing', async () => {
   await expect.poll(() => config().inboxNotifications?.enabled).toBe(false);
   const before = (await calls()).length;
   const codex = await agent('Codex', 'codex');
-  const off = await codex.send({ project_path: world.billing, body: question('Pause the nightly import?', 'Stopped: the import job waits on this.') });
-  await expect.poll(async () => (await page.request.get(`${world.url}api/inbox/threads/${off.thread_id}`)).status()).toBe(200);
+  const off = await codex.send({
+    project_path: world.billing,
+    body: question('Pause the nightly import?', 'Stopped: the import job waits on this.'),
+  });
+  await expect
+    .poll(async () =>
+      (await page.request.get(`${world.url}api/inbox/threads/${off.thread_id}`)).status(),
+    )
+    .toBe(200);
   await page.waitForTimeout(800);
   expect((await calls()).length).toBe(before);
 
   // Back on, the next item in that thread notifies: the switch was the only thing holding it.
   await main.click();
   await expect(main).toHaveAttribute('aria-checked', 'true');
-  await codex.send({ project_path: world.billing, body: question('And keep the weekly one?'), reply_to: off.message_id });
+  await codex.send({
+    project_path: world.billing,
+    body: question('And keep the weekly one?'),
+    reply_to: off.message_id,
+  });
   await expect.poll(async () => (await calls()).length).toBe(before + 1);
-  expect((await calls()).at(-1)).toMatchObject({ title: 'billing-svc: Codex stopped on you', tag: TAG });
+  expect((await calls()).at(-1)).toMatchObject({
+    title: 'billing-svc: Codex stopped on you',
+    tag: TAG,
+  });
 });
 
 test('a fresh load of an address that kept its click= opens that screen and drops it', async () => {
@@ -755,7 +909,10 @@ test('a fresh load of an address that kept its click= opens that screen and drop
   const loaded = async (hash: string, section: string) => {
     await fresh.goto('about:blank');
     await fresh.goto(`${world.url}${hash}&click=7`);
-    await expect(fresh.locator(`[data-settings-link="${section}"]`)).toHaveAttribute('aria-current', 'page');
+    await expect(fresh.locator(`[data-settings-link="${section}"]`)).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await expect.poll(() => fresh.evaluate(() => location.hash)).toBe(hash);
   };
   await loaded('#settings/general', 'general');

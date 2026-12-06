@@ -23,12 +23,22 @@ const LEFT_OUT = new Set(['Xiaolai']);
 
 export function excalidrawLocal(root: string): Plugin {
   // The package's `exports` name no folder, so its place is read from the inbox package's own node_modules.
-  const distDir = () => join(realpathSync(join(root, 'packages/inbox/node_modules/@excalidraw/excalidraw')), 'dist', 'prod');
+  const distDir = () =>
+    join(
+      realpathSync(join(root, 'packages/inbox/node_modules/@excalidraw/excalidraw')),
+      'dist',
+      'prod',
+    );
   return {
     name: 'plannotator-excalidraw-local',
     enforce: 'pre',
     resolveId(source, importer) {
-      if (importer && /@excalidraw[\\/+]excalidraw/.test(importer) && /subset-(?:shared|worker)\.chunk\.js$/.test(source)) return SUBSET_OFF;
+      if (
+        importer &&
+        /@excalidraw[\\/+]excalidraw/.test(importer) &&
+        /subset-(?:shared|worker)\.chunk\.js$/.test(source)
+      )
+        return SUBSET_OFF;
       // Two mermaids ship: the Inbox's own (12) and the one Excalidraw's converter is built for (11). Answering the
       // converter's import with the Inbox's 12 was tried (2.2 MB less in the binary): flowcharts and sequence diagrams
       // still convert, but the converter reads mermaid 11's layout, and with 12 edge labels land on boxes and edges
@@ -56,7 +66,10 @@ export function excalidrawLocal(root: string): Plugin {
           .replace(/(["'])AGFzbQ[A-Za-z0-9+/=]+\1/g, '""')
           // Whatever features a caller names (Excalidraw names "wasm" itself), the WebAssembly one is never found.
           .replace(/\.indexOf\((["'])wasm\1\)/g, '.indexOf("wasm-off")');
-        if (next.includes('AGFzbQ') || !next.includes('.indexOf("wasm-off")')) throw new Error(`excalidraw-local: ${id} still asks for its WebAssembly (the package changed; update build/excalidraw-local.ts)`);
+        if (next.includes('AGFzbQ') || !next.includes('.indexOf("wasm-off")'))
+          throw new Error(
+            `excalidraw-local: ${id} still asks for its WebAssembly (the package changed; update build/excalidraw-local.ts)`,
+          );
         return { code: next, map: null };
       }
       // A pasted picture is scaled down to 1440 px on its long side, which turns a tall screenshot into a 64 px
@@ -66,8 +79,14 @@ export function excalidrawLocal(root: string): Plugin {
         if (!code.includes('https://esm.sh/')) return { code, map: null };
       }
       if (!/@excalidraw[\\/+]excalidraw/.test(id) || !code.includes('https://esm.sh/')) return null;
-      const next = code.replace(/`https:\/\/esm\.sh\/\$\{[^`]*`[^`]*`[^`]*`/, `(location.origin+${JSON.stringify(LOCAL)})`);
-      if (next === code || next.includes('esm.sh')) throw new Error('excalidraw-local: the CDN fallback was not replaced (the package changed; update build/excalidraw-local.ts)');
+      const next = code.replace(
+        /`https:\/\/esm\.sh\/\$\{[^`]*`[^`]*`[^`]*`/,
+        `(location.origin+${JSON.stringify(LOCAL)})`,
+      );
+      if (next === code || next.includes('esm.sh'))
+        throw new Error(
+          'excalidraw-local: the CDN fallback was not replaced (the package changed; update build/excalidraw-local.ts)',
+        );
       return { code: next, map: null };
     },
     generateBundle() {
@@ -76,7 +95,11 @@ export function excalidrawLocal(root: string): Plugin {
         if (LEFT_OUT.has(family)) continue;
         for (const file of readdirSync(join(fonts, family))) {
           if (!file.endsWith('.woff2')) continue;
-          this.emitFile({ type: 'asset', fileName: `assets/excalidraw/fonts/${family}/${file}`, source: readFileSync(join(fonts, family, file)) });
+          this.emitFile({
+            type: 'asset',
+            fileName: `assets/excalidraw/fonts/${family}/${file}`,
+            source: readFileSync(join(fonts, family, file)),
+          });
         }
       }
     },

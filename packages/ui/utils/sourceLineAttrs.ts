@@ -23,7 +23,9 @@ export function sourceLineAttrs(
   const label = block
     ? formatBlockSourceLineLabel(block)
     : range && range.startLine >= 1
-      ? (range.endLine == null || range.endLine <= range.startLine ? String(range.startLine) : `${range.startLine}–${range.endLine}`)
+      ? range.endLine == null || range.endLine <= range.startLine
+        ? String(range.startLine)
+        : `${range.startLine}–${range.endLine}`
       : null;
   return label ? { 'data-doc-source-line': label } : undefined;
 }

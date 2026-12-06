@@ -6,12 +6,16 @@ const navigationModule = hasDom ? await import('./vimNavigation') : null;
 const targetingModule = hasDom ? await import('./blockTargeting') : null;
 
 function navigation() {
-  if (!navigationModule) throw new Error('DOM test environment is not registered');
+  if (!navigationModule) {
+    throw new Error('DOM test environment is not registered');
+  }
   return navigationModule;
 }
 
 function targeting() {
-  if (!targetingModule) throw new Error('DOM test environment is not registered');
+  if (!targetingModule) {
+    throw new Error('DOM test environment is not registered');
+  }
   return targetingModule;
 }
 
@@ -31,12 +35,11 @@ function createDocumentFixture(): HTMLElement {
   return container;
 }
 
-function targetByKey(
-  targets: readonly SemanticTarget[],
-  key: string,
-) {
+function targetByKey(targets: readonly SemanticTarget[], key: string) {
   const target = targets.find((candidate) => candidate.key === key);
-  if (!target) throw new Error(`Missing Pinpoint target ${key}`);
+  if (!target) {
+    throw new Error(`Missing Pinpoint target ${key}`);
+  }
   return target;
 }
 
@@ -56,7 +59,9 @@ describe.if(hasDom)('Vim text navigation', () => {
     expect(original?.offset).toBe(2);
 
     const intro = container.querySelector<HTMLElement>('[data-block-id="intro"]');
-    if (!intro) throw new Error('Missing intro block');
+    if (!intro) {
+      throw new Error('Missing intro block');
+    }
     intro.innerHTML = [
       '<span class="select-none">1.</span>',
       '<div>Alpha <mark>bravo</mark> 👩🏽‍💻.</div>',
@@ -75,13 +80,11 @@ describe.if(hasDom)('Vim text navigation', () => {
     const { serializeTextPosition } = navigation();
     const container = createDocumentFixture();
     const intro = container.querySelector<HTMLElement>('[data-block-id="intro"] > div');
-    if (!intro) throw new Error('Missing intro content');
+    if (!intro) {
+      throw new Error('Missing intro content');
+    }
 
-    expect(serializeTextPosition(
-      container,
-      intro,
-      intro.childNodes.length,
-    )).toEqual({
+    expect(serializeTextPosition(container, intro, intro.childNodes.length)).toEqual({
       blockId: 'intro',
       textOffset: 'Alpha bravo 👩🏽‍💻.'.length,
     });
@@ -91,20 +94,21 @@ describe.if(hasDom)('Vim text navigation', () => {
     const { moveTextPosition } = navigation();
     const container = createDocumentFixture();
 
-    expect(moveTextPosition(container, { blockId: 'intro', textOffset: 0 }, 'word-forward'))
-      .toEqual({ blockId: 'intro', textOffset: 'Alpha '.length });
-    expect(moveTextPosition(
-      container,
-      { blockId: 'intro', textOffset: 'Alpha bravo '.length },
-      'right',
-    )).toEqual({
+    expect(
+      moveTextPosition(container, { blockId: 'intro', textOffset: 0 }, 'word-forward'),
+    ).toEqual({ blockId: 'intro', textOffset: 'Alpha '.length });
+    expect(
+      moveTextPosition(container, { blockId: 'intro', textOffset: 'Alpha bravo '.length }, 'right'),
+    ).toEqual({
       blockId: 'intro',
       textOffset: 'Alpha bravo 👩🏽‍💻'.length,
     });
-    expect(moveTextPosition(container, { blockId: 'intro', textOffset: 0 }, 'block-forward'))
-      .toEqual({ blockId: 'matrix', textOffset: 0 });
-    expect(moveTextPosition(container, { blockId: 'matrix', textOffset: 0 }, 'document-end'))
-      .toEqual({ blockId: 'outro', textOffset: 'Charlie delta'.length });
+    expect(
+      moveTextPosition(container, { blockId: 'intro', textOffset: 0 }, 'block-forward'),
+    ).toEqual({ blockId: 'matrix', textOffset: 0 });
+    expect(
+      moveTextPosition(container, { blockId: 'matrix', textOffset: 0 }, 'document-end'),
+    ).toEqual({ blockId: 'outro', textOffset: 'Charlie delta'.length });
   });
 
   test('creates forward ranges even after swapping selection ends', () => {
@@ -154,11 +158,9 @@ describe.if(hasDom)('canonical semantic target graph', () => {
     expect(moveSemanticTarget(graph, a1, 'next-sibling').key).toBe('matrix:cell:0:1');
     expect(moveSemanticTarget(graph, row, 'next-sibling').key).toBe('matrix:row:1');
     expect(moveSemanticTarget(graph, a1, 'next-block').key).toBe('code:code');
-    expect(moveSemanticTarget(
-      graph,
-      targetByKey(targets, 'matrix:cell:1:1'),
-      'previous-block',
-    ).key).toBe('intro:block');
+    expect(
+      moveSemanticTarget(graph, targetByKey(targets, 'matrix:cell:1:1'), 'previous-block').key,
+    ).toBe('intro:block');
     expect(moveSemanticTarget(graph, a1, 'parent').key).toBe('matrix:row:0');
     expect(moveSemanticTarget(graph, row, 'parent').key).toBe('matrix:table');
   });
@@ -172,38 +174,36 @@ describe.if(hasDom)('canonical semantic target graph', () => {
 
     expect(moveSemanticTarget(graph, intro, 'next-block').key).toBe('matrix:table');
     expect(moveSemanticTarget(graph, intro, 'last-block').key).toBe('outro:block');
-    expect(moveSemanticTarget(
-      graph,
-      targetByKey(targets, 'outro:block'),
-      'first-block',
-    ).key).toBe('intro:block');
+    expect(moveSemanticTarget(graph, targetByKey(targets, 'outro:block'), 'first-block').key).toBe(
+      'intro:block',
+    );
   });
 
   test('pointer hit-testing resolves nodes from the keyboard navigation graph', () => {
-    const {
-      buildSemanticTargetGraph,
-      createSemanticTargetRange,
-      resolveSemanticTargetAtPoint,
-    } = targeting();
+    const { buildSemanticTargetGraph, createSemanticTargetRange, resolveSemanticTargetAtPoint } =
+      targeting();
     const container = createDocumentFixture();
     const graph = buildSemanticTargetGraph(container);
     const strong = container.querySelector<HTMLElement>('strong');
     const intro = container.querySelector<HTMLElement>('[data-block-id="intro"]');
-    if (!strong || !intro) throw new Error('Missing semantic fixture nodes');
+    if (!strong || !intro) {
+      throw new Error('Missing semantic fixture nodes');
+    }
 
     const inlineTarget = resolveSemanticTargetAtPoint(graph, strong);
     expect(inlineTarget?.key).toBe('intro:inline:0');
     expect(resolveSemanticTargetAtPoint(graph, intro)?.key).toBe('intro:block');
     expect(inlineTarget).toBe(graph.byKey.get('intro:inline:0'));
-    expect(inlineTarget && createSemanticTargetRange(inlineTarget)?.toString())
-      .toBe('bravo');
+    expect(inlineTarget && createSemanticTargetRange(inlineTarget)?.toString()).toBe('bravo');
   });
 
   test('preserves nested inline hierarchy while exposing top-level inline siblings', () => {
     const { buildSemanticTargetGraph, moveSemanticTarget } = targeting();
     const container = createDocumentFixture();
     const intro = container.querySelector<HTMLElement>('[data-block-id="intro"] > div');
-    if (!intro) throw new Error('Missing intro content');
+    if (!intro) {
+      throw new Error('Missing intro content');
+    }
     intro.innerHTML = '<strong>outer <em>inner</em></strong><code>next</code>';
 
     const graph = buildSemanticTargetGraph(container);
@@ -219,17 +219,17 @@ describe.if(hasDom)('canonical semantic target graph', () => {
 
   test('resolves semantic bounds to the intended side of adjacent table cells', () => {
     const { buildSemanticTargetGraph } = targeting();
-    const {
-      createRangeBetweenTextPositions,
-      getTextElementBounds,
-    } = navigation();
+    const { createRangeBetweenTextPositions, getTextElementBounds } = navigation();
     const container = createDocumentFixture();
     const graph = buildSemanticTargetGraph(container);
     const cell = targetByKey(graph.targets, 'matrix:cell:1:1');
     const bounds = getTextElementBounds(container, cell.element);
-    if (!bounds) throw new Error('Missing table-cell text bounds');
+    if (!bounds) {
+      throw new Error('Missing table-cell text bounds');
+    }
 
-    expect(createRangeBetweenTextPositions(container, bounds.start, bounds.end)?.toString())
-      .toBe('B2');
+    expect(createRangeBetweenTextPositions(container, bounds.start, bounds.end)?.toString()).toBe(
+      'B2',
+    );
   });
 });

@@ -19,9 +19,9 @@ import {
 const IMAGE = { width: 3664, height: 1453 };
 const STAGE = { width: 1200, height: 700 };
 
-describe('stage pixels to the image\'s own pixels', () => {
+describe("stage pixels to the image's own pixels", () => {
   // The same image pixel (1820, 380) to (2240, 540), drawn at three zooms and pans.
-  const views: Array<[string, ZoomViewport]> = [
+  const views: [string, ZoomViewport][] = [
     ['Fit (about 33%)', { x: 0, y: 108.0, scale: 1200 / 3664 }],
     ['Actual size, panned', { x: -1500, y: -200, scale: 1 }],
     ['400%, panned far', { x: -7000, y: -1300, scale: 4 }],
@@ -46,10 +46,15 @@ describe('stage pixels to the image\'s own pixels', () => {
   test('a box widens to whole pixels so it always covers what was drawn', () => {
     const view = { x: 0, y: 0, scale: 8 };
     // From image pixel 10.5 to 12.25: covers pixels 10, 11 and 12.
-    expect(naturalBoxFromPoints(view, { x: 84, y: 84 }, { x: 98, y: 98 }, IMAGE)).toEqual({ x: 10, y: 10, w: 3, h: 3 });
+    expect(naturalBoxFromPoints(view, { x: 84, y: 84 }, { x: 98, y: 98 }, IMAGE)).toEqual({
+      x: 10,
+      y: 10,
+      w: 3,
+      h: 3,
+    });
   });
 
-  test('a drag past the image\'s edges is clamped to the image; one wholly beside it is no box', () => {
+  test("a drag past the image's edges is clamped to the image; one wholly beside it is no box", () => {
     const view = { x: 100, y: 50, scale: 0.25 };
     const box = naturalBoxFromPoints(view, { x: 0, y: 0 }, { x: 300, y: 200 }, IMAGE)!;
     expect(box.x).toBe(0);
@@ -61,9 +66,19 @@ describe('stage pixels to the image\'s own pixels', () => {
   });
 
   test('the part on screen (Enter in Region mode) is what the stage shows, inside the image', () => {
-    expect(visibleNaturalBox({ x: -1500, y: -200, scale: 1 }, IMAGE, STAGE)).toEqual({ x: 1500, y: 200, w: 1200, h: 700 });
+    expect(visibleNaturalBox({ x: -1500, y: -200, scale: 1 }, IMAGE, STAGE)).toEqual({
+      x: 1500,
+      y: 200,
+      w: 1200,
+      h: 700,
+    });
     // At Fit the whole image is on screen.
-    expect(visibleNaturalBox({ x: 0, y: 108, scale: 1200 / 3664 }, IMAGE, STAGE)).toEqual({ x: 0, y: 0, w: 3664, h: 1453 });
+    expect(visibleNaturalBox({ x: 0, y: 108, scale: 1200 / 3664 }, IMAGE, STAGE)).toEqual({
+      x: 0,
+      y: 0,
+      w: 3664,
+      h: 1453,
+    });
   });
 });
 

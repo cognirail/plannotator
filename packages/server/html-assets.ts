@@ -1,4 +1,4 @@
-import { basename, posix as pathPosix, resolve as resolvePath } from "path";
+import { basename, posix as pathPosix, resolve as resolvePath } from 'path';
 import {
   HTML_ASSET_ERROR_CSP,
   HTML_ASSET_DOCUMENT_CSP,
@@ -14,7 +14,7 @@ import {
   rewriteCssAssetReferences,
   rewriteHtmlAssetReferences,
   type HtmlOutsideAssetUrlMapper,
-} from "@plannotator/shared/html-assets";
+} from '@plannotator/shared/html-assets';
 import {
   inlineHtmlLocalAssets,
   folderSessionAssetAllowed,
@@ -26,7 +26,7 @@ import {
   OUTSIDE_ROOT_HTML_DOCUMENT_CSP,
   outsideRootAssetAllowsCors,
   refusesOutsideRootHtmlAsset,
-} from "@plannotator/shared/html-assets-node";
+} from '@plannotator/shared/html-assets-node';
 
 export { inlineHtmlLocalAssets };
 
@@ -35,13 +35,10 @@ export { inlineHtmlLocalAssets };
  * HTML document naming the file; everything else keeps the JSON shape the
  * route has always answered with.
  */
-function assetError(
-  status: number,
-  message: string,
-  asDocument: boolean,
-  name?: string,
-): Response {
-  if (!asDocument) return Response.json({ error: message }, { status });
+function assetError(status: number, message: string, asDocument: boolean, name?: string): Response {
+  if (!asDocument) {
+    return Response.json({ error: message }, { status });
+  }
   return new Response(buildHtmlAssetErrorDocument(status, message, name), {
     status,
     headers: htmlAssetDocumentHeaders(HTML_ASSET_ERROR_CSP),
@@ -59,11 +56,11 @@ function assetError(
  * path, and not `Sec-Fetch-Site`, is the signal.
  */
 export function framedDocumentNotFound(req: Request, url: URL): Response | null {
-  if (!isFramedEmbeddedDocumentRequest(req.headers.get("sec-fetch-dest"), url.pathname)) {
+  if (!isFramedEmbeddedDocumentRequest(req.headers.get('sec-fetch-dest'), url.pathname)) {
     return null;
   }
-  const name = url.pathname.split("/").filter(Boolean).pop();
-  return new Response(buildHtmlAssetErrorDocument(404, "Not found", name), {
+  const name = url.pathname.split('/').filter(Boolean).pop();
+  return new Response(buildHtmlAssetErrorDocument(404, 'Not found', name), {
     status: 404,
     headers: htmlAssetDocumentHeaders(HTML_ASSET_ERROR_CSP),
   });
@@ -131,21 +128,26 @@ export function createHtmlAssetRegistry(options: HtmlAssetRegistryOptions = {}) 
   const docDirByToken = new Map<string, string>();
   /** Tokens of roots outside the session's roots (`isInsideRoots`). */
   const outsideTokens = new Set<string>();
-  const isOutside = (htmlFilePath: string) => options.isInsideRoots ? !options.isInsideRoots(htmlFilePath) : false;
+  const isOutside = (htmlFilePath: string) =>
+    options.isInsideRoots ? !options.isInsideRoots(htmlFilePath) : false;
   /** `pictures`: one token per picture file a page names outside its root, and back. */
   const picturesByToken = new Map<string, string>();
   /** Roots registered for a page that shows only its own folder's pictures (`ownOnly`). */
   const ownOnlyTokens = new Set<string>();
   const pictureTokens = new Map<string, string>();
-  const mintToken = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+  const mintToken = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 
   /** The asset-route URL of a picture outside the root (`/api/html-assets/<token>/<name>`), or null. */
   function outsideMapper(root: string): HtmlOutsideAssetUrlMapper | undefined {
     const pictures = options.pictures;
-    if (!pictures) return undefined;
+    if (!pictures) {
+      return undefined;
+    }
     return (path) => {
       const absolute = resolvePath(root, path);
-      if (!pictures.allows(absolute)) return null;
+      if (!pictures.allows(absolute)) {
+        return null;
+      }
       let token = pictureTokens.get(absolute);
       if (!token) {
         token = mintToken();
@@ -157,18 +159,22 @@ export function createHtmlAssetRegistry(options: HtmlAssetRegistryOptions = {}) 
   }
 
   /** A picture token's file, when the request names one; "mismatch" when the name after the token is not its own. */
-  function pictureOf(pathname: string): string | "mismatch" | null {
-    if (picturesByToken.size === 0 || !pathname.startsWith(`${HTML_ASSET_ROUTE_PREFIX}/`)) return null;
-    const [token, ...rest] = pathname.slice(HTML_ASSET_ROUTE_PREFIX.length + 1).split("/");
-    const absolute = picturesByToken.get(token ?? "");
-    if (!absolute) return null;
+  function pictureOf(pathname: string): string | 'mismatch' | null {
+    if (picturesByToken.size === 0 || !pathname.startsWith(`${HTML_ASSET_ROUTE_PREFIX}/`)) {
+      return null;
+    }
+    const [token, ...rest] = pathname.slice(HTML_ASSET_ROUTE_PREFIX.length + 1).split('/');
+    const absolute = picturesByToken.get(token ?? '');
+    if (!absolute) {
+      return null;
+    }
     let name: string;
     try {
-      name = decodeURIComponent(rest.join("/"));
+      name = decodeURIComponent(rest.join('/'));
     } catch {
-      return "mismatch";
+      return 'mismatch';
     }
-    return name === basename(absolute) ? absolute : "mismatch";
+    return name === basename(absolute) ? absolute : 'mismatch';
   }
 
   /**
@@ -176,42 +182,69 @@ export function createHtmlAssetRegistry(options: HtmlAssetRegistryOptions = {}) 
    * the root pointed at their tokens (`pictures` only). The bytes as they are
    * when it names none, so everything else is served exactly as before.
    */
-  async function withOutsidePictures(file: ReturnType<typeof Bun.file>, root: string, assetPath: string, document: boolean): Promise<string | null> {
+  async function withOutsidePictures(
+    file: ReturnType<typeof Bun.file>,
+    root: string,
+    assetPath: string,
+    document: boolean,
+  ): Promise<string | null> {
     const outside = outsideMapper(root);
-    if (!outside) return null;
+    if (!outside) {
+      return null;
+    }
     let changed = false;
     const mapper: HtmlOutsideAssetUrlMapper = (path) => {
       const url = outside(path);
-      if (url) changed = true;
+      if (url) {
+        changed = true;
+      }
       return url;
     };
     const text = await file.text();
     const folder = pathPosix.dirname(assetPath);
-    const basePath = folder === "." ? "" : folder;
+    const basePath = folder === '.' ? '' : folder;
     // Inside the root nothing is rewritten (the local mapper says no): those resolve natively, as before.
     const rewritten = document
-      ? rewriteHtmlAssetReferences(text, () => null, { assetBasePath: basePath, outsideAssetUrlFor: mapper })
+      ? rewriteHtmlAssetReferences(text, () => null, {
+          assetBasePath: basePath,
+          outsideAssetUrlFor: mapper,
+        })
       : rewriteCssAssetReferences(text, () => null, basePath, mapper);
     return changed ? rewritten : null;
   }
 
-  function register(baseDir: string, docDir: string | null = null, outside = false, ownOnly = false): string {
+  function register(
+    baseDir: string,
+    docDir: string | null = null,
+    outside = false,
+    ownOnly = false,
+  ): string {
     const root = resolvePath(baseDir);
-    const scope = `${ownOnly ? "own\0" : ""}${outside ? "outside\0" : ""}${docDir ? `${root}\0${docDir}` : root}`;
+    const scope = `${ownOnly ? 'own\0' : ''}${outside ? 'outside\0' : ''}${docDir ? `${root}\0${docDir}` : root}`;
     const existing = tokensByScope.get(scope);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
     const token = mintToken();
-    if (ownOnly) ownOnlyTokens.add(token);
+    if (ownOnly) {
+      ownOnlyTokens.add(token);
+    }
     tokensByScope.set(scope, token);
     rootsByToken.set(token, root);
-    if (docDir) docDirByToken.set(token, docDir);
-    if (outside) outsideTokens.add(token);
+    if (docDir) {
+      docDirByToken.set(token, docDir);
+    }
+    if (outside) {
+      outsideTokens.add(token);
+    }
     return token;
   }
 
   /** `ownOnly`: the page shows no picture from outside its folder (`pictures` is not asked), served or framed. */
   function rewriteHtml(html: string, htmlFilePath: string, ownOnly = false): string {
-    if (/^https?:\/\//i.test(htmlFilePath)) return html;
+    if (/^https?:\/\//i.test(htmlFilePath)) {
+      return html;
+    }
     // Outside the session's roots the viewer's srcdoc frame gets no network
     // either (HTML_NO_NETWORK_MARKER), as the asset route's document does.
     const outside = isOutside(htmlFilePath);
@@ -226,7 +259,8 @@ export function createHtmlAssetRegistry(options: HtmlAssetRegistryOptions = {}) 
         // `/api/html-assets/<token>/` lands on the right origin without the
         // rewrite needing to know the port.
         {
-          baseHref: htmlAssetBaseHref(token) + (basePath ? `${encodeHtmlAssetPath(basePath)}/` : ""),
+          baseHref:
+            htmlAssetBaseHref(token) + (basePath ? `${encodeHtmlAssetPath(basePath)}/` : ''),
           assetBasePath: basePath,
           outsideAssetUrlFor: ownOnly ? undefined : outsideMapper(root),
           noNetwork: outside,
@@ -243,35 +277,48 @@ export function createHtmlAssetRegistry(options: HtmlAssetRegistryOptions = {}) 
    * from its own folder, with the document CSP. Null for a URL.
    */
   function documentUrl(htmlFilePath: string, ownOnly = false): string | null {
-    if (/^https?:\/\//i.test(htmlFilePath)) return null;
+    if (/^https?:\/\//i.test(htmlFilePath)) {
+      return null;
+    }
     const { root, basePath, docDir } = htmlAssetContext(htmlFilePath, folderPath);
     const token = register(root, docDir, isOutside(htmlFilePath), ownOnly);
-    const name = htmlFilePath.split(/[\\/]/).pop() ?? "";
+    const name = htmlFilePath.split(/[\\/]/).pop() ?? '';
     return `${htmlAssetBaseHref(token)}${encodeHtmlAssetPath(basePath ? `${basePath}/${name}` : name)}`;
   }
 
   function inlineHtml(html: string, htmlFilePath: string): string {
-    return inlineHtmlLocalAssets(html, htmlFilePath, folderPath, isOutside(htmlFilePath) ? refusesOutsideRootHtmlAsset : undefined);
+    return inlineHtmlLocalAssets(
+      html,
+      htmlFilePath,
+      folderPath,
+      isOutside(htmlFilePath) ? refusesOutsideRootHtmlAsset : undefined,
+    );
   }
 
   async function handle(req: Request, url: URL): Promise<Response | null> {
     const picture = pictureOf(url.pathname);
-    if (picture === "mismatch") return assetError(404, "Not found", false);
-    if (picture) return options.pictures!.serve(picture, req);
+    if (picture === 'mismatch') {
+      return assetError(404, 'Not found', false);
+    }
+    if (picture) {
+      return options.pictures!.serve(picture, req);
+    }
 
     const decision = resolveHtmlAssetRoute(
-      { pathname: url.pathname, secFetchDest: req.headers.get("sec-fetch-dest") },
+      { pathname: url.pathname, secFetchDest: req.headers.get('sec-fetch-dest') },
       (token) => rootsByToken.get(token),
     );
-    if (decision.kind === "not-asset-route") return null;
-    if (decision.kind === "error") {
+    if (decision.kind === 'not-asset-route') {
+      return null;
+    }
+    if (decision.kind === 'error') {
       return assetError(decision.status, decision.message, decision.asDocument, decision.name);
     }
 
     const { token, root, assetPath, contentType, document, asDocument, maxBytes } = decision;
     const resolved = resolvePath(root, assetPath);
     if (!isWithinDirectory(resolved, root)) {
-      return assetError(403, "Access denied", asDocument, assetPath);
+      return assetError(403, 'Access denied', asDocument, assetPath);
     }
     // The host's own rule (the Inbox), judged as requested and by where the
     // path really leads under the root; and a folder session's rule (the
@@ -285,28 +332,38 @@ export function createHtmlAssetRegistry(options: HtmlAssetRegistryOptions = {}) 
       (docDir && !folderSessionAssetAllowed(root, docDir, assetPath)) ||
       (outside && htmlAssetPathRefused(root, assetPath, refusesOutsideRootHtmlAsset))
     ) {
-      return assetError(404, "Not found", asDocument, assetPath);
+      return assetError(404, 'Not found', asDocument, assetPath);
     }
 
     try {
       const cap = Math.min(maxBytes, MAX_HTML_ASSET_BYTES);
       // A regular file by its real path: a FIFO or device would block the read.
       const state = htmlAssetFileState(resolved, cap);
-      if (state === "missing" || state === "not-file") {
-        return assetError(404, "Not found", asDocument, assetPath);
+      if (state === 'missing' || state === 'not-file') {
+        return assetError(404, 'Not found', asDocument, assetPath);
       }
-      if (state === "too-large") {
-        return assetError(413, "Asset too large", asDocument, assetPath);
+      if (state === 'too-large') {
+        return assetError(413, 'Asset too large', asDocument, assetPath);
       }
       const file = Bun.file(resolved);
       // A root outside the session's roots: only fonts are readable by script.
-      const cors: Record<string, string> = !outside || outsideRootAssetAllowsCors(assetPath) ? { "Access-Control-Allow-Origin": "*" } : {};
-      const pictured = !ownOnlyTokens.has(token) && (document || contentType.startsWith("text/css")) ? await withOutsidePictures(file, root, assetPath, document) : null;
+      const cors: Record<string, string> =
+        !outside || outsideRootAssetAllowsCors(assetPath)
+          ? { 'Access-Control-Allow-Origin': '*' }
+          : {};
+      const pictured =
+        !ownOnlyTokens.has(token) && (document || contentType.startsWith('text/css'))
+          ? await withOutsidePictures(file, root, assetPath, document)
+          : null;
       if (document) {
         return new Response(pictured ?? file, {
           headers: {
             // Outside the session's roots a page gets no network (connect-src 'none').
-            ...htmlAssetDocumentHeaders(outside ? OUTSIDE_ROOT_HTML_DOCUMENT_CSP : (options.documentCsp ?? HTML_ASSET_DOCUMENT_CSP)),
+            ...htmlAssetDocumentHeaders(
+              outside
+                ? OUTSIDE_ROOT_HTML_DOCUMENT_CSP
+                : (options.documentCsp ?? HTML_ASSET_DOCUMENT_CSP),
+            ),
             // Kept for parity with the other assets: a nested document load is
             // not a CORS request, but a `fetch('./page.html')` from the
             // opaque-origin frame is.
@@ -322,10 +379,9 @@ export function createHtmlAssetRegistry(options: HtmlAssetRegistryOptions = {}) 
         },
       });
     } catch {
-      return assetError(500, "Failed to read asset", asDocument, assetPath);
+      return assetError(500, 'Failed to read asset', asDocument, assetPath);
     }
   }
 
   return { rewriteHtml, inlineHtml, documentUrl, handle };
 }
-

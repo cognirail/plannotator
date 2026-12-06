@@ -14,16 +14,20 @@ function lineSelector(line: number): string {
 export function findCodeLineElement(root: ParentNode, line: number): HTMLElement | null {
   const selector = lineSelector(line);
   const direct = root.querySelector<HTMLElement>(selector);
-  if (direct) return direct;
+  if (direct) {
+    return direct;
+  }
   for (const container of root.querySelectorAll('diffs-container')) {
     const inShadow = container.shadowRoot?.querySelector<HTMLElement>(selector);
-    if (inShadow) return inShadow;
+    if (inShadow) {
+      return inShadow;
+    }
   }
   return null;
 }
 
 /** How long to wait for a line before giving up (a file that never draws it). */
-export const CODE_LINE_WAIT_MS = 5_000;
+export const CODE_LINE_WAIT_MS = 5000;
 
 /**
  * Call `onFound` once with code line `line` under `root`, in the frame after it
@@ -39,7 +43,11 @@ export function whenCodeLineRendered(
   onFound: (element: HTMLElement) => void,
   options: { lineCount?: number; timeoutMs?: number } = {},
 ): () => void {
-  if (!Number.isInteger(line) || line < 1 || (options.lineCount != null && line > options.lineCount)) {
+  if (
+    !Number.isInteger(line) ||
+    line < 1 ||
+    (options.lineCount != null && line > options.lineCount)
+  ) {
     return () => {};
   }
   let stopped = false;
@@ -48,13 +56,17 @@ export function whenCodeLineRendered(
   const watched = new Set<Node>();
 
   const stopWatching = () => {
-    for (const observer of observers) observer.disconnect();
+    for (const observer of observers) {
+      observer.disconnect();
+    }
     observers.length = 0;
     watched.clear();
   };
 
   const watch = (node: Node) => {
-    if (watched.has(node)) return;
+    if (watched.has(node)) {
+      return;
+    }
     watched.add(node);
     const observer = new MutationObserver(check);
     observer.observe(node, { childList: true, subtree: true });
@@ -62,12 +74,16 @@ export function whenCodeLineRendered(
   };
 
   function check() {
-    if (stopped || frame != null) return;
+    if (stopped || frame != null) {
+      return;
+    }
     if (findCodeLineElement(root, line)) {
       stopWatching();
       frame = requestAnimationFrame(() => {
         frame = null;
-        if (stopped) return;
+        if (stopped) {
+          return;
+        }
         // Look it up again: a highlight pass may have replaced the element.
         const element = findCodeLineElement(root, line);
         if (element) {
@@ -81,7 +97,9 @@ export function whenCodeLineRendered(
       return;
     }
     for (const container of root.querySelectorAll('diffs-container')) {
-      if (container.shadowRoot) watch(container.shadowRoot);
+      if (container.shadowRoot) {
+        watch(container.shadowRoot);
+      }
     }
   }
 
@@ -89,7 +107,9 @@ export function whenCodeLineRendered(
     stopped = true;
     stopWatching();
     clearTimeout(giveUp);
-    if (frame != null) cancelAnimationFrame(frame);
+    if (frame != null) {
+      cancelAnimationFrame(frame);
+    }
   };
   const giveUp = setTimeout(stop, options.timeoutMs ?? CODE_LINE_WAIT_MS);
 
@@ -101,9 +121,15 @@ export function whenCodeLineRendered(
 
 /** The element's parent, or its shadow root's host (Pierre draws lines in a shadow root). */
 function parentAcross(node: Element): HTMLElement | null {
-  if (node.parentElement) return node.parentElement;
+  if (node.parentElement) {
+    return node.parentElement;
+  }
   const root = node.getRootNode();
-  return typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot && root.host instanceof HTMLElement ? root.host : null;
+  return typeof ShadowRoot !== 'undefined' &&
+    root instanceof ShadowRoot &&
+    root.host instanceof HTMLElement
+    ? root.host
+    : null;
 }
 
 /**
@@ -115,16 +141,26 @@ function parentAcross(node: Element): HTMLElement | null {
 export function scrollCodeLineIntoView(row: HTMLElement, options: { smooth?: boolean } = {}): void {
   const sideways: [HTMLElement, number][] = [];
   for (let node = parentAcross(row); node; node = parentAcross(node)) {
-    if (node.scrollHeight > node.clientHeight && /(auto|scroll)/.test(getComputedStyle(node).overflowY)) {
+    if (
+      node.scrollHeight > node.clientHeight &&
+      /(auto|scroll)/.test(getComputedStyle(node).overflowY)
+    ) {
       const box = node.getBoundingClientRect();
       const rect = row.getBoundingClientRect();
       const top = node.scrollTop + rect.top - (box.top + box.height / 2) + rect.height / 2;
-      if (options.smooth && typeof node.scrollTo === 'function') node.scrollTo({ top, behavior: 'smooth' });
-      else node.scrollTop = top;
+      if (options.smooth && typeof node.scrollTo === 'function') {
+        node.scrollTo({ top, behavior: 'smooth' });
+      } else {
+        node.scrollTop = top;
+      }
       return;
     }
     sideways.push([node, node.scrollLeft]);
   }
   row.scrollIntoView({ block: 'center', inline: 'nearest' });
-  for (const [node, left] of sideways) if (node.scrollLeft !== left) node.scrollLeft = left;
+  for (const [node, left] of sideways) {
+    if (node.scrollLeft !== left) {
+      node.scrollLeft = left;
+    }
+  }
 }

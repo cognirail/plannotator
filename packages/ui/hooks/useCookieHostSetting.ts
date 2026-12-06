@@ -33,7 +33,9 @@ export function cookieHostDescription(
       ? 'Set by PLANNOTATOR_URL_HOST in your environment (empty).'
       : `Set by PLANNOTATOR_URL_HOST=${setting.env.trim()} in your environment.`;
   }
-  if (setting.urlHost !== undefined) return `config.json sets urlHost to ${setting.urlHost}; this switch never replaces it.`;
+  if (setting.urlHost !== undefined) {
+    return `config.json sets urlHost to ${setting.urlHost}; this switch never replaces it.`;
+  }
   const notifications = options.inbox ? ' Notifications need allowing once there.' : '';
   return `Keeps Plannotator's cookies away from your other localhost apps. Starts from the next session; this browser's preferences start fresh once.${notifications}`;
 }
@@ -45,9 +47,13 @@ interface CookieHostState {
 }
 
 function parseState(value: unknown): CookieHostState | undefined {
-  if (!value || typeof value !== 'object') return undefined;
+  if (!value || typeof value !== 'object') {
+    return undefined;
+  }
   const v = value as Record<string, unknown>;
-  if (typeof v.on !== 'boolean') return undefined;
+  if (typeof v.on !== 'boolean') {
+    return undefined;
+  }
   return {
     on: v.on,
     ...(typeof v.env === 'string' && { env: v.env }),
@@ -75,11 +81,18 @@ export function useCookieHostSetting(): {
       body: JSON.stringify({ cookieHost: next }),
     })
       .then(async (res) => {
-        const body = (await res.json().catch(() => ({}))) as { error?: unknown; cookieHost?: unknown };
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: unknown;
+          cookieHost?: unknown;
+        };
         const saved = parseState(body.cookieHost);
-        if (saved) setState(saved);
+        if (saved) {
+          setState(saved);
+        }
         if (!res.ok) {
-          if (!saved) setState((current) => (current ? { ...current, on: !next } : current));
+          if (!saved) {
+            setState((current) => (current ? { ...current, on: !next } : current));
+          }
           setError(typeof body.error === 'string' ? body.error : 'The setting could not be saved.');
         }
       })

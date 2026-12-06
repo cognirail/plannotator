@@ -28,20 +28,31 @@ export function useCallFlowAnalysis(
     }
     const controller = new AbortController();
     setState({ status: 'loading' });
-    fetch(`/api/call-flow?snapshot=${encodeURIComponent(snapshotId)}&attempt=${attempt}`, { signal: controller.signal })
+    fetch(`/api/call-flow?snapshot=${encodeURIComponent(snapshotId)}&attempt=${attempt}`, {
+      signal: controller.signal,
+    })
       .then(async (response) => {
-        const payload = await response.json() as CallFlowResponse;
+        const payload = (await response.json()) as CallFlowResponse;
         return payload;
       })
       .then((payload) => {
-        if (controller.signal.aborted) return;
-        setState(payload.status === 'ok'
-          ? { status: 'ready', data: payload }
-          : { status: 'error', error: payload });
+        if (controller.signal.aborted) {
+          return;
+        }
+        setState(
+          payload.status === 'ok'
+            ? { status: 'ready', data: payload }
+            : { status: 'error', error: payload },
+        );
       })
       .catch((error) => {
-        if (controller.signal.aborted) return;
-        setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) });
+        if (controller.signal.aborted) {
+          return;
+        }
+        setState({
+          status: 'error',
+          error: error instanceof Error ? error : new Error(String(error)),
+        });
       });
     return () => controller.abort();
   }, [attempt, available, snapshotId]);

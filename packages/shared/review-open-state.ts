@@ -9,19 +9,19 @@
  * resolved `requestedBase` / `requestedDiffType` into `prepareLocalReviewDiff`
  * and nothing here (or downstream) writes a persisted preference.
  */
-import type { ParsedReviewArgs } from "./review-args";
-import type { AvailableBranches, DiffType } from "./review-core";
+import type { ParsedReviewArgs } from './review-args';
+import type { AvailableBranches, DiffType } from './review-core';
 
 /** The diff types for which a base ref is meaningful (compareTarget.diffTypes). */
-export const BASE_RELATIVE_DIFF_TYPES = ["since-base", "branch", "merge-base"] as const;
+export const BASE_RELATIVE_DIFF_TYPES = ['since-base', 'branch', 'merge-base'] as const;
 
 const BASE_RELATIVE = new Set<string>(BASE_RELATIVE_DIFF_TYPES);
 
 export interface ReviewOpenStateInput {
-  parsed: Pick<ParsedReviewArgs, "base" | "diffType">;
+  parsed: Pick<ParsedReviewArgs, 'base' | 'diffType'>;
   isPRMode: boolean;
   isWorkspace: boolean;
-  providerId?: "git" | "gitbutler" | "jj" | "p4";
+  providerId?: 'git' | 'gitbutler' | 'jj' | 'p4';
   /** resolveDefaultDiffType(config) — the diff the session would open on without flags. */
   resolvedDefaultDiffType: DiffType;
   /** Result of the CLI-side `git rev-parse --verify` probe; undefined = not probed. */
@@ -51,8 +51,8 @@ export function resolveReviewOpenState(input: ReviewOpenStateInput): ReviewOpenS
   if (input.isPRMode) {
     return fail(
       base !== undefined
-        ? "--base is not supported for pull request review; the base comes from the pull request."
-        : "--diff-type is not supported for pull request review; pull request review has its own layer/full-stack scope control.",
+        ? '--base is not supported for pull request review; the base comes from the pull request.'
+        : '--diff-type is not supported for pull request review; pull request review has its own layer/full-stack scope control.',
     );
   }
 
@@ -61,33 +61,33 @@ export function resolveReviewOpenState(input: ReviewOpenStateInput): ReviewOpenS
   if (input.isWorkspace) {
     return fail(
       base !== undefined
-        ? "--base is not available in multi-repo workspace review (each child repo has its own base)."
-        : "--diff-type is not available in multi-repo workspace review; use the workspace view toggle.",
+        ? '--base is not available in multi-repo workspace review (each child repo has its own base).'
+        : '--diff-type is not available in multi-repo workspace review; use the workspace view toggle.',
     );
   }
 
   // Provider matrix: on jj/gitbutler `resolveInitialBase` hard-returns the
   // detected default and `ownsDiffType` rejects git diff ids, so accepting the
   // flags would silently review against the wrong base. Error honestly instead.
-  if (input.providerId === "gitbutler") {
+  if (input.providerId === 'gitbutler') {
     return fail(
       base !== undefined
-        ? "--base is not supported in a GitButler workspace; GitButler derives the merge base from the workspace itself."
-        : "--diff-type is not supported in a GitButler workspace; GitButler modes are selected in the UI.",
+        ? '--base is not supported in a GitButler workspace; GitButler derives the merge base from the workspace itself.'
+        : '--diff-type is not supported in a GitButler workspace; GitButler modes are selected in the UI.',
     );
   }
-  if (input.providerId === "jj") {
+  if (input.providerId === 'jj') {
     return fail(
       base !== undefined
-        ? "--base is not supported in jj sessions yet (only the jj-line mode has a base)."
-        : "--diff-type is not supported in jj sessions; jj modes are selected in the UI.",
+        ? '--base is not supported in jj sessions yet (only the jj-line mode has a base).'
+        : '--diff-type is not supported in jj sessions; jj modes are selected in the UI.',
     );
   }
-  if (input.providerId === "p4") {
+  if (input.providerId === 'p4') {
     return fail(
       base !== undefined
-        ? "--base is not supported in Perforce sessions."
-        : "--diff-type is not supported in Perforce sessions.",
+        ? '--base is not supported in Perforce sessions.'
+        : '--diff-type is not supported in Perforce sessions.',
     );
   }
 
@@ -97,7 +97,7 @@ export function resolveReviewOpenState(input: ReviewOpenStateInput): ReviewOpenS
     if (diffType !== undefined && !BASE_RELATIVE.has(diffType)) {
       return fail(
         `--base has no effect with --diff-type ${diffType}.\n` +
-          `Base-relative diff types: ${BASE_RELATIVE_DIFF_TYPES.join(", ")}.`,
+          `Base-relative diff types: ${BASE_RELATIVE_DIFF_TYPES.join(', ')}.`,
       );
     }
     // The probe is the whole point: without it a typo'd base degrades the
@@ -121,7 +121,7 @@ export function resolveReviewOpenState(input: ReviewOpenStateInput): ReviewOpenS
       // running `review --base X` cannot see — promote with a notice rather
       // than failing (unreliable flag) or doing nothing (the bug this feature
       // exists to fix).
-      requestedDiffType = "since-base";
+      requestedDiffType = 'since-base';
       notices.push(
         `[plannotator] --base ${base} needs a base-relative diff; opening on "since-base" ` +
           `for this session (your default stays ${input.resolvedDefaultDiffType}).`,
@@ -145,19 +145,16 @@ function fail(error: string): ReviewOpenState {
  * with up to five near matches from the already-computed branch lists — the
  * single most useful thing an agent caller can act on.
  */
-export function buildBaseNotFoundError(
-  ref: string,
-  availableBranches?: AvailableBranches,
-): string {
+export function buildBaseNotFoundError(ref: string, availableBranches?: AvailableBranches): string {
   const lines = [
     `Base ref not found: ${ref}`,
-    "Pass a branch, remote branch, tag, or commit that exists in this repository.",
+    'Pass a branch, remote branch, tag, or commit that exists in this repository.',
   ];
   const suggestions = availableBranches ? suggestBaseRefs(ref, availableBranches) : [];
   if (suggestions.length > 0) {
-    lines.push(`Did you mean: ${suggestions.join(", ")}?`);
+    lines.push(`Did you mean: ${suggestions.join(', ')}?`);
   }
-  return lines.join("\n");
+  return lines.join('\n');
 }
 
 /** Rank branch names near `ref`: substring matches first, then small edit distances. */
@@ -167,20 +164,28 @@ export function suggestBaseRefs(
   limit = 5,
 ): string[] {
   const needle = ref.toLowerCase();
-  const scored: Array<{ name: string; score: number }> = [];
+  const scored: { name: string; score: number }[] = [];
   const seen = new Set<string>();
   for (const name of [...availableBranches.local, ...availableBranches.remote]) {
-    if (seen.has(name)) continue;
+    if (seen.has(name)) {
+      continue;
+    }
     seen.add(name);
     const candidate = name.toLowerCase();
     let score: number | undefined;
-    if (candidate === needle) score = 0;
-    else if (candidate.includes(needle) || needle.includes(candidate)) score = 1;
-    else {
+    if (candidate === needle) {
+      score = 0;
+    } else if (candidate.includes(needle) || needle.includes(candidate)) {
+      score = 1;
+    } else {
       const distance = boundedEditDistance(candidate, needle, 2);
-      if (distance !== undefined) score = 2 + distance;
+      if (distance !== undefined) {
+        score = 2 + distance;
+      }
     }
-    if (score !== undefined) scored.push({ name, score });
+    if (score !== undefined) {
+      scored.push({ name, score });
+    }
   }
   scored.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
   return scored.slice(0, limit).map((entry) => entry.name);
@@ -188,7 +193,9 @@ export function suggestBaseRefs(
 
 /** Levenshtein distance, or undefined when it exceeds `max`. */
 function boundedEditDistance(a: string, b: string, max: number): number | undefined {
-  if (Math.abs(a.length - b.length) > max) return undefined;
+  if (Math.abs(a.length - b.length) > max) {
+    return undefined;
+  }
   let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const current = [i];
@@ -197,9 +204,13 @@ function boundedEditDistance(a: string, b: string, max: number): number | undefi
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
       const value = Math.min(previous[j]! + 1, current[j - 1]! + 1, previous[j - 1]! + cost);
       current.push(value);
-      if (value < rowMin) rowMin = value;
+      if (value < rowMin) {
+        rowMin = value;
+      }
     }
-    if (rowMin > max) return undefined;
+    if (rowMin > max) {
+      return undefined;
+    }
     previous = current;
   }
   const distance = previous[b.length]!;

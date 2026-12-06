@@ -13,17 +13,47 @@ const bounds = { top: 16, left: 16, right: 1424, bottom: 884, width: 1408, heigh
 /** The thread's pane, and a block's frame in it: the caption starts at the frame's foot. */
 const pane = { left: 628, right: 1432, bottom: 892, width: 804 };
 const frame = { left: 692, right: 1396, top: 180, bottom: 480 };
-const place = (anchor: { left: number; top: number; width: number; height: number }, over: Partial<Parameters<typeof computeCommentCardGeometry>[2]> = {}) => {
+const place = (
+  anchor: { left: number; top: number; width: number; height: number },
+  over: Partial<Parameters<typeof computeCommentCardGeometry>[2]> = {},
+) => {
   const geo = computeCommentCardGeometry(
-    { left: anchor.left, right: anchor.left + anchor.width, top: anchor.top, bottom: anchor.top + anchor.height, width: anchor.width },
+    {
+      left: anchor.left,
+      right: anchor.left + anchor.width,
+      top: anchor.top,
+      bottom: anchor.top + anchor.height,
+      width: anchor.width,
+    },
     bounds,
-    { phone: false, expanded: false, pane, viewportHeight: VIEW, placement: 'side', floor: frame.bottom, ...over },
+    {
+      phone: false,
+      expanded: false,
+      pane,
+      viewportHeight: VIEW,
+      placement: 'side',
+      floor: frame.bottom,
+      ...over,
+    },
   );
-  const style = geo.style as { left: number; width: number; top?: number; bottom?: number; maxHeight: number };
+  const style = geo.style as {
+    left: number;
+    width: number;
+    top?: number;
+    bottom?: number;
+    maxHeight: number;
+  };
   // Where the card can reach: from its top (or as far up as it may grow) to its bottom edge.
   const bottom = style.bottom !== undefined ? VIEW - style.bottom : style.top! + style.maxHeight;
   const top = style.top ?? bottom - style.maxHeight;
-  return { geo, left: style.left, right: style.left + style.width, top, bottom, held: style.bottom !== undefined ? 'bottom' : 'top' };
+  return {
+    geo,
+    left: style.left,
+    right: style.left + style.width,
+    top,
+    bottom,
+    held: style.bottom !== undefined ? 'bottom' : 'top',
+  };
 };
 const bar = { width: 22, height: 60 };
 const corners = {
@@ -72,17 +102,34 @@ describe('comment card with keepAbove', () => {
     expect(under.bottom).toBeLessThanOrEqual(frame.bottom);
     const on = place({ ...wide, top: 60, height: 400 });
     expect(on.bottom).toBe(frame.bottom - 6);
-    for (const card of [over, under, on]) expect(card.right - card.left).toBe(COMMENT_CARD_WIDTH);
+    for (const card of [over, under, on]) {
+      expect(card.right - card.left).toBe(COMMENT_CARD_WIDTH);
+    }
   });
 
   test('a phone docks the card at the foot of the screen, as without keepAbove', () => {
     const phone = place(corners.middle, { phone: true });
     expect(phone.geo.docked).toBe(true);
-    expect(phone.geo).toEqual(computeCommentCardGeometry({ left: 1030, right: 1052, top: 300, bottom: 360, width: 22 }, bounds, { phone: true, expanded: false, pane, viewportHeight: VIEW, placement: 'side' }));
+    expect(phone.geo).toEqual(
+      computeCommentCardGeometry(
+        { left: 1030, right: 1052, top: 300, bottom: 360, width: 22 },
+        bounds,
+        { phone: true, expanded: false, pane, viewportHeight: VIEW, placement: 'side' },
+      ),
+    );
   });
 
   test('without keepAbove the side placement is as before', () => {
-    const before = computeCommentCardGeometry({ left: 1030, right: 1052, top: 440, bottom: 500, width: 22 }, bounds, { phone: false, expanded: false, pane, viewportHeight: VIEW, placement: 'side' });
-    expect(before.style).toEqual({ left: 1066, width: COMMENT_CARD_WIDTH, top: 440, maxHeight: 444 });
+    const before = computeCommentCardGeometry(
+      { left: 1030, right: 1052, top: 440, bottom: 500, width: 22 },
+      bounds,
+      { phone: false, expanded: false, pane, viewportHeight: VIEW, placement: 'side' },
+    );
+    expect(before.style).toEqual({
+      left: 1066,
+      width: COMMENT_CARD_WIDTH,
+      top: 440,
+      maxHeight: 444,
+    });
   });
 });

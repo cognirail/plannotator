@@ -2,23 +2,23 @@
  * Cross-platform browser opening utility
  */
 
-import { childPath } from "@plannotator/shared/child-env";
-import { $ } from "bun";
-import { spawn } from "node:child_process";
-import os from "node:os";
-import path from "node:path";
-import fs from "node:fs";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
-import { windowsSystemPrograms } from "./windows-system-programs";
-import { loadConfig, resolveUseGlimpse } from "@plannotator/shared/config";
+import { childPath } from '@plannotator/shared/child-env';
+import { $ } from 'bun';
+import { spawn } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
+import { windowsSystemPrograms } from './windows-system-programs';
+import { loadConfig, resolveUseGlimpse } from '@plannotator/shared/config';
 import {
   browserNoneReason,
   isNoOpBrowserSentinel,
   resolveBrowserIntent,
-} from "@plannotator/shared/browser-intent";
+} from '@plannotator/shared/browser-intent';
 
 function ipcRegistryPath(): string {
-  return path.join(getPlannotatorDataDir(), "vscode-ipc.json");
+  return path.join(getPlannotatorDataDir(), 'vscode-ipc.json');
 }
 
 /**
@@ -33,14 +33,17 @@ export { isNoOpBrowserSentinel };
  * Try opening URL via VS Code extension IPC registry.
  * Falls back when env vars (PLANNOTATOR_BROWSER) aren't available to the process.
  */
-export async function tryVscodeIpc(url: string, options: { timeoutMs?: number } = {}): Promise<boolean> {
+export async function tryVscodeIpc(
+  url: string,
+  options: { timeoutMs?: number } = {},
+): Promise<boolean> {
   try {
     const registry: Record<string, number> = JSON.parse(
-      fs.readFileSync(ipcRegistryPath(), "utf-8"),
+      fs.readFileSync(ipcRegistryPath(), 'utf-8'),
     );
     const cwd = process.cwd();
     // Find the best matching workspace (longest prefix match)
-    let bestMatch = "";
+    let bestMatch = '';
     let bestPort = 0;
     for (const [workspace, port] of Object.entries(registry)) {
       if (cwd.startsWith(workspace) && workspace.length > bestMatch.length) {
@@ -48,9 +51,11 @@ export async function tryVscodeIpc(url: string, options: { timeoutMs?: number } 
         bestPort = port;
       }
     }
-    if (!bestPort) return false;
-    const ipcUrl = new URL("/open", `http://127.0.0.1:${bestPort}`);
-    ipcUrl.searchParams.set("url", url);
+    if (!bestPort) {
+      return false;
+    }
+    const ipcUrl = new URL('/open', `http://127.0.0.1:${bestPort}`);
+    ipcUrl.searchParams.set('url', url);
     const resp = await fetch(
       ipcUrl.toString(),
       options.timeoutMs ? { signal: AbortSignal.timeout(options.timeoutMs) } : undefined,
@@ -65,23 +70,20 @@ export async function tryVscodeIpc(url: string, options: { timeoutMs?: number } 
  * Check if running in WSL (Windows Subsystem for Linux)
  */
 export async function isWSL(): Promise<boolean> {
-  if (process.platform !== "linux") {
+  if (process.platform !== 'linux') {
     return false;
   }
 
-  if (os.release().toLowerCase().includes("microsoft")) {
+  if (os.release().toLowerCase().includes('microsoft')) {
     return true;
   }
 
   // Fallback: check /proc/version for WSL signature (if available)
   try {
-    const file = Bun.file("/proc/version");
+    const file = Bun.file('/proc/version');
     if (await file.exists()) {
       const content = await file.text();
-      return (
-        content.toLowerCase().includes("wsl") ||
-        content.toLowerCase().includes("microsoft")
-      );
+      return content.toLowerCase().includes('wsl') || content.toLowerCase().includes('microsoft');
     }
   } catch {
     // Ignore errors reading /proc/version
@@ -96,8 +98,8 @@ export async function isWSL(): Promise<boolean> {
 function isWindowsBrowserTarget(value: string): boolean {
   return (
     /^[A-Za-z]:[\\/]/.test(value) ||
-    value.startsWith("/mnt/") ||
-    value.toLowerCase().endsWith(".exe")
+    value.startsWith('/mnt/') ||
+    value.toLowerCase().endsWith('.exe')
   );
 }
 
@@ -108,16 +110,22 @@ function isWindowsBrowserTarget(value: string): boolean {
  * cmd.exe under WSL instead (a .exe, C:\\..., /mnt/<drive>) (#1472).
  */
 export function resolvePosixBrowserTarget(value: string): string | null {
-  if (isWindowsBrowserTarget(value)) return null;
-  if (value.startsWith("/") || value.startsWith("./") || value.startsWith("../")) {
+  if (isWindowsBrowserTarget(value)) {
+    return null;
+  }
+  if (value.startsWith('/') || value.startsWith('./') || value.startsWith('../')) {
     return value;
   }
-  for (const entry of (process.env.PATH ?? "").split(path.delimiter)) {
-    if (!entry) continue;
+  for (const entry of (process.env.PATH ?? '').split(path.delimiter)) {
+    if (!entry) {
+      continue;
+    }
     try {
       const candidate = path.join(entry, value);
       const stat = fs.statSync(candidate);
-      if (stat.isFile() && (stat.mode & 0o111) !== 0) return candidate;
+      if (stat.isFile() && (stat.mode & 0o111) !== 0) {
+        return candidate;
+      }
     } catch {
       // Not an executable on this PATH entry.
     }
@@ -144,12 +152,14 @@ export function isPosixBrowserTarget(value: string): boolean {
  * Fails silently if browser can't be opened
  */
 export function shouldTryRemoteBrowserFallback(isRemote: boolean): boolean {
-  if (!isRemote) return false;
+  if (!isRemote) {
+    return false;
+  }
   // Only the default chain asks VS Code: an explicit handler runs itself, and
   // PLANNOTATOR_BROWSER=none opens nothing at all. BROWSER's no-op values
   // (BROWSER=true from Claude Code's agent view) count as unset, so the IPC
   // fallback still runs for them.
-  return resolveBrowserIntent(process.env).kind === "default";
+  return resolveBrowserIntent(process.env).kind === 'default';
 }
 
 function buildGlimpseHtml(url: string): string {
@@ -173,17 +183,19 @@ function buildGlimpseHtml(url: string): string {
 }
 
 async function openGlimpse(url: string): Promise<boolean> {
-  const glimpseCli = Bun.which("glimpseui", { PATH: childPath() });
-  if (!glimpseCli) return false;
+  const glimpseCli = Bun.which('glimpseui', { PATH: childPath() });
+  if (!glimpseCli) {
+    return false;
+  }
 
   const args = [
-    "--width",
+    '--width',
     String(Number(process.env.PLANNOTATOR_GLIMPSE_WIDTH || 1280)),
-    "--height",
+    '--height',
     String(Number(process.env.PLANNOTATOR_GLIMPSE_HEIGHT || 900)),
-    "--title",
-    "Plannotator",
-    "--open-links",
+    '--title',
+    'Plannotator',
+    '--open-links',
   ];
   const html = buildGlimpseHtml(url);
 
@@ -192,14 +204,14 @@ async function openGlimpse(url: string): Promise<boolean> {
   // HTML pipe below, so run the package entry with node directly instead.
   let command = glimpseCli;
   let spawnArgs = args;
-  if (process.platform === "win32" && !/\.exe$/i.test(glimpseCli)) {
-    const node = Bun.which("node", { PATH: childPath() });
+  if (process.platform === 'win32' && !/\.exe$/i.test(glimpseCli)) {
+    const node = Bun.which('node', { PATH: childPath() });
     const entry = path.join(
       path.dirname(glimpseCli),
-      "node_modules",
-      "glimpseui",
-      "bin",
-      "glimpse.mjs"
+      'node_modules',
+      'glimpseui',
+      'bin',
+      'glimpse.mjs',
     );
     if (node && fs.existsSync(entry)) {
       command = node;
@@ -211,25 +223,29 @@ async function openGlimpse(url: string): Promise<boolean> {
     let settled = false;
     let successTimer: ReturnType<typeof setTimeout> | undefined;
     const finish = (opened: boolean) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
-      if (successTimer) clearTimeout(successTimer);
+      if (successTimer) {
+        clearTimeout(successTimer);
+      }
       resolve(opened);
     };
 
     // windows-hide-guard: starts the app window the person asked for, which windowsHide would start hidden.
     const child = spawn(command, spawnArgs, {
       detached: true,
-      stdio: ["pipe", "ignore", "ignore"],
+      stdio: ['pipe', 'ignore', 'ignore'],
     });
     successTimer = setTimeout(() => {
       child.unref();
       finish(true);
     }, 750);
 
-    child.once("error", () => finish(false));
-    child.once("exit", () => finish(false));
-    child.stdin.once("error", () => finish(false));
+    child.once('error', () => finish(false));
+    child.once('exit', () => finish(false));
+    child.stdin.once('error', () => finish(false));
     child.stdin.end(html);
   });
 }
@@ -256,27 +272,29 @@ async function browserLaunchArgv(
   // Windows targets (a .exe, a C:\ path, a /mnt/<drive> path). Spawning the
   // RESOLVED absolute path also sidesteps Bun 1.3's shell, which resolves
   // bare command names against the PATH captured at startup (#1472).
-  const posixTarget = wsl && plannotatorBrowser
-    ? resolvePosixBrowserTarget(plannotatorBrowser)
-    : null;
-  const viaCmdExe =
-    (platform === "win32" || wsl) &&
-    !!plannotatorBrowser &&
-    posixTarget === null;
+  const posixTarget =
+    wsl && plannotatorBrowser ? resolvePosixBrowserTarget(plannotatorBrowser) : null;
+  const viaCmdExe = (platform === 'win32' || wsl) && !!plannotatorBrowser && posixTarget === null;
 
   if (browser) {
-    if (plannotatorBrowser && platform === "darwin") {
-      return plannotatorBrowser.includes("/") && !plannotatorBrowser.endsWith(".app")
+    if (plannotatorBrowser && platform === 'darwin') {
+      return plannotatorBrowser.includes('/') && !plannotatorBrowser.endsWith('.app')
         ? [plannotatorBrowser, url]
-        : ["open", "-a", plannotatorBrowser, url];
+        : ['open', '-a', plannotatorBrowser, url];
     }
-    if (viaCmdExe) return ["cmd.exe", "/c", "start", "", plannotatorBrowser!, url];
+    if (viaCmdExe) {
+      return ['cmd.exe', '/c', 'start', '', plannotatorBrowser!, url];
+    }
     return [posixTarget ?? browser, url];
   }
   // Default system browser
-  if (platform === "win32" || wsl) return ["cmd.exe", "/c", "start", url];
-  if (platform === "darwin") return ["open", url];
-  return ["xdg-open", url];
+  if (platform === 'win32' || wsl) {
+    return ['cmd.exe', '/c', 'start', url];
+  }
+  if (platform === 'darwin') {
+    return ['open', url];
+  }
+  return ['xdg-open', url];
 }
 
 /** cmd.exe's special characters, each escaped with `^` (cross-spawn's set, plus `:`). */
@@ -293,7 +311,7 @@ const CMD_SPECIAL = /([()\][%!^"`<>&|;:, *?])/g;
  * is sent as `%22`, which means the same in a URL.
  */
 function cmdArgument(value: string): string {
-  return `"${value.replaceAll('"', "%22")}"`.replace(CMD_SPECIAL, "^$1");
+  return `"${value.replaceAll('"', '%22')}"`.replace(CMD_SPECIAL, '^$1');
 }
 
 /**
@@ -305,16 +323,23 @@ function cmdArgument(value: string): string {
  * anywhere else, WSL included (its cmd.exe runs through WSL interop as before).
  */
 function windowsStartLaunch(argv: string[]): { file: string; args: string[] } | null {
-  if (process.platform !== "win32" || argv[0] !== "cmd.exe" || argv[1] !== "/c" || argv[2] !== "start") return null;
-  const targets = argv[3] === "" ? argv.slice(4) : argv.slice(3);
+  if (
+    process.platform !== 'win32' ||
+    argv[0] !== 'cmd.exe' ||
+    argv[1] !== '/c' ||
+    argv[2] !== 'start'
+  ) {
+    return null;
+  }
+  const targets = argv[3] === '' ? argv.slice(4) : argv.slice(3);
   return {
     file: windowsSystemPrograms().cmd,
-    args: ["/d", "/v:off", "/s", "/c", `"start "" ${targets.map(cmdArgument).join(" ")}"`],
+    args: ['/d', '/v:off', '/s', '/c', `"start "" ${targets.map(cmdArgument).join(' ')}"`],
   };
 }
 
 /** How long openBrowserDetached waits on the VS Code extension's IPC. */
-const DETACHED_IPC_TIMEOUT_MS = 2_000;
+const DETACHED_IPC_TIMEOUT_MS = 2000;
 
 /**
  * Open `url` and return at once, for a command that must not wait on the
@@ -332,19 +357,20 @@ const DETACHED_IPC_TIMEOUT_MS = 2_000;
 export async function openBrowserDetached(
   url: string,
   options: { isRemote?: boolean } = {},
-): Promise<"opened" | "none" | "remote" | "failed"> {
+): Promise<'opened' | 'none' | 'remote' | 'failed'> {
   const intent = resolveBrowserIntent(process.env);
-  if (intent.kind === "none") {
+  if (intent.kind === 'none') {
     process.stderr.write(`  ${browserNoneReason(intent)}\n`);
-    return "none";
+    return 'none';
   }
   if (shouldTryRemoteBrowserFallback(options.isRemote ?? false)) {
-    return (await tryVscodeIpc(url, { timeoutMs: DETACHED_IPC_TIMEOUT_MS })) ? "opened" : "remote";
+    return (await tryVscodeIpc(url, { timeoutMs: DETACHED_IPC_TIMEOUT_MS })) ? 'opened' : 'remote';
   }
-  const browser = intent.kind === "explicit" ? intent.browser : undefined;
-  const plannotatorBrowser = intent.kind === "explicit" && intent.source === "PLANNOTATOR_BROWSER"
-    ? intent.browser
-    : undefined;
+  const browser = intent.kind === 'explicit' ? intent.browser : undefined;
+  const plannotatorBrowser =
+    intent.kind === 'explicit' && intent.source === 'PLANNOTATOR_BROWSER'
+      ? intent.browser
+      : undefined;
   const argv = await browserLaunchArgv(url, browser, plannotatorBrowser);
   const windowsStart = windowsStartLaunch(argv);
   const launch = windowsStart ?? { file: argv[0]!, args: argv.slice(1) };
@@ -352,25 +378,29 @@ export async function openBrowserDetached(
     try {
       const child = spawn(launch.file, launch.args, {
         detached: true,
-        stdio: "ignore",
+        stdio: 'ignore',
         windowsHide: true,
         ...(windowsStart ? { windowsVerbatimArguments: true } : {}),
         env: { ...process.env, PATH: childPath() },
       });
-      child.once("spawn", () => {
+      child.once('spawn', () => {
         child.unref();
         resolve(null);
       });
-      child.once("error", (error) => resolve(error.message));
+      child.once('error', (error) => resolve(error.message));
     } catch (error) {
       resolve(error instanceof Error ? error.message : String(error));
     }
   });
-  if (started === null) return "opened";
-  if (plannotatorBrowser) {
-    process.stderr.write(`Plannotator: could not launch PLANNOTATOR_BROWSER="${plannotatorBrowser}": ${started}\n`);
+  if (started === null) {
+    return 'opened';
   }
-  return (await tryVscodeIpc(url, { timeoutMs: DETACHED_IPC_TIMEOUT_MS })) ? "opened" : "failed";
+  if (plannotatorBrowser) {
+    process.stderr.write(
+      `Plannotator: could not launch PLANNOTATOR_BROWSER="${plannotatorBrowser}": ${started}\n`,
+    );
+  }
+  return (await tryVscodeIpc(url, { timeoutMs: DETACHED_IPC_TIMEOUT_MS })) ? 'opened' : 'failed';
 }
 
 /**
@@ -387,33 +417,37 @@ function runWindowsStart(launch: { file: string; args: string[] }): Promise<void
   return new Promise((resolve, reject) => {
     const child = spawn(launch.file, launch.args, {
       detached: true,
-      stdio: "ignore",
+      stdio: 'ignore',
       windowsHide: true,
       windowsVerbatimArguments: true,
       env: { ...process.env, PATH: childPath() },
     });
-    child.once("error", reject);
-    child.once("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`cmd.exe exited with code ${code}`));
+    child.once('error', reject);
+    child.once('close', (code) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`cmd.exe exited with code ${code}`));
+      }
     });
   });
 }
 
 export async function openBrowser(
   url: string,
-  options?: { isRemote?: boolean; useGlimpse?: boolean }
+  options?: { isRemote?: boolean; useGlimpse?: boolean },
 ): Promise<boolean> {
   const intent = resolveBrowserIntent(process.env);
-  if (intent.kind === "none") {
+  if (intent.kind === 'none') {
     process.stderr.write(`  ${browserNoneReason(intent)}\n`);
     return false;
   }
-  const plannotatorBrowser = intent.kind === "explicit" && intent.source === "PLANNOTATOR_BROWSER"
-    ? intent.browser
-    : undefined;
+  const plannotatorBrowser =
+    intent.kind === 'explicit' && intent.source === 'PLANNOTATOR_BROWSER'
+      ? intent.browser
+      : undefined;
   try {
-    const browser = intent.kind === "explicit" ? intent.browser : undefined;
+    const browser = intent.kind === 'explicit' ? intent.browser : undefined;
     const isRemote = options?.isRemote ?? false;
     if (shouldTryRemoteBrowserFallback(isRemote)) {
       const openedViaIpc = await tryVscodeIpc(url);

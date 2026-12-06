@@ -8,7 +8,7 @@
  * ProviderRegistry or share one — no module-level global state.
  */
 
-import type { AIProvider, AIProviderConfig } from "./types.ts";
+import type { AIProvider, AIProviderConfig } from './types.ts';
 
 // ---------------------------------------------------------------------------
 // Factory registry (global — factories are stateless type→constructor maps)
@@ -18,22 +18,17 @@ type ProviderFactory = (config: AIProviderConfig) => Promise<AIProvider>;
 const factories = new Map<string, ProviderFactory>();
 
 /** Register a factory function for a provider type. */
-export function registerProviderFactory(
-  type: string,
-  factory: ProviderFactory
-): void {
+export function registerProviderFactory(type: string, factory: ProviderFactory): void {
   factories.set(type, factory);
 }
 
 /** Create a provider from config using a registered factory. Does NOT auto-register. */
-export async function createProvider(
-  config: AIProviderConfig
-): Promise<AIProvider> {
+export async function createProvider(config: AIProviderConfig): Promise<AIProvider> {
   const factory = factories.get(config.type);
   if (!factory) {
     throw new Error(
       `No AI provider factory registered for type "${config.type}". ` +
-        `Available: ${[...factories.keys()].join(", ") || "(none)"}`
+        `Available: ${[...factories.keys()].join(', ') || '(none)'}`,
     );
   }
   return factory(config);
@@ -65,7 +60,9 @@ export class ProviderRegistry {
   /** Get the first registered provider (convenience for single-provider setups). */
   getDefault(): { id: string; provider: AIProvider } | undefined {
     const first = this.instances.entries().next();
-    if (first.done) return undefined;
+    if (first.done) {
+      return undefined;
+    }
     return { id: first.value[0], provider: first.value[1] };
   }
 

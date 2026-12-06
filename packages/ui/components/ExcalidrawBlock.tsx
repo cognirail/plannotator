@@ -8,7 +8,7 @@ import { DiagramBlock, type DiagramBlockProps } from './DiagramBlock';
  * Viewer renders this block only once a host registered one.
  */
 export const ExcalidrawBlock = React.memo(
-  (props: DiagramBlockProps) => <DiagramBlock kind="excalidraw" {...props} />,
+  (props: DiagramBlockProps) => <DiagramBlock kind='excalidraw' {...props} />,
   (prev, next) =>
     prev.block.id === next.block.id &&
     prev.block.content === next.block.content &&

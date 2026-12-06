@@ -35,22 +35,44 @@ import {
 } from './diagramCamera';
 import { WHEEL_LATCH_MS } from '../imageZoom';
 
-const wheel = (init: Partial<WheelLike>): WheelLike => ({ deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, metaKey: false, shiftKey: false, ...init });
+const wheel = (init: Partial<WheelLike>): WheelLike => ({
+  deltaX: 0,
+  deltaY: 0,
+  deltaMode: 0,
+  ctrlKey: false,
+  metaKey: false,
+  shiftKey: false,
+  ...init,
+});
 const content = { width: 2400, height: 1400 };
 const frame = { width: 1200, height: 800 };
 
 describe('wheel', () => {
   test('on a canvas that owns the screen, a two-finger scroll pans both ways with the fingers', () => {
-    expect(wheelIntent(wheel({ deltaX: 12, deltaY: -30 }), 'always', 800)).toEqual({ kind: 'pan', dx: -12, dy: 30 });
+    expect(wheelIntent(wheel({ deltaX: 12, deltaY: -30 }), 'always', 800)).toEqual({
+      kind: 'pan',
+      dx: -12,
+      dy: 30,
+    });
     // Shift turns a mouse wheel sideways, as on a page.
-    expect(wheelIntent(wheel({ deltaY: 100, shiftKey: true }), 'always', 800)).toEqual({ kind: 'pan', dx: -100, dy: -0 });
+    expect(wheelIntent(wheel({ deltaY: 100, shiftKey: true }), 'always', 800)).toEqual({
+      kind: 'pan',
+      dx: -100,
+      dy: -0,
+    });
   });
 
   test('inline in a page, a vertical wheel is the page’s and a sideways swipe pans the drawing', () => {
     expect(wheelIntent(wheel({ deltaY: 100 }), 'modifier', 800)).toEqual({ kind: 'page' });
     // A scroll that drifts a little sideways is still the page's.
-    expect(wheelIntent(wheel({ deltaX: 3, deltaY: 40 }), 'modifier', 800)).toEqual({ kind: 'page' });
-    expect(wheelIntent(wheel({ deltaX: 40, deltaY: 3 }), 'modifier', 800)).toEqual({ kind: 'pan', dx: -40, dy: 0 });
+    expect(wheelIntent(wheel({ deltaX: 3, deltaY: 40 }), 'modifier', 800)).toEqual({
+      kind: 'page',
+    });
+    expect(wheelIntent(wheel({ deltaX: 40, deltaY: 3 }), 'modifier', 800)).toEqual({
+      kind: 'pan',
+      dx: -40,
+      dy: 0,
+    });
   });
 
   test('a pinch and Ctrl/Cmd+wheel zoom everywhere, in about the pointer for an upward wheel', () => {
@@ -67,7 +89,9 @@ describe('wheel', () => {
     let scale = 1;
     for (let i = 0; i < 20; i++) {
       const intent = wheelIntent(wheel({ deltaY: -4, ctrlKey: true }), 'always', 800);
-      if (intent.kind === 'zoom') scale *= intent.factor;
+      if (intent.kind === 'zoom') {
+        scale *= intent.factor;
+      }
     }
     expect(scale).toBeGreaterThan(2);
   });
@@ -94,35 +118,64 @@ describe('wheel', () => {
     test('a page scroll that drifts sideways at its end stays the page’s: the drawing never wobbles', () => {
       // A two-finger scroll down the page, its last events more sideways than down (a trackpad's tail).
       const intents = run('modifier', [
-        { t: 0, deltaX: 6, deltaY: 40 }, { t: 16, deltaX: 14, deltaY: 30 }, { t: 32, deltaX: 18, deltaY: 12 }, { t: 48, deltaX: 9, deltaY: 3 },
+        { t: 0, deltaX: 6, deltaY: 40 },
+        { t: 16, deltaX: 14, deltaY: 30 },
+        { t: 32, deltaX: 18, deltaY: 12 },
+        { t: 48, deltaX: 9, deltaY: 3 },
       ]);
-      expect(intents.every(i => i.kind === 'page')).toBe(true);
+      expect(intents.every((i) => i.kind === 'page')).toBe(true);
     });
 
     test('a sideways pan stays a pan when it drifts down; its drift moves nothing and holds the page', () => {
-      const intents = run('modifier', [{ t: 0, deltaX: 40, deltaY: 3 }, { t: 16, deltaX: 10, deltaY: 30 }, { t: 32, deltaX: 0, deltaY: 20 }]);
-      expect(intents).toEqual([{ kind: 'pan', dx: -40, dy: 0 }, { kind: 'pan', dx: -10, dy: 0 }, { kind: 'pan', dx: -0, dy: 0 }]);
+      const intents = run('modifier', [
+        { t: 0, deltaX: 40, deltaY: 3 },
+        { t: 16, deltaX: 10, deltaY: 30 },
+        { t: 32, deltaX: 0, deltaY: 20 },
+      ]);
+      expect(intents).toEqual([
+        { kind: 'pan', dx: -40, dy: 0 },
+        { kind: 'pan', dx: -10, dy: 0 },
+        { kind: 'pan', dx: -0, dy: 0 },
+      ]);
     });
 
     test('a new gesture after the wheel rests is judged afresh', () => {
-      const intents = run('modifier', [{ t: 0, deltaY: 40 }, { t: 16 + WHEEL_LATCH_MS, deltaX: 40, deltaY: 2 }]);
-      expect(intents.map(i => i.kind)).toEqual(['page', 'pan']);
+      const intents = run('modifier', [
+        { t: 0, deltaY: 40 },
+        { t: 16 + WHEEL_LATCH_MS, deltaX: 40, deltaY: 2 },
+      ]);
+      expect(intents.map((i) => i.kind)).toEqual(['page', 'pan']);
     });
 
     test('inline, an event the page cannot be stopped from scrolling with is the page’s, and so is the rest of its gesture', () => {
       // The browser sends the rest of such a gesture as it sent its first event: not to be held.
-      const intents = run('modifier', [{ t: 0, deltaX: 40, deltaY: 2, cancelable: false }, { t: 16, deltaX: 40, deltaY: 2, cancelable: false }]);
-      expect(intents.map(i => i.kind)).toEqual(['page', 'page']);
+      const intents = run('modifier', [
+        { t: 0, deltaX: 40, deltaY: 2, cancelable: false },
+        { t: 16, deltaX: 40, deltaY: 2, cancelable: false },
+      ]);
+      expect(intents.map((i) => i.kind)).toEqual(['page', 'page']);
     });
 
     test('where the canvas owns the screen, an event that cannot be held still pans (was: the page’s, a dead gesture)', () => {
-      expect(run('always', [{ t: 0, deltaX: 40, deltaY: 30, cancelable: false }, { t: 16, deltaX: 0, deltaY: 30, cancelable: false }]))
-        .toEqual([{ kind: 'pan', dx: -40, dy: -30 }, { kind: 'pan', dx: -0, dy: -30 }]);
+      expect(
+        run('always', [
+          { t: 0, deltaX: 40, deltaY: 30, cancelable: false },
+          { t: 16, deltaX: 0, deltaY: 30, cancelable: false },
+        ]),
+      ).toEqual([
+        { kind: 'pan', dx: -40, dy: -30 },
+        { kind: 'pan', dx: -0, dy: -30 },
+      ]);
     });
 
     /** `count` events `every` ms apart from `t0`, each `dx` × `dy`. */
-    const events = (t0: number, count: number, every: number, deltaX: number, deltaY: number): Step[] =>
-      Array.from({ length: count }, (_, i) => ({ t: t0 + i * every, deltaX, deltaY }));
+    const events = (
+      t0: number,
+      count: number,
+      every: number,
+      deltaX: number,
+      deltaY: number,
+    ): Step[] => Array.from({ length: count }, (_, i) => ({ t: t0 + i * every, deltaX, deltaY }));
 
     test('after a sideways pan and its momentum, a vertical scroll is the page’s within 250 ms, never for the gesture’s length', () => {
       // A pan, its momentum tail of small sideways events, then the fingers scroll down at once.
@@ -130,19 +183,25 @@ describe('wheel', () => {
       const lastSideways = pan[pan.length - 1]!.t;
       const down = events(lastSideways + 16, 40, 16, 0, 30);
       const intents = run('modifier', [...pan, ...down]).slice(pan.length);
-      const firstPage = intents.findIndex(i => i.kind === 'page');
+      const firstPage = intents.findIndex((i) => i.kind === 'page');
       expect(firstPage).toBeGreaterThanOrEqual(0);
       expect(down[firstPage]!.t - lastSideways).toBeLessThanOrEqual(250);
-      expect(intents.slice(firstPage).every(i => i.kind === 'page')).toBe(true);
+      expect(intents.slice(firstPage).every((i) => i.kind === 'page')).toBe(true);
       // A slow wheel (a notch every 100 ms) after a pan: its second notch is the page's.
-      const slow = run('modifier', [...events(0, 5, 16, 30, 1), ...events(180, 3, 100, 0, 100)]).slice(5);
-      expect(slow.map(i => i.kind)).toEqual(['pan', 'page', 'page']);
+      const slow = run('modifier', [
+        ...events(0, 5, 16, 30, 1),
+        ...events(180, 3, 100, 0, 100),
+      ]).slice(5);
+      expect(slow.map((i) => i.kind)).toEqual(['pan', 'page', 'page']);
     });
 
     test('a vertical scroll that drifts after a pan is never held longer than 250 ms after the sideways events stop leading', () => {
       // Down and a little sideways (not clearly either way): no switch, but nothing renews the pan either.
-      const intents = run('modifier', [...events(0, 5, 16, 30, 1), ...events(80, 30, 16, 10, 15)]).slice(5);
-      const firstPage = intents.findIndex(i => i.kind === 'page');
+      const intents = run('modifier', [
+        ...events(0, 5, 16, 30, 1),
+        ...events(80, 30, 16, 10, 15),
+      ]).slice(5);
+      const firstPage = intents.findIndex((i) => i.kind === 'page');
       expect(firstPage).toBeGreaterThanOrEqual(0);
       // Measured from its first event, the first that the sideways events no longer led.
       expect(firstPage * 16).toBeLessThanOrEqual(WHEEL_LATCH_MS);
@@ -154,29 +213,42 @@ describe('wheel', () => {
       const start = 160 + 30 * 16;
       const swipe = events(start, 40, 16, 30, 1);
       const intents = run('modifier', [...scroll, ...swipe]).slice(scroll.length);
-      const firstPan = intents.findIndex(i => i.kind === 'pan');
+      const firstPan = intents.findIndex((i) => i.kind === 'pan');
       expect(firstPan).toBeGreaterThanOrEqual(0);
       expect(swipe[firstPan]!.t - start).toBeLessThanOrEqual(250);
       // From there on the whole swipe pans (its own events never renewed the page's latch: was page for all 40).
-      expect(intents.slice(firstPan).every(i => i.kind === 'pan')).toBe(true);
+      expect(intents.slice(firstPan).every((i) => i.kind === 'pan')).toBe(true);
       // It switches on its third event; a slow one (an event every 90 ms) once its run is 80 ms old.
-      expect(intents.slice(0, 3).map(i => i.kind)).toEqual(['page', 'page', 'pan']);
-      const slow = run('modifier', [...events(0, 10, 16, 0, 30), ...events(176, 2, 90, 30, 1)]).slice(10);
-      expect(slow.map(i => i.kind)).toEqual(['page', 'pan']);
+      expect(intents.slice(0, 3).map((i) => i.kind)).toEqual(['page', 'page', 'pan']);
+      const slow = run('modifier', [
+        ...events(0, 10, 16, 0, 30),
+        ...events(176, 2, 90, 30, 1),
+      ]).slice(10);
+      expect(slow.map((i) => i.kind)).toEqual(['page', 'pan']);
     });
 
     /**
      * Gestures as Chrome sends them: each one's first event can be held; if the page was left to scroll with it (not
      * held), every later event of that gesture cannot be. What each event did, per gesture.
      */
-    const chrome = (gestures: { t0: number; count: number; every: number; deltaX: number; deltaY: number }[]) => {
+    const chrome = (
+      gestures: { t0: number; count: number; every: number; deltaX: number; deltaY: number }[],
+    ) => {
       let latch: WheelLatch | null = null;
       return gestures.map(({ t0, count, every, deltaX, deltaY }) => {
         let held = true;
         return Array.from({ length: count }, (_, i) => {
-          const out = latchedWheelIntent({ ...wheel({ deltaX, deltaY }), cancelable: i === 0 || held }, 'modifier', 800, latch, t0 + i * every);
+          const out = latchedWheelIntent(
+            { ...wheel({ deltaX, deltaY }), cancelable: i === 0 || held },
+            'modifier',
+            800,
+            latch,
+            t0 + i * every,
+          );
           latch = out.latch;
-          if (i === 0) held = out.intent.kind !== 'page';
+          if (i === 0) {
+            held = out.intent.kind !== 'page';
+          }
           return out.intent.kind;
         });
       });
@@ -188,8 +260,8 @@ describe('wheel', () => {
         { t0: 0, count: 50, every: 16, deltaX: 0, deltaY: 20 },
         { t0: 49 * 16 + 150, count: 20, every: 16, deltaX: 30, deltaY: 1 },
       ]);
-      expect(scroll!.every(kind => kind === 'page')).toBe(true);
-      expect(swipe!.every(kind => kind === 'pan')).toBe(true);
+      expect(scroll!.every((kind) => kind === 'page')).toBe(true);
+      expect(swipe!.every((kind) => kind === 'pan')).toBe(true);
     });
 
     test('in Chrome, a vertical scroll just after a pan still reaches the page', () => {
@@ -197,22 +269,37 @@ describe('wheel', () => {
         { t0: 0, count: 20, every: 16, deltaX: 30, deltaY: 1 },
         { t0: 19 * 16 + 150, count: 20, every: 16, deltaX: 0, deltaY: 30 },
       ]);
-      expect(pan!.every(kind => kind === 'pan')).toBe(true);
+      expect(pan!.every((kind) => kind === 'pan')).toBe(true);
       const firstPage = down!.indexOf('page');
       expect(firstPage).toBeGreaterThanOrEqual(0);
       expect(firstPage).toBeLessThan(WHEEL_SWITCH_EVENTS);
-      expect(down!.slice(firstPage).every(kind => kind === 'page')).toBe(true);
+      expect(down!.slice(firstPage).every((kind) => kind === 'page')).toBe(true);
     });
 
     test('a pinch zooms whatever the gesture was; the screen-owning canvas keeps the per-event rule', () => {
-      expect(run('modifier', [{ t: 0, deltaY: 40 }, { t: 16, deltaY: -4, ctrlKey: true }])[1]!.kind).toBe('zoom');
-      expect(run('always', [{ t: 0, deltaY: 40 }, { t: 16, deltaX: 30, deltaY: 0 }])).toEqual([{ kind: 'pan', dx: -0, dy: -40 }, { kind: 'pan', dx: -30, dy: -0 }]);
+      expect(
+        run('modifier', [
+          { t: 0, deltaY: 40 },
+          { t: 16, deltaY: -4, ctrlKey: true },
+        ])[1]!.kind,
+      ).toBe('zoom');
+      expect(
+        run('always', [
+          { t: 0, deltaY: 40 },
+          { t: 16, deltaX: 30, deltaY: 0 },
+        ]),
+      ).toEqual([
+        { kind: 'pan', dx: -0, dy: -40 },
+        { kind: 'pan', dx: -30, dy: -0 },
+      ]);
     });
   });
 
   test('a trackpad coming to rest is no move and does not hold the page', () => {
     expect(wheelIntent(wheel({ deltaY: 0.05 }), 'always', 800)).toEqual({ kind: 'page' });
-    expect(wheelIntent(wheel({ deltaY: 0.05, ctrlKey: true }), 'always', 800)).toEqual({ kind: 'page' });
+    expect(wheelIntent(wheel({ deltaY: 0.05, ctrlKey: true }), 'always', 800)).toEqual({
+      kind: 'page',
+    });
   });
 });
 
@@ -227,7 +314,10 @@ describe('bounds', () => {
   });
 
   test('a drawing larger than the frame leaves at most a quarter of the frame empty past its edge', () => {
-    expect(axisRange(2400, 1200)).toEqual([1200 * (1 - EDGE_GAP_SHARE) - 2400, 1200 * EDGE_GAP_SHARE]);
+    expect(axisRange(2400, 1200)).toEqual([
+      1200 * (1 - EDGE_GAP_SHARE) - 2400,
+      1200 * EDGE_GAP_SHARE,
+    ]);
     // Thrown right and up: the left edge rests a quarter in, the bottom edge a quarter up from the frame's bottom.
     const thrown = clampView({ x: 3012, y: -5000, scale: 1 }, content, frame);
     expect(thrown.x).toBe(frame.width * EDGE_GAP_SHARE);
@@ -267,7 +357,9 @@ describe('bounds', () => {
     expect(overs.at(-1)!).toBeLessThan(EDGE_STRETCH_PX);
     expect(outOfBounds(view, content, frame)).toBe(true);
     // Bringing the hand back retraces the same path: the stretch is a function of how far the hand went.
-    for (let i = 0; i < 50; i++) view = panWithin(view, -40, 0, content, frame);
+    for (let i = 0; i < 50; i++) {
+      view = panWithin(view, -40, 0, content, frame);
+    }
     expect(view.x).toBeCloseTo(edge, 6);
   });
 
@@ -316,14 +408,17 @@ describe('bounds', () => {
   });
 
   test('a program’s move past a bound keeps 120 px of the drawing in the frame (half of a small one); inside the bounds it is untouched', () => {
-    const shown = (v: CameraView, drawn: number, room: number) => Math.min(room, v.x + drawn * v.scale) - Math.max(0, v.x);
+    const shown = (v: CameraView, drawn: number, room: number) =>
+      Math.min(room, v.x + drawn * v.scale) - Math.max(0, v.x);
     // Far right and far left of the frame.
     for (const x of [5000, -9000]) {
       const held = inSight({ x, y: 0, scale: 1 }, content, frame);
       expect(shown(held, content.width, frame.width)).toBeCloseTo(120, 9);
     }
     const small = { width: 100, height: 100 };
-    expect(shown(inSight({ x: 5000, y: 0, scale: 1 }, small, frame), small.width, frame.width)).toBeCloseTo(50, 9);
+    expect(
+      shown(inSight({ x: 5000, y: 0, scale: 1 }, small, frame), small.width, frame.width),
+    ).toBeCloseTo(50, 9);
     // A little past a bound (less than that would hide) and inside the bounds: as asked.
     const near = { x: 600, y: 0, scale: 1 };
     expect(inSight(near, content, frame)).toBe(near);
@@ -334,7 +429,14 @@ describe('bounds', () => {
   test('a coast from a program’s room does not jump into the bounds on its first frame', () => {
     const edge = frame.width * EDGE_GAP_SHARE;
     const rest: CameraView = { x: edge + 100, y: 0, scale: 1 };
-    const next = coast(rest, { vx: -1, vy: 0 }, 16, content, frame, overshoot(rest, content, frame));
+    const next = coast(
+      rest,
+      { vx: -1, vy: 0 },
+      16,
+      content,
+      frame,
+      overshoot(rest, content, frame),
+    );
     expect(next.view.x).toBeGreaterThan(edge + 80);
     expect(next.view.x).toBeLessThan(rest.x);
   });
@@ -358,7 +460,11 @@ describe('easing', () => {
     const a = { x: 100, y: 40, scale: 0.5 };
     const p = { x: 600, y: 400 };
     const ratio = 1.25;
-    const b = { x: p.x - (p.x - a.x) * ratio, y: p.y - (p.y - a.y) * ratio, scale: a.scale * ratio };
+    const b = {
+      x: p.x - (p.x - a.x) * ratio,
+      y: p.y - (p.y - a.y) * ratio,
+      scale: a.scale * ratio,
+    };
     for (const t of [0, 0.2, 0.5, 0.8, 1]) {
       const v = interpolateView(a, b, t);
       // The drawing point under p at the start is under p at every frame.
@@ -375,7 +481,8 @@ describe('easing', () => {
 });
 
 describe('momentum', () => {
-  const samples = (vx: number, n = 6, step = 16, t0 = 1000) => Array.from({ length: n }, (_, i) => ({ t: t0 + i * step, x: i * step * vx, y: 0 }));
+  const samples = (vx: number, n = 6, step = 16, t0 = 1000) =>
+    Array.from({ length: n }, (_, i) => ({ t: t0 + i * step, x: i * step * vx, y: 0 }));
 
   test('a slow release or a pause before letting go is a placement: no coast', () => {
     expect(releaseVelocity(samples(0.1), 1080)).toEqual({ vx: 0, vy: 0 });
@@ -385,7 +492,10 @@ describe('momentum', () => {
 
   test('a throw is measured, and capped so one flick cannot fling it away', () => {
     expect(releaseVelocity(samples(1.5), 1080).vx).toBeCloseTo(1.5, 6);
-    expect(releaseVelocity(samples(40), 1080).vx).toBeCloseTo(MOMENTUM_MAX_TRAVEL_PX / MOMENTUM_DECAY_MS, 6);
+    expect(releaseVelocity(samples(40), 1080).vx).toBeCloseTo(
+      MOMENTUM_MAX_TRAVEL_PX / MOMENTUM_DECAY_MS,
+      6,
+    );
   });
 
   test('the hardest flick coasts at most 400 px, and at most the frame’s width on a phone', () => {
@@ -393,10 +503,18 @@ describe('momentum', () => {
       let view: CameraView = { x: -1000, y: -300, scale: 1 };
       let v = releaseVelocity(samples(40), 1080, frameWidth);
       for (let i = 0; i < 400; i++) {
-        const next = coast(view, v, 16, { width: 1e5, height: 1e5 }, { width: frameWidth, height: 800 });
+        const next = coast(
+          view,
+          v,
+          16,
+          { width: 1e5, height: 1e5 },
+          { width: frameWidth, height: 800 },
+        );
         view = next.view;
         v = next;
-        if (next.done) break;
+        if (next.done) {
+          break;
+        }
       }
       return view.x + 1000;
     };
@@ -414,7 +532,9 @@ describe('momentum', () => {
       expect(Math.abs(next.vx)).toBeLessThan(Math.abs(v.vx));
       view = next.view;
       v = next;
-      if (next.done) break;
+      if (next.done) {
+        break;
+      }
     }
     expect(frames).toBeLessThan(120);
     // Distance ≈ v × decay time.
@@ -431,7 +551,9 @@ describe('momentum', () => {
       view = next.view;
       v = next;
       expect(view.x).toBeLessThanOrEqual(edge);
-      if (next.done) break;
+      if (next.done) {
+        break;
+      }
     }
     expect(view.x).toBe(edge);
     expect(v.vx).toBe(0);
@@ -461,7 +583,7 @@ describe('zoom to a part', () => {
     expect(view.y + panel.y).toBe(PART_ZOOM_PAD_PX);
   });
 
-  test('a part in the drawing\'s corner comes as near the centre as the bounds allow, and stays in view', () => {
+  test("a part in the drawing's corner comes as near the centre as the bounds allow, and stays in view", () => {
     const corner = { x: 0, y: 0, w: 200, h: 100 };
     const view = clampView(viewForBox(corner, frame, 8), content, frame);
     expect(view.scale).toBe(PART_ZOOM_MAX);
@@ -475,7 +597,9 @@ describe('zoom to a part', () => {
 });
 
 test('reduced motion is read from the window, and absent media queries mean motion', () => {
-  const query = (matches: boolean) => ({ matchMedia: (q: string) => ({ matches: matches && q.includes('reduce') }) as MediaQueryList });
+  const query = (matches: boolean) => ({
+    matchMedia: (q: string) => ({ matches: matches && q.includes('reduce') }) as MediaQueryList,
+  });
   expect(prefersReducedMotion(query(true))).toBe(true);
   expect(prefersReducedMotion(query(false))).toBe(false);
   expect(prefersReducedMotion({})).toBe(false);

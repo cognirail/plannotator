@@ -14,8 +14,13 @@ test('default parse never sets blankLinesBefore (plan review, annotate)', () => 
 
 test('keepBlankLines marks only paragraphs after 2+ blank lines; fenced blank lines are code', () => {
   const blocks = parseMarkdownToBlocks(SRC, { keepBlankLines: true });
-  const marked = blocks.filter((b) => b.blankLinesBefore).map((b) => [b.content, b.blankLinesBefore]);
-  expect(marked).toEqual([['b', 4], ['c', 2]]);
+  const marked = blocks
+    .filter((b) => b.blankLinesBefore)
+    .map((b) => [b.content, b.blankLinesBefore]);
+  expect(marked).toEqual([
+    ['b', 4],
+    ['c', 2],
+  ]);
   expect(blocks.find((b) => b.type === 'code')!.content).toBe('x\n\n\n\ny');
 });
 

@@ -19,7 +19,9 @@ const hasDom = typeof document !== 'undefined';
 
 const lines = (n: number, changed: number[], word: string, edited?: number) =>
   Array.from({ length: n }, (_, i) =>
-    changed.includes(i + 1) ? `const row${i + 1} = '${word}';` : `const row${i + 1} = '${i + 1 === edited ? 'edited' : 'same'}';`,
+    changed.includes(i + 1)
+      ? `const row${i + 1} = '${word}';`
+      : `const row${i + 1} = '${i + 1 === edited ? 'edited' : 'same'}';`,
   ).join('\n') + '\n';
 
 const OLD = lines(14, [8, 9], 'old');
@@ -28,7 +30,9 @@ const NEW = lines(14, [8, 9], 'new');
 async function waitFor(check: () => boolean, what: string) {
   const start = Date.now();
   while (!check()) {
-    if (Date.now() - start > 4_000) throw new Error(`timed out waiting for ${what}`);
+    if (Date.now() - start > 4000) {
+      throw new Error(`timed out waiting for ${what}`);
+    }
     await new Promise((done) => setTimeout(done, 10));
   }
 }
@@ -53,37 +57,59 @@ describe.if(hasDom)('the "+" after the diff draws every row again', () => {
       });
       try {
         instance.render({
-          fileDiff: parseDiffFromFile({ name: 'rows.ts', contents: OLD }, { name: 'rows.ts', contents: NEW }),
+          fileDiff: parseDiffFromFile(
+            { name: 'rows.ts', contents: OLD },
+            { name: 'rows.ts', contents: NEW },
+          ),
           fileContainer: container,
           forceRender: true,
         });
         const root = () => container.shadowRoot;
-        const column = () => root()?.querySelector<HTMLElement>(layout === 'split' ? '[data-code][data-additions]' : '[data-code]') ?? null;
+        const column = () =>
+          root()?.querySelector<HTMLElement>(
+            layout === 'split' ? '[data-code][data-additions]' : '[data-code]',
+          ) ?? null;
         /** New line `line`'s number cell, as drawn now. */
         const numberCell = (line: number) => {
           const code = column();
-          const content = code?.querySelector(`[data-content] > [data-line="${line}"]:not([data-line-type="change-deletion"])`);
+          const content = code?.querySelector(
+            `[data-content] > [data-line="${line}"]:not([data-line-type="change-deletion"])`,
+          );
           const index = content?.getAttribute('data-line-index');
-          return index == null ? null : code!.querySelector<HTMLElement>(`[data-gutter] > [data-column-number][data-line-index="${index}"]`);
+          return index == null
+            ? null
+            : code!.querySelector<HTMLElement>(
+                `[data-gutter] > [data-column-number][data-line-index="${index}"]`,
+              );
         };
         const plus = () => root()!.querySelector<HTMLElement>('[data-gutter-utility-slot]');
         await waitFor(() => numberCell(9) != null, 'new line 9 drawn');
 
         const before = numberCell(9)!;
-        before.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true, composed: true }));
+        before.dispatchEvent(
+          new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true, composed: true }),
+        );
         expect(plus()?.parentElement, 'the "+" on new line 9 once pointed at').toBe(before);
 
         // A new result for the same file, on the same instance: every row is written again.
         instance.render({
-          fileDiff: parseDiffFromFile({ name: 'rows.ts', contents: OLD }, { name: 'rows.ts', contents: lines(14, [8, 9], 'new', 11) }),
+          fileDiff: parseDiffFromFile(
+            { name: 'rows.ts', contents: OLD },
+            { name: 'rows.ts', contents: lines(14, [8, 9], 'new', 11) },
+          ),
           forceRender: true,
         });
-        await waitFor(() => column()?.textContent?.includes("row11 = 'edited'") === true, 'the new result drawn');
+        await waitFor(
+          () => column()?.textContent?.includes("row11 = 'edited'") === true,
+          'the new result drawn',
+        );
         expect(before.isConnected, 'line 9 has a new number cell').toBe(false);
 
         const after = numberCell(9)!;
         expect(plus()?.isConnected, 'the "+" is in the page').toBe(true);
-        expect(plus()?.parentElement, 'the "+" on new line 9 after the rows were drawn again').toBe(after);
+        expect(plus()?.parentElement, 'the "+" on new line 9 after the rows were drawn again').toBe(
+          after,
+        );
         expect(plus()?.style.visibility).not.toBe('hidden');
       } finally {
         instance.cleanUp();
@@ -103,23 +129,40 @@ describe.if(hasDom)('the "+" after the diff draws every row again', () => {
       lineHoverHighlight: 'line',
     });
     try {
-      instance.render({ file: { name: 'rows.ts', contents: NEW }, fileContainer: container, forceRender: true });
+      instance.render({
+        file: { name: 'rows.ts', contents: NEW },
+        fileContainer: container,
+        forceRender: true,
+      });
       const root = () => container.shadowRoot;
-      const numberCell = (line: number) => root()?.querySelector<HTMLElement>(`[data-gutter] > [data-column-number="${line}"]`) ?? null;
-      const row = (line: number) => root()?.querySelector<HTMLElement>(`[data-content] > [data-line="${line}"]`) ?? null;
+      const numberCell = (line: number) =>
+        root()?.querySelector<HTMLElement>(`[data-gutter] > [data-column-number="${line}"]`) ??
+        null;
+      const row = (line: number) =>
+        root()?.querySelector<HTMLElement>(`[data-content] > [data-line="${line}"]`) ?? null;
       const plus = () => root()!.querySelector<HTMLElement>('[data-gutter-utility-slot]');
       await waitFor(() => numberCell(9) != null, 'line 9 drawn');
 
       const before = numberCell(9)!;
-      before.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true, composed: true }));
+      before.dispatchEvent(
+        new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true, composed: true }),
+      );
       expect(plus()?.parentElement, 'the "+" on line 9 once pointed at').toBe(before);
 
-      instance.render({ file: { name: 'rows.ts', contents: lines(14, [8, 9], 'new', 11) }, forceRender: true });
-      await waitFor(() => row(11)?.textContent?.includes("row11 = 'edited'") === true, 'the new contents drawn');
+      instance.render({
+        file: { name: 'rows.ts', contents: lines(14, [8, 9], 'new', 11) },
+        forceRender: true,
+      });
+      await waitFor(
+        () => row(11)?.textContent?.includes("row11 = 'edited'") === true,
+        'the new contents drawn',
+      );
       expect(before.isConnected, 'line 9 has a new number cell').toBe(false);
 
       expect(plus()?.isConnected, 'the "+" is in the page').toBe(true);
-      expect(plus()?.parentElement, 'the "+" on line 9 after the rows were drawn again').toBe(numberCell(9));
+      expect(plus()?.parentElement, 'the "+" on line 9 after the rows were drawn again').toBe(
+        numberCell(9),
+      );
       expect(row(9)?.hasAttribute('data-hovered'), 'line 9 still marked hovered').toBe(true);
     } finally {
       instance.cleanUp();

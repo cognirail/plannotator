@@ -44,9 +44,13 @@ function normalize(content: string): string {
 }
 
 function countLines(content: string): number {
-  if (content === '') return 0;
+  if (content === '') {
+    return 0;
+  }
   const lines = content.split('\n');
-  if (lines[lines.length - 1] === '') lines.pop();
+  if (lines[lines.length - 1] === '') {
+    lines.pop();
+  }
   return lines.length;
 }
 
@@ -89,7 +93,9 @@ function buildSegments(original: string, edited: string): Segment[] {
 
   for (const part of parts) {
     const n = countLines(part.value);
-    if (n === 0) continue;
+    if (n === 0) {
+      continue;
+    }
     if (part.added) {
       pending ??= {
         kind: 'changed',
@@ -112,7 +118,12 @@ function buildSegments(original: string, edited: string): Segment[] {
       origLine += n;
     } else {
       flush();
-      segments.push({ kind: 'same', editStart: editLine, editEnd: editLine + n - 1, origStart: origLine });
+      segments.push({
+        kind: 'same',
+        editStart: editLine,
+        editEnd: editLine + n - 1,
+        origStart: origLine,
+      });
       origLine += n;
       editLine += n;
     }
@@ -136,12 +147,16 @@ export function mapEditedRangeToPristine(
   const origCount = countLines(original);
   const editCount = countLines(edited);
 
-  if (origCount === 0) return { lineStart: 1, lineEnd: 1, exact: false };
+  if (origCount === 0) {
+    return { lineStart: 1, lineEnd: 1, exact: false };
+  }
 
   const clamp = (line: number) => Math.min(Math.max(line, 1), origCount);
   let s = Math.max(1, Math.min(editedLineStart, editedLineEnd));
-  let e = Math.min(Math.max(editedLineStart, editedLineEnd), Math.max(editCount, 1));
-  if (s > e) s = e;
+  const e = Math.min(Math.max(editedLineStart, editedLineEnd), Math.max(editCount, 1));
+  if (s > e) {
+    s = e;
+  }
 
   if (original === edited) {
     return { lineStart: clamp(s), lineEnd: clamp(e), exact: true };
@@ -160,14 +175,18 @@ export function mapEditedRangeToPristine(
     if (seg.kind === 'same') {
       const from = Math.max(s, seg.editStart);
       const to = Math.min(e, seg.editEnd);
-      if (from > to) continue;
+      if (from > to) {
+        continue;
+      }
       extend(seg.origStart + (from - seg.editStart), seg.origStart + (to - seg.editStart));
       continue;
     }
     const hasEditedLines = seg.editEnd >= seg.editStart;
     const hasOrigLines = seg.origEnd >= seg.origStart;
     if (hasEditedLines) {
-      if (seg.editStart > e || seg.editEnd < s) continue;
+      if (seg.editStart > e || seg.editEnd < s) {
+        continue;
+      }
       exact = false;
       if (hasOrigLines) {
         // Modification: anchor to the pristine lines the edit replaces.

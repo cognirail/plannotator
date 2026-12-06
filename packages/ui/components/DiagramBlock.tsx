@@ -1,5 +1,19 @@
-import React, { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { diagramTargetText, type DiagramAnchor, type DiagramKind } from '@plannotator/core/diagram-anchor';
+import React, {
+  lazy,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import {
+  diagramTargetText,
+  type DiagramAnchor,
+  type DiagramKind,
+} from '@plannotator/core/diagram-anchor';
 import type { AnnotationRestoreReport } from '../hooks/useAnnotationHighlighter';
 import { AnnotationType, type Annotation, type Block } from '../types';
 import { useConfigValue } from '../config';
@@ -43,16 +57,27 @@ const RETRY_EPOCHS: Record<DiagramKind, ReturnType<typeof createRuntimeRetryEpoc
 };
 
 /** The pop-out's title and the heading of the panel shown when a diagram cannot be drawn (a Mermaid fence may be drawn by Pele, so it names no engine). */
-const POPOUT_TITLES: Record<DiagramKind, string> = { mermaid: 'Diagram', graphviz: 'Graphviz diagram', excalidraw: 'Diagram' };
-const ERROR_TITLES: Record<DiagramKind, string> = { mermaid: 'Diagram error', graphviz: 'Graphviz Error', excalidraw: 'Diagram error' };
+const POPOUT_TITLES: Record<DiagramKind, string> = {
+  mermaid: 'Diagram',
+  graphviz: 'Graphviz diagram',
+  excalidraw: 'Diagram',
+};
+const ERROR_TITLES: Record<DiagramKind, string> = {
+  mermaid: 'Diagram error',
+  graphviz: 'Graphviz Error',
+  excalidraw: 'Diagram error',
+};
 
 /** The diagram kind an anchor's family belongs to: a comment is only ever claimed by a block of its own kind. */
-const familyKind = (family: string | undefined): DiagramKind => (family === 'graphviz' ? 'graphviz' : family === 'excalidraw' ? 'excalidraw' : 'mermaid');
+const familyKind = (family: string | undefined): DiagramKind =>
+  family === 'graphviz' ? 'graphviz' : family === 'excalidraw' ? 'excalidraw' : 'mermaid';
 
 /** The full-size popout is only ever reached by pressing Expand, so it loads
  * then and not with the document. Its fallback is null: the overlay simply
  * has not opened yet, and nothing in the document flow moves. */
-const DiagramPopout = lazy(async () => ({ default: (await import('./diagram/DiagramPopout')).DiagramPopout }));
+const DiagramPopout = lazy(async () => ({
+  default: (await import('./diagram/DiagramPopout')).DiagramPopout,
+}));
 
 /** The inline box height from the diagram's aspect at a nominal width, so
  * a wide flowchart is not letterboxed in a tall box and a tall state
@@ -64,37 +89,58 @@ const MAX_HEIGHT_PX = 36 * 16;
 
 function inlineHeight(state: DiagramRenderState | null): string {
   const size = state?.svgNode ? svgContentSize(state.svgNode) : null;
-  if (size === null || !state?.svgNode) return 'min(65vh, 24rem)';
+  if (size === null || !state?.svgNode) {
+    return 'min(65vh, 24rem)';
+  }
   // At the scale Fit will use, so a diagram held at its own size is not centred in a box sized for a blown-up one.
-  const px = Math.round(size.height * Math.min(inlineFitMaxScale(state.svgNode), NOMINAL_WIDTH_PX / size.width)) + 48;
+  const px =
+    Math.round(
+      size.height * Math.min(inlineFitMaxScale(state.svgNode), NOMINAL_WIDTH_PX / size.width),
+    ) + 48;
   return `min(65vh, ${Math.min(MAX_HEIGHT_PX, Math.max(MIN_HEIGHT_PX, px))}px)`;
 }
 
-const ICON_BUTTON = 'p-1.5 rounded-md bg-muted/85 hover:bg-muted text-muted-foreground hover:text-foreground';
+const ICON_BUTTON =
+  'p-1.5 rounded-md bg-muted/85 hover:bg-muted text-muted-foreground hover:text-foreground';
 
 const CopySourceButton: React.FC<{ source: string }> = ({ source }) => {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) {
+      return;
+    }
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
   const label = copied ? 'Copied' : 'Copy source';
   return (
     <button
-      type="button"
+      type='button'
       onClick={() => void copyTextToClipboard(source).then((ok) => ok && setCopied(true))}
       className={ICON_BUTTON}
       title={label}
-      aria-label="Copy source"
-    >
+      aria-label='Copy source'>
       {copied ? (
-        <svg className="w-4 h-4 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+        <svg
+          className='w-4 h-4 text-success'
+          fill='none'
+          viewBox='0 0 24 24'
+          stroke='currentColor'
+          strokeWidth={2}>
+          <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
         </svg>
       ) : (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        <svg
+          className='w-4 h-4'
+          fill='none'
+          viewBox='0 0 24 24'
+          stroke='currentColor'
+          strokeWidth={2}>
+          <path
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
+          />
         </svg>
       )}
     </button>
@@ -103,7 +149,9 @@ const CopySourceButton: React.FC<{ source: string }> = ({ source }) => {
 
 function newAnnotationId(): string {
   const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  if (c && typeof c.randomUUID === 'function') {
+    return c.randomUUID();
+  }
   return `ann-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
@@ -139,7 +187,11 @@ export interface DiagramBlockProps {
   /** Opt-in: the part the diagram's composer is on as it opens, null as it
    * closes (`where`: the inline diagram's or the popout's composer). Reads
    * only. Absent: nothing changes. */
-  onComposerAnchor?: (blockId: string, where: 'inline' | 'popout', anchor: DiagramAnchor | null) => void;
+  onComposerAnchor?: (
+    blockId: string,
+    where: 'inline' | 'popout',
+    anchor: DiagramAnchor | null,
+  ) => void;
   /** Opt-out: `false` leaves the page where it is when one of this diagram's
    * comments is selected. Absent or `true`: the block scrolls into view
    * (`block: 'nearest'`), as before. The diagram still pans its part into
@@ -167,8 +219,14 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
 }) => {
   const onComposerAnchorRef = useRef(onComposerAnchor);
   onComposerAnchorRef.current = onComposerAnchor;
-  const inlineComposerAnchor = useCallback((anchor: DiagramAnchor | null) => onComposerAnchorRef.current?.(block.id, 'inline', anchor), [block.id]);
-  const popoutComposerAnchor = useCallback((anchor: DiagramAnchor | null) => onComposerAnchorRef.current?.(block.id, 'popout', anchor), [block.id]);
+  const inlineComposerAnchor = useCallback(
+    (anchor: DiagramAnchor | null) => onComposerAnchorRef.current?.(block.id, 'inline', anchor),
+    [block.id],
+  );
+  const popoutComposerAnchor = useCallback(
+    (anchor: DiagramAnchor | null) => onComposerAnchorRef.current?.(block.id, 'popout', anchor),
+    [block.id],
+  );
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -176,7 +234,10 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
   const [renderState, setRenderState] = useState<DiagramRenderState | null>(null);
   // Room under the drawing for the zoom strip, which the canvas asks for when the fitted drawing would reach the strip.
   const [controlsReservePx, setControlsReservePx] = useState(0);
-  const controlsReserve = useMemo(() => ({ px: controlsReservePx, onChange: setControlsReservePx }), [controlsReservePx]);
+  const controlsReserve = useMemo(
+    () => ({ px: controlsReservePx, onChange: setControlsReservePx }),
+    [controlsReservePx],
+  );
 
   // The (palette, mode) the diagram must follow: the same resolution the
   // code fences use (see useFenceTheme). Outside a ThemeProvider the default
@@ -206,7 +267,9 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
   useEffect(
     () =>
       RETRY_EPOCHS[kind].subscribe(() => {
-        if (!runtimeUnavailableRef.current) return;
+        if (!runtimeUnavailableRef.current) {
+          return;
+        }
         setRetryToken((token) => token + 1);
       }),
     [kind],
@@ -222,7 +285,11 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
   const sharedClaims = useContext(DiagramAnchorClaimsContext);
   const ownClaims = useMemo(() => new DiagramAnchorClaims([block.id]), [block.id]);
   const claims = sharedClaims ?? ownClaims;
-  const claimsVersion = useSyncExternalStore(claims.subscribe, claims.getVersion, claims.getVersion);
+  const claimsVersion = useSyncExternalStore(
+    claims.subscribe,
+    claims.getVersion,
+    claims.getVersion,
+  );
 
   // `diagramAnchor` is read defensively everywhere: a row can reach the
   // renderer from any local ingest (the external-annotations API, a draft, a
@@ -263,18 +330,25 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
   }, [block.id, claims, claimsVersion, ownAnnotations, unownedAnnotations]);
 
   const selectedCommentId = useMemo(
-    () => (selectedAnnotationId !== null && comments.some((c) => c.id === selectedAnnotationId) ? selectedAnnotationId : null),
+    () =>
+      selectedAnnotationId !== null && comments.some((c) => c.id === selectedAnnotationId)
+        ? selectedAnnotationId
+        : null,
     [comments, selectedAnnotationId],
   );
   const scrollOnSelectRef = useRef(scrollOnSelect);
   scrollOnSelectRef.current = scrollOnSelect;
   useEffect(() => {
-    if (selectedCommentId === null || !scrollOnSelectRef.current) return;
+    if (selectedCommentId === null || !scrollOnSelectRef.current) {
+      return;
+    }
     rootRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [selectedCommentId]);
 
   const handleCreate = useMemo<DiagramCreateComment | undefined>(() => {
-    if (readOnly || onAddAnnotation === undefined) return undefined;
+    if (readOnly || onAddAnnotation === undefined) {
+      return undefined;
+    }
     return (anchor, text) => {
       onAddAnnotation({
         id: newAnnotationId(),
@@ -296,7 +370,9 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
   const sourceLineOffset = block.diagramSourceLineOffset ?? block.startLine;
 
   const handleAskAI = useMemo<DiagramAskAI | undefined>(() => {
-    if (readOnly || onAskAI === undefined) return undefined;
+    if (readOnly || onAskAI === undefined) {
+      return undefined;
+    }
     return (question, anchor, additionalTargets) =>
       onAskAI(
         question,
@@ -314,10 +390,14 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
   // The popout covers the panel the answer streams into, so a question
   // asked there closes it once the host takes the question.
   const handlePopoutAskAI = useMemo<DiagramAskAI | undefined>(() => {
-    if (handleAskAI === undefined) return undefined;
+    if (handleAskAI === undefined) {
+      return undefined;
+    }
     return async (question, anchor, additionalTargets) => {
       const accepted = await handleAskAI(question, anchor, additionalTargets);
-      if (accepted !== false) setIsExpanded(false);
+      if (accepted !== false) {
+        setIsExpanded(false);
+      }
       return accepted;
     };
   }, [handleAskAI]);
@@ -330,13 +410,20 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
   // to render resolves nothing, and must say so or the verdict stays
   // pending forever.
   useEffect(() => {
-    if (unownedAnnotations.length === 0) return;
+    if (unownedAnnotations.length === 0) {
+      return;
+    }
     const results = new Map<string, boolean>();
     for (const ann of unownedAnnotations) {
-      if (renderFailed) results.set(ann.id, false);
-      else if (resolution?.has(ann.id)) results.set(ann.id, resolution.get(ann.id) === true);
+      if (renderFailed) {
+        results.set(ann.id, false);
+      } else if (resolution?.has(ann.id)) {
+        results.set(ann.id, resolution.get(ann.id) === true);
+      }
     }
-    if (results.size > 0) claims.report(block.id, results);
+    if (results.size > 0) {
+      claims.report(block.id, results);
+    }
   }, [block.id, claims, renderFailed, resolution, unownedAnnotations]);
 
   // The restore verdict the panel's "Unanchored" chip runs on: this block's
@@ -350,23 +437,39 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
   const reportsRestore = onRestoreReport !== undefined;
   useEffect(() => {
     const onRestoreReport = onRestoreReportRef.current;
-    if (onRestoreReport === undefined || (resolution === null && !renderFailed)) return;
+    if (onRestoreReport === undefined || (resolution === null && !renderFailed)) {
+      return;
+    }
     const attempted: string[] = [];
     const unanchored: string[] = [];
     for (const ann of ownAnnotations) {
       attempted.push(ann.id);
-      if (renderFailed || resolution?.get(ann.id) === false) unanchored.push(ann.id);
+      if (renderFailed || resolution?.get(ann.id) === false) {
+        unanchored.push(ann.id);
+      }
     }
     for (const ann of unownedAnnotations) {
       const owner = claims.owner(ann.id);
-      if (owner === block.id) attempted.push(ann.id);
-      else if (owner === null && claims.blockIds[0] === block.id) {
+      if (owner === block.id) {
+        attempted.push(ann.id);
+      } else if (owner === null && claims.blockIds[0] === block.id) {
         attempted.push(ann.id);
         unanchored.push(ann.id);
       }
     }
-    if (attempted.length > 0) onRestoreReport({ attempted, unanchored });
-  }, [block.id, claims, claimsVersion, ownAnnotations, renderFailed, reportsRestore, resolution, unownedAnnotations]);
+    if (attempted.length > 0) {
+      onRestoreReport({ attempted, unanchored });
+    }
+  }, [
+    block.id,
+    claims,
+    claimsVersion,
+    ownAnnotations,
+    renderFailed,
+    reportsRestore,
+    resolution,
+    unownedAnnotations,
+  ]);
 
   const renderFallback = useCallback(
     (state: DiagramRenderState) => {
@@ -381,31 +484,43 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
         );
       }
       // Refused by the host's check before it reached the page: the source, as code.
-      if (state.error?.refused) return <DiagramInlineSource block={block} kind={kind} />;
+      if (state.error?.refused) {
+        return <DiagramInlineSource block={block} kind={kind} />;
+      }
       if (state.error !== null && sourceOnError && !state.error.runtimeUnavailable) {
         return <DiagramInlineSource block={block} kind={kind} />;
       }
       if (state.error !== null) {
         return (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 overflow-hidden">
-            <div className="px-3 py-2 bg-destructive/10 border-b border-destructive/20 flex items-center gap-2">
-              <svg className="w-4 h-4 text-destructive" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          <div className='rounded-lg border border-destructive/30 bg-destructive/5 overflow-hidden'>
+            <div className='px-3 py-2 bg-destructive/10 border-b border-destructive/20 flex items-center gap-2'>
+              <svg
+                className='w-4 h-4 text-destructive'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={2}>
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'
+                />
               </svg>
-              <span className="text-xs text-destructive font-medium">{ERROR_TITLES[kind]}</span>
+              <span className='text-xs text-destructive font-medium'>{ERROR_TITLES[kind]}</span>
               {state.error.runtimeUnavailable && (
                 <button
-                  type="button"
+                  type='button'
                   onClick={() => RETRY_EPOCHS[kind].bump()}
-                  className="ml-auto rounded-md border border-destructive/30 px-2 py-0.5 text-xs text-destructive hover:bg-destructive/10"
-                  title="Retry loading the diagram renderer"
-                >
+                  className='ml-auto rounded-md border border-destructive/30 px-2 py-0.5 text-xs text-destructive hover:bg-destructive/10'
+                  title='Retry loading the diagram renderer'>
                   Retry
                 </button>
               )}
             </div>
-            <pre className="p-3 text-xs text-destructive/80 overflow-x-auto">{state.error.message}</pre>
-            <pre className="p-3 text-xs text-muted-foreground bg-muted/30 border-t border-border/30 overflow-x-auto">
+            <pre className='p-3 text-xs text-destructive/80 overflow-x-auto'>
+              {state.error.message}
+            </pre>
+            <pre className='p-3 text-xs text-muted-foreground bg-muted/30 border-t border-border/30 overflow-x-auto'>
               <code>{block.content}</code>
             </pre>
           </div>
@@ -437,48 +552,80 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
       {/* `annotation-exclude`: the text highlighter never enters a diagram,
           so a text restore (a reply that lost its anchor, a quote that also
           appears in a node label) can never wrap a <mark> inside the svg. */}
-      <div ref={rootRef} className="annotation-exclude my-5 group relative" data-block-id={block.id} data-pinpoint-ignore="" data-diagram-block={kind} {...sourceLineAttrs(block)}>
+      <div
+        ref={rootRef}
+        className='annotation-exclude my-5 group relative'
+        data-block-id={block.id}
+        data-pinpoint-ignore=''
+        data-diagram-block={kind}
+        {...sourceLineAttrs(block)}>
         {svgReady && !showSource && (
-          <div data-print-hide="" className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
+          <div
+            data-print-hide=''
+            className='absolute top-2 right-2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity'>
             <CopySourceButton source={block.content} />
             <button
-              type="button"
+              type='button'
               onClick={() => setShowSource(true)}
               className={ICON_BUTTON}
-              title="Show source"
-              aria-label="Show source"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+              title='Show source'
+              aria-label='Show source'>
+              <svg
+                className='w-4 h-4'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={2}>
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  d='M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4'
+                />
               </svg>
             </button>
             <button
-              type="button"
+              type='button'
               onClick={() => setIsExpanded(true)}
               className={ICON_BUTTON}
-              title="Expand diagram"
-              aria-label="Expand diagram"
-              data-diagram-expand=""
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+              title='Expand diagram'
+              aria-label='Expand diagram'
+              data-diagram-expand=''>
+              <svg
+                className='w-4 h-4'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+                strokeWidth={2}>
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'
+                />
               </svg>
             </button>
           </div>
         )}
         {showSource ? (
-          <div className="relative">
-            <div data-print-hide="" className="absolute top-2 right-2 z-10 flex items-center gap-1">
+          <div className='relative'>
+            <div data-print-hide='' className='absolute top-2 right-2 z-10 flex items-center gap-1'>
               <CopySourceButton source={block.content} />
               <button
-                type="button"
+                type='button'
                 onClick={() => setShowSource(false)}
                 className={ICON_BUTTON}
-                title="Show diagram"
-                aria-label="Show diagram"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                title='Show diagram'
+                aria-label='Show diagram'>
+                <svg
+                  className='w-4 h-4'
+                  fill='none'
+                  viewBox='0 0 24 24'
+                  stroke='currentColor'
+                  strokeWidth={2}>
+                  <path
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    d='M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'
+                  />
                 </svg>
               </button>
             </div>
@@ -486,21 +633,29 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
           </div>
         ) : (
           <div
-            data-diagram-inline=""
-            className={svgReady ? 'rounded-xl bg-muted/30 border border-border/30 overflow-hidden' : undefined}
-            style={
+            data-diagram-inline=''
+            className={
               svgReady
-                ? { height: controlsReservePx > 0 ? `calc(${inlineHeight(renderState)} + ${controlsReservePx}px)` : inlineHeight(renderState) }
+                ? 'rounded-xl bg-muted/30 border border-border/30 overflow-hidden'
                 : undefined
             }
-          >
+            style={
+              svgReady
+                ? {
+                    height:
+                      controlsReservePx > 0
+                        ? `calc(${inlineHeight(renderState)} + ${controlsReservePx}px)`
+                        : inlineHeight(renderState),
+                  }
+                : undefined
+            }>
             <DiagramViewer
               {...viewerProps}
               renderId={`${kind}-${block.id}`}
               // In the document a plain wheel scrolls the page past the
               // diagram; Ctrl/Cmd+wheel and a pinch zoom it. The popout
               // (below) zooms on a plain wheel.
-              wheelZoom="modifier"
+              wheelZoom='modifier'
               fitAtMostNaturalSize
               controlsReserve={controlsReserve}
               onAskAI={handleAskAI}
@@ -516,7 +671,7 @@ export const DiagramBlock: React.FC<DiagramBlockProps & { kind: DiagramKind }> =
       {isExpanded && svgReady && typeof document !== 'undefined' && (
         // A popout chunk that cannot load leaves the inline diagram as it is
         // and says so under it.
-        <LazyBlockBoundary fallback={(notice) => <div className="mb-5">{notice}</div>}>
+        <LazyBlockBoundary fallback={(notice) => <div className='mb-5'>{notice}</div>}>
           <Suspense fallback={null}>
             <DiagramPopout
               {...viewerProps}

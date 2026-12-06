@@ -45,9 +45,20 @@ export { AGENT_FACES, type AgentFace } from './faceChoices';
 
 /** The rig an agent host's mark has; null for a host with none (its plain mark, moved as a whole). */
 export function agentRigOf(host: string | null | undefined): AgentRigKind | null {
-  if (host === 'claude-code' || host === 'claude' || host === 'claude-app' || host === 'cloud-claude') return 'claude';
-  if (host === 'cloud-grok') return 'grok';
-  if (host === 'codex' || host === 'pi' || host === 'opencode') return host;
+  if (
+    host === 'claude-code' ||
+    host === 'claude' ||
+    host === 'claude-app' ||
+    host === 'cloud-claude'
+  ) {
+    return 'claude';
+  }
+  if (host === 'cloud-grok') {
+    return 'grok';
+  }
+  if (host === 'codex' || host === 'pi' || host === 'opencode') {
+    return host;
+  }
   return null;
 }
 
@@ -56,8 +67,15 @@ export function agentRigOf(host: string | null | undefined): AgentRigKind | null
  * part turn's size (degrees, either way) and length (ms), a breath's swell and a ray's shimmer (fractions of its
  * size), and how often each comes ([turn, breath, shimmer, ripple]).
  */
-export const CLAUDE_CALM: Readonly<{ gap: [number, number]; turn: [number, number]; turnMs: [number, number]; breath: number; shimmer: number; weights: [number, number, number, number] }> = {
-  gap: [4000, 12000],
+export const CLAUDE_CALM: Readonly<{
+  gap: [number, number];
+  turn: [number, number];
+  turnMs: [number, number];
+  breath: number;
+  shimmer: number;
+  weights: [number, number, number, number];
+}> = {
+  gap: [4000, 12_000],
   turn: [18, 40],
   turnMs: [1800, 2400],
   breath: 0.025,
@@ -70,7 +88,11 @@ export const CLAUDE_CALM: Readonly<{ gap: [number, number]; turn: [number, numbe
  * speed it up); `fidgets` off: no gestures; `simulatedDom`: move in a simulated DOM too (the marks' own tests, which
  * stand in for Web Animations).
  */
-export const agentMotionOptions: { clock: number; fidgets: boolean; simulatedDom: boolean } = { clock: 1, fidgets: true, simulatedDom: false };
+export const agentMotionOptions: { clock: number; fidgets: boolean; simulatedDom: boolean } = {
+  clock: 1,
+  fidgets: true,
+  simulatedDom: false,
+};
 
 /**
  * How far an icon follows the pointer: `shift` px of lean and `turn` degrees at most, its eyes `eyes` px more; the
@@ -87,21 +109,23 @@ type Rand = () => number;
 
 /** A seed from text (FNV-1a), and a small seeded generator (mulberry32). */
 function seedOf(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  let h = 2_166_136_261;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 16_777_619);
+  }
   return h >>> 0;
 }
 function seeded(seed: number): Rand {
   let a = seed | 0;
   return () => {
-    a = (a + 0x6d2b79f5) | 0;
+    a = (a + 0x6d_2b_79_f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 /** Mixed into every seed, so a reload never replays the last one's show. */
-const LOAD_SALT = Math.floor(Math.random() * 0xffffffff);
+const LOAD_SALT = Math.floor(Math.random() * 0xff_ff_ff_ff);
 
 const TAU = Math.PI * 2;
 const S = (t: number) => Math.sin(TAU * t);
@@ -112,20 +136,27 @@ const smooth = (u: number) => {
 };
 /** A damped spring's response from 0 to 1 (t in ms). zeta < 1 overshoots. */
 function rise(t: number, zeta: number, omega: number): number {
-  if (t <= 0) return 0;
+  if (t <= 0) {
+    return 0;
+  }
   const s = t / 1000;
   const wd = omega * Math.sqrt(1 - zeta * zeta);
-  return 1 - Math.exp(-zeta * omega * s) * (Math.cos(wd * s) + ((zeta * omega) / wd) * Math.sin(wd * s));
+  return (
+    1 - Math.exp(-zeta * omega * s) * (Math.cos(wd * s) + ((zeta * omega) / wd) * Math.sin(wd * s))
+  );
 }
 /** A damped ring that starts at 1 and dies to 0 (t in ms). */
 function ring(t: number, zeta: number, omega: number): number {
-  if (t <= 0) return 1;
+  if (t <= 0) {
+    return 1;
+  }
   const s = t / 1000;
   const wd = omega * Math.sqrt(1 - zeta * zeta);
   return Math.exp(-zeta * omega * s) * Math.cos(wd * s);
 }
 /** Pull back, then let go: dips to -1 over tIn ms, then springs past 0 and settles. */
-const pull = (t: number, tIn: number, zeta: number, omega: number) => (t < tIn ? -smooth(t / tIn) : -ring(t - tIn, zeta, omega));
+const pull = (t: number, tIn: number, zeta: number, omega: number) =>
+  t < tIn ? -smooth(t / tIn) : -ring(t - tIn, zeta, omega);
 /** A soft square wave in -1..1: holds at each end, turns over quickly. */
 const sq = (t: number, k = 3) => Math.tanh(k * S(t)) / Math.tanh(k);
 /** A smooth bump: 0, up to 1 at the middle of `w` ms, 0 again; 0 outside. */
@@ -143,7 +174,11 @@ function hop(t: number, D: number, H: number, Q: number, use = 1): PoseIn {
     const p = (t - a) / air;
     const st = 1 + 0.9 * Q * Math.abs(1 - 2 * p) - 0.15 * Q;
     const lift = Math.min(1, (t - a) / 50);
-    return { y: -H * 4 * p * (1 - p), sy: (1 - Q) * (1 - lift) + st * lift, sx: (1 + 0.6 * Q) * (1 - lift) + (2 - st) * lift };
+    return {
+      y: -H * 4 * p * (1 - p),
+      sy: (1 - Q) * (1 - lift) + st * lift,
+      sx: (1 + 0.6 * Q) * (1 - lift) + (2 - st) * lift,
+    };
   }
   const r = ring(t - a - air, 0.32, 34);
   return { y: 0, sy: 1 - Q * r, sx: 1 + 0.6 * Q * r };
@@ -153,7 +188,9 @@ const KEYS = Object.keys(ID) as (keyof Pose)[];
 const full = (p: PoseIn): Pose => ({ ...ID, ...p });
 const mix = (a: Pose, b: Pose, w: number): Pose => {
   const o = { ...ID };
-  for (const key of KEYS) o[key] = a[key] + (b[key] - a[key]) * w;
+  for (const key of KEYS) {
+    o[key] = a[key] + (b[key] - a[key]) * w;
+  }
   return o;
 };
 const f3 = (v: number) => +v.toFixed(3);
@@ -162,18 +199,32 @@ function tf(p: Pose, a: number, k = 1): string {
   const s = `scale(${f3(Math.max(p.sx, 0.01))},${f3(Math.max(p.sy, 0.01))})`;
   return `${t} rotate(${a}deg) ${s} rotate(${-a}deg) skewX(${f3(p.k)}deg)`;
 }
-const frame = (p: Pose, a: number, k: number): Frame => ({ transform: tf(p, a, k), opacity: f3(clamp(p.o, 0, 1)) });
-const loop = (D: number, f: (t: number) => PoseIn, step?: number): Clip => ({ D, loop: true, f, step });
+const frame = (p: Pose, a: number, k: number): Frame => ({
+  transform: tf(p, a, k),
+  opacity: f3(clamp(p.o, 0, 1)),
+});
+const loop = (D: number, f: (t: number) => PoseIn, step?: number): Clip => ({
+  D,
+  loop: true,
+  f,
+  step,
+});
 const once = (D: number, f: (t: number) => PoseIn): Clip => ({ D, loop: false, f });
 const same = (a: PoseIn, b: PoseIn) => KEYS.every((key) => full(a)[key] === full(b)[key]);
 
 // A simulated DOM (the DOM tests' happy-dom) runs Web Animations on timers, a loop finishing at once: the marks hold
 // still there, so the window's other tests never pay for them. The marks' own tests turn motion on (`simulatedDom`).
 const simulated = typeof navigator !== 'undefined' && /HappyDOM\//.test(navigator.userAgent ?? '');
-const reduceQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const reduceQuery =
+  typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 /** Reduced motion, or a page that cannot animate (no Web Animations): every icon holds still, and follows nothing. */
 export function agentMotionStill(): boolean {
-  return (reduceQuery?.matches ?? false) || typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function' || (simulated && !agentMotionOptions.simulatedDom);
+  return (
+    (reduceQuery?.matches ?? false) ||
+    typeof Element === 'undefined' ||
+    typeof Element.prototype.animate !== 'function' ||
+    (simulated && !agentMotionOptions.simulatedDom)
+  );
 }
 
 /* ---------- one icon: every animation it runs, so off screen pauses them all and unmount cancels them all ---------- */
@@ -192,15 +243,33 @@ interface Icon {
   swap: Animation[];
   anims: Set<Animation>;
   /** Its attention: where it leans (x and y in -1..1, on a spring), its centre and the zone it attends to (measured). */
-  look: { layer: HTMLElement; x: number; y: number; vx: number; vy: number; omega: number; cx: number; cy: number; zone: Box | null; shown: boolean };
+  look: {
+    layer: HTMLElement;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    omega: number;
+    cx: number;
+    cy: number;
+    zone: Box | null;
+    shown: boolean;
+  };
 }
 
-function animate(icon: Icon, node: Element, frames: Keyframe[], options: KeyframeAnimationOptions): Animation {
+function animate(
+  icon: Icon,
+  node: Element,
+  frames: Keyframe[],
+  options: KeyframeAnimationOptions,
+): Animation {
   const an = node.animate(frames, options);
   icon.anims.add(an);
   const drop = () => icon.anims.delete(an);
   an.finished?.then(drop, drop);
-  if (icon.off) an.pause();
+  if (icon.off) {
+    an.pause();
+  }
   return an;
 }
 
@@ -224,12 +293,21 @@ class Track {
 
   pose(): Pose {
     const c = this.clip;
-    if (!c || !this.anims.length) return full({});
+    if (!c || !this.anims.length) {
+      return full({});
+    }
     const ct = Number(this.ref?.currentTime ?? 0) || 0;
-    const blendIn = (p: Pose) => (this.from && ct < this.B ? mix(this.from, p, this.w(ct / this.B)) : p);
-    if (c.loop && this.still) return blendIn(full(c.f(0)));
-    if (c.loop) return blendIn(full(c.f((((this.t0 + ct) % c.D) + c.D) % c.D)));
-    if (ct >= c.D) return full({});
+    const blendIn = (p: Pose) =>
+      this.from && ct < this.B ? mix(this.from, p, this.w(ct / this.B)) : p;
+    if (c.loop && this.still) {
+      return blendIn(full(c.f(0)));
+    }
+    if (c.loop) {
+      return blendIn(full(c.f((((this.t0 + ct) % c.D) + c.D) % c.D)));
+    }
+    if (ct >= c.D) {
+      return full({});
+    }
     return blendIn(full(c.f(ct)));
   }
 
@@ -245,7 +323,8 @@ class Track {
     const sB = rise(Bs, zeta, omega) || 1;
     this.w = (u) => rise(u * Bs, zeta, omega) / sB;
     const N = (D: number) => clamp(Math.round(D / (clip.step ?? 30)), 16, 140);
-    const at = (t: number) => full(clip.f(clip.loop ? ((t % clip.D) + clip.D) % clip.D : Math.min(t, clip.D)));
+    const at = (t: number) =>
+      full(clip.f(clip.loop ? ((t % clip.D) + clip.D) % clip.D : Math.min(t, clip.D)));
     const sample = (t0: number, D: number, n: number, wfn?: (u: number) => number) => {
       const out: Frame[] = [];
       for (let i = 0; i <= n; i++) {
@@ -255,22 +334,40 @@ class Track {
       return out;
     };
     // A loop that never changes (a held pose) blends in once and then holds, with nothing left ticking.
-    this.still = clip.loop && same(clip.f(0), clip.f(clip.D / 3)) && same(clip.f(0), clip.f((2 * clip.D) / 3));
+    this.still =
+      clip.loop && same(clip.f(0), clip.f(clip.D / 3)) && same(clip.f(0), clip.f((2 * clip.D) / 3));
     for (const node of this.nodes) {
       if (this.still) {
         const p = full(clip.f(0));
-        const fr = from && blend ? Array.from({ length: N(blend) + 1 }, (_, i) => frame(mix(from, p, this.w(i / N(blend))), this.a, this.k)) : [frame(p, this.a, this.k), frame(p, this.a, this.k)];
-        const an = animate(this.icon, node, fr, { duration: from && blend ? blend : 1, fill: 'forwards' });
+        const fr =
+          from && blend
+            ? Array.from({ length: N(blend) + 1 }, (_, i) =>
+                frame(mix(from, p, this.w(i / N(blend))), this.a, this.k),
+              )
+            : [frame(p, this.a, this.k), frame(p, this.a, this.k)];
+        const an = animate(this.icon, node, fr, {
+          duration: from && blend ? blend : 1,
+          fill: 'forwards',
+        });
         this.anims.push(an);
         this.ref ??= an;
       } else if (clip.loop) {
         if (from && blend) {
-          const br = animate(this.icon, node, sample(phase, blend, N(blend), this.w), { duration: blend });
-          const lp = animate(this.icon, node, sample(phase + blend, clip.D, N(clip.D)), { duration: clip.D, delay: blend, iterations: Infinity });
+          const br = animate(this.icon, node, sample(phase, blend, N(blend), this.w), {
+            duration: blend,
+          });
+          const lp = animate(this.icon, node, sample(phase + blend, clip.D, N(clip.D)), {
+            duration: clip.D,
+            delay: blend,
+            iterations: Infinity,
+          });
           this.anims.push(br, lp);
           this.ref ??= lp;
         } else {
-          const lp = animate(this.icon, node, sample(phase, clip.D, N(clip.D)), { duration: clip.D, iterations: Infinity });
+          const lp = animate(this.icon, node, sample(phase, clip.D, N(clip.D)), {
+            duration: clip.D,
+            iterations: Infinity,
+          });
           this.anims.push(lp);
           this.ref ??= lp;
         }
@@ -280,7 +377,9 @@ class Track {
         for (let i = 0; i <= n; i++) {
           const t = (clip.D * i) / n;
           const p = full(clip.f(t));
-          fr.push(frame(from && blend && t < blend ? mix(from, p, this.w(t / blend)) : p, this.a, this.k));
+          fr.push(
+            frame(from && blend && t < blend ? mix(from, p, this.w(t / blend)) : p, this.a, this.k),
+          );
         }
         const an = animate(this.icon, node, fr, { duration: clip.D });
         this.anims.push(an);
@@ -313,7 +412,9 @@ class Track {
   }
 
   stop(): void {
-    for (const an of this.anims) an.cancel();
+    for (const an of this.anims) {
+      an.cancel();
+    }
     this.anims = [];
     this.clip = null;
     this.from = null;
@@ -355,7 +456,8 @@ interface Rig {
 /** A rig speaks in its svg's units; `px(vb)` is one screen pixel of a 24 px icon in them. Nothing under 1 px reads as motion. */
 const px = (vb: number) => vb / 24;
 /** Go there, stay, come back: 0 to 1 on a spring, held until `stay` ms, then released. */
-const visit = (t: number, stay: number, zeta: number, omega: number) => (t < stay ? rise(t, zeta, omega) : ring(t - stay, Math.max(zeta, 0.7), omega));
+const visit = (t: number, stay: number, zeta: number, omega: number) =>
+  t < stay ? rise(t, zeta, omega) : ring(t - stay, Math.max(zeta, 0.7), omega);
 
 /* Claude: a star mostly at rest. Now and then one small thing: a slow part turn that settles, a breath, a ray's
    shimmer or a soft ripple round the rays; never a turn that goes on. No life loop: between gestures it is still. */
@@ -370,13 +472,18 @@ const claudeRig = (R: Rand): Rig => {
     const w = R() < 0.5 ? 1 : -1;
     for (let i = 0; i < n; i++) {
       const at = ((((w * (i - from)) % n) + n) % n) * 46;
-      I.x(`r${i}`, once(1100, (t) => ({ sx: 1 + k * bell(t - at, 480) })));
+      I.x(
+        `r${i}`,
+        once(1100, (t) => ({ sx: 1 + k * bell(t - at, 480) })),
+      );
     }
   };
   // Mostly one way, now and then back: it reads as a slow, wandering clock.
   let way = R() < 0.5 ? 1 : -1;
   const turn = (I: Gestures) => {
-    if (R() < 0.3) way = -way;
+    if (R() < 0.3) {
+      way = -way;
+    }
     I.rotate(way * between(...calm.turn), between(...calm.turnMs));
   };
   const [wTurn, wBreath, wShimmer, wRipple] = calm.weights;
@@ -387,16 +494,30 @@ const claudeRig = (R: Rand): Rig => {
       (I) => {
         const D = 1700;
         const k = calm.breath;
-        I.x('body', once(D, (t) => ({ sx: 1 + k * bell(t, D), sy: 1 + k * bell(t, D) })));
-        for (let i = 0; i < n; i++) I.x(`r${i}`, once(D, (t) => ({ sx: 1 + k * 1.4 * bell(t - 60, D - 60) })));
+        I.x(
+          'body',
+          once(D, (t) => ({ sx: 1 + k * bell(t, D), sy: 1 + k * bell(t, D) })),
+        );
+        for (let i = 0; i < n; i++) {
+          I.x(
+            `r${i}`,
+            once(D, (t) => ({ sx: 1 + k * 1.4 * bell(t - 60, D - 60) })),
+          );
+        }
       },
     ],
     [
       wShimmer,
       (I) => {
         const i = Math.floor(R() * n);
-        I.x(`r${i}`, once(900, (t) => ({ sx: 1 + calm.shimmer * bell(t, 900) })));
-        I.x(`r${(i + 1) % n}`, once(900, (t) => ({ sx: 1 + calm.shimmer * 0.4 * bell(t - 120, 700) })));
+        I.x(
+          `r${i}`,
+          once(900, (t) => ({ sx: 1 + calm.shimmer * bell(t, 900) })),
+        );
+        I.x(
+          `r${(i + 1) % n}`,
+          once(900, (t) => ({ sx: 1 + calm.shimmer * 0.4 * bell(t - 120, 700) })),
+        );
       },
     ],
     [wRipple, (I) => ripple(I, calm.shimmer * 0.7)],
@@ -419,9 +540,20 @@ const codexRig = (R: Rand): Rig => {
   const p1 = R();
   const p2 = R();
   const side = () => (R() < 0.5 ? -1 : 1);
-  const blink = (I: Gestures, twice = false) => I.x('chev', once(twice ? 360 : 140, (t) => ({ sy: 1 - 0.9 * (bell(t, 140) + (twice ? bell(t - 220, 140) : 0)) })));
+  const blink = (I: Gestures, twice = false) =>
+    I.x(
+      'chev',
+      once(twice ? 360 : 140, (t) => ({
+        sy: 1 - 0.9 * (bell(t, 140) + (twice ? bell(t - 220, 140) : 0)),
+      })),
+    );
   return {
-    parts: { body: { sel: '[data-p="body"]' }, face: { sel: '[data-p="face"]' }, chev: { sel: '[data-p="chev"]' }, und: { sel: '[data-p="und"]' } },
+    parts: {
+      body: { sel: '[data-p="body"]' },
+      face: { sel: '[data-p="face"]' },
+      chev: { sel: '[data-p="chev"]' },
+      und: { sel: '[data-p="und"]' },
+    },
     life: (p) =>
       p === 'body'
         ? loop(Db, (t) => ({ y: -0.65 * u * (1 + sq(t / Db + p1, 1.6)) }), 50)
@@ -439,17 +571,47 @@ const codexRig = (R: Rand): Rig => {
         2.5,
         (I) => {
           const s = side();
-          I.x('face', once(1100, (t) => ({ x: 1.9 * u * s * visit(t, 700, 0.8, 26) })));
+          I.x(
+            'face',
+            once(1100, (t) => ({ x: 1.9 * u * s * visit(t, 700, 0.8, 26) })),
+          );
         },
       ],
-      [2, (I) => I.x('body', once(600, (t) => hop(t, 600, 2.3 * u, 0.06, 0.85)))],
-      [1, (I) => I.x('face', once(460, (t) => ({ y: 1.4 * u * bell(t, 460) })))],
-      [1.2, (I) => I.x('face', once(1300, (t) => ({ y: -1.3 * u * visit(t, 850, 0.8, 22) })))],
+      [
+        2,
+        (I) =>
+          I.x(
+            'body',
+            once(600, (t) => hop(t, 600, 2.3 * u, 0.06, 0.85)),
+          ),
+      ],
+      [
+        1,
+        (I) =>
+          I.x(
+            'face',
+            once(460, (t) => ({ y: 1.4 * u * bell(t, 460) })),
+          ),
+      ],
+      [
+        1.2,
+        (I) =>
+          I.x(
+            'face',
+            once(1300, (t) => ({ y: -1.3 * u * visit(t, 850, 0.8, 22) })),
+          ),
+      ],
       [
         1.5,
         (I) => {
-          I.x('chev', once(700, (t) => ({ x: t < 690 ? 1.2 * u * bell(t % 230, 230) : 0 })));
-          I.x('und', once(700, (t) => ({ sx: t < 690 ? 1 + 0.25 * bell(t % 230, 230) : 1 })));
+          I.x(
+            'chev',
+            once(700, (t) => ({ x: t < 690 ? 1.2 * u * bell(t % 230, 230) : 0 })),
+          );
+          I.x(
+            'und',
+            once(700, (t) => ({ sx: t < 690 ? 1 + 0.25 * bell(t % 230, 230) : 1 })),
+          );
         },
       ],
     ],
@@ -466,8 +628,16 @@ const piRig = (R: Rand): Rig => {
   const p1 = R();
   const side = () => (R() < 0.5 ? -1 : 1);
   return {
-    parts: { body: { sel: '[data-p="body"]' }, blue: { sel: '[data-p="blue"]' }, coral: { sel: '[data-p="coral"]' }, yellow: { sel: '[data-p="yellow"]' } },
-    life: (p) => (p === 'body' ? loop(Ds, (t) => ({ r: 3 * S(t / Ds + p1) }), 80) : loop(Dw, (t) => ({ y: -0.75 * u * (1 + S(t / Dw + idx(p) / 3 + p1)) }), 50)),
+    parts: {
+      body: { sel: '[data-p="body"]' },
+      blue: { sel: '[data-p="blue"]' },
+      coral: { sel: '[data-p="coral"]' },
+      yellow: { sel: '[data-p="yellow"]' },
+    },
+    life: (p) =>
+      p === 'body'
+        ? loop(Ds, (t) => ({ r: 3 * S(t / Ds + p1) }), 80)
+        : loop(Dw, (t) => ({ y: -0.75 * u * (1 + S(t / Dw + idx(p) / 3 + p1)) }), 50),
     eyes: 'coral',
     lean: 1,
     acts: [
@@ -476,10 +646,15 @@ const piRig = (R: Rand): Rig => {
         (I) => {
           const b = B[Math.floor(R() * 3)]!;
           const H = (2.8 + 1.4 * R()) * u;
-          I.x(b, once(1000, (t) => hop(t, 1000, H, 0.18, 0.6)));
+          I.x(
+            b,
+            once(1000, (t) => hop(t, 1000, H, 0.18, 0.6)),
+          );
           const land = 1000 * 0.6 * 0.65;
           for (const o of B) {
-            if (o === b) continue;
+            if (o === b) {
+              continue;
+            }
             I.x(
               o,
               once(1000, (t) => {
@@ -497,7 +672,12 @@ const piRig = (R: Rand): Rig => {
           const w = side();
           for (const b of B) {
             const at = (w > 0 ? idx(b) : 2 - idx(b)) * 190;
-            I.x(b, once(1000, (t) => (t < at || t > at + 620 ? {} : hop(t - at, 620, 1.9 * u, 0.14, 0.9))));
+            I.x(
+              b,
+              once(1000, (t) =>
+                t < at || t > at + 620 ? {} : hop(t - at, 620, 1.9 * u, 0.14, 0.9),
+              ),
+            );
           }
         },
       ],
@@ -507,17 +687,41 @@ const piRig = (R: Rand): Rig => {
         (I) => {
           const s = side();
           const sway = (t: number) => Math.sin((TAU * t) / 560) * Math.sin((Math.PI * t) / 1120);
-          I.x('blue', once(1120, (t) => ({ x: 1.4 * u * s * sway(t) })));
-          I.x('yellow', once(1120, (t) => ({ x: 1.4 * u * s * sway(Math.max(0, t - 70)) })));
-          I.x('coral', once(1120, (t) => ({ y: -1 * u * bell(t, 1000) })));
+          I.x(
+            'blue',
+            once(1120, (t) => ({ x: 1.4 * u * s * sway(t) })),
+          );
+          I.x(
+            'yellow',
+            once(1120, (t) => ({ x: 1.4 * u * s * sway(Math.max(0, t - 70)) })),
+          );
+          I.x(
+            'coral',
+            once(1120, (t) => ({ y: -1 * u * bell(t, 1000) })),
+          );
         },
       ],
-      [1.6, (I) => I.x('body', once(1150, (t) => ({ r: 6 * Math.sin((TAU * t) / 460) * Math.sin((Math.PI * t) / 1150) })))],
+      [
+        1.6,
+        (I) =>
+          I.x(
+            'body',
+            once(1150, (t) => ({
+              r: 6 * Math.sin((TAU * t) / 460) * Math.sin((Math.PI * t) / 1150),
+            })),
+          ),
+      ],
       [
         1.6,
         (I) => {
           const s = side();
-          I.x('coral', once(1500, (t) => ({ y: -1.9 * u * visit(t, 1000, 0.7, 20), r: 9 * s * visit(t, 1000, 0.7, 20) })));
+          I.x(
+            'coral',
+            once(1500, (t) => ({
+              y: -1.9 * u * visit(t, 1000, 0.7, 20),
+              r: 9 * s * visit(t, 1000, 0.7, 20),
+            })),
+          );
         },
       ],
     ],
@@ -537,7 +741,11 @@ const opencodeRig = (R: Rand): Rig => {
     life: (p) =>
       p === 'body'
         ? loop(Db, (t) => ({ k: 3.4 * S(t / Db + p1) + 1.2 * S((2 * t) / Db + p2) }), 70)
-        : loop(Di, (t) => ({ y: -0.85 * u * S(t / Di + p2), x: 0.5 * u * S((2 * t) / Di + p1) }), 60),
+        : loop(
+            Di,
+            (t) => ({ y: -0.85 * u * S(t / Di + p2), x: 0.5 * u * S((2 * t) / Di + p1) }),
+            60,
+          ),
     eyes: 'inner',
     lean: 1,
     acts: [
@@ -545,24 +753,52 @@ const opencodeRig = (R: Rand): Rig => {
         2.5,
         (I) => {
           const s = side();
-          I.x('body', once(1300, (t) => ({ k: 11 * s * pull(t, 180, 0.5, 13) })));
-          I.x('inner', once(1300, (t) => ({ x: -1.6 * u * s * pull(t - 90, 180, 0.5, 13) })));
+          I.x(
+            'body',
+            once(1300, (t) => ({ k: 11 * s * pull(t, 180, 0.5, 13) })),
+          );
+          I.x(
+            'inner',
+            once(1300, (t) => ({ x: -1.6 * u * s * pull(t - 90, 180, 0.5, 13) })),
+          );
         },
       ],
-      [2.5, (I) => I.x('inner', once(1350, (t) => ({ y: -2.6 * u * visit(t, 850, 0.6, 18) })))],
+      [
+        2.5,
+        (I) =>
+          I.x(
+            'inner',
+            once(1350, (t) => ({ y: -2.6 * u * visit(t, 850, 0.6, 18) })),
+          ),
+      ],
       [
         2,
         (I) => {
           const s = side();
-          I.x('inner', once(1150, (t) => ({ x: 1.8 * u * s * visit(t, 720, 0.75, 24) })));
+          I.x(
+            'inner',
+            once(1150, (t) => ({ x: 1.8 * u * s * visit(t, 720, 0.75, 24) })),
+          );
         },
       ],
-      [1.5, (I) => I.x('body', once(720, (t) => hop(t, 720, 2.1 * u, 0.1, 0.85)))],
+      [
+        1.5,
+        (I) =>
+          I.x(
+            'body',
+            once(720, (t) => hop(t, 720, 2.1 * u, 0.1, 0.85)),
+          ),
+      ],
       [
         1.8,
         (I) => {
           const twice = R() < 0.4;
-          I.x('inner', once(twice ? 400 : 170, (t) => ({ sy: 1 - 0.85 * (bell(t, 170) + (twice ? bell(t - 230, 170) : 0)) })));
+          I.x(
+            'inner',
+            once(twice ? 400 : 170, (t) => ({
+              sy: 1 - 0.85 * (bell(t, 170) + (twice ? bell(t - 230, 170) : 0)),
+            })),
+          );
         },
       ],
     ],
@@ -575,14 +811,20 @@ const grokRig = (R: Rand): Rig => {
   return {
     parts: { body: { sel: '[data-p="body"]' }, eyes: { sel: '[data-p="eyes"]' } },
     life: () => undefined,
-    gap: (first) => (first ? 3000 + 7000 * R() : 8000 + 12000 * R()),
+    gap: (first) => (first ? 3000 + 7000 * R() : 8000 + 12_000 * R()),
     lean: 1,
     acts: [
       [
         1,
         (I) => {
           const s = side();
-          I.x('eyes', once(1500, (t) => ({ x: 5 * u * s * visit(t, 1000, 0.6, 18), y: -2 * u * visit(t, 1000, 0.6, 18) })));
+          I.x(
+            'eyes',
+            once(1500, (t) => ({
+              x: 5 * u * s * visit(t, 1000, 0.6, 18),
+              y: -2 * u * visit(t, 1000, 0.6, 18),
+            })),
+          );
         },
       ],
     ],
@@ -594,7 +836,9 @@ const grokRig = (R: Rand): Rig => {
  * square) is only ever turned, moved and scaled as a whole, never stretched into a shape it is not.
  */
 const keepShape = (p: PoseIn): PoseIn => {
-  if (p.sx === undefined && p.sy === undefined) return p;
+  if (p.sx === undefined && p.sy === undefined) {
+    return p;
+  }
   const s = Math.sqrt((p.sx ?? 1) * (p.sy ?? 1));
   return { ...p, sx: s, sy: s };
 };
@@ -609,20 +853,54 @@ const faceRig = (R: Rand): Rig => {
   const side = () => (R() < 0.5 ? -1 : 1);
   return {
     parts: { body: { sel: '[data-p="body"]', vb: 64 } },
-    life: () => loop(D, (t) => ({ r: 3 * S(t / D + p1) + 1.1 * S((3 * t) / D + p2), y: -0.5 * u * (1 + S((2 * t) / D + p2)) }), 60),
+    life: () =>
+      loop(
+        D,
+        (t) => ({
+          r: 3 * S(t / D + p1) + 1.1 * S((3 * t) / D + p2),
+          y: -0.5 * u * (1 + S((2 * t) / D + p2)),
+        }),
+        60,
+      ),
     lean: 1,
     acts: [
       [
         2.5,
         (I) => {
           const s = side();
-          I.x('body', once(1600, (t) => ({ r: 9 * s * visit(t, 900, 0.55, 13) })));
+          I.x(
+            'body',
+            once(1600, (t) => ({ r: 9 * s * visit(t, 900, 0.55, 13) })),
+          );
         },
       ],
       [2, (I) => I.x('body', whole(once(900, (t) => hop(t, 900, 2.4 * u, 0.12, 0.85))))],
-      [1.5, (I) => I.x('body', whole(once(420, (t) => ({ sy: 1 - 0.08 * bell(t, 420), sx: 1 + 0.04 * bell(t, 420) }))))],
-      [1.5, (I) => I.x('body', once(1050, (t) => ({ x: 1.3 * u * Math.sin((TAU * t) / 420) * Math.sin((Math.PI * t) / 1050) })))],
-      [1.2, (I) => I.x('body', once(1300, (t) => ({ y: -1.7 * u * visit(t, 800, 0.7, 18) })))],
+      [
+        1.5,
+        (I) =>
+          I.x(
+            'body',
+            whole(once(420, (t) => ({ sy: 1 - 0.08 * bell(t, 420), sx: 1 + 0.04 * bell(t, 420) }))),
+          ),
+      ],
+      [
+        1.5,
+        (I) =>
+          I.x(
+            'body',
+            once(1050, (t) => ({
+              x: 1.3 * u * Math.sin((TAU * t) / 420) * Math.sin((Math.PI * t) / 1050),
+            })),
+          ),
+      ],
+      [
+        1.2,
+        (I) =>
+          I.x(
+            'body',
+            once(1300, (t) => ({ y: -1.7 * u * visit(t, 800, 0.7, 18) })),
+          ),
+      ],
     ],
   };
 };
@@ -630,7 +908,14 @@ const faceRig = (R: Rand): Rig => {
 /** A part turn: eases in, eases out and settles with the faintest overshoot (about 3 % of the turn). */
 const TURN_EASE = 'cubic-bezier(0.45, 0, 0.22, 1.035)';
 
-const RIGS: Record<AgentRigKind | 'face', (R: Rand) => Rig> = { claude: claudeRig, codex: codexRig, pi: piRig, opencode: opencodeRig, grok: grokRig, face: faceRig };
+const RIGS: Record<AgentRigKind | 'face', (R: Rand) => Rig> = {
+  claude: claudeRig,
+  codex: codexRig,
+  pi: piRig,
+  opencode: opencodeRig,
+  grok: grokRig,
+  face: faceRig,
+};
 
 /** One gesture at a time across the page: when the last one started. */
 let lastGesture = -1e9;
@@ -655,15 +940,24 @@ function instance(icon: Icon, kind: AgentRigKind | 'face', root: HTMLElement, R:
   const vb = Number(glyph?.dataset.vb) || icon.size;
   for (const [name, def] of Object.entries(rig.parts)) {
     const node = root.querySelector<HTMLElement>(def.sel);
-    if (!node) continue;
+    if (!node) {
+      continue;
+    }
     // An HTML part moves in px; the rig speaks in its svg's units.
     const k = def.vb ? icon.size / def.vb : icon.size / vb;
     T[name] = new Track(icon, [node], def.a ?? 0, k);
-    X[name] = new Track(icon, [node.firstElementChild as HTMLElement].filter(Boolean), def.a ?? 0, k);
+    X[name] = new Track(
+      icon,
+      [node.firstElementChild as HTMLElement].filter(Boolean),
+      def.a ?? 0,
+      k,
+    );
   }
   // The eyes: one more layer inside the part's gesture layer, moved only by the pointer (made once, kept).
   const eyes: HTMLElement[] = [];
-  const inside = rig.eyes ? root.querySelector<HTMLElement>(rig.parts[rig.eyes]!.sel)?.firstElementChild : null;
+  const inside = rig.eyes
+    ? root.querySelector<HTMLElement>(rig.parts[rig.eyes]!.sel)?.firstElementChild
+    : null;
   if (inside) {
     let eye = inside.firstElementChild as HTMLElement | null;
     if (!eye?.classList.contains('am-e')) {
@@ -688,7 +982,9 @@ function instance(icon: Icon, kind: AgentRigKind | 'face', root: HTMLElement, R:
       const b = batch;
       batch = null;
       const D = Math.max(0, ...b.map(([, c]) => c.D));
-      for (const [n, c] of b) go1(n, c.D === D ? c : once(D, (t) => (t < c.D ? c.f(t) : {})));
+      for (const [n, c] of b) {
+        go1(n, c.D === D ? c : once(D, (t) => (t < c.D ? c.f(t) : {})));
+      }
     }
   };
   let alive = false;
@@ -705,21 +1001,32 @@ function instance(icon: Icon, kind: AgentRigKind | 'face', root: HTMLElement, R:
   const I: Gestures = {
     x: (name, clip) => (batch ? batch.push([name, clip]) : go1(name, clip)),
     rotate: (deg, ms) => {
-      if (!spinEl) return;
+      if (!spinEl) {
+        return;
+      }
       // A turn still on its way (rare: gestures come seconds apart): start from where it is now, never jump.
       let from = angle;
       if (turning) {
         const m = /matrix\(([-\d.e]+),\s*([-\d.e]+)/.exec(getComputedStyle(spinEl).transform);
-        if (m) from = (Math.atan2(Number(m[2]), Number(m[1])) * 180) / Math.PI;
+        if (m) {
+          from = (Math.atan2(Number(m[2]), Number(m[1])) * 180) / Math.PI;
+        }
         turning.cancel();
       }
       const to = from + deg;
       angle = ((to % 360) + 360) % 360;
-      const an = animate(icon, spinEl, [{ transform: `rotate(${f3(from)}deg)` }, { transform: `rotate(${f3(to)}deg)` }], { duration: ms, easing: TURN_EASE, fill: 'forwards' });
+      const an = animate(
+        icon,
+        spinEl,
+        [{ transform: `rotate(${f3(from)}deg)` }, { transform: `rotate(${f3(to)}deg)` }],
+        { duration: ms, easing: TURN_EASE, fill: 'forwards' },
+      );
       turning = an;
       an.finished?.then(
         () => {
-          if (turning !== an) return;
+          if (turning !== an) {
+            return;
+          }
           spinEl.style.transform = `rotate(${f3(angle)}deg)`;
           an.cancel();
           turning = null;
@@ -734,23 +1041,33 @@ function instance(icon: Icon, kind: AgentRigKind | 'face', root: HTMLElement, R:
     for (let tries = 0; tries < 6; tries++) {
       let at = R() * total;
       const i = rig.acts.findIndex(([w]) => (at -= w) < 0);
-      if (i >= 0 && i !== last) return i;
+      if (i >= 0 && i !== last) {
+        return i;
+      }
     }
     return (last + 1) % rig.acts.length;
   };
   /** The wait before the next gesture: mostly a few seconds, now and then a quick second thing or a longer rest. */
   const gap = (first = false): number => {
-    if (rig.gap) return rig.gap(first);
-    if (first) return 400 + 3600 * R();
+    if (rig.gap) {
+      return rig.gap(first);
+    }
+    if (first) {
+      return 400 + 3600 * R();
+    }
     const r = R();
-    if (r < 0.18) return 900 + 600 * R();
+    if (r < 0.18) {
+      return 900 + 600 * R();
+    }
     const base = 2200 + 5200 * R() * R();
     return (r > 0.84 ? base + 2500 + 3500 * R() : base) * tempo;
   };
   function schedule(first = false) {
     clearTimeout(timer);
     timer = undefined;
-    if (agentMotionStill() || !alive || icon.off) return;
+    if (agentMotionStill() || !alive || icon.off) {
+      return;
+    }
     timer = setTimeout(
       () => {
         const live = !icon.off && !(typeof document !== 'undefined' && document.hidden);
@@ -777,17 +1094,24 @@ function instance(icon: Icon, kind: AgentRigKind | 'face', root: HTMLElement, R:
       const first = !alive;
       alive = true;
       clearTimeout(timer);
-      for (const t of Object.values(X)) t.stop();
+      for (const t of Object.values(X)) {
+        t.stop();
+      }
       if (agentMotionStill()) {
         turning?.cancel();
         turning = null;
-        for (const tr of Object.values(T)) tr.hold({});
+        for (const tr of Object.values(T)) {
+          tr.hold({});
+        }
         return;
       }
       for (const [name, tr] of Object.entries(T)) {
         const c = rig.life(name, kind === 'claude' && name[0] === 'r' ? Number(name.slice(1)) : 0);
-        if (c) tr.play(c, { phase: phase * c.D });
-        else tr.stop();
+        if (c) {
+          tr.play(c, { phase: phase * c.D });
+        } else {
+          tr.stop();
+        }
       }
       schedule(first);
     },
@@ -799,10 +1123,18 @@ function instance(icon: Icon, kind: AgentRigKind | 'face', root: HTMLElement, R:
       turning?.cancel();
       turning = null;
       angle = 0;
-      if (spinEl) spinEl.style.transform = '';
-      for (const t of Object.values(T)) t.stop();
-      for (const t of Object.values(X)) t.stop();
-      for (const eye of eyes) eye.style.transform = '';
+      if (spinEl) {
+        spinEl.style.transform = '';
+      }
+      for (const t of Object.values(T)) {
+        t.stop();
+      }
+      for (const t of Object.values(X)) {
+        t.stop();
+      }
+      for (const eye of eyes) {
+        eye.style.transform = '';
+      }
     },
   };
 }
@@ -811,26 +1143,39 @@ function instance(icon: Icon, kind: AgentRigKind | 'face', root: HTMLElement, R:
 const icons = new Map<HTMLElement, Icon>();
 
 function setOff(icon: Icon, off: boolean): void {
-  if (icon.off === off) return;
+  if (icon.off === off) {
+    return;
+  }
   icon.off = off;
   icon.el.toggleAttribute('data-off', off);
   for (const an of icon.anims) {
-    if (off) an.pause();
-    else an.play();
+    if (off) {
+      an.pause();
+    } else {
+      an.play();
+    }
   }
-  if (!off) for (const inst of icon.inst.values()) inst.resume();
+  if (!off) {
+    for (const inst of icon.inst.values()) {
+      inst.resume();
+    }
+  }
   wake();
 }
 
 let observer: IntersectionObserver | null | undefined;
 function screenWatch(): IntersectionObserver | null {
-  if (observer !== undefined) return observer;
+  if (observer !== undefined) {
+    return observer;
+  }
   observer =
     typeof IntersectionObserver === 'function'
       ? new IntersectionObserver((entries) => {
           for (const entry of entries) {
             const icon = icons.get(entry.target as HTMLElement);
-            if (icon) setOff(icon, !entry.isIntersecting);
+            if (icon) {
+              setOff(icon, !entry.isIntersecting);
+            }
           }
         })
       : null;
@@ -841,7 +1186,14 @@ function screenWatch(): IntersectionObserver | null {
 reduceQuery?.addEventListener?.('change', () => {
   for (const icon of icons.values()) {
     // An uploaded picture that moves by itself: its still under reduced motion, itself again without.
-    for (const [face, f] of icon.faces) if (face.startsWith('own:')) f.querySelector<HTMLImageElement>('img[data-own]')?.setAttribute('src', ownIconSrc(face, reduceQuery.matches));
+    for (const [face, f] of icon.faces) {
+      if (face.startsWith('own:')) {
+        f.querySelector<HTMLImageElement>('img[data-own]')?.setAttribute(
+          'src',
+          ownIconSrc(face, reduceQuery.matches),
+        );
+      }
+    }
     icon.inst.get(icon.face)?.start();
   }
   watchPointer();
@@ -862,19 +1214,26 @@ let sizeWatch: ResizeObserver | null = null;
 const hasFrames = typeof requestAnimationFrame === 'function';
 
 function wake(): void {
-  if (due || !icons.size) return;
+  if (due || !icons.size) {
+    return;
+  }
   due = hasFrames ? requestAnimationFrame(tick) : setTimeout(() => tick(performance.now()), 16);
 }
 function sleep(): void {
   if (due) {
-    if (hasFrames) cancelAnimationFrame(due as number);
-    else clearTimeout(due as ReturnType<typeof setTimeout>);
+    if (hasFrames) {
+      cancelAnimationFrame(due as number);
+    } else {
+      clearTimeout(due as ReturnType<typeof setTimeout>);
+    }
   }
   due = 0;
   lastTick = 0;
 }
 function onPointerMove(event: PointerEvent): void {
-  if (event.pointerType === 'touch') return;
+  if (event.pointerType === 'touch') {
+    return;
+  }
   pointer.x = event.clientX;
   pointer.y = event.clientY;
   pointer.at = performance.now();
@@ -885,7 +1244,9 @@ function onPointerMove(event: PointerEvent): void {
   wake();
 }
 function onPointerGone(): void {
-  if (!pointer.here) return;
+  if (!pointer.here) {
+    return;
+  }
   pointer.here = false;
   wake();
 }
@@ -893,19 +1254,25 @@ function onPointerGone(): void {
 function onMoved(): void {
   stale = true;
   // Only an icon that is looking has to know now; the rest learn at the pointer's next move.
-  if (attending) wake();
+  if (attending) {
+    wake();
+  }
 }
 /** Listen while any icon shows and may move; stop when none does. */
 function watchPointer(): void {
   const want = icons.size > 0 && !agentMotionStill() && typeof document !== 'undefined';
-  if (want === watching) return;
+  if (want === watching) {
+    return;
+  }
   watching = want;
   if (want) {
     document.addEventListener('pointermove', onPointerMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerGone, { passive: true });
     document.addEventListener('scroll', onMoved, { passive: true, capture: true });
     window.addEventListener('resize', onMoved, { passive: true });
-    if (typeof ResizeObserver === 'function') sizeWatch = new ResizeObserver(onMoved);
+    if (typeof ResizeObserver === 'function') {
+      sizeWatch = new ResizeObserver(onMoved);
+    }
     stale = true;
   } else {
     document.removeEventListener('pointermove', onPointerMove);
@@ -917,7 +1284,9 @@ function watchPointer(): void {
     clearTimeout(stillTimer);
     pointer.here = false;
     attending = false;
-    if (!icons.size) sleep();
+    if (!icons.size) {
+      sleep();
+    }
   }
 }
 
@@ -932,15 +1301,24 @@ function measure(): void {
     look.cy = box.top + box.height / 2;
     look.zone = null;
     // A closed section's one row left on show minds its own business.
-    if (icon.el.closest('[data-agents-section]')?.hasAttribute('data-closed')) continue;
+    if (icon.el.closest('[data-agents-section]')?.hasAttribute('data-closed')) {
+      continue;
+    }
     const side = icon.el.closest('.ib-side');
     const home = side ?? icon.el.closest('[data-agents-surface]') ?? icon.el.parentElement;
-    if (!home) continue;
+    if (!home) {
+      continue;
+    }
     let zone = zones.get(home);
     if (!zone) {
       const r = home.getBoundingClientRect();
       const near = side ? 0 : 64;
-      zone = { left: r.left - near, top: r.top - near, right: r.right + near, bottom: r.bottom + near };
+      zone = {
+        left: r.left - near,
+        top: r.top - near,
+        right: r.right + near,
+        bottom: r.bottom + near,
+      };
       zones.set(home, zone);
       sizeWatch?.observe(home);
     }
@@ -948,16 +1326,20 @@ function measure(): void {
   }
 }
 
-const lookTransform = (x: number, y: number, turn: number) => `translate(${f3(x)}px,${f3(y)}px) rotate(${f3(turn)}deg)`;
+const lookTransform = (x: number, y: number, turn: number) =>
+  `translate(${f3(x)}px,${f3(y)}px) rotate(${f3(turn)}deg)`;
 
 /** One frame of attention: every icon's spring a step toward where it should look. No layout is read (but after `stale`). */
 function tick(now: number): void {
   due = 0;
   const still = agentMotionStill();
-  if (stale && !still && pointer.here) measure();
+  if (stale && !still && pointer.here) {
+    measure();
+  }
   const h = ((lastTick ? Math.min(now - lastTick, 34) : 16) / 1000) * agentMotionOptions.clock;
   lastTick = now;
-  const live = !still && pointer.here && (now - pointer.at) * agentMotionOptions.clock < AGENT_LOOK.stillMs;
+  const live =
+    !still && pointer.here && (now - pointer.at) * agentMotionOptions.clock < AGENT_LOOK.stillMs;
   let moving = false;
   attending = false;
   for (const icon of icons.values()) {
@@ -965,7 +1347,15 @@ function tick(now: number): void {
     let tx = 0;
     let ty = 0;
     const zone = look.zone;
-    if (live && !icon.off && zone && pointer.x >= zone.left && pointer.x <= zone.right && pointer.y >= zone.top && pointer.y <= zone.bottom) {
+    if (
+      live &&
+      !icon.off &&
+      zone &&
+      pointer.x >= zone.left &&
+      pointer.x <= zone.right &&
+      pointer.y >= zone.top &&
+      pointer.y <= zone.bottom
+    ) {
       const dx = pointer.x - look.cx;
       const dy = pointer.y - look.cy;
       const d = Math.hypot(dx, dy);
@@ -989,25 +1379,49 @@ function tick(now: number): void {
       const ny = look.vy + look.omega * ey;
       look.y = ty + (ey + ny * h) * decay;
       look.vy = (look.vy - look.omega * ny * h) * decay;
-      if (Math.abs(look.x - tx) + Math.abs(look.y - ty) < 0.004 && Math.abs(look.vx) + Math.abs(look.vy) < 0.02) {
+      if (
+        Math.abs(look.x - tx) + Math.abs(look.y - ty) < 0.004 &&
+        Math.abs(look.vx) + Math.abs(look.vy) < 0.02
+      ) {
         look.x = tx;
         look.y = ty;
         look.vx = look.vy = 0;
-      } else moving = true;
+      } else {
+        moving = true;
+      }
     }
     const x = clamp(look.x, -1, 1);
     const y = clamp(look.y, -1, 1);
     const inst = icon.inst.get(icon.face);
     const rest = x === 0 && y === 0;
-    if (tx !== 0 || ty !== 0) attending = true;
-    if (rest && !look.shown) continue;
+    if (tx !== 0 || ty !== 0) {
+      attending = true;
+    }
+    if (rest && !look.shown) {
+      continue;
+    }
     look.shown = !rest;
-    if (!rest) attending = true;
-    look.layer.style.transform = rest ? '' : lookTransform(x * AGENT_LOOK.shift, y * AGENT_LOOK.shift, x * AGENT_LOOK.turn * (inst?.lean ?? 1));
-    for (const eye of inst?.eyes ?? []) eye.style.transform = rest ? '' : `translate(${f3(x * AGENT_LOOK.eyes)}px,${f3(y * AGENT_LOOK.eyes)}px)`;
+    if (!rest) {
+      attending = true;
+    }
+    look.layer.style.transform = rest
+      ? ''
+      : lookTransform(
+          x * AGENT_LOOK.shift,
+          y * AGENT_LOOK.shift,
+          x * AGENT_LOOK.turn * (inst?.lean ?? 1),
+        );
+    for (const eye of inst?.eyes ?? []) {
+      eye.style.transform = rest
+        ? ''
+        : `translate(${f3(x * AGENT_LOOK.eyes)}px,${f3(y * AGENT_LOOK.eyes)}px)`;
+    }
   }
-  if (moving) wake();
-  else lastTick = 0;
+  if (moving) {
+    wake();
+  } else {
+    lastTick = 0;
+  }
 }
 
 /** Our faces' art (faceArt.ts), set once it is loaded. Until then a swap waits for it. */
@@ -1023,19 +1437,22 @@ export function agentFaceArtReady(): boolean {
  * A picture that did not load is asked again (the link back, then after 2, 8 and 30 s), while nothing else was chosen
  * for this icon since: a hand-back heard on a dropped link must not leave the agent's own mark for good.
  */
-const OWN_RETRY_MS = [2_000, 8_000, 30_000];
+const OWN_RETRY_MS = [2000, 8000, 30_000];
 function retryOwnFace(icon: Icon, face: AgentFace, attempt = 0): void {
   icon.fellBack = face;
   const again = () => {
     window.removeEventListener('online', again);
     clearTimeout(timer);
-    if (icons.get(icon.el) !== icon || icon.fellBack !== face || icon.face !== 'agent') return;
+    if (icons.get(icon.el) !== icon || icon.fellBack !== face || icon.face !== 'agent') {
+      return;
+    }
     icon.fellBack = undefined;
     showFace(icon, face, false);
     // Failing again goes through the error handler, which counts on from here.
     pendingAttempt.set(icon, attempt + 1);
   };
-  const timer = attempt < OWN_RETRY_MS.length ? setTimeout(again, OWN_RETRY_MS[attempt]) : undefined;
+  const timer =
+    attempt < OWN_RETRY_MS.length ? setTimeout(again, OWN_RETRY_MS[attempt]) : undefined;
   window.addEventListener('online', again);
 }
 const pendingAttempt = new WeakMap<Icon, number>();
@@ -1061,7 +1478,9 @@ function ownFaceEl(icon: Icon, f: HTMLElement, face: AgentFace): void {
   img.src = ownIconSrc(face, reduceQuery?.matches ?? false);
   img.addEventListener('load', () => pendingAttempt.delete(icon));
   img.addEventListener('error', () => {
-    if (icons.get(icon.el) !== icon) return;
+    if (icons.get(icon.el) !== icon) {
+      return;
+    }
     if (icon.face === face) {
       showFace(icon, 'agent', false);
       retryOwnFace(icon, face, pendingAttempt.get(icon) ?? 0);
@@ -1085,14 +1504,20 @@ function ownFaceEl(icon: Icon, f: HTMLElement, face: AgentFace): void {
  */
 function setFaceEl(icon: Icon, f: HTMLElement, face: AgentFace): void {
   const drawing = setFaceDrawing(face);
-  if (!drawing) return;
+  if (!drawing) {
+    return;
+  }
   const body = document.createElement('span');
   body.className = 'am-p am-fb';
   body.dataset.p = 'body';
   const x = document.createElement('span');
   x.className = 'am-x am-fb am-setart';
-  if (drawing.look?.pixelated) x.dataset.pixel = '';
-  for (const [name, value] of Object.entries(setArtStyle(drawing.look, drawing.src))) x.style.setProperty(name, value);
+  if (drawing.look?.pixelated) {
+    x.dataset.pixel = '';
+  }
+  for (const [name, value] of Object.entries(setArtStyle(drawing.look, drawing.src))) {
+    x.style.setProperty(name, value);
+  }
   const img = document.createElement('img');
   img.alt = '';
   img.draggable = false;
@@ -1107,8 +1532,12 @@ function setFaceEl(icon: Icon, f: HTMLElement, face: AgentFace): void {
     img.hidden = true;
   }
   img.addEventListener('error', () => {
-    if (icons.get(icon.el) !== icon) return;
-    if (icon.face === face) showFace(icon, 'agent', false);
+    if (icons.get(icon.el) !== icon) {
+      return;
+    }
+    if (icon.face === face) {
+      showFace(icon, 'agent', false);
+    }
     if (icon.face !== face && icon.faces.get(face) === f) {
       f.remove();
       icon.faces.delete(face);
@@ -1121,13 +1550,24 @@ function setFaceEl(icon: Icon, f: HTMLElement, face: AgentFace): void {
 
 function faceEl(icon: Icon, face: AgentFace): HTMLElement {
   const known = icon.faces.get(face);
-  if (known) return known;
+  if (known) {
+    return known;
+  }
   const f = document.createElement('span');
-  f.className = face.startsWith('own:') ? 'am-face am-f-own' : face.startsWith('set:') ? 'am-face am-f-set' : `am-face am-f-${face}`;
-  if (face.startsWith('own:')) ownFaceEl(icon, f, face);
-  else if (face.startsWith('set:')) setFaceEl(icon, f, face);
+  f.className = face.startsWith('own:')
+    ? 'am-face am-f-own'
+    : face.startsWith('set:')
+      ? 'am-face am-f-set'
+      : `am-face am-f-${face}`;
+  if (face.startsWith('own:')) {
+    ownFaceEl(icon, f, face);
+  } else if (face.startsWith('set:')) {
+    setFaceEl(icon, f, face);
+  }
   // Our art is a picture moved as a whole; `faceArt` holds markup from our own assets only.
-  else if (face !== 'agent') f.innerHTML = `<span class="am-p am-fb" data-p="body"><span class="am-x am-fb">${faceArt?.[face as OurFace] ?? ''}</span></span>`;
+  else if (face !== 'agent') {
+    f.innerHTML = `<span class="am-p am-fb" data-p="body"><span class="am-x am-fb">${faceArt?.[face as OurFace] ?? ''}</span></span>`;
+  }
   f.hidden = true;
   icon.card.append(f);
   icon.faces.set(face, f);
@@ -1135,7 +1575,9 @@ function faceEl(icon: Icon, face: AgentFace): HTMLElement {
 }
 
 function startFace(icon: Icon, face: AgentFace): void {
-  if (icon.inst.has(face)) return;
+  if (icon.inst.has(face)) {
+    return;
+  }
   const kind = face === 'agent' ? (icon.rig ?? 'face') : 'face';
   // Each face of each icon has its own run of chances.
   const inst = instance(icon, kind, faceEl(icon, face), seeded(icon.seed ^ seedOf(face)));
@@ -1149,22 +1591,30 @@ function stopFace(icon: Icon, face: AgentFace): void {
 }
 
 /** Where the caller draws a plain mark: only a host with no rig has one. */
-const plainOf = (icon: Icon): HTMLElement | null => (icon.rig ? null : icon.faces.get('agent')!.querySelector<HTMLElement>('.am-plain'));
+const plainOf = (icon: Icon): HTMLElement | null =>
+  icon.rig ? null : icon.faces.get('agent')!.querySelector<HTMLElement>('.am-plain');
 
 /**
  * Draws a mark in `el` (an empty `.am` box React owns no children of): the agent's rig when its host has one, then
  * `face` when it is one of ours. `seed` (the agent's id) gives the icon its own life. Returns null for a rig; for a
  * host with none, the element the caller draws its plain mark in (a portal), which moves as a whole.
  */
-export function mountAgentMark(el: HTMLElement, options: { rig: AgentRigKind | null; face: AgentFace; size: number; seed: string }): HTMLElement | null {
+export function mountAgentMark(
+  el: HTMLElement,
+  options: { rig: AgentRigKind | null; face: AgentFace; size: number; seed: string },
+): HTMLElement | null {
   const known = icons.get(el);
-  if (known) return plainOf(known);
-  const tile = options.rig ? AGENT_RIGS[options.rig] : '<span class="am-p am-fb" data-p="body"><span class="am-x am-fb am-plain"></span></span>';
+  if (known) {
+    return plainOf(known);
+  }
+  const tile = options.rig
+    ? AGENT_RIGS[options.rig]
+    : '<span class="am-p am-fb" data-p="body"><span class="am-x am-fb am-plain"></span></span>';
   el.innerHTML = `<span class="am-look"><span class="am-card"><span class="am-face am-f-agent"><span class="am-tile">${tile}</span></span></span></span>`;
   const layer = el.firstElementChild as HTMLElement;
   const card = layer.firstElementChild as HTMLElement;
   const seed = (seedOf(options.seed) ^ LOAD_SALT) >>> 0;
-  const R = seeded(seed ^ 0x9e3779b9);
+  const R = seeded(seed ^ 0x9e_37_79_b9);
   const icon: Icon = {
     el,
     rig: options.rig,
@@ -1178,7 +1628,18 @@ export function mountAgentMark(el: HTMLElement, options: { rig: AgentRigKind | n
     swap: [],
     anims: new Set(),
     // Each follows at its own pace (about 0.5 to 1 s to arrive), so a list never turns as one.
-    look: { layer, x: 0, y: 0, vx: 0, vy: 0, omega: 5 + 5 * R(), cx: 0, cy: 0, zone: null, shown: false },
+    look: {
+      layer,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      omega: 5 + 5 * R(),
+      cx: 0,
+      cy: 0,
+      zone: null,
+      shown: false,
+    },
   };
   icons.set(el, icon);
   el.dataset.face = 'agent';
@@ -1186,32 +1647,51 @@ export function mountAgentMark(el: HTMLElement, options: { rig: AgentRigKind | n
   screenWatch()?.observe(el);
   watchPointer();
   onMoved();
-  if (options.face !== 'agent' && (faceArt || options.face.startsWith('own:') || options.face.startsWith('set:'))) showFace(icon, options.face, false);
+  if (
+    options.face !== 'agent' &&
+    (faceArt || options.face.startsWith('own:') || options.face.startsWith('set:'))
+  ) {
+    showFace(icon, options.face, false);
+  }
   return plainOf(icon);
 }
 
 /** Show a face (the one kept for this agent). `animate`: the swap's little show. */
 export function showAgentFace(el: HTMLElement, face: AgentFace, withMotion = true): void {
   const icon = icons.get(el);
-  if (!icon) return;
+  if (!icon) {
+    return;
+  }
   // A new choice ends any try at a picture that did not load.
   if (icon.fellBack !== undefined && icon.fellBack !== face) {
     icon.fellBack = undefined;
     pendingAttempt.delete(icon);
   }
-  if (icon.face === face) return;
-  if (face !== 'agent' && !face.startsWith('own:') && !face.startsWith('set:') && !faceArt) return;
+  if (icon.face === face) {
+    return;
+  }
+  if (face !== 'agent' && !face.startsWith('own:') && !face.startsWith('set:') && !faceArt) {
+    return;
+  }
   showFace(icon, face, withMotion);
 }
 
 const OUT = 'cubic-bezier(0.4, 0, 1, 1)';
-function spring(zeta: number, omega: number): { easing: string; duration: number; at: (u: number) => number } {
+function spring(
+  zeta: number,
+  omega: number,
+): { easing: string; duration: number; at: (u: number) => number } {
   const wd = omega * Math.sqrt(1 - zeta * zeta);
   const settle = Math.min(4 / (zeta * omega), 1.6);
   const pts: number[] = [];
   for (let i = 0; i <= 48; i++) {
     const t = (settle * i) / 48;
-    pts.push(+(1 - Math.exp(-zeta * omega * t) * (Math.cos(wd * t) + ((zeta * omega) / wd) * Math.sin(wd * t))).toFixed(4));
+    pts.push(
+      +(
+        1 -
+        Math.exp(-zeta * omega * t) * (Math.cos(wd * t) + ((zeta * omega) / wd) * Math.sin(wd * t))
+      ).toFixed(4),
+    );
   }
   pts[pts.length - 1] = 1;
   const at = (u: number) => {
@@ -1224,7 +1704,9 @@ function spring(zeta: number, omega: number): { easing: string; duration: number
 
 function showFace(icon: Icon, to: AgentFace, withMotion: boolean): void {
   const from = icon.face;
-  for (const an of icon.swap) an.cancel();
+  for (const an of icon.swap) {
+    an.cancel();
+  }
   icon.swap = [];
   const a = faceEl(icon, from);
   const b = faceEl(icon, to);
@@ -1237,7 +1719,9 @@ function showFace(icon: Icon, to: AgentFace, withMotion: boolean): void {
     a.style.cssText = '';
     b.style.cssText = '';
     icon.card.style.transform = '';
-    for (const an of icon.swap) an.cancel();
+    for (const an of icon.swap) {
+      an.cancel();
+    }
     icon.swap = [];
     // A hidden face stops: nothing it ran keeps costing a frame.
     stopFace(icon, from);
@@ -1257,8 +1741,20 @@ function showFace(icon: Icon, to: AgentFace, withMotion: boolean): void {
   } else if (from === 'agent' || to === 'agent') {
     // The agent shrinks away and ours lands with a squash (or the agent comes back with a soft pop).
     const ours = to !== 'agent';
-    play(a, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0.62)', opacity: 0 }], { duration: 170, easing: OUT, fill: 'forwards' });
-    play(b, [{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: 40, easing: 'linear', fill: 'backwards' });
+    play(
+      a,
+      [
+        { transform: 'scale(1)', opacity: 1 },
+        { transform: 'scale(0.62)', opacity: 0 },
+      ],
+      { duration: 170, easing: OUT, fill: 'forwards' },
+    );
+    play(b, [{ opacity: 0 }, { opacity: 1 }], {
+      duration: 140,
+      delay: 40,
+      easing: 'linear',
+      fill: 'backwards',
+    });
     let land: Animation;
     if (ours) {
       const SX = spring(0.62, 24);
@@ -1275,24 +1771,44 @@ function showFace(icon: Icon, to: AgentFace, withMotion: boolean): void {
       land = play(b, frames, { duration: D, delay: 40, fill: 'backwards' });
     } else {
       const SOFT = spring(0.9, 20);
-      land = play(b, [{ transform: 'scale(0.7)' }, { transform: 'scale(1)' }], { duration: SOFT.duration, delay: 40, easing: SOFT.easing, fill: 'backwards' });
+      land = play(b, [{ transform: 'scale(0.7)' }, { transform: 'scale(1)' }], {
+        duration: SOFT.duration,
+        delay: 40,
+        easing: SOFT.easing,
+        fill: 'backwards',
+      });
     }
     land.finished.then(done, () => {});
   } else {
     // One of ours to another: a card turning over.
     const FLIP = spring(0.78, 17);
     b.style.transform = 'rotateY(180deg)';
-    play(icon.card, [{ transform: 'perspective(160px) rotateY(0deg)' }, { transform: 'perspective(160px) rotateY(180deg)' }], { duration: FLIP.duration, easing: FLIP.easing }).finished.then(done, () => {});
+    play(
+      icon.card,
+      [
+        { transform: 'perspective(160px) rotateY(0deg)' },
+        { transform: 'perspective(160px) rotateY(180deg)' },
+      ],
+      { duration: FLIP.duration, easing: FLIP.easing },
+    ).finished.then(done, () => {});
   }
 }
 
 /** Call before the icon leaves the page: every animation and timer it runs stops, and the last one stops the listening. */
 export function unmountAgentMark(el: HTMLElement): void {
   const icon = icons.get(el);
-  if (!icon) return;
-  for (const an of icon.swap) an.cancel();
-  for (const inst of icon.inst.values()) inst.stop();
-  for (const an of icon.anims) an.cancel();
+  if (!icon) {
+    return;
+  }
+  for (const an of icon.swap) {
+    an.cancel();
+  }
+  for (const inst of icon.inst.values()) {
+    inst.stop();
+  }
+  for (const an of icon.anims) {
+    an.cancel();
+  }
   icon.anims.clear();
   observer?.unobserve(el);
   icons.delete(el);
@@ -1302,11 +1818,19 @@ export function unmountAgentMark(el: HTMLElement): void {
 }
 
 /** What an icon runs now (tests, the perf guards): live animations, and how many of them play. */
-export function agentMarkActivity(el: HTMLElement): { animations: number; playing: number; off: boolean } | null {
+export function agentMarkActivity(
+  el: HTMLElement,
+): { animations: number; playing: number; off: boolean } | null {
   const icon = icons.get(el);
-  if (!icon) return null;
+  if (!icon) {
+    return null;
+  }
   const all = [...icon.anims];
-  return { animations: all.length, playing: all.filter((an) => an.playState === 'running').length, off: icon.off };
+  return {
+    animations: all.length,
+    playing: all.filter((an) => an.playState === 'running').length,
+    off: icon.off,
+  };
 }
 
 /** Whether the page listens for the pointer, and whether a frame is due (tests: nothing is left behind). */

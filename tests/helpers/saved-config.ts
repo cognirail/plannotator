@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * What a data dir holds on disk, as loadConfig reads it: config.json's settings with state.json's machine state
@@ -9,13 +9,13 @@ import { join } from "node:path";
 export function savedConfig(dataDir: string): Record<string, any> {
   const read = (name: string) => {
     try {
-      return JSON.parse(readFileSync(join(dataDir, name), "utf8")) ?? {};
+      return JSON.parse(readFileSync(join(dataDir, name), 'utf8')) ?? {};
     } catch {
       return {};
     }
   };
-  const config = read("config.json");
-  const state = read("state.json");
+  const config = read('config.json');
+  const state = read('state.json');
   // The server saves each record from loadConfig's merged view, so once state.json holds a record it is the merged
   // one: state.json's copy stands in for loadConfig's field-by-field merge (mergeMachineRecord), which config.test.ts
   // proves. The sound: config.json's settings with state.json's dialog fields.
@@ -32,25 +32,25 @@ export function savedConfig(dataDir: string): Record<string, any> {
  * state.json (which would win over them), the rest of state.json kept.
  */
 export function writeOldConfig(dataDir: string, config: Record<string, unknown>): void {
-  writeFileSync(join(dataDir, "config.json"), JSON.stringify(config));
+  writeFileSync(join(dataDir, 'config.json'), JSON.stringify(config));
   let state: Record<string, unknown>;
   try {
-    state = JSON.parse(readFileSync(join(dataDir, "state.json"), "utf8"));
+    state = JSON.parse(readFileSync(join(dataDir, 'state.json'), 'utf8'));
   } catch {
     return;
   }
   for (const key of Object.keys(config)) delete state[key];
-  writeFileSync(join(dataDir, "state.json"), JSON.stringify(state));
+  writeFileSync(join(dataDir, 'state.json'), JSON.stringify(state));
 }
 
 /** Both files' bytes, for a test that proves a request wrote nothing to either. */
 export function savedBytes(dataDir: string): string {
   const read = (name: string) => {
     try {
-      return readFileSync(join(dataDir, name), "utf8");
+      return readFileSync(join(dataDir, name), 'utf8');
     } catch {
-      return "";
+      return '';
     }
   };
-  return `${read("config.json")}\n--- state.json ---\n${read("state.json")}`;
+  return `${read('config.json')}\n--- state.json ---\n${read('state.json')}`;
 }

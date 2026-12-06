@@ -2,7 +2,12 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { DEMO_GUIDE, DEMO_GUIDE_ID } from '../../demoGuide';
 import type { CodeGuideData } from '@plannotator/shared/guide';
 
-export type { GuideDiffRef, GuideSection, CodeGuideOutput, CodeGuideData } from '@plannotator/shared/guide';
+export type {
+  GuideDiffRef,
+  GuideSection,
+  CodeGuideOutput,
+  CodeGuideData,
+} from '@plannotator/shared/guide';
 
 export interface UseGuideDataReturn {
   guide: CodeGuideData | null;
@@ -19,8 +24,12 @@ export interface UseGuideDataReturn {
  *  longer than `sections.length` (server restart, schema drift) shouldn't crash. */
 function normalizeReviewed(reviewed: boolean[] | undefined, sectionCount: number): boolean[] {
   const next = new Array(sectionCount).fill(false);
-  if (!reviewed) return next;
-  for (let i = 0; i < sectionCount; i++) next[i] = !!reviewed[i];
+  if (!reviewed) {
+    return next;
+  }
+  for (let i = 0; i < sectionCount; i++) {
+    next[i] = !!reviewed[i];
+  }
   return next;
 }
 
@@ -44,7 +53,9 @@ export function useGuideData(jobId: string): UseGuideDataReturn {
   const [refreshNonce, setRefreshNonce] = useState(0);
 
   const fetchGuide = useCallback((): (() => void) | void => {
-    if (!jobId) return;
+    if (!jobId) {
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -66,18 +77,24 @@ export function useGuideData(jobId: string): UseGuideDataReturn {
 
     fetch(`/api/guide/${jobId}`)
       .then((res) => {
-        if (!res.ok) throw new Error(res.status === 404 ? 'Guide not found' : `HTTP ${res.status}`);
+        if (!res.ok) {
+          throw new Error(res.status === 404 ? 'Guide not found' : `HTTP ${res.status}`);
+        }
         return res.json();
       })
       .then((data: CodeGuideData) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setGuide(data);
         skipNextSaveRef.current = true;
         setReviewed(normalizeReviewed(data.reviewed, data.sections.length));
         setLoading(false);
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setError(err instanceof Error ? err.message : String(err));
         setLoading(false);
       });
@@ -97,14 +114,20 @@ export function useGuideData(jobId: string): UseGuideDataReturn {
 
   const saveReviewed = useCallback(
     (next: boolean[]) => {
-      if (jobId === DEMO_GUIDE_ID) return;
+      if (jobId === DEMO_GUIDE_ID) {
+        return;
+      }
       pendingReviewedRef.current = next;
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
       saveTimerRef.current = setTimeout(() => {
         const payload = pendingReviewedRef.current;
         pendingReviewedRef.current = null;
         saveTimerRef.current = null;
-        if (!payload) return;
+        if (!payload) {
+          return;
+        }
         fetch(`/api/guide/${jobId}/reviewed`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -138,16 +161,22 @@ export function useGuideData(jobId: string): UseGuideDataReturn {
   // closure), so pendingReviewedRef.current — read by the unmount flush below
   // — always reflects the latest change, not a stale one.
   useEffect(() => {
-    if (skipNextSaveRef.current) return;
+    if (skipNextSaveRef.current) {
+      return;
+    }
     saveReviewed(reviewed);
   }, [reviewed, saveReviewed]);
 
   useEffect(() => {
     return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
       const payload = pendingReviewedRef.current;
       pendingReviewedRef.current = null;
-      if (!payload || jobId === DEMO_GUIDE_ID) return;
+      if (!payload || jobId === DEMO_GUIDE_ID) {
+        return;
+      }
       // keepalive lets the request survive if this unmount is part of a tab close.
       fetch(`/api/guide/${jobId}/reviewed`, {
         method: 'PUT',

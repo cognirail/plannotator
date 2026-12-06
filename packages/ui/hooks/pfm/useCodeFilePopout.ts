@@ -1,5 +1,5 @@
-import { useState, useCallback, useRef } from "react";
-import { parseCodePath } from "@plannotator/core/code-file";
+import { useState, useCallback, useRef } from 'react';
+import { parseCodePath } from '@plannotator/core/code-file';
 
 interface CodeFileState {
   filepath: string;
@@ -35,9 +35,7 @@ export interface UseCodeFilePopoutReturn {
   } | null;
 }
 
-export function useCodeFilePopout(
-  options: UseCodeFilePopoutOptions
-): UseCodeFilePopoutReturn {
+export function useCodeFilePopout(options: UseCodeFilePopoutOptions): UseCodeFilePopoutReturn {
   const { buildUrl } = options;
   const [state, setState] = useState<CodeFileState | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -63,10 +61,16 @@ export function useCodeFilePopout(
           line?: number;
           lineEnd?: number;
         };
-        if (!res.ok || data.error || !data.codeFile || typeof data.contents !== 'string' || !data.filepath) {
+        if (
+          !res.ok ||
+          data.error ||
+          !data.codeFile ||
+          typeof data.contents !== 'string' ||
+          !data.filepath
+        ) {
           setState({
             filepath: codePath,
-            contents: "",
+            contents: '',
             error: data.error ?? `File not found in repo: ${codePath}`,
             requestedPath: codePath,
           });
@@ -85,14 +89,14 @@ export function useCodeFilePopout(
       } catch {
         setState({
           filepath: codePath,
-          contents: "",
+          contents: '',
           error: `Failed to load: ${codePath}`,
           requestedPath: codePath,
         });
         setIsLoading(false);
       }
     },
-    [buildUrl]
+    [buildUrl],
   );
 
   return {

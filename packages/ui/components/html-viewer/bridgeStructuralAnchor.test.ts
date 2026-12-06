@@ -16,13 +16,18 @@ const hasDom = typeof document !== 'undefined' && typeof DOMParser !== 'undefine
 
 function extractFunction(name: string): string {
   const start = BRIDGE_SCRIPT.indexOf(`function ${name}(`);
-  if (start < 0) throw new Error(`bridge no longer defines ${name}`);
+  if (start < 0) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   let depth = 0;
   for (let i = BRIDGE_SCRIPT.indexOf('{', start); i < BRIDGE_SCRIPT.length; i += 1) {
-    if (BRIDGE_SCRIPT[i] === '{') depth += 1;
-    else if (BRIDGE_SCRIPT[i] === '}') {
+    if (BRIDGE_SCRIPT[i] === '{') {
+      depth += 1;
+    } else if (BRIDGE_SCRIPT[i] === '}') {
       depth -= 1;
-      if (depth === 0) return BRIDGE_SCRIPT.slice(start, i + 1);
+      if (depth === 0) {
+        return BRIDGE_SCRIPT.slice(start, i + 1);
+      }
     }
   }
   throw new Error(`unbalanced braces around ${name}`);
@@ -30,7 +35,9 @@ function extractFunction(name: string): string {
 
 const constant = (name: string): number => {
   const match = new RegExp(`var ${name} = (\\d+);`).exec(BRIDGE_SCRIPT);
-  if (!match) throw new Error(`bridge no longer defines ${name}`);
+  if (!match) {
+    throw new Error(`bridge no longer defines ${name}`);
+  }
   return Number(match[1]);
 };
 
@@ -69,7 +76,13 @@ function bridgeIn(doc: Document, on = true) {
     /** The anchor as the window keeps it: what the bridge built, through the window's own validation. */
     anchorOf: (el: Element): Anchor | null => {
       const structure = api.build(el);
-      return structure ? (parseHtmlElementAnchor({ selector: el.tagName.toLowerCase(), tagName: el.tagName.toLowerCase(), structure }) as Anchor | null) : null;
+      return structure
+        ? (parseHtmlElementAnchor({
+            selector: el.tagName.toLowerCase(),
+            tagName: el.tagName.toLowerCase(),
+            structure,
+          }) as Anchor | null)
+        : null;
     },
     resolve: api.resolve,
   };
@@ -78,7 +91,8 @@ function bridgeIn(doc: Document, on = true) {
 /** A chart whose bars carry no ids and no text: only where they sit and what they look like. */
 const chart = (bars: string[]) =>
   `<!doctype html><html><head><title>t</title></head><body><p>Signups</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270"><line x1="0" x2="640" y1="236" y2="236"/>${bars.join('')}</svg></body></html>`;
-const bar = (x: number, height: number, fill = 'var(--chart-2)') => `<rect x="${x}" y="${236 - height}" width="22" height="${height}" rx="3" fill="${fill}"/>`;
+const bar = (x: number, height: number, fill = 'var(--chart-2)') =>
+  `<rect x="${x}" y="${236 - height}" width="22" height="${height}" rx="3" fill="${fill}"/>`;
 const BARS = [bar(40, 180), bar(140, 196), bar(240, 118), bar(340, 170)];
 const load = (html: string) => new DOMParser().parseFromString(html, 'text/html');
 const rects = (doc: Document) => Array.from(doc.querySelectorAll('rect'));
@@ -109,14 +123,17 @@ describe.if(hasDom)('structural anchors (the bridge)', () => {
   test('the same place with other attributes is refused: one more, one fewer, another value, another tag, another namespace', () => {
     const before = load(chart(BARS));
     const anchor = bridgeIn(before).anchorOf(rects(before)[2]!)!;
-    const at = (third: string) => bridgeIn(load(chart([BARS[0]!, BARS[1]!, third, BARS[3]!]))).resolve(anchor);
+    const at = (third: string) =>
+      bridgeIn(load(chart([BARS[0]!, BARS[1]!, third, BARS[3]!]))).resolve(anchor);
     expect(at(BARS[2]!)).not.toBeNull();
     expect(at(bar(240, 119))).toBeNull();
     expect(at(BARS[2]!.replace('<rect ', '<rect opacity="0.5" '))).toBeNull();
     expect(at(BARS[2]!.replace(' rx="3"', ''))).toBeNull();
     expect(at(BARS[2]!.replace('<rect ', '<circle ').replace('/>', '></circle>'))).toBeNull();
     // The same tag name and attributes outside SVG.
-    const html = load('<!doctype html><html><head><title>t</title></head><body><p>Signups</p><div><i></i><i></i><i></i><rect x="240" y="118" width="22" height="118" rx="3" fill="var(--chart-2)"></rect></div></body></html>');
+    const html = load(
+      '<!doctype html><html><head><title>t</title></head><body><p>Signups</p><div><i></i><i></i><i></i><rect x="240" y="118" width="22" height="118" rx="3" fill="var(--chart-2)"></rect></div></body></html>',
+    );
     const forged = { ...anchor, structure: { ...(anchor.structure as object), path: [1, 1, 3] } };
     expect(html.querySelector('rect')).not.toBeNull();
     expect(bridgeIn(html).resolve(forged)).toBeNull();
@@ -151,7 +168,8 @@ describe.if(hasDom)('structural anchors (the bridge)', () => {
     pinned.classList.add('plannotator-pinpoint-hover');
     const plain = bridgeIn(load(chart(BARS)));
     expect(plain.resolve(anchor.anchorOf(pinned)!)).not.toBeNull();
-    const styled = (cls: string) => chart([BARS[0]!, BARS[1]!, BARS[2]!.replace('<rect ', `<rect class="${cls}" `), BARS[3]!]);
+    const styled = (cls: string) =>
+      chart([BARS[0]!, BARS[1]!, BARS[2]!.replace('<rect ', `<rect class="${cls}" `), BARS[3]!]);
     const own = load(styled('bar'));
     own.querySelectorAll('rect')[2]!.classList.add('plannotator-pinpoint-hover');
     const ownAnchor = bridgeIn(own).anchorOf(own.querySelectorAll('rect')[2]!)!;
@@ -160,7 +178,10 @@ describe.if(hasDom)('structural anchors (the bridge)', () => {
   });
 
   test('an element past the caps gets no anchor, and a host that did not ask gets none and resolves none', () => {
-    const many = Array.from({ length: constant('STRUCTURE_MAX_ATTRS') + 1 }, (_, i) => `data-a${i}="v"`).join(' ');
+    const many = Array.from(
+      { length: constant('STRUCTURE_MAX_ATTRS') + 1 },
+      (_, i) => `data-a${i}="v"`,
+    ).join(' ');
     const wide = load(chart([`<rect ${many}/>`]));
     expect(bridgeIn(wide).anchorOf(wide.querySelector('rect')!)).toBeNull();
     const doc = load(chart(BARS));
@@ -171,7 +192,11 @@ describe.if(hasDom)('structural anchors (the bridge)', () => {
 
   test('a structural anchor is resolved by its path and signature only: never by its selector', () => {
     const body = extractFunction('resolveAnchorElement');
-    expect(body.indexOf('if (anchor.structure) return resolveAnchorStructure(anchor);')).toBeGreaterThan(0);
-    expect(body.indexOf('if (anchor.structure) return resolveAnchorStructure(anchor);')).toBeLessThan(body.indexOf('resolveAnchorSelector(anchor)'));
+    expect(
+      body.indexOf('if (anchor.structure) return resolveAnchorStructure(anchor);'),
+    ).toBeGreaterThan(0);
+    expect(
+      body.indexOf('if (anchor.structure) return resolveAnchorStructure(anchor);'),
+    ).toBeLessThan(body.indexOf('resolveAnchorSelector(anchor)'));
   });
 });

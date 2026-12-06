@@ -7,7 +7,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const pkg = join(import.meta.dirname, '..', '..');
-const NAMES = { draw: 'DRAW.md', update: 'UPDATE.md', review: 'REVIEW.md', format: 'FORMAT.md' } as const;
+const NAMES = {
+  draw: 'DRAW.md',
+  update: 'UPDATE.md',
+  review: 'REVIEW.md',
+  format: 'FORMAT.md',
+} as const;
 
 export function recipeModule(): string {
   const lines = [
@@ -16,7 +21,11 @@ export function recipeModule(): string {
   ];
   for (const [key, file] of Object.entries(NAMES)) {
     const text = readFileSync(join(pkg, 'recipe', file), 'utf8');
-    lines.push(`/** recipe/${file} */`, `export const ${key.toUpperCase()} = ${JSON.stringify(text)};`, '');
+    lines.push(
+      `/** recipe/${file} */`,
+      `export const ${key.toUpperCase()} = ${JSON.stringify(text)};`,
+      '',
+    );
   }
   return lines.join('\n');
 }
@@ -27,8 +36,12 @@ if (import.meta.main) {
   if (process.argv.includes('--check')) {
     const have = readFileSync(target, 'utf8');
     if (have !== want) {
-      process.stderr.write('src/recipe/text.ts is stale: run bun run --cwd packages/system recipes\n');
+      process.stderr.write(
+        'src/recipe/text.ts is stale: run bun run --cwd packages/system recipes\n',
+      );
       process.exit(1);
     }
-  } else writeFileSync(target, want);
+  } else {
+    writeFileSync(target, want);
+  }
 }

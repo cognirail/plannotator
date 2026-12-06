@@ -22,7 +22,9 @@ import path from 'node:path';
 import { GUIDE_LANGUAGE_IDS } from '../../../packages/core/guide-format';
 import type { ViewerManifest } from './manifest-plugin';
 
-type ViewerPin = Pick<ViewerManifest, 'js' | 'css' | 'jsIntegrity' | 'cssIntegrity'> & { langs?: ViewerManifest['langs'] };
+type ViewerPin = Pick<ViewerManifest, 'js' | 'css' | 'jsIntegrity' | 'cssIntegrity'> & {
+  langs?: ViewerManifest['langs'];
+};
 
 const built = path.resolve(import.meta.dirname, '../dist/viewer/manifest.json');
 const fallback = path.resolve(import.meta.dirname, 'fallback-viewer-pin.json');
@@ -56,10 +58,14 @@ ${langs}
 }
 
 if (process.argv.includes('--if-missing')) {
-  if (existsSync(target)) process.exit(0);
+  if (existsSync(target)) {
+    process.exit(0);
+  }
   const pin = JSON.parse(readFileSync(fallback, 'utf8')) as ViewerPin;
   writeFileSync(target, render(pin, 'fallback pin'));
-  console.log(`wrote the fallback viewer pin to ${target} (bun run build:viewer-pin pins this checkout's viewer)`);
+  console.log(
+    `wrote the fallback viewer pin to ${target} (bun run build:viewer-pin pins this checkout's viewer)`,
+  );
 } else {
   if (!existsSync(built)) {
     console.error(`${built} is missing. Run: bun run build:viewer-pin`);

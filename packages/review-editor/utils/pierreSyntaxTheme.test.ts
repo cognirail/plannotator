@@ -8,12 +8,27 @@
  */
 import { afterEach, expect, test } from 'bun:test';
 import * as pierre from '@pierre/diffs';
-import { __setCustomSyntaxFetchForTests, customSyntaxThemeName } from '@plannotator/ui/utils/customSyntaxThemes';
+import {
+  __setCustomSyntaxFetchForTests,
+  customSyntaxThemeName,
+} from '@plannotator/ui/utils/customSyntaxThemes';
 import { setCustomThemes } from '@plannotator/ui/utils/themeRegistry';
 import { resolvePierreSyntaxTheme as resolveSyntaxTheme } from './pierreSyntaxTheme';
 
-const swatch = { primary: '#66d9ef', secondary: '#a1efe4', accent: '#ae81ff', background: '#272822', foreground: '#f8f8f2' };
-const entry = (id: string) => ({ id, name: id, modeSupport: 'dark-only', colors: { dark: swatch, light: swatch }, syntax: ['dark'] });
+const swatch = {
+  primary: '#66d9ef',
+  secondary: '#a1efe4',
+  accent: '#ae81ff',
+  background: '#272822',
+  foreground: '#f8f8f2',
+};
+const entry = (id: string) => ({
+  id,
+  name: id,
+  modeSupport: 'dark-only',
+  colors: { dark: swatch, light: swatch },
+  syntax: ['dark'],
+});
 
 afterEach(() => {
   setCustomThemes([]);
@@ -21,15 +36,28 @@ afterEach(() => {
 });
 
 test("a hunk preview's theme name is registered with Pierre before it is handed out", async () => {
-  __setCustomSyntaxFetchForTests(async () => ({ dark: { foreground: '#f8f8f2', background: '#272822', rules: [{ scope: 'keyword', foreground: '#f92672' }] } }));
+  __setCustomSyntaxFetchForTests(async () => ({
+    dark: {
+      foreground: '#f8f8f2',
+      background: '#272822',
+      rules: [{ scope: 'keyword', foreground: '#f92672' }],
+    },
+  }));
   // Nothing has registered this one: Pierre cannot resolve its name.
   setCustomThemes([entry('never-asked')]);
-  await expect(pierre.resolveThemes([customSyntaxThemeName('never-asked', 'dark') as never])).rejects.toThrow();
+  await expect(
+    pierre.resolveThemes([customSyntaxThemeName('never-asked', 'dark') as never]),
+  ).rejects.toThrow();
   // Asking the review editor for the pair registers it first.
   setCustomThemes([entry('hunk-mono')]);
   const pair = resolveSyntaxTheme('hunk-mono', 'dark');
   expect(pair?.dark).toBe(customSyntaxThemeName('hunk-mono', 'dark'));
   const [resolved] = await pierre.resolveThemes([pair!.dark as never]);
-  const rules = (resolved!.textmate as { settings?: { scope?: string | string[]; settings: { foreground?: string } }[] }).settings ?? [];
+  const rules =
+    (
+      resolved!.textmate as {
+        settings?: { scope?: string | string[]; settings: { foreground?: string } }[];
+      }
+    ).settings ?? [];
   expect(rules.find((rule) => rule.scope === 'keyword')?.settings.foreground).toBe('#f92672');
 });

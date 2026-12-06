@@ -8,11 +8,21 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startFakeBitbucket, type FakeBitbucket } from '../../tests/test-fixtures/bitbucket/fake-bitbucket.ts';
+import {
+  startFakeBitbucket,
+  type FakeBitbucket,
+} from '../../tests/test-fixtures/bitbucket/fake-bitbucket.ts';
 import { fetchPR, parsePRUrl } from './server/pr.ts';
 import { startReviewServer } from './server/serverReview.ts';
 
-const KEYS = ['PLANNOTATOR_AI', 'PLANNOTATOR_DATA_DIR', 'PLANNOTATOR_PORT', 'PLANNOTATOR_BITBUCKET_API_URL', 'PLANNOTATOR_BITBUCKET_EMAIL', 'PLANNOTATOR_BITBUCKET_TOKEN'];
+const KEYS = [
+  'PLANNOTATOR_AI',
+  'PLANNOTATOR_DATA_DIR',
+  'PLANNOTATOR_PORT',
+  'PLANNOTATOR_BITBUCKET_API_URL',
+  'PLANNOTATOR_BITBUCKET_EMAIL',
+  'PLANNOTATOR_BITBUCKET_TOKEN',
+];
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 let fake: FakeBitbucket | undefined;
 let dataDir: string | undefined;
@@ -46,11 +56,11 @@ test('Pi reviews a Bitbucket PR: diff, comments, and a posted review', async () 
     prMetadata: pr.metadata,
   });
   try {
-    const diff = await (await fetch(`${server.url}/api/diff`)).json() as Record<string, any>;
+    const diff = (await (await fetch(`${server.url}/api/diff`)).json()) as Record<string, any>;
     expect(diff.prMetadata.platform).toBe('bitbucket');
     expect(diff.platformUser).toBe('Ada Reviewer');
 
-    const ctx = await (await fetch(`${server.url}/api/pr-context`)).json() as Record<string, any>;
+    const ctx = (await (await fetch(`${server.url}/api/pr-context`)).json()) as Record<string, any>;
     expect(ctx.reviewThreads.length).toBeGreaterThan(0);
 
     const res = await fetch(`${server.url}/api/pr-action`, {
@@ -63,9 +73,11 @@ test('Pi reviews a Bitbucket PR: diff, comments, and a posted review', async () 
       }),
     });
     expect(res.status).toBe(200);
-    expect(fake.requests.filter((r) => r.method === 'POST').map((r) => r.path.split('/pullrequests/1')[1])).toEqual([
-      '/comments', '/comments', '/request-changes',
-    ]);
+    expect(
+      fake.requests
+        .filter((r) => r.method === 'POST')
+        .map((r) => r.path.split('/pullrequests/1')[1]),
+    ).toEqual(['/comments', '/comments', '/request-changes']);
   } finally {
     server.stop();
   }

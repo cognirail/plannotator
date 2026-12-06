@@ -29,16 +29,18 @@ export const FeedbackButton: React.FC<FeedbackButtonProps> = ({
   labelBreakpoint = 'md',
 }) => (
   <Button
-    variant="outline"
-    size="xs"
+    variant='outline'
+    size='xs'
     onClick={onClick}
     disabled={disabled}
     title={title}
-    iconLeft={<Send className="size-3.5" />}
-  >
+    iconLeft={<Send className='size-3.5' />}>
     {shortLabel ? (
       <>
-        <span className={labelBreakpoint === 'lg' ? 'hidden lg:inline xl:hidden' : 'hidden md:inline lg:hidden'}>
+        <span
+          className={
+            labelBreakpoint === 'lg' ? 'hidden lg:inline xl:hidden' : 'hidden md:inline lg:hidden'
+          }>
           {isLoading ? (shortLoadingLabel ?? loadingLabel) : shortLabel}
         </span>
         <span className={labelBreakpoint === 'lg' ? 'hidden xl:inline' : 'hidden lg:inline'}>
@@ -82,17 +84,18 @@ export const ApproveButton: React.FC<ApproveButtonProps> = ({
   labelBreakpoint = 'md',
 }) => (
   <Button
-    variant="success"
-    size="xs"
+    variant='success'
+    size='xs'
     onClick={onClick}
     disabled={disabled}
     title={title}
-    iconLeft={<Check className="size-3.5" />}
+    iconLeft={<Check className='size-3.5' />}
     className={cn(
       disabled && 'bg-muted text-muted-foreground hover:bg-muted',
-      dimmed && !disabled && 'bg-success/50 text-success-foreground/70 hover:bg-success hover:text-success-foreground',
-    )}
-  >
+      dimmed &&
+        !disabled &&
+        'bg-success/50 text-success-foreground/70 hover:bg-success hover:text-success-foreground',
+    )}>
     <span className={labelBreakpoint === 'lg' ? 'lg:hidden' : 'md:hidden'}>
       {isLoading ? mobileLoadingLabel : mobileLabel}
     </span>
@@ -121,39 +124,42 @@ export const ExitButton: React.FC<ExitButtonProps> = ({
   title = 'Close session without sending feedback',
   labelBreakpoint = 'md',
   appearance = 'pill',
-}) => appearance === 'ghost' ? (
-  <Button
-    variant="ghost"
-    size="xs"
-    onClick={onClick}
-    disabled={disabled || isLoading}
-    title={title}
-    aria-label={title}
-    // Maintainer ruling (post-demo): a bare X carries "close without
-    // sending" semantics an unlabeled icon should not carry alone — the
-    // word renders at every breakpoint.
-    className="px-2 text-muted-foreground gap-1.5"
-  >
-    {isLoading ? '…' : (
-      <>
-        <X className="size-3.5" aria-hidden="true" />
-        <span>Close</span>
-      </>
-    )}
-  </Button>
-) : (
-  <Button
-    variant="secondary"
-    size="xs"
-    onClick={onClick}
-    disabled={disabled || isLoading}
-    title={title}
-    aria-label={title}
-    className="bg-muted text-muted-foreground hover:bg-muted/80"
-  >
-    <span className={labelBreakpoint === 'lg' ? 'lg:hidden' : 'md:hidden'}>
-      {isLoading ? '…' : <X className="size-3.5" aria-hidden="true" />}
-    </span>
-    <span className={labelBreakpoint === 'lg' ? 'hidden lg:inline' : 'hidden md:inline'}>{isLoading ? 'Closing...' : 'Close'}</span>
-  </Button>
-);
+}) =>
+  appearance === 'ghost' ? (
+    <Button
+      variant='ghost'
+      size='xs'
+      onClick={onClick}
+      disabled={disabled || isLoading}
+      title={title}
+      aria-label={title}
+      // Maintainer ruling (post-demo): a bare X carries "close without
+      // sending" semantics an unlabeled icon should not carry alone — the
+      // word renders at every breakpoint.
+      className='px-2 text-muted-foreground gap-1.5'>
+      {isLoading ? (
+        '…'
+      ) : (
+        <>
+          <X className='size-3.5' aria-hidden='true' />
+          <span>Close</span>
+        </>
+      )}
+    </Button>
+  ) : (
+    <Button
+      variant='secondary'
+      size='xs'
+      onClick={onClick}
+      disabled={disabled || isLoading}
+      title={title}
+      aria-label={title}
+      className='bg-muted text-muted-foreground hover:bg-muted/80'>
+      <span className={labelBreakpoint === 'lg' ? 'lg:hidden' : 'md:hidden'}>
+        {isLoading ? '…' : <X className='size-3.5' aria-hidden='true' />}
+      </span>
+      <span className={labelBreakpoint === 'lg' ? 'hidden lg:inline' : 'hidden md:inline'}>
+        {isLoading ? 'Closing...' : 'Close'}
+      </span>
+    </Button>
+  );

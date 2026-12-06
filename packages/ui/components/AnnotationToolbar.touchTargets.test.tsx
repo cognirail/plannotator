@@ -18,13 +18,17 @@ let host: HTMLElement | null = null;
 let anchor: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   anchor?.remove();
   anchor = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 describe.if(hasDom)('AnnotationToolbar touch targets', () => {
@@ -40,7 +44,7 @@ describe.if(hasDom)('AnnotationToolbar touch targets', () => {
       root?.render(
         <AnnotationToolbar
           element={anchor!}
-          positionMode="center-above"
+          positionMode='center-above'
           onAnnotate={() => {}}
           onClose={() => {}}
           onRequestComment={() => {}}
@@ -50,7 +54,9 @@ describe.if(hasDom)('AnnotationToolbar touch targets', () => {
     });
 
     const toolbar = document.querySelector<HTMLElement>('.annotation-toolbar');
-    if (!toolbar) throw new Error('annotation toolbar did not render');
+    if (!toolbar) {
+      throw new Error('annotation toolbar did not render');
+    }
 
     const buttons = Array.from(toolbar.querySelectorAll<HTMLButtonElement>('button'));
     expect(buttons.length).toBeGreaterThan(0);
@@ -77,9 +83,13 @@ describe.if(hasDom)('AnnotationToolbar touch targets', () => {
       root?.render(
         <AnnotationToolbar
           element={anchor!}
-          positionMode="center-above"
-          onAnnotate={(type) => { annotated.push(type); }}
-          onClose={() => { closes += 1; }}
+          positionMode='center-above'
+          onAnnotate={(type) => {
+            annotated.push(type);
+          }}
+          onClose={() => {
+            closes += 1;
+          }}
         />,
       );
     });

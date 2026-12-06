@@ -6,7 +6,7 @@ import { detectLanguage } from './detectLanguage';
 // The diff pane and the whole-file view colour a file with Pierre's own
 // `getFiletypeFromFileName`; a suggestion preview with `fileHighlightLanguage`.
 // Each row must come out the same from both.
-const ROWS: Array<[path: string, grammar: string | undefined]> = [
+const ROWS: [path: string, grammar: string | undefined][] = [
   // Pierre's own table names another language.
   ['src/Foo.m', 'objective-c'],
   ['scripts/tool.pl', 'perl'],

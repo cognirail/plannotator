@@ -11,8 +11,8 @@
 
 /** Actions the user can trigger via the in-Plannotator callback buttons. */
 export enum CallbackAction {
-  Approve  = "approve",
-  Feedback = "feedback",
+  Approve = 'approve',
+  Feedback = 'feedback',
 }
 
 /** Callback config parsed from ?cb=<encoded_url>&ct=<token> in the URL. */
@@ -32,7 +32,10 @@ export interface ToastSuccess {
    */
   readonly returnLink?: ReturnLink;
 }
-export interface ToastError   { readonly type: 'error';   readonly message: string }
+export interface ToastError {
+  readonly type: 'error';
+  readonly message: string;
+}
 export type ToastPayload = ToastSuccess | ToastError | null;
 
 /** A link the done screen shows: `href` is what the browser opens, `label` names its host. */
@@ -59,23 +62,27 @@ export function getCallbackConfig(
   loc: { readonly search: string; readonly hash: string } = window.location,
 ): CallbackConfig | null {
   const searchParams = new URLSearchParams(loc.search);
-  let cb = searchParams.get("cb");
-  let ct = searchParams.get("ct");
+  let cb = searchParams.get('cb');
+  let ct = searchParams.get('ct');
 
   if (!cb || !ct) {
-    const qIdx = loc.hash.indexOf("?");
+    const qIdx = loc.hash.indexOf('?');
     if (qIdx !== -1) {
       const hashParams = new URLSearchParams(loc.hash.slice(qIdx + 1));
-      cb = cb ?? hashParams.get("cb");
-      ct = ct ?? hashParams.get("ct");
+      cb = cb ?? hashParams.get('cb');
+      ct = ct ?? hashParams.get('ct');
     }
   }
 
-  if (!cb || !ct) return null;
+  if (!cb || !ct) {
+    return null;
+  }
 
   try {
     const { protocol } = new URL(cb);
-    if (protocol !== "https:" && protocol !== "http:") return null;
+    if (protocol !== 'https:' && protocol !== 'http:') {
+      return null;
+    }
   } catch {
     return null; // malformed URL
   }
@@ -93,14 +100,21 @@ export function getCallbackConfig(
  * internationalized name shows in its xn-- form, so a look-alike shows).
  */
 export function parseReturnLink(raw: unknown): ReturnLink | undefined {
-  if (typeof raw !== "string" || raw === "" || raw.length > RETURN_URL_MAX_LENGTH) return undefined;
+  if (typeof raw !== 'string' || raw === '' || raw.length > RETURN_URL_MAX_LENGTH) {
+    return undefined;
+  }
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
     return undefined;
   }
-  if (url.protocol !== "https:" || url.username !== "" || url.password !== "" || url.hostname === "") {
+  if (
+    url.protocol !== 'https:' ||
+    url.username !== '' ||
+    url.password !== '' ||
+    url.hostname === ''
+  ) {
     return undefined;
   }
   return { href: url.href, label: `Back to ${url.hostname}` };
@@ -114,7 +128,10 @@ export function parseReturnLink(raw: unknown): ReturnLink | undefined {
 /** How long the done screen waits for the bot's answer body before showing without a link. */
 export const RETURN_LINK_READ_TIMEOUT_MS = 3000;
 
-async function readReturnLink(res: Response, timeoutMs = RETURN_LINK_READ_TIMEOUT_MS): Promise<ReturnLink | undefined> {
+async function readReturnLink(
+  res: Response,
+  timeoutMs = RETURN_LINK_READ_TIMEOUT_MS,
+): Promise<ReturnLink | undefined> {
   let body: unknown;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -128,9 +145,13 @@ async function readReturnLink(res: Response, timeoutMs = RETURN_LINK_READ_TIMEOU
   } catch {
     return undefined;
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
   }
-  if (!body || typeof body !== "object") return undefined;
+  if (!body || typeof body !== 'object') {
+    return undefined;
+  }
   return parseReturnLink((body as { return_url?: unknown }).return_url);
 }
 
@@ -150,28 +171,30 @@ export async function executeCallback(
   annotatedUrl: string,
   returnLinkTimeoutMs: number = RETURN_LINK_READ_TIMEOUT_MS,
 ): Promise<ToastPayload> {
-  const successMsg = action === CallbackAction.Approve
-    ? "Plan approved! The bot will proceed to implementation."
-    : "Feedback sent! The bot will re-plan with your annotations.";
+  const successMsg =
+    action === CallbackAction.Approve
+      ? 'Plan approved! The bot will proceed to implementation.'
+      : 'Feedback sent! The bot will re-plan with your annotations.';
   try {
     const res = await fetch(config.callbackUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, token: config.token, annotated_url: annotatedUrl }),
     });
     if (!res.ok) {
       return {
-        type: "error",
-        message: res.status === 401
-          ? "Plan link expired — request a new one from the bot."
-          : "Callback failed.",
+        type: 'error',
+        message:
+          res.status === 401
+            ? 'Plan link expired — request a new one from the bot.'
+            : 'Callback failed.',
       };
     }
     const returnLink = await readReturnLink(res, returnLinkTimeoutMs);
     return returnLink
-      ? { type: "success", message: successMsg, returnLink }
-      : { type: "success", message: successMsg };
+      ? { type: 'success', message: successMsg, returnLink }
+      : { type: 'success', message: successMsg };
   } catch {
-    return { type: "error", message: "Callback failed." };
+    return { type: 'error', message: 'Callback failed.' };
   }
 }

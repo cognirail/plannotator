@@ -17,7 +17,9 @@ const ATLASSIAN_AVATARS = /^avatar-management--avatars\.[a-z0-9-]+\.prod\.public
 
 /** The forge host's hostname, lowercased without a port; null when `forgeHost` is not a plain host name. */
 function forgeHostname(forgeHost: string): string | null {
-  if (!forgeHost || /[/?#@\\\s]/.test(forgeHost)) return null;
+  if (!forgeHost || /[/?#@\\\s]/.test(forgeHost)) {
+    return null;
+  }
   try {
     return new URL(`https://${forgeHost}/`).hostname;
   } catch {
@@ -28,19 +30,33 @@ function forgeHostname(forgeHost: string): string | null {
 /** Whether `url` is a picture on the forge's own hosts (see above): the only pictures that may be fetched. */
 export function isForgeAvatarUrl(url: string | URL, forgeHost: string): boolean {
   const forge = forgeHostname(forgeHost);
-  if (!forge) return false;
+  if (!forge) {
+    return false;
+  }
   let target: URL;
   try {
-    target = typeof url === "string" ? new URL(url) : url;
+    target = typeof url === 'string' ? new URL(url) : url;
   } catch {
     return false;
   }
-  if (target.protocol !== "https:" || target.username || target.password) return false;
+  if (target.protocol !== 'https:' || target.username || target.password) {
+    return false;
+  }
   const host = target.hostname;
-  if (host === forge) return true;
-  if (target.port !== "") return false;
-  if (host === `avatars.${forge}`) return true;
-  if (forge === "github.com") return host === "avatars.githubusercontent.com";
-  if (forge === "bitbucket.org") return ATLASSIAN_AVATARS.test(host);
+  if (host === forge) {
+    return true;
+  }
+  if (target.port !== '') {
+    return false;
+  }
+  if (host === `avatars.${forge}`) {
+    return true;
+  }
+  if (forge === 'github.com') {
+    return host === 'avatars.githubusercontent.com';
+  }
+  if (forge === 'bitbucket.org') {
+    return ATLASSIAN_AVATARS.test(host);
+  }
   return false;
 }

@@ -9,7 +9,9 @@ let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -26,7 +28,9 @@ describe.if(hasDom)('the phone header keeps the primary review action in view', 
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
-    await act(async () => root!.render(<CompactPrimaryAction action={compactPrimaryAction(actions)} />));
+    await act(async () =>
+      root!.render(<CompactPrimaryAction action={compactPrimaryAction(actions)} />),
+    );
     const button = host.querySelector<HTMLButtonElement>('[data-compact-primary]')!;
     expect(button.textContent).toBe('Approve');
     expect(button.hasAttribute('data-pn-touch-target')).toBe(true);
@@ -35,7 +39,11 @@ describe.if(hasDom)('the phone header keeps the primary review action in view', 
   });
 
   test('a session with no agent shows Copy feedback; nothing to decide shows nothing', async () => {
-    expect(compactPrimaryAction([{ id: 'copy', label: 'Copy feedback', onSelect: () => {} }])?.id).toBe('copy');
-    expect(compactPrimaryAction([{ id: 'exit', label: 'Exit review', onSelect: () => {} }])).toBeUndefined();
+    expect(
+      compactPrimaryAction([{ id: 'copy', label: 'Copy feedback', onSelect: () => {} }])?.id,
+    ).toBe('copy');
+    expect(
+      compactPrimaryAction([{ id: 'exit', label: 'Exit review', onSelect: () => {} }]),
+    ).toBeUndefined();
   });
 });

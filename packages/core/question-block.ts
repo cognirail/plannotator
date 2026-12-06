@@ -138,7 +138,7 @@
  *   them out when it draws the section). Any other table is only context.
  */
 
-import { sliceText } from "./text-cut";
+import { sliceText } from './text-cut';
 import { readQuestionScenarioTable, type QuestionScenarioTable } from './question-scenarios';
 export {
   contextWithoutScenarioTable,
@@ -150,7 +150,7 @@ export {
   type QuestionScenarioRow,
   type QuestionScenarioTable,
 } from './question-scenarios';
-import { stripInlineMarkup } from "./inline-markdown";
+import { stripInlineMarkup } from './inline-markdown';
 import {
   DIRECTIVE_OPEN_RE,
   codeFenceCloseIndex,
@@ -165,7 +165,9 @@ import {
 export const QUESTION_DIRECTIVE_KINDS = ['question', 'question-multi', 'question-text'] as const;
 export type QuestionDirectiveKind = (typeof QUESTION_DIRECTIVE_KINDS)[number];
 
-export const isQuestionDirectiveKind = (kind: string | undefined | null): kind is QuestionDirectiveKind =>
+export const isQuestionDirectiveKind = (
+  kind: string | undefined | null,
+): kind is QuestionDirectiveKind =>
   typeof kind === 'string' && (QUESTION_DIRECTIVE_KINDS as readonly string[]).includes(kind);
 
 /** How a question is answered. */
@@ -376,10 +378,11 @@ export const MAX_QUESTION_NOTE_CHARS = 2000;
  * `(.*)$` pattern and was lost to the context. Nobody means a line break
  * inside a line of a question; real `\n` lines are unchanged.
  */
-const UNICODE_LINE_SEPARATORS_RE = new RegExp(`[${String.fromCharCode(0x2028, 0x2029)}]`, 'g');
+const UNICODE_LINE_SEPARATORS_RE = new RegExp(`[${String.fromCharCode(0x20_28, 0x20_29)}]`, 'g');
 const CHOICE_RE = /^\s*(?:[-*+]|\d{1,3}[.)])\s+\[([ xX])\]\s+(.*)$/;
 const PLAIN_BULLET_RE = /^\s*[-*+]\s+(.*)$/;
-const RECOMMENDED_RE = /^\s*(?:[*_]{1,2})?(?:recommended|recommendation)(?:[*_]{1,2})?\s*:\s*(?:[*_]{1,2})?\s*(.*)$/i;
+const RECOMMENDED_RE =
+  /^\s*(?:[*_]{1,2})?(?:recommended|recommendation)(?:[*_]{1,2})?\s*:\s*(?:[*_]{1,2})?\s*(.*)$/i;
 const ARROW_RE = /^\s*(?:➡️|➡|->|=>|→)\s*(.*)$/;
 const LABEL_DESC_SEP_RE = /\s+(?:—|–|-)\s+/;
 // A `Context:` line (optionally in emphasis): context, never the continuation
@@ -388,11 +391,16 @@ const CONTEXT_LINE_RE = /^\s*(?:[*_]{1,2})?context(?:[*_]{1,2})?\s*:/i;
 // The contract lines (`Stakes:`, `Shows:`, `Why:`, `Reversible:`), with the
 // leniency of `Context:` and `Recommended:` (emphasis around the label, any
 // case, leading whitespace).
-const CONTRACT_LINE_RE = /^\s*(?:[*_]{1,2})?(stakes|shows|why|reversible)(?:[*_]{1,2})?\s*:\s*(?:[*_]{1,2})?\s*(.*?)\s*$/i;
+const CONTRACT_LINE_RE =
+  /^\s*(?:[*_]{1,2})?(stakes|shows|why|reversible)(?:[*_]{1,2})?\s*:\s*(?:[*_]{1,2})?\s*(.*?)\s*$/i;
 const SHOWS_IMAGE_RE = /^!\[([^\]\n]*)\]\(([^)\n]+)\)\.?$/;
 const SHOWS_LINK_RE = /^\[([^\]\n]+)\]\(([^)\n]+)\)\.?$/;
 /** A picture's or link's address without the title markdown allows after it (`![a](b.png "Title")` → `b.png`). */
-const markdownSrc = (raw: string): string => raw.trim().replace(/\s+(?:"[^"\n]*"|'[^'\n]*')$/, '').replace(/^<(.+)>$/, '$1');
+const markdownSrc = (raw: string): string =>
+  raw
+    .trim()
+    .replace(/\s+(?:"[^"\n]*"|'[^'\n]*')$/, '')
+    .replace(/^<(.+)>$/, '$1');
 const REVERSIBLE_NO_RE = /^(?:no|false|never)\b\s*(?:[—–:;,.]|-{1,2}(?=\s))?\s*(.*)$/i;
 const REVERSIBLE_YES_RE = /^(?:yes|true)\b/i;
 // A markdown image as the window renders it (InlineMarkdown, and the Inbox's
@@ -417,7 +425,10 @@ const DECISION_LINK_RE = /^\[([^\]]+)\]\((\S+)\)\.?$/;
 // "Replaces:" stays prose.
 const REPLACES_KEY = String.raw`q-[0-9a-f]{8}(?:-\d{1,3})?`;
 const REPLACES_TOKEN = String.raw`(?:msg_[0-9A-HJKMNP-TV-Z]{26}(?:/${REPLACES_KEY})?|${REPLACES_KEY})\.?`;
-const REPLACES_RE = new RegExp(String.raw`^\s*replaces\s*:\s*(${REPLACES_TOKEN}(?:[\s,;]+${REPLACES_TOKEN})*)[\s,;]*$`, 'i');
+const REPLACES_RE = new RegExp(
+  String.raw`^\s*replaces\s*:\s*(${REPLACES_TOKEN}(?:[\s,;]+${REPLACES_TOKEN})*)[\s,;]*$`,
+  'i',
+);
 // An asker's own label for the question before the prompt (`id: sd-approach`):
 // a lower-case `id` or `key`, optionally after a short `name_` / `name-`,
 // a colon, one token with no spaces that does not end in `?`. Shown as context.
@@ -425,7 +436,8 @@ const ID_LABEL_RE = /^\s*(?:[a-z][a-z0-9]{0,15}[_-])?(?:id|key)\s*:\s*\S{0,79}[^
 // A line (leading whitespace aside) that opens a block of its own (list item, heading,
 // quote, fence, directive, table row, HTML, rule) ends a plain bullet instead
 // of continuing it lazily.
-const STARTS_OTHER_BLOCK_RE = /^(?:[-*+]\s|\d{1,9}[.)]\s|#{1,6}(?:\s|$)|>|```|~~~|:::|\||<[A-Za-z/!]|(?:[-*_]\s*){3,}$)/;
+const STARTS_OTHER_BLOCK_RE =
+  /^(?:[-*+]\s|\d{1,9}[.)]\s|#{1,6}(?:\s|$)|>|```|~~~|:::|\||<[A-Za-z/!]|(?:[-*_]\s*){3,}$)/;
 
 /** A line under a `Recommended:` line that wraps it (a continuation of the
  *  same sentence) rather than starting a reason or new prose: the line so
@@ -433,8 +445,17 @@ const STARTS_OTHER_BLOCK_RE = /^(?:[-*+]\s|\d{1,9}[.)]\s|#{1,6}(?:\s|$)|>|```|~~
  *  and it starts no other block. Anything else stays context, as before. */
 const isRecommendationWrap = (soFar: string, line: string): boolean => {
   const next = line.trim();
-  if (PLAIN_BULLET_RE.test(line) || STARTS_OTHER_BLOCK_RE.test(next) || CONTEXT_LINE_RE.test(line) || CONTRACT_LINE_RE.test(line)) return false;
-  if (/[.!?:;]["'”’)\]*_]*$/.test(soFar)) return false;
+  if (
+    PLAIN_BULLET_RE.test(line) ||
+    STARTS_OTHER_BLOCK_RE.test(next) ||
+    CONTEXT_LINE_RE.test(line) ||
+    CONTRACT_LINE_RE.test(line)
+  ) {
+    return false;
+  }
+  if (/[.!?:;]["'”’)\]*_]*$/.test(soFar)) {
+    return false;
+  }
   return /^\p{Ll}/u.test(next);
 };
 
@@ -455,9 +476,13 @@ const dedent = (line: string, columns: number): string => {
 const indentWidth = (line: string): number => {
   let width = 0;
   for (const ch of line) {
-    if (ch === ' ') width += 1;
-    else if (ch === '\t') width += 4 - (width % 4);
-    else break;
+    if (ch === ' ') {
+      width += 1;
+    } else if (ch === '\t') {
+      width += 4 - (width % 4);
+    } else {
+      break;
+    }
   }
   return width;
 };
@@ -466,39 +491,53 @@ const indentWidth = (line: string): number => {
  *  exactly one markdown link to an absolute http(s) URL. */
 const parseDecisionLink = (value: string): QuestionDecisionLink | null => {
   const m = value.match(DECISION_LINK_RE);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const statement = m[1].trim();
-  if (!statement) return null;
+  if (!statement) {
+    return null;
+  }
   let url: URL;
   try {
     url = new URL(m[2]);
   } catch {
     return null;
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return null;
+  }
   return { statement, url: m[2] };
 };
 
 /** `text` with each markdown image blanked to `#` (same length), so a
  *  separator inside an image's alt text or target never splits a label. */
 const maskImages = (text: string): string =>
-  text.includes('![') ? text.replace(new RegExp(CHOICE_IMAGE_RE.source, 'g'), (m) => '#'.repeat(m.length)) : text;
+  text.includes('![')
+    ? text.replace(new RegExp(CHOICE_IMAGE_RE.source, 'g'), (m) => '#'.repeat(m.length))
+    : text;
 
 /** The label as parsers before picture choices split it: at the first
  *  separator even inside an image (`![Drawer A - closest](a.png) Drawer A`
  *  gave `![Drawer A`). Kept only as an alias, so an answer stored then still
  *  selects its choice. Null when it is today's label. */
 const legacyImageSplitLabel = (raw: string): string | null => {
-  if (!raw.includes('![')) return null;
+  if (!raw.includes('![')) {
+    return null;
+  }
   const idx = raw.search(LABEL_DESC_SEP_RE);
-  if (idx === -1) return null;
+  if (idx === -1) {
+    return null;
+  }
   const old = raw.slice(0, idx).trim();
   return old && old !== splitLabel(raw).label ? old : null;
 };
 
 const splitLabel = (raw: string): { label: string; description?: string } => {
   const idx = maskImages(raw).search(LABEL_DESC_SEP_RE);
-  if (idx === -1) return { label: raw.trim() };
+  if (idx === -1) {
+    return { label: raw.trim() };
+  }
   const sep = maskImages(raw).slice(idx).match(LABEL_DESC_SEP_RE)![0];
   const description = raw.slice(idx + sep.length).trim();
   return {
@@ -513,17 +552,23 @@ const BOLD_LEAD_RE = /^\*\*(.+?)\*\*(.*)$/s;
 /** A choice written as a bold name and then prose (`**One per session:**
  *  "ramos · cloud-3", …`): the bold name is the label and the rest the
  *  description. Only when the name is set off by punctuation (a `:` `.` `?`
-  *  `!` closing the bold text, or `:` `,` `;` or a dash after it), so
+ *  `!` closing the bold text, or `:` `,` `;` or a dash after it), so
  *  `**Fast** mode with cache` and `**Fast** (cached)` stay one label. */
 const splitBoldLead = (raw: string): { label: string; description: string } | null => {
   const m = raw.trim().match(BOLD_LEAD_RE);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const inner = m[1].trim();
   const rest = m[2];
-  if (!/[:.?!]$/.test(inner) && !/^\s*[:,;—–]/.test(rest) && !/^\s+-\s/.test(rest)) return null;
+  if (!/[:.?!]$/.test(inner) && !/^\s*[:,;—–]/.test(rest) && !/^\s+-\s/.test(rest)) {
+    return null;
+  }
   const label = inner.replace(/\s*:$/, '').trim();
   const description = rest.replace(/^\s*[:,;—–-]?\s*/, '').trim();
-  if (!label || !description) return null;
+  if (!label || !description) {
+    return null;
+  }
   return { label, description };
 };
 
@@ -532,9 +577,14 @@ const splitBoldLead = (raw: string): { label: string; description: string } | nu
  *  leads the description, so the card shows a short name. Nothing is
  *  dropped. Task-list labels keep their full length (an answer quotes them
  *  whole). */
-const capChoiceLabel = (split: { label: string; description?: string }): { label: string; description?: string } => {
+const capChoiceLabel = (split: {
+  label: string;
+  description?: string;
+}): { label: string; description?: string } => {
   const { label, description } = split;
-  if (label.length <= MAX_QUESTION_CHOICE_LABEL_CHARS) return split;
+  if (label.length <= MAX_QUESTION_CHOICE_LABEL_CHARS) {
+    return split;
+  }
   const head = label.slice(0, MAX_QUESTION_CHOICE_LABEL_CHARS);
   const sentence = head.match(/^.+?[.!?]["'”’)\]]?(?=\s)/);
   const space = head.lastIndexOf(' ');
@@ -555,16 +605,20 @@ type ChoiceSplit = { label: string; description?: string };
  *  including the bullet's first line and its dash-split label (what the
  *  label was before wrapped lines joined it), so a recommendation that
  *  matched before still matches. */
-const plainBulletSplits = (bullets: { text: string; first: string }[]): { splits: ChoiceSplit[]; names: string[][] } => {
+const plainBulletSplits = (
+  bullets: { text: string; first: string }[],
+): { splits: ChoiceSplit[]; names: string[][] } => {
   const texts = bullets.map((b) => b.text);
   const options = texts.map((text) => {
     const plain = splitLabel(text);
     const preferred = splitBoldLead(text) ?? plain;
     const list: ChoiceSplit[] = [capChoiceLabel(preferred), preferred, plain];
-    return list.filter((o, i) => list.findIndex((p) => p.label === o.label && p.description === o.description) === i);
+    return list.filter(
+      (o, i) => list.findIndex((p) => p.label === o.label && p.description === o.description) === i,
+    );
   });
   const pick = options.map(() => 0);
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false;
     const owners = new Map<string, number[]>();
     pick.forEach((p, i) => {
@@ -572,7 +626,9 @@ const plainBulletSplits = (bullets: { text: string; first: string }[]): { splits
       owners.set(key, [...(owners.get(key) ?? []), i]);
     });
     for (const group of owners.values()) {
-      if (group.length < 2) continue;
+      if (group.length < 2) {
+        continue;
+      }
       for (const i of group) {
         if (pick[i] < options[i].length - 1) {
           pick[i]++;
@@ -606,10 +662,10 @@ export const normalizeQuestionText = (value: string): string =>
 
 /** FNV-1a 32-bit, as 8 hex chars. Deterministic and sync in every runtime. */
 const hash8 = (value: string): string => {
-  let h = 0x811c9dc5;
+  let h = 0x81_1c_9d_c5;
   for (let i = 0; i < value.length; i++) {
     h ^= value.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
+    h = Math.imul(h, 0x01_00_01_93);
   }
   return (h >>> 0).toString(16).padStart(8, '0');
 };
@@ -638,18 +694,32 @@ const QUESTION_KEY_RE = /^q-[0-9a-f]{8}(?:-\d{1,3})?$/;
  */
 export const recommendationHeadChoice = (
   text: string,
-  names: ReadonlyArray<ReadonlyArray<string | undefined> | string>,
+  names: readonly (readonly (string | undefined)[] | string)[],
 ): number => {
   const target = normalizeQuestionText(text);
-  if (!target) return -1;
+  if (!target) {
+    return -1;
+  }
   const begins = (value: string | undefined): boolean => {
-    if (!value) return false;
-    const folded = value.replace(/[*_`]+/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
-    if (!folded.startsWith(target)) return false;
+    if (!value) {
+      return false;
+    }
+    const folded = value
+      .replace(/[*_`]+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    if (!folded.startsWith(target)) {
+      return false;
+    }
     const rest = folded.slice(target.length);
-    return LABEL_HEAD_SEP_RE.test(rest) || (LABEL_TOKEN_RE.test(target) && LABEL_TOKEN_SEP_RE.test(rest));
+    return (
+      LABEL_HEAD_SEP_RE.test(rest) || (LABEL_TOKEN_RE.test(target) && LABEL_TOKEN_SEP_RE.test(rest))
+    );
   };
-  const hits = names.flatMap((entry, i) => ((typeof entry === 'string' ? [entry] : entry).some(begins) ? [i] : []));
+  const hits = names.flatMap((entry, i) =>
+    (typeof entry === 'string' ? [entry] : entry).some(begins) ? [i] : [],
+  );
   return hits.length === 1 ? hits[0] : -1;
 };
 
@@ -662,20 +732,28 @@ const plainWords = (value: string): string => normalizeQuestionText(stripInlineM
  *  of the candidates, or -1 when none or several do. */
 const plainWordsChoice = (candidates: string[], texts: string[][]): number => {
   const targets = new Set(candidates.map(plainWords).filter(Boolean));
-  if (targets.size === 0) return -1;
-  const hits = texts.flatMap((list, i) => (list.some((t) => t && targets.has(plainWords(t))) ? [i] : []));
+  if (targets.size === 0) {
+    return -1;
+  }
+  const hits = texts.flatMap((list, i) =>
+    list.some((t) => t && targets.has(plainWords(t))) ? [i] : [],
+  );
   return hits.length === 1 ? hits[0] : -1;
 };
 
 /** The one choice whose label (plain words) is `text` or begins with it and
  *  then a word break (`Local only` names `Local only, purged after 30 days`),
  *  or -1 when none or several do. */
-const firstWordsChoice = (text: string, choices: ReadonlyArray<QuestionChoice>): number => {
+const firstWordsChoice = (text: string, choices: readonly QuestionChoice[]): number => {
   const target = plainWords(text);
-  if (!target) return -1;
+  if (!target) {
+    return -1;
+  }
   const hits = choices.flatMap((c, i) => {
     const label = plainWords(c.label);
-    if (!label.startsWith(target)) return [];
+    if (!label.startsWith(target)) {
+      return [];
+    }
     const next = label.charAt(target.length);
     return next === '' || !/[\p{L}\p{N}]/u.test(next) ? [i] : [];
   });
@@ -695,41 +773,62 @@ const matchRecommendation = (
   const match = (candidate: string): number => {
     // The choice written exactly so first: `Recommended: Yes!` names `Yes!`, not a `Yes` before it.
     const written = candidate.trim();
-    if (!written) return -1;
-    const exact = choices.findIndex((c, i) => c.label === written || raws[i]?.trim() === written || (names[i] ?? []).includes(written));
-    if (exact !== -1) return exact;
+    if (!written) {
+      return -1;
+    }
+    const exact = choices.findIndex(
+      (c, i) =>
+        c.label === written || raws[i]?.trim() === written || (names[i] ?? []).includes(written),
+    );
+    if (exact !== -1) {
+      return exact;
+    }
     const target = normalizeQuestionText(candidate);
-    if (!target) return -1;
+    if (!target) {
+      return -1;
+    }
     return choices.findIndex(
       (c, i) =>
-        normalizeQuestionText(c.label) === target
-        || normalizeQuestionText(raws[i]) === target
-        || (names[i] ?? []).some((name) => normalizeQuestionText(name) === target),
+        normalizeQuestionText(c.label) === target ||
+        normalizeQuestionText(raws[i]) === target ||
+        (names[i] ?? []).some((name) => normalizeQuestionText(name) === target),
     );
   };
   const whole = match(text);
-  if (whole !== -1) return [whole];
+  if (whole !== -1) {
+    return [whole];
+  }
   const head = match(splitLabel(text).label);
-  if (head !== -1) return [head];
+  if (head !== -1) {
+    return [head];
+  }
   // `**Name:** why` and `Name. Why…` (a recommendation that wraps on into its
   // reasons) name a choice by their lead.
   for (const lead of [splitBoldLead(text)?.label, text.match(/^.+?[.!?](?=\s)/)?.[0]]) {
     const hit = lead ? match(lead) : -1;
-    if (hit !== -1) return [hit];
+    if (hit !== -1) {
+      return [hit];
+    }
   }
   // No exact match: the plain words of a label written as markdown
   // (`[Pagefind](x.html)` is named by `Pagefind`), only when exactly one
   // choice has them.
   const choiceTexts = choices.map((c, i) => [c.label, raws[i], ...(names[i] ?? [])]);
   const plainHit = plainWordsChoice([text, splitLabel(text).label], choiceTexts);
-  if (plainHit !== -1) return [plainHit];
+  if (plainHit !== -1) {
+    return [plainHit];
+  }
   // Plain bullets only (task lists match exactly as they always have):
   // `b. Default off; …` names the one choice whose label starts `b.` / `b)`,
   // same case, so `A. Smith's proposal` never names an `a.` choice.
   const letteredHit = (candidate: string): number => {
-    if (!plainBullets) return -1;
+    if (!plainBullets) {
+      return -1;
+    }
     const token = candidate.replace(/^[*_]+/, '').match(/^([A-Za-z]|\d{1,2})[.)]\s/)?.[1];
-    if (!token) return -1;
+    if (!token) {
+      return -1;
+    }
     const hits = choices.flatMap((c, i) => {
       const label = c.label.replace(/^[*_]+/, '');
       return label.startsWith(`${token}.`) || label.startsWith(`${token})`) ? [i] : [];
@@ -741,13 +840,20 @@ const matchRecommendation = (
   // names `Unpin it: the toast says…`. Zero or several such choices name
   // none, so the text stays a suggested answer.
   const headHit = (candidate: string): number =>
-    recommendationHeadChoice(candidate, choices.map((c, i) => [c.label, raws[i]]));
+    recommendationHeadChoice(
+      candidate,
+      choices.map((c, i) => [c.label, raws[i]]),
+    );
   const fallbackHit = (candidate: string): number => {
     const lettered = letteredHit(candidate);
-    if (lettered !== -1) return lettered;
+    if (lettered !== -1) {
+      return lettered;
+    }
     // A part of a pick-any line (`Pagefind and Algolia`) names a markdown label by its plain words too.
     const plain = plainWordsChoice([candidate, splitLabel(candidate).label], choiceTexts);
-    if (plain !== -1) return plain;
+    if (plain !== -1) {
+      return plain;
+    }
     const hit = headHit(candidate);
     return hit !== -1 ? hit : headHit(splitLabel(candidate).label);
   };
@@ -756,19 +862,32 @@ const matchRecommendation = (
     // parts: `Search and replace` is `Search and replace: both`, not the
     // `Search` and `Replace` choices.
     const wholeHead = headHit(text);
-    if (wholeHead !== -1) return [wholeHead];
+    if (wholeHead !== -1) {
+      return [wholeHead];
+    }
     const wholeLabelHead = headHit(splitLabel(text).label);
-    if (wholeLabelHead !== -1) return [wholeLabelHead];
+    if (wholeLabelHead !== -1) {
+      return [wholeLabelHead];
+    }
     for (const sep of [/\s*;\s*/, /\s*,\s*|\s+(?:and|&|\+)\s+/i]) {
-      const parts = text.split(sep).map((p) => p.trim()).filter(Boolean);
-      if (parts.length < 2) continue;
+      const parts = text
+        .split(sep)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      if (parts.length < 2) {
+        continue;
+      }
       const hits = parts.map((p) => {
         const hit = match(p);
-        if (hit !== -1) return hit;
+        if (hit !== -1) {
+          return hit;
+        }
         const head = match(splitLabel(p).label);
         return head !== -1 ? head : fallbackHit(p);
       });
-      if (hits.every((h) => h !== -1)) return [...new Set(hits)];
+      if (hits.every((h) => h !== -1)) {
+        return [...new Set(hits)];
+      }
     }
     // A choice written whole in the list, `— description` included, whose
     // description holds the separator (`Comments — one line of work, could
@@ -780,34 +899,48 @@ const matchRecommendation = (
     for (const sep of [/(\s*;\s*)/, /(\s*,\s*|\s+(?:and|&|\+)\s+)/i]) {
       const pieces = text.split(sep);
       const parts = pieces.filter((_, i) => i % 2 === 0).map((p) => p.trim());
-      if (parts.length < 2 || parts.some((p) => !p)) continue;
+      if (parts.length < 2 || parts.some((p) => !p)) {
+        continue;
+      }
       const span = (from: number, to: number) => pieces.slice(from * 2, to * 2 + 1).join('');
       const single = (i: number): number => {
         const hit = match(parts[i]);
-        if (hit !== -1) return hit;
+        if (hit !== -1) {
+          return hit;
+        }
         const head = match(splitLabel(parts[i]).label);
         return head !== -1 ? head : fallbackHit(parts[i]);
       };
       const memo = new Map<number, number[] | null>();
       const cover = (from: number): number[] | null => {
-        if (from === parts.length) return [];
-        if (memo.has(from)) return memo.get(from)!;
+        if (from === parts.length) {
+          return [];
+        }
+        if (memo.has(from)) {
+          return memo.get(from)!;
+        }
         let found: number[] | null = null;
         for (let to = parts.length - 1; to > from && !found; to--) {
           const hit = match(span(from, to));
           const rest = hit !== -1 ? cover(to + 1) : null;
-          if (rest) found = [hit, ...rest];
+          if (rest) {
+            found = [hit, ...rest];
+          }
         }
         if (!found) {
           const hit = single(from);
           const rest = hit !== -1 ? cover(from + 1) : null;
-          if (rest) found = [hit, ...rest];
+          if (rest) {
+            found = [hit, ...rest];
+          }
         }
         memo.set(from, found);
         return found;
       };
       const hits = cover(0);
-      if (hits) return [...new Set(hits)];
+      if (hits) {
+        return [...new Set(hits)];
+      }
     }
   }
   const fallback = fallbackHit(text);
@@ -824,7 +957,8 @@ type ContractValue =
 // Option lines (`ParseQuestionBlockOptions.optionLines`): under a `- [ ]`
 // choice, `Pros:`, `Cons:` (aliases `Pro:`, `Con:`, `Trade-off:`) and
 // `Prototype:` (alias `Try:`), any case, emphasis around the label allowed.
-const OPTION_LINE_RE = /^[*_]{0,2}(pros?|cons?|trade-?offs?|prototype|try)[*_]{0,2}\s*:\s*[*_]{0,2}\s*(.*?)\s*$/i;
+const OPTION_LINE_RE =
+  /^[*_]{0,2}(pros?|cons?|trade-?offs?|prototype|try)[*_]{0,2}\s*:\s*[*_]{0,2}\s*(.*?)\s*$/i;
 const PROTOTYPE_LINK_RE = /^\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?\s*\)\.?$/;
 const PROTOTYPE_ANGLED_RE = /^<([^>\s]+)>\.?$/;
 
@@ -833,9 +967,15 @@ const PROTOTYPE_ANGLED_RE = /^<([^>\s]+)>\.?$/;
 const readPrototypeValue = (raw: string): QuestionPrototype | null => {
   const value = raw.replace(/[*_]{1,2}$/, '').trim();
   const link = value.match(PROTOTYPE_LINK_RE);
-  if (link) return link[2] ? { target: link[2], ...(link[1].trim() ? { label: link[1].trim() } : {}) } : null;
+  if (link) {
+    return link[2]
+      ? { target: link[2], ...(link[1].trim() ? { label: link[1].trim() } : {}) }
+      : null;
+  }
   const angled = value.match(PROTOTYPE_ANGLED_RE);
-  if (angled) return { target: angled[1] };
+  if (angled) {
+    return { target: angled[1] };
+  }
   return /^\S+$/.test(value) ? { target: value.replace(/\.$/, '') } : null;
 };
 
@@ -843,9 +983,14 @@ const readPrototypeValue = (raw: string): QuestionPrototype | null => {
  *  null when the line is not one or its value is empty or not a target. */
 export const readOptionLine = (
   line: string,
-): { field: 'pros' | 'cons'; value: string[] } | { field: 'prototype'; value: QuestionPrototype } | null => {
+):
+  | { field: 'pros' | 'cons'; value: string[] }
+  | { field: 'prototype'; value: QuestionPrototype }
+  | null => {
   const m = line.trim().match(OPTION_LINE_RE);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const name = m[1].toLowerCase();
   if (name === 'prototype' || name === 'try') {
     const value = readPrototypeValue(m[2]);
@@ -856,14 +1001,17 @@ export const readOptionLine = (
     .split(';')
     .map((item) => item.trim())
     .filter(Boolean);
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return null;
+  }
   return { field: name.startsWith('pro') ? 'pros' : 'cons', value: items };
 };
 
 // Change lines (`ParseQuestionBlockOptions.changeLines`): `Where:`, `Before:`,
 // `After:` and `Source:` at the block's indent, `Before:` and `After:` under a
 // `- [ ]` choice. Any case, emphasis around the label allowed.
-const CHANGE_LINE_RE = /^\s*(?:[*_]{1,2})?(where|before|after|source)(?:[*_]{1,2})?\s*:\s*(?:[*_]{1,2}(?=\s|$))?\s*(.*?)\s*$/i;
+const CHANGE_LINE_RE =
+  /^\s*(?:[*_]{1,2})?(where|before|after|source)(?:[*_]{1,2})?\s*:\s*(?:[*_]{1,2}(?=\s|$))?\s*(.*?)\s*$/i;
 const CHANGE_NONE_RE = /^(?:none|nothing)\.?$/i;
 // A quoted line (`> text`), the multi-line form of a value: `Before:` alone, then the lines.
 const QUOTE_LINE_RE = /^\s*>/;
@@ -882,13 +1030,26 @@ const CHANGE_CAPTIONED_IMAGE_RE = /^!\[([^\]\n]*)\]\(([^)\n]+)\)\s+(\S.*)$/;
 
 const readChangeValue = (raw: string): QuestionChangeValue | null => {
   const value = raw.trim();
-  if (!value) return null;
-  if (CHANGE_NONE_RE.test(value)) return { kind: 'none' };
+  if (!value) {
+    return null;
+  }
+  if (CHANGE_NONE_RE.test(value)) {
+    return { kind: 'none' };
+  }
   const image = value.match(SHOWS_IMAGE_RE);
-  if (image) return { kind: 'image', alt: image[1].trim(), src: markdownSrc(image[2]) };
+  if (image) {
+    return { kind: 'image', alt: image[1].trim(), src: markdownSrc(image[2]) };
+  }
   // A picture with words after it: the picture, those words its caption.
   const captioned = value.match(CHANGE_CAPTIONED_IMAGE_RE);
-  if (captioned) return { kind: 'image', alt: captioned[1].trim(), src: markdownSrc(captioned[2]), caption: captioned[3] };
+  if (captioned) {
+    return {
+      kind: 'image',
+      alt: captioned[1].trim(),
+      src: markdownSrc(captioned[2]),
+      caption: captioned[3],
+    };
+  }
   return { kind: 'text', text: value };
 };
 
@@ -906,9 +1067,13 @@ type TrackedChangeLine =
   | { field: 'before' | 'after'; lines: string[]; quoted: boolean; ctx: number[]; parts: number[] };
 
 /** A Before / After line's value, or null when it has none (a bare label with no `> ` line under it). */
-const trackedValue = (event: TrackedChangeLine & { field: 'before' | 'after' }): QuestionChangeValue | null => {
+const trackedValue = (
+  event: TrackedChangeLine & { field: 'before' | 'after' },
+): QuestionChangeValue | null => {
   const joined = event.lines.join('\n').replace(/^\n+|\n+$/g, '');
-  if (!joined.trim()) return null;
+  if (!joined.trim()) {
+    return null;
+  }
   return event.lines.length === 1 ? readChangeValue(joined) : { kind: 'text', text: joined };
 };
 
@@ -919,23 +1084,35 @@ type TrackedGroup = { group: QuestionChangeGroup; events: TrackedChangeLine[] };
  * starts a new place, as does a `Before:` after a Before or an After, and an
  * `After:` after an After. A Before / After with no value is no line of a place.
  */
-const trackedGroupsOf = (events: ReadonlyArray<TrackedChangeLine>): TrackedGroup[] => {
+const trackedGroupsOf = (events: readonly TrackedChangeLine[]): TrackedGroup[] => {
   const groups: TrackedGroup[] = [];
   for (const event of events) {
     const current = groups[groups.length - 1];
     if (event.field === 'where') {
-      if (!current || current.group.where !== undefined || current.group.before || current.group.after) groups.push({ group: { where: event.value }, events: [event] });
-      else {
+      if (
+        !current ||
+        current.group.where !== undefined ||
+        current.group.before ||
+        current.group.after
+      ) {
+        groups.push({ group: { where: event.value }, events: [event] });
+      } else {
         current.group.where = event.value;
         current.events.push(event);
       }
       continue;
     }
     const value = trackedValue(event);
-    if (!value) continue;
-    const startsNew = !current || current.group.after !== undefined || (event.field === 'before' && current.group.before !== undefined);
-    if (startsNew) groups.push({ group: { [event.field]: value }, events: [event] });
-    else {
+    if (!value) {
+      continue;
+    }
+    const startsNew =
+      !current ||
+      current.group.after !== undefined ||
+      (event.field === 'before' && current.group.before !== undefined);
+    if (startsNew) {
+      groups.push({ group: { [event.field]: value }, events: [event] });
+    } else {
       current.group[event.field] = value;
       current.events.push(event);
     }
@@ -949,7 +1126,7 @@ interface AcceptedChange {
   groups: QuestionChangeGroup[];
   /** Context lines the drawn places took (the block's, and a choice's written unindented). */
   context: number[];
-  choices: Array<{ places: QuestionChangeGroup[]; parts: Set<number> }>;
+  choices: { places: QuestionChangeGroup[]; parts: Set<number> }[];
 }
 
 /**
@@ -964,21 +1141,27 @@ interface AcceptedChange {
  *   a place that is drawn shows as its pin line.
  */
 const acceptChangeLines = (
-  blockEvents: ReadonlyArray<TrackedChangeLine>,
-  choiceEvents: ReadonlyArray<ReadonlyArray<TrackedChangeLine>>,
+  blockEvents: readonly TrackedChangeLine[],
+  choiceEvents: readonly (readonly TrackedChangeLine[])[],
 ): AcceptedChange => {
   const context: number[] = [];
   const take = (events: TrackedChangeLine[], parts?: Set<number>) => {
     for (const event of events) {
       context.push(...event.ctx);
-      if (parts) for (const part of event.parts) parts.add(part);
+      if (parts) {
+        for (const part of event.parts) {
+          parts.add(part);
+        }
+      }
     }
   };
   const choices = choiceEvents.map((events) => {
     const parts = new Set<number>();
     const places: QuestionChangeGroup[] = [];
     for (const { group, events: lines } of trackedGroupsOf(events)) {
-      if (group.after === undefined) continue;
+      if (group.after === undefined) {
+        continue;
+      }
       places.push(group);
       take(lines, parts);
     }
@@ -986,10 +1169,16 @@ const acceptChangeLines = (
   });
   const choiceAfter = choices.some((c) => c.places.length > 0);
   const tracked = trackedGroupsOf(blockEvents);
-  const drawn = tracked.map(({ group }) => group.before !== undefined && (group.after !== undefined || choiceAfter));
+  const drawn = tracked.map(
+    ({ group }) => group.before !== undefined && (group.after !== undefined || choiceAfter),
+  );
   const anyDrawn = choiceAfter || drawn.some(Boolean);
-  const ownWhere = tracked.length > 0 && anyDrawn && tracked[0]!.group.where !== undefined
-    && tracked[0]!.group.before === undefined && tracked[0]!.group.after === undefined;
+  const ownWhere =
+    tracked.length > 0 &&
+    anyDrawn &&
+    tracked[0]!.group.where !== undefined &&
+    tracked[0]!.group.before === undefined &&
+    tracked[0]!.group.after === undefined;
   let where: string | undefined;
   if (ownWhere) {
     where = tracked[0]!.group.where;
@@ -997,7 +1186,9 @@ const acceptChangeLines = (
   }
   const groups: QuestionChangeGroup[] = [];
   tracked.forEach(({ group, events }, index) => {
-    if (!drawn[index]) return;
+    if (!drawn[index]) {
+      return;
+    }
     groups.push(group);
     take(events);
   });
@@ -1019,21 +1210,38 @@ const readSharedPrototypeLine = (line: string): ContractValue | null => {
  *  null when the line is not one or its value does not fit (prose). */
 const readContractLine = (line: string): ContractValue | null => {
   const m = line.match(CONTRACT_LINE_RE);
-  if (!m) return null;
-  const field = m[1].toLowerCase() as Exclude<ContractField, 'prototype'>;
-  const value = m[2].replace(/[*_]{1,2}$/, '').trim();
-  if (!value) return null;
-  if (field === 'stakes' || field === 'why') return { field, value };
-  if (field === 'shows') {
-    const image = value.match(SHOWS_IMAGE_RE);
-    if (image) return { field, value: { kind: 'image', label: image[1].trim(), src: markdownSrc(image[2]) } };
-    const link = value.match(SHOWS_LINK_RE);
-    if (link) return { field, value: { kind: 'link', label: link[1].trim(), src: link[2] } };
+  if (!m) {
     return null;
   }
-  if (REVERSIBLE_YES_RE.test(value)) return { field, value: null };
+  const field = m[1].toLowerCase() as Exclude<ContractField, 'prototype'>;
+  const value = m[2].replace(/[*_]{1,2}$/, '').trim();
+  if (!value) {
+    return null;
+  }
+  if (field === 'stakes' || field === 'why') {
+    return { field, value };
+  }
+  if (field === 'shows') {
+    const image = value.match(SHOWS_IMAGE_RE);
+    if (image) {
+      return {
+        field,
+        value: { kind: 'image', label: image[1].trim(), src: markdownSrc(image[2]) },
+      };
+    }
+    const link = value.match(SHOWS_LINK_RE);
+    if (link) {
+      return { field, value: { kind: 'link', label: link[1].trim(), src: link[2] } };
+    }
+    return null;
+  }
+  if (REVERSIBLE_YES_RE.test(value)) {
+    return { field, value: null };
+  }
   const no = value.match(REVERSIBLE_NO_RE);
-  if (!no) return null;
+  if (!no) {
+    return null;
+  }
   const why = no[1].trim();
   return { field, value: { value: false, ...(why ? { why } : {}) } };
 };
@@ -1046,7 +1254,8 @@ const LABEL_REC_MARKER_RE = /^(.*?\S)\s*([*_]{1,2})?[([]\s*recommended\s*[)\]]\2
 // The same marker leading the label (`[Recommended] Foo`, `(Recommended):
 // Foo`, `**[Recommended]** Foo`, `**(Recommended) Foo**`): group 1 is the
 // label's own opening emphasis, kept; group 3 the label.
-const LABEL_LEAD_REC_MARKER_RE = /^([*_]{0,2})([*_]{1,2})?[([]\s*recommended\s*[)\]]\2?:?\s+(\S[\s\S]*)$/i;
+const LABEL_LEAD_REC_MARKER_RE =
+  /^([*_]{0,2})([*_]{1,2})?[([]\s*recommended\s*[)\]]\2?:?\s+(\S[\s\S]*)$/i;
 // The marker then a colon inside the label (`Foo (Recommended): cheap`, which
 // the choice split leaves whole): the label, then the description.
 const LABEL_COLON_REC_MARKER_RE = /^(.*?\S)\s*[([]\s*recommended\s*[)\]]:\s+(\S[\s\S]*)$/i;
@@ -1054,7 +1263,8 @@ const LABEL_COLON_REC_MARKER_RE = /^(.*?\S)\s*[([]\s*recommended\s*[)\]]:\s+(\S[
 // recommended`), or a bracketed marker leading it (`Foo — (Recommended)
 // cheap`). Words after a bare `Recommended` are prose (`Foo — Recommended:
 // no, too slow`, "recommended by the vendor"), never a marker.
-const DESC_REC_MARKER_RE = /^[*_]{0,2}(?:[([]\s*recommended\s*[)\]][*_]{0,2}\s*([\s\S]*)|recommended[*_]{0,2}[.!]?)$/i;
+const DESC_REC_MARKER_RE =
+  /^[*_]{0,2}(?:[([]\s*recommended\s*[)\]][*_]{0,2}\s*([\s\S]*)|recommended[*_]{0,2}[.!]?)$/i;
 
 /**
  * A choice whose label (or the start of its description) carries a
@@ -1067,20 +1277,25 @@ const DESC_REC_MARKER_RE = /^[*_]{0,2}(?:[([]\s*recommended\s*[)\]][*_]{0,2}\s*(
  * reads it (as the recommendation only when the block has no `Recommended:`
  * line); the Plannotator Inbox reads a stored label through it.
  */
-export const questionChoiceWithoutRecommendedMarker = (
-  choice: { label: string; description?: string | null },
-): { label: string; description?: string } | null => {
+export const questionChoiceWithoutRecommendedMarker = (choice: {
+  label: string;
+  description?: string | null;
+}): { label: string; description?: string } | null => {
   const inLabel = choice.label.match(LABEL_REC_MARKER_RE);
   if (inLabel) {
     // The label's own closing emphasis (`**Foo (recommended)**`) stays on it.
     const label = `${inLabel[1]}${inLabel[2] ? '' : inLabel[3]}`.trim();
-    if (!label) return null;
+    if (!label) {
+      return null;
+    }
     return { label, ...(choice.description ? { description: choice.description } : {}) };
   }
   const leading = choice.label.match(LABEL_LEAD_REC_MARKER_RE);
   if (leading) {
     const label = `${leading[1]}${leading[3]}`.trim();
-    if (!label || /^[*_]*$/.test(label)) return null;
+    if (!label || /^[*_]*$/.test(label)) {
+      return null;
+    }
     return { label, ...(choice.description ? { description: choice.description } : {}) };
   }
   const colon = choice.label.match(LABEL_COLON_REC_MARKER_RE);
@@ -1092,7 +1307,10 @@ export const questionChoiceWithoutRecommendedMarker = (
   if (inDesc) {
     // What follows the marker, without the separator written after it
     // (`(Recommended): cheap`, `[recommended] — cheap`, `(Recommended) - cheap`).
-    const description = (inDesc[1] ?? '').trim().replace(/^(?:[:—–]|-(?=\s|$))+\s*/, '').trim();
+    const description = (inDesc[1] ?? '')
+      .trim()
+      .replace(/^(?:[:—–]|-(?=\s|$))+\s*/, '')
+      .trim();
     return { label: choice.label, ...(description ? { description } : {}) };
   }
   return null;
@@ -1105,8 +1323,12 @@ export const questionChoiceWithoutRecommendedMarker = (
  *  choices kept `![B](b.png) B` as the label, which the card now reads as `B`. */
 export const questionLabelWithoutImage = (label: string): string | null => {
   const m = label.match(CHOICE_IMAGE_RE);
-  if (!m || m.index === undefined) return null;
-  const rest = `${label.slice(0, m.index)} ${label.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').trim();
+  if (!m || m.index === undefined) {
+    return null;
+  }
+  const rest = `${label.slice(0, m.index)} ${label.slice(m.index + m[0].length)}`
+    .replace(/\s+/g, ' ')
+    .trim();
   const plain = rest || m[1].trim();
   return plain && plain !== label ? plain : null;
 };
@@ -1119,7 +1341,9 @@ export const questionLabelWithoutImage = (label: string): string | null => {
  * the label there (`![Drawer A - closest](a.png) Drawer A` was stored as the
  * label `![Drawer A`).
  */
-export const parseQuestionChoiceText = (raw: string): { label: string; description?: string; image?: QuestionChoiceImage } => {
+export const parseQuestionChoiceText = (
+  raw: string,
+): { label: string; description?: string; image?: QuestionChoiceImage } => {
   const split = splitLabel(raw);
   const choice: QuestionChoice = { ...split, settled: false, recommended: false };
   const picture = split.label ? pictureChoice(choice) : null;
@@ -1138,18 +1362,32 @@ const pictureChoice = (choice: QuestionChoice): QuestionChoice | null => {
   const inLabel = choice.label.match(CHOICE_IMAGE_RE);
   if (inLabel && inLabel.index !== undefined) {
     const label = questionLabelWithoutImage(choice.label);
-    if (!label) return null;
+    if (!label) {
+      return null;
+    }
     const aliases = [...new Set([...(choice.aliases ?? []), choice.label])];
-    return { ...choice, label, aliases, image: { alt: inLabel[1].trim() || label, src: inLabel[2] } };
+    return {
+      ...choice,
+      label,
+      aliases,
+      image: { alt: inLabel[1].trim() || label, src: inLabel[2] },
+    };
   }
   const desc = choice.description?.match(CHOICE_IMAGE_RE);
-  if (!desc || desc.index === undefined || choice.description === undefined) return null;
-  const rest = `${choice.description.slice(0, desc.index)} ${choice.description.slice(desc.index + desc[0].length)}`
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^[—–-]\s+/, '');
+  if (!desc || desc.index === undefined || choice.description === undefined) {
+    return null;
+  }
+  const rest =
+    `${choice.description.slice(0, desc.index)} ${choice.description.slice(desc.index + desc[0].length)}`
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^[—–-]\s+/, '');
   const { description: _d, ...base } = choice;
-  return { ...base, ...(rest ? { description: rest } : {}), image: { alt: desc[1].trim() || choice.label, src: desc[2] } };
+  return {
+    ...base,
+    ...(rest ? { description: rest } : {}),
+    image: { alt: desc[1].trim() || choice.label, src: desc[2] },
+  };
 };
 
 /** Every choice that holds an image becomes a picture choice, unless that
@@ -1157,8 +1395,17 @@ const pictureChoice = (choice: QuestionChoice): QuestionChoice | null => {
 const withPictureChoices = (choices: QuestionChoice[]): QuestionChoice[] => {
   const next = choices.map((c) => pictureChoice(c) ?? c);
   const owners = new Map<string, number>();
-  for (const c of next) owners.set(normalizeQuestionText(c.label), (owners.get(normalizeQuestionText(c.label)) ?? 0) + 1);
-  return next.map((c, i) => (c.image && (owners.get(normalizeQuestionText(c.label)) ?? 0) > 1 && c.label !== choices[i].label ? choices[i] : c));
+  for (const c of next) {
+    owners.set(
+      normalizeQuestionText(c.label),
+      (owners.get(normalizeQuestionText(c.label)) ?? 0) + 1,
+    );
+  }
+  return next.map((c, i) =>
+    c.image && (owners.get(normalizeQuestionText(c.label)) ?? 0) > 1 && c.label !== choices[i].label
+      ? choices[i]
+      : c,
+  );
 };
 
 /**
@@ -1226,17 +1473,34 @@ export const parseQuestionBlock = (
   // glossary of the choices); otherwise the bullets are the choices (a list
   // of steps that repeats one of them). Every other block is the parse
   // above, unchanged.
-  if (!parsed || directiveKind === 'question-text' || found.taskChoices > 0 || found.numberedLists === 0) return parsed;
-  if (!parsed.recommendation) return parsed;
+  if (
+    !parsed ||
+    directiveKind === 'question-text' ||
+    found.taskChoices > 0 ||
+    found.numberedLists === 0
+  ) {
+    return parsed;
+  }
+  if (!parsed.recommendation) {
+    return parsed;
+  }
   let numbered: ParsedQuestion | null = null;
   for (let list = 0; list < found.numberedLists; list++) {
     const candidate = parseQuestionBlockWith(directiveKind, body, options, list);
-    if (!candidate || !recommendationNamesByLabel(candidate)) continue;
-    if (numbered) return parsed;
+    if (!candidate || !recommendationNamesByLabel(candidate)) {
+      continue;
+    }
+    if (numbered) {
+      return parsed;
+    }
     numbered = candidate;
   }
-  if (!numbered) return parsed;
-  if (recommendationNamesByLabel(parsed) && !bulletsAreGlossaryOf(parsed, numbered)) return parsed;
+  if (!numbered) {
+    return parsed;
+  }
+  if (recommendationNamesByLabel(parsed) && !bulletsAreGlossaryOf(parsed, numbered)) {
+    return parsed;
+  }
   return numbered;
 };
 
@@ -1254,12 +1518,19 @@ const bulletsAreGlossaryOf = (bullets: ParsedQuestion, numbered: ParsedQuestion)
 const recommendationNamesByLabel = (q: ParsedQuestion): boolean => {
   const text = q.recommendation;
   const recommended = q.choices.filter((c) => c.recommended);
-  if (!text || q.suggestedText !== undefined || recommended.length === 0) return false;
+  if (!text || q.suggestedText !== undefined || recommended.length === 0) {
+    return false;
+  }
   const parts = [text, ...(q.kind === 'multi' ? text.split(/\s*[;,]\s*|\s+(?:and|&|\+)\s+/i) : [])];
   const names = new Set(
-    parts.flatMap((p) => [p, splitLabel(p).label, splitBoldLead(p)?.label ?? '']).map(normalizeQuestionText).filter(Boolean),
+    parts
+      .flatMap((p) => [p, splitLabel(p).label, splitBoldLead(p)?.label ?? ''])
+      .map(normalizeQuestionText)
+      .filter(Boolean),
   );
-  return recommended.every((c) => [c.label, ...(c.aliases ?? [])].some((name) => names.has(normalizeQuestionText(name))));
+  return recommended.every((c) =>
+    [c.label, ...(c.aliases ?? [])].some((name) => names.has(normalizeQuestionText(name))),
+  );
 };
 
 /** A numbered list item at the block's own indent (`1. text`, `2) text`). */
@@ -1276,12 +1547,16 @@ const parseQuestionBlockWith = (
   numberedList: number,
   found?: { numberedLists: number; taskChoices: number },
 ): ParsedQuestion | null => {
-  if (!isQuestionDirectiveKind(directiveKind)) return null;
+  if (!isQuestionDirectiveKind(directiveKind)) {
+    return null;
+  }
   const readDecisionLines = options?.decisionLines !== false;
   const readContractLines = options?.contractLines !== false;
   const readOptionLines = options?.optionLines === true;
   const readChangeLines = options?.changeLines === true;
-  if (typeof body !== 'string') return null;
+  if (typeof body !== 'string') {
+    return null;
+  }
   const lines = body.replace(/\r\n?/g, '\n').replace(UNICODE_LINE_SEPARATORS_RE, ' ').split('\n');
 
   let prompt = '';
@@ -1299,7 +1574,12 @@ const parseQuestionBlockWith = (
   const choiceNames: string[][] = [];
   // A plain bullet's context lines: its own line plus every continuation
   // line, so all of them leave the context when the bullets become choices.
-  const plainBullets: { text: string; first: string; contextIndices: number[]; legacyText?: string }[] = [];
+  const plainBullets: {
+    text: string;
+    first: string;
+    contextIndices: number[];
+    legacyText?: string;
+  }[] = [];
   // Context lines to drop at the end: plain bullets that became choices, and
   // the lines that wrap the final recommendation.
   const dropContext = new Set<number>();
@@ -1323,19 +1603,39 @@ const parseQuestionBlockWith = (
   // `legacy`: a `Context:` line ended the bullet, but builds before 0.28.27
   // read it (and the lines after it) as the bullet's wrapped text; they are
   // gathered into `legacyText` only, for an alias (see below).
-  let openBullet: { index: number; contentColumn: number; afterBlank: boolean; legacy?: true } | null = null;
+  let openBullet: {
+    index: number;
+    contentColumn: number;
+    afterBlank: boolean;
+    legacy?: true;
+  } | null = null;
   let decisionFlag = false;
   let decision: QuestionDecisionLink | undefined;
   const replaces: string[] = [];
-  const contract: { stakes?: string; shows?: QuestionShows; why?: string; reversible?: QuestionIrreversible | null; prototype?: QuestionPrototype } = {};
+  const contract: {
+    stakes?: string;
+    shows?: QuestionShows;
+    why?: string;
+    reversible?: QuestionIrreversible | null;
+    prototype?: QuestionPrototype;
+  } = {};
   // A code fence open anywhere in the body after the prompt: a contract line
   // inside it is code, never read.
   let bodyFence: string | null = null;
   const trackBodyFence = (line: string) => {
     const marker = line.trimStart().match(/^(`{3,}|~{3,})/)?.[1];
-    if (!marker) return;
-    if (!bodyFence) bodyFence = marker;
-    else if (marker[0] === bodyFence[0] && marker.length >= bodyFence.length && line.trim() === marker) bodyFence = null;
+    if (!marker) {
+      return;
+    }
+    if (!bodyFence) {
+      bodyFence = marker;
+    } else if (
+      marker[0] === bodyFence[0] &&
+      marker.length >= bodyFence.length &&
+      line.trim() === marker
+    ) {
+      bodyFence = null;
+    }
   };
 
   // Each body line's index in the context, when it went there, and the
@@ -1353,9 +1653,18 @@ const parseQuestionBlockWith = (
   let continuationFence: string | null = null;
   const trackContinuationFence = (line: string) => {
     const marker = line.trimStart().match(/^(`{3,}|~{3,})/)?.[1];
-    if (!marker) return;
-    if (!continuationFence) continuationFence = marker;
-    else if (marker[0] === continuationFence[0] && marker.length >= continuationFence.length && line.trim() === marker) continuationFence = null;
+    if (!marker) {
+      return;
+    }
+    if (!continuationFence) {
+      continuationFence = marker;
+    } else if (
+      marker[0] === continuationFence[0] &&
+      marker.length >= continuationFence.length &&
+      line.trim() === marker
+    ) {
+      continuationFence = null;
+    }
   };
 
   // Change lines (`changeLines`). Every line of one is first put exactly
@@ -1381,9 +1690,26 @@ const parseQuestionBlockWith = (
   // A bare `Before:` / `After:` still taking its `> ` quoted lines. A value
   // written after the colon is that one line: the plain line under it is
   // the agent's own words (commentary), never part of the value.
-  let openValue: { event: TrackedChangeLine & { field: 'before' | 'after' }; owner: number; inDescription: boolean; lastLine: number } | null = null;
-  const continuesValue = (i: number, text: string, inDescription: boolean, owner: number): boolean => {
-    if (!openValue || openValue.lastLine !== i - 1 || openValue.inDescription !== inDescription || openValue.owner !== owner) return false;
+  let openValue: {
+    event: TrackedChangeLine & { field: 'before' | 'after' };
+    owner: number;
+    inDescription: boolean;
+    lastLine: number;
+  } | null = null;
+  const continuesValue = (
+    i: number,
+    text: string,
+    inDescription: boolean,
+    owner: number,
+  ): boolean => {
+    if (
+      !openValue ||
+      openValue.lastLine !== i - 1 ||
+      openValue.inDescription !== inDescription ||
+      openValue.owner !== owner
+    ) {
+      return false;
+    }
     return openValue.event.quoted && QUOTE_LINE_RE.test(text);
   };
 
@@ -1392,16 +1718,22 @@ const parseQuestionBlockWith = (
     currentLine = i;
     if (line.trim() === '') {
       lastChoice = -1;
-      if (openBullet) openBullet.afterBlank = true;
+      if (openBullet) {
+        openBullet.afterBlank = true;
+      }
       recommendationOpen = false;
-      if (contextLines.length > 0 && contextLines[contextLines.length - 1] !== '') pushContext('');
+      if (contextLines.length > 0 && contextLines[contextLines.length - 1] !== '') {
+        pushContext('');
+      }
       continue;
     }
     const choice = directiveKind === 'question-text' ? null : line.match(CHOICE_RE);
     if (choice) {
       const raw = choice[2].trim();
       const { label, description } = splitLabel(raw);
-      if (!label) continue;
+      if (!label) {
+        continue;
+      }
       const legacyLabel = legacyImageSplitLabel(raw);
       choices.push({
         label,
@@ -1422,7 +1754,9 @@ const parseQuestionBlockWith = (
     if (replacesLine) {
       for (const raw of replacesLine[1].split(/[\s,;]+/)) {
         const token = raw.replace(/\.$/, '');
-        if (token && !replaces.includes(token)) replaces.push(token);
+        if (token && !replaces.includes(token)) {
+          replaces.push(token);
+        }
       }
       lastChoice = -1;
       openBullet = null;
@@ -1469,7 +1803,8 @@ const parseQuestionBlockWith = (
     const fenceBefore = bodyFence;
     trackBodyFence(line);
     const atBlockIndent = indentWidth(line) <= indentWidth(lines[promptLine] ?? '');
-    const numberedItem = fenceBefore || bodyFence || !atBlockIndent ? null : line.match(NUMBERED_ITEM_RE);
+    const numberedItem =
+      fenceBefore || bodyFence || !atBlockIndent ? null : line.match(NUMBERED_ITEM_RE);
     if (numberedItem && numberedItem[2].trim()) {
       numberedStarts.push({
         line: i,
@@ -1484,14 +1819,18 @@ const parseQuestionBlockWith = (
         : (readContractLine(line) ?? (readOptionLines ? readSharedPrototypeLine(line) : null));
     if (contractLine && !(contractLine.field in contract)) {
       (contract as Record<string, unknown>)[contractLine.field] = contractLine.value;
-      if (!readContractLines && contractLine.field !== 'prototype') pushContext(line.trim());
+      if (!readContractLines && contractLine.field !== 'prototype') {
+        pushContext(line.trim());
+      }
       lastChoice = -1;
       recommendationOpen = false;
       if (openBullet) {
         // Builds before contract lines joined such a line onto the plain
         // bullet above it: keep that text as a name a stored answer may quote.
         const inItem = indentWidth(line) >= openBullet.contentColumn;
-        const continues = openBullet.afterBlank ? inItem : inItem || !STARTS_OTHER_BLOCK_RE.test(line.trimStart());
+        const continues = openBullet.afterBlank
+          ? inItem
+          : inItem || !STARTS_OTHER_BLOCK_RE.test(line.trimStart());
         if (continues) {
           const target = plainBullets[openBullet.index];
           target.legacyText = `${target.legacyText ?? target.text} ${line.trim()}`;
@@ -1514,7 +1853,9 @@ const parseQuestionBlockWith = (
         lastChoice = -1;
         openBullet = null;
         recommendationOpen = false;
-        if (!readDecisionLines) pushContext(line.trim());
+        if (!readDecisionLines) {
+          pushContext(line.trim());
+        }
         continue;
       }
       const link = decision ? null : parseDecisionLink(decisionLine[1]);
@@ -1523,13 +1864,18 @@ const parseQuestionBlockWith = (
         lastChoice = -1;
         openBullet = null;
         recommendationOpen = false;
-        if (!readDecisionLines) pushContext(line.trim());
+        if (!readDecisionLines) {
+          pushContext(line.trim());
+        }
         continue;
       }
     }
     if (recommendationOpen) {
       if (recommendationWrapped && isRecommendationWrap(recommendationWrapped, line)) {
-        recommendationWrapped = `${recommendationWrapped} ${line.trim().replace(/[*_]{1,2}$/, '').trim()}`;
+        recommendationWrapped = `${recommendationWrapped} ${line
+          .trim()
+          .replace(/[*_]{1,2}$/, '')
+          .trim()}`;
         recommendationWrapIndices.push(contextLines.length);
         pushContext(line.trimEnd());
         continue;
@@ -1548,8 +1894,11 @@ const parseQuestionBlockWith = (
       // An option line (`Pros:`, `Cons:`, `Prototype:`), read once per field: never the description.
       const optionLine = readOptionLines && !continuationFence ? readOptionLine(extra) : null;
       if (optionLine && c[optionLine.field] === undefined) {
-        if (optionLine.field === 'prototype') c.prototype = optionLine.value;
-        else c[optionLine.field] = optionLine.value;
+        if (optionLine.field === 'prototype') {
+          c.prototype = optionLine.value;
+        } else {
+          c[optionLine.field] = optionLine.value;
+        }
         continue;
       }
       // A choice's own `Where:` / `Before:` / `After:` (or a line of its
@@ -1566,16 +1915,28 @@ const parseQuestionBlockWith = (
           const text = changeLine?.value.trim() ?? '';
           if (changeLine && changeLine.field === 'where' && text) {
             trackChange(lastChoice, { field: 'where', value: text, ctx: [], parts: [part] });
-          } else if (changeLine && (changeLine.field === 'before' || changeLine.field === 'after')) {
-            const event = { field: changeLine.field, lines: text ? [text] : [], quoted: !text, ctx: [], parts: [part] };
+          } else if (
+            changeLine &&
+            (changeLine.field === 'before' || changeLine.field === 'after')
+          ) {
+            const event = {
+              field: changeLine.field,
+              lines: text ? [text] : [],
+              quoted: !text,
+              ctx: [],
+              parts: [part],
+            };
             trackChange(lastChoice, event);
             openValue = { event, owner: lastChoice, inDescription: true, lastLine: i };
           }
         }
       }
       descParts[lastChoice]!.push(extra);
-      if (c.description) c.description = `${c.description} ${extra}`;
-      else c.description = extra;
+      if (c.description) {
+        c.description = `${c.description} ${extra}`;
+      } else {
+        c.description = extra;
+      }
       raws[lastChoice] = `${raws[lastChoice]} ${extra}`;
       continue;
     }
@@ -1630,7 +1991,13 @@ const parseQuestionBlockWith = (
         } else if (changeLine.field === 'source' && text && !changeSource) {
           changeSource = { value: text, contextIndex: at };
         } else if (changeLine.field === 'before' || changeLine.field === 'after') {
-          const event = { field: changeLine.field, lines: text ? [text] : [], quoted: !text, ctx: [at], parts: [] };
+          const event = {
+            field: changeLine.field,
+            lines: text ? [text] : [],
+            quoted: !text,
+            ctx: [at],
+            parts: [],
+          };
           trackChange(-1, event);
           openValue = { event, owner: -1, inDescription: false, lastLine: i };
         }
@@ -1639,7 +2006,11 @@ const parseQuestionBlockWith = (
       }
     }
     if (bullet && bullet[1].trim()) {
-      plainBullets.push({ text: bullet[1].trim(), first: bullet[1].trim(), contextIndices: [contextLines.length] });
+      plainBullets.push({
+        text: bullet[1].trim(),
+        first: bullet[1].trim(),
+        contextIndices: [contextLines.length],
+      });
       openBullet = {
         index: plainBullets.length - 1,
         contentColumn: indentWidth(line) + (line.trimStart().length - bullet[1].length),
@@ -1651,26 +2022,43 @@ const parseQuestionBlockWith = (
   // The change lines the card draws whole (`acceptChangeLines`): their
   // places and values; the context lines and description pieces they leave.
   const accepted = readChangeLines
-    ? acceptChangeLines(changeEvents, choices.map((_, index) => choiceChangeEvents.get(index) ?? []))
+    ? acceptChangeLines(
+        changeEvents,
+        choices.map((_, index) => choiceChangeEvents.get(index) ?? []),
+      )
     : null;
   // Each choice's description as the default parse has it, and without the
   // pieces its drawn places took: its recommended marker is read as the
   // default parse reads it, so the card and the stored record agree.
   const defaultDescriptions = choices.map((c) => c.description);
-  const keptDescriptions: Array<string | undefined> = choices.map((c) => c.description);
+  const keptDescriptions: (string | undefined)[] = choices.map((c) => c.description);
   if (accepted) {
     accepted.choices.forEach((placesOfChoice, index) => {
       const c = choices[index]!;
-      if (placesOfChoice.places.length === 0) return;
+      if (placesOfChoice.places.length === 0) {
+        return;
+      }
       const kept = descParts[index]!.filter((_, part) => !placesOfChoice.parts.has(part));
       const description = kept.join(' ').trim();
-      if (description) c.description = description;
-      else delete c.description;
+      if (description) {
+        c.description = description;
+      } else {
+        delete c.description;
+      }
       keptDescriptions[index] = c.description;
       const first = placesOfChoice.places[0]!;
-      if (first.before) c.before = first.before;
-      if (first.after) c.after = first.after;
-      if (placesOfChoice.places.length > 1 || placesOfChoice.places.some((g) => g.where !== undefined)) c.places = placesOfChoice.places;
+      if (first.before) {
+        c.before = first.before;
+      }
+      if (first.after) {
+        c.after = first.after;
+      }
+      if (
+        placesOfChoice.places.length > 1 ||
+        placesOfChoice.places.some((g) => g.where !== undefined)
+      ) {
+        c.places = placesOfChoice.places;
+      }
     });
   }
 
@@ -1681,7 +2069,9 @@ const parseQuestionBlockWith = (
     promptLine = keyTextLine;
     dropContext.add(keyTextContext);
   }
-  if (!prompt) return null;
+  if (!prompt) {
+    return null;
+  }
 
   // The numbered lists at the block's indent, two items or more: an item is
   // its line and the lines indented to its text under it (blank lines
@@ -1695,7 +2085,9 @@ const parseQuestionBlockWith = (
     let delimiter = '';
     let lastLine = -1;
     const close = () => {
-      if (list.length >= 2) numberedLists.push(list);
+      if (list.length >= 2) {
+        numberedLists.push(list);
+      }
       list = [];
     };
     for (const start of numberedStarts) {
@@ -1707,15 +2099,24 @@ const parseQuestionBlockWith = (
       const item = { text: start.text, first: start.text, contextIndices: [at] };
       let end = start.line;
       for (let j = start.line + 1; j < lines.length && !starts.has(j); j++) {
-        if (lines[j].trim() === '') continue;
+        if (lines[j].trim() === '') {
+          continue;
+        }
         const ctx = lineContext.get(j);
-        if (ctx === undefined || indentWidth(lines[j]) < start.column) break;
+        if (ctx === undefined || indentWidth(lines[j]) < start.column) {
+          break;
+        }
         item.text = `${item.text} ${lines[j].trim()}`;
         item.contextIndices.push(ctx);
         end = j;
       }
-      const sameList = list.length > 0 && start.delimiter === delimiter && lines.slice(lastLine + 1, start.line).every((l) => l.trim() === '');
-      if (!sameList) close();
+      const sameList =
+        list.length > 0 &&
+        start.delimiter === delimiter &&
+        lines.slice(lastLine + 1, start.line).every((l) => l.trim() === '');
+      if (!sameList) {
+        close();
+      }
       list.push(item);
       delimiter = start.delimiter;
       lastLine = end;
@@ -1730,25 +2131,39 @@ const parseQuestionBlockWith = (
   // A pick question written with plain bullets: the bullets are the choices
   // (or the numbered list `parseQuestionBlock` picked, see there).
   const bulletChoices = numberedLists[numberedList] ?? plainBullets;
-  const choicesArePlainBullets = choices.length === 0 && directiveKind !== 'question-text' && bulletChoices.length > 0;
+  const choicesArePlainBullets =
+    choices.length === 0 && directiveKind !== 'question-text' && bulletChoices.length > 0;
   if (choicesArePlainBullets) {
-    const bullets: { text: string; first: string; contextIndices: number[]; legacyText?: string }[] = bulletChoices;
+    const bullets: {
+      text: string;
+      first: string;
+      contextIndices: number[];
+      legacyText?: string;
+    }[] = bulletChoices;
     const { splits, names } = plainBulletSplits(bullets);
     bullets.forEach((bullet, i) => {
       const { label, description } = splits[i];
-      if (!label) return;
+      if (!label) {
+        return;
+      }
       // A bullet a `Context:` line ended: what builds before 0.28.27 read as
       // its label (the context joined on), so an answer stored then still
       // selects it.
       const legacy = bullet.legacyText
         ? (() => {
-          const plain = splitLabel(bullet.legacyText);
-          const preferred = splitBoldLead(bullet.legacyText) ?? plain;
-          return [bullet.legacyText, capChoiceLabel(preferred).label, preferred.label, plain.label];
-        })()
+            const plain = splitLabel(bullet.legacyText);
+            const preferred = splitBoldLead(bullet.legacyText) ?? plain;
+            return [
+              bullet.legacyText,
+              capChoiceLabel(preferred).label,
+              preferred.label,
+              plain.label,
+            ];
+          })()
         : [];
-      const aliases = [...new Set([bullet.text, ...names[i], ...legacy])]
-        .filter((name) => name && normalizeQuestionText(name) !== normalizeQuestionText(label));
+      const aliases = [...new Set([bullet.text, ...names[i], ...legacy])].filter(
+        (name) => name && normalizeQuestionText(name) !== normalizeQuestionText(label),
+      );
       choices.push({
         label,
         ...(description ? { description } : {}),
@@ -1758,42 +2173,74 @@ const parseQuestionBlockWith = (
       });
       raws.push(bullet.text);
       choiceNames.push(names[i]);
-      for (const index of bullet.contextIndices) dropContext.add(index);
+      for (const index of bullet.contextIndices) {
+        dropContext.add(index);
+      }
     });
   }
   // Two choices whose text before the dash is the same ("Yes — keep it", "Yes — drop it") would be one answer: each
   // takes its whole text as its label, so a pick, a stored answer and the reply name one choice.
   const labelCount = new Map<string, number>();
-  for (const c of choices) labelCount.set(normalizeQuestionText(c.label), (labelCount.get(normalizeQuestionText(c.label)) ?? 0) + 1);
+  for (const c of choices) {
+    labelCount.set(
+      normalizeQuestionText(c.label),
+      (labelCount.get(normalizeQuestionText(c.label)) ?? 0) + 1,
+    );
+  }
   choices.forEach((c, i) => {
     // A choice's own Before / After was description text to the default parse: it counts here too, so both read one label.
-    if (!(c.description || c.before || c.after) || (labelCount.get(normalizeQuestionText(c.label)) ?? 0) < 2) return;
+    if (
+      !(c.description || c.before || c.after) ||
+      (labelCount.get(normalizeQuestionText(c.label)) ?? 0) < 2
+    ) {
+      return;
+    }
     const { description: _d, ...rest } = c;
     choices[i] = { ...rest, label: raws[i]!.trim() };
   });
   if (choices.some((c) => c.label.includes('![') || c.description?.includes('!['))) {
     choices.splice(0, choices.length, ...withPictureChoices(choices));
   }
-  for (const index of recommendationWrapIndices) dropContext.add(index);
+  for (const index of recommendationWrapIndices) {
+    dropContext.add(index);
+  }
   // The change: present when the card draws a place (the block's or a
   // choice's). `Source:` leaves the context only when it shows with the place
   // picture (a Where and a `Shows:` picture); otherwise it stays as written.
   let change: QuestionChange | undefined;
-  if (accepted && (accepted.groups.length > 0 || accepted.choices.some((c) => c.places.length > 0))) {
-    const shownWithPicture = !!changeSource && accepted.where !== undefined && readContractLines && contract.shows?.kind === 'image';
+  if (
+    accepted &&
+    (accepted.groups.length > 0 || accepted.choices.some((c) => c.places.length > 0))
+  ) {
+    const shownWithPicture =
+      !!changeSource &&
+      accepted.where !== undefined &&
+      readContractLines &&
+      contract.shows?.kind === 'image';
     change = {
       ...(accepted.where !== undefined ? { where: accepted.where } : {}),
       ...(shownWithPicture ? { source: changeSource!.value } : {}),
       groups: accepted.groups,
     };
-    for (const index of accepted.context) dropContext.add(index);
-    if (shownWithPicture) dropContext.add(changeSource!.contextIndex);
+    for (const index of accepted.context) {
+      dropContext.add(index);
+    }
+    if (shownWithPicture) {
+      dropContext.add(changeSource!.contextIndex);
+    }
   }
-  for (let i = contextLines.length - 1; i >= 0; i--) if (dropContext.has(i)) contextLines.splice(i, 1);
+  for (let i = contextLines.length - 1; i >= 0; i--) {
+    if (dropContext.has(i)) {
+      contextLines.splice(i, 1);
+    }
+  }
 
-  const kind: QuestionKind = choices.length === 0 || directiveKind === 'question-text'
-    ? 'text'
-    : directiveKind === 'question-multi' ? 'multi' : 'single';
+  const kind: QuestionKind =
+    choices.length === 0 || directiveKind === 'question-text'
+      ? 'text'
+      : directiveKind === 'question-multi'
+        ? 'multi'
+        : 'single';
 
   // No `Recommended:` line: a recommendation written into a choice's label
   // (`- [ ] Foo (Recommended) — why`) names that choice, so the card still
@@ -1804,20 +2251,43 @@ const parseQuestionBlockWith = (
   // A label that would then twin another choice's keeps its marker.
   // Decided on the description as the default parse has it (a choice's own
   // change lines included), so the card and the stored record agree.
-  const marked = kind === 'text' ? [] : choices.map((c, i) => {
-    const trimmed = !choicesArePlainBullets && keptDescriptions[i] !== defaultDescriptions[i] && c.description === keptDescriptions[i];
-    if (!trimmed) return questionChoiceWithoutRecommendedMarker(c);
-    const asDefault = questionChoiceWithoutRecommendedMarker({ label: c.label, description: defaultDescriptions[i] });
-    if (!asDefault) return null;
-    return questionChoiceWithoutRecommendedMarker(c) ?? { label: asDefault.label, ...(c.description ? { description: c.description } : {}) };
-  });
+  const marked =
+    kind === 'text'
+      ? []
+      : choices.map((c, i) => {
+          const trimmed =
+            !choicesArePlainBullets &&
+            keptDescriptions[i] !== defaultDescriptions[i] &&
+            c.description === keptDescriptions[i];
+          if (!trimmed) {
+            return questionChoiceWithoutRecommendedMarker(c);
+          }
+          const asDefault = questionChoiceWithoutRecommendedMarker({
+            label: c.label,
+            description: defaultDescriptions[i],
+          });
+          if (!asDefault) {
+            return null;
+          }
+          return (
+            questionChoiceWithoutRecommendedMarker(c) ?? {
+              label: asDefault.label,
+              ...(c.description ? { description: c.description } : {}),
+            }
+          );
+        });
   const markedAt = marked.flatMap((m, i) => (m ? [i] : []));
   const withoutMarker = (i: number) => {
     const c = choices[i];
     const next = marked[i]!;
-    const twin = choices.some((o, j) => j !== i && normalizeQuestionText(o.label) === normalizeQuestionText(next.label));
-    if (twin) return;
-    const aliases = next.label === c.label ? c.aliases : [...new Set([...(c.aliases ?? []), c.label])];
+    const twin = choices.some(
+      (o, j) => j !== i && normalizeQuestionText(o.label) === normalizeQuestionText(next.label),
+    );
+    if (twin) {
+      return;
+    }
+    const aliases =
+      next.label === c.label ? c.aliases : [...new Set([...(c.aliases ?? []), c.label])];
     const { description: _d, aliases: _a, ...rest } = c;
     choices[i] = {
       ...rest,
@@ -1841,20 +2311,44 @@ const parseQuestionBlockWith = (
     let hits: number[] = [];
     if (kind !== 'text') {
       // A label written with a marker is named by its label without it too.
-      const names = choices.map((_, i) => [...(choiceNames[i] ?? []), ...(marked[i] ? [marked[i]!.label] : [])]);
-      hits = matchRecommendation(recommendation, raws, choices, kind === 'multi', names, choicesArePlainBullets);
+      const names = choices.map((_, i) => [
+        ...(choiceNames[i] ?? []),
+        ...(marked[i] ? [marked[i]!.label] : []),
+      ]);
+      hits = matchRecommendation(
+        recommendation,
+        raws,
+        choices,
+        kind === 'multi',
+        names,
+        choicesArePlainBullets,
+      );
       if (hits.length === 0 && wrapped !== recommendation) {
-        hits = matchRecommendation(wrapped, raws, choices, kind === 'multi', names, choicesArePlainBullets);
+        hits = matchRecommendation(
+          wrapped,
+          raws,
+          choices,
+          kind === 'multi',
+          names,
+          choicesArePlainBullets,
+        );
       }
     }
-    if (hits.length > 0) for (const hit of hits) choices[hit].recommended = true;
-    else suggestedText = wrapped;
+    if (hits.length > 0) {
+      for (const hit of hits) {
+        choices[hit].recommended = true;
+      }
+    } else {
+      suggestedText = wrapped;
+    }
     recommendation = wrapped;
     // The line decides; a marker left in a label is clutter (`Foo
     // (Recommended) (your recommendation)`) or a second recommendation the
     // card would show beside the line's: it leaves every label (matched
     // above against the label as written, which stays an alias).
-    for (const i of markedAt) withoutMarker(i);
+    for (const i of markedAt) {
+      withoutMarker(i);
+    }
   }
 
   // The scenario table: its header names choices by their final labels, so it
@@ -1863,10 +2357,20 @@ const parseQuestionBlockWith = (
   // section leaves them out when it renders (`contextWithoutScenarioTable`).
   let scenarios: QuestionScenarioTable | undefined;
   if (kind !== 'text') {
-    const names = choices.map((c, i) => [...(choiceNames[i] ?? []), ...(c.aliases ?? []), ...(marked[i] ? [marked[i]!.label] : [])]);
+    const names = choices.map((c, i) => [
+      ...(choiceNames[i] ?? []),
+      ...(c.aliases ?? []),
+      ...(marked[i] ? [marked[i]!.label] : []),
+    ]);
     const matchHeader = (header: string): number =>
-      matchRecommendation(header, raws, choices, false, names, choicesArePlainBullets)[0] ?? firstWordsChoice(header, choices);
-    scenarios = readQuestionScenarioTable(contextLines, indentWidth(lines[promptLine] ?? ''), choices.map((c) => c.label), matchHeader)?.table;
+      matchRecommendation(header, raws, choices, false, names, choicesArePlainBullets)[0] ??
+      firstWordsChoice(header, choices);
+    scenarios = readQuestionScenarioTable(
+      contextLines,
+      indentWidth(lines[promptLine] ?? ''),
+      choices.map((c) => c.label),
+      matchHeader,
+    )?.table;
   }
 
   // Context keeps each line's indentation (a nested list, a wrapped list item,
@@ -1891,7 +2395,13 @@ const parseQuestionBlockWith = (
     ...(suggestedText ? { suggestedText } : {}),
     ...(markedAt.length > 0 ? { recommendedMarker: true as const } : {}),
     key: questionKey(kind, keyText ?? prompt),
-    ...(!readDecisionLines ? {} : decision ? { decision } : decisionFlag ? { decisionOnAnswer: true as const } : {}),
+    ...(!readDecisionLines
+      ? {}
+      : decision
+        ? { decision }
+        : decisionFlag
+          ? { decisionOnAnswer: true as const }
+          : {}),
     ...(replaces.length > 0 ? { replaces } : {}),
     ...(readContractLines && contract.stakes ? { stakes: contract.stakes } : {}),
     ...(readContractLines && contract.shows ? { shows: contract.shows } : {}),
@@ -1940,15 +2450,19 @@ const questionKeyDeduper = (): ((key: string) => string) => {
  * prompts in one document never share an answer.
  */
 export const indexQuestionBlocks = (
-  blocks: ReadonlyArray<QuestionSourceBlock>,
+  blocks: readonly QuestionSourceBlock[],
   options?: ParseQuestionBlockOptions,
 ): IndexedQuestion[] => {
   const out: IndexedQuestion[] = [];
   const dedupe = questionKeyDeduper();
   for (const block of blocks) {
-    if (block.type !== 'directive' || !isQuestionDirectiveKind(block.directiveKind)) continue;
+    if (block.type !== 'directive' || !isQuestionDirectiveKind(block.directiveKind)) {
+      continue;
+    }
     const parsed = parseQuestionBlock(block.directiveKind, block.content, options);
-    if (!parsed) continue;
+    if (!parsed) {
+      continue;
+    }
     const key = dedupe(parsed.key);
     out.push({
       blockId: block.id,
@@ -1998,9 +2512,13 @@ export const findQuestionBlocks = (
   const dedupe = questionKeyDeduper();
   const out: QuestionBlockLocation[] = [];
   for (const directive of findDirectiveBlocks(markdown, options)) {
-    if (!isQuestionDirectiveKind(directive.directiveKind)) continue;
+    if (!isQuestionDirectiveKind(directive.directiveKind)) {
+      continue;
+    }
     const parsed = parseQuestionBlock(directive.directiveKind, directive.inner);
-    if (!parsed) continue;
+    if (!parsed) {
+      continue;
+    }
     out.push({
       key: dedupe(parsed.key),
       directiveKind: directive.directiveKind,
@@ -2069,12 +2587,18 @@ export const forEachTopLevelLine = (
 function walkTopLevelLines(
   markdown: string,
   options: { frontmatter?: boolean },
-  on: { directive?: (block: DirectiveBlockLocation) => void; line?: (line: string, lineNumber: number) => void },
+  on: {
+    directive?: (block: DirectiveBlockLocation) => void;
+    line?: (line: string, lineNumber: number) => void;
+  },
 ): void {
-  if (typeof markdown !== 'string') return;
-  const { content, contentStartLine } = options.frontmatter === false
-    ? { content: markdown, contentStartLine: 1 }
-    : splitFrontmatter(markdown);
+  if (typeof markdown !== 'string') {
+    return;
+  }
+  const { content, contentStartLine } =
+    options.frontmatter === false
+      ? { content: markdown, contentStartLine: 1 }
+      : splitFrontmatter(markdown);
   const source = markdown.split('\n');
   const lines = resolveReferenceLinks(content).split('\n');
   const closeCache = new Map<string, TagCloseIndex>();
@@ -2089,7 +2613,11 @@ function walkTopLevelLines(
       i = codeFenceCloseIndex(lines, i);
       continue;
     }
-    const mathDelimiter = trimmed.startsWith('$$') ? '$$' : trimmed.startsWith('\\[') ? '\\[' : null;
+    const mathDelimiter = trimmed.startsWith('$$')
+      ? '$$'
+      : trimmed.startsWith('\\[')
+        ? '\\['
+        : null;
     const math = mathDelimiter ? scanDisplayMath(lines, i, mathDelimiter) : null;
     if (math) {
       i = math.closeLine;
@@ -2151,7 +2679,8 @@ export interface QuestionAnswer {
   sourceLine?: number;
 }
 
-const cap = (value: string, max: number): string => (value.length > max ? value.slice(0, max) : value);
+const cap = (value: string, max: number): string =>
+  value.length > max ? value.slice(0, max) : value;
 
 /**
  * An answer's copy of its question's prompt, cut at `MAX_QUESTION_PROMPT_CHARS`
@@ -2169,23 +2698,44 @@ export function capQuestionPrompt(prompt: string): string {
  * so a row from an older or foreign writer can never throw in a renderer.
  */
 export const parseQuestionAnswer = (value: unknown): QuestionAnswer | null => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const v = value as Record<string, unknown>;
-  if (v.v !== 1) return null;
-  if (typeof v.key !== 'string' || !QUESTION_KEY_RE.test(v.key)) return null;
-  if (v.kind !== 'single' && v.kind !== 'multi' && v.kind !== 'text') return null;
-  if (typeof v.prompt !== 'string') return null;
-  if (!Array.isArray(v.selected) || !v.selected.every((s) => typeof s === 'string')) return null;
-  for (const field of ['other', 'text', 'note'] as const) {
-    if (v[field] !== undefined && typeof v[field] !== 'string') return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
   }
-  if (v.skipped !== undefined && typeof v.skipped !== 'boolean') return null;
-  if (v.by_reply !== undefined && typeof v.by_reply !== 'boolean') return null;
-  if (v.sourceLine !== undefined && !(Number.isInteger(v.sourceLine) && (v.sourceLine as number) > 0)) return null;
+  const v = value as Record<string, unknown>;
+  if (v.v !== 1) {
+    return null;
+  }
+  if (typeof v.key !== 'string' || !QUESTION_KEY_RE.test(v.key)) {
+    return null;
+  }
+  if (v.kind !== 'single' && v.kind !== 'multi' && v.kind !== 'text') {
+    return null;
+  }
+  if (typeof v.prompt !== 'string') {
+    return null;
+  }
+  if (!Array.isArray(v.selected) || !v.selected.every((s) => typeof s === 'string')) {
+    return null;
+  }
+  for (const field of ['other', 'text', 'note'] as const) {
+    if (v[field] !== undefined && typeof v[field] !== 'string') {
+      return null;
+    }
+  }
+  if (v.skipped !== undefined && typeof v.skipped !== 'boolean') {
+    return null;
+  }
+  if (v.by_reply !== undefined && typeof v.by_reply !== 'boolean') {
+    return null;
+  }
+  if (
+    v.sourceLine !== undefined &&
+    !(Number.isInteger(v.sourceLine) && (v.sourceLine as number) > 0)
+  ) {
+    return null;
+  }
 
-  const selected = [...new Set((v.selected as string[])
-    .map((s) => s.trim())
-    .filter(Boolean))];
+  const selected = [...new Set((v.selected as string[]).map((s) => s.trim()).filter(Boolean))];
   // The person's own words are kept whole: never cut without a word.
   const other = typeof v.other === 'string' ? v.other : '';
   const text = typeof v.text === 'string' ? v.text : '';
@@ -2218,9 +2768,13 @@ export const canonicalQuestionAnswer = <A extends QuestionAnswer>(
   question: Pick<ParsedQuestion, 'choices'>,
   answer: A,
 ): A => {
-  if (answer.selected.length === 0) return answer;
+  if (answer.selected.length === 0) {
+    return answer;
+  }
   const labels = new Set(question.choices.map((c) => c.label));
-  if (answer.selected.every((stored) => labels.has(stored))) return answer;
+  if (answer.selected.every((stored) => labels.has(stored))) {
+    return answer;
+  }
   // The one choice a stored label names, or -1 when none or several do: an
   // ambiguous label (two bullets that shared a first line, or names that only
   // differ in case or emphasis) stays as stored rather than picking one.
@@ -2238,22 +2792,39 @@ export const canonicalQuestionAnswer = <A extends QuestionAnswer>(
     (c.aliases ?? []).flatMap((alias) => {
       const cut = legacyCutName(alias);
       return cut === null ? [alias] : [alias, cut];
-    }));
+    }),
+  );
   const exactHit = (stored: string): number =>
     only(question.choices.flatMap((_, i) => (names[i].includes(stored) ? [i] : [])));
   const normalizedHit = (stored: string): number => {
     const target = normalizeQuestionText(stored);
-    if (!target) return -1;
-    return only(question.choices.flatMap((c, i) =>
-      normalizeQuestionText(c.label) === target || names[i].some((n) => normalizeQuestionText(n) === target) ? [i] : []));
+    if (!target) {
+      return -1;
+    }
+    return only(
+      question.choices.flatMap((c, i) =>
+        normalizeQuestionText(c.label) === target ||
+        names[i].some((n) => normalizeQuestionText(n) === target)
+          ? [i]
+          : [],
+      ),
+    );
   };
   let changed = false;
   const selected = answer.selected.map((stored) => {
-    if (labels.has(stored)) return stored;
+    if (labels.has(stored)) {
+      return stored;
+    }
     let hit = hasAliases ? exactHit(stored) : -1;
-    if (hit === -1) hit = cutHit(stored);
-    if (hit === -1 && hasAliases) hit = normalizedHit(stored);
-    if (hit === -1) return stored;
+    if (hit === -1) {
+      hit = cutHit(stored);
+    }
+    if (hit === -1 && hasAliases) {
+      hit = normalizedHit(stored);
+    }
+    if (hit === -1) {
+      return stored;
+    }
     changed = true;
     return question.choices[hit].label;
   });
@@ -2265,14 +2836,17 @@ export const canonicalQuestionAnswer = <A extends QuestionAnswer>(
  *  null (such a name was stored whole). */
 const legacyCutName = (name: string): string | null => {
   const trimmed = name.trim();
-  return trimmed.length > MAX_QUESTION_CHOICE_LABEL_CHARS ? cap(trimmed, MAX_QUESTION_CHOICE_LABEL_CHARS) : null;
+  return trimmed.length > MAX_QUESTION_CHOICE_LABEL_CHARS
+    ? cap(trimmed, MAX_QUESTION_CHOICE_LABEL_CHARS)
+    : null;
 };
 
 /** Whether the export needs a question's choices to print an answer's
  *  current label: a choice has older names, or a label long enough that an
  *  older build stored it cut. */
-export const questionChoicesNeedCanonicalLabels = (choices: ReadonlyArray<Pick<QuestionChoice, 'label' | 'aliases'>>): boolean =>
-  choices.some((c) => (c.aliases?.length ?? 0) > 0 || legacyCutName(c.label) !== null);
+export const questionChoicesNeedCanonicalLabels = (
+  choices: readonly Pick<QuestionChoice, 'label' | 'aliases'>[],
+): boolean => choices.some((c) => (c.aliases?.length ?? 0) > 0 || legacyCutName(c.label) !== null);
 
 /** A choice was picked, "Other…" was filled, or free text was written. */
 export const isQuestionAnswered = (answer: QuestionAnswer): boolean =>
@@ -2294,14 +2868,22 @@ export const questionStatus = (
   question: Pick<ParsedQuestion, 'choices'>,
   answer?: QuestionAnswer | null,
 ): QuestionStatus => {
-  if (answer && isQuestionAnswered(answer)) return 'answered';
-  if (answer?.skipped) return 'skipped';
-  if (question.choices.some((c) => c.settled)) return 'settled';
+  if (answer && isQuestionAnswered(answer)) {
+    return 'answered';
+  }
+  if (answer?.skipped) {
+    return 'skipped';
+  }
+  if (question.choices.some((c) => c.settled)) {
+    return 'settled';
+  }
   return 'open';
 };
 
 /** An empty answer for a question, ready to edit. */
-export const emptyQuestionAnswer = (indexed: Pick<IndexedQuestion, 'line' | 'question'>): QuestionAnswer => ({
+export const emptyQuestionAnswer = (
+  indexed: Pick<IndexedQuestion, 'line' | 'question'>,
+): QuestionAnswer => ({
   v: 1,
   key: indexed.question.key,
   kind: indexed.question.kind,
@@ -2321,8 +2903,12 @@ export const recommendedQuestionAnswer = (
   const start = base ?? emptyQuestionAnswer(indexed);
   const labels = question.choices.filter((c) => c.recommended).map((c) => c.label);
   const { skipped: _skipped, other: _other, text: _text, ...rest } = start;
-  if (labels.length > 0) return { ...rest, selected: labels };
-  if (!question.suggestedText) return null;
+  if (labels.length > 0) {
+    return { ...rest, selected: labels };
+  }
+  if (!question.suggestedText) {
+    return null;
+  }
   return question.kind === 'text'
     ? { ...rest, selected: [], text: question.suggestedText }
     : { ...rest, selected: [], other: question.suggestedText };
@@ -2343,7 +2929,7 @@ export interface RecommendedAnswerContext {
   choiceLabels?: readonly string[];
   /** Each choice's other names, parallel to `choiceLabels` (`QuestionChoice.aliases`),
    *  read with the label as `matchRecommendation` reads them. */
-  choiceAliases?: ReadonlyArray<readonly string[] | undefined>;
+  choiceAliases?: readonly (readonly string[] | undefined)[];
 }
 
 /** Whether an answer is exactly what the question recommended. */
@@ -2357,24 +2943,39 @@ export const isRecommendedQuestionAnswer = (
     return !!suggestedText && !!answer.text && answer.text.trim() === suggestedText.trim();
   }
   const sameSet = (labels: readonly string[]): boolean => {
-    if (answer.other?.trim()) return false;
+    if (answer.other?.trim()) {
+      return false;
+    }
     // Picks that are all exact choice labels compare exactly: "ship it." is not "Ship it" when both are choices.
     const exact = new Set(labels);
     const known = new Set(context.choiceLabels ?? labels);
-    if (answer.selected.every((l) => known.has(l))) return answer.selected.length === exact.size && answer.selected.every((l) => exact.has(l));
+    if (answer.selected.every((l) => known.has(l))) {
+      return answer.selected.length === exact.size && answer.selected.every((l) => exact.has(l));
+    }
     const want = new Set(labels.map(normalizeQuestionText));
     const got = new Set(answer.selected.map(normalizeQuestionText));
     return want.size === got.size && [...want].every((l) => got.has(l));
   };
   const otherIs = (text: string | undefined): boolean =>
-    !!text && answer.selected.length === 0 && !!answer.other?.trim()
-    && normalizeQuestionText(answer.other) === normalizeQuestionText(text);
-  if (recommendedLabels.length > 0) return sameSet(recommendedLabels) || otherIs(context.recommendation);
-  if (otherIs(suggestedText)) return true;
+    !!text &&
+    answer.selected.length === 0 &&
+    !!answer.other?.trim() &&
+    normalizeQuestionText(answer.other) === normalizeQuestionText(text);
+  if (recommendedLabels.length > 0) {
+    return sameSet(recommendedLabels) || otherIs(context.recommendation);
+  }
+  if (otherIs(suggestedText)) {
+    return true;
+  }
   if (suggestedText && context.choiceLabels) {
-    const names = context.choiceLabels.map((label, i) => [label, ...(context.choiceAliases?.[i] ?? [])]);
+    const names = context.choiceLabels.map((label, i) => [
+      label,
+      ...(context.choiceAliases?.[i] ?? []),
+    ]);
     const head = recommendationHeadChoice(suggestedText, names);
-    if (head !== -1) return sameSet([context.choiceLabels[head]]);
+    if (head !== -1) {
+      return sameSet([context.choiceLabels[head]]);
+    }
   }
   return false;
 };
@@ -2388,11 +2989,19 @@ const oneLine = (value: string): string => value.replace(/\s+/g, ' ').trim();
  */
 export const formatQuestionAnswerText = (answer: QuestionAnswer): string => {
   const parts: string[] = [];
-  if (answer.selected.length) parts.push(answer.selected.map(oneLine).join('; '));
-  if (answer.other?.trim()) parts.push(`Other: ${oneLine(answer.other)}`);
-  if (answer.text?.trim()) parts.push(oneLine(answer.text));
+  if (answer.selected.length) {
+    parts.push(answer.selected.map(oneLine).join('; '));
+  }
+  if (answer.other?.trim()) {
+    parts.push(`Other: ${oneLine(answer.other)}`);
+  }
+  if (answer.text?.trim()) {
+    parts.push(oneLine(answer.text));
+  }
   let out = parts.length ? `Answer: ${parts.join('; ')}` : answer.skipped ? 'Skipped' : '';
-  if (answer.note?.trim()) out = out ? `${out} — note: ${oneLine(answer.note)}` : `Note: ${oneLine(answer.note)}`;
+  if (answer.note?.trim()) {
+    out = out ? `${out} — note: ${oneLine(answer.note)}` : `Note: ${oneLine(answer.note)}`;
+  }
   return out || 'No answer';
 };
 
@@ -2412,9 +3021,10 @@ export const formatQuestionAnswerLines = (
   const settled = opts.settledLabels ?? [];
   if (settled.length > 0 && !isQuestionAnswered(answer) && !answer.skipped) {
     const labels = settled.map(oneLine);
-    out += labels.length > 1
-      ? `Answer (already settled in the document):\n${labels.map((l) => `- ${l}\n`).join('')}`
-      : `Answer: ${labels[0]} (already settled in the document)\n`;
+    out +=
+      labels.length > 1
+        ? `Answer (already settled in the document):\n${labels.map((l) => `- ${l}\n`).join('')}`
+        : `Answer: ${labels[0]} (already settled in the document)\n`;
   }
   const picks = [...answer.selected.map(oneLine)];
   // A multi-line Other answer keeps its line breaks, quoted under `Other:`
@@ -2422,8 +3032,11 @@ export const formatQuestionAnswerLines = (
   // bullet when there are several picks); a one-line one stays on its line.
   const other = answer.other?.trim() ?? '';
   const otherLines = /\r?\n/.test(other) ? other.split(/\r?\n/) : null;
-  if (other) picks.push(otherLines ? 'Other:' : `Other: ${oneLine(other)}`);
-  const quoted = (indent: string) => (otherLines ?? []).map((line) => `${indent}> ${line}\n`).join('');
+  if (other) {
+    picks.push(otherLines ? 'Other:' : `Other: ${oneLine(other)}`);
+  }
+  const quoted = (indent: string) =>
+    (otherLines ?? []).map((line) => `${indent}> ${line}\n`).join('');
   if (answer.text?.trim()) {
     out += `Answer${rec}:\n> ${answer.text.trim().replace(/\r?\n/g, '\n> ')}\n`;
   } else if (picks.length > 1) {
@@ -2439,9 +3052,7 @@ export const formatQuestionAnswerLines = (
   if (note) {
     // A multi-line note keeps its line breaks, as a blockquote like free
     // text; a one-line note stays on the `Note:` line.
-    out += /\r?\n/.test(note)
-      ? `Note:\n> ${note.replace(/\r?\n/g, '\n> ')}\n`
-      : `Note: ${note}\n`;
+    out += /\r?\n/.test(note) ? `Note:\n> ${note.replace(/\r?\n/g, '\n> ')}\n` : `Note: ${note}\n`;
   }
   return out;
 };
@@ -2469,7 +3080,7 @@ export interface QuestionExportItem {
   choices?: Pick<QuestionChoice, 'label' | 'aliases'>[];
 }
 
-export const questionExportItems = (indexed: ReadonlyArray<IndexedQuestion>): QuestionExportItem[] =>
+export const questionExportItems = (indexed: readonly IndexedQuestion[]): QuestionExportItem[] =>
   indexed.map(({ number, line, question }) => ({
     key: question.key,
     number,
@@ -2482,7 +3093,14 @@ export const questionExportItems = (indexed: ReadonlyArray<IndexedQuestion>): Qu
     choiceAliases: question.choices.map((c) => c.aliases),
     settled: question.choices.some((c) => c.settled),
     settledLabels: question.choices.filter((c) => c.settled).map((c) => c.label),
-    ...(questionChoicesNeedCanonicalLabels(question.choices) ? { choices: question.choices.map(({ label, aliases }) => ({ label, ...(aliases ? { aliases } : {}) })) } : {}),
+    ...(questionChoicesNeedCanonicalLabels(question.choices)
+      ? {
+          choices: question.choices.map(({ label, aliases }) => ({
+            label,
+            ...(aliases ? { aliases } : {}),
+          })),
+        }
+      : {}),
   }));
 
 export const QUESTION_ANSWERS_HEADING = 'Answers to your questions';
@@ -2499,8 +3117,8 @@ export const QUESTION_ANSWERS_HEADING = 'Answers to your questions';
  * An answer whose question is no longer in the document is still reported.
  */
 export const formatQuestionAnswersSection = (
-  questions: ReadonlyArray<QuestionExportItem>,
-  answers: ReadonlyArray<QuestionAnswer>,
+  questions: readonly QuestionExportItem[],
+  answers: readonly QuestionAnswer[],
   opts: { headingLevel?: 2 | 3 } = {},
 ): string => {
   const choicesByKey = new Map(questions.map((q) => [q.key, q.choices]));
@@ -2510,11 +3128,17 @@ export const formatQuestionAnswersSection = (
       const choices = choicesByKey.get(a.key);
       return choices ? canonicalQuestionAnswer({ choices: choices as QuestionChoice[] }, a) : a;
     });
-  if (reported.length === 0) return '';
+  if (reported.length === 0) {
+    return '';
+  }
   const h = '#'.repeat(opts.headingLevel ?? 2);
   const sub = `${h}#`;
   const byKey = new Map<string, QuestionAnswer>();
-  for (const a of reported) if (!byKey.has(a.key)) byKey.set(a.key, a);
+  for (const a of reported) {
+    if (!byKey.has(a.key)) {
+      byKey.set(a.key, a);
+    }
+  }
 
   const open = questions.filter((q) => !q.settled || byKey.has(q.key));
   const settledUntouched = questions.length - open.length;
@@ -2546,24 +3170,30 @@ export const formatQuestionAnswersSection = (
     const where = q.line ? ` (line ${q.line})` : '';
     out += `${sub} Q${q.number}. ${oneLine(q.prompt)}${where}\n`;
     out += formatQuestionAnswerLines(a, {
-      recommended: isQuestionAnswered(a) && isRecommendedQuestionAnswer(a, q.recommendedLabels, q.suggestedText, {
-        recommendation: q.recommendation,
-        choiceLabels: q.choiceLabels,
-        choiceAliases: q.choiceAliases,
-      }),
+      recommended:
+        isQuestionAnswered(a) &&
+        isRecommendedQuestionAnswer(a, q.recommendedLabels, q.suggestedText, {
+          recommendation: q.recommendation,
+          choiceLabels: q.choiceLabels,
+          choiceAliases: q.choiceAliases,
+        }),
       ...(settledStands(q, a) ? { settledLabels: q.settledLabels ?? [] } : {}),
     });
     out += '\n';
   }
   for (const a of byKey.values()) {
-    if (matched.has(a.key)) continue;
+    if (matched.has(a.key)) {
+      continue;
+    }
     out += `${sub} ${oneLine(a.prompt)} (this question is no longer in the document)\n`;
     out += formatQuestionAnswerLines(a);
     out += '\n';
   }
   if (unanswered.length > 0) {
     out += `${sub} Unanswered\n`;
-    for (const q of unanswered) out += `- Q${q.number}. ${oneLine(q.prompt)}${q.line ? ` (line ${q.line})` : ''}\n`;
+    for (const q of unanswered) {
+      out += `- Q${q.number}. ${oneLine(q.prompt)}${q.line ? ` (line ${q.line})` : ''}\n`;
+    }
     out += '\n';
   }
   return out;
@@ -2573,7 +3203,8 @@ export const formatQuestionAnswersSection = (
 
 export const QUESTION_ANSWER_ANNOTATION_PREFIX = 'ann-question-';
 
-export const questionAnswerAnnotationId = (key: string): string => `${QUESTION_ANSWER_ANNOTATION_PREFIX}${key}`;
+export const questionAnswerAnnotationId = (key: string): string =>
+  `${QUESTION_ANSWER_ANNOTATION_PREFIX}${key}`;
 
 /** The annotation that carries an answer, structurally (`type` is the
  *  literal `'COMMENT'`, which a host maps onto its own annotation type). */

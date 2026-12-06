@@ -13,7 +13,11 @@
  * node:http APIs.
  */
 
-import { isLoopbackHostname, isPlannotatorLiveTarget, isPlannotatorUpstreamResponse } from "./live-proxy-core";
+import {
+  isLoopbackHostname,
+  isPlannotatorLiveTarget,
+  isPlannotatorUpstreamResponse,
+} from './live-proxy-core';
 
 export const LIVE_PROBE_TIMEOUT_MS = 3000;
 /** Redirects the probe follows, each on the target's own loopback origin. */
@@ -80,7 +84,9 @@ export async function probeLiveAppTarget(
   let probeError: string | null = null;
   let probeRedirectedTo: string | null = null;
   const onOrigin = (url: URL) =>
-    url.protocol === "http:" && isLoopbackHostname(url.hostname) && (url.port || "80") === (parsedUrl.port || "80");
+    url.protocol === 'http:' &&
+    isLoopbackHostname(url.hostname) &&
+    (url.port || '80') === (parsedUrl.port || '80');
   try {
     // Redirects are followed by hand, each judged BEFORE it is fetched: only
     // one that stays on the target's loopback origin is followed, so the probe
@@ -89,8 +95,13 @@ export async function probeLiveAppTarget(
     let url = targetUrl;
     let probe: Response | null = null;
     for (let hop = 0; hop <= LIVE_PROBE_MAX_REDIRECTS; hop += 1) {
-      const response = await fetchImpl(url, { headers: { accept: "text/html" }, redirect: "manual", signal });
-      const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+      const response = await fetchImpl(url, {
+        headers: { accept: 'text/html' },
+        redirect: 'manual',
+        signal,
+      });
+      const location =
+        response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
       if (location === null) {
         probe = response;
         break;
@@ -109,9 +120,9 @@ export async function probeLiveAppTarget(
       url = next.href;
     }
     if (probe) {
-      const contentType = probe.headers.get("content-type") ?? "";
+      const contentType = probe.headers.get('content-type') ?? '';
       plannotator = isPlannotatorUpstreamResponse(probe.headers);
-      liveEligible = !plannotator && probe.status < 500 && contentType.includes("text/html");
+      liveEligible = !plannotator && probe.status < 500 && contentType.includes('text/html');
     } else if (probeRedirectedTo === null) {
       probeError = `more than ${LIVE_PROBE_MAX_REDIRECTS} redirects`;
     }
@@ -127,24 +138,21 @@ export async function probeLiveAppTarget(
 
 /** --app given with a file/folder target. */
 export const LIVE_APP_REQUIRES_URL_MESSAGE =
-  "--app requires a URL target, a running local app such as http://localhost:5173";
+  '--app requires a URL target, a running local app such as http://localhost:5173';
 
 /** --app given with a non-loopback URL. */
-export const LIVE_APP_REQUIRES_LOOPBACK_MESSAGE = "--app requires a localhost/loopback URL";
+export const LIVE_APP_REQUIRES_LOOPBACK_MESSAGE = '--app requires a localhost/loopback URL';
 
 /** --app given with an https URL (the live proxy is http-only). */
 export const LIVE_APP_REQUIRES_HTTP_MESSAGE =
-  "--app requires an http:// URL (the live app proxy does not support https upstreams)";
+  '--app requires an http:// URL (the live app proxy does not support https upstreams)';
 
 /** Live sessions are hard-off in remote mode; no override env var exists. */
 export const LIVE_APP_REMOTE_MESSAGE =
-  "Live app annotation is unavailable in remote mode (PLANNOTATOR_REMOTE). Run locally, or use --static to annotate a converted snapshot of the page.";
+  'Live app annotation is unavailable in remote mode (PLANNOTATOR_REMOTE). Run locally, or use --static to annotate a converted snapshot of the page.';
 
 /** The --app forced-live failure, keyed on what the probe found. */
-export function buildForceAppFailureMessage(
-  targetUrl: string,
-  probe: LiveAppProbeResult,
-): string {
+export function buildForceAppFailureMessage(targetUrl: string, probe: LiveAppProbeResult): string {
   if (probe.plannotator) {
     return `--app: ${targetUrl} is a Plannotator server; live annotation never proxies a Plannotator server, because the proxied page would get same-origin access to it`;
   }
@@ -174,7 +182,7 @@ export function buildLivePlannotatorFallbackNotice(targetUrl: string): string {
  */
 export function buildLiveProbeFallbackNotice(targetUrl: string, probeError: string): string {
   return (
-    `Live probe failed for ${targetUrl} (${probeError}); using static conversion. `
-    + `If a dev server is still starting up, retry with --app to force live mode.`
+    `Live probe failed for ${targetUrl} (${probeError}); using static conversion. ` +
+    `If a dev server is still starting up, retry with --app to force live mode.`
   );
 }

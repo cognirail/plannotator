@@ -15,10 +15,14 @@ export function joinReading(page: Element): Reading {
     engage: () => void (reading.engaged = true),
     engaged: () => reading.engaged,
     leave: () => {
-      if (left) return;
+      if (left) {
+        return;
+      }
       left = true;
       reading.views--;
-      if (reading.views === 0) readings.delete(page);
+      if (reading.views === 0) {
+        readings.delete(page);
+      }
     },
   };
 }

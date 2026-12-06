@@ -24,17 +24,24 @@ let drawn = true;
 interface StubProps {
   file: { contents: string };
   lineAnnotations?: { lineNumber: number; metadata: CodeAnnotation }[];
-  renderAnnotation?: (annotation: { lineNumber: number; metadata: CodeAnnotation }) => React.ReactNode;
+  renderAnnotation?: (annotation: {
+    lineNumber: number;
+    metadata: CodeAnnotation;
+  }) => React.ReactNode;
 }
 const realPierreDiffsReact = { ...(await import('@pierre/diffs/react')) };
 mock.module('@pierre/diffs/react', () => ({
   ...realPierreDiffsReact,
   File: function MockFile(props: StubProps) {
-    if (!drawn) return null;
+    if (!drawn) {
+      return null;
+    }
     return (
       <div>
         {props.file.contents.split('\n').map((_, i) => (
-          <div key={i} data-line={String(i + 1)}>line {i + 1}</div>
+          <div key={i} data-line={String(i + 1)}>
+            line {i + 1}
+          </div>
         ))}
         {(props.lineAnnotations ?? []).map((a) => (
           <div key={a.metadata.id}>{props.renderAnnotation?.(a)}</div>
@@ -50,12 +57,16 @@ let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root?.unmount());
+  if (root) {
+    await act(async () => root?.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
   drawn = true;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 afterAll(() => {
@@ -63,18 +74,35 @@ afterAll(() => {
 });
 
 const CONTENTS = ['const a = 1;', 'const b = 2;', 'const c = 3;', 'const d = 4;'].join('\n');
-const SAVED: CodeAnnotation = { id: 'savedOne', type: 'comment' as never, filePath: 'src/a.ts', lineStart: 1, lineEnd: 1, side: 'new', text: 'old words', createdAt: 1 };
+const SAVED: CodeAnnotation = {
+  id: 'savedOne',
+  type: 'comment' as never,
+  filePath: 'src/a.ts',
+  lineStart: 1,
+  lineEnd: 1,
+  side: 'new',
+  text: 'old words',
+  createdAt: 1,
+};
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 async function frames(n = 3) {
-  for (let i = 0; i < n; i += 1) await act(async () => { await nextFrame(); });
+  for (let i = 0; i < n; i += 1) {
+    await act(async () => {
+      await nextFrame();
+    });
+  }
 }
 
-function view(props: Partial<CodeFileViewProps>, added: CodeFileAnnotationInput[], edits: Array<[string, Partial<CodeAnnotation>]>) {
+function view(
+  props: Partial<CodeFileViewProps>,
+  added: CodeFileAnnotationInput[],
+  edits: [string, Partial<CodeAnnotation>][],
+) {
   const CodeFileView = popoutModule!.CodeFileView;
   return (
     <CodeFileView
-      filepath="src/a.ts"
+      filepath='src/a.ts'
       contents={CONTENTS}
       annotations={[SAVED]}
       onAddAnnotation={(a) => added.push(a)}
@@ -91,18 +119,31 @@ async function mount(node: React.ReactElement) {
     root = createRoot(host!);
     root.render(node);
   });
-  return (next: React.ReactElement) => act(async () => { root!.render(next); });
+  return (next: React.ReactElement) =>
+    act(async () => {
+      root!.render(next);
+    });
 }
 
-const composer = () => document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
-const submitKey = (el: HTMLTextAreaElement) => act(async () => {
-  el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
-});
+const composer = () =>
+  document.querySelector<HTMLTextAreaElement>('[data-comment-popover] textarea');
+const submitKey = (el: HTMLTextAreaElement) =>
+  act(async () => {
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        metaKey: true,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
 
 describe.if(hasDom)('CodeFileView put-back seams', () => {
   test('reopenComment: once the line is drawn, the composer opens on those lines holding the words; Save adds it then, not before', async () => {
     const added: CodeFileAnnotationInput[] = [];
-    const edits: Array<[string, Partial<CodeAnnotation>]> = [];
+    const edits: [string, Partial<CodeAnnotation>][] = [];
     drawn = false;
     const request = { lineStart: 2, lineEnd: 3, text: 'b and c are one thought' };
     const rerender = await mount(view({ reopenComment: request }, added, edits));
@@ -115,7 +156,9 @@ describe.if(hasDom)('CodeFileView put-back seams', () => {
     expect(document.querySelector('[data-comment-popover]')?.textContent).toContain('lines 2-3');
     expect(added).toEqual([]);
     await submitKey(composer()!);
-    expect(added.map((a) => [a.lineStart, a.lineEnd, a.text])).toEqual([[2, 3, 'b and c are one thought']]);
+    expect(added.map((a) => [a.lineStart, a.lineEnd, a.text])).toEqual([
+      [2, 3, 'b and c are one thought'],
+    ]);
     // The same request object does not open it again.
     await rerender(view({ reopenComment: request }, added, edits));
     await frames();
@@ -124,10 +167,14 @@ describe.if(hasDom)('CodeFileView put-back seams', () => {
 
   test('reopenEdit: that inline comment opens its edit box holding the words; Save edits it', async () => {
     const added: CodeFileAnnotationInput[] = [];
-    const edits: Array<[string, Partial<CodeAnnotation>]> = [];
-    await mount(view({ reopenEdit: { id: 'savedOne', text: 'new words not saved' } }, added, edits));
+    const edits: [string, Partial<CodeAnnotation>][] = [];
+    await mount(
+      view({ reopenEdit: { id: 'savedOne', text: 'new words not saved' } }, added, edits),
+    );
     await frames(1);
-    const box = document.querySelector<HTMLTextAreaElement>('[data-code-annotation-id="savedOne"] textarea');
+    const box = document.querySelector<HTMLTextAreaElement>(
+      '[data-code-annotation-id="savedOne"] textarea',
+    );
     expect(box?.value).toBe('new words not saved');
     expect(edits).toEqual([]);
     await submitKey(box!);
@@ -138,14 +185,29 @@ describe.if(hasDom)('CodeFileView put-back seams', () => {
   // when the view is taken away; or told lines after the composer closed.
   test('onComposerLines: the lines (and their code) as the composer opens, null as it closes', async () => {
     const added: CodeFileAnnotationInput[] = [];
-    const edits: Array<[string, Partial<CodeAnnotation>]> = [];
-    const told: Array<{ lineStart: number; lineEnd: number; originalCode: string } | null> = [];
-    await mount(view({ reopenComment: { lineStart: 2, lineEnd: 3, text: 'kept' }, onComposerLines: (lines) => told.push(lines) }, added, edits));
+    const edits: [string, Partial<CodeAnnotation>][] = [];
+    const told: ({ lineStart: number; lineEnd: number; originalCode: string } | null)[] = [];
+    await mount(
+      view(
+        {
+          reopenComment: { lineStart: 2, lineEnd: 3, text: 'kept' },
+          onComposerLines: (lines) => told.push(lines),
+        },
+        added,
+        edits,
+      ),
+    );
     await frames();
     expect(composer()?.value).toBe('kept');
-    expect(told.at(-1)).toEqual({ lineStart: 2, lineEnd: 3, originalCode: 'const b = 2;\nconst c = 3;' });
+    expect(told.at(-1)).toEqual({
+      lineStart: 2,
+      lineEnd: 3,
+      originalCode: 'const b = 2;\nconst c = 3;',
+    });
     await act(async () => {
-      composer()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      composer()!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
     });
     await frames(1);
     expect(composer()).toBeNull();
@@ -154,7 +216,7 @@ describe.if(hasDom)('CodeFileView put-back seams', () => {
 
   test('neither prop: no composer and no edit box open by themselves', async () => {
     const added: CodeFileAnnotationInput[] = [];
-    const edits: Array<[string, Partial<CodeAnnotation>]> = [];
+    const edits: [string, Partial<CodeAnnotation>][] = [];
     await mount(view({}, added, edits));
     await frames();
     expect(composer()).toBeNull();

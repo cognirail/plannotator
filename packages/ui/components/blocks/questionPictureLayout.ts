@@ -28,28 +28,51 @@ export type QuestionPicturesShape = 'tall' | 'pano' | 'wide' | 'mixed';
 /** How long the longest choice's words run, in columns of drawn text. */
 export type QuestionChoiceWords = 'short' | 'medium' | 'long' | 'essay';
 
-export function readQuestionPictureSize(size: { width?: unknown; height?: unknown } | null | undefined): QuestionPictureSize | null {
+export function readQuestionPictureSize(
+  size: { width?: unknown; height?: unknown } | null | undefined,
+): QuestionPictureSize | null {
   const width = size?.width;
   const height = size?.height;
-  return typeof width === 'number' && typeof height === 'number' && Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
+  return typeof width === 'number' &&
+    typeof height === 'number' &&
+    Number.isFinite(width) &&
+    Number.isFinite(height) &&
+    width > 0 &&
+    height > 0
     ? { width, height }
     : null;
 }
 
 export function questionPictureShape(size: QuestionPictureSize): QuestionPictureShape {
   const ratio = size.width / size.height;
-  if (ratio >= 3) return 'pano';
-  if (ratio >= 1.25) return 'wide';
-  if (ratio > 0.8) return 'square';
+  if (ratio >= 3) {
+    return 'pano';
+  }
+  if (ratio >= 1.25) {
+    return 'wide';
+  }
+  if (ratio > 0.8) {
+    return 'square';
+  }
   // A phone screenshot is about 0.46 (9 by 19.5); a full-page capture is far narrower.
-  if (ratio >= 0.4) return 'tall';
+  if (ratio >= 0.4) {
+    return 'tall';
+  }
   return 'scroll';
 }
 
 /** The set's shape. A picture of unknown size counts as wide: it gets the default box. */
-export function questionPicturesShape(shapes: readonly (QuestionPictureShape | null)[]): QuestionPicturesShape {
-  if (shapes.length === 0) return 'wide';
-  const kinds = new Set(shapes.map((shape) => (shape === 'tall' || shape === 'scroll' ? 'tall' : shape === 'pano' ? 'pano' : 'wide')));
+export function questionPicturesShape(
+  shapes: readonly (QuestionPictureShape | null)[],
+): QuestionPicturesShape {
+  if (shapes.length === 0) {
+    return 'wide';
+  }
+  const kinds = new Set(
+    shapes.map((shape) =>
+      shape === 'tall' || shape === 'scroll' ? 'tall' : shape === 'pano' ? 'pano' : 'wide',
+    ),
+  );
   return kinds.size === 1 ? [...kinds][0]! : 'mixed';
 }
 
@@ -57,15 +80,15 @@ export function questionPicturesShape(shapes: readonly (QuestionPictureShape | n
 function charColumns(char: string): number {
   const cp = char.codePointAt(0) ?? 0;
   const wide =
-    (cp >= 0x1100 && cp <= 0x115f) ||
-    (cp >= 0x2e80 && cp <= 0xa4cf) ||
-    (cp >= 0xac00 && cp <= 0xd7a3) ||
-    (cp >= 0xf900 && cp <= 0xfaff) ||
-    (cp >= 0xfe30 && cp <= 0xfe4f) ||
-    (cp >= 0xff00 && cp <= 0xff60) ||
-    (cp >= 0xffe0 && cp <= 0xffe6) ||
-    (cp >= 0x1f300 && cp <= 0x1faff) ||
-    (cp >= 0x20000 && cp <= 0x3fffd);
+    (cp >= 0x11_00 && cp <= 0x11_5f) ||
+    (cp >= 0x2e_80 && cp <= 0xa4_cf) ||
+    (cp >= 0xac_00 && cp <= 0xd7_a3) ||
+    (cp >= 0xf9_00 && cp <= 0xfa_ff) ||
+    (cp >= 0xfe_30 && cp <= 0xfe_4f) ||
+    (cp >= 0xff_00 && cp <= 0xff_60) ||
+    (cp >= 0xff_e0 && cp <= 0xff_e6) ||
+    (cp >= 0x1_f3_00 && cp <= 0x1_fa_ff) ||
+    (cp >= 0x2_00_00 && cp <= 0x3_ff_fd);
   return wide ? 2 : 1;
 }
 
@@ -84,11 +107,18 @@ export function drawnTextColumns(markdown: string): number {
     .replace(/\s+/g, ' ')
     .trim();
   let columns = 0;
-  for (const char of drawn) columns += charColumns(char);
+  for (const char of drawn) {
+    columns += charColumns(char);
+  }
   return columns;
 }
 
-export function questionChoiceWords(choices: readonly { label: string; description?: string | null }[]): QuestionChoiceWords {
-  const longest = Math.max(0, ...choices.map((c) => drawnTextColumns(c.label) + drawnTextColumns(c.description ?? '')));
+export function questionChoiceWords(
+  choices: readonly { label: string; description?: string | null }[],
+): QuestionChoiceWords {
+  const longest = Math.max(
+    0,
+    ...choices.map((c) => drawnTextColumns(c.label) + drawnTextColumns(c.description ?? '')),
+  );
   return longest > 400 ? 'essay' : longest > 240 ? 'long' : longest > 90 ? 'medium' : 'short';
 }

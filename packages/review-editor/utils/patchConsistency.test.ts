@@ -41,7 +41,9 @@ describe('isContentConsistentWithPatch', () => {
   });
 
   test('passes hunkless patches through', () => {
-    expect(isContentConsistentWithPatch('Binary files a/x and b/x differ\n', lines(1), lines(2))).toBe(true);
+    expect(
+      isContentConsistentWithPatch('Binary files a/x and b/x differ\n', lines(1), lines(2)),
+    ).toBe(true);
   });
 
   test('handles omitted hunk counts (single-line hunks)', () => {

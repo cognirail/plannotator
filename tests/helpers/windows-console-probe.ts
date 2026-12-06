@@ -26,23 +26,35 @@
  * normal window and ends it again, as the control that the window detectors
  * see a window on this runner.
  */
-import { $ } from "bun";
-import { dlopen, FFIType, JSCallback, ptr } from "bun:ffi";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { openBrowser, openBrowserDetached } from "../../packages/server/browser";
+import { $ } from 'bun';
+import { dlopen, FFIType, JSCallback, ptr } from 'bun:ffi';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { openBrowser, openBrowserDetached } from '../../packages/server/browser';
 
 export type ProbeScenario = {
   name: string;
-  kind: "open" | "detached" | "legacy" | "window";
+  kind: 'open' | 'detached' | 'legacy' | 'window';
   url: string;
   /** PLANNOTATOR_BROWSER for the call; unset when absent. */
   plannotatorBrowser?: string;
 };
 
-export type ProbeConfig = { scenarios: ProbeScenario[]; records: string; result: string; visibleProgram: string };
+export type ProbeConfig = {
+  scenarios: ProbeScenario[];
+  records: string;
+  result: string;
+  visibleProgram: string;
+};
 
-export type StubRecord = { pid: number; ppid: number; argv: string[]; startFlags: number; showWindow: number; at: number };
+export type StubRecord = {
+  pid: number;
+  ppid: number;
+  argv: string[];
+  startFlags: number;
+  showWindow: number;
+  at: number;
+};
 
 export type ShownWindow = { pid: number; className: string; at: number };
 
@@ -70,19 +82,28 @@ export type ProbeResult = {
 };
 
 if (import.meta.main) {
-  const config = JSON.parse(readFileSync(process.argv[2]!, "utf8")) as ProbeConfig;
+  const config = JSON.parse(readFileSync(process.argv[2]!, 'utf8')) as ProbeConfig;
   const u64 = FFIType.u64;
-  const kernel32 = dlopen("kernel32.dll", {
-    CreateFileW: { args: [FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.ptr, FFIType.u32, FFIType.u32, u64], returns: u64 },
+  const kernel32 = dlopen('kernel32.dll', {
+    CreateFileW: {
+      args: [FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.ptr, FFIType.u32, FFIType.u32, u64],
+      returns: u64,
+    },
     CloseHandle: { args: [u64], returns: FFIType.i32 },
     GetConsoleMode: { args: [u64, FFIType.ptr], returns: FFIType.i32 },
     SetConsoleMode: { args: [u64, FFIType.u32], returns: FFIType.i32 },
     GetConsoleProcessList: { args: [FFIType.ptr, FFIType.u32], returns: FFIType.u32 },
   });
-  const user32 = dlopen("user32.dll", {
-    SetWinEventHook: { args: [FFIType.u32, FFIType.u32, u64, FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.u32], returns: u64 },
+  const user32 = dlopen('user32.dll', {
+    SetWinEventHook: {
+      args: [FFIType.u32, FFIType.u32, u64, FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.u32],
+      returns: u64,
+    },
     UnhookWinEvent: { args: [u64], returns: FFIType.i32 },
-    PeekMessageW: { args: [FFIType.ptr, u64, FFIType.u32, FFIType.u32, FFIType.u32], returns: FFIType.i32 },
+    PeekMessageW: {
+      args: [FFIType.ptr, u64, FFIType.u32, FFIType.u32, FFIType.u32],
+      returns: FFIType.i32,
+    },
     TranslateMessage: { args: [FFIType.ptr], returns: FFIType.i32 },
     DispatchMessageW: { args: [FFIType.ptr], returns: u64 },
     GetWindowThreadProcessId: { args: [u64, FFIType.ptr], returns: FFIType.u32 },
@@ -94,15 +115,15 @@ if (import.meta.main) {
   const k = kernel32.symbols;
   const u = user32.symbols;
 
-  const wide = (text: string) => Buffer.from(`${text}\0`, "utf16le");
+  const wide = (text: string) => Buffer.from(`${text}\0`, 'utf16le');
   const INVALID = 0xffffffffffffffffn;
   const openConsole = (name: string): bigint | null => {
     // GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING.
     const handle = BigInt(k.CreateFileW(ptr(wide(name)), 0xc0000000, 3, null, 3, 0, 0n));
     return handle === INVALID || handle === 0n ? null : handle;
   };
-  const conin = openConsole("CONIN$");
-  const conout = openConsole("CONOUT$");
+  const conin = openConsole('CONIN$');
+  const conout = openConsole('CONOUT$');
   const modeBuf = new Uint32Array(1);
   const mode = (handle: bigint | null): number | null => {
     if (handle === null || !k.GetConsoleMode(handle, ptr(modeBuf))) return null;
@@ -139,7 +160,7 @@ if (import.meta.main) {
   const classBuf = new Uint16Array(256);
   const classOf = (hwnd: bigint): string => {
     const length = u.GetClassNameW(hwnd, ptr(classBuf), classBuf.length);
-    return Buffer.from(classBuf.buffer, 0, Math.max(0, length) * 2).toString("utf16le");
+    return Buffer.from(classBuf.buffer, 0, Math.max(0, length) * 2).toString('utf16le');
   };
 
   let shown: ShownWindow[] = [];
@@ -154,7 +175,10 @@ if (import.meta.main) {
       if (pid === process.pid) return;
       shown.push({ pid, className: classOf(hwnd), at: Date.now() });
     },
-    { args: [u64, FFIType.u32, u64, FFIType.i32, FFIType.i32, FFIType.u32, FFIType.u32], returns: FFIType.void },
+    {
+      args: [u64, FFIType.u32, u64, FFIType.i32, FFIType.i32, FFIType.u32, FFIType.u32],
+      returns: FFIType.void,
+    },
   );
   // EVENT_OBJECT_SHOW, out of context (delivered through this thread's message queue).
   const hook = BigInt(u.SetWinEventHook(0x8002, 0x8002, 0n, onEvent.ptr, 0, 0, 0));
@@ -183,23 +207,27 @@ if (import.meta.main) {
     return enumFound;
   };
 
-  const recordNames = () => new Set(readdirSync(config.records).filter((name) => name.endsWith(".json")));
+  const recordNames = () =>
+    new Set(readdirSync(config.records).filter((name) => name.endsWith('.json')));
 
   let controlChild: ReturnType<typeof Bun.spawn> | null = null;
   async function call(scenario: ProbeScenario): Promise<boolean | string> {
-    if (scenario.kind === "open") return openBrowser(scenario.url);
-    if (scenario.kind === "detached") return openBrowserDetached(scenario.url);
-    if (scenario.kind === "window") {
-      controlChild = Bun.spawn([config.visibleProgram], { stdio: ["ignore", "ignore", "ignore"], windowsHide: false });
+    if (scenario.kind === 'open') return openBrowser(scenario.url);
+    if (scenario.kind === 'detached') return openBrowserDetached(scenario.url);
+    if (scenario.kind === 'window') {
+      controlChild = Bun.spawn([config.visibleProgram], {
+        stdio: ['ignore', 'ignore', 'ignore'],
+        windowsHide: false,
+      });
       return true;
     }
     // The launch openBrowser made before the fix (browser.ts on main before #3851).
-    await $`${["cmd.exe", "/c", "start", scenario.url]}`.quiet();
+    await $`${['cmd.exe', '/c', 'start', scenario.url]}`.quiet();
     return true;
   }
 
   const results: ProbeResult[] = [];
-  if (!hook) throw new Error("SetWinEventHook failed");
+  if (!hook) throw new Error('SetWinEventHook failed');
   for (const scenario of config.scenarios) {
     delete process.env.BROWSER;
     if (scenario.plannotatorBrowser) process.env.PLANNOTATOR_BROWSER = scenario.plannotatorBrowser;
@@ -217,7 +245,8 @@ if (import.meta.main) {
       for (const pid of consoleProcesses()) if (!baseline.has(pid)) joined.add(pid);
       const now = modes();
       const last = modesSeen.at(-1);
-      if (now && (!last || last.input !== now.input || last.output !== now.output)) modesSeen.push(now);
+      if (now && (!last || last.input !== now.input || last.output !== now.output))
+        modesSeen.push(now);
     };
     const timer = setInterval(tick, 1);
     const started = Date.now();
@@ -230,7 +259,9 @@ if (import.meta.main) {
     }
     const durationMs = Date.now() - started;
     const fresh = () => [...recordNames()].filter((name) => !before.has(name));
-    const stubsDoneAtReturn = fresh().filter((name) => existsSync(join(config.records, name.replace(/\.json$/, ".done")))).length;
+    const stubsDoneAtReturn = fresh().filter((name) =>
+      existsSync(join(config.records, name.replace(/\.json$/, '.done'))),
+    ).length;
     // Keep watching while the stand-in starts and shows its window.
     const watchUntil = Date.now() + 3_000;
     while (Date.now() < watchUntil) {
@@ -240,10 +271,16 @@ if (import.meta.main) {
     clearInterval(timer);
     tick();
     const modesAfter = modes();
-    const stubs = fresh().map((name) => JSON.parse(readFileSync(join(config.records, name), "utf8")) as StubRecord);
-    const stubVisibleWindows = Object.fromEntries(stubs.map((stub) => [String(stub.pid), visibleWindowsOf(stub.pid)]));
+    const stubs = fresh().map(
+      (name) => JSON.parse(readFileSync(join(config.records, name), 'utf8')) as StubRecord,
+    );
+    const stubVisibleWindows = Object.fromEntries(
+      stubs.map((stub) => [String(stub.pid), visibleWindowsOf(stub.pid)]),
+    );
     const controlRun = controlChild as ReturnType<typeof Bun.spawn> | null;
-    const control = controlRun ? { pid: controlRun.pid, visible: visibleWindowsOf(controlRun.pid) } : null;
+    const control = controlRun
+      ? { pid: controlRun.pid, visible: visibleWindowsOf(controlRun.pid) }
+      : null;
     if (controlRun) {
       controlRun.kill();
       await controlRun.exited;

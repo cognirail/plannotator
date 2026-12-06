@@ -15,10 +15,10 @@
  * that could not be downloaded: the old binary is kept either way); 2 usage.
  */
 
-import { homedir } from "node:os";
-import { loadConfig, parseUpdateCheckEnv, resolveUpdateCheck } from "@plannotator/shared/config";
-import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
-import { readInboxRegistry } from "@plannotator/shared/inbox/registry";
+import { homedir } from 'node:os';
+import { loadConfig, parseUpdateCheckEnv, resolveUpdateCheck } from '@plannotator/shared/config';
+import { getPlannotatorDataDir } from '@plannotator/shared/data-dir';
+import { readInboxRegistry } from '@plannotator/shared/inbox/registry';
 import {
   CLAUDE_PLUGIN_UPDATE_COMMANDS,
   installCommandFor,
@@ -31,7 +31,7 @@ import {
   releaseUrlFor,
   runReleaseCheck,
   type FetchReleaseResult,
-} from "@plannotator/shared/update-check";
+} from '@plannotator/shared/update-check';
 import {
   autoUpdatePaths,
   beginManualUpdate,
@@ -41,10 +41,17 @@ import {
   UPDATE_CHECKSUM_MISMATCH,
   UPDATE_PREPARE_FAILED,
   type InstallerLaunch,
-} from "@plannotator/server/auto-update";
-import { stagingFailureIn, tlsFailureIn, withoutLogOnlyLines } from "@plannotator/server/update-log";
-import { UPDATE_OTHER_TMPDIR_COMMAND, updateStagingAdvice } from "@plannotator/core/update-exit-codes";
-import { UPDATE_COMMAND_USAGE } from "./cli";
+} from '@plannotator/server/auto-update';
+import {
+  stagingFailureIn,
+  tlsFailureIn,
+  withoutLogOnlyLines,
+} from '@plannotator/server/update-log';
+import {
+  UPDATE_OTHER_TMPDIR_COMMAND,
+  updateStagingAdvice,
+} from '@plannotator/core/update-exit-codes';
+import { UPDATE_COMMAND_USAGE } from './cli';
 
 export interface UpdateCommandDeps {
   currentVersion: string | undefined;
@@ -62,15 +69,19 @@ export interface UpdateCommandDeps {
 
 function checksOffSource(env: NodeJS.ProcessEnv): string | null {
   const fromEnv = parseUpdateCheckEnv(env);
-  if (fromEnv === false) return "PLANNOTATOR_UPDATE_CHECK=0";
-  if (fromEnv === true) return null;
+  if (fromEnv === false) {
+    return 'PLANNOTATOR_UPDATE_CHECK=0';
+  }
+  if (fromEnv === true) {
+    return null;
+  }
   return resolveUpdateCheck(loadConfig(), env) ? null : '{ "updateCheck": false } in config.json';
 }
 
 /** The way out when a certificate is refused even with this computer's roots. */
 const EXTRA_CA_ADVICE =
-  "If your network inspects HTTPS with its own certificate, point NODE_EXTRA_CA_CERTS at that certificate:\n" +
-  "  NODE_EXTRA_CA_CERTS=/path/to/its-root.pem plannotator update\n";
+  'If your network inspects HTTPS with its own certificate, point NODE_EXTRA_CA_CERTS at that certificate:\n' +
+  '  NODE_EXTRA_CA_CERTS=/path/to/its-root.pem plannotator update\n';
 
 export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps): Promise<number> {
   const out = deps.out ?? ((t: string) => process.stdout.write(t));
@@ -82,8 +93,9 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
 
   let checkOnly = false;
   for (const arg of args) {
-    if (arg === "--check") checkOnly = true;
-    else {
+    if (arg === '--check') {
+      checkOnly = true;
+    } else {
       err(`Unknown option: ${arg}\n\n${UPDATE_COMMAND_USAGE}\n`);
       return 2;
     }
@@ -94,14 +106,16 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
   const command = installCommandFor(platform, flags);
   if (!current || !parseStableVersion(current)) {
     err(
-      "This is a development build of Plannotator (no release version), so there is nothing to update.\n" +
+      'This is a development build of Plannotator (no release version), so there is nothing to update.\n' +
         `To install a release: ${command}\n`,
     );
     return 1;
   }
 
   const off = checksOffSource(env);
-  if (off) err(`Update checks are off (${off}). Checking because you asked.\n`);
+  if (off) {
+    err(`Update checks are off (${off}). Checking because you asked.\n`);
+  }
 
   const checked = await runReleaseCheck({
     dataDir,
@@ -111,7 +125,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
     ...(deps.fetchReleasePage && { fetchReleasePage: deps.fetchReleasePage }),
     ...(deps.fetchRelease && { fetchRelease: deps.fetchRelease }),
   });
-  if (checked.outcome === "failed") {
+  if (checked.outcome === 'failed') {
     // The install script finds the newest release on its own (the API, else
     // the release page), so it works when this check does not.
     err(
@@ -119,7 +133,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
         `To install the newest release anyway, run:\n  ${command}\n` +
         // Still refused with this computer's roots too (#2701): the same way out as a download's certificate error.
         // Its command line is POSIX shell, so not on Windows.
-        (platform !== "win32" && /certificate/i.test(checked.error) ? EXTRA_CA_ADVICE : ""),
+        (platform !== 'win32' && /certificate/i.test(checked.error) ? EXTRA_CA_ADVICE : ''),
     );
     return 1;
   }
@@ -145,18 +159,18 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
     platform,
     isManaged: () => managed,
   });
-  if (begun.outcome === "unmanaged") {
+  if (begun.outcome === 'unmanaged') {
     err(
       "This copy of Plannotator was not installed by the install script, so it can't update itself\n" +
         `(the install script manages ${managedBinaryPath(platform, env, home)}). Run:\n  ${command}\n`,
     );
     return 1;
   }
-  if (begun.outcome === "locked") {
+  if (begun.outcome === 'locked') {
     err(`Another update is already running. Its output is in ${autoUpdatePaths(dataDir).log}\n`);
     return 1;
   }
-  if (begun.outcome !== "ready") {
+  if (begun.outcome !== 'ready') {
     out(`Plannotator ${current} is installed. Up to date.\n`);
     return 0;
   }
@@ -164,16 +178,18 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
   const shown = installerFlagArgs(begun.launch.flags, platform);
   out(
     shown.length > 0
-      ? `Installing v${latest} with your last install's choices: ${shown.join(" ")}\n`
+      ? `Installing v${latest} with your last install's choices: ${shown.join(' ')}\n`
       : `Installing v${latest}.\n`,
   );
   const run = deps.runInstaller ?? runInstallerForeground;
-  let printed = "";
+  let printed = '';
   const code = await run(begun.launch, (text) => {
     printed += text;
     // Notes meant for update.log only (the tee still writes them there).
     const shown = withoutLogOnlyLines(text);
-    if (shown) out(shown);
+    if (shown) {
+      out(shown);
+    }
   });
   if (code === 130) {
     err(
@@ -204,7 +220,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
       return 1;
     }
     const tls = tlsFailureIn(printed);
-    if (tls === "revoked") {
+    if (tls === 'revoked') {
       // A blocked key: the network is the problem, and curl would trust it.
       err(
         `Couldn't download the update: the connection presented a revoked certificate. ${current} is still installed and works.\n` +
@@ -216,7 +232,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
     // A failed download can be a lasting local condition (a proxy, a network
     // that inspects HTTPS), so the way out is always shown.
     const extraCa = EXTRA_CA_ADVICE;
-    if (tls === "untrusted" && platform === "darwin") {
+    if (tls === 'untrusted' && platform === 'darwin') {
       // macOS curl still trusts emSign G3: should a network that holds a
       // leaked key get "untrusted" instead of "revoked", the release page
       // (the browser's own trust) comes before the `curl | bash` line.
@@ -233,7 +249,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
       `Couldn't download the update. ${current} is still installed and works. Try again later: plannotator update\n` +
         `If this keeps happening, install it yourself:\n  ${command}\n` +
         `or download it from ${releaseUrlFor(latest)}\n` +
-        (tls === "untrusted" ? extraCa : "") +
+        (tls === 'untrusted' ? extraCa : '') +
         `Details: ${autoUpdatePaths(dataDir).log}\n`,
     );
     return 1;
@@ -252,8 +268,10 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
       ? `Open reviews keep running on ${current}. The Inbox shows Update to restart onto ${latest}.\n`
       : `Open reviews keep running on ${current}; new ones start on ${latest}.\n`,
   );
-  if (begun.launch.flags.includes("skip-claude-plugin")) {
-    out(`The Claude Code plugin updates separately: ${CLAUDE_PLUGIN_UPDATE_COMMANDS.join(" && ")}\n`);
+  if (begun.launch.flags.includes('skip-claude-plugin')) {
+    out(
+      `The Claude Code plugin updates separately: ${CLAUDE_PLUGIN_UPDATE_COMMANDS.join(' && ')}\n`,
+    );
   }
   return 0;
 }

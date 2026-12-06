@@ -1,24 +1,24 @@
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import path from "node:path";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   getPlanApprovedPrompt,
   getPlanApprovedWithNotesPrompt,
   composePlanDeniedMessage,
   getPlanToolName,
-} from "@plannotator/shared/prompts";
-import { sanitizeTag } from "@plannotator/shared/project";
+} from '@plannotator/shared/prompts';
+import { sanitizeTag } from '@plannotator/shared/project';
 import {
   applyEdits,
   formatWithLineNumbers,
   getPlanBackingPath,
   type PlanEdit,
   validateEdits,
-} from "./plan-edits";
+} from './plan-edits';
 import {
   shouldRejectSubmitPlanForAgent,
   shouldStartImplementationForAgent,
   type NormalizedWorkflowOptions,
-} from "./workflow";
+} from './workflow';
 
 const MAX_PLAN_SIZE = 5 * 1024 * 1024;
 
@@ -48,7 +48,7 @@ export interface SubmitPlanHost {
   resolveTargetAgent(input: {
     requestedAgent?: string;
     directory: string;
-    delivery: "plan-approval";
+    delivery: 'plan-approval';
   }): Promise<string | undefined>;
   sendApprovalHandoff(input: {
     sessionId: string;
@@ -62,7 +62,7 @@ export async function executeSubmitPlan(
   host: SubmitPlanHost,
 ): Promise<string> {
   if (shouldRejectSubmitPlanForAgent(invocation.invokingAgent, invocation.workflowOptions)) {
-    return `Plannotator is configured for plan-agent mode. submit_plan can only be called by: ${invocation.workflowOptions.planningAgents.join(", ")}.
+    return `Plannotator is configured for plan-agent mode. submit_plan can only be called by: ${invocation.workflowOptions.planningAgents.join(', ')}.
 
 Use /plannotator-last or /plannotator-annotate for manual review, or set workflow to all-agents to allow broader submit_plan access.`;
   }
@@ -70,17 +70,15 @@ Use /plannotator-last or /plannotator-annotate for manual review, or set workflo
   invocation.abortSignal?.throwIfAborted();
 
   if (!invocation.edits || invocation.edits.length === 0) {
-    return "Error: No edits provided. Pass at least one edit with start and content.";
+    return 'Error: No edits provided. Pass at least one edit with start and content.';
   }
 
-  const project = sanitizeTag(path.basename(invocation.directory)) || "_unknown";
+  const project = sanitizeTag(path.basename(invocation.directory)) || '_unknown';
   const backingPath = getPlanBackingPath(project, invocation.directory, invocation.sessionId);
   mkdirSync(path.dirname(backingPath), { recursive: true });
 
-  const existingContent = existsSync(backingPath)
-    ? readFileSync(backingPath, "utf-8")
-    : "";
-  const existingLines = existingContent ? existingContent.split("\n") : [];
+  const existingContent = existsSync(backingPath) ? readFileSync(backingPath, 'utf-8') : '';
+  const existingLines = existingContent ? existingContent.split('\n') : [];
   const validationError = validateEdits(existingLines, invocation.edits);
   if (validationError) return `Error: ${validationError}`;
 
@@ -91,13 +89,13 @@ Use /plannotator-last or /plannotator-annotate for manual review, or set workflo
     return `Error applying edits: ${error instanceof Error ? error.message : String(error)}`;
   }
 
-  const planContent = resultLines.join("\n");
+  const planContent = resultLines.join('\n');
   if (planContent.length > MAX_PLAN_SIZE) {
     return `Error: Plan content exceeds the maximum size of ${MAX_PLAN_SIZE / (1024 * 1024)}MB.`;
   }
-  if (!planContent.trim()) return "Error: Plan content is empty after applying edits.";
+  if (!planContent.trim()) return 'Error: Plan content is empty after applying edits.';
 
-  writeFileSync(backingPath, planContent, "utf-8");
+  writeFileSync(backingPath, planContent, 'utf-8');
 
   let reviewResult: SubmitPlanReviewResult;
   try {
@@ -112,12 +110,20 @@ Use /plannotator-last or /plannotator-annotate for manual review, or set workflo
 
   if (!reviewResult.approved) {
     const lineNumberedPlan = formatWithLineNumbers(planContent);
-    const totalLines = planContent.split("\n").length;
-    return composePlanDeniedMessage("opencode", undefined, {
-      toolName: getPlanToolName("opencode"),
-      planFileRule: "",
-      feedback: reviewResult.feedback || "Plan changes requested",
-    }, { answersOnly: reviewResult.answersOnly }) + `\n\n## Current Plan (${totalLines} lines)\n\nThe plan below shows the current state with line numbers. Use these exact line numbers in your next \`submit_plan\` call:\n\n\`\`\`\n${lineNumberedPlan}\n\`\`\`\n\nCall \`submit_plan\` with targeted edits to address the feedback above.`;
+    const totalLines = planContent.split('\n').length;
+    return (
+      composePlanDeniedMessage(
+        'opencode',
+        undefined,
+        {
+          toolName: getPlanToolName('opencode'),
+          planFileRule: '',
+          feedback: reviewResult.feedback || 'Plan changes requested',
+        },
+        { answersOnly: reviewResult.answersOnly },
+      ) +
+      `\n\n## Current Plan (${totalLines} lines)\n\nThe plan below shows the current state with line numbers. Use these exact line numbers in your next \`submit_plan\` call:\n\n\`\`\`\n${lineNumberedPlan}\n\`\`\`\n\nCall \`submit_plan\` with targeted edits to address the feedback above.`
+    );
   }
 
   try {
@@ -129,7 +135,7 @@ Use /plannotator-last or /plannotator-annotate for manual review, or set workflo
   const targetAgent = await host.resolveTargetAgent({
     requestedAgent: reviewResult.agentSwitch,
     directory: invocation.directory,
-    delivery: "plan-approval",
+    delivery: 'plan-approval',
   });
   const shouldStartImplementation = targetAgent
     ? shouldStartImplementationForAgent(targetAgent, invocation.workflowOptions)
@@ -141,8 +147,8 @@ Use /plannotator-last or /plannotator-annotate for manual review, or set workflo
         sessionId: invocation.sessionId,
         targetAgent,
         text: shouldStartImplementation
-          ? "Proceed with implementation"
-          : "Plan approved. Plan mode remains active; no implementation has been requested.",
+          ? 'Proceed with implementation'
+          : 'Plan approved. Plan mode remains active; no implementation has been requested.',
       });
     } catch {
       // The session can still be busy while the tool result is being delivered.
@@ -150,18 +156,18 @@ Use /plannotator-last or /plannotator-annotate for manual review, or set workflo
   }
 
   if (reviewResult.feedback) {
-    return getPlanApprovedWithNotesPrompt("opencode", undefined, {
+    return getPlanApprovedWithNotesPrompt('opencode', undefined, {
       planFilePath: backingPath,
-      doneMsg: reviewResult.savedPath ? `Saved to: ${reviewResult.savedPath}` : "",
+      doneMsg: reviewResult.savedPath ? `Saved to: ${reviewResult.savedPath}` : '',
       feedback: reviewResult.feedback,
       proceedSuffix: shouldStartImplementation
-        ? "\n\nProceed with implementation, incorporating these notes where applicable."
-        : "",
+        ? '\n\nProceed with implementation, incorporating these notes where applicable.'
+        : '',
     });
   }
 
-  return getPlanApprovedPrompt("opencode", undefined, {
+  return getPlanApprovedPrompt('opencode', undefined, {
     planFilePath: backingPath,
-    doneMsg: reviewResult.savedPath ? ` Saved to: ${reviewResult.savedPath}` : "",
+    doneMsg: reviewResult.savedPath ? ` Saved to: ${reviewResult.savedPath}` : '',
   });
 }

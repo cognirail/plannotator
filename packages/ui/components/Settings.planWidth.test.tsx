@@ -18,8 +18,12 @@ function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
   return {
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value); },
-    removeItem: (key: string) => { values.delete(key); },
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
   };
 }
 
@@ -27,18 +31,31 @@ async function mount(onChange: (prefs: UIPreferences) => void = () => {}) {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root?.render(
-    <Settings taterMode={false} onTaterModeChange={() => {}} mode="plan" externalOpen onUIPreferencesChange={onChange} />,
-  ));
-  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button'))
-    .find((b) => b.textContent?.trim() === 'Display');
-  if (!tab) throw new Error('Display tab did not render');
+  await act(async () =>
+    root?.render(
+      <Settings
+        taterMode={false}
+        onTaterModeChange={() => {}}
+        mode='plan'
+        externalOpen
+        onUIPreferencesChange={onChange}
+      />,
+    ),
+  );
+  const tab = Array.from(document.querySelectorAll<HTMLButtonElement>('nav.hidden button')).find(
+    (b) => b.textContent?.trim() === 'Display',
+  );
+  if (!tab) {
+    throw new Error('Display tab did not render');
+  }
   await act(async () => tab.click());
 }
 
 function row(): HTMLElement {
   const el = document.querySelector<HTMLElement>('[data-plan-width-setting]');
-  if (!el) throw new Error('Plan Width row did not render');
+  if (!el) {
+    throw new Error('Plan Width row did not render');
+  }
   return el;
 }
 
@@ -49,7 +66,9 @@ function choices(): HTMLButtonElement[] {
 describe.if(hasDom)('Settings → Display → Plan Width', () => {
   afterEach(async () => {
     const mounted = root;
-    if (mounted) await act(async () => mounted.unmount());
+    if (mounted) {
+      await act(async () => mounted.unmount());
+    }
     root = null;
     host?.remove();
     host = null;

@@ -1,1 +1,1 @@
-export * from "@plannotator/core/guide-format-fixtures";
+export * from '@plannotator/core/guide-format-fixtures';

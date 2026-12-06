@@ -19,7 +19,12 @@ function host(columns: ReturnType<typeof column>[]) {
 }
 
 test('a change far right on a long line is scrolled into view the first time its file is drawn', () => {
-  const far = column(30_000, 500, { left: 100, right: 600 }, { left: 100 + 26_000, right: 100 + 26_010 });
+  const far = column(
+    30_000,
+    500,
+    { left: 100, right: 600 },
+    { left: 100 + 26_000, right: 100 + 26_010 },
+  );
   expect(revealFirstChange(host([far]))).toBe(true);
   expect(far.scrollLeft).toBe(26_000 - 48);
 });
@@ -32,7 +37,7 @@ test('a change that starts on screen but runs past the right edge keeps the colu
 });
 
 test('a change that starts at the very right edge is still brought into view', () => {
-  const edge = column(2_000, 500, { left: 100, right: 600 }, { left: 590, right: 700 });
+  const edge = column(2000, 500, { left: 100, right: 600 }, { left: 590, right: 700 });
   expect(revealFirstChange(host([edge]))).toBe(true);
   expect(edge.scrollLeft).toBe(590 - 100 - 48);
 });
@@ -40,7 +45,7 @@ test('a change that starts at the very right edge is still brought into view', (
 test('a change already on screen, a column with nothing to scroll, or one the reader already scrolled is left alone', () => {
   const visible = column(30_000, 500, { left: 100, right: 600 }, { left: 300, right: 310 });
   const short = column(400, 500, { left: 100, right: 600 }, { left: 900, right: 910 });
-  const scrolled = column(30_000, 500, { left: 100, right: 600 }, { left: 9_000, right: 9_010 });
+  const scrolled = column(30_000, 500, { left: 100, right: 600 }, { left: 9000, right: 9010 });
   scrolled.scrollLeft = 120;
   expect(revealFirstChange(host([visible, short, scrolled]))).toBe(false);
   expect([visible.scrollLeft, short.scrollLeft, scrolled.scrollLeft]).toEqual([0, 0, 120]);

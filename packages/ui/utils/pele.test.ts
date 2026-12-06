@@ -5,7 +5,14 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { loadRealPele } from '../test-setup/pele';
 import { DIAGRAM_ENGINE_MODE, DIAGRAM_FEATURES } from './diagram-engine';
 import { MERMAID_LABEL_WRAP_WIDTH } from './mermaid';
-import { __setPeleRuntimeLoaderForTests, loadPeleRuntime, PELE_IN_BUILD, PELE_SOURCE_LIMIT, peleSvgId, renderPeleSource } from './pele';
+import {
+  __setPeleRuntimeLoaderForTests,
+  loadPeleRuntime,
+  PELE_IN_BUILD,
+  PELE_SOURCE_LIMIT,
+  peleSvgId,
+  renderPeleSource,
+} from './pele';
 
 const fonts = { sans: 'sans-serif', mono: 'monospace' };
 
@@ -50,7 +57,12 @@ describe('Pele runtime', () => {
 
   test('a malformed source is an error that carries a source line', async () => {
     const runtime = await loadPeleRuntime();
-    const failure = await renderPeleSource(runtime, 'flowchart TD\n  A --> B\n  C -->', 'bad', fonts).then(
+    const failure = await renderPeleSource(
+      runtime,
+      'flowchart TD\n  A --> B\n  C -->',
+      'bad',
+      fonts,
+    ).then(
       () => null,
       (error: unknown) => error as { line?: number },
     );
@@ -65,7 +77,10 @@ describe('Pele runtime', () => {
     const { svg } = await renderPeleSource(runtime, `flowchart TD\n  A["${label}"]`, 'wrap', fonts);
     // Wrapped text is several <tspan> lines; at Pele's own 200 px default this label is fewer.
     const lines = svg.match(/<tspan/gu)?.length ?? 0;
-    const { svg: wide } = await runtime.render(`flowchart TD\n  A["${label}"]`, { fontFamily: 'sans-serif', config: { flowchart: { wrappingWidth: 400 } } });
+    const { svg: wide } = await runtime.render(`flowchart TD\n  A["${label}"]`, {
+      fontFamily: 'sans-serif',
+      config: { flowchart: { wrappingWidth: 400 } },
+    });
     expect(MERMAID_LABEL_WRAP_WIDTH).toBe(140);
     expect(lines).toBeGreaterThan(wide.match(/<tspan/gu)?.length ?? 0);
   });
@@ -73,7 +88,12 @@ describe('Pele runtime', () => {
   test('Pele alone prints math as TeX and ignores an init directive: the label step and the author theme around it do those', async () => {
     const runtime = await loadPeleRuntime();
     // Math labels are typeset by the label step around this call (`pele-labels.test.ts`); Pele alone prints the TeX.
-    const { svg: math } = await renderPeleSource(runtime, 'flowchart LR\n  A["$$x^2$$"] --> B', 'math', fonts);
+    const { svg: math } = await renderPeleSource(
+      runtime,
+      'flowchart LR\n  A["$$x^2$$"] --> B',
+      'math',
+      fonts,
+    );
     expect(math).toContain('$$x^2$$');
     expect(DIAGRAM_FEATURES.mathLabels.pele).toBe(true);
     const { svg: init } = await renderPeleSource(
@@ -90,7 +110,15 @@ describe('Pele runtime', () => {
     expect(peleSvgId('one/diagram')).not.toBe(peleSvgId('two/diagram'));
     const runtime = await loadPeleRuntime();
     const source = 'flowchart TD\naccTitle: Review\n A --> B';
-    const ids = async (renderId: string) => new Set(Array.from((await renderPeleSource(runtime, source, renderId, fonts)).svg.matchAll(/ id="([^"]+)"/gu), (m) => m[1]));
+    const ids = async (renderId: string) =>
+      new Set(
+        Array.from(
+          (await renderPeleSource(runtime, source, renderId, fonts)).svg.matchAll(
+            / id="([^"]+)"/gu,
+          ),
+          (m) => m[1],
+        ),
+      );
     const first = await ids('first');
     const second = await ids('second');
     expect(first.size).toBeGreaterThan(0);

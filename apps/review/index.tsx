@@ -14,7 +14,7 @@ import '@plannotator/review-editor/tree-styles';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
-  throw new Error("Could not find root element to mount to");
+  throw new Error('Could not find root element to mount to');
 }
 
 const root = ReactDOM.createRoot(rootElement, { onCaughtError: onCaughtRenderError });
@@ -25,9 +25,9 @@ root.render(
         context automatically. */}
     <ReviewWorkerPoolProvider>
       {/* The last resort: a draw that throws past every region's own boundary never leaves the page blank. */}
-      <RegionBoundary name="Code review" page>
+      <RegionBoundary name='Code review' page>
         <App />
       </RegionBoundary>
     </ReviewWorkerPoolProvider>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

@@ -16,7 +16,11 @@
  * words, cut to the anchor's cap). The finder reads only those attributes; it
  * never reads the drawing.
  */
-import { diagramWholeSourceLines, type DiagramTarget, type DiagramTargetKind } from '@plannotator/core/diagram-anchor';
+import {
+  diagramWholeSourceLines,
+  type DiagramTarget,
+  type DiagramTargetKind,
+} from '@plannotator/core/diagram-anchor';
 import { excalidrawElementLine } from '@plannotator/core/excalidraw-file';
 import type { DiagramFinder } from './diagram-anchor';
 
@@ -40,10 +44,14 @@ export function excalidrawDrawingsOn(): boolean {
 
 /** The host's draw function; a failed load is dropped so the next call tries again. */
 export function loadExcalidrawDrawing(): Promise<ExcalidrawDraw> {
-  if (loader === null) return Promise.reject(new Error('No Excalidraw drawing is registered.'));
+  if (loader === null) {
+    return Promise.reject(new Error('No Excalidraw drawing is registered.'));
+  }
   if (pending === null) {
     const attempt = loader().catch((error: unknown) => {
-      if (pending === attempt) pending = null;
+      if (pending === attempt) {
+        pending = null;
+      }
       throw error;
     });
     pending = attempt;
@@ -61,7 +69,12 @@ const PART_KINDS: ReadonlySet<string> = new Set<DiagramTargetKind>(['node', 'edg
 /** The first part of this kind (any kind when null) whose attribute is exactly `value`: compared, never put in a selector. */
 function partWith(svg: Element, kind: string | null, name: string, value: string): Element | null {
   for (const part of Array.from(svg.querySelectorAll(`[${EXCALIDRAW_PART_ATTR}]`))) {
-    if ((kind === null || part.getAttribute(EXCALIDRAW_PART_ATTR) === kind) && part.getAttribute(name) === value) return part;
+    if (
+      (kind === null || part.getAttribute(EXCALIDRAW_PART_ATTR) === kind) &&
+      part.getAttribute(name) === value
+    ) {
+      return part;
+    }
   }
   return null;
 }
@@ -72,20 +85,35 @@ export const EXCALIDRAW_FINDER: DiagramFinder = {
     const part = el.closest(`[${EXCALIDRAW_PART_ATTR}]`);
     const kind = part?.getAttribute(EXCALIDRAW_PART_ATTR) ?? '';
     const id = part?.getAttribute(EXCALIDRAW_ID_ATTR) ?? '';
-    if (part === null || part === undefined || !PART_KINDS.has(kind) || id === '') return null;
-    return { family: 'excalidraw', kind: kind as DiagramTargetKind, id, label: part.getAttribute(EXCALIDRAW_LABEL_ATTR) ?? '' } satisfies DiagramTarget;
+    if (part === null || part === undefined || !PART_KINDS.has(kind) || id === '') {
+      return null;
+    }
+    return {
+      family: 'excalidraw',
+      kind: kind as DiagramTargetKind,
+      id,
+      label: part.getAttribute(EXCALIDRAW_LABEL_ATTR) ?? '',
+    } satisfies DiagramTarget;
   },
   findTarget(svg, target) {
-    if (target.kind === 'diagram') return null;
+    if (target.kind === 'diagram') {
+      return null;
+    }
     if (target.id !== undefined) {
       const byId = partWith(svg, null, EXCALIDRAW_ID_ATTR, target.id);
-      if (byId !== null) return byId;
+      if (byId !== null) {
+        return byId;
+      }
     }
-    if (target.label === '') return null;
+    if (target.label === '') {
+      return null;
+    }
     return partWith(svg, target.kind, EXCALIDRAW_LABEL_ATTR, target.label);
   },
   sourceLine(source, target) {
-    if (target.kind === 'diagram') return diagramWholeSourceLines(source);
+    if (target.kind === 'diagram') {
+      return diagramWholeSourceLines(source);
+    }
     return target.id === undefined ? null : excalidrawElementLine(source, target.id);
   },
 };

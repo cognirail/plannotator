@@ -28,10 +28,22 @@ let root: Root | null = null;
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
-  if (hasDom) document.body.innerHTML = '';
+  if (hasDom) {
+    document.body.innerHTML = '';
+  }
 });
 
-const PATCH = ['--- a/src/retry-worker.ts', '+++ b/src/retry-worker.ts', '@@ -14,3 +14,5 @@', ' a', '+b', '+c', '+d', ' e', ''].join('\n');
+const PATCH = [
+  '--- a/src/retry-worker.ts',
+  '+++ b/src/retry-worker.ts',
+  '@@ -14,3 +14,5 @@',
+  ' a',
+  '+b',
+  '+c',
+  '+d',
+  ' e',
+  '',
+].join('\n');
 
 let lastRef: ToolbarHostHandle | null = null;
 
@@ -45,7 +57,7 @@ function mount(actions?: React.ComponentProps<typeof host.ToolbarHost>['selectio
       <host.ToolbarHost
         ref={ref}
         patch={PATCH}
-        filePath="src/retry-worker.ts"
+        filePath='src/retry-worker.ts'
         isFocused
         onLineSelection={() => {}}
         onAddAnnotation={() => {}}
@@ -61,11 +73,16 @@ function mount(actions?: React.ComponentProps<typeof host.ToolbarHost>['selectio
 
 const chooser = () => document.querySelector<HTMLElement>('[data-selection-chooser]');
 const frames = async (n = 8) => {
-  for (let i = 0; i < n; i += 1) await act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+  for (let i = 0; i < n; i += 1) {
+    await act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+  }
 };
 
 /** A diff with these lines painted, each at the place given, the way Pierre draws them. */
-function paintedDiff(rows: { column?: 'additions' | 'deletions'; line: number; top: number; left: number }[], parent: HTMLElement = document.body) {
+function paintedDiff(
+  rows: { column?: 'additions' | 'deletions'; line: number; top: number; left: number }[],
+  parent: HTMLElement = document.body,
+) {
   const host = document.createElement('diffs-container');
   parent.appendChild(host);
   // Once anything has loaded @pierre/diffs its own `diffs-container` is defined and attaches the shadow root itself.
@@ -73,10 +90,22 @@ function paintedDiff(rows: { column?: 'additions' | 'deletions'; line: number; t
   for (const row of rows) {
     const code = document.createElement('div');
     code.setAttribute('data-code', '');
-    if (row.column) code.setAttribute(`data-${row.column}`, '');
+    if (row.column) {
+      code.setAttribute(`data-${row.column}`, '');
+    }
     const at = (el: HTMLElement, left: number, right: number) => {
       el.setAttribute('data-selected-line', '');
-      el.getBoundingClientRect = () => ({ top: row.top, bottom: row.top + 20, left, right, width: right - left, height: 20, x: left, y: row.top, toJSON: () => ({}) });
+      el.getBoundingClientRect = () => ({
+        top: row.top,
+        bottom: row.top + 20,
+        left,
+        right,
+        width: right - left,
+        height: 20,
+        x: left,
+        y: row.top,
+        toJSON: () => ({}),
+      });
       code.appendChild(el);
     };
     const gutter = document.createElement('div');
@@ -90,12 +119,15 @@ function paintedDiff(rows: { column?: 'additions' | 'deletions'; line: number; t
   }
   return host;
 }
-const unpaint = (diff: HTMLElement) => diff.shadowRoot!.querySelectorAll('[data-selected-line]').forEach((el) => el.removeAttribute('data-selected-line'));
+const unpaint = (diff: HTMLElement) =>
+  diff
+    .shadowRoot!.querySelectorAll('[data-selected-line]')
+    .forEach((el) => el.removeAttribute('data-selected-line'));
 const barEl = () => document.querySelector<HTMLElement>('.review-selpop');
 const commentBox = () => document.querySelector('.review-toolbar');
 
 describe.skipIf(!hasDom)('the selection chooser', () => {
-  test('without a host\'s actions, a selection opens the comment box at once', () => {
+  test("without a host's actions, a selection opens the comment box at once", () => {
     mount();
     expect(chooser()).toBeNull();
     expect(commentBox()).not.toBeNull();
@@ -104,41 +136,74 @@ describe.skipIf(!hasDom)('the selection chooser', () => {
   test('Ask hands the host the lines, and closes the chooser', () => {
     const asked: DiffSelection[] = [];
     const ref = mount({ onAsk: (s) => asked.push(s) });
-    expect([...chooser()!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Comment', 'Ask']);
+    expect([...chooser()!.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Comment',
+      'Ask',
+    ]);
     expect(commentBox()).toBeNull();
     act(() => document.querySelector<HTMLButtonElement>('[data-selection-action="ask"]')!.click());
-    expect(asked).toEqual([{ filePath: 'src/retry-worker.ts', lineStart: 16, lineEnd: 18, side: 'new' }]);
+    expect(asked).toEqual([
+      { filePath: 'src/retry-worker.ts', lineStart: 16, lineEnd: 18, side: 'new' },
+    ]);
     expect(chooser()).toBeNull();
     expect(commentBox()).toBeNull();
 
     act(() => ref.current!.handleLineSelectionEnd({ start: 15, end: 15, side: 'additions' }));
     act(() => document.querySelector<HTMLButtonElement>('[data-selection-action="ask"]')!.click());
-    expect(asked[1]).toEqual({ filePath: 'src/retry-worker.ts', lineStart: 15, lineEnd: 15, side: 'new' });
+    expect(asked[1]).toEqual({
+      filePath: 'src/retry-worker.ts',
+      lineStart: 15,
+      lineEnd: 15,
+      side: 'new',
+    });
   });
 
   test('deleted (old-side) lines offer Comment and Ask too', () => {
     const ref = mount({ onAsk: () => {} });
     act(() => ref.current!.handleLineSelectionEnd({ start: 14, end: 14, side: 'deletions' }));
-    expect([...chooser()!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Comment', 'Ask']);
-    act(() => ref.current!.handleLineSelectionEnd({ start: 16, end: 14, side: 'additions', endSide: 'deletions' }));
-    expect([...chooser()!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Comment', 'Ask']);
+    expect([...chooser()!.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Comment',
+      'Ask',
+    ]);
+    act(() =>
+      ref.current!.handleLineSelectionEnd({
+        start: 16,
+        end: 14,
+        side: 'additions',
+        endSide: 'deletions',
+      }),
+    );
+    expect([...chooser()!.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Comment',
+      'Ask',
+    ]);
   });
 
   test('Comment opens the comment box for the same lines', () => {
     mount({ onAsk: () => {} });
-    act(() => document.querySelector<HTMLButtonElement>('[data-selection-action="comment"]')!.click());
+    act(() =>
+      document.querySelector<HTMLButtonElement>('[data-selection-action="comment"]')!.click(),
+    );
     expect(chooser()).toBeNull();
     expect(commentBox()).not.toBeNull();
   });
 
   describe('where it sits', () => {
-    const placed = () => ({ top: chooser()!.style.top, left: chooser()!.style.left, transform: chooser()!.style.transform, hidden: chooser()!.style.visibility });
+    const placed = () => ({
+      top: chooser()!.style.top,
+      left: chooser()!.style.left,
+      transform: chooser()!.style.transform,
+      hidden: chooser()!.style.visibility,
+    });
 
     test('under the painted lines, at the start of their code, and not until it has read them', async () => {
       const ref = mount({ onAsk: () => {} });
       // Nothing painted yet: unseen, not flashed at the pointer.
       expect(placed().hidden).toBe('hidden');
-      paintedDiff([{ line: 16, top: 300, left: 803 }, { line: 18, top: 340, left: 803 }]);
+      paintedDiff([
+        { line: 16, top: 300, left: 803 },
+        { line: 18, top: 340, left: 803 },
+      ]);
       act(() => ref.current!.handleLineSelectionEnd({ start: 16, end: 18, side: 'additions' }));
       await frames();
       expect(placed()).toEqual({ top: '366px', left: '803px', transform: '', hidden: '' });
@@ -155,7 +220,14 @@ describe.skipIf(!hasDom)('the selection chooser', () => {
       act(() => ref.current!.handleLineSelectionEnd({ start: 16, end: 18, side: 'deletions' }));
       await frames();
       expect(placed().left).toBe('100px');
-      act(() => ref.current!.handleLineSelectionEnd({ start: 16, end: 18, side: 'additions', endSide: 'deletions' }));
+      act(() =>
+        ref.current!.handleLineSelectionEnd({
+          start: 16,
+          end: 18,
+          side: 'additions',
+          endSide: 'deletions',
+        }),
+      );
       await frames();
       expect(placed().left).toBe('100px');
     });
@@ -229,7 +301,11 @@ describe.skipIf(!hasDom)('the selection chooser', () => {
       mount({ onAsk: () => {} });
       await frames();
       expect(placed().top).toBe('366px');
-      const rows = [...document.querySelector('diffs-container')!.shadowRoot!.querySelectorAll<HTMLElement>('[data-selected-line]')];
+      const rows = [
+        ...document
+          .querySelector('diffs-container')!
+          .shadowRoot!.querySelectorAll<HTMLElement>('[data-selected-line]'),
+      ];
       for (const row of rows) {
         const was = row.getBoundingClientRect();
         row.getBoundingClientRect = () => ({ ...was, top: 240, bottom: 260, y: 240 });
@@ -270,7 +346,9 @@ describe.skipIf(!hasDom)('the selection chooser', () => {
       await frames(3);
       expect(barEl()!.style.visibility).toBe('hidden');
       expect(chooser(), 'the + mark comes back while the bar is hidden').toBeNull();
-      for (const row of rows) row.setAttribute('data-selected-line', '');
+      for (const row of rows) {
+        row.setAttribute('data-selected-line', '');
+      }
       await frames(3);
       expect(placed()).toEqual({ top: '366px', left: '803px', transform: '', hidden: '' });
     });
@@ -301,7 +379,18 @@ describe.skipIf(!hasDom)('the selection chooser', () => {
     test('its lines past the edge of a scroller around them, though on the screen: hidden', async () => {
       const scroller = document.createElement('div');
       scroller.style.overflowY = 'auto';
-      scroller.getBoundingClientRect = () => ({ top: 400, bottom: 700, left: 0, right: 900, width: 900, height: 300, x: 0, y: 400, toJSON: () => ({}) }) as DOMRect;
+      scroller.getBoundingClientRect = () =>
+        ({
+          top: 400,
+          bottom: 700,
+          left: 0,
+          right: 900,
+          width: 900,
+          height: 300,
+          x: 0,
+          y: 400,
+          toJSON: () => ({}),
+        }) as DOMRect;
       document.body.appendChild(scroller);
       paintedDiff([{ line: 18, top: 340, left: 803 }], scroller);
       mount({ onAsk: () => {} });
@@ -309,22 +398,39 @@ describe.skipIf(!hasDom)('the selection chooser', () => {
       expect(barEl()!.style.visibility).toBe('hidden');
     });
 
-    test('its first line near the top of the page\'s scroller, no room below: not up over what sits above that scroller', async () => {
+    test("its first line near the top of the page's scroller, no room below: not up over what sits above that scroller", async () => {
       const scroller = document.createElement('div');
       scroller.style.overflowY = 'auto';
-      scroller.getBoundingClientRect = () => ({ top: 46, bottom: 768, left: 0, right: 900, width: 900, height: 722, x: 0, y: 46, toJSON: () => ({}) }) as DOMRect;
+      scroller.getBoundingClientRect = () =>
+        ({
+          top: 46,
+          bottom: 768,
+          left: 0,
+          right: 900,
+          width: 900,
+          height: 722,
+          x: 0,
+          y: 46,
+          toJSON: () => ({}),
+        }) as DOMRect;
       Object.defineProperty(scroller, 'scrollHeight', { value: 3000 });
       Object.defineProperty(scroller, 'clientHeight', { value: 722 });
       document.body.appendChild(scroller);
       // The lines fill the screen from just under the header to its bottom.
-      paintedDiff([{ line: 16, top: 50, left: 803 }, { line: 18, top: window.innerHeight - 10, left: 803 }], scroller);
+      paintedDiff(
+        [
+          { line: 16, top: 50, left: 803 },
+          { line: 18, top: window.innerHeight - 10, left: 803 },
+        ],
+        scroller,
+      );
       mount({ onAsk: () => {} });
       await frames();
       expect(Number.parseFloat(placed().top)).toBeGreaterThanOrEqual(46 + 8);
     });
   });
 
-  describe('page marks (ui pageMarks: the Inbox keys comments.css\'s html:has([data-selection-chooser]) on them)', () => {
+  describe("page marks (ui pageMarks: the Inbox keys comments.css's html:has([data-selection-chooser]) on them)", () => {
     afterEach(() => resetPageMarks());
     const marked = () => document.documentElement.hasAttribute('data-pn-selection-chooser');
 
@@ -340,10 +446,14 @@ describe.skipIf(!hasDom)('the selection chooser', () => {
       await frames(3);
       expect(chooser()).toBeNull();
       expect(marked(), 'hidden: the + mark comes back, so the mark goes').toBe(false);
-      for (const row of rows) row.setAttribute('data-selected-line', '');
+      for (const row of rows) {
+        row.setAttribute('data-selected-line', '');
+      }
       await frames(3);
       expect(marked()).toBe(true);
-      act(() => document.querySelector<HTMLButtonElement>('[data-selection-action="comment"]')!.click());
+      act(() =>
+        document.querySelector<HTMLButtonElement>('[data-selection-action="comment"]')!.click(),
+      );
       expect(chooser()).toBeNull();
       expect(marked(), 'closed').toBe(false);
     });

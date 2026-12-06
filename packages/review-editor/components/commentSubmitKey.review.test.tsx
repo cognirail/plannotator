@@ -23,10 +23,18 @@ import {
 const hasDom = typeof document !== 'undefined';
 const skip = !hasDom;
 
-const { AnnotationToolbar } = hasDom ? await import('./AnnotationToolbar') : ({} as typeof import('./AnnotationToolbar'));
-const { ExpandedCommentDialog } = hasDom ? await import('./ExpandedCommentDialog') : ({} as typeof import('./ExpandedCommentDialog'));
-const { FileCommentCard } = hasDom ? await import('./FileCommentBanner') : ({} as typeof import('./FileCommentBanner'));
-const { ReviewSidebar } = hasDom ? await import('./ReviewSidebar') : ({} as typeof import('./ReviewSidebar'));
+const { AnnotationToolbar } = hasDom
+  ? await import('./AnnotationToolbar')
+  : ({} as typeof import('./AnnotationToolbar'));
+const { ExpandedCommentDialog } = hasDom
+  ? await import('./ExpandedCommentDialog')
+  : ({} as typeof import('./ExpandedCommentDialog'));
+const { FileCommentCard } = hasDom
+  ? await import('./FileCommentBanner')
+  : ({} as typeof import('./FileCommentBanner'));
+const { ReviewSidebar } = hasDom
+  ? await import('./ReviewSidebar')
+  : ({} as typeof import('./ReviewSidebar'));
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
@@ -42,28 +50,45 @@ async function render(node: React.ReactElement): Promise<void> {
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
-  if (hasDom) document.body.replaceChildren();
+  if (hasDom) {
+    document.body.replaceChildren();
+  }
 });
 
 function must<T extends Element>(selector: string): T {
   const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`nothing matches ${selector}`);
+  if (!el) {
+    throw new Error(`nothing matches ${selector}`);
+  }
   return el;
 }
 
 // --- The line-comment toolbar ---
 
-function Toolbar({ onSubmit, onDismiss = () => {}, showSuggestedCode = false }: { onSubmit: () => void; onDismiss?: () => void; showSuggestedCode?: boolean }) {
+function Toolbar({
+  onSubmit,
+  onDismiss = () => {},
+  showSuggestedCode = false,
+}: {
+  onSubmit: () => void;
+  onDismiss?: () => void;
+  showSuggestedCode?: boolean;
+}) {
   const [comment, setComment] = useState('');
   const [code, setCode] = useState('');
   const ref = React.useRef<HTMLDivElement>(null);
   return (
     <AnnotationToolbar
-      toolbarState={{ position: { top: 100, left: 300 }, range: { start: 6, end: 6, side: 'additions' } }}
+      toolbarState={{
+        position: { top: 100, left: 300 },
+        range: { start: 6, end: 6, side: 'additions' },
+      }}
       toolbarRef={ref}
       commentText={comment}
       setCommentText={setComment}
@@ -89,16 +114,33 @@ function Toolbar({ onSubmit, onDismiss = () => {}, showSuggestedCode = false }: 
 
 const COMMENT_FIELD = '.review-toolbar textarea[placeholder="Leave feedback..."]';
 
-describeCommentSubmitKeys('review line comment toolbar', async (text) => {
-  let saves = 0;
-  await render(<Toolbar onSubmit={() => { saves++; }} />);
-  await typeInto(must<HTMLTextAreaElement>(COMMENT_FIELD), text);
-  return { field: () => must(COMMENT_FIELD), saves: () => saves };
-}, { skip });
+describeCommentSubmitKeys(
+  'review line comment toolbar',
+  async (text) => {
+    let saves = 0;
+    await render(
+      <Toolbar
+        onSubmit={() => {
+          saves++;
+        }}
+      />,
+    );
+    await typeInto(must<HTMLTextAreaElement>(COMMENT_FIELD), text);
+    return { field: () => must(COMMENT_FIELD), saves: () => saves };
+  },
+  { skip },
+);
 
 test.skipIf(skip)('a composing Escape leaves the review line comment open', async () => {
   let dismisses = 0;
-  await render(<Toolbar onSubmit={() => {}} onDismiss={() => { dismisses++; }} />);
+  await render(
+    <Toolbar
+      onSubmit={() => {}}
+      onDismiss={() => {
+        dismisses++;
+      }}
+    />,
+  );
   const field = must<HTMLTextAreaElement>(COMMENT_FIELD);
   await typeInto(field, 'draft');
   const escape = await pressKey(field, 'Escape', { keyCode: 229 });
@@ -113,7 +155,14 @@ describe('review line comment toolbar: suggested code', () => {
     try {
       await setEnterSavesComment(true);
       let saves = 0;
-      await render(<Toolbar onSubmit={() => { saves++; }} showSuggestedCode />);
+      await render(
+        <Toolbar
+          onSubmit={() => {
+            saves++;
+          }}
+          showSuggestedCode
+        />,
+      );
       const code = must<HTMLTextAreaElement>('.review-toolbar textarea.suggested-code-input');
       await typeInto(code, 'const a = 1;');
       const enter = await pressKey(code, 'Enter');
@@ -129,28 +178,34 @@ describe('review line comment toolbar: suggested code', () => {
 
 // --- The expanded comment dialog ---
 
-describeCommentSubmitKeys('review expanded comment dialog', async (text) => {
-  let saves = 0;
-  function Harness() {
-    const [value, setValue] = useState('');
-    return (
-      <ExpandedCommentDialog
-        title="Line 12"
-        commentText={value}
-        setCommentText={setValue}
-        isEditing={false}
-        canSubmit={value.trim().length > 0}
-        onSubmit={() => { saves++; }}
-        onCollapse={() => {}}
-        onCancel={() => {}}
-        autoFocus={false}
-      />
-    );
-  }
-  await render(<Harness />);
-  await typeInto(must<HTMLTextAreaElement>('[role="dialog"] textarea'), text);
-  return { field: () => must('[role="dialog"] textarea'), saves: () => saves };
-}, { skip });
+describeCommentSubmitKeys(
+  'review expanded comment dialog',
+  async (text) => {
+    let saves = 0;
+    function Harness() {
+      const [value, setValue] = useState('');
+      return (
+        <ExpandedCommentDialog
+          title='Line 12'
+          commentText={value}
+          setCommentText={setValue}
+          isEditing={false}
+          canSubmit={value.trim().length > 0}
+          onSubmit={() => {
+            saves++;
+          }}
+          onCollapse={() => {}}
+          onCancel={() => {}}
+          autoFocus={false}
+        />
+      );
+    }
+    await render(<Harness />);
+    await typeInto(must<HTMLTextAreaElement>('[role="dialog"] textarea'), text);
+    return { field: () => must('[role="dialog"] textarea'), saves: () => saves };
+  },
+  { skip },
+);
 
 // --- A file comment's edit box ---
 
@@ -166,45 +221,59 @@ const FILE_COMMENT: CodeAnnotation = {
   createdAt: 1,
 };
 
-describeCommentSubmitKeys('review file comment edit', async (text) => {
-  const edits: string[] = [];
-  await render(
-    <FileCommentCard
-      comment={FILE_COMMENT}
-      isSelected={false}
-      onSelect={() => {}}
-      onEdit={(_id, value) => { edits.push(value); }}
-      onDelete={() => {}}
-    />,
-  );
-  await act(async () => must<HTMLButtonElement>('[data-annotation-id="f1"] button[title="Edit"]').click());
-  await typeInto(must<HTMLTextAreaElement>('[data-annotation-id="f1"] textarea'), text);
-  return { field: () => must('[data-annotation-id="f1"] textarea'), saves: () => edits.length };
-}, { skip });
+describeCommentSubmitKeys(
+  'review file comment edit',
+  async (text) => {
+    const edits: string[] = [];
+    await render(
+      <FileCommentCard
+        comment={FILE_COMMENT}
+        isSelected={false}
+        onSelect={() => {}}
+        onEdit={(_id, value) => {
+          edits.push(value);
+        }}
+        onDelete={() => {}}
+      />,
+    );
+    await act(async () =>
+      must<HTMLButtonElement>('[data-annotation-id="f1"] button[title="Edit"]').click(),
+    );
+    await typeInto(must<HTMLTextAreaElement>('[data-annotation-id="f1"] textarea'), text);
+    return { field: () => must('[data-annotation-id="f1"] textarea'), saves: () => edits.length };
+  },
+  { skip },
+);
 
 // --- The sidebar: "+ Global comment" and an outdated comment's edit box ---
 
-describeCommentSubmitKeys('review sidebar general comment', async (text) => {
-  const added: string[] = [];
-  await render(
-    <ReviewSidebar
-      isOpen
-      onClose={() => {}}
-      activeTab="annotations"
-      annotations={[]}
-      files={[]}
-      selectedAnnotationId={null}
-      onSelectAnnotation={() => {}}
-      onNavigateToAnnotation={() => {}}
-      onDeleteAnnotation={() => {}}
-      onAddGeneralComment={(value) => { added.push(value); }}
-    />,
-  );
-  await act(async () => must<HTMLButtonElement>('[data-add-general-comment]').click());
-  const field = '[data-review-general-composer] [data-decision-note-input]';
-  await typeInto(must<HTMLTextAreaElement>(field), text);
-  return { field: () => must(field), saves: () => added.length };
-}, { skip });
+describeCommentSubmitKeys(
+  'review sidebar general comment',
+  async (text) => {
+    const added: string[] = [];
+    await render(
+      <ReviewSidebar
+        isOpen
+        onClose={() => {}}
+        activeTab='annotations'
+        annotations={[]}
+        files={[]}
+        selectedAnnotationId={null}
+        onSelectAnnotation={() => {}}
+        onNavigateToAnnotation={() => {}}
+        onDeleteAnnotation={() => {}}
+        onAddGeneralComment={(value) => {
+          added.push(value);
+        }}
+      />,
+    );
+    await act(async () => must<HTMLButtonElement>('[data-add-general-comment]').click());
+    const field = '[data-review-general-composer] [data-decision-note-input]';
+    await typeInto(must<HTMLTextAreaElement>(field), text);
+    return { field: () => must(field), saves: () => added.length };
+  },
+  { skip },
+);
 
 const OUTDATED: CodeAnnotation = {
   id: 'stale',
@@ -219,25 +288,31 @@ const OUTDATED: CodeAnnotation = {
   outdated: true,
 };
 
-describeCommentSubmitKeys('review sidebar outdated comment edit', async (text) => {
-  const edits: string[] = [];
-  await render(
-    <ReviewSidebar
-      isOpen
-      onClose={() => {}}
-      activeTab="annotations"
-      annotations={[OUTDATED]}
-      files={[]}
-      selectedAnnotationId={null}
-      onSelectAnnotation={() => {}}
-      onNavigateToAnnotation={() => {}}
-      onDeleteAnnotation={() => {}}
-      onEditAnnotationText={(_id, value) => edits.push(value)}
-    />,
-  );
-  const card = [...document.querySelectorAll<HTMLElement>('div.group')].find((d) => d.textContent?.includes('stale remark'));
-  await act(async () => card!.querySelector<HTMLButtonElement>('button[title="Edit"]')!.click());
-  const field = 'textarea[aria-label="Edit comment"]';
-  await typeInto(must<HTMLTextAreaElement>(field), text);
-  return { field: () => must(field), saves: () => edits.length };
-}, { skip });
+describeCommentSubmitKeys(
+  'review sidebar outdated comment edit',
+  async (text) => {
+    const edits: string[] = [];
+    await render(
+      <ReviewSidebar
+        isOpen
+        onClose={() => {}}
+        activeTab='annotations'
+        annotations={[OUTDATED]}
+        files={[]}
+        selectedAnnotationId={null}
+        onSelectAnnotation={() => {}}
+        onNavigateToAnnotation={() => {}}
+        onDeleteAnnotation={() => {}}
+        onEditAnnotationText={(_id, value) => edits.push(value)}
+      />,
+    );
+    const card = [...document.querySelectorAll<HTMLElement>('div.group')].find((d) =>
+      d.textContent?.includes('stale remark'),
+    );
+    await act(async () => card!.querySelector<HTMLButtonElement>('button[title="Edit"]')!.click());
+    const field = 'textarea[aria-label="Edit comment"]';
+    await typeInto(must<HTMLTextAreaElement>(field), text);
+    return { field: () => must(field), saves: () => edits.length };
+  },
+  { skip },
+);

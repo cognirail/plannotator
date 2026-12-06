@@ -23,36 +23,69 @@ const hasDom = typeof document !== 'undefined';
 
 // Project harbor: moorVessel moved from the top of the file to its end, past the slackLine functions.
 const PATH = 'src/moorings.ts';
-const steps = Array.from({ length: 8 }, (_, i) => `  if (berth.lines > ${i + 1}) log('mooring line ${i + 1}', berth.id);`).join('\n');
+const steps = Array.from(
+  { length: 8 },
+  (_, i) => `  if (berth.lines > ${i + 1}) log('mooring line ${i + 1}', berth.id);`,
+).join('\n');
 const MOOR = `export function moorVessel(berth: { id: string; lines: number }) {\n${steps}\n  return { berth: berth.id, moored: true };\n}\n`;
-const REST = Array.from({ length: 4 }, (_, i) => `export function slackLine${i + 1}(metres: number) {\n  return metres - ${i + 1};\n}\n`).join('\n');
+const REST = Array.from(
+  { length: 4 },
+  (_, i) => `export function slackLine${i + 1}(metres: number) {\n  return metres - ${i + 1};\n}\n`,
+).join('\n');
 const OLD = `import { log } from './log';\n\n${MOOR}\n${REST}`;
 const NEW = `import { log } from './log';\n\n${REST}\n${MOOR}`;
 
 // The same harbor with 30 edited lines above the moves and two moved functions: split and unified rows
 // drift apart above the folds, so a fold is only found by the old lines it hides.
-const fn = (name: string, n: number) => `export function ${name}(berth: { id: string; lines: number }) {\n${Array.from({ length: n }, (_, i) => `  if (berth.lines > ${i + 1}) log('${name} ${i + 1}', berth.id);`).join('\n')}\n  return { berth: berth.id };\n}\n`;
+const fn = (name: string, n: number) =>
+  `export function ${name}(berth: { id: string; lines: number }) {\n${Array.from({ length: n }, (_, i) => `  if (berth.lines > ${i + 1}) log('${name} ${i + 1}', berth.id);`).join('\n')}\n  return { berth: berth.id };\n}\n`;
 const KNOTS_OLD = Array.from({ length: 30 }, (_, i) => `export const knot${i} = ${i};`).join('\n');
-const KNOTS_NEW = Array.from({ length: 30 }, (_, i) => `export const knot${i} = ${i * 7 + 100};`).join('\n');
+const KNOTS_NEW = Array.from(
+  { length: 30 },
+  (_, i) => `export const knot${i} = ${i * 7 + 100};`,
+).join('\n');
 const BUOY = fn('setBuoy', 4);
-const REST2 = Array.from({ length: 4 }, (_, i) => `export function coilRope${i + 1}(metres: number) {\n  return metres * ${i + 2};\n}\n`).join('\n');
+const REST2 = Array.from(
+  { length: 4 },
+  (_, i) => `export function coilRope${i + 1}(metres: number) {\n  return metres * ${i + 2};\n}\n`,
+).join('\n');
 const DRIFT_OLD = `import { log } from './log';\n${KNOTS_OLD}\n\n${fn('moorVessel', 8)}\n${REST}\n${BUOY}\n${REST2}`;
 const DRIFT_NEW = `import { log } from './log';\n${KNOTS_NEW}\n\n${REST}\n${REST2}\n${fn('moorVessel', 8)}\n${BUOY}`;
 
 /** Draws `oldText` → `newText` as the tab and All changes do, with the engine's operations and folds. */
 async function drawSemantic(oldText: string, newText: string, layout: 'split' | 'unified') {
   const result = await semanticDiffFile(languageForPath(PATH)!, oldText, newText, PATH);
-  const fileDiff = semanticFileDiff(result as unknown as SemDiffResult, { path: PATH }, oldText, newText, `${PATH}#nav-test-${layout}`);
+  const fileDiff = semanticFileDiff(
+    result as unknown as SemDiffResult,
+    { path: PATH },
+    oldText,
+    newText,
+    `${PATH}#nav-test-${layout}`,
+  );
   expect(fileDiff).not.toBeNull();
   const container = document.createElement('div');
   document.body.appendChild(container);
-  const instance = new FileDiff<undefined>({ disableFileHeader: true, disableErrorHandling: true, theme: DEFAULT_THEMES, diffStyle: layout });
+  const instance = new FileDiff<undefined>({
+    disableFileHeader: true,
+    disableErrorHandling: true,
+    theme: DEFAULT_THEMES,
+    diffStyle: layout,
+  });
   instance.render({ fileDiff: fileDiff!, fileContainer: container, forceRender: true });
-  await waitFor(() => (container.shadowRoot?.querySelectorAll('[data-content] > [data-line-index]').length ?? 0) > 0, 'the diff rows');
+  await waitFor(
+    () =>
+      (container.shadowRoot?.querySelectorAll('[data-content] > [data-line-index]').length ?? 0) >
+      0,
+    'the diff rows',
+  );
   return {
     fileDiff: fileDiff!,
     container,
-    folds: () => [...container.shadowRoot!.querySelectorAll<HTMLElement>('[data-content] > [data-semantic-fold]')],
+    folds: () => [
+      ...container.shadowRoot!.querySelectorAll<HTMLElement>(
+        '[data-content] > [data-semantic-fold]',
+      ),
+    ],
     done: () => {
       instance.cleanUp();
       container.remove();
@@ -61,10 +94,17 @@ async function drawSemantic(oldText: string, newText: string, layout: 'split' | 
 }
 
 /** True when `el` is the row of the change's first line, or the closed fold whose old lines hold it. */
-function landsOnItsOwn(el: HTMLElement, change: ReturnType<typeof listDiffChanges>[number]): boolean {
+function landsOnItsOwn(
+  el: HTMLElement,
+  change: ReturnType<typeof listDiffChanges>[number],
+): boolean {
   const index = el.getAttribute('data-line-index');
-  if (index != null) return Number.parseInt(index, 10) === change.unifiedIndex;
-  if (!el.hasAttribute('data-semantic-fold')) return false;
+  if (index != null) {
+    return Number.parseInt(index, 10) === change.unifiedIndex;
+  }
+  if (!el.hasAttribute('data-semantic-fold')) {
+    return false;
+  }
   const start = Number(el.getAttribute('data-semantic-fold-start'));
   const end = Number(el.getAttribute('data-semantic-fold-end'));
   return change.side === 'deletions' && start <= change.lineNumber && change.lineNumber <= end;
@@ -73,7 +113,9 @@ function landsOnItsOwn(el: HTMLElement, change: ReturnType<typeof listDiffChange
 async function waitFor(check: () => boolean, what: string) {
   const start = Date.now();
   while (!check()) {
-    if (Date.now() - start > 4_000) throw new Error(`timed out waiting for ${what}`);
+    if (Date.now() - start > 4000) {
+      throw new Error(`timed out waiting for ${what}`);
+    }
     await new Promise((done) => setTimeout(done, 10));
   }
 }
@@ -89,7 +131,9 @@ describe.if(hasDom)('change navigation over a semantic drawing (DOM, real engine
       try {
         const changes = listDiffChanges(drawing.fileDiff.hunks);
         const found = changes.map((change) => findChangeElement(drawing.container, change));
-        expect(found.map((el, i) => (el ? 'row' : `none at unified ${changes[i]!.unifiedIndex}`))).toEqual(changes.map(() => 'row'));
+        expect(
+          found.map((el, i) => (el ? 'row' : `none at unified ${changes[i]!.unifiedIndex}`)),
+        ).toEqual(changes.map(() => 'row'));
         // What made the bug: the run of removed lines starts on a blank line the fork draws as context,
         // just above the closed moved blocks.
         expect(drawing.folds().length).toBeGreaterThan(0);
@@ -110,11 +154,21 @@ describe.if(hasDom)('change navigation over a semantic drawing (DOM, real engine
         expect(folds.length).toBe(2);
         // The trap this guards: in split view a fold's row range counts split rows, which the edits above
         // put behind the unified ones, so a range can cover another block's change.
-        const ranges = folds.map((fold) => fold.getAttribute('data-row-range')!.split(',').map(Number) as [number, number]);
-        const covers = (range: [number, number], unified: number) => range[0] <= unified && unified <= range[1];
-        const misleading = changes.some((change, i) => ranges.some((range) => covers(range, change.unifiedIndex) && found[i] !== folds[ranges.indexOf(range)]));
+        const ranges = folds.map(
+          (fold) => fold.getAttribute('data-row-range')!.split(',').map(Number) as [number, number],
+        );
+        const covers = (range: [number, number], unified: number) =>
+          range[0] <= unified && unified <= range[1];
+        const misleading = changes.some((change, i) =>
+          ranges.some(
+            (range) =>
+              covers(range, change.unifiedIndex) && found[i] !== folds[ranges.indexOf(range)],
+          ),
+        );
         expect(misleading).toBe(layout === 'split');
-        expect(found.map((el, i) => (el ? 'row' : `none at unified ${changes[i]!.unifiedIndex}`))).toEqual(changes.map(() => 'row'));
+        expect(
+          found.map((el, i) => (el ? 'row' : `none at unified ${changes[i]!.unifiedIndex}`)),
+        ).toEqual(changes.map(() => 'row'));
         found.forEach((el, i) => expect(landsOnItsOwn(el!, changes[i]!)).toBe(true));
         // Both blocks stand for a change, each for its own.
         const landedFolds = new Set(found.filter((el) => el?.hasAttribute('data-semantic-fold')));

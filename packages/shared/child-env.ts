@@ -33,14 +33,23 @@ export type ChildEnv = Record<string, string | undefined>;
  *   checks for its own update.
  */
 export const SANDBOX_NO_KEYCHAIN_ENV: Readonly<Record<string, string>> = Object.freeze({
-  GIT_CONFIG_NOSYSTEM: "1",
-  GCM_INTERACTIVE: "never",
-  GH_PROMPT_DISABLED: "1",
-  GH_NO_UPDATE_NOTIFIER: "1",
+  GIT_CONFIG_NOSYSTEM: '1',
+  GCM_INTERACTIVE: 'never',
+  GH_PROMPT_DISABLED: '1',
+  GH_NO_UPDATE_NOTIFIER: '1',
 });
 
 /** Variables that point git at another repository's files, whatever its cwd. */
-export const GIT_REPO_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_CEILING_DIRECTORIES"] as const;
+export const GIT_REPO_ENV = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_COMMON_DIR',
+  'GIT_NAMESPACE',
+  'GIT_CEILING_DIRECTORIES',
+] as const;
 
 /**
  * A fresh copy of the live `process.env`, with `extra` laid over it. A key in
@@ -49,11 +58,17 @@ export const GIT_REPO_ENV = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_
  * `extra`; outside it nothing is added.
  */
 export function childEnv(extra?: Readonly<ChildEnv>): ChildEnv {
-  const env: ChildEnv = { ...process.env, ...(process.env.PLANNOTATOR_TEST_SANDBOX ? SANDBOX_NO_KEYCHAIN_ENV : {}) };
+  const env: ChildEnv = {
+    ...process.env,
+    ...(process.env.PLANNOTATOR_TEST_SANDBOX ? SANDBOX_NO_KEYCHAIN_ENV : {}),
+  };
   if (extra) {
     for (const [key, value] of Object.entries(extra)) {
-      if (value === undefined) delete env[key];
-      else env[key] = value;
+      if (value === undefined) {
+        delete env[key];
+      } else {
+        env[key] = value;
+      }
     }
   }
   return env;
@@ -68,7 +83,7 @@ export function childEnv(extra?: Readonly<ChildEnv>): ChildEnv {
  * a person's session and changes nothing.
  */
 export function isAskAiChild(env: Readonly<ChildEnv> = process.env): boolean {
-  return env.PLANNOTATOR_ASK_AI_CHILD === "1";
+  return env.PLANNOTATOR_ASK_AI_CHILD === '1';
 }
 
 /**
@@ -76,5 +91,5 @@ export function isAskAiChild(env: Readonly<ChildEnv> = process.env): boolean {
  * option Bun.which searches the startup PATH.
  */
 export function childPath(): string {
-  return process.env.PATH ?? "";
+  return process.env.PATH ?? '';
 }

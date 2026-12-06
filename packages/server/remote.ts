@@ -8,21 +8,21 @@
  * Legacy (still supported): SSH_TTY, SSH_CONNECTION
  */
 
-import { parsePortSelection } from "@plannotator/shared/port-range";
-import { isRemoteSessionEnv, remoteOverride } from "@plannotator/shared/remote-session";
-import { loadConfig, resolveLocalUrlHostname } from "@plannotator/shared/config";
-import { resolveAdvertisedSessionUrl } from "@plannotator/shared/advertised-url";
+import { parsePortSelection } from '@plannotator/shared/port-range';
+import { isRemoteSessionEnv, remoteOverride } from '@plannotator/shared/remote-session';
+import { loadConfig, resolveLocalUrlHostname } from '@plannotator/shared/config';
+import { resolveAdvertisedSessionUrl } from '@plannotator/shared/advertised-url';
 
-const DEFAULT_REMOTE_PORT = 19432;
-const LOOPBACK_HOST = "127.0.0.1";
+const DEFAULT_REMOTE_PORT = 19_432;
+const LOOPBACK_HOST = '127.0.0.1';
 const MAX_FIXED_PORT_RETRIES = 5;
 const PORT_RETRY_DELAY_MS = 500;
 
 /** Return whether a runtime listen failure represents an occupied address. */
 export function isAddressInUseError(err: unknown): boolean {
-  return err instanceof Error && (
-    (err as NodeJS.ErrnoException).code === "EADDRINUSE" ||
-    err.message.includes("EADDRINUSE")
+  return (
+    err instanceof Error &&
+    ((err as NodeJS.ErrnoException).code === 'EADDRINUSE' || err.message.includes('EADDRINUSE'))
   );
 }
 
@@ -41,17 +41,15 @@ export class PortInUseError extends Error {
     readonly fromEnv: boolean,
   ) {
     super(message);
-    this.name = "PortInUseError";
+    this.name = 'PortInUseError';
   }
 
   get cliMessage(): string {
     if (this.range) {
       return `Plannotator: every port in PLANNOTATOR_PORT ${this.range[0]}-${this.range[1]} is already in use, most likely by other Plannotator sessions. Finish or close one, or widen the range.`;
     }
-    const what = this.fromEnv
-      ? `port ${this.port} (PLANNOTATOR_PORT)`
-      : `port ${this.port}`;
-    const why = this.fromEnv ? "" : " (remote mode uses a fixed port so it can be forwarded)";
+    const what = this.fromEnv ? `port ${this.port} (PLANNOTATOR_PORT)` : `port ${this.port}`;
+    const why = this.fromEnv ? '' : ' (remote mode uses a fixed port so it can be forwarded)';
     return `Plannotator: ${what} is already in use, most likely by another Plannotator session${why}. Finish or close that session, or set PLANNOTATOR_PORT to a different port.`;
   }
 }
@@ -97,11 +95,9 @@ function getServerPortConfiguration(): {
   if (envPort) {
     const parsed = parsePortSelection(envPort);
     if (parsed) {
-      return { ports: parsed.ports, isRange: parsed.kind === "range" };
+      return { ports: parsed.ports, isRange: parsed.kind === 'range' };
     }
-    console.error(
-      `[Plannotator] Warning: Invalid PLANNOTATOR_PORT "${envPort}", using default`
-    );
+    console.error(`[Plannotator] Warning: Invalid PLANNOTATOR_PORT "${envPort}", using default`);
   }
 
   // Remote sessions use fixed port for port forwarding; local uses random
@@ -128,7 +124,9 @@ export async function startBunServerOnAvailablePort<TServer>(
   startServer: (port: number) => TServer,
 ): Promise<TServer> {
   const { ports: configuredPorts, isRange } = getServerPortConfiguration();
-  const fromEnv = Boolean(process.env.PLANNOTATOR_PORT && parsePortSelection(process.env.PLANNOTATOR_PORT));
+  const fromEnv = Boolean(
+    process.env.PLANNOTATOR_PORT && parsePortSelection(process.env.PLANNOTATOR_PORT),
+  );
   const portsToTry = isRange
     ? configuredPorts
     : Array(MAX_FIXED_PORT_RETRIES).fill(configuredPorts[0]);
@@ -149,9 +147,7 @@ export async function startBunServerOnAvailablePort<TServer>(
       }
 
       if (!isRange) {
-        const hint = isRemoteSession()
-          ? " (set PLANNOTATOR_PORT to use different port)"
-          : "";
+        const hint = isRemoteSession() ? ' (set PLANNOTATOR_PORT to use different port)' : '';
         throw new PortInUseError(
           `Port ${port} in use after ${MAX_FIXED_PORT_RETRIES} retries${hint}`,
           port,
@@ -163,8 +159,8 @@ export async function startBunServerOnAvailablePort<TServer>(
       const first = configuredPorts[0] as number;
       const last = configuredPorts.at(-1) as number;
       const hint = isRemoteSession()
-        ? " (set PLANNOTATOR_PORT to use a different port or range)"
-        : "";
+        ? ' (set PLANNOTATOR_PORT to use a different port or range)'
+        : '';
       throw new PortInUseError(
         `Port selection ${first}-${last} exhausted${hint}`,
         port,
@@ -174,7 +170,7 @@ export async function startBunServerOnAvailablePort<TServer>(
     }
   }
 
-  throw new Error("Failed to start server");
+  throw new Error('Failed to start server');
 }
 
 /**
@@ -183,7 +179,7 @@ export async function startBunServerOnAvailablePort<TServer>(
  * forwards reach loopback.
  */
 export function getServerHostname(): string {
-  return isRemoteSession() ? "0.0.0.0" : LOOPBACK_HOST;
+  return isRemoteSession() ? '0.0.0.0' : LOOPBACK_HOST;
 }
 
 /**

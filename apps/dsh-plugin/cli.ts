@@ -6,10 +6,10 @@
  * Plain Node only: DSH loads the plugin in its own Node runtime.
  */
 
-import { spawn } from "node:child_process";
-import { accessSync, constants as fsConstants, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { spawn } from 'node:child_process';
+import { accessSync, constants as fsConstants, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 /** One `dsh-plan` decision, as the CLI prints it on stdout. */
 export interface DshPlanResult {
@@ -23,8 +23,12 @@ export interface DshPlanResult {
 
 function isExecutableFile(path: string, platform: NodeJS.Platform): boolean {
   try {
-    if (!statSync(path).isFile()) return false;
-    if (platform !== "win32") accessSync(path, fsConstants.X_OK);
+    if (!statSync(path).isFile()) {
+      return false;
+    }
+    if (platform !== 'win32') {
+      accessSync(path, fsConstants.X_OK);
+    }
     return true;
   } catch {
     return false;
@@ -38,50 +42,72 @@ function isExecutableFile(path: string, platform: NodeJS.Platform): boolean {
  * step matters for DSH Desktop, whose PATH often lacks ~/.local/bin.
  * Undefined when none is found.
  */
-export function resolvePlannotatorBinary(options: {
-  configured?: string;
-  env?: NodeJS.ProcessEnv;
-  platform?: NodeJS.Platform;
-  home?: string;
-} = {}): string | undefined {
+export function resolvePlannotatorBinary(
+  options: {
+    configured?: string;
+    env?: NodeJS.ProcessEnv;
+    platform?: NodeJS.Platform;
+    home?: string;
+  } = {},
+): string | undefined {
   const env = options.env ?? process.env;
   const platform = options.platform ?? process.platform;
   const configured = options.configured?.trim();
-  if (configured) return configured;
+  if (configured) {
+    return configured;
+  }
   const fromEnv = env.PLANNOTATOR_BIN?.trim();
-  if (fromEnv) return fromEnv;
-
-  const name = platform === "win32" ? "plannotator.exe" : "plannotator";
-  for (const dir of (env.PATH ?? "").split(platform === "win32" ? ";" : ":")) {
-    if (!dir) continue;
-    const candidate = join(dir, name);
-    if (isExecutableFile(candidate, platform)) return candidate;
+  if (fromEnv) {
+    return fromEnv;
   }
 
-  const installed = platform === "win32"
-    ? (env.LOCALAPPDATA ? join(env.LOCALAPPDATA, "plannotator", name) : undefined)
-    : join(options.home ?? homedir(), ".local", "bin", name);
+  const name = platform === 'win32' ? 'plannotator.exe' : 'plannotator';
+  for (const dir of (env.PATH ?? '').split(platform === 'win32' ? ';' : ':')) {
+    if (!dir) {
+      continue;
+    }
+    const candidate = join(dir, name);
+    if (isExecutableFile(candidate, platform)) {
+      return candidate;
+    }
+  }
+
+  const installed =
+    platform === 'win32'
+      ? env.LOCALAPPDATA
+        ? join(env.LOCALAPPDATA, 'plannotator', name)
+        : undefined
+      : join(options.home ?? homedir(), '.local', 'bin', name);
   return installed && isExecutableFile(installed, platform) ? installed : undefined;
 }
 
 /** The last JSON line of the CLI's stdout, checked for the fields the plugin reads. */
 export function parseDshPlanOutput(stdout: string): DshPlanResult {
-  const line = stdout.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith("{")).pop();
-  if (!line) throw new Error("plannotator dsh-plan printed no JSON");
+  const line = stdout
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('{'))
+    .pop();
+  if (!line) {
+    throw new Error('plannotator dsh-plan printed no JSON');
+  }
   const raw = JSON.parse(line) as Record<string, unknown>;
-  if (typeof raw.approved !== "boolean") throw new Error("plannotator dsh-plan output has no boolean `approved`");
-  const text = (key: string) => (typeof raw[key] === "string" && raw[key] ? { [key]: raw[key] as string } : {});
+  if (typeof raw.approved !== 'boolean') {
+    throw new Error('plannotator dsh-plan output has no boolean `approved`');
+  }
+  const text = (key: string) =>
+    typeof raw[key] === 'string' && raw[key] ? { [key]: raw[key] as string } : {};
   return {
     approved: raw.approved,
-    ...text("feedback"),
-    ...text("message"),
-    ...text("savedPath"),
+    ...text('feedback'),
+    ...text('message'),
+    ...text('savedPath'),
     ...(raw.answersOnly === true && { answersOnly: true }),
   };
 }
 
 function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException("The operation was aborted", "AbortError");
+  return signal.reason ?? new DOMException('The operation was aborted', 'AbortError');
 }
 
 /**
@@ -109,47 +135,49 @@ export function runDshPlan(options: {
     }
 
     const cwd = options.cwd && isDirectory(options.cwd) ? options.cwd : undefined;
-    const child = spawn(options.binary, ["dsh-plan"], {
+    const child = spawn(options.binary, ['dsh-plan'], {
       cwd,
       env: {
         ...(options.env ?? process.env),
-        PLANNOTATOR_ORIGIN: "dsh",
+        PLANNOTATOR_ORIGIN: 'dsh',
         ...(cwd && { PLANNOTATOR_CWD: cwd }),
       },
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     });
 
-    let stdout = "";
-    let stderr = "";
+    let stdout = '';
+    let stderr = '';
     let startError: Error | undefined;
     let forceKill: ReturnType<typeof setTimeout> | undefined;
     const onAbort = () => {
-      child.kill("SIGTERM");
-      forceKill = setTimeout(() => child.kill("SIGKILL"), 1000);
+      child.kill('SIGTERM');
+      forceKill = setTimeout(() => child.kill('SIGKILL'), 1000);
     };
-    signal?.addEventListener("abort", onAbort, { once: true });
+    signal?.addEventListener('abort', onAbort, { once: true });
 
-    child.stdout.setEncoding("utf8");
-    child.stdout.on("data", (chunk: string) => {
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
       stdout += chunk;
     });
-    child.stderr.setEncoding("utf8");
-    child.stderr.on("data", (chunk: string) => {
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (chunk: string) => {
       stderr += chunk;
       options.onStderr?.(chunk);
     });
     // A child that exits before reading stdin (a missing binary, an old CLI)
     // breaks the pipe; the close handler reports the real failure.
-    child.stdin.on("error", () => {});
+    child.stdin.on('error', () => {});
     child.stdin.end(JSON.stringify({ plan: options.plan, ...(cwd && { cwd }) }));
 
-    child.once("error", (error) => {
+    child.once('error', (error) => {
       startError = error;
     });
-    child.once("close", (code) => {
-      signal?.removeEventListener("abort", onAbort);
-      if (forceKill !== undefined) clearTimeout(forceKill);
+    child.once('close', (code) => {
+      signal?.removeEventListener('abort', onAbort);
+      if (forceKill !== undefined) {
+        clearTimeout(forceKill);
+      }
       if (signal?.aborted) {
         reject(abortReason(signal));
         return;

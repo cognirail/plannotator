@@ -2,7 +2,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { BranchName } from './BranchName';
-import { installFakeTextLayout, type FakeTextLayout } from '../../../tests/helpers/fake-text-layout';
+import {
+  installFakeTextLayout,
+  type FakeTextLayout,
+} from '../../../tests/helpers/fake-text-layout';
 
 const hasDom = typeof document !== 'undefined';
 let host: HTMLDivElement | null = null;
@@ -10,14 +13,18 @@ let root: Root | null = null;
 
 let layout: FakeTextLayout | null = null;
 beforeAll(() => {
-  if (hasDom) layout = installFakeTextLayout();
+  if (hasDom) {
+    layout = installFakeTextLayout();
+  }
 });
 afterAll(() => layout?.restore());
 
 const resize = (width: number) => act(async () => layout!.resize(() => width));
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;

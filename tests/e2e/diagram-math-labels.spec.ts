@@ -45,15 +45,27 @@ const ONLY_THE_FORMULA = `
 `;
 
 /** Render, then read where the formula's label belongs (its node, edge label or foreignObject) and its own layout box. */
-async function renderFormula(page: Page, source: string): Promise<{ slot: Box; math: Box; maths: number }> {
+async function renderFormula(
+  page: Page,
+  source: string,
+): Promise<{ slot: Box; math: Box; maths: number }> {
   const r = await page.evaluate((src) => (window as any).__d.render(src), source);
   expect(r.ok, r.message).toBe(true);
   return page.evaluate(() => {
-    const maths = Array.from(document.getElementById('host')!.getElementsByTagNameNS('http://www.w3.org/1998/Math/MathML', 'math'));
+    const maths = Array.from(
+      document
+        .getElementById('host')!
+        .getElementsByTagNameNS('http://www.w3.org/1998/Math/MathML', 'math'),
+    );
     const math = maths[0]!;
-    const slot = math.closest('g.node') ?? math.closest('g.edgeLabel') ?? math.closest('foreignObject')!;
+    const slot =
+      math.closest('g.node') ?? math.closest('g.edgeLabel') ?? math.closest('foreignObject')!;
     const box = (b: DOMRect) => ({ x: b.x, y: b.y, width: b.width, height: b.height });
-    return { slot: box(slot.getBoundingClientRect()), math: box(math.getBoundingClientRect()), maths: maths.length };
+    return {
+      slot: box(slot.getBoundingClientRect()),
+      math: box(math.getBoundingClientRect()),
+      maths: maths.length,
+    };
   });
 }
 
@@ -73,17 +85,28 @@ async function inkBox(page: Page): Promise<Box | null> {
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const at = document.getElementById('box')!.getBoundingClientRect();
     const scale = canvas.width / at.width;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     for (let y = 0; y < canvas.height; y += 1) {
       for (let x = 0; x < canvas.width; x += 1) {
         const i = (y * canvas.width + x) * 4;
         if (data[i]! < 128 && data[i + 1]! < 128 && data[i + 2]! < 128) {
-          x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+          x0 = Math.min(x0, x);
+          y0 = Math.min(y0, y);
+          x1 = Math.max(x1, x);
+          y1 = Math.max(y1, y);
         }
       }
     }
     if (x0 === Infinity) return null;
-    return { x: at.x + x0 / scale, y: at.y + y0 / scale, width: (x1 - x0 + 1) / scale, height: (y1 - y0 + 1) / scale };
+    return {
+      x: at.x + x0 / scale,
+      y: at.y + y0 / scale,
+      width: (x1 - x0 + 1) / scale,
+      height: (y1 - y0 + 1) / scale,
+    };
   }, shot);
 }
 
@@ -93,23 +116,39 @@ const inside = (inner: Box, outer: Box) =>
   inner.y >= outer.y - SLACK &&
   inner.x + inner.width <= outer.x + outer.width + SLACK &&
   inner.y + inner.height <= outer.y + outer.height + SLACK;
-const show = (b: Box | null) => (b ? `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}` : 'nothing');
+const show = (b: Box | null) =>
+  b
+    ? `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}`
+    : 'nothing';
 
 const CASES: Record<string, string> = {
-  'a flowchart node': 'flowchart LR\n  A[Read rows] --> B{Region?}\n  B -->|EU| C[eu.csv]\n  C --> E["$$f = 0.30$$"]',
-  'a flowchart edge label': 'flowchart LR\n  A[Read rows] --> B[Split]\n  B -->|"$$x^2 + 1$$"| C[eu.csv]',
-  'a sequence message': 'sequenceDiagram\n  participant A as Ada\n  participant B as Bob\n  A->>B: Hello\n  B->>A: $$\\frac{a}{b}$$',
+  'a flowchart node':
+    'flowchart LR\n  A[Read rows] --> B{Region?}\n  B -->|EU| C[eu.csv]\n  C --> E["$$f = 0.30$$"]',
+  'a flowchart edge label':
+    'flowchart LR\n  A[Read rows] --> B[Split]\n  B -->|"$$x^2 + 1$$"| C[eu.csv]',
+  'a sequence message':
+    'sequenceDiagram\n  participant A as Ada\n  participant B as Bob\n  A->>B: Hello\n  B->>A: $$\\frac{a}{b}$$',
 };
 
 for (const [where, source] of Object.entries(CASES)) {
-  test(`a $$...$$ label in ${where} is drawn in its place, not at the diagram's corner`, async ({ page }) => {
+  test(`a $$...$$ label in ${where} is drawn in its place, not at the diagram's corner`, async ({
+    page,
+  }) => {
     await openDiagramPage(page, bundle, { css: katexCss() });
     const { slot, math, maths } = await renderFormula(page, source);
     expect(maths).toBe(1);
-    expect(math.width * math.height, `the formula's box is empty (${show(math)})`).toBeGreaterThan(0);
-    expect(inside(math, slot), `the formula's box ${show(math)} is outside its label's place ${show(slot)}`).toBe(true);
+    expect(math.width * math.height, `the formula's box is empty (${show(math)})`).toBeGreaterThan(
+      0,
+    );
+    expect(
+      inside(math, slot),
+      `the formula's box ${show(math)} is outside its label's place ${show(slot)}`,
+    ).toBe(true);
     const ink = await inkBox(page);
     expect(ink, 'nothing of the formula is painted').not.toBeNull();
-    expect(inside(ink!, slot), `the formula is painted at ${show(ink)}, outside its label's place ${show(slot)}`).toBe(true);
+    expect(
+      inside(ink!, slot),
+      `the formula is painted at ${show(ink)}, outside its label's place ${show(slot)}`,
+    ).toBe(true);
   });
 }

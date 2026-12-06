@@ -26,10 +26,7 @@ const noopViewerHandle: ViewerHandle = {
 
 type SidebarOpenCall = string | undefined;
 
-function Harness(props: {
-  onLatest: (v: UseLinkedDocReturn) => void;
-  opens: SidebarOpenCall[];
-}) {
+function Harness(props: { onLatest: (v: UseLinkedDocReturn) => void; opens: SidebarOpenCall[] }) {
   const [markdown, setMarkdown] = useState('root markdown');
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
@@ -55,7 +52,11 @@ function Harness(props: {
     setRawHtml,
     setShareHtml,
     viewerRef,
-    sidebar: { open: (tab) => { props.opens.push(tab); } },
+    sidebar: {
+      open: (tab) => {
+        props.opens.push(tab);
+      },
+    },
   });
 
   props.onLatest(hook);
@@ -71,16 +72,29 @@ async function mountHarness(opens: SidebarOpenCall[]): Promise<() => UseLinkedDo
   root = createRoot(host);
   let latest: UseLinkedDocReturn | null = null;
   await act(async () => {
-    root!.render(<Harness onLatest={(v) => { latest = v; }} opens={opens} />);
+    root!.render(
+      <Harness
+        onLatest={(v) => {
+          latest = v;
+        }}
+        opens={opens}
+      />,
+    );
   });
   return () => {
-    if (!latest) throw new Error('hook was not mounted');
+    if (!latest) {
+      throw new Error('hook was not mounted');
+    }
     return latest;
   };
 }
 
 afterEach(async () => {
-  if (root) await act(async () => { root!.unmount(); });
+  if (root) {
+    await act(async () => {
+      root!.unmount();
+    });
+  }
   root = null;
   host?.remove();
   host = null;
@@ -123,7 +137,9 @@ describe.if(hasDom)('useLinkedDoc sidebar reveal', () => {
         { revealSidebar: false },
       );
     });
-    await act(async () => { get().back(); });
+    await act(async () => {
+      get().back();
+    });
     expect(opens).toEqual([]);
     expect(get().isActive).toBe(false);
   });

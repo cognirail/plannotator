@@ -16,16 +16,24 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const hasDom = typeof document !== 'undefined';
-const { StarAskCard, STAR_ASK_REPO_URL } = (hasDom ? await import('./StarAskCard') : {}) as typeof import('./StarAskCard');
-const { STAR_ASK_WORDS } = (hasDom ? await import('../utils/starAskWords') : {}) as typeof import('../utils/starAskWords');
-const { useStarAskDoneScreen } = (hasDom ? await import('./StarAskDoneScreen') : {}) as typeof import('./StarAskDoneScreen');
+const { StarAskCard, STAR_ASK_REPO_URL } = (
+  hasDom ? await import('./StarAskCard') : {}
+) as typeof import('./StarAskCard');
+const { STAR_ASK_WORDS } = (
+  hasDom ? await import('../utils/starAskWords') : {}
+) as typeof import('../utils/starAskWords');
+const { useStarAskDoneScreen } = (
+  hasDom ? await import('./StarAskDoneScreen') : {}
+) as typeof import('./StarAskDoneScreen');
 type StarAskClient = import('./StarAskDoneScreen').StarAskClient;
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -41,7 +49,8 @@ async function render(node: React.ReactNode): Promise<HTMLElement> {
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 const button = (el: HTMLElement, text: string) =>
-  [...el.querySelectorAll<HTMLElement>('button, a')].find((b) => b.textContent?.trim() === text) ?? null;
+  [...el.querySelectorAll<HTMLElement>('button, a')].find((b) => b.textContent?.trim() === text) ??
+  null;
 const art = (el: HTMLElement) => el.querySelector('[data-star-ask-art]')!;
 
 function calls() {
@@ -57,7 +66,9 @@ describe.skipIf(!hasDom)('the card', () => {
   test('both shapes: the short body, a named region (never a dialog), no "only once" line, the art asking', async () => {
     for (const shape of ['corner', 'card'] as const) {
       const c = calls();
-      const el = await render(<StarAskCard shape={shape} canStar onStar={async () => true} {...c} />);
+      const el = await render(
+        <StarAskCard shape={shape} canStar onStar={async () => true} {...c} />,
+      );
       const region = el.querySelector('section')!;
       const title = el.querySelector('h2')!;
       expect(title.id).not.toBe('');
@@ -84,7 +95,7 @@ describe.skipIf(!hasDom)('the card', () => {
       stars++;
       return new Promise<boolean>((resolve) => (finish = resolve));
     };
-    const el = await render(<StarAskCard shape="card" canStar onStar={onStar} {...c} />);
+    const el = await render(<StarAskCard shape='card' canStar onStar={onStar} {...c} />);
     expect(stars).toBe(0);
     const star = button(el, 'Star on GitHub')!;
     expect(star.tagName).toBe('BUTTON');
@@ -108,10 +119,14 @@ describe.skipIf(!hasDom)('the card', () => {
 
   test('a failed star: no thanks, an Open GitHub link (a real new-tab link) that records the open', async () => {
     const c = calls();
-    const el = await render(<StarAskCard shape="corner" canStar onStar={async () => false} {...c} />);
+    const el = await render(
+      <StarAskCard shape='corner' canStar onStar={async () => false} {...c} />,
+    );
     await act(async () => button(el, 'Star on GitHub')!.click());
     await settle();
-    expect(el.querySelector('[role="status"]')?.textContent).toContain('Couldn’t star it from here.');
+    expect(el.querySelector('[role="status"]')?.textContent).toContain(
+      'Couldn’t star it from here.',
+    );
     expect(art(el).getAttribute('data-star-ask-art')).toBe('ask');
     const link = button(el, 'Open GitHub') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe(STAR_ASK_REPO_URL);
@@ -119,13 +134,17 @@ describe.skipIf(!hasDom)('the card', () => {
     link.addEventListener('click', (event) => event.preventDefault());
     await act(async () => link.click());
     expect(c.log).toEqual(['answer:opened']);
-    expect(el.querySelector('[role="status"]')?.textContent).toBe('Thank you! GitHub is open in a new tab.');
+    expect(el.querySelector('[role="status"]')?.textContent).toBe(
+      'Thank you! GitHub is open in a new tab.',
+    );
   });
 
   test('gh cannot star (missing, signed out): the button is a real link, opened by the click itself', async () => {
     const c = calls();
     let stars = 0;
-    const el = await render(<StarAskCard shape="card" canStar={false} onStar={async () => (stars++, true)} {...c} />);
+    const el = await render(
+      <StarAskCard shape='card' canStar={false} onStar={async () => (stars++, true)} {...c} />,
+    );
     const link = button(el, 'Star on GitHub') as HTMLAnchorElement;
     expect(link.tagName).toBe('A');
     expect(link.getAttribute('href')).toBe('https://github.com/backnotprop/plannotator');
@@ -135,14 +154,20 @@ describe.skipIf(!hasDom)('the card', () => {
     await act(async () => link.click());
     expect(stars).toBe(0);
     expect(c.log).toEqual(['answer:opened']);
-    expect(el.querySelector('[role="status"]')?.textContent).toBe('Thank you! GitHub is open in a new tab.');
+    expect(el.querySelector('[role="status"]')?.textContent).toBe(
+      'Thank you! GitHub is open in a new tab.',
+    );
     expect(art(el).getAttribute('data-star-ask-art')).toBe('lit');
   });
 
   test('Not now records and leaves; no key closes it (no new shortcut)', async () => {
     const c = calls();
-    const el = await render(<StarAskCard shape="corner" canStar onStar={async () => true} {...c} />);
-    el.querySelector('section')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const el = await render(
+      <StarAskCard shape='corner' canStar onStar={async () => true} {...c} />,
+    );
+    el.querySelector('section')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(c.log).toEqual([]);
     await act(async () => button(el, 'Not now')!.click());
@@ -151,13 +176,31 @@ describe.skipIf(!hasDom)('the card', () => {
 
   test('after a thank-you the corner sees itself out; the card waits for Close', async () => {
     const corner = calls();
-    await render(<StarAskCard shape="corner" canStar onStar={async () => true} initialState="starred" leaveAfterMs={20} {...corner} />);
+    await render(
+      <StarAskCard
+        shape='corner'
+        canStar
+        onStar={async () => true}
+        initialState='starred'
+        leaveAfterMs={20}
+        {...corner}
+      />,
+    );
     await act(async () => new Promise((resolve) => setTimeout(resolve, 60)));
     expect(corner.log).toEqual(['leave']);
     await act(async () => root!.unmount());
     root = null;
     const card = calls();
-    await render(<StarAskCard shape="card" canStar onStar={async () => true} initialState="starred" leaveAfterMs={20} {...card} />);
+    await render(
+      <StarAskCard
+        shape='card'
+        canStar
+        onStar={async () => true}
+        initialState='starred'
+        leaveAfterMs={20}
+        {...card}
+      />,
+    );
     await act(async () => new Promise((resolve) => setTimeout(resolve, 60)));
     expect(card.log).toEqual([]);
   });
@@ -174,9 +217,22 @@ describe.skipIf(!hasDom)('the done screen (useStarAskDoneScreen)', () => {
     return { api, log };
   }
 
-  function Screen(props: { ready?: boolean; eligible: boolean; decided: boolean; api: StarAskClient; delay?: string | (() => string); tick?: number }) {
+  function Screen(props: {
+    ready?: boolean;
+    eligible: boolean;
+    decided: boolean;
+    api: StarAskClient;
+    delay?: string | (() => string);
+    tick?: number;
+  }) {
     const delay = props.delay;
-    const footer = useStarAskDoneScreen({ ready: props.ready ?? true, eligible: props.eligible, decided: props.decided, client: props.api, autoCloseDelay: typeof delay === 'function' ? delay : () => delay ?? 'off' });
+    const footer = useStarAskDoneScreen({
+      ready: props.ready ?? true,
+      eligible: props.eligible,
+      decided: props.decided,
+      client: props.api,
+      autoCloseDelay: typeof delay === 'function' ? delay : () => delay ?? 'off',
+    });
     return <div data-tick={props.tick}>{footer}</div>;
   }
 
@@ -216,7 +272,9 @@ describe.skipIf(!hasDom)('the done screen (useStarAskDoneScreen)', () => {
     const el = await render(<Screen eligible decided={false} api={api} delay={() => delay} />);
     await settle();
     delay = '3';
-    await act(async () => root!.render(<Screen eligible decided api={api} delay={() => delay} tick={2} />));
+    await act(async () =>
+      root!.render(<Screen eligible decided api={api} delay={() => delay} tick={2} />),
+    );
     await settle();
     expect(log).toEqual(['claim']);
     expect(el.querySelector('[data-star-ask]')).toBeNull();
@@ -240,7 +298,11 @@ describe.skipIf(!hasDom)('the done screen (useStarAskDoneScreen)', () => {
   });
 
   test('never asks with auto-close on, or outside a live session (shared, archive, portal, VS Code)', async () => {
-    for (const props of [{ eligible: true, delay: '3' }, { eligible: true, delay: '0' }, { eligible: false }]) {
+    for (const props of [
+      { eligible: true, delay: '3' },
+      { eligible: true, delay: '0' },
+      { eligible: false },
+    ]) {
       const { api, log } = client({ show: true, can_star: true });
       const el = await render(<Screen {...props} decided api={api} />);
       await settle();

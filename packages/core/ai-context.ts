@@ -1,5 +1,5 @@
 /** The surface the user is interacting with when they invoke AI. */
-export type AIContextMode = "plan-review" | "code-review" | "annotate";
+export type AIContextMode = 'plan-review' | 'code-review' | 'annotate';
 
 /**
  * Describes the parent agent session that originally produced the plan or diff.
@@ -48,7 +48,7 @@ export interface CodeReviewContext {
   /** The specific file being discussed (if scoped). */
   filePath?: string;
   /** The line range being discussed (if scoped). */
-  lineRange?: { start: number; end: number; side: "old" | "new" };
+  lineRange?: { start: number; end: number; side: 'old' | 'new' };
   /** The code snippet being discussed (if scoped). */
   selectedCode?: string;
   /** Summary of annotations the user has made. */
@@ -71,7 +71,8 @@ export interface AnnotateContext {
   /** Render mode for the annotated content (`DocumentRenderAs`): `code` is a
    *  config or data file shown as its own text, `content` being that raw file.
    *  Spelled out, not imported: Pi vendors this file on its own. */
-  renderAs?: "markdown" | "html" | "asciidoc" | "mermaid" | "graphviz" | "plannotator-diagram" | "code";
+  renderAs?:
+    'markdown' | 'html' | 'asciidoc' | 'mermaid' | 'graphviz' | 'plannotator-diagram' | 'code';
   /** Summary of annotations the user has made. */
   annotations?: string;
   /** A review of several files: where the open file sits (1-based `index` of `total`). */
@@ -82,6 +83,6 @@ export interface AnnotateContext {
  * Union of mode-specific contexts, discriminated by `mode`.
  */
 export type AIContext =
-  | { mode: "plan-review"; plan: PlanContext; parent?: ParentSession }
-  | { mode: "code-review"; review: CodeReviewContext; parent?: ParentSession }
-  | { mode: "annotate"; annotate: AnnotateContext; parent?: ParentSession };
+  | { mode: 'plan-review'; plan: PlanContext; parent?: ParentSession }
+  | { mode: 'code-review'; review: CodeReviewContext; parent?: ParentSession }
+  | { mode: 'annotate'; annotate: AnnotateContext; parent?: ParentSession };

@@ -3,7 +3,12 @@ import type { Block } from '../types';
 import { parseMarkdownToBlocks, groupBlocks, computeListIndices } from '../utils/parser';
 import { BlockRenderer } from './BlockRenderer';
 import { LocalLinkContext, type LocalLinkResolver } from './LocalLinkContext';
-import { ImageResolverContext, PreserveResolvedVideosContext, ResolvedResponsiveImagesContext, type ImageResolver } from './ImageResolverContext';
+import {
+  ImageResolverContext,
+  PreserveResolvedVideosContext,
+  ResolvedResponsiveImagesContext,
+  type ImageResolver,
+} from './ImageResolverContext';
 import { SoftLineBreaksContext } from './InlineMarkdown';
 import { buildHeadingSlugMap } from '../utils/slugify';
 import { FootnoteList, FootnoteProvider, useFootnotes } from './footnotes/Footnotes';
@@ -73,15 +78,22 @@ export const RenderedMarkdown: React.FC<RenderedMarkdownProps> = ({
 }) => {
   const blocks = useMemo(() => parseMarkdownToBlocks(markdown), [markdown]);
   const footnotes = useFootnotes(blocks);
-  const groups = useMemo(() => groupBlocks(footnotes ? footnotes.bodyBlocks : blocks), [blocks, footnotes]);
+  const groups = useMemo(
+    () => groupBlocks(footnotes ? footnotes.bodyBlocks : blocks),
+    [blocks, footnotes],
+  );
   const headingSlugMap = useMemo(
     () => (headingAnchors ? buildHeadingSlugMap(blocks) : null),
     [blocks, headingAnchors],
   );
   const cb = { onImageClick, onOpenLinkedDoc, onOpenCodeFile, githubRepo, repoHost };
   const renderBlock = (block: Block) => {
-    const fallback = <BlockRenderer block={block} headingAnchorId={headingSlugMap?.get(block.id)} {...cb} />;
-    return block.type === 'paragraph' && renderParagraph ? renderParagraph(block, fallback) : fallback;
+    const fallback = (
+      <BlockRenderer block={block} headingAnchorId={headingSlugMap?.get(block.id)} {...cb} />
+    );
+    return block.type === 'paragraph' && renderParagraph
+      ? renderParagraph(block, fallback)
+      : fallback;
   };
 
   let body = (
@@ -93,7 +105,13 @@ export const RenderedMarkdown: React.FC<RenderedMarkdownProps> = ({
             return (
               <div key={group.key}>
                 {group.blocks.map((block, i) => (
-                  <BlockRenderer key={block.id} block={block} orderedIndex={indices[i]} headingAnchorId={headingSlugMap?.get(block.id)} {...cb} />
+                  <BlockRenderer
+                    key={block.id}
+                    block={block}
+                    orderedIndex={indices[i]}
+                    headingAnchorId={headingSlugMap?.get(block.id)}
+                    {...cb}
+                  />
                 ))}
               </div>
             );
@@ -112,13 +130,23 @@ export const RenderedMarkdown: React.FC<RenderedMarkdownProps> = ({
     body = <SoftLineBreaksContext.Provider value={true}>{body}</SoftLineBreaksContext.Provider>;
   }
   if (preserveVideos) {
-    body = <PreserveResolvedVideosContext.Provider value={true}>{body}</PreserveResolvedVideosContext.Provider>;
+    body = (
+      <PreserveResolvedVideosContext.Provider value={true}>
+        {body}
+      </PreserveResolvedVideosContext.Provider>
+    );
   }
   if (responsiveImages) {
-    body = <ResolvedResponsiveImagesContext.Provider value={true}>{body}</ResolvedResponsiveImagesContext.Provider>;
+    body = (
+      <ResolvedResponsiveImagesContext.Provider value={true}>
+        {body}
+      </ResolvedResponsiveImagesContext.Provider>
+    );
   }
   if (resolveImage) {
-    body = <ImageResolverContext.Provider value={resolveImage}>{body}</ImageResolverContext.Provider>;
+    body = (
+      <ImageResolverContext.Provider value={resolveImage}>{body}</ImageResolverContext.Provider>
+    );
   }
   if (resolveLocalLink) {
     body = <LocalLinkContext.Provider value={resolveLocalLink}>{body}</LocalLinkContext.Provider>;

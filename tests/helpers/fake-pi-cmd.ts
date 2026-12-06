@@ -8,8 +8,8 @@
  *
  * Windows-only: the agent-jobs tests that use it skip elsewhere.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface FakePiCmd {
   /** The folder to put first on PATH. */
@@ -21,38 +21,47 @@ export interface FakePiCmd {
 }
 
 export function writeFakeCmdShim(root: string, name: string): FakePiCmd {
-  const bin = join(root, "bin");
+  const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
   const record = join(root, `${name}-record.json`);
   const pidFile = join(root, `${name}-stub.pid`);
   const stubScript = `${name}-stub.js`;
-  writeFileSync(join(bin, stubScript), [
-    'const fs = require("node:fs");',
-    'let stdin = "";',
-    'process.stdin.setEncoding("utf8");',
-    'process.stdin.on("data", (chunk) => { stdin += chunk; });',
-    'process.stdin.on("end", () => {',
-    `  fs.writeFileSync(${JSON.stringify(record)}, JSON.stringify({ argv: process.argv.slice(2), stdin }));`,
-    '  if (!stdin.includes("HANG")) return;',
-    `  fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));`,
-    "  setInterval(() => {}, 1000);",
-    "});",
-  ].join("\n"));
+  writeFileSync(
+    join(bin, stubScript),
+    [
+      'const fs = require("node:fs");',
+      'let stdin = "";',
+      'process.stdin.setEncoding("utf8");',
+      'process.stdin.on("data", (chunk) => { stdin += chunk; });',
+      'process.stdin.on("end", () => {',
+      `  fs.writeFileSync(${JSON.stringify(record)}, JSON.stringify({ argv: process.argv.slice(2), stdin }));`,
+      '  if (!stdin.includes("HANG")) return;',
+      `  fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));`,
+      '  setInterval(() => {}, 1000);',
+      '});',
+    ].join('\n'),
+  );
   // The shape of an npm shim: the runtime, the script beside the shim, then
   // the arguments as cmd.exe passed them.
-  writeFileSync(join(bin, `${name}.cmd`), `@echo off\r\n"${process.execPath}" "%~dp0${stubScript}" %*\r\n`);
-  writeFileSync(join(bin, name), `#!/bin/sh\necho "the Windows stub runs as ${name}.cmd" >&2\nexit 1\n`);
+  writeFileSync(
+    join(bin, `${name}.cmd`),
+    `@echo off\r\n"${process.execPath}" "%~dp0${stubScript}" %*\r\n`,
+  );
+  writeFileSync(
+    join(bin, name),
+    `#!/bin/sh\necho "the Windows stub runs as ${name}.cmd" >&2\nexit 1\n`,
+  );
   return { bin, record, pidFile };
 }
 
 export function writeFakePiCmd(root: string): FakePiCmd {
-  return writeFakeCmdShim(root, "pi");
+  return writeFakeCmdShim(root, 'pi');
 }
 
 /** A PATH that reaches the stub and the Windows tools (cmd, where, taskkill), and no real agent CLI. */
 export function fakePiCmdPath(stub: FakePiCmd): string {
-  const system32 = join(process.env.SystemRoot ?? "C:\\Windows", "System32");
-  return [stub.bin, system32, process.env.SystemRoot ?? "C:\\Windows"].join(";");
+  const system32 = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
+  return [stub.bin, system32, process.env.SystemRoot ?? 'C:\\Windows'].join(';');
 }
 
 /**
@@ -60,15 +69,15 @@ export function fakePiCmdPath(stub: FakePiCmd): string {
  * quotes, `%VAR%`, `!`, `^`, `&`, `|` and redirections.
  */
 export const HOSTILE_PROMPT = [
-  "Organize this diff.",
-  "",
+  'Organize this diff.',
+  '',
   '+const s = "100% & | <done> >out.txt"; echo %PATH% !bang! ^caret',
   '"quoted" & calc.exe',
-].join("\n");
+].join('\n');
 
 /**
  * A model id with characters cmd.exe reads outside quotes: if the argument
  * broke out of its quotes, `&` would start another command and `>` would
  * write a file named `broke` in the job's folder.
  */
-export const HOSTILE_MODEL = "openai/a&b (c) >broke|x";
+export const HOSTILE_MODEL = 'openai/a&b (c) >broke|x';

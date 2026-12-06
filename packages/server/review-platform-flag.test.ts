@@ -15,22 +15,22 @@
  * PLANNOTATOR_DATA_DIR per test.
  */
 
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { startReviewServer as startBunReviewServer } from "./review";
-import { startReviewServer as startPiReviewServer } from "../../apps/pi-extension/server";
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startReviewServer as startBunReviewServer } from './review';
+import { startReviewServer as startPiReviewServer } from '../../apps/pi-extension/server';
 
-const MINIMAL_HTML = "<html><body>Plannotator</body></html>";
-const PATCH = "diff --git a/src/parse.ts b/src/parse.ts\n@@ -1 +1 @@\n-a\n+b\n";
+const MINIMAL_HTML = '<html><body>Plannotator</body></html>';
+const PATCH = 'diff --git a/src/parse.ts b/src/parse.ts\n@@ -1 +1 @@\n-a\n+b\n';
 
 const tempDirs: string[] = [];
 let savedDataDir: string | undefined;
 let dataDirSaved = false;
 
 function useTempDataDir(): void {
-  const dir = mkdtempSync(join(tmpdir(), "plannotator-review-platform-"));
+  const dir = mkdtempSync(join(tmpdir(), 'plannotator-review-platform-'));
   tempDirs.push(dir);
   if (!dataDirSaved) {
     savedDataDir = process.env.PLANNOTATOR_DATA_DIR;
@@ -56,14 +56,24 @@ interface RunningReview {
 
 const runtimes: Array<{ name: string; start: () => Promise<RunningReview> }> = [
   {
-    name: "Bun review",
+    name: 'Bun review',
     start: () =>
-      startBunReviewServer({ rawPatch: PATCH, gitRef: "HEAD", origin: "claude-code", htmlContent: MINIMAL_HTML }) as unknown as Promise<RunningReview>,
+      startBunReviewServer({
+        rawPatch: PATCH,
+        gitRef: 'HEAD',
+        origin: 'claude-code',
+        htmlContent: MINIMAL_HTML,
+      }) as unknown as Promise<RunningReview>,
   },
   {
-    name: "Pi review",
+    name: 'Pi review',
     start: () =>
-      startPiReviewServer({ rawPatch: PATCH, gitRef: "HEAD", origin: "pi", htmlContent: MINIMAL_HTML }) as unknown as Promise<RunningReview>,
+      startPiReviewServer({
+        rawPatch: PATCH,
+        gitRef: 'HEAD',
+        origin: 'pi',
+        htmlContent: MINIMAL_HTML,
+      }) as unknown as Promise<RunningReview>,
   },
 ];
 
@@ -73,8 +83,8 @@ async function decide(runtime: (typeof runtimes)[number], body: Record<string, u
   try {
     const decision = server.waitForDecision();
     const response = await fetch(`${server.url}/api/feedback`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     expect(response.status).toBe(200);
@@ -89,26 +99,34 @@ for (const runtime of runtimes) {
     test("the status post's platform: true rides onto the decision", async () => {
       const result = await decide(runtime, {
         approved: false,
-        feedback: "Pull request reviewed on GitHub: https://github.com/o/r/pull/1",
+        feedback: 'Pull request reviewed on GitHub: https://github.com/o/r/pull/1',
         annotations: [],
         platform: true,
       });
       expect(result.platform).toBe(true);
     });
 
-    test("zero-annotation feedback without the flag is not a platform post", async () => {
+    test('zero-annotation feedback without the flag is not a platform post', async () => {
       const result = await decide(runtime, {
         approved: false,
-        feedback: "## PR description\n\nExplain the fallback.",
+        feedback: '## PR description\n\nExplain the fallback.',
         annotations: [],
       });
-      expect("platform" in result).toBe(false);
-      expect(result.feedback).toBe("## PR description\n\nExplain the fallback.");
+      expect('platform' in result).toBe(false);
+      expect(result.feedback).toBe('## PR description\n\nExplain the fallback.');
     });
 
-    test.each([["true"], [1], [{}]])("a non-boolean platform value (%p) is not carried", async (value) => {
-      const result = await decide(runtime, { approved: false, feedback: "Fix it.", annotations: [], platform: value });
-      expect("platform" in result).toBe(false);
-    });
+    test.each([['true'], [1], [{}]])(
+      'a non-boolean platform value (%p) is not carried',
+      async (value) => {
+        const result = await decide(runtime, {
+          approved: false,
+          feedback: 'Fix it.',
+          annotations: [],
+          platform: value,
+        });
+        expect('platform' in result).toBe(false);
+      },
+    );
   });
 }

@@ -1,7 +1,7 @@
-import { ResizeHandle } from "../ResizeHandle";
-import type { useResizablePanel } from "../../hooks/useResizablePanel";
+import { ResizeHandle } from '../ResizeHandle';
+import type { useResizablePanel } from '../../hooks/useResizablePanel';
 
-import { CollapsibleEdge, type EdgeKeyboardResize } from "./CollapsibleEdge";
+import { CollapsibleEdge, type EdgeKeyboardResize } from './CollapsibleEdge';
 
 function noop(): void {}
 
@@ -13,8 +13,8 @@ export function PanelEdge({
   className,
   keyboard,
 }: {
-  resize: Pick<ReturnType<typeof useResizablePanel>, "isDragging" | "handleProps">;
-  side: "left" | "right";
+  resize: Pick<ReturnType<typeof useResizablePanel>, 'isDragging' | 'handleProps'>;
+  side: 'left' | 'right';
   onCollapse: () => void;
   label: string;
   className?: string;
@@ -27,8 +27,7 @@ export function PanelEdge({
       label={label}
       isDragging={resize.isDragging}
       resize={keyboard}
-      className={className}
-    >
+      className={className}>
       <ResizeHandle {...resize.handleProps} side={side} onDoubleClick={noop} hideHoverTrack />
     </CollapsibleEdge>
   );

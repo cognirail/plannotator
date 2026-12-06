@@ -149,7 +149,9 @@ export const MERMAID_DEFAULT_SHADOW_COLOR = 'rgba(185, 185, 185, 1)';
 
 /** Clamp an amount to 0..1 and round it, so it is stable in a cache key. */
 export function clampShadowAmount(amount: number | undefined): number {
-  if (typeof amount !== 'number' || !Number.isFinite(amount)) return DEFAULT_MERMAID_SHADOW_AMOUNT;
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) {
+    return DEFAULT_MERMAID_SHADOW_AMOUNT;
+  }
   return Math.round(Math.min(1, Math.max(0, amount)) * 1000) / 1000;
 }
 
@@ -195,8 +197,14 @@ const GANTT_DONE_PAGE_CONTRAST_MIN = 3;
  * is the signal to keep the static config.
  */
 export function readThemeTokens(el?: Element | null): MermaidThemeTokens | undefined {
-  const tokens: MermaidThemeTokens | undefined = readThemeTokenValues(MERMAID_THEME_TOKEN_NAMES, el, ['font-sans']);
-  if (!tokens?.background || !tokens.foreground) return undefined;
+  const tokens: MermaidThemeTokens | undefined = readThemeTokenValues(
+    MERMAID_THEME_TOKEN_NAMES,
+    el,
+    ['font-sans'],
+  );
+  if (!tokens?.background || !tokens.foreground) {
+    return undefined;
+  }
   return tokens;
 }
 
@@ -232,10 +240,14 @@ interface Palette {
  */
 function resolvePalette(tokens: MermaidThemeTokens): Palette | null {
   const background = parseCssColor(tokens.background);
-  if (!background) return null;
+  if (!background) {
+    return null;
+  }
   const opaqueBackground = compositeOver(background, { r: 1, g: 1, b: 1, a: 1 });
   const foreground = parseOpaqueColor(tokens.foreground, opaqueBackground);
-  if (!foreground) return null;
+  if (!foreground) {
+    return null;
+  }
   const over = (value: string | undefined, fallback: RgbColor): RgbColor =>
     parseOpaqueColor(value, opaqueBackground) ?? fallback;
   const towardFg = (t: number): RgbColor => mixOklab(opaqueBackground, foreground, t);
@@ -276,10 +288,17 @@ function resolvePalette(tokens: MermaidThemeTokens): Palette | null {
  * smallest OKLab step toward the first ink that can reach it (see the module
  * doc for the rule). Returns `color` unchanged when it already passes.
  */
-export function ensureContrast(color: RgbColor, against: RgbColor, min: number, inks: readonly RgbColor[]): RgbColor {
+export function ensureContrast(
+  color: RgbColor,
+  against: RgbColor,
+  min: number,
+  inks: readonly RgbColor[],
+): RgbColor {
   const start = quantize(color);
   const fill = quantize(against);
-  if (contrastRatio(start, fill) >= min) return start;
+  if (contrastRatio(start, fill) >= min) {
+    return start;
+  }
   let best: RgbColor = start;
   let bestRatio = contrastRatio(start, fill);
   // The tokens first; pure black and white are the last resort for a
@@ -299,8 +318,11 @@ export function ensureContrast(color: RgbColor, against: RgbColor, min: number, 
     let hi = 1;
     for (let i = 0; i < 12; i++) {
       const mid = (lo + hi) / 2;
-      if (contrastRatio(quantize(mixOklab(start, ink, mid)), fill) >= min) hi = mid;
-      else lo = mid;
+      if (contrastRatio(quantize(mixOklab(start, ink, mid)), fill) >= min) {
+        hi = mid;
+      } else {
+        lo = mid;
+      }
     }
     return quantize(mixOklab(start, ink, hi));
   }
@@ -354,7 +376,9 @@ function rgba(c: RgbColor, alpha: number): string {
  */
 export function buildMermaidShadow(ground: RgbColor | undefined, amount: number): string | false {
   const a = clampShadowAmount(amount);
-  if (a <= 0) return false;
+  if (a <= 0) {
+    return false;
+  }
   const round = (v: number) => Math.round(v * 100) / 100;
   const geometry = `${round(0.3 + 0.7 * a)}px ${round(0.6 + 1.4 * a)}px ${round(0.6 + 1.4 * a)}px`;
   const usable =
@@ -363,7 +387,9 @@ export function buildMermaidShadow(ground: RgbColor | undefined, amount: number)
     Number.isFinite(ground.g) &&
     Number.isFinite(ground.b);
   // Nothing usable from the palette: Mermaid's own colour at our geometry.
-  if (!usable) return `drop-shadow(${geometry} ${MERMAID_DEFAULT_SHADOW_COLOR})`;
+  if (!usable) {
+    return `drop-shadow(${geometry} ${MERMAID_DEFAULT_SHADOW_COLOR})`;
+  }
   const dark = isDarkBackground(ground);
   let colour = dark ? mixOklab(ground, WHITE, 0.82) : mixOklab(ground, BLACK, 0.4);
   // The dark-page top end is calibrated so amount 1 reads as strongly as
@@ -371,13 +397,20 @@ export function buildMermaidShadow(ground: RgbColor | undefined, amount: number)
   // "Mermaid's default", so it has to actually look like it.
   const alpha = dark ? 0.18 + 0.72 * a : 0.25 + 0.3 * a;
   const groundL = relativeLuminance(ground);
-  if (dark && relativeLuminance(colour) <= groundL) colour = WHITE;
-  if (!dark && relativeLuminance(colour) >= groundL) colour = BLACK;
+  if (dark && relativeLuminance(colour) <= groundL) {
+    colour = WHITE;
+  }
+  if (!dark && relativeLuminance(colour) >= groundL) {
+    colour = BLACK;
+  }
   return `drop-shadow(${geometry} ${rgba(colour, alpha)})`;
 }
 
 /** Euclidean distance in OKLab. */
-function oklabDeltaE(a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }): number {
+function oklabDeltaE(
+  a: { r: number; g: number; b: number },
+  b: { r: number; g: number; b: number },
+): number {
   const x = rgbToOklab(a);
   const y = rgbToOklab(b);
   return Math.hypot(x.L - y.L, x.a - y.a, x.b - y.b);
@@ -391,20 +424,34 @@ function oklabDeltaE(a: { r: number; g: number; b: number }, b: { r: number; g: 
  * is distinct from all of them, the label still reads and the bar still
  * stands off the page. If no step satisfies all three, the fitted grey stays.
  */
-function fitDoneTaskFill(ink: RgbColor, bars: RgbColor[], page: RgbColor, polarity: MermaidThemeMode): RgbColor {
-  const grey = quantize({ ...oklchToRgb({ L: CATEGORICAL_LIGHTNESS[polarity], C: 0, H: 0 }), a: 1 });
+function fitDoneTaskFill(
+  ink: RgbColor,
+  bars: RgbColor[],
+  page: RgbColor,
+  polarity: MermaidThemeMode,
+): RgbColor {
+  const grey = quantize({
+    ...oklchToRgb({ L: CATEGORICAL_LIGHTNESS[polarity], C: 0, H: 0 }),
+    a: 1,
+  });
   const fitted = fitFillForInk(grey, ink, polarity);
   const ok = (c: RgbColor) =>
     contrastRatio(ink, c) >= MERMAID_TEXT_CONTRAST_MIN &&
     contrastRatio(page, c) >= GANTT_DONE_PAGE_CONTRAST_MIN &&
     bars.every((bar) => oklabDeltaE(c, bar) >= GANTT_DONE_MIN_DELTA_E);
-  if (ok(fitted)) return fitted;
+  if (ok(fitted)) {
+    return fitted;
+  }
   const L0 = rgbToOklch(fitted).L;
   for (let k = 1; k <= 25; k++) {
     for (const L of [L0 + 0.01 * k, L0 - 0.01 * k]) {
-      if (L < 0.05 || L > 0.98) continue;
+      if (L < 0.05 || L > 0.98) {
+        continue;
+      }
       const candidate = quantize({ ...oklchToRgb({ L, C: 0, H: 0 }), a: 1 });
-      if (ok(candidate)) return candidate;
+      if (ok(candidate)) {
+        return candidate;
+      }
     }
   }
   return fitted;
@@ -419,7 +466,9 @@ function fitFillForInk(fill: RgbColor, ink: RgbColor, polarity: MermaidThemeMode
   const step = polarity === 'dark' ? 0.02 : -0.02;
   for (let i = 0; i < 24 && contrastRatio(ink, current) < MERMAID_TEXT_CONTRAST_MIN; i++) {
     const L = rgbToOklch(current).L + step;
-    if (L < 0.05 || L > 0.98) break;
+    if (L < 0.05 || L > 0.98) {
+      break;
+    }
     current = quantize(withOklchLightness(current, L));
   }
   return current;
@@ -443,19 +492,29 @@ export function buildCategoricalScale(p: Palette, polarity: MermaidThemeMode): R
   const out: RgbColor[] = [];
   const push = (c: RgbColor): void => {
     const h = rgbToOklch(c).H;
-    if (hues.some((existing) => hueDistance(existing, h) < HUE_SEPARATION)) return;
+    if (hues.some((existing) => hueDistance(existing, h) < HUE_SEPARATION)) {
+      return;
+    }
     hues.push(h);
     out.push(normalize(c));
   };
   const seeds = [p.primary, p.accent, p.success, p.warning, p.destructive, p.secondary];
   for (const seed of seeds) {
-    if (rgbToOklch(seed).C >= 0.05) push(seed);
-    if (out.length >= CATEGORICAL_COUNT) break;
+    if (rgbToOklch(seed).C >= 0.05) {
+      push(seed);
+    }
+    if (out.length >= CATEGORICAL_COUNT) {
+      break;
+    }
   }
   // A grey palette (no chromatic seed) still gets a scale: start from a
   // mid-chroma blue-violet so slices stay tellable apart.
-  const base: RgbColor = out.length ? out[0] : { ...withOklchLightness(parseCssColor('#7c7cff') as RgbColor, targetL), a: 1 };
-  if (!out.length) push(base);
+  const base: RgbColor = out.length
+    ? out[0]
+    : { ...withOklchLightness(parseCssColor('#7c7cff') as RgbColor, targetL), a: 1 };
+  if (!out.length) {
+    push(base);
+  }
   for (let k = 1; out.length < CATEGORICAL_COUNT && k < 40; k++) {
     // Golden-angle-ish stepping spreads the rotations before wrapping.
     push(rotateHue(base, (k * 137.5) % 360));
@@ -474,9 +533,13 @@ export function buildMermaidThemeVariables(
   mode: MermaidThemeMode,
   options?: MermaidThemeOptions,
 ): MermaidThemeSpec | null {
-  if (!tokens) return null;
+  if (!tokens) {
+    return null;
+  }
   const p = resolvePalette(tokens);
-  if (!p) return null;
+  if (!p) {
+    return null;
+  }
   const shadowAmount = clampShadowAmount(options?.shadowAmount);
 
   // Base theme follows the mode; fill lightness and ink follow the measured page.
@@ -491,11 +554,15 @@ export function buildMermaidThemeVariables(
   // and rounding differences between this arithmetic and a browser's.
   const textMin = MERMAID_TEXT_CONTRAST_MIN + GUARD_HEADROOM;
   const lineMin = MERMAID_LINE_CONTRAST_MIN + GUARD_HEADROOM;
-  const text = (color: RgbColor, fill: RgbColor): RgbColor => ensureContrast(color, fill, textMin, inks);
+  const text = (color: RgbColor, fill: RgbColor): RgbColor =>
+    ensureContrast(color, fill, textMin, inks);
   const textOnSurfaces = (color: RgbColor): RgbColor =>
     surfaces.reduce((c, surface) => ensureContrast(c, surface, textMin, inks), quantize(color));
   const line = (color: RgbColor): RgbColor =>
-    [p.canvas, p.canvasOnBackground, p.muted, p.card].reduce((c, surface) => ensureContrast(c, surface, lineMin, inks), quantize(color));
+    [p.canvas, p.canvasOnBackground, p.muted, p.card].reduce(
+      (c, surface) => ensureContrast(c, surface, lineMin, inks),
+      quantize(color),
+    );
   const stroke = (color: RgbColor): RgbColor =>
     ensureContrast(color, p.canvas, MERMAID_BORDER_CONTRAST_MIN, [p.mutedForeground, p.foreground]);
 
@@ -524,7 +591,11 @@ export function buildMermaidThemeVariables(
   const scaleHex = scale.map(toHex);
   const scalePeer = scale.map((c) => toHex(mixOklab(c, scaleInk, 0.25)));
   const scaleLabel = scale.map((c) => toHex(text(scaleInk, c)));
-  const critTaskBkg = fitFillForInk(withOklchLightness(p.destructive, CATEGORICAL_LIGHTNESS[polarity]), scaleInk, polarity);
+  const critTaskBkg = fitFillForInk(
+    withOklchLightness(p.destructive, CATEGORICAL_LIGHTNESS[polarity]),
+    scaleInk,
+    polarity,
+  );
   // A done gantt bar: a neutral grey, fitted for the ink Mermaid writes the
   // label in (`taskTextDarkColor`, `.doneText0`; `muted` read at 1.0-1.8:1)
   // and kept apart from the plain, active and critical bars (see
@@ -532,7 +603,9 @@ export function buildMermaidThemeVariables(
   // whose muted-foreground carries the primary hue.
   const doneTaskBkg = fitDoneTaskFill(
     parseCssColor(scaleLabel[0]) as RgbColor,
-    [scaleHex[0]!, scaleHex[1] ?? scaleHex[0]!].map((hex) => parseCssColor(hex) as RgbColor).concat(critTaskBkg),
+    [scaleHex[0]!, scaleHex[1] ?? scaleHex[0]!]
+      .map((hex) => parseCssColor(hex) as RgbColor)
+      .concat(critTaskBkg),
     canvas,
     polarity,
   );
@@ -769,8 +842,20 @@ export function buildMermaidThemeVariables(
       labelColor: h(fg),
       complexBg: scaleHex[0],
       complicatedBg: scaleHex[1] ?? scaleHex[0],
-      chaoticBg: h(fitFillForInk(withOklchLightness(p.destructive, CATEGORICAL_LIGHTNESS[polarity]), scaleInk, polarity)),
-      clearBg: h(fitFillForInk(withOklchLightness(p.success, CATEGORICAL_LIGHTNESS[polarity]), scaleInk, polarity)),
+      chaoticBg: h(
+        fitFillForInk(
+          withOklchLightness(p.destructive, CATEGORICAL_LIGHTNESS[polarity]),
+          scaleInk,
+          polarity,
+        ),
+      ),
+      clearBg: h(
+        fitFillForInk(
+          withOklchLightness(p.success, CATEGORICAL_LIGHTNESS[polarity]),
+          scaleInk,
+          polarity,
+        ),
+      ),
       confusionBg: scaleHex[2] ?? scaleHex[0],
     },
   };
@@ -813,7 +898,9 @@ function ganttOutsideLabelCss(fg: string): string {
 
 /** The full Mermaid config for a spec: `MERMAID_CONFIG` with the theme swapped. */
 export function buildMermaidConfig(spec: MermaidThemeSpec | null): MermaidConfig {
-  if (!spec) return MERMAID_CONFIG;
+  if (!spec) {
+    return MERMAID_CONFIG;
+  }
   return {
     ...MERMAID_CONFIG,
     theme: spec.theme,
@@ -886,7 +973,9 @@ export function applyMermaidTheme(
   root?: Element | null,
   loads: RemoteLoadsMode = getDiagramRemoteLoads() ? 'remote' : 'local',
 ): MermaidThemeApplyResult {
-  if (appliedRuntime === mermaid && appliedKey === key && appliedLoads === loads) return 'unchanged';
+  if (appliedRuntime === mermaid && appliedKey === key && appliedLoads === loads) {
+    return 'unchanged';
+  }
   const spec = buildMermaidThemeVariables(readThemeTokens(root), modeFromKey(key), {
     shadowAmount: shadowAmountFromKey(key),
   });
@@ -898,7 +987,9 @@ export function applyMermaidTheme(
   appliedKey = key;
   appliedLoads = loads;
   if (!spec) {
-    if ((sameRuntime && appliedKind === 'dynamic') || loadsChanged) mermaid.initialize(configFor(MERMAID_CONFIG, loads));
+    if ((sameRuntime && appliedKind === 'dynamic') || loadsChanged) {
+      mermaid.initialize(configFor(MERMAID_CONFIG, loads));
+    }
     appliedKind = 'static';
     return 'static';
   }

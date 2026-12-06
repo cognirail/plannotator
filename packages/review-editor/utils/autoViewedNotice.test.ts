@@ -23,8 +23,12 @@ function installMemoryBackend(initial: Readonly<Record<string, string>> = {}): M
   const values = new Map(Object.entries(initial));
   setStorageBackend({
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, value); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
   });
   return values;
 }

@@ -1,17 +1,38 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useSyncExternalStore } from "react";
-import { AnnotationType } from "../types";
-import { createPortal } from "react-dom";
-import { countToolbarAction } from "../utils/usageCount";
-import { useDismissOnOutsideAndEscape } from "../hooks/useDismissOnOutsideAndEscape";
-import { type QuickLabel, getQuickLabels, quickLabelIndexForDigit, THUMBS_UP_LABEL } from "../utils/quickLabels";
-import { copyTextToClipboard } from "../utils/clipboard";
-import { copyRichSelection, richCopyOutcomeLabel, type RichCopyOutcome, type RichCopySource } from "../utils/richClipboard";
-import { acquireTypeToCommentCapture } from "../shortcuts/plan-review/annotationMode.shortcuts";
-import { FloatingQuickLabelPicker } from "./FloatingQuickLabelPicker";
-import { FloatingSelectionActionsPicker } from "./SelectionActionsDropdown";
-import { buildSelectionActionContext, type SelectionAction, type SelectionActionContext } from "../utils/selectionActions";
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useSyncExternalStore,
+} from 'react';
+import { AnnotationType } from '../types';
+import { createPortal } from 'react-dom';
+import { countToolbarAction } from '../utils/usageCount';
+import { useDismissOnOutsideAndEscape } from '../hooks/useDismissOnOutsideAndEscape';
+import {
+  type QuickLabel,
+  getQuickLabels,
+  quickLabelIndexForDigit,
+  THUMBS_UP_LABEL,
+} from '../utils/quickLabels';
+import { copyTextToClipboard } from '../utils/clipboard';
+import {
+  copyRichSelection,
+  richCopyOutcomeLabel,
+  type RichCopyOutcome,
+  type RichCopySource,
+} from '../utils/richClipboard';
+import { acquireTypeToCommentCapture } from '../shortcuts/plan-review/annotationMode.shortcuts';
+import { FloatingQuickLabelPicker } from './FloatingQuickLabelPicker';
+import { FloatingSelectionActionsPicker } from './SelectionActionsDropdown';
+import {
+  buildSelectionActionContext,
+  type SelectionAction,
+  type SelectionActionContext,
+} from '../utils/selectionActions';
 import { HostTitle } from './HostTitle';
-import { TOUCH_PRIMARY_QUERY } from "../utils/touchSelection";
+import { TOUCH_PRIMARY_QUERY } from '../utils/touchSelection';
 import {
   getTouchSelectionToolbar,
   placeTouchToolbar,
@@ -20,17 +41,23 @@ import {
   TOUCH_TOOLBAR_SIZE_ESTIMATE,
   type ToolbarRect,
   type TouchToolbarPlacement,
-} from "../utils/touchToolbarPlacement";
+} from '../utils/touchToolbarPlacement';
 
 function subscribeTouchPrimary(onChange: () => void): () => void {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
   const mql = window.matchMedia(TOUCH_PRIMARY_QUERY);
   mql.addEventListener('change', onChange);
   return () => mql.removeEventListener('change', onChange);
 }
 
 function isTouchPrimary(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(TOUCH_PRIMARY_QUERY).matches;
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(TOUCH_PRIMARY_QUERY).matches
+  );
 }
 
 /**
@@ -53,9 +80,15 @@ const alwaysFalse = () => false;
 type PositionMode = 'center-above' | 'top-right';
 
 const isEditableElement = (node: EventTarget | Element | null): boolean => {
-  if (!(node instanceof Element)) return false;
-  if (node.matches('input, textarea, select, [role="textbox"]')) return true;
-  if (node.closest('[contenteditable]:not([contenteditable="false"])')) return true;
+  if (!(node instanceof Element)) {
+    return false;
+  }
+  if (node.matches('input, textarea, select, [role="textbox"]')) {
+    return true;
+  }
+  if (node.closest('[contenteditable]:not([contenteditable="false"])')) {
+    return true;
+  }
   return (node as HTMLElement).isContentEditable;
 };
 
@@ -187,7 +220,13 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
   onMouseEnter,
   onMouseLeave,
 }) => {
-  const [position, setPosition] = useState<{ top: number; left?: number; right?: number; touch?: TouchToolbarPlacement; maxWidth?: number } | null>(null);
+  const [position, setPosition] = useState<{
+    top: number;
+    left?: number;
+    right?: number;
+    touch?: TouchToolbarPlacement;
+    maxWidth?: number;
+  } | null>(null);
   const touchToolbar = useTouchToolbar();
   const [copied, setCopied] = useState(false);
   const [richCopied, setRichCopied] = useState<RichCopyOutcome | false>(false);
@@ -219,12 +258,19 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
   }, [element]);
   useEffect(() => {
     setRichCopied(false);
-    if (richCopyTimeoutRef.current !== null) clearTimeout(richCopyTimeoutRef.current);
+    if (richCopyTimeoutRef.current !== null) {
+      clearTimeout(richCopyTimeoutRef.current);
+    }
     richCopyTimeoutRef.current = null;
   }, [element, getRichCopy]);
-  useEffect(() => () => {
-    if (richCopyTimeoutRef.current !== null) clearTimeout(richCopyTimeoutRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (richCopyTimeoutRef.current !== null) {
+        clearTimeout(richCopyTimeoutRef.current);
+      }
+    },
+    [],
+  );
 
   const handleCopy = async () => {
     countToolbarAction('copy');
@@ -242,15 +288,22 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
   const handleRichCopy = async () => {
     setRichCopied(false);
     const build = getRichCopy;
-    if (!build) return;
+    if (!build) {
+      return;
+    }
     countToolbarAction('copy');
-    const fallback = copyText || element.querySelector('code')?.textContent || element.textContent || '';
+    const fallback =
+      copyText || element.querySelector('code')?.textContent || element.textContent || '';
     const result = await copyRichSelection(build, fallback);
     const current = richCopySelectionRef.current;
-    if (current.element !== element || current.getRichCopy !== build) return;
+    if (current.element !== element || current.getRichCopy !== build) {
+      return;
+    }
     if (result) {
       setRichCopied(result);
-      if (richCopyTimeoutRef.current !== null) clearTimeout(richCopyTimeoutRef.current);
+      if (richCopyTimeoutRef.current !== null) {
+        clearTimeout(richCopyTimeoutRef.current);
+      }
       richCopyTimeoutRef.current = setTimeout(() => {
         setRichCopied(false);
         richCopyTimeoutRef.current = null;
@@ -295,7 +348,12 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
           ...(touchSide ? { prefer: touchSide } : {}),
         });
         hiddenRef.current = placed.placement === 'hidden';
-        setPosition({ top: placed.top, left: placed.left, touch: placed.placement, maxWidth: placed.maxWidth });
+        setPosition({
+          top: placed.top,
+          left: placed.left,
+          touch: placed.placement,
+          maxWidth: placed.maxWidth,
+        });
         return;
       }
 
@@ -317,19 +375,19 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
     updatePositionRef.current = updatePosition;
     measuredSizeRef.current = null;
     updatePosition();
-    window.addEventListener("scroll", updatePosition, true);
-    window.addEventListener("resize", updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
     // The visible viewport moves on its own on a phone (pinch zoom, the
     // keyboard); only the touch placement reads it.
     const vv = touchToolbar ? window.visualViewport : null;
-    vv?.addEventListener("resize", updatePosition);
-    vv?.addEventListener("scroll", updatePosition);
+    vv?.addEventListener('resize', updatePosition);
+    vv?.addEventListener('scroll', updatePosition);
 
     return () => {
-      window.removeEventListener("scroll", updatePosition, true);
-      window.removeEventListener("resize", updatePosition);
-      vv?.removeEventListener("resize", updatePosition);
-      vv?.removeEventListener("scroll", updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+      vv?.removeEventListener('resize', updatePosition);
+      vv?.removeEventListener('scroll', updatePosition);
     };
   }, [element, positionMode, closeOnScrollOut, onClose, touchToolbar, touchSide]);
 
@@ -340,20 +398,28 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
   // Copied!). Scrolling re-places from the stored size, never re-measuring.
   const hasPosition = position !== null;
   useLayoutEffect(() => {
-    if (!touchToolbar || measuredSizeRef.current) return;
+    if (!touchToolbar || measuredSizeRef.current) {
+      return;
+    }
     const el = toolbarRef.current;
-    if (!el || el.offsetWidth === 0) return;
+    if (!el || el.offsetWidth === 0) {
+      return;
+    }
     measuredSizeRef.current = { width: el.offsetWidth, height: el.offsetHeight };
     updatePositionRef.current();
   });
   useEffect(() => {
     const el = toolbarRef.current;
-    if (!touchToolbar || !hasPosition || !el || typeof ResizeObserver === 'undefined') return;
+    if (!touchToolbar || !hasPosition || !el || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver(() => {
       const last = measuredSizeRef.current;
       const width = el.offsetWidth;
       const height = el.offsetHeight;
-      if (width === 0 || (last && last.width === width && last.height === height)) return;
+      if (width === 0 || (last && last.width === width && last.height === height)) {
+        return;
+      }
       measuredSizeRef.current = { width, height };
       updatePositionRef.current();
     });
@@ -364,19 +430,29 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
   // Type-to-comment + Alt+N / bare digit quick label shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing) return;
-      if (hiddenRef.current) return;
-      if (isEditableElement(e.target) || isEditableElement(document.activeElement)) return;
+      if (e.defaultPrevented || e.isComposing) {
+        return;
+      }
+      if (hiddenRef.current) {
+        return;
+      }
+      if (isEditableElement(e.target) || isEditableElement(document.activeElement)) {
+        return;
+      }
 
       // When a picker is open, let it own all keyboard input
-      if (quickLabelsOpen || selectionActionsOpen) return;
+      if (quickLabelsOpen || selectionActionsOpen) {
+        return;
+      }
 
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         onClose();
         return;
       }
       // Nothing a key does here makes or starts an annotation.
-      if (commentsReadOnly) return;
+      if (commentsReadOnly) {
+        return;
+      }
 
       // Alt+N applies quick label (picker closed). Comment-only surfaces
       // suppress this path: their only label affordance is the 👍 button.
@@ -393,23 +469,39 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
         return;
       }
 
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "Tab" || e.key === "Enter") return;
-      if (e.key.length !== 1) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (e.key === 'Tab' || e.key === 'Enter') {
+        return;
+      }
+      if (e.key.length !== 1) {
+        return;
+      }
 
       onRequestComment?.(e.key);
     };
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
     // While this listener owns printable keys, the Shift+1..4 annotation-mode
     // shortcuts must not fire: Shift+3 is "#", and a user typing "#" into a
     // starting comment must not silently arm Redline (#1244 follow-up).
     const releaseCapture = acquireTypeToCommentCapture();
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown);
       releaseCapture();
     };
-  }, [onClose, onRequestComment, onQuickLabel, quickLabels, quickLabelsOpen, selectionActionsOpen, commentOnly, quickLabelsEnabled, commentsReadOnly]);
+  }, [
+    onClose,
+    onRequestComment,
+    onQuickLabel,
+    quickLabels,
+    quickLabelsOpen,
+    selectionActionsOpen,
+    commentOnly,
+    quickLabelsEnabled,
+    commentsReadOnly,
+  ]);
 
   useDismissOnOutsideAndEscape({
     enabled: !quickLabelsOpen && !selectionActionsOpen,
@@ -417,11 +509,15 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
     onDismiss: onClose,
   });
 
-  if (!position) return null;
+  if (!position) {
+    return null;
+  }
 
   const showCopy = !hideCopyButton || !!getRichCopy;
   // `commentsReadOnly` with no Copy and no host action: Cancel alone is no toolbar.
-  if (commentsReadOnly && !showCopy && !hasSelectionActions && !onSide) return null;
+  if (commentsReadOnly && !showCopy && !hasSelectionActions && !onSide) {
+    return null;
+  }
 
   const handleTypeSelect = (type: AnnotationType) => {
     if (type === AnnotationType.DELETION) {
@@ -445,8 +541,8 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
           ...(position.touch === 'hidden' ? { visibility: 'hidden' as const } : {}),
         }
       : isCentered
-      ? { left: position.left, transform: 'translateX(-50%)' }
-      : { right: position.right }),
+        ? { left: position.left, transform: 'translateX(-50%)' }
+        : { right: position.right }),
     animation: isExiting
       ? 'annotation-toolbar-out 0.15s ease-in forwards'
       : 'annotation-toolbar-in 0.15s ease-out',
@@ -459,12 +555,11 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
       // Touch placement (host opt-in, finger pointer): which side of the
       // selection it took. theme.css sizes the buttons for a thumb here.
       data-pn-annotation-toolbar-touch={position.touch}
-      className="annotation-toolbar fixed z-[100] bg-popover border border-border rounded-lg shadow-2xl"
+      className='annotation-toolbar fixed z-[100] bg-popover border border-border rounded-lg shadow-2xl'
       style={style}
       onMouseDown={(e) => e.stopPropagation()}
       onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-    >
+      onMouseLeave={onMouseLeave}>
       <style>{`
         @keyframes annotation-toolbar-in {
           from { opacity: 0; transform: translateY(12px)${translateX}; }
@@ -475,7 +570,7 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
           to { opacity: 0; transform: translateY(8px)${translateX}; }
         }
       `}</style>
-      <div data-pn-annotation-toolbar-row="true" className="flex items-center p-1 gap-0.5">
+      <div data-pn-annotation-toolbar-row='true' className='flex items-center p-1 gap-0.5'>
         {showCopy && (
           <>
             {getRichCopy ? (
@@ -485,46 +580,64 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
               <ToolbarButton
                 onClick={handleRichCopy}
                 icon={richCopied ? <CheckIcon /> : <CopyIcon />}
-                label={!richCopied ? "Copy"
-                  : richCopied.copied === 'rich' ? "Copied!"
-                  : richCopyOutcomeLabel(richCopied)}
-                className={richCopied ? "text-success" : "text-muted-foreground hover:bg-muted hover:text-foreground"}
+                label={
+                  !richCopied
+                    ? 'Copy'
+                    : richCopied.copied === 'rich'
+                      ? 'Copied!'
+                      : richCopyOutcomeLabel(richCopied)
+                }
+                className={
+                  richCopied
+                    ? 'text-success'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }
               />
             ) : (
               <ToolbarButton
                 onClick={handleCopy}
                 icon={copied ? <CheckIcon /> : <CopyIcon />}
-                label={copied ? "Copied!" : "Copy"}
-                className={copied ? "text-success" : "text-muted-foreground hover:bg-muted hover:text-foreground"}
+                label={copied ? 'Copied!' : 'Copy'}
+                className={
+                  copied
+                    ? 'text-success'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }
               />
             )}
             {/* Copy-only: the divider before Cancel follows; one is enough. */}
-            {(!commentsReadOnly || hasSelectionActions) && <div className="w-px h-5 bg-border mx-0.5" />}
+            {(!commentsReadOnly || hasSelectionActions) && (
+              <div className='w-px h-5 bg-border mx-0.5' />
+            )}
           </>
         )}
         {!commentsReadOnly && (showDelete ?? !commentOnly) && (
           <ToolbarButton
             onClick={() => handleTypeSelect(AnnotationType.DELETION)}
             icon={<TrashIcon />}
-            label="Delete"
-            className="text-destructive hover:bg-destructive/10"
+            label='Delete'
+            className='text-destructive hover:bg-destructive/10'
           />
         )}
         {!commentsReadOnly && (
           <ToolbarButton
             onClick={() => handleTypeSelect(AnnotationType.COMMENT)}
             icon={<CommentIcon />}
-            label="Comment"
-            className="text-annotation-comment hover:bg-annotation-comment/10"
+            label='Comment'
+            className='text-annotation-comment hover:bg-annotation-comment/10'
           />
         )}
         {hasSelectionActions && (
           <ToolbarButton
             ref={actionsButtonRef}
-            onClick={() => setShowSelectionActions(prev => !prev)}
+            onClick={() => setShowSelectionActions((prev) => !prev)}
             icon={selectionActionsIcon ?? <WandIcon />}
-            label="Actions"
-            className={selectionActionsOpen ? "text-primary bg-primary/10" : "text-primary hover:bg-primary/10"}
+            label='Actions'
+            className={
+              selectionActionsOpen
+                ? 'text-primary bg-primary/10'
+                : 'text-primary hover:bg-primary/10'
+            }
             dataAttributes={{ 'data-selection-actions': 'true' }}
           />
         )}
@@ -536,10 +649,8 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
               setShowSelectionActions(false);
               // Read at invoke time, not on every render: a toolbar with no
               // host actions must not walk the element's text at all.
-              const actionText = copyText
-                ?? element.querySelector('code')?.textContent
-                ?? element.textContent
-                ?? '';
+              const actionText =
+                copyText ?? element.querySelector('code')?.textContent ?? element.textContent ?? '';
               action.onSelect(buildSelectionActionContext(element, actionText));
               onClose();
             }}
@@ -551,17 +662,21 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
             {!commentOnly && quickLabelsEnabled && (
               <ToolbarButton
                 ref={zapButtonRef}
-                onClick={() => setShowQuickLabels(prev => !prev)}
+                onClick={() => setShowQuickLabels((prev) => !prev)}
                 icon={<ZapIcon />}
-                label="Quick label"
-                className={showQuickLabels ? "text-amber-500 bg-amber-500/10" : "text-amber-500 hover:bg-amber-500/10"}
+                label='Quick label'
+                className={
+                  showQuickLabels
+                    ? 'text-amber-500 bg-amber-500/10'
+                    : 'text-amber-500 hover:bg-amber-500/10'
+                }
               />
             )}
             <ToolbarButton
               onClick={() => onQuickLabel(THUMBS_UP_LABEL)}
-              icon={<span className="block w-4 h-4 text-sm leading-4 text-center">👍</span>}
-              label="Looks good"
-              className="hover:bg-green-500/10"
+              icon={<span className='block w-4 h-4 text-sm leading-4 text-center'>👍</span>}
+              label='Looks good'
+              className='hover:bg-green-500/10'
             />
             {quickLabelsOpen && zapButtonRef.current && (
               <FloatingQuickLabelPicker
@@ -575,118 +690,142 @@ export const AnnotationToolbar: React.FC<AnnotationToolbarProps> = ({
             )}
           </>
         )}
-        {onSide && (() => {
-          const pressSide = () => {
-            // Read at press time, as the selection actions read it.
-            const text = copyText ?? element.querySelector('code')?.textContent ?? element.textContent ?? '';
-            onSide(text, buildSelectionActionContext(element, text));
-            onClose();
-          };
-          return (
-            <>
-              <div className="w-px h-5 bg-border mx-0.5" />
-              {sideButton ? (
-                // The host's own drawing (`sideButton`): icon-only, as its neighbours are, named by its tooltip.
-                <ToolbarButton
-                  onClick={pressSide}
-                  icon={sideButton.icon ?? <MessagesSquareIcon />}
-                  label={sideButton.label}
-                  className="text-foreground hover:bg-muted"
-                  dataAttributes={{ 'data-annotation-side': '' }}
-                />
-              ) : (
-                // The word shows, so the name is the word: no tooltip. On a touch
-                // toolbar theme.css gives it the 44px height and the 20px glyph;
-                // its words are a bare text node, never a span (sized there as a
-                // glyph).
-                <button
-                  type="button"
-                  data-pn-touch-target="true"
-                  data-annotation-side=""
-                  onClick={pressSide}
-                  className="flex items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-md text-foreground hover:bg-muted transition-colors text-[12.5px] font-medium whitespace-nowrap"
-                >
-                  <MessagesSquareIcon />
-                  Side
-                </button>
-              )}
-            </>
-          );
-        })()}
-        <div className="w-px h-5 bg-border mx-0.5" />
+        {onSide &&
+          (() => {
+            const pressSide = () => {
+              // Read at press time, as the selection actions read it.
+              const text =
+                copyText ?? element.querySelector('code')?.textContent ?? element.textContent ?? '';
+              onSide(text, buildSelectionActionContext(element, text));
+              onClose();
+            };
+            return (
+              <>
+                <div className='w-px h-5 bg-border mx-0.5' />
+                {sideButton ? (
+                  // The host's own drawing (`sideButton`): icon-only, as its neighbours are, named by its tooltip.
+                  <ToolbarButton
+                    onClick={pressSide}
+                    icon={sideButton.icon ?? <MessagesSquareIcon />}
+                    label={sideButton.label}
+                    className='text-foreground hover:bg-muted'
+                    dataAttributes={{ 'data-annotation-side': '' }}
+                  />
+                ) : (
+                  // The word shows, so the name is the word: no tooltip. On a touch
+                  // toolbar theme.css gives it the 44px height and the 20px glyph;
+                  // its words are a bare text node, never a span (sized there as a
+                  // glyph).
+                  <button
+                    type='button'
+                    data-pn-touch-target='true'
+                    data-annotation-side=''
+                    onClick={pressSide}
+                    className='flex items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-md text-foreground hover:bg-muted transition-colors text-[12.5px] font-medium whitespace-nowrap'>
+                    <MessagesSquareIcon />
+                    Side
+                  </button>
+                )}
+              </>
+            );
+          })()}
+        <div className='w-px h-5 bg-border mx-0.5' />
         <ToolbarButton
           onClick={onClose}
           icon={<CloseIcon />}
-          label="Cancel"
-          className="text-muted-foreground hover:bg-muted"
+          label='Cancel'
+          className='text-muted-foreground hover:bg-muted'
         />
       </div>
     </div>,
-    document.body
+    document.body,
   );
 };
 
 // Icons
 /** Lucide's messages-square (ISC): the Side button's two bubbles. */
 const MessagesSquareIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-    <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" />
+  <svg
+    className='w-4 h-4'
+    fill='none'
+    viewBox='0 0 24 24'
+    stroke='currentColor'
+    strokeWidth={2}
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'>
+    <path d='M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z' />
+    <path d='M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1' />
   </svg>
 );
 
 const CopyIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'
+    />
   </svg>
 );
 
 const CheckIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2.5}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
   </svg>
 );
 
 const TrashIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
+    />
   </svg>
 );
 
 const CommentIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
+    <path
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      d='M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z'
+    />
   </svg>
 );
 
 const ZapIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M13 10V3L4 14h7v7l9-11h-7z' />
   </svg>
 );
 
 // One thick diagonal wand with a single four-point star at its tip: the
 // earlier glyph carried six sparks and read as noise at 16px.
 const WandIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3 21L13.5 10.5M17 3v7M13.5 6.5h7" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2.5}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M3 21L13.5 10.5M17 3v7M13.5 6.5h7' />
   </svg>
 );
 
 const CloseIcon = () => (
-  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+  <svg className='w-4 h-4' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
+    <path strokeLinecap='round' strokeLinejoin='round' d='M6 18L18 6M6 6l12 12' />
   </svg>
 );
 
-const ToolbarButton = React.forwardRef<HTMLButtonElement, {
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-  className: string;
-  /** Extra DOM attributes (e.g. data-selection-actions). Absent adds nothing. */
-  dataAttributes?: Record<string, string>;
-}>(({ onClick, icon, label, className, dataAttributes }, ref) => (
+const ToolbarButton = React.forwardRef<
+  HTMLButtonElement,
+  {
+    onClick: () => void;
+    icon: React.ReactNode;
+    label: string;
+    className: string;
+    /** Extra DOM attributes (e.g. data-selection-actions). Absent adds nothing. */
+    dataAttributes?: Record<string, string>;
+  }
+>(({ onClick, icon, label, className, dataAttributes }, ref) => (
   // The label is the button's only name: as a component tooltip (HostTitle) it also becomes its aria-label.
   <HostTitle title={label} name>
     <button
@@ -694,12 +833,11 @@ const ToolbarButton = React.forwardRef<HTMLButtonElement, {
       // Icon-only controls: the markers are inert outside the compact touch
       // scope, where theme.css grows them to var(--pn-touch-target). Desktop
       // geometry is unchanged.
-      data-pn-touch-target="true"
-      data-pn-touch-target-icon="true"
+      data-pn-touch-target='true'
+      data-pn-touch-target-icon='true'
       onClick={onClick}
       className={`p-1.5 rounded-md transition-colors ${className}`}
-      {...dataAttributes}
-    >
+      {...dataAttributes}>
       {icon}
     </button>
   </HostTitle>

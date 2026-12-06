@@ -41,14 +41,24 @@ export function isImeCompositionKey(event: CommentSubmitKeyEvent): boolean {
 
 /** Whether this keydown saves the comment being written. */
 export function isCommentSubmitKey(event: CommentSubmitKeyEvent, enterSaves: boolean): boolean {
-  if (event.key !== 'Enter') return false;
-  if (isImeCompositionKey(event)) return false;
-  if (event.metaKey || event.ctrlKey) return true;
+  if (event.key !== 'Enter') {
+    return false;
+  }
+  if (isImeCompositionKey(event)) {
+    return false;
+  }
+  if (event.metaKey || event.ctrlKey) {
+    return true;
+  }
   return enterSaves && !event.shiftKey && !event.altKey;
 }
 
-export function holdsImeEscape(event: CommentSubmitKeyEvent & { stopPropagation(): void }): boolean {
-  if (event.key !== 'Escape' || !isImeCompositionKey(event)) return false;
+export function holdsImeEscape(
+  event: CommentSubmitKeyEvent & { stopPropagation(): void },
+): boolean {
+  if (event.key !== 'Escape' || !isImeCompositionKey(event)) {
+    return false;
+  }
   event.stopPropagation();
   return true;
 }

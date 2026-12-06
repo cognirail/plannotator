@@ -31,29 +31,29 @@
  *   server header): the proxied page would get same-origin writes on it.
  */
 
-import { isLoopbackHostname } from "./loopback-host";
-import { hasPlannotatorServerHeader } from "./plannotator-server-marker";
+import { isLoopbackHostname } from './loopback-host';
+import { hasPlannotatorServerHeader } from './plannotator-server-marker';
 
 /** The literal loopback address every transport must bind. */
-export const LIVE_PROXY_LOOPBACK_HOST = "127.0.0.1";
+export const LIVE_PROXY_LOOPBACK_HOST = '127.0.0.1';
 
 /** Reserved path namespace never forwarded upstream. */
-export const LIVE_PROXY_RESERVED_PREFIX = "/__plannotator__/";
-export const LIVE_PROXY_BRIDGE_PATH = "/__plannotator__/bridge.js";
+export const LIVE_PROXY_RESERVED_PREFIX = '/__plannotator__/';
+export const LIVE_PROXY_BRIDGE_PATH = '/__plannotator__/bridge.js';
 
 /** The exact tag the injector plants into proxied HTML documents. */
 export const LIVE_PROXY_BRIDGE_TAG = `<script src="${LIVE_PROXY_BRIDGE_PATH}"></script>`;
 
 /** RFC 7230 hop-by-hop headers, stripped in both directions. */
 export const HOP_BY_HOP_HEADERS: readonly string[] = [
-  "connection",
-  "keep-alive",
-  "proxy-authenticate",
-  "proxy-authorization",
-  "te",
-  "trailer",
-  "transfer-encoding",
-  "upgrade",
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
 ];
 
 export function isHopByHopHeader(name: string): boolean {
@@ -98,20 +98,22 @@ export { isLoopbackHostname };
 
 /** True when the Host header names this proxy on loopback. */
 export function isAllowedProxyHost(hostHeader: string | null, port: number): boolean {
-  if (!hostHeader) return false;
+  if (!hostHeader) {
+    return false;
+  }
   return (
-    hostHeader === `127.0.0.1:${port}`
-    || hostHeader === `localhost:${port}`
-    || hostHeader === `[::1]:${port}`
+    hostHeader === `127.0.0.1:${port}` ||
+    hostHeader === `localhost:${port}` ||
+    hostHeader === `[::1]:${port}`
   );
 }
 
 /** True when a browser-supplied Origin header names this proxy itself. */
 export function isAllowedProxyOrigin(origin: string, port: number): boolean {
   return (
-    origin === `http://127.0.0.1:${port}`
-    || origin === `http://localhost:${port}`
-    || origin === `http://[::1]:${port}`
+    origin === `http://127.0.0.1:${port}` ||
+    origin === `http://localhost:${port}` ||
+    origin === `http://[::1]:${port}`
   );
 }
 
@@ -143,11 +145,11 @@ export function isAllowedWsUpgradeOrigin(origin: string | null, port: number): b
  * Every Plannotator server refuses a request carrying it before any route,
  * so a write through the proxy never runs on one, whenever it took the port.
  */
-export { PLANNOTATOR_LIVE_PROXY_HEADER } from "./plannotator-server-marker";
+export { PLANNOTATOR_LIVE_PROXY_HEADER } from './plannotator-server-marker';
 
 /** Body of the proxy's refusal when the upstream answers as Plannotator. */
 export const LIVE_PROXY_PLANNOTATOR_UPSTREAM_MESSAGE =
-  "Live app proxy: the upstream is a Plannotator server, which live annotation never proxies.";
+  'Live app proxy: the upstream is a Plannotator server, which live annotation never proxies.';
 
 /** True when an upstream response came from a Plannotator server. */
 export function isPlannotatorUpstreamResponse(headers: HeaderReader): boolean {
@@ -156,7 +158,7 @@ export function isPlannotatorUpstreamResponse(headers: HeaderReader): boolean {
 
 /** The TCP port a live target URL names (80 when it names none). */
 export function liveTargetPort(target: URL): number {
-  return Number(target.port || "80");
+  return Number(target.port || '80');
 }
 
 /**
@@ -167,14 +169,18 @@ export function liveTargetPort(target: URL): number {
 export function isPlannotatorLiveTarget(targetUrl: string | URL, ports: Iterable<number>): boolean {
   let target: URL;
   try {
-    target = typeof targetUrl === "string" ? new URL(targetUrl) : targetUrl;
+    target = typeof targetUrl === 'string' ? new URL(targetUrl) : targetUrl;
   } catch {
     return false;
   }
-  if (!isLoopbackHostname(target.hostname)) return false;
+  if (!isLoopbackHostname(target.hostname)) {
+    return false;
+  }
   const port = liveTargetPort(target);
   for (const candidate of ports) {
-    if (candidate === port) return true;
+    if (candidate === port) {
+      return true;
+    }
   }
   return false;
 }
@@ -185,7 +191,9 @@ export function editorOriginPorts(editorOrigins: readonly string[]): number[] {
   for (const origin of editorOrigins) {
     try {
       const url = new URL(origin);
-      if (isLoopbackHostname(url.hostname)) ports.push(liveTargetPort(url));
+      if (isLoopbackHostname(url.hostname)) {
+        ports.push(liveTargetPort(url));
+      }
     } catch {
       // Not a URL: names no port.
     }
@@ -197,7 +205,10 @@ export function editorOriginPorts(editorOrigins: readonly string[]): number[] {
  * Throw when a proxy would front the editor's own server. Both transports
  * call it at start: the editor origins carry the annotate server's port.
  */
-export function assertLiveTargetNotEditor(targetUrl: string, editorOrigins: readonly string[]): void {
+export function assertLiveTargetNotEditor(
+  targetUrl: string,
+  editorOrigins: readonly string[],
+): void {
   if (isPlannotatorLiveTarget(targetUrl, editorOriginPorts(editorOrigins))) {
     throw new Error(
       `${targetUrl} is this Plannotator server's own address; live annotation never proxies a Plannotator server.`,
@@ -215,7 +226,7 @@ export function assertLiveTargetNotEditor(targetUrl: string, editorOrigins: read
  * the parent's source and origin checks.
  */
 export function isAllowedBridgeFetchSite(fetchSite: string | null): boolean {
-  return !fetchSite || fetchSite === "same-origin" || fetchSite === "none";
+  return !fetchSite || fetchSite === 'same-origin' || fetchSite === 'none';
 }
 
 /**
@@ -232,25 +243,33 @@ export function rewriteLoopbackLocation(
   target: URL,
   proxyOrigin: string,
 ): string | null {
-  if (!/^http:\/\//i.test(location)) return null;
+  if (!/^http:\/\//i.test(location)) {
+    return null;
+  }
   let locUrl: URL;
   try {
     locUrl = new URL(location);
   } catch {
     return null;
   }
-  if (!isLoopbackHostname(locUrl.hostname)) return null;
-  if ((locUrl.port || "80") !== (target.port || "80")) return null;
+  if (!isLoopbackHostname(locUrl.hostname)) {
+    return null;
+  }
+  if ((locUrl.port || '80') !== (target.port || '80')) {
+    return null;
+  }
   return proxyOrigin + locUrl.pathname + locUrl.search + locUrl.hash;
 }
 
 /** Document-intent requests get Accept-Encoding stripped so HTML arrives
  * decodable for injection; asset requests keep their encoding untouched. */
 export function isDocumentIntentRequest(headers: HeaderReader): boolean {
-  const dest = headers.get("sec-fetch-dest");
-  if (dest === "document" || dest === "iframe" || dest === "frame") return true;
-  const accept = headers.get("accept");
-  return !!accept && accept.includes("text/html");
+  const dest = headers.get('sec-fetch-dest');
+  if (dest === 'document' || dest === 'iframe' || dest === 'frame') {
+    return true;
+  }
+  const accept = headers.get('accept');
+  return !!accept && accept.includes('text/html');
 }
 
 /** Media types are case-insensitive (RFC 9110 8.3): a dev server that
@@ -258,12 +277,12 @@ export function isDocumentIntentRequest(headers: HeaderReader): boolean {
  * silently skip both the bridge injection and the framing-header rewrites
  * for it. */
 export function isHtmlContentType(contentType: string | null | undefined): boolean {
-  return (contentType ?? "").toLowerCase().includes("text/html");
+  return (contentType ?? '').toLowerCase().includes('text/html');
 }
 
 /** The frame-ancestors CSP value HTML responses are rewritten to carry. */
 export function buildFrameAncestorsPolicy(editorOrigins: readonly string[]): string {
-  return `frame-ancestors ${editorOrigins.join(" ")}`;
+  return `frame-ancestors ${editorOrigins.join(' ')}`;
 }
 
 /** Minimal mutable view over response headers for the framing rewrite. */
@@ -283,10 +302,10 @@ export interface HeaderMutator {
  * response must keep whatever framing protection the app shipped with it.
  */
 export function applyHtmlFramingHeaders(headers: HeaderMutator, frameAncestors: string): void {
-  headers.delete("x-frame-options");
-  headers.delete("content-security-policy");
-  headers.delete("content-security-policy-report-only");
-  headers.set("content-security-policy", frameAncestors);
+  headers.delete('x-frame-options');
+  headers.delete('content-security-policy');
+  headers.delete('content-security-policy-report-only');
+  headers.set('content-security-policy', frameAncestors);
 }
 
 // --- Streaming HTML injection -----------------------------------------------
@@ -323,9 +342,9 @@ export function applyHtmlFramingHeaders(headers: HeaderMutator, frameAncestors: 
 // silent injection into dead bytes. Conditional comments and unterminated
 // comments degrade the same way.
 
-const HEAD_OPEN = "<head";
-const HEAD_CLOSE = "</head>";
-const COMMENT_OPEN = "<!--";
+const HEAD_OPEN = '<head';
+const HEAD_CLOSE = '</head>';
+const COMMENT_OPEN = '<!--';
 const GT = 0x3e; /* > */
 const LT = 0x3c; /* < */
 const BANG = 0x21; /* ! */
@@ -335,14 +354,14 @@ const HYPHEN = 0x2d; /* - */
  * holding back 8 keeps every partial marker available for the next chunk. */
 const HOLDBACK = 8;
 
-type InjectorState = "searching" | "in-ignored-span" | "in-head-open-tag" | "done";
+type InjectorState = 'searching' | 'in-ignored-span' | 'in-head-open-tag' | 'done';
 
 export function createHtmlInjector(injection: string) {
   const encoder = new TextEncoder();
   const injectionBytes = encoder.encode(injection);
-  let state: InjectorState = "searching";
+  let state: InjectorState = 'searching';
   /** While in-ignored-span: "comment" ends at --> / --!>, "gt" ends at >. */
-  let ignoredSpanKind: "comment" | "gt" = "comment";
+  let ignoredSpanKind: 'comment' | 'gt' = 'comment';
   let carry = new Uint8Array(0);
 
   function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
@@ -358,22 +377,28 @@ export function createHtmlInjector(injection: string) {
   }
 
   function matchesAt(buf: Uint8Array, index: number, marker: string): boolean {
-    if (index + marker.length > buf.length) return false;
+    if (index + marker.length > buf.length) {
+      return false;
+    }
     for (let i = 0; i < marker.length; i++) {
-      if (lowerAt(buf, index + i) !== marker.charCodeAt(i)) return false;
+      if (lowerAt(buf, index + i) !== marker.charCodeAt(i)) {
+        return false;
+      }
     }
     return true;
   }
 
   /** True when the byte after "<head" terminates the tag name. */
   function isHeadBoundary(byte: number): boolean {
-    return byte === 0x3e /* > */
-      || byte === 0x2f /* / */
-      || byte === 0x20
-      || byte === 0x09
-      || byte === 0x0a
-      || byte === 0x0c
-      || byte === 0x0d;
+    return (
+      byte === 0x3e /* > */ ||
+      byte === 0x2f /* / */ ||
+      byte === 0x20 ||
+      byte === 0x09 ||
+      byte === 0x0a ||
+      byte === 0x0c ||
+      byte === 0x0d
+    );
   }
 
   /**
@@ -385,15 +410,25 @@ export function createHtmlInjector(injection: string) {
   function ignoredSpanAt(
     buf: Uint8Array,
     i: number,
-  ): { kind: "comment" | "gt"; openLength: number } | null {
+  ): { kind: 'comment' | 'gt'; openLength: number } | null {
     const next = buf[i + 1];
-    if (next === undefined) return null; // undecided: defer
-    if (next === QUESTION) return { kind: "gt", openLength: 2 };
-    if (next !== BANG) return null;
-    if (matchesAt(buf, i, COMMENT_OPEN)) return { kind: "comment", openLength: COMMENT_OPEN.length };
+    if (next === undefined) {
+      return null;
+    } // undecided: defer
+    if (next === QUESTION) {
+      return { kind: 'gt', openLength: 2 };
+    }
+    if (next !== BANG) {
+      return null;
+    }
+    if (matchesAt(buf, i, COMMENT_OPEN)) {
+      return { kind: 'comment', openLength: COMMENT_OPEN.length };
+    }
     // "<!" that is not yet known to be "<!--" (chunk ends mid-marker): defer.
-    if (i + COMMENT_OPEN.length > buf.length) return null;
-    return { kind: "gt", openLength: 2 };
+    if (i + COMMENT_OPEN.length > buf.length) {
+      return null;
+    }
+    return { kind: 'gt', openLength: 2 };
   }
 
   /**
@@ -402,14 +437,20 @@ export function createHtmlInjector(injection: string) {
    * alongside "-->", matching the HTML parser's comment end states.
    */
   function ignoredSpanEnd(buf: Uint8Array, from: number): number {
-    if (ignoredSpanKind === "gt") {
+    if (ignoredSpanKind === 'gt') {
       const gt = buf.indexOf(GT, from);
       return gt === -1 ? -1 : gt + 1;
     }
     for (let i = from; i + 2 < buf.length; i++) {
-      if (buf[i] !== HYPHEN || buf[i + 1] !== HYPHEN) continue;
-      if (buf[i + 2] === GT) return i + 3;
-      if (buf[i + 2] === BANG && buf[i + 3] === GT) return i + 4;
+      if (buf[i] !== HYPHEN || buf[i + 1] !== HYPHEN) {
+        continue;
+      }
+      if (buf[i + 2] === GT) {
+        return i + 3;
+      }
+      if (buf[i + 2] === BANG && buf[i + 3] === GT) {
+        return i + 4;
+      }
     }
     return -1;
   }
@@ -419,8 +460,8 @@ export function createHtmlInjector(injection: string) {
     const out: Uint8Array[] = [];
     let cursor = 0;
 
-    while (cursor < buf.length && state !== "done") {
-      if (state === "in-head-open-tag") {
+    while (cursor < buf.length && state !== 'done') {
+      if (state === 'in-head-open-tag') {
         const gt = buf.indexOf(GT, cursor);
         if (gt === -1) {
           out.push(buf.subarray(cursor));
@@ -429,26 +470,30 @@ export function createHtmlInjector(injection: string) {
         }
         out.push(buf.subarray(cursor, gt + 1));
         out.push(injectionBytes);
-        state = "done";
+        state = 'done';
         cursor = gt + 1;
         break;
       }
 
-      if (state === "in-ignored-span") {
+      if (state === 'in-ignored-span') {
         // Comment / declaration bytes pass through verbatim; only the search
         // for head markers is suspended until the span closes.
         const end = ignoredSpanEnd(buf, cursor);
-        if (end === -1) break; // need more bytes: holdback below
+        if (end === -1) {
+          break;
+        } // need more bytes: holdback below
         out.push(buf.subarray(cursor, end));
         cursor = end;
-        state = "searching";
+        state = 'searching';
         continue;
       }
 
       // searching: look for the earliest full or partial marker.
       let emitted = false;
       for (let i = cursor; i < buf.length; i++) {
-        if (buf[i] !== LT) continue;
+        if (buf[i] !== LT) {
+          continue;
+        }
         // Comments and declarations hide whatever they contain, head markers
         // included: enter the span before testing for head markers.
         const ignored = ignoredSpanAt(buf, i);
@@ -457,7 +502,7 @@ export function createHtmlInjector(injection: string) {
           out.push(buf.subarray(cursor, openEnd));
           cursor = openEnd;
           ignoredSpanKind = ignored.kind;
-          state = "in-ignored-span";
+          state = 'in-ignored-span';
           emitted = true;
           break;
         }
@@ -465,7 +510,7 @@ export function createHtmlInjector(injection: string) {
         if (matchesAt(buf, i, HEAD_CLOSE)) {
           out.push(buf.subarray(cursor, i));
           out.push(injectionBytes);
-          state = "done";
+          state = 'done';
           cursor = i;
           emitted = true;
           break;
@@ -475,7 +520,7 @@ export function createHtmlInjector(injection: string) {
           if (isHeadBoundary(buf[i + HEAD_OPEN.length]!)) {
             out.push(buf.subarray(cursor, i));
             cursor = i;
-            state = "in-head-open-tag";
+            state = 'in-head-open-tag';
             emitted = true;
             break;
           }
@@ -483,17 +528,21 @@ export function createHtmlInjector(injection: string) {
         }
         // Partial marker at the buffer tail: defer to the holdback below.
       }
-      if (!emitted && state === "searching") break;
+      if (!emitted && state === 'searching') {
+        break;
+      }
     }
 
-    if (state === "done") {
+    if (state === 'done') {
       // Everything after the injection point passes through untouched.
-      if (cursor < buf.length) out.push(buf.subarray(cursor));
+      if (cursor < buf.length) {
+        out.push(buf.subarray(cursor));
+      }
       carry = new Uint8Array(0);
       return out;
     }
 
-    if (state === "in-head-open-tag") {
+    if (state === 'in-head-open-tag') {
       // scan() loop above consumed the buffer searching for '>'.
       if (cursor < buf.length) {
         out.push(buf.subarray(cursor));
@@ -509,7 +558,7 @@ export function createHtmlInjector(injection: string) {
       // unterminated comment): append rather than drop the bridge.
       out.push(buf.subarray(cursor));
       out.push(injectionBytes);
-      state = "done";
+      state = 'done';
       carry = new Uint8Array(0);
       return out;
     }
@@ -528,13 +577,17 @@ export function createHtmlInjector(injection: string) {
     flush(): Uint8Array[] {
       const buf = carry;
       carry = new Uint8Array(0);
-      if (state === "done") return buf.length ? [buf] : [];
-      if (state === "in-head-open-tag") {
+      if (state === 'done') {
+        return buf.length ? [buf] : [];
+      }
+      if (state === 'in-head-open-tag') {
         // Stream ended inside the head open tag: emit what we have plus the
         // injection so the bridge still ships.
-        state = "done";
+        state = 'done';
         const encoderOut: Uint8Array[] = [];
-        if (buf.length) encoderOut.push(buf);
+        if (buf.length) {
+          encoderOut.push(buf);
+        }
         encoderOut.push(injectionBytes);
         return encoderOut;
       }
@@ -579,19 +632,19 @@ export interface LiveBridgeSources {
  */
 export function composeLiveBridgeJs(sources: LiveBridgeSources): string {
   return (
-    "window.__plannotatorLiveConfig = "
-    + JSON.stringify({
+    'window.__plannotatorLiveConfig = ' +
+    JSON.stringify({
       live: true,
       token: sources.token,
       editorOrigins: sources.editorOrigins,
       css: sources.annotationCss,
       ...(sources.nested ? { nested: true } : {}),
       ...(sources.startInteract ? { startInteract: true } : {}),
-    })
-    + ";\n"
-    + sources.bridgeBootstrap
-    + "\n"
-    + sources.bridgeScript
+    }) +
+    ';\n' +
+    sources.bridgeBootstrap +
+    '\n' +
+    sources.bridgeScript
   );
 }
 
@@ -616,12 +669,12 @@ export function buildLiveEditorOrigins(port: number): string[] {
  * PLANNOTATOR_URL_HOST is still never applied here.
  */
 export function buildLiveAppUrl(proxyPort: number, targetUrl: string): string {
-  let targetPath = "/";
+  let targetPath = '/';
   try {
     const parsedTarget = new URL(targetUrl);
     targetPath = parsedTarget.pathname + parsedTarget.search;
   } catch {
-    targetPath = "/";
+    targetPath = '/';
   }
   return `http://localhost:${proxyPort}${targetPath}`;
 }
@@ -640,7 +693,7 @@ export function buildLiveAppUrl(proxyPort: number, targetUrl: string): string {
 export function liveAppDraftIdentity(targetUrl: string): string {
   try {
     const url = new URL(targetUrl);
-    const path = url.pathname.replace(/\/+$/, "");
+    const path = url.pathname.replace(/\/+$/, '');
     return `${url.origin}${path}${url.search}`;
   } catch {
     return targetUrl.trim();

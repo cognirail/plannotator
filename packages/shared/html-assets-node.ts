@@ -1,5 +1,12 @@
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve as resolvePath, posix as pathPosix, sep } from "node:path";
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import {
+  dirname,
+  isAbsolute,
+  relative,
+  resolve as resolvePath,
+  posix as pathPosix,
+  sep,
+} from 'node:path';
 import {
   HTML_ASSET_DOCUMENT_CSP,
   htmlAssetContentType,
@@ -7,8 +14,8 @@ import {
   refusesHiddenHtmlAssetPath,
   rewriteCssAssetReferences,
   rewriteHtmlAssetReferences,
-} from "./html-assets";
-import { decideByteRange } from "./byte-range";
+} from './html-assets';
+import { decideByteRange } from './byte-range';
 
 export const MAX_HTML_ASSET_BYTES = 50 * 1024 * 1024;
 
@@ -18,17 +25,30 @@ export function annotateMediaFile(
   base: string | null,
   servedDocuments: ReadonlySet<string>,
 ): { path: string; contentType: string; size: number; status: 200 } | { status: 403 | 404 | 413 } {
-  if (!path || !base || !isAbsolute(base) || isAbsolute(path) || /^[a-z][a-z\d+.-]*:/i.test(path) || path.includes('\\')) {
+  if (
+    !path ||
+    !base ||
+    !isAbsolute(base) ||
+    isAbsolute(path) ||
+    /^[a-z][a-z\d+.-]*:/i.test(path) ||
+    path.includes('\\')
+  ) {
     return { status: 403 };
   }
-  if (!annotateMediaContentType(path)) return { status: 403 };
+  if (!annotateMediaContentType(path)) {
+    return { status: 403 };
+  }
   const directory = resolvePath(base);
   // The caller's base is untrusted. It must be the folder of a document this
   // session opened, including a linked document outside the original roots.
-  if (![...servedDocuments].some((document) => {
-    const docDir = dirname(resolvePath(document));
-    return isWithinDirectory(directory, docDir) && isWithinDirectory(docDir, directory);
-  })) return { status: 403 };
+  if (
+    ![...servedDocuments].some((document) => {
+      const docDir = dirname(resolvePath(document));
+      return isWithinDirectory(directory, docDir) && isWithinDirectory(docDir, directory);
+    })
+  ) {
+    return { status: 403 };
+  }
   // Resolve once; every check below is on the file that is then served.
   let root: string;
   let target: string;
@@ -39,28 +59,42 @@ export function annotateMediaFile(
     return { status: 404 };
   }
   const inside = relative(root, target);
-  if (!inside || inside.startsWith("..") || isAbsolute(inside)) return { status: 403 };
+  if (!inside || inside.startsWith('..') || isAbsolute(inside)) {
+    return { status: 403 };
+  }
   // Hidden files and folders (`.git/`, `.cache/`), as the HTML assets refuse them.
-  if (refusesHiddenHtmlAssetPath(inside)) return { status: 403 };
+  if (refusesHiddenHtmlAssetPath(inside)) {
+    return { status: 403 };
+  }
   // A `clip.mp4` link to `notes.txt` is not a video.
   const contentType = annotateMediaContentType(target);
-  if (!contentType) return { status: 403 };
+  if (!contentType) {
+    return { status: 403 };
+  }
   let stat;
   try {
     stat = statSync(target);
   } catch {
     return { status: 404 };
   }
-  if (!stat.isFile()) return { status: 404 };
-  if (stat.size > MAX_HTML_ASSET_BYTES) return { status: 413 };
+  if (!stat.isFile()) {
+    return { status: 404 };
+  }
+  if (stat.size > MAX_HTML_ASSET_BYTES) {
+    return { status: 413 };
+  }
   return { status: 200, path: target, contentType, size: stat.size };
 }
 
 function annotateMediaContentType(path: string): string | null {
-  const extension = pathPosix.extname(path.replace(/\\/g, "/")).toLowerCase();
-  return extension === ".mp4" ? "video/mp4"
-    : extension === ".webm" ? "video/webm"
-      : extension === ".ogg" ? "video/ogg" : null;
+  const extension = pathPosix.extname(path.replace(/\\/g, '/')).toLowerCase();
+  return extension === '.mp4'
+    ? 'video/mp4'
+    : extension === '.webm'
+      ? 'video/webm'
+      : extension === '.ogg'
+        ? 'video/ogg'
+        : null;
 }
 
 /**
@@ -79,24 +113,37 @@ export function annotateMediaAnswer(
 ):
   | { status: 403 | 404 | 413 }
   | { status: 416; headers: Record<string, string> }
-  | { status: 200 | 206; headers: Record<string, string>; path: string; start: number; end: number } {
+  | {
+      status: 200 | 206;
+      headers: Record<string, string>;
+      path: string;
+      start: number;
+      end: number;
+    } {
   const media = annotateMediaFile(path, base, servedDocuments);
-  if (media.status !== 200) return media;
+  if (media.status !== 200) {
+    return media;
+  }
   const headers: Record<string, string> = {
     ...htmlAssetHeaders(media.contentType),
-    "Cross-Origin-Resource-Policy": "same-origin",
-    "Accept-Ranges": "bytes",
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Accept-Ranges': 'bytes',
   };
   // No validator is sent, so `If-Range` is not judged; a 206 is never capped.
   const decision = decideByteRange(range, media.size, { maxLength: Number.POSITIVE_INFINITY });
-  if (decision.kind === "unsatisfiable") {
-    return { status: 416, headers: { ...headers, "Content-Range": `bytes */${media.size}`, "Content-Length": "0" } };
+  if (decision.kind === 'unsatisfiable') {
+    return {
+      status: 416,
+      headers: { ...headers, 'Content-Range': `bytes */${media.size}`, 'Content-Length': '0' },
+    };
   }
-  const start = decision.kind === "partial" ? decision.start : 0;
-  const end = decision.kind === "partial" ? decision.end : media.size - 1;
-  headers["Content-Length"] = String(Math.max(0, end - start + 1));
-  if (decision.kind === "partial") headers["Content-Range"] = `bytes ${start}-${end}/${media.size}`;
-  return { status: decision.kind === "partial" ? 206 : 200, headers, path: media.path, start, end };
+  const start = decision.kind === 'partial' ? decision.start : 0;
+  const end = decision.kind === 'partial' ? decision.end : media.size - 1;
+  headers['Content-Length'] = String(Math.max(0, end - start + 1));
+  if (decision.kind === 'partial') {
+    headers['Content-Range'] = `bytes ${start}-${end}/${media.size}`;
+  }
+  return { status: decision.kind === 'partial' ? 206 : 200, headers, path: media.path, start, end };
 }
 
 /**
@@ -111,15 +158,20 @@ export const OUTSIDE_ROOT_HTML_DOCUMENT_CSP = `${HTML_ASSET_DOCUMENT_CSP}; conne
  * or device would block the read) within `maxBytes`. "missing", "not-file" or
  * "too-large" otherwise.
  */
-export function htmlAssetFileState(path: string, maxBytes: number): "ok" | "missing" | "not-file" | "too-large" {
+export function htmlAssetFileState(
+  path: string,
+  maxBytes: number,
+): 'ok' | 'missing' | 'not-file' | 'too-large' {
   let stat;
   try {
     stat = statSync(path);
   } catch {
-    return "missing";
+    return 'missing';
   }
-  if (!stat.isFile()) return "not-file";
-  return stat.size > maxBytes ? "too-large" : "ok";
+  if (!stat.isFile()) {
+    return 'not-file';
+  }
+  return stat.size > maxBytes ? 'too-large' : 'ok';
 }
 
 /**
@@ -137,17 +189,22 @@ export function htmlAssetContext(
   folderPath?: string,
 ): { root: string; basePath: string; docDir: string | null } {
   const directory = dirname(resolvePath(htmlFilePath));
-  const ownFolder = { root: directory, basePath: "", docDir: null };
-  if (!folderPath || !isWithinDirectory(htmlFilePath, folderPath)) return ownFolder;
+  const ownFolder = { root: directory, basePath: '', docDir: null };
+  if (!folderPath || !isWithinDirectory(htmlFilePath, folderPath)) {
+    return ownFolder;
+  }
   const root = realpathSync(folderPath);
   const documentDirectory = dirname(realpathSync(htmlFilePath));
-  const basePath = relative(root, documentDirectory).split(sep).join("/");
-  if (basePath.split("/").some((segment) => segment.startsWith("."))) return ownFolder;
+  const basePath = relative(root, documentDirectory).split(sep).join('/');
+  if (basePath.split('/').some((segment) => segment.startsWith('.'))) {
+    return ownFolder;
+  }
   return { root, basePath, docDir: documentDirectory };
 }
 
 /** What an HTML page needs to render: images, media, styles, fonts, scripts and nested pages. */
-const RENDER_ASSET_RE = /\.(?:apng|avif|bmp|css|gif|ico|jpe?g|js|mjs|mp3|mp4|ogg|otf|png|svg|ttf|wav|webm|webp|woff2?|html?)$/i;
+const RENDER_ASSET_RE =
+  /\.(?:apng|avif|bmp|css|gif|ico|jpe?g|js|mjs|mp3|mp4|ogg|otf|png|svg|ttf|wav|webm|webp|woff2?|html?)$/i;
 
 /**
  * The rule for an asset root outside the session's roots: an HTML document a
@@ -178,8 +235,14 @@ export function outsideRootAssetAllowsCors(relativePath: string): boolean {
  * hidden or in the dotenv family. A symlink in the document's directory that
  * leads elsewhere in the folder is judged by the second rule.
  */
-export function folderSessionAssetAllowed(root: string, docDir: string, assetPath: string): boolean {
-  if (isWithinDirectory(resolvePath(root, assetPath), docDir)) return true;
+export function folderSessionAssetAllowed(
+  root: string,
+  docDir: string,
+  assetPath: string,
+): boolean {
+  if (isWithinDirectory(resolvePath(root, assetPath), docDir)) {
+    return true;
+  }
   return !htmlAssetPathRefused(root, assetPath, refusesHiddenHtmlAssetPath);
 }
 
@@ -194,7 +257,9 @@ export function htmlAssetPathRefused(
   assetPath: string,
   refuse: (relativePath: string) => boolean,
 ): boolean {
-  if (refuse(assetPath)) return true;
+  if (refuse(assetPath)) {
+    return true;
+  }
   let real = resolvePath(root, assetPath);
   let realRoot = resolvePath(root);
   try {
@@ -203,7 +268,7 @@ export function htmlAssetPathRefused(
   } catch {
     // Not on disk: the read answers 404 (the inliner skips it).
   }
-  return refuse(relative(realRoot, real).split(sep).join("/"));
+  return refuse(relative(realRoot, real).split(sep).join('/'));
 }
 
 export function inlineHtmlLocalAssets(
@@ -212,7 +277,9 @@ export function inlineHtmlLocalAssets(
   folderPath?: string,
   refuseAssetPath?: (relativePath: string) => boolean,
 ): string {
-  if (/^https?:\/\//i.test(htmlFilePath)) return html;
+  if (/^https?:\/\//i.test(htmlFilePath)) {
+    return html;
+  }
 
   try {
     const { root, basePath, docDir } = htmlAssetContext(htmlFilePath, folderPath);
@@ -221,34 +288,46 @@ export function inlineHtmlLocalAssets(
     const dataUrlFor = (assetPath: string): string | null => {
       try {
         const contentType = htmlAssetContentType(assetPath);
-        if (!contentType) return null;
+        if (!contentType) {
+          return null;
+        }
 
         const resolved = resolvePath(root, assetPath);
-        if (!isWithinDirectory(resolved, root)) return null;
-        if (docDir && !folderSessionAssetAllowed(root, docDir, assetPath)) return null;
-        if (refuseAssetPath && htmlAssetPathRefused(root, assetPath, refuseAssetPath)) return null;
-        if (!existsSync(resolved)) return null;
+        if (!isWithinDirectory(resolved, root)) {
+          return null;
+        }
+        if (docDir && !folderSessionAssetAllowed(root, docDir, assetPath)) {
+          return null;
+        }
+        if (refuseAssetPath && htmlAssetPathRefused(root, assetPath, refuseAssetPath)) {
+          return null;
+        }
+        if (!existsSync(resolved)) {
+          return null;
+        }
 
         const stat = statSync(resolved);
-        if (!stat.isFile() || stat.size > MAX_HTML_ASSET_BYTES) return null;
+        if (!stat.isFile() || stat.size > MAX_HTML_ASSET_BYTES) {
+          return null;
+        }
 
         let bytes = readFileSync(resolved);
-        if (contentType.startsWith("text/css") && !activeCss.has(assetPath)) {
+        if (contentType.startsWith('text/css') && !activeCss.has(assetPath)) {
           activeCss.add(assetPath);
           try {
             const cssBase = pathPosix.dirname(assetPath);
             const rewrittenCss = rewriteCssAssetReferences(
-              bytes.toString("utf-8"),
+              bytes.toString('utf-8'),
               dataUrlFor,
-              cssBase === "." ? "" : cssBase,
+              cssBase === '.' ? '' : cssBase,
             );
-            bytes = Buffer.from(rewrittenCss, "utf-8");
+            bytes = Buffer.from(rewrittenCss, 'utf-8');
           } finally {
             activeCss.delete(assetPath);
           }
         }
 
-        return `data:${contentType.replace(/;\s*/g, ";")};base64,${Buffer.from(bytes).toString("base64")}`;
+        return `data:${contentType.replace(/;\s*/g, ';')};base64,${Buffer.from(bytes).toString('base64')}`;
       } catch {
         return null;
       }
@@ -260,7 +339,10 @@ export function inlineHtmlLocalAssets(
     // a base nothing resolves against, so an embed renders EMPTY on the share
     // portal instead of resolving onto the portal's own catch-all and rendering
     // the app inside the frame (which is exactly the bug this fixes locally).
-    return rewriteHtmlAssetReferences(html, dataUrlFor, { inertBase: true, assetBasePath: basePath });
+    return rewriteHtmlAssetReferences(html, dataUrlFor, {
+      inertBase: true,
+      assetBasePath: basePath,
+    });
   } catch {
     return html;
   }
@@ -291,7 +373,7 @@ export function isWithinDirectory(filePath: string, root: string): boolean {
     // asset does not exist yet — fall through with the lexical path
   }
   const rel = relative(resolvedRoot, resolved);
-  return rel === "" || (!!rel && !rel.startsWith("..") && !isAbsolute(rel));
+  return rel === '' || (!!rel && !rel.startsWith('..') && !isAbsolute(rel));
 }
 
 /**
@@ -335,7 +417,9 @@ export function resolveOpenInTarget(
   // duplicate-basename trap of resolving only against roots[0].
   for (const root of roots) {
     const abs = resolvePath(root, filePath);
-    if (isWithinDirectory(abs, root)) return abs;
+    if (isWithinDirectory(abs, root)) {
+      return abs;
+    }
   }
   return null;
 }

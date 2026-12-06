@@ -24,36 +24,36 @@
  */
 
 import {
-	AGENT_AWAY_CODE,
-	AGENT_AWAY_REFUSAL_ERROR,
-	AGENT_GONE_CODE,
-	AGENT_GONE_REFUSAL_ERROR,
-	NO_SESSION_CODE,
-	NO_SESSION_REFUSAL_ERROR,
-} from "./review-agent-gone-words";
+  AGENT_AWAY_CODE,
+  AGENT_AWAY_REFUSAL_ERROR,
+  AGENT_GONE_CODE,
+  AGENT_GONE_REFUSAL_ERROR,
+  NO_SESSION_CODE,
+  NO_SESSION_REFUSAL_ERROR,
+} from './review-agent-gone-words';
 
 export { AGENT_AWAY_CODE, AGENT_GONE_CODE, NO_SESSION_CODE };
 
-export type AgentPresence = "here" | "gone" | "away" | "no-session";
+export type AgentPresence = 'here' | 'gone' | 'away' | 'no-session';
 
 export interface AgentRefusal {
-	status: number;
-	body: { error: string; code: string };
+  status: number;
+  body: { error: string; code: string };
 }
 
-const REFUSALS: Record<Exclude<AgentPresence, "here">, AgentRefusal> = {
-	gone: {
-		status: 410,
-		body: { error: AGENT_GONE_REFUSAL_ERROR, code: AGENT_GONE_CODE },
-	},
-	away: {
-		status: 409,
-		body: { error: AGENT_AWAY_REFUSAL_ERROR, code: AGENT_AWAY_CODE },
-	},
-	"no-session": {
-		status: 410,
-		body: { error: NO_SESSION_REFUSAL_ERROR, code: NO_SESSION_CODE },
-	},
+const REFUSALS: Record<Exclude<AgentPresence, 'here'>, AgentRefusal> = {
+  gone: {
+    status: 410,
+    body: { error: AGENT_GONE_REFUSAL_ERROR, code: AGENT_GONE_CODE },
+  },
+  away: {
+    status: 409,
+    body: { error: AGENT_AWAY_REFUSAL_ERROR, code: AGENT_AWAY_CODE },
+  },
+  'no-session': {
+    status: 410,
+    body: { error: NO_SESSION_REFUSAL_ERROR, code: NO_SESSION_CODE },
+  },
 };
 
 /**
@@ -61,16 +61,23 @@ const REFUSALS: Record<Exclude<AgentPresence, "here">, AgentRefusal> = {
  * take it: a decision for the agent (not the platform path's status post)
  * while the host says nobody can receive it.
  */
-export function agentRefusal(body: { platform?: unknown }, presence: (() => AgentPresence) | undefined): AgentRefusal | null {
-	if (body.platform === true || !presence) return null;
-	let answer: AgentPresence;
-	try {
-		answer = presence();
-	} catch {
-		// A probe that fails knows nothing: never refuse on it.
-		return null;
-	}
-	if (answer === "here" || !(answer in REFUSALS)) return null;
-	const refusal = REFUSALS[answer];
-	return { status: refusal.status, body: { ...refusal.body } };
+export function agentRefusal(
+  body: { platform?: unknown },
+  presence: (() => AgentPresence) | undefined,
+): AgentRefusal | null {
+  if (body.platform === true || !presence) {
+    return null;
+  }
+  let answer: AgentPresence;
+  try {
+    answer = presence();
+  } catch {
+    // A probe that fails knows nothing: never refuse on it.
+    return null;
+  }
+  if (answer === 'here' || !(answer in REFUSALS)) {
+    return null;
+  }
+  const refusal = REFUSALS[answer];
+  return { status: refusal.status, body: { ...refusal.body } };
 }

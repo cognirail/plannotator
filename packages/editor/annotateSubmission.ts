@@ -4,7 +4,7 @@ import type {
   CodeAnnotation,
   EditorAnnotation,
   ImageAttachment,
-} from "@plannotator/ui/types";
+} from '@plannotator/ui/types';
 import {
   exportAnnotations,
   exportCodeFileAnnotations,
@@ -14,9 +14,9 @@ import {
   type LinkedDocAnnotationEntry,
   type LinkedDocExportHeading,
   type MessageAnnotationEntry,
-} from "@plannotator/ui/utils/parser";
-import { composeFeedbackWithEditSections } from "@plannotator/shared/direct-edits";
-import { blocksForDocument } from "./feedbackDocuments";
+} from '@plannotator/ui/utils/parser';
+import { composeFeedbackWithEditSections } from '@plannotator/shared/direct-edits';
+import { blocksForDocument } from './feedbackDocuments';
 
 export interface AnnotateApprovalBodyInput {
   supported: boolean;
@@ -27,7 +27,7 @@ export interface AnnotateApprovalBodyInput {
   /** Which message the notes are about (annotate-last picker). */
   selectedMessageId?: string;
   /** "messages" when the notes span more than one selected message. */
-  feedbackScope?: "message" | "messages";
+  feedbackScope?: 'message' | 'messages';
 }
 
 /**
@@ -36,18 +36,15 @@ export interface AnnotateApprovalBodyInput {
  * (spec §5.3/§6.1), and the approval framing below reuses it so "Done with a
  * note…" can never read as a change request.
  */
-export const ANNOTATE_NO_FEEDBACK_SENTENCE =
-  "User reviewed the document and has no feedback.";
+export const ANNOTATE_NO_FEEDBACK_SENTENCE = 'User reviewed the document and has no feedback.';
 
-export function buildAnnotateApprovalBody(
-  input: AnnotateApprovalBodyInput,
-): {
+export function buildAnnotateApprovalBody(input: AnnotateApprovalBodyInput): {
   draftGeneration: number;
   feedback?: string;
   annotations?: unknown[];
   codeAnnotations?: unknown[];
   selectedMessageId?: string;
-  feedbackScope?: "message" | "messages";
+  feedbackScope?: 'message' | 'messages';
 } {
   if (!input.supported) {
     return { draftGeneration: input.draftGeneration };
@@ -92,9 +89,7 @@ export interface CompleteAnnotateFeedbackInput {
   approvalFraming?: boolean;
 }
 
-export function buildCompleteAnnotateFeedback(
-  input: CompleteAnnotateFeedbackInput,
-): string {
+export function buildCompleteAnnotateFeedback(input: CompleteAnnotateFeedbackInput): string {
   let annotationsText: string;
 
   if (input.messageEntries) {
@@ -128,7 +123,7 @@ export function buildCompleteAnnotateFeedback(
             input.subject,
             { sourceConverted: input.sourceConverted },
           )
-        : "";
+        : '';
 
       if (hasLinkedAnnotations) {
         const enriched = new Map<string, LinkedDocAnnotationEntry>();
@@ -139,9 +134,12 @@ export function buildCompleteAnnotateFeedback(
           // exported line numbers.
           // Blocks the caller already derived (resolveFeedbackSections, which
           // is also diagram-aware) are kept as they are.
-          enriched.set(filepath, entry.markdown && !entry.blocks
-            ? { ...entry, blocks: blocksForDocument(filepath, entry.markdown) }
-            : entry);
+          enriched.set(
+            filepath,
+            entry.markdown && !entry.blocks
+              ? { ...entry, blocks: blocksForDocument(filepath, entry.markdown) }
+              : entry,
+          );
         }
         annotationsText += exportLinkedDocAnnotations(enriched, input.linkedDocumentsHeading);
       }
@@ -153,7 +151,7 @@ export function buildCompleteAnnotateFeedback(
       }
       // The secondary sections open with a blank line to separate them from
       // the section before; with no primary section that line led the payload.
-      annotationsText = annotationsText.replace(/^\n+/, "");
+      annotationsText = annotationsText.replace(/^\n+/, '');
     }
   }
 

@@ -1,8 +1,8 @@
 import type {
   AgentTerminalAgent,
   AnnotateAgentTerminalSide,
-} from "@plannotator/core/agent-terminal";
-import { configStore } from "../config";
+} from '@plannotator/core/agent-terminal';
+import { configStore } from '../config';
 
 // The side/placement vocabulary lives in @plannotator/core so the settings
 // registry can reach it without importing this module (which would close a
@@ -13,11 +13,11 @@ export {
   isAnnotateAgentTerminalSide,
   resolveAnnotateAgentTerminalPlacement,
   resolveAnnotateAgentTerminalSide,
-} from "@plannotator/core/agent-terminal";
+} from '@plannotator/core/agent-terminal';
 export type {
   AnnotateAgentTerminalPlacement,
   AnnotateAgentTerminalSide,
-} from "@plannotator/core/agent-terminal";
+} from '@plannotator/core/agent-terminal';
 
 /**
  * Both Agent TUI preferences resolve through ConfigStore (server config file >
@@ -27,19 +27,19 @@ export type {
  * choices durable. Same seam identity.ts uses for `displayName`.
  */
 export function getSavedAnnotateAgentId(): string | null {
-  return configStore.get("agentTerminalDefaultAgent") || null;
+  return configStore.get('agentTerminalDefaultAgent') || null;
 }
 
 export function saveAnnotateAgentId(agentId: string): void {
-  configStore.set("agentTerminalDefaultAgent", agentId);
+  configStore.set('agentTerminalDefaultAgent', agentId);
 }
 
 export function getSavedAnnotateAgentTerminalSide(): AnnotateAgentTerminalSide {
-  return configStore.get("agentTerminalSide");
+  return configStore.get('agentTerminalSide');
 }
 
 export function saveAnnotateAgentTerminalSide(side: AnnotateAgentTerminalSide): void {
-  configStore.set("agentTerminalSide", side);
+  configStore.set('agentTerminalSide', side);
 }
 
 export function resolveAnnotateAgentId(
@@ -50,11 +50,11 @@ export function resolveAnnotateAgentId(
   if (savedAgentId && availableAgents.some((agent) => agent.id === savedAgentId)) {
     return savedAgentId;
   }
-  return availableAgents[0]?.id ?? "";
+  return availableAgents[0]?.id ?? '';
 }
 
 export function resolveAgentTerminalWebSocketUrl(path: string): string {
   const url = new URL(path, window.location.href);
-  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   return url.toString();
 }

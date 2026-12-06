@@ -35,10 +35,17 @@ const hasDom = typeof document !== 'undefined';
 const FIXTURES = join(import.meta.dir, '..', 'test-setup', 'fixtures', 'diagrams');
 const CAPTURE_ID = 'diagram-fixture';
 const SVG = readFileSync(join(FIXTURES, '06-flowchart-review-decision.svg'), 'utf8');
-const GEOMETRY = JSON.parse(readFileSync(join(FIXTURES, '06-flowchart-review-decision.geometry.json'), 'utf8')) as {
-  elements: Record<string, { bbox: { x: number; y: number; width: number; height: number }; ctm: DOMMatrix }>;
+const GEOMETRY = JSON.parse(
+  readFileSync(join(FIXTURES, '06-flowchart-review-decision.geometry.json'), 'utf8'),
+) as {
+  elements: Record<
+    string,
+    { bbox: { x: number; y: number; width: number; height: number }; ctm: DOMMatrix }
+  >;
 };
-const CAPTURED = Object.entries(GEOMETRY.elements).map(([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const);
+const CAPTURED = Object.entries(GEOMETRY.elements).map(
+  ([id, entry]) => [id.slice(CAPTURE_ID.length), entry] as const,
+);
 
 const MARKDOWN = [
   '# Plan',
@@ -62,35 +69,51 @@ let host: HTMLElement | null = null;
 let restoreParser: (() => void) | null = null;
 // happy-dom defines the two geometry methods on SVGGraphicsElement, which
 // would shadow a stub on SVGElement; install where the engine defines them.
-const svgProto = (hasDom ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement).prototype : {}) as unknown as Record<string, unknown>;
+const svgProto = (hasDom
+  ? ((globalThis as { SVGGraphicsElement?: typeof SVGElement }).SVGGraphicsElement ?? SVGElement)
+      .prototype
+  : {}) as unknown as Record<string, unknown>;
 const elementProto = (hasDom ? Element.prototype : {}) as unknown as Record<string, unknown>;
 const saved = { getBBox: svgProto['getBBox'], getScreenCTM: svgProto['getScreenCTM'] };
 const noop = (): void => {};
 
 beforeAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   restoreParser = installInertDiagramSvgParser();
   setMermaidRuntime(
-    { initialize: noop, render: (id: string) => Promise.resolve({ svg: SVG.replaceAll(CAPTURE_ID, id) }) } as unknown as Parameters<typeof setMermaidRuntime>[0],
+    {
+      initialize: noop,
+      render: (id: string) => Promise.resolve({ svg: SVG.replaceAll(CAPTURE_ID, id) }),
+    } as unknown as Parameters<typeof setMermaidRuntime>[0],
     'host',
   );
   elementProto['setPointerCapture'] ??= noop;
   elementProto['releasePointerCapture'] ??= noop;
   elementProto['hasPointerCapture'] ??= () => false;
   svgProto['getBBox'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { x: 0, y: 0, width: 452, height: 182 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { x: 0, y: 0, width: 452, height: 182 };
+    }
     const found = CAPTURED.find(([suffix]) => this.id.endsWith(suffix));
-    if (found === undefined) throw new Error(`no captured geometry for ${this.id}`);
+    if (found === undefined) {
+      throw new Error(`no captured geometry for ${this.id}`);
+    }
     return { ...found[1].bbox };
   };
   svgProto['getScreenCTM'] = function (this: Element) {
-    if (this.tagName.toLowerCase() === 'svg') return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    if (this.tagName.toLowerCase() === 'svg') {
+      return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    }
     return CAPTURED.find(([suffix]) => this.id.endsWith(suffix))?.[1].ctm ?? null;
   };
 });
 
 afterAll(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   svgProto['getBBox'] = saved.getBBox;
   svgProto['getScreenCTM'] = saved.getScreenCTM;
   __setMermaidRuntimeLoaderForTests(undefined);
@@ -111,7 +134,9 @@ afterEach(async () => {
 
 function fence(): Block {
   const block = parseMarkdownToBlocks(MARKDOWN).find((b) => b.type === 'code');
-  if (block === undefined) throw new Error('no fence');
+  if (block === undefined) {
+    throw new Error('no fence');
+  }
   return block;
 }
 
@@ -147,13 +172,22 @@ async function waitFor(check: () => void, tries = 40): Promise<void> {
 function pointer(type: string, target: Element): void {
   const Ctor = (globalThis as { PointerEvent?: typeof MouseEvent }).PointerEvent ?? MouseEvent;
   target.dispatchEvent(
-    new Ctor(type, { bubbles: true, cancelable: true, clientX: 10, clientY: 10, button: 0, ...(Ctor !== MouseEvent ? { pointerId: 1 } : {}) } as MouseEventInit),
+    new Ctor(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: 10,
+      clientY: 10,
+      button: 0,
+      ...(Ctor !== MouseEvent ? { pointerId: 1 } : {}),
+    } as MouseEventInit),
   );
 }
 
 async function clickNodeD(scope: ParentNode): Promise<void> {
   const node = scope.querySelector('[id$="-flowchart-D-1"]');
-  if (node === null) throw new Error('no node D');
+  if (node === null) {
+    throw new Error('no node D');
+  }
   await act(async () => {
     pointer('pointerdown', node);
     pointer('pointerup', node);
@@ -162,9 +196,14 @@ async function clickNodeD(scope: ParentNode): Promise<void> {
 
 function typeText(scope: ParentNode, text: string): Promise<void> {
   const textarea = scope.querySelector<HTMLTextAreaElement>('[data-diagram-composer] textarea');
-  if (textarea === null) throw new Error('no composer');
+  if (textarea === null) {
+    throw new Error('no composer');
+  }
   return act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, text);
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+      textarea,
+      text,
+    );
     textarea.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
@@ -189,7 +228,7 @@ describe.if(hasDom)('DiagramBlock: Ask AI from a diagram comment', () => {
           asked.push({ question, context });
           return true;
         }}
-        askAISourcePath="/plans/flow.md"
+        askAISourcePath='/plans/flow.md'
       />,
     );
     await waitFor(() => expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull());
@@ -217,7 +256,9 @@ describe.if(hasDom)('DiagramBlock: Ask AI from a diagram comment', () => {
 
   test('a question the host refuses keeps the draft open', async () => {
     const block = fence();
-    await mount(<MermaidBlock block={block} annotations={[]} onAddAnnotation={noop} onAskAI={() => false} />);
+    await mount(
+      <MermaidBlock block={block} annotations={[]} onAddAnnotation={noop} onAskAI={() => false} />,
+    );
     await waitFor(() => expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull());
     await clickNodeD(host!);
     await waitFor(() => expect(askButton(host!)).not.toBeNull());
@@ -226,7 +267,9 @@ describe.if(hasDom)('DiagramBlock: Ask AI from a diagram comment', () => {
       askButton(host!)!.click();
     });
     await settle();
-    expect(host!.querySelector<HTMLTextAreaElement>('[data-diagram-composer] textarea')!.value).toBe('still here?');
+    expect(
+      host!.querySelector<HTMLTextAreaElement>('[data-diagram-composer] textarea')!.value,
+    ).toBe('still here?');
   });
 
   test('while a question is pending, Comment and Enter cannot also save it as a comment', async () => {
@@ -238,7 +281,11 @@ describe.if(hasDom)('DiagramBlock: Ask AI from a diagram comment', () => {
         block={block}
         annotations={[]}
         onAddAnnotation={(ann) => added.push(ann)}
-        onAskAI={() => new Promise<boolean>((resolve) => { release = resolve; })}
+        onAskAI={() =>
+          new Promise<boolean>((resolve) => {
+            release = resolve;
+          })
+        }
       />,
     );
     await waitFor(() => expect(host!.querySelector('[id$="-flowchart-D-1"]')).not.toBeNull());
@@ -249,10 +296,16 @@ describe.if(hasDom)('DiagramBlock: Ask AI from a diagram comment', () => {
       askButton(host!)!.click();
     });
     const composer = host!.querySelector('[data-diagram-composer]')!;
-    const comment = [...composer.querySelectorAll('button')].find((b) => b.textContent === 'Comment')!;
+    const comment = [...composer.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Comment',
+    )!;
     expect(comment.disabled).toBe(true);
     await act(async () => {
-      composer.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      composer
+        .querySelector('textarea')!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
     });
     await settle();
     expect(added).toEqual([]);
@@ -290,7 +343,9 @@ describe.if(hasDom)('DiagramBlock: Ask AI from a diagram comment', () => {
     await act(async () => {
       host!.querySelector<HTMLButtonElement>('[data-diagram-expand]')!.click();
     });
-    await waitFor(() => expect(document.querySelector('[data-diagram-popout] [id$="-flowchart-D-1"]')).not.toBeNull());
+    await waitFor(() =>
+      expect(document.querySelector('[data-diagram-popout] [id$="-flowchart-D-1"]')).not.toBeNull(),
+    );
     const popout = document.querySelector('[data-diagram-popout]')!;
     await clickNodeD(popout);
     await waitFor(() => expect(askButton(popout)).not.toBeNull());

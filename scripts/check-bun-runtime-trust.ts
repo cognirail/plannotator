@@ -20,10 +20,10 @@
  * Reads the files only; runs on any host (cross-compiled binaries never run).
  * usage: bun scripts/check-bun-runtime-trust.ts <binary>...
  */
-import { X509Certificate } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { X509Certificate } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
-export const MIN_BUN_VERSION = "1.4.4";
+export const MIN_BUN_VERSION = '1.4.4';
 
 /** emSign ECC Root CA - G3. SHA-256 86:A1:EC:BA:08:9C:4A:8D:3B:BE:27:34:C6:12:BA:34:1D:81:3E:04:3C:F9:E8:A8:62:CD:5C:57:A3:6B:BE:6B */
 export const EMSIGN_ECC_G3_PEM = `-----BEGIN CERTIFICATE-----
@@ -41,15 +41,15 @@ jHvrZQnD+JbNR6iC8hZVdyR+EhCVBCyj
 -----END CERTIFICATE-----
 `;
 
-export const BLOCKED_KEY_CHECK_MARKER = "addBlockedSPKIForTesting";
+export const BLOCKED_KEY_CHECK_MARKER = 'addBlockedSPKIForTesting';
 
-const PEM_BEGIN = Buffer.from("-----BEGIN CERTIFICATE-----");
-const PEM_END = Buffer.from("-----END CERTIFICATE-----");
+const PEM_BEGIN = Buffer.from('-----BEGIN CERTIFICATE-----');
+const PEM_END = Buffer.from('-----END CERTIFICATE-----');
 const VERSION_RE = /Bun v(\d+)\.(\d+)\.(\d+) \([0-9a-f]+\)/g;
 
 const g3 = new X509Certificate(EMSIGN_ECC_G3_PEM);
 const G3_DER = g3.raw;
-const G3_SPKI = g3.publicKey.export({ type: "spki", format: "der" });
+const G3_SPKI = g3.publicKey.export({ type: 'spki', format: 'der' });
 
 function compareVersions(a: readonly number[], b: readonly number[]): number {
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i]! - b[i]!;
@@ -58,9 +58,9 @@ function compareVersions(a: readonly number[], b: readonly number[]): number {
 
 /** Decode a PEM body as Bun embeds it (it may sit in C string text: `\n`, quotes). */
 function pemBodyDer(body: Buffer): Buffer | null {
-  const cleaned = body.toString("latin1").replace(/\\n|["\s]/g, "");
+  const cleaned = body.toString('latin1').replace(/\\n|["\s]/g, '');
   if (!/^[A-Za-z0-9+/]+=*$/.test(cleaned)) return null;
-  return Buffer.from(cleaned, "base64");
+  return Buffer.from(cleaned, 'base64');
 }
 
 function holdsG3Pem(bytes: Buffer): boolean {
@@ -78,26 +78,32 @@ function holdsG3Pem(bytes: Buffer): boolean {
 /** What is wrong with one binary's Bun runtime; empty when it passes. */
 export function bunRuntimeTrustProblems(bytes: Buffer): string[] {
   const problems: string[] = [];
-  const text = bytes.toString("latin1");
-  const versions = [...text.matchAll(VERSION_RE)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
-  const min = MIN_BUN_VERSION.split(".").map(Number);
+  const text = bytes.toString('latin1');
+  const versions = [...text.matchAll(VERSION_RE)].map((m) => [
+    Number(m[1]),
+    Number(m[2]),
+    Number(m[3]),
+  ]);
+  const min = MIN_BUN_VERSION.split('.').map(Number);
   if (versions.length === 0) {
-    problems.push("no embedded Bun version found");
+    problems.push('no embedded Bun version found');
   } else {
-    const low = versions.filter((v) => compareVersions(v, min) < 0).map((v) => v.join("."));
-    if (low.length > 0) problems.push(`embedded Bun ${[...new Set(low)].join(", ")} is below ${MIN_BUN_VERSION}`);
+    const low = versions.filter((v) => compareVersions(v, min) < 0).map((v) => v.join('.'));
+    if (low.length > 0)
+      problems.push(`embedded Bun ${[...new Set(low)].join(', ')} is below ${MIN_BUN_VERSION}`);
   }
-  if (holdsG3Pem(bytes)) problems.push("embeds emSign ECC Root CA - G3 as PEM");
-  if (bytes.includes(G3_DER)) problems.push("embeds emSign ECC Root CA - G3 as DER");
-  if (bytes.includes(G3_SPKI)) problems.push("embeds the emSign ECC Root CA - G3 public key");
-  if (!text.includes(BLOCKED_KEY_CHECK_MARKER)) problems.push("lacks Bun's blocked-key check (oven-sh/bun#46300)");
+  if (holdsG3Pem(bytes)) problems.push('embeds emSign ECC Root CA - G3 as PEM');
+  if (bytes.includes(G3_DER)) problems.push('embeds emSign ECC Root CA - G3 as DER');
+  if (bytes.includes(G3_SPKI)) problems.push('embeds the emSign ECC Root CA - G3 public key');
+  if (!text.includes(BLOCKED_KEY_CHECK_MARKER))
+    problems.push("lacks Bun's blocked-key check (oven-sh/bun#46300)");
   return problems;
 }
 
 if (import.meta.main) {
   const files = process.argv.slice(2);
   if (files.length === 0) {
-    console.error("usage: bun scripts/check-bun-runtime-trust.ts <binary>...");
+    console.error('usage: bun scripts/check-bun-runtime-trust.ts <binary>...');
     process.exit(2);
   }
   let failed = false;

@@ -1,5 +1,5 @@
-import { createContext, useContext, type ReactNode } from "react";
-import { isCodeFilePath } from "@plannotator/core/code-file";
+import { createContext, useContext, type ReactNode } from 'react';
+import { isCodeFilePath } from '@plannotator/core/code-file';
 
 /**
  * What a host makes of a link to a local path (`[the mock](mock.html)`):
@@ -21,9 +21,15 @@ import { isCodeFilePath } from "@plannotator/core/code-file";
  * - `null` from the resolver: the renderer's default for that link.
  */
 export type LocalLinkResolution =
-  | { kind: "open"; open: () => void; title?: string; href?: string; wrap?: (link: ReactNode) => ReactNode }
   | {
-      kind: "unavailable";
+      kind: 'open';
+      open: () => void;
+      title?: string;
+      href?: string;
+      wrap?: (link: ReactNode) => ReactNode;
+    }
+  | {
+      kind: 'unavailable';
       title: string;
       wrap?: (text: ReactNode) => ReactNode;
       /** @deprecated Use `wrap`. Still drawn right after the inert link, as before. */
@@ -87,7 +93,12 @@ export function useLocalLinkResolver(): LocalLinkResolver | null {
 }
 
 /** A click the browser would open in a new tab or window: Cmd/Ctrl/Shift, or not the main button. */
-export function isNewTabClick(event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; button: number }): boolean {
+export function isNewTabClick(event: {
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  button: number;
+}): boolean {
   return event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0;
 }
 
@@ -99,7 +110,11 @@ export function isNewTabClick(event: { metaKey: boolean; ctrlKey: boolean; shift
  */
 export function isLocalLinkTarget(href: string): boolean {
   const target = href.trim();
-  if (target === "" || target.startsWith("#") || target.startsWith("//")) return false;
-  if (/^[a-z]:[\\/]/i.test(target)) return true;
+  if (target === '' || target.startsWith('#') || target.startsWith('//')) {
+    return false;
+  }
+  if (/^[a-z]:[\\/]/i.test(target)) {
+    return true;
+  }
   return !/^[a-z][a-z0-9+.-]*:/i.test(target);
 }

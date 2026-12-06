@@ -18,7 +18,9 @@ describe('formatCallFlowInstallSize', () => {
 
 describe('Call Flow paths', () => {
   test('keeps the filename visible independently of a long directory', () => {
-    expect(splitCallFlowFilePath('packages/review-editor/dock/panels/ReviewCallFlowPanel.tsx')).toEqual({
+    expect(
+      splitCallFlowFilePath('packages/review-editor/dock/panels/ReviewCallFlowPanel.tsx'),
+    ).toEqual({
       directory: 'packages/review-editor/dock/panels',
       name: 'ReviewCallFlowPanel.tsx',
     });
@@ -46,8 +48,16 @@ describe('Call Flow signatures', () => {
       name: 'make',
       rest: '({ a }).execute(code)',
     });
-    expect(splitCallFlowSignature('authorizeCode(...)')).toEqual({ receiver: '', name: 'authorizeCode', rest: '(...)' });
-    expect(splitCallFlowSignature('<anonymous>')).toEqual({ receiver: '', name: '<anonymous>', rest: '' });
+    expect(splitCallFlowSignature('authorizeCode(...)')).toEqual({
+      receiver: '',
+      name: 'authorizeCode',
+      rest: '(...)',
+    });
+    expect(splitCallFlowSignature('<anonymous>')).toEqual({
+      receiver: '',
+      name: '<anonymous>',
+      rest: '',
+    });
     expect(splitCallFlowSignature('.then')).toEqual({ receiver: '', name: '.then', rest: '' });
   });
 
@@ -74,19 +84,15 @@ describe('Call Flow raw output', () => {
   });
 
   test('finds literal matches case-insensitively across raw lines', () => {
-    const lines = getCallFlowRawLines([
-      '+ CallFlowTreeView({})',
-      '- callflowtreeview()',
-      '  total(a + b)',
-    ].join('\n'));
+    const lines = getCallFlowRawLines(
+      ['+ CallFlowTreeView({})', '- callflowtreeview()', '  total(a + b)'].join('\n'),
+    );
 
     expect(findCallFlowRawMatches(lines, 'CallFlowTreeView')).toEqual([
       { lineIndex: 0, start: 2, end: 18 },
       { lineIndex: 1, start: 2, end: 18 },
     ]);
-    expect(findCallFlowRawMatches(lines, 'a + b')).toEqual([
-      { lineIndex: 2, start: 8, end: 13 },
-    ]);
+    expect(findCallFlowRawMatches(lines, 'a + b')).toEqual([{ lineIndex: 2, start: 8, end: 13 }]);
     expect(findCallFlowRawMatches(lines, '')).toEqual([]);
   });
 

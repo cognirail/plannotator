@@ -25,13 +25,24 @@ export function SystemThumb({ model: base, sheet, revision, width }: SystemThumb
   const ref = useRef<HTMLDivElement>(null);
   useText(ref);
   const model = revision ? applyChange(base, revision, 'after') : base;
-  const code = sheetOr(model, sheet ?? (revision ? changeSummary(base, revision).sheet : undefined));
+  const code = sheetOr(
+    model,
+    sheet ?? (revision ? changeSummary(base, revision).sheet : undefined),
+  );
   const L = code ? layoutAtRest(model, code, false) : null;
-  if (!L) return <div ref={ref} className="sys sys-thumb" style={{ width }} />;
+  if (!L) {
+    return <div ref={ref} className='sys sys-thumb' style={{ width }} />;
+  }
   const k = width / L.w;
   return (
-    <div ref={ref} className="sys sys-thumb" style={{ width, height: Math.ceil(L.h * k) }} role="img" aria-label={`${L.title}: ${L.question}`} data-sheet={L.id}>
-      <div className="sys-scaled" style={{ transform: `scale(${k})` }}>
+    <div
+      ref={ref}
+      className='sys sys-thumb'
+      style={{ width, height: Math.ceil(L.h * k) }}
+      role='img'
+      aria-label={`${L.title}: ${L.question}`}
+      data-sheet={L.id}>
+      <div className='sys-scaled' style={{ transform: `scale(${k})` }}>
         <Sheet layout={L} model={model} lod={lodAt(k)} />
       </div>
     </div>

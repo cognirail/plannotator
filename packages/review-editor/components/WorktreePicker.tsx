@@ -27,7 +27,9 @@ export const WorktreePicker: React.FC<WorktreePickerProps> = ({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return worktrees;
+    if (!q) {
+      return worktrees;
+    }
     return worktrees.filter((wt) => {
       const branch = (wt.branch || '').toLowerCase();
       const path = wt.path.toLowerCase();
@@ -35,7 +37,8 @@ export const WorktreePicker: React.FC<WorktreePickerProps> = ({
     });
   }, [worktrees, query]);
 
-  const mainMatchesQuery = !query.trim() || mainLabel.toLowerCase().includes(query.trim().toLowerCase());
+  const mainMatchesQuery =
+    !query.trim() || mainLabel.toLowerCase().includes(query.trim().toLowerCase());
 
   const handleSelect = (path: string | null) => {
     onSelect(path);
@@ -43,11 +46,9 @@ export const WorktreePicker: React.FC<WorktreePickerProps> = ({
     setQuery('');
   };
 
-  const active = activeWorktreePath
-    ? worktrees.find((wt) => wt.path === activeWorktreePath)
-    : null;
+  const active = activeWorktreePath ? worktrees.find((wt) => wt.path === activeWorktreePath) : null;
   const activeLabel = active
-    ? (active.branch || active.path.split('/').pop() || 'worktree')
+    ? active.branch || active.path.split('/').pop() || 'worktree'
     : mainLabel;
   const isCustom = activeWorktreePath !== null;
 
@@ -56,13 +57,14 @@ export const WorktreePicker: React.FC<WorktreePickerProps> = ({
       open={open}
       onOpenChange={(v) => {
         setOpen(v);
-        if (!v) setQuery('');
-      }}
-    >
+        if (!v) {
+          setQuery('');
+        }
+      }}>
       <Popover.Trigger
         render={
           <button
-            type="button"
+            type='button'
             disabled={disabled}
             title={active ? `${activeLabel} — ${active.path}` : mainLabel}
             className={`w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-50 disabled:cursor-not-allowed ${
@@ -71,28 +73,22 @@ export const WorktreePicker: React.FC<WorktreePickerProps> = ({
                 : 'bg-muted border border-transparent text-foreground'
             }`}
           />
-        }
-      >
-          <span className="truncate flex-1 text-left">{activeLabel}</span>
-          {isCustom && (
-            <span className="text-xs opacity-60 flex-shrink-0">
-              worktree
-            </span>
-          )}
-          <svg
-            className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+        }>
+        <span className='truncate flex-1 text-left'>{activeLabel}</span>
+        {isCustom && <span className='text-xs opacity-60 flex-shrink-0'>worktree</span>}
+        <svg
+          className='w-3.5 h-3.5 text-muted-foreground flex-shrink-0'
+          fill='none'
+          viewBox='0 0 24 24'
+          stroke='currentColor'
+          strokeWidth={2}>
+          <path strokeLinecap='round' strokeLinejoin='round' d='M19 9l-7 7-7-7' />
+        </svg>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="start" sideOffset={4} className="z-50">
+        <Popover.Positioner side='bottom' align='start' sideOffset={4} className='z-50'>
           <Popover.Popup
-            className="w-72 bg-popover text-popover-foreground border border-border rounded shadow-lg overflow-hidden origin-[var(--transform-origin)] transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0"
+            className='w-72 bg-popover text-popover-foreground border border-border rounded shadow-lg overflow-hidden origin-[var(--transform-origin)] transition-opacity data-starting-style:opacity-0 data-ending-style:opacity-0'
             initialFocus={() => {
               // Only override the default focus when the search input is
               // actually rendered — otherwise arrow keys would bubble out to
@@ -101,56 +97,49 @@ export const WorktreePicker: React.FC<WorktreePickerProps> = ({
               // tabbable); undefined would mean "do nothing" and leave focus
               // on the trigger.
               return searchRef.current;
-            }}
-          >
-          {worktrees.length > 3 && (
-            <div className="p-2 border-b border-border/50">
-              <input
-                ref={searchRef}
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search worktrees…"
-                className="w-full px-2 py-1.5 bg-muted rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
-              />
-            </div>
-          )}
-          <div className="max-h-72 overflow-y-auto py-1">
-            {mainMatchesQuery && (
-              <WorktreeRow
-                label={mainLabel}
-                sublabel={null}
-                isSelected={activeWorktreePath === MAIN_REPO}
-                onClick={() => handleSelect(MAIN_REPO)}
-              />
-            )}
-
-            {filtered.length > 0 && (
-              <>
-                {mainMatchesQuery && (
-                  <div className="h-px bg-border/50 mx-2 my-1" />
-                )}
-                <div className="px-3 pb-1 text-xs text-muted-foreground">
-                  Worktrees
-                </div>
-                {filtered.map((wt) => (
-                  <WorktreeRow
-                    key={wt.path}
-                    label={wt.branch || wt.path.split('/').pop() || 'worktree'}
-                    sublabel={wt.path}
-                    isSelected={wt.path === activeWorktreePath}
-                    onClick={() => handleSelect(wt.path)}
-                  />
-                ))}
-              </>
-            )}
-
-            {!mainMatchesQuery && filtered.length === 0 && (
-              <div className="px-3 py-2 text-xs text-muted-foreground">
-                No worktrees match.
+            }}>
+            {worktrees.length > 3 && (
+              <div className='p-2 border-b border-border/50'>
+                <input
+                  ref={searchRef}
+                  type='text'
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder='Search worktrees…'
+                  className='w-full px-2 py-1.5 bg-muted rounded text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50'
+                />
               </div>
             )}
-          </div>
+            <div className='max-h-72 overflow-y-auto py-1'>
+              {mainMatchesQuery && (
+                <WorktreeRow
+                  label={mainLabel}
+                  sublabel={null}
+                  isSelected={activeWorktreePath === MAIN_REPO}
+                  onClick={() => handleSelect(MAIN_REPO)}
+                />
+              )}
+
+              {filtered.length > 0 && (
+                <>
+                  {mainMatchesQuery && <div className='h-px bg-border/50 mx-2 my-1' />}
+                  <div className='px-3 pb-1 text-xs text-muted-foreground'>Worktrees</div>
+                  {filtered.map((wt) => (
+                    <WorktreeRow
+                      key={wt.path}
+                      label={wt.branch || wt.path.split('/').pop() || 'worktree'}
+                      sublabel={wt.path}
+                      isSelected={wt.path === activeWorktreePath}
+                      onClick={() => handleSelect(wt.path)}
+                    />
+                  ))}
+                </>
+              )}
+
+              {!mainMatchesQuery && filtered.length === 0 && (
+                <div className='px-3 py-2 text-xs text-muted-foreground'>No worktrees match.</div>
+              )}
+            </div>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -167,23 +156,31 @@ interface WorktreeRowProps {
 
 const WorktreeRow: React.FC<WorktreeRowProps> = ({ label, sublabel, isSelected, onClick }) => (
   <button
-    type="button"
+    type='button'
     onClick={onClick}
     className={`w-full flex items-center gap-2 mx-1 px-2 py-1.5 text-xs text-left rounded hover:bg-muted focus:outline-none focus:bg-muted ${
       isSelected ? 'text-foreground font-medium' : 'text-foreground/80'
-    }`}
-  >
-    <span className="w-3 flex-shrink-0">
+    }`}>
+    <span className='w-3 flex-shrink-0'>
       {isSelected && (
-        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+        <svg
+          className='w-3 h-3'
+          fill='none'
+          viewBox='0 0 24 24'
+          stroke='currentColor'
+          strokeWidth={3}>
+          <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
         </svg>
       )}
     </span>
-    <div className="min-w-0 flex-1">
-      <div className="truncate" title={label}>{label}</div>
+    <div className='min-w-0 flex-1'>
+      <div className='truncate' title={label}>
+        {label}
+      </div>
       {sublabel && (
-        <div className="truncate text-xs text-muted-foreground" title={sublabel}>{sublabel}</div>
+        <div className='truncate text-xs text-muted-foreground' title={sublabel}>
+          {sublabel}
+        </div>
       )}
     </div>
   </button>

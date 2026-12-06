@@ -18,7 +18,9 @@ import { ReviewStateProvider, type ReviewState } from '../dock/ReviewStateContex
 
 const hasDom = typeof document !== 'undefined';
 
-const { AnnotatableDescription } = (hasDom ? await import('./AnnotatableDescription') : {}) as typeof import('./AnnotatableDescription');
+const { AnnotatableDescription } = (
+  hasDom ? await import('./AnnotatableDescription') : {}
+) as typeof import('./AnnotatableDescription');
 
 const UUID = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
 
@@ -65,8 +67,12 @@ const DESCRIPTION = [
 
 const BASE = 'http://review.test';
 const absolute = (value: string | null | undefined) =>
-  new URL(value ?? '', typeof location !== 'undefined' && location.origin !== 'null' ? location.origin : BASE).href;
-const proxied = (url: string) => absolute(`/api/pr-artifact-content?${new URLSearchParams({ url })}`);
+  new URL(
+    value ?? '',
+    typeof location !== 'undefined' && location.origin !== 'null' ? location.origin : BASE,
+  ).href;
+const proxied = (url: string) =>
+  absolute(`/api/pr-artifact-content?${new URLSearchParams({ url })}`);
 
 function state(prMetadata: PRMetadata | null): ReviewState {
   return {
@@ -81,7 +87,7 @@ function state(prMetadata: PRMetadata | null): ReviewState {
   } as unknown as ReviewState;
 }
 
-describe.if(hasDom)('AnnotatableDescription: a PR\'s own uploads (DOM)', () => {
+describe.if(hasDom)("AnnotatableDescription: a PR's own uploads (DOM)", () => {
   let roots: Root[] = [];
   let hosts: HTMLElement[] = [];
 
@@ -91,35 +97,49 @@ describe.if(hasDom)('AnnotatableDescription: a PR\'s own uploads (DOM)', () => {
     const root = createRoot(host);
     roots.push(root);
     hosts.push(host);
-    await act(async () => root.render(
-      <ReviewStateProvider value={state(prMetadata)}>
-        <AnnotatableDescription markdown={DESCRIPTION} />
-      </ReviewStateProvider>,
-    ));
+    await act(async () =>
+      root.render(
+        <ReviewStateProvider value={state(prMetadata)}>
+          <AnnotatableDescription markdown={DESCRIPTION} />
+        </ReviewStateProvider>,
+      ),
+    );
     return host;
   }
 
   /** The `src` of the picture written as `written` (happy-dom cannot load the proxy, so its alt moves to a placeholder). */
   const srcOf = (host: HTMLElement, written: string) =>
-    Array.from(host.querySelectorAll('img')).find((img) => img.getAttribute('data-image-src') === written)?.getAttribute('src') ?? null;
+    Array.from(host.querySelectorAll('img'))
+      .find((img) => img.getAttribute('data-image-src') === written)
+      ?.getAttribute('src') ?? null;
   /** The text the annotation engine reads: placeholders are excluded from annotation. */
   const annotatableText = (host: HTMLElement) => {
     const copy = host.cloneNode(true) as HTMLElement;
-    for (const excluded of copy.querySelectorAll('.annotation-exclude')) excluded.remove();
+    for (const excluded of copy.querySelectorAll('.annotation-exclude')) {
+      excluded.remove();
+    }
     return copy.textContent;
   };
 
   afterEach(async () => {
-    for (const root of roots) await act(async () => root.unmount());
-    for (const host of hosts) host.remove();
+    for (const root of roots) {
+      await act(async () => root.unmount());
+    }
+    for (const host of hosts) {
+      host.remove();
+    }
     roots = [];
     hosts = [];
   });
 
-  test('a Forgejo description\'s relative upload loads through the proxy on the PR\'s origin; nothing else does', async () => {
+  test("a Forgejo description's relative upload loads through the proxy on the PR's origin; nothing else does", async () => {
     const host = await render(forgejo);
-    expect(absolute(srcOf(host, `/attachments/${UUID}`))).toBe(proxied(`https://forgejo.example.com/attachments/${UUID}`));
-    expect(srcOf(host, `https://evil.example/attachments/${UUID}`)).toBe(`https://evil.example/attachments/${UUID}`);
+    expect(absolute(srcOf(host, `/attachments/${UUID}`))).toBe(
+      proxied(`https://forgejo.example.com/attachments/${UUID}`),
+    );
+    expect(srcOf(host, `https://evil.example/attachments/${UUID}`)).toBe(
+      `https://evil.example/attachments/${UUID}`,
+    );
     expect(srcOf(host, ELSEWHERE)).toBe(ELSEWHERE);
     expect(srcOf(host, GITHUB_SHOT)).toBe(GITHUB_SHOT);
   });

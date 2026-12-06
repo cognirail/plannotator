@@ -4,14 +4,18 @@
  * never read: these servers do not run the binary, so they never hold back its
  * update (packages/server/sessions.ts).
  */
-import { registerInProcessSession, type SessionInfo } from "@plannotator/server/sessions";
+import { registerInProcessSession, type SessionInfo } from '@plannotator/server/sessions';
 
-type Mode = Extract<SessionInfo["mode"], "plan" | "review" | "annotate">;
+type Mode = Extract<SessionInfo['mode'], 'plan' | 'review' | 'annotate'>;
 
 /** List a running server; returns the function that removes it (also run at process exit). */
-export function listOpenCodeSession(server: { port: number; url: string }, mode: Mode, project?: string | null): () => void {
-  const name = project || "unknown";
-  return registerInProcessSession("opencode", {
+export function listOpenCodeSession(
+  server: { port: number; url: string },
+  mode: Mode,
+  project?: string | null,
+): () => void {
+  const name = project || 'unknown';
+  return registerInProcessSession('opencode', {
     port: server.port,
     url: server.url,
     mode,

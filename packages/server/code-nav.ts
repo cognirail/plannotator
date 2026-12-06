@@ -2,7 +2,7 @@
  * Code navigation — Bun runtime adapter and request handler.
  */
 
-import { childEnv } from "@plannotator/shared/child-env";
+import { childEnv } from '@plannotator/shared/child-env';
 import {
   type CodeNavRequest,
   type CodeNavRuntime,
@@ -13,11 +13,11 @@ import {
   resolveCodeNavHover,
   validateCodeNavRequest,
   extractChangedFiles,
-} from "@plannotator/shared/code-nav";
+} from '@plannotator/shared/code-nav';
 
-import { readFileCapped } from "@plannotator/shared/repo-file";
-import { resolve } from "node:path";
-import { decodeBunText } from "./git";
+import { readFileCapped } from '@plannotator/shared/repo-file';
+import { resolve } from 'node:path';
+import { decodeBunText } from './git';
 
 export type { CodeNavRequest, CodeNavResponse, CodeNavHoverResponse };
 
@@ -28,12 +28,12 @@ const bunCodeNavRuntime: CodeNavRuntime = {
       proc = Bun.spawn([command, ...args], {
         cwd: options?.cwd,
         env: childEnv(),
-        stdout: "pipe",
-        stderr: "pipe",
+        stdout: 'pipe',
+        stderr: 'pipe',
         windowsHide: true,
       });
     } catch {
-      return { stdout: "", stderr: "command not found", exitCode: 1 };
+      return { stdout: '', stderr: 'command not found', exitCode: 1 };
     }
 
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,7 +47,9 @@ const bunCodeNavRuntime: CodeNavRuntime = {
       proc.exited,
     ]);
 
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
     return { stdout, stderr, exitCode };
   },
 
@@ -73,17 +75,12 @@ export async function handleCodeNavResolve(
       return Response.json({ error }, { status: 400 });
     }
 
-    const result = await resolveCodeNav(
-      bunCodeNavRuntime,
-      body,
-      cwd,
-      changedFiles,
-    );
+    const result = await resolveCodeNav(bunCodeNavRuntime, body, cwd, changedFiles);
 
     return Response.json(result);
   } catch (err) {
     return Response.json(
-      { error: err instanceof Error ? err.message : "Code navigation failed" },
+      { error: err instanceof Error ? err.message : 'Code navigation failed' },
       { status: 500 },
     );
   }
@@ -106,17 +103,12 @@ export async function handleCodeNavHover(
       return Response.json({ error }, { status: 400 });
     }
 
-    const result = await resolveCodeNavHover(
-      bunCodeNavRuntime,
-      body,
-      cwd,
-      changedFiles,
-    );
+    const result = await resolveCodeNavHover(bunCodeNavRuntime, body, cwd, changedFiles);
 
     return Response.json(result);
   } catch (err) {
     return Response.json(
-      { error: err instanceof Error ? err.message : "Code navigation failed" },
+      { error: err instanceof Error ? err.message : 'Code navigation failed' },
       { status: 500 },
     );
   }

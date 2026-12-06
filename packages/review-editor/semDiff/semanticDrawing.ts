@@ -17,7 +17,10 @@ export function semanticFileDiff(
   oldText: string,
   newText: string,
   cacheKey: string,
-  origin?: (op: SemDiffResult['semanticOperations'][number], index: number) => SemDiffResult['semanticOperations'][number],
+  origin?: (
+    op: SemDiffResult['semanticOperations'][number],
+    index: number,
+  ) => SemDiffResult['semanticOperations'][number],
 ): FileDiffMetadata | null {
   let semantic: FileDiffMetadata | null | undefined;
   try {
@@ -28,7 +31,9 @@ export function semanticFileDiff(
   } catch {
     return null;
   }
-  if (!semantic || semantic.isPartial) return null;
+  if (!semantic || semantic.isPartial) {
+    return null;
+  }
   const operations = origin ? result.semanticOperations.map(origin) : result.semanticOperations;
   Object.assign(semantic, { semanticOperations: operations, semanticFolds: result.semanticFolds });
   semantic.cacheKey = cacheKey;
@@ -37,7 +42,9 @@ export function semanticFileDiff(
 
 /** The engine's operations a semantic diff carries (for the minimap's notes). */
 export function semanticOperationsOf(fileDiff: FileDiffMetadata): readonly SemanticDiffOperation[] {
-  return (fileDiff as { semanticOperations?: readonly SemanticDiffOperation[] }).semanticOperations ?? [];
+  return (
+    (fileDiff as { semanticOperations?: readonly SemanticDiffOperation[] }).semanticOperations ?? []
+  );
 }
 
 /** Old-side lines something sits on: [from, to], both ends included. */
@@ -52,12 +59,21 @@ export function heldOldLines(
   comments: readonly { side?: string; scope?: string; lineStart: number; lineEnd: number }[],
   selection: { start: number; end: number; side?: string; endSide?: string } | null | undefined,
 ): HeldRange[] {
-  const held: HeldRange[] = (drawnNotes ?? []).filter((a) => a.side === 'deletions').map((a) => [a.lineNumber, a.lineNumber]);
-  for (const a of comments) if (a.side === 'old' && (a.scope ?? 'line') === 'line') held.push([a.lineStart, a.lineEnd]);
+  const held: HeldRange[] = (drawnNotes ?? [])
+    .filter((a) => a.side === 'deletions')
+    .map((a) => [a.lineNumber, a.lineNumber]);
+  for (const a of comments) {
+    if (a.side === 'old' && (a.scope ?? 'line') === 'line') {
+      held.push([a.lineStart, a.lineEnd]);
+    }
+  }
   if (selection) {
     const { start, end, side, endSide } = selection;
-    if (side === 'deletions') held.push([start, (endSide ?? side) === 'deletions' ? end : start]);
-    else if (endSide === 'deletions') held.push([end, end]);
+    if (side === 'deletions') {
+      held.push([start, (endSide ?? side) === 'deletions' ? end : start]);
+    } else if (endSide === 'deletions') {
+      held.push([end, end]);
+    }
   }
   return held;
 }
@@ -67,10 +83,28 @@ export function heldOldLines(
  * the selection is never hidden inside a folded move. The same object when nothing is held; else
  * a copy with its own cache key (`<key>:open<starts>`).
  */
-export function openHeldFolds(fileDiff: FileDiffMetadata, held: readonly HeldRange[], fallbackKey: string): FileDiffMetadata {
-  const folds = (fileDiff as { semanticFolds?: readonly { old: { start: number; end: number } }[] }).semanticFolds;
-  if (!folds?.length) return fileDiff;
-  const kept = folds.filter((fold) => !held.some(([from, to]) => Math.min(from, to) <= fold.old.end && Math.max(from, to) >= fold.old.start));
-  if (kept.length === folds.length) return fileDiff;
-  return { ...fileDiff, semanticFolds: kept.length > 0 ? kept : undefined, cacheKey: `${fileDiff.cacheKey ?? fallbackKey}:open${folds.map((fold) => (kept.includes(fold) ? '' : fold.old.start)).join('.')}` } as FileDiffMetadata;
+export function openHeldFolds(
+  fileDiff: FileDiffMetadata,
+  held: readonly HeldRange[],
+  fallbackKey: string,
+): FileDiffMetadata {
+  const folds = (fileDiff as { semanticFolds?: readonly { old: { start: number; end: number } }[] })
+    .semanticFolds;
+  if (!folds?.length) {
+    return fileDiff;
+  }
+  const kept = folds.filter(
+    (fold) =>
+      !held.some(
+        ([from, to]) => Math.min(from, to) <= fold.old.end && Math.max(from, to) >= fold.old.start,
+      ),
+  );
+  if (kept.length === folds.length) {
+    return fileDiff;
+  }
+  return {
+    ...fileDiff,
+    semanticFolds: kept.length > 0 ? kept : undefined,
+    cacheKey: `${fileDiff.cacheKey ?? fallbackKey}:open${folds.map((fold) => (kept.includes(fold) ? '' : fold.old.start)).join('.')}`,
+  } as FileDiffMetadata;
 }

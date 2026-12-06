@@ -1,12 +1,7 @@
-export type GoalSetupStage = "interview" | "facts";
+export type GoalSetupStage = 'interview' | 'facts';
 
 export type GoalSetupAnswerMode =
-  | "text"
-  | "single"
-  | "multi"
-  | "single-custom"
-  | "multi-custom"
-  | "custom";
+  'text' | 'single' | 'multi' | 'single-custom' | 'multi-custom' | 'custom';
 
 export interface GoalSetupQuestionOption {
   id: string;
@@ -36,7 +31,7 @@ export interface GoalSetupQuestionAnswer {
 }
 
 export interface GoalSetupInterviewBundle {
-  stage: "interview";
+  stage: 'interview';
   title?: string;
   goalSlug?: string;
   questions: GoalSetupQuestion[];
@@ -54,7 +49,7 @@ export interface GoalSetupFact {
 }
 
 export interface GoalSetupFactsBundle {
-  stage: "facts";
+  stage: 'facts';
   title?: string;
   goalSlug?: string;
   facts: GoalSetupFact[];
@@ -64,7 +59,7 @@ export interface GoalSetupFactsBundle {
 export type GoalSetupBundle = GoalSetupInterviewBundle | GoalSetupFactsBundle;
 
 export interface GoalSetupInterviewResult {
-  stage: "interview";
+  stage: 'interview';
   title?: string;
   goalSlug?: string;
   answers: GoalSetupQuestionAnswer[];
@@ -81,7 +76,7 @@ export interface GoalSetupFactResult {
 }
 
 export interface GoalSetupFactsResult {
-  stage: "facts";
+  stage: 'facts';
   title?: string;
   goalSlug?: string;
   facts: GoalSetupFactResult[];
@@ -91,18 +86,18 @@ export interface GoalSetupFactsResult {
 export type GoalSetupResult = GoalSetupInterviewResult | GoalSetupFactsResult;
 
 function asRecord(value: unknown, context: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`${context} must be an object`);
   }
   return value as Record<string, unknown>;
 }
 
-function asString(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback;
+function asString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
 }
 
 function asBoolean(value: unknown, fallback: boolean): boolean {
-  return typeof value === "boolean" ? value : fallback;
+  return typeof value === 'boolean' ? value : fallback;
 }
 
 function normalizeId(value: unknown, fallback: string): string {
@@ -112,15 +107,15 @@ function normalizeId(value: unknown, fallback: string): string {
 
 function normalizeAnswerMode(value: unknown): GoalSetupAnswerMode {
   switch (value) {
-    case "single":
-    case "multi":
-    case "single-custom":
-    case "multi-custom":
-    case "custom":
-    case "text":
+    case 'single':
+    case 'multi':
+    case 'single-custom':
+    case 'multi-custom':
+    case 'custom':
+    case 'text':
       return value;
     default:
-      return "text";
+      return 'text';
   }
 }
 
@@ -145,9 +140,7 @@ function normalizeQuestion(value: unknown, index: number): GoalSetupQuestion {
   if (!prompt) {
     throw new Error(`questions[${index}].prompt is required`);
   }
-  const options = Array.isArray(item.options)
-    ? item.options.map(normalizeOption)
-    : undefined;
+  const options = Array.isArray(item.options) ? item.options.map(normalizeOption) : undefined;
 
   const recommendedOptionIds = Array.isArray(item.recommendedOptionIds)
     ? (item.recommendedOptionIds as unknown[]).filter((id): id is string => typeof id === 'string')
@@ -163,9 +156,7 @@ function normalizeQuestion(value: unknown, index: number): GoalSetupQuestion {
     ...(asString(item.recommendedAnswer).trim()
       ? { recommendedAnswer: asString(item.recommendedAnswer).trim() }
       : {}),
-    ...(recommendedOptionIds && recommendedOptionIds.length > 0
-      ? { recommendedOptionIds }
-      : {}),
+    ...(recommendedOptionIds && recommendedOptionIds.length > 0 ? { recommendedOptionIds } : {}),
     ...(options && options.length > 0 ? { options } : {}),
     required: asBoolean(item.required, true),
   };
@@ -183,9 +174,7 @@ function normalizeFact(value: unknown, index: number): GoalSetupFact {
     text,
     accepted: asBoolean(item.accepted, false),
     removed: asBoolean(item.removed, false),
-    ...(asString(item.comment).trim()
-      ? { comment: asString(item.comment).trim() }
-      : {}),
+    ...(asString(item.comment).trim() ? { comment: asString(item.comment).trim() } : {}),
     recommendedAutomatedVerification: recommended,
     automatedVerification: asBoolean(item.automatedVerification, recommended),
     ...(asString(item.previousText).trim()
@@ -195,31 +184,27 @@ function normalizeFact(value: unknown, index: number): GoalSetupFact {
 }
 
 export function normalizeInterviewBundle(value: unknown): GoalSetupInterviewBundle {
-  const raw = asRecord(value, "goal setup interview bundle");
+  const raw = asRecord(value, 'goal setup interview bundle');
   if (!Array.isArray(raw.questions) || raw.questions.length === 0) {
-    throw new Error("interview bundle requires at least one question");
+    throw new Error('interview bundle requires at least one question');
   }
   return {
-    stage: "interview",
+    stage: 'interview',
     ...(asString(raw.title).trim() ? { title: asString(raw.title).trim() } : {}),
-    ...(asString(raw.goalSlug).trim()
-      ? { goalSlug: asString(raw.goalSlug).trim() }
-      : {}),
+    ...(asString(raw.goalSlug).trim() ? { goalSlug: asString(raw.goalSlug).trim() } : {}),
     questions: raw.questions.map(normalizeQuestion),
   };
 }
 
 export function normalizeFactsBundle(value: unknown): GoalSetupFactsBundle {
-  const raw = asRecord(value, "goal setup facts bundle");
+  const raw = asRecord(value, 'goal setup facts bundle');
   if (!Array.isArray(raw.facts)) {
-    throw new Error("facts bundle requires a facts array");
+    throw new Error('facts bundle requires a facts array');
   }
   return {
-    stage: "facts",
+    stage: 'facts',
     ...(asString(raw.title).trim() ? { title: asString(raw.title).trim() } : {}),
-    ...(asString(raw.goalSlug).trim()
-      ? { goalSlug: asString(raw.goalSlug).trim() }
-      : {}),
+    ...(asString(raw.goalSlug).trim() ? { goalSlug: asString(raw.goalSlug).trim() } : {}),
     facts: raw.facts.map(normalizeFact),
     showAccepted: asBoolean(raw.showAccepted, false),
   };
@@ -227,13 +212,17 @@ export function normalizeFactsBundle(value: unknown): GoalSetupFactsBundle {
 
 export function normalizeGoalSetupBundle(
   value: unknown,
-  expectedStage?: GoalSetupStage
+  expectedStage?: GoalSetupStage,
 ): GoalSetupBundle {
-  const raw = asRecord(value, "goal setup bundle");
+  const raw = asRecord(value, 'goal setup bundle');
   const stage = expectedStage ?? raw.stage;
-  if (stage === "interview") return normalizeInterviewBundle(raw);
-  if (stage === "facts") return normalizeFactsBundle(raw);
-  throw new Error("goal setup bundle stage must be interview or facts");
+  if (stage === 'interview') {
+    return normalizeInterviewBundle(raw);
+  }
+  if (stage === 'facts') {
+    return normalizeFactsBundle(raw);
+  }
+  throw new Error('goal setup bundle stage must be interview or facts');
 }
 
 export function hasQuestionAnswer(answer: GoalSetupQuestionAnswer): boolean {
@@ -246,11 +235,11 @@ export function hasQuestionAnswer(answer: GoalSetupQuestionAnswer): boolean {
 
 export function createInterviewResult(
   bundle: GoalSetupInterviewBundle,
-  answers: GoalSetupQuestionAnswer[]
+  answers: GoalSetupQuestionAnswer[],
 ): GoalSetupInterviewResult {
   const byId = new Map(answers.map((answer) => [answer.questionId, answer]));
   return {
-    stage: "interview",
+    stage: 'interview',
     title: bundle.title,
     goalSlug: bundle.goalSlug,
     answers: bundle.questions.map((question) => {
@@ -261,9 +250,7 @@ export function createInterviewResult(
           ? answer!.selectedOptionIds
           : [],
         customAnswer: asString(answer?.customAnswer),
-        ...(asString(answer?.note).trim()
-          ? { note: asString(answer?.note).trim() }
-          : {}),
+        ...(asString(answer?.note).trim() ? { note: asString(answer?.note).trim() } : {}),
         answer: asString(answer?.answer),
         completed: asBoolean(answer?.completed, false),
       };
@@ -279,13 +266,15 @@ export function createInterviewResult(
 }
 
 export function filterReviewableFacts(bundle: GoalSetupFactsBundle): GoalSetupFact[] {
-  if (bundle.showAccepted) return bundle.facts;
+  if (bundle.showAccepted) {
+    return bundle.facts;
+  }
   return bundle.facts.filter((fact) => !fact.accepted);
 }
 
 export function createFactsResult(
   bundle: GoalSetupFactsBundle,
-  facts: GoalSetupFactResult[]
+  facts: GoalSetupFactResult[],
 ): GoalSetupFactsResult {
   const byId = new Map(facts.map((fact) => [fact.id, fact]));
   const merged = bundle.facts.map((fact) => {
@@ -295,9 +284,10 @@ export function createFactsResult(
     if (!removed && !text) {
       throw new Error(`Fact "${fact.id}" text cannot be empty; edit it or remove the fact.`);
     }
-    const comment = (next && Object.prototype.hasOwnProperty.call(next, "comment")
-      ? asString(next.comment)
-      : asString(fact.comment)
+    const comment = (
+      next && Object.prototype.hasOwnProperty.call(next, 'comment')
+        ? asString(next.comment)
+        : asString(fact.comment)
     ).trim();
     return {
       id: fact.id,
@@ -305,18 +295,14 @@ export function createFactsResult(
       accepted: asBoolean(next?.accepted, fact.accepted),
       removed,
       ...(comment ? { comment } : {}),
-      automatedVerification: asBoolean(
-        next?.automatedVerification,
-        fact.automatedVerification
-      ),
+      automatedVerification: asBoolean(next?.automatedVerification, fact.automatedVerification),
       recommendedAutomatedVerification:
-        next?.recommendedAutomatedVerification ??
-        fact.recommendedAutomatedVerification,
+        next?.recommendedAutomatedVerification ?? fact.recommendedAutomatedVerification,
     };
   });
 
   return {
-    stage: "facts",
+    stage: 'facts',
     title: bundle.title,
     goalSlug: bundle.goalSlug,
     facts: merged,
@@ -326,11 +312,13 @@ export function createFactsResult(
 
 export function factsResultToMarkdown(facts: GoalSetupFactResult[]): string {
   const accepted = facts.filter((fact) => fact.accepted && !fact.removed);
-  if (accepted.length === 0) return "# Facts\n\nNo accepted facts.";
+  if (accepted.length === 0) {
+    return '# Facts\n\nNo accepted facts.';
+  }
 
-  const lines = ["# Facts", ""];
+  const lines = ['# Facts', ''];
   for (const fact of accepted) {
     lines.push(`- ${fact.text}`);
   }
-  return lines.join("\n");
+  return lines.join('\n');
 }

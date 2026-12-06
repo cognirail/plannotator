@@ -31,7 +31,9 @@ function readCachedDocument(url: string): ArtifactDocumentCacheEntry | undefined
 function cacheDocument(url: string, entry: ArtifactDocumentCacheEntry): void {
   artifactDocumentCache.delete(url);
   artifactDocumentCache.set(url, entry);
-  if (artifactDocumentCache.size <= MAX_CACHED_DOCUMENTS) return;
+  if (artifactDocumentCache.size <= MAX_CACHED_DOCUMENTS) {
+    return;
+  }
   for (const [cachedUrl, cachedEntry] of artifactDocumentCache) {
     if (cachedUrl !== url && cachedEntry.status === 'ready') {
       artifactDocumentCache.delete(cachedUrl);
@@ -42,13 +44,19 @@ function cacheDocument(url: string, entry: ArtifactDocumentCacheEntry): void {
 
 function loadRemoteArtifactDocument(url: string): Promise<string> {
   const cached = readCachedDocument(url);
-  if (cached?.status === 'ready') return Promise.resolve(cached.content);
-  if (cached?.status === 'loading') return cached.promise;
+  if (cached?.status === 'ready') {
+    return Promise.resolve(cached.content);
+  }
+  if (cached?.status === 'loading') {
+    return cached.promise;
+  }
 
   const endpoint = `/api/pr-artifact-document?${new URLSearchParams({ url })}`;
   const promise = fetch(endpoint)
     .then(async (response) => {
-      if (response.ok) return response.text();
+      if (response.ok) {
+        return response.text();
+      }
       throw new Error(`HTTP ${response.status}`);
     })
     .then((content) => {
@@ -98,10 +106,14 @@ export function useRemoteArtifactDocument(
     setState({ status: 'loading' });
     void loadRemoteArtifactDocument(url)
       .then((content) => {
-        if (!cancelled) setState({ status: 'ready', content });
+        if (!cancelled) {
+          setState({ status: 'ready', content });
+        }
       })
       .catch(() => {
-        if (!cancelled) setState({ status: 'error' });
+        if (!cancelled) {
+          setState({ status: 'error' });
+        }
       });
     return () => {
       cancelled = true;
@@ -117,13 +129,17 @@ export function resolveArtifactReferenceUrl(
   provider: ArtifactProviderLocation,
 ): string | null {
   const trimmed = rawUrl.trim();
-  if (trimmed === '' || trimmed.startsWith('#')) return null;
+  if (trimmed === '' || trimmed.startsWith('#')) {
+    return null;
+  }
 
   let candidate = trimmed;
   if (trimmed.startsWith('/api/image?')) {
     const localImageUrl = new URL(trimmed, 'http://plannotator.invalid');
     const originalPath = localImageUrl.searchParams.get('path');
-    if (originalPath === null || originalPath === '') return null;
+    if (originalPath === null || originalPath === '') {
+      return null;
+    }
     candidate = originalPath;
   }
 
@@ -141,7 +157,9 @@ export function artifactContentBaseUrl(
   provider: ArtifactProviderLocation,
 ): string {
   const url = new URL(artifactUrl);
-  if (url.host.toLowerCase() !== provider.host.toLowerCase()) return artifactUrl;
+  if (url.host.toLowerCase() !== provider.host.toLowerCase()) {
+    return artifactUrl;
+  }
 
   const gitlabBlobMarker = '/-/blob/';
   if (provider.platform === 'gitlab' && url.pathname.includes(gitlabBlobMarker)) {
@@ -149,7 +167,9 @@ export function artifactContentBaseUrl(
     return url.href;
   }
 
-  if (provider.platform !== 'github') return artifactUrl;
+  if (provider.platform !== 'github') {
+    return artifactUrl;
+  }
   const githubMatch = /^(\/[^/]+\/[^/]+)\/(?:blob|raw)\/(.+)$/.exec(url.pathname);
   if (githubMatch) {
     const repoPrefix = githubMatch[1];
@@ -169,15 +189,18 @@ export function artifactContentProxyUrl(url: string, sourceUrl?: string): string
     url,
     ...(sourceUrl === undefined ? {} : { source: sourceUrl }),
   })}`;
-  if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) return endpoint;
+  if (typeof window === 'undefined' || !/^https?:$/.test(window.location.protocol)) {
+    return endpoint;
+  }
   return new URL(endpoint, window.location.origin).href;
 }
 
 function existingArtifactContentProxyUrl(rawUrl: string): string | null {
   const trimmed = rawUrl.trim();
-  const browserOrigin = typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol)
-    ? window.location.origin
-    : null;
+  const browserOrigin =
+    typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol)
+      ? window.location.origin
+      : null;
   const isRelativeProxy = trimmed.startsWith('/api/pr-artifact-content?');
   let parsed: URL;
   try {
@@ -186,25 +209,32 @@ function existingArtifactContentProxyUrl(rawUrl: string): string | null {
     return null;
   }
   if (
-    parsed.pathname !== '/api/pr-artifact-content'
-    || (!isRelativeProxy && (browserOrigin === null || parsed.origin !== browserOrigin))
-  ) return null;
+    parsed.pathname !== '/api/pr-artifact-content' ||
+    (!isRelativeProxy && (browserOrigin === null || parsed.origin !== browserOrigin))
+  ) {
+    return null;
+  }
   const targetUrl = parsed.searchParams.get('url');
-  if (targetUrl === null || targetUrl === '') return null;
+  if (targetUrl === null || targetUrl === '') {
+    return null;
+  }
   return artifactContentProxyUrl(targetUrl, parsed.searchParams.get('source') ?? undefined);
 }
 
-function isProviderManagedArtifactReference(
-  url: URL,
-  provider: ArtifactProviderLocation,
-): boolean {
+function isProviderManagedArtifactReference(url: URL, provider: ArtifactProviderLocation): boolean {
   const host = url.host.toLowerCase();
   const providerHost = provider.host.toLowerCase();
-  if (host === providerHost) return true;
-  if (provider.platform !== 'github' || providerHost !== 'github.com') return false;
-  return host === 'raw.githubusercontent.com'
-    || host === 'user-images.githubusercontent.com'
-    || host === 'private-user-images.githubusercontent.com';
+  if (host === providerHost) {
+    return true;
+  }
+  if (provider.platform !== 'github' || providerHost !== 'github.com') {
+    return false;
+  }
+  return (
+    host === 'raw.githubusercontent.com' ||
+    host === 'user-images.githubusercontent.com' ||
+    host === 'private-user-images.githubusercontent.com'
+  );
 }
 
 function proxiedArtifactReferenceUrl(
@@ -213,49 +243,68 @@ function proxiedArtifactReferenceUrl(
   provider: ArtifactProviderLocation,
 ): string | null {
   const existingProxy = existingArtifactContentProxyUrl(rawUrl);
-  if (existingProxy !== null) return existingProxy;
+  if (existingProxy !== null) {
+    return existingProxy;
+  }
   const resolved = resolveArtifactReferenceUrl(rawUrl, artifactUrl, provider);
-  if (resolved === null) return null;
+  if (resolved === null) {
+    return null;
+  }
   const resolvedUrl = new URL(resolved);
   return isProviderManagedArtifactReference(resolvedUrl, provider)
     ? artifactContentProxyUrl(resolved, artifactUrl)
     : resolved;
 }
 
-function rewriteSrcSetValue(
-  value: string,
-  rewriteUrl: (rawUrl: string) => string | null,
-): string {
+function rewriteSrcSetValue(value: string, rewriteUrl: (rawUrl: string) => string | null): string {
   const candidates: string[] = [];
   let position = 0;
   while (position < value.length) {
-    while (position < value.length && /[\s,]/.test(value[position] ?? '')) position += 1;
-    if (position >= value.length) break;
+    while (position < value.length && /[\s,]/.test(value[position] ?? '')) {
+      position += 1;
+    }
+    if (position >= value.length) {
+      break;
+    }
 
     const urlStart = position;
-    while (position < value.length && !/\s/.test(value[position] ?? '')) position += 1;
+    while (position < value.length && !/\s/.test(value[position] ?? '')) {
+      position += 1;
+    }
     let rawUrl = value.slice(urlStart, position);
     let endedWithComma = false;
     while (rawUrl.endsWith(',')) {
       rawUrl = rawUrl.slice(0, -1);
       endedWithComma = true;
     }
-    if (rawUrl === '') continue;
+    if (rawUrl === '') {
+      continue;
+    }
 
     let descriptor = '';
     if (!endedWithComma) {
-      while (position < value.length && /\s/.test(value[position] ?? '')) position += 1;
+      while (position < value.length && /\s/.test(value[position] ?? '')) {
+        position += 1;
+      }
       const descriptorStart = position;
       let parentheses = 0;
       while (position < value.length) {
         const character = value[position];
-        if (character === '(') parentheses += 1;
-        if (character === ')' && parentheses > 0) parentheses -= 1;
-        if (character === ',' && parentheses === 0) break;
+        if (character === '(') {
+          parentheses += 1;
+        }
+        if (character === ')' && parentheses > 0) {
+          parentheses -= 1;
+        }
+        if (character === ',' && parentheses === 0) {
+          break;
+        }
         position += 1;
       }
       descriptor = value.slice(descriptorStart, position).trim();
-      if (value[position] === ',') position += 1;
+      if (value[position] === ',') {
+        position += 1;
+      }
     }
 
     const rewrittenUrl = rewriteUrl(rawUrl) ?? rawUrl;
@@ -277,9 +326,13 @@ export function rewriteArtifactMarkdownReferences(
   const rewriteAttribute = (selector: string, attribute: string): void => {
     for (const element of root.querySelectorAll<HTMLElement>(selector)) {
       const rawValue = element.getAttribute(attribute);
-      if (rawValue === null) continue;
+      if (rawValue === null) {
+        continue;
+      }
       const resolved = proxiedArtifactReferenceUrl(rawValue, artifactUrl, provider);
-      if (resolved !== null) element.setAttribute(attribute, resolved);
+      if (resolved !== null) {
+        element.setAttribute(attribute, resolved);
+      }
     }
   };
   rewriteAttribute(
@@ -292,35 +345,44 @@ export function rewriteArtifactMarkdownReferences(
     'image[xlink\\:href], feImage[xlink\\:href], use[xlink\\:href], script[xlink\\:href]',
     'xlink:href',
   );
-  rewriteAttribute('body[background], table[background], td[background], th[background]', 'background');
+  rewriteAttribute(
+    'body[background], table[background], td[background], th[background]',
+    'background',
+  );
   for (const element of root.querySelectorAll<HTMLElement>('img[srcset], source[srcset]')) {
     const rawSrcSet = element.getAttribute('srcset');
-    if (rawSrcSet === null) continue;
+    if (rawSrcSet === null) {
+      continue;
+    }
     element.setAttribute(
       'srcset',
-      rewriteSrcSetValue(
-        rawSrcSet,
-        (rawUrl) => proxiedArtifactReferenceUrl(rawUrl, artifactUrl, provider),
+      rewriteSrcSetValue(rawSrcSet, (rawUrl) =>
+        proxiedArtifactReferenceUrl(rawUrl, artifactUrl, provider),
       ),
     );
   }
   for (const element of root.querySelectorAll<HTMLElement>('link[imagesrcset]')) {
     const rawSrcSet = element.getAttribute('imagesrcset');
-    if (rawSrcSet === null) continue;
+    if (rawSrcSet === null) {
+      continue;
+    }
     element.setAttribute(
       'imagesrcset',
-      rewriteSrcSetValue(
-        rawSrcSet,
-        (rawUrl) => proxiedArtifactReferenceUrl(rawUrl, artifactUrl, provider),
+      rewriteSrcSetValue(rawSrcSet, (rawUrl) =>
+        proxiedArtifactReferenceUrl(rawUrl, artifactUrl, provider),
       ),
     );
   }
   rewriteAttribute('[poster]', 'poster');
   for (const link of root.querySelectorAll<HTMLAnchorElement>('a[href]')) {
     const rawHref = link.getAttribute('href');
-    if (rawHref === null) continue;
+    if (rawHref === null) {
+      continue;
+    }
     const resolved = resolveArtifactReferenceUrl(rawHref, artifactUrl, provider);
-    if (resolved === null) continue;
+    if (resolved === null) {
+      continue;
+    }
     link.href = resolved;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -328,23 +390,30 @@ export function rewriteArtifactMarkdownReferences(
 }
 
 function decodeHtmlAttributeValue(value: string): string {
-  return value.replace(
-    /&(?:amp|quot|apos|lt|gt|#\d+|#x[\da-f]+);/gi,
-    (entity) => {
-      const normalized = entity.toLowerCase();
-      if (normalized === '&amp;') return '&';
-      if (normalized === '&quot;') return '"';
-      if (normalized === '&apos;') return "'";
-      if (normalized === '&lt;') return '<';
-      if (normalized === '&gt;') return '>';
-      const numeric = normalized.startsWith('&#x')
-        ? Number.parseInt(normalized.slice(3, -1), 16)
-        : Number.parseInt(normalized.slice(2, -1), 10);
-      return Number.isInteger(numeric) && numeric >= 0 && numeric <= 0x10ffff
-        ? String.fromCodePoint(numeric)
-        : entity;
-    },
-  );
+  return value.replace(/&(?:amp|quot|apos|lt|gt|#\d+|#x[\da-f]+);/gi, (entity) => {
+    const normalized = entity.toLowerCase();
+    if (normalized === '&amp;') {
+      return '&';
+    }
+    if (normalized === '&quot;') {
+      return '"';
+    }
+    if (normalized === '&apos;') {
+      return "'";
+    }
+    if (normalized === '&lt;') {
+      return '<';
+    }
+    if (normalized === '&gt;') {
+      return '>';
+    }
+    const numeric = normalized.startsWith('&#x')
+      ? Number.parseInt(normalized.slice(3, -1), 16)
+      : Number.parseInt(normalized.slice(2, -1), 10);
+    return Number.isInteger(numeric) && numeric >= 0 && numeric <= 0x10_ff_ff
+      ? String.fromCodePoint(numeric)
+      : entity;
+  });
 }
 
 function rewriteResourceAttributes(
@@ -352,58 +421,52 @@ function rewriteResourceAttributes(
   artifactUrl: string,
   provider: ArtifactProviderLocation,
 ): string {
-  const rewriteAttribute = (tag: string, attribute: string): string => tag.replace(
-    new RegExp(`(\\s${attribute}\\s*=\\s*)(["'])(.*?)\\2`, 'gi'),
-    (match, prefix: string, quote: string, rawValue: string) => {
-      const proxied = proxiedArtifactReferenceUrl(
-        decodeHtmlAttributeValue(rawValue),
-        artifactUrl,
-        provider,
-      );
-      const escaped = proxied?.replace(/&/g, '&amp;');
-      return escaped === undefined ? match : `${prefix}${quote}${escaped}${quote}`;
-    },
-  );
-  const rewriteSrcSet = (tag: string, attribute = 'srcset'): string => tag.replace(
-    new RegExp(`(\\s${attribute}\\s*=\\s*)(["'])(.*?)\\2`, 'gi'),
-    (match, prefix: string, quote: string, rawValue: string) => {
-      const rewritten = rewriteSrcSetValue(
-        rawValue,
-        (rawUrl) => proxiedArtifactReferenceUrl(
-          decodeHtmlAttributeValue(rawUrl),
+  const rewriteAttribute = (tag: string, attribute: string): string =>
+    tag.replace(
+      new RegExp(`(\\s${attribute}\\s*=\\s*)(["'])(.*?)\\2`, 'gi'),
+      (match, prefix: string, quote: string, rawValue: string) => {
+        const proxied = proxiedArtifactReferenceUrl(
+          decodeHtmlAttributeValue(rawValue),
           artifactUrl,
           provider,
-        )?.replace(/&/g, '&amp;') ?? null,
-      );
-      return `${prefix}${quote}${rewritten}${quote}`;
-    },
-  );
+        );
+        const escaped = proxied?.replace(/&/g, '&amp;');
+        return escaped === undefined ? match : `${prefix}${quote}${escaped}${quote}`;
+      },
+    );
+  const rewriteSrcSet = (tag: string, attribute = 'srcset'): string =>
+    tag.replace(
+      new RegExp(`(\\s${attribute}\\s*=\\s*)(["'])(.*?)\\2`, 'gi'),
+      (match, prefix: string, quote: string, rawValue: string) => {
+        const rewritten = rewriteSrcSetValue(
+          rawValue,
+          (rawUrl) =>
+            proxiedArtifactReferenceUrl(
+              decodeHtmlAttributeValue(rawUrl),
+              artifactUrl,
+              provider,
+            )?.replace(/&/g, '&amp;') ?? null,
+        );
+        return `${prefix}${quote}${rewritten}${quote}`;
+      },
+    );
 
   let rewritten = html.replace(
     /<(?:img|video|audio|source|script|iframe|frame|track|embed|input)\b[^>]*>/gi,
     (tag) => rewriteSrcSet(rewriteAttribute(rewriteAttribute(tag, 'src'), 'poster')),
   );
-  rewritten = rewritten.replace(
-    /<link\b[^>]*>/gi,
-    (tag) => rewriteSrcSet(rewriteAttribute(tag, 'href'), 'imagesrcset'),
+  rewritten = rewritten.replace(/<link\b[^>]*>/gi, (tag) =>
+    rewriteSrcSet(rewriteAttribute(tag, 'href'), 'imagesrcset'),
   );
-  rewritten = rewritten.replace(
-    /<object\b[^>]*>/gi,
-    (tag) => rewriteAttribute(tag, 'data'),
+  rewritten = rewritten.replace(/<object\b[^>]*>/gi, (tag) => rewriteAttribute(tag, 'data'));
+  rewritten = rewritten.replace(/<(?:image|feimage|use|script)\b[^>]*>/gi, (tag) =>
+    rewriteAttribute(rewriteAttribute(tag, 'xlink:href'), 'href'),
   );
-  rewritten = rewritten.replace(
-    /<(?:image|feimage|use|script)\b[^>]*>/gi,
-    (tag) => rewriteAttribute(rewriteAttribute(tag, 'xlink:href'), 'href'),
+  rewritten = rewritten.replace(/<(?:body|table|td|th)\b[^>]*>/gi, (tag) =>
+    rewriteAttribute(tag, 'background'),
   );
-  rewritten = rewritten.replace(
-    /<(?:body|table|td|th)\b[^>]*>/gi,
-    (tag) => rewriteAttribute(tag, 'background'),
-  );
-  const rewriteCssReference = (rawValue: string): string | null => proxiedArtifactReferenceUrl(
-    decodeHtmlAttributeValue(rawValue),
-    artifactUrl,
-    provider,
-  );
+  const rewriteCssReference = (rawValue: string): string | null =>
+    proxiedArtifactReferenceUrl(decodeHtmlAttributeValue(rawValue), artifactUrl, provider);
   const rewriteCss = (css: string): string => {
     const urlsRewritten = css.replace(
       /url\(\s*(["']?)([^"')]+)\1\s*\)/gi,

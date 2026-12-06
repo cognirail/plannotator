@@ -34,15 +34,24 @@ const SEEN_COOKIES = [
   ['plannotator-permission-mode-configured', 'true'],
 ];
 
-const STREAM_PATHS = ['/api/external-annotations/stream', '/api/reference/files/stream', '/api/annotate/client-lease'];
+const STREAM_PATHS = [
+  '/api/external-annotations/stream',
+  '/api/reference/files/stream',
+  '/api/annotate/client-lease',
+];
 
 function childEnv(root: string, ready: string): NodeJS.ProcessEnv {
   return {
-    PATH: process.env.PATH ?? '', HOME: root,
+    PATH: process.env.PATH ?? '',
+    HOME: root,
     PLANNOTATOR_RELAY_URL: 'http://127.0.0.1:9',
-    PLANNOTATOR_DATA_DIR: join(root, 'data'), PLANNOTATOR_READY_FILE: ready,
-    PLANNOTATOR_BROWSER: NO_BROWSER, NO_BROWSER,
-    PLANNOTATOR_SKIP_BROWSER_OPEN: '1', PLANNOTATOR_REMOTE: '0', PLANNOTATOR_INBOX_CONNECT: '0',
+    PLANNOTATOR_DATA_DIR: join(root, 'data'),
+    PLANNOTATOR_READY_FILE: ready,
+    PLANNOTATOR_BROWSER: NO_BROWSER,
+    NO_BROWSER,
+    PLANNOTATOR_SKIP_BROWSER_OPEN: '1',
+    PLANNOTATOR_REMOTE: '0',
+    PLANNOTATOR_INBOX_CONNECT: '0',
   };
 }
 
@@ -56,19 +65,32 @@ function trackStreams(page: Page): string[] {
   return opened;
 }
 
-test('annotate gate open in two tabs: Approve in the second tab completes (#4218)', async ({ browser }) => {
+test('annotate gate open in two tabs: Approve in the second tab completes (#4218)', async ({
+  browser,
+}) => {
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   const root = inboxScratch('plannotator-annotate-two-tabs-e2e-');
-  writeFileSync(join(root, 'plan.md'), '# Harbor release plan\n\n1. Move the berth schedule to the new table.\n2. Keep the old export for one release.\n');
+  writeFileSync(
+    join(root, 'plan.md'),
+    '# Harbor release plan\n\n1. Move the berth schedule to the new table.\n2. Keep the old export for one release.\n',
+  );
   const ready = join(root, 'ready.jsonl');
   const resultFile = join(root, 'out.json');
   let child: ChildProcess | null = null;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
-    child = spawn(binary, ['annotate', 'plan.md', '--gate', '--json', '--result-file', resultFile], { cwd: root, stdio: 'ignore', env: childEnv(root, ready) });
-    await expect.poll(() => existsSync(ready) ? readFileSync(ready, 'utf8') : '', { timeout: 20_000 }).toContain('"url"');
+    child = spawn(
+      binary,
+      ['annotate', 'plan.md', '--gate', '--json', '--result-file', resultFile],
+      { cwd: root, stdio: 'ignore', env: childEnv(root, ready) },
+    );
+    await expect
+      .poll(() => (existsSync(ready) ? readFileSync(ready, 'utf8') : ''), { timeout: 20_000 })
+      .toContain('"url"');
     const url = JSON.parse(readFileSync(ready, 'utf8').trim().split('\n')[0]!).url as string;
-    await context.addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })));
+    await context.addCookies(
+      SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })),
+    );
 
     const first = await context.newPage();
     const firstStreams = trackStreams(first);
@@ -88,7 +110,11 @@ test('annotate gate open in two tabs: Approve in the second tab completes (#4218
 
     await approve.click();
     await expect(second.locator('[data-completion-state]')).toBeVisible({ timeout: 10_000 });
-    await expect.poll(() => existsSync(resultFile) ? readFileSync(resultFile, 'utf8') : '', { timeout: 10_000 }).toContain('approved');
+    await expect
+      .poll(() => (existsSync(resultFile) ? readFileSync(resultFile, 'utf8') : ''), {
+        timeout: 10_000,
+      })
+      .toContain('approved');
   } finally {
     await context.close();
     if (child && child.exitCode === null && child.signalCode === null) {
@@ -106,18 +132,31 @@ test('annotate gate open in two tabs: Approve in the second tab completes (#4218
  * both are open, and one posted after the first tab closed (the stream moves
  * to the second tab) all reach its panel.
  */
-test('annotate gate open in two tabs: the second tab gets every external note, before, during and after the first tab (#4218)', async ({ browser }) => {
+test('annotate gate open in two tabs: the second tab gets every external note, before, during and after the first tab (#4218)', async ({
+  browser,
+}) => {
   expect(existsSync(binary), 'build the scratch binary first').toBe(true);
   const root = inboxScratch('plannotator-annotate-two-tabs-notes-e2e-');
-  writeFileSync(join(root, 'plan.md'), '# Harbor release plan\n\n1. Move the berth schedule to the new table.\n2. Keep the old export for one release.\n');
+  writeFileSync(
+    join(root, 'plan.md'),
+    '# Harbor release plan\n\n1. Move the berth schedule to the new table.\n2. Keep the old export for one release.\n',
+  );
   const ready = join(root, 'ready.jsonl');
   let child: ChildProcess | null = null;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
-    child = spawn(binary, ['annotate', 'plan.md', '--gate', '--json'], { cwd: root, stdio: 'ignore', env: childEnv(root, ready) });
-    await expect.poll(() => existsSync(ready) ? readFileSync(ready, 'utf8') : '', { timeout: 20_000 }).toContain('"url"');
+    child = spawn(binary, ['annotate', 'plan.md', '--gate', '--json'], {
+      cwd: root,
+      stdio: 'ignore',
+      env: childEnv(root, ready),
+    });
+    await expect
+      .poll(() => (existsSync(ready) ? readFileSync(ready, 'utf8') : ''), { timeout: 20_000 })
+      .toContain('"url"');
     const url = JSON.parse(readFileSync(ready, 'utf8').trim().split('\n')[0]!).url as string;
-    await context.addCookies(SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })));
+    await context.addCookies(
+      SEEN_COOKIES.map(([name, value]) => ({ name: name!, value: value!, url })),
+    );
     const note = async (text: string) => {
       const res = await fetch(`${url}/api/external-annotations`, {
         method: 'POST',
@@ -138,7 +177,8 @@ test('annotate gate open in two tabs: the second tab gets every external note, b
     const secondStreams = trackStreams(second);
     await second.goto(url);
     // Each note once: a frame applied twice would show it twice.
-    const once = (page: Page, text: string) => expect(page.locator('[data-annotation-panel]').getByText(text)).toHaveCount(1);
+    const once = (page: Page, text: string) =>
+      expect(page.locator('[data-annotation-panel]').getByText(text)).toHaveCount(1);
     await once(second, 'Harbor note one, before tab two');
 
     await note('Harbor note two, both tabs open');

@@ -21,14 +21,33 @@ import type { SkillCatalogEntry } from '../utils/skillReferences';
 import type { MentionPerson, MentionSource } from '../utils/mentions';
 
 const hasDom = typeof document !== 'undefined';
-const skills = (hasDom ? await import('./useSkillReferenceAutocomplete') : {}) as typeof import('./useSkillReferenceAutocomplete');
-const mentions = (hasDom ? await import('./useMentionAutocomplete') : {}) as typeof import('./useMentionAutocomplete');
-const catalog = (hasDom ? await import('../utils/skillCatalog') : {}) as typeof import('../utils/skillCatalog');
+const skills = (
+  hasDom ? await import('./useSkillReferenceAutocomplete') : {}
+) as typeof import('./useSkillReferenceAutocomplete');
+const mentions = (
+  hasDom ? await import('./useMentionAutocomplete') : {}
+) as typeof import('./useMentionAutocomplete');
+const catalog = (
+  hasDom ? await import('../utils/skillCatalog') : {}
+) as typeof import('../utils/skillCatalog');
 
-const skill = (name: string): SkillCatalogEntry => ({ name, root: 'claude', description: name, humanOnly: false });
-const ANN: MentionPerson = { id: 'user-ann', kind: 'user', label: 'Ann', detail: null, canOpen: true };
+const skill = (name: string): SkillCatalogEntry => ({
+  name,
+  root: 'claude',
+  description: name,
+  humanOnly: false,
+});
+const ANN: MentionPerson = {
+  id: 'user-ann',
+  kind: 'user',
+  label: 'Ann',
+  detail: null,
+  canOpen: true,
+};
 const SOURCE: MentionSource = { people: [ANN] };
-const COMMANDS: SkillCatalogEntry[] = [{ name: 'goal', root: 'plannotator', description: 'Set a goal', humanOnly: false }];
+const COMMANDS: SkillCatalogEntry[] = [
+  { name: 'goal', root: 'plannotator', description: 'Set a goal', humanOnly: false },
+];
 
 /** One splice: at `at`, `removed` went and `inserted` came. */
 interface Splice {
@@ -58,12 +77,17 @@ class FakeEditing {
     Object.defineProperty(proto, 'value', {
       ...value,
       set(this: HTMLTextAreaElement, next: string) {
-        if (!self.editing && next !== value.get!.call(this)) self.outOfBand++;
+        if (!self.editing && next !== value.get!.call(this)) {
+          self.outOfBand++;
+        }
         value.set!.call(this, next);
       },
     });
     // A script setting the selection ends the typing run (Blink and WebKit), whether or not it moves.
-    proto.setSelectionRange = function (this: HTMLTextAreaElement, ...args: Parameters<HTMLTextAreaElement['setSelectionRange']>) {
+    proto.setSelectionRange = function (
+      this: HTMLTextAreaElement,
+      ...args: Parameters<HTMLTextAreaElement['setSelectionRange']>
+    ) {
       self.open = false;
       return setSelectionRange.apply(this, args);
     };
@@ -72,23 +96,41 @@ class FakeEditing {
     const exec = doc.execCommand;
     doc.execCommand = (command: string, _ui?: boolean, words?: string) => {
       const field = document.activeElement;
-      if (!(field instanceof HTMLTextAreaElement)) return false;
+      if (!(field instanceof HTMLTextAreaElement)) {
+        return false;
+      }
       const { selectionStart: from, selectionEnd: to } = field;
-      if (command === 'insertText') this.edit(field, from, to, words ?? '', 'insertText', true);
-      else if (command === 'delete') this.edit(field, from === to ? Math.max(0, from - 1) : from, to, '', 'deleteContentBackward', true);
-      else return false;
+      if (command === 'insertText') {
+        this.edit(field, from, to, words ?? '', 'insertText', true);
+      } else if (command === 'delete') {
+        this.edit(
+          field,
+          from === to ? Math.max(0, from - 1) : from,
+          to,
+          '',
+          'deleteContentBackward',
+          true,
+        );
+      } else {
+        return false;
+      }
       return true;
     };
     this.restore.push(() => {
       Object.defineProperty(proto, 'value', value);
       proto.setSelectionRange = setSelectionRange;
-      if (hadExec) doc.execCommand = exec;
-      else delete doc.execCommand;
+      if (hadExec) {
+        doc.execCommand = exec;
+      } else {
+        delete doc.execCommand;
+      }
     });
   }
 
   uninstall(): void {
-    for (const undo of this.restore.splice(0)) undo();
+    for (const undo of this.restore.splice(0)) {
+      undo();
+    }
   }
 
   private rawSet: (field: HTMLTextAreaElement, words: string) => void = () => {};
@@ -106,20 +148,37 @@ class FakeEditing {
   }
 
   /** One edit: `[from, to)` becomes `inserted`; `typing` joins the open run (and leaves it open). */
-  edit(field: HTMLTextAreaElement, from: number, to: number, inserted: string, inputType: string, typing: boolean): void {
+  edit(
+    field: HTMLTextAreaElement,
+    from: number,
+    to: number,
+    inserted: string,
+    inputType: string,
+    typing: boolean,
+  ): void {
     const words = field.value;
     const splice = { at: from, removed: words.slice(from, to), inserted };
-    if (typing && this.open && this.undoStack.length > 0) this.undoStack[this.undoStack.length - 1]!.push(splice);
-    else this.undoStack.push([splice]);
+    if (typing && this.open && this.undoStack.length > 0) {
+      this.undoStack[this.undoStack.length - 1]!.push(splice);
+    } else {
+      this.undoStack.push([splice]);
+    }
     this.open = typing;
     this.redoStack = [];
-    this.write(field, words.slice(0, from) + inserted + words.slice(to), from + inserted.length, inputType);
+    this.write(
+      field,
+      words.slice(0, from) + inserted + words.slice(to),
+      from + inserted.length,
+      inputType,
+    );
   }
 
   undo(field: HTMLTextAreaElement): void {
     const step = this.undoStack.pop();
     this.open = false;
-    if (!step) return;
+    if (!step) {
+      return;
+    }
     let words = field.value;
     let caret = 0;
     for (const s of [...step].reverse()) {
@@ -133,7 +192,9 @@ class FakeEditing {
   redo(field: HTMLTextAreaElement): void {
     const step = this.redoStack.pop();
     this.open = false;
-    if (!step) return;
+    if (!step) {
+      return;
+    }
     let words = field.value;
     let caret = 0;
     for (const s of step) {
@@ -146,7 +207,9 @@ class FakeEditing {
 
   /** Keys typed at the selection, one character an edit, in one run. */
   type(field: HTMLTextAreaElement, words: string): void {
-    for (const ch of words) this.edit(field, field.selectionStart, field.selectionEnd, ch, 'insertText', true);
+    for (const ch of words) {
+      this.edit(field, field.selectionStart, field.selectionEnd, ch, 'insertText', true);
+    }
   }
 
   /** ⌘A: the selection is the whole field, and the typing run ends. */
@@ -158,7 +221,9 @@ class FakeEditing {
   /** Backspace: the selection, else the character before the caret. */
   backspace(field: HTMLTextAreaElement): void {
     const { selectionStart: from, selectionEnd: to } = field;
-    if (from === to && from === 0) return;
+    if (from === to && from === 0) {
+      return;
+    }
     this.edit(field, from === to ? from - 1 : from, to, '', 'deleteContentBackward', true);
   }
 }
@@ -166,7 +231,10 @@ class FakeEditing {
 let editing: FakeEditing;
 let root: Root | null = null;
 let host: HTMLElement | null = null;
-let api: { skills: ReturnType<typeof skills.useSkillReferenceAutocomplete>; mention: ReturnType<typeof mentions.useMentionAutocomplete> } | null = null;
+let api: {
+  skills: ReturnType<typeof skills.useSkillReferenceAutocomplete>;
+  mention: ReturnType<typeof mentions.useMentionAutocomplete>;
+} | null = null;
 let commandRuns: string[] = [];
 
 function Composer({ initial = '' }: { initial?: string }) {
@@ -181,7 +249,13 @@ function Composer({ initial = '' }: { initial?: string }) {
     onCommand: (row) => commandRuns.push(row.name),
     quietOnDelete: true,
   });
-  const mention = mentions.useMentionAutocomplete({ text, setText, textareaRef: ref, source: SOURCE, quietOnDelete: true });
+  const mention = mentions.useMentionAutocomplete({
+    text,
+    setText,
+    textareaRef: ref,
+    source: SOURCE,
+    quietOnDelete: true,
+  });
   api = { skills: skill, mention };
   return (
     <textarea
@@ -219,7 +293,11 @@ async function step(run: () => void): Promise<void> {
 }
 
 /** The words after each of `count` undos (or redos). */
-async function walk(field: HTMLTextAreaElement, kind: 'undo' | 'redo', count: number): Promise<string[]> {
+async function walk(
+  field: HTMLTextAreaElement,
+  kind: 'undo' | 'redo',
+  count: number,
+): Promise<string[]> {
   const seen: string[] = [];
   for (let i = 0; i < count; i++) {
     await step(() => editing[kind](field));
@@ -229,7 +307,9 @@ async function walk(field: HTMLTextAreaElement, kind: 'undo' | 'redo', count: nu
 }
 
 beforeEach(() => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   catalog.setSkillCatalogTransport(async () => [skill('deploy-preview'), skill('write-better')]);
   catalog.resetSkillCatalogCache();
   editing = new FakeEditing();
@@ -238,8 +318,12 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  if (!hasDom) return;
-  if (root) await act(async () => root!.unmount());
+  if (!hasDom) {
+    return;
+  }
+  if (root) {
+    await act(async () => root!.unmount());
+  }
   root = null;
   host?.remove();
   host = null;
@@ -266,7 +350,11 @@ describe.if(hasDom)('a pick from the list is its own undo step', () => {
     // The pick, then the deletion and the typing after it (one run, as Chrome keeps it), then the first words; then
     // nothing further: the field stays empty.
     expect(await walk(field, 'undo', 4)).toEqual(['Run /dep', 'alpha beta gamma', '', '']);
-    expect(await walk(field, 'redo', 3)).toEqual(['alpha beta gamma', 'Run /dep', 'Run /deploy-preview ']);
+    expect(await walk(field, 'redo', 3)).toEqual([
+      'alpha beta gamma',
+      'Run /dep',
+      'Run /deploy-preview ',
+    ]);
     expect(editing.outOfBand).toBe(0);
   });
 
@@ -280,7 +368,11 @@ describe.if(hasDom)('a pick from the list is its own undo step', () => {
     await step(() => editing.type(field, 'please'));
     expect(field.value).toBe('new /write-better please');
     expect(await walk(field, 'undo', 3)).toEqual(['new /write-better ', 'new /wri', 'first words']);
-    expect(await walk(field, 'redo', 3)).toEqual(['new /wri', 'new /write-better ', 'new /write-better please']);
+    expect(await walk(field, 'redo', 3)).toEqual([
+      'new /wri',
+      'new /write-better ',
+      'new /write-better please',
+    ]);
     expect(editing.outOfBand).toBe(0);
   });
 

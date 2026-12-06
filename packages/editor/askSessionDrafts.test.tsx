@@ -30,19 +30,37 @@ import {
 import { createPullSessionBridge } from '@plannotator/ai/session-bridge-pull';
 import { runPullSessionBridgeClient } from '@plannotator/ai/session-bridge-pull-client';
 import type { AIContext } from '@plannotator/core';
-import { resetAITransport, setAITransport, useAIChat, type AITransport } from '@plannotator/ui/hooks/useAIChat';
-import { exportAnnotations, formatDraftAnnotationsForAsk, parseMarkdownToBlocks } from '@plannotator/ui/utils/parser';
+import {
+  resetAITransport,
+  setAITransport,
+  useAIChat,
+  type AITransport,
+} from '@plannotator/ui/hooks/useAIChat';
+import {
+  exportAnnotations,
+  formatDraftAnnotationsForAsk,
+  parseMarkdownToBlocks,
+} from '@plannotator/ui/utils/parser';
 import { AnnotationType, type Annotation } from '@plannotator/ui/types';
 import { askAIAnnotationParams } from './askAIDrafts';
-import { ASK_DRAFTS_CLEARED, ASK_DRAFTS_END, ASK_DRAFTS_LABEL, buildTerminalAskPrompt } from './agentTerminalIntegration';
+import {
+  ASK_DRAFTS_CLEARED,
+  ASK_DRAFTS_END,
+  ASK_DRAFTS_LABEL,
+  buildTerminalAskPrompt,
+} from './agentTerminalIntegration';
 
 const hasDom = typeof document !== 'undefined';
 
 const TOKEN = 'e'.repeat(43);
 const HOST = '127.0.0.1:4777';
-const CONTEXT: AIContext = { mode: 'annotate', annotate: { content: '', filePath: 'last-message' } };
+const CONTEXT: AIContext = {
+  mode: 'annotate',
+  annotate: { content: '', filePath: 'last-message' },
+};
 
-const MESSAGE = '# Release plan\n\nOpen issues for the remaining work.\n\n- Ship the parser fix\n- Update the docs\n';
+const MESSAGE =
+  '# Release plan\n\nOpen issues for the remaining work.\n\n- Ship the parser fix\n- Update the docs\n';
 const BLOCKS = parseMarkdownToBlocks(MESSAGE);
 
 function annotation(id: string, fields: Partial<Annotation>): Annotation {
@@ -99,9 +117,17 @@ function serverWithSession(): { received: string[] } {
       sink.done('ok');
     },
   };
-  const pull = createPullSessionBridge({ token: TOKEN, host: 'claude-code', modes: bridge.modes, resendAfterMs: 50 });
+  const pull = createPullSessionBridge({
+    token: TOKEN,
+    host: 'claude-code',
+    modes: bridge.modes,
+    resendAfterMs: 50,
+  });
   const registry = new ProviderRegistry();
-  registry.register(new SessionBridgeProvider(pull.bridge, { pollIntervalMs: 5 }), SESSION_BRIDGE_PROVIDER_NAME);
+  registry.register(
+    new SessionBridgeProvider(pull.bridge, { pollIntervalMs: 5 }),
+    SESSION_BRIDGE_PROVIDER_NAME,
+  );
   const endpoints = createAIEndpoints({
     registry,
     sessionManager: new SessionManager(),
@@ -111,10 +137,17 @@ function serverWithSession(): { received: string[] } {
   }) as Record<string, (req: Request) => Promise<Response>>;
   const call = (path: string, init: RequestInit = {}) =>
     endpoints[path](
-      new Request(`http://${HOST}${path}`, { ...init, headers: { host: HOST, ...(init.headers as Record<string, string>) } }),
+      new Request(`http://${HOST}${path}`, {
+        ...init,
+        headers: { host: HOST, ...(init.headers as Record<string, string>) },
+      }),
     );
   const post = (path: string, body: unknown) =>
-    call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+    call(path, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json' },
+    });
 
   const controller = new AbortController();
   void runPullSessionBridgeClient({
@@ -126,7 +159,8 @@ function serverWithSession(): { received: string[] } {
     statusIntervalMs: 10,
     deltaFlushMs: 5,
     maxFailures: 2,
-    fetch: (async (url: string | URL | Request, init?: RequestInit) => call(new URL(String(url)).pathname, init ?? {})) as typeof fetch,
+    fetch: (async (url: string | URL | Request, init?: RequestInit) =>
+      call(new URL(String(url)).pathname, init ?? {})) as typeof fetch,
   });
   cleanups.push(() => {
     controller.abort();
@@ -164,7 +198,10 @@ function askParams(chat: Chat, drafts: Annotation[], sessionBridge: boolean) {
   return askAIAnnotationParams({
     sessionBridge,
     hasSession: !!chat.sessionId,
-    feedbackExport: drafts.length > 0 ? exportAnnotations(BLOCKS, drafts, [], 'Message Feedback', 'message') : undefined,
+    feedbackExport:
+      drafts.length > 0
+        ? exportAnnotations(BLOCKS, drafts, [], 'Message Feedback', 'message')
+        : undefined,
     draftList: () => formatDraftAnnotationsForAsk({ annotations: drafts, blocks: BLOCKS }),
   });
 }
@@ -186,16 +223,18 @@ describe.if(hasDom)('Ask this session: unsubmitted annotations (#1748)', () => {
 
     // First question: the drafts arrive in their frame, before the question.
     await ask('Is my first draft right?', DRAFTS);
-    expect(received[0]).toBe([
-      SESSION_ASK_HEADER,
-      'Surface: annotating your last message',
-      '',
-      SESSION_ASK_DRAFTS_LABEL,
-      ...DRAFT_LINES,
-      SESSION_ASK_DRAFTS_END,
-      '',
-      'Is my first draft right?',
-    ].join('\n'));
+    expect(received[0]).toBe(
+      [
+        SESSION_ASK_HEADER,
+        'Surface: annotating your last message',
+        '',
+        SESSION_ASK_DRAFTS_LABEL,
+        ...DRAFT_LINES,
+        SESSION_ASK_DRAFTS_END,
+        '',
+        'Is my first draft right?',
+      ].join('\n'),
+    );
     for (const text of received) {
       expect(text).not.toContain('Message Feedback');
       expect(text).not.toContain('pieces of feedback');
@@ -205,26 +244,43 @@ describe.if(hasDom)('Ask this session: unsubmitted annotations (#1748)', () => {
 
     // Second question, drafts unchanged: nothing is pasted again.
     await ask('And the second one?', DRAFTS);
-    expect(received[1]).toBe([SESSION_ASK_HEADER, 'Surface: annotating your last message', '', 'And the second one?'].join('\n'));
+    expect(received[1]).toBe(
+      [SESSION_ASK_HEADER, 'Surface: annotating your last message', '', 'And the second one?'].join(
+        '\n',
+      ),
+    );
 
     // A draft removed: the current list replaces the earlier one.
     await ask('Better now?', [DRAFTS[0]]);
-    expect(received[2]).toBe([
-      SESSION_ASK_HEADER,
-      'Surface: annotating your last message',
-      '',
-      SESSION_ASK_DRAFTS_LABEL,
-      DRAFT_LINES[0],
-      SESSION_ASK_DRAFTS_END,
-      '',
-      'Better now?',
-    ].join('\n'));
+    expect(received[2]).toBe(
+      [
+        SESSION_ASK_HEADER,
+        'Surface: annotating your last message',
+        '',
+        SESSION_ASK_DRAFTS_LABEL,
+        DRAFT_LINES[0],
+        SESSION_ASK_DRAFTS_END,
+        '',
+        'Better now?',
+      ].join('\n'),
+    );
 
     // Every draft removed: one line says so, once.
     await ask('Anything left?', []);
-    expect(received[3]).toBe([SESSION_ASK_HEADER, 'Surface: annotating your last message', '', SESSION_ASK_DRAFTS_CLEARED, '', 'Anything left?'].join('\n'));
+    expect(received[3]).toBe(
+      [
+        SESSION_ASK_HEADER,
+        'Surface: annotating your last message',
+        '',
+        SESSION_ASK_DRAFTS_CLEARED,
+        '',
+        'Anything left?',
+      ].join('\n'),
+    );
     await ask('Done?', []);
-    expect(received[4]).toBe([SESSION_ASK_HEADER, 'Surface: annotating your last message', '', 'Done?'].join('\n'));
+    expect(received[4]).toBe(
+      [SESSION_ASK_HEADER, 'Surface: annotating your last message', '', 'Done?'].join('\n'),
+    );
     expect(received).toHaveLength(5);
   });
 
@@ -242,7 +298,9 @@ describe.if(hasDom)('Ask this session: unsubmitted annotations (#1748)', () => {
       });
     };
     const newThread = async () => {
-      await act(async () => { chat.current!.resetThread(); });
+      await act(async () => {
+        chat.current!.resetThread();
+      });
     };
 
     await ask('first', DRAFTS);
@@ -252,11 +310,22 @@ describe.if(hasDom)('Ask this session: unsubmitted annotations (#1748)', () => {
     await newThread();
     await ask('second', DRAFTS);
     expect(chat.current!.sessionId).not.toBe(firstSession);
-    expect(received[1]).toBe([SESSION_ASK_HEADER, 'Surface: annotating your last message', '', 'second'].join('\n'));
+    expect(received[1]).toBe(
+      [SESSION_ASK_HEADER, 'Surface: annotating your last message', '', 'second'].join('\n'),
+    );
 
     await newThread();
     await ask('third', []);
-    expect(received[2]).toBe([SESSION_ASK_HEADER, 'Surface: annotating your last message', '', SESSION_ASK_DRAFTS_CLEARED, '', 'third'].join('\n'));
+    expect(received[2]).toBe(
+      [
+        SESSION_ASK_HEADER,
+        'Surface: annotating your last message',
+        '',
+        SESSION_ASK_DRAFTS_CLEARED,
+        '',
+        'third',
+      ].join('\n'),
+    );
   });
 
   // The 0.28.6 wire: a client that still sends the feedback export as
@@ -264,21 +333,39 @@ describe.if(hasDom)('Ask this session: unsubmitted annotations (#1748)', () => {
   test('a feedback-export contextUpdate never reaches the session', async () => {
     const { received } = serverWithSession();
     const chat = await mountChat();
-    await act(async () => { await chat.current!.ask({ prompt: 'first' }); });
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'first' });
+    });
     const params = askParams(chat.current!, DRAFTS, false);
     expect(params.contextUpdate).toContain('pieces of feedback');
-    await act(async () => { await chat.current!.ask({ prompt: 'second', ...params }); });
-    expect(received[1]).toBe([SESSION_ASK_HEADER, 'Surface: annotating your last message', '', 'second'].join('\n'));
+    await act(async () => {
+      await chat.current!.ask({ prompt: 'second', ...params });
+    });
+    expect(received[1]).toBe(
+      [SESSION_ASK_HEADER, 'Surface: annotating your last message', '', 'second'].join('\n'),
+    );
   });
 });
 
 describe('separate AI and the agent terminal', () => {
   test('a separate AI keeps the feedback export as its context update', () => {
     const exportText = exportAnnotations(BLOCKS, DRAFTS, [], 'Message Feedback', 'message');
-    expect(askAIAnnotationParams({ sessionBridge: false, hasSession: true, feedbackExport: exportText, draftList: () => 'x' }))
-      .toEqual({ contextUpdate: exportText });
-    expect(askAIAnnotationParams({ sessionBridge: false, hasSession: false, feedbackExport: exportText, draftList: () => 'x' }))
-      .toEqual({ contextUpdate: undefined });
+    expect(
+      askAIAnnotationParams({
+        sessionBridge: false,
+        hasSession: true,
+        feedbackExport: exportText,
+        draftList: () => 'x',
+      }),
+    ).toEqual({ contextUpdate: exportText });
+    expect(
+      askAIAnnotationParams({
+        sessionBridge: false,
+        hasSession: false,
+        feedbackExport: exportText,
+        draftList: () => 'x',
+      }),
+    ).toEqual({ contextUpdate: undefined });
   });
 
   test('the agent terminal gets the same read-only frame, not the export', () => {

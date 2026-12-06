@@ -22,10 +22,10 @@
  *   height, a web link, Escape), checked against the frame's own window by
  *   the host, which opens a link only while the person is using the frame.
  */
-import { afterLeadingComments } from "./leading-comments";
+import { afterLeadingComments } from './leading-comments';
 
 /** The embed frame's sandbox. Exactly this: never `allow-same-origin` (pinned by html-embed.test.ts). */
-export const EMBED_SANDBOX = "allow-scripts allow-forms";
+export const EMBED_SANDBOX = 'allow-scripts allow-forms';
 
 /**
  * Where an embedded page may load scripts, styles, images, fonts, media,
@@ -33,7 +33,7 @@ export const EMBED_SANDBOX = "allow-scripts allow-forms";
  * place to narrow it: `"'none'"` makes embeds offline, or a short list of
  * hosts (`"https://cdn.jsdelivr.net https://unpkg.com"`) allows only those.
  */
-export const EMBED_REMOTE_SOURCES = "https:";
+export const EMBED_REMOTE_SOURCES = 'https:';
 
 /**
  * The embed document's response CSP. `'self'` is never a source: the page
@@ -55,7 +55,7 @@ export const EMBED_RESPONSE_CSP = [
   "form-action 'none'",
   "base-uri 'none'",
   "frame-ancestors 'self'",
-].join("; ");
+].join('; ');
 
 /** A fence larger than this stays code (and the Inbox refuses to serve it). */
 export const EMBED_MAX_BYTES = 512 * 1024;
@@ -68,33 +68,33 @@ export const EMBED_MAX_HEIGHT = 20_000;
  * name (`var(--foreground)`, `var(--chart-1)` …), with `color-scheme`.
  */
 export const EMBED_THEME_TOKENS = [
-  "--background",
-  "--foreground",
-  "--card",
-  "--card-foreground",
-  "--muted",
-  "--muted-foreground",
-  "--primary",
-  "--primary-foreground",
-  "--accent",
-  "--accent-foreground",
-  "--border",
-  "--destructive",
-  "--success",
-  "--warning",
-  "--chart-1",
-  "--chart-2",
-  "--chart-3",
-  "--chart-4",
-  "--chart-5",
-  "--font-sans",
-  "--font-mono",
-  "--radius",
+  '--background',
+  '--foreground',
+  '--card',
+  '--card-foreground',
+  '--muted',
+  '--muted-foreground',
+  '--primary',
+  '--primary-foreground',
+  '--accent',
+  '--accent-foreground',
+  '--border',
+  '--destructive',
+  '--success',
+  '--warning',
+  '--chart-1',
+  '--chart-2',
+  '--chart-3',
+  '--chart-4',
+  '--chart-5',
+  '--font-sans',
+  '--font-mono',
+  '--radius',
 ] as const;
 
-export type EmbedScheme = "light" | "dark";
+export type EmbedScheme = 'light' | 'dark';
 /** `inline`: in the message, as tall as its page, never scrolling. `full`: the Full screen view, which scrolls. */
-export type EmbedMode = "inline" | "full";
+export type EmbedMode = 'inline' | 'full';
 export interface EmbedTheme {
   vars: Record<string, string>;
   scheme: EmbedScheme;
@@ -105,16 +105,16 @@ export interface EmbedTheme {
  * gets five, and a page whose host sent nothing still reads.
  */
 const BASE_CSS = [
-  ":root{--chart-1:#4f6bed;--chart-2:#e8833a;--chart-3:#2fa37a;--chart-4:#d64c63;--chart-5:#8b5cf6}",
-  "html,body{margin:0;background:transparent}",
-  "html{font-family:var(--font-sans,system-ui,sans-serif);font-size:14px;line-height:1.5;color:var(--foreground,CanvasText)}",
+  ':root{--chart-1:#4f6bed;--chart-2:#e8833a;--chart-3:#2fa37a;--chart-4:#d64c63;--chart-5:#8b5cf6}',
+  'html,body{margin:0;background:transparent}',
+  'html{font-family:var(--font-sans,system-ui,sans-serif);font-size:14px;line-height:1.5;color:var(--foreground,CanvasText)}',
   // In the message the frame is as tall as its page: no inner scrolling, and
   // a page wider than the column scrolls sideways without a bar.
-  "html[data-pn-embed=inline]{overflow:hidden}",
-  "html[data-pn-embed=inline] body{overflow-x:auto;scrollbar-width:none}",
-  "html[data-pn-embed=inline] body::-webkit-scrollbar{display:none}",
-  "img,svg,canvas,video{max-width:100%}",
-].join("");
+  'html[data-pn-embed=inline]{overflow:hidden}',
+  'html[data-pn-embed=inline] body{overflow-x:auto;scrollbar-width:none}',
+  'html[data-pn-embed=inline] body::-webkit-scrollbar{display:none}',
+  'img,svg,canvas,video{max-width:100%}',
+].join('');
 
 /**
  * The embed's first script. It applies the theme from the URL fragment
@@ -216,7 +216,7 @@ export function buildEmbedDocument(html: string, options: EmbedDocumentOptions =
     '<!doctype html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     `<style>${BASE_CSS}</style><script>${EMBED_BOOTSTRAP}</script>` +
-    (options.closeHead ? "</head>" : "") +
+    (options.closeHead ? '</head>' : '') +
     page
   );
 }
@@ -241,34 +241,49 @@ export interface EmbedDocumentOptions {
 export const EMBED_ANNOTATABLE_MAX_BYTES = EMBED_MAX_BYTES + 1536 * 1024;
 
 /** The fragment that hands the embed its theme and mode before it paints (`#pn=…`). */
-export function embedFragment(theme: EmbedTheme, mode: EmbedMode = "inline"): string {
+export function embedFragment(theme: EmbedTheme, mode: EmbedMode = 'inline'): string {
   return `#pn=${encodeURIComponent(JSON.stringify({ vars: theme.vars, scheme: theme.scheme, mode }))}`;
 }
 
 /** A message the host sends an embed: a theme change, applied without a reload. */
-export function embedThemeMessage(theme: EmbedTheme): { pnEmbed: 1; kind: "theme"; vars: Record<string, string>; scheme: EmbedScheme } {
-  return { pnEmbed: 1, kind: "theme", vars: theme.vars, scheme: theme.scheme };
+export function embedThemeMessage(theme: EmbedTheme): {
+  pnEmbed: 1;
+  kind: 'theme';
+  vars: Record<string, string>;
+  scheme: EmbedScheme;
+} {
+  return { pnEmbed: 1, kind: 'theme', vars: theme.vars, scheme: theme.scheme };
 }
 
 export type EmbedMessage =
-  | { kind: "height"; height: number }
-  | { kind: "link"; url: string }
-  | { kind: "escape" };
+  { kind: 'height'; height: number } | { kind: 'link'; url: string } | { kind: 'escape' };
 
 /**
  * A message from an embed, checked; null for anything else. The caller has
  * already checked that it came from its own frame (`event.source`).
  */
 export function readEmbedMessage(data: unknown): EmbedMessage | null {
-  if (!data || typeof data !== "object" || (data as { pnEmbed?: unknown }).pnEmbed !== 1) return null;
+  if (!data || typeof data !== 'object' || (data as { pnEmbed?: unknown }).pnEmbed !== 1) {
+    return null;
+  }
   const m = data as Record<string, unknown>;
-  if (m.kind === "height" && typeof m.height === "number" && Number.isFinite(m.height)) {
-    return { kind: "height", height: Math.max(0, Math.min(EMBED_MAX_HEIGHT, Math.round(m.height))) };
+  if (m.kind === 'height' && typeof m.height === 'number' && Number.isFinite(m.height)) {
+    return {
+      kind: 'height',
+      height: Math.max(0, Math.min(EMBED_MAX_HEIGHT, Math.round(m.height))),
+    };
   }
-  if (m.kind === "link" && typeof m.url === "string" && m.url.length <= 4096 && /^https?:\/\/[^\s]+$/i.test(m.url)) {
-    return { kind: "link", url: m.url };
+  if (
+    m.kind === 'link' &&
+    typeof m.url === 'string' &&
+    m.url.length <= 4096 &&
+    /^https?:\/\/[^\s]+$/i.test(m.url)
+  ) {
+    return { kind: 'link', url: m.url };
   }
-  if (m.kind === "escape") return { kind: "escape" };
+  if (m.kind === 'escape') {
+    return { kind: 'escape' };
+  }
   return null;
 }
 
@@ -277,8 +292,8 @@ export const EMBED_ID = /^[a-f0-9]{32}$/;
 
 /** The embed's id, read from the URL of its document (`…/embeds/<id>`); null when the URL does not end in one. */
 export function embedIdFromUrl(url: string): string | null {
-  const path = url.split(/[?#]/, 1)[0] ?? "";
-  const id = path.slice(path.lastIndexOf("/") + 1);
+  const path = url.split(/[?#]/, 1)[0] ?? '';
+  const id = path.slice(path.lastIndexOf('/') + 1);
   return EMBED_ID.test(id) ? id : null;
 }
 
@@ -288,4 +303,4 @@ export function embedIdFromUrl(url: string): string | null {
  * URL. Sent by the Inbox's attached-page route (packages/server/inbox-pages.ts)
  * and read by ui's HtmlViewer `frameUrl`.
  */
-export const SERVED_FRAME_GONE = "plannotator-frame-gone";
+export const SERVED_FRAME_GONE = 'plannotator-frame-gone';

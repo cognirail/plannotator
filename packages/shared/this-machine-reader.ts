@@ -21,15 +21,17 @@
  * Runtime-agnostic (vendored to Pi as generated/this-machine-reader.ts).
  */
 
-import { isLocalhostSubdomain, isLoopbackHostname } from "./loopback-host";
-import { ALLOWED_HOSTS_ENV } from "./request-host";
-import { cameThroughTailscaleServe } from "./tailnet-audience";
+import { isLocalhostSubdomain, isLoopbackHostname } from './loopback-host';
+import { ALLOWED_HOSTS_ENV } from './request-host';
+import { cameThroughTailscaleServe } from './tailnet-audience';
 
 /** A Host-shaped value naming this machine: a loopback or `*.localhost` name. */
 function isLocalHostName(hostHeader: string | null): boolean {
-	const host = (hostHeader ?? "").trim().toLowerCase();
-	const name = host.startsWith("[") ? host.slice(0, host.indexOf("]") + 1) : host.replace(/:\d*$/, "");
-	return isLoopbackHostname(name) || isLocalhostSubdomain(name);
+  const host = (hostHeader ?? '').trim().toLowerCase();
+  const name = host.startsWith('[')
+    ? host.slice(0, host.indexOf(']') + 1)
+    : host.replace(/:\d*$/, '');
+  return isLoopbackHostname(name) || isLocalhostSubdomain(name);
 }
 
 /**
@@ -38,20 +40,36 @@ function isLocalHostName(hostHeader: string | null): boolean {
  * header: it is what decides an SSH session's requests (`isSshTunnelRequest`).
  */
 export function isLoopbackPeerAddress(address: string | null | undefined): boolean {
-	if (!address) return false;
-	const a = address.trim().toLowerCase();
-	if (a === "::1" || a === "0:0:0:0:0:0:0:1") return true;
-	const v4 = a.startsWith("::ffff:") ? a.slice(7) : a;
-	return /^127(?:\.\d{1,3}){3}$/.test(v4);
+  if (!address) {
+    return false;
+  }
+  const a = address.trim().toLowerCase();
+  if (a === '::1' || a === '0:0:0:0:0:0:0:1') {
+    return true;
+  }
+  const v4 = a.startsWith('::ffff:') ? a.slice(7) : a;
+  return /^127(?:\.\d{1,3}){3}$/.test(v4);
 }
 
 /** Whether the request is a page on this machine (see the module comment). */
 export function isThisMachineReader(remote: boolean, headers: Headers): boolean {
-	if (remote) return false;
-	if (process.env.CODESPACES?.trim().toLowerCase() === "true") return false;
-	if (process.env[ALLOWED_HOSTS_ENV]?.trim()) return false;
-	if (!isLocalHostName(headers.get("host"))) return false;
-	if (headers.has("x-forwarded-host") && !isLocalHostName(headers.get("x-forwarded-host"))) return false;
-	if (headers.has("forwarded") || headers.has("x-real-ip")) return false;
-	return !cameThroughTailscaleServe(headers);
+  if (remote) {
+    return false;
+  }
+  if (process.env.CODESPACES?.trim().toLowerCase() === 'true') {
+    return false;
+  }
+  if (process.env[ALLOWED_HOSTS_ENV]?.trim()) {
+    return false;
+  }
+  if (!isLocalHostName(headers.get('host'))) {
+    return false;
+  }
+  if (headers.has('x-forwarded-host') && !isLocalHostName(headers.get('x-forwarded-host'))) {
+    return false;
+  }
+  if (headers.has('forwarded') || headers.has('x-real-ip')) {
+    return false;
+  }
+  return !cameThroughTailscaleServe(headers);
 }

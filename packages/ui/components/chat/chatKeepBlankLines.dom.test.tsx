@@ -18,7 +18,9 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 
 beforeAll(async () => {
-  if (!hasDom) return;
+  if (!hasDom) {
+    return;
+  }
   unbridge = bridgeSanitizerDom();
   ({ ChatTranscript } = await import('./ChatTranscript'));
 });
@@ -36,7 +38,9 @@ function render(props: Partial<ChatTranscriptProps>) {
   host ??= document.createElement('div');
   document.body.appendChild(host);
   root ??= createRoot(host);
-  act(() => root!.render(<ChatTranscript messages={[]} status="ready" agentName="Claude" {...props} />));
+  act(() =>
+    root!.render(<ChatTranscript messages={[]} status='ready' agentName='Claude' {...props} />),
+  );
 }
 
 const say = (id: string, role: ChatMessage['role'], text: string): ChatMessage => ({
@@ -47,10 +51,12 @@ const say = (id: string, role: ChatMessage['role'], text: string): ChatMessage =
 
 /** Each element in a text part, in order, so a gap drawn as `<br>` shows where it sits. */
 const shape = (id: string) =>
-  [...document.querySelectorAll(`[data-text-part][data-message-id="${id}"] *`)].map((el) => el.tagName.toLowerCase());
+  [...document.querySelectorAll(`[data-text-part][data-message-id="${id}"] *`)].map((el) =>
+    el.tagName.toLowerCase(),
+  );
 
 describe.if(hasDom)('keepUserBlankLines', () => {
-  test('keeps the person\'s blank lines and line breaks; absent, they fold as before', () => {
+  test("keeps the person's blank lines and line breaks; absent, they fold as before", () => {
     const typed = 'Hello\n\n\n\nSecond\nline';
     const messages = [say('u', 'user', typed), say('a', 'assistant', typed)];
     const folded = ['p', 'p'];
@@ -62,7 +68,9 @@ describe.if(hasDom)('keepUserBlankLines', () => {
     render({ messages, keepUserBlankLines: true });
     // Three blank lines: the paragraph gap plus two lines, then the single break kept.
     expect(shape('u')).toEqual(['p', 'br', 'br', 'p', 'br']);
-    expect(document.querySelector('[data-message-id="u"]')!.textContent!.replace(/\s/g, '')).toBe('HelloSecondline');
+    expect(document.querySelector('[data-message-id="u"]')!.textContent!.replace(/\s/g, '')).toBe(
+      'HelloSecondline',
+    );
     // The agent's text is drawn as it was.
     expect(shape('a')).toEqual(folded);
   });

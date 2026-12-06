@@ -6,4 +6,6 @@ export interface CommentCardToolsProps {
   onBusyChange: (busy: boolean) => void;
 }
 
-export const CommentCardToolsContext = createContext<ComponentType<CommentCardToolsProps> | null>(null);
+export const CommentCardToolsContext = createContext<ComponentType<CommentCardToolsProps> | null>(
+  null,
+);
