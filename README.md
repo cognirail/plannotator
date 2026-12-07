@@ -1,3 +1,12 @@
+> **cognirail fork 分支结构**
+>
+> - `main`：只做 sync fork，与上游一致，不放我们的提交。
+> - `fix/*`：从 `origin/main` 拉，向上游提 PR；提完即进 `justin-main-base`。
+> - `justin-main-base`：`main` + fix + 适配层 + 末尾承载 `Justin-Base` 的同步基线提交（空提交）。
+> - `justin-main`：压在 `justin-main-base` 上做二开。
+>
+> 同步上游与本地浅仓的做法按 justin-core 的 justin-fork skill；本仓不做格式化与 lint，代码照上游风格写。
+
 <p align="center">
   <img src=".github/assets/banner.webp" alt="Plannotator" width="640" />
 </p>
